@@ -77,6 +77,7 @@ with tempfile.TemporaryDirectory() as tmp:
         "antecedent_io_core",
         "serde",
         "ciborium",
+        "blake3",
         "thiserror",
     ]:
         lib = max(deps.glob(f"lib{name}-*.rlib"), key=lambda p: p.stat().st_mtime)

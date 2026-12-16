@@ -68,7 +68,7 @@ thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 ciborium = "0.2"
-blake3 = "1"
+blake3 = "1.8.5"
 zstd = "0.13"
 memmap2 = "0.9"
 libc = "0.2"

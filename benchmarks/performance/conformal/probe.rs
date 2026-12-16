@@ -146,7 +146,7 @@ fn main() {
 fn fixed(law: DeclaredLaw, target: PredictiveTarget, ctx: &ExecutionContext) {
     for (n, reps) in [(1, 1), (9, 1), (1000, 10), (10000, 1)] {
         let outcomes: Vec<_> = (0..n).map(|i| ((i as f64) * 1.37).sin()).collect();
-        let run = || {
+        let run = |outcomes: &[f64]| {
             #[cfg(not(fixed_split))]
             {
                 let spec = ConformalIntervalSpec {
@@ -163,7 +163,7 @@ fn fixed(law: DeclaredLaw, target: PredictiveTarget, ctx: &ExecutionContext) {
                             )
                         })
                         .collect(),
-                    outcomes: outcomes.clone(),
+                    outcomes: outcomes.to_vec(),
                     fit: FitDeclaration::NotFitted,
                     test: vec![law.clone()],
                     method: ConformalMethod::Split,
@@ -189,12 +189,12 @@ fn fixed(law: DeclaredLaw, target: PredictiveTarget, ctx: &ExecutionContext) {
             }
             #[cfg(fixed_split)]
             {
-                let r = fixed_split_record(&law, target.clone(), &outcomes, 0.1).unwrap();
+                let r = fixed_split_record(&law, target.clone(), outcomes, 0.1).unwrap();
                 (r.program_question().unwrap(), fixed_split_outcome(&law, &r, ctx).unwrap())
             }
         };
         let start = std::time::Instant::now();
-        let (q, o) = run();
+        let (q, o) = run(&outcomes);
         let cold = start.elapsed();
         println!(
             "{q:?} {:?} {:?} {:?} {o:?}",
@@ -206,9 +206,21 @@ fn fixed(law: DeclaredLaw, target: PredictiveTarget, ctx: &ExecutionContext) {
             eprintln!("first-{n},{}", cold.as_micros());
             let start = std::time::Instant::now();
             for _ in 0..reps {
-                std::hint::black_box(run());
+                std::hint::black_box(run(&outcomes));
             }
             eprintln!("fixed-{n},{}", start.elapsed().as_micros());
+            let mut changed = outcomes.clone();
+            let start = std::time::Instant::now();
+            let mut outputs = Vec::new();
+            for _ in 0..reps {
+                changed.rotate_left(1);
+                outputs.push(run(&changed));
+            }
+            eprintln!("changed-{n},{}", start.elapsed().as_micros());
+            for (digest, result) in outputs {
+                assert_ne!(digest, q);
+                println!("{digest:?} {result:?}");
+            }
         }
     }
 }

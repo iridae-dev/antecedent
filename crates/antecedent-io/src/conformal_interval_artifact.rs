@@ -126,29 +126,29 @@ struct KeyBlock {
 static BLOCKS: [std::sync::OnceLock<Box<KeyBlock>>; 256] =
     [const { std::sync::OnceLock::new() }; 256];
 
+fn fixed_key(index: usize) -> ObservationKey {
+    ObservationKey::from_bytes(
+        antecedent_core::CanonicalWriter::new("antecedent.declared_law.calibration")
+            .word(index as u64)
+            .finish(),
+    )
+}
+
 /// Deterministic observation keys for the fixed Gaussian split entry point.
 #[doc(hidden)]
 #[must_use]
 pub fn fixed_split_keys(rows: usize) -> Vec<ObservationKey> {
-    fn key(index: usize) -> ObservationKey {
-        ObservationKey::from_bytes(
-            antecedent_core::CanonicalWriter::new("antecedent.declared_law.calibration")
-                .word(index as u64)
-                .finish(),
-        )
-    }
-
     let mut keys = Vec::with_capacity(rows);
     for (i, slot) in BLOCKS.iter().take(rows / BLOCK).enumerate() {
         let block = slot.get_or_init(|| {
-            let keys = std::array::from_fn(|j| key(i * BLOCK + j));
+            let keys = std::array::from_fn(|j| fixed_key(i * BLOCK + j));
             let mut out = InputCbor(Vec::with_capacity(BLOCK * 66));
             out.digest_body(keys.iter().map(ObservationKey::as_bytes));
             Box::new(KeyBlock { keys, encoded: out.0 })
         });
         keys.extend_from_slice(&block.keys);
     }
-    keys.extend((keys.len()..rows).map(key));
+    keys.extend((keys.len()..rows).map(fixed_key));
     keys
 }
 
@@ -228,6 +228,108 @@ impl InputCbor {
     }
 }
 
+// The fixed split question ends with deterministic keys, NotFitted, the
+// repeated content digest, its single test copy and no coverage annotation.
+// Only cache this exact suffix. All metadata and outcomes precede it and
+// are hashed afresh. Different CBOR widths change the absolute offsets.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct SuffixKey {
+    rows: usize,
+    digest: SemanticDigest,
+    prefix_len: usize,
+}
+
+impl SuffixKey {
+    fn of(record: &ConformalIntervalRecord, prefix_len: usize) -> Option<Self> {
+        let rows = record.calibration_keys.len();
+        let [digest] = record.test_law_digests.as_slice() else { return None };
+        if !(256..=BLOCK * BLOCKS.len()).contains(&rows)
+            || !matches!(record.fit, FitDeclaration::NotFitted)
+            || record.coverage_record.is_some()
+            || record.calibration_law_digests.len() != rows
+            || !record.calibration_law_digests.iter().all(|d| d == digest)
+        {
+            return None;
+        }
+        let mut chunks = record.calibration_keys.chunks_exact(BLOCK);
+        for (i, chunk) in chunks.by_ref().enumerate() {
+            if chunk != BLOCKS[i].get()?.keys {
+                return None;
+            }
+        }
+        let tail = chunks.remainder();
+        for (i, key) in tail.iter().enumerate() {
+            if *key != fixed_key(rows - tail.len() + i) {
+                return None;
+            }
+        }
+        Some(Self { rows, digest: *digest, prefix_len })
+    }
+}
+
+// BLAKE3's left child is the largest power-of-two subtree strictly
+// shorter than its parent. Descend the left edge until the variable
+// prefix fits in one subtree. Retain its public key padding and the
+// right siblings, never outcome bytes or an interval result.
+struct QuestionSuffix {
+    key: SuffixKey,
+    body_len: usize,
+    padding: Vec<u8>,
+    siblings: Vec<[u8; 32]>,
+}
+
+thread_local! {
+    static LAST_SUFFIX: std::cell::RefCell<Option<QuestionSuffix>> = const { std::cell::RefCell::new(None) };
+}
+
+impl QuestionSuffix {
+    // CanonicalWriter::new(PROGRAM_TAG).bytes(body) length-prefixes both fields.
+    const FRAME: usize = 16 + PROGRAM_TAG.len();
+
+    fn build(key: SuffixKey, body: &[u8]) -> Option<Self> {
+        use blake3::hazmat::{HasherExt, left_subtree_len};
+        let prefix = Self::FRAME.checked_add(key.prefix_len)?;
+        let boundary = prefix.max(blake3::CHUNK_LEN).checked_next_power_of_two()?;
+        // Bound storage and keep the padding entirely in the synthetic keys.
+        if boundary - prefix > key.rows * 32 || boundary - prefix > 128 * 1024 {
+            return None;
+        }
+        let mut end = Self::FRAME.checked_add(body.len())?;
+        if end <= boundary {
+            return None;
+        }
+        let mut siblings = Vec::new();
+        while end > boundary {
+            let start = usize::try_from(left_subtree_len(end as u64)).ok()?;
+            let hash = blake3::Hasher::new()
+                .set_input_offset(start as u64)
+                .update(&body[start - Self::FRAME..end - Self::FRAME])
+                .finalize_non_root();
+            siblings.push(hash);
+            end = start;
+        }
+        let padding = body[key.prefix_len..boundary - Self::FRAME].to_vec();
+        Some(Self { key, body_len: body.len(), padding, siblings })
+    }
+
+    fn digest(&self, prefix: &[u8]) -> SemanticDigest {
+        use blake3::hazmat::{HasherExt, Mode, merge_subtrees_non_root, merge_subtrees_root};
+        let mut node = blake3::Hasher::new()
+            .update(&(PROGRAM_TAG.len() as u64).to_le_bytes())
+            .update(PROGRAM_TAG.as_bytes())
+            .update(&(self.body_len as u64).to_le_bytes())
+            .update(prefix)
+            .update(&self.padding)
+            .finalize_non_root();
+        for sibling in self.siblings[1..].iter().rev() {
+            node = merge_subtrees_non_root(&node, sibling, Mode::Hash);
+        }
+        SemanticDigest::from_bytes(
+            *merge_subtrees_root(&node, &self.siblings[0], Mode::Hash).as_bytes(),
+        )
+    }
+}
+
 impl ConformalIntervalRecord {
     /// The digest of the declared inputs of the interval: everything the record holds except the
     /// values the laws declared and the result computed from them. A program that runs the
@@ -256,6 +358,14 @@ impl ConformalIntervalRecord {
         out.0.push(0x80 | 7);
         out.field(target_to_wire(&self.target))?;
         out.field(&self.outcomes)?;
+        let key = SuffixKey::of(self, out.0.len());
+        if let Some(key) = key
+            && let Some(digest) = LAST_SUFFIX.with_borrow(|slot| {
+                slot.as_ref().filter(|cached| cached.key == key).map(|cached| cached.digest(&out.0))
+            })
+        {
+            return Ok(digest);
+        }
         out.keys(&self.calibration_keys)?;
         out.field(FitWire::from_fit(&self.fit))?;
         out.digests(self.calibration_law_digests.iter().map(SemanticDigest::as_bytes))?;
@@ -270,6 +380,13 @@ impl ConformalIntervalRecord {
             )
         }))?;
         let bytes = out.0;
+        if let Some(key) = key
+            && let Some(cached) = QuestionSuffix::build(key, &bytes)
+        {
+            let digest = cached.digest(&bytes[..key.prefix_len]);
+            LAST_SUFFIX.set(Some(cached));
+            return Ok(digest);
+        }
         let mut writer = antecedent_core::CanonicalWriter::new(PROGRAM_TAG);
         writer.bytes(&bytes);
         Ok(SemanticDigest::from_bytes(writer.finish()))
@@ -1049,6 +1166,134 @@ fn stored_premise(method: &ConformalMethod) -> &'static str {
 #[cfg(test)]
 mod input_encoding_tests {
     use super::*;
+
+    // Independent v1 tuple encoding, without digest specialization or subtree reuse.
+    fn reference_question(record: &ConformalIntervalRecord) -> Result<SemanticDigest, IoError> {
+        let bytes = crate::to_cbor(&(
+            PROGRAM_TAG,
+            MethodWire::from_method(&record.method),
+            record.alpha,
+            record.law_identity.as_bytes(),
+            record.declaration.as_bytes(),
+            record.calibration_identity.as_bytes(),
+            record.predictor.name(),
+            &record.reading,
+            record.regime.as_bytes(),
+            record
+                .obligations
+                .iter()
+                .map(|(kind, digest)| (kind.as_str(), *digest.as_bytes()))
+                .collect::<Vec<_>>(),
+            (
+                target_to_wire(&record.target),
+                &record.outcomes,
+                record.calibration_keys.iter().map(|key| *key.as_bytes()).collect::<Vec<_>>(),
+                FitWire::from_fit(&record.fit),
+                digests(&record.calibration_law_digests),
+                digests(&record.test_law_digests),
+                record.coverage_record.as_ref().map(|stored| {
+                    (
+                        &stored.record_id,
+                        &stored.coordinate_id,
+                        &stored.construction,
+                        stored.nominal_level,
+                        stored.measured,
+                    )
+                }),
+            ),
+        ))?;
+        let mut writer = antecedent_core::CanonicalWriter::new(PROGRAM_TAG);
+        writer.bytes(&bytes);
+        Ok(SemanticDigest::from_bytes(writer.finish()))
+    }
+
+    #[test]
+    fn question_subtrees_match_canonical_framing_at_tree_boundaries() {
+        let mut bytes = vec![0_u8; 256 * 1024 + 1];
+        for (i, byte) in bytes.iter_mut().enumerate() {
+            *byte = i.to_le_bytes()[0];
+        }
+        let frame = QuestionSuffix::FRAME;
+        for power in 10..=16 {
+            for delta in [-1, 0, 1] {
+                let prefix_len = (1_usize << power).checked_add_signed(delta).unwrap() - frame;
+                let key = SuffixKey {
+                    rows: 8192,
+                    digest: SemanticDigest::from_bytes([9; 32]),
+                    prefix_len,
+                };
+                for size in [131_073, 190_031, 262_143, 262_144, 262_145] {
+                    let body = &mut bytes[..size - frame];
+                    let suffix = QuestionSuffix::build(key, body).unwrap();
+                    for byte in [0, 255] {
+                        body[prefix_len - 1] = byte;
+                        let mut reference = antecedent_core::CanonicalWriter::new(PROGRAM_TAG);
+                        reference.bytes(body);
+                        assert_eq!(
+                            suffix.digest(&body[..prefix_len]).as_bytes(),
+                            &reference.finish()
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn question_reuse_rechecks_all_suffix_fields() {
+        let digest = SemanticDigest::from_bytes([42; 32]);
+        let n = 513;
+        let mut record = ConformalIntervalRecord {
+            method: ConformalMethod::Split,
+            alpha: 0.1,
+            law_identity: digest,
+            declaration: digest,
+            calibration_identity: digest,
+            predictor: PredictorSource::Declared,
+            reading: "observational".into(),
+            regime: digest,
+            obligations: vec![("trial".into(), digest)],
+            target: PredictiveTarget::new("x", Horizon::Contemporaneous, "group", "units"),
+            calibration: LawValues::Means(Vec::new()),
+            outcomes: vec![1.0; n],
+            calibration_keys: fixed_split_keys(n),
+            fit: FitDeclaration::NotFitted,
+            test: LawValues::Means(Vec::new()),
+            calibration_law_digests: vec![digest; n],
+            test_law_digests: vec![digest],
+            coverage_record: None,
+        };
+        let check = |r: &ConformalIntervalRecord| {
+            assert_eq!(r.program_question().unwrap(), reference_question(r).unwrap());
+        };
+        check(&record);
+        assert!(LAST_SUFFIX.with_borrow(Option::is_some));
+        record.outcomes[0] = -0.0;
+        check(&record);
+        record.outcomes[1] = f64::MIN_POSITIVE;
+        check(&record);
+        let other = SemanticDigest::from_bytes([43; 32]);
+        let mut changed = record.clone();
+        changed.calibration_law_digests[n - 1] = other;
+        check(&changed);
+        changed = record.clone();
+        changed.test_law_digests[0] = other;
+        check(&changed);
+        changed = record.clone();
+        changed.calibration_keys[n - 1] = ObservationKey::from_bytes([0; 32]);
+        check(&changed);
+        changed = record.clone();
+        changed.fit = FitDeclaration::FittedOn(Vec::new());
+        check(&changed);
+        record.coverage_record = Some(CoverageRecord {
+            record_id: "a".into(),
+            coordinate_id: "b".into(),
+            construction: "c".into(),
+            nominal_level: 0.9,
+            measured: true,
+        });
+        check(&record);
+    }
 
     #[test]
     fn cached_keys_preserve_partial_blocks_and_mixed_records() {

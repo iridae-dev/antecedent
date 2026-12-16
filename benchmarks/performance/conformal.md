@@ -145,3 +145,16 @@ Relative to ca77d86e83. Each lazily initialized block also retains at most 4,224
 | fixed-1000 | 1412 | 1134 | 1.25× |
 | first-10000 | 2498 | 2479 | 1.01× |
 | fixed-10000 | 1224 | 936 | 1.31× |
+
+## Reuse aligned BLAKE3 subtrees of fixed v1 question suffixes
+
+Relative to b2afc80b12. The probe now also rotates outcomes on every changed call and compares every question digest and outcome, with rotation included in the timer. Every prefix is encoded and hashed again. One per-thread entry stores the repeated law digest, layout, right subtree chaining values and at most 128 KiB of deterministic padding from the public key array. Eligibility requires 256–16,384 deterministic keys, identical calibration and single test digests, NotFitted and no coverage annotation. Input offsets must match. Misses build the tree from the original bytes. Nineteen tests passed, including comparisons with CanonicalWriter around subtree boundaries and a separate v1 tuple encoder on mutated inputs. The locked BLAKE3 version remains 1.8.7. The manifest now requires 1.8.5 or later for the subtree API.
+
+| Stage | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| first-1000 | 304 | 318 | 0.96× |
+| fixed-1000 | 1164 | 485 | 2.40× |
+| changed-1000 | 1134 | 468 | 2.42× |
+| first-10000 | 2601 | 2554 | 1.02× |
+| fixed-10000 | 1022 | 295 | 3.46× |
+| changed-10000 | 1030 | 232 | 4.44× |
