@@ -230,6 +230,12 @@ _EXPECTED_STAGE_ALL = {
         "table",
     },
     "design": {
+        "prepare",
+        "prepare_evidence_plan",
+        "prepare_ranking",
+        "PreparedEvidencePlan",
+        "PreparedDesignRanking",
+        "PreparedStructurePrior",
         "RankedStudy",
         "RankingObligation",
         "RankingPreview",

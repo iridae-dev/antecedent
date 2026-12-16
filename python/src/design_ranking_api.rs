@@ -144,6 +144,65 @@ fn evaluate_design_ranking(
     })
 }
 
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedValueRanking {
+    program: antecedent::analysis::design_ranking::PreparedDesignRanking,
+    artifact_id: String,
+}
+
+#[pyfunction]
+#[pyo3(signature = (request_json, artifact_id, checked_prior=None, *, memory_bytes=None, cancel=None))]
+fn prepare_design_ranking(
+    py: Python<'_>,
+    request_json: &str,
+    artifact_id: &str,
+    checked_prior: Option<PyRef<'_, crate::prior_signal_api::CheckedPriorSignal>>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
+    cancel: Option<crate::PyCancellationToken>,
+) -> PyResult<(Option<PreparedValueRanking>, Option<String>)> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    check_size(request_json)?;
+    let mut request: DesignRankingRequestWire =
+        serde_json::from_str(request_json).map_err(|e| invalid_declaration(&e))?;
+    if let Some(prior) = checked_prior
+        && let Err(refusal) = prior.bind(&mut request)
+    {
+        return Ok((None, Some(refusal)));
+    }
+    let artifact_id = artifact_id.to_owned();
+    detach_catch(py, move || {
+        let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
+        match antecedent::analysis::design_ranking::prepare(request, &ctx) {
+            Ok(program) => Ok((Some(PreparedValueRanking { program, artifact_id }), None)),
+            Err(error) => Ok((None, Some(payload_error(&error)?))),
+        }
+    })
+}
+
+#[pymethods]
+impl PreparedValueRanking {
+    #[pyo3(signature=(*,memory_bytes=None,cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<EvaluatePayload> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+        detach_catch(py, move || {
+            let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
+            match self.program.run(&ctx) {
+                Ok(done) => {
+                    let bytes = done.export(&self.artifact_id).map_err(serialization)?;
+                    let body = body_with_measurement(&done)?;
+                    Ok((Some(body), Some(bytes), None))
+                }
+                Err(error) => Ok((None, None, Some(payload_error(&error)?))),
+            }
+        })
+    }
+}
+
 /// The artifact body as JSON with the unit's measurement beside it; the exported bytes are
 /// untouched.
 fn body_with_measurement(
@@ -270,38 +329,53 @@ fn consume_design_ranking(
 /// `(ranking json, refusal json)`.
 #[pyfunction]
 fn rank_structural_designs(py: Python<'_>, candidates_json: &str) -> PyResult<ConsumePayload> {
+    prepare_structural_designs(candidates_json)?.run(py)
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedStructuralRanking(Vec<StructuralCandidateDeclWire>);
+
+#[pyfunction]
+fn prepare_structural_designs(candidates_json: &str) -> PyResult<PreparedStructuralRanking> {
     check_size(candidates_json)?;
     let candidates: Vec<StructuralCandidateDeclWire> =
         serde_json::from_str(candidates_json).map_err(|e| invalid_declaration(&e))?;
-    detach_catch(py, move || match rank_structural(&candidates) {
-        Ok(ranking) => {
-            let entries: Vec<serde_json::Value> = ranking
-                .structural
-                .iter()
-                .map(|e| {
-                    serde_json::json!({
-                        "semantic_id": e.semantic_id,
-                        "rank": e.rank,
-                        "verified_sufficient": e.verified_sufficient,
-                        "cost_units": e.cost.units,
-                        "sample_budget": e.cost.sample_budget,
+    Ok(PreparedStructuralRanking(candidates))
+}
+
+#[pymethods]
+impl PreparedStructuralRanking {
+    fn run(&self, py: Python<'_>) -> PyResult<ConsumePayload> {
+        detach_catch(py, move || match rank_structural(&self.0) {
+            Ok(ranking) => {
+                let entries: Vec<serde_json::Value> = ranking
+                    .structural
+                    .iter()
+                    .map(|e| {
+                        serde_json::json!({
+                            "semantic_id": e.semantic_id,
+                            "rank": e.rank,
+                            "verified_sufficient": e.verified_sufficient,
+                            "cost_units": e.cost.units,
+                            "sample_budget": e.cost.sample_budget,
+                        })
                     })
-                })
-                .collect();
-            Ok((
-                Some(
-                    serde_json::json!({
-                        "basis": ranking.basis.as_str(),
-                        "identity": ranking.identity(),
-                        "entries": entries,
-                    })
-                    .to_string(),
-                ),
-                None,
-            ))
-        }
-        Err(error) => Ok((None, Some(payload_error(&error)?))),
-    })
+                    .collect();
+                Ok((
+                    Some(
+                        serde_json::json!({
+                            "basis": ranking.basis.as_str(),
+                            "identity": ranking.identity(),
+                            "entries": entries,
+                        })
+                        .to_string(),
+                    ),
+                    None,
+                ))
+            }
+            Err(error) => Ok((None, Some(payload_error(&error)?))),
+        })
+    }
 }
 
 /// The study a value-of-information request is compiled against: a binary average effect of
@@ -513,6 +587,10 @@ fn evaluate_design_ranking_for_study(
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedValueRanking>()?;
+    m.add_class::<PreparedStructuralRanking>()?;
+    m.add_function(wrap_pyfunction!(prepare_structural_designs, m)?)?;
+    m.add_function(wrap_pyfunction!(prepare_design_ranking, m)?)?;
     m.add_function(wrap_pyfunction!(signal_request_fingerprint, m)?)?;
     m.add_function(wrap_pyfunction!(evaluate_design_ranking, m)?)?;
     m.add_function(wrap_pyfunction!(consume_design_ranking, m)?)?;

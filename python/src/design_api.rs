@@ -616,6 +616,74 @@ pub(crate) fn decision_target_digest(
     .transpose()
 }
 
+#[derive(IntoPyObject)]
+pub(crate) enum RankingOutput {
+    Plan(PreparedNativeRanking),
+    Ranking(DesignRanking),
+}
+
+enum RankProgram {
+    Declared(antecedent::analysis::design_planning_programs::CompiledDesignRanking),
+    Bound {
+        study: Arc<antecedent::PreparedStudy>,
+        ranker: DesignRanker,
+        target: Option<antecedent::scientific::SemanticDigest>,
+    },
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+pub(crate) struct PreparedNativeRanking {
+    inputs: RankInputs,
+    program: RankProgram,
+    seed: u64,
+}
+
+impl PreparedNativeRanking {
+    fn evaluate(&self, ctx: &antecedent::prelude::ExecutionContext) -> PyResult<DesignRanking> {
+        let inputs = &self.inputs;
+        let (ranking, measurement) = over_decisions!(inputs, eval => match &self.program {
+            RankProgram::Bound { study, ranker, target } => study
+                .rank_designs_bound(
+                    ranker,
+                    &inputs.objective,
+                    &inputs.candidates,
+                    &eval,
+                    ctx,
+                    *target,
+                )
+                .map(|ranking| (ranking, antecedent::design::rank_designs_bound_measurement())),
+
+            RankProgram::Declared(program) => {
+                let measurement = program.measurement();
+                program
+                    .execute(&eval, ctx)
+                    .map(|ranking| (ranking, measurement))
+                    .map_err(|failure| match failure {
+                        antecedent::analysis::design_planning_programs::TerminalError::Refused(
+                            refusal,
+                        ) => refusal,
+                        antecedent::analysis::design_planning_programs::TerminalError::Kernel(
+                            kernel,
+                        ) => antecedent::CausalError::from(kernel),
+                    })
+            }
+        })
+        .map_err(py_err)?;
+        Ok(ranking_view(&ranking, &measurement))
+    }
+}
+
+#[pymethods]
+impl PreparedNativeRanking {
+    #[pyo3(signature=(threads=None))]
+    fn run(&self, py: Python<'_>, threads: Option<u32>) -> PyResult<DesignRanking> {
+        detach_catch(py, move || {
+            let ctx = py_execution_context(self.seed, crate::resolve_user_threads(threads));
+            self.evaluate(&ctx)
+        })
+    }
+}
+
 /// Rank candidate designs under a full [`DesignRanker`] objective / context.
 ///
 /// `reduce_decision_regret` scores each candidate's preposterior expected value of
@@ -655,6 +723,7 @@ pub(crate) fn decision_target_digest(
     threads=None,
     prepared=None,
     decision_target=None,
+    prepare_only=false,
 ))]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn rank_designs(
@@ -684,7 +753,8 @@ pub(crate) fn rank_designs(
     threads: Option<u32>,
     prepared: Option<PyRef<'_, PyPreparedAnalysis>>,
     decision_target: Option<String>,
-) -> PyResult<DesignRanking> {
+    prepare_only: bool,
+) -> PyResult<RankingOutput> {
     let max_sample_budget = max_sample_budget.map(crate::bridge::Limit::get);
     // Python objects stay on this thread. The Monte Carlo ranking below releases the GIL.
     let (inputs, ranker, target, study) = catch_ffi(|| {
@@ -724,41 +794,24 @@ pub(crate) fn rank_designs(
 
     detach_catch(py, move || {
         let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
-        let (ranking, measurement) = over_decisions!(inputs, eval => match &study {
-            Some(study) => study
-                .rank_designs_bound(
-                    &ranker,
-                    &inputs.objective,
-                    &inputs.candidates,
-                    &eval,
-                    &ctx,
-                    target,
+        let program = match study {
+            Some(study) => RankProgram::Bound { study, ranker, target },
+            None => {
+                let compiled = over_decisions!(inputs, eval =>
+                    antecedent::analysis::design_planning_programs::compile_design_ranking(
+                        &ranker, inputs.objective.clone(), inputs.candidates.clone(), &eval, &ctx,
+                    )
                 )
-                .map(|ranking| (ranking, antecedent::design::rank_designs_bound_measurement())),
-            None => antecedent::analysis::design_planning_programs::compile_design_ranking(
-                &ranker,
-                inputs.objective.clone(),
-                inputs.candidates.clone(),
-                &eval,
-                &ctx,
-            )
-            .and_then(|program| {
-                let measurement = program.measurement();
-                program
-                    .execute(&eval, &ctx)
-                    .map(|ranking| (ranking, measurement))
-                    .map_err(|failure| match failure {
-                        antecedent::analysis::design_planning_programs::TerminalError::Refused(
-                            refusal,
-                        ) => refusal,
-                        antecedent::analysis::design_planning_programs::TerminalError::Kernel(
-                            kernel,
-                        ) => antecedent::CausalError::from(kernel),
-                    })
-            }),
-        })
-        .map_err(py_err)?;
-        Ok(ranking_view(&ranking, &measurement))
+                .map_err(py_err)?;
+                RankProgram::Declared(compiled)
+            }
+        };
+        let plan = PreparedNativeRanking { inputs, program, seed };
+        if prepare_only {
+            Ok(RankingOutput::Plan(plan))
+        } else {
+            plan.evaluate(&ctx).map(RankingOutput::Ranking)
+        }
     })
 }
 
@@ -872,6 +925,7 @@ pub(crate) fn preview_design_rank(
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedNativeRanking>()?;
     m.add_function(wrap_pyfunction!(rank_designs, m)?)?;
     m.add_function(wrap_pyfunction!(preview_design_rank, m)?)?;
     Ok(())

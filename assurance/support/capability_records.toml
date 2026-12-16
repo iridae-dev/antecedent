@@ -5509,6 +5509,9 @@ refusals = [
   { detail = "design_ranking.source_overlap_unknown", remedy = "Declare the observations of the study and prior sources in the ledger." },
 ]
 routes = [{ name = "antecedent.design.preview_ranking", stage = "prepare", claim = "none" },
+  { name = "antecedent.analysis.design_ranking.prepare", stage = "prepare", claim = "none" },
+  { name = "antecedent.analysis.design_ranking.PreparedDesignRanking.run", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.python.design.prepare_ranking", stage = "prepare", claim = "none" },
   { name = "antecedent.design.ranking_artifact", stage = "consume", claim = "point_only" },
   { name = "antecedent.design.rank_designs", stage = "evaluate", claim = "point_only", covers = ["evsi", "rank_structural", "Basis", "DesignObjective"] },
 ]
@@ -23227,6 +23230,11 @@ refusals = [
   { detail = "evidence_plan.none_certified" },
 ]
 routes = [
+  { name = "antecedent.analysis.evidence_plan.prepare_over_routes", stage = "prepare", claim = "none" },
+  { name = "antecedent.PreparedStudy.prepare_evidence_plan", stage = "prepare", claim = "none" },
+  { name = "antecedent.analysis.evidence_plan.PreparedEvidencePlan.run", stage = "identify", claim = "none" },
+  { name = "antecedent.python.design.prepare_evidence_plan", stage = "prepare", claim = "none" },
+  { name = "antecedent.python.design.PreparedEvidencePlan.run", stage = "identify", claim = "none" },
   { name = "antecedent.design.evidence_plan", stage = "identify", claim = "none" },
 ]
 fixtures = [
@@ -32063,7 +32071,10 @@ compatibility = "New publication authority for the exact native output. Existing
 search = false
 bounds = { cancellation = true }
 refusals = []
-routes = [{ name = "antecedent.CompiledStructureIdentification.execute", stage = "evaluate", claim = "none", reason_code = "not_supported" }]
+routes = [
+  { name = "antecedent.CompiledStructureIdentification.execute", stage = "evaluate", claim = "none", reason_code = "not_supported" },
+  { name = "antecedent.python.design.PreparedStructurePrior.run", stage = "evaluate", claim = "none", reason_code = "not_supported" },
+]
 fixtures = [
   { id = "design.structure_identification.artifact", role = "artifact", intent = "Check bindings to the retained method and its source inputs." },
 { id = "design.structure_identification.positive", role = "positive", intent = "A two-node bidirected edge blocks identification; removing the incoming edge at intervened T makes both structures identified.", shared_evidence = true },

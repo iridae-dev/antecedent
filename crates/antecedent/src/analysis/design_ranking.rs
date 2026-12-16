@@ -52,7 +52,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::analysis::mechanism_revision::StackedDecisionPrior;
 use crate::analysis::supplied_identity::{Declaration, Wire};
-use crate::analysis::supplied_terminal::{FamilyPublication, enter_family};
+use crate::analysis::supplied_terminal::{
+    FamilyPublication, admit_compile, enter_family, enter_lowered_program, lower_family,
+};
 use crate::planner::PhysicalExecutionPlan;
 use crate::planner::lowered::ProgramCell;
 use crate::support::DeferredPublications;
@@ -1140,6 +1142,46 @@ fn ranking_question(tag: &str, wire: &DesignRankingRequestWire) -> [u8; 32] {
     declaration.finish()
 }
 
+/// A checked decision, prior and candidate set for study-independent ranking.
+pub struct PreparedDesignRanking {
+    lowered: Arc<crate::planner::lowered::LoweredProgram>,
+    inputs: Prepared,
+}
+
+/// Check and retain a ranking declaration without computing information values.
+///
+/// # Errors
+/// A nested public compile, lowering refusal or invalid decision, prior or candidate.
+pub fn prepare(
+    wire: DesignRankingRequestWire,
+    ctx: &ExecutionContext,
+) -> Result<PreparedDesignRanking, DesignRankingError> {
+    admit_compile(ctx).map_err(DesignRankingError::Compile)?;
+    let lowered = lower_family(
+        ProgramCell::DesignRankingEvaluation,
+        "design_ranking::evaluate",
+        ranking_question("antecedent.design_ranking_evaluation.v2", &wire),
+    )
+    .map_err(DesignRankingError::Compile)?;
+    let inputs = Prepared::try_from(wire)?;
+    Ok(PreparedDesignRanking { lowered, inputs })
+}
+
+impl PreparedDesignRanking {
+    /// Recheck the ranking and valuation gates and recompute every score.
+    ///
+    /// # Errors
+    /// The evaluation, support, budget and artifact refusals of [`evaluate`].
+    pub fn run(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<DesignRankingEvaluation, DesignRankingError> {
+        let (scoped, publication) =
+            enter_lowered_program(ctx, ProgramCell::DesignRankingEvaluation, &self.lowered)?;
+        run_ranking(&self.inputs, &scoped, publication)
+    }
+}
+
 /// Evaluate every declared candidate's EVSI through the existing decision-regret path and
 /// seal the ranking, under the caller's `ctx`.
 ///
@@ -1164,8 +1206,16 @@ pub fn evaluate(
         ranking_question("antecedent.design_ranking_evaluation.v2", &wire),
     )?;
     let prepared = Prepared::try_from(wire)?;
+    run_ranking(&prepared, &scoped, publication)
+}
+
+fn run_ranking(
+    prepared: &Prepared,
+    scoped: &ExecutionContext,
+    publication: FamilyPublication,
+) -> Result<DesignRankingEvaluation, DesignRankingError> {
     let valuations = prepared.enter_valuations()?;
-    let result = evaluate_prepared(&prepared, &scoped, None);
+    let result = evaluate_prepared(prepared, scoped, None);
     publish_valuations(valuations, &result);
     publication.finish(result)
 }

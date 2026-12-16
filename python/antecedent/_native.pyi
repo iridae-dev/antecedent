@@ -4922,6 +4922,10 @@ def rank_root_causes(
     seed: int = 0,
     threads: int | None = None,
 ) -> list[Contribution]: ...
+class PreparedNativeRanking:
+    def run(self, threads: int | None = None) -> DesignRanking: ...
+
+@overload
 def rank_designs(
     graph_weights: list[float],
     identified: bytes,
@@ -4949,6 +4953,37 @@ def rank_designs(
     threads: int | None = None,
     prepared: PreparedAnalysis | None = None,
     decision_target: str | None = None,
+    prepare_only: Literal[True],
+) -> PreparedNativeRanking: ...
+@overload
+def rank_designs(
+    graph_weights: list[float],
+    identified: bytes,
+    graph_keys: list[int],
+    candidates: list[dict[str, Any]],
+    objective: str | dict[str, Any] | None = None,
+    *,
+    query_id: int | None = None,
+    model_ids: list[int] | None = None,
+    decision_id: int | None = None,
+    query_id_unlock: list[tuple[int, list[int]]] | None = None,
+    env_id_unlock: list[tuple[int, list[int]]] | None = None,
+    identified_under_intervention: list[int] | None = None,
+    graph_features: list[int] | None = None,
+    effect_width: dict[str, Any] | None = None,
+    model_loglik: dict[str, Any] | None = None,
+    decision: dict[str, Any] | None = None,
+    max_cost: float | None = None,
+    max_sample_budget: int | None = None,
+    min_batches: int = 2,
+    max_batches: int = 64,
+    batch_size: int = 8,
+    rank_uncertainty_threshold: float = 0.05,
+    seed: int = 0,
+    threads: int | None = None,
+    prepared: PreparedAnalysis | None = None,
+    decision_target: str | None = None,
+    prepare_only: Literal[False] = False,
 ) -> DesignRanking: ...
 def preview_design_rank(
     prepared: PreparedAnalysis,
@@ -7488,6 +7523,17 @@ class FailureStage:
     def templates(self) -> dict[str, Any]: ...
     def next_actions(self) -> list[dict[str, Any]]: ...
     def capability_report(self) -> dict[str, Any]: ...
+    def prepare(
+        self,
+        candidates_json: str,
+        objective: str,
+        *,
+        max_operations: int,
+        max_depth: int,
+        memory_bytes: int | None = None,
+        value_json: str | None = None,
+        cancel: CancellationToken | None = None,
+    ) -> PreparedEvidenceSearch: ...
     def plan(
         self,
         candidates_json: str,
@@ -7499,6 +7545,9 @@ class FailureStage:
         value_json: str | None = None,
         cancel: CancellationToken | None = None,
     ) -> EvidencePlanStage: ...
+
+class PreparedEvidenceSearch:
+    def run(self, *, memory_bytes: int | None = None, cancel: CancellationToken | None = None) -> EvidencePlanStage: ...
 
 class EvidencePlanStage:
     @property
@@ -7543,6 +7592,17 @@ def consume_evidence_plan(
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> EvidencePlanStage: ...
+class PreparedStructurePosterior:
+    def run(self) -> tuple[list[bool], list[bool] | None]: ...
+
+def prepare_structure_posterior(
+    graphs: list[Admg],
+    weights: list[float],
+    keys: list[int],
+    treatment: str,
+    outcome: str,
+    interventions: list[str] | None = None,
+) -> PreparedStructurePosterior: ...
 def identify_structure_posterior(
     graphs: list[Admg],
     weights: list[float],
@@ -9207,6 +9267,21 @@ class ScoreResumeHandle:
     ) -> tuple[str | None, str | None]: ...
 
 def signal_request_fingerprint(signal_json: str, candidate_id: str, sample_size: int) -> str: ...
+class PreparedValueRanking:
+    def run(self, *, memory_bytes: int | None = None, cancel: CancellationToken | None = None) -> tuple[str | None, bytes | None, str | None]: ...
+
+class PreparedStructuralRanking:
+    def run(self) -> tuple[str | None, str | None]: ...
+
+def prepare_structural_designs(candidates_json: str) -> PreparedStructuralRanking: ...
+def prepare_design_ranking(
+    request_json: str,
+    artifact_id: str,
+    checked_prior: CheckedPriorSignal | None = None,
+    *,
+    memory_bytes: int | None = None,
+    cancel: CancellationToken | None = None,
+) -> tuple[PreparedValueRanking | None, str | None]: ...
 def evaluate_design_ranking(
     request_json: str,
     artifact_id: str,

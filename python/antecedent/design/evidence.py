@@ -53,7 +53,7 @@ from .._columns import coerce_fields
 from .._deprecation import accessor_deprecated, fields_deprecated
 from .._refusal import raise_refusal
 from ..errors import CausalTypeError, CausalValueError
-from ..execution import Execution, native_controls
+from ..execution import Execution, native_controls, resolve_execution
 from ..measurement import Measurement, measurement_of
 from ..repair import (
     CandidateGeneration,
@@ -634,6 +634,67 @@ def evidence_plan(
     (:class:`~antecedent.repair.RepairBudgetRefusal`) and the value evaluation's own
     ``design_ranking`` refusals.
     """
+    inputs = _plan_inputs(contract, candidates, objective, limits, value)
+    policy = resolve_execution(execution)
+    stage = _run(
+        policy,
+        contract._stage.plan,
+        **inputs,
+        memory_bytes=policy.limits.memory_bytes,
+        cancel=policy.cancel,
+    )
+    return EvidencePlan(stage)
+
+
+def prepare_evidence_plan(
+    contract: FailureContract,
+    candidates: Sequence[StudyCandidate],
+    objective: Literal["minimize_cost", "minimize_sample_budget"] = "minimize_cost",
+    limits: RepairLimits | None = None,
+    *,
+    value: EvidenceValue | None = None,
+    execution: Execution | None = None,
+) -> PreparedEvidencePlan:
+    """Bind the candidates and routes. Search and valuation occur on each run."""
+    policy = resolve_execution(execution)
+    inputs = _plan_inputs(contract, candidates, objective, limits, value)
+    plan = _run(
+        policy,
+        contract._stage.prepare,
+        **inputs,
+        memory_bytes=policy.limits.memory_bytes,
+        cancel=policy.cancel,
+    )
+    return PreparedEvidencePlan(plan, policy)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedEvidencePlan:
+    """A fixed question for the complete theorem-route search."""
+
+    _plan: _native.PreparedEvidenceSearch
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> EvidencePlan:
+        """Recheck search limits, verify routes and value the verified options."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        return EvidencePlan(
+            _run(
+                policy,
+                self._plan.run,
+                memory_bytes=policy.limits.memory_bytes,
+                cancel=policy.cancel,
+            )
+        )
+
+
+def _plan_inputs(
+    contract: FailureContract,
+    candidates: Sequence[StudyCandidate],
+    objective: str,
+    limits: RepairLimits | None,
+    value: EvidenceValue | None,
+) -> dict[str, Any]:
     if not isinstance(contract, FailureContract):
         raise CausalTypeError("evidence_plan requires a repair.FailureContract")
     candidates = tuple(candidates)
@@ -648,19 +709,13 @@ def evidence_plan(
         value_text = None if value is None else json.dumps(value._wire(), allow_nan=False)
     except ValueError as error:
         raise CausalValueError("a declaration contains a non-finite number") from error
-    execution = Execution() if execution is None else execution
-    stage = _run(
-        execution,
-        contract._stage.plan,
-        json.dumps([c._wire() for c in candidates]),
-        objective,
+    return dict(
+        candidates_json=json.dumps([c._wire() for c in candidates]),
+        objective=objective,
         max_operations=_count(limits.max_operations, "max_operations"),
         max_depth=_count(limits.max_depth, "max_depth"),
-        memory_bytes=execution.limits.memory_bytes,
         value_json=value_text,
-        cancel=execution.cancel,
     )
-    return EvidencePlan(stage)
 
 
 def consume_plan(
@@ -896,6 +951,8 @@ def rank_studies(
 
 
 __all__ = [
+    "PreparedEvidencePlan",
+    "prepare_evidence_plan",
     "ConfounderDecision",
     "ConfounderPrior",
     "EvidencePlan",

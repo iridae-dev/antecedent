@@ -552,6 +552,14 @@ fn design_ranking_orders_by_net_value_matching_the_enumerated_evsi_and_cost() {
 
     let ctx = ctx();
     let forward = evaluate(ranking_wire(three_signals()), &ctx).unwrap();
+    let prepared =
+        antecedent::analysis::design_ranking::prepare(ranking_wire(three_signals()), &ctx).unwrap();
+    let expected = forward.export("ranking").unwrap();
+    for _ in 0..2 {
+        let repeated = prepared.run(&ctx).unwrap();
+        assert_eq!(repeated.export("ranking").unwrap(), expected);
+        assert_eq!(repeated.identity(), forward.identity());
+    }
     let mut reversed_input = three_signals();
     reversed_input.reverse();
     let reversed = evaluate(ranking_wire(reversed_input), &ctx).unwrap();
@@ -715,6 +723,17 @@ fn evidence_plan_puts_verified_studies_first_ordered_by_net_value_under_the_cost
     };
 
     let result = plan_over_routes(&routes, names(), &request(0.01), &ctx).unwrap();
+    let prepared = antecedent::analysis::evidence_plan::prepare_over_routes(
+        routes.clone(),
+        names(),
+        request(0.01),
+        &ctx,
+    )
+    .unwrap();
+    let expected = result.export("evidence").unwrap();
+    for _ in 0..2 {
+        assert_eq!(prepared.run(&ctx).unwrap().export("evidence").unwrap(), expected);
+    }
     let plan = &result.plan;
     assert_eq!(plan.outcome, PlanOutcome::Closing);
     assert_eq!(plan.status(), None);

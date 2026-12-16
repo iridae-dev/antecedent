@@ -32,8 +32,14 @@ sample size or minimum detectable effect of a randomized design; a plan's
 
 from __future__ import annotations
 
+from collections.abc import Callable as _Callable
+from typing import Any as _Any
+from typing import ParamSpec as _ParamSpec
+from typing import overload as _overload
+
 from .._native import DecisionEvaluation
 from .._native import evaluate_decision_py as evaluate_decision
+from ..errors import CausalTypeError as _CausalTypeError
 from . import planning as planning
 from ._declarations import (
     ARTIFACT_KIND,
@@ -78,6 +84,7 @@ from .evidence import (
     PlanOutcome,
     PlanRoute,
     PlanUnlocks,
+    PreparedEvidencePlan,
     RankedStudy,
     StudyRanking,
     StudyValue,
@@ -86,6 +93,7 @@ from .evidence import (
     confounder_decision,
     consume_plan,
     evidence_plan,
+    prepare_evidence_plan,
     rank_studies,
 )
 from .objectives import (
@@ -105,9 +113,11 @@ from .plans import (
     Environment,
     Experiment,
     Measurement,
+    PreparedStructurePrior,
     Sampling,
     StructurePrior,
 )
+from .prior_signal import CheckedPriorSignal, PriorSignalSource, adapt_prior_to_signal
 from .ranking import (
     Basis,
     ConstraintViolation,
@@ -116,9 +126,11 @@ from .ranking import (
     IdentificationCandidate,
     IdentificationGate,
     ObjectiveCandidate,
+    PreparedDesignRanking,
     RankingObligation,
     RankingPreview,
     evsi,
+    prepare_ranking,
     preview_ranking,
     rank_designs,
 )
@@ -130,7 +142,53 @@ from .structural import (
 )
 from .winning_design import WinningDesign, project_winning_design
 
+_P = _ParamSpec("_P")
+
+
+@_overload
+def prepare(
+    operation: _Callable[_P, EvidencePlan], /, *args: _P.args, **kwargs: _P.kwargs
+) -> PreparedEvidencePlan: ...
+
+
+@_overload
+def prepare(
+    operation: _Callable[_P, DesignRankingResult], /, *args: _P.args, **kwargs: _P.kwargs
+) -> PreparedDesignRanking: ...
+
+
+@_overload
+def prepare(
+    operation: _Callable[_P, StructurePrior], /, *args: _P.args, **kwargs: _P.kwargs
+) -> PreparedStructurePrior: ...
+
+
+def prepare(
+    operation: _Callable[..., object], /, *args: _Any, **kwargs: _Any
+) -> PreparedEvidencePlan | PreparedDesignRanking | PreparedStructurePrior:
+    """Bind a design question before scoring, identifying graphs or searching routes.
+
+    Use the original operation and its arguments, for example
+    ``design.prepare(design.rank_designs, candidates, prior=prior).run()``.
+    """
+    if operation is evidence_plan:
+        return prepare_evidence_plan(*args, **kwargs)
+    if operation is rank_designs:
+        return prepare_ranking(*args, **kwargs)
+    if operation == StructurePrior.from_graphs:
+        return StructurePrior.prepare(*args, **kwargs)
+    raise _CausalTypeError(
+        "expected design.rank_designs, design.evidence_plan or StructurePrior.from_graphs"
+    )
+
+
 __all__ = [
+    "prepare",
+    "prepare_evidence_plan",
+    "prepare_ranking",
+    "PreparedEvidencePlan",
+    "PreparedDesignRanking",
+    "PreparedStructurePrior",
     "ARTIFACT_KIND",
     "CALIBRATION",
     "RESULT_LINK_ID",
@@ -220,5 +278,3 @@ __all__ = [
     "rank_structural",
     "rank_studies",
 ]
-
-from .prior_signal import CheckedPriorSignal, PriorSignalSource, adapt_prior_to_signal

@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import json
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, fields, is_dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -47,7 +47,7 @@ from .._native import consume_design_ranking as _consume_native
 from .._native import evaluate_design_ranking as _evaluate
 from .._refusal import raise_refusal
 from ..errors import CausalTypeError, CausalValueError
-from ..execution import Execution, native_controls
+from ..execution import Execution, native_controls, resolve_execution
 from ..external import LineageLink
 from ..measurement import Measurement, measurement_of
 from ._declarations import (
@@ -83,6 +83,8 @@ from .structural import (
     StructuralEntry,
     StructuralRanking,
     _rank_structural_result,
+    _structural_result,
+    _structural_wire,
 )
 
 if TYPE_CHECKING:
@@ -615,6 +617,7 @@ def _unlocks(
 
 
 def _native_plan_ranking(
+    prepare_only: bool,
     plans: Sequence[DesignPlan],
     prior: StructurePrior,
     *,
@@ -649,8 +652,11 @@ def _native_plan_ranking(
         objective=objective,
     )
     execution = Execution() if execution is None else execution
+    if prepare_only:
+        options["prepare_only"] = True
+    rank: Callable[..., Any] = _native.rank_designs
     return execution._call(
-        _native.rank_designs,
+        rank,
         **wire,
         max_cost=max_cost,
         max_sample_budget=max_sample_budget,
@@ -827,6 +833,86 @@ def rank_designs(
     their declared positions. :func:`preview_ranking` reads the same obligations without
     scoring.
     """
+    result = _dispatch_ranking(False, **locals())
+    assert isinstance(result, DesignRankingResult)
+    return result
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedDesignRanking:
+    """A fixed ranking declaration. No candidate has been scored."""
+
+    _run: Callable[[Execution], DesignRankingResult] = field(repr=False)
+    _execution: Execution | None = field(repr=False)
+
+    def run(self, *, execution: Execution | None = None) -> DesignRankingResult:
+        """Recheck the contract, score candidates and replay any produced artifact."""
+        policy = resolve_execution(self._execution if execution is None else execution)
+        return self._run(policy)
+
+
+def prepare_ranking(
+    candidates: Sequence[DesignPlan] | Sequence[Candidate] | Sequence[StructuralCandidate],
+    *,
+    objective: DesignObjective | None = None,
+    decision: DesignDecision | None = None,
+    prior: StructurePrior | None = None,
+    query_id: int = 0,
+    variable_unlocks: Mapping[int, Sequence[int]] | None = None,
+    environment_unlocks: Mapping[int, Sequence[int]] | None = None,
+    max_cost: float | None = None,
+    max_sample_budget: int | None = None,
+    min_identification: float = 0.0,
+    signal: SignalSpec | None = None,
+    cost_map: CostMap | None = None,
+    require_net_value: bool = False,
+    prior_observations: Sequence[str] = (),
+    source_digests: Sequence[str] = (),
+    mc_error_tolerance: float | None = None,
+    tie_tolerance: float | None = None,
+    max_candidates: int | None = None,
+    artifact_id: str | None = None,
+    monte_carlo: MonteCarlo | None = None,
+    rng_seed: int = 0,
+    execution: Execution | None = None,
+    study: PreparedAnalysis[Any] | None = None,
+    decision_target: str | None = None,
+) -> PreparedDesignRanking:
+    """Bind the same declaration accepted by rank_designs before scoring."""
+    result = _dispatch_ranking(True, **locals())
+    assert isinstance(result, PreparedDesignRanking)
+    return result
+
+
+def _dispatch_ranking(
+    prepare_only: bool,
+    /,
+    candidates: Sequence[DesignPlan] | Sequence[Candidate] | Sequence[StructuralCandidate],
+    *,
+    objective: DesignObjective | None = None,
+    decision: DesignDecision | None = None,
+    prior: StructurePrior | None = None,
+    query_id: int = 0,
+    variable_unlocks: Mapping[int, Sequence[int]] | None = None,
+    environment_unlocks: Mapping[int, Sequence[int]] | None = None,
+    max_cost: float | None = None,
+    max_sample_budget: int | None = None,
+    min_identification: float = 0.0,
+    signal: SignalSpec | None = None,
+    cost_map: CostMap | None = None,
+    require_net_value: bool = False,
+    prior_observations: Sequence[str] = (),
+    source_digests: Sequence[str] = (),
+    mc_error_tolerance: float | None = None,
+    tie_tolerance: float | None = None,
+    max_candidates: int | None = None,
+    artifact_id: str | None = None,
+    monte_carlo: MonteCarlo | None = None,
+    rng_seed: int = 0,
+    execution: Execution | None = None,
+    study: PreparedAnalysis[Any] | None = None,
+    decision_target: str | None = None,
+) -> DesignRankingResult | PreparedDesignRanking:
     if isinstance(candidates, (str, bytes)) or not isinstance(candidates, Sequence):
         raise CausalTypeError("candidates must be a sequence")
     if not candidates:
@@ -877,16 +963,16 @@ def rank_designs(
             rng_seed=rng_seed,
             execution=execution is not None,
         )
-        structural = _rank_structural_result(
-            [c for c in candidates if isinstance(c, StructuralCandidate)]
-        )
-        return DesignRankingResult(
-            basis="structural_sufficiency_cost",
-            candidates=structural.entries,
-            search=DesignSearchReceipt(len(candidates), len(candidates), False, ()),
-            calibration="not_measured",
-            _structural=structural,
-        )
+        declared = [c for c in candidates if isinstance(c, StructuralCandidate)]
+        if prepare_only:
+            structure_plan = _native.prepare_structural_designs(_structural_wire(declared))
+            return PreparedDesignRanking(
+                lambda policy: _structural_view(
+                    _structural_result(*policy._call(structure_plan.run))
+                ),
+                execution,
+            )
+        return _structural_view(_rank_structural_result(declared))
     if decision is not None and objective is not None:
         raise CausalValueError(
             "objective= ranks native plans; decision= ranks signal-provider studies; choose one"
@@ -921,6 +1007,7 @@ def rank_designs(
             min_identification=min_identification,
         )
         return _rank_plans(
+            prepare_only,
             _check_plans(candidates),
             prior,
             query_id=_count(query_id, "query_id"),
@@ -956,6 +1043,7 @@ def rank_designs(
     if not all(isinstance(c, Candidate) for c in studies):
         raise CausalTypeError("with decision=, candidates must be design.Candidate studies")
     return _rank_value(
+        prepare_only,
         decision,
         [c for c in studies if isinstance(c, Candidate)],
         prior=prior,
@@ -978,7 +1066,19 @@ def rank_designs(
     )
 
 
+def _structural_view(structural: StructuralRanking) -> DesignRankingResult:
+    n = len(structural.entries)
+    return DesignRankingResult(
+        basis="structural_sufficiency_cost",
+        candidates=structural.entries,
+        search=DesignSearchReceipt(n, n, False, ()),
+        calibration="not_measured",
+        _structural=structural,
+    )
+
+
 def _rank_plans(
+    prepare_only: bool,
     plans: list[DesignPlan],
     prior: StructurePrior,
     *,
@@ -993,10 +1093,11 @@ def _rank_plans(
     objective: DesignObjective | None = None,
     study: Any = None,
     decision_target: str | None = None,
-) -> DesignRankingResult:
+) -> DesignRankingResult | PreparedDesignRanking:
     if not isinstance(prior, StructurePrior):
         raise CausalTypeError("prior must be a design.StructurePrior")
     native = _native_plan_ranking(
+        prepare_only,
         plans,
         prior,
         query_id=query_id,
@@ -1012,6 +1113,25 @@ def _rank_plans(
         decision_target=decision_target,
     )
     ids = [plan_id(p, i) for i, p in enumerate(plans)]
+    if prepare_only:
+
+        def score(policy: Execution) -> DesignRankingResult:
+            return _plan_result(
+                policy._call(native.run, policy.threads), ids, plans, prior, query_id, objective
+            )
+
+        return PreparedDesignRanking(score, execution)
+    return _plan_result(native, ids, plans, prior, query_id, objective)
+
+
+def _plan_result(
+    native: Any,
+    ids: list[str],
+    plans: list[DesignPlan],
+    prior: StructurePrior,
+    query_id: int,
+    objective: DesignObjective | None,
+) -> DesignRankingResult:
     baseline = _identified_mass(prior)
     entry_type = IdentificationCandidate if objective is None else ObjectiveCandidate
     ranked = tuple(
@@ -1061,7 +1181,7 @@ def _rank_plans(
         ),
         candidates=ranked,
         search=DesignSearchReceipt(
-            supplied=len(plans),
+            supplied=len(ids),
             evaluated=len(ranked),
             truncated=False,
             unevaluated_ids=tuple(ids[i] for i in excluded),
@@ -1084,6 +1204,7 @@ def _identified_mass(prior: StructurePrior) -> float:
 
 
 def _gate(
+    prepare_only: bool,
     studies: list[Candidate],
     prior: StructurePrior,
     *,
@@ -1094,7 +1215,7 @@ def _gate(
     monte_carlo: MonteCarlo | None,
     rng_seed: int,
     execution: Execution | None,
-) -> IdentificationGate:
+) -> Callable[[Execution], IdentificationGate]:
     if not math.isfinite(threshold) or not 0.0 <= threshold <= 1.0:
         raise CausalValueError("min_identification must be a probability in [0, 1]")
     plans = [c.plan for c in studies]
@@ -1104,6 +1225,7 @@ def _gate(
             f"prior= gates on identification, so each candidate needs a plan; none for {missing}"
         )
     native = _native_plan_ranking(
+        prepare_only,
         [p for p in plans if p is not None],
         prior,
         query_id=query_id,
@@ -1115,6 +1237,17 @@ def _gate(
         rng_seed=rng_seed,
         execution=execution,
     )
+
+    def run(policy: Execution) -> IdentificationGate:
+        ranking = policy._call(native.run, policy.threads) if prepare_only else native
+        return _gate_result(ranking, studies, prior, query_id, threshold)
+
+    return run
+
+
+def _gate_result(
+    native: Any, studies: list[Candidate], prior: StructurePrior, query_id: int, threshold: float
+) -> IdentificationGate:
     baseline = sum(
         w for w, identified in zip(prior.weights, prior.identified, strict=True) if identified
     ) / sum(prior.weights)
@@ -1133,6 +1266,7 @@ def _gate(
 
 
 def _rank_value(
+    prepare_only: bool,
     decision: DesignDecision,
     studies: list[Candidate],
     *,
@@ -1153,10 +1287,13 @@ def _rank_value(
     monte_carlo: MonteCarlo | None,
     rng_seed: int,
     execution: Execution | None,
-) -> DesignRankingResult:
-    gate: IdentificationGate | None = None
+) -> DesignRankingResult | PreparedDesignRanking:
+    prior_observations = tuple(prior_observations)
+    source_digests = tuple(source_digests)
+    gate_run = None
     if prior is not None:
-        gate = _gate(
+        gate_run = _gate(
+            prepare_only,
             studies,
             prior,
             query_id=query_id,
@@ -1167,38 +1304,78 @@ def _rank_value(
             rng_seed=rng_seed,
             execution=execution,
         )
-        passed = {e.id for e in gate.entries if e.passed}
-        studies = [c for c in studies if c.id in passed]
-        if not studies:
-            raise CausalValueError(
-                f"every candidate failed the identification gate (min_identification="
-                f"{min_identification:g}); nothing to value"
+
+    def declaration(selected: list[Candidate]) -> str:
+        request = _request_wire(
+            decision,
+            selected,
+            signal=signal,
+            cost_map=cost_map,
+            require_net_value=require_net_value,
+            prior_observations=prior_observations,
+            source_digests=source_digests,
+            rng_seed=rng_seed,
+            mc_error_tolerance=mc_error_tolerance,
+            tie_tolerance=tie_tolerance,
+            max_candidates=max_candidates,
+            monte_carlo=monte_carlo,
+        )
+        try:
+            return json.dumps(request, allow_nan=False)
+        except ValueError as error:
+            _refuse_non_finite_signal_table(selected)
+            raise CausalValueError("a declaration contains a non-finite number") from error
+
+    if prepare_only and gate_run is None:
+        plan, refusal = _native.prepare_design_ranking(
+            declaration(studies),
+            artifact_id,
+            decision.prior._checked,
+            **native_controls(execution, memory="memory_bytes", cancel="cancel"),
+        )
+        raise_refusal(refusal, _refusal_type)
+        assert plan is not None
+
+        def score(policy: Execution) -> DesignRankingResult:
+            return _value_result(
+                None,
+                *policy._call(
+                    plan.run, **native_controls(policy, memory="memory_bytes", cancel="cancel")
+                ),
             )
-    request = _request_wire(
-        decision,
-        studies,
-        signal=signal,
-        cost_map=cost_map,
-        require_net_value=require_net_value,
-        prior_observations=prior_observations,
-        source_digests=source_digests,
-        rng_seed=rng_seed,
-        mc_error_tolerance=mc_error_tolerance,
-        tie_tolerance=tie_tolerance,
-        max_candidates=max_candidates,
-        monte_carlo=monte_carlo,
-    )
-    try:
-        text = json.dumps(request, allow_nan=False)
-    except ValueError as error:
-        _refuse_non_finite_signal_table(studies)
-        raise CausalValueError("a declaration contains a non-finite number") from error
-    body, artifact, refusal = _evaluate(
-        text,
-        artifact_id,
-        decision.prior._checked,
-        **native_controls(execution, memory="memory_bytes", cancel="cancel"),
-    )
+
+        return PreparedDesignRanking(score, execution)
+
+    def evaluate(policy: Execution) -> DesignRankingResult:
+        selected = studies
+        gate = gate_run(policy) if gate_run is not None else None
+        if gate is not None:
+            passed = {e.id for e in gate.entries if e.passed}
+            selected = [c for c in studies if c.id in passed]
+            if not selected:
+                raise CausalValueError(
+                    f"every candidate failed the identification gate (min_identification="
+                    f"{min_identification:g}); nothing to value"
+                )
+        text = declaration(selected)
+        return _value_result(
+            gate,
+            *_evaluate(
+                text,
+                artifact_id,
+                decision.prior._checked,
+                **native_controls(policy, memory="memory_bytes", cancel="cancel"),
+            ),
+        )
+
+    if prepare_only:
+        return PreparedDesignRanking(evaluate, execution)
+    return evaluate(resolve_execution(execution))
+
+
+def _value_result(
+    gate: IdentificationGate | None, body: str | None, artifact: bytes | None, refusal: str | None
+) -> DesignRankingResult:
     raise_refusal(refusal, _refusal_type)
     assert body is not None and artifact is not None
     wire = json.loads(body)
@@ -1349,6 +1526,8 @@ def preview_ranking(
 
 
 __all__ = [
+    "PreparedDesignRanking",
+    "prepare_ranking",
     "Basis",
     "ConstraintViolation",
     "DesignRankingResult",

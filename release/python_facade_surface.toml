@@ -1248,6 +1248,18 @@ python = "native:python/src/winning_design_api.rs"
 reason = "project_winning_design copies the ranking's stored rank-0 candidate id and sample size; not_scientific, no support or coverage unit"
 
 [[entry]]
+rust = "antecedent::analysis::design_ranking::PreparedDesignRanking"
+kind = "type"
+status = "bound"
+python = "antecedent.design.ranking.PreparedDesignRanking"
+
+[[entry]]
+rust = "antecedent::analysis::design_ranking::prepare"
+kind = "fn"
+status = "bound"
+python = "antecedent.design.ranking.prepare_ranking"
+
+[[entry]]
 rust = "antecedent::analysis::design_ranking::evaluate"
 kind = "fn"
 status = "bound"
@@ -1351,6 +1363,18 @@ rust = "antecedent::analysis::discretized_composition::consume_discretized_compo
 kind = "fn"
 status = "bound"
 python = "antecedent.discretized_composition.consume_discretized_composition"
+
+[[entry]]
+rust = "antecedent::analysis::evidence_plan::PreparedEvidencePlan"
+kind = "type"
+status = "bound"
+python = "antecedent.design.evidence.PreparedEvidencePlan"
+
+[[entry]]
+rust = "antecedent::analysis::evidence_plan::prepare_over_routes"
+kind = "fn"
+status = "bound"
+python = "antecedent.design.evidence.prepare_evidence_plan"
 
 [[entry]]
 rust = "antecedent::analysis::evidence_plan::plan_over_routes"

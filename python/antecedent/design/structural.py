@@ -63,6 +63,10 @@ def _rank_structural_result(candidates: Sequence[StructuralCandidate]) -> Struct
     identification probability nor a value of information: it never reports either. Use
     :func:`antecedent.design.rank_designs` once a structure prior or a decision exists.
     """
+    return _structural_result(*_rank_structural(_structural_wire(candidates)))
+
+
+def _structural_wire(candidates: Sequence[StructuralCandidate]) -> str:
     wire = [
         {
             "semantic_id": c.id,
@@ -72,7 +76,10 @@ def _rank_structural_result(candidates: Sequence[StructuralCandidate]) -> Struct
         }
         for c in candidates
     ]
-    body, refusal = _rank_structural(json.dumps(wire))
+    return json.dumps(wire)
+
+
+def _structural_result(body: str | None, refusal: str | None) -> StructuralRanking:
     raise_refusal(refusal, _refusal_type)
     assert body is not None
     parsed = json.loads(body)

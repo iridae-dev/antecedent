@@ -16,8 +16,8 @@ use antecedent::analysis::design_planning_programs::{
     TerminalError, compile_graph_identification, compile_structure_identification,
 };
 use antecedent::analysis::evidence_plan::{
-    EvidencePlanFacadeError, EvidencePlanRequest, EvidenceValueRequest, plan_over_routes,
-    variable_names,
+    EvidencePlanFacadeError, EvidencePlanRequest, EvidenceValueRequest, PreparedEvidencePlan,
+    plan_over_routes, prepare_over_routes, variable_names,
 };
 use antecedent::analysis::fallback::{failure_capability_parts, failure_next_actions};
 use antecedent::analysis::repair::{
@@ -321,6 +321,43 @@ impl FailureStage {
         crate::transport_z_api::to_py_json(py, &generation_json(&generation, &self.names))
     }
 
+    /// Bind the declaration without executing a repair or valuation.
+    #[pyo3(signature = (candidates_json, objective, *, max_operations, max_depth, memory_bytes=None, value_json=None, cancel=None))]
+    #[allow(clippy::too_many_arguments)] // Mirrors the Python signature.
+    fn prepare(
+        &self,
+        py: Python<'_>,
+        candidates_json: &str,
+        objective: &str,
+        max_operations: usize,
+        max_depth: usize,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
+        value_json: Option<&str>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<PreparedEvidenceSearch> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+        let request = plan_request(
+            &self.names,
+            candidates_json,
+            objective,
+            max_operations,
+            max_depth,
+            memory_bytes,
+            value_json,
+        )?;
+        let ctx = execution_context(0, memory_bytes, cancel);
+        let program = crate::detach_catch(py, move || {
+            prepare_over_routes(self.routes.clone(), self.names.clone(), request, &ctx)
+                .map_err(|e| facade_error(&e))
+        })?;
+        Ok(PreparedEvidenceSearch {
+            program,
+            observed: self.observed.clone(),
+            routes: self.routes.clone(),
+            names: self.names.clone(),
+        })
+    }
+
     /// Verify every declared study on every route and order the options.
     #[pyo3(signature = (candidates_json, objective, *, max_operations, max_depth, memory_bytes=None, value_json=None, cancel=None))]
     #[allow(clippy::too_many_arguments)] // Mirrors the Python signature.
@@ -336,32 +373,15 @@ impl FailureStage {
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<EvidencePlanStage> {
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
-        let objective = match objective {
-            "minimize_cost" => RepairObjective::MinimizeCost,
-            "minimize_sample_budget" => RepairObjective::MinimizeSampleBudget,
-            other => {
-                return Err(crate::value_err(format!(
-                    "unknown objective {other:?}; use minimize_cost or minimize_sample_budget"
-                )));
-            }
-        };
-        let candidates = parse_candidates(&self.names, candidates_json)?;
-        let value: Option<EvidenceValueRequest> = value_json
-            .map(|text| {
-                serde_json::from_str(text)
-                    .map_err(|e| crate::value_err(format!("invalid value declaration: {e}")))
-            })
-            .transpose()?;
-        let request = EvidencePlanRequest {
-            candidates,
+        let request = plan_request(
+            &self.names,
+            candidates_json,
             objective,
-            limits: RepairLimits {
-                search: SearchLimits { operations: max_operations, depth: max_depth },
-                memory_limit_bytes: crate::transport_common::search_memory_cap(memory_bytes),
-            },
-            sensitivity: None,
-            value,
-        };
+            max_operations,
+            max_depth,
+            memory_bytes,
+            value_json,
+        )?;
         let routes = self.routes.clone();
         let names = self.names.clone();
         let observed = self.observed.clone();
@@ -379,6 +399,80 @@ impl FailureStage {
             generation: Some(generation),
             unlocks: Some(unlocks),
             artifact,
+        })
+    }
+}
+
+fn plan_request(
+    names: &[String],
+    candidates_json: &str,
+    objective: &str,
+    max_operations: usize,
+    max_depth: usize,
+    memory_bytes: Option<u64>,
+    value_json: Option<&str>,
+) -> PyResult<EvidencePlanRequest> {
+    let objective = match objective {
+        "minimize_cost" => RepairObjective::MinimizeCost,
+        "minimize_sample_budget" => RepairObjective::MinimizeSampleBudget,
+        other => {
+            return Err(crate::value_err(format!(
+                "unknown objective {other:?}; use minimize_cost or minimize_sample_budget"
+            )));
+        }
+    };
+    let candidates = parse_candidates(names, candidates_json)?;
+    let value: Option<EvidenceValueRequest> = value_json
+        .map(|text| {
+            serde_json::from_str(text)
+                .map_err(|e| crate::value_err(format!("invalid value declaration: {e}")))
+        })
+        .transpose()?;
+    let request = EvidencePlanRequest {
+        candidates,
+        objective,
+        limits: RepairLimits {
+            search: SearchLimits { operations: max_operations, depth: max_depth },
+            memory_limit_bytes: crate::transport_common::search_memory_cap(memory_bytes),
+        },
+        sensitivity: None,
+        value,
+    };
+    Ok(request)
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedEvidenceSearch {
+    program: PreparedEvidencePlan,
+    observed: Vec<VariableId>,
+    routes: FailureRoutes,
+    names: Vec<String>,
+}
+
+#[pymethods]
+impl PreparedEvidenceSearch {
+    #[pyo3(signature=(*,memory_bytes=None,cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<EvidencePlanStage> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+        crate::detach_catch(py, move || {
+            let ctx = execution_context(0, memory_bytes, cancel);
+            let cap = crate::transport_common::search_memory_cap(memory_bytes);
+            let request = self.program.request();
+            // The search cap participates in the question identity. Rebind when it changes.
+            let result = if cap == request.limits.memory_limit_bytes {
+                self.program.run(&ctx)
+            } else {
+                let mut changed = request.clone();
+                changed.limits.memory_limit_bytes = cap;
+                plan_over_routes(&self.routes, self.names.clone(), &changed, &ctx)
+            }
+            .map_err(|e| facade_error(&e))?;
+            Ok(EvidencePlanStage::of_result(&result, &request.candidates, &self.observed))
         })
     }
 }
@@ -610,6 +704,22 @@ fn identify_structure_posterior(
     outcome: &str,
     interventions: Option<Vec<String>>,
 ) -> PyResult<(Vec<bool>, Option<Vec<bool>>)> {
+    prepare_structure_posterior(graphs, weights, keys, treatment, outcome, interventions)?.run()
+}
+
+/// The identification flags of a weighted graph posterior, derived by running the
+/// complete ID algorithm on each structure (and, for an experiment that sets
+/// `interventions`, on each mutilated structure).
+#[pyfunction]
+#[pyo3(signature = (graphs, weights, keys, treatment, outcome, interventions=None))]
+fn prepare_structure_posterior(
+    graphs: Vec<PyRef<'_, Admg>>,
+    weights: Vec<f64>,
+    keys: Vec<u64>,
+    treatment: &str,
+    outcome: &str,
+    interventions: Option<Vec<String>>,
+) -> PyResult<PreparedStructurePosterior> {
     if graphs.is_empty() || graphs.len() != weights.len() || graphs.len() != keys.len() {
         return Err(crate::value_err("declare one weight and one key per structure"));
     }
@@ -624,31 +734,50 @@ fn identify_structure_posterior(
             graph: graph.aligned_to_names(&names)?,
         });
     }
-    let targets = interventions.map(|targets| {
-        targets.iter().map(|name| resolve(&names, name)).collect::<PyResult<Vec<_>>>()
-    });
-    let ctx = execution_context(0, None, None);
-    let identify = |samples: Vec<GraphPosteriorSample>, targets: Option<Vec<_>>| -> PyResult<_> {
-        compile_structure_identification(samples, t, y, targets, &ctx)
-            .map_err(crate::py_err)?
-            .execute(&ctx)
-            .map_err(structure_refusal)
-    };
-    // The posterior is identified before an intervention name is read, so a refused posterior
-    // is reported ahead of an unknown target, as the direct path did.
-    let targets = match targets {
-        Some(Err(unknown)) => {
-            identify(samples, None)?;
-            return Err(unknown);
+
+    let mut unknown = None;
+    let targets = if let Some(targets) = interventions {
+        let mut ids = Vec::with_capacity(targets.len());
+        for name in targets {
+            if !names.contains(&name) {
+                unknown = Some(name);
+                break;
+            }
+            ids.push(resolve(&names, &name)?);
         }
-        Some(Ok(targets)) => Some(targets),
-        None => None,
+        unknown.is_none().then_some(ids)
+    } else {
+        None
     };
-    let readout = identify(samples, targets)?;
-    let flags = |flags: &[GraphIdentFlag]| {
-        flags.iter().map(|flag| *flag == GraphIdentFlag::Identified).collect::<Vec<_>>()
-    };
-    Ok((flags(&readout.posterior.identified[..]), readout.under_intervention.as_deref().map(flags)))
+    let ctx = execution_context(0, None, None);
+    let program =
+        compile_structure_identification(samples, t, y, targets, &ctx).map_err(crate::py_err)?;
+    Ok(PreparedStructurePosterior { program, unknown })
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedStructurePosterior {
+    program: antecedent::analysis::design_planning_programs::CompiledStructureIdentification,
+    unknown: Option<String>,
+}
+
+#[pymethods]
+impl PreparedStructurePosterior {
+    fn run(&self) -> PyResult<(Vec<bool>, Option<Vec<bool>>)> {
+        let ctx = execution_context(0, None, None);
+        let readout = self.program.execute(&ctx).map_err(structure_refusal)?;
+        // A refused posterior takes precedence over an unknown intervention target.
+        if let Some(name) = &self.unknown {
+            return Err(crate::value_err(format!("unknown variable {name}")));
+        }
+        let flags = |flags: &[GraphIdentFlag]| {
+            flags.iter().map(|flag| *flag == GraphIdentFlag::Identified).collect::<Vec<_>>()
+        };
+        Ok((
+            flags(&readout.posterior.identified[..]),
+            readout.under_intervention.as_deref().map(flags),
+        ))
+    }
 }
 
 /// The Python exception of a refused structure identification: the identifier's registered
@@ -667,6 +796,9 @@ fn identification_refusal_codes() -> Vec<String> {
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PreparedEvidenceSearch>()?;
+    module.add_class::<PreparedStructurePosterior>()?;
+    module.add_function(wrap_pyfunction!(prepare_structure_posterior, module)?)?;
     module.add_class::<FailureStage>()?;
     module.add_class::<EvidencePlanStage>()?;
     module.add_function(wrap_pyfunction!(evidence_failure_dag, module)?)?;

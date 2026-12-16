@@ -727,6 +727,7 @@ impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::cyclic_e
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::cyclic_evidence::CyclicEvidence [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::cyclic_evidence::CyclicSystemFamilyBridge [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::declared_learners::LearnerFactories [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::design_ranking::PreparedDesignRanking [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::discovery_validation::PreparedDiscoveryValidation [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::file_table::FileTableError [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::graph_imputation::CompiledGraphImputation [auto]
@@ -826,6 +827,7 @@ impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::cyclic_evid
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::cyclic_evidence::CyclicEvidence [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::cyclic_evidence::CyclicSystemFamilyBridge [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::declared_learners::LearnerFactories [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::design_ranking::PreparedDesignRanking [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::discovery_validation::PreparedDiscoveryValidation [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::file_table::FileTableError [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::graph_imputation::CompiledGraphImputation [auto]
@@ -6755,6 +6757,7 @@ impl core::marker::Freeze for antecedent::analysis::design_ranking::DesignRankin
 impl core::marker::Freeze for antecedent::analysis::design_ranking::ExternalDeclWire [auto]
 impl core::marker::Freeze for antecedent::analysis::design_ranking::ExternalLawDeclWire [auto]
 impl core::marker::Freeze for antecedent::analysis::design_ranking::MonteCarloDeclWire [auto]
+impl core::marker::Freeze for antecedent::analysis::design_ranking::PreparedDesignRanking [auto]
 impl core::marker::Freeze for antecedent::analysis::design_ranking::PriorDeclWire [auto]
 impl core::marker::Freeze for antecedent::analysis::design_ranking::ProviderDeclWire [auto]
 impl core::marker::Freeze for antecedent::analysis::design_ranking::SignalDeclWire [auto]
@@ -6860,6 +6863,7 @@ impl core::marker::Freeze for antecedent::analysis::evidence_plan::EvidencePlanF
 impl core::marker::Freeze for antecedent::analysis::evidence_plan::EvidencePlanRequest [auto]
 impl core::marker::Freeze for antecedent::analysis::evidence_plan::EvidencePlanResult [auto]
 impl core::marker::Freeze for antecedent::analysis::evidence_plan::EvidenceValueRequest [auto]
+impl core::marker::Freeze for antecedent::analysis::evidence_plan::PreparedEvidencePlan [auto]
 impl core::marker::Freeze for antecedent::analysis::evidence_plan::StudyValueWire [auto]
 impl core::marker::Freeze for antecedent::analysis::fallback::FailureCapabilityParts [auto]
 impl core::marker::Freeze for antecedent::analysis::file_table::FileTableError [auto]
@@ -8414,6 +8418,7 @@ impl core::marker::Send for antecedent::analysis::design_ranking::DesignRankingR
 impl core::marker::Send for antecedent::analysis::design_ranking::ExternalDeclWire [auto]
 impl core::marker::Send for antecedent::analysis::design_ranking::ExternalLawDeclWire [auto]
 impl core::marker::Send for antecedent::analysis::design_ranking::MonteCarloDeclWire [auto]
+impl core::marker::Send for antecedent::analysis::design_ranking::PreparedDesignRanking [auto]
 impl core::marker::Send for antecedent::analysis::design_ranking::PriorDeclWire [auto]
 impl core::marker::Send for antecedent::analysis::design_ranking::ProviderDeclWire [auto]
 impl core::marker::Send for antecedent::analysis::design_ranking::SignalDeclWire [auto]
@@ -8542,6 +8547,7 @@ impl core::marker::Send for antecedent::analysis::evidence_plan::EvidencePlanFac
 impl core::marker::Send for antecedent::analysis::evidence_plan::EvidencePlanRequest [auto]
 impl core::marker::Send for antecedent::analysis::evidence_plan::EvidencePlanResult [auto]
 impl core::marker::Send for antecedent::analysis::evidence_plan::EvidenceValueRequest [auto]
+impl core::marker::Send for antecedent::analysis::evidence_plan::PreparedEvidencePlan [auto]
 impl core::marker::Send for antecedent::analysis::evidence_plan::StudyValueWire [auto]
 impl core::marker::Send for antecedent::analysis::fallback::FailureCapabilityParts [auto]
 impl core::marker::Send for antecedent::analysis::file_table::FileGaussianSummary [auto]
@@ -10924,6 +10930,7 @@ impl core::marker::Sync for antecedent::analysis::design_ranking::DesignRankingR
 impl core::marker::Sync for antecedent::analysis::design_ranking::ExternalDeclWire [auto]
 impl core::marker::Sync for antecedent::analysis::design_ranking::ExternalLawDeclWire [auto]
 impl core::marker::Sync for antecedent::analysis::design_ranking::MonteCarloDeclWire [auto]
+impl core::marker::Sync for antecedent::analysis::design_ranking::PreparedDesignRanking [auto]
 impl core::marker::Sync for antecedent::analysis::design_ranking::PriorDeclWire [auto]
 impl core::marker::Sync for antecedent::analysis::design_ranking::ProviderDeclWire [auto]
 impl core::marker::Sync for antecedent::analysis::design_ranking::SignalDeclWire [auto]
@@ -11052,6 +11059,7 @@ impl core::marker::Sync for antecedent::analysis::evidence_plan::EvidencePlanFac
 impl core::marker::Sync for antecedent::analysis::evidence_plan::EvidencePlanRequest [auto]
 impl core::marker::Sync for antecedent::analysis::evidence_plan::EvidencePlanResult [auto]
 impl core::marker::Sync for antecedent::analysis::evidence_plan::EvidenceValueRequest [auto]
+impl core::marker::Sync for antecedent::analysis::evidence_plan::PreparedEvidencePlan [auto]
 impl core::marker::Sync for antecedent::analysis::evidence_plan::StudyValueWire [auto]
 impl core::marker::Sync for antecedent::analysis::fallback::FailureCapabilityParts [auto]
 impl core::marker::Sync for antecedent::analysis::file_table::FileGaussianSummary [auto]
@@ -12634,6 +12642,7 @@ impl core::marker::Unpin for antecedent::analysis::design_ranking::DesignRanking
 impl core::marker::Unpin for antecedent::analysis::design_ranking::ExternalDeclWire [auto]
 impl core::marker::Unpin for antecedent::analysis::design_ranking::ExternalLawDeclWire [auto]
 impl core::marker::Unpin for antecedent::analysis::design_ranking::MonteCarloDeclWire [auto]
+impl core::marker::Unpin for antecedent::analysis::design_ranking::PreparedDesignRanking [auto]
 impl core::marker::Unpin for antecedent::analysis::design_ranking::PriorDeclWire [auto]
 impl core::marker::Unpin for antecedent::analysis::design_ranking::ProviderDeclWire [auto]
 impl core::marker::Unpin for antecedent::analysis::design_ranking::SignalDeclWire [auto]
@@ -12762,6 +12771,7 @@ impl core::marker::Unpin for antecedent::analysis::evidence_plan::EvidencePlanFa
 impl core::marker::Unpin for antecedent::analysis::evidence_plan::EvidencePlanRequest [auto]
 impl core::marker::Unpin for antecedent::analysis::evidence_plan::EvidencePlanResult [auto]
 impl core::marker::Unpin for antecedent::analysis::evidence_plan::EvidenceValueRequest [auto]
+impl core::marker::Unpin for antecedent::analysis::evidence_plan::PreparedEvidencePlan [auto]
 impl core::marker::Unpin for antecedent::analysis::evidence_plan::StudyValueWire [auto]
 impl core::marker::Unpin for antecedent::analysis::fallback::FailureCapabilityParts [auto]
 impl core::marker::Unpin for antecedent::analysis::file_table::FileGaussianSummary [auto]
@@ -14435,6 +14445,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::evidence_
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::evidence_plan::EvidencePlanRequest [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::evidence_plan::EvidencePlanResult [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::evidence_plan::EvidenceValueRequest [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::evidence_plan::PreparedEvidencePlan [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::evidence_plan::StudyValueWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::fallback::FailureCapabilityParts [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::file_table::FileGaussianSummary [auto]
@@ -16046,6 +16057,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::evidence_pla
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::evidence_plan::EvidencePlanRequest [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::evidence_plan::EvidencePlanResult [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::evidence_plan::EvidenceValueRequest [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::evidence_plan::PreparedEvidencePlan [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::evidence_plan::StudyValueWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::fallback::FailureCapabilityParts [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::file_table::FileGaussianSummary [auto]
@@ -23597,6 +23609,7 @@ pub fn <antecedent::PreparedStudy>::fn plan(&self) -> &antecedent::planner::Phys
 pub fn <antecedent::PreparedStudy>::fn plan_rank_drop(&self, policy: &antecedent::RankDropPolicy, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::RankDropPlan, antecedent::CausalError>
 pub fn <antecedent::PreparedStudy>::fn plan_view(&self) -> core::result::Result<antecedent::planner::PlanView, antecedent::CausalError>
 pub fn <antecedent::PreparedStudy>::fn population_registry(&self) -> core::option::Option<&antecedent_core::query::population::PopulationRegistry>
+pub fn <antecedent::PreparedStudy>::fn prepare_evidence_plan(&self, request: antecedent::analysis::evidence_plan::EvidencePlanRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::evidence_plan::PreparedEvidencePlan, antecedent::analysis::evidence_plan::EvidencePlanFacadeError>
 pub fn <antecedent::PreparedStudy>::fn prepared_inspection(&self) -> core::result::Result<&antecedent::analysis::PreparedInspection, antecedent::CausalError>
 pub fn <antecedent::PreparedStudy>::fn preview_rank_designs<A, O>(&self, objective: &antecedent_design::objective::DesignObjective, candidates: &[antecedent_design::candidate::CandidateDesign], eval: &antecedent_design::ranker::DesignEvaluationContext<'_, A, O>, decision_target: core::option::Option<antecedent_core::identity::SemanticDigest>) -> core::result::Result<antecedent::design::DesignRankPreview, antecedent::CausalError> where A: core::clone::Clone, O: core::clone::Clone
 pub fn <antecedent::PreparedStudy>::fn preview_transform(&self, intent: antecedent_contract::transform::TransformIntent) -> core::result::Result<antecedent_contract::transform::TransformationReport, antecedent::CausalError>
@@ -25155,6 +25168,7 @@ pub fn <antecedent::analysis::design_ranking::DesignRankingEvaluation>::fn ident
 pub fn <antecedent::analysis::design_ranking::DesignRankingEvaluation>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent::analysis::design_ranking::DesignRankingEvaluation>::fn ranking(&self) -> &antecedent_design::ranking::RankingRecord
 pub fn <antecedent::analysis::design_ranking::DesignRankingEvaluation>::fn report(&self) -> &antecedent_design::evsi::EvsiReport
+pub fn <antecedent::analysis::design_ranking::PreparedDesignRanking>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::design_ranking::DesignRankingEvaluation, antecedent::analysis::design_ranking::DesignRankingError>
 pub fn <antecedent::analysis::design_ranking::SignalDeclWire>::fn fingerprint(self, candidate_id: alloc::string::String, sample_size: u64) -> core::result::Result<alloc::string::String, antecedent::analysis::design_ranking::DesignRankingError>
 pub fn <antecedent::analysis::discovered_transport::DiscoveredTransportReport>::const fn assumptions(&self) -> &'static [&'static str]
 pub fn <antecedent::analysis::discovered_transport::DiscoveredTransportReport>::const fn envelope(&self) -> &antecedent_identify::discovered_transport::StructuralTransportEnvelope
@@ -25320,6 +25334,8 @@ pub fn <antecedent::analysis::evidence_plan::EvidencePlanFacadeError>::fn detail
 pub fn <antecedent::analysis::evidence_plan::EvidencePlanResult>::fn artifact(&self) -> core::result::Result<&antecedent_design::evidence_plan_artifact::EvidencePlanArtifact, &antecedent_design::evidence_plan_artifact::EvidencePlanArtifactError>
 pub fn <antecedent::analysis::evidence_plan::EvidencePlanResult>::fn export(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_design::evidence_plan_artifact::EvidencePlanArtifactError>
 pub fn <antecedent::analysis::evidence_plan::EvidencePlanResult>::fn name_of(&self, variable: antecedent_core::ids::VariableId) -> alloc::string::String
+pub fn <antecedent::analysis::evidence_plan::PreparedEvidencePlan>::const fn request(&self) -> &antecedent::analysis::evidence_plan::EvidencePlanRequest
+pub fn <antecedent::analysis::evidence_plan::PreparedEvidencePlan>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::evidence_plan::EvidencePlanResult, antecedent::analysis::evidence_plan::EvidencePlanFacadeError>
 pub fn <antecedent::analysis::file_table::GaussianSummarySpec>::fn design_columns(&self) -> alloc::vec::Vec<alloc::string::String>
 pub fn <antecedent::analysis::file_table::GaussianSummarySpec>::fn new(covariates: alloc::vec::Vec<alloc::string::String>, response: impl core::convert::Into<alloc::string::String>) -> Self
 pub fn <antecedent::analysis::file_table::SummaryMissing>::const fn as_str(self) -> &'static str
@@ -27661,6 +27677,7 @@ pub fn antecedent::analysis::design_ranking::compile_for_study(study: &anteceden
 pub fn antecedent::analysis::design_ranking::consume_in_expecting(bytes: &[u8], expectation: &antecedent_design::design_ranking_artifact::ConsumeExpectation, ctx: &antecedent_core::execution::context::ExecutionContext, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<antecedent_design::design_ranking_artifact::ConsumedDesignRanking, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 pub fn antecedent::analysis::design_ranking::evaluate(wire: antecedent::analysis::design_ranking::DesignRankingRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::design_ranking::DesignRankingEvaluation, antecedent::analysis::design_ranking::DesignRankingError>
 pub fn antecedent::analysis::design_ranking::evaluate_for_study(study: &antecedent::Study, wire: antecedent::analysis::design_ranking::DesignRankingRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::design_ranking::DesignRankingEvaluation, antecedent::analysis::design_ranking::DesignRankingError>
+pub fn antecedent::analysis::design_ranking::prepare(wire: antecedent::analysis::design_ranking::DesignRankingRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::design_ranking::PreparedDesignRanking, antecedent::analysis::design_ranking::DesignRankingError>
 pub fn antecedent::analysis::design_ranking::rank_structural(candidates: &[antecedent::analysis::design_ranking::StructuralCandidateDeclWire]) -> core::result::Result<antecedent_design::ranking::RankingRecord, antecedent::analysis::design_ranking::DesignRankingError>
 pub fn antecedent::analysis::discovered_transport::discovered_transport_refusal(refusal: &antecedent_identify::discovered_transport::DiscoveredTransportRefusal) -> antecedent_contract::external_refusal::ExternalRefusal
 pub fn antecedent::analysis::discovered_transport::transport_discovered_structure(outcome: &antecedent_discovery::selective::outcome::DiscoveryOutcome, selection_targets: &[antecedent_core::ids::VariableId], query: &antecedent_core::query::transport::TransportQuery, member_bound: usize) -> core::result::Result<antecedent::analysis::discovered_transport::DiscoveredTransportReport, antecedent_identify::discovered_transport::DiscoveredTransportError>
@@ -27686,6 +27703,7 @@ pub fn antecedent::analysis::effect_constancy_consumers::published_transport_dia
 pub fn antecedent::analysis::events::external_execution_contract(identity: antecedent_contract::external::ProviderObjectIdentity) -> antecedent_contract::provider_verification::ExecutionContract
 pub fn antecedent::analysis::events::parameter_bridge(source: antecedent::analysis::events::DeclaredQuantity, target: antecedent::analysis::events::DeclaredQuantity, intercept: core::option::Option<f64>, slope: core::option::Option<f64>, statement: &str) -> core::result::Result<antecedent_contract::bridge::contract::BridgeContract, antecedent::analysis::events::EventError>
 pub fn antecedent::analysis::evidence_plan::plan_over_routes(routes: &antecedent_design::failure_routes::FailureRoutes, names: alloc::vec::Vec<alloc::string::String>, request: &antecedent::analysis::evidence_plan::EvidencePlanRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::evidence_plan::EvidencePlanResult, antecedent::analysis::evidence_plan::EvidencePlanFacadeError>
+pub fn antecedent::analysis::evidence_plan::prepare_over_routes(routes: antecedent_design::failure_routes::FailureRoutes, names: alloc::vec::Vec<alloc::string::String>, request: antecedent::analysis::evidence_plan::EvidencePlanRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::evidence_plan::PreparedEvidencePlan, antecedent::analysis::evidence_plan::EvidencePlanFacadeError>
 pub fn antecedent::analysis::evidence_plan::variable_names(names: &[alloc::sync::Arc<str>], routes: &antecedent_design::failure_routes::FailureRoutes, graph: &antecedent_graph::admg::Admg) -> alloc::vec::Vec<alloc::string::String>
 pub fn antecedent::analysis::export_callback_result(record: &antecedent_io_core::callback_result_artifact::CallbackResultRecord, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::callback_result_artifact::CallbackResultArtifactError>
 pub fn antecedent::analysis::export_interface_contract(contract: &antecedent_contract::interface_contract::declaration::InterfaceContract, artifact_id: &str) -> core::result::Result<antecedent::analysis::InterfaceContractExport, antecedent::analysis::InterfaceContractRefusal>
@@ -29554,6 +29572,8 @@ pub struct antecedent::analysis::design_ranking::DesignRankingEvaluation has pri
 pub struct antecedent::analysis::design_ranking::DesignRankingRequestWire
 pub struct antecedent::analysis::design_ranking::ExternalDeclWire
 pub struct antecedent::analysis::design_ranking::MonteCarloDeclWire
+pub struct antecedent::analysis::design_ranking::PreparedDesignRanking
+pub struct antecedent::analysis::design_ranking::PreparedDesignRanking has private fields
 pub struct antecedent::analysis::design_ranking::SignalDeclWire
 pub struct antecedent::analysis::design_ranking::StructuralCandidateDeclWire
 pub struct antecedent::analysis::design_ranking::UtilityTableDeclWire
@@ -29687,6 +29707,8 @@ pub struct antecedent::analysis::evidence_plan::EvidencePlanRequest
 pub struct antecedent::analysis::evidence_plan::EvidencePlanResult
 pub struct antecedent::analysis::evidence_plan::EvidencePlanResult has private fields
 pub struct antecedent::analysis::evidence_plan::EvidenceValueRequest
+pub struct antecedent::analysis::evidence_plan::PreparedEvidencePlan
+pub struct antecedent::analysis::evidence_plan::PreparedEvidencePlan has private fields
 pub struct antecedent::analysis::evidence_plan::StudyValueWire
 pub struct antecedent::analysis::fallback::FailureCapabilityParts
 pub struct antecedent::analysis::file_table::FileGaussianSummary

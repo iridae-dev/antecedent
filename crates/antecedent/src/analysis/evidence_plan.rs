@@ -44,7 +44,9 @@ use super::design_ranking::{
 use super::execute::Study;
 use super::prepared::PreparedStudy;
 use crate::analysis::supplied_identity::{Declaration, Wire};
-use crate::analysis::supplied_terminal::enter_family;
+use crate::analysis::supplied_terminal::{
+    FamilyPublication, admit_compile, enter_family, enter_lowered_program, lower_family,
+};
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
 
@@ -420,6 +422,72 @@ fn plan_question(
     d.finish()
 }
 
+/// A fixed set of theorem routes and candidate declarations. No search or
+/// value evaluation is performed until [`Self::run`].
+pub struct PreparedEvidencePlan {
+    lowered: Arc<crate::planner::lowered::LoweredProgram>,
+    routes: FailureRoutes,
+    names: Vec<String>,
+    request: EvidencePlanRequest,
+}
+
+/// Bind the declared candidates and routes of an already-read failure.
+///
+/// # Errors
+/// A failure with no route, a nested public compile or a lowering refusal.
+pub fn prepare_over_routes(
+    routes: FailureRoutes,
+    names: Vec<String>,
+    request: EvidencePlanRequest,
+    ctx: &ExecutionContext,
+) -> Result<PreparedEvidencePlan, EvidencePlanFacadeError> {
+    if routes.routes.is_empty() {
+        return Err(EvidencePlanFacadeError::NoRoute);
+    }
+    admit_compile(ctx).map_err(EvidencePlanFacadeError::Compile)?;
+    let lowered = lower_family(
+        ProgramCell::EvidencePlanOverRoutes,
+        "plan_over_routes",
+        route_question(&routes, &names, &request),
+    )
+    .map_err(EvidencePlanFacadeError::Compile)?;
+    Ok(PreparedEvidencePlan { lowered, routes, names, request })
+}
+
+fn route_question(
+    routes: &FailureRoutes,
+    names: &[String],
+    request: &EvidencePlanRequest,
+) -> [u8; 32] {
+    plan_question(
+        &routes.obligations().iter().map(|o| o.id.to_string()).collect::<Vec<_>>(),
+        names,
+        request,
+    )
+}
+
+impl PreparedEvidencePlan {
+    /// Verify every route again, evaluate any declared value and issue a new plan.
+    ///
+    /// # Errors
+    /// The same support, search, value and plan refusals as [`plan_over_routes`].
+    pub fn run(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<EvidencePlanResult, EvidencePlanFacadeError> {
+        let (scoped, publication) =
+            enter_lowered_program(ctx, ProgramCell::EvidencePlanOverRoutes, &self.lowered)
+                .map_err(EvidencePlanFacadeError::Support)?;
+        execute_routes(&self.routes, self.names.clone(), &self.request, &scoped, publication)
+    }
+
+    /// The fixed declaration used for result labels and candidate inspection.
+    #[must_use]
+    pub const fn request(&self) -> &EvidencePlanRequest {
+        &self.request
+    }
+}
+
 /// Plan over the routes of an already-read failure.
 ///
 /// # Errors
@@ -439,24 +507,25 @@ pub fn plan_over_routes(
         ctx,
         ProgramCell::EvidencePlanOverRoutes,
         "plan_over_routes",
-        plan_question(
-            &routes.obligations().iter().map(|o| o.id.to_string()).collect::<Vec<_>>(),
-            &names,
-            request,
-        ),
+        route_question(routes, &names, request),
     )
     .map_err(EvidencePlanFacadeError::Support)?;
+    execute_routes(routes, names, request, &scoped, publication)
+}
+
+fn execute_routes(
+    routes: &FailureRoutes,
+    names: Vec<String>,
+    request: &EvidencePlanRequest,
+    scoped: &ExecutionContext,
+    publication: FamilyPublication,
+) -> Result<EvidencePlanResult, EvidencePlanFacadeError> {
     let generation = generate_candidates(&routes.obligations());
     let mut reports = Vec::with_capacity(routes.routes.len());
     let mut repair_artifacts: Vec<Result<RepairReportArtifact, RepairArtifactError>> = Vec::new();
     for route in &routes.routes {
-        let report = repair(
-            route.family(),
-            &request.candidates,
-            request.objective,
-            request.limits,
-            &scoped,
-        )?;
+        let report =
+            repair(route.family(), &request.candidates, request.objective, request.limits, scoped)?;
         repair_artifacts.push(RepairReportArtifact::build(
             route.reference(),
             &request.candidates,
@@ -466,7 +535,7 @@ pub fn plan_over_routes(
     }
     let evaluation = match &request.value {
         Some(value) => {
-            Some(evaluate_for_evidence_plan(value_request(value, &request.candidates)?, &scoped)?)
+            Some(evaluate_for_evidence_plan(value_request(value, &request.candidates)?, scoped)?)
         }
         None => None,
     };
@@ -500,6 +569,20 @@ pub fn plan_over_routes(
 }
 
 impl PreparedStudy {
+    /// Bind candidate studies to the retained identification failure.
+    ///
+    /// # Errors
+    /// A study without a failed identification or a refusal of [`prepare_over_routes`].
+    pub fn prepare_evidence_plan(
+        &self,
+        request: EvidencePlanRequest,
+        ctx: &ExecutionContext,
+    ) -> Result<PreparedEvidencePlan, EvidencePlanFacadeError> {
+        let (inputs, routes) = self.failure(request.sensitivity.as_ref())?;
+        let names = variable_names(&inputs.names, &routes, &inputs.graph);
+        prepare_over_routes(routes, names, request, ctx)
+    }
+
     fn failure(
         &self,
         sensitivity: Option<&SensitivityFinding>,

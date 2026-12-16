@@ -73,6 +73,7 @@ ALLOWLIST: dict[str, str] = {
     "antecedent.design._declarations.ConsumedRanking:rng_seed": "stream recorded on the ranking",
     "antecedent.design.evidence.EvidenceValue:rng_seed": "declared Monte Carlo stream of a value",
     "antecedent.design.evidence.rank_studies:rng_seed": "declared Monte Carlo stream of the ranking",
+    "antecedent.design.ranking.prepare_ranking:rng_seed": "declared Monte Carlo stream retained across policy overrides",
     "antecedent.design.ranking.rank_designs:rng_seed": "declared Monte Carlo stream, in the request",
     "antecedent.design.study_ranking.StudyProgram:rng_seed": "stream recorded on the program",
     "antecedent.design.study_ranking.compile_for_study:rng_seed": "declared stream, in the program",
@@ -93,6 +94,7 @@ ALLOWLIST: dict[str, str] = {
     "antecedent._decision_tradeoff_results.ClassSampling:seed": (
         "stream of the sampled class members, recorded on the result"
     ),
+    "antecedent.decision.Contract.prepare:seed": "the draw stream recorded by Contract.compile on the retained plan",
     "antecedent.decision.Contract.compile:seed": (
         "declared seed of the compiled program's draws, recorded on its plan (the Execution "
         "seed when omitted)"
@@ -132,6 +134,7 @@ ALLOWLIST: dict[str, str] = {
     "antecedent.nowcast.ReconciliationPlan:seed": (
         "declared stream of the reconciled base draws, in the plan identity"
     ),
+    "antecedent.nowcast.PreparedForecast.draws:seed": "the declared draw stream of the retained law and its draw alignment",
     "antecedent.nowcast.NowcastResult.draws:seed": (
         "declared draw stream of the predictive law, which names it in the draw alignment"
     ),

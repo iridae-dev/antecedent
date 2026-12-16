@@ -246,3 +246,38 @@ on each execution. A law supplied to
 `inverse_sources.prepare(law, outcome, scenarios, threshold=...)` retains
 the observational comparison. Its result has no action ranking or
 intervention claim. Verify against each new law independently.
+
+### Design ranking and evidence planning
+
+Use `design.prepare(design.rank_designs, candidates, **options).run()`.
+The direct equivalents are `design.prepare_ranking(...)`,
+`design.prepare_evidence_plan(...)` and `design.StructurePrior.prepare(...)`.
+Each plan accepts a new execution policy on `run`. A declared Monte Carlo
+seed stays with the question.
+
+* The graph posterior binds aligned samples and intervention targets.
+  Complete identification runs again and a refused posterior still takes
+  precedence over an unknown target. The release restriction on
+  `CompiledStructureIdentification.execute` still applies.
+* A declared plan ranking retains Rust's compiled design and evaluation
+  inputs. A bound ranking retains the study and rechecks its contract at
+  execution. Both preserve the original support decisions. Python
+  utilities run only during scoring. Structural sufficiency is a supplied
+  premise, never an identification result.
+* For an ungated information-value question Rust's
+  `analysis::design_ranking::prepare` binds the decision, prior and signal
+  request. With a structural gate, the score determines the candidate set.
+  The gate is prepared first and run on each call. The value declaration
+  is then constructed only for passing studies. The result still goes
+  through the independent artifact reader.
+* A `FailureContract` already freezes checked theorem routes. Its initial
+  identification check is necessary to refuse a graph without a gap.
+  Rust's `evidence_plan::prepare_over_routes` and
+  `PreparedStudy::prepare_evidence_plan` retain the declared candidates
+  and lowered question. Every run repeats the searches, value evaluation
+  and sealing. A new search memory cap changes the question identity and
+  requires a fresh lowering with that cap.
+
+The separate `design.rank_studies` repair and ranking composite and the
+study-specific EVSI compilation and evaluation pair require their own
+lifecycle checks.

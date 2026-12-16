@@ -22,9 +22,11 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Any, Literal
 
+from .. import _native
 from .._columns import coerce_fields
 from .._validate import count, text
 from ..errors import CausalTypeError, CausalValueError
+from ..execution import Execution, resolve_execution
 
 PlanKind = Literal["measure", "intervene", "observe_environment", "increase_sampling_rate"]
 
@@ -245,18 +247,7 @@ class StructurePrior:
         applies to every intervention plan, so rank experiments on different target sets
         separately.
         """
-        from ..graph import Admg
-
-        structures = list(graphs)
-        if not structures or any(not isinstance(g, Admg) for g in structures):
-            raise CausalTypeError("graphs must be a non-empty sequence of Admg structures")
-        n = len(structures)
-        w = [1.0] * n if weights is None else [float(x) for x in weights]
-        k = list(range(n)) if keys is None else [_count(x, "keys entry") for x in keys]
-        if len(w) != n or len(k) != n:
-            raise CausalValueError("weights and keys must have one entry per structure")
-        from .. import _native
-
+        structures, w, k = _graph_inputs(graphs, weights, keys)
         identified, under = _native.identify_structure_posterior(
             structures,
             w,
@@ -266,6 +257,67 @@ class StructurePrior:
             None if interventions is None else list(interventions),
         )
         return cls(tuple(w), tuple(identified), tuple(k), None if under is None else tuple(under))
+
+    @classmethod
+    def prepare(
+        cls,
+        graphs: Sequence[Any],
+        *,
+        treatment: str,
+        outcome: str,
+        weights: Sequence[float] | None = None,
+        keys: Sequence[int] | None = None,
+        interventions: Sequence[str] | None = None,
+        execution: Execution | None = None,
+    ) -> PreparedStructurePrior:
+        """Align and bind graph samples. Identification runs only on run()."""
+        structures, w, k = _graph_inputs(graphs, weights, keys)
+        policy = resolve_execution(execution)
+        native = policy._call(
+            _native.prepare_structure_posterior,
+            structures,
+            w,
+            k,
+            treatment,
+            outcome,
+            None if interventions is None else list(interventions),
+        )
+        return PreparedStructurePrior(cls, tuple(w), tuple(k), native, policy)
+
+
+def _graph_inputs(
+    graphs: Sequence[Any], weights: Sequence[float] | None, keys: Sequence[int] | None
+) -> tuple[list[Any], list[float], list[int]]:
+    from ..graph import Admg
+
+    structures = list(graphs)
+    if not structures or any(not isinstance(g, Admg) for g in structures):
+        raise CausalTypeError("graphs must be a non-empty sequence of Admg structures")
+    n = len(structures)
+    w = [1.0] * n if weights is None else [float(x) for x in weights]
+    k = list(range(n)) if keys is None else [_count(x, "keys entry") for x in keys]
+    if len(w) != n or len(k) != n:
+        raise CausalValueError("weights and keys must have one entry per structure")
+    return structures, w, k
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedStructurePrior:
+    """A fixed graph posterior with optional intervention targets."""
+
+    _result: type[StructurePrior]
+    _weights: tuple[float, ...]
+    _keys: tuple[int, ...]
+    _plan: _native.PreparedStructurePosterior
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> StructurePrior:
+        """Run complete identification on every graph and requested mutilation."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        identified, under = policy._call(self._plan.run)
+        return self._result(
+            self._weights, tuple(identified), self._keys, None if under is None else tuple(under)
+        )
 
 
 __all__ = [
@@ -277,5 +329,6 @@ __all__ = [
     "PlanKind",
     "Sampling",
     "StructurePrior",
+    "PreparedStructurePrior",
     "plan_id",
 ]

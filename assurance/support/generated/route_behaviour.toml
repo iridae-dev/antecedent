@@ -1805,6 +1805,9 @@ refusals = [
 ]
 routes = [
   { route = "antecedent.design.preview_ranking", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.analysis.design_ranking.prepare", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.analysis.design_ranking.PreparedDesignRanking.run", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.python.design.prepare_ranking", stage = "prepare", status = "supported", claim = "none" },
   { route = "antecedent.design.ranking_artifact", stage = "consume", status = "supported", claim = "point_only" },
   { route = "antecedent.design.rank_designs", stage = "evaluate", status = "supported", claim = "point_only" },
 ]
@@ -9801,6 +9804,11 @@ refusals = [
   { code = "transport_not_certified", detail = "evidence_plan.none_certified" },
 ]
 routes = [
+  { route = "antecedent.analysis.evidence_plan.prepare_over_routes", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.PreparedStudy.prepare_evidence_plan", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.analysis.evidence_plan.PreparedEvidencePlan.run", stage = "identify", status = "supported", claim = "none" },
+  { route = "antecedent.python.design.prepare_evidence_plan", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.python.design.PreparedEvidencePlan.run", stage = "identify", status = "supported", claim = "none" },
   { route = "antecedent.design.evidence_plan", stage = "identify", status = "supported", claim = "none" },
 ]
 
@@ -13190,6 +13198,7 @@ refusals = [
 ]
 routes = [
   { route = "antecedent.CompiledStructureIdentification.execute", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.python.design.PreparedStructurePrior.run", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
 ]
 
 [[record]]

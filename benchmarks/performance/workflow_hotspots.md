@@ -953,3 +953,32 @@ three exact laws and one count table kept identical artifact SHA-256
 signatures. The harness also compared point and probability bits where
 applicable. The benchmark checks the full bytes after each timed run.
 Focused optimized builds used cached dependencies as above.
+
+### Design rankings and evidence plans
+
+Run `workflow_hotspots/python_design.py` with the optimized binding and
+python/tests on PYTHONPATH. Median µs for 9 preparations and 31 alternating
+pairs. The previous binding ran the same fresh questions separately.
+The ratio compares fresh and retained execution on the updated binding.
+Result signatures and applicable artifact bytes were checked outside timing.
+
+| Question | Previous fresh | Prepare | Fresh | Retained | Repeat speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2 structures | 48.7 | 23.7 | 56.9 | 40.0 | 1.42× |
+| 100 structures | 1590.5 | 234.5 | 1629.9 | 1402.6 | 1.16× |
+| Theorem search | 1056.7 | 103.0 | 933.7 | 867.4 | 1.08× |
+| Search and valuation | 1231.8 | 183.1 | 1254.0 | 1148.4 | 1.09× |
+| Information value | 741.2 | 172.9 | 754.2 | 627.4 | 1.20× |
+| Identification gate and value | 605.2 | 75.7 | 591.2 | 551.7 | 1.07× |
+| Declared plans | 122.7 | 71.0 | 149.7 | 106.7 | 1.40× |
+| Bound plans | 107.5 | 57.8 | 95.6 | 72.3 | 1.32× |
+| Structural costs | 397.2 | 93.2 | 354.3 | 268.2 | 1.32× |
+
+Some fresh calls were slower, particularly the small declared ranking.
+This comparison measures reuse on fixed questions. Valuation after a gate
+still requires the surviving set, and every theorem route is checked again.
+All twelve old report, artifact and flag signatures matched. Twelve Rust
+tests and 250 focused Python tests passed, including callback counts, binding
+mutations, budget exhaustion, cancellation, retries and declared seeds.
+The focused optimized build used cached dependencies as above. Development
+mode allows measurement of routes whose release support remains withheld.
