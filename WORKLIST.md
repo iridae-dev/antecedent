@@ -1096,7 +1096,7 @@ Status: `[~]` · Depends on: C-38 · Blocks: AL-5, P-16
 - Where: `analysis/law_plan/interval.rs`, `TerminalOperation::ModelInterval` and `check_aggregate_and_interval_matrix_cases` in `nowcast_engineering.rs`.
 - Done when: specification declared; coverage measurement owed (AL-5).
 - Notes: the model-based central interval of a provider law is X-14.
-- Progress: The terminal operation returns two certified equal-tailed quantile brackets bound to an input law. It now rejects levels whose tails both round to the median. Confirm premise and provider capability handling, Python exposure and coverage (AL-5).
+- Progress: The terminal operation returns two certified equal-tailed quantile brackets bound to an input law. It rejects levels whose tails both round to the median. Certified brackets use overflow-safe midpoints. Mixture moments skip inactive components and scale deviations before multiplying, so a rare extreme component can have a finite contribution even when its unweighted squared deviation would overflow. Twelve focused mixture, quantile and state-family checks passed. Confirm premise and provider capability handling, Python exposure and coverage (AL-5).
 
 ### P-13 Assess
 Status: `[b][p]` · Depends on: C-37 · Blocks: P-25

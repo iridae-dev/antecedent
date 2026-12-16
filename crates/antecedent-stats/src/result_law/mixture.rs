@@ -106,7 +106,7 @@ impl CertifiedQuantile {
     /// The midpoint of the bracket.
     #[must_use]
     pub fn midpoint(&self) -> f64 {
-        0.5 * (self.lower + self.upper)
+        self.lower.midpoint(self.upper)
     }
 }
 
@@ -185,15 +185,19 @@ impl MixtureLaw {
         self.basis
     }
 
-    /// The `(weight, mean, variance)` of a functional under each component.
+    // Retain zero weights in the published fit, but never evaluate their
+    // moments. Even a finite inactive mean can overflow a squared deviation.
+    fn active(&self) -> impl Iterator<Item = (f64, &GaussianLaw)> {
+        self.weights.iter().copied().zip(&self.components).filter(|(weight, _)| *weight > 0.0)
+    }
+
+    /// The `(weight, mean, variance)` of a functional under each active component.
     fn functional_components(
         &self,
         functional: &LinearFunctional,
     ) -> Result<Vec<(f64, f64, f64)>, ResultLawError> {
-        self.weights
-            .iter()
-            .zip(&self.components)
-            .map(|(&w, c)| c.functional_moments(functional).map(|(m, v)| (w, m, v)))
+        self.active()
+            .map(|(w, c)| c.functional_moments(functional).map(|(m, v)| (w, m, v)))
             .collect()
     }
 
@@ -218,9 +222,7 @@ impl MixtureLaw {
         let parts = self.functional_components(functional)?;
         let mut total = 0.0;
         for (w, m, v) in parts {
-            if w > 0.0 {
-                total += w * normal_density(LawForm::Mixture, m, v, t)?;
-            }
+            total += w * normal_density(LawForm::Mixture, m, v, t)?;
         }
         Ok(total)
     }
@@ -230,7 +232,7 @@ impl MixtureLaw {
     pub fn mean(&self) -> Vec<f64> {
         let k = self.dimension();
         let mut mean = vec![0.0; k];
-        for (w, c) in self.weights.iter().zip(&self.components) {
+        for (w, c) in self.active() {
             for (m, x) in mean.iter_mut().zip(c.mean()) {
                 *m += w * x;
             }
@@ -245,13 +247,19 @@ impl MixtureLaw {
         let k = self.dimension();
         let mean = self.mean();
         let mut total = vec![0.0; k * k];
-        for (w, c) in self.weights.iter().zip(&self.components) {
+        for (w, c) in self.active() {
+            let scale = w.sqrt();
             for r in 0..k {
-                let dr = c.mean()[r] - mean[r];
-                for q in 0..k {
-                    let dq = c.mean()[q] - mean[q];
-                    total[r * k + q] += w * (c.covariance()[r * k + q] + dr * dq);
+                let dr = scale * (c.mean()[r] - mean[r]);
+                for q in r..k {
+                    let dq = scale * (c.mean()[q] - mean[q]);
+                    total[r * k + q] += w * c.covariance()[r * k + q] + dr * dq;
                 }
+            }
+        }
+        for r in 0..k {
+            for q in 0..r {
+                total[r * k + q] = total[q * k + r];
             }
         }
         total
@@ -265,7 +273,8 @@ impl MixtureLaw {
     pub fn variance(&self, functional: &LinearFunctional) -> Result<f64, ResultLawError> {
         let parts = self.functional_components(functional)?;
         let mean: f64 = parts.iter().map(|&(w, m, _)| w * m).sum();
-        let variance: f64 = parts.iter().map(|&(w, m, v)| w * (v + (m - mean) * (m - mean))).sum();
+        let variance: f64 =
+            parts.iter().map(|&(w, m, v)| w * v + (w.sqrt() * (m - mean)).powi(2)).sum();
         Ok(variance.max(0.0))
     }
 
@@ -325,7 +334,7 @@ impl MixtureLaw {
         }
         while upper - lower > tolerance {
             check_cancel(ctx)?;
-            let mid = lower + 0.5 * (upper - lower);
+            let mid = lower.midpoint(upper);
             if mid <= lower || mid >= upper {
                 return Err(ResultLawError::ToleranceUnreachable { requested: tolerance });
             }

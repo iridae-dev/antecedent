@@ -290,6 +290,29 @@ fn symmetric_mixture_cdf_mean_variance_and_certified_median() {
 }
 
 #[test]
+fn mixture_moments_ignore_inactive_extremes_and_scale_before_squaring() {
+    let law = |weight| {
+        MixtureLaw::new(
+            vec![1.0, weight],
+            vec![gaussian(vec![0.0], &[2.0]), gaussian(vec![1e200], &[1.0])],
+            MixtureBasis::PredictiveStacking,
+        )
+        .unwrap()
+    };
+    let f = coord(1, 0);
+    let inactive = law(0.0);
+    close(inactive.variance(&f).unwrap(), 2.0, 1e-14);
+    close(inactive.covariance()[0], 2.0, 1e-14);
+    assert_eq!(inactive.weights().len(), 2);
+    let rare = law(1e-200);
+    close(rare.variance(&f).unwrap() / 1e200, 1.0, 1e-14);
+    close(rare.covariance()[0] / 1e200, 1.0, 1e-14);
+    let extreme = ResultLaw::Gaussian(gaussian(vec![1e308], &[1.0]));
+    let median = extreme.quantile(&f, 0.5, 1e-9, &ctx()).unwrap();
+    assert!(median.midpoint().is_finite());
+}
+
+#[test]
 fn mixture_total_variance_with_unequal_weights() {
     // 0.25 N(0, 1) + 0.75 N(4, 2): mean 0.75 * 4 = 3.
     // variance = 0.25 (1 + (0 - 3)^2) + 0.75 (2 + (4 - 3)^2) = 2.5 + 2.25 = 4.75.
