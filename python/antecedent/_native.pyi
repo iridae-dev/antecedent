@@ -4251,6 +4251,15 @@ def _identify_structure(
     response_grid: list[float] | None = None,
     response_steps: list[tuple[str, str, list[float]]] | None = None,
 ) -> tuple[str, str, list[str]] | str: ...
+class PreparedDiscovery:
+    def run(
+        self,
+        *,
+        seed: int = 1,
+        threads: int | None = None,
+        cancel: CancellationToken | None = None,
+    ) -> PcmciDiscoveryResult | RpcmciDiscoverySummary: ...
+
 def discover_pcmci(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4266,7 +4275,8 @@ def discover_pcmci(
     max_cond_size: int = 2,
     unit_lengths: list[int] | None = None,
     background_knowledge: str | None = None,
-) -> PcmciDiscoveryResult: ...
+    prepare_only: bool = False,
+) -> PcmciDiscoveryResult | PreparedDiscovery: ...
 def discover_pcmci_plus(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4282,7 +4292,8 @@ def discover_pcmci_plus(
     max_cond_size: int = 2,
     unit_lengths: list[int] | None = None,
     background_knowledge: str | None = None,
-) -> PcmciDiscoveryResult: ...
+    prepare_only: bool = False,
+) -> PcmciDiscoveryResult | PreparedDiscovery: ...
 def discover_pc(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4295,7 +4306,8 @@ def discover_pc(
     threads: int | None = None,
     cancel: CancellationToken | None = None,
     background_knowledge: str | None = None,
-) -> PcmciDiscoveryResult: ...
+    prepare_only: bool = False,
+) -> PcmciDiscoveryResult | PreparedDiscovery: ...
 def discover_ges(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4310,7 +4322,8 @@ def discover_ges(
     screen_pc: bool = False,
     max_subset: int | None = None,
     background_knowledge: str | None = None,
-) -> PcmciDiscoveryResult: ...
+    prepare_only: bool = False,
+) -> PcmciDiscoveryResult | PreparedDiscovery: ...
 def discover_lingam(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4321,7 +4334,8 @@ def discover_lingam(
     threads: int | None = None,
     cancel: CancellationToken | None = None,
     background_knowledge: str | None = None,
-) -> PcmciDiscoveryResult: ...
+    prepare_only: bool = False,
+) -> PcmciDiscoveryResult | PreparedDiscovery: ...
 def discover_notears(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4335,7 +4349,8 @@ def discover_notears(
     cancel: CancellationToken | None = None,
     missing: str | None = None,
     background_knowledge: str | None = None,
-) -> PcmciDiscoveryResult: ...
+    prepare_only: bool = False,
+) -> PcmciDiscoveryResult | PreparedDiscovery: ...
 def discover_fci(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4348,7 +4363,8 @@ def discover_fci(
     threads: int | None = None,
     cancel: CancellationToken | None = None,
     background_knowledge: str | None = None,
-) -> PcmciDiscoveryResult: ...
+    prepare_only: bool = False,
+) -> PcmciDiscoveryResult | PreparedDiscovery: ...
 def discover_rfci(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4361,7 +4377,8 @@ def discover_rfci(
     threads: int | None = None,
     cancel: CancellationToken | None = None,
     background_knowledge: str | None = None,
-) -> PcmciDiscoveryResult: ...
+    prepare_only: bool = False,
+) -> PcmciDiscoveryResult | PreparedDiscovery: ...
 def discover_lpcmci(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4376,7 +4393,8 @@ def discover_lpcmci(
     cancel: CancellationToken | None = None,
     max_cond_size: int = 2,
     unit_lengths: list[int] | None = None,
-) -> PcmciDiscoveryResult: ...
+    prepare_only: bool = False,
+) -> PcmciDiscoveryResult | PreparedDiscovery: ...
 def discover_jpcmci_plus(
     names: list[str],
     env_columns: list[Sequence[NDArray[np.float64]]],
@@ -4396,7 +4414,8 @@ def discover_jpcmci_plus(
     time_dummy_encoding: str = "integer",
     time_dummy_ci: str = "scalar",
     max_cond_size: int = 2,
-) -> PcmciDiscoveryResult: ...
+    prepare_only: bool = False,
+) -> PcmciDiscoveryResult | PreparedDiscovery: ...
 def discover_rpcmci(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4412,7 +4431,8 @@ def discover_rpcmci(
     threads: int | None = None,
     cancel: CancellationToken | None = None,
     max_cond_size: int = 2,
-) -> RpcmciDiscoverySummary: ...
+    prepare_only: bool = False,
+) -> RpcmciDiscoverySummary | PreparedDiscovery: ...
 def two_regime_half_split(series_len: int) -> list[int]:
     """Return the two-regime half-split regime ids for a series of the given length (opt-in for RPCMCI)."""
 

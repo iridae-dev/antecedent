@@ -499,3 +499,18 @@ Build the discovery probe with workflow_hotspots/build.py discovery - /tmp/disco
 | fci-1000 | 313.08 | 182.00 | 1.72× |
 | pc-10000 | 1078.33 | 654.46 | 1.65× |
 | fci-10000 | 1698.00 | 1242.42 | 1.37× |
+
+## Python prepared discovery
+
+Run `python benchmarks/performance/workflow_hotspots/python_discovery.py` against the optimized extension. Setup is the median of 11 preparations. Searches are medians of 31 alternating pairs at seed 73 with one worker. Both paths use the same search and produce the same contract and claim. The first run below overlapped a linker job and includes a PCMCI regression. Setup and fresh runs are separately timed.
+
+| Method and rows | Setup µs | Fresh µs | Retained µs | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| PC-1000 | 3890.9 | 1127.5 | 436.9 | 2.58× |
+| FCI-1000 | 629.8 | 1261.8 | 563.0 | 2.24× |
+| GES-1000 | 295.0 | 1263.6 | 594.9 | 2.12× |
+| PCMCI-1000 | 723.0 | 1260.4 | 619.1 | 2.04× |
+| PC-10000 | 1886.5 | 1254.1 | 666.5 | 1.88× |
+| FCI-10000 | 1760.0 | 2511.8 | 869.2 | 2.89× |
+| GES-10000 | 771.5 | 2564.2 | 973.3 | 2.63× |
+| PCMCI-10000 | 1758.3 | 1844.5 | 2841.2 | 0.65× |

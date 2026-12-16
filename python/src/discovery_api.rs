@@ -6,6 +6,8 @@
     clippy::empty_line_after_doc_comments
 )]
 
+mod prepared;
+use prepared::{SearchOutput, dispatch_search};
 mod static_routes;
 mod temporal_routes;
 
@@ -547,7 +549,7 @@ fn run_series_discovery<F>(
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
     f: F,
-) -> PyResult<PcmciDiscoveryResult>
+) -> PyResult<SearchOutput>
 where
     F: FnOnce(
             &[TimeSeriesData],
@@ -557,7 +559,7 @@ where
             String,
             &antecedent::prelude::ExecutionContext,
             &[String],
-        ) -> PyResult<PcmciDiscoveryResult>
+        ) -> PyResult<SearchOutput>
         + Send,
 {
     if unit_lengths.is_some() && weights.is_some() {
@@ -714,6 +716,7 @@ fn pcmci_result_from_static_cpdag(
 }
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<prepared::PreparedDiscovery>()?;
     temporal_routes::register_first(m)?;
     static_routes::register(m)?;
     temporal_routes::register_remaining(m)?;

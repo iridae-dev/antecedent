@@ -5,7 +5,7 @@ use super::*;
 
 /// Run static PC discovery over tabular (non-temporal) columns.
 #[pyfunction]
-#[pyo3(signature = (names, columns, *, alpha=0.05, fdr=true, seed=1, ci=None, max_cond_size=2, threads=None, cancel=None, background_knowledge=None))]
+#[pyo3(signature = (names, columns, *, alpha=0.05, fdr=true, seed=1, ci=None, max_cond_size=2, threads=None, cancel=None, background_knowledge=None, prepare_only=false))]
 fn discover_pc(
     py: Python<'_>,
     names: Vec<String>,
@@ -18,7 +18,8 @@ fn discover_pc(
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
     background_knowledge: Option<String>,
-) -> PyResult<PcmciDiscoveryResult> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let knowledge = knowledge_arg(background_knowledge.as_deref())?;
     let identity = knowledge_identity(&knowledge);
@@ -40,7 +41,8 @@ fn discover_pc(
         };
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
-        let (result, route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             DiscoverySpec::pc(params, ci_name.clone()),
             DiscoverInput::Tabular(data),
             &variables,
@@ -49,29 +51,33 @@ fn discover_pc(
                 DiscoveredStructure::StaticCpdag(result) => Some(result),
                 _ => None,
             },
-        )?;
-        let slot = ReviewSlot::Cpdag(result.review.clone());
-        Ok(pcmci_result_from_static_cpdag(
-            &names,
-            &result.evidence.links,
-            &result.sepsets,
-            result.algorithm.id.as_ref(),
-            result.algorithm.config.as_ref(),
-            &result.performance,
-            result.review.pending_edges.len(),
-            result.review.pending_undirected.len(),
-            &result.evidence.graph,
-            ci_name,
+            move |result, route| {
+                let slot = ReviewSlot::Cpdag(result.review.clone());
+                Ok(SearchOutput::Standard(
+                    pcmci_result_from_static_cpdag(
+                        &names,
+                        &result.evidence.links,
+                        &result.sepsets,
+                        result.algorithm.id.as_ref(),
+                        result.algorithm.config.as_ref(),
+                        &result.performance,
+                        result.review.pending_edges.len(),
+                        result.review.pending_undirected.len(),
+                        &result.evidence.graph,
+                        ci_name.clone(),
+                    )
+                    .with_knowledge(identity.clone())
+                    .with_review(slot, &names)
+                    .with_route(route),
+                ))
+            },
         )
-        .with_knowledge(identity)
-        .with_review(slot, &names)
-        .with_route(route))
     })
 }
 
 /// Run GES discovery over tabular columns → CPDAG summary.
 #[pyfunction]
-#[pyo3(signature = (names, columns, *, alpha=0.05, fdr=true, seed=1, ci=None, max_cond_size=2, threads=None, cancel=None, screen_pc=false, max_subset=None, background_knowledge=None))]
+#[pyo3(signature = (names, columns, *, alpha=0.05, fdr=true, seed=1, ci=None, max_cond_size=2, threads=None, cancel=None, screen_pc=false, max_subset=None, background_knowledge=None, prepare_only=false))]
 fn discover_ges(
     py: Python<'_>,
     names: Vec<String>,
@@ -86,7 +92,8 @@ fn discover_ges(
     screen_pc: bool,
     max_subset: Option<crate::bridge::Limit<usize>>,
     background_knowledge: Option<String>,
-) -> PyResult<PcmciDiscoveryResult> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     let max_subset = max_subset.map(crate::bridge::Limit::get);
     crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let knowledge = knowledge_arg(background_knowledge.as_deref())?;
@@ -109,7 +116,8 @@ fn discover_ges(
         };
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
-        let (result, route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             DiscoverySpec::ges(params, ci_name.clone()),
             DiscoverInput::Tabular(data),
             &variables,
@@ -118,29 +126,33 @@ fn discover_ges(
                 DiscoveredStructure::StaticCpdag(result) => Some(result),
                 _ => None,
             },
-        )?;
-        let slot = ReviewSlot::Cpdag(result.review.clone());
-        Ok(pcmci_result_from_static_cpdag(
-            &names,
-            &result.evidence.links,
-            &result.sepsets,
-            result.algorithm.id.as_ref(),
-            result.algorithm.config.as_ref(),
-            &result.performance,
-            result.review.pending_edges.len(),
-            result.review.pending_undirected.len(),
-            &result.evidence.graph,
-            ci_name,
+            move |result, route| {
+                let slot = ReviewSlot::Cpdag(result.review.clone());
+                Ok(SearchOutput::Standard(
+                    pcmci_result_from_static_cpdag(
+                        &names,
+                        &result.evidence.links,
+                        &result.sepsets,
+                        result.algorithm.id.as_ref(),
+                        result.algorithm.config.as_ref(),
+                        &result.performance,
+                        result.review.pending_edges.len(),
+                        result.review.pending_undirected.len(),
+                        &result.evidence.graph,
+                        ci_name.clone(),
+                    )
+                    .with_knowledge(identity.clone())
+                    .with_review(slot, &names)
+                    .with_route(route),
+                ))
+            },
         )
-        .with_knowledge(identity)
-        .with_review(slot, &names)
-        .with_route(route))
     })
 }
 
 /// Run DirectLiNGAM discovery over tabular columns → DAG summary.
 #[pyfunction]
-#[pyo3(signature = (names, columns, *, prune_threshold=0.05, seed=1, max_cond_size=8, threads=None, cancel=None, background_knowledge=None))]
+#[pyo3(signature = (names, columns, *, prune_threshold=0.05, seed=1, max_cond_size=8, threads=None, cancel=None, background_knowledge=None, prepare_only=false))]
 fn discover_lingam(
     py: Python<'_>,
     names: Vec<String>,
@@ -151,7 +163,8 @@ fn discover_lingam(
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
     background_knowledge: Option<String>,
-) -> PyResult<PcmciDiscoveryResult> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let knowledge = knowledge_arg(background_knowledge.as_deref())?;
     let identity = knowledge_identity(&knowledge);
@@ -171,7 +184,8 @@ fn discover_lingam(
         };
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
-        let (result, route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             DiscoverySpec::lingam(params, prune_threshold, "parcorr"),
             DiscoverInput::Tabular(data),
             &variables,
@@ -180,37 +194,40 @@ fn discover_lingam(
                 DiscoveredStructure::StaticDag(result) => Some(result),
                 _ => None,
             },
-        )?;
+            move |result, route| {
+                let dag = &result.evidence.graph;
+                let directed = dag.edges().count() as u64;
+                let pending = result.review.pending_edges.len() as u64;
+                let graph_edges = static_dag_graph_edges(&names, dag);
 
-        let dag = &result.evidence.graph;
-        let directed = dag.edges().count() as u64;
-        let pending = result.review.pending_edges.len() as u64;
-        let graph_edges = static_dag_graph_edges(&names, dag);
-
-        let slot = ReviewSlot::Dag(result.review.clone());
-        Ok(discovery_result_fields(
-            &names,
-            &result.evidence.links,
-            &result.sepsets,
-            result.algorithm.id.as_ref(),
-            result.algorithm.config.as_ref(),
-            &result.performance,
-            pending,
-            "direct_lingam".into(),
-            dag.node_count() as u64,
-            directed,
-            0,
-            graph_edges,
+                let slot = ReviewSlot::Dag(result.review.clone());
+                Ok(SearchOutput::Standard(
+                    discovery_result_fields(
+                        &names,
+                        &result.evidence.links,
+                        &result.sepsets,
+                        result.algorithm.id.as_ref(),
+                        result.algorithm.config.as_ref(),
+                        &result.performance,
+                        pending,
+                        "direct_lingam".into(),
+                        dag.node_count() as u64,
+                        directed,
+                        0,
+                        graph_edges,
+                    )
+                    .with_knowledge(identity.clone())
+                    .with_review(slot, &names)
+                    .with_route(route),
+                ))
+            },
         )
-        .with_knowledge(identity)
-        .with_review(slot, &names)
-        .with_route(route))
     })
 }
 
 /// Run NOTEARS discovery over tabular columns → DAG summary.
 #[pyfunction]
-#[pyo3(signature = (names, columns, *, l1=0.1, threshold=0.3, standardize=true, seed=1, max_cond_size=8, threads=None, cancel=None, missing=None, background_knowledge=None))]
+#[pyo3(signature = (names, columns, *, l1=0.1, threshold=0.3, standardize=true, seed=1, max_cond_size=8, threads=None, cancel=None, missing=None, background_knowledge=None, prepare_only=false))]
 fn discover_notears(
     py: Python<'_>,
     names: Vec<String>,
@@ -224,7 +241,8 @@ fn discover_notears(
     cancel: Option<crate::PyCancellationToken>,
     missing: Option<String>,
     background_knowledge: Option<String>,
-) -> PyResult<PcmciDiscoveryResult> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let knowledge = knowledge_arg(background_knowledge.as_deref())?;
     let identity = knowledge_identity(&knowledge);
@@ -245,7 +263,8 @@ fn discover_notears(
         };
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
-        let (result, route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             DiscoverySpec::notears(params, l1, threshold, standardize, missing, "parcorr"),
             DiscoverInput::Tabular(data),
             &variables,
@@ -254,37 +273,40 @@ fn discover_notears(
                 DiscoveredStructure::Notears(result) => Some(result),
                 _ => None,
             },
-        )?;
+            move |result, route| {
+                let dag = &result.discovery.evidence.graph;
+                let directed = dag.edges().count() as u64;
+                let pending = result.discovery.review.pending_edges.len() as u64;
+                let graph_edges = static_dag_graph_edges(&names, dag);
 
-        let dag = &result.discovery.evidence.graph;
-        let directed = dag.edges().count() as u64;
-        let pending = result.discovery.review.pending_edges.len() as u64;
-        let graph_edges = static_dag_graph_edges(&names, dag);
-
-        Ok(discovery_result_fields(
-            &names,
-            &result.discovery.evidence.links,
-            &result.discovery.sepsets,
-            result.discovery.algorithm.id.as_ref(),
-            result.discovery.algorithm.config.as_ref(),
-            &result.discovery.performance,
-            pending,
-            "notears".into(),
-            dag.node_count() as u64,
-            directed,
-            0,
-            graph_edges,
+                Ok(SearchOutput::Standard(
+                    discovery_result_fields(
+                        &names,
+                        &result.discovery.evidence.links,
+                        &result.discovery.sepsets,
+                        result.discovery.algorithm.id.as_ref(),
+                        result.discovery.algorithm.config.as_ref(),
+                        &result.discovery.performance,
+                        pending,
+                        "notears".into(),
+                        dag.node_count() as u64,
+                        directed,
+                        0,
+                        graph_edges,
+                    )
+                    .with_knowledge(identity.clone())
+                    .with_review(ReviewSlot::Dag(result.discovery.review.clone()), &names)
+                    .with_row_accounting(&result.row_accounting)
+                    .with_route(route),
+                ))
+            },
         )
-        .with_knowledge(identity)
-        .with_review(ReviewSlot::Dag(result.discovery.review.clone()), &names)
-        .with_row_accounting(&result.row_accounting)
-        .with_route(route))
     })
 }
 
 /// Run classic static FCI discovery over tabular columns → PAG summary.
 #[pyfunction]
-#[pyo3(signature = (names, columns, *, alpha=0.05, fdr=true, seed=1, ci=None, max_cond_size=2, threads=None, cancel=None, background_knowledge=None))]
+#[pyo3(signature = (names, columns, *, alpha=0.05, fdr=true, seed=1, ci=None, max_cond_size=2, threads=None, cancel=None, background_knowledge=None, prepare_only=false))]
 fn discover_fci(
     py: Python<'_>,
     names: Vec<String>,
@@ -297,7 +319,8 @@ fn discover_fci(
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
     background_knowledge: Option<String>,
-) -> PyResult<PcmciDiscoveryResult> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let knowledge = knowledge_arg(background_knowledge.as_deref())?;
     let identity = knowledge_identity(&knowledge);
@@ -319,7 +342,8 @@ fn discover_fci(
         };
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
-        let (result, route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             DiscoverySpec::fci(params, ci_name.clone()),
             DiscoverInput::Tabular(data),
             &variables,
@@ -328,39 +352,42 @@ fn discover_fci(
                 DiscoveredStructure::StaticPag(result) => Some(result),
                 _ => None,
             },
-        )?;
+            move |result, route| {
+                let pag = &result.evidence.graph;
+                let pending = result.review.pending_circles.len() as u64;
+                let directed = static_pag_definite_directed_count(pag);
+                let graph_edges = static_pag_graph_edges(&names, pag)?;
+                let circle_edges = circle_edge_count(&graph_edges);
 
-        let pag = &result.evidence.graph;
-        let pending = result.review.pending_circles.len() as u64;
-        let directed = static_pag_definite_directed_count(pag);
-        let graph_edges = static_pag_graph_edges(&names, pag)?;
-        let circle_edges = circle_edge_count(&graph_edges);
-
-        let slot = ReviewSlot::Pag(result.evidence.graph.clone(), result.review.clone());
-        Ok(discovery_result_fields(
-            &names,
-            &result.evidence.links,
-            &result.sepsets,
-            result.algorithm.id.as_ref(),
-            result.algorithm.config.as_ref(),
-            &result.performance,
-            pending,
-            ci_name,
-            pag.node_count() as u64,
-            directed,
-            0,
-            graph_edges,
+                let slot = ReviewSlot::Pag(result.evidence.graph.clone(), result.review.clone());
+                Ok(SearchOutput::Standard(
+                    discovery_result_fields(
+                        &names,
+                        &result.evidence.links,
+                        &result.sepsets,
+                        result.algorithm.id.as_ref(),
+                        result.algorithm.config.as_ref(),
+                        &result.performance,
+                        pending,
+                        ci_name.clone(),
+                        pag.node_count() as u64,
+                        directed,
+                        0,
+                        graph_edges,
+                    )
+                    .with_pag_circle_edges(circle_edges)
+                    .with_knowledge(identity.clone())
+                    .with_review(slot, &names)
+                    .with_route(route),
+                ))
+            },
         )
-        .with_pag_circle_edges(circle_edges)
-        .with_knowledge(identity)
-        .with_review(slot, &names)
-        .with_route(route))
     })
 }
 
 /// Run classic static RFCI discovery over tabular columns → PAG summary.
 #[pyfunction]
-#[pyo3(signature = (names, columns, *, alpha=0.05, fdr=true, seed=1, ci=None, max_cond_size=2, threads=None, cancel=None, background_knowledge=None))]
+#[pyo3(signature = (names, columns, *, alpha=0.05, fdr=true, seed=1, ci=None, max_cond_size=2, threads=None, cancel=None, background_knowledge=None, prepare_only=false))]
 fn discover_rfci(
     py: Python<'_>,
     names: Vec<String>,
@@ -373,7 +400,8 @@ fn discover_rfci(
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
     background_knowledge: Option<String>,
-) -> PyResult<PcmciDiscoveryResult> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let knowledge = knowledge_arg(background_knowledge.as_deref())?;
     let identity = knowledge_identity(&knowledge);
@@ -395,7 +423,8 @@ fn discover_rfci(
         };
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
-        let (result, route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             DiscoverySpec::rfci(params, ci_name.clone()),
             DiscoverInput::Tabular(data),
             &variables,
@@ -404,33 +433,36 @@ fn discover_rfci(
                 DiscoveredStructure::StaticPag(result) => Some(result),
                 _ => None,
             },
-        )?;
+            move |result, route| {
+                let pag = &result.evidence.graph;
+                let pending = result.review.pending_circles.len() as u64;
+                let directed = static_pag_definite_directed_count(pag);
+                let graph_edges = static_pag_graph_edges(&names, pag)?;
+                let circle_edges = circle_edge_count(&graph_edges);
 
-        let pag = &result.evidence.graph;
-        let pending = result.review.pending_circles.len() as u64;
-        let directed = static_pag_definite_directed_count(pag);
-        let graph_edges = static_pag_graph_edges(&names, pag)?;
-        let circle_edges = circle_edge_count(&graph_edges);
-
-        let slot = ReviewSlot::Pag(result.evidence.graph.clone(), result.review.clone());
-        Ok(discovery_result_fields(
-            &names,
-            &result.evidence.links,
-            &result.sepsets,
-            result.algorithm.id.as_ref(),
-            result.algorithm.config.as_ref(),
-            &result.performance,
-            pending,
-            ci_name,
-            pag.node_count() as u64,
-            directed,
-            0,
-            graph_edges,
+                let slot = ReviewSlot::Pag(result.evidence.graph.clone(), result.review.clone());
+                Ok(SearchOutput::Standard(
+                    discovery_result_fields(
+                        &names,
+                        &result.evidence.links,
+                        &result.sepsets,
+                        result.algorithm.id.as_ref(),
+                        result.algorithm.config.as_ref(),
+                        &result.performance,
+                        pending,
+                        ci_name.clone(),
+                        pag.node_count() as u64,
+                        directed,
+                        0,
+                        graph_edges,
+                    )
+                    .with_pag_circle_edges(circle_edges)
+                    .with_knowledge(identity.clone())
+                    .with_review(slot, &names)
+                    .with_route(route),
+                ))
+            },
         )
-        .with_pag_circle_edges(circle_edges)
-        .with_knowledge(identity)
-        .with_review(slot, &names)
-        .with_route(route))
     })
 }
 

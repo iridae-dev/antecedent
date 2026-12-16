@@ -69,6 +69,20 @@ impl std::fmt::Debug for RouteRecord {
     }
 }
 
+pub(crate) fn discovery_study(
+    spec: DiscoverySpec,
+    input: DiscoverInput,
+    variables: &[VariableId],
+) -> Result<Study, RustCausalError> {
+    let builder = match input {
+        DiscoverInput::Tabular(data) => Study::tabular(data),
+        DiscoverInput::Series(series) => Study::series(series),
+        DiscoverInput::Panel(units) => Study::panel(antecedent::panel_of_units(units)?),
+        DiscoverInput::MultiEnv(multi) => Study::series_multi(multi),
+    };
+    builder.discovery(spec, variables.to_vec()).build()
+}
+
 /// Compile, prepare and run the structure search `spec` states over `input`.
 ///
 /// Returns the search engine's own result and the executed route.
@@ -82,14 +96,14 @@ pub(crate) fn run_discovery(
     variables: &[VariableId],
     ctx: &ExecutionContext,
 ) -> Result<(DiscoveredStructure, RouteRecord), RustCausalError> {
-    let builder = match input {
-        DiscoverInput::Tabular(data) => Study::tabular(data),
-        DiscoverInput::Series(series) => Study::series(series),
-        DiscoverInput::Panel(units) => Study::panel(antecedent::panel_of_units(units)?),
-        DiscoverInput::MultiEnv(multi) => Study::series_multi(multi),
-    };
-    let study = builder.discovery(spec, variables.to_vec()).build()?;
-    let execution = CompiledExecution::run(&study, ctx)?;
+    let study = discovery_study(spec, input, variables)?;
+    discovery_record(CompiledExecution::run(&study, ctx)?, ctx)
+}
+
+pub(crate) fn discovery_record(
+    execution: CompiledExecution,
+    ctx: &ExecutionContext,
+) -> Result<(DiscoveredStructure, RouteRecord), RustCausalError> {
     let structure =
         execution.result().discovery().map(|payload| payload.structure.clone()).ok_or_else(
             || RustCausalError::Compile {

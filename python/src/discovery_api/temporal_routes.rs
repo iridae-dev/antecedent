@@ -9,7 +9,7 @@ use super::*;
 /// unless `ci` is an explicit slow-path callable — ).
 /// `ci` selects a named test (default `parcorr`) or a Python batch callable.
 #[pyfunction]
-#[pyo3(signature = (names, columns, *, max_lag=1, alpha=0.05, fdr=true, seed=1, ci=None, weights=None, threads=None, cancel=None, max_cond_size=2, unit_lengths=None, background_knowledge=None))]
+#[pyo3(signature = (names, columns, *, max_lag=1, alpha=0.05, fdr=true, seed=1, ci=None, weights=None, threads=None, cancel=None, max_cond_size=2, unit_lengths=None, background_knowledge=None, prepare_only=false))]
 fn discover_pcmci(
     py: Python<'_>,
     names: Vec<String>,
@@ -25,7 +25,8 @@ fn discover_pcmci(
     max_cond_size: usize,
     unit_lengths: Option<Vec<usize>>,
     background_knowledge: Option<String>,
-) -> PyResult<PcmciDiscoveryResult> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let knowledge = knowledge_arg(background_knowledge.as_deref())?;
     let identity = knowledge_identity(&knowledge);
@@ -49,7 +50,9 @@ fn discover_pcmci(
                 max_cond_size,
                 knowledge,
             };
-            let (result, route) = compiled_search(
+            let names = names.to_vec();
+            dispatch_search(
+                prepare_only,
                 DiscoverySpec::pcmci(params, ci_name.clone()),
                 series_input(units, panel),
                 variables,
@@ -58,32 +61,37 @@ fn discover_pcmci(
                     DiscoveredStructure::TemporalDag(result) => Some(result),
                     _ => None,
                 },
-            )?;
-            let slot = ReviewSlot::TemporalGraph(result.review.clone());
-            Ok(discovery_result_fields(
-                names,
-                &result.evidence.links,
-                &result.sepsets,
-                result.algorithm.id.as_ref(),
-                result.algorithm.config.as_ref(),
-                &result.performance,
-                result.review.pending_edges.len() as u64,
-                ci_name,
-                0,
-                0,
-                0,
-                Vec::new(),
+                move |result, route| {
+                    let names = names.as_slice();
+                    let slot = ReviewSlot::TemporalGraph(result.review.clone());
+                    Ok(SearchOutput::Standard(
+                        discovery_result_fields(
+                            names,
+                            &result.evidence.links,
+                            &result.sepsets,
+                            result.algorithm.id.as_ref(),
+                            result.algorithm.config.as_ref(),
+                            &result.performance,
+                            result.review.pending_edges.len() as u64,
+                            ci_name.clone(),
+                            0,
+                            0,
+                            0,
+                            Vec::new(),
+                        )
+                        .with_knowledge(identity.clone())
+                        .with_review(slot, names)
+                        .with_route(route),
+                    ))
+                },
             )
-            .with_knowledge(identity)
-            .with_review(slot, names)
-            .with_route(route))
         },
     )
 }
 
 /// Run PCMCI+ discovery returning links plus oriented temporal CPDAG summary.
 #[pyfunction]
-#[pyo3(signature = (names, columns, *, max_lag=1, alpha=0.05, fdr=true, seed=1, ci=None, weights=None, threads=None, cancel=None, max_cond_size=2, unit_lengths=None, background_knowledge=None))]
+#[pyo3(signature = (names, columns, *, max_lag=1, alpha=0.05, fdr=true, seed=1, ci=None, weights=None, threads=None, cancel=None, max_cond_size=2, unit_lengths=None, background_knowledge=None, prepare_only=false))]
 fn discover_pcmci_plus(
     py: Python<'_>,
     names: Vec<String>,
@@ -99,7 +107,8 @@ fn discover_pcmci_plus(
     max_cond_size: usize,
     unit_lengths: Option<Vec<usize>>,
     background_knowledge: Option<String>,
-) -> PyResult<PcmciDiscoveryResult> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let knowledge = knowledge_arg(background_knowledge.as_deref())?;
     let identity = knowledge_identity(&knowledge);
@@ -123,7 +132,9 @@ fn discover_pcmci_plus(
                 max_cond_size,
                 knowledge,
             };
-            let (result, route) = compiled_search(
+            let names = names.to_vec();
+            dispatch_search(
+                prepare_only,
                 DiscoverySpec::pcmci_plus(params, ci_name.clone()),
                 series_input(units, panel),
                 variables,
@@ -132,37 +143,42 @@ fn discover_pcmci_plus(
                     DiscoveredStructure::TemporalCpdag(result) => Some(result),
                     _ => None,
                 },
-            )?;
-            let cpdag = &result.evidence.graph;
-            let directed = cpdag.directed_edge_count() as u64;
-            let undirected = cpdag.undirected_edge_count() as u64;
-            let pending = result.review.pending_edges.len() as u64
-                + result.review.pending_undirected.len() as u64;
-            let graph_edges = cpdag_graph_edges(names, cpdag);
-            Ok(discovery_result_fields(
-                names,
-                &result.evidence.links,
-                &result.sepsets,
-                result.algorithm.id.as_ref(),
-                result.algorithm.config.as_ref(),
-                &result.performance,
-                pending,
-                ci_name,
-                cpdag.node_count() as u64,
-                directed,
-                undirected,
-                graph_edges,
+                move |result, route| {
+                    let names = names.as_slice();
+                    let cpdag = &result.evidence.graph;
+                    let directed = cpdag.directed_edge_count() as u64;
+                    let undirected = cpdag.undirected_edge_count() as u64;
+                    let pending = result.review.pending_edges.len() as u64
+                        + result.review.pending_undirected.len() as u64;
+                    let graph_edges = cpdag_graph_edges(names, cpdag);
+                    Ok(SearchOutput::Standard(
+                        discovery_result_fields(
+                            names,
+                            &result.evidence.links,
+                            &result.sepsets,
+                            result.algorithm.id.as_ref(),
+                            result.algorithm.config.as_ref(),
+                            &result.performance,
+                            pending,
+                            ci_name.clone(),
+                            cpdag.node_count() as u64,
+                            directed,
+                            undirected,
+                            graph_edges,
+                        )
+                        .with_knowledge(identity.clone())
+                        .with_review(ReviewSlot::TemporalCpdag(result.review.clone()), names)
+                        .with_route(route),
+                    ))
+                },
             )
-            .with_knowledge(identity)
-            .with_review(ReviewSlot::TemporalCpdag(result.review.clone()), names)
-            .with_route(route))
         },
     )
 }
 
 /// Run LPCMCI discovery returning links plus temporal PAG summary (no per-edge GIL).
 #[pyfunction]
-#[pyo3(signature = (names, columns, *, max_lag=1, alpha=0.05, fdr=true, seed=1, ci=None, weights=None, threads=None, cancel=None, max_cond_size=2, unit_lengths=None))]
+#[pyo3(signature = (names, columns, *, max_lag=1, alpha=0.05, fdr=true, seed=1, ci=None, weights=None, threads=None, cancel=None, max_cond_size=2, unit_lengths=None, prepare_only=false))]
 fn discover_lpcmci(
     py: Python<'_>,
     names: Vec<String>,
@@ -177,7 +193,8 @@ fn discover_lpcmci(
     cancel: Option<crate::PyCancellationToken>,
     max_cond_size: usize,
     unit_lengths: Option<Vec<usize>>,
-) -> PyResult<PcmciDiscoveryResult> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     run_series_discovery(
         py,
@@ -199,7 +216,9 @@ fn discover_lpcmci(
                 max_cond_size,
                 knowledge: BackgroundKnowledge::default(),
             };
-            let (result, route) = compiled_search(
+            let names = names.to_vec();
+            dispatch_search(
+                prepare_only,
                 DiscoverySpec::lpcmci(params, ci_name.clone()),
                 series_input(units, panel),
                 variables,
@@ -208,31 +227,38 @@ fn discover_lpcmci(
                     DiscoveredStructure::TemporalPag(result) => Some(result),
                     _ => None,
                 },
-            )?;
-            let pag = &result.evidence.graph;
-            let pending = result.review.pending_circles.len() as u64;
-            let directed = pag_definite_directed_edge_count(pag);
-            let graph_edges = pag_graph_edges(names, pag)?;
-            let circle_edges = circle_edge_count(&graph_edges);
-            let slot =
-                ReviewSlot::TemporalPag(result.evidence.graph.clone(), result.review.clone());
-            Ok(discovery_result_fields(
-                names,
-                &result.evidence.links,
-                &result.sepsets,
-                result.algorithm.id.as_ref(),
-                result.algorithm.config.as_ref(),
-                &result.performance,
-                pending,
-                ci_name,
-                pag.node_count() as u64,
-                directed,
-                0,
-                graph_edges,
+                move |result, route| {
+                    let names = names.as_slice();
+                    let pag = &result.evidence.graph;
+                    let pending = result.review.pending_circles.len() as u64;
+                    let directed = pag_definite_directed_edge_count(pag);
+                    let graph_edges = pag_graph_edges(names, pag)?;
+                    let circle_edges = circle_edge_count(&graph_edges);
+                    let slot = ReviewSlot::TemporalPag(
+                        result.evidence.graph.clone(),
+                        result.review.clone(),
+                    );
+                    Ok(SearchOutput::Standard(
+                        discovery_result_fields(
+                            names,
+                            &result.evidence.links,
+                            &result.sepsets,
+                            result.algorithm.id.as_ref(),
+                            result.algorithm.config.as_ref(),
+                            &result.performance,
+                            pending,
+                            ci_name.clone(),
+                            pag.node_count() as u64,
+                            directed,
+                            0,
+                            graph_edges,
+                        )
+                        .with_pag_circle_edges(circle_edges)
+                        .with_review(slot, names)
+                        .with_route(route),
+                    ))
+                },
             )
-            .with_pag_circle_edges(circle_edges)
-            .with_review(slot, names)
-            .with_route(route))
         },
     )
 }
@@ -261,8 +287,7 @@ fn discover_lpcmci(
     space_dummy_ci="scalar",
     time_dummy_encoding="integer",
     time_dummy_ci="scalar",
-    max_cond_size=2,
-))]
+    max_cond_size=2, prepare_only=false))]
 fn discover_jpcmci_plus(
     py: Python<'_>,
     names: Vec<String>,
@@ -282,7 +307,8 @@ fn discover_jpcmci_plus(
     time_dummy_encoding: &str,
     time_dummy_ci: &str,
     max_cond_size: usize,
-) -> PyResult<PcmciDiscoveryResult> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     if env_columns.is_empty() {
         return Err(crate::value_err("discover_jpcmci_plus needs ≥1 environment"));
@@ -346,7 +372,8 @@ fn discover_jpcmci_plus(
         };
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
-        let (result, route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             DiscoverySpec::jpcmci_plus(params, ci_name.clone()),
             DiscoverInput::MultiEnv(multi),
             &system,
@@ -355,26 +382,30 @@ fn discover_jpcmci_plus(
                 DiscoveredStructure::TemporalCpdag(result) => Some(result),
                 _ => None,
             },
-        )?;
-        let cpdag = &result.evidence.graph;
-        let graph_edges = cpdag_graph_edges(&names, cpdag);
-        let slot = ReviewSlot::TemporalCpdag(result.review.clone());
-        Ok(discovery_result_fields(
-            &names,
-            &result.evidence.links,
-            &result.sepsets,
-            result.algorithm.id.as_ref(),
-            result.algorithm.config.as_ref(),
-            &result.performance,
-            result.review.pending_undirected.len() as u64,
-            ci_name,
-            cpdag.node_count() as u64,
-            cpdag.directed_edge_count() as u64,
-            cpdag.undirected_edge_count() as u64,
-            graph_edges,
+            move |result, route| {
+                let cpdag = &result.evidence.graph;
+                let graph_edges = cpdag_graph_edges(&names, cpdag);
+                let slot = ReviewSlot::TemporalCpdag(result.review.clone());
+                Ok(SearchOutput::Standard(
+                    discovery_result_fields(
+                        &names,
+                        &result.evidence.links,
+                        &result.sepsets,
+                        result.algorithm.id.as_ref(),
+                        result.algorithm.config.as_ref(),
+                        &result.performance,
+                        result.review.pending_undirected.len() as u64,
+                        ci_name.clone(),
+                        cpdag.node_count() as u64,
+                        cpdag.directed_edge_count() as u64,
+                        cpdag.undirected_edge_count() as u64,
+                        graph_edges,
+                    )
+                    .with_review(slot, &names)
+                    .with_route(route),
+                ))
+            },
         )
-        .with_review(slot, &names)
-        .with_route(route))
     })
 }
 
@@ -430,7 +461,7 @@ fn rpcmci_spec(
 
 /// RPCMCI using supplied labels or a seeded regime-learning policy.
 #[pyfunction]
-#[pyo3(signature = (names, columns, *, regimes=None, learning=None, max_lag=1, alpha=0.05, fdr=true, seed=1, ci=None, weights=None, threads=None, cancel=None, max_cond_size=2))]
+#[pyo3(signature = (names, columns, *, regimes=None, learning=None, max_lag=1, alpha=0.05, fdr=true, seed=1, ci=None, weights=None, threads=None, cancel=None, max_cond_size=2, prepare_only=false))]
 fn discover_rpcmci(
     py: Python<'_>,
     names: Vec<String>,
@@ -446,7 +477,8 @@ fn discover_rpcmci(
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
     max_cond_size: usize,
-) -> PyResult<RpcmciDiscoverySummary> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let batch = numeric_columns_to_batch(&names, &columns)?;
     let (ci_impl, ci_name, is_callback) = callbacks::resolve_ci_arg(ci.as_ref(), weights)?;
@@ -465,7 +497,8 @@ fn discover_rpcmci(
         };
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
-        let (result, route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             rpcmci_spec(params, ci_name, regimes, learning, series.row_count())?,
             DiscoverInput::Series(series),
             &variables,
@@ -474,63 +507,68 @@ fn discover_rpcmci(
                 DiscoveredStructure::Regimes(result) => Some(result),
                 _ => None,
             },
-        )?;
-        let mut regime_ids = Vec::new();
-        let mut directed = Vec::new();
-        let mut undirected = Vec::new();
-        let mut marked_edges = Vec::new();
-        for (rid, g) in result.graphs.graphs.iter() {
-            regime_ids.push(rid.raw());
-            directed.push(g.directed_edge_count() as u64);
-            undirected.push(g.undirected_edge_count() as u64);
-            marked_edges.push(
-                g.edges()
-                    .into_iter()
-                    .map(|e| {
-                        let (a, al) = node_ref_parts(&names, g.nodes()[e.a.as_usize()]);
-                        let (b, bl) = node_ref_parts(&names, g.nodes()[e.b.as_usize()]);
-                        (
-                            a,
-                            al,
-                            endpoint_name(e.at_a).to_owned(),
-                            b,
-                            bl,
-                            endpoint_name(e.at_b).to_owned(),
-                        )
-                    })
-                    .collect(),
-            );
-        }
-        let result_stamp = route.execution.result().executed_contract();
-        let learning = result.learning.as_ref();
-        Ok(RpcmciDiscoverySummary {
-            algorithm: result.algorithm.id.to_string(),
-            n_regimes: regime_ids.len() as u64,
-            regime_ids,
-            directed_edges: directed,
-            undirected_edges: undirected,
-            assignments: result.assignments.regimes.iter().map(|id| id.raw()).collect(),
-            marked_edges,
-            seed: learning.map(|diag| diag.seed),
-            converged: learning.map(|diag| diag.converged),
-            iterations: learning.map(|diag| diag.iterations),
-            candidate_scores: learning
-                .map(|diag| diag.candidate_scores.clone())
-                .unwrap_or_default(),
-            infeasible_counts: learning
-                .map(|diag| diag.infeasible_counts.clone())
-                .unwrap_or_default(),
-            assignment_agreement: learning.and_then(|diag| diag.assignment_agreement),
-            graph_agreement: learning.map(|diag| diag.graph_agreement.clone()).unwrap_or_default(),
-            successful_starts: learning.map(|diag| diag.successful_starts),
-            diagnostics: result
-                .diagnostics
-                .iter()
-                .map(|d| (d.code.to_string(), d.message.to_string()))
-                .collect(),
-            program_identity: route.execution.lowered_identity().map(|id| id.to_hex()),
-            data_identity: result_stamp.map(|stamp| stamp.inspection_data_snapshot.to_hex()),
-        })
+            move |result, route| {
+                let mut regime_ids = Vec::new();
+                let mut directed = Vec::new();
+                let mut undirected = Vec::new();
+                let mut marked_edges = Vec::new();
+                for (rid, g) in result.graphs.graphs.iter() {
+                    regime_ids.push(rid.raw());
+                    directed.push(g.directed_edge_count() as u64);
+                    undirected.push(g.undirected_edge_count() as u64);
+                    marked_edges.push(
+                        g.edges()
+                            .into_iter()
+                            .map(|e| {
+                                let (a, al) = node_ref_parts(&names, g.nodes()[e.a.as_usize()]);
+                                let (b, bl) = node_ref_parts(&names, g.nodes()[e.b.as_usize()]);
+                                (
+                                    a,
+                                    al,
+                                    endpoint_name(e.at_a).to_owned(),
+                                    b,
+                                    bl,
+                                    endpoint_name(e.at_b).to_owned(),
+                                )
+                            })
+                            .collect(),
+                    );
+                }
+                let result_stamp = route.execution.result().executed_contract();
+                let learning = result.learning.as_ref();
+                Ok(SearchOutput::Regimes(RpcmciDiscoverySummary {
+                    algorithm: result.algorithm.id.to_string(),
+                    n_regimes: regime_ids.len() as u64,
+                    regime_ids,
+                    directed_edges: directed,
+                    undirected_edges: undirected,
+                    assignments: result.assignments.regimes.iter().map(|id| id.raw()).collect(),
+                    marked_edges,
+                    seed: learning.map(|diag| diag.seed),
+                    converged: learning.map(|diag| diag.converged),
+                    iterations: learning.map(|diag| diag.iterations),
+                    candidate_scores: learning
+                        .map(|diag| diag.candidate_scores.clone())
+                        .unwrap_or_default(),
+                    infeasible_counts: learning
+                        .map(|diag| diag.infeasible_counts.clone())
+                        .unwrap_or_default(),
+                    assignment_agreement: learning.and_then(|diag| diag.assignment_agreement),
+                    graph_agreement: learning
+                        .map(|diag| diag.graph_agreement.clone())
+                        .unwrap_or_default(),
+                    successful_starts: learning.map(|diag| diag.successful_starts),
+                    diagnostics: result
+                        .diagnostics
+                        .iter()
+                        .map(|d| (d.code.to_string(), d.message.to_string()))
+                        .collect(),
+                    program_identity: route.execution.lowered_identity().map(|id| id.to_hex()),
+                    data_identity: result_stamp
+                        .map(|stamp| stamp.inspection_data_snapshot.to_hex()),
+                }))
+            },
+        )
     })
 }
 

@@ -410,9 +410,13 @@ class PC:
         first. To use the structure for estimation, call :meth:`accept` (or :func:`discover`)
         instead.
         """
+        return self._search(data, execution=execution, prepare_only=False)
+
+    def _search(self, data: Any, *, prepare_only: bool, execution: Execution | None = None) -> Any:
         names, cols = coerce_data(data)
         with _named_positions(names):
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_pc,
                 names,
@@ -504,9 +508,20 @@ class PCMCI:
         ``ci="weighted_parcorr"``. Read ``links`` and ``graph_edges`` first. To use the structure
         for estimation, call :meth:`accept` (or :func:`discover`) instead.
         """
+        return self._search(data, execution=execution, weights=weights, prepare_only=False)
+
+    def _search(
+        self,
+        data: Any,
+        *,
+        prepare_only: bool,
+        execution: Execution | None = None,
+        weights: list[float] | None = None,
+    ) -> Any:
         names, cols, unit_lengths = coerce_temporal_data(data)
         with _named_positions(names):
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_pcmci,
                 names,
@@ -605,9 +620,20 @@ class PCMCIPlus:
         ``ci="weighted_parcorr"``. Read ``links`` and ``graph_edges`` first. To use the structure
         for estimation, call :meth:`accept` (or :func:`discover`) instead.
         """
+        return self._search(data, execution=execution, weights=weights, prepare_only=False)
+
+    def _search(
+        self,
+        data: Any,
+        *,
+        prepare_only: bool,
+        execution: Execution | None = None,
+        weights: list[float] | None = None,
+    ) -> Any:
         names, cols, unit_lengths = coerce_temporal_data(data)
         with _named_positions(names):
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_pcmci_plus,
                 names,
@@ -696,8 +722,19 @@ class LPCMCI:
         ``ci="weighted_parcorr"``. Read ``links`` and ``graph_edges`` first. To use the structure
         for estimation, call :meth:`accept` (or :func:`discover`) instead.
         """
+        return self._search(data, execution=execution, weights=weights, prepare_only=False)
+
+    def _search(
+        self,
+        data: Any,
+        *,
+        prepare_only: bool,
+        execution: Execution | None = None,
+        weights: list[float] | None = None,
+    ) -> Any:
         names, cols, unit_lengths = coerce_temporal_data(data)
-        return _run_native(
+        return _search_native(
+            prepare_only,
             execution,
             _discover_lpcmci,
             names,
@@ -812,7 +849,21 @@ class JPCMCIPlus:
         ``env_columns`` with :func:`antecedent._data.as_multi_env_columns` or
         :func:`antecedent.data.multi_env`.
         """
-        return _run_native(
+        return self._search(
+            names, env_columns, execution=execution, weights=weights, prepare_only=False
+        )
+
+    def _search(
+        self,
+        names: list[str],
+        env_columns: Sequence[Sequence[Any]],
+        *,
+        prepare_only: bool,
+        execution: Execution | None = None,
+        weights: list[float] | None = None,
+    ) -> Any:
+        return _search_native(
+            prepare_only,
             execution,
             _discover_jpcmci_plus,
             list(names),
@@ -908,13 +959,27 @@ class RPCMCI:
         weights: list[float] | None = None,
     ) -> RpcmciDiscoverySummary:
         """Discover per-regime CPDAGs and retain the assignment and stability diagnostics."""
+        return self._search(
+            data, regimes=regimes, execution=execution, weights=weights, prepare_only=False
+        )
+
+    def _search(
+        self,
+        data: Any,
+        *,
+        prepare_only: bool,
+        regimes: Sequence[int] | None = None,
+        execution: Execution | None = None,
+        weights: list[float] | None = None,
+    ) -> Any:
         learning = self._learning()
         if learning is None and regimes is None:
             raise CausalTypeError("RPCMCI requires regimes, n_regimes or max_regimes")
         if learning is not None and regimes is not None:
             raise CausalValueError("RPCMCI accepts supplied regimes or a count policy")
         names, cols = coerce_data(data, temporal=True)
-        return _run_native(
+        return _search_native(
+            prepare_only,
             execution,
             _discover_rpcmci,
             names,
@@ -1056,9 +1121,13 @@ class GES:
         first. To use the structure for estimation, call :meth:`accept` (or :func:`discover`)
         instead.
         """
+        return self._search(data, execution=execution, prepare_only=False)
+
+    def _search(self, data: Any, *, prepare_only: bool, execution: Execution | None = None) -> Any:
         names, cols = coerce_data(data)
         with _named_positions(names):
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_ges,
                 names,
@@ -1136,9 +1205,13 @@ class LiNGAM:
         first. To use the structure for estimation, call :meth:`accept` (or :func:`discover`)
         instead.
         """
+        return self._search(data, execution=execution, prepare_only=False)
+
+    def _search(self, data: Any, *, prepare_only: bool, execution: Execution | None = None) -> Any:
         names, cols = coerce_data(data)
         with _named_positions(names):
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_lingam,
                 names,
@@ -1224,9 +1297,13 @@ class NOTEARS:
         first. To use the structure for estimation, call :meth:`accept` (or :func:`discover`)
         instead.
         """
+        return self._search(data, execution=execution, prepare_only=False)
+
+    def _search(self, data: Any, *, prepare_only: bool, execution: Execution | None = None) -> Any:
         names, cols = coerce_data(data)
         with _named_positions(names):
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_notears,
                 names,
@@ -1310,9 +1387,13 @@ class FCI:
         first. To use the structure for estimation, call :meth:`accept` (or :func:`discover`)
         instead.
         """
+        return self._search(data, execution=execution, prepare_only=False)
+
+    def _search(self, data: Any, *, prepare_only: bool, execution: Execution | None = None) -> Any:
         names, cols = coerce_data(data)
         with _named_positions(names):
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_fci,
                 names,
@@ -1394,9 +1475,13 @@ class RFCI:
         first. To use the structure for estimation, call :meth:`accept` (or :func:`discover`)
         instead.
         """
+        return self._search(data, execution=execution, prepare_only=False)
+
+    def _search(self, data: Any, *, prepare_only: bool, execution: Execution | None = None) -> Any:
         names, cols = coerce_data(data)
         with _named_positions(names):
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_rfci,
                 names,
@@ -2726,6 +2811,103 @@ _ALL_DISCOVERY_TYPES = (
 )
 
 
+@dataclass(frozen=True, slots=True)
+class PreparedDiscovery:
+    """A checked search on retained observations. Each run produces fresh evidence."""
+
+    _handle: Any
+    _execution: Execution
+    _names: tuple[str, ...]
+    _callback: bool
+
+    def run(
+        self, *, execution: Execution | None = None
+    ) -> DiscoveryResult | RpcmciDiscoverySummary:
+        """Execute without re-ingesting data. Review the returned structure before estimation."""
+        policy = self._execution if execution is None else execution
+        if not isinstance(policy, Execution):
+            raise CausalTypeError("execution must be an antecedent.Execution")
+        with _named_positions(self._names):
+            if self._callback:
+                controls = native_controls(policy, seed="seed", threads="threads", cancel="cancel")
+                controls["threads"] = 1
+                return self._handle.run(**controls)
+            return _run_native(policy, self._handle.run)
+
+
+def _search_native(
+    prepare_only: bool,
+    execution: Execution | None,
+    native: Callable[..., Any],
+    names: list[str],
+    columns: Any,
+    **kwargs: Any,
+) -> Any:
+    if not prepare_only:
+        return _run_native(execution, native, names, columns, **kwargs)
+    policy = Execution() if execution is None else execution
+    handle = _run_native(policy, native, names, columns, prepare_only=True, **kwargs)
+    return PreparedDiscovery(handle, policy, tuple(names), callable(kwargs.get("ci")))
+
+
+def prepare(
+    data: Any,
+    *,
+    method: ReviewedDiscovery,
+    execution: Execution | None = None,
+    weights: list[float] | None = None,
+    regimes: Sequence[int] | None = None,
+) -> PreparedDiscovery:
+    """Compile a structure search without fitting or accepting a graph.
+
+    Use ``search.run()`` to obtain the same raw result as ``method.run(data)``.
+    Preparation retains the checked data, diagnostics and declaration. Prepare
+    again for changed data, weights, regime labels or scientific options.
+    """
+    from .data import EventFrame, MultiEnvFrame, PanelFrame
+
+    if isinstance(method, RPCMCI) and isinstance(data, (PanelFrame, MultiEnvFrame)):
+        raise CausalUnsupportedError(
+            "RPCMCI requires a single observation sequence for regime labels",
+            reason_code="data_modality_not_supported",
+        )
+    if isinstance(method, JPCMCIPlus) and isinstance(data, EventFrame):
+        raise CausalUnsupportedError(
+            "J-PCMCI+ requires multiple environments or a panel",
+            reason_code="data_modality_not_supported",
+        )
+    if regimes is not None and not isinstance(method, RPCMCI):
+        raise CausalUnsupportedError(
+            "regimes labels RPCMCI discovery only", reason_code="option_not_applicable"
+        )
+    if isinstance(method, _STATIC_DISCOVERY_TYPES):
+        if weights is not None:
+            raise CausalUnsupportedError(
+                "observation weights require temporal discovery",
+                reason_code="option_not_applicable",
+            )
+        return method._search(data, execution=execution, prepare_only=True)
+    if isinstance(method, JPCMCIPlus):
+        from ._data import as_multi_env_columns
+
+        if isinstance(data, MultiEnvFrame):
+            names, columns = list(data.names), data.env_columns
+        elif isinstance(data, PanelFrame):
+            names, columns = list(data.names), data.unit_columns
+        else:
+            names, columns = as_multi_env_columns(list(data))
+        return method._search(
+            names, columns, execution=execution, weights=weights, prepare_only=True
+        )
+    if isinstance(method, RPCMCI):
+        return method._search(
+            data, execution=execution, weights=weights, regimes=regimes, prepare_only=True
+        )
+    if isinstance(method, _TEMPORAL_DISCOVERY_TYPES):
+        return method._search(data, execution=execution, weights=weights, prepare_only=True)
+    raise CausalTypeError("method must be a reviewed discovery configuration")
+
+
 def discover(
     data: Any,
     *,
@@ -2903,6 +3085,7 @@ __all__ = [
     "PCMCIPlus",
     "PagMcmc",
     "PcmciDiscoveryResult",
+    "PreparedDiscovery",
     "RFCI",
     "RPCMCI",
     "RpcmciDiscoverySummary",
@@ -2918,6 +3101,7 @@ __all__ = [
     "graph_posterior_map_dag",
     "graph_posterior_map_edges",
     "pool_search_over_imputations",
+    "prepare",
     "run_static_discovery",
     "run_temporal_discovery",
     "two_regime_half_split",
