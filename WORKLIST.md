@@ -496,7 +496,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 83 | 16 | 0 | 40 | 8 | 10 | 12 | 118 | 4 | 3 |
+| Items | 82 | 16 | 0 | 40 | 8 | 10 | 12 | 119 | 4 | 3 |
 
 Items: 265 in total. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18.
 
@@ -2999,17 +2999,22 @@ Status: `[x]` · Depends on: none · Blocks: none
 
 ### V-10 Stabilize the 3.2.0 engineering baseline
 
-Status: `[ ]` · Depends on: none · Blocks: V-11
+Status: `[x]` · Depends on: none · Blocks: V-11
 
-- **Current.** The workspace build, strict all-target Clippy, rustfmt, Python lint and typing,
-  test registry, generated surfaces and compiled-path gate passed. The final Rust engineering
-  run passed 19,378 tests with 1,026 filtered out. Rust doctests passed 19 with two ignored.
-  The rebuilt Python extension passed its native identity check and 10,349 engineering tests
-  with 109 skips. The script runner exited successfully on an unchanged checkout with 1,382
-  selected, two expected skips, no errors and no failures. The four publication tests belong
-  to the separate documentation job. No verification or measurement campaign ran.
-- **Progress.** Updated 42 execution digests and consolidated four pins for the same
-  contract source. Clean checkout validation remains.
+- **Validated baseline.** Clean checkout of `54636c66f3` after updating 42 execution
+  digests and consolidating four pins for the same contract source. Strict all-target
+  Clippy, rustfmt, Python lint and typing, test registry, generated surfaces and
+  compiled-path checks passed. Rust engineering passed 19,378 with 1,026 filtered out.
+  Rust doctests passed 19 with two ignored. The native identity check and the standard
+  Python environment passed (10,291 passed, 155 skipped).
+- **Environment and follow-up.** The combined command selected Python 3.11 for the
+  Python 3.12 script job. Running that job separately on the unchanged checkout gave
+  1,382 selected tests, two expected skips and no errors or failures. Publication tests
+  belong to the separate documentation job. Adding optional scientific and plotting
+  dependencies exposed six metadata failures. The fixes in `c743044312` and `1b2259214b`
+  passed all 40 affected checks without distribution metadata. This milestone covers
+  that baseline and focused corrections. Later performance work and FA changes need
+  their own checkpoint. No verification or measurement campaign ran.
 - **Extends.** `scripts/test.sh engineering`, `scripts/gate_compiled_path.py`, and the test
   registry and generated support indexes they use.
 - Progress: Regenerated the embedded admission and measurement tables for four missing declared-law capabilities from the compiled unit index. The added units are unsupported pending evidence. No verification or measurement was earned.
