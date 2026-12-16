@@ -235,8 +235,19 @@ pub(crate) fn bic_autoregression_to(s: &[f64], order_limit: usize) -> Autoregres
     // are monotone on nonnegative magnitudes, including underflow.
     let peak = f64::from_bits(s.iter().map(|x| x.abs().to_bits()).max().unwrap_or(0));
     let threshold = (peak * peak) * 2f64.powi(-40);
-    let gamma: Vec<f64> =
-        (0..=max_order).map(|k| lag_product(s, k, threshold) / n as f64).collect();
+    let mut gamma = vec![0.0; max_order + 1];
+    let mut groups = gamma.chunks_exact_mut(4);
+    for (group, values) in groups.by_ref().enumerate() {
+        let sums = lag_products::<4>(s, group * 4, threshold);
+        for (value, sum) in values.iter_mut().zip(sums) {
+            *value = sum / n as f64;
+        }
+    }
+    let remaining = groups.into_remainder();
+    let first = max_order + 1 - remaining.len();
+    for (offset, value) in remaining.iter_mut().enumerate() {
+        *value = lag_products::<1>(s, first + offset, threshold)[0] / n as f64;
+    }
     if gamma[0] <= 0.0 || !gamma[0].is_finite() {
         return Autoregression::default();
     }
@@ -271,22 +282,36 @@ pub(crate) fn bic_autoregression_to(s: &[f64], order_limit: usize) -> Autoregres
     Autoregression { phi: best, autocorrelation, rows: n }
 }
 
-// Use exactly the four chains and tail of dot. An inconclusive bound
-// requires its original per-product check before deciding to compensate.
-fn lag_product(s: &[f64], lag: usize, threshold: f64) -> f64 {
-    let a = &s[lag..];
-    let b = &s[..a.len()];
-    let (a4, at) = a.as_chunks::<4>();
-    let (b4, bt) = b.as_chunks::<4>();
-    let mut acc = [0.0; 4];
-    for (x, y) in a4.iter().zip(b4) {
-        for k in 0..4 {
-            acc[k] += x[k] * y[k];
+// Adjacent lags share the left column. Keep each dot's four
+// accumulators independent and finish its own partial block in order.
+fn lag_products<const L: usize>(s: &[f64], first: usize, threshold: f64) -> [f64; L] {
+    let common = (s.len() - first - (L - 1)) / 4 * 4;
+    let mut sums = [[0.0; 4]; L];
+    for (x, window) in s[..common].chunks_exact(4).zip(s[first..].windows(L + 3).step_by(4)) {
+        for lag in 0..L {
+            for lane in 0..4 {
+                sums[lag][lane] += window[lag + lane] * x[lane];
+            }
         }
     }
-    let tail = at.iter().zip(bt).fold(0.0, |sum, (x, y)| sum + x * y);
-    let ordinary = (acc[0] + acc[1]) + (acc[2] + acc[3]) + tail;
-    if ordinary.is_finite() && ordinary.abs() >= threshold { ordinary } else { dot(a, b) }
+    std::array::from_fn(|offset| {
+        let lag = first + offset;
+        let mut acc = sums[offset];
+        let mut end = common;
+        if s.len() - lag - end >= 4 {
+            for lane in 0..4 {
+                acc[lane] += s[lag + end + lane] * s[end + lane];
+            }
+            end += 4;
+        }
+        let tail = s[lag + end..].iter().zip(&s[end..]).fold(0.0, |sum, (x, y)| sum + x * y);
+        let ordinary = (acc[0] + acc[1]) + (acc[2] + acc[3]) + tail;
+        if ordinary.is_finite() && ordinary.abs() >= threshold {
+            ordinary
+        } else {
+            dot(&s[lag..], s)
+        }
+    })
 }
 
 /// Dot product over the common length of `a` and `b` with four independent
@@ -353,13 +378,20 @@ mod tests {
     #[test]
     fn bounded_lags_preserve_the_per_product_guard() {
         for scale in [0.0, 1e-250, 1.0, 1e140, 1e250] {
-            let series = [scale, -scale, -scale, scale, scale, scale * 1e-15, -scale, scale];
+            let series =
+                [scale, -scale, -scale, scale, scale, scale * 1e-15, -scale, scale].repeat(4);
             let threshold = (scale * scale) * 2f64.powi(-40);
             for n in 1..=series.len() {
                 let x = &series[..n];
+                for first in 0..n.saturating_sub(3) {
+                    let group = lag_products::<4>(x, first, threshold);
+                    for (offset, value) in group.into_iter().enumerate() {
+                        assert_eq!(value.to_bits(), dot(&x[first + offset..], x).to_bits());
+                    }
+                }
                 for lag in 0..n {
                     assert_eq!(
-                        lag_product(x, lag, threshold).to_bits(),
+                        lag_products::<1>(x, lag, threshold)[0].to_bits(),
                         dot(&x[lag..], x).to_bits()
                     );
                 }

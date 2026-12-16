@@ -126,13 +126,13 @@ impl PreparedTemporalMediation {
         let mut lead: Vec<&[f64]> = Vec::with_capacity(1 + q);
         lead.push(t);
         lead.extend(gathered[1..=q].iter().map(Vec::as_slice));
-        let (coef, ..) = ols_mechanism(backend, &lead, &extras, y).ok()?;
+        let (coef, ..) = ols_mechanism(backend, &lead, &extras, y, false).ok()?;
         let mut product = 0.0;
         for (j, mediator) in gathered[1..=q].iter().enumerate() {
-            let (a, ..) = ols_two_col(backend, t, mediator, &extras).ok()?;
+            let (a, ..) = ols_two_col(backend, t, mediator, &extras, false).ok()?;
             product = if j == 0 { a * coef[2] } else { product + a * coef[2 + j] };
         }
-        let (c, ..) = ols_two_col(backend, t, y, &extras).ok()?;
+        let (c, ..) = ols_two_col(backend, t, y, &extras, false).ok()?;
         Some([c * self.delta, coef[1] * self.delta, product * self.delta])
     }
 }

@@ -683,11 +683,14 @@ impl TemporalMediationEstimator {
         // Stage 1, per mediator: M_j ~ [1, T] → a_j = β_T
         let mut a = Vec::with_capacity(q);
         let mut designs = Vec::with_capacity(q + 2);
+        // The iid variance is only consumed by an opted-in analytic SE.
+        // Bootstrap replicates read coefficients only.
+        let iid = self.allow_iid_sobel_se && rows.is_none();
         let mut sigma2 = Vec::with_capacity(q + 2);
         let mut residuals = Vec::with_capacity(q + 2);
         for j in 0..q {
             let (slope, _intercept, design_a, sigma2_a, resid_a) =
-                ols_two_col(self.backend, t, column(1 + j), &extras)?;
+                ols_two_col(self.backend, t, column(1 + j), &extras, iid)?;
             a.push(slope);
             designs.push(design_a);
             sigma2.push(sigma2_a);
@@ -697,7 +700,8 @@ impl TemporalMediationEstimator {
         let mut lead: Vec<&[f64]> = Vec::with_capacity(1 + q);
         lead.push(t);
         lead.extend((0..q).map(|j| column(1 + j)));
-        let (coef_b, design_b, sigma2_b, resid_b) = ols_mechanism(self.backend, &lead, &extras, y)?;
+        let (coef_b, design_b, sigma2_b, resid_b) =
+            ols_mechanism(self.backend, &lead, &extras, y, iid)?;
         let c_prime = coef_b[1];
         let b: Vec<f64> = coef_b[2..2 + q].to_vec();
         designs.push(design_b);
@@ -705,7 +709,7 @@ impl TemporalMediationEstimator {
         residuals.push(resid_b);
         // Reduced form: Y ~ [1, T] → total
         let (c, _intercept_y, design_c, sigma2_c, resid_c) =
-            ols_two_col(self.backend, t, y, &extras)?;
+            ols_two_col(self.backend, t, y, &extras, iid)?;
         designs.push(design_c);
         sigma2.push(sigma2_c);
         residuals.push(resid_c);
@@ -788,7 +792,8 @@ impl MediationDesign {
         regressors: &[&[f64]],
         outcome: &[f64],
     ) -> Option<Vec<f64>> {
-        let mut design = vec![1.0; self.n];
+        let mut design = Vec::with_capacity(self.n * (1 + regressors.len() + self.n_extra));
+        design.resize(self.n, 1.0);
         for column in regressors {
             design.extend_from_slice(column);
         }
@@ -816,41 +821,47 @@ impl MediationDesign {
         let r_b = &fit.residuals[fit.outcome_fit()];
         let r_c = &fit.residuals[fit.reduced_fit()];
         // Coefficient score: residual × partialled regressor / its second moment.
-        let score = |residual: &[f64], partialled: &[f64]| -> Option<Vec<f64>> {
+        let second_moment = |partialled: &[f64]| {
             let moment = partialled.iter().map(|x| x * x).sum::<f64>() / self.n as f64;
-            (moment > 0.0 && moment.is_finite())
-                .then(|| residual.iter().zip(partialled).map(|(e, x)| e * x / moment).collect())
+            (moment > 0.0 && moment.is_finite()).then_some(moment)
         };
         let mediators: Vec<&[f64]> = (0..q).map(|j| self.column(1 + j)).collect();
         let t_given_extras = self.partial_residuals(backend, &[], t)?;
         let t_given_m = self.partial_residuals(backend, &mediators, t)?;
-        let total = score(r_c, &t_given_extras)?;
-        let direct = score(r_b, &t_given_m)?;
-        let mut psi_a = Vec::with_capacity(q);
-        let mut psi_b = Vec::with_capacity(q);
+        let t_moment = second_moment(&t_given_extras)?;
+        let direct_moment = second_moment(&t_given_m)?;
+        let total = r_c.iter().zip(&t_given_extras).map(|(e, x)| e * x / t_moment).collect();
+        let direct = r_b.iter().zip(&t_given_m).map(|(e, x)| e * x / direct_moment).collect();
+
+        // Accumulate paths in mediator order without materializing two
+        // score vectors per mediator. Assign the first term to preserve -0.
+        let mut mediated = vec![0.0; self.n];
         for j in 0..q {
-            psi_a.push(score(&fit.residuals[j], &t_given_extras)?);
-            if q == 1 {
-                // `M` partialled on `[1, T, extras]` is the `M ~ T` residual itself.
-                psi_b.push(score(r_b, &fit.residuals[0])?);
+            let partialled;
+            let m_given_others = if q == 1 {
+                // M on [1, T, extras] was already fitted in stage one.
+                &fit.residuals[0]
             } else {
                 let mut others: Vec<&[f64]> = Vec::with_capacity(q);
                 others.push(t);
                 others
                     .extend(mediators.iter().enumerate().filter(|(l, _)| *l != j).map(|(_, m)| *m));
-                let partialled = self.partial_residuals(backend, &others, mediators[j])?;
-                psi_b.push(score(r_b, &partialled)?);
+                partialled = self.partial_residuals(backend, &others, mediators[j])?;
+                &partialled
+            };
+            let m_moment = second_moment(m_given_others)?;
+            let (a, b) = (fit.a[j], fit.b[j]);
+            let stage_a = fit.residuals[j].iter().zip(&t_given_extras);
+            let stage_b = r_b.iter().zip(m_given_others);
+            for (slot, ((e_a, x), (e_b, m))) in mediated.iter_mut().zip(stage_a.zip(stage_b)) {
+                let path = b * (e_a * x / t_moment) + a * (e_b * m / m_moment);
+                if j == 0 {
+                    *slot = path;
+                } else {
+                    *slot += path;
+                }
             }
         }
-        let mediated: Vec<f64> = (0..self.n)
-            .map(|r| {
-                let mut acc = fit.b[0] * psi_a[0][r] + fit.a[0] * psi_b[0][r];
-                for j in 1..q {
-                    acc += fit.b[j] * psi_a[j][r] + fit.a[j] * psi_b[j][r];
-                }
-                acc
-            })
-            .collect();
         Some([total, direct, mediated])
     }
 }
@@ -996,16 +1007,9 @@ type OlsFit = (Vec<f64>, Vec<f64>, f64, Vec<f64>);
 /// `extend_from_slice`, the same layout the two- and three-column mechanism regressions used.
 fn mediation_design(lead: &[&[f64]], extra: &[&[f64]], n: usize) -> (Vec<f64>, usize) {
     let lead_cols = 1 + lead.len();
-    let mut design = vec![0.0; n * lead_cols];
-    for value in design.iter_mut().take(n) {
-        *value = 1.0;
-    }
-    for (c, column) in lead.iter().enumerate() {
-        for i in 0..n {
-            design[(c + 1) * n + i] = column[i];
-        }
-    }
-    for column in extra {
+    let mut design = Vec::with_capacity(n * (lead_cols + extra.len()));
+    design.resize(n, 1.0);
+    for column in lead.iter().chain(extra) {
         design.extend_from_slice(column);
     }
     (design, lead_cols + extra.len())
@@ -1017,11 +1021,12 @@ fn ols_mechanism(
     lead: &[&[f64]],
     extra: &[&[f64]],
     y: &[f64],
+    iid: bool,
 ) -> Result<OlsFit, EstimationError> {
     let n = y.len();
     let (design, ncols) = mediation_design(lead, extra, n);
     let (coef, residuals) = ols_fit_with_residuals(backend, &design, ncols, y)?;
-    let sigma2 = ols_sigma2(&design, n, ncols, y, &coef);
+    let sigma2 = if iid { ols_sigma2(&design, n, ncols, y, &coef) } else { f64::NAN };
     Ok((coef, design, sigma2, residuals))
 }
 
@@ -1031,8 +1036,9 @@ fn ols_two_col(
     x: &[f64],
     y: &[f64],
     extra: &[&[f64]],
+    iid: bool,
 ) -> Result<OlsColumns, EstimationError> {
-    let (coef, design, sigma2, residuals) = ols_mechanism(backend, &[x], extra, y)?;
+    let (coef, design, sigma2, residuals) = ols_mechanism(backend, &[x], extra, y, iid)?;
     Ok((coef[1], coef[0], design, sigma2, residuals))
 }
 
@@ -1045,7 +1051,7 @@ fn ols_three_col(
     y: &[f64],
     extra: &[&[f64]],
 ) -> Result<OlsColumns, EstimationError> {
-    let (coef, design, sigma2, residuals) = ols_mechanism(backend, &[t, m], extra, y)?;
+    let (coef, design, sigma2, residuals) = ols_mechanism(backend, &[t, m], extra, y, true)?;
     Ok((coef[1], coef[2], design, sigma2, residuals))
 }
 
@@ -1366,6 +1372,18 @@ mod tests {
         };
         let estimator = TemporalMediationEstimator::new();
         let fit = estimator.fit_design(&design, None, 1.0).unwrap();
+        let iid = TemporalMediationEstimator::new().with_allow_iid_sobel_se(true);
+        let with_variance = iid.fit_design(&design, None, 1.0).unwrap();
+        assert!(with_variance.sigma2.iter().all(|v| v.is_finite()));
+        assert!(fit.sigma2.iter().all(|v| v.is_nan()));
+        assert_eq!(fit.direct.to_bits(), with_variance.direct.to_bits());
+        assert_eq!(fit.mediated.to_bits(), with_variance.mediated.to_bits());
+        assert_eq!(fit.total.to_bits(), with_variance.total.to_bits());
+        let ordinary = design.contrast_scores(estimator.backend, &fit).unwrap();
+        let analytic = design.contrast_scores(iid.backend, &with_variance).unwrap();
+        for (x, y) in ordinary.iter().flatten().zip(analytic.iter().flatten()) {
+            assert_eq!(x.to_bits(), y.to_bits());
+        }
         let scores = shared::mechanism_normal_scores(&fit);
         // M ~ [1, T, X] (3 columns), Y ~ [1, T, M, X] (4), Y ~ [1, T, X] (3).
         assert_eq!(scores.len(), 10);
@@ -1450,7 +1468,7 @@ mod tests {
         let x = [0.0, 1.0, 2.0, 3.0];
         let y = [1.0, 3.0, 5.0, 7.0];
         let (slope, intercept, design, sigma2, residuals) =
-            ols_two_col(FaerBackend, &x, &y, &[]).unwrap();
+            ols_two_col(FaerBackend, &x, &y, &[], true).unwrap();
         assert_eq!(intercept.to_bits(), 1.0_f64.to_bits());
         assert_eq!(slope.to_bits(), 2.0_f64.to_bits());
         assert_eq!(sigma2.to_bits(), 0.0_f64.to_bits());

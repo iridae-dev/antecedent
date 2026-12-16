@@ -189,6 +189,11 @@ pub fn effective_rows(scores: &[f64]) -> f64 {
         return n as f64;
     }
     let (mean, gamma0, gamma1) = lag_moments(scores);
+    effective_from_moments(scores, mean, gamma0, gamma1)
+}
+
+fn effective_from_moments(scores: &[f64], mean: f64, gamma0: f64, gamma1: f64) -> f64 {
+    let n = scores.len();
     let rows = rows_from_lag(n, gamma0, gamma1);
     if !rows.is_finite() || !antecedent_kernels::numeric::centering_lost(scores, mean, gamma0) {
         return rows;
@@ -244,44 +249,57 @@ pub(crate) fn block_effective_rows(scores: &[f64], block_length: usize) -> f64 {
     if n < 3 {
         return n as f64;
     }
+    let mean = scores.iter().sum::<f64>() / n as f64;
+    let gamma0 = score_autocovariance(scores, mean, 0, n as f64);
+    block_from_moments(scores, block_length, mean, gamma0)
+}
+
+fn block_from_moments(scores: &[f64], block_length: usize, mean: f64, gamma0: f64) -> f64 {
+    let n = scores.len();
     let nf = n as f64;
-    let mean = scores.iter().sum::<f64>() / nf;
-    let autocov = |k: usize| score_autocovariance(scores, mean, k, nf);
-    let gamma0 = autocov(0);
     if gamma0 <= 0.0 {
         return nf;
     }
     let b = block_length.clamp(1, n);
-    // Independent lags share the left score. Each lane still adds in
-    // time order, and the Bartlett sum consumes lanes in lag order.
     let mut weighted = -0.0;
     let mut k = 1;
-    while k + 3 < b {
-        let mut sums = [-0.0; 4];
-        let common = n - k - 3;
-        for (x, window) in scores.iter().zip(scores[k..].windows(4)) {
-            let left = x - mean;
-            for (sum, y) in sums.iter_mut().zip(window) {
-                *sum += left * (y - mean);
-            }
-        }
-        for (offset, mut sum) in sums.into_iter().enumerate() {
-            let lag = k + offset;
-            for i in common..n - lag {
-                sum += (scores[i] - mean) * (scores[i + lag] - mean);
-            }
-            weighted += (1.0 - lag as f64 / b as f64) * (sum / nf);
-        }
+    while k + 7 < b {
+        add_lags::<8>(scores, mean, k, b, &mut weighted);
+        k += 8;
+    }
+    if k + 3 < b {
+        add_lags::<4>(scores, mean, k, b, &mut weighted);
         k += 4;
     }
     for lag in k..b {
-        weighted += (1.0 - lag as f64 / b as f64) * autocov(lag);
+        weighted += (1.0 - lag as f64 / b as f64) * score_autocovariance(scores, mean, lag, nf);
     }
     let long_run = gamma0 + 2.0 * weighted;
     if long_run <= 0.0 {
         return nf;
     }
     (nf * gamma0 / long_run).min(nf)
+}
+
+// Accumulate adjacent lags together, preserving time order inside each
+// sum and lag order in the Bartlett weighting.
+fn add_lags<const L: usize>(scores: &[f64], mean: f64, k: usize, b: usize, weighted: &mut f64) {
+    let n = scores.len();
+    let common = n - k - (L - 1);
+    let mut sums = [-0.0; L];
+    for (x, window) in scores.iter().zip(scores[k..].windows(L)) {
+        let left = x - mean;
+        for (sum, y) in sums.iter_mut().zip(window) {
+            *sum += left * (y - mean);
+        }
+    }
+    for (offset, mut sum) in sums.into_iter().enumerate() {
+        let lag = k + offset;
+        for i in common..n - lag {
+            sum += (scores[i] - mean) * (scores[i + lag] - mean);
+        }
+        *weighted += (1.0 - lag as f64 / b as f64) * (sum / n as f64);
+    }
 }
 
 /// Lag-`k` sample autocovariance of `scores` about `mean`, divided by `n`.
@@ -312,7 +330,18 @@ fn score_autocovariance(scores: &[f64], mean: f64, k: usize, n: f64) -> f64 {
 pub fn score_effective_rows(scores: &[&[f64]], block_length: usize) -> f64 {
     scores
         .iter()
-        .flat_map(|s| [effective_rows(s), block_effective_rows(s, block_length)])
+        .flat_map(|s| {
+            if s.len() < 3 || !s.iter().fold(true, |valid, x| valid & x.is_finite()) {
+                return [effective_rows(s), block_effective_rows(s, block_length)];
+            }
+            // Only the AR reading may retry with a shifted origin. The
+            // Bartlett reading always uses the original centering.
+            let (mean, gamma0, gamma1) = lag_moments(s);
+            [
+                effective_from_moments(s, mean, gamma0, gamma1),
+                block_from_moments(s, block_length, mean, gamma0 / s.len() as f64),
+            ]
+        })
         .filter(|v| v.is_finite())
         .fold(f64::NAN, f64::min)
 }
@@ -1214,6 +1243,25 @@ mod tests {
         // count matches the unshifted reading only to that resolution.
         assert!((recovered - naive).abs() < 1e-4, "{recovered} vs {naive}");
         assert!(recovered < 10.0, "a non-constant series must not fall back to n");
+    }
+
+    #[test]
+    fn grouped_bartlett_lags_match_ordered_autocovariances() {
+        for offset in [0.0, 2.0_f64.powi(40)] {
+            let scores: Vec<_> = persistent_score(75).into_iter().map(|x| x + offset).collect();
+            let n = scores.len() as f64;
+            let mean = scores.iter().sum::<f64>() / n;
+            let gamma = |lag| score_autocovariance(&scores, mean, lag, n);
+            let gamma0 = gamma(0);
+            for b in 1..=scores.len() {
+                let weighted: f64 = (1..b).map(|k| (1.0 - k as f64 / b as f64) * gamma(k)).sum();
+                let long_run = gamma0 + 2.0 * weighted;
+                let block = if long_run <= 0.0 { n } else { (n * gamma0 / long_run).min(n) };
+                assert_eq!(block_effective_rows(&scores, b).to_bits(), block.to_bits());
+                let expected = effective_rows(&scores).min(block);
+                assert_eq!(score_effective_rows(&[&scores], b).to_bits(), expected.to_bits());
+            }
+        }
     }
 
     #[test]

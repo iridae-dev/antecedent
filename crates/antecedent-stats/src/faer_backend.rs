@@ -1109,20 +1109,30 @@ pub(crate) fn write_residuals(
     residuals: &mut [f64],
 ) -> f64 {
     let residuals = &mut residuals[..nrows];
-    for row in 0..nrows {
-        residuals[row] = residual_at(design, nrows, ncols, y, coefficients, row);
-    }
-    residuals.iter().map(|residual| residual * residual).sum()
+    accumulate_residuals(design, nrows, ncols, &y[..nrows], &coefficients[..ncols], |i, r| {
+        residuals[i] = r;
+    })
 }
 
-// Accumulate independent predictions across rows. The order of the column
-// products, cancellation test and final sum of squares are the scalar ones.
 fn residual_sum_of_squares(
     design: &[f64],
     nrows: usize,
     ncols: usize,
     y: &[f64],
     coefficients: &[f64],
+) -> f64 {
+    accumulate_residuals(design, nrows, ncols, y, coefficients, |_, _| {})
+}
+
+// Accumulate independent predictions across rows. The order of the column
+// products, cancellation test and final sum of squares are the scalar ones.
+fn accumulate_residuals(
+    design: &[f64],
+    nrows: usize,
+    ncols: usize,
+    y: &[f64],
+    coefficients: &[f64],
+    mut store: impl FnMut(usize, f64),
 ) -> f64 {
     let mut rss = -0.0;
     let (blocks, tail) = y.as_chunks::<8>();
@@ -1142,11 +1152,13 @@ fn residual_sum_of_squares(
             let residual = stable_residual(outcomes[lane], predicted[lane], largest[lane], || {
                 compensated_prediction(design, nrows, coefficients, start + lane)
             });
+            store(start + lane, residual);
             rss += residual * residual;
         }
     }
     for row in nrows - tail.len()..nrows {
         let residual = residual_at(design, nrows, ncols, y, coefficients, row);
+        store(row, residual);
         rss += residual * residual;
     }
     rss
@@ -1819,7 +1831,16 @@ mod tests {
             }
             let coefficients = [1.0; 3];
             let mut residuals = vec![0.0; n];
-            let expected = write_residuals(&x, n, 3, &y, &coefficients, &mut residuals);
+            let expected: f64 = (0..n)
+                .map(|row| residual_at(&x, n, 3, &y, &coefficients, row))
+                .map(|r| r * r)
+                .sum();
+            let written = write_residuals(&x, n, 3, &y, &coefficients, &mut residuals);
+            assert_eq!(written.to_bits(), expected.to_bits(), "rows={n}");
+            for (row, residual) in residuals.iter().enumerate() {
+                let scalar = residual_at(&x, n, 3, &y, &coefficients, row);
+                assert_eq!(residual.to_bits(), scalar.to_bits(), "rows={n} row={row}");
+            }
             assert_eq!(residuals[0].to_bits(), 0.25_f64.to_bits());
             let actual = residual_sum_of_squares(&x, n, 3, &y, &coefficients);
             assert_eq!(actual.to_bits(), expected.to_bits(), "rows={n}");
