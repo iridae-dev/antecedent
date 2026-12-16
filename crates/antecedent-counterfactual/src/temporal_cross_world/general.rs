@@ -248,13 +248,20 @@ pub(super) fn check_fit(
     if fit.fit_id.trim().is_empty() || fit.mechanisms.len() != horizon.saturating_add(1) {
         return Err(mismatch("mechanisms".to_owned()));
     }
-    // Generating nodes in order: every covariate, then the outcome.
-    let generating: Vec<usize> =
-        (0..horizon).map(covariate_node).chain([outcome_node(horizon)]).collect();
-    let mut ordered = Vec::with_capacity(generating.len());
-    for node in generating {
-        let mut hits = fit.mechanisms.iter().filter(|m| m.node == node);
-        let (Some(mech), None) = (hits.next(), hits.next()) else {
+    // Index once, then validate in generating-node order so the first
+    // reported mismatch is unchanged even with several invalid entries.
+    let mut slots = vec![None; fit.mechanisms.len()];
+    let mut duplicate = vec![false; slots.len()];
+    for mech in &fit.mechanisms {
+        if mech.node < nodes && !is_action(mech.node) {
+            let slot = mech.node / 2;
+            duplicate[slot] |= slots[slot].replace(mech).is_some();
+        }
+    }
+    let mut ordered = Vec::with_capacity(slots.len());
+    for (i, entry) in slots.into_iter().enumerate() {
+        let node = 2 * i;
+        let Some(mech) = entry.filter(|_| !duplicate[i]) else {
             return Err(mismatch(format!("node {node}")));
         };
         let mut parents: Vec<usize> = mech.parent_coefficients.iter().map(|&(p, _)| p).collect();

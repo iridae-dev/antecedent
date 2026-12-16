@@ -32,3 +32,10 @@ Baseline 54636c66f3. Wall microseconds on arm64 macOS. Each change compares seve
 | deep-required | 108 | 111 | 0.97× |
 | small-through | 111 | 74 | 1.50× |
 | small-required | 200 | 205 | 0.98× |
+| **5. index temporal mechanisms once before ordered validation** | | | |
+| world-validation-8 | 1837 | 1787 | 1.03× |
+| world-replay-8 | 922 | 757 | 1.22× |
+| world-validation-128 | 410 | 242 | 1.69× |
+| world-replay-128 | 1185 | 1305 | 0.91× |
+| world-validation-1024 | 18639 | 1360 | 13.71× |
+| world-replay-1024 | 1066 | 1261 | 0.85× |

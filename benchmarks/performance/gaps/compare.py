@@ -24,6 +24,10 @@ def build(case,rev,root):
         graph=max(deps.glob("libantecedent_graph-*.rlib"),key=lambda p:p.stat().st_mtime)
         libs["antecedent_graph"]=graph
         libs["antecedent_core"]=min(deps.glob("libantecedent_core-*.rlib"),key=lambda p:abs(p.stat().st_mtime-graph.stat().st_mtime))
+    if case=="worlds":
+        s=read("crates/antecedent-counterfactual/src/temporal_cross_world/general.rs")
+        body=section("pub const fn node_count","/// One unit's factual")+section("fn node_value","pub(super) fn digest_fit")+section("pub(super) fn replay","/// Abduce each unit")
+        body=body.replace("pub(super) ","").replace("antecedent_core::reason_details::temporal_counterfactual::FIT_MISMATCH","()")
     main=root/(case+".rs")
     main.write_text((HERE/main.name).read_text().replace('include!("body.rs");',body))
     exe=root/case
