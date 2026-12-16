@@ -26,3 +26,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | hot-prefix-65536 | 3062 | 2484 | 1.23× |
 | hot-suffix-65536 | 2644 | 3639 | 0.73× |
 | hot-skip-65536 | 2941 | 2440 | 1.21× |
+| **4. avoid sorting and allocating ordered support constraints** | | | |
+| observed-prefix-16 | 2308 | 747 | 3.09× |
+| observed-prefix-64 | 2229 | 786 | 2.84× |
+| observed-prefix-65536 | 2931 | 990 | 2.96× |

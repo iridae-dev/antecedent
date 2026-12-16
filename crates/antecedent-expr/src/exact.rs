@@ -810,6 +810,23 @@ impl ExactDiscreteLaw {
         if let Some(index) = self.full_joint_index(constraints) {
             return Some(counts[index] > 0);
         }
+        // Most conditioners are already in axis order. Compute the offset
+        // while collecting the cache key and avoid both temporary vectors.
+        if constraints.len() <= STACK_CONSTRAINTS
+            && constraints.windows(2).all(|pair| pair[0].0 < pair[1].0)
+        {
+            let mut axes = [0; STACK_CONSTRAINTS];
+            let mut index = 0;
+            for (slot, &(axis, level)) in axes.iter_mut().zip(constraints) {
+                *slot = axis;
+                index = index * self.axes[axis].values.len() + level;
+            }
+            let table =
+                self.cached_table(&self.observed, &axes[..constraints.len()], |law, axes| {
+                    compute_observed(law, counts, axes)
+                });
+            return Some(table[index] > 0.0);
+        }
         let mut by_axis = constraints.to_vec();
         by_axis.sort_unstable();
         by_axis.dedup();
