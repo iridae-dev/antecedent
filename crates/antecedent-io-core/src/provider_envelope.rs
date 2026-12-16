@@ -794,6 +794,71 @@ mod tests {
         assert_eq!(inspected.header.trust, ExternalProviderTrust::VerifiedExtension);
         assert_ne!(inspected.header.trust, ExternalProviderTrust::ExternallyAttested);
     }
+
+    #[test]
+    fn provider_restoration_requires_the_entire_host_verification_binding() {
+        let limits = ProviderEnvelopeLimits::default();
+        let evidence = "c".repeat(64);
+        for verified in [false, true] {
+            let mut envelope = fixture();
+            if verified {
+                envelope.header.trust = ExternalProviderTrust::VerifiedExtension;
+                envelope.header.verification_evidence_digest = Some(evidence.clone());
+                envelope
+                    .header
+                    .provenance
+                    .insert("trust_boundary".into(), "verified_extension".into());
+                envelope
+                    .header
+                    .provenance
+                    .insert("verification_evidence_digest".into(), evidence.clone());
+            }
+            let bytes = seal_provider_envelope(envelope).unwrap();
+            for mask in 0u8..8 {
+                let spec = if mask & 1 != 0 { "d" } else { "a" }.repeat(64);
+                let request = if mask & 2 != 0 { "d" } else { "b" }.repeat(64);
+                let proof = if mask & 4 != 0 { "d" } else { "c" }.repeat(64);
+                for mode in 0..3 {
+                    let expectation = match mode {
+                        0 => Expectation::Declared,
+                        1 => Expectation::Attested,
+                        _ => Expectation::Verified(&spec, &request, &proof),
+                    };
+                    let result = decode_provider_envelope(&bytes, expectation, &limits);
+                    let admitted = mode == 0
+                        || (mode == 1 && !verified)
+                        || (mode == 2 && verified && mask == 0);
+                    assert_eq!(
+                        result.is_ok(),
+                        admitted,
+                        "provider_restore_binding: verified={verified} mask={mask} mode={mode}"
+                    );
+                    if !admitted {
+                        assert_eq!(
+                            result.as_ref().err().map(String::as_str),
+                            Some("provider envelope trust requires matching host verification")
+                        );
+                    }
+                    if let Ok(restored) = result {
+                        assert_eq!(
+                            restored.header.trust,
+                            if verified {
+                                ExternalProviderTrust::VerifiedExtension
+                            } else {
+                                ExternalProviderTrust::ExternallyAttested
+                            }
+                        );
+                        assert_eq!(restored.header.spec_digest, "a".repeat(64));
+                        assert_eq!(restored.header.request_digest, "b".repeat(64));
+                        assert_eq!(
+                            restored.header.verification_evidence_digest.as_deref(),
+                            verified.then_some(evidence.as_str())
+                        );
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[cfg(test)]

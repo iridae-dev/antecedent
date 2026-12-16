@@ -3808,6 +3808,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Each decoder now has 32 combined support, trust and calibration cases plus missing and malformed coordinate and record controls for held and inherited authority. Transport inheritance includes an upstream dependency. Decoder checks await the shared build and do not establish full artifact acceptance.
 - Progress: A prepared estimate supplies the result fixture for diagnostic mixtures and structural precedence. Separate wire checks vary all four mass fields, the weight basis, projected calibration mass and program presence. The synthetic mixtures test adapter consistency only. Historical calibration mode grants no attestation credit. Execution pending.
 - Progress: Added 32 mixed assumption cases for strict refusal and conservative digest-backed retention, plus finite half-width overflow at publication across 16 slot configurations. The interval matrix now has 176 cases. Execution pending.
+- Progress: The sealed provider matrix crosses attested and verified declarations with three decoding expectations and all eight spec, request and evidence mismatch masks. Checks restored bindings and the exact host verification refusal. Structural decoding alone awards no verified trust. Execution pending.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
