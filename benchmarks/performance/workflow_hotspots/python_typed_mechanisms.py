@@ -1,9 +1,8 @@
-"""Typed transport lifecycle. Use --baseline on the prior optimized binding."""
+"""Measure typed mechanisms with python/tests on PYTHONPATH."""
 
 import hashlib
 import json
 import statistics
-import sys
 import time
 from dataclasses import asdict
 from functools import partial
@@ -50,12 +49,11 @@ def compare(name, operation, *args, **kwargs):
     expected = signature(result)
     print(name, expected)
     print("fresh", measure(fresh, 21, expected))
-    if "--baseline" not in sys.argv:
-        bind = partial(tmt._prepare, operation, *args, **kwargs)
-        plan = bind()
-        assert signature(plan.run()) == expected
-        print("prepare", measure(bind, 9))
-        print("run", measure(plan.run, 21, expected))
+    bind = partial(tmt._prepare, operation, *args, **kwargs)
+    plan = bind()
+    assert signature(plan.run()) == expected
+    print("prepare", measure(bind, 9))
+    print("run", measure(plan.run, 21, expected))
     return result
 
 

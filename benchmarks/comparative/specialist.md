@@ -142,4 +142,4 @@ The ratio divides external by Antecedent time. [Raw pairs](declaration-reuse.jso
 | Cross-fitted sequential DR · 16 decisions | SciPy OLS + NumPy scores | 10.211 (9.913–10.555) | 1.074 (1.026–1.133) | 0.105× | 0/9 |
 
 Across all nine processes, the 1k panel ran faster than PyFixest. The 10k panel
-and all three sequential DR cases trailed their references. The [controlled native runs](../performance/workflow_hotspots.md#compiled-declaration-reuse) isolate the earlier declaration reuse change.
+and all three sequential DR cases trailed their references. The [controlled native runs](https://github.com/iridae-dev/antecedent/blob/25ba0f24023b0052d5c2fc01192357e95a75cdc3/benchmarks/performance/workflow_hotspots.md#compiled-declaration-reuse) isolate the earlier declaration reuse change.

@@ -1,4 +1,4 @@
-"""Compare two revisions using the same release dependencies and probe sources."""
+"""Run network, matching and response probes on the current checkout."""
 import subprocess
 import sys
 import tempfile
@@ -14,13 +14,11 @@ PROBES = {
 }
 
 
-def compile_probe(directory, revision, probe, files):
+def compile_probe(directory, probe, files):
     for name in files:
         dest = directory / name
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(subprocess.check_output(
-            ["git", "show", f"{revision}:crates/antecedent-stats/src/{name}"], cwd=ROOT
-        ))
+        dest.write_bytes((ROOT / "crates/antecedent-stats/src" / name).read_bytes())
     source = directory / f"{probe}.rs"
     source.write_bytes((HERE / source.name).read_bytes())
     exe = directory / probe
@@ -33,16 +31,10 @@ def compile_probe(directory, revision, probe, files):
 
 
 def main():
-    before, after = sys.argv[1:3]
-    for probe in sys.argv[3:] or PROBES:
+    for probe in sys.argv[1:] or PROBES:
         with tempfile.TemporaryDirectory() as tmp:
-            binaries = [
-                compile_probe(Path(tmp) / str(i), rev, probe, PROBES[probe])
-                for i, rev in enumerate((before, after))
-            ]
-            pairs = 21 if probe == "response_grid" else 7
-            subprocess.run([sys.executable, HERE / "pair_resampling.py",
-                            *binaries, "", str(pairs)], check=True)
+            binary = compile_probe(Path(tmp), probe, PROBES[probe])
+            subprocess.run([binary], check=True)
 
 
 if __name__ == "__main__":

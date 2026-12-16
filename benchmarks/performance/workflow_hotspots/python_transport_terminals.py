@@ -1,8 +1,7 @@
-"""Transport preparation. Run with python/tests on PYTHONPATH and --baseline for prior builds."""
+"""Measure transport terminals with python/tests on PYTHONPATH."""
 
 import hashlib
 import json
-import sys
 import time
 from statistics import median
 
@@ -20,16 +19,14 @@ from test_transported_decision import (
 
 
 def check(label, fresh, prepare, signature):
-    previous = "--baseline" in sys.argv
     expected = signature(require_success(fresh()))
     samples = [[], [], []]
-    if not previous:
-        for _ in range(11):
-            start = time.perf_counter_ns()
-            program = prepare()
-            samples[0].append(time.perf_counter_ns() - start)
+    for _ in range(11):
+        start = time.perf_counter_ns()
+        program = prepare()
+        samples[0].append(time.perf_counter_ns() - start)
     for i in range(31):
-        for slot in [1] if previous else ([1, 2] if i % 2 else [2, 1]):
+        for slot in ([1, 2] if i % 2 else [2, 1]):
             op = fresh if slot == 1 else program.run
             start = time.perf_counter_ns()
             value = require_success(op())
@@ -60,17 +57,16 @@ def main():
             + encoded([decision.identity, decision.bound_identity])
         ),
     )
-    if "--baseline" not in sys.argv:
-        check(
-            "supplied",
-            lambda: tr.prepare_supplied(
-                question, response, support_policy=accepting()
-            ).run(),
-            lambda: tr.prepare_supplied(question, response, support_policy=accepting()),
-            lambda decision: encoded(
-                [decision.identity, decision.decision.outcome("treat").expected_utility]
-            ),
-        )
+    check(
+        "supplied",
+        lambda: tr.prepare_supplied(
+            question, response, support_policy=accepting()
+        ).run(),
+        lambda: tr.prepare_supplied(question, response, support_policy=accepting()),
+        lambda decision: encoded(
+            [decision.identity, decision.decision.outcome("treat").expected_utility]
+        ),
+    )
     for count in (3, 101):
         config = {
             "family": "additive_shift",

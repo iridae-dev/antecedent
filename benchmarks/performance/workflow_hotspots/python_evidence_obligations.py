@@ -1,12 +1,10 @@
 """Measure checked failure construction, inspection and compiled obligation derivation.
 
-Run with --baseline against the earlier binding, then without it against the new binding.
 Compare fingerprints across builds as well as within each build.
 """
 
 import hashlib
 import json
-import sys
 from statistics import median
 from time import perf_counter_ns
 
@@ -29,13 +27,12 @@ def measure(label, graph, observed, finding=None):
         "fresh": lambda: repair.obligations(contract()),
         "inspect": lambda: repair.obligations(checked),
     }
-    if "--baseline" not in sys.argv:
-        prepared = repair.prepare_obligations(checked)
-        calls.update(
-            prepare=lambda: repair.prepare_obligations(checked),
-            compile_run=lambda: repair.prepare_obligations(checked).run(),
-            run=prepared.run,
-        )
+    prepared = repair.prepare_obligations(checked)
+    calls.update(
+        prepare=lambda: repair.prepare_obligations(checked),
+        compile_run=lambda: repair.prepare_obligations(checked).run(),
+        run=prepared.run,
+    )
     samples = {key: [] for key in calls}
     for index in range(35):
         keys = list(calls)

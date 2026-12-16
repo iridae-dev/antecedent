@@ -1,4 +1,4 @@
-"""Write public-route payloads from the installed build and compare them byte for byte."""
+"""Write public-route payloads from the installed build and check repeatability."""
 
 from __future__ import annotations
 
@@ -25,9 +25,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument(
-        "--compare", type=Path, help="payload directory from the reference build"
-    )
-    parser.add_argument(
         "--timing-repeats",
         type=int,
         default=0,
@@ -44,38 +41,17 @@ def main() -> int:
     from test_quasi_rollout import _staggered_panel, _unbalanced
 
     flavor = _native.build_flavor()
-    if options.compare is not None:
-        reference_flavor = (options.compare / "build-flavor.txt").read_text().strip()
-        if flavor != reference_flavor:
-            parser.error(
-                f"reference uses {reference_flavor}, current build uses {flavor}"
-            )
     (options.output / "build-flavor.txt").write_text(flavor + "\n")
     print(f"Antecedent {flavor} build: {ant.__file__}")
-    mismatches = []
 
     def write(name: str, payload: bytes) -> None:
         if name == "imputation.artifact":
             contract = _native.decode_causal_artifact(payload).contract_json
             assert contract is not None
             version = json.loads(contract)["execution"]["library_version"]
-            if options.compare is not None:
-                reference_version = (
-                    (options.compare / "engine-version.txt").read_text().strip()
-                )
-                if version != reference_version:
-                    parser.error(
-                        f"reference uses engine {reference_version}, current engine is {version}"
-                    )
             (options.output / "engine-version.txt").write_text(version + "\n")
         (options.output / name).write_bytes(payload)
         print(f"{name} {len(payload)} bytes {hashlib.sha256(payload).hexdigest()}")
-        if (
-            options.compare is not None
-            and payload != (options.compare / name).read_bytes()
-        ):
-            mismatches.append(name)
-
     timings: dict[str, list[int]] = {}
 
     def run(name: str, fit: Callable[[], _T], encode: Callable[[_T], bytes]) -> None:
@@ -169,11 +145,6 @@ def main() -> int:
         (options.output / "timings.json").write_text(
             json.dumps(timings, indent=2) + "\n"
         )
-    if mismatches:
-        print("Differing payloads: " + ", ".join(mismatches), file=sys.stderr)
-        return 1
-    if options.compare is not None:
-        print("All five payloads match byte for byte.")
     return 0
 
 

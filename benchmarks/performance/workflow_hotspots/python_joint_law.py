@@ -1,8 +1,7 @@
-"""Joint-law propagation, with python/tests on PYTHONPATH. --baseline for prior bindings."""
+"""Measure joint law with python/tests on PYTHONPATH."""
 
 import hashlib
 import json
-import sys
 from functools import partial
 from statistics import median
 from timeit import repeat
@@ -25,11 +24,10 @@ def bench(name, operation, args, kwargs):
     direct = partial(operation, *args, **kwargs)
     expected = signature(direct)
     row = [name, expected, measure(direct)]
-    if "--baseline" not in sys.argv:
-        bind = partial(jl.prepare, operation, *args, **kwargs)
-        plan = bind()
-        assert signature(plan.run) == signature(plan.run) == expected
-        row.extend([measure(bind), measure(plan.run)])
+    bind = partial(jl.prepare, operation, *args, **kwargs)
+    plan = bind()
+    assert signature(plan.run) == signature(plan.run) == expected
+    row.extend([measure(bind), measure(plan.run)])
     print(json.dumps(row))
 
 

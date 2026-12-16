@@ -2,7 +2,6 @@
 
 import hashlib
 import json
-import sys
 from dataclasses import replace
 from functools import partial
 from statistics import median
@@ -25,8 +24,6 @@ from test_prepared_supplied_calculations import quantile_bits, stability_bits
 from test_rpcmci_regime_learning import _series
 from test_sample_split_analysis import CONTRACT
 
-BASELINE = "--baseline" in sys.argv
-
 
 def measure(call):
     return round(median(repeat(call, repeat=7, number=3)) * 1e6 / 3, 2)
@@ -43,7 +40,7 @@ def signature(result):
                 result.analysis_row_ids.tobytes(),
             ]
         )
-    elif not BASELINE and isinstance(result, sd.StabilityFrequencies):
+    elif isinstance(result, sd.StabilityFrequencies):
         content = repr(stability_bits(result)).encode()
     elif hasattr(result, "control_quantile"):
         content = quantile_bits(result)
@@ -57,9 +54,6 @@ def signature(result):
 
 
 def bench(name, fresh, bind):
-    if BASELINE:
-        print(json.dumps([name, signature(fresh()), measure(fresh)]))
-        return
     plan = bind()
     if fresh is None:
         # No prior published Python entry. Measure the complete checked operation.
@@ -180,8 +174,7 @@ def frequencies():
 for size in (1_000, 10_000):
     diagnostics(size)
 search()
-if not BASELINE:
-    for size in (1_000, 10_000):
-        readings(size)
-        quantile(size)
-    frequencies()
+for size in (1_000, 10_000):
+    readings(size)
+    quantile(size)
+frequencies()

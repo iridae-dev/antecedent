@@ -1,9 +1,8 @@
-"""Time bounded transport catalog searches. Use --baseline with the prior wheel."""
+"""Measure catalog inspection with python/tests on PYTHONPATH."""
 
 import hashlib
 import json
 import statistics
-import sys
 import time
 
 from antecedent import Admg
@@ -85,11 +84,10 @@ def main():
         expected = encoded(report)
         print(size, observed, steps, hashlib.sha256(expected).hexdigest())
         print("fresh", measure(fresh, 101, expected))
-        if "--baseline" not in sys.argv:
-            plan = prepare()
-            assert encoded(observed_result(plan.run)) == expected
-            print("prepare", measure(prepare, 51))
-            print("run", measure(plan.run, 101, expected))
+        plan = prepare()
+        assert encoded(observed_result(plan.run)) == expected
+        print("prepare", measure(prepare, 51))
+        print("run", measure(plan.run, 101, expected))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Run focused release comparisons from the repository root."""
+"""Run focused release probes from the repository root."""
 
 import subprocess
 import sys
@@ -8,15 +8,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 
-def build(case, rev, root):
-    assert rev
-
+def build(case, root):
     def read(path):
-        return (
-            Path(path).read_text()
-            if rev == "-"
-            else subprocess.check_output(["git", "show", f"{rev}:{path}"], text=True)
-        )
+        return Path(path).read_text()
 
     def section(start, end):
         i = s.index(start)
@@ -105,21 +99,8 @@ def build(case, rev, root):
 
 
 if __name__ == "__main__":
-    before, after, *cases = sys.argv[1:]
-    with tempfile.TemporaryDirectory() as work:
-        for case in cases or sorted(p.stem for p in HERE.glob("*.rs")):
-            root = Path(work)
-            old = build(case, before, root).rename(root / "old")
-            new = build(case, after, root)
+    for case in sys.argv[1:] or sorted(p.stem for p in HERE.glob("*.rs")):
+        with tempfile.TemporaryDirectory() as work:
+            exe = build(case, Path(work))
             for selector in ["one", "two", "moved"] if case == "transport" else [""]:
-                subprocess.run(
-                    [
-                        sys.executable,
-                        HERE.parent / "pair_resampling.py",
-                        old,
-                        new,
-                        selector,
-                        "7",
-                    ],
-                    check=True,
-                )
+                subprocess.run([exe, selector], check=True)

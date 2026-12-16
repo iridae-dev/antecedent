@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Compiler-only expression scaling probe. See compiler-efficiency.md.
+//! Compiler-only expression scaling probe.
 
 use antecedent_core::VariableId;
 use antecedent_expr::{

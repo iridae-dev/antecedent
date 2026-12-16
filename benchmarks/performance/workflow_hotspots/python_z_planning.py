@@ -1,9 +1,8 @@
-"""Check portable z-transport snapshots and proposals. Use --baseline on the prior build."""
+"""Measure z planning with python/tests on PYTHONPATH."""
 
 import hashlib
 import json
 import statistics
-import sys
 import time
 
 from antecedent import Admg
@@ -127,11 +126,10 @@ def compare(name, fresh, prepare):
     expected = signature(fresh())
     print(name, expected)
     print("fresh", measure(fresh, 31, expected))
-    if "--baseline" not in sys.argv:
-        plan = prepare()
-        assert signature(plan.run()) == expected
-        print("prepare", measure(prepare, 15))
-        print("run", measure(plan.run, 31, expected))
+    plan = prepare()
+    assert signature(plan.run()) == expected
+    print("prepare", measure(prepare, 15))
+    print("run", measure(plan.run, 31, expected))
 
 
 def main():

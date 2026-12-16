@@ -1,3 +1,0 @@
-512 factors, construction us [302, 304, 307, 309, 309, 312, 356], evaluator compile us [79, 81, 82, 82, 83, 86, 89], lowering counts [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1]]
-2048 factors, construction us [3002, 3007, 3015, 3067, 3070, 3074, 3093], evaluator compile us [315, 315, 317, 328, 357, 362, 368], lowering counts [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1]]
-8192 factors, construction us [42179, 42453, 42687, 42701, 42713, 43034, 43138], evaluator compile us [1228, 1254, 1264, 1277, 1343, 1356, 1358], lowering counts [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1]]

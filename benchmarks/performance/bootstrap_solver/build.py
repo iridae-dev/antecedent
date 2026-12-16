@@ -8,9 +8,9 @@ import tempfile
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
-rev, out, *options = sys.argv[1:]
+out, *options = sys.argv[1:]
 if options not in ([], ["--qr"]):
-    raise SystemExit("usage: build.py REV OUT [--qr]")
+    raise SystemExit("usage: build.py OUT [--qr]")
 base = Path("crates/antecedent-stats")
 deps = Path("target/release/deps")
 os.environ["CARGO_MANIFEST_DIR"] = str(base.resolve())
@@ -18,16 +18,6 @@ with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     shutil.copytree(base / "src", root, dirs_exist_ok=True)
     file = root / "faer_backend.rs"
-    if rev != "-":
-        file.write_bytes(
-            subprocess.check_output(
-                ["git", "show", f"{rev}:{base}/src/faer_backend.rs"]
-            )
-        )
-        resampling = Path("src/faer_backend/resampling.rs")
-        (root / "faer_backend/resampling.rs").write_bytes(
-            subprocess.check_output(["git", "show", f"{rev}:{base}/{resampling}"])
-        )
     if options:
         with file.open("a") as h:
             h.write("\n" + (here.parent / "qr_factor/probe.rs").read_text())

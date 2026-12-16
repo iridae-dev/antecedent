@@ -2676,7 +2676,7 @@ Direct distribution functionals now retain the support-checked law and contract.
 
 Step 1 now covers retained transport decisions and sensitivity, nine supplied
 estimation families, three advisory reviews of effect constancy and the binary
-nested-Markov point pilot. [Measurements and checks](benchmarks/performance/workflow_hotspots/transport_and_supplied_requests.md)
+nested-Markov point pilot. [Measurements and checks](https://github.com/iridae-dev/antecedent/blob/25ba0f24023b0052d5c2fc01192357e95a75cdc3/benchmarks/performance/workflow_hotspots/transport_and_supplied_requests.md)
 separate preparation, one-shot calls and repeated execution. These programs
 still use their current family entry points. Effect constancy and assumption
 ranges share validation between prepared and direct execution. The paired
@@ -2685,20 +2685,20 @@ benchmark records the remaining one-shot overhead separately.
 Joint-law propagation and distribution summaries, mechanism discrepancy,
 sample-split discovery, portable RPCMCI, supplied stability frequencies and
 declared-grid randomized quantiles now have retained execution. The
-[35-case benchmark](benchmarks/performance/workflow_hotspots/joint_and_supplied.md)
+[35-case benchmark](https://github.com/iridae-dev/antecedent/blob/25ba0f24023b0052d5c2fc01192357e95a75cdc3/benchmarks/performance/workflow_hotspots/joint_and_supplied.md)
 separates preparation from execution and checks the corresponding results.
 
 Evidence obligations, predictive assessment, calibration, paired score variance,
 drift, case scoring and sampled decision diagnostics now support retained runs.
-The [measurements](benchmarks/performance/workflow_hotspots/evidence_and_predictive.md)
+The [measurements](https://github.com/iridae-dev/antecedent/blob/25ba0f24023b0052d5c2fc01192357e95a75cdc3/benchmarks/performance/workflow_hotspots/evidence_and_predictive.md)
 separate reading existing obligations from deriving them again. Rolling
 assessments recheck evidence and seal a new artifact on every execution.
 
-Rust supplied calculations now retain the lowered question and owned inputs for posterior means, sensitivity, decision diagnostics, quantiles, stability and the binary pilot. Four engineering tests compare original and retained outputs. See benchmarks/performance/workflow_hotspots/supplied_calculations.md.
+Rust supplied calculations now retain the lowered question and owned inputs for posterior means, sensitivity, decision diagnostics, quantiles, stability and the binary pilot. Four engineering tests compare original and retained outputs. See https://github.com/iridae-dev/antecedent/blob/25ba0f24023b0052d5c2fc01192357e95a75cdc3/benchmarks/performance/workflow_hotspots/supplied_calculations.md.
 
-Python now exposes posterior point declarations, MSM grids and individual coordinates, reusable conditional policies and the existing panel retry diagnostics. The [supplied calculation benchmark](benchmarks/performance/workflow_hotspots/supplied_calculations.md) separates setup from execution and records the live-source and cache checks.
+Python now exposes posterior point declarations, MSM grids and individual coordinates, reusable conditional policies and the existing panel retry diagnostics. The [supplied calculation benchmark](https://github.com/iridae-dev/antecedent/blob/25ba0f24023b0052d5c2fc01192357e95a75cdc3/benchmarks/performance/workflow_hotspots/supplied_calculations.md) separates setup from execution and records the live-source and cache checks.
 
-The [execution audit](docs/architecture/preparation-audit.md) accounts for all 56 compiled terminal types once. Python retains 54 directly and reaches graph identification and declared-law decisions through enclosing plans. Replay matched repeated inspection reports bitwise for all 47 registered queries. The compiled path gate passed. One missing facade conversion and nine unverified mappings remain visible in the audit for composition. The [benchmark index](benchmarks/performance/workflow_hotspots.md#retained-operation-coverage) includes setup costs and cases with little reuse benefit. This completes the retained terminal inventory. Root preparation and composition remain separate steps.
+The [execution audit](docs/architecture/preparation-audit.md) accounts for all 56 compiled terminal types once. Python retains 54 directly and reaches graph identification and declared-law decisions through enclosing plans. Replay matched repeated inspection reports bitwise for all 47 registered queries. The compiled path gate passed. One missing facade conversion and nine unverified mappings remain visible in the audit for composition. The [benchmark index](https://github.com/iridae-dev/antecedent/blob/25ba0f24023b0052d5c2fc01192357e95a75cdc3/benchmarks/performance/workflow_hotspots.md#retained-operation-coverage) includes setup costs and cases with little reuse benefit. This completes the retained terminal inventory. Root preparation and composition remain separate steps.
 
 **2. Present one public lifecycle.** These examples show the intended Python idiom.
 

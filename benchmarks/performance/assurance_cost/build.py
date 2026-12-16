@@ -1,4 +1,4 @@
-"""Build bounded probes from one checkout or revision, using local release dependencies."""
+"""Build bounded probes from the current checkout, using local release dependencies."""
 
 import shutil
 import subprocess
@@ -7,15 +7,11 @@ import tempfile
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
-case, rev, out = sys.argv[1:]
+case, out = sys.argv[1:]
 
 
 def source(p):
-    return (
-        p.read_text()
-        if rev == "-"
-        else subprocess.check_output(["git", "show", f"{rev}:{p}"], text=True)
-    )
+    return p.read_text()
 
 
 with tempfile.TemporaryDirectory() as d:

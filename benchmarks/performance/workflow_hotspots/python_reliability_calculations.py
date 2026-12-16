@@ -3,7 +3,6 @@
 import hashlib
 import json
 import random
-import sys
 from functools import partial
 from statistics import median
 from time import perf_counter_ns
@@ -19,9 +18,6 @@ def fingerprint(record):
 
 def measure(label, expected, call, extract, *args, **kwargs):
     signature = fingerprint(expected)
-    if "--baseline" in sys.argv:
-        print(label, signature)
-        return
     prepare = partial(dr.prepare, call, *args, **kwargs)
     calls = {
         "fresh": partial(call, *args, **kwargs),

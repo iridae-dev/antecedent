@@ -141,7 +141,7 @@ Prepared Python excludes both steps and times a new estimate on the retained stu
   `result.reconcile` directly or binds the artifact once with `result.prepare`. Both reconcile each time.
   The fixed seed allows reuse of standard normals on eligible repeated calls.
   Python delivers checked NumPy draws inside the timer. Reading the report
-  can trigger additional Rust encoding. The [forecast probe](../performance/workflow_hotspots.md#python-forecast-delivery-and-evidence-access)
+  can trigger additional Rust encoding. The [forecast probe](https://github.com/iridae-dev/antecedent/blob/25ba0f24023b0052d5c2fc01192357e95a75cdc3/benchmarks/performance/workflow_hotspots.md#python-forecast-delivery-and-evidence-access)
   measures full report access, changing seeds and disabled caching separately.
 - The standalone posterior and conformal cases have no general study preparation
   phase. The posterior computes the interval and predictive mass function from counts.

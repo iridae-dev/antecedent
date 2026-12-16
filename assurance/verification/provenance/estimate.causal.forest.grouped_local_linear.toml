@@ -19,5 +19,5 @@ implementation_deviations = [
 
 test_sources = [
  "Native linear-effect recovery and ties/single-arm parity fixtures in crates/antecedent-estimate/src/causal_forest/tests/measurement.rs",
- "Native simulation and wall-clock measurements in benchmarks/performance/grouped-causal-forest.md",
+ "Native simulation and wall-clock measurements in https://github.com/iridae-dev/antecedent/blob/25ba0f24023b0052d5c2fc01192357e95a75cdc3/benchmarks/performance/grouped-causal-forest.md",
 ]

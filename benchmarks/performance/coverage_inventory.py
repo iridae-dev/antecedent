@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """Audit exact benchmark unit labels against Antecedent's published unit inventory."""
 
@@ -10,12 +9,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 INVENTORY = HERE.parents[1] / "assurance" / "unit_index.json"
-SAMPLES = (
-    "reference-run-ddc24cabb2.json",
-    "route-stage-samples-ddc24cabb2.json",
-    "survival-samples-ddc24cabb2.json",
-    "capability-gap-samples-ddc24cabb2.json",
-)
 
 
 def scientific_labels(value):
@@ -32,17 +25,19 @@ def scientific_labels(value):
 
 
 def family(unit):
-    separator = {"matrix": "/", "construction": "/", "graphless": ":", "capability": "."}
+    separator = {
+        "matrix": "/",
+        "construction": "/",
+        "graphless": ":",
+        "capability": ".",
+    }
     return unit["id"].partition(separator[unit["kind"]])[0]
 
 
 def main():
     units = json.loads(INVENTORY.read_text(encoding="utf-8"))["units"]
-    sources = {}
-    for filename in SAMPLES:
-        data = json.loads((HERE / filename).read_text(encoding="utf-8"))
-        sources[filename] = set(scientific_labels(data))
-    labels = set().union(*sources.values())
+    data = json.loads((HERE / "latest.json").read_text(encoding="utf-8"))
+    labels = set(scientific_labels(data))
 
     index = {f"{unit['kind']}:{unit['id']}": unit for unit in units}
     by_id = Counter(unit["id"] for unit in units)

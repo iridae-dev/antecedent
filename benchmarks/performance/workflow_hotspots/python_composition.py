@@ -3,7 +3,6 @@
 import hashlib
 import json
 import statistics
-import sys
 import time
 from functools import partial
 
@@ -120,12 +119,11 @@ def main():
             expected = signature(fresh())
             print(size, op.__name__, expected)
             print("fresh", measure(fresh, 31, expected))
-            if "--baseline" not in sys.argv:
-                prepare = partial(comp.prepare, op, *args)
-                plan = prepare()
-                assert signature(plan.run()) == expected
-                print("prepare", measure(prepare, 15))
-                print("run", measure(plan.run, 31, expected))
+            prepare = partial(comp.prepare, op, *args)
+            plan = prepare()
+            assert signature(plan.run()) == expected
+            print("prepare", measure(prepare, 15))
+            print("run", measure(plan.run, 31, expected))
 
 
 if __name__ == "__main__":

@@ -31,4 +31,4 @@ Record the Criterion mean and update this file with the run date and machine cla
 
 Gate: mean ≤ **189.91 µs** (20% over 158.26 µs).
 
-For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](https://github.com/iridae-dev/antecedent/blob/25ba0f24023b0052d5c2fc01192357e95a75cdc3/benchmarks/performance/bit-identical-optimizations.md).

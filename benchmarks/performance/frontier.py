@@ -1,4 +1,4 @@
-"""Build individual production kernels from a checkout or Git revision."""
+"""Build individual production kernels from the current checkout."""
 
 import re
 import subprocess
@@ -6,15 +6,13 @@ import sys
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
-family, rev, output = sys.argv[1:4]
-tests = sys.argv[4:] == ["--test"]
+family, output = sys.argv[1:3]
+tests = sys.argv[3:] == ["--test"]
 dest = Path(output).parent
 
 
 def read(path):
-    if rev == "-":
-        return Path(path).read_text()
-    return subprocess.check_output(["git", "show", f"{rev}:{path}"], text=True)
+    return Path(path).read_text()
 
 
 extra = ["--test"] if tests else []

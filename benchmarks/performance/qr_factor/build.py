@@ -1,4 +1,4 @@
-"""Compile the QR probe with the paired bootstrap solver builder."""
+"""Compile the QR probe with the shared bootstrap solver builder."""
 
 import subprocess
 import sys

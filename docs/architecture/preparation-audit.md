@@ -74,11 +74,11 @@ conversion or identity check has a Python equivalent.
 | Selective and split discovery | Source, split, adapter kind and search declaration | Run the search under current controls. A graph still requires review. |
 | Supplied effect estimates and reviews | Immutable requests, columns and evidence questions | Recompute estimators or validate current evidence, then publish the result and diagnostics under the current policy. |
 
-The focused timing reports cover [supplied calculations](../../benchmarks/performance/workflow_hotspots/supplied_calculations.md),
-[decisions](../../benchmarks/performance/workflow_hotspots/supplied_decisions.md),
-[transport and estimation](../../benchmarks/performance/workflow_hotspots/transport_and_supplied_requests.md),
-[joint laws and discovery](../../benchmarks/performance/workflow_hotspots/joint_and_supplied.md)
-and [evidence and scoring](../../benchmarks/performance/workflow_hotspots/evidence_and_predictive.md).
+The focused timing reports cover [supplied calculations](https://github.com/iridae-dev/antecedent/blob/25ba0f24023b0052d5c2fc01192357e95a75cdc3/benchmarks/performance/workflow_hotspots/supplied_calculations.md),
+[decisions](https://github.com/iridae-dev/antecedent/blob/25ba0f24023b0052d5c2fc01192357e95a75cdc3/benchmarks/performance/workflow_hotspots/supplied_decisions.md),
+[transport and estimation](https://github.com/iridae-dev/antecedent/blob/25ba0f24023b0052d5c2fc01192357e95a75cdc3/benchmarks/performance/workflow_hotspots/transport_and_supplied_requests.md),
+[joint laws and discovery](https://github.com/iridae-dev/antecedent/blob/25ba0f24023b0052d5c2fc01192357e95a75cdc3/benchmarks/performance/workflow_hotspots/joint_and_supplied.md)
+and [evidence and scoring](https://github.com/iridae-dev/antecedent/blob/25ba0f24023b0052d5c2fc01192357e95a75cdc3/benchmarks/performance/workflow_hotspots/evidence_and_predictive.md).
 They include cases where setup costs more than a single direct evaluation.
 
 ## Audit scope

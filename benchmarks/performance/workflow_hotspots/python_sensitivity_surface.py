@@ -1,8 +1,7 @@
-"""With python/tests on PYTHONPATH, compare sensitivity bindings with --baseline."""
+"""Measure sensitivity surface with python/tests on PYTHONPATH."""
 
 import hashlib
 import json
-import sys
 from statistics import median
 from timeit import timeit
 
@@ -51,14 +50,13 @@ def measure(n, confounder):
 
     expected = signature(fresh())
     calls = [fresh]
-    if "--baseline" not in sys.argv:
-        prepared = bind()
+    prepared = bind()
 
-        def run():
-            return prepared.run() if confounder else require_success(prepared.run())
+    def run():
+        return prepared.run() if confounder else require_success(prepared.run())
 
-        assert all(signature(run()) == expected for _ in range(2))
-        calls.extend([bind, run])
+    assert all(signature(run()) == expected for _ in range(2))
+    calls.extend([bind, run])
     samples = [[] for _ in calls]
     for batch in range(15):
         for i in range(len(calls)):

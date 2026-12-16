@@ -7,14 +7,12 @@ import tempfile
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
-rev, out, *options = sys.argv[1:]
+out, *options = sys.argv[1:]
 deps = Path("target/release/deps")
 
 
 def read(path):
-    if rev == "-":
-        return Path(path).read_text()
-    return subprocess.check_output(["git", "show", f"{rev}:{path}"], text=True)
+    return Path(path).read_text()
 
 
 with tempfile.TemporaryDirectory() as tmp:

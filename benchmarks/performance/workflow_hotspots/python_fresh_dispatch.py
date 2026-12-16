@@ -1,9 +1,8 @@
 """Compare fresh calls to explicit preparation and execution.
 
-Put python/tests on PYTHONPATH. Use --baseline on builds without prepared calls.
+Put python/tests on PYTHONPATH.
 """
 
-import sys
 from functools import partial
 from hashlib import sha256
 from statistics import median
@@ -20,9 +19,8 @@ def compare(name, fresh, prepare):
 
     expected = signature(fresh())
     times = [[], []]
-    previous = "--baseline" in sys.argv
     for i in range(151):
-        for slot in (1,) if previous else ((1, 0) if i % 2 else (0, 1)):
+        for slot in ((1, 0) if i % 2 else (0, 1)):
             op = (explicit, fresh)[slot]
             start = perf_counter_ns()
             value = op()

@@ -1,8 +1,7 @@
-"""Fresh and repeated predictive operations. Pass --baseline for a pre-change binding."""
+"""Measure predictive assessment with python/tests on PYTHONPATH."""
 
 import hashlib
 import random
-import sys
 from functools import partial
 from statistics import median
 from time import perf_counter_ns
@@ -28,9 +27,8 @@ def measure(label, fresh, prepare):
     operations = {}
     if fresh is not None:
         operations["fresh"] = fresh
-    if "--baseline" not in sys.argv:
-        operations["prepare"] = prepare
-        operations["run"] = prepare().run
+    operations["prepare"] = prepare
+    operations["run"] = prepare().run
     if not operations:
         return
     signature = None
