@@ -321,11 +321,14 @@ impl Likelihood {
         work.take((self.kinds.len() + 1) * (n + 1) * (n + 1))?;
         let width = n + 1;
         let mut covariance = vec![vec![0.0; width * width]; n];
-        for (kind, features) in self.kinds.iter().zip(self.features.chunks_exact(self.n.max(1))) {
-            let row: Vec<_> = std::iter::once(1.0).chain(features.iter().copied()).collect();
-            for i in 0..width {
-                for j in 0..width {
-                    covariance[*kind][i * width + j] += row[i] * row[j];
+        let mut row = vec![1.0; width];
+        for (&kind, features) in self.kinds.iter().zip(self.features.chunks_exact(n.max(1))) {
+            row[1..].copy_from_slice(features);
+            // Independent contiguous updates within one observation.
+            // Every Gram entry still accumulates in arrival order.
+            for (dest, &a) in covariance[kind].chunks_exact_mut(width).zip(&row) {
+                for (entry, &b) in dest.iter_mut().zip(&row) {
+                    *entry += a * b;
                 }
             }
         }

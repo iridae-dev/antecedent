@@ -19,3 +19,7 @@ The [native Hawkes measurements](route-stage-results.md#hawkes-event-processes) 
 | likelihood-mixed-8 | 3403 | 3243 | 1.05× |
 | likelihood-common-17 | 1402 | 1185 | 1.18× |
 | likelihood-mixed-17 | 14263 | 14011 | 1.02× |
+| **3. accumulate observed information into contiguous Hawkes Gram rows** | | | |
+| information-mixed-2 | 2564 | 710 | 3.61× |
+| information-mixed-8 | 6943 | 1608 | 4.32× |
+| information-mixed-17 | 22169 | 5435 | 4.08× |
