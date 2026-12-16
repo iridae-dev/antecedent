@@ -265,15 +265,15 @@ where
             }
 
             let mut eval = |values: &[f64]| -> Result<Vec<f64>, EquilibriumError> {
-                let mut d = if !active.is_empty() {
+                let mut d = if active.is_empty() {
+                    drift(values)?
+                } else {
                     clamp_buffer.clear();
                     clamp_buffer.extend_from_slice(values);
                     for &i in &active {
                         clamp_buffer[i] = clamped[i];
                     }
                     drift(&clamp_buffer)?
-                } else {
-                    drift(values)?
                 };
                 if d.len() != n || d.iter().any(|v| !v.is_finite()) {
                     return Err(invalid("ODE nonfinite derivative"));
