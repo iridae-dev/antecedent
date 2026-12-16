@@ -209,9 +209,9 @@ impl MatchingIndex {
                 nearest_sorted(values, first_position, query[0])
             }
             Layout::Tree(tree) => {
-                let mut found = Nearest::new(1);
+                let mut found = Closest(Entry { distance: f64::INFINITY, position: usize::MAX });
                 tree.search(&self.features, self.dim, query, usize::MAX, &mut found);
-                found.best().unwrap_or((usize::MAX, f64::INFINITY))
+                (found.0.position, found.0.distance)
             }
         };
         if !best_d.is_finite() {
@@ -669,6 +669,24 @@ trait Candidates {
     fn bound(&self) -> Option<f64>;
 }
 
+// A single donor still needs the position tie-break, but no heap.
+struct Closest(Entry);
+
+impl Candidates for Closest {
+    fn offer(&mut self, distance: f64, position: usize) {
+        let candidate = Entry { distance, position };
+        if distance < self.0.distance
+            || (position < self.0.position && distance.to_bits() == self.0.distance.to_bits())
+        {
+            self.0 = candidate;
+        }
+    }
+
+    fn bound(&self) -> Option<f64> {
+        Some(self.0.distance)
+    }
+}
+
 impl Candidates for Nearest {
     fn offer(&mut self, distance: f64, position: usize) {
         let entry = Entry { distance, position };
@@ -720,11 +738,6 @@ struct Nearest {
 impl Nearest {
     fn new(k: usize) -> Self {
         Self { k, heap: BinaryHeap::with_capacity(k.saturating_add(1)) }
-    }
-
-    /// The single best candidate, as `(position, distance)`.
-    fn best(&self) -> Option<(usize, f64)> {
-        self.heap.iter().min().map(|e| (e.position, e.distance))
     }
 
     /// Candidates nearest first, as `(position, distance)`.

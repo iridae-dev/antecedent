@@ -33,3 +33,6 @@ Baseline 8e551259a1. The [native measurements](native-results.md) put the 10,000
 | ci-self1 | 10706 | 7734 | 1.38× |
 | ci-self3 | 13877 | 10094 | 1.37× |
 | ci-self5 | 18161 | 10915 | 1.66× |
+| **8. retain a single nearest donor on the stack** | | | |
+| plane-match | 2684 | 1370 | 1.96× |
+| space-match | 2603 | 1538 | 1.69× |
