@@ -96,3 +96,22 @@ Use forecast for the probe. Eight calls per batch with a Gaussian base law and o
 | draw-512x25 | 2785 | 2820 | 0.99× |
 | project-512x25 | 4255 | 3626 | 1.17× |
 | combined-512x25 | 7004 | 6489 | 1.08× |
+
+## Project directly into bottom draws
+
+Against 9cf92315b3, solve into the bottom output and handle a verified identity suffix directly in both matrix products. The transpose still adds bottom contributions last. The forward product keeps the initial positive zero addition. All 47 tests passed.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| draw-8192x3 | 4137 | 4169 | 0.99× |
+| project-8192x3 | 2828 | 2588 | 1.09× |
+| combined-8192x3 | 6911 | 6732 | 1.03× |
+| draw-4096x5 | 3500 | 3583 | 0.98× |
+| project-4096x5 | 3217 | 2351 | 1.37× |
+| combined-4096x5 | 6701 | 5962 | 1.12× |
+| draw-2048x9 | 3392 | 3410 | 0.99× |
+| project-2048x9 | 3615 | 2993 | 1.21× |
+| combined-2048x9 | 6892 | 6412 | 1.07× |
+| draw-512x25 | 2823 | 2798 | 1.01× |
+| project-512x25 | 3613 | 3352 | 1.08× |
+| combined-512x25 | 6415 | 6116 | 1.05× |

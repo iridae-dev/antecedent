@@ -695,6 +695,7 @@ struct Projector<'a> {
     weighting: &'a Weighting,
     whitened: Option<&'a [f64]>,
     operator: &'a AggregateOperator,
+    identity_tail: bool,
     gram_factor: &'a [f64],
     n: usize,
     m: usize,
@@ -711,7 +712,21 @@ impl Projector<'_> {
                         *slot *= w;
                     }
                 }
-                self.operator.apply_transpose(y, rhs)?;
+                if self.identity_tail {
+                    // Accumulate aggregate rows first to preserve CSR addition order.
+                    rhs.fill(0.0);
+                    let (aggregates, inputs) = y.split_at(n - m);
+                    for (i, &v) in aggregates.iter().enumerate() {
+                        for (j, weight) in self.operator.row(i) {
+                            rhs[j] += weight * v;
+                        }
+                    }
+                    for (slot, &v) in rhs.iter_mut().zip(inputs) {
+                        *slot += v;
+                    }
+                } else {
+                    self.operator.apply_transpose(y, rhs)?;
+                }
             }
             (Weighting::Full(factor), Some(z)) => {
                 solve_lower(factor, n, y);
@@ -876,6 +891,7 @@ pub fn reconcile(
         weighting: &weighting,
         whitened: whitened.as_deref(),
         operator,
+        identity_tail: (0..m).all(|j| operator.row(n - m + j).eq([(j, 1.0)])),
         gram_factor: &gram_factor,
         n,
         m,
@@ -883,16 +899,27 @@ pub fn reconcile(
     let mut all = vec![0.0_f64; big_n * n];
     let mut bottom = vec![0.0_f64; big_n * m];
     let mut y = vec![0.0_f64; n];
-    let mut rhs = vec![0.0_f64; m];
     for d in 0..big_n {
         poll(ctx)?;
         let draw = draw_row(base_draws, d);
         for (slot, &column) in y.iter_mut().zip(&column_of_row) {
             *slot = draw[column];
         }
-        projector.solve(&mut y, &mut rhs)?;
-        bottom[d * m..(d + 1) * m].copy_from_slice(&rhs);
-        operator.apply(&rhs, &mut all[d * n..(d + 1) * n])?;
+        let rhs = &mut bottom[d * m..(d + 1) * m];
+        projector.solve(&mut y, rhs)?;
+        let output = &mut all[d * n..(d + 1) * n];
+        if projector.identity_tail {
+            let (aggregates, inputs) = output.split_at_mut(n - m);
+            for (i, slot) in aggregates.iter_mut().enumerate() {
+                *slot = operator.row(i).fold(0.0, |acc, (j, w)| acc + w * rhs[j]);
+            }
+            // Keep the initial addition for negative zero.
+            for (slot, &v) in inputs.iter_mut().zip(rhs.iter()) {
+                *slot = 0.0 + v;
+            }
+        } else {
+            operator.apply(rhs, output)?;
+        }
     }
 
     // G S = I once for the structure, through the same solve the draws went through.
