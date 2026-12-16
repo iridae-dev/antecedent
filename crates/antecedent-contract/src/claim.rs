@@ -1408,6 +1408,149 @@ mod tests {
     }
 
     #[test]
+    fn compare_compatibility_checks_every_parent_coordinate() {
+        use ClaimOperation::{Aggregate, Compare, Contrast, Pool, Retarget};
+        // Vary independent coordinates across two different parents. The first
+        // parent in the presented order must not decide which mismatches count.
+        for mask in 0u8..64 {
+            let mut first = aligned_claim(1, 16, "alignment:joint_draws:shared");
+            first.identities.identification_product = Some(digest(12));
+            let mut second = first.clone();
+            let mut third = first.clone();
+            if mask & 1 != 0 {
+                second.identities.observation = digest(90);
+            }
+            if mask & 2 != 0 {
+                third.outcome_units = Some(Arc::from("different units"));
+            }
+            if mask & 4 != 0 {
+                third.identities.observation = digest(91);
+            }
+            if mask & 8 != 0 {
+                second.identities.identification_product = None;
+            }
+            if mask & 16 != 0 {
+                third.identities.data_snapshot = digest(92);
+            }
+            if mask & 32 != 0 {
+                second.evidence = Arc::from([Arc::from("alignment:joint_draws:foreign")]);
+            }
+            for parents in
+                [[&first, &second, &third], [&third, &first, &second], [&second, &third, &first]]
+            {
+                for operation in [Compare, Contrast, Aggregate, Retarget, Pool] {
+                    let result = claim_compatibility(&parents, operation, None);
+                    let observation = mask & 5 != 0;
+                    let units = mask & 2 != 0;
+                    let product = operation == Retarget && mask & 8 != 0;
+                    let alignment = matches!(operation, Contrast | Aggregate) && mask & 48 != 0;
+                    let compatible =
+                        operation != Pool && !(observation || units || product || alignment);
+                    assert_eq!(
+                        result.compatible, compatible,
+                        "parent compatibility: {operation:?} {mask}"
+                    );
+                    let mut expected = Vec::new();
+                    if operation == Pool {
+                        expected.push("transport");
+                    } else {
+                        if observation {
+                            expected.push("observation");
+                        }
+                        if units {
+                            expected.push("outcome_units");
+                        }
+                        if product {
+                            expected.push("identification_product");
+                        }
+                        if alignment {
+                            expected.push("alignment");
+                        }
+                    }
+                    let mut actual: Vec<&str> =
+                        result.unresolved.iter().map(AsRef::as_ref).collect();
+                    actual.sort_unstable();
+                    actual.dedup();
+                    expected.sort_unstable();
+                    assert_eq!(actual, expected, "parent reasons: {operation:?} {mask}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn identification_and_departure_compare_all_parents() {
+        use antecedent_core::identification::IdentificationStatus::*;
+        // Independent order including statuses currently reserved by the estimator.
+        let statuses = [
+            NotIdentified,
+            GraphDependent,
+            PartiallyIdentified,
+            IdentifiedUnderPriorRestrictions,
+            IdentifiedUnderParametricRestrictions,
+            NonparametricallyIdentified,
+        ];
+        let masses = [0.0, 0.5, 1.0];
+        let claim = |status, mass| {
+            with_identification(sample_claim(1, mass), status, [mass, 1.0 - mass, 0.0, 0.0])
+        };
+        for (i, &first_status) in statuses.iter().enumerate() {
+            for (j, &second_status) in statuses.iter().enumerate() {
+                for (k, &child_status) in statuses.iter().enumerate() {
+                    for &first_mass in &masses {
+                        for &second_mass in &masses {
+                            for &child_mass in &masses {
+                                let first = claim(first_status, first_mass);
+                                let second = claim(second_status, second_mass);
+                                let child = claim(child_status, child_mass);
+                                let expected =
+                                    if child_mass > first_mass || child_mass > second_mass {
+                                        Some("parents_not_retroactively_strengthened")
+                                    } else if k > i || k > j {
+                                        Some("derived_strengthens_identification_status")
+                                    } else {
+                                        None
+                                    };
+                                for parents in [[&first, &second], [&second, &first]] {
+                                    assert_eq!(
+                                        identification_strengthened(&parents, &child),
+                                        expected,
+                                        "identification order: {i} {j} {k} at {first_mass} {second_mass} {child_mass}"
+                                    );
+                                    assert_eq!(
+                                        derived_departs_from_parents(
+                                            &parents,
+                                            &child,
+                                            ClaimOperation::Aggregate
+                                        ),
+                                        expected
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // A domain departure and a mass increase coexist: identification takes precedence.
+        let mut first = claim(NonparametricallyIdentified, 0.5);
+        first.domains.support = DomainStatus::Supported;
+        let second = claim(NonparametricallyIdentified, 1.0);
+        let mut child = claim(NonparametricallyIdentified, 1.0);
+        child.domains.support = DomainStatus::Supported;
+        assert_eq!(
+            derived_departs_from_parents(&[&first, &second], &child, ClaimOperation::Aggregate),
+            Some("parents_not_retroactively_strengthened")
+        );
+        child = claim(NonparametricallyIdentified, 0.5);
+        child.domains.support = DomainStatus::Supported;
+        assert_eq!(
+            derived_departs_from_parents(&[&first, &second], &child, ClaimOperation::Aggregate),
+            Some("derived_upgrades_domain")
+        );
+    }
+
+    #[test]
     fn derived_domains_follow_the_standing_order_for_every_status_pair() {
         use DomainStatus::*;
         let statuses = [
