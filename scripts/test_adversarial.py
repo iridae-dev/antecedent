@@ -26,6 +26,10 @@ class AdversarialCheckTest(unittest.TestCase):
     def test_the_committed_campaign_is_declared_correctly(self):
         self.assertEqual(adversarial.errors(self.root), [])
 
+    def test_textual_environment_clears_an_inherited_or_supplied_switch(self):
+        with mock.patch.object(adversarial, "clean_environment", return_value={"ANTECEDENT_MUTANT": "17"}):
+            self.assertNotIn("ANTECEDENT_MUTANT", adversarial._environment({"ANTECEDENT_MUTANT": "42"}))
+
     def test_kernel_schemata_routes_cargo_artifacts_by_package_and_target(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -392,6 +396,20 @@ class CampaignRunTest(unittest.TestCase):
         self.assertEqual(list(self.base.iterdir()), [], "the worktrees this run created are removed")
         self.assertIn("cases 3/3, mutations 3/3", printed)
 
+    def test_dirty_checkout_after_mutant_never_keeps_detection(self):
+        original = self.stub_run_cases
+        def dirty(root, campaign, only=None, env=None, done=None):
+            result = original(root, campaign, only, env, done)
+            if result.get("a") == "failed":
+                (root / "crates/two/src/lib.rs").write_text("unexpected edit\n")
+            return result
+        with mock.patch.object(adversarial, "run_cases", side_effect=dirty), \
+             contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            _, results = adversarial.run_campaign(self.root, self.campaign, {"a"}, {"m1"},
+                                                   workers=1, base=self.base, keep=False,
+                                                   schemata=False)
+        self.assertEqual(results["m1"], ("unexecuted", []))
+
     def test_kept_worktrees_are_reused_at_the_new_commit(self):
         self.run_campaign({"a"}, set(), workers=1, keep=True)
         kept = sorted(self.base.iterdir())
@@ -484,6 +502,15 @@ REFUSED = {
 class SchemataTest(unittest.TestCase):
     """Mutant schemata: with a mutation's switch set the rewritten file is that textual mutant,
     token for token; with no switch set it is the original; line numbers do not move."""
+
+    def test_colliding_switches_are_both_refused(self):
+        mutations = [{"id": name, "file": "crates/example/src/lib.rs", "caught_by": ["a"]}
+                     for name in ("one", "two")]
+        with mock.patch.object(adversarial, "schema_switch", return_value=7), \
+             mock.patch.object(adversarial, "_included_sources", return_value=set()):
+            plan = adversarial.SchemataPlan(Path("."), mutations)
+        self.assertEqual(set(plan.refused), {"one", "two"})
+        self.assertFalse(plan.sites)
 
     def mutants(self, shapes):
         out = {}

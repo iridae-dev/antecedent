@@ -369,7 +369,10 @@ def prepare(root: Path, runner: str, env: dict[str, str] | None = None) -> bool:
 
 
 def _environment(env: dict[str, str] | None) -> dict[str, str]:
-    return {**clean_environment(), **(env or {})}
+    result = {**clean_environment(), **(env or {})}
+    # Textual runs and builds must never inherit an active schemata switch.
+    result.pop("ANTECEDENT_MUTANT", None)
+    return result
 
 
 def setup(command: list[str], directory: Path, env: dict[str, str] | None = None) -> bool:
@@ -758,14 +761,18 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
             def mutants_in(slot: int, checkout: Path, group: list[dict]) -> None:
                 for mutation in group:
                     progress.working(slot, mutation["id"])
+                    if (_git_text(checkout, "rev-parse", "HEAD") != head
+                            or _git_text(checkout, "status", "--porcelain", "--untracked-files=all")):
+                        raise ValueError(f"{checkout} changed before mutation {mutation['id']}")
                     try:
-                        results[mutation["id"]] = _mutate(checkout, campaign, mutation,
-                                                          build_environment(checkout))
+                        verdict = _mutate(checkout, campaign, mutation, build_environment(checkout))
                     finally:
                         _restore_generated(checkout, head)
                         progress.mutation_done()
-                    if _git_text(checkout, "status", "--porcelain", "--untracked-files=all"):
+                    if (_git_text(checkout, "rev-parse", "HEAD") != head
+                            or _git_text(checkout, "status", "--porcelain", "--untracked-files=all")):
                         raise ValueError(f"{checkout} changed after mutation {mutation['id']}")
+                    results[mutation["id"]] = verdict
 
             if textual:
                 _in_worktrees(root, head, worktrees(), mutation_groups(root, campaign, textual),
@@ -780,6 +787,9 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
         outcomes.setdefault(case, "not run")
     for mid in mutations:
         results.setdefault(mid, ("unexecuted", []))
+    if (_git_text(root, "rev-parse", "HEAD") != head
+            or _git_text(root, "status", "--porcelain", "--untracked-files=all")):
+        raise ValueError("the source checkout changed during the campaign")
     return outcomes, results
 
 
@@ -1185,11 +1195,15 @@ class SchemataPlan:
         self.files: dict[str, str] = {}
         self.sites: dict[str, tuple[str, int, tuple[int, int], tuple[int, int]]] = {}
         self.refused: dict[str, str] = dict(excluded or {})
+        switches = Counter(schema_switch(mutation["id"]) for mutation in mutations)
         by_file: dict[str, list[dict]] = {}
         included = _included_sources(root)
         readers = source_reading_cases(root, campaign) if campaign else set()
         for mutation in mutations:
             if mutation["id"] in self.refused:
+                continue
+            if switches[schema_switch(mutation["id"])] != 1:
+                self.refused[mutation["id"]] = "the mutant switch collides with another mutation"
                 continue
             if readers & set(mutation["caught_by"]):
                 self.refused[mutation["id"]] = ("a catching case reads the crate's sources at run time, "
