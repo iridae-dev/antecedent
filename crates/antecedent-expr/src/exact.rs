@@ -779,6 +779,16 @@ impl ExactDiscreteLaw {
         if constraints.len() != n_axes {
             return None;
         }
+        // In layout order the loop position proves uniqueness. Permutations
+        // and repeated axes still take the checked path below.
+        if let Some(index) = constraints.iter().zip(self.strides.iter()).enumerate().try_fold(
+            0usize,
+            |index, (position, (&(axis, level), &stride))| {
+                (axis == position).then(|| index + stride * level)
+            },
+        ) {
+            return Some(index);
+        }
         // One bit per axis; a single word covers the common case, wider laws spill to a slice.
         let mut narrow = 0u64;
         let mut wide = vec![0u64; if n_axes > 64 { n_axes.div_ceil(64) } else { 0 }];

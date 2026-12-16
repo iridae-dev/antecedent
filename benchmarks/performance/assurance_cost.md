@@ -116,3 +116,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | noise-1x9 | 1828 | 338 | 5.41× |
 | mean-1x9 | 1998 | 305 | 6.55× |
 | invert-1x9 | 9439 | 8774 | 1.08× |
+| **22. restore ordered joint lookup throughput with direct stride indexing** | | | |
+| joint-16 | 1213 | 916 | 1.32× |
+| joint-64 | 1369 | 1092 | 1.25× |
+| joint-65536 | 1567 | 1125 | 1.39× |
