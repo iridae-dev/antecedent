@@ -12,3 +12,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | observed-full-16 | 5091 | 197 | 25.84× |
 | observed-full-64 | 7004 | 234 | 29.93× |
 | observed-full-65536 | 9564 | 294 | 32.53× |
+| **2. resolve short discrete domains without hashing normalized values** | | | |
+| positions-16 | 5266 | 2515 | 2.09× |
+| positions-64 | 9034 | 5915 | 1.53× |
+| positions-65536 | 11244 | 6108 | 1.84× |
