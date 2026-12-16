@@ -69,3 +69,6 @@ Wall microseconds, median over seven alternating pairs on this Mac unless noted.
 | three | 28568 | 24335 | 1.17× |
 | four | 30241 | 25955 | 1.17× |
 | wide | 36160 | 31888 | 1.13× |
+| **13. reuse exactly mirrored tails for symmetric monitoring boundaries** | | | |
+| two-obrien_fleming_type-boundary | 897 | 590 | 1.52× |
+| two-pocock_type-boundary | 723 | 418 | 1.73× |

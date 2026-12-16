@@ -182,6 +182,34 @@ impl<'a> Recursion<'a> {
             Some(previous) => {
                 let sd = previous.sd;
                 let mut continuing = 0.0;
+                if both && self.drift == 0.0 {
+                    // Mirrored nodes often yield exactly opposite rounded
+                    // arguments. For x >= 1 the split erfc path returns
+                    // (2 - mag)/2 at x and mag/2 at -x. Scaling by two
+                    // is exact here (subnormal tails round the upper to 1).
+                    // Never recover a small probability by subtraction.
+                    let lower: Vec<_> = previous
+                        .means
+                        .iter()
+                        .map(|&m| {
+                            let x = (-critical - m) / sd;
+                            (x, norm_cdf(x))
+                        })
+                        .collect();
+                    for (i, (&mean, &mass)) in
+                        previous.means.iter().zip(&previous.masses).enumerate()
+                    {
+                        let x = (critical - mean) / sd;
+                        let (mirror, tail) = lower[lower.len() - 1 - i];
+                        let upper = if x >= 1.0 && x.to_bits() == (-mirror).to_bits() {
+                            1.0 - tail
+                        } else {
+                            norm_cdf(x)
+                        };
+                        continuing += mass * (upper - lower[i].1);
+                    }
+                    return previous.mass - continuing;
+                }
                 for (&mean, &mass) in previous.means.iter().zip(&previous.masses) {
                     // At nine standard deviations the omitted upper
                     // tail is below 1.2e-19, far inside the rounding bin
@@ -534,6 +562,23 @@ pub fn first_crossing(statistics: &[f64], critical: &[f64], sidedness: Sidedness
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn symmetric_crossings_match_direct_cdfs() {
+        for first in [0.2, 0.5, 0.999] {
+            let fractions = [first, 1.0];
+            let mut r = Recursion::new(&fractions, Sidedness::TwoSidedSymmetric, 0.0);
+            r.advance(0, 2.71).unwrap();
+            let stage = r.stage.as_ref().unwrap();
+            for c in [0.0, 0.7, 1.0, 2.7, 8.3, 9.0, 38.0] {
+                let mut sum = 0.0;
+                for (&m, &w) in stage.means.iter().zip(&stage.masses) {
+                    sum += w * (norm_cdf((c - m) / stage.sd) - norm_cdf((-c - m) / stage.sd));
+                }
+                assert_eq!(r.crossing(1, c).to_bits(), (stage.mass - sum).to_bits());
+            }
+        }
+    }
 
     fn never() -> bool {
         false
