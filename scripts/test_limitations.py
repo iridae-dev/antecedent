@@ -51,6 +51,83 @@ class LimitationsTest(unittest.TestCase):
                 self.assertTrue(token, key)
                 limits.disposition(key, limits.Obligation("review", reason, token))
 
+    def test_operation_scope_requires_direct_evidence_and_a_reason(self):
+        import operation_records
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "impl.rs"
+            path.write_text("fn combine() {}")
+            item = {"file": "impl.rs", "items": ["fn:combine#0"]}
+            check = {"kind": "verified_implementation", "tool": "aeneas",
+                     "theorems": ["combine"], "rust_items": [item]}
+            record = {"id": "identity.combine", "operations": ["combine"],
+                      "scope": "all valid inputs", "checks": [check], "trusted": []}
+            index = limits.sites.Index(root, records={"records": [record]})
+            op = dict(id="combine", file="impl.rs", item="fn:combine#0", implementation={},
+                      limitations=[], empty={"limitations": "translated in scope"})
+
+            def rows():
+                return list(limits.operation_obligations(index, [op], {record["id"]: "proof"}))
+
+            op["justification"] = operation_records.record_justification(index.records, op)
+            self.assertEqual(rows()[0][0], "operation_scope/combine")
+            op["empty"]["limitations"] = " "
+            with self.assertRaisesRegex(ValueError, "reason"):
+                rows()
+            op["empty"]["limitations"] = "translated in scope"
+            check["model_items"] = check.pop("rust_items")
+            with self.assertRaisesRegex(ValueError, "stale operation"):
+                rows()
+            op["justification"] = operation_records.record_justification(index.records, op)
+            with self.assertRaisesRegex(ValueError, "code-bound"):
+                rows()
+            with self.assertRaisesRegex(ValueError, "missing operation records"):
+                list(limits.operation_obligations(index, [], {}))
+
+    def test_operation_review_tracks_its_own_linked_evidence(self):
+        import operation_records
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "impl.rs").write_text("fn combine() {}")
+            (root / "test.py").write_text("def selected(): assert 1 == 1")
+            record = {"id": "identity.combine", "operations": ["combine"], "checks": []}
+            index = limits.sites.Index(root, records={"records": [record]})
+            op = dict(id="combine", file="impl.rs", item="fn:combine#0", implementation={},
+                      limitations=["finite fixtures"], tests=["python:test.py::selected"])
+            op["justification"] = operation_records.record_justification(index.records, op)
+
+            def binding(linked="one", unrelated="one"):
+                evidence = {"identity.combine": linked, "identity.other": unrelated}
+                [(key, detail, inputs)] = limits.operation_obligations(index, [op], evidence)
+                return limits.digest([key, detail, inputs])
+
+            before = binding()
+            self.assertEqual(before, binding(unrelated="two"))
+            self.assertNotEqual(before, binding(linked="two"))
+            (root / "test.py").write_text("def selected(): assert 1 != 1")
+            self.assertNotEqual(before, binding())
+            with self.assertRaisesRegex(ValueError, "duplicate operation"):
+                list(limits.operation_obligations(index, [op, op], {"identity.combine": "one"}))
+
+    def test_operation_assertions_bind_only_selected_items(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for filename, kind, body in (
+                ("test.py", "python", "def selected(): assert 1 == 1\ndef other(): assert 2 == 2\n"),
+                ("test.rs", "unit", "#[test] fn selected() { assert!(1 == 1); } #[test] fn other() { assert!(2 == 2); }"),
+            ):
+                def binding(text):
+                    (root / filename).write_text(text)
+                    return limits.operation_test_binding(limits.sites.Index(root), f"{kind}:{filename}::selected")
+
+                original = binding(body)
+                self.assertEqual(original, binding(body.replace("2 == 2", "2 == 3")))
+                self.assertNotEqual(original, binding(body.replace("1 == 1", "1 == 0")))
+                with self.assertRaisesRegex(ValueError, "test"):
+                    binding(body.replace("selected", "gone"))
+
     def test_assignment_lifecycle(self):
         self.assertEqual(limits.validate(self.live, self.checked), [])
         with (
@@ -97,7 +174,7 @@ class LimitationsTest(unittest.TestCase):
 
     def test_discovery_reports_current_bindings(self):
         rows = limits.discover(limits.REPO_ROOT)
-        for family in ("identity", "standing", "review", "proof", "operation", "mutation", "case"):
+        for family in ("identity", "standing", "review", "proof", "operation", "operation_scope", "mutation", "case"):
             self.assertTrue(any(key.startswith(family + "/") for key in rows), family)
         for row in rows.values():
             if isinstance(row.detail, dict) and "property" in row.detail:

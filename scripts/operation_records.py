@@ -273,12 +273,16 @@ def _check_binds(check: dict, op: dict) -> bool:
 
 
 def justification(src: Sources, op: dict) -> list[dict]:
+    return record_justification(src.assurance, op)
+
+
+def record_justification(assurance: dict, op: dict) -> list[dict]:
     """Checks of assurance records listing the operation and its explicit tests.
 
     Review annotations do not constitute operation evidence. Kinds stay distinct.
     """
     out: list[dict] = []
-    for record in src.assurance.get("records", []):
+    for record in assurance.get("records", []):
         if op["id"] not in record.get("operations", []):
             continue
         for check in record.get("checks", []):

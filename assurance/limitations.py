@@ -88,6 +88,70 @@ def review_annotations(kind, data, decisions, index):
                 yield (f"candidate/{kind}/{category}/{file}/{item}", reason, review_target(index, file, item))
 
 
+def operation_test_binding(index, selector):
+    """Fingerprint the selected assertion, without awarding execution credit."""
+    from review_items import items_digest
+
+    kind, _, ref = selector.partition(":")
+    file, _, name = ref.rpartition("::")
+    if kind == "unit":
+        items = sites.coverage.unit_items(index, selector)
+        if len(items) != 1:
+            raise ValueError(f"{selector}: expected one Rust test")
+        src, node = items[0]
+        return src.digest(node.locator, "full")
+    if kind == "python" and file.endswith(".py") and name:
+        token, problem = items_digest(index.root / file, [f"fn {name}"])
+        if not problem:
+            return token
+    raise ValueError(f"{selector}: unresolved operation test")
+
+
+def operation_obligations(index, operations, proof_bindings):
+    """Review even empty limitation lists against the actual code-bound checks."""
+    from operation_records import record_justification, verified_operations
+
+    verified = verified_operations(index.records)
+    seen = set()
+    test_tokens = {}
+    for op in operations:
+        oid = op["id"]
+        if oid in seen:
+            raise ValueError(f"{oid}: duplicate operation")
+        seen.add(oid)
+        checks = record_justification(index.records, op)
+        if not checks or checks != op["justification"]:
+            raise ValueError(f"{oid}: missing or stale operation justification")
+        token = index.parsed(op["file"]).digest(op["item"], "full")
+        if token is None:
+            raise ValueError(f"{oid}: missing operation implementation")
+        records = verified.get(oid, [])
+        links = {record: proof_bindings[record] for record in records}
+        tests = {}
+        for check in checks:
+            if check["kind"] == "test":
+                ref = check["test"]
+                if ref not in test_tokens:
+                    test_tokens[ref] = operation_test_binding(index, ref)
+                tests[ref] = test_tokens[ref]
+        binding = [op["file"], op["item"], token, op["implementation"], checks, links, tests]
+        if not op["limitations"]:
+            reason = op.get("empty", {}).get("limitations")
+            direct = [c for c in checks if c.get("binds") == "code" and c.get("scope")
+                      and c["kind"] in {"verified_implementation", "bounded_model_check"}]
+            if not direct or not isinstance(reason, str) or not reason.strip():
+                raise ValueError(f"{oid}: empty limitations need a reason and a code-bound scope")
+            yield f"operation_scope/{oid}", dict(reason=reason, checks=direct), binding
+        for value in op["limitations"]:
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{oid}: empty limitation")
+            yield (f"operation/{oid}/{digest(value)[:16]}",
+                   dict(limit=value, records=records), binding)
+    missing = verified.keys() - seen
+    if missing:
+        raise ValueError(f"missing operation records: {sorted(missing)}")
+
+
 def discover(root, *, snapshot=None, index=None):
     index = index or sites.Index(root)
     result = {}
@@ -100,7 +164,6 @@ def discover(root, *, snapshot=None, index=None):
     import adversarial
     import formal_receipts
     from proofs import check_files
-    from operation_records import verified_operations
 
     files = {}
 
@@ -109,9 +172,11 @@ def discover(root, *, snapshot=None, index=None):
             files[rel] = hashlib.sha256((root / rel).read_bytes()).hexdigest()
         return files[rel]
 
-    operations_by_proof = verified_operations(index.records)
+    proof_bindings = {}
     for record in index.records["records"]:
         key = "proof/" + record["id"]
+        if record["id"] in proof_bindings or not record["checks"]:
+            raise ValueError(f"{key}: duplicate proof or no checks")
         evidence = [formal_receipts.binding(record)]
         for check in record["checks"]:
             evidence.extend((rel, file_digest(rel)) for rel in check_files(check))
@@ -124,21 +189,19 @@ def discover(root, *, snapshot=None, index=None):
                             raise ValueError(f"{key}: unresolved {kind} {item}")
                         evidence.append((kind, locator["file"], item, token))
         proof_binding = digest(evidence)
+        proof_bindings[record["id"]] = proof_binding
         for field in ("scope", "trusted", "limitations"):
             values = [record[field]] if field == "scope" else record[field]
             for value in values:
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(f"{key}: empty {field}")
                 add(f"{key}/{field}/{digest(value)[:16]}", "assurance/proof_records.toml",
                     value, proof_binding)
     operations = "assurance/operation_records.toml"
-    for op in load_toml(root / operations)["operations"]:
-        for value in op["limitations"]:
-            source = index.parsed(op["file"])
-            token = source.digest(op["item"], "full")
-            if token is None:
-                raise ValueError(f"{op['id']}: missing operation implementation")
-            add(f"operation/{op['id']}/{digest(value)[:16]}", operations,
-                dict(limit=value, records=operations_by_proof.get(op["id"], [])),
-                [op["file"], op["item"], token, op["implementation"], op["justification"]])
+    for key, detail, binding in operation_obligations(
+        index, load_toml(root / operations)["operations"], proof_bindings
+    ):
+        add(key, operations, detail, binding)
     folder = Path("assurance/identity")
     if snapshot is None:
         snapshot = sites.checked_snapshot(root, index)
@@ -181,11 +244,11 @@ def discover(root, *, snapshot=None, index=None):
         for key, reason, token in review_annotations(kind, data, decisions, index):
             add(key, path if key.startswith("excluded/") else candidates, reason, token)
     campaign = "assurance/adversarial/adversarial_campaign.toml"
-    cases = {case["id"]: case for case in index.campaign["cases"]}
-    for case in cases.values():
+    problems = adversarial.validate(root, index.campaign)
+    if problems:
+        raise ValueError("invalid adversarial evidence: " + "; ".join(problems))
+    for case in index.campaign["cases"]:
         paths = adversarial._case_files(root, case["runner"], case["test"])
-        if not paths:
-            raise ValueError(f"{case['id']}: missing campaign test")
         sources = sorted(str(path.relative_to(root)) for path in paths)
         add("case/" + case["id"], campaign, case,
             [index.campaign["runners"][case["runner"]], [(p, file_digest(p)) for p in sources]])
@@ -226,9 +289,13 @@ def disposition(key, row):
         if field not in {"limitations", "trusted"}:
             raise ValueError(f"{key}: unclassified proof field")
         owner = proof_owner(record)
+    elif category == "operation_scope":
+        return "bounded", row.detail["reason"]
     elif category == "operation":
         owners = {proof_owner(record) for record in row.detail["records"]}
         # Unbound or multi-family operations require producer correspondence review.
+        if None in owners:
+            raise ValueError(f"{key}: unclassified proof owner")
         owner = next(iter(owners)) if len(owners) == 1 else "FA-18"
     elif category in {"case", "mutation"}:
         owner = "FA-12"
