@@ -206,6 +206,15 @@ pub fn evaluate_column(
                     message: "linear gaussian coeff length != n_parents".into(),
                 });
             }
+            // Single-unit coalition replay already stores all parents contiguously.
+            if n == 1 && parents.values.len() >= coeffs.len() {
+                let mut value = *intercept + noise[0];
+                for (coeff, parent) in coeffs.iter().zip(parents.values) {
+                    value += coeff * parent;
+                }
+                output[0] = value;
+                return Ok(());
+            }
             let cols = parents.columns()?;
             evaluate_linear_with_noise(*intercept, coeffs, &cols, noise, &mut output[..n]);
             Ok(())

@@ -54,3 +54,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | topo-1x1 | 4196 | 2558 | 1.64× |
 | topo-1x4 | 4928 | 3484 | 1.41× |
 | topo-1x9 | 9217 | 8704 | 1.06× |
+| **11. evaluate single-row linear coalitions without building column vectors** | | | |
+| topo-1x1 | 2786 | 793 | 3.51× |
+| topo-1x4 | 3236 | 1205 | 2.69× |
+| topo-1x9 | 6981 | 1622 | 4.30× |
