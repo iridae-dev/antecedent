@@ -87,18 +87,25 @@ impl OutlierTail {
         if finite.is_empty() {
             return Self { center: 0.0, scale: 1.0 };
         }
-        finite.sort_by(f64::total_cmp);
-        let center = median_of_sorted(&finite);
-        let mut dev: Vec<f64> = finite.iter().map(|v| (v - center).abs()).collect();
-        dev.sort_by(f64::total_cmp);
+        let center = select_median(&mut finite);
+        let mut dev = finite;
+        for value in &mut dev {
+            *value = (*value - center).abs();
+        }
         // 1.4826 · MAD is the consistent estimator of σ for a Gaussian.
-        let mad = median_of_sorted(&dev);
+        let mad = select_median(&mut dev);
         let scale = if mad > 0.0 {
             1.482_602_218_505_602 * mad
         } else {
             // Degenerate bulk (≥ half the values identical). Fall back to the mean absolute
             // deviation so a genuine excursion is still scored rather than divided by zero.
-            let mean_abs = dev.iter().sum::<f64>() / dev.len() as f64;
+            // Preserve the sorted fallback sum, including its rounding.
+            let n = dev.len();
+            // Absolute deviations are nonnegative. Leading zeros make no
+            // contribution, but still count in the denominator.
+            dev.retain(|&x| x != 0.0);
+            dev.sort_unstable_by(f64::total_cmp);
+            let mean_abs = dev.iter().sum::<f64>() / n as f64;
             if mean_abs > 0.0 { mean_abs } else { 1.0 }
         };
         Self { center, scale }
@@ -163,10 +170,20 @@ impl OutlierTail {
     }
 }
 
-/// Median of an ascending-sorted sample; an empty sample has centre `0` here (a no-evidence
-/// robust centre), where [`antecedent_kernels::median_sorted`] is `NaN`.
-fn median_of_sorted(sorted: &[f64]) -> f64 {
-    if sorted.is_empty() { 0.0 } else { antecedent_kernels::median_sorted(sorted) }
+// Use the original type-7 interpolation on the central order statistics.
+fn select_median(values: &mut [f64]) -> f64 {
+    let n = values.len();
+    if n < 32 {
+        values.sort_by(f64::total_cmp);
+        return antecedent_kernels::median_sorted(values);
+    }
+    let (left, upper, _) = values.select_nth_unstable_by(n / 2, f64::total_cmp);
+    if n.is_multiple_of(2) {
+        let lower = left.iter().copied().max_by(f64::total_cmp).expect("nonempty lower half");
+        antecedent_kernels::median_sorted(&[lower, *upper])
+    } else {
+        *upper
+    }
 }
 
 /// Per-unit anomaly score for a target variable, with noise-term attribution.
