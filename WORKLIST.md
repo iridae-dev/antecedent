@@ -496,7 +496,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 83 | 16 | 0 | 42 | 8 | 11 | 12 | 116 | 4 | 3 |
+| Items | 83 | 16 | 0 | 40 | 8 | 10 | 12 | 118 | 4 | 3 |
 
 Items: 265 in total. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18.
 
@@ -2497,22 +2497,24 @@ The rule: Python mirrors capabilities in Python idiom, never the Rust API. Exit:
 of this release is reachable from Python; stubs, tests and the facade check agree.
 
 ### Y-1 Aggregate observation, assessment scope, obligation coordinates, provider composition
-Status: `[b][p]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: `observation_query.py`, `predictive_assessment.py`, `repair.py`, `provider_composition.py`, each with Python tests that pass.
 - Why: Python parity.
 - Extends: the modules named.
 - Where: `python/antecedent/`, `python/src/*_api.rs`, `python/tests/`.
 - Done when: done.
 - Notes: none.
+- Progress: Rebuilt the native extension and ran the Python engineering suite with headless rendering in every worker. 10,349 passed and 109 skipped. Both previously blocked plotting examples completed.
 
 ### Y-2 Nowcast, conformal, provider composition and provider law agree with the compiler as it is
-Status: `[b]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: the Python tests, stubs and the facade surface check agree.
 - Why: Python parity.
 - Extends: as above.
 - Where: as above.
 - Done when: done at the recorded state.
 - Notes: re-run on the tip: the Python lane ran 10,640 tests (three fixed since: a sample-only law read through its draws for conformalized quantiles, the interval calibration read as a mapping, and a script encoding rule) and the facade surface check passes with the new rows. The restored `compose_with_provider_laws` (W-28) was missing from the module until the API page generator found it.
+- Progress: The rebuilt Python engineering suite, facade surface, Ruff, formatting and mypy passed. Verification and measurement campaigns were excluded.
 
 ### Y-3 Nowcast and conformal written against routes that will change
 Status: `[!]` · Depends on: P-1, P-11 · Blocks: none

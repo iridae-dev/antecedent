@@ -16,6 +16,10 @@ import pytest
 
 from _repo_text import REPO_ROOT
 
+# Select a renderer before collection imports pyplot in any xdist worker.
+# Interactive show() otherwise waits for a user to dismiss each example plot.
+os.environ["MPLBACKEND"] = "Agg"
+
 
 @pytest.fixture
 def repo_root():
