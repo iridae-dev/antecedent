@@ -60,3 +60,7 @@ Baseline 54636c66f3. Wall microseconds on arm64 macOS. Each change compares seve
 | transport-one | 1924 | 1820 | 1.06× |
 | transport-two | 1166 | 1245 | 0.94× |
 | transport-moved | 13951 | 525 | 26.57× |
+| **10. stream longitudinal g-formula checks with ordered error replay** | | | |
+| regime-2 | 2078 | 1050 | 1.98× |
+| regime-64 | 8324 | 4295 | 1.94× |
+| regime-257 | 8366 | 4229 | 1.98× |

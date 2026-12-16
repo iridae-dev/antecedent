@@ -40,6 +40,9 @@ def build(case,rev,root):
         s=read("crates/antecedent-estimate/src/admg_conditional_transport.rs")
         body=section("fn same_level","/// Validate the laws")
         libs["antecedent_core"]="target/release/libantecedent_core.rlib"
+    if case=="regimes":
+        s=read("crates/antecedent-stats/src/longitudinal_regime.rs")
+        body='#[derive(Debug)]\n'+section("pub struct RegimeValueSummary","/// Pointwise 95%")+section("pub fn evaluate_g_formula_value","/// Conditional-on-fixed-known-Q")
     main=root/(case+".rs")
     main.write_text((HERE/main.name).read_text().replace('include!("body.rs");',body))
     exe=root/case

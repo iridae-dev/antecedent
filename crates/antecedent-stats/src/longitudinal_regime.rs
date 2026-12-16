@@ -483,25 +483,41 @@ pub fn evaluate_g_formula_value(
         let mut total = 0.0;
         let mut minimum_action_probability: f64 = 1.0;
         let mut minimum_censoring_probability: f64 = 1.0;
+        // A nonfinite partial sum cannot become finite by adding
+        // another finite reward. On failure replay the original checks
+        // to report the earliest error, including intermediate overflow.
+        let mut valid = true;
         for j in 0..cells {
-            let q = predictions[j];
             let p = treatment_probability[j];
             let c = censoring_probability[j];
-            if !q.is_finite() {
-                return Err("period outcome predictions must be finite");
-            }
-            if !p.is_finite() || p < minimum_probability || p > 1.0 - minimum_probability {
-                return Err("sequential treatment positivity fails at the declared floor");
-            }
-            if !c.is_finite() || c < minimum_probability || c > 1.0 {
-                return Err("sequential censoring positivity fails at the declared floor");
-            }
+            valid &= (p >= minimum_probability)
+                & (p <= 1.0 - minimum_probability)
+                & (c >= minimum_probability)
+                & (c <= 1.0);
             minimum_action_probability =
                 minimum_action_probability.min(if actions[j] { p } else { 1.0 - p });
             minimum_censoring_probability = minimum_censoring_probability.min(c);
-            total += q;
-            if !total.is_finite() {
-                return Err("summed outcome predictions overflowed");
+            total += predictions[j];
+        }
+        if !valid || !total.is_finite() {
+            let mut partial = 0.0;
+            for j in 0..cells {
+                let q = predictions[j];
+                let p = treatment_probability[j];
+                let c = censoring_probability[j];
+                if !q.is_finite() {
+                    return Err("period outcome predictions must be finite");
+                }
+                if !p.is_finite() || p < minimum_probability || p > 1.0 - minimum_probability {
+                    return Err("sequential treatment positivity fails at the declared floor");
+                }
+                if !c.is_finite() || c < minimum_probability || c > 1.0 {
+                    return Err("sequential censoring positivity fails at the declared floor");
+                }
+                partial += q;
+                if !partial.is_finite() {
+                    return Err("summed outcome predictions overflowed");
+                }
             }
         }
         Ok(RegimeValueSummary {
