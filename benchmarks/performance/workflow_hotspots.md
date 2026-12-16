@@ -1447,3 +1447,21 @@ once. Rust reuses the checked design for matching inputs and computes one
 triangle of the Gram matrix in original row order. Changed inputs still rebind.
 The [comparative report](../comparative/report.md) times the complete fresh
 call against statsmodels fitting an already constructed design.
+
+### Attaching the executed Python study
+
+The completed branch needs its own private study reference. A shallow Pydantic
+copy preserves the validated, frozen result fields without repeating post-init
+and traversing the scientific evidence. Public model updates retain their usual
+validation and freeze behavior. The regression test checks that the original
+result has no attached study and that the shared contract rejects mutation.
+
+In the comparative adjustment fixture (optimized macOS arm64, 120 calls per
+path after five warmups, baseline eb81c31096, median ms), the fresh path
+includes preparation and the retained path uses the executed study. ATE bits
+matched at both sizes. These isolated timings exclude the external reference.
+
+| Rows | Fresh before | Fresh after | Retained before | Retained after |
+|---:|---:|---:|---:|---:|
+| 1,000 | 2.427 | 2.197 | 1.274 | 1.141 |
+| 10,000 | 3.839 | 3.357 | 1.621 | 1.448 |

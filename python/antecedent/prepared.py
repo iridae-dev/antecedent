@@ -1516,7 +1516,10 @@ def _finish_outcome(study: PreparedAnalysis[T], outcome: Outcome[T]) -> Outcome[
     from .results._report import ResultModel
 
     if isinstance(outcome.value, ResultModel):
-        result = outcome.value.model_copy()
+        # Only the private study reference changes. Pydantic shallow copies
+        # the private dictionary separately. The validated fields are already
+        # frozen, so running post-init again would traverse all the evidence.
+        result = copy.copy(outcome.value)
         result._live_study = study
         outcome = replace(outcome, value=result)
     return replace(outcome, _study=study)

@@ -32,6 +32,13 @@ def test_prepared_reestimate_matches_fresh_analyze():
     )
     first_outcome = antecedent.estimate(prepared)
     first = require_success(first_outcome)
+    retained = first_outcome.study._engine._last_result
+    assert retained is not first
+    assert retained._live_study is None
+    assert first._live_study is first_outcome.study
+    assert first.reasoning is retained.reasoning
+    with pytest.raises(TypeError):
+        first.reasoning.contract["claim"] = {}
     second = require_success(antecedent.estimate(antecedent.rebind(prepared, data=data)))
     assert math.isfinite(first.ate)
     # Independent oracle: the treatment coefficient of the least-squares fit of y on (1, t, z),
