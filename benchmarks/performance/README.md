@@ -6,6 +6,8 @@ The [ordered kernel sweep](kernel-sweep.md) covers 24 optimization commits, 16 f
 
 The [non-Bayesian kernel sweep](resampling.md) covers 12 optimization commits and 36 paired release cases. At 1,024 subjects, delayed-entry survival bands ran in about 4 ms and conditional bands with refitted censoring on the longer grid ran in about 7.5 ms. The report includes full-output bit comparisons and a separate permutation probe.
 
+The [network, matching and response sweep](network-matching.md) covers 12 further optimizations with paired module probes. Cluster exposure probabilities took about 2 ms per level on the 10,000-unit fixture. One-dimensional self-distance searches took 0.12–0.15 ms for 4,096 rows. The report separates repeated neighborhood patterns from irregular networks and checks complete numerical outputs.
+
 | Reference suite | Published cells | Measurement scope |
 | --- | ---: | --- |
 | [Capability benchmarks](capability-gap-results.md) | 112 | Eleven audited capability families with public route stages, native operation timings, and allocation measurements |
