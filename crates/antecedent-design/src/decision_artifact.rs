@@ -1212,7 +1212,11 @@ mod identity_collection_review {
                         }
                         let artifact = DistributionArtifact::new(metadata, draws).unwrap();
                         let source = source_digest(&artifact);
-                        assert!(ids.insert(source.clone()));
+                        let previous = ids.replace(source.clone());
+                        assert_eq!(
+                            previous, None,
+                            "distribution source: {columns} {rows} {weights} {draw_columns}"
+                        );
                         let bytes = artifact.to_bytes("distribution").unwrap();
                         let restored =
                             DistributionArtifact::from_bytes(&bytes, &artifact.metadata().identity)

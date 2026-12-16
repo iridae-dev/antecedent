@@ -867,7 +867,8 @@ mod identification_result_projection_tests {
                         slot.unevaluable_mass,
                         slot.incomplete_search_mass
                     ),
-                    (status, identified, unidentified, 0.0, 0.0)
+                    (status, identified, unidentified, 0.0, 0.0),
+                    "result diagnostic mass: {status:?}"
                 );
                 assert_eq!(slot.weight_basis.as_deref(), Some("completion_enumeration"));
                 assert!(slot.full_mass_scope);

@@ -2010,7 +2010,14 @@ fn structural_masses_and_calibration_projection_are_checked_separately() {
         }
         let mut found = Vec::new();
         super::verify::note_published_claim(&header, &changed, &contract, &mut found);
-        assert!(found.contains(&ContractReason::ReasoningIdentificationMasses), "mass {field}");
+        assert_eq!(
+            found
+                .iter()
+                .filter(|reason| **reason == ContractReason::ReasoningIdentificationMasses)
+                .count(),
+            1,
+            "structural mass mismatch: {field}"
+        );
     }
     let mut wrong_basis = contract.clone();
     wrong_basis.reasoning.identification.value.as_mut().unwrap().weight_basis = None;

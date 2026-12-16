@@ -7640,3 +7640,98 @@ file = "crates/antecedent-stats/src/result_law/coordinates.rs"
 old = ".bytes(self.units.as_bytes());"
 new = ".bytes(self.functional.as_bytes());"
 caught_by = ["controls.result_coordinates"]
+
+[[cases]]
+id = "controls.mixed_owed_assumptions"
+kind = "invalid"
+runner = "kernel"
+test = "mixed_assumptions_are_all_owed_or_explicitly_refused"
+assertion = "mixed_owed_count"
+
+[[cases]]
+id = "controls.structural_mass_restoration"
+kind = "invalid"
+runner = "kernel"
+test = "structural_masses_and_calibration_projection_are_checked_separately"
+assertion = "structural mass mismatch:"
+
+[[cases]]
+id = "controls.distribution_coordinate_associations"
+kind = "changing"
+runner = "kernel"
+test = "site_distribution_source_coordinate_draw_and_weight_roles"
+assertion = "distribution source:"
+
+[[cases]]
+id = "controls.result_diagnostic_mass"
+kind = "changing"
+runner = "kernel"
+test = "result_projection_preserves_structural_and_diagnostic_mass"
+assertion = "result diagnostic mass:"
+
+[[mutations]]
+id = "controls.drop_unrepresentable_assumption"
+file = "crates/antecedent-contract/src/evidence_obligation.rs"
+old = """EvidenceObligation::from_unresolved_record(record).map(|built| {
+                built.unwrap_or_else(|_| unrepresentable_assumption_obligation(record))
+            })"""
+new = """EvidenceObligation::from_unresolved_record(record).and_then(|built| built.ok())"""
+caught_by = ["controls.mixed_owed_assumptions"]
+
+[[mutations]]
+id = "controls.ignore_subsampled_mass_mismatch"
+file = "crates/antecedent-io-core/src/contract_section/verify.rs"
+old = """restated_masses_agree(
+                        slot.incomplete_search_mass,
+                        structural.subsampled_out_mass,
+                    )"""
+new = "true"
+caught_by = ["controls.structural_mass_restoration"]
+
+[[mutations]]
+id = "controls.distribution_ignores_weights"
+file = "crates/antecedent-design/src/decision_artifact.rs"
+old = """    hasher.opt_word(source.metadata().weights.as_ref().map(|w| w.len() as u64));
+    if let Some(weights) = &source.metadata().weights {
+        for &weight in weights {
+            hasher.real(weight);
+        }
+    }"""
+new = "    hasher.opt_word(None);"
+caught_by = ["controls.distribution_coordinate_associations"]
+
+[[mutations]]
+id = "controls.result_diagnostic_mass_zeroed"
+file = "crates/antecedent/src/analysis/contract/wire.rs"
+old = "return Some(unidentified / total);"
+new = "return Some(unidentified * 0.0 / total);"
+caught_by = ["controls.result_diagnostic_mass"]
+
+[[cases]]
+id = "controls.bridge_source_domain"
+kind = "invalid"
+runner = "kernel"
+test = "restored_source_refuses_conflicting_identity_and_domain_fields_in_order"
+assertion = "bridge_source_refusal:"
+
+[[mutations]]
+id = "controls.bridge_unknown_domain_defaults"
+file = "crates/antecedent-io-core/src/bridge_artifact.rs"
+old = """let evaluated = DomainStatus::from_name(&wire.evaluated)
+        .ok_or(ScientificBridgeArtifactError::UnsupportedSemantics("domain status"))?;"""
+new = "let evaluated = DomainStatus::from_name(&wire.evaluated).unwrap_or(DomainStatus::Evaluated);"
+caught_by = ["controls.bridge_source_domain"]
+
+[[cases]]
+id = "controls.law_set_member_assignment"
+kind = "changing"
+runner = "kernel"
+test = "admitted_law_sets_keep_member_declaration_roles_bound_to_keys"
+assertion = "independent keys "
+
+[[mutations]]
+id = "controls.law_set_repeats_key_for_member"
+file = "crates/antecedent-stats/src/result_law/law_set.rs"
+old = "writer.bytes(key.as_bytes()).bytes(member.identity().as_bytes());"
+new = "let _ = member; writer.bytes(key.as_bytes()).bytes(key.as_bytes());"
+caught_by = ["controls.law_set_member_assignment"]
