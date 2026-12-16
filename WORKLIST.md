@@ -3803,6 +3803,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Added 160 publication comparisons using real calibration slots, both population targets and finite, negative, zero, nonfinite and overflow cases. Check the publication decision, bounds and record propagation separately. This does not certify the underlying measurement record. Pending consolidated execution.
 - Progress: Added 750 combinations of five summary and point support statuses, absent or incomplete labels, full grid labels and the per-grid flag. Verify intended weakening and the fallback to summary standing using an explicit status table. Pending consolidated execution.
 - Progress: Each decoder now has 32 combined support, trust and calibration cases plus missing and malformed coordinate and record controls for held and inherited authority. Transport inheritance includes an upstream dependency. Decoder checks await the shared build and do not establish full artifact acceptance.
+- Progress: A prepared estimate supplies the result fixture for diagnostic mixtures and structural precedence. Separate wire checks vary all four mass fields, the weight basis, projected calibration mass and program presence. The synthetic mixtures test adapter consistency only. Historical calibration mode grants no attestation credit. Execution pending.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12

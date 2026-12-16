@@ -807,6 +807,107 @@ pub(super) fn structural_response_wire(
 }
 
 #[cfg(test)]
+mod identification_result_projection_tests {
+    use super::*;
+    use crate::analysis::builder::RefuteSuite;
+    use crate::result::{StructuralResponseMixture, StructuralWeightBasis};
+    use antecedent_core::{
+        AverageEffectQuery, Diagnostic, DiagnosticKind, DiagnosticSeverity, ExecutionContext,
+        IdentificationStatus,
+    };
+    use antecedent_data::TabularData;
+    use antecedent_graph::Dag;
+
+    #[test]
+    fn result_projection_preserves_structural_and_diagnostic_mass() {
+        let t: Vec<f64> = (0..256).map(|i| (i % 2) as f64).collect();
+        let y: Vec<f64> = (0..256).map(|i| 2.0 * t[i] + (i % 17) as f64 / 10.0).collect();
+        let data =
+            TabularData::from_f64_columns([("t", t.as_slice()), ("y", y.as_slice())]).unwrap();
+        let graph = Dag::from_named_edges(data.schema(), &[("t", "y")]).unwrap();
+        let query = AverageEffectQuery::binary_ate(
+            data.schema().id_of("t").unwrap(),
+            data.schema().id_of("y").unwrap(),
+        );
+        let ctx = ExecutionContext::for_tests(3);
+        let prepared = Study::tabular(data.clone())
+            .graph(graph)
+            .query(query)
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap()
+            .prepare(&ctx)
+            .unwrap();
+        let mut result = prepared.estimate(&data, &ctx).unwrap();
+        for status in
+            [IdentificationStatus::GraphDependent, IdentificationStatus::PartiallyIdentified]
+        {
+            result.identification.status = status;
+            for (identified, unidentified) in [(1.0, 0.0), (0.75, 0.25), (0.0, 1.0)] {
+                result.diagnostics = vec![
+                    Diagnostic::new(
+                        "mass",
+                        DiagnosticKind::Scientific,
+                        DiagnosticSeverity::Info,
+                        "fixture",
+                    )
+                    .with_fields([
+                        ("identified_mass", identified.to_string()),
+                        ("unidentified_mass", unidentified.to_string()),
+                    ]),
+                ];
+                result.structural_response = None;
+                let slot = identification_slot_from_result(&result).unwrap();
+                assert_eq!(
+                    (
+                        slot.status,
+                        slot.identified_mass,
+                        slot.unidentified_mass,
+                        slot.unevaluable_mass,
+                        slot.incomplete_search_mass
+                    ),
+                    (status, identified, unidentified, 0.0, 0.0)
+                );
+                assert_eq!(slot.weight_basis.as_deref(), Some("completion_enumeration"));
+                assert!(slot.full_mass_scope);
+                assert!(!slot.search_capped);
+                for truncated in [0, 1] {
+                    result.structural_response = Some(StructuralResponseMixture {
+                        weight_basis: StructuralWeightBasis::PosteriorProbability,
+                        atoms: vec![],
+                        identified_mass: 0.5,
+                        unidentified_mass: 0.25,
+                        unevaluable_mass: 0.125,
+                        subsampled_out_mass: 0.125,
+                        identified_set: None,
+                        identified_set_interval: None,
+                        conditional_on_identified: None,
+                        full_mass_scope: false,
+                        truncated_atoms: truncated,
+                        aggregation_policy: None,
+                    });
+                    let slot = identification_slot_from_result(&result).unwrap();
+                    assert_eq!(
+                        (
+                            slot.status,
+                            slot.identified_mass,
+                            slot.unidentified_mass,
+                            slot.unevaluable_mass,
+                            slot.incomplete_search_mass
+                        ),
+                        (status, 0.5, 0.25, 0.125, 0.125)
+                    );
+                    assert_eq!(slot.weight_basis.as_deref(), Some("posterior_probability"));
+                    assert!(!slot.full_mass_scope);
+                    assert_eq!(slot.search_capped, truncated > 0);
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
 mod obligation_scope_tests {
     use super::reasoning_section;
     use antecedent_contract::obligation::{ObligationCoordinate, obligation_scope_from_parts};

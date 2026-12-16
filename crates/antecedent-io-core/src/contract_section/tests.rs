@@ -1971,6 +1971,72 @@ fn partially_identified_single_atom_is_bounds() {
 }
 
 #[test]
+fn structural_masses_and_calibration_projection_are_checked_separately() {
+    use crate::{StructuralResponseMixtureWire, StructuralWeightBasisWire};
+    let (mut body, target, names) = fixture_body();
+    let mut contract = contract_for(target, &body);
+    let header = AnalysisResultHeader { variable_names: names };
+    body.structural_response = Some(StructuralResponseMixtureWire {
+        weight_basis: StructuralWeightBasisWire::PosteriorProbability,
+        atoms: vec![],
+        identified_mass: 0.4,
+        unidentified_mass: 0.3,
+        unevaluable_mass: 0.2,
+        subsampled_out_mass: 0.1,
+        identified_set: None,
+        identified_set_interval: None,
+        conditional_on_identified: None,
+        full_mass_scope: true,
+        truncated_atoms: 0,
+    });
+    let slot = contract.reasoning.identification.value.as_mut().unwrap();
+    slot.identified_mass = 0.4;
+    slot.unidentified_mass = 0.3;
+    slot.unevaluable_mass = 0.2;
+    slot.incomplete_search_mass = 0.1;
+    slot.weight_basis = Some("posterior_probability".into());
+    let mut reasons = Vec::new();
+    super::verify::note_published_claim(&header, &body, &contract, &mut reasons);
+    assert!(!reasons.contains(&ContractReason::ReasoningIdentificationMasses));
+    assert!(!reasons.contains(&ContractReason::ReasoningIdentificationWeightBasis));
+    for field in 0..4 {
+        let mut changed = body.clone();
+        let mixture = changed.structural_response.as_mut().unwrap();
+        match field {
+            0 => mixture.identified_mass += 0.1,
+            1 => mixture.unidentified_mass += 0.1,
+            2 => mixture.unevaluable_mass += 0.1,
+            _ => mixture.subsampled_out_mass += 0.1,
+        }
+        let mut found = Vec::new();
+        super::verify::note_published_claim(&header, &changed, &contract, &mut found);
+        assert!(found.contains(&ContractReason::ReasoningIdentificationMasses), "mass {field}");
+    }
+    let mut wrong_basis = contract.clone();
+    wrong_basis.reasoning.identification.value.as_mut().unwrap().weight_basis = None;
+    let mut found = Vec::new();
+    super::verify::note_published_claim(&header, &body, &wrong_basis, &mut found);
+    assert!(found.contains(&ContractReason::ReasoningIdentificationWeightBasis));
+
+    let mut claim = contract.claim.clone().unwrap();
+    let basis = claim.calibration.basis.as_mut().unwrap();
+    basis.scope.unidentified_mass = 0.6;
+    let mut reasons = Vec::new();
+    super::verify::verify_claim_calibration(&contract, &claim, true, &mut reasons);
+    assert!(!reasons.contains(&ContractReason::ClaimCalibrationBasis));
+    claim.calibration.basis.as_mut().unwrap().scope.unidentified_mass = 0.3;
+    let mut reasons = Vec::new();
+    super::verify::verify_claim_calibration(&contract, &claim, true, &mut reasons);
+    assert!(reasons.contains(&ContractReason::ClaimCalibrationBasis));
+    claim.calibration.basis.as_mut().unwrap().scope.unidentified_mass = 0.6;
+    let mut missing_program = contract.clone();
+    missing_program.program = None;
+    let mut reasons = Vec::new();
+    super::verify::verify_claim_calibration(&missing_program, &claim, true, &mut reasons);
+    assert!(reasons.contains(&ContractReason::ClaimCalibrationBasis));
+}
+
+#[test]
 fn claim_kind_is_never_point_short_of_full_identified_mass_or_for_unknown_status() {
     let (body, _, _) = fixture_body();
     let slot =
