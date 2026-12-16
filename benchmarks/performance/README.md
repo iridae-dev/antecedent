@@ -2,6 +2,8 @@
 
 The Antecedent 3.2.0 benchmark reference records latency, process memory, and allocation activity for complete workflows, scientific procedures, compiler stages, algorithms, and kernels. The reports give input sizes, measured stages, timings and ranges, and scientific output checks. The [coverage audit](coverage.md) records which parts of each capability have published measurements.
 
+The [assurance workload benchmarks](assurance_cost.md) use historical calibration costs to prioritize bounded probes. All 144 timed cases matched bit for bit. Single-row topological replay ran 6.86–8.11× faster and exact factor calls ran 1.58–2.80× faster in the longer repeat. Complete unpenalized bootstrap refits stayed close to baseline.
+
 The [follow-up benchmarks](gaps.md) measure ten optimizations across the seven earlier reference suites. All 30 paired cases matched bit for bit. First-hop classification ran 3.86–50.06× faster and longitudinal g-formula summaries ran 2.17–2.62× faster.
 
 The [focused workload campaign](frontier.md) covers 21 optimizations with 104 bit-identical paired cases and seven additional reference suites. Complete DAG-to-CPDAG conversions ran 3.08–29.78× faster, latent-class fits 1.16–3.81× faster and full NUTS and tempered chains 1.10–1.13× faster.

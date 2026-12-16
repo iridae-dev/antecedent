@@ -49,7 +49,12 @@ pub(crate) fn probe() {
     use antecedent_graph::DenseNodeId;
     use std::hint::black_box as bb;
     let filter = std::env::args().nth(1).unwrap_or_default();
-    for n in [1, 17, 256, 4097] {
+    let sizes: &[usize] = if std::env::var_os("ASSURANCE_BOUNDARIES").is_some() {
+        &[2, 3, 4, 5, 7, 8, 9, 15, 16]
+    } else {
+        &[1, 17, 256, 4097]
+    };
+    for &n in sizes {
         for degree in [1usize, 4, 9] {
             let nodes = 12;
             let mut noise: Vec<f64> = (0..nodes * n).map(|i| (i as f64 * 1.7).sin()).collect();
