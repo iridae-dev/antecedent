@@ -561,6 +561,39 @@ def test_self_contained_posterior_exports_replay_in_fresh_process_and_bind_exact
     with pytest.raises(CausalSerializationError):
         ai.consume_repeated_measures_posterior_artifact(artifact, "0" * 64)
     envelope = json.loads(bytes(artifact))
-    envelope["declaration"]["structure"]["variance"] = 3.0
-    with pytest.raises(CausalSerializationError):
-        ai.consume_repeated_measures_posterior_artifact(json.dumps(envelope).encode())
+    expected = artifact.expectation.identity
+
+    # JSON object member order, including nested declaration objects, does
+    # not carry scientific meaning. Supply the retained expectation so a
+    # refusal cannot pass this test merely because no identity was provided.
+    def reverse_members(value):
+        if isinstance(value, dict):
+            return {key: reverse_members(value[key]) for key in reversed(value)}
+        if isinstance(value, list):
+            return [reverse_members(item) for item in value]
+        return value
+
+    reordered = json.dumps(reverse_members(envelope)).encode()
+    assert reordered != bytes(artifact)
+    replayed = require_success(ai.consume_repeated_measures_posterior_artifact(reordered, expected))
+    assert replayed.contrast == posterior.contrast
+
+    # The posterior is an opaque string inside the bundle. Even whitespace
+    # in that string changes its bytes. Vary both parts independently and
+    # together, with and without a forged embedded identity.
+    for change_premise in (False, True):
+        for change_text in (False, True):
+            for change_identity in (False, True):
+                if not (change_premise or change_text or change_identity):
+                    continue
+                candidate = json.loads(reordered)
+                if change_premise:
+                    candidate["declaration"]["structure"]["variance"] = 3.0
+                if change_text:
+                    candidate["posterior"] += " "
+                if change_identity:
+                    candidate["identity"] = "0" * 64
+                with pytest.raises(CausalSerializationError, match="posterior bundle identity mismatch"):
+                    ai.consume_repeated_measures_posterior_artifact(
+                        json.dumps(candidate).encode(), expected
+                    )
