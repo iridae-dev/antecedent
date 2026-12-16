@@ -821,7 +821,9 @@ class PreparedInverseQuery:
     @outcome_operation
     def run(self, *, execution: Execution | None = None) -> InverseResult:
         """Evaluate the bound evidence and seal once under the current policy."""
-        native, refusal = resolve_execution(execution or self._execution)._call(self._plan.run)
+        native, refusal = resolve_execution(
+            self._execution if execution is None else execution
+        )._call(self._plan.run)
         raise_refusal(refusal, InverseQueryRefusal)
         assert native is not None
         return InverseResult(self._query, native)
@@ -938,7 +940,9 @@ class PreparedBaseline:
     @outcome_operation
     def run(self, *, execution: Execution | None = None) -> dict[str, Feasibility]:
         """Classify the bound actions."""
-        text, refusal = resolve_execution(execution or self._execution)._call(self._plan.run)
+        text, refusal = resolve_execution(
+            self._execution if execution is None else execution
+        )._call(self._plan.run)
         raise_refusal(refusal, InverseQueryRefusal)
         assert text is not None
         return {action: status for action, status in json.loads(text)}

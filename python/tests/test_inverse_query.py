@@ -491,3 +491,14 @@ def test_preparing_without_evidence_does_not_decide_the_query():
         with pytest.raises(iq.InverseQueryRefusal) as refused:
             require_success(evaluate())
         assert refused.value.detail == "inverse_query.no_forward_evidence"
+
+
+def test_prepared_execution_does_not_ignore_falsey_invalid_policies():
+    from antecedent import Execution
+    from antecedent.errors import CausalTypeError
+
+    query = _query(iq.target_mean(0.5))
+    plan = query.prepare(_law(), execution=Execution(seed=17))
+    with pytest.raises(CausalTypeError):
+        plan.run(execution=False)
+    assert require_success(plan.run()).selected == "a1"

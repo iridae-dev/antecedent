@@ -392,7 +392,7 @@ class PreparedSourceQuery:
         """
         body = json.loads(
             _unwrap(
-                resolve_execution(execution or self._execution)._call(
+                resolve_execution(self._execution if execution is None else execution)._call(
                     _native.run_forward_source_evaluate,
                     self._plan,
                 )
@@ -415,7 +415,7 @@ class PreparedSourceQuery:
         """
         query = self._query
         native = _unwrap(
-            resolve_execution(execution or self._execution)._call(
+            resolve_execution(self._execution if execution is None else execution)._call(
                 _native.run_forward_source_seal,
                 self._plan,
             )
@@ -435,7 +435,7 @@ class PreparedSourceQuery:
         """
         query = self._query
         sealed = _unwrap(
-            resolve_execution(execution or self._execution)._call(
+            resolve_execution(self._execution if execution is None else execution)._call(
                 _native.run_forward_source_seal_per_action,
                 self._plan,
             )
@@ -763,7 +763,7 @@ class PreparedObservationalScenarios:
     def run(self, *, execution: Execution | None = None) -> ObservationalScenarioResult:
         """Evaluate the scenarios again on the same aligned draws."""
         handle = _unwrap(
-            resolve_execution(execution or self._execution)._call(
+            resolve_execution(self._execution if execution is None else execution)._call(
                 _native.run_observational_scenarios_evaluate, self._plan
             )
         )
