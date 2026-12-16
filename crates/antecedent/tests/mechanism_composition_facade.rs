@@ -573,6 +573,11 @@ fn unknown_dependence_stays_unknown_and_refuses_the_uncertainty_claim() {
         .interval_in(&ate_at(2.0), 0.95, &antecedent_core::ExecutionContext::for_tests(0))
         .unwrap_err();
     assert_eq!(closed.code(), "joint_law_required");
+    let ambient = antecedent_core::numerical_admission::with_context(&ctx(), || {
+        prepared.interval(&ate_at(2.0), 0.95).unwrap_err()
+    });
+    assert_eq!(ambient.code(), "joint_law_required");
+    assert_eq!(details(&ambient), details(&refusal));
 
     // Independence declared over shared evidence is contradicted, not accepted.
     let mut mechanisms = uncertain_chain();
@@ -655,6 +660,26 @@ fn independent_assumption_and_declared_covariance_give_different_checked_varianc
     let half = 1.959_963_984_540_054 * 0.648_625_f64.sqrt();
     near(band.lower, 13.5 - half);
     near(band.upper, 13.5 + half);
+    antecedent_core::numerical_admission::with_context(&ctx(), || {
+        use antecedent_io_core::contract_section::CalibrationStatus;
+        for (level, z) in [(0.95, 1.959_963_984_540_054), (0.90, 1.644_853_626_951_472_2)] {
+            let interval = declared.interval(&ate_at(2.0), level).unwrap();
+            near(interval.lower, 13.5 - z * 0.648_625_f64.sqrt());
+            near(interval.upper, 13.5 + z * 0.648_625_f64.sqrt());
+            assert_eq!(interval.calibration.status, CalibrationStatus::NotMeasured);
+            assert_eq!(interval.calibration.record_id, None);
+            assert_eq!(
+                interval.calibration.reason.as_deref(),
+                Some(antecedent_io_core::calibration::CONSTRUCTION_NOT_MEASURED)
+            );
+        }
+        for level in [0.0, 1.0, f64::NAN] {
+            assert_eq!(
+                declared.interval(&ate_at(2.0), level).unwrap_err().code(),
+                "invalid_argument"
+            );
+        }
+    });
 
     // The same dependence as one aligned joint law, in an arbitrary order.
     let ids: Vec<ParameterId> = vec![
