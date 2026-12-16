@@ -121,3 +121,35 @@ fn every_small_digraph_is_ordered_or_refused_exactly_as_the_definition_says() {
     run(4, false, &mut lines, 12);
     assert!(lines.next().is_none());
 }
+
+#[test]
+fn cyclic_product_declarations_bind_the_product_and_refuse_invalid_compositions() {
+    use antecedent_contract::interface_contract::{
+        CyclicComponentDeclaration, check_composition_with_cyclic_components,
+    };
+    use antecedent_core::SemanticDigest;
+    let components = vec![component(0, 2), component(1, 2)];
+    let product = |name: &str, program: u8, solution: u8| CyclicComponentDeclaration {
+        component: name.into(),
+        program: SemanticDigest::from_bytes([program; 32]),
+        cyclic_solution: SemanticDigest::from_bytes([solution; 32]),
+    };
+    let check = |products: &[CyclicComponentDeclaration]| {
+        check_composition_with_cyclic_components(&components, &[], products, None)
+    };
+    let a = product("a", 1, 2);
+    let b = product("b", 3, 4);
+    assert_eq!(check(&[]).unwrap().identity, check_composition(&components, &[]).unwrap().identity);
+    let base = check(&[a.clone(), b.clone()]).unwrap().identity;
+    assert_eq!(base, check(&[b.clone(), a.clone()]).unwrap().identity);
+    assert_ne!(base, check(&[product("a", 2, 2), b.clone()]).unwrap().identity);
+    assert_ne!(base, check(&[product("a", 1, 3), b.clone()]).unwrap().identity);
+    assert_ne!(base, check(&[a.clone()]).unwrap().identity);
+    assert!(check(&[a.clone(), a]).is_err());
+    assert!(check(&[product("missing", 1, 2)]).is_err());
+    let cycle = [
+        ComponentConnection::new("a", "out", "b", "in_a"),
+        ComponentConnection::new("b", "out", "a", "in_b"),
+    ];
+    assert!(check_composition_with_cyclic_components(&components, &cycle, &[b], None).is_err());
+}

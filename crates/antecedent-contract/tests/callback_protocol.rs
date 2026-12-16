@@ -926,3 +926,26 @@ fn distinct_input_names_keep_the_order_by_name_identity() {
 // -- nested callbacks and the evidence ledger -------------------------------------------------------------
 
 // -- the interface contract connects callbacks ---------------------------------------------------------
+
+#[test]
+fn request_identity_binds_inputs_queries_and_optional_key_without_ambiguity() {
+    let declaration = gaussian();
+    let mut a = CallbackRequest::new(CallbackQuery::Cdf { thresholds: vec![-0.0, 1.0] }, 1);
+    a.input_digests.insert("a".into(), "bc".into());
+    a.input_digests.insert("d".into(), "ef".into());
+    let mut reordered = CallbackRequest::new(a.query.clone(), 99);
+    reordered.input_digests.insert("d".into(), "ef".into());
+    reordered.input_digests.insert("a".into(), "bc".into());
+    assert_eq!(a.identity(&declaration), reordered.identity(&declaration));
+    let mut changed = reordered.clone();
+    changed.query = CallbackQuery::Cdf { thresholds: vec![0.0, 1.0] };
+    assert_ne!(a.identity(&declaration), changed.identity(&declaration));
+    changed = reordered.clone();
+    changed.input_digests.remove("a");
+    changed.input_digests.insert("ab".into(), "c".into());
+    assert_ne!(a.identity(&declaration), changed.identity(&declaration));
+    changed = reordered.clone();
+    changed.idempotency_key = Some(String::new());
+    assert_ne!(a.identity(&declaration), changed.identity(&declaration));
+    assert!(CallbackQuery::Cdf { thresholds: vec![1.0, 1.0] }.validate().is_err());
+}
