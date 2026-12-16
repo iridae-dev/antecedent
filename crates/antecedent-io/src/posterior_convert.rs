@@ -167,7 +167,8 @@ mod tests {
                 encode_causal_posterior_bytes_with_payload(&posterior, "mass", payload).unwrap();
             assert_eq!(
                 decode_causal_posterior_bytes(&bytes).unwrap().0.unevaluable_mass,
-                Some(0.2)
+                Some(0.2),
+                "posterior export: lost failed mass"
             );
         }
         for bad in [-0.1, 1.1, f64::NAN, f64::INFINITY] {

@@ -7824,3 +7824,73 @@ file = "crates/antecedent/src/analysis/contract/wire.rs"
 old = "if values.next().is_some() {"
 new = "if false {"
 caught_by = ["controls.diagnostic_weight_refusal"]
+
+[[cases]]
+id = "controls.posterior_projection"
+kind = "invalid"
+runner = "kernel"
+test = "result_projection_preserves_structural_and_diagnostic_mass"
+assertion = "posterior_mass_projection"
+
+[[mutations]]
+id = "controls.posterior_projection_loses_mass_evidence"
+file = "crates/antecedent/src/analysis/contract/wire.rs"
+old = "unevaluable: posterior.unevaluable_mass,"
+new = "unevaluable: 0.0,"
+caught_by = ["controls.posterior_projection"]
+
+[[cases]]
+id = "controls.conflicting_diagnostics"
+kind = "invalid"
+runner = "kernel"
+test = "diagnostic_projection_refuses_conflicts_independent_of_order"
+assertion = "diagnostic conflict:"
+
+[[mutations]]
+id = "controls.conflicting_diagnostics_loses_mass_evidence"
+file = "crates/antecedent/src/analysis/contract/wire.rs"
+old = "if selected.replace(masses).is_some_and(|earlier| earlier != masses) {"
+new = "if selected.replace(masses).is_some_and(|_| false) {"
+caught_by = ["controls.conflicting_diagnostics"]
+
+[[cases]]
+id = "controls.posterior_export"
+kind = "invalid"
+runner = "kernel"
+test = "posterior_export_refuses_narrowing_without_allocating_giant_draws"
+assertion = "posterior export:"
+
+[[mutations]]
+id = "controls.posterior_export_loses_mass_evidence"
+file = "crates/antecedent-io/src/posterior_convert.rs"
+old = "unevaluable_mass: Some(posterior.unevaluable_mass),"
+new = "unevaluable_mass: Some(0.0),"
+caught_by = ["controls.posterior_export"]
+
+[[cases]]
+id = "controls.posterior_admission"
+kind = "invalid"
+runner = "kernel"
+test = "legacy_promotion_requires_explicit_zero_unevaluable_mass"
+assertion = "legacy_admission_unevaluable_guard:"
+
+[[mutations]]
+id = "controls.posterior_admission_loses_mass_evidence"
+file = "crates/antecedent-io-core/src/distribution_artifact.rs"
+old = "if !old.converged || !old.has_complete_mass() {"
+new = "if !old.converged {"
+caught_by = ["controls.posterior_admission"]
+
+[[cases]]
+id = "controls.posterior_receipt"
+kind = "invalid"
+runner = "kernel"
+test = "legacy_promotion_requires_explicit_zero_unevaluable_mass"
+assertion = "legacy_receipt_unevaluable_guard:"
+
+[[mutations]]
+id = "controls.posterior_receipt_loses_mass_evidence"
+file = "crates/antecedent-io-core/src/distribution_artifact.rs"
+old = "|| !legacy.has_complete_mass()"
+new = "|| false"
+caught_by = ["controls.posterior_receipt"]
