@@ -94,3 +94,8 @@ The [repeated-coding probe](frontier_latent.rs) runs two starts per fit with see
 | ordinal-expect | 2673 | 2444 | 1.09× |
 | shared-expect | 7063 | 6625 | 1.07× |
 | pinned-expect | 2707 | 2270 | 1.19× |
+| **15. accumulate one triangle of latent score information** | | | |
+| binary-errors | 1847 | 931 | 1.98× |
+| ordinal-errors | 35425 | 7968 | 4.45× |
+| shared-errors | 3452 | 2987 | 1.16× |
+| pinned-errors | 244 | 248 | 0.98× |

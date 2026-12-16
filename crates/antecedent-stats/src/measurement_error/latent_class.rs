@@ -415,10 +415,17 @@ fn standard_errors(
                 }
             }
         }
-        for a in 0..dim {
-            for b in 0..dim {
-                info[a * dim + b] += score[a] * score[b];
+        // Each off-diagonal entry and its transpose have the same
+        // products in the same unit order. Mirror once after accumulation.
+        for (a, row) in info.chunks_exact_mut(dim).enumerate() {
+            for (dest, &b) in row[..=a].iter_mut().zip(&score) {
+                *dest += score[a] * b;
             }
+        }
+    }
+    for a in 0..dim {
+        for b in 0..a {
+            info[b * dim + a] = info[a * dim + b];
         }
     }
     let cov = invert_square(&info, dim)?;
