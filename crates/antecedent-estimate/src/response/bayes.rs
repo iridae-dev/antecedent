@@ -1450,6 +1450,54 @@ mod support_site_tests {
     }
 
     #[test]
+    fn weakening_preserves_each_status_and_handles_missing_grid_labels() {
+        use SupportStatus::{
+            Extrapolative, MissingEvidence, OutsideEmpiricalSupport, Supported, WeakOverlap,
+        };
+        let statuses =
+            [Supported, WeakOverlap, Extrapolative, OutsideEmpiricalSupport, MissingEvidence];
+        let expected = |status| match status {
+            Supported | WeakOverlap | Extrapolative => Extrapolative,
+            OutsideEmpiricalSupport => OutsideEmpiricalSupport,
+            MissingEvidence => MissingEvidence,
+        };
+        for summary in statuses {
+            for first in statuses {
+                for second in statuses {
+                    for per_grid in [false, true] {
+                        for label_mode in 0..3 {
+                            let labels = match label_mode {
+                                0 => None,
+                                1 => Some(vec![first]),
+                                _ => Some(vec![first, second]),
+                            };
+                            let mut value = report(summary, labels);
+                            weaken_to_extrapolative(&mut value, per_grid, 2);
+                            assert_eq!(
+                                value.status,
+                                expected(summary),
+                                "support weakening: summary {summary:?}"
+                            );
+                            let wanted = if !per_grid {
+                                None
+                            } else if label_mode == 2 {
+                                Some(vec![expected(first), expected(second)])
+                            } else {
+                                Some(vec![expected(summary); 2])
+                            };
+                            assert_eq!(
+                                value.point_status.as_deref(),
+                                wanted.as_deref(),
+                                "support weakening: {summary:?} {first:?} {second:?} {per_grid} {label_mode}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn site_bayesian_support_is_weakened_never_raised() {
         use SupportStatus::{Extrapolative, OutsideEmpiricalSupport, Supported, WeakOverlap};
         let sample = super::CompleteSample {

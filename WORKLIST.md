@@ -3799,6 +3799,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Exercise reuse chains of depths one through four, independent siblings, replacement, repeated revalidation and source withdrawal. Check pending standing before the walk and the stored result afterwards. This does not close FA-15 dependence semantics. Pending consolidated execution.
 - Progress: Check six support labels including unknown input across 16 existing assumption and order configurations. Inspect exact premise insertion, node retention, graph canonicalization and withdrawal independently. Pending consolidated execution.
 - Progress: Added 160 publication comparisons using real calibration slots, both population targets and finite, negative, zero, nonfinite and overflow cases. Check the publication decision, bounds and record propagation separately. This does not certify the underlying measurement record. Pending consolidated execution.
+- Progress: Added 750 combinations of five summary and point support statuses, absent or incomplete labels, full grid labels and the per-grid flag. Verify intended weakening and the fallback to summary standing using an explicit status table. Pending consolidated execution.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
