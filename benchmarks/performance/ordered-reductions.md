@@ -59,3 +59,6 @@ Wall microseconds, median over seven alternating pairs on this Mac unless noted.
 | three-pocock_type-boundary | 914 | 539 | 1.70× |
 | **10. reuse ordered prefixes for constant-covariate kernel predictions** | | | |
 | constant | 14624 | 1920 | 7.62× |
+| **11. reuse Gaussian weights across repeated covariate levels** | | | |
+| binary | 16655 | 4562 | 3.65× |
+| levels | 20679 | 4563 | 4.53× |

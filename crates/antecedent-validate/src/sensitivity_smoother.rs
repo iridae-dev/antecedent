@@ -69,6 +69,12 @@ pub(super) fn nw_loo_predict_pair(
             nearest[i] = nearest[i].min(distance);
             nearest[j] = nearest[j].min(distance);
         }
+        if n >= 128
+            && let Some(rows) =
+                discrete_predictions(y1, y2, cov_rowmajor, &order, &nearest, h2, ctx)?
+        {
+            return Ok(rows.into_iter().unzip());
+        }
         ctx.map_indexed(n, |i, inner| {
             if inner.cancellation.is_cancelled() {
                 return Err(ValidationError::Cancelled);
@@ -110,6 +116,71 @@ pub(super) fn nw_loo_predict_pair(
     Ok(rows.into_iter().unzip())
 }
 
+fn discrete_predictions(
+    y1: &[f64],
+    y2: &[f64],
+    cov_rowmajor: &[f64],
+    order: &[usize],
+    nearest: &[f64],
+    h2: f64,
+    ctx: &ExecutionContext,
+) -> Result<Option<Vec<(f64, f64)>>, ValidationError> {
+    // A tied level shares both its location and nearest distance.
+    // Bound the weight table to 8 KiB and require substantial reuse.
+    let n = y1.len();
+    let mut levels = Vec::new();
+    let mut indices = vec![0; n];
+    for &i in order {
+        if levels.last().is_none_or(|&j| cov_rowmajor[j] != cov_rowmajor[i]) {
+            levels.push(i);
+            if levels.len() > 32 {
+                return Ok(None);
+            }
+        }
+        indices[i] = levels.len() - 1;
+    }
+
+    let table: Vec<Vec<_>> = levels
+        .iter()
+        .map(|&i| {
+            levels
+                .iter()
+                .map(|&j| {
+                    let diff = cov_rowmajor[i] - cov_rowmajor[j];
+                    if i == j { 1.0 } else { kernel_weight(diff * diff, nearest[i], h2) }
+                })
+                .collect()
+        })
+        .collect();
+    let predictions = ctx.map_indexed(n, |i, inner| {
+        if inner.cancellation.is_cancelled() {
+            return Err(ValidationError::Cancelled);
+        }
+        let row = &table[indices[i]];
+        let mut a = 0.0;
+        let mut b = 0.0;
+        let mut den = 0.0;
+        for range in [0..i, i + 1..n] {
+            for j in range {
+                let w = row[indices[j]];
+                a += w * y1[j];
+                b += w * y2[j];
+                den += w;
+            }
+        }
+        Ok((a / den, b / den))
+    })?;
+    Ok(Some(predictions))
+}
+
+fn kernel_weight(d2: f64, nearest: f64, h2: f64) -> f64 {
+    if d2.partial_cmp(&nearest) == Some(std::cmp::Ordering::Equal) {
+        1.0
+    } else {
+        (-0.5 * (d2 - nearest) / h2).exp()
+    }
+}
+
 fn weighted_predictions(
     y1: &[f64],
     y2: &[f64],
@@ -126,11 +197,7 @@ fn weighted_predictions(
             continue;
         }
         // The nearest observations always have weight 1, even for a tiny bandwidth.
-        let w = if d2.partial_cmp(&nearest) == Some(std::cmp::Ordering::Equal) {
-            1.0
-        } else {
-            (-0.5 * (d2 - nearest) / h2).exp()
-        };
+        let w = kernel_weight(d2, nearest, h2);
         num1 += w * y1[j];
         num2 += w * y2[j];
         den += w;
