@@ -34,8 +34,8 @@ use serde_json::{Value, json};
 use crate::measurement_api::measurement_value;
 use crate::sensitivity_range_api::{component_of, path_of};
 use crate::target_validation_api::{
-    components_json, hex, model_of, msm_family, range_json, report_json, rows_of, scalar_target,
-    scale_of, target_json, target_of,
+    DrawRows, components_json, hex, model_of, msm_family, range_json, report_json, rows_of,
+    scalar_target, scale_of, target_json, target_of,
 };
 use crate::{detach_catch, py_err, py_execution_context, resolve_user_threads, value_err};
 
@@ -132,8 +132,8 @@ fn run_msm(
     threads=None))]
 fn sensitivity_matched_pairs_compiled(
     py: Python<'_>,
-    differences: Vec<f64>,
-    gammas: Option<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] differences: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::optional_values)] gammas: Option<Vec<f64>>,
     alpha: f64,
     target_source: Option<String>,
     seed: u64,
@@ -172,9 +172,9 @@ fn sensitivity_matched_pairs_compiled(
 #[allow(clippy::too_many_arguments)]
 fn sensitivity_matched_pair_vector_compiled(
     py: Python<'_>,
-    differences: Vec<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::columns)] differences: Vec<Vec<f64>>,
     labels: Vec<String>,
-    gammas: Option<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::optional_values)] gammas: Option<Vec<f64>>,
     alpha: f64,
     family: &str,
     temporal: bool,
@@ -213,7 +213,7 @@ fn sensitivity_matched_sets_compiled(
     py: Python<'_>,
     sets: Vec<(Vec<f64>, usize)>,
     score: &str,
-    gammas: Option<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::optional_values)] gammas: Option<Vec<f64>>,
     alpha: f64,
     seed: u64,
     threads: Option<u32>,
@@ -324,11 +324,11 @@ fn sensitivity_supplied_evalue_compiled(
 #[allow(clippy::too_many_arguments)]
 fn sensitivity_supplied_evalue_vector_compiled(
     py: Python<'_>,
-    estimates: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] estimates: Vec<f64>,
     labels: Vec<String>,
-    lowers: Option<Vec<f64>>,
-    uppers: Option<Vec<f64>>,
-    standard_errors: Option<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::optional_values)] lowers: Option<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::optional_values)] uppers: Option<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::optional_values)] standard_errors: Option<Vec<f64>>,
     scale: &str,
     family: &str,
     temporal: bool,
@@ -389,7 +389,7 @@ fn sensitivity_supplied_evalue_vector_compiled(
 #[allow(clippy::too_many_arguments)]
 fn sensitivity_supplied_evalue_posterior_compiled(
     py: Python<'_>,
-    draws: Vec<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::columns)] draws: Vec<Vec<f64>>,
     labels: Vec<String>,
     scale: &str,
     level: f64,
@@ -513,9 +513,9 @@ fn sensitivity_supplied_omitted_variable_bias_compiled(
 #[allow(clippy::too_many_arguments)]
 fn sensitivity_supplied_omitted_variable_bias_vector_compiled(
     py: Python<'_>,
-    estimates: Vec<f64>,
-    standard_errors: Vec<f64>,
-    dofs: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] estimates: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] standard_errors: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] dofs: Vec<f64>,
     labels: Vec<String>,
     q: f64,
     alpha: f64,
@@ -576,9 +576,9 @@ fn sensitivity_supplied_omitted_variable_bias_vector_compiled(
 #[allow(clippy::too_many_arguments)]
 fn sensitivity_supplied_msm_parameters_compiled(
     py: Python<'_>,
-    outcome: Vec<f64>,
-    exposures: Vec<Vec<f64>>,
-    weights: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] outcome: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::columns)] exposures: Vec<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] weights: Vec<f64>,
     labels: Vec<String>,
     q: f64,
     alpha: f64,
@@ -623,8 +623,8 @@ fn sensitivity_supplied_msm_parameters_compiled(
 #[allow(clippy::too_many_arguments)]
 fn sensitivity_supplied_omitted_variable_bias_posterior_compiled(
     py: Python<'_>,
-    coefficients: Vec<Vec<f64>>,
-    bias_scale: Vec<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::columns)] coefficients: Vec<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::columns)] bias_scale: Vec<Vec<f64>>,
     labels: Vec<String>,
     level: f64,
     r2yz_extreme: f64,
@@ -662,11 +662,11 @@ fn sensitivity_supplied_omitted_variable_bias_posterior_compiled(
 #[allow(clippy::too_many_arguments)]
 fn sensitivity_supplied_mediation_posterior_compiled(
     py: Python<'_>,
-    beta_mediator: Vec<Vec<f64>>,
-    sigma_total: Vec<Vec<f64>>,
-    sigma_mediator: Vec<Vec<f64>>,
-    rho_tilde: Vec<Vec<f64>>,
-    total_effect: Vec<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::columns)] beta_mediator: Vec<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::columns)] sigma_total: Vec<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::columns)] sigma_mediator: Vec<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::columns)] rho_tilde: Vec<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::columns)] total_effect: Vec<Vec<f64>>,
     labels: Vec<String>,
     component: &str,
     level: f64,
@@ -709,11 +709,11 @@ fn sensitivity_supplied_mediation_posterior_compiled(
 #[allow(clippy::too_many_arguments)]
 fn sensitivity_supplied_mediation_vector_compiled(
     py: Python<'_>,
-    beta_mediator: Vec<f64>,
-    sigma_total: Vec<f64>,
-    sigma_mediator: Vec<f64>,
-    rho_tilde: Vec<f64>,
-    total_effect: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] beta_mediator: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] sigma_total: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] sigma_mediator: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] rho_tilde: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] total_effect: Vec<f64>,
     labels: Vec<String>,
     component: &str,
     temporal: bool,
@@ -846,8 +846,8 @@ fn sensitivity_supplied_mediation_paths_compiled(
 fn target_supplied_prior_sensitivity_compiled(
     py: Python<'_>,
     labels: Vec<String>,
-    baseline: Vec<Vec<f64>>,
-    alternatives: Vec<(String, Vec<Vec<f64>>)>,
+    baseline: DrawRows,
+    alternatives: Vec<(String, DrawRows)>,
     tolerance: f64,
     family: &str,
     temporal: bool,
@@ -857,10 +857,10 @@ fn target_supplied_prior_sensitivity_compiled(
 ) -> PyResult<String> {
     let k = labels.len();
     let target = target_of(family, temporal, true, labels, target_source.as_deref())?;
-    let baseline = rows_of(&baseline, k, "baseline draw")?;
+    let baseline = rows_of(baseline, k, "baseline draw")?;
     let alternatives: Vec<(Arc<str>, Vec<f64>)> = alternatives
         .into_iter()
-        .map(|(name, draws)| Ok((Arc::from(name), rows_of(&draws, k, "alternative draw")?)))
+        .map(|(name, draws)| Ok((Arc::from(name), rows_of(draws, k, "alternative draw")?)))
         .collect::<PyResult<_>>()?;
     detach_catch(py, move || {
         let ctx = py_execution_context(seed, resolve_user_threads(threads));
@@ -885,9 +885,9 @@ fn target_supplied_prior_sensitivity_compiled(
 fn target_supplied_posterior_predictive_compiled(
     py: Python<'_>,
     labels: Vec<String>,
-    observed: Vec<f64>,
-    draws: Vec<Vec<f64>>,
-    replicated: Vec<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] observed: Vec<f64>,
+    draws: DrawRows,
+    replicated: DrawRows,
     alpha: f64,
     family: &str,
     temporal: bool,
@@ -897,8 +897,8 @@ fn target_supplied_posterior_predictive_compiled(
 ) -> PyResult<String> {
     let k = labels.len();
     let target = target_of(family, temporal, true, labels, target_source.as_deref())?;
-    let draws = rows_of(&draws, k, "posterior draw")?;
-    let replicated = rows_of(&replicated, k, "replicated target")?;
+    let draws = rows_of(draws, k, "posterior draw")?;
+    let replicated = rows_of(replicated, k, "replicated target")?;
     detach_catch(py, move || {
         let ctx = py_execution_context(seed, resolve_user_threads(threads));
         let checked =

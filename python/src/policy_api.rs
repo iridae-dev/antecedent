@@ -237,8 +237,8 @@ fn evaluate_binary_policy(
     reference_capacity: Option<usize>,
     reference_budget: Option<f64>,
 ) -> PyResult<(f64, f64, f64, f64, f64, f64)> {
-    let outcome = outcome.as_array().iter().copied().collect::<Vec<_>>();
-    let propensity = propensity.as_array().iter().copied().collect::<Vec<_>>();
+    let outcome = crate::float_buffers::logical(&outcome).into_owned();
+    let propensity = crate::float_buffers::logical(&propensity).into_owned();
     let fit = detach_catch(py, move || {
         antecedent::estimate::policy_value::evaluate_binary_ipw_policy(
             &outcome,
@@ -293,7 +293,7 @@ fn evaluate_binary_policy_doubly_robust(
     costs: Vec<f64>,
     reference_costs: Option<Vec<f64>>,
 ) -> PyResult<PolicyValueScalars> {
-    let y = outcome.as_array().iter().copied().collect::<Vec<_>>();
+    let y = crate::float_buffers::logical(&outcome).into_owned();
     let p = propensity.as_array();
     let mu0 = mu0.as_array();
     let mu1 = mu1.as_array();
@@ -415,10 +415,9 @@ fn evaluate_multi_action_policy(
     budget: Option<f64>,
     reference_budget: Option<f64>,
 ) -> PyResult<(f64, f64, f64, f64, f64)> {
-    let probabilities = probabilities.as_array();
-    let outcome = outcome.as_array().iter().copied().collect::<Vec<_>>();
-    let (probability_rows, action_count) = (probabilities.nrows(), probabilities.ncols());
-    let probabilities = probabilities.iter().copied().collect::<Vec<_>>();
+    let outcome = crate::float_buffers::logical(&outcome).into_owned();
+    let (probability_rows, action_count) = probabilities.as_array().dim();
+    let probabilities = crate::float_buffers::logical(&probabilities).into_owned();
     let fit = detach_catch(py, move || {
         antecedent::estimate::policy_value::evaluate_multi_action_ipw_policy(
             &outcome,
@@ -465,8 +464,8 @@ fn uplift_by_score(
     propensity: PyReadonlyArray1<'_, f64>,
     bin_count: usize,
 ) -> PyResult<Vec<(usize, f64, f64, usize)>> {
-    let outcome = outcome.as_array().iter().copied().collect::<Vec<_>>();
-    let propensity = propensity.as_array().iter().copied().collect::<Vec<_>>();
+    let outcome = crate::float_buffers::logical(&outcome).into_owned();
+    let propensity = crate::float_buffers::logical(&propensity).into_owned();
     let bins = detach_catch(py, move || {
         antecedent::estimate::policy_value::uplift_by_score_bin(
             &outcome,
@@ -483,7 +482,7 @@ fn uplift_by_score(
 /// Descending-score rank bin of every row, ties by input order.
 #[pyfunction]
 fn descending_score_bins(scores: PyReadonlyArray1<'_, f64>, bins: usize) -> PyResult<Vec<usize>> {
-    let scores = scores.as_array().iter().copied().collect::<Vec<_>>();
+    let scores = crate::float_buffers::logical(&scores);
     antecedent::estimate::policy_value::descending_score_bins(&scores, bins)
         .map_err(crate::value_err)
 }
@@ -510,7 +509,7 @@ fn top_k_actions(
         }
         Err(_) => return Err(crate::value_err("k must be a non-negative integer")),
     };
-    let scores = scores.as_array().iter().copied().collect::<Vec<_>>();
+    let scores = crate::float_buffers::logical(&scores);
     antecedent::estimate::policy_value::top_k_actions(&scores, k, available.as_deref())
         .map_err(crate::value_err)
 }
@@ -545,7 +544,7 @@ fn argmax_available_actions(
 ) -> PyResult<Vec<usize>> {
     let view = scores.as_array();
     let actions = view.ncols();
-    let flat = view.iter().copied().collect::<Vec<_>>();
+    let flat = crate::float_buffers::logical(&scores);
     let mask = available.map(|rows| rows.into_iter().flatten().collect::<Vec<_>>());
     antecedent::estimate::policy_value::argmax_available_actions(&flat, mask.as_deref(), actions)
         .map_err(crate::value_err)

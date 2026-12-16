@@ -147,9 +147,9 @@ fn estimate_cuped_effect(
     assignment: Vec<bool>,
     propensity: PyReadonlyArray1<'_, f64>,
 ) -> PyResult<(f64, f64, f64)> {
-    let outcome = outcome.as_array().iter().copied().collect::<Vec<_>>();
-    let covariate = covariate.as_array().iter().copied().collect::<Vec<_>>();
-    let propensity = propensity.as_array().iter().copied().collect::<Vec<_>>();
+    let outcome = crate::float_buffers::logical(&outcome).into_owned();
+    let covariate = crate::float_buffers::logical(&covariate).into_owned();
+    let propensity = crate::float_buffers::logical(&propensity).into_owned();
     let returned = detach_catch(py, move || {
         antecedent::support::raw_native::estimate_cuped_effect(
             &outcome,
@@ -175,7 +175,7 @@ fn estimate_stratified_effect(
     assignment: Vec<bool>,
     blocks: Vec<String>,
 ) -> PyResult<(f64, f64, f64, usize)> {
-    let outcome = outcome.as_array().iter().copied().collect::<Vec<_>>();
+    let outcome = crate::float_buffers::logical(&outcome).into_owned();
     let fit = detach_catch(py, move || {
         antecedent::estimate::randomized_neyman::stratified_neyman_effect(
             &outcome,
@@ -199,8 +199,8 @@ fn exact_randomization_test(
     assignment: Vec<bool>,
     propensity: PyReadonlyArray1<'_, f64>,
 ) -> PyResult<(f64, f64, usize)> {
-    let outcome = outcome.as_array().iter().copied().collect::<Vec<_>>();
-    let propensity = propensity.as_array().iter().copied().collect::<Vec<_>>();
+    let outcome = crate::float_buffers::logical(&outcome).into_owned();
+    let propensity = crate::float_buffers::logical(&propensity).into_owned();
     let returned = detach_catch(py, move || {
         antecedent::support::raw_native::exact_randomization_test(
             &outcome,
@@ -238,9 +238,9 @@ fn estimate_switchback_effect(
     }
     let ids = sequences.iter().map(String::as_str).collect::<Vec<_>>();
     let returned = antecedent::support::raw_native::estimate_switchback_effect(
-        &y.to_vec(),
+        &crate::float_buffers::logical(&outcome),
         &assignment,
-        &p.to_vec(),
+        &crate::float_buffers::logical(&propensity),
         &ids,
     )
     .map_err(crate::direct_publication::map_error(crate::value_err))?;
@@ -260,12 +260,9 @@ fn estimate_ancova_effect(
     assignment: Vec<bool>,
     covariates: PyReadonlyArray2<'_, f64>,
 ) -> PyResult<(f64, f64, Vec<f64>, usize, usize)> {
-    let y = outcome.as_array();
     let cov = covariates.as_array();
-    let outcomes = y.iter().copied().collect::<Vec<_>>();
-    let columns = (0..cov.ncols())
-        .map(|j| cov.column(j).iter().copied().collect::<Vec<_>>())
-        .collect::<Vec<_>>();
+    let outcomes = crate::float_buffers::logical(&outcome).into_owned();
+    let columns = (0..cov.ncols()).map(|j| cov.column(j).to_vec()).collect::<Vec<_>>();
     let returned = detach_catch(py, move || {
         let refs = columns.iter().map(Vec::as_slice).collect::<Vec<_>>();
         antecedent::support::raw_native::estimate_ancova_effect(&outcomes, &assignment, &refs)

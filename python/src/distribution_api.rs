@@ -77,7 +77,7 @@ impl PyJointDistributionArtifact {
             {
                 return Err(crate::value_err("distribution draw array exceeds its bounds"));
             }
-            let values = draws.as_array().iter().copied().collect();
+            let values = crate::float_buffers::logical(&draws).into_owned();
             let artifact = DistributionArtifact::new(metadata, values).map_err(artifact_error)?;
             Ok(Self { artifact, source_claim: None })
         })

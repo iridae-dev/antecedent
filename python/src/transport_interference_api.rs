@@ -1239,11 +1239,11 @@ fn estimate_trial_transport(
         }
         TransportIdentification::Transportable { certificate, .. } => certificate.rule.to_string(),
     };
-    let y = outcome.as_array().iter().copied().collect::<Vec<_>>();
-    let selection = selection_probability.as_array().iter().copied().collect::<Vec<_>>();
-    let propensity = treatment_probability.as_array().iter().copied().collect::<Vec<_>>();
-    let mu0 = mu0.map(|values| values.as_array().iter().copied().collect::<Vec<_>>());
-    let mu1 = mu1.map(|values| values.as_array().iter().copied().collect::<Vec<_>>());
+    let y = crate::float_buffers::logical(&outcome).into_owned();
+    let selection = crate::float_buffers::logical(&selection_probability).into_owned();
+    let propensity = crate::float_buffers::logical(&treatment_probability).into_owned();
+    let mu0 = mu0.map(|values| crate::float_buffers::logical(&values).into_owned());
+    let mu1 = mu1.map(|values| crate::float_buffers::logical(&values).into_owned());
     let identification = identification.identification.clone();
     let mut ctx = crate::py_execution_context(seed, 1);
     if cancel.is_some() {
@@ -1315,7 +1315,8 @@ fn estimate_trial_weighted_target<'py>(
         return Err(crate::value_err("covariate_names and covariates differ in length"));
     }
     let declaration = crate::weighted_target_api::parse(target)?;
-    let to_vec = |values: &PyReadonlyArray1<'_, f64>| values.as_array().iter().copied().collect();
+    let to_vec =
+        |values: &PyReadonlyArray1<'_, f64>| crate::float_buffers::logical(values).into_owned();
     let y: Vec<f64> = to_vec(&outcome);
     let selection: Vec<f64> = to_vec(&selection_probability);
     let propensity: Vec<f64> = to_vec(&treatment_probability);

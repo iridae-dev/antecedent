@@ -269,7 +269,7 @@ fn msm_empirical_strata(
         .ok_or_else(|| crate::value_err("input size overflow"))?;
     let _hold = ctx.acquire_admission(0, bytes).map_err(|e| crate::value_err(e.to_string()))?;
     let columns: Vec<Vec<f64>> =
-        columns.iter().map(|c| c.as_array().iter().copied().collect()).collect();
+        columns.iter().map(|c| crate::float_buffers::logical(c).into_owned()).collect();
     let strata = antecedent::analysis::sensitivity_range::msm_strata_of_columns(
         &columns, control, active, &ctx,
     )

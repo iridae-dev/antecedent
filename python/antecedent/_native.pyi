@@ -11,6 +11,8 @@ from typing_extensions import Buffer
 
 from .transport._impl import ZTransportSensitivityResult
 
+_DrawRows = NDArray[np.float64] | list[list[float]]
+_FloatInput = NDArray[np.float64] | list[float]
 CiArg = str | Callable[..., Any] | None
 
 # Calibration annotation on a reported interval (never a gate): the wire text of a claim's
@@ -6592,12 +6594,12 @@ def retained_artifact_identity(data: bytes) -> str: ...
 def bind_retained_artifact(data: bytes, retained_identity: str) -> None: ...
 def staleness_policy(policy_json: str | None = None) -> str: ...
 def sensitivity_evalue_vector(
-    estimates: list[float],
+    estimates: _FloatInput,
     labels: list[str],
     *,
-    lowers: list[float] | None = None,
-    uppers: list[float] | None = None,
-    standard_errors: list[float] | None = None,
+    lowers: _FloatInput | None = None,
+    uppers: _FloatInput | None = None,
+    standard_errors: _FloatInput | None = None,
     scale: str = "risk_ratio",
     family: str = "conditional_effect",
     temporal: bool = False,
@@ -6605,7 +6607,7 @@ def sensitivity_evalue_vector(
     model: str | None = None,
 ) -> str: ...
 def sensitivity_evalue_posterior(
-    draws: list[list[float]],
+    draws: Sequence[_FloatInput],
     labels: list[str],
     *,
     scale: str = "risk_ratio",
@@ -6616,9 +6618,9 @@ def sensitivity_evalue_posterior(
     model: str | None = None,
 ) -> str: ...
 def sensitivity_ovb_vector(
-    estimates: list[float],
-    standard_errors: list[float],
-    dofs: list[float],
+    estimates: _FloatInput,
+    standard_errors: _FloatInput,
+    dofs: _FloatInput,
     labels: list[str],
     *,
     q: float = 1.0,
@@ -6630,8 +6632,8 @@ def sensitivity_ovb_vector(
     model: str | None = None,
 ) -> str: ...
 def sensitivity_ovb_posterior(
-    coefficients: list[list[float]],
-    bias_scale: list[list[float]],
+    coefficients: Sequence[_FloatInput],
+    bias_scale: Sequence[_FloatInput],
     labels: list[str],
     *,
     level: float = 0.95,
@@ -6642,10 +6644,10 @@ def sensitivity_ovb_posterior(
     model: str | None = None,
 ) -> str: ...
 def sensitivity_rosenbaum_vector(
-    differences: list[list[float]],
+    differences: Sequence[_FloatInput],
     labels: list[str],
     *,
-    gammas: list[float] | None = None,
+    gammas: _FloatInput | None = None,
     alpha: float = 0.05,
     family: str = "conditional_effect",
     temporal: bool = False,
@@ -6674,9 +6676,9 @@ def sensitivity_omitted_variable_bias(
     target_source: str | None = None,
 ) -> str: ...
 def sensitivity_omitted_variable_bias_fit(
-    outcome: list[float],
-    treatment: list[float],
-    covariates: list[list[float]],
+    outcome: _FloatInput,
+    treatment: _FloatInput,
+    covariates: Sequence[_FloatInput],
     covariate_names: list[str],
     *,
     q: float = 1.0,
@@ -6687,9 +6689,9 @@ def sensitivity_omitted_variable_bias_fit(
     target_source: str | None = None,
 ) -> str: ...
 def sensitivity_rosenbaum(
-    differences: list[float],
+    differences: _FloatInput,
     *,
-    gammas: list[float] | None = None,
+    gammas: _FloatInput | None = None,
     alpha: float = 0.05,
     target_source: str | None = None,
 ) -> str: ...
@@ -6697,23 +6699,23 @@ def sensitivity_matched_sets(
     sets: list[tuple[list[float], int]],
     *,
     score: str = "aligned_ranks",
-    gammas: list[float] | None = None,
+    gammas: _FloatInput | None = None,
     alpha: float = 0.05,
 ) -> str: ...
 def sensitivity_matched_pairs_compiled(
-    differences: list[float],
+    differences: _FloatInput,
     *,
-    gammas: list[float] | None = None,
+    gammas: _FloatInput | None = None,
     alpha: float = 0.05,
     target_source: str | None = None,
     seed: int = 1,
     threads: int | None = None,
 ) -> str: ...
 def sensitivity_matched_pair_vector_compiled(
-    differences: list[list[float]],
+    differences: Sequence[_FloatInput],
     labels: list[str],
     *,
-    gammas: list[float] | None = None,
+    gammas: _FloatInput | None = None,
     alpha: float = 0.05,
     family: str = "conditional_effect",
     temporal: bool = False,
@@ -6725,7 +6727,7 @@ def sensitivity_matched_sets_compiled(
     sets: list[tuple[list[float], int]],
     *,
     score: str = "aligned_ranks",
-    gammas: list[float] | None = None,
+    gammas: _FloatInput | None = None,
     alpha: float = 0.05,
     seed: int = 1,
     threads: int | None = None,
@@ -6742,12 +6744,12 @@ def sensitivity_supplied_evalue_compiled(
     threads: int | None = None,
 ) -> str: ...
 def sensitivity_supplied_evalue_vector_compiled(
-    estimates: list[float],
+    estimates: _FloatInput,
     labels: list[str],
     *,
-    lowers: list[float] | None = None,
-    uppers: list[float] | None = None,
-    standard_errors: list[float] | None = None,
+    lowers: _FloatInput | None = None,
+    uppers: _FloatInput | None = None,
+    standard_errors: _FloatInput | None = None,
     scale: str = "risk_ratio",
     family: str = "conditional_effect",
     temporal: bool = False,
@@ -6757,7 +6759,7 @@ def sensitivity_supplied_evalue_vector_compiled(
     threads: int | None = None,
 ) -> str: ...
 def sensitivity_supplied_evalue_posterior_compiled(
-    draws: list[list[float]],
+    draws: Sequence[_FloatInput],
     labels: list[str],
     *,
     scale: str = "risk_ratio",
@@ -6785,9 +6787,9 @@ def sensitivity_supplied_omitted_variable_bias_compiled(
     threads: int | None = None,
 ) -> str: ...
 def sensitivity_supplied_msm_parameters_compiled(
-    outcome: list[float],
-    exposures: list[list[float]],
-    weights: list[float],
+    outcome: _FloatInput,
+    exposures: Sequence[_FloatInput],
+    weights: _FloatInput,
     labels: list[str],
     *,
     q: float = 1.0,
@@ -6799,9 +6801,9 @@ def sensitivity_supplied_msm_parameters_compiled(
     threads: int | None = None,
 ) -> str: ...
 def sensitivity_supplied_omitted_variable_bias_vector_compiled(
-    estimates: list[float],
-    standard_errors: list[float],
-    dofs: list[float],
+    estimates: _FloatInput,
+    standard_errors: _FloatInput,
+    dofs: _FloatInput,
     labels: list[str],
     *,
     q: float = 1.0,
@@ -6815,8 +6817,8 @@ def sensitivity_supplied_omitted_variable_bias_vector_compiled(
     threads: int | None = None,
 ) -> str: ...
 def sensitivity_supplied_omitted_variable_bias_posterior_compiled(
-    coefficients: list[list[float]],
-    bias_scale: list[list[float]],
+    coefficients: Sequence[_FloatInput],
+    bias_scale: Sequence[_FloatInput],
     labels: list[str],
     *,
     level: float = 0.95,
@@ -6829,11 +6831,11 @@ def sensitivity_supplied_omitted_variable_bias_posterior_compiled(
     threads: int | None = None,
 ) -> str: ...
 def sensitivity_supplied_mediation_posterior_compiled(
-    beta_mediator: list[list[float]],
-    sigma_total: list[list[float]],
-    sigma_mediator: list[list[float]],
-    rho_tilde: list[list[float]],
-    total_effect: list[list[float]],
+    beta_mediator: Sequence[_FloatInput],
+    sigma_total: Sequence[_FloatInput],
+    sigma_mediator: Sequence[_FloatInput],
+    rho_tilde: Sequence[_FloatInput],
+    total_effect: Sequence[_FloatInput],
     labels: list[str],
     *,
     component: str = "indirect",
@@ -6844,11 +6846,11 @@ def sensitivity_supplied_mediation_posterior_compiled(
     threads: int | None = None,
 ) -> str: ...
 def sensitivity_supplied_mediation_vector_compiled(
-    beta_mediator: list[float],
-    sigma_total: list[float],
-    sigma_mediator: list[float],
-    rho_tilde: list[float],
-    total_effect: list[float],
+    beta_mediator: _FloatInput,
+    sigma_total: _FloatInput,
+    sigma_mediator: _FloatInput,
+    rho_tilde: _FloatInput,
+    total_effect: _FloatInput,
     labels: list[str],
     *,
     component: str = "indirect",
@@ -6874,8 +6876,8 @@ def sensitivity_supplied_mediation_paths_compiled(
 ) -> str: ...
 def target_supplied_prior_sensitivity_compiled(
     labels: list[str],
-    baseline: list[list[float]],
-    alternatives: list[tuple[str, list[list[float]]]],
+    baseline: _DrawRows,
+    alternatives: list[tuple[str, _DrawRows]],
     *,
     tolerance: float = 0.5,
     family: str = "world_valued",
@@ -6886,9 +6888,9 @@ def target_supplied_prior_sensitivity_compiled(
 ) -> str: ...
 def target_supplied_posterior_predictive_compiled(
     labels: list[str],
-    observed: list[float],
-    draws: list[list[float]],
-    replicated: list[list[float]],
+    observed: _FloatInput,
+    draws: _DrawRows,
+    replicated: _DrawRows,
     *,
     alpha: float = 0.05,
     family: str = "world_valued",
@@ -6899,18 +6901,18 @@ def target_supplied_posterior_predictive_compiled(
 ) -> str: ...
 def sensitivity_amplify(gamma: float, lam: float) -> float | None: ...
 def sensitivity_mediation(
-    treatment: list[float],
-    mediator: list[float],
-    outcome: list[float],
-    covariates: list[list[float]],
+    treatment: _FloatInput,
+    mediator: _FloatInput,
+    outcome: _FloatInput,
+    covariates: Sequence[_FloatInput],
     *,
     target_source: str | None = None,
 ) -> str: ...
 def sensitivity_mediation_vector(
-    treatment: list[float],
-    mediator: list[float],
-    outcomes: list[list[float]],
-    covariates: list[list[float]],
+    treatment: _FloatInput,
+    mediator: _FloatInput,
+    outcomes: Sequence[_FloatInput],
+    covariates: Sequence[_FloatInput],
     labels: list[str],
     *,
     component: str = "indirect",
@@ -6918,10 +6920,10 @@ def sensitivity_mediation_vector(
     target_source: str | None = None,
 ) -> str: ...
 def sensitivity_mediation_paths(
-    treatment: list[float],
-    mediator: list[float],
-    outcomes: list[list[float]],
-    covariates: list[list[float]],
+    treatment: _FloatInput,
+    mediator: _FloatInput,
+    outcomes: Sequence[_FloatInput],
+    covariates: Sequence[_FloatInput],
     labels: list[str],
     *,
     path: str = "indirect",
@@ -6932,11 +6934,11 @@ def sensitivity_mediation_paths(
     target_source: str | None = None,
 ) -> str: ...
 def sensitivity_mediation_posterior(
-    beta_mediator: list[list[float]],
-    sigma_total: list[list[float]],
-    sigma_mediator: list[list[float]],
-    rho_tilde: list[list[float]],
-    total_effect: list[list[float]],
+    beta_mediator: Sequence[_FloatInput],
+    sigma_total: Sequence[_FloatInput],
+    sigma_mediator: Sequence[_FloatInput],
+    rho_tilde: Sequence[_FloatInput],
+    total_effect: Sequence[_FloatInput],
     labels: list[str],
     *,
     component: str = "indirect",
@@ -6945,9 +6947,9 @@ def sensitivity_mediation_posterior(
     target_source: str | None = None,
 ) -> str: ...
 def sensitivity_msm_parameters(
-    outcome: list[float],
-    exposures: list[list[float]],
-    weights: list[float],
+    outcome: _FloatInput,
+    exposures: Sequence[_FloatInput],
+    weights: _FloatInput,
     labels: list[str],
     *,
     q: float = 1.0,
@@ -6957,9 +6959,9 @@ def sensitivity_msm_parameters(
     target_source: str | None = None,
 ) -> str: ...
 def sensitivity_msm_parameters_refit(
-    outcome: list[float],
-    exposures: list[list[float]],
-    treatments: list[list[float]],
+    outcome: _FloatInput,
+    exposures: Sequence[_FloatInput],
+    treatments: Sequence[_FloatInput],
     numerators: list[list[list[float]]],
     denominators: list[list[list[float]]],
     labels: list[str],
@@ -6982,15 +6984,15 @@ def target_refutation_plan(
 ) -> str: ...
 def target_derivative_consistency(
     response: Any,
-    points: list[float],
-    reported: list[float],
+    points: _FloatInput,
+    reported: _FloatInput,
     *,
     step: float = 1e-2,
     tolerance: float = 1e-4,
 ) -> str: ...
 def target_local_linearity(
     response: Any,
-    points: list[float],
+    points: _FloatInput,
     *,
     step: float = 1e-1,
     tolerance: float = 0.1,
@@ -6998,8 +7000,8 @@ def target_local_linearity(
 ) -> str: ...
 def target_prior_sensitivity(
     labels: list[str],
-    baseline: list[list[float]],
-    alternatives: list[tuple[str, list[list[float]]]],
+    baseline: _DrawRows,
+    alternatives: list[tuple[str, _DrawRows]],
     *,
     tolerance: float = 0.5,
     family: str = "world_valued",
@@ -7007,9 +7009,9 @@ def target_prior_sensitivity(
 ) -> str: ...
 def target_posterior_predictive(
     labels: list[str],
-    observed: list[float],
-    draws: list[list[float]],
-    replicated: list[list[float]],
+    observed: _FloatInput,
+    draws: _DrawRows,
+    replicated: _DrawRows,
     *,
     alpha: float = 0.05,
     family: str = "world_valued",

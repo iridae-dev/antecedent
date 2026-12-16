@@ -825,7 +825,7 @@ def _uplift_by_score_direct(
         raise CausalValueError("assignment must contain one bool per evaluation row")
     if bins > len(values):
         raise CausalValueError("bins must be between one and the number of evaluation rows")
-    bin_ids = np.asarray(_descending_score_bins(score_values, int(bins)), dtype=np.uint64)
+    bin_ids = _descending_score_bins(score_values, int(bins))
     propensity_values = [float(propensity)] if np.isscalar(propensity) else list(propensity)
     raw = _uplift_by_score(
         values,

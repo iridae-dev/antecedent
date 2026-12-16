@@ -823,7 +823,7 @@ impl PyFittedGcm {
                  (n_variables, n_rows) array"
             )));
         }
-        let values: Vec<f64> = noise.as_array().iter().copied().collect();
+        let values: Vec<f64> = crate::float_buffers::logical(&noise).into_owned();
         let (batch, route) = detach_catch(py, move || {
             let ints = interventions_of(
                 &data,

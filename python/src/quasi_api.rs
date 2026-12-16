@@ -375,7 +375,7 @@ fn group_time_att(
     cohorts: Vec<i64>,
     clusters: Vec<String>,
 ) -> PyResult<Vec<GroupTimeAtt>> {
-    let outcome: Vec<f64> = outcome.as_array().iter().copied().collect();
+    let outcome = crate::float_buffers::logical(&outcome).into_owned();
     let returned = detach_catch(py, move || {
         antecedent::support::raw_native::group_time_att(
             &outcome, &subjects, &periods, &cohorts, &clusters,

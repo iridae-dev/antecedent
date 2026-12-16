@@ -34,6 +34,9 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Literal
 
+import numpy as np
+from numpy.typing import NDArray
+
 from . import _deprecation, _native
 from ._callback_signature import check_signature
 from ._data import as_columns, as_multi_env_columns
@@ -1387,8 +1390,18 @@ def omitted_variable_bias(
     )
 
 
-def _column(data: Mapping[str, Any], name: str) -> list[float]:
-    return [float(v) for v in data[name]]
+_FloatInput = NDArray[np.float64] | list[float]
+
+
+def _float_input(values: Sequence[float]) -> _FloatInput:
+    # Preserve the snapshot point even for iterators that reuse one scratch column.
+    if type(values) is np.ndarray and values.ndim == 1 and values.dtype == np.float64:
+        return values.copy()
+    return [float(value) for value in values]
+
+
+def _column(data: Mapping[str, Any], name: str) -> _FloatInput:
+    return _float_input(data[name])
 
 
 def omitted_variable_bias_from_data(
@@ -1444,8 +1457,8 @@ def rosenbaum_bounds(
     return _sensitivity(
         "rosenbaum",
         _sensitivity_rosenbaum(
-            [float(d) for d in differences],
-            gammas=None if gammas is None else [float(g) for g in gammas],
+            _float_input(differences),
+            gammas=None if gammas is None else _float_input(gammas),
             alpha=alpha,
             target_source=target_source,
         ),
@@ -1485,13 +1498,13 @@ def evalue_vector(
         "library, antecedent.validation.supplied_evalue_vector",
     )
 
-    def floats(values: Sequence[float] | None) -> list[float] | None:
-        return None if values is None else [float(v) for v in values]
+    def floats(values: Sequence[float] | None) -> _FloatInput | None:
+        return None if values is None else _float_input(values)
 
     return _sensitivity(
         "evalue_vector",
         _sensitivity_evalue_vector(
-            [float(e) for e in estimates],
+            _float_input(estimates),
             [str(label) for label in labels],
             lowers=floats(lowers),
             uppers=floats(uppers),
@@ -1537,7 +1550,7 @@ def evalue_posterior(
     return _sensitivity(
         "evalue_posterior",
         _sensitivity_evalue_posterior(
-            [[float(v) for v in column] for column in draws],
+            [_float_input(column) for column in draws],
             [str(label) for label in labels],
             scale=scale,
             level=level,
@@ -1582,9 +1595,9 @@ def omitted_variable_bias_vector(
     return _sensitivity(
         "omitted_variable_bias_vector",
         _sensitivity_ovb_vector(
-            [float(e) for e in estimates],
-            [float(s) for s in standard_errors],
-            [float(d) for d in dofs],
+            _float_input(estimates),
+            _float_input(standard_errors),
+            _float_input(dofs),
             [str(label) for label in labels],
             q=q,
             alpha=alpha,
@@ -1629,8 +1642,8 @@ def omitted_variable_bias_posterior(
     return _sensitivity(
         "omitted_variable_bias_posterior",
         _sensitivity_ovb_posterior(
-            [[float(v) for v in column] for column in coefficients],
-            [[float(v) for v in column] for column in bias_scale],
+            [_float_input(column) for column in coefficients],
+            [_float_input(column) for column in bias_scale],
             [str(label) for label in labels],
             level=level,
             r2yz_extreme=r2yz_extreme,
@@ -1672,10 +1685,10 @@ def mediation_sensitivity_vector(
     return _sensitivity(
         "mediation_vector",
         _sensitivity_mediation_vector(
-            [float(v) for v in treatment],
-            [float(v) for v in mediator],
-            [[float(v) for v in column] for column in outcomes],
-            [[float(v) for v in column] for column in covariates],
+            _float_input(treatment),
+            _float_input(mediator),
+            [_float_input(column) for column in outcomes],
+            [_float_input(column) for column in covariates],
             [str(label) for label in labels],
             component=component,
             temporal=temporal,
@@ -1719,10 +1732,10 @@ def mediation_path_sensitivity(
     return _sensitivity(
         "mediation_paths",
         _sensitivity_mediation_paths(
-            [float(v) for v in treatment],
-            [float(v) for v in mediator],
-            [[float(v) for v in column] for column in outcomes],
-            [[float(v) for v in column] for column in covariates],
+            _float_input(treatment),
+            _float_input(mediator),
+            [_float_input(column) for column in outcomes],
+            [_float_input(column) for column in covariates],
             [str(label) for label in labels],
             path=path,
             q=q,
@@ -1765,11 +1778,11 @@ def mediation_sensitivity_posterior(
     return _sensitivity(
         "mediation_posterior",
         _sensitivity_mediation_posterior(
-            [[float(v) for v in column] for column in beta_mediator],
-            [[float(v) for v in column] for column in sigma_total],
-            [[float(v) for v in column] for column in sigma_mediator],
-            [[float(v) for v in column] for column in rho_tilde],
-            [[float(v) for v in column] for column in total_effect],
+            [_float_input(column) for column in beta_mediator],
+            [_float_input(column) for column in sigma_total],
+            [_float_input(column) for column in sigma_mediator],
+            [_float_input(column) for column in rho_tilde],
+            [_float_input(column) for column in total_effect],
             [str(label) for label in labels],
             component=component,
             level=level,
@@ -1807,9 +1820,9 @@ def msm_parameter_sensitivity(
     return _sensitivity(
         "msm_parameters",
         _sensitivity_msm_parameters(
-            [float(v) for v in outcome],
-            [[float(v) for v in column] for column in exposures],
-            [float(v) for v in weights],
+            _float_input(outcome),
+            [_float_input(column) for column in exposures],
+            _float_input(weights),
             [str(label) for label in labels],
             q=q,
             alpha=alpha,
@@ -1856,9 +1869,9 @@ def msm_parameter_sensitivity_refit(
         "msm_parameters_refit",
         execution._call(
             _sensitivity_msm_parameters_refit,
-            [float(v) for v in outcome],
-            [[float(v) for v in column] for column in exposures],
-            [[float(v) for v in column] for column in treatments],
+            _float_input(outcome),
+            [_float_input(column) for column in exposures],
+            [_float_input(column) for column in treatments],
             [[[float(v) for v in column] for column in block] for block in numerators],
             [[[float(v) for v in column] for column in block] for block in denominators],
             [str(label) for label in labels],
@@ -1897,9 +1910,9 @@ def rosenbaum_bounds_vector(
     return _sensitivity(
         "rosenbaum_vector",
         _sensitivity_rosenbaum_vector(
-            [[float(d) for d in column] for column in differences],
+            [_float_input(column) for column in differences],
             [str(label) for label in labels],
-            gammas=None if gammas is None else [float(g) for g in gammas],
+            gammas=None if gammas is None else _float_input(gammas),
             alpha=alpha,
             family=family,
             temporal=temporal,
@@ -1927,7 +1940,7 @@ def matched_sets_sensitivity(
         _sensitivity_matched_sets(
             [([float(y) for y in outcomes], int(treated)) for outcomes, treated in sets],
             score=score,
-            gammas=None if gammas is None else [float(g) for g in gammas],
+            gammas=None if gammas is None else _float_input(gammas),
             alpha=alpha,
         ),
     )
@@ -1965,7 +1978,7 @@ def matched_design_sensitivity(
     """
     if (differences is None) == (sets is None):
         raise CausalTypeError("give exactly one of differences and sets")
-    gamma_grid = None if gammas is None else [float(g) for g in gammas]
+    gamma_grid = None if gammas is None else _float_input(gammas)
     controls = native_controls(execution, seed="seed", threads="threads")
     if sets is not None:
         if labels is not None:
@@ -1985,7 +1998,7 @@ def matched_design_sensitivity(
         return _sensitivity(
             "rosenbaum",
             _sensitivity_matched_pairs_compiled(
-                [float(d) for d in pairs],
+                _float_input(pairs),
                 gammas=gamma_grid,
                 alpha=alpha,
                 target_source=target_source,
@@ -1996,7 +2009,7 @@ def matched_design_sensitivity(
     return _sensitivity(
         "rosenbaum_vector",
         _sensitivity_matched_pair_vector_compiled(
-            [[float(d) for d in column] for column in columns],
+            [_float_input(column) for column in columns],
             [str(label) for label in labels],
             gammas=gamma_grid,
             alpha=alpha,
@@ -2060,13 +2073,13 @@ def supplied_evalue_vector(
     ``program``, the identity of the compiled program.
     """
 
-    def floats(values: Sequence[float] | None) -> list[float] | None:
-        return None if values is None else [float(v) for v in values]
+    def floats(values: Sequence[float] | None) -> _FloatInput | None:
+        return None if values is None else _float_input(values)
 
     return _sensitivity(
         "evalue_vector",
         _sensitivity_supplied_evalue_vector_compiled(
-            [float(e) for e in estimates],
+            _float_input(estimates),
             [str(label) for label in labels],
             lowers=floats(lowers),
             uppers=floats(uppers),
@@ -2101,7 +2114,7 @@ def supplied_evalue_posterior(
     return _sensitivity(
         "evalue_posterior",
         _sensitivity_supplied_evalue_posterior_compiled(
-            [[float(v) for v in column] for column in draws],
+            [_float_input(column) for column in draws],
             [str(label) for label in labels],
             scale=scale,
             level=level,
@@ -2183,9 +2196,9 @@ def supplied_omitted_variable_bias_vector(
     return _sensitivity(
         "omitted_variable_bias_vector",
         _sensitivity_supplied_ovb_vector_compiled(
-            [float(e) for e in estimates],
-            [float(s) for s in standard_errors],
-            [float(d) for d in dofs],
+            _float_input(estimates),
+            _float_input(standard_errors),
+            _float_input(dofs),
             [str(label) for label in labels],
             q=float(q),
             alpha=float(alpha),
@@ -2222,8 +2235,8 @@ def supplied_omitted_variable_bias_posterior(
     return _sensitivity(
         "omitted_variable_bias_posterior",
         _sensitivity_supplied_ovb_posterior_compiled(
-            [[float(v) for v in column] for column in coefficients],
-            [[float(v) for v in column] for column in bias_scale],
+            [_float_input(column) for column in coefficients],
+            [_float_input(column) for column in bias_scale],
             [str(label) for label in labels],
             level=float(level),
             r2yz_extreme=float(r2yz_extreme),
@@ -2262,9 +2275,9 @@ def supplied_msm_parameter_sensitivity(
     return _sensitivity(
         "msm_parameters",
         _sensitivity_supplied_msm_parameters_compiled(
-            [float(v) for v in outcome],
-            [[float(v) for v in column] for column in exposures],
-            [float(v) for v in weights],
+            _float_input(outcome),
+            [_float_input(column) for column in exposures],
+            _float_input(weights),
             [str(label) for label in labels],
             q=float(q),
             alpha=float(alpha),
@@ -2301,11 +2314,11 @@ def supplied_mediation_sensitivity_posterior(
     return _sensitivity(
         "mediation_posterior",
         _sensitivity_supplied_mediation_posterior_compiled(
-            [[float(v) for v in column] for column in beta_mediator],
-            [[float(v) for v in column] for column in sigma_total],
-            [[float(v) for v in column] for column in sigma_mediator],
-            [[float(v) for v in column] for column in rho_tilde],
-            [[float(v) for v in column] for column in total_effect],
+            [_float_input(column) for column in beta_mediator],
+            [_float_input(column) for column in sigma_total],
+            [_float_input(column) for column in sigma_mediator],
+            [_float_input(column) for column in rho_tilde],
+            [_float_input(column) for column in total_effect],
             [str(label) for label in labels],
             component=component,
             level=float(level),
@@ -2341,11 +2354,11 @@ def supplied_mediation_sensitivity_vector(
     return _sensitivity(
         "mediation_vector",
         _sensitivity_supplied_mediation_vector_compiled(
-            [float(v) for v in beta_mediator],
-            [float(v) for v in sigma_total],
-            [float(v) for v in sigma_mediator],
-            [float(v) for v in rho_tilde],
-            [float(v) for v in total_effect],
+            _float_input(beta_mediator),
+            _float_input(sigma_total),
+            _float_input(sigma_mediator),
+            _float_input(rho_tilde),
+            _float_input(total_effect),
             [str(label) for label in labels],
             component=component,
             temporal=temporal,
@@ -2474,8 +2487,8 @@ def derivative_consistency(
     wire = json.loads(
         _target_derivative_consistency(
             response,
-            [float(x) for x in points],
-            [float(d) for d in reported],
+            _float_input(points),
+            _float_input(reported),
             step=step,
             tolerance=tolerance,
         )
@@ -2499,7 +2512,7 @@ def local_linearity(
     wire = json.loads(
         _target_local_linearity(
             response,
-            [float(x) for x in points],
+            _float_input(points),
             step=step,
             tolerance=tolerance,
             slope_floor=slope_floor,
@@ -2508,7 +2521,9 @@ def local_linearity(
     return TargetCheck._from_wire(wire["report"])
 
 
-def _rows(draws: Any) -> list[list[float]]:
+def _rows(draws: Any) -> NDArray[np.float64] | list[list[float]]:
+    if type(draws) is np.ndarray and draws.ndim == 2 and draws.dtype == np.float64:
+        return draws.copy(order="C")
     return [[float(v) for v in row] for row in draws]
 
 
@@ -2568,7 +2583,7 @@ def posterior_predictive_target(
     wire = json.loads(
         _target_posterior_predictive(
             [str(label) for label in labels],
-            [float(v) for v in observed],
+            _float_input(observed),
             _rows(draws),
             _rows(replicated),
             alpha=alpha,
@@ -2639,7 +2654,7 @@ def supplied_posterior_predictive_target(
     wire = json.loads(
         _target_supplied_posterior_predictive_compiled(
             [str(label) for label in labels],
-            [float(v) for v in observed],
+            _float_input(observed),
             _rows(draws),
             _rows(replicated),
             alpha=float(alpha),

@@ -37,9 +37,9 @@ fn estimate_observational_network_exposure(
     propensity_to: PyReadonlyArray1<'_, f64>,
     propensity_provenance: String,
 ) -> PyResult<ObservationalExposureResult> {
-    let y = outcome.as_array().iter().copied().collect::<Vec<_>>();
-    let from_p = propensity_from.as_array().iter().copied().collect::<Vec<_>>();
-    let to_p = propensity_to.as_array().iter().copied().collect::<Vec<_>>();
+    let y = crate::float_buffers::logical(&outcome).into_owned();
+    let from_p = crate::float_buffers::logical(&propensity_from).into_owned();
+    let to_p = crate::float_buffers::logical(&propensity_to).into_owned();
     let mapping = match exposure.as_str() {
         "neighbor_count" => ExposureMapping::NeighborCount,
         "neighbor_fraction" => ExposureMapping::NeighborFraction,

@@ -41,7 +41,7 @@ fn estimate_saturation_interference(
     low_neighbors: f64,
     high_neighbors: f64,
 ) -> PyResult<(ExposureEstimate, ExposureEstimate, ExposureEstimate)> {
-    let y = outcome.as_array().iter().copied().collect::<Vec<_>>();
+    let y = crate::float_buffers::logical(&outcome).into_owned();
     let mapping = match exposure.as_str() {
         "neighbor_count" => ExposureMapping::NeighborCount,
         "neighbor_fraction" => ExposureMapping::NeighborFraction,

@@ -279,7 +279,7 @@ fn external_aipw_crossfit(
     }
     let y = copy_numeric_array(&y);
     let t = copy_numeric_array(&t);
-    let fold_ids = fold_ids.as_array().iter().copied().collect::<Vec<_>>();
+    let fold_ids = crate::float_buffers::logical(&fold_ids).into_owned();
     let weights = weights.as_ref().map(copy_numeric_array);
     let outcome_weights = learner_weights(py, &outcome, "regression")?;
     let treatment_weights = learner_weights(py, &treatment, "binary_probability")?;
@@ -342,7 +342,7 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 fn copy_numeric_array(values: &PyReadonlyArray1<'_, f64>) -> Vec<f64> {
-    values.as_array().iter().copied().collect()
+    crate::float_buffers::logical(values).into_owned()
 }
 
 fn learner_table(
