@@ -143,6 +143,18 @@ impl Neighbourhood {
         mapping: &ExposureMapping,
     ) -> Self {
         let own_block = blocks.block_of[unit];
+        // For unweighted edges into distinct other blocks, there is
+        // exactly one value group. Keep block order for Bernoulli sums.
+        if !edges.is_empty() && !matches!(mapping, ExposureMapping::WeightedNeighborExposure) {
+            let mut members: Vec<_> =
+                edges.iter().map(|&(source, _)| blocks.block_of[source]).collect();
+            members.sort_unstable();
+            if members.binary_search(&own_block).is_err()
+                && members.windows(2).all(|pair| pair[0] != pair[1])
+            {
+                return Self { own_value: 0.0, others: vec![(1.0, members)] };
+            }
+        }
         let mut own_value = 0.0;
         // Per-block values, summed in edge order within each block.
         let mut by_block: BTreeMap<usize, f64> = BTreeMap::new();

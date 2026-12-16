@@ -15,3 +15,7 @@ Baseline 8e551259a1. The [native measurements](native-results.md) put the 10,000
 | **2. reuse the treated count law across equal neighborhood sizes** | | | |
 | count-0 | 16023 | 13922 | 1.15× |
 | count-1 | 19082 | 13690 | 1.39× |
+| **3. group distinct unweighted neighbor blocks without ordered maps** | | | |
+| cluster-quote | 2490 | 1337 | 1.86× |
+| cluster-0 | 4983 | 2451 | 2.03× |
+| cluster-1 | 4995 | 2523 | 1.98× |
