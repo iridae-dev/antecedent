@@ -62,7 +62,7 @@ from pathlib import Path
 
 import _paths  # noqa: F401
 import formal_receipts
-from _repo import REPO_ROOT, load_toml, test_target
+from _repo import REPO_ROOT, load_toml, scientific_target_feature_args, test_target
 from formal_receipts import clean_environment, committed_source
 
 CAMPAIGN = Path("assurance/adversarial/adversarial_campaign.toml")
@@ -397,6 +397,13 @@ def _kernel_target(root: Path, case: dict) -> tuple[str, str | None, str]:
     return package, *test_target(crate, paths[0].stem, root)
 
 
+def _kernel_features(root: Path, case: dict) -> list[str]:
+    _, target, _ = _kernel_target(root, case)
+    crate = _case_files(root, "kernel", case["test"])[0].relative_to(root).parts[1]
+    selection = ["--test", target] if target else ["--lib"]
+    return scientific_target_feature_args(root / "crates" / crate / "Cargo.toml", selection)
+
+
 def _run_group(root: Path, runner: str, spec: dict, cases: list[dict],
                env: dict[str, str] | None = None) -> dict[str, str]:
     command = list(spec["command"])
@@ -408,10 +415,11 @@ def _run_group(root: Path, runner: str, spec: dict, cases: list[dict],
             return {case["id"]: "not run" for case in cases}
         try:
             package, target, prefix = _kernel_target(root, cases[0])
+            features = _kernel_features(root, cases[0])
         except (ValueError, KeyError, OSError):
             return {cases[0]["id"]: "not run"}
         marker = cases[0]["assertion"]
-        command += ["-p", package] + (["--test", target] if target else ["--lib"])
+        command += ["-p", package] + (["--test", target] if target else ["--lib"]) + features
     if "case_args" in spec:
         test = cases[0]["test"]
         command += [arg.format(test=test, module=test.replace(".", "/") + ".lean")
@@ -1339,18 +1347,21 @@ class SchemataBuild:
             spec = runners["facade"]
             out.append(("facade", spec["command"] + ["--no-run", "--message-format=json"],
                         self.copy / spec["directory"]))
-        targets = sorted({_kernel_target(self.root, case)[:2] for case in self.cases.values()
-                          if case["runner"] == "kernel"}, key=lambda item: (item[0], item[1] or ""))
-        packages = sorted({package for package, target in targets if target is None})
-        if packages:
+        targets = sorted({(*_kernel_target(self.root, case)[:2], tuple(_kernel_features(self.root, case)))
+                          for case in self.cases.values() if case["runner"] == "kernel"},
+                         key=lambda item: (item[0], item[1] or "", item[2]))
+        lib_features = {features for _, target, features in targets if target is None}
+        for features in sorted(lib_features):
             spec = runners["kernel"]
+            packages = sorted({package for package, target, args in targets
+                               if target is None and args == features})
             select = [arg for package in packages for arg in ("-p", package)]
-            out.append(("kernel", spec["command"] + select + ["--lib", "--no-run", "--message-format=json"],
+            out.append(("kernel", spec["command"] + select + ["--lib", *features, "--no-run", "--message-format=json"],
                         self.copy / spec["directory"]))
-        for package, target in targets:
+        for package, target, features in targets:
             if target is not None:
                 spec = runners["kernel"]
-                out.append(("kernel", spec["command"] + ["-p", package, "--test", target,
+                out.append(("kernel", spec["command"] + ["-p", package, "--test", target, *features,
                             "--no-run", "--message-format=json"], self.copy / spec["directory"]))
         return out
 

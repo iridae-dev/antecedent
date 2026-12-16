@@ -67,6 +67,29 @@ class AdversarialCheckTest(unittest.TestCase):
             case = {"id": "test", "test": "check_scope", "assertion": "property"}
             self.assertEqual(adversarial._kernel_target(root, case), ("real", "suite_small", "member::"))
 
+    def test_kernel_features_follow_selected_cargo_target_in_both_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            package = root / "crates" / "example"
+            tests = package / "tests"
+            tests.mkdir(parents=True)
+            (package / "Cargo.toml").write_text(
+                '[package]\nname = "real"\n[features]\ndevelopment = []\nspecial = []\n'
+                '[[test]]\nname = "suite_small"\nrequired-features = ["special"]\n')
+            (tests / "suite_small.rs").write_text('#[path = "member.rs"] mod member;')
+            (tests / "member.rs").write_text('#[test] fn check_scope() {}')
+            case = {"id": "test", "runner": "kernel", "test": "check_scope", "assertion": "property"}
+            spec = {"command": ["cargo", "test"], "directory": ".", "case_args": ["--", "{test}"]}
+            self.assertEqual(adversarial._kernel_features(root, case), ["--features", "development,special"])
+            build = adversarial.SchemataBuild(root, {"cases": [case], "runners": {"kernel": spec}}, root, {"test"})
+            self.assertEqual(build.commands()[0][1], ["cargo", "test", "-p", "real", "--test", "suite_small",
+                                                      "--features", "development,special", "--no-run", "--message-format=json"])
+            process = mock.Mock(returncode=0)
+            process.communicate.return_value = ("test member::check_scope ... ok\n", "")
+            with mock.patch.object(adversarial.subprocess, "Popen", return_value=process) as run:
+                self.assertEqual(adversarial._run_group(root, "kernel", spec, [case]), {"test": "passed"})
+            self.assertIn("development,special", run.call_args.args[0])
+
     def test_a_broken_campaign_fails(self):
         def kind(c):
             c["cases"][0]["kind"] = "decorative"
