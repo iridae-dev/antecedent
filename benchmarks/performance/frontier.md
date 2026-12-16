@@ -1,0 +1,14 @@
+# Focused workload coverage
+
+Starting revision 9228addf62. Coverage gaps motivated the fixtures. Measurements are wall microseconds on arm64 macOS, rustc 1.97.1, optimized with thin LTO. Each row gives medians of seven alternating pairs against the immediately preceding implementation. Timings overlap and should not be multiplied. Every stage also compares the whole probe output against its initial reference. No full workspace build.
+
+## Multitype event processes
+
+The [native Hawkes measurements](route-stage-results.md#hawkes-event-processes) motivated the [event probe](frontier_events.rs). It uses 2,048 irregular arrivals, one left-history event and 2, 8 or 17 types. Common rates are 1.2, mixed rates vary by directed edge. Timers cover four likelihood or offspring calls, 32 observed-information checks, 80 gradients or two complete fits. Both fit fixtures converge. Output includes likelihood and gradient bits, fit and offspring records in round-trip Rust debug format, identification flags and remaining work. The harness extracts the production numerical methods and provides minimal history and error containers, an uncancelled context and a large work counter. These timings exclude validation of the input history, dispatch and serialization.
+
+| Workload | Before µs | After µs | Ratio |
+| --- | ---: | ---: | ---: |
+| **1. share exponential factors across identical Hawkes rates** | | | |
+| likelihood-common-2 | 456 | 350 | 1.30× |
+| likelihood-common-8 | 3364 | 615 | 5.47× |
+| likelihood-common-17 | 14232 | 1404 | 10.14× |

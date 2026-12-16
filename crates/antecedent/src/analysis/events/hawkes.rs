@@ -199,6 +199,7 @@ pub(super) fn solve(mut matrix: Vec<f64>, mut rhs: Vec<f64>, tolerance: f64) -> 
 struct HistoryState<'a> {
     time: f64,
     decay: &'a [f64],
+    common_rate: Option<f64>,
     values: Vec<f64>,
     n: usize,
 }
@@ -206,7 +207,11 @@ struct HistoryState<'a> {
 impl<'a> HistoryState<'a> {
     fn at(history: &EventHistory, decay: &'a [f64], time: f64, arrivals: &[Arrival]) -> Self {
         let n = history.catalog.len();
-        let mut state = Self { time, decay, values: vec![0.0; n * n], n };
+        let common_rate = decay
+            .first()
+            .copied()
+            .filter(|rate| decay.iter().all(|d| d.to_bits() == rate.to_bits()));
+        let mut state = Self { time, decay, common_rate, values: vec![0.0; n * n], n };
         for event in arrivals {
             for i in 0..n {
                 let k = i * n + event.kind;
@@ -219,6 +224,23 @@ impl<'a> HistoryState<'a> {
 
     fn advance(&mut self, time: f64, integral: &mut [f64]) {
         let elapsed = time - self.time;
+        if let Some(rate) = self.common_rate {
+            // Equal rates share both exponentials. Keep the product before
+            // division in the compensator, including for very small gaps.
+            let exponent = -rate * elapsed;
+            let factor = exponent.exp();
+            if !integral.is_empty() {
+                let area = -exponent.exp_m1();
+                for (total, value) in integral.iter_mut().zip(&self.values) {
+                    *total += value * area / rate;
+                }
+            }
+            for value in &mut self.values {
+                *value *= factor;
+            }
+            self.time = time;
+            return;
+        }
         for (k, value) in self.values.iter_mut().enumerate() {
             let exponent = -self.decay[k] * elapsed;
             if let Some(total) = integral.get_mut(k) {

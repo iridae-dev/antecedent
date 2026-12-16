@@ -1,0 +1,25 @@
+"""Build individual production kernels from a checkout or Git revision."""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+here = Path(__file__).resolve().parent
+family, rev, output = sys.argv[1:]
+dest = Path(output).parent
+def read(path):
+    if rev == "-":
+        return Path(path).read_text()
+    return subprocess.check_output(["git", "show", f"{rev}:{path}"], text=True)
+
+if family == "events":
+    s = read("crates/antecedent/src/analysis/events/hawkes.rs")
+    s = s[:s.index("pub(super) const FORECAST")] + s[s.index("pub(super) fn horizon_factor"):s.index("/// Piecewise-constant")]
+    s = re.sub(r"^(use serde|#\[serde|//!|use antecedent_core::execution).*", "", s, flags=re.M)
+    s = s.replace(", Serialize, Deserialize", "").replace(", Serialize", "")
+    (dest / "events_body.rs").write_text(s)
+main = dest / (family + ".rs")
+main.write_bytes((here / ("frontier_" + family + ".rs")).read_bytes())
+subprocess.run(["rustc", "--edition", "2024", "-O", "-C", "lto=thin", "-Adead_code", "-Aunused_imports", main,
+                "--extern", "antecedent_core=target/release/libantecedent_core.rlib",
+                "-L", "dependency=target/release/deps", "-o", output], check=True)
