@@ -14,8 +14,39 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ANALYSIS = ROOT / "crates/antecedent/src/analysis"
+FACADE = ROOT / "crates/antecedent/src"
+ANALYSIS = FACADE / "analysis"
 PYTHON = ROOT / "python/antecedent"
+
+
+def public_plans():
+    """Include expanded macros, generic specializations and hand-written plans.
+
+    The checked-in facade snapshot is produced by gate_public_api.py. Include
+    evaluation verbs even on receivers without a lowered() accessor. They are
+    candidates for review, including some consumers of already fitted results.
+    """
+    snapshot = ROOT / "release/public_api/antecedent.txt"
+    receivers = {}
+    for line in snapshot.read_text().splitlines():
+        if not line.startswith("pub fn <"):
+            continue
+        receiver, sep, signature = line[len("pub fn <") :].partition(">::fn ")
+        if not sep:
+            continue
+        method = re.match(r"\w+", signature)
+        if method:
+            receivers.setdefault(receiver, set()).add(method.group())
+    return {
+        receiver: sorted(methods)
+        for receiver, methods in sorted(receivers.items())
+        if "lowered" in methods
+        or any(
+            method.partition("_")[0]
+            in {"execute", "run", "fit", "estimate", "search", "evaluate"}
+            for method in methods
+        )
+    }
 
 
 def inventory():
@@ -45,7 +76,7 @@ def inventory():
     compilers = []
     generic = []
     terminals = []
-    for p in sorted(ANALYSIS.rglob("*.rs")):
+    for p in sorted(FACADE.rglob("*.rs")):
         source = p.read_text()
         path = str(p.relative_to(ROOT))
         for block in re.findall(r"compiled_terminal!\s*\{(.*?)\n\}", source, re.DOTALL):
@@ -109,6 +140,7 @@ def inventory():
         "scientific_families": [(k, f, n) for (k, f), n in sorted(families.items())],
         "sealed_operations": routes,
         "compiled_terminals": terminals,
+        "public_plan_and_execution_candidates": public_plans(),
         "rust_compile_or_prepare_methods": generic,
         "named_rust_compilers_and_possible_bindings": compilers,
         "python_preparation_entries": python,
