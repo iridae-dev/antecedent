@@ -617,19 +617,46 @@ pub fn diagnose_data_unsealed(
         .map(|v| data.column(v.id))
         .collect::<Result<Vec<_>, _>>()?;
     let mut missing = vec![0_usize; width];
-    let mut complete = 0;
-    for row in 0..n {
-        if row % 1024 == 0 && ctx.cancellation.is_cancelled() {
-            return Err(DataDiagnosticsError::Cancelled);
+    // On complete tables the column buffers prove completeness without
+    // constructing per-row flags. A single missing value needs the row union.
+    let mut complete = n;
+    for view in &views {
+        if !view.validity().is_all_valid() {
+            complete = 0;
+            break;
         }
-        let mut all = true;
-        for (index, view) in views.iter().enumerate() {
-            if !observed(*view, row) {
-                missing[index] += 1;
-                all = false;
+        let values: &[f64] = match view {
+            ColumnView::Float64(c) => &c.values,
+            ColumnView::FixedVector(c) => &c.values,
+            _ => continue,
+        };
+        for block in values.chunks(1024) {
+            if ctx.cancellation.is_cancelled() {
+                return Err(DataDiagnosticsError::Cancelled);
+            }
+            if !block.iter().fold(true, |valid, x| valid & x.is_finite()) {
+                complete = 0;
+                break;
             }
         }
-        complete += usize::from(all);
+        if complete == 0 {
+            break;
+        }
+    }
+    if complete != n {
+        for row in 0..n {
+            if row % 1024 == 0 && ctx.cancellation.is_cancelled() {
+                return Err(DataDiagnosticsError::Cancelled);
+            }
+            let mut all = true;
+            for (index, view) in views.iter().enumerate() {
+                if !observed(*view, row) {
+                    missing[index] += 1;
+                    all = false;
+                }
+            }
+            complete += usize::from(all);
+        }
     }
     report.rows_complete = Some(complete);
     report.check(
@@ -776,18 +803,34 @@ fn profile_columns(
         } else {
             scalars.reserve(sample.len());
         }
-        let mut values = vec![];
-        for (sample_index, &row) in sample.iter().enumerate() {
-            if sample_index % 1024 == 0 && ctx.cancellation.is_cancelled() {
-                return Err(DataDiagnosticsError::Cancelled);
-            }
-            if let Some(key) = cell(*view, row) {
-                match key {
-                    CellKey::Scalar(word) => scalars.push(word),
-                    CellKey::Vector(words) => vectors.push(words),
+        let mut values = Vec::new();
+        if let ColumnView::Float64(c) = view
+            && missing[index] == 0
+        {
+            values.reserve(sample.len());
+            for chunk in sample.chunks(1024) {
+                if ctx.cancellation.is_cancelled() {
+                    return Err(DataDiagnosticsError::Cancelled);
                 }
-                if let Some(value) = numeric(*view, row) {
-                    values.push(value);
+                for &row in chunk {
+                    let x = c.values[row];
+                    scalars.push(float_key(x));
+                    values.push(x);
+                }
+            }
+        } else {
+            for (sample_index, &row) in sample.iter().enumerate() {
+                if sample_index % 1024 == 0 && ctx.cancellation.is_cancelled() {
+                    return Err(DataDiagnosticsError::Cancelled);
+                }
+                if let Some(key) = cell(*view, row) {
+                    match key {
+                        CellKey::Scalar(word) => scalars.push(word),
+                        CellKey::Vector(words) => vectors.push(words),
+                    }
+                    if let Some(value) = numeric(*view, row) {
+                        values.push(value);
+                    }
                 }
             }
         }

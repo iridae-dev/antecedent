@@ -385,3 +385,20 @@ Six sealed profiles per batch, 17 alternating pairs against the previous diagnos
 | profile-100000x4-1 | 11020 | 10976 | 1.00× |
 | profile-4096x12-0 | 5953 | 5340 | 1.11× |
 | profile-4096x12-1 | 11429 | 11675 | 0.98× |
+
+## Complete-column scan
+
+Same six reports and 17 alternating pairs after bounded counting. Check validity and finite blocks first, then gather complete floating columns in the original sample order. Incomplete tables still need the exact row union. All ten tests passed and report bytes matched. The last missing-data baseline was unusually noisy and its ratio should not be extrapolated.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| profile-1000x3-0 | 418 | 296 | 1.41× |
+| profile-1000x3-1 | 967 | 972 | 0.99× |
+| profile-10000x3-0 | 1701 | 978 | 1.74× |
+| profile-10000x3-1 | 3881 | 3908 | 0.99× |
+| profile-10000x6-0 | 3265 | 1920 | 1.70× |
+| profile-10000x6-1 | 6573 | 6580 | 1.00× |
+| profile-100000x4-0 | 8360 | 1591 | 5.25× |
+| profile-100000x4-1 | 11137 | 11361 | 0.98× |
+| profile-4096x12-0 | 5470 | 3736 | 1.46× |
+| profile-4096x12-1 | 34265 | 12120 | 2.83× |
