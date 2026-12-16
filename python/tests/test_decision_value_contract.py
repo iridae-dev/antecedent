@@ -667,3 +667,80 @@ def test_importing_a_deciding_module_loads_no_learning(module):
     )
     run = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True)
     assert run.returncode == 0, run.stderr
+
+
+@pytest.mark.parametrize("route", ["exact", "certified"])
+def test_prepared_tradeoff_repeats_scoring_and_preserves_cancellation(route):
+    import json
+
+    from antecedent import Execution, ResourceLimits
+    from antecedent.errors import CausalResourceError
+    from antecedent.state import CancellationToken
+
+    value = (
+        _range_value()
+        if route == "exact"
+        else decision.Value(decision.exp(0.1 * BENEFIT) - HARM, units="qaly")
+    )
+    contract = _value_contract(value)
+    source = _source()
+    fresh = require_success(contract.evaluate(source))
+    plan = contract.prepare(source)
+    token = CancellationToken()
+    token.cancel()
+    cancelled = Execution(cancel=token)
+    with pytest.raises(decision.PreferenceRefusal) as original:
+        require_success(contract.evaluate(source, execution=cancelled))
+    with pytest.raises(decision.PreferenceRefusal) as repeated:
+        require_success(plan.run(execution=cancelled))
+    assert repeated.value.detail == original.value.detail
+    assert repeated.value.reason_code == original.value.reason_code
+    with pytest.raises(CausalResourceError):
+        require_success(plan.run(execution=Execution(limits=ResourceLimits(memory_bytes=1))))
+    first = require_success(plan.run())
+    second = require_success(plan.run())
+    assert first is not second
+    for result in (first, second):
+        assert result.route == fresh.route == route
+        assert bytes(result.export()) == bytes(fresh.export())
+        assert json.dumps(result._body, sort_keys=True, allow_nan=False) == json.dumps(
+            fresh._body, sort_keys=True, allow_nan=False
+        )
+    structures = decision.Structures.graph_dependent(
+        [Claim.evaluated("first", source), Claim.evaluated("second", _source())]
+    )
+    expected = require_success(contract.evaluate(structures))
+    prepared = contract.prepare(structures)
+    for _ in range(2):
+        result = require_success(prepared.run())
+        assert result._body == expected._body
+        with pytest.raises(decision.PreferenceRefusal) as error:
+            result.export()
+        assert error.value.reason_code == "route_not_supported"
+
+
+def test_prepared_mean_and_viewpoints_retain_options_and_export_rules():
+    columns = tuple(_quantity(q.variable_id, q.units, q.regime_id, "mean") for q in COLUMNS)
+    actions = tuple(
+        decision.Action(name, inputs={"benefit": columns[i], "harm": columns[i + 1]})
+        for name, i in [("treat", 0), ("wait", 2)]
+    )
+    value = _range_value(0.5, 1.5)
+    contract = _value_contract(value, actions=actions)
+    means = MeanSource(columns, (2.0, 0.5, 1.0, 0.0), "grid", "grid-1", "checked-contract")
+    fresh = require_success(contract.evaluate(means))
+    replay = require_success(contract.prepare(means).run())
+    assert replay._body == fresh._body
+    with pytest.raises(decision.PreferenceRefusal) as error:
+        replay.export()
+    assert error.value.reason_code == "route_not_supported"
+    joint = _value_contract(value)
+    measure = decision.Measure.viewpoints(
+        {"clinician": {"harm_weight": 0.75}, "patient": {"harm_weight": 1.25}},
+        assumption="panel_viewpoints",
+    )
+    source = _source()
+    options = dict(measure=measure, tie_tolerance=1e-8, vertex_cap=128)
+    expected = require_success(joint.evaluate(source, **options))
+    plan = joint.prepare_evaluation(source, **options)
+    assert bytes(require_success(plan.run()).export()) == bytes(expected.export())

@@ -6,8 +6,10 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from . import _native
 from ._decision_sources import _mean_wire, resolve_source
 from ._decision_tradeoff_results import TradeoffDecision
 from ._decision_value import Measure, Structures, _raise
@@ -22,6 +24,7 @@ from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
 from .external import BoundExternalClaim
 from .joint_distribution import JointDistributionArtifact
+from .outcomes import Outcome, as_outcome, outcome_from_error
 from .results.sources import MeanSource
 
 if TYPE_CHECKING:
@@ -108,6 +111,39 @@ def resolve_tradeoff_source(
     )
 
 
+def _tradeoff_request(
+    contract: Any,
+    source: Any,
+    *,
+    measure: Measure | None = None,
+    tie_tolerance: float | None = None,
+    vertex_cap: int | None = None,
+    max_boxes: int | None = None,
+    min_width_fraction: float | None = None,
+    program: ProgramBinding | None = None,
+    outcome_units: str | None = None,
+    dose_units: str | None = None,
+    population: str = "target",
+    execution: Execution | None = None,
+) -> tuple[Execution, Any, dict[str, Any] | None, dict[str, Any], str, str | None, str]:
+    execution = resolve_execution(execution)
+    resolved = resolve_tradeoff_source(
+        contract,
+        source,
+        program=program,
+        outcome_units=outcome_units,
+        dose_units=dose_units,
+        population=population,
+        execution=execution,
+    )
+    measure_wire = tradeoff_measure(contract, measure)
+    options = _options(tie_tolerance, vertex_cap, max_boxes, min_width_fraction)
+    contract_json = json.dumps(contract._tradeoff_wire())
+    measure_json = None if measure_wire is None else json.dumps(measure_wire)
+    options_json = json.dumps(options)
+    return execution, resolved, measure_wire, options, contract_json, measure_json, options_json
+
+
 def evaluate_tradeoff(
     contract: Any,
     source: Any,
@@ -124,21 +160,22 @@ def evaluate_tradeoff(
     execution: Execution | None = None,
 ) -> TradeoffDecision:
     """Decide across every admissible value of the trade-offs on a source in hand."""
-    execution = resolve_execution(execution)
-    resolved = resolve_tradeoff_source(
-        contract,
-        source,
-        program=program,
-        outcome_units=outcome_units,
-        dose_units=dose_units,
-        population=population,
-        execution=execution,
+    execution, resolved, measure_wire, options, contract_json, measure_json, options_json = (
+        _tradeoff_request(
+            contract,
+            source,
+            measure=measure,
+            tie_tolerance=tie_tolerance,
+            vertex_cap=vertex_cap,
+            max_boxes=max_boxes,
+            min_width_fraction=min_width_fraction,
+            program=program,
+            outcome_units=outcome_units,
+            dose_units=dose_units,
+            population=population,
+            execution=execution,
+        )
     )
-    measure_wire = tradeoff_measure(contract, measure)
-    options = _options(tie_tolerance, vertex_cap, max_boxes, min_width_fraction)
-    contract_json = json.dumps(contract._tradeoff_wire())
-    measure_json = None if measure_wire is None else json.dumps(measure_wire)
-    options_json = json.dumps(options)
     if isinstance(resolved, Structures):
         claims = [c._wire() for c in resolved.claims]
         sources = [None if c.source is None else c.source._native for c in resolved.claims]
@@ -166,6 +203,84 @@ def evaluate_tradeoff(
     _raise(refusal)
     assert body is not None
     return TradeoffDecision(contract, resolved, json.loads(body), measure_wire, options)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedTradeoff:
+    """A retained exact or certified decision over the declared trade-off ranges."""
+
+    _contract: Any
+    _source: Any
+    _program: _native.PreparedTradeoff
+    _measure: dict[str, Any] | None
+    _options: dict[str, Any]
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> Outcome[TradeoffDecision]:
+        """Recheck the source and score all admissible values under the current policy."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        try:
+            if isinstance(self._source, MeanSource):
+                self._source._validated_original()
+            body, refusal = policy._call(self._program.run, policy.cancel)
+            _raise(refusal)
+            assert body is not None
+            return as_outcome(
+                TradeoffDecision(
+                    self._contract, self._source, json.loads(body), self._measure, self._options
+                )
+            )
+        except Exception as error:
+            return outcome_from_error(error, operation="evaluate")
+
+
+def prepare_tradeoff(
+    contract: Any,
+    source: Any,
+    *,
+    measure: Measure | None = None,
+    tie_tolerance: float | None = None,
+    vertex_cap: int | None = None,
+    max_boxes: int | None = None,
+    min_width_fraction: float | None = None,
+    program: ProgramBinding | None = None,
+    outcome_units: str | None = None,
+    dose_units: str | None = None,
+    population: str = "target",
+    execution: Execution | None = None,
+) -> PreparedTradeoff:
+    """Bind the source and lower the answering route before evaluating any action."""
+    execution, resolved, measure_wire, options, contract_json, measure_json, options_json = (
+        _tradeoff_request(
+            contract,
+            source,
+            measure=measure,
+            tie_tolerance=tie_tolerance,
+            vertex_cap=vertex_cap,
+            max_boxes=max_boxes,
+            min_width_fraction=min_width_fraction,
+            program=program,
+            outcome_units=outcome_units,
+            dose_units=dose_units,
+            population=population,
+            execution=execution,
+        )
+    )
+    inputs: dict[str, Any]
+    if isinstance(resolved, Structures):
+        claims = [c._wire() for c in resolved.claims]
+        sources = [None if c.source is None else c.source._native for c in resolved.claims]
+        inputs = {"structures": (resolved.kind, json.dumps(claims), sources)}
+    elif isinstance(resolved, JointDistributionArtifact):
+        inputs = {"law": resolved._native}
+    else:
+        inputs = {"means": json.dumps(_mean_wire(resolved))}
+    plan, refusal = execution._call(
+        _native.prepare_preferences, contract_json, measure_json, options_json, **inputs
+    )
+    _raise(refusal)
+    assert plan is not None
+    return PreparedTradeoff(contract, resolved, plan, measure_wire, options, execution)
 
 
 def replay_tradeoff(

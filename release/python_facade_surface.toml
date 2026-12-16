@@ -5643,7 +5643,7 @@ python = "native:python/src/temporal_api.rs"
 rust = "antecedent::analysis::tradeoff_decision_programs::compile_tradeoff_decision"
 kind = "fn"
 status = "bound"
-python = "native:python/src/preferences_api.rs"
+python = "antecedent.decision.Contract.prepare_evaluation"
 
 [[entry]]
 rust = "antecedent::analysis::tradeoff_decision_programs::compile_tradeoff_decision_with_accepted"
@@ -5655,7 +5655,7 @@ reason = "A compiled-program entry with no Python entry of its own yet; it compu
 rust = "antecedent::analysis::tradeoff_decision_programs::compile_tradeoff_structural_decision"
 kind = "fn"
 status = "bound"
-python = "native:python/src/preferences_api.rs"
+python = "antecedent.decision.Contract.prepare_evaluation"
 
 [[entry]]
 rust = "antecedent::analysis::transport_identification::compile_transport_identification"

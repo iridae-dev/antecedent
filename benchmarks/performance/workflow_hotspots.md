@@ -1106,3 +1106,25 @@ effects took 8.7% longer, and the other fresh increases were below 1%.
 338 focused Python tests passed with one measurement-only case deselected.
 The tests include changed cohort means, extrapolation acceptance, cancelled
 and memory-limited runs, retry, and the original source execution identity.
+
+### Trade-off decisions
+
+Run `workflow_hotspots/python_tradeoff.py` with python/tests and the
+optimized binding on PYTHONPATH. Median µs for 9 preparations and 31
+alternating pairs. Previous fresh timings came from 31317a6d5a in a
+separate process. The focused builds used cached dependencies as above.
+
+| Route and source | Previous fresh | Prepare | Fresh | Retained | Fresh / retained |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Exact, joint | 252.9 | 153.5 | 263.9 | 113.8 | 2.32× |
+| Exact, two structures | 381.9 | 162.2 | 385.5 | 231.3 | 1.67× |
+| Certified, joint | 204.7 | 138.5 | 215.1 | 77.5 | 2.78× |
+| Certified, two structures | 302.1 | 145.7 | 300.3 | 152.0 | 1.98× |
+| Explicit viewpoints | 264.3 | 157.1 | 272.5 | 111.9 | 2.44× |
+| Exact, means | 257.8 | 184.4 | 274.5 | 91.5 | 3.00× |
+
+Six previous signatures matched. Each comparison includes the sorted
+finite JSON body and exported bytes for joint-law decisions outside
+timing. Every run repeats the scoring and structural checks. Fresh
+timings increased by up to 6.5% for means. Tests cover both cancellation
+details, resource refusal, retries and the restrictions on export.

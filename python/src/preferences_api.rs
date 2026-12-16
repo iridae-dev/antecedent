@@ -38,7 +38,8 @@ use antecedent::analysis::preference_decision::{
 };
 use antecedent::analysis::propagation_chain::{PropagationChain, PropagationChainRecordWire};
 use antecedent::analysis::tradeoff_decision_programs::{
-    TerminalError, compile_tradeoff_decision, compile_tradeoff_structural_decision,
+    CompiledTradeoffDecision, CompiledTradeoffStructures, TerminalError, compile_tradeoff_decision,
+    compile_tradeoff_structural_decision,
 };
 use antecedent::contract::ExternalRefusal;
 use antecedent::design::decision_artifact::{
@@ -1250,6 +1251,103 @@ fn preference_claim_joint_artifact(
     })
 }
 
+enum TradeoffProgram {
+    Single(CompiledTradeoffDecision),
+    Structural(CompiledTradeoffStructures),
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedTradeoff {
+    program: TradeoffProgram,
+    declarations: Vec<(&'static str, usize)>,
+}
+
+#[pymethods]
+impl PreparedTradeoff {
+    fn run(&self, cancel: Option<crate::PyCancellationToken>) -> PyResult<Reply> {
+        crate::catch_ffi(|| {
+            for &(label, size) in &self.declarations {
+                crate::bridge::check_declared_len(size, &format!("{label} declaration"))?;
+            }
+            let ctx = crate::transport_common::execution_context(0, None, cancel);
+            let result = match &self.program {
+                TradeoffProgram::Single(program) => match program.execute(&ctx) {
+                    Ok(value) => Ok(evaluation_json(&value, program.contract())),
+                    Err(TerminalError::Kernel(error)) => Err(refusal(&error.to_refusal())),
+                    Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+                },
+                TradeoffProgram::Structural(program) => match program.execute(&ctx) {
+                    Ok(value) => Ok(structural_json(&value, program.contract())),
+                    Err(TerminalError::Kernel(error)) => Err(refusal(&error.to_refusal())),
+                    Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+                },
+            };
+            Ok(reply(result))
+        })
+    }
+}
+
+/// Compile the exact or certified route without evaluating any action.
+#[pyfunction]
+#[pyo3(signature = (contract_json, measure_json, options_json, *, law=None, means=None, structures=None))]
+fn prepare_preferences(
+    contract_json: &str,
+    measure_json: Option<&str>,
+    options_json: &str,
+    law: Option<&PyJointDistributionArtifact>,
+    means: Option<&str>,
+    structures: Option<(&str, &str, Vec<Option<PyRef<'_, PyJointDistributionArtifact>>>)>,
+) -> PyResult<(Option<PreparedTradeoff>, Option<String>)> {
+    crate::catch_ffi(|| {
+        let contract = contract_from(contract_json)?;
+        let measure = measure_opt(measure_json)?;
+        let options = options_from(options_json)?;
+        let mut declarations = vec![("preference contract", contract_json.len())];
+        if let Some(text) = measure_json {
+            declarations.push(("measure", text.len()));
+        }
+        declarations.push(("decision options", options_json.len()));
+        let ctx = crate::transport_common::execution_context(0, None, None);
+        let program = match (law, means, structures) {
+            (None, None, Some((kind, text, sources))) => {
+                check_declared_size(text, "structures")?;
+                declarations.push(("structures", text.len()));
+                let claims = match supplied_claims(kind, text, &sources, "structures") {
+                    Ok(claims) => claims,
+                    Err(error) => return Ok((None, Some(error))),
+                };
+                match compile_tradeoff_structural_decision(contract, measure, options, claims, &ctx)
+                {
+                    Ok(plan) => TradeoffProgram::Structural(plan),
+                    Err(TerminalError::Kernel(error)) => {
+                        return Ok((None, Some(refusal(&error.to_refusal()))));
+                    }
+                    Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+                }
+            }
+            (law, means, None) => {
+                let source = match (law, means) {
+                    (Some(source), None) => ContractSource::Law(source.inner().clone()),
+                    (None, Some(text)) => {
+                        declarations.push(("mean source", text.len()));
+                        ContractSource::Means(mean_source_from(text)?)
+                    }
+                    _ => return Err(crate::value_err("expected one trade-off source")),
+                };
+                match compile_tradeoff_decision(contract, measure, options, source, &ctx) {
+                    Ok(plan) => TradeoffProgram::Single(plan),
+                    Err(TerminalError::Kernel(error)) => {
+                        return Ok((None, Some(refusal(&error.to_refusal()))));
+                    }
+                    Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+                }
+            }
+            _ => return Err(crate::value_err("expected one trade-off source")),
+        };
+        Ok((Some(PreparedTradeoff { program, declarations }), None))
+    })
+}
+
 /// Decide a preference contract on aligned joint draws, by the route rule. The decision reads
 /// `cancel` at its work boundaries.
 #[pyfunction]
@@ -2305,6 +2403,8 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(preference_contract_describe, m)?)?;
     m.add_function(wrap_pyfunction!(preference_claim_source, m)?)?;
     m.add_function(wrap_pyfunction!(preference_claim_joint_artifact, m)?)?;
+    m.add_class::<PreparedTradeoff>()?;
+    m.add_function(wrap_pyfunction!(prepare_preferences, m)?)?;
     m.add_function(wrap_pyfunction!(decide_preferences_joint, m)?)?;
     m.add_function(wrap_pyfunction!(decide_preferences_means, m)?)?;
     m.add_function(wrap_pyfunction!(decide_preferences_structures, m)?)?;

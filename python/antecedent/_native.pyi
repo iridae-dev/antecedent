@@ -8824,6 +8824,18 @@ def preference_claim_source(
 def preference_claim_joint_artifact(
     contract_json: str, claim: NativeResponseClaim
 ) -> tuple[JointDistributionArtifact | None, str | None]: ...
+class PreparedTradeoff:
+    def run(self, cancel: CancellationToken | None) -> tuple[str | None, str | None]: ...
+
+def prepare_preferences(
+    contract_json: str,
+    measure_json: str | None,
+    options_json: str,
+    *,
+    law: JointDistributionArtifact | None = None,
+    means: str | None = None,
+    structures: tuple[str, str, list[JointDistributionArtifact | None]] | None = None,
+) -> tuple[PreparedTradeoff | None, str | None]: ...
 def decide_preferences_joint(
     contract_json: str,
     measure_json: str | None,

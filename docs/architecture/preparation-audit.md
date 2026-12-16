@@ -163,7 +163,16 @@ a response or effect preserves its original execution and target units.
 Mean-only results still cannot export joint decisions. The supplied source
 is fixed at preparation. Bind again for new data or changed declarations.
 
-Trade-offs and interval construction require separate lifecycle checks.
+For trade-offs, `contract.prepare(source)` retains the exact or certified
+Rust program. Use `contract.prepare_evaluation(source, measure=..., ...)`
+for explicit viewpoints, search limits, tolerance or coordinate bindings.
+Joint laws, supplied structural claims and eligible mean sources use the
+same route rules as `evaluate`. `run(execution=...)` repeats valuation
+and rechecks the declaration budget, source-backed means and cancellation.
+Only aligned joint draws can export a decision artifact. The distinct
+Rust compiler for accepted preferences still needs a Python parity audit.
+
+Interval construction requires its own lifecycle check.
 
 ### Graph imputation with declared support
 

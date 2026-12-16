@@ -153,6 +153,7 @@ if TYPE_CHECKING:
         multi_arm_means,
         multi_arm_quantity,
     )
+    from ._decision_tradeoff import PreparedTradeoff
     from ._decision_tradeoff_results import (
         ActionRecord,
         ClassSampling,
@@ -1021,6 +1022,25 @@ class Contract:
                 population=population,
                 execution=execution,
             )
+        self._check_ordinary_options(
+            measure, tie_tolerance, vertex_cap, max_boxes, min_width_fraction
+        )
+        binding = {
+            "program": program,
+            "outcome_units": outcome_units,
+            "dose_units": dose_units,
+            "population": population,
+        }
+        return self._evaluate_ordinary(source, admissibility, binding, execution)
+
+    @staticmethod
+    def _check_ordinary_options(
+        measure: Measure | None,
+        tie_tolerance: float | None,
+        vertex_cap: int | None,
+        max_boxes: int | None,
+        min_width_fraction: float | None,
+    ) -> None:
         tuning = zip(
             _TUNING,
             (measure, tie_tolerance, vertex_cap, max_boxes, min_width_fraction),
@@ -1032,13 +1052,6 @@ class Contract:
                 f"{', '.join(given)} apply to a decision across trade-off ranges; this "
                 "contract is decided as an ordinary contract"
             )
-        binding = {
-            "program": program,
-            "outcome_units": outcome_units,
-            "dose_units": dose_units,
-            "population": population,
-        }
-        return self._evaluate_ordinary(source, admissibility, binding, execution)
 
     def _evaluate_ordinary(
         self,
@@ -1113,16 +1126,44 @@ class Contract:
         self,
         source: Any,
         *,
+        measure: Measure | None = None,
+        tie_tolerance: float | None = None,
+        vertex_cap: int | None = None,
+        max_boxes: int | None = None,
+        min_width_fraction: float | None = None,
         admissibility: AdmissibilityRules | None = None,
         program: ProgramBinding | None = None,
         outcome_units: str | None = None,
         dose_units: str | None = None,
         population: str = "target",
         execution: Any = None,
-    ) -> PreparedEvaluation:
-        """Bind supplied evidence to an ordinary contract before scoring actions."""
+    ) -> PreparedEvaluation | PreparedTradeoff:
+        """Bind supplied evidence and evaluation options before scoring actions."""
         if self._engine() == "tradeoff":
-            raise _not_applicable("prepare_evaluation requires an ordinary decision contract")
+            if admissibility is not None:
+                raise _not_applicable(
+                    "admissibility= applies to an ordinary contract across Structures; a "
+                    "decision across trade-offs reads its structural_policy"
+                )
+            from ._decision_tradeoff import prepare_tradeoff
+
+            return prepare_tradeoff(
+                self,
+                source,
+                measure=measure,
+                tie_tolerance=tie_tolerance,
+                vertex_cap=vertex_cap,
+                max_boxes=max_boxes,
+                min_width_fraction=min_width_fraction,
+                program=program,
+                outcome_units=outcome_units,
+                dose_units=dose_units,
+                population=population,
+                execution=execution,
+            )
+        self._check_ordinary_options(
+            measure, tie_tolerance, vertex_cap, max_boxes, min_width_fraction
+        )
         binding = dict(
             program=program,
             outcome_units=outcome_units,
@@ -1163,7 +1204,7 @@ class Contract:
         refits: int | None = None,
         sampling: str | None = None,
         execution: Any = None,
-    ) -> CompiledDecision | PreparedEvaluation:
+    ) -> CompiledDecision | PreparedEvaluation | PreparedTradeoff:
         """Bind a study, design or supplied evidence before fitting or scoring.
 
         For supplied evidence with explicit quantity bindings or admissibility
@@ -1852,6 +1893,7 @@ _LAZY: dict[str, tuple[str, str]] = {
     "ClassSampling": ("_decision_tradeoff_results", "ClassSampling"),
     "SampledMass": ("_decision_tradeoff_results", "SampledMass"),
     "SampledMargin": ("_decision_tradeoff_results", "SampledMargin"),
+    "PreparedTradeoff": ("_decision_tradeoff", "PreparedTradeoff"),
     "CompiledDecision": ("_decision_compile", "CompiledDecision"),
     "CompiledQuantity": ("_decision_compile", "CompiledQuantity"),
     "TradeOffRange": ("_decision_compile", "TradeOffRange"),
@@ -1894,6 +1936,7 @@ __all__ = [
     "ClassSampling",
     "CompiledDecision",
     "PreparedEvaluation",
+    "PreparedTradeoff",
     "CompiledQuantity",
     "CompiledReceipt",
     "Constraint",
