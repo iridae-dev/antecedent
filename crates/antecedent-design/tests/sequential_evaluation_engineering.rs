@@ -1797,6 +1797,32 @@ fn identity_site_bootstrap_reads_the_log_as_a_set() {
     let mut changed = log.clone();
     changed[0].outcome_utility += 1.0;
     assert_ne!(listed.log_identity, run(&changed).unwrap().log_identity);
+
+    // Ordered pairs are indexed by the two original trajectory IDs, not storage order.
+    // The log binds the outcome bits, including the sign of a recorded zero.
+    let mut cases = Vec::new();
+    for a in [-0.0_f64, 0.0, 1.0] {
+        for b in [-0.0_f64, 0.0, 1.0] {
+            let mut varied = log.clone();
+            varied[0].outcome_utility = a;
+            varied[1].outcome_utility = b;
+            let result = run(&varied).unwrap();
+            varied.rotate_left(1);
+            let rotated = run(&varied).unwrap();
+            assert_eq!(result.log_identity, rotated.log_identity, "bootstrap order: {a} {b}");
+            assert_eq!(result.replicates, rotated.replicates);
+            cases.push(((a.to_bits(), b.to_bits()), result.log_identity));
+        }
+    }
+    for (left_key, left_identity) in &cases {
+        for (right_key, right_identity) in &cases {
+            assert_eq!(
+                left_identity == right_identity,
+                left_key == right_key,
+                "bootstrap associations: {left_key:?} {right_key:?}"
+            );
+        }
+    }
 }
 
 /// A stochastic decision is a set of (action, probability) entries: the order
