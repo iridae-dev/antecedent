@@ -23,3 +23,7 @@ The [native Hawkes measurements](route-stage-results.md#hawkes-event-processes) 
 | information-mixed-2 | 2564 | 710 | 3.61× |
 | information-mixed-8 | 6943 | 1608 | 4.32× |
 | information-mixed-17 | 22169 | 5435 | 4.08× |
+| **4. reuse Runge–Kutta stage buffers across offspring integration steps** | | | |
+| offspring-mixed-2 | 1108 | 214 | 5.18× |
+| offspring-mixed-8 | 2707 | 1357 | 1.99× |
+| offspring-mixed-17 | 8588 | 5474 | 1.57× |

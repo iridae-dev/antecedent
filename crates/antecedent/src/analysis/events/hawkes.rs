@@ -648,16 +648,20 @@ fn filter_descendants(
         filters[target * n + source] = parameters.decay[target * n + source];
     }
     let mut counts = vec![0.0; n];
+    // Each stage overwrites every slope and intensity coordinate.
+    let mut slopes = std::array::from_fn::<_, 4, _>(|_| vec![0.0; n * n]);
+    let mut rates = std::array::from_fn::<_, 4, _>(|_| vec![0.0; n]);
+    let mut trial = vec![0.0; n * n];
     for _ in 0..steps {
-        let (k1_f, k1_c) = filter_derivative(parameters, &filters);
-        let filters_2 = axpy(&filters, &k1_f, dt * 0.5);
-        let (k2_f, k2_c) = filter_derivative(parameters, &filters_2);
-        let filters_3 = axpy(&filters, &k2_f, dt * 0.5);
-        let (k3_f, k3_c) = filter_derivative(parameters, &filters_3);
-        let filters_4 = axpy(&filters, &k3_f, dt);
-        let (k4_f, k4_c) = filter_derivative(parameters, &filters_4);
-        filters = rk4(&filters, &k1_f, &k2_f, &k3_f, &k4_f, dt);
-        counts = rk4(&counts, &k1_c, &k2_c, &k3_c, &k4_c, dt);
+        filter_derivative(parameters, &filters, &mut slopes[0], &mut rates[0]);
+        for (stage, scale) in [dt * 0.5, dt * 0.5, dt].into_iter().enumerate() {
+            for ((out, &value), &slope) in trial.iter_mut().zip(&filters).zip(&slopes[stage]) {
+                *out = value + scale * slope;
+            }
+            filter_derivative(parameters, &trial, &mut slopes[stage + 1], &mut rates[stage + 1]);
+        }
+        rk4(&mut filters, &slopes, dt);
+        rk4(&mut counts, &rates, dt);
     }
     if counts.iter().any(|value| !value.is_finite() || *value < -1e-8) {
         return Err(EventError::Numerical("nonfinite horizon descendants"));
@@ -665,9 +669,13 @@ fn filter_descendants(
     Ok(counts)
 }
 
-fn filter_derivative(parameters: &HawkesParameters, filters: &[f64]) -> (Vec<f64>, Vec<f64>) {
+fn filter_derivative(
+    parameters: &HawkesParameters,
+    filters: &[f64],
+    slope: &mut [f64],
+    intensity: &mut [f64],
+) {
     let n = parameters.baseline.len();
-    let mut intensity = vec![0.0; n];
     for target in 0..n {
         let start = target * n;
         intensity[target] = parameters.branching[start..start + n]
@@ -676,7 +684,7 @@ fn filter_derivative(parameters: &HawkesParameters, filters: &[f64]) -> (Vec<f64
             .map(|(weight, state)| weight * state)
             .sum();
     }
-    let mut slope = vec![0.0; n * n];
+
     for target in 0..n {
         for source in 0..n {
             let edge = target * n + source;
@@ -684,23 +692,14 @@ fn filter_derivative(parameters: &HawkesParameters, filters: &[f64]) -> (Vec<f64
             slope[edge] = decay * (intensity[source] - filters[edge]);
         }
     }
-    (slope, intensity)
 }
 
-fn axpy(state: &[f64], slope: &[f64], scale: f64) -> Vec<f64> {
-    state.iter().zip(slope).map(|(value, slope)| value + scale * slope).collect()
-}
-
-fn rk4(state: &[f64], k1: &[f64], k2: &[f64], k3: &[f64], k4: &[f64], dt: f64) -> Vec<f64> {
+fn rk4(state: &mut [f64], stages: &[Vec<f64>; 4], dt: f64) {
     let scale = dt / 6.0;
-    state
-        .iter()
-        .zip(k1)
-        .zip(k2)
-        .zip(k3)
-        .zip(k4)
-        .map(|((((value, a), b), c), d)| value + scale * (a + 2.0 * b + 2.0 * c + d))
-        .collect()
+    let [k1, k2, k3, k4] = stages;
+    for ((((value, a), b), c), d) in state.iter_mut().zip(k1).zip(k2).zip(k3).zip(k4) {
+        *value += scale * (a + 2.0 * b + 2.0 * c + d);
+    }
 }
 
 /// Piecewise-constant nonnegative immigrant regressor on an observation window.
