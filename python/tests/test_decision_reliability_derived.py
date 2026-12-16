@@ -373,6 +373,7 @@ def test_prepared_reliability(producer, name):
     policy = Execution(seed=19)
     expected = require_success(method(*args, request, execution=policy, **options))
     study = dr.prepare(method, *args, request, **options)
+    assert study._plan.run() == study._plan.run(0, None)
     top_k.append(7)
     for _ in range(2):
         result = require_success(study.run(execution=policy))
