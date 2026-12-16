@@ -310,3 +310,21 @@ def test_retained_categorical_refusal_repeats_the_absent_arm_evidence():
         assert refusal.value.reason_code == fresh.value.reason_code == "arm_not_populated"
         assert refusal.value.detail == fresh.value.detail
         assert str(refusal.value) == str(fresh.value)
+
+
+def test_constancy_fresh_and_prepared_preserve_measurement_and_covariance_refusals():
+    case = next(case for case in cases() if case.name == "constancy")
+    actual = case.fresh()
+    retained = case.prepare().run()
+    assert actual.measurement == retained.measurement
+    assert actual.identity == retained.identity
+    assert actual.contrasts == retained.contrasts
+    for variance in (float("nan"), 0.125):
+        case.kwargs["covariance"] = [[variance, 0.0], [0.0, 0.25]]
+        with pytest.raises(temporal.TemporalRefusal) as fresh:
+            case.fresh()
+        with pytest.raises(temporal.TemporalRefusal) as prepared:
+            case.prepare().run()
+        assert fresh.value.reason_code == prepared.value.reason_code
+        assert fresh.value.detail == prepared.value.detail
+        assert str(fresh.value) == str(prepared.value)

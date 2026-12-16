@@ -2678,7 +2678,9 @@ Step 1 now covers retained transport decisions and sensitivity, nine supplied
 estimation families, three advisory reviews of effect constancy and the binary
 nested-Markov point pilot. [Measurements and checks](benchmarks/performance/workflow_hotspots/transport_and_supplied_requests.md)
 separate preparation, one-shot calls and repeated execution. These programs
-still use their current family entry points.
+still use their current family entry points. Effect constancy and assumption
+ranges share validation between prepared and direct execution. The paired
+benchmark records the remaining one-shot overhead separately.
 
 Joint-law propagation and distribution summaries, mechanism discrepancy,
 sample-split discovery, portable RPCMCI, supplied stability frequencies and

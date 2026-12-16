@@ -461,14 +461,8 @@ def effect_constancy(
     numbers (``invalid_argument``: ``.too_few_partitions``, ``.invalid_covariance``,
     ``.invalid_standard_error``, ``.unknown_reference``, ``.invalid_alpha``, ...).
     """
-    return prepare_effect_constancy(
-        partitions,
-        estimand=estimand,
-        covariance=covariance,
-        against=against,
-        alpha=alpha,
-        coordinate=coordinate,
-    ).run()
+    request = _constancy_request(partitions, estimand, covariance, against, alpha, coordinate)
+    return _prepared_result(_native.evaluate_effect_constancy(request, "effect_constancy"))
 
 
 def prepare_effect_constancy(
@@ -481,7 +475,20 @@ def prepare_effect_constancy(
     coordinate: str = "partition",
 ) -> PreparedRequest[EffectConstancyResult]:
     """Bind the inputs for repeated :func:`effect_constancy` calls without running the estimator."""
+    request = _constancy_request(partitions, estimand, covariance, against, alpha, coordinate)
     execution = resolve_execution(None)
+    program = execution._call(_native.prepare_effect_constancy, request, "effect_constancy")
+    return PreparedRequest(program.run, _prepared_result, execution)
+
+
+def _constancy_request(
+    partitions: Sequence[Partition | Mapping[str, Any] | Sequence[Any]],
+    estimand: EffectEstimand | None,
+    covariance: Any,
+    against: str | None,
+    alpha: float,
+    coordinate: str,
+) -> str:
     if isinstance(partitions, str | bytes) or not isinstance(partitions, Sequence):
         raise CausalTypeError("partitions must be a sequence")
     if estimand is not None and not isinstance(estimand, EffectEstimand):
@@ -536,10 +543,7 @@ def prepare_effect_constancy(
             ),
         ),
     }
-    program = execution._call(
-        _native.prepare_effect_constancy, json.dumps(request, allow_nan=False), "effect_constancy"
-    )
-    return PreparedRequest(program.run, _prepared_result, execution)
+    return json.dumps(request, allow_nan=False)
 
 
 def _prepared_result(raw: Any) -> EffectConstancyResult:

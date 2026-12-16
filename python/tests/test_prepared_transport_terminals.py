@@ -113,3 +113,21 @@ def test_mechanism_retains_estimated_baseline_after_stage_changes(empirical):
     require_success(stage.estimate(seed=71))
     for _ in range(2):
         assert json.dumps(plan.run(), sort_keys=True) == expected
+
+
+def test_fresh_range_and_prepared_range_refuse_the_same_missing_route():
+    response = point(2.0)
+    options = {
+        "family": "additive_shift",
+        "bound": 0.25,
+        "grid_points": 3,
+        "reference": effect("clinic_b", "keep"),
+        "reference_value": 2.2,
+    }
+    with pytest.raises(tr.TransportedResponseRefusal) as fresh:
+        sensitivity.transport_sensitivity(response, **options)
+    with pytest.raises(tr.TransportedResponseRefusal) as prepared:
+        sensitivity.prepare(response, **options).run()
+    assert fresh.value.reason_code == prepared.value.reason_code
+    assert fresh.value.detail == prepared.value.detail
+    assert str(fresh.value) == str(prepared.value)

@@ -186,16 +186,12 @@ def transport_sensitivity(
         CausalValueError: ``family`` or ``route`` is not a known name, a real number is not
             finite, or ``grid_points`` or ``coordinate`` is negative.
     """
-    return prepare(
-        response,
-        family=family,
-        bound=bound,
-        grid_points=grid_points,
-        reference=reference,
-        reference_value=reference_value,
-        coordinate=coordinate,
-        route=route,
-    ).run()
+    inputs, position = _range_inputs(
+        response, family, bound, grid_points, reference, reference_value, coordinate
+    )
+    return _range_result(
+        *_native.transport_sensitivity_build(*inputs, coordinate=position, route=route)
+    )
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -224,26 +220,40 @@ def prepare(
     execution: Execution | None = None,
 ) -> PreparedTransportSensitivity:
     """Bind the transported response and sensitivity request without evaluating the grid."""
+    inputs, position = _range_inputs(
+        response, family, bound, grid_points, reference, reference_value, coordinate
+    )
+    policy = resolve_execution(execution)
+    program, refusal = policy._call(
+        _native.prepare_transport_range, *inputs, coordinate=position, route=route
+    )
+    raise_refusal(refusal, TransportedResponseRefusal)
+    assert program is not None
+    return PreparedTransportSensitivity(program, policy)
+
+
+def _range_inputs(
+    response: TransportedResponse,
+    family: ViolationFamily,
+    bound: float,
+    grid_points: int,
+    reference: ScientificQuantity,
+    reference_value: float,
+    coordinate: int,
+) -> tuple[tuple[_native.TransportedResponseHandle, str, float, int, str, float], int]:
     if not isinstance(response, TransportedResponse):
         raise CausalTypeError("response must be a TransportedResponse")
     if not isinstance(reference, ScientificQuantity):
         raise CausalTypeError("reference must be a ScientificQuantity")
     choice(family, "family", _FAMILIES)
-    policy = resolve_execution(execution)
-    program, refusal = policy._call(
-        _native.prepare_transport_range,
+    return (
         response._handle,
         family,
         real(bound, "bound"),
         count(grid_points, "grid_points", minimum=0),
         json.dumps(reference._wire()),
         real(reference_value, "reference_value"),
-        coordinate=count(coordinate, "coordinate", minimum=0),
-        route=route,
-    )
-    raise_refusal(refusal, TransportedResponseRefusal)
-    assert program is not None
-    return PreparedTransportSensitivity(program, policy)
+    ), count(coordinate, "coordinate", minimum=0)
 
 
 def _range_result(

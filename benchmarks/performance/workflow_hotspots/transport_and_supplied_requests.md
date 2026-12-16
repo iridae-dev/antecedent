@@ -1,6 +1,6 @@
 # Transport, supplied inputs and the nested-Markov point pilot
 
-## Measurements
+## Initial measurements at `bb69af1c62`
 
 These 3.2.0 measurements use focused optimized native bindings on macOS arm64,
 CPython 3.11.5, cached release dependencies, Rust optimization level 2 and thin
@@ -115,3 +115,37 @@ Each handle has `run()`. An execution override changes physical controls while
 the retained declaration keeps its fold or band seed. These are preparation
 entry points for the current families. Root composition remains a separate
 part of Y-16.
+
+## Follow-up on one-shot calls
+
+Effect constancy and assumption ranges now send a validated declaration
+straight to the native one-shot function. The Python entry and the prepared
+entry share validation and result handling. The one-shot entry avoids
+constructing a Python execution policy and program handle for a single call.
+The numerical kernels, diagnostic reports and publication gates are unchanged.
+
+[Run the paired check](python_fresh_dispatch.py) with `python/tests` on
+`PYTHONPATH`. Each process alternates 151 calls per path on the same optimized
+binding. Explicit means a new Python preparation followed immediately by
+`run()` on each iteration. Fresh means a direct one-shot call. The earlier
+column uses `--baseline` against the pre-retention binding. Each cell is the
+median of five process medians, in µs. Process order alternated between
+builds. All five exported-byte SHA-256 fingerprints matched across builds.
+
+| Operation | Earlier | Explicit | Fresh | Explicit minus fresh |
+| --- | ---: | ---: | ---: | ---: |
+| vector | 405.46 | 449.08 | 450.62 | -1.54 |
+| vector-6000 | 982.04 | 1062.83 | 1067.12 | -4.29 |
+| constancy | 189.62 | 247.96 | 233.17 | 14.79 |
+| range-3 | 90.38 | 109.75 | 97.67 | 12.08 |
+| range-101 | 329.04 | 357.71 | 339.96 | 17.75 |
+
+The vector rows are controls. The original implementation remains in place
+because the alternate Python dispatch changed median time by less than 1%.
+All five trials favored direct Python dispatch for constancy and both range
+sizes. These changes recover part of the one-shot cost. The earlier binding
+still completed all five fresh calls faster in this comparison. The current
+Rust constancy and vector entries still use separate interruptible workers
+for lowering and fitting. Z-transport mechanism sensitivity already dispatches
+directly to its single stage method, so this Python change cannot remove
+its extra worker either.
