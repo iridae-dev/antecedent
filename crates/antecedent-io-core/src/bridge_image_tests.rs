@@ -131,3 +131,36 @@ fn verify_portable_request(request: &BridgeImageRequest) {
     assert!(StoredBridgeImage::open(&bytes, program, other).is_err());
     assert!(stored.verify(other, &computed).is_err());
 }
+
+#[test]
+fn fa10_bridge_image_input_identity_tracks_set_bounds_evidence_and_mapping() {
+    let mut cases = Vec::new();
+    for mask in 0_u8..8 {
+        let source = IdentifiedSetSource {
+            quantity: quantity("trial:biomarker", "mmol_per_l"),
+            set: IdentifiedSet::try_new(if mask & 1 == 0 { -2.0 } else { -1.0 }, 3.0).unwrap(),
+            claim_identity: SemanticDigest::from_bytes([if mask & 2 == 0 { 31 } else { 32 }; 32]),
+        };
+        let bridge = contract(
+            BridgeMapping::Affine { intercept: if mask & 4 == 0 { 1.0 } else { 2.0 }, slope: 2.0 },
+            ValueKind::IdentifiedSet,
+            None,
+            None,
+        );
+        let request = BridgeImageRequest::IdentifiedSet {
+            bridge: Box::new(bridge),
+            source,
+            domain: FixedBridgeDomain(ValueInterval { low: -2.0, high: 4.0 }),
+        };
+        let identity = request.input_identity().unwrap();
+        if mask == 0 {
+            verify_portable_request(&request);
+        }
+        cases.push((mask, identity));
+    }
+    for (key, identity) in &cases {
+        for (other_key, other_identity) in &cases {
+            assert_eq!(key == other_key, identity == other_identity, "{key} vs {other_key}");
+        }
+    }
+}

@@ -1109,6 +1109,40 @@ mod identity_site_tests {
     /// Site `io_core.temporal_counterfactual_general_artifact.GeneralTemporalCounterfactualArtifact.seal`:
     /// the factual histories are a set of units (a repeated unit is refused).
     #[test]
+    fn fa10_general_seal_preserves_unit_associations_and_replays() {
+        let ctx = ExecutionContext::for_tests(7);
+        let original = request();
+        let base = GeneralTemporalCounterfactualArtifact::seal_kernel(&original, &ctx).unwrap();
+        for order in [[0, 1, 2], [2, 0, 1], [1, 2, 0]] {
+            let mut input = original.clone();
+            input.factual = order.map(|i| original.factual[i].clone()).to_vec();
+            let artifact =
+                GeneralTemporalCounterfactualArtifact::seal_kernel(&input, &ctx).unwrap();
+            assert_eq!(artifact.identity(), base.identity());
+            assert_eq!(
+                artifact.request().factual.iter().map(|u| u.unit.as_str()).collect::<Vec<_>>(),
+                vec!["unit-0", "unit-1", "unit-2"]
+            );
+            let bytes = artifact.to_bytes("general").unwrap();
+            let restored = GeneralTemporalCounterfactualArtifact::from_bytes(
+                &bytes,
+                Some(base.identity()),
+                &ctx,
+            )
+            .unwrap();
+            assert_eq!(restored.report(), base.report());
+        }
+        let mut changed = original.clone();
+        changed.factual[0].values[0] += 0.125;
+        changed.factual[1].history = "changed".into();
+        let other = GeneralTemporalCounterfactualArtifact::seal_kernel(&changed, &ctx).unwrap();
+        assert_ne!(other.identity().factual_digest, base.identity().factual_digest);
+        let mut repeated = original;
+        repeated.factual[1].unit = repeated.factual[0].unit.clone();
+        assert!(GeneralTemporalCounterfactualArtifact::seal_kernel(&repeated, &ctx).is_err());
+    }
+
+    #[test]
     fn site_general_seal_factual_units_are_a_set() {
         let units: Vec<GeneralFactualUnitWire> = (0..3).map(factual).collect();
         crate::identity_site_laws::set_laws_restricted(&units, |items| {
