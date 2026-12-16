@@ -175,7 +175,8 @@ impl PyPreparedAnalysis {
         transform: &str,
         slots_only: bool,
     ) -> PyResult<String> {
-        let record = self.record_value(py, outcome_units, population, transform, slots_only)?;
+        let record =
+            self.record_value(py, outcome_units, population, transform, slots_only, None)?;
         serde_json::to_string(&record).map_err(|error| crate::value_err(error.to_string()))
     }
 
@@ -189,8 +190,18 @@ impl PyPreparedAnalysis {
         transform: &str,
         slots_only: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
-        let record = self.record_value(py, outcome_units, population, transform, slots_only)?;
-        RecordValue(&record).into_pyobject(py)
+        let mut columns = QueryColumns::default();
+        let record = self.record_value(
+            py,
+            outcome_units,
+            population,
+            transform,
+            slots_only,
+            Some(&mut columns),
+        )?;
+        let result = RecordValue(&record).into_pyobject(py)?;
+        columns.attach(&result)?;
+        Ok(result)
     }
 
     /// Inspection of the frozen execution, using the executed reasoning slots.
@@ -489,13 +500,14 @@ impl PyPreparedAnalysis {
 
 impl PyPreparedAnalysis {
     // One projection for the live bridge and the compatibility JSON method.
-    fn record_value(
+    fn record_value<'py>(
         &self,
-        py: Python<'_>,
+        py: Python<'py>,
         outcome_units: Option<&str>,
         population: &str,
         transform: &str,
         slots_only: bool,
+        columns: Option<&mut QueryColumns<'py>>,
     ) -> PyResult<Value> {
         let result = self
             .last
@@ -515,11 +527,14 @@ impl PyPreparedAnalysis {
                 population_id: population,
                 transform_id: transform,
             });
-        let (section, body) = crate::detach_catch(py, || {
+        let (mut section, body) = crate::detach_catch(py, || {
             inner
                 .execution_record_with_quantity_labels(result, &ctx, labels.as_ref())
                 .map_err(py_err)
         })?;
+        if let Some(columns) = columns {
+            columns.extract(py, &mut section.target.query)?;
+        }
         let response = body.response.as_ref().map(|response| {
             serde_json::json!({
                 "uncertainty": response.uncertainty,
@@ -560,6 +575,93 @@ impl PyPreparedAnalysis {
             serde_json::to_value(id).map_err(|error| crate::value_err(error.to_string()))?
         };
         Ok(record)
+    }
+}
+
+/// Transfer row-aligned columns from the owned, already sealed presentation
+/// copy. Serde retains control of field names, optional fields and key order.
+/// The canonical record, artifact writer and retained study never use this path.
+#[derive(Default)]
+struct QueryColumns<'py> {
+    variant: &'static str,
+    fields: Vec<(&'static str, Bound<'py, PyList>)>,
+}
+
+impl<'py> QueryColumns<'py> {
+    fn extract(
+        &mut self,
+        py: Python<'py>,
+        query: &mut antecedent::io::CausalQueryWire,
+    ) -> PyResult<()> {
+        use antecedent::io::CausalQueryWire;
+        // Keep one element so skip_serializing_if = "Vec::is_empty" still
+        // selects exactly the original keys. Only the final lists escape.
+        macro_rules! transfer {
+            ($q:ident, $($field:ident),+ $(,)?) => {$(
+                if $q.$field.len() >= 64 {
+                    let values = PyList::new(py, $q.$field.iter())?;
+                    $q.$field.truncate(1);
+                    self.fields.push((stringify!($field), values));
+                }
+            )+};
+        }
+        match query {
+            CausalQueryWire::PanelDid(q) => {
+                self.variant = "panel_did";
+                transfer!(q, subjects, clusters, treated, post, periods, cohorts);
+            }
+            CausalQueryWire::LongitudinalRegime(q) => {
+                self.variant = "longitudinal_regime";
+                transfer!(
+                    q,
+                    treatment_history,
+                    regime_actions,
+                    observation_history,
+                    outcome_observed,
+                    subject_ids,
+                    fold_ids,
+                    prediction_fold_ids
+                );
+                // Non-finite JSON numbers become null. Keep the ordinary wire
+                // conversion for any declaration containing such a value.
+                if q.treatment_probabilities
+                    .iter()
+                    .chain(&q.censoring_probabilities)
+                    .chain(&q.q_predictions)
+                    .chain(&q.period_outcome_predictions)
+                    .chain(&q.stabilizing_numerator_probabilities)
+                    .all(|x| x.is_finite())
+                {
+                    transfer!(
+                        q,
+                        treatment_probabilities,
+                        censoring_probabilities,
+                        q_predictions,
+                        period_outcome_predictions,
+                        stabilizing_numerator_probabilities
+                    );
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn attach(self, record: &Bound<'py, PyAny>) -> PyResult<()> {
+        if self.fields.is_empty() {
+            return Ok(());
+        }
+        let query = record
+            .get_item("contract")?
+            .get_item("target")?
+            .get_item("query")?
+            .get_item(self.variant)?;
+        for (key, values) in self.fields {
+            // Refuse a stale mapping if a future wire revision renames a field.
+            query.get_item(key)?;
+            query.set_item(key, values)?;
+        }
+        Ok(())
     }
 }
 

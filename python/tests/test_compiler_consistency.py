@@ -746,3 +746,47 @@ def test_native_record_preserves_wire_types_order_and_ownership(slots_only):
     record["evidence"]["unit_effects"]["effects"].clear()
     assert native.execution_record(slots_only=slots_only) == expected
     assert native.execution_record_json(slots_only=slots_only) == wire
+
+
+@pytest.mark.parametrize("n", [63, 64, 65])
+def test_row_aligned_evidence_matches_canonical_record_at_transfer_boundary(n):
+    from antecedent.quasi import PanelDifferenceInDifferences
+    from antecedent.regimes import LongitudinalRegime
+
+    ids = [f"subject-λ-{i}" for i in range(n)]
+    folds = [i % 3 for i in range(n)]
+    treatment = [i % 2 for i in range(n)]
+    y = [float(i % 7) for i in range(n)]
+    panel = require_success(
+        ant.analyze(
+            {"id": ids * 2, "t": treatment * 2, "post": [0] * n + [1] * n, "y": y + y[::-1]},
+            query=PanelDifferenceInDifferences("y", "id", "t", "post"),
+        )
+    )
+    regime = require_success(
+        ant.analyze(
+            {"y": y},
+            query=LongitudinalRegime(
+                outcome="y",
+                method="sequential_dr",
+                treatment_history=[[bool(i % 2), bool((i // 2) % 2)] for i in range(n)],
+                actions=[True, True],
+                treatment_probabilities=[[0.5, 0.5]] * n,
+                q_predictions=[[-0.0, i / 7] for i in range(n)],
+                observation_history=[[True, True]] * n,
+                subject_ids=ids,
+                fold_ids=folds,
+                prediction_fold_ids=folds,
+                excluded_fold_predictions=True,
+            ),
+        )
+    )
+    for result in (panel, regime):
+        native = result._execution
+        for mode in (True, False):
+            canonical = json.loads(native.execution_record_json(slots_only=mode))
+            direct = native.execution_record(slots_only=mode)
+            assert json.dumps(direct, allow_nan=False) == json.dumps(canonical, allow_nan=False)
+            query = next(iter(direct["contract"]["target"]["query"].values()))
+            query["subjects" if result is panel else "subject_ids"].clear()
+            assert native.execution_record(slots_only=mode) == canonical
