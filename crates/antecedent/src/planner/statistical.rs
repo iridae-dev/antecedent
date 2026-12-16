@@ -874,6 +874,51 @@ mod tests {
     }
 
     #[test]
+    fn operator_identity_keeps_input_and_output_roles_in_separate_ordered_lists() {
+        let lists = vec![
+            vec![],
+            vec![OperatorRole::Outcome],
+            vec![OperatorRole::WorldOrSchedule],
+            vec![OperatorRole::Outcome, OperatorRole::WorldOrSchedule],
+            vec![OperatorRole::WorldOrSchedule, OperatorRole::Outcome],
+            vec![OperatorRole::Outcome, OperatorRole::Outcome],
+        ];
+        let mut cases = Vec::new();
+        let output_lists = vec![
+            vec![],
+            vec![OperatorRole::WorldOrSchedule],
+            vec![OperatorRole::WorldOrSchedule, OperatorRole::WorldOrSchedule],
+        ];
+        for inputs in &lists {
+            for outputs in &output_lists {
+                for feedback in [false, true] {
+                    let op = Operator::new(
+                        OperatorDeclaration::new(
+                            OperatorEffect::Solve,
+                            OperatorGraph::Causal,
+                            OperatorPorts::new(inputs.clone(), outputs.clone()),
+                        )
+                        .with_causal_feedback(feedback),
+                    )
+                    .unwrap();
+                    let mut writer = CanonicalWriter::new("operator.associations.test");
+                    write_operator(&mut writer, &op);
+                    cases.push(((inputs.clone(), outputs.clone(), feedback), writer.finish()));
+                }
+            }
+        }
+        for (left_key, left_identity) in &cases {
+            for (right_key, right_identity) in &cases {
+                assert_eq!(
+                    left_identity == right_identity,
+                    left_key == right_key,
+                    "operator ports: {left_key:?} {right_key:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn site_statistical_prior_scale_is_named_by_its_bits() {
         // Released names are unchanged, the canonical NaN included.
         assert_eq!(isotropic_prior_name(10.0), "isotropic_normal(scale=10)");
