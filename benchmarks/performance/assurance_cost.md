@@ -80,3 +80,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | bootstrap-4097 | 3763 | 3682 | 1.02× |
 | design-bootstrap-4097 | 4990 | 2300 | 2.17× |
 | rss-bootstrap-4097 | 4305 | 5294 | 0.81× |
+| **16. batch ridge predictions before the ordered weighted residual sum** | | | |
+| rss-ridge-128 | 886 | 588 | 1.51× |
+| rss-ridge-1024 | 1984 | 652 | 3.04× |
+| rss-ridge-4097 | 5766 | 1073 | 5.37× |

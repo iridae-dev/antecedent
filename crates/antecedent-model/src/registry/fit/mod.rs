@@ -264,7 +264,22 @@ pub(super) fn data_rss(
     weights: Option<&[f64]>,
 ) -> f64 {
     let mut rss = 0.0;
-    for r in 0..y.len() {
+    // Predict independent rows together but fold the weighted squares in row order.
+    let mut rows = y.chunks_exact(8);
+    for (block, outcomes) in rows.by_ref().enumerate() {
+        let start = block * 8;
+        let mut predictions = [intercept; 8];
+        for (c, col) in frame.parents.iter().enumerate() {
+            let coefficient = coeffs[c];
+            for (pred, &value) in predictions.iter_mut().zip(&col[start..start + 8]) {
+                *pred += coefficient * value;
+            }
+        }
+        for (i, pred) in predictions.into_iter().enumerate() {
+            rss += weights.map_or(1.0, |w| w[start + i]) * (outcomes[i] - pred).powi(2);
+        }
+    }
+    for r in y.len() - rows.remainder().len()..y.len() {
         let mut pred = intercept;
         for (c, col) in frame.parents.iter().enumerate() {
             pred += coeffs[c] * col[r];
