@@ -98,14 +98,30 @@ pub(crate) fn condition(
             return Err(invalid_request("a conditioning level is outside the evaluated support"));
         }
     }
-    let mut atoms = Vec::new();
-    let mut masses = Vec::new();
-    for (atom, probability) in joint.atoms.iter().zip(joint.probabilities.iter()) {
-        if conditioning_axes.iter().all(|(index, level)| same_level(&atom[*index], level)) {
-            atoms.push(outcome_axes.iter().map(|i| atom[*i].clone()).collect::<Arc<[Value]>>());
-            masses.push(*probability);
+    // Rule 2 can move every condition into the intervention. When
+    // the joint already has the requested axes in order, retain its
+    // immutable atoms. Still normalize with the same ordered sum.
+    let (atoms, masses) = if conditioning_axes.is_empty()
+        && outcome_axes.iter().copied().eq(0..joint.outcomes.len())
+        && joint.atoms.len() == joint.probabilities.len()
+    {
+        (joint.atoms.clone(), joint.probabilities.to_vec())
+    } else {
+        let prefix = outcome_axes.iter().copied().eq(0..outcome_axes.len());
+        let mut atoms = Vec::new();
+        let mut masses = Vec::new();
+        for (atom, probability) in joint.atoms.iter().zip(joint.probabilities.iter()) {
+            if conditioning_axes.iter().all(|(index, level)| same_level(&atom[*index], level)) {
+                atoms.push(if prefix {
+                    Arc::from(&atom[..outcome_axes.len()])
+                } else {
+                    outcome_axes.iter().map(|i| atom[*i].clone()).collect::<Arc<[Value]>>()
+                });
+                masses.push(*probability);
+            }
         }
-    }
+        (atoms.into(), masses)
+    };
     // Fixed order and plain summation: a consumer recomputes the same bits.
     let total: f64 = masses.iter().sum();
     if !total.is_finite() || total <= 0.0 {
@@ -117,8 +133,8 @@ pub(crate) fn condition(
     }
     Ok(ExactDistribution {
         outcomes: outcomes.clone(),
-        atoms: atoms.into(),
-        probabilities: masses.iter().map(|p| p / total).collect::<Vec<_>>().into(),
+        atoms,
+        probabilities: masses.into_iter().map(|p| p / total).collect::<Vec<_>>().into(),
         support: joint.support.clone(),
     })
 }

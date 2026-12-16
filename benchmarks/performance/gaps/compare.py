@@ -36,6 +36,10 @@ def build(case,rev,root):
         body=section("use std::cmp::Ordering;","fn binomial").rsplit("\n}",1)[0]+"\n}"
         libs["antecedent_core"]="target/release/libantecedent_core.rlib"
         libs["thiserror"]=max(Path("target/release/deps").glob("libthiserror-*.rlib"),key=lambda p:p.stat().st_mtime)
+    if case=="transport":
+        s=read("crates/antecedent-estimate/src/admg_conditional_transport.rs")
+        body=section("fn same_level","/// Validate the laws")
+        libs["antecedent_core"]="target/release/libantecedent_core.rlib"
     main=root/(case+".rs")
     main.write_text((HERE/main.name).read_text().replace('include!("body.rs");',body))
     exe=root/case

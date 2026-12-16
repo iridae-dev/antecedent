@@ -56,3 +56,7 @@ Baseline 54636c66f3. Wall microseconds on arm64 macOS. Each change compares seve
 | preference-bounds-64 | 12709 | 11860 | 1.07× |
 | preference-bounds-96 | 48384 | 37568 | 1.29× |
 | preference-bounds-128 | 158106 | 104658 | 1.51× |
+| **9. reuse exact transport atoms when rule two moves every condition** | | | |
+| transport-one | 1924 | 1820 | 1.06× |
+| transport-two | 1166 | 1245 | 0.94× |
+| transport-moved | 13951 | 525 | 26.57× |
