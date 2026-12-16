@@ -193,6 +193,26 @@ def operation_obligations(index, operations, proof_bindings):
         raise ValueError(f"missing operation records: {sorted(missing)}")
 
 
+def campaign_inputs(root, case):
+    """Include the selected target and shared diagnostic sources, never infer a kill."""
+    import adversarial
+
+    paths = adversarial._case_files(root, case["runner"], case["test"])
+    if case["runner"] != "kernel":
+        return paths, None
+    target = adversarial._kernel_target(root, case)
+    features = adversarial._kernel_features(root, case)
+    crate = paths[0].relative_to(root).parts[1]
+    # The adapter and its comparison may live in different Rust modules.
+    # Include every matching file in this package without hand-linking helpers.
+    literal = '"' + case["assertion"]
+    helpers = {path for path, text in adversarial._runner_sources(root, "kernel")
+               if path.relative_to(root).parts[1] == crate and literal in text}
+    if not helpers:
+        raise ValueError(f"{case['id']}: missing kernel assertion source")
+    return sorted(set(paths) | helpers), (target, features)
+
+
 def discover(root, *, snapshot=None, index=None):
     index = index or sites.Index(root)
     result = {}
@@ -289,10 +309,12 @@ def discover(root, *, snapshot=None, index=None):
     if problems:
         raise ValueError("invalid adversarial evidence: " + "; ".join(problems))
     for case in index.campaign["cases"]:
-        paths = adversarial._case_files(root, case["runner"], case["test"])
+        paths, selection = campaign_inputs(root, case)
         sources = sorted(str(path.relative_to(root)) for path in paths)
-        add("case/" + case["id"], campaign, case,
-            [index.campaign["runners"][case["runner"]], [(p, file_digest(p)) for p in sources]])
+        inputs = [index.campaign["runners"][case["runner"]], [(p, file_digest(p)) for p in sources]]
+        if selection:
+            inputs.append(selection)
+        add("case/" + case["id"], campaign, case, inputs)
     for mutation in index.campaign["mutations"]:
         add("mutation/" + mutation["id"], campaign, mutation,
             [file_digest(mutation["file"]), [result["case/" + c].binding for c in mutation["caught_by"]]])

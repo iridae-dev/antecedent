@@ -150,6 +150,27 @@ class LimitationsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unclassified"):
             limits.disposition(key, obligation(["unknown.property"], direct))
 
+    def test_kernel_inputs_follow_shared_assertions_and_target_features(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            package = root / "crates/example"
+            src = package / "src"
+            src.mkdir(parents=True)
+            (package / "Cargo.toml").write_text('[package]\nname = "real"\n[features]\ndevelopment = []\n')
+            adapter = src / "lib.rs"
+            adapter.write_text("#[test] fn selected() { check(); }")
+            helper = src / "compare.rs"
+            helper.write_text('fn check() { assert_eq!(a,b,"coordinates: role"); }')
+            other = root / "crates/other/src"
+            other.mkdir(parents=True)
+            (other / "lib.rs").write_text(helper.read_text())
+            case = dict(id="case", runner="kernel", test="selected", assertion="coordinates:")
+            files, selection = limits.campaign_inputs(root, case)
+            self.assertEqual(set(files), {adapter, helper})
+            self.assertEqual(selection, (("real", None, ""), ["--features", "development"]))
+            with self.assertRaisesRegex(ValueError, "missing kernel assertion"):
+                limits.campaign_inputs(root, dict(case, assertion="absent:"))
+
     def test_assignment_lifecycle(self):
         self.assertEqual(limits.validate(self.live, self.checked), [])
         with (
