@@ -88,8 +88,17 @@ pub fn digest_wire<T: Serialize>(
 ) -> Result<SemanticDigest, IoError> {
     let mut hasher = blake3::Hasher::new_derive_key(domain.derive_key());
     hasher.update(&IDENTITY_FORMAT.to_le_bytes());
-    ciborium::into_writer(value, &mut hasher).map_err(IoError::cbor_encode)?;
+    hash_cbor(&mut hasher, value)?;
     Ok(SemanticDigest::from_bytes(*hasher.finalize().as_bytes()))
+}
+
+// Ciborium writes individual tags and scalars. Batch them so BLAKE3 can
+// process whole chunks, without allocating a second copy of the payload.
+fn hash_cbor<T: Serialize>(hasher: &mut blake3::Hasher, value: &T) -> Result<(), IoError> {
+    use std::io::{BufWriter, Write};
+    let mut buffer = BufWriter::with_capacity(16 * 1024, hasher);
+    ciborium::into_writer(value, &mut buffer).map_err(IoError::cbor_encode)?;
+    buffer.flush().map_err(IoError::cbor_encode)
 }
 
 /// Lower-case hex of [`digest_wire`], for artifact ids and wire-level identity strings.
@@ -212,7 +221,7 @@ pub fn payload_digest(kind: &str, bytes: &[u8]) -> [u8; 32] {
 /// into the hasher. The digest bytes match `payload_digest(kind, &to_cbor(value)?)`.
 pub(crate) fn payload_digest_of<T: Serialize>(kind: &str, value: &T) -> Result<[u8; 32], IoError> {
     let mut hasher = payload_hasher(kind);
-    ciborium::into_writer(value, &mut hasher).map_err(IoError::cbor_encode)?;
+    hash_cbor(&mut hasher, value)?;
     Ok(*hasher.finalize().as_bytes())
 }
 
@@ -1639,6 +1648,18 @@ mod tests {
             payload_digest_of(kind, &payload).unwrap(),
             payload_digest(kind, &to_cbor(&payload).unwrap())
         );
+    }
+
+    #[test]
+    fn streamed_digest_preserves_chunk_boundaries_and_tail() {
+        let values = (0..50_001).map(|i| f64::from(i) / 17.0).collect::<Vec<_>>();
+        let bytes = to_cbor(&values).unwrap();
+        assert_eq!(
+            digest_wire(IdentityDomain::Target, &values).unwrap(),
+            digest_canonical(IdentityDomain::Target, &bytes)
+        );
+        let kind = "analysis_result.body";
+        assert_eq!(payload_digest_of(kind, &values).unwrap(), payload_digest(kind, &bytes));
     }
 
     #[test]
