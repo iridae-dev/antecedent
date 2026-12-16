@@ -322,22 +322,40 @@ impl ExactTransportData {
                         .collect();
                     error
                 };
-                let conditions = law.positions(spec.conditioned_on, assignment).map_err(locate)?;
-                let outputs = law.positions(spec.variables, assignment).map_err(locate)?;
-                // Probe using the owned vectors. Only a miss needs a separate
-                // copy of the key for insertion after successful evaluation.
-                let key = (self.law_identities[law_index], outputs, conditions);
-                if let Some(cache) = &self.factor_cache
-                    && let Some(value) = cache
-                        .values
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner)
-                        .get(&key)
-                {
-                    return Ok(*value);
-                }
-                let pending = self.factor_cache.as_ref().map(|_| key.clone());
-                let (_, outputs, mut conditions) = key;
+                // Resolve small uncached factors directly in joint order. The
+                // conditioning prefix also serves as the denominator assignment.
+                let split = spec.conditioned_on.len();
+                let len = split.saturating_add(spec.variables.len());
+                let mut stack = [(0, 0); super::STACK_CONSTRAINTS];
+                let mut owned;
+                let mut pending = None;
+                let joint = if self.factor_cache.is_none() && len <= stack.len() {
+                    let vars = spec.conditioned_on.iter().chain(spec.variables);
+                    for (dst, var) in stack.iter_mut().zip(vars) {
+                        *dst = law.position(var, assignment).map_err(locate)?;
+                    }
+                    &stack[..len]
+                } else {
+                    owned = law.positions(spec.conditioned_on, assignment).map_err(locate)?;
+                    let outputs = law.positions(spec.variables, assignment).map_err(locate)?;
+                    if let Some(cache) = &self.factor_cache {
+                        let key = (self.law_identities[law_index], outputs, owned);
+                        if let Some(value) = cache
+                            .values
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                            .get(&key)
+                        {
+                            return Ok(*value);
+                        }
+                        owned = key.2.iter().chain(&key.1).copied().collect::<Vec<_>>();
+                        pending = Some(key);
+                    } else {
+                        owned.extend(outputs);
+                    }
+                    &owned[..]
+                };
+                let conditions = &joint[..split];
                 let factor_attempt = antecedent_core::execution_attempt::OperationGuard::begin(
                     antecedent_core::execution_attempt::Operation::FactorEvaluation,
                 );
@@ -347,10 +365,10 @@ impl ExactTransportData {
                 // A conditioning context no counted cell reaches was never observed.
                 // Retained counts have positive total by construction. The
                 // unconditional event therefore needs no support table.
-                if !conditions.is_empty() && law.observed(&conditions) == Some(false) {
+                if !conditions.is_empty() && law.observed(conditions) == Some(false) {
                     return Err(locate(law.error("sampling_zero")));
                 }
-                let denominator = if conditions.is_empty() { 1.0 } else { law.mass(&conditions) };
+                let denominator = if conditions.is_empty() { 1.0 } else { law.mass(conditions) };
                 if denominator == 0.0 {
                     return Err(locate(law.error(if law.origin == LawOrigin::SuppliedExact {
                         ZERO_CONDITIONING_MASS
@@ -358,12 +376,7 @@ impl ExactTransportData {
                         "sampling_zero"
                     })));
                 }
-                let value = if conditions.is_empty() {
-                    law.mass(&outputs)
-                } else {
-                    conditions.extend(outputs);
-                    law.mass(&conditions) / denominator
-                };
+                let value = law.mass(joint) / denominator;
                 if let (Some(cache), Some(key)) = (&self.factor_cache, pending) {
                     let mut values =
                         cache.values.lock().unwrap_or_else(std::sync::PoisonError::into_inner);

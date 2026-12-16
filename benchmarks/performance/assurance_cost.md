@@ -99,3 +99,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | factor-cached-conditional-16 | 5106 | 4281 | 1.19× |
 | factor-cached-conditional-64 | 4351 | 4234 | 1.03× |
 | factor-cached-conditional-65536 | 5948 | 3983 | 1.49× |
+| **20. resolve small uncached factors into one stack assignment** | | | |
+| factor-uncached-conditional-16 | 7645 | 6141 | 1.24× |
+| factor-uncached-conditional-64 | 7339 | 5455 | 1.35× |
+| factor-uncached-conditional-65536 | 6457 | 6082 | 1.06× |

@@ -693,23 +693,28 @@ impl ExactDiscreteLaw {
         vars: &[VariableId],
         values: &Assignment,
     ) -> Result<Vec<(usize, usize)>, ExactLawError> {
-        vars.iter()
-            .map(|v| {
-                let axis = *self.axis_index.get(v).ok_or_else(|| self.error("missing_law_axis"))?;
-                let value = values.get(*v).ok_or_else(|| self.error("missing_assignment"))?;
-                // Short discrete domains fit in a few comparisons. Keep the same
-                // integral-float equivalence as the indexed lookup.
-                let levels = &self.axes[axis].values;
-                let level = if levels.len() <= 4 {
-                    levels.iter().position(|candidate| same_value_key(candidate, value))
-                } else {
-                    self.level_index[axis].get(&value_key(value)).copied()
-                }
-                .ok_or_else(|| self.error("assignment_outside_domain"))?;
-                Ok((axis, level))
-            })
-            .collect()
+        vars.iter().map(|v| self.position(v, values)).collect()
     }
+
+    fn position(
+        &self,
+        v: &VariableId,
+        values: &Assignment,
+    ) -> Result<(usize, usize), ExactLawError> {
+        let axis = *self.axis_index.get(v).ok_or_else(|| self.error("missing_law_axis"))?;
+        let value = values.get(*v).ok_or_else(|| self.error("missing_assignment"))?;
+        // Short discrete domains fit in a few comparisons. Keep the same
+        // integral-float equivalence as the indexed lookup.
+        let levels = &self.axes[axis].values;
+        let level = if levels.len() <= 4 {
+            levels.iter().position(|candidate| same_value_key(candidate, value))
+        } else {
+            self.level_index[axis].get(&value_key(value)).copied()
+        }
+        .ok_or_else(|| self.error("assignment_outside_domain"))?;
+        Ok((axis, level))
+    }
+
     fn mass(&self, constraints: &[(usize, usize)]) -> f64 {
         if let Some(index) = self.full_joint_index(constraints) {
             return self.probabilities[index];
