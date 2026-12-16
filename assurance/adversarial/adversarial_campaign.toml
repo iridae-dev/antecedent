@@ -7894,3 +7894,24 @@ file = "crates/antecedent-io-core/src/distribution_artifact.rs"
 old = "|| !legacy.has_complete_mass()"
 new = "|| false"
 caught_by = ["controls.posterior_receipt"]
+
+[[cases]]
+id = "controls.sequential_replay_posterior_guard"
+kind = "invalid"
+runner = "kernel"
+test = "sequential_result_replay_refuses_partial_or_summary_posteriors"
+assertion = "sequential_result_replay_guard"
+
+[[mutations]]
+id = "controls.sequential_replay_ignores_incomplete_mass"
+file = "crates/antecedent-io-core/src/analysis_result_artifact/graphless.rs"
+old = "if !meta.converged || !meta.has_complete_mass() {"
+new = "if !meta.converged {"
+caught_by = ["controls.sequential_replay_posterior_guard"]
+
+[[mutations]]
+id = "controls.sequential_replay_accepts_summary_encoding"
+file = "crates/antecedent-io-core/src/analysis_result_artifact/graphless.rs"
+old = "if meta.draws_encoding != \"f64_le_colmajor\" {"
+new = "if false {"
+caught_by = ["controls.sequential_replay_posterior_guard"]
