@@ -1,0 +1,43 @@
+# Preparation across operation families
+
+Run `python3 scripts/preparation_inventory.py` from the checkout for the source inventory.
+The scientific index and implementation registries answer different questions. One
+scientific family may use many execution variants. A direct compiler call from a binding
+can be followed immediately by execution. It does not establish that Python retains the plan.
+
+## Lifecycle
+
+1. Bind immutable inputs, validate the declaration and prepare its diagnostics. Do not fit,
+   run a search, publish a result or accept a proposed structure in this step.
+2. Execute against the checked binding. Recheck execution budgets, cancellation, mutable
+   evidence and review gates where the operation consumes them.
+3. Return a result with its native claims, evidence and artifact identities. Keep the
+   prepared plan usable for another execution. Changed scientific inputs require a new
+   binding or an explicitly supported rebind.
+
+Use `ant.prepare` and `ant.estimate` for estimation. A distinct family can expose
+`family.prepare(...)` and `prepared.run()` for an operation that does not estimate an effect.
+Keep existing explicit compile and execute methods available.
+
+## Audit scope
+
+The initial index contains 3,946 scientific units in 60 kind/family groups.
+The source scan also finds 70 sealed execution variants and 54 compiled terminal types.
+These are inventory counts. They include unsupported scientific combinations and internal
+operations. A new prepared handle must preserve existing refusals.
+
+| Scope | Current source evidence | Checks still needed |
+| --- | --- | --- |
+| 24 matrix and 7 construction families | Rust Study and PreparedStudy, Python prepared.py and _prepare_route.py. Mechanism operations also use _prepared_model_operation.py. | Trace each public route through retained execution. Check whether mechanism fitting and scientific preparation are separated. |
+| 15 graphless families | The study sealers include dedicated survival, policy, randomized, panel, longitudinal, bounds and temporal design operations. | Check every graphless preparation and refusal, including specialized dispatch. |
+| Discovery | Both layers can prepare the 11 reviewed search methods. Raw results remain subject to review. | Check graph posteriors, stability, selection, imputation and population-specific searches separately. |
+| Temporal | Study routes cover temporal effects and mediation. The nowcast compiler retains a checked state-space plan. | Check the separate time-series, recurrent and forecast paths. |
+| Propagation chain | Rust has compiled law plans and specialized decision programs. Python exposes compiled chain decisions. | Trace the multi-node law graph, supplied decisions and remaining standalone programs. |
+| Associational, static effect and static response | Association and response variants appear in the sealed registry. | Check standalone supplied summaries, priors and sensitivity separately from study operations. |
+| Categorical posterior candidate, cyclic, graph imputation and joint panel | Python exposes specialized prepared objects in each family. | Verify repeated execution, snapshot and rebind semantics for each. |
+| Design based, planning, structural and raw native | These include builders, compiled terminal programs, artifact consumers and direct kernels. | Classify each operation by actual work and review gate. An artifact reader must still verify every new artifact. |
+
+For a retained search, compare the scored links bitwise, graph marks, contracts, claims,
+diagnostics and refusal behavior. Confirm with a counting CI callback that no search runs
+during preparation and every run invokes the engine. For artifact-producing operations
+compare exported bytes and independent replay as well as arrays, seeds and diagnostics.
