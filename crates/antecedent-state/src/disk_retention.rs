@@ -899,6 +899,49 @@ mod tests {
     }
 
     #[test]
+    fn swapped_equal_size_ols_frames_do_not_restore_under_the_other_key() {
+        use crate::ols_refresh::{OlsRefresh, RefreshRow};
+        let directory = scratch("swapped-ols");
+        let registry = SpillRegistry::new(&directory, 4096).unwrap();
+        let first =
+            OlsRefresh::from_rows("source", 1, vec![RefreshRow::new(1, vec![1.0], 2.0)]).unwrap();
+        let second =
+            OlsRefresh::from_rows("source", 1, vec![RefreshRow::new(1, vec![1.0], 3.0)]).unwrap();
+        let a = registry.spill("a", &first).unwrap();
+        let b = registry.spill("b", &second).unwrap();
+        let restored = a.reload::<OlsRefresh>().unwrap();
+        assert_eq!(restored.rows()[0].id, 1);
+        assert_eq!(restored.rows()[0].x, vec![1.0]);
+        assert_eq!(restored.rows()[0].y.to_bits(), 2.0_f64.to_bits());
+        let (a_path, b_path) = {
+            let entries = registry.lock();
+            (entries.entries["a"].path.clone(), entries.entries["b"].path.clone())
+        };
+        let a_bytes = fs::read(&a_path).unwrap();
+        let b_bytes = fs::read(&b_path).unwrap();
+        assert_eq!(a_bytes.len(), b_bytes.len());
+        fs::write(&a_path, &b_bytes).unwrap();
+        fs::write(&b_path, &a_bytes).unwrap();
+        for handle in [&a, &b] {
+            let refusal = match handle.reload::<OlsRefresh>() {
+                Err(StateError::StaleCache(reason)) => Some(reason),
+                _ => None,
+            };
+            assert_eq!(
+                refusal.as_deref(),
+                Some(
+                    "spilled file differs from the one this registry wrote; rebuild it from the source rows"
+                ),
+                "spill association: valid frame under wrong registry key"
+            );
+        }
+        assert!(a.remove());
+        assert!(b.remove());
+        drop(registry);
+        let _ = fs::remove_dir_all(directory);
+    }
+
+    #[test]
     fn enlarged_spill_is_refused_against_the_reserved_frame_size() {
         let directory = scratch("enlarged");
         let registry = SpillRegistry::new(&directory, 4096).unwrap();
