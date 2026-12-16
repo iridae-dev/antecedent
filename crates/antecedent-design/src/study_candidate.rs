@@ -824,6 +824,45 @@ mod semantic_id_tests {
     }
 
     #[test]
+    fn expected_evidence_legacy_canonical_orders_lists_but_retains_repeats() {
+        let base = ExpectedEvidence {
+            population: Arc::from("target"),
+            interventions: Arc::from([variable(0), variable(1)]),
+            intervention_values: Arc::from([
+                InterventionAssignment { variable: variable(0), value: Value::Int64(10) },
+                InterventionAssignment { variable: variable(1), value: Value::Int64(20) },
+            ]),
+            conditioned_on: Arc::from([variable(2), variable(0)]),
+            measured: Arc::from([variable(2), variable(1)]),
+            distribution: DistributionAvailability::SeparateMarginals {
+                variables: Arc::from([variable(2), variable(1)]),
+            },
+        };
+        let mut reordered = base.clone();
+        reordered.interventions = Arc::from([variable(1), variable(0)]);
+        reordered.intervention_values =
+            Arc::from([base.intervention_values[1].clone(), base.intervention_values[0].clone()]);
+        reordered.conditioned_on = Arc::from([variable(0), variable(2)]);
+        reordered.measured = Arc::from([variable(1), variable(2)]);
+        reordered.distribution = DistributionAvailability::SeparateMarginals {
+            variables: Arc::from([variable(1), variable(2)]),
+        };
+        assert_eq!(base.canonical(), reordered.canonical());
+        let mut repeated = base.clone();
+        repeated.measured = Arc::from([variable(2), variable(1), variable(1)]);
+        assert_ne!(base.canonical(), repeated.canonical());
+        let mut changed = base.clone();
+        changed.intervention_values = Arc::from([
+            InterventionAssignment { variable: variable(0), value: Value::Int64(20) },
+            InterventionAssignment { variable: variable(1), value: Value::Int64(10) },
+        ]);
+        assert_ne!(base.canonical(), changed.canonical());
+        changed = base.clone();
+        changed.distribution = DistributionAvailability::Joint;
+        assert_ne!(base.canonical(), changed.canonical());
+    }
+
+    #[test]
     fn expected_evidence_v2_tracks_role_sets_and_variable_levels() {
         let mut study = candidate(&[], "mail");
         study.kind = StudyKind::Experiment;
