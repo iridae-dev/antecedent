@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+mod aggregate;
+mod budget;
+mod dense;
+mod error;
+mod reconcile;
+mod compose {
+    pub mod gaussian_linear;
+}
+use aggregate::{AggregateOperator, RowKind, RowSpec};
+use antecedent_core::{CanonicalWriter, CausalRng, ExecutionContext, SemanticDigest, mix64};
+use antecedent_kernels::standard_normal;
+use antecedent_stats::result_law::*;
+use budget::{admit, f64_bytes};
+use compose::gaussian_linear::law_error;
+use dense::{numerical, psd_factor};
+use error::ModelError;
+use reconcile::{ErrorCovariance, SummingStructure, reconcile};
+struct PredictiveLaw {
+    law: GaussianLaw,
+    law_identity: SemanticDigest,
+}
+fn main() {
+    let ctx = ExecutionContext::for_tests(1);
+    let mut stdout = std::io::stdout().lock();
+    for (n, count) in [
+        (1, 24576),
+        (2, 12288),
+        (3, 8192),
+        (5, 4096),
+        (9, 2048),
+        (25, 512),
+        (64, 256),
+        (128, 128),
+        (256, 64),
+        (9, 7),
+    ] {
+        for seed in [73, 0, u64::MAX] {
+            let cov: Vec<_> = (0..n * n)
+                .map(|i| {
+                    if seed == 0 {
+                        0.0
+                    } else if i % n == i / n {
+                        1.0
+                    } else {
+                        0.1
+                    }
+                })
+                .collect();
+            let law = GaussianLaw::new(
+                (0..n).map(|i| if seed == 0 { -0.0 } else { i as f64 - 0.7 }).collect(),
+                &cov,
+                NormalityBasis::DeclaredModelLaw,
+            )
+            .unwrap();
+            let pred = PredictiveLaw { law, law_identity: SemanticDigest::from_bytes([4; 32]) };
+            let draws = || ResultLaw::Draws(pred.draws(count, seed, &ctx).unwrap());
+            let input = draws();
+            use std::io::Write;
+            writeln!(stdout, "{:?}", input.content_digest()).unwrap();
+            for x in input.as_draws().unwrap().values() {
+                stdout.write_all(&x.to_le_bytes()).unwrap();
+            }
+            if seed == 73 {
+                let start = std::time::Instant::now();
+                for _ in 0..8 {
+                    std::hint::black_box(draws());
+                }
+                eprintln!("draw-{count}x{n},{}", start.elapsed().as_micros());
+            }
+        }
+    }
+}
+
+#[test]
+fn original_draw_stream_including_partial_batches() {
+    let ctx = ExecutionContext::for_tests(1);
+    for m in [1, 3, 9, 33] {
+        let cov: Vec<_> = (0..m * m).map(|k| if k % m == k / m { 1.0 } else { -0.01 }).collect();
+        let law = GaussianLaw::new(vec![-0.0; m], &cov, NormalityBasis::DeclaredModelLaw).unwrap();
+        let pred = PredictiveLaw { law, law_identity: SemanticDigest::from_bytes([4; 32]) };
+        let l = psd_factor(&cov, m).unwrap();
+        for seed in [0, 73, u64::MAX] {
+            for n in [1, 7, 8, 9, 15, 16, 19, 1025] {
+                let out = pred.draws(n, seed, &ctx).unwrap();
+                for (d, row) in out.values().chunks_exact(m).enumerate() {
+                    let mut rng = CausalRng::from_seed(mix64(mix64(seed) ^ (d as u64 + 1)));
+                    let z: Vec<_> = (0..m).map(|_| standard_normal(&mut rng)).collect();
+                    for i in 0..m {
+                        let mut v = -0.0f64;
+                        for j in 0..=i {
+                            v += l[i * m + j] * z[j];
+                        }
+                        assert_eq!(row[i].to_bits(), v.to_bits());
+                    }
+                }
+            }
+        }
+    }
+}

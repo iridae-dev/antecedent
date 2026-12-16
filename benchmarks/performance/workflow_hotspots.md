@@ -182,3 +182,20 @@ The confounded SCM uses seed 73, an explicit graph, linear adjustment, default d
 | 100000 | 12056.8 | 5022.0 | 3333.4 | 9432.8 |
 
 At 10,000 rows full run time was 5.78× the retained estimate time and 2.14× the other-table estimate time. Retained estimates can reuse the original fit. For a comparison that refits a prepared regression design, time preparation separately on both sides and rotate equivalent same-schema tables through prepared.estimate. Report retained reuse separately. Preparation still counts toward one-off latency.
+
+## Gaussian draws in independent lanes
+
+Use kind=gaussian against 9fe23e59f9. Eight calls per batch include factorization and DrawsLaw construction. Each group of eight streams uses the same individual seeds and cosine samples with sequential triangular sums. The scalar remainder is retained. The seven-draw control took 2 µs more per eight calls. Compared every sample byte and law digest for seeds 73, zero and u64::MAX, including zero covariance and signed zero. All 48 focused tests passed including an independent scalar replay across batch boundaries.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| draw-24576x1 | 4662 | 4517 | 1.03× |
+| draw-12288x2 | 4187 | 3883 | 1.08× |
+| draw-8192x3 | 4031 | 3847 | 1.05× |
+| draw-4096x5 | 3377 | 3175 | 1.06× |
+| draw-2048x9 | 3120 | 2764 | 1.13× |
+| draw-512x25 | 2605 | 1904 | 1.37× |
+| draw-256x64 | 5635 | 2910 | 1.94× |
+| draw-128x128 | 10797 | 5321 | 2.03× |
+| draw-64x256 | 34361 | 22402 | 1.53× |
+| draw-7x9 | 13 | 15 | 0.87× |

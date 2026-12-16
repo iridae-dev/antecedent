@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as tmp:
         data = read("crates/antecedent/tests/common/fixtures.rs")
         start = data.index("pub fn confounded_scm(")
         fixture = data[start : data.index("\n}", start) + 2]
-    elif kind == "forecast":
+    elif kind in ("forecast", "gaussian"):
         names += [
             "antecedent_graph",
             "antecedent_stats",

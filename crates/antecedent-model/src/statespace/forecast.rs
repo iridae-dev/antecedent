@@ -218,19 +218,52 @@ impl PredictiveLaw {
         let l = psd_factor(self.covariance(), m)
             .ok_or_else(|| numerical("predictive covariance cannot be factored".into()))?;
         let mean = self.mean();
+        // Each lane owns its original stream. Vectorize across independent
+        // draws, never across the ordered terms of a single triangular dot.
+        const LANES: usize = 8;
+        let mixed = mix64(seed);
+        let stream =
+            |draw: usize| CausalRng::from_seed(mix64(mixed ^ (draw as u64).wrapping_add(1)));
         let mut values = Vec::with_capacity(n_draws * m);
-        let mut z = vec![0.0; m];
-        for draw in 0..n_draws {
-            let mut rng = CausalRng::from_seed(mix64(mix64(seed) ^ (draw as u64).wrapping_add(1)));
-            for slot in &mut z {
-                *slot = standard_normal(&mut rng);
-            }
-            for i in 0..m {
-                let mut value = mean[i];
-                for j in 0..=i {
-                    value += l[i * m + j] * z[j];
+        let batches = n_draws / LANES;
+        if batches != 0 {
+            values.resize(batches * LANES * m, 0.0);
+            let mut z = vec![[0.0; LANES]; m];
+            for batch in 0..batches {
+                let first = batch * LANES;
+                for lane in 0..LANES {
+                    let mut rng = stream(first + lane);
+                    for row in &mut z {
+                        row[lane] = standard_normal(&mut rng);
+                    }
                 }
-                values.push(value);
+                for (i, (&mu, row)) in mean.iter().zip(l.chunks_exact(m)).enumerate() {
+                    let mut sums = [mu; LANES];
+                    for (&weight, normals) in row[..=i].iter().zip(&z) {
+                        for lane in 0..LANES {
+                            sums[lane] += weight * normals[lane];
+                        }
+                    }
+                    for (lane, sum) in sums.into_iter().enumerate() {
+                        values[(first + lane) * m + i] = sum;
+                    }
+                }
+            }
+        }
+        if !n_draws.is_multiple_of(LANES) {
+            let mut z = vec![0.0; m];
+            for draw in batches * LANES..n_draws {
+                let mut rng = stream(draw);
+                for slot in &mut z {
+                    *slot = standard_normal(&mut rng);
+                }
+                for i in 0..m {
+                    let mut value = mean[i];
+                    for j in 0..=i {
+                        value += l[i * m + j] * z[j];
+                    }
+                    values.push(value);
+                }
             }
         }
         let mut run = CanonicalWriter::new(TAG_RUN);
