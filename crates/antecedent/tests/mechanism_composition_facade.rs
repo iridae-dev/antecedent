@@ -545,6 +545,7 @@ fn shared_latents_are_exact_and_a_dropped_latent_is_refused() {
 // ---------------------------------------------------------------------------
 
 #[test]
+#[expect(deprecated, reason = "compare the ambient interval compatibility entry with interval_in")]
 fn unknown_dependence_stays_unknown_and_refuses_the_uncertainty_claim() {
     let prepared =
         StudyBuilder::mechanism_composition(request_of(uncertain_chain()), &ctx()).unwrap();
@@ -600,6 +601,7 @@ fn unknown_dependence_stays_unknown_and_refuses_the_uncertainty_claim() {
     clippy::too_many_lines,
     reason = "one scenario kept in one body: both dependence assumptions are prepared and compared on the same fixture"
 )]
+#[expect(deprecated, reason = "compare the ambient interval compatibility entry with interval_in")]
 fn independent_assumption_and_declared_covariance_give_different_checked_variances() {
     // E[Y | do(X=2)] = a_Y + b_YX*2 + b_YM*(a_M + b_MX*2). Gradient: a_M 3,
     // b_MX 6, a_X 0, a_Y 1, b_YX 2, b_YM 4.5. Independent: M block

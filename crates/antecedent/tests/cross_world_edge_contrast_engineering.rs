@@ -3,6 +3,11 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![expect(
+    deprecated,
+    reason = "exercise the direct cross-world evaluator and its original mechanism fitting API until removal"
+)]
+
 use antecedent::cross_world::{
     CROSS_WORLD_MAX_ROWS, CrossWorldOptions, check, consume_cross_world_artifact,
     consume_cross_world_artifact_for_data, evaluate_cross_world_effect,

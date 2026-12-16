@@ -301,7 +301,6 @@ impl CompiledIdentificationProduct {
     /// A fixture uses this so a shape `bind_target` refuses can still be offered
     /// to the consumption decision. The decision calls [`Self::validate_target`].
     #[cfg(feature = "test-util")]
-    #[must_use]
     pub fn with_target_digest(mut self, target: &ScientificTarget) -> Self {
         self.target_identity = Some(target.identity());
         self
@@ -419,10 +418,8 @@ impl CompiledIdentificationProduct {
             Err(
                 ProductRefusal::MediationRequiresTheoremScopedSupport
                 | ProductRefusal::TargetRequiresSpecializedSupport
-                | ProductRefusal::AssembledObligationNamesWorld { .. },
-            ) => TargetStructure::Unsupported,
-            Err(
-                ProductRefusal::IdentifiedWithoutEstimand
+                | ProductRefusal::AssembledObligationNamesWorld { .. }
+                | ProductRefusal::IdentifiedWithoutEstimand
                 | ProductRefusal::IdentifiedWithContradictedAssumption { .. }
                 | ProductRefusal::IdentifiedWithUnresolvedObligation { .. }
                 | ProductRefusal::UnidentifiedWithIdentifiedClaim

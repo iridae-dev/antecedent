@@ -1569,7 +1569,10 @@ mod decoded_temporal_admg_tests {
                 for n in order {
                     ids[n] = Some(
                         graph
-                            .add_lagged(VariableId::from_raw(n as u32), Lag::CONTEMPORANEOUS)
+                            .add_lagged(
+                                VariableId::from_raw(u32::try_from(n).unwrap()),
+                                Lag::CONTEMPORANEOUS,
+                            )
                             .unwrap(),
                     );
                 }

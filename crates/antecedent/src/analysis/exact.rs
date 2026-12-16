@@ -1194,6 +1194,78 @@ mod tests {
         }
     }
 
+    fn expected_preview_effects(
+        intent: antecedent_contract::TransformIntent,
+        applies: bool,
+    ) -> std::collections::BTreeSet<(
+        antecedent_contract::SemanticLayer,
+        antecedent_contract::TransformEffect,
+    )> {
+        use antecedent_contract::{SemanticLayer::*, TransformEffect::*, TransformIntent::*};
+        // Check by scientific consequence, independently of intent_effects.
+        let mut expected = std::collections::BTreeSet::new();
+        let display = matches!(intent, DisplayPrecision | FilterDisplay);
+        let retarget = matches!(intent, Retarget);
+        let population = matches!(intent, FilterPopulation | NewConditionalQuery);
+        let structure =
+            matches!(intent, ChangeGraph | ReviseMechanismStructure | SupersedeMechanism);
+        let retire = matches!(intent, RetireMechanism);
+        let specialize = matches!(intent, SpecializeMechanism);
+        let replace = matches!(intent, CompatibleDataReplace);
+        let average = matches!(intent, AverageUnweightedClass);
+        expected.insert((Target, if retarget || population { Invalidates } else { Preserves }));
+        if structure || retire {
+            expected.insert((Identification, Invalidates));
+        }
+        if structure || population || specialize {
+            expected.insert((Identification, RequiresReidentification));
+        } else if !retire {
+            expected.insert((Identification, Preserves));
+        }
+        if average {
+            expected.insert((Identification, Refused));
+        } else {
+            let rebuild = retarget || population || structure || retire || specialize;
+            expected.insert((Program, if rebuild { Invalidates } else { Preserves }));
+            if intent != ChangePhysicalPolicy {
+                expected.insert((Results, if display { Weakens } else { Invalidates }));
+            }
+        }
+        if replace || retarget {
+            expected.insert((Support, RequiresReestimation));
+            expected.insert((Data, if replace { Invalidates } else { Preserves }));
+        }
+        if replace {
+            expected.insert((Support, Invalidates));
+        }
+        if retarget || intent == ChangePhysicalPolicy {
+            expected.insert((Execution, Invalidates));
+        }
+        if retarget {
+            expected.insert((Inference, Preserves));
+        }
+        if retire {
+            expected.insert((Inference, Invalidates));
+        }
+        if matches!(
+            intent,
+            CompatibleDataReplace
+                | ChangePrior
+                | RefitMechanism
+                | SpecializeMechanism
+                | ReviseMechanismStructure
+                | SupersedeMechanism
+        ) {
+            expected.insert((Inference, Invalidates));
+            expected.insert((Inference, RequiresReestimation));
+        }
+        if !applies {
+            expected.insert((Program, Refused));
+            expected.insert((Results, Refused));
+        }
+        expected
+    }
+
     /// The previews of the exact, statistical, learned-trial and transport-grid handles: each
     /// states exactly the intent's layer effects and no obligation of its own, is refused on
     /// the handle for every intent beyond display or compatible-data replacement, and, composed
@@ -1201,8 +1273,8 @@ mod tests {
     #[test]
     fn site_a_handle_preview_keeps_obligations_and_refuses_what_it_cannot_apply() {
         use antecedent_contract::{
-            ObligationKind, ObligationRecord, ObligationScope, SemanticLayer::*,
-            TransformEffect::*, TransformIntent, TransformIntent::*, TransformationReport,
+            ObligationKind, ObligationRecord, ObligationScope, TransformIntent,
+            TransformationReport,
         };
         let open = TransformationReport::new(
             TransformIntent::Retarget,
@@ -1247,67 +1319,7 @@ mod tests {
                     | TransformIntent::FilterDisplay
                     | TransformIntent::CompatibleDataReplace
             );
-            // Check by scientific consequence, independently of intent_effects.
-            let mut expected = std::collections::BTreeSet::new();
-            let display = matches!(intent, DisplayPrecision | FilterDisplay);
-            let retarget = matches!(intent, Retarget);
-            let population = matches!(intent, FilterPopulation | NewConditionalQuery);
-            let structure =
-                matches!(intent, ChangeGraph | ReviseMechanismStructure | SupersedeMechanism);
-            let retire = matches!(intent, RetireMechanism);
-            let specialize = matches!(intent, SpecializeMechanism);
-            let replace = matches!(intent, CompatibleDataReplace);
-            let average = matches!(intent, AverageUnweightedClass);
-            expected.insert((Target, if retarget || population { Invalidates } else { Preserves }));
-            if structure || retire {
-                expected.insert((Identification, Invalidates));
-            }
-            if structure || population || specialize {
-                expected.insert((Identification, RequiresReidentification));
-            } else if !retire {
-                expected.insert((Identification, Preserves));
-            }
-            if average {
-                expected.insert((Identification, Refused));
-            } else {
-                let rebuild = retarget || population || structure || retire || specialize;
-                expected.insert((Program, if rebuild { Invalidates } else { Preserves }));
-                if intent != ChangePhysicalPolicy {
-                    expected.insert((Results, if display { Weakens } else { Invalidates }));
-                }
-            }
-            if replace || retarget {
-                expected.insert((Support, RequiresReestimation));
-                expected.insert((Data, if replace { Invalidates } else { Preserves }));
-            }
-            if replace {
-                expected.insert((Support, Invalidates));
-            }
-            if retarget || intent == ChangePhysicalPolicy {
-                expected.insert((Execution, Invalidates));
-            }
-            if retarget {
-                expected.insert((Inference, Preserves));
-            }
-            if retire {
-                expected.insert((Inference, Invalidates));
-            }
-            if matches!(
-                intent,
-                CompatibleDataReplace
-                    | ChangePrior
-                    | RefitMechanism
-                    | SpecializeMechanism
-                    | ReviseMechanismStructure
-                    | SupersedeMechanism
-            ) {
-                expected.insert((Inference, Invalidates));
-                expected.insert((Inference, RequiresReestimation));
-            }
-            if !applies {
-                expected.insert((Program, Refused));
-                expected.insert((Results, Refused));
-            }
+            let expected = expected_preview_effects(intent, applies);
             let reports = [
                 ("exact", preview_transform_report(&ids, intent, "exact").expect("a preview")),
                 (

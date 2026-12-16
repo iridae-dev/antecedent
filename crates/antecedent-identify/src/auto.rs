@@ -792,6 +792,8 @@ mod tests {
 
     #[test]
     fn finish_reports_the_strongest_listed_strategy_and_empty_refusal() {
+        use IdentificationStatus::*;
+
         let (graph, query) = context_search_fixture();
         let auto = AutoIdentifier::new();
         let prepared = auto.prepare(&graph).unwrap();
@@ -800,7 +802,6 @@ mod tests {
         let empty = AutoIdentifier::finish(&query, AutoRun::default(), AssumptionSet::new());
         assert_eq!(empty.status, IdentificationStatus::NotIdentified);
         assert!(empty.estimands.is_empty());
-        use IdentificationStatus::*;
         let statuses = [
             NotIdentified,
             GraphDependent,

@@ -496,7 +496,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 84 | 16 | 0 | 43 | 8 | 11 | 12 | 114 | 4 | 3 |
+| Items | 84 | 16 | 0 | 42 | 8 | 11 | 12 | 115 | 4 | 3 |
 
 Items: 265 in total. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18.
 
@@ -2382,13 +2382,13 @@ Status: `[ ]` · Depends on: P-1 · Blocks: none
 - Notes: none.
 
 ### W-26 File-wide lint allow in `provider_law.rs`
-Status: `[b]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: the file-wide `#![allow(` at the head of `provider_law.rs` is removed. Each cast lint is allowed on the item that needs it, with a reason: `cast_precision_loss` on the numeric helpers and the test module, and `cast_possible_truncation` and `cast_sign_loss` only on `mode_seeds` and `countable_total`.
 - Why: allows are scoped and reasoned.
 - Extends: `scripts/gate_lint_allows.py`.
 - Where: `crates/antecedent/src/analysis/provider_law.rs`.
-- Done when: the gate passes (it does) and clippy over the crate is clean (clippy has not been run on this branch).
-- Notes: a lint the item-scoped allows miss shows at the next build.
+- Done when: the allowance gate passes and Clippy over the crate is clean.
+- Progress: The lint allowance gate and locked workspace Clippy with all targets and warnings denied passed. Compatibility regressions explicitly expect the deprecations they exercise.
 
 ### W-27 Stale execution-audit pins on `enter_family`
 Status: `[x]` · Depends on: none · Blocks: W-15, W-23

@@ -952,7 +952,7 @@ mod claim_contract_tests {
             ContractIdentities::new(d(1), d(2), Some(d(3)), Some(d(4)), d(5), d(6), d(7));
         let claim = ClaimEnvelope::new(
             d(8),
-            identities.clone(),
+            identities,
             ClaimKind::Point,
             Some(1.0),
             None,
@@ -967,7 +967,7 @@ mod claim_contract_tests {
             [],
         );
         for mask in 0u8..128 {
-            let mut now = identities.clone();
+            let mut now = identities;
             if mask & 1 != 0 {
                 now.target = d(11);
             }

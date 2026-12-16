@@ -223,7 +223,7 @@ impl StackingInput {
         }
         if let Some(pos) = log_density
             .iter()
-            .position(|v| !v.is_finite() && !(allow_zero && *v == f64::NEG_INFINITY))
+            .position(|v| !(v.is_finite() || allow_zero && *v == f64::NEG_INFINITY))
         {
             return Err(StackingError::NonFiniteDensity { unit: pos / k, candidate: pos % k });
         }

@@ -10,6 +10,11 @@
 //! abduction (invertibility) and everything else the operation enforces.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![expect(
+    deprecated,
+    reason = "exercise the direct cross-world evaluator and its original mechanism fitting API until removal"
+)]
+
 use antecedent::cross_world::{CrossWorldOptions, evaluate_cross_world_effect};
 use antecedent::gcm::{NestedOutcomeMechanism, counterfactual_ite, fit_gcm_in};
 use antecedent_core::{CrossWorldQuery, ExecutionContext, VariableId};

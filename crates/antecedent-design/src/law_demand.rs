@@ -235,7 +235,7 @@ pub fn admit_action_outcome(port: ActionPort<'_>) -> Result<(), Unmet> {
                         premise: Premise::Reading {
                             required: match port.world {
                                 OutcomeWorld::Counterfactual => ReadingKind::Counterfactual,
-                                _ => ReadingKind::Interventional,
+                                OutcomeWorld::Interventional(_) => ReadingKind::Interventional,
                             },
                             found: ReadingKind::Observational,
                         },
@@ -2103,7 +2103,7 @@ mod tests {
         let matched = quantity("schema:y", "do(a=1)", "outcome");
         let law = declared(
             draws(vec![1.0, 2.0], 1),
-            &[matched.clone()],
+            std::slice::from_ref(&matched),
             Reading::Interventional,
             Subject::Outcome,
             Basis::Predictive,
@@ -2160,7 +2160,7 @@ mod tests {
         let observed_name = quantity("schema:y", "observational", "outcome");
         let observed = declared(
             draws(vec![1.0, 2.0], 1),
-            &[observed_name.clone()],
+            std::slice::from_ref(&observed_name),
             Reading::Observational,
             Subject::Outcome,
             Basis::Predictive,
@@ -2179,6 +2179,16 @@ mod tests {
                 })
             )
         }));
+    }
+
+    fn assert_decision_preserves_standing() {
+        let rank = 4;
+        assert_eq!(carried_decision_standing(rank), rank);
+        assert!(carried_decision_standing(rank) <= rank);
+        assert_eq!(
+            TableOperation::Decide.specification().groups[0].effect.standing,
+            StandingEffect::Preserves
+        );
     }
 
     #[test]
@@ -2214,13 +2224,7 @@ mod tests {
             Some(RequiredAssumption::IgnorabilityGivenConditioning { .. })
         ));
 
-        let rank = 4;
-        assert_eq!(carried_decision_standing(rank), rank);
-        assert!(carried_decision_standing(rank) <= rank);
-        assert_eq!(
-            TableOperation::Decide.specification().groups[0].effect.standing,
-            StandingEffect::Preserves
-        );
+        assert_decision_preserves_standing();
 
         let parent = law.law.identity();
         let declared_law = declare_ignorability(&law, &["do(a=1)"]).unwrap();
