@@ -875,7 +875,7 @@ fn checked_design_shape(
 /// Column-pivoted QR kept with the design that produced it.
 pub(crate) struct ScopedQr {
     matrix: Mat<f64>,
-    q_coeff: Mat<f64>,
+    q_coeff: QrCoefficients,
     perm_forward: PivotIndices,
     perm_inverse: PivotIndices,
 }
@@ -1383,7 +1383,43 @@ impl std::ops::DerefMut for PivotIndices {
     }
 }
 
-type PivotedQrFactors = (Mat<f64>, PivotIndices, PivotIndices);
+// Faer stores block_size × min(rows, columns) Householder coefficients.
+// Keep the tiny blocks with the factor, including when a two-column
+// design crosses from one to two rows of coefficients.
+enum QrCoefficients {
+    Inline { data: [f64; 4], rows: usize, cols: usize },
+    Owned(Mat<f64>),
+}
+
+impl QrCoefficients {
+    fn zeros(rows: usize, cols: usize) -> Self {
+        if rows <= 2 && cols <= 2 {
+            Self::Inline { data: [0.0; 4], rows, cols }
+        } else {
+            Self::Owned(Mat::zeros(rows, cols))
+        }
+    }
+
+    fn as_ref(&self) -> MatRef<'_, f64> {
+        match self {
+            Self::Inline { data, rows, cols } => {
+                MatRef::from_column_major_slice(&data[..rows * cols], *rows, *cols)
+            }
+            Self::Owned(matrix) => matrix.as_ref(),
+        }
+    }
+
+    fn as_mut(&mut self) -> MatMut<'_, f64> {
+        match self {
+            Self::Inline { data, rows, cols } => {
+                MatMut::from_column_major_slice_mut(&mut data[..*rows * *cols], *rows, *cols)
+            }
+            Self::Owned(matrix) => matrix.as_mut(),
+        }
+    }
+}
+
+type PivotedQrFactors = (QrCoefficients, PivotIndices, PivotIndices);
 
 fn pivoted_qr_in_place(
     mut qr: MatMut<'_, f64>,
@@ -1400,7 +1436,7 @@ fn pivoted_qr_in_place(
     scratch.ensure(scope, required)?;
     let buffer = scratch.buffer_mut()?;
     let size = nrows.min(ncols);
-    let mut q_coeff = Mat::<f64>::zeros(block_size, size);
+    let mut q_coeff = QrCoefficients::zeros(block_size, size);
     let mut perm_forward = PivotIndices::new(ncols);
     let mut perm_inverse = PivotIndices::new(ncols);
     #[cfg(antecedent_numerical_integrity)]
@@ -1421,7 +1457,7 @@ fn pivoted_qr_in_place(
             *entry *= scale;
         }
         let (head, tail) = column.split_first_mut().expect("nonempty column");
-        q_coeff[(0, 0)] = faer::linalg::householder::make_householder_in_place(
+        q_coeff.as_mut()[(0, 0)] = faer::linalg::householder::make_householder_in_place(
             head,
             faer::ColMut::from_slice_mut(tail),
         )
@@ -2120,7 +2156,7 @@ mod tests {
                 );
                 assert_eq!(&actual.perm_forward[..], forward);
                 assert_eq!(&actual.perm_inverse[..], inverse);
-                assert_eq!(actual.q_coeff[(0, 0)].to_bits(), q[(0, 0)].to_bits());
+                assert_eq!(actual.q_coeff.as_ref()[(0, 0)].to_bits(), q[(0, 0)].to_bits());
                 for i in 0..n {
                     assert_eq!(
                         actual.matrix[(i, 0)].to_bits(),

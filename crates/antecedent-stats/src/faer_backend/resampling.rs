@@ -144,7 +144,7 @@ impl ResampledLeastSquares {
         }
         let required = apply_block_householder_sequence_on_the_left_in_place_scratch::<f64>(
             n,
-            factor.q_coeff.nrows(),
+            factor.q_coeff.as_ref().nrows(),
             p,
         );
         scratch.ensure(scope, required).ok()?;

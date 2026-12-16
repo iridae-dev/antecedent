@@ -9,9 +9,10 @@ pub(crate) fn probe() {
         let mut scales = vec![];
         write_column_scales(x, n, p, &mut scales);
         let qr = factor_equilibrated(x, n, p, &scales, scope, &mut FactorScratch::new()).unwrap();
-        for m in [&qr.matrix, &qr.q_coeff] {
+        for m in [qr.matrix.as_ref(), qr.q_coeff.as_ref()] {
             for j in 0..m.ncols() {
-                for &v in m.col_as_slice(j) {
+                for i in 0..m.nrows() {
+                    let v = m[(i, j)];
                     bytes.extend(v.to_le_bytes());
                 }
             }

@@ -352,3 +352,11 @@ The unit rows repeat the factor and solve timers after normalizing the input col
 | unit-solve-2049x24 | 8902 | 10041 | 0.89× |
 | weighted-2049x24 | 17881 | 21496 | 0.83× |
 | pivot-2049x24 | 8202 | 6400 | 1.28× |
+
+## Small two-column follow-up
+
+Rebuilt 3ab511703a with the same probe as each candidate. The probe now reads coefficient views element by element in the same column-major order so both storage representations emit identical bytes. Each step uses 31 alternating pairs with selector `32x2`, 4,096 calls per batch. The separate `overhead` run compares 13 alternating batches with preallocated Faer. Times are median µs. Full unfiltered probe output also matched byte for byte.
+
+| Change | Pivot | Factor | Solve | Weighted solve | Direct Faer / production pivot |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Inline Householder blocks up to 2 × 2 | 1338 → 1193 | 1601 → 1457 | 4891 → 4723 | 4456 → 4237 | 947 / 1332 → 961 / 1195 |
