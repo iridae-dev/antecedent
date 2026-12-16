@@ -29,10 +29,14 @@ from ._artifact_protocol import container_bytes
 from ._columns import coerce_fields
 from ._data import as_columns
 from ._native import (
-    consume_cross_world_edge_contrast_artifact as _consume,
+    NativeCrossWorldPlan as _NativePlan,
 )
 from ._native import (
-    evaluate_cross_world_edge_contrast as _evaluate,
+    consume_cross_world_edge_contrast_artifact as _consume,
+)
+from ._native import evaluate_cross_world_edge_contrast as _evaluate
+from ._native import (
+    prepare_cross_world_edge_contrast as _prepare,
 )
 from ._validate import nonempty_name as _name
 from .accepted_graph import AcceptedGraph
@@ -42,6 +46,8 @@ from .graph import Dag
 
 __all__ = [
     "CrossWorldEffect",
+    "PreparedCrossWorldEffect",
+    "prepare",
     "EdgeIntervention",
     "consume_cross_world_artifact",
     "path_specific_effect",
@@ -185,29 +191,76 @@ def path_specific_effect(
     disturbance observable in the answer). ``uncertainty`` must be ``None``: any
     interval or Bayesian request is refused, the claim is point-only.
     """
+    inputs = _edge_inputs(graph, data, intervention, mechanism)
+    execution = resolve_execution(execution)
+    return _effect(
+        execution._call(
+            _evaluate,
+            *inputs,
+            mechanism=mechanism,
+            interval_requested=uncertainty is not None,
+            seed=execution.seed,
+        )
+    )
+
+
+def _edge_inputs(
+    graph: Dag, data: Any, intervention: EdgeIntervention, mechanism: str
+) -> tuple[Any, ...]:
     _refuse_structure(graph)
     if not isinstance(intervention, EdgeIntervention):
         raise CausalTypeError("intervention must be an EdgeIntervention")
     if mechanism not in _MECHANISMS:
         raise CausalValueError(f"mechanism must be one of {_MECHANISMS}")
     names, columns = as_columns(data)
-    execution = resolve_execution(execution)
-    return _effect(
-        execution._call(
-            _evaluate,
-            names,
-            columns,
-            list(graph.edges()),
-            intervention.treatment,
-            intervention.outcome,
-            intervention.control,
-            intervention.active,
-            list(intervention.edges),
-            mechanism=mechanism,
-            interval_requested=uncertainty is not None,
-            **native_controls(execution, seed="seed"),
-        )
+    return (
+        names,
+        columns,
+        list(graph.edges()),
+        intervention.treatment,
+        intervention.outcome,
+        intervention.control,
+        intervention.active,
+        list(intervention.edges),
     )
+
+
+def prepare(
+    graph: Dag,
+    data: Any,
+    intervention: EdgeIntervention,
+    *,
+    mechanism: str = "linear_gaussian",
+    uncertainty: str | None = None,
+    execution: Execution | None = None,
+) -> PreparedCrossWorldEffect:
+    """Bind the DAG, factual table and edge intervention without fitting.
+
+    Each run checks the witness and fits the mechanisms again.
+    """
+    inputs = _edge_inputs(graph, data, intervention, mechanism)
+    execution = resolve_execution(execution)
+    plan = execution._call(
+        _prepare,
+        *inputs,
+        mechanism=mechanism,
+        interval_requested=uncertainty is not None,
+        seed=execution.seed,
+    )
+    return PreparedCrossWorldEffect(plan, execution)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedCrossWorldEffect:
+    """A fixed factual table and cross-world edge declaration."""
+
+    _plan: _NativePlan
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> CrossWorldEffect:
+        """Fit and evaluate under the chosen execution policy."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        return _effect(policy._call(self._plan.run, policy.seed))
 
 
 def consume_cross_world_artifact(

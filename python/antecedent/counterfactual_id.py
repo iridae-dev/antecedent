@@ -44,6 +44,7 @@ from typing import Any
 
 from . import _retained
 from ._artifact_protocol import container_bytes
+from ._native import NativeCounterfactualEvaluation as _NativeEvaluation
 from ._native import NativePreparedCounterfactualId as _NativePrepared
 from ._native import consume_counterfactual_id_artifact_native as _consume
 from ._native import prepare_counterfactual_id_native as _prepare
@@ -54,6 +55,8 @@ from .graph import Admg, Dag
 __all__ = [
     "EffectOnTreated",
     "PreparedEffectOnTreated",
+    "PreparedEvaluation",
+    "prepare",
     "consume_counterfactual_id_artifact",
     "prepare_effect_on_treated",
 ]
@@ -146,18 +149,54 @@ class PreparedEffectOnTreated:
         levels in the prepared order. Exactly one of the two is given.
         """
         execution = resolve_execution(execution)
-        if (probabilities is None) == (counts is None):
-            raise CausalValueError(
-                "counterfactual_id.invalid_query: give exactly one of probabilities or counts",
-                reason_code="invalid_argument",
-            )
+        probs, cells = _law_inputs(probabilities, counts)
         return _effect(
-            self._native.evaluate(
-                probabilities=None if probabilities is None else [float(p) for p in probabilities],
-                counts=None if counts is None else [int(c) for c in counts],
-                seed=execution.seed,
+            execution._call(
+                self._native.evaluate, probabilities=probs, counts=cells, seed=execution.seed
             )
         )
+
+    def prepare(
+        self,
+        *,
+        probabilities: Sequence[float] | None = None,
+        counts: Sequence[int] | None = None,
+        execution: Execution | None = None,
+    ) -> PreparedEvaluation:
+        """Bind one exact law or count table to this identified functional."""
+        execution = resolve_execution(execution)
+        probs, cells = _law_inputs(probabilities, counts)
+        plan = execution._call(
+            self._native.prepare, probabilities=probs, counts=cells, seed=execution.seed
+        )
+        return PreparedEvaluation(plan, execution)
+
+
+def _law_inputs(
+    probabilities: Sequence[float] | None, counts: Sequence[int] | None
+) -> tuple[list[float] | None, list[int] | None]:
+    if (probabilities is None) == (counts is None):
+        raise CausalValueError(
+            "counterfactual_id.invalid_query: give exactly one of probabilities or counts",
+            reason_code="invalid_argument",
+        )
+    return (
+        None if probabilities is None else [float(p) for p in probabilities],
+        None if counts is None else [int(c) for c in counts],
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedEvaluation:
+    """A retained evaluation plan for one law and derivation."""
+
+    _plan: _NativeEvaluation
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> EffectOnTreated:
+        """Re-evaluate and issue a new artifact under the current policy."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        return _effect(policy._call(self._plan.run, policy.seed))
 
 
 def _graph_edges(graph: object) -> tuple[list[str], list[tuple[str, str]], list[tuple[str, str]]]:
@@ -244,6 +283,9 @@ def prepare_effect_on_treated(
         cancel=execution.cancel,
     )
     return PreparedEffectOnTreated(native, names, level_lists)
+
+
+prepare = prepare_effect_on_treated
 
 
 def consume_counterfactual_id_artifact(

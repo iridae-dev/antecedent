@@ -923,3 +923,33 @@ Twelve SHA-256 artifact signatures and the serialized observational
 report matched the old binding, including restricted evaluation budgets,
 common claims and separate claims by action. Focused optimized builds
 used the cached dependencies described above.
+
+### Cross-world contrasts and counterfactual law evaluation
+
+Run `workflow_hotspots/python_cross_world.py` with the optimized binding
+and python/tests on PYTHONPATH. Median µs for 7 setups and 21 alternating
+pairs. The cross-world programs fit and issue a new artifact every time.
+For the last two rows, both paths start with the same identified functional.
+Only the retained path binds the law before timing execution.
+
+| Operation | Prepare | Fresh | Retained | Repeat speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Linear Gaussian, 300 rows | 124.3 | 423.9 | 359.0 | 1.18× |
+| Nonseparable basis, 300 rows | 104.3 | 593.3 | 533.4 | 1.11× |
+| Linear Gaussian, 10,000 rows | 1108.6 | 8680.2 | 7547.5 | 1.15× |
+| Nonseparable basis, 10,000 rows | 1179.2 | 15543.8 | 14397.3 | 1.08× |
+| Exact probabilities | 77.8 | 163.0 | 129.2 | 1.26× |
+| Empirical counts | 76.1 | 153.0 | 122.8 | 1.25× |
+
+The preceding binding's one-shot medians were 428.2, 624.3, 8901.0,
+15688.2, 163.0 and 157.6 µs in row order. Entering the native worker
+twice raised fresh probability evaluation to 200.9 µs in an intermediate
+build. The final implementation keeps a single entry for fresh calls.
+Setup can outweigh the saving on a single evaluation.
+
+The combined focused suite passed 215 Python tests. Compared with the
+previous binding, the 16 combinations of mechanism and edge subset,
+three exact laws and one count table kept identical artifact SHA-256
+signatures. The harness also compared point and probability bits where
+applicable. The benchmark checks the full bytes after each timed run.
+Focused optimized builds used cached dependencies as above.

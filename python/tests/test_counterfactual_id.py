@@ -294,3 +294,26 @@ def test_a_count_table_whose_total_exceeds_u64_is_refused_not_wrapped() -> None:
     assert refused.value.reason_code == "invalid_argument"
     assert reason_details.counterfactual_id.INVALID_QUERY in str(refused.value)
     assert "exceeds" in str(refused.value)
+
+
+@pytest.mark.parametrize("empirical", [False, True])
+def test_prepared_law_is_fixed_and_preserves_the_derivation(empirical):
+    from antecedent import counterfactual_id
+
+    identified = counterfactual_id.prepare(
+        frontdoor(), LEVELS, treatment="x", active=1.0, observed=0.0, outcome="y", outcome_level=1.0
+    )
+    inputs = (
+        {"counts": [30, 12, 7, 21, 9, 14, 25, 18]}
+        if empirical
+        else {"probabilities": observational(frontdoor_model(0.0))}
+    )
+    reference = identified.evaluate(**inputs)
+    plan = identified.prepare(**inputs)
+    next(iter(inputs.values())).clear()
+    for _ in range(2):
+        result = plan.run()
+        assert result.artifact == reference.artifact
+        assert result.probability.hex() == reference.probability.hex()
+        assert result.search == reference.search
+        assert result.derivation == identified.derivation

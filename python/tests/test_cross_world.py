@@ -314,3 +314,33 @@ def test_consumption_can_require_the_artifact_to_be_computed_on_the_callers_data
         consume_cross_world_artifact(result.artifact, expected_data_digest=other_digest)
     with pytest.raises(CausalTypeError):
         consume_cross_world_artifact(result.artifact, expected_data_digest=3)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("mechanism", ["linear_gaussian", "non_separable_basis"])
+def test_prepared_contrast_retains_table_and_repeats_fit(mechanism):
+    from antecedent import cross_world
+
+    data = linear_data() if mechanism == "linear_gaussian" else non_separable_data()[0]
+    graph = mediation_dag()
+    query = intervention([("x", "y")])
+    reference = path_specific_effect(graph, data, query, mechanism=mechanism)
+    plan = cross_world.prepare(graph, data, query, mechanism=mechanism)
+    data["x"][:] = 0.0
+    for _ in range(2):
+        result = plan.run()
+        assert result.point.hex() == reference.point.hex()
+        assert [x.hex() for x in result.unit_effects] == [x.hex() for x in reference.unit_effects]
+        assert result.artifact == reference.artifact
+        assert result.witness == reference.witness
+
+
+def test_prepared_contrast_still_refuses_intervals():
+    from antecedent import cross_world
+
+    plan = cross_world.prepare(
+        mediation_dag(), linear_data(), intervention([("x", "y")]), uncertainty="bootstrap"
+    )
+    for _ in range(2):
+        with pytest.raises(CausalUnsupportedError) as raised:
+            plan.run()
+        assert raised.value.reason_code == "estimator_inference_mismatch"

@@ -7153,6 +7153,26 @@ def consume_temporal_interval_candidate(
     artifact: bytes,
     expected_identity: str,
 ) -> tuple[NativeTemporalIntervalCandidate | None, str | None]: ...
+class NativeCrossWorldPlan:
+    def run(self, seed: int) -> tuple[str, bytes]: ...
+
+class NativeCounterfactualEvaluation:
+    def run(self, seed: int) -> tuple[str, bytes]: ...
+
+def prepare_cross_world_edge_contrast(
+    names: list[str],
+    columns: Sequence[Any],
+    edges: list[tuple[str, str]],
+    treatment: str,
+    outcome: str,
+    control: float,
+    active: float,
+    intervened_edges: list[tuple[str, str]],
+    *,
+    mechanism: str = "linear_gaussian",
+    interval_requested: bool = False,
+    seed: int,
+) -> NativeCrossWorldPlan: ...
 def evaluate_cross_world_edge_contrast(
     names: list[str],
     columns: Sequence[Any],
@@ -7175,6 +7195,13 @@ def consume_cross_world_edge_contrast_artifact(
 ) -> tuple[str, bytes]: ...
 
 class NativePreparedCounterfactualId:
+    def prepare(
+        self,
+        *,
+        probabilities: list[float] | None = None,
+        counts: list[int] | None = None,
+        seed: int,
+    ) -> NativeCounterfactualEvaluation: ...
     def evaluate(
         self,
         *,

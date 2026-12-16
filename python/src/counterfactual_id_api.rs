@@ -116,6 +116,23 @@ impl NativePreparedCounterfactualId {
         })
     }
 
+    #[pyo3(signature = (*, probabilities=None, counts=None, seed))]
+    fn prepare(
+        &self,
+        py: Python<'_>,
+        probabilities: Option<Vec<f64>>,
+        counts: Option<Vec<u64>>,
+        seed: u64,
+    ) -> PyResult<NativeCounterfactualEvaluation> {
+        let law = law_of(&self.levels, probabilities, counts)?;
+        let prepared = self.prepared.clone();
+        detach_catch(py, move || {
+            let ctx = py_execution_context(seed, 1);
+            let program = prepared.compile_evaluation(law, &ctx).map_err(refused)?;
+            Ok(NativeCounterfactualEvaluation(program))
+        })
+    }
+
     /// Canonical text of the derivation.
     #[getter]
     fn derivation(&self) -> String {
@@ -284,7 +301,23 @@ fn consume_counterfactual_id_artifact_native(
     })
 }
 
+#[pyclass(frozen, skip_from_py_object)]
+struct NativeCounterfactualEvaluation(
+    antecedent::counterfactual_id::CompiledCounterfactualIdEvaluation,
+);
+#[pymethods]
+impl NativeCounterfactualEvaluation {
+    fn run(&self, py: Python<'_>, seed: u64) -> PyResult<(String, Vec<u8>)> {
+        let ctx = py_execution_context(seed, 1);
+        detach_catch(py, move || {
+            let effect = self.0.execute(&ctx).map_err(refused)?;
+            payload(&effect)
+        })
+    }
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<NativeCounterfactualEvaluation>()?;
     module.add_class::<NativePreparedCounterfactualId>()?;
     module.add_function(wrap_pyfunction!(prepare_counterfactual_id_native, module)?)?;
     module.add_function(wrap_pyfunction!(consume_counterfactual_id_artifact_native, module)?)?;

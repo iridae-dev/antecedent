@@ -95,6 +95,78 @@ fn evaluate_cross_world_edge_contrast(
     interval_requested: bool,
     seed: u64,
 ) -> PyResult<(String, Vec<u8>)> {
+    with_plan(
+        py,
+        names,
+        columns,
+        edges,
+        treatment,
+        outcome,
+        control,
+        active,
+        intervened_edges,
+        mechanism,
+        interval_requested,
+        seed,
+        |program, ctx| payload(&program.execute(ctx).map_err(refused)?),
+    )
+}
+
+/// Bind a path-specific edge contrast without fitting.
+#[pyfunction]
+#[pyo3(signature = (names, columns, edges, treatment, outcome, control, active, intervened_edges, *, mechanism="linear_gaussian", interval_requested=false, seed))]
+#[allow(clippy::too_many_arguments, reason = "one native entry mirrors the Python signature")]
+fn prepare_cross_world_edge_contrast(
+    py: Python<'_>,
+    names: Vec<String>,
+    columns: Vec<Bound<'_, PyAny>>,
+    edges: Vec<(String, String)>,
+    treatment: String,
+    outcome: String,
+    control: f64,
+    active: f64,
+    intervened_edges: Vec<(String, String)>,
+    mechanism: &str,
+    interval_requested: bool,
+    seed: u64,
+) -> PyResult<NativeCrossWorldPlan> {
+    with_plan(
+        py,
+        names,
+        columns,
+        edges,
+        treatment,
+        outcome,
+        control,
+        active,
+        intervened_edges,
+        mechanism,
+        interval_requested,
+        seed,
+        |program, _| Ok(NativeCrossWorldPlan(program)),
+    )
+}
+
+#[allow(clippy::too_many_arguments, reason = "shared binding for the two native entry points")]
+fn with_plan<T: Send>(
+    py: Python<'_>,
+    names: Vec<String>,
+    columns: Vec<Bound<'_, PyAny>>,
+    edges: Vec<(String, String)>,
+    treatment: String,
+    outcome: String,
+    control: f64,
+    active: f64,
+    intervened_edges: Vec<(String, String)>,
+    mechanism: &str,
+    interval_requested: bool,
+    seed: u64,
+    finish: impl FnOnce(
+        antecedent::cross_world::CompiledCrossWorldEffect,
+        &antecedent::prelude::ExecutionContext,
+    ) -> PyResult<T>
+    + Send,
+) -> PyResult<T> {
     let mechanism = mechanism_of(mechanism)?;
     let data = tabular_from_py_columns(names, columns)?;
     detach_catch(py, move || {
@@ -121,16 +193,15 @@ fn evaluate_cross_world_edge_contrast(
         )
         .map_err(invalid_query)?;
         let ctx = py_execution_context(seed, 1);
-        let effect = compile_cross_world_effect(
+        let program = compile_cross_world_effect(
             graph,
-            data.clone(),
+            data,
             query,
             CrossWorldOptions { mechanism, interval_requested },
             &ctx,
         )
-        .and_then(|program| program.execute(&ctx))
         .map_err(refused)?;
-        payload(&effect)
+        finish(program, &ctx)
     })
 }
 
@@ -154,7 +225,22 @@ fn consume_cross_world_edge_contrast_artifact(
     })
 }
 
+#[pyclass(frozen, skip_from_py_object)]
+struct NativeCrossWorldPlan(antecedent::cross_world::CompiledCrossWorldEffect);
+#[pymethods]
+impl NativeCrossWorldPlan {
+    fn run(&self, py: Python<'_>, seed: u64) -> PyResult<(String, Vec<u8>)> {
+        let ctx = py_execution_context(seed, 1);
+        detach_catch(py, move || {
+            let effect = self.0.execute(&ctx).map_err(refused)?;
+            payload(&effect)
+        })
+    }
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<NativeCrossWorldPlan>()?;
+    module.add_function(wrap_pyfunction!(prepare_cross_world_edge_contrast, module)?)?;
     module.add_function(wrap_pyfunction!(evaluate_cross_world_edge_contrast, module)?)?;
     module.add_function(wrap_pyfunction!(consume_cross_world_edge_contrast_artifact, module)?)?;
     Ok(())
