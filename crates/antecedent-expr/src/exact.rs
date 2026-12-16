@@ -885,6 +885,18 @@ impl AxisCursor {
         Self { stride, len: law.axes[axis].values.len(), level: 0, left: stride }
     }
 
+    // Every selected stride is a multiple of the shortest one. Advance
+    // in units of that run, even for reordered or repeated axes.
+    fn runs(law: &ExactDiscreteLaw, axes: &[usize]) -> (Vec<Self>, usize) {
+        let mut cursors: Vec<_> = axes.iter().map(|&a| Self::new(law, a)).collect();
+        let run = cursors.iter().map(|c| c.stride).min().unwrap_or(1);
+        for cursor in &mut cursors {
+            cursor.stride /= run;
+            cursor.left = cursor.stride;
+        }
+        (cursors, run)
+    }
+
     fn advance(&mut self) {
         self.left -= 1;
         if self.left == 0 {
@@ -918,14 +930,7 @@ fn compute_marginal(law: &ExactDiscreteLaw, axes: &[usize]) -> Arc<[f64]> {
         }
         return sums.into_iter().map(CompensatedSum::total).collect();
     }
-    let mut cursors: Vec<AxisCursor> = axes.iter().map(|a| AxisCursor::new(law, *a)).collect();
-    // Every selected stride is a multiple of the shortest one. Advance
-    // cursors in units of that run, even for reordered or repeated axes.
-    let run = cursors.iter().map(|c| c.stride).min().unwrap_or(1);
-    for cursor in &mut cursors {
-        cursor.stride /= run;
-        cursor.left = cursor.stride;
-    }
+    let (mut cursors, run) = AxisCursor::runs(law, axes);
     for values in law.probabilities.chunks_exact(run) {
         let cell = cursors.iter().fold(0usize, |cell, c| cell * c.len + c.level);
         let sum = &mut sums[cell];
@@ -958,9 +963,9 @@ fn compute_observed(law: &ExactDiscreteLaw, counts: &[u64], axes: &[usize]) -> A
         }
         return observed.into();
     }
-    let mut cursors: Vec<AxisCursor> = axes.iter().map(|a| AxisCursor::new(law, *a)).collect();
-    for count in counts {
-        if *count > 0 {
+    let (mut cursors, run) = AxisCursor::runs(law, axes);
+    for values in counts.chunks_exact(run) {
+        if values.iter().any(|&count| count > 0) {
             observed[cursors.iter().fold(0usize, |cell, c| cell * c.len + c.level)] = 1.0;
         }
         for cursor in &mut cursors {

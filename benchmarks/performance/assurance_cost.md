@@ -42,3 +42,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | cold-skip-16 | 491 | 340 | 1.44× |
 | cold-skip-64 | 1030 | 495 | 2.08× |
 | cold-skip-65536 | 10215 | 1699 | 6.01× |
+| **8. short circuit observed support across trailing dimensions** | | | |
+| support-skip-16 | 351 | 300 | 1.17× |
+| support-skip-64 | 776 | 279 | 2.78× |
+| support-skip-65536 | 4043 | 10 | 404.30× |
