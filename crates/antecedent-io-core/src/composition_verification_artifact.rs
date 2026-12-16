@@ -1179,6 +1179,77 @@ mod identity_site_tests {
         assert!(node_from_wire(&node_wire("verified", None, "point_only")).is_err());
         assert!(node_from_wire(&node_wire("held", None, "calibrated")).is_err());
     }
+
+    #[test]
+    fn restored_node_preserves_combined_standing_facets() {
+        use antecedent_contract::composition_verification::{
+            CalibrationDeclaration, SupportStanding, TrustStanding,
+        };
+        let d = |n| antecedent_core::SemanticDigest::from_bytes([n; 32]);
+        for (trust, expected_trust) in [
+            ("not_applicable", TrustStanding::NotApplicable),
+            ("held", TrustStanding::Held),
+            ("withdrawn", TrustStanding::Withdrawn),
+            ("undeclared", TrustStanding::Undeclared),
+        ] {
+            for unsupported in [false, true] {
+                for kind in ["point_only", "required", "held", "inherited"] {
+                    let mut wire = node_wire(trust, unsupported.then(|| vec!["age".into()]), kind);
+                    if kind == "held" || kind == "inherited" {
+                        wire.calibration.record = Some(hex(1));
+                        wire.calibration.coordinate = Some(hex(2));
+                    }
+                    if kind == "inherited" {
+                        wire.calibration.from = Some("upstream".into());
+                    }
+                    let node = node_from_wire(&wire).unwrap();
+                    assert_eq!(
+                        node.trust, expected_trust,
+                        "node_restore_trust: {trust} {unsupported} {kind}"
+                    );
+                    assert_eq!(
+                        node.support,
+                        if unsupported {
+                            SupportStanding::Unsupported { coordinates: vec!["age".into()] }
+                        } else {
+                            SupportStanding::Supported
+                        },
+                        "node_restore_support: {trust} {unsupported} {kind}"
+                    );
+                    let expected = match kind {
+                        "point_only" => CalibrationDeclaration::PointOnly,
+                        "required" => CalibrationDeclaration::Required,
+                        "held" => CalibrationDeclaration::Held { record: d(1), coordinate: d(2) },
+                        _ => CalibrationDeclaration::Inherited {
+                            from: "upstream".into(),
+                            record: d(1),
+                            coordinate: d(2),
+                        },
+                    };
+                    assert_eq!(
+                        node.calibration, expected,
+                        "node_restore_calibration: {trust} {unsupported} {kind}"
+                    );
+                    if kind == "held" || kind == "inherited" {
+                        for bad in [None, Some("bad".to_owned())] {
+                            let mut corrupt = wire.clone();
+                            corrupt.calibration.coordinate = bad.clone();
+                            assert!(
+                                node_from_wire(&corrupt).is_err(),
+                                "node_reject_coordinate: {trust} {unsupported} {kind} {bad:?}"
+                            );
+                            corrupt = wire.clone();
+                            corrupt.calibration.record = bad.clone();
+                            assert!(
+                                node_from_wire(&corrupt).is_err(),
+                                "node_reject_record: {trust} {unsupported} {kind} {bad:?}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[cfg(test)]

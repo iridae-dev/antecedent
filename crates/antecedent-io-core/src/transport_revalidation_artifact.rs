@@ -951,6 +951,89 @@ mod identity_site_tests {
         calibrated.claims[0].calibration.kind = "calibrated".into();
         assert!(scene_from_wire(&calibrated).is_err());
     }
+
+    #[test]
+    fn restored_scene_preserves_combined_standing_facets() {
+        for (trust, expected_trust) in [
+            ("not_applicable", TrustStanding::NotApplicable),
+            ("held", TrustStanding::Held),
+            ("withdrawn", TrustStanding::Withdrawn),
+            ("undeclared", TrustStanding::Undeclared),
+        ] {
+            for unsupported in [false, true] {
+                for kind in ["point_only", "required", "held", "inherited"] {
+                    let mut original = recorded_scene();
+                    original.claims.push(SceneClaim::new(
+                        "upstream",
+                        SceneClaimKind::Transported,
+                        digest(8),
+                        digest(9),
+                    ));
+                    let mut wire = scene_to_wire(&original);
+                    let claim = &mut wire.claims[0];
+                    claim.trust = trust.into();
+                    claim.unsupported = unsupported.then(|| vec!["age".into()]);
+                    claim.calibration.kind = kind.into();
+                    if kind == "held" || kind == "inherited" {
+                        claim.calibration.record = Some(digest(6).to_hex());
+                        claim.calibration.established_at_target = Some(digest(7).to_hex());
+                    }
+                    if kind == "inherited" {
+                        claim.calibration.from = Some("upstream".into());
+                        claim.rests_on = vec!["upstream".into()];
+                    }
+                    let scene = scene_from_wire(&wire).unwrap();
+                    let claim = &scene.claims[0];
+                    assert_eq!(
+                        claim.trust, expected_trust,
+                        "scene_restore_trust: {trust} {unsupported} {kind}"
+                    );
+                    assert_eq!(
+                        claim.support,
+                        if unsupported {
+                            SupportStanding::Unsupported { coordinates: vec!["age".into()] }
+                        } else {
+                            SupportStanding::Supported
+                        },
+                        "scene_restore_support: {trust} {unsupported} {kind}"
+                    );
+                    let expected = match kind {
+                        "point_only" => SceneCalibration::PointOnly,
+                        "required" => SceneCalibration::Required,
+                        "held" => SceneCalibration::Held {
+                            record: digest(6),
+                            established_at_target: digest(7),
+                        },
+                        _ => SceneCalibration::Inherited {
+                            from: "upstream".into(),
+                            record: digest(6),
+                            established_at_target: digest(7),
+                        },
+                    };
+                    assert_eq!(
+                        claim.calibration, expected,
+                        "scene_restore_calibration: {trust} {unsupported} {kind}"
+                    );
+                    if kind == "held" || kind == "inherited" {
+                        for bad in [None, Some("bad".to_owned())] {
+                            let mut corrupt = wire.clone();
+                            corrupt.claims[0].calibration.established_at_target = bad.clone();
+                            assert!(
+                                scene_from_wire(&corrupt).is_err(),
+                                "scene_reject_target_coordinate: {trust} {unsupported} {kind} {bad:?}"
+                            );
+                            corrupt = wire.clone();
+                            corrupt.claims[0].calibration.record = bad.clone();
+                            assert!(
+                                scene_from_wire(&corrupt).is_err(),
+                                "scene_reject_record: {trust} {unsupported} {kind} {bad:?}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[cfg(test)]
