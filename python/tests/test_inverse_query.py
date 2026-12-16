@@ -461,3 +461,33 @@ def test_a_continuous_sample_artifact_stays_a_witness_not_a_global_claim():
     assert consumed.query.scope == "continuous_sample"
     assert consumed.existence == "undetermined"
     assert not consumed.exhaustive
+
+
+def test_prepare_snapshots_evidence_and_repeats_sealing():
+    law = _law()
+    query = _query(iq.target_mean(0.5), max_evaluations=1)
+    scenarios = [iq.Scenario.evaluated("original", law, 1.0)]
+    plan = query.prepare(law, scenarios=scenarios)
+    reference = require_success(query.evaluate(law, scenarios=scenarios))
+    scenarios.clear()
+    for _ in range(2):
+        result = require_success(plan.run())
+        assert result.budget_exhausted
+        assert bytes(result.export()) == bytes(reference.export())
+        assert result.identity == reference.identity
+        assert result is not reference
+
+    points = [iq.EnumeratedPoint("a", 0.5), iq.EnumeratedPoint("b", None)]
+    baseline = iq.prepare_baseline(points, 0.5)
+    points.clear()
+    for _ in range(2):
+        assert require_success(baseline.run()) == {"a": "feasible", "b": "unevaluated"}
+
+
+def test_preparing_without_evidence_does_not_decide_the_query():
+    query = _query(iq.target_mean(0.5))
+    plan = query.prepare()
+    for evaluate in (query.evaluate, plan.run, plan.run):
+        with pytest.raises(iq.InverseQueryRefusal) as refused:
+            require_success(evaluate())
+        assert refused.value.detail == "inverse_query.no_forward_evidence"

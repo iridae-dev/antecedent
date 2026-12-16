@@ -1833,6 +1833,11 @@ refusals = [
   { code = "invalid_argument", detail = "functional_inverse_query.artifact_kind_mismatch" },
 ]
 routes = [
+  { route = "antecedent.analysis.input_decision_programs.CompiledInverseQuery.execute_sealed", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.python.inverse_query.InverseQuery.prepare", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.python.inverse_query.PreparedInverseQuery.run", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.python.inverse_query.prepare_baseline", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.python.inverse_query.PreparedBaseline.run", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.decision.inverse_functional", stage = "evaluate", status = "supported", claim = "point_only" },
 ]
 
@@ -9218,6 +9223,10 @@ routes = [
   { route = "antecedent_design.inverse_forward_source.composed_forward_source", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent_design.inverse_forward_source.composed_forward_source_accepting", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent.mechanism_composition.PreparedMechanismComposition.inverse_forward_source", stage = "prepare", status = "supported", claim = "point_only" },
+  { route = "antecedent.python.inverse_sources.ForwardSource.prepare", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.python.inverse_sources.PreparedSourceQuery.run", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.python.inverse_sources.PreparedSourceQuery.seal", stage = "representation", status = "supported", claim = "point_only" },
+  { route = "antecedent.python.inverse_sources.PreparedSourceQuery.seal_per_action", stage = "representation", status = "supported", claim = "point_only" },
   { route = "antecedent.inverse_sources.evaluate", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.inverse_sources.seal", stage = "representation", status = "supported", claim = "point_only" },
   { route = "antecedent_design.inverse_forward_source.composed_law", stage = "evaluate", status = "supported", claim = "point_only" },
@@ -9244,6 +9253,10 @@ routes = [
   { route = "antecedent_design.inverse_forward_source.composed_forward_source", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent_design.inverse_forward_source.composed_forward_source_accepting", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent.mechanism_composition.PreparedMechanismComposition.inverse_forward_source", stage = "prepare", status = "supported", claim = "point_only" },
+  { route = "antecedent.python.inverse_sources.ForwardSource.prepare", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.python.inverse_sources.PreparedSourceQuery.run", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.python.inverse_sources.PreparedSourceQuery.seal", stage = "representation", status = "supported", claim = "point_only" },
+  { route = "antecedent.python.inverse_sources.PreparedSourceQuery.seal_per_action", stage = "representation", status = "supported", claim = "point_only" },
   { route = "antecedent.inverse_sources.evaluate", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.inverse_sources.seal", stage = "representation", status = "supported", claim = "point_only" },
   { route = "antecedent_design.inverse_forward_source.composed_law", stage = "evaluate", status = "supported", claim = "point_only" },
@@ -9294,6 +9307,8 @@ refusals = [
   { code = "invalid_argument", detail = "inverse_observational_scenarios.result_mismatch" },
 ]
 routes = [
+  { route = "antecedent.python.inverse_sources.prepare", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.python.inverse_sources.PreparedObservationalScenarios.run", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent_design.inverse_observational_scenarios.evaluate_observational_scenarios", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent_design.inverse_observational_scenarios.verify_observational_scenarios", stage = "consume", status = "supported", claim = "point_only" },
   { route = "antecedent_design.inverse_observational_scenarios.response_curve_forward", stage = "evaluate", status = "closed", reason_code = "joint_law_required", claim = "point_only" },

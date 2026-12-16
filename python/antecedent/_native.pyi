@@ -9627,6 +9627,12 @@ def sensitivity_decide(
     contract_json: str, artifact: SensitivityArtifact, spec_json: str
 ) -> tuple[str | None, str | None]: ...
 
+class PreparedInverse:
+    def run(self) -> tuple[InverseQueryArtifact | None, str | None]: ...
+
+class PreparedBaseline:
+    def run(self) -> tuple[str | None, str | None]: ...
+
 class InverseQueryArtifact:
     source_evidence: list[SourceEvidenceHandle]
     result_json: str
@@ -9647,6 +9653,18 @@ class InverseQueryArtifact:
         scenarios: list[tuple[str, float | None, str, object]] | None = None,
     ) -> tuple[InverseQueryArtifact | None, str | None]: ...
     @staticmethod
+    def prepare(
+        contract_json: str,
+        query_json: str,
+        point: JointDistributionArtifact | str | None = None,
+        interval_region: tuple[
+            JointDistributionArtifact | str, JointDistributionArtifact | str, bool
+        ]
+        | None = None,
+        identified_set: tuple[list[tuple[str, float | None, str, object]], bool] | None = None,
+        scenarios: list[tuple[str, float | None, str, object]] | None = None,
+    ) -> tuple[PreparedInverse | None, str | None]: ...
+    @staticmethod
     def consume(
         data: bytes, expected_identity_json: str | None = None
     ) -> tuple[InverseQueryArtifact | None, str | None]: ...
@@ -9655,6 +9673,10 @@ class InverseQueryArtifact:
 def inverse_query_baseline(
     points_json: str, target: float, comparison: str, tolerance: float
 ) -> tuple[str | None, str | None]: ...
+
+def prepare_inverse_query_baseline(
+    points_json: str, target: float, comparison: str, tolerance: float
+) -> tuple[PreparedBaseline | None, str | None]: ...
 
 class CompositionBundle:
     identity: str
@@ -13254,6 +13276,15 @@ def forward_source_cohort(
 def forward_source_transported(
     response: TransportedResponseHandle, accepts_transported: bool
 ) -> tuple[ForwardSourceHandle | None, str | None]: ...
+class PreparedSourcedInverse: ...
+class PreparedScenarios: ...
+
+def prepare_forward_source(
+    source: ForwardSourceHandle, contract_json: str, query_json: str, interval_region: bool
+) -> tuple[PreparedSourcedInverse | None, str | None]: ...
+def prepare_observational_scenarios(
+    law: JointDistributionArtifact, query_json: str
+) -> PreparedScenarios: ...
 def forward_source_evaluate(
     source: ForwardSourceHandle, contract_json: str, query_json: str, interval_region: bool
 ) -> tuple[str | None, str | None]: ...
@@ -13265,6 +13296,19 @@ def forward_source_seal_per_action(
 ) -> tuple[list[tuple[str, InverseQueryArtifact]] | None, str | None]: ...
 def observational_scenarios_evaluate(
     law: JointDistributionArtifact, query_json: str
+) -> tuple[ObservationalScenarioHandle | None, str | None]: ...
+
+def run_forward_source_evaluate(
+    plan: PreparedSourcedInverse
+) -> tuple[str | None, str | None]: ...
+def run_forward_source_seal(
+    plan: PreparedSourcedInverse
+) -> tuple[InverseQueryArtifact | None, str | None]: ...
+def run_forward_source_seal_per_action(
+    plan: PreparedSourcedInverse
+) -> tuple[list[tuple[str, InverseQueryArtifact]] | None, str | None]: ...
+def run_observational_scenarios_evaluate(
+    plan: PreparedScenarios
 ) -> tuple[ObservationalScenarioHandle | None, str | None]: ...
 
 class TransportSceneHandle:

@@ -428,6 +428,13 @@ fn compiled_inverse_query_equals_evaluate_inverse_query() {
     let compiled = program.execute(&ctx).unwrap();
     assert_eq!(compiled, direct);
     same(&compiled, &direct);
+    let reference = antecedent::analysis::inverse_query::seal(inverse_query(), forward()).unwrap();
+    let bytes = reference.to_bytes("inverse").unwrap();
+    for _ in 0..2 {
+        let sealed = program.execute_sealed(&ctx).unwrap();
+        same(sealed.result(), &direct);
+        assert_eq!(sealed.to_bytes("inverse").unwrap(), bytes);
+    }
     // Means by hand: 1/4, 2/4, 3/4; the least action reaching 1/2 is a1.
     for (action, expected) in compiled.actions.iter().zip([0.25, 0.5, 0.75]) {
         assert!((action.point_values[0].value.unwrap() - expected).abs() < 1e-9);

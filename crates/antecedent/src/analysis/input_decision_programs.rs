@@ -765,6 +765,22 @@ impl CompiledInverseQuery {
             evaluate_inverse_query(&self.query, &self.evidence).map_err(TerminalError::Kernel),
         )
     }
+
+    /// Evaluate once and seal the answer together with its bound forward evidence.
+    ///
+    /// # Errors
+    /// The compiler's refusals, the query's refusals, or the artifact's claim
+    /// count and encoding limits.
+    pub fn execute_sealed(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<InverseQueryArtifact, TerminalError<InverseQueryError>> {
+        let (_scoped, publication) = self.enter(ctx)?;
+        publication.finish(
+            InverseQueryArtifact::new(self.query.clone(), self.evidence.clone())
+                .map_err(TerminalError::Kernel),
+        )
+    }
 }
 
 compiled_terminal! {

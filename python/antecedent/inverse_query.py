@@ -63,12 +63,16 @@ from ._artifact_protocol import (
 )
 from ._columns import coerce_fields
 from ._native import InverseQueryArtifact as _NativeInverseQueryArtifact
+from ._native import PreparedBaseline as _PreparedBaseline
+from ._native import PreparedInverse as _PreparedInverse
 from ._native import inverse_query_baseline as _baseline
+from ._native import prepare_inverse_query_baseline as _prepare_baseline
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._validate import real
 from .decision import Contract
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
+from .execution import Execution, resolve_execution
 from .external import BoundExternalClaim
 from .joint_distribution import JointDistributionArtifact
 from .outcomes import Answer, outcome_operation, require_success
@@ -751,6 +755,20 @@ class InverseQuery:
         (independent marginals with a nonlinear utility, a quantile or a probability),
         or a mean-only claim asked for a quantile or a probability.
         """
+        native, refusal = _NativeInverseQueryArtifact.build(
+            *self._inputs(point, interval_region, identified_set, scenarios)
+        )
+        raise_refusal(refusal, InverseQueryRefusal)
+        assert native is not None
+        return InverseResult(self, native)
+
+    def _inputs(
+        self,
+        point: ForwardClaim | None,
+        interval_region: IntervalRegion | None,
+        identified_set: IdentifiedSet | None,
+        scenarios: Sequence[Scenario] | None,
+    ) -> tuple[Any, ...]:
         region = None
         if interval_region is not None:
             region = (
@@ -764,7 +782,7 @@ class InverseQuery:
                 [m._tuple() for m in identified_set.members],
                 bool(identified_set.exhaustive),
             )
-        native, refusal = _NativeInverseQueryArtifact.build(
+        return (
             json.dumps(self.contract._wire()),
             json.dumps(self._wire()),
             None if point is None else _claim(point),
@@ -772,9 +790,41 @@ class InverseQuery:
             members,
             None if scenarios is None else [s._tuple() for s in scenarios],
         )
+
+    def prepare(
+        self,
+        point: ForwardClaim | None = None,
+        *,
+        interval_region: IntervalRegion | None = None,
+        identified_set: IdentifiedSet | None = None,
+        scenarios: Sequence[Scenario] | None = None,
+        execution: Execution | None = None,
+    ) -> PreparedInverseQuery:
+        """Bind the grid and evidence. Each run evaluates and seals a fresh artifact."""
+        plan, refusal = resolve_execution(execution)._call(
+            _NativeInverseQueryArtifact.prepare,
+            *self._inputs(point, interval_region, identified_set, scenarios),
+        )
+        raise_refusal(refusal, InverseQueryRefusal)
+        assert plan is not None
+        return PreparedInverseQuery(self, plan, execution)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedInverseQuery:
+    """An inverse query compiled against fixed evidence."""
+
+    _query: InverseQuery
+    _plan: _PreparedInverse
+    _execution: Execution | None
+
+    @outcome_operation
+    def run(self, *, execution: Execution | None = None) -> InverseResult:
+        """Evaluate the bound evidence and seal once under the current policy."""
+        native, refusal = resolve_execution(execution or self._execution)._call(self._plan.run)
         raise_refusal(refusal, InverseQueryRefusal)
         assert native is not None
-        return InverseResult(self, native)
+        return InverseResult(self._query, native)
 
 
 @outcome_operation
@@ -856,6 +906,44 @@ def finite_enumeration_baseline(
     return {action: status for action, status in json.loads(text)}
 
 
+def prepare_baseline(
+    points: Sequence[EnumeratedPoint],
+    target: float,
+    *,
+    direction: Direction = "at_least",
+    tolerance: float = 0.0,
+    execution: Execution | None = None,
+) -> PreparedBaseline:
+    """Bind the finite reference grid without classifying any actions."""
+    rows = [{"id": p.id, "value": p.value, "supported": p.supported} for p in points]
+    plan, refusal = resolve_execution(execution)._call(
+        _prepare_baseline,
+        json.dumps(rows),
+        _finite(target, "target"),
+        _direction(direction),
+        float(tolerance),
+    )
+    raise_refusal(refusal, InverseQueryRefusal)
+    assert plan is not None
+    return PreparedBaseline(plan, execution)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedBaseline:
+    """An independent finite mean comparison."""
+
+    _plan: _PreparedBaseline
+    _execution: Execution | None
+
+    @outcome_operation
+    def run(self, *, execution: Execution | None = None) -> dict[str, Feasibility]:
+        """Classify the bound actions."""
+        text, refusal = resolve_execution(execution or self._execution)._call(self._plan.run)
+        raise_refusal(refusal, InverseQueryRefusal)
+        assert text is not None
+        return {action: status for action, status in json.loads(text)}
+
+
 __all__ = [
     "FEASIBILITY_STATUSES",
     "ActionReport",
@@ -875,6 +963,9 @@ __all__ = [
     "consume",
     "evaluate",
     "finite_enumeration_baseline",
+    "prepare_baseline",
+    "PreparedInverseQuery",
+    "PreparedBaseline",
     "probability_threshold",
     "target_mean",
     "target_quantile",

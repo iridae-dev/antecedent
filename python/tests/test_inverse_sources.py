@@ -653,6 +653,12 @@ def test_gaussian_outcome_law_roundtrip_preserves_standing() -> None:
     assert source.origin.representation == "law"
     request = query(("0", "1", "2"), [iq.target_quantile(0.5, 1.0)], functional="outcome")
     sealed = require_success(source.seal_per_action(request))
+    plan = source.prepare(request)
+    for _ in range(2):
+        retained = require_success(plan.seal_per_action())
+        assert {k: bytes(v.export()) for k, v in retained.items()} == {
+            k: bytes(v.export()) for k, v in sealed.items()
+        }
     assert len(sealed) == len(actions)
     for artifact in sealed.values():
         replay = require_success(
@@ -694,3 +700,37 @@ def test_source_and_scenario_evaluations_run_under_the_supplied_execution(monkey
     )
     assert _native.forward_source_evaluate in calls
     assert _native.observational_scenarios_evaluate in calls
+
+
+def test_retained_source_preserves_origin_and_rechecks_demand() -> None:
+    source = require_success(
+        src.derive_composed_source(compose(gaussian_chain()), gaussian_actions())
+    )
+    request = query(("0", "1", "2"), [iq.target_mean(5.0)])
+    prepared = source.prepare(request)
+    expected = require_success(source.seal(request))
+    interval = source.prepare(request, interval_region=True)
+    for _ in range(2):
+        result = require_success(prepared.run())
+        assert result.origin == source.origin
+        assert result.selected == expected.selected
+        assert bytes(require_success(prepared.seal()).export()) == bytes(expected.export())
+        refused = refusal_of(lambda: require_success(interval.run()))
+        assert refused.reason_code == "uncertainty_representation_insufficient"
+        assert refusal_of(lambda: require_success(prepared.seal_per_action())).detail == (
+            "inverse_forward_source.per_action_not_sealable"
+        )
+
+
+def test_repeated_observational_runs_keep_associational_standing() -> None:
+    law = observed_law()
+    scenarios = [x_is_one()]
+    outcome = observed("y", "outcome")
+    plan = src.prepare(law, outcome, scenarios, threshold=1.0)
+    expected = require_success(src.observational_scenarios(law, outcome, scenarios, threshold=1.0))
+    scenarios.clear()
+    for _ in range(2):
+        actual = require_success(plan.run())
+        assert actual._handle.summary_json() == expected._handle.summary_json()
+        assert not actual.is_intervention_effect
+        assert not actual.ranks_actions

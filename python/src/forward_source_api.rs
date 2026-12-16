@@ -254,12 +254,36 @@ fn query_of(
     Ok(Ok(wire.into_query(contract)))
 }
 
-/// Run `answer` on the compiled inverse route of `source`'s kind: the outer error is the
-/// compiler's refusal, the inner one the source's own.
+#[pyclass(frozen, skip_from_py_object)]
+struct PreparedSourcedInverse {
+    program: CompiledSourcedInverse,
+    origin: Json,
+}
+
+#[pyfunction]
+fn prepare_forward_source(
+    py: Python<'_>,
+    source: PyRef<'_, ForwardSourceHandle>,
+    contract_json: &str,
+    query_json: &str,
+    interval_region: bool,
+) -> PyResult<Refused<PreparedSourcedInverse>> {
+    let query = match query_of(contract_json, query_json)? {
+        Ok(query) => query,
+        Err(refusal) => return Ok((None, Some(refusal))),
+    };
+    let demand = InverseDemand { interval_region };
+    let inner = &source.inner;
+    let ctx = crate::execution_api::context(0);
+    let program = py
+        .detach(|| compile_inverse_on_source(query, inner.clone(), demand, &ctx))
+        .map_err(crate::py_err)?;
+    Ok((Some(PreparedSourcedInverse { program, origin: origin_json(inner) }), None))
+}
+
 fn on_route<T>(
-    query: antecedent::analysis::inverse_query::InverseQuery,
-    source: &SupportedForwardSource,
-    demand: InverseDemand,
+    program: &CompiledSourcedInverse,
+    ctx: &antecedent::prelude::ExecutionContext,
     answer: impl FnOnce(
         &CompiledSourcedInverse,
         &antecedent::prelude::ExecutionContext,
@@ -268,10 +292,7 @@ fn on_route<T>(
         TerminalError<antecedent::analysis::inverse_sources::ForwardSourceRefusal>,
     >,
 ) -> PyResult<Result<T, antecedent::analysis::inverse_sources::ForwardSourceRefusal>> {
-    let ctx = crate::execution_api::context(0);
-    let program =
-        compile_inverse_on_source(query, source.clone(), demand, &ctx).map_err(crate::py_err)?;
-    match answer(&program, &ctx) {
+    match answer(program, ctx) {
         Ok(value) => Ok(Ok(value)),
         Err(TerminalError::Kernel(refusal)) => Ok(Err(refusal)),
         Err(TerminalError::Refused(error)) => Err(crate::py_err(error)),
@@ -280,96 +301,54 @@ fn on_route<T>(
 
 /// Evaluate an inverse query on a source: the result table beside the source's origin.
 #[pyfunction]
-fn forward_source_evaluate(
+fn run_forward_source_evaluate(
     py: Python<'_>,
-    source: PyRef<'_, ForwardSourceHandle>,
-    contract_json: &str,
-    query_json: &str,
-    interval_region: bool,
+    plan: &PreparedSourcedInverse,
 ) -> PyResult<Refused<String>> {
-    let query = match query_of(contract_json, query_json)? {
-        Ok(query) => query,
-        Err(refusal) => return Ok((None, Some(refusal))),
-    };
-    let demand = InverseDemand { interval_region };
-    let inner = &source.inner;
-    Ok(
-        match py.detach(|| {
-            on_route(
-                query,
-                inner,
-                demand,
-                antecedent::analysis::input_decision_programs::CompiledSourcedInverse::execute,
+    let ctx = crate::execution_api::context(0);
+    Ok(match py.detach(|| on_route(&plan.program, &ctx, CompiledSourcedInverse::execute))? {
+        Ok(sourced) => {
+            let result = InverseResultWire::from(&sourced.result);
+            (
+                Some(
+                    json!({
+                        "result": serde_json::to_value(&result).unwrap_or(Json::Null),
+                        "source": plan.origin,
+                    })
+                    .to_string(),
+                ),
+                None,
             )
-        })? {
-            Ok(sourced) => {
-                let result = InverseResultWire::from(&sourced.result);
-                (
-                    Some(
-                        json!({
-                            "result": serde_json::to_value(&result).unwrap_or(Json::Null),
-                            "source": origin_json(&source.inner),
-                        })
-                        .to_string(),
-                    ),
-                    None,
-                )
-            }
-            Err(refusal) => (None, Some(external_refusal_json(&refusal.to_refusal()))),
-        },
-    )
+        }
+        Err(refusal) => (None, Some(external_refusal_json(&refusal.to_refusal()))),
+    })
 }
 
 /// Evaluate and seal a query on a source that has one claim for every action, binding the
 /// origin into the artifact.
 #[pyfunction]
-fn forward_source_seal(
+fn run_forward_source_seal(
     py: Python<'_>,
-    source: PyRef<'_, ForwardSourceHandle>,
-    contract_json: &str,
-    query_json: &str,
-    interval_region: bool,
+    plan: &PreparedSourcedInverse,
 ) -> PyResult<Refused<PyInverseQueryArtifact>> {
-    let query = match query_of(contract_json, query_json)? {
-        Ok(query) => query,
-        Err(refusal) => return Ok((None, Some(refusal))),
-    };
-    let demand = InverseDemand { interval_region };
-    let inner = &source.inner;
-    Ok(
-        match py.detach(|| {
-            on_route(
-                query,
-                inner,
-                demand,
-                antecedent::analysis::input_decision_programs::CompiledSourcedInverse::seal,
-            )
-        })? {
-            Ok(artifact) => (Some(PyInverseQueryArtifact::from_sealed(artifact)), None),
-            Err(refusal) => (None, Some(external_refusal_json(&refusal.to_refusal()))),
-        },
-    )
+    let ctx = crate::execution_api::context(0);
+    Ok(match py.detach(|| on_route(&plan.program, &ctx, CompiledSourcedInverse::seal))? {
+        Ok(artifact) => (Some(PyInverseQueryArtifact::from_sealed(artifact)), None),
+        Err(refusal) => (None, Some(external_refusal_json(&refusal.to_refusal()))),
+    })
 }
 
 /// Evaluate and seal one single-action artifact per answered action.
 #[pyfunction]
-fn forward_source_seal_per_action(
+fn run_forward_source_seal_per_action(
     py: Python<'_>,
-    source: PyRef<'_, ForwardSourceHandle>,
-    contract_json: &str,
-    query_json: &str,
-    interval_region: bool,
+    plan: &PreparedSourcedInverse,
 ) -> PyResult<Refused<Vec<(String, PyInverseQueryArtifact)>>> {
-    let query = match query_of(contract_json, query_json)? {
-        Ok(query) => query,
-        Err(refusal) => return Ok((None, Some(refusal))),
-    };
-    let demand = InverseDemand { interval_region };
-    let inner = &source.inner;
+    let ctx = crate::execution_api::context(0);
     Ok(
-        match py.detach(|| {
-            on_route(query, inner, demand, antecedent::analysis::input_decision_programs::CompiledSourcedInverse::seal_per_action)
-        })? {
+        match py
+            .detach(|| on_route(&plan.program, &ctx, CompiledSourcedInverse::seal_per_action))?
+        {
             Ok(sealed) => (
                 Some(
                     sealed
@@ -508,27 +487,95 @@ impl ObservationalScenarioHandle {
 }
 
 /// Answer an observational-scenario question on an aligned observational law.
+#[pyclass(frozen, skip_from_py_object)]
+struct PreparedScenarios {
+    program: antecedent::analysis::input_decision_programs::CompiledObservationalScenarios,
+    query: ObservationalScenarioQuery,
+}
+
+#[pyfunction]
+fn prepare_observational_scenarios(
+    py: Python<'_>,
+    law: PyRef<'_, PyJointDistributionArtifact>,
+    query_json: &str,
+) -> PyResult<PreparedScenarios> {
+    let query = scenario_query_of(query_json)?;
+    let inner = law.inner();
+    // The caller's execution policy is thread-local: build the context before detaching.
+    let ctx = crate::execution_api::context(0);
+    let program = py
+        .detach(|| compile_observational_scenarios(query.clone(), inner.clone(), &ctx))
+        .map_err(crate::py_err)?;
+    Ok(PreparedScenarios { query, program })
+}
+
+#[pyfunction]
+fn run_observational_scenarios_evaluate(
+    py: Python<'_>,
+    plan: &PreparedScenarios,
+) -> PyResult<Refused<ObservationalScenarioHandle>> {
+    let ctx = crate::execution_api::context(0);
+    Ok(match py.detach(|| plan.program.execute(&ctx)) {
+        Ok(result) => {
+            (Some(ObservationalScenarioHandle { query: plan.query.clone(), result }), None)
+        }
+        Err(TerminalError::Kernel(error)) => {
+            (None, Some(external_refusal_json(&error.to_refusal())))
+        }
+        Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+    })
+}
+
+#[pyfunction]
+fn forward_source_evaluate(
+    py: Python<'_>,
+    source: PyRef<'_, ForwardSourceHandle>,
+    contract_json: &str,
+    query_json: &str,
+    interval_region: bool,
+) -> PyResult<Refused<String>> {
+    match prepare_forward_source(py, source, contract_json, query_json, interval_region)? {
+        (Some(plan), _) => run_forward_source_evaluate(py, &plan),
+        (None, refusal) => Ok((None, refusal)),
+    }
+}
+
+#[pyfunction]
+fn forward_source_seal(
+    py: Python<'_>,
+    source: PyRef<'_, ForwardSourceHandle>,
+    contract_json: &str,
+    query_json: &str,
+    interval_region: bool,
+) -> PyResult<Refused<PyInverseQueryArtifact>> {
+    match prepare_forward_source(py, source, contract_json, query_json, interval_region)? {
+        (Some(plan), _) => run_forward_source_seal(py, &plan),
+        (None, refusal) => Ok((None, refusal)),
+    }
+}
+
+#[pyfunction]
+fn forward_source_seal_per_action(
+    py: Python<'_>,
+    source: PyRef<'_, ForwardSourceHandle>,
+    contract_json: &str,
+    query_json: &str,
+    interval_region: bool,
+) -> PyResult<Refused<Vec<(String, PyInverseQueryArtifact)>>> {
+    match prepare_forward_source(py, source, contract_json, query_json, interval_region)? {
+        (Some(plan), _) => run_forward_source_seal_per_action(py, &plan),
+        (None, refusal) => Ok((None, refusal)),
+    }
+}
+
 #[pyfunction]
 fn observational_scenarios_evaluate(
     py: Python<'_>,
     law: PyRef<'_, PyJointDistributionArtifact>,
     query_json: &str,
 ) -> PyResult<Refused<ObservationalScenarioHandle>> {
-    let query = scenario_query_of(query_json)?;
-    let inner = law.inner();
-    // The caller's execution policy is thread-local: build the context before detaching.
-    let ctx = crate::execution_api::context(0);
-    let outcome = py.detach(|| {
-        let program = compile_observational_scenarios(query.clone(), inner.clone(), &ctx)?;
-        Ok::<_, antecedent::CausalError>(program.execute(&ctx))
-    });
-    Ok(match outcome.map_err(crate::py_err)? {
-        Ok(result) => (Some(ObservationalScenarioHandle { query, result }), None),
-        Err(TerminalError::Kernel(error)) => {
-            (None, Some(external_refusal_json(&error.to_refusal())))
-        }
-        Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
-    })
+    let plan = prepare_observational_scenarios(py, law, query_json)?;
+    run_observational_scenarios_evaluate(py, &plan)
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -537,9 +584,17 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(forward_source_composed, module)?)?;
     module.add_function(wrap_pyfunction!(forward_source_cohort, module)?)?;
     module.add_function(wrap_pyfunction!(forward_source_transported, module)?)?;
+    module.add_class::<PreparedSourcedInverse>()?;
+    module.add_class::<PreparedScenarios>()?;
+    module.add_function(wrap_pyfunction!(prepare_forward_source, module)?)?;
+    module.add_function(wrap_pyfunction!(prepare_observational_scenarios, module)?)?;
+    module.add_function(wrap_pyfunction!(run_forward_source_evaluate, module)?)?;
     module.add_function(wrap_pyfunction!(forward_source_evaluate, module)?)?;
+    module.add_function(wrap_pyfunction!(run_forward_source_seal, module)?)?;
     module.add_function(wrap_pyfunction!(forward_source_seal, module)?)?;
+    module.add_function(wrap_pyfunction!(run_forward_source_seal_per_action, module)?)?;
     module.add_function(wrap_pyfunction!(forward_source_seal_per_action, module)?)?;
+    module.add_function(wrap_pyfunction!(run_observational_scenarios_evaluate, module)?)?;
     module.add_function(wrap_pyfunction!(observational_scenarios_evaluate, module)?)?;
     Ok(())
 }

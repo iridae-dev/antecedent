@@ -9,7 +9,8 @@
 
 use crate::bridge::{check_declared_size, external_refusal_json, serialization};
 use antecedent::analysis::input_decision_programs::{
-    TerminalError, compile_finite_enumeration_baseline,
+    CompiledFiniteEnumerationBaseline, CompiledInverseQuery, TerminalError,
+    compile_finite_enumeration_baseline, compile_inverse_query,
 };
 use antecedent::analysis::inverse_query::{
     AtomEvidence, Comparison, EnumeratedForwardValue, ForwardClaim, ForwardEvidence, IdentifiedSet,
@@ -233,6 +234,153 @@ impl PyInverseQueryArtifact {
     }
 }
 
+#[pyclass(frozen, skip_from_py_object)]
+struct PreparedInverse {
+    plan: CompiledInverseQuery,
+    source_claims: Vec<crate::program_claims_api::PyNativeResponseClaim>,
+    external_sources: Vec<antecedent::analysis::source_evidence::SourceEvidence>,
+}
+#[pymethods]
+impl PreparedInverse {
+    fn run(&self, py: Python<'_>) -> PyResult<Built> {
+        crate::catch_ffi(|| {
+            let ctx = crate::execution_api::context(0);
+            match py.detach(|| self.plan.execute_sealed(&ctx)) {
+                Ok(artifact) => Ok((
+                    Some(PyInverseQueryArtifact {
+                        artifact,
+                        source_claims: self.source_claims.clone(),
+                        external_sources: self.external_sources.clone(),
+                    }),
+                    None,
+                )),
+                Err(TerminalError::Kernel(error)) => Ok((None, Some(query_refusal(&error)))),
+                Err(TerminalError::Refused(error)) => Err(crate::py_err(error)),
+            }
+        })
+    }
+}
+
+struct BoundEvidence {
+    query: antecedent::analysis::inverse_query::InverseQuery,
+    evidence: ForwardEvidence,
+    source_claims: Vec<crate::program_claims_api::PyNativeResponseClaim>,
+    external_sources: Vec<antecedent::analysis::source_evidence::SourceEvidence>,
+}
+fn bind_evidence(
+    contract_json: &str,
+    query_json: &str,
+    point: Option<Bound<'_, PyAny>>,
+    interval_region: Option<(Bound<'_, PyAny>, Bound<'_, PyAny>, bool)>,
+    identified_set: Option<(Vec<Bound<'_, PyAny>>, bool)>,
+    scenarios: Option<Vec<Bound<'_, PyAny>>>,
+) -> PyResult<Result<BoundEvidence, String>> {
+    crate::catch_ffi(|| {
+        check_size(contract_json)?;
+        check_size(query_json)?;
+        let contract = match contract_from_json_refusal_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
+            Ok(contract) => contract,
+            Err(refusal) => return Ok(Err(external_refusal_json(&refusal))),
+        };
+        let wire: InverseQueryWire = match serde_json::from_str(query_json) {
+            Ok(wire) => wire,
+            Err(error) => return Ok(Err(declaration_refusal(&error.to_string()))),
+        };
+        let mut source_claims = Vec::new();
+        let mut external_sources = Vec::new();
+        let mut retain = |value: &Bound<'_, PyAny>| -> PyResult<()> {
+            if let Ok(claim) =
+                value.extract::<PyRef<'_, crate::external_api::PyExternalClaimArtifact>>()
+            {
+                let evidence =
+                    crate::source_evidence_api::PySourceEvidence::from_external(&claim)?.inner;
+                if !external_sources.iter().any(
+                    |held: &antecedent::analysis::source_evidence::SourceEvidence| {
+                        held.original_bytes() == evidence.original_bytes()
+                    },
+                ) {
+                    external_sources.push(evidence);
+                }
+            }
+            let claim = value
+                .extract::<PyRef<'_, crate::program_claims_api::PyNativeResponseClaim>>()
+                .ok()
+                .map(|claim| (*claim).clone())
+                .or_else(|| {
+                    value
+                        .extract::<PyRef<'_, crate::source_evidence_api::PySourceBackedMeanClaim>>()
+                        .ok()
+                        .map(|mean| mean.original.clone())
+                })
+                .or_else(|| {
+                    value
+                        .extract::<PyRef<'_, PyJointDistributionArtifact>>()
+                        .ok()
+                        .and_then(|law| law.source_claim.clone())
+                });
+            if let Some(claim) = claim
+                && !source_claims.iter().any(
+                    |held: &crate::program_claims_api::PyNativeResponseClaim| {
+                        std::sync::Arc::ptr_eq(&held.authority, &claim.authority)
+                    },
+                )
+            {
+                source_claims.push(claim);
+            }
+            Ok(())
+        };
+        if let Some(point) = &point {
+            retain(point)?;
+        }
+        if let Some((lower, upper, _)) = &interval_region {
+            retain(lower)?;
+            retain(upper)?;
+        }
+        for atom in identified_set
+            .as_ref()
+            .into_iter()
+            .flat_map(|(atoms, _)| atoms)
+            .chain(scenarios.as_ref().into_iter().flatten())
+        {
+            let (_, _, kind, payload): (String, Option<f64>, String, Option<Bound<'_, PyAny>>) =
+                atom.extract()?;
+            if kind == "evaluated"
+                && let Some(payload) = payload
+            {
+                retain(&payload)?;
+            }
+        }
+        let evidence = ForwardEvidence {
+            point: point.as_ref().map(claim_from).transpose()?,
+            interval_region: interval_region
+                .map(|(lower, upper, bound)| {
+                    Ok::<_, PyErr>(IntervalRegion {
+                        lower: claim_from(&lower)?,
+                        upper: claim_from(&upper)?,
+                        endpoints_bound_functional: bound,
+                    })
+                })
+                .transpose()?,
+            identified_set: identified_set
+                .map(|(members, exhaustive)| {
+                    Ok::<_, PyErr>(IdentifiedSet { members: atoms_from(&members)?, exhaustive })
+                })
+                .transpose()?,
+            scenarios: scenarios.map(|atoms| atoms_from(&atoms)).transpose()?,
+        };
+
+        Ok(Ok(BoundEvidence {
+            query: wire.into_query(contract),
+            evidence,
+            source_claims,
+            external_sources,
+        }))
+    })
+}
+
 type Built = (Option<PyInverseQueryArtifact>, Option<String>);
 #[pymethods]
 impl PyInverseQueryArtifact {
@@ -246,8 +394,6 @@ impl PyInverseQueryArtifact {
             .map(|inner| crate::source_evidence_api::PySourceEvidence { inner, resolution: None })
             .collect())
     }
-    /// Evaluate a query on forward evidence through the shared functional engine and
-    /// seal it. Returns the artifact or a structured refusal.
     #[staticmethod]
     #[pyo3(signature = (contract_json, query_json, point=None, interval_region=None, identified_set=None, scenarios=None))]
     fn build(
@@ -259,111 +405,58 @@ impl PyInverseQueryArtifact {
         identified_set: Option<(Vec<Bound<'_, PyAny>>, bool)>,
         scenarios: Option<Vec<Bound<'_, PyAny>>>,
     ) -> PyResult<Built> {
-        crate::catch_ffi(|| {
-            check_size(contract_json)?;
-            check_size(query_json)?;
-            let contract = match contract_from_json_refusal_within(
+        let BoundEvidence { query, evidence, source_claims, external_sources } =
+            match bind_evidence(
                 contract_json,
-                &crate::transport_common::execution_context(0, None, None),
-            ) {
-                Ok(contract) => contract,
-                Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
+                query_json,
+                point,
+                interval_region,
+                identified_set,
+                scenarios,
+            )? {
+                Ok(bound) => bound,
+                Err(refusal) => return Ok((None, Some(refusal))),
             };
-            let wire: InverseQueryWire = match serde_json::from_str(query_json) {
-                Ok(wire) => wire,
-                Err(error) => return Ok((None, Some(declaration_refusal(&error.to_string())))),
-            };
-            let mut source_claims = Vec::new();
-            let mut external_sources = Vec::new();
-            let mut retain = |value: &Bound<'_, PyAny>| -> PyResult<()> {
-                if let Ok(claim) =
-                    value.extract::<PyRef<'_, crate::external_api::PyExternalClaimArtifact>>()
-                {
-                    let evidence =
-                        crate::source_evidence_api::PySourceEvidence::from_external(&claim)?.inner;
-                    if !external_sources.iter().any(
-                        |held: &antecedent::analysis::source_evidence::SourceEvidence| {
-                            held.original_bytes() == evidence.original_bytes()
-                        },
-                    ) {
-                        external_sources.push(evidence);
-                    }
-                }
-                let claim = value
-                    .extract::<PyRef<'_, crate::program_claims_api::PyNativeResponseClaim>>()
-                    .ok()
-                    .map(|claim| (*claim).clone())
-                    .or_else(|| {
-                        value
-                        .extract::<PyRef<'_, crate::source_evidence_api::PySourceBackedMeanClaim>>()
-                        .ok()
-                        .map(|mean| mean.original.clone())
-                    })
-                    .or_else(|| {
-                        value
-                            .extract::<PyRef<'_, PyJointDistributionArtifact>>()
-                            .ok()
-                            .and_then(|law| law.source_claim.clone())
-                    });
-                if let Some(claim) = claim
-                    && !source_claims.iter().any(
-                        |held: &crate::program_claims_api::PyNativeResponseClaim| {
-                            std::sync::Arc::ptr_eq(&held.authority, &claim.authority)
-                        },
-                    )
-                {
-                    source_claims.push(claim);
-                }
-                Ok(())
-            };
-            if let Some(point) = &point {
-                retain(point)?;
-            }
-            if let Some((lower, upper, _)) = &interval_region {
-                retain(lower)?;
-                retain(upper)?;
-            }
-            for atom in identified_set
-                .as_ref()
-                .into_iter()
-                .flat_map(|(atoms, _)| atoms)
-                .chain(scenarios.as_ref().into_iter().flatten())
-            {
-                let (_, _, kind, payload): (String, Option<f64>, String, Option<Bound<'_, PyAny>>) =
-                    atom.extract()?;
-                if kind == "evaluated"
-                    && let Some(payload) = payload
-                {
-                    retain(&payload)?;
-                }
-            }
-            let evidence = ForwardEvidence {
-                point: point.as_ref().map(claim_from).transpose()?,
-                interval_region: interval_region
-                    .map(|(lower, upper, bound)| {
-                        Ok::<_, PyErr>(IntervalRegion {
-                            lower: claim_from(&lower)?,
-                            upper: claim_from(&upper)?,
-                            endpoints_bound_functional: bound,
-                        })
-                    })
-                    .transpose()?,
-                identified_set: identified_set
-                    .map(|(members, exhaustive)| {
-                        Ok::<_, PyErr>(IdentifiedSet { members: atoms_from(&members)?, exhaustive })
-                    })
-                    .transpose()?,
-                scenarios: scenarios.map(|atoms| atoms_from(&atoms)).transpose()?,
-            };
-            let sealed = py.detach(|| {
-                antecedent::analysis::inverse_query::seal(wire.into_query(contract), evidence)
-            });
+        crate::catch_ffi(|| {
+            let sealed = py.detach(|| antecedent::analysis::inverse_query::seal(query, evidence));
             match sealed {
                 Ok(artifact) => {
                     Ok((Some(Self { artifact, source_claims, external_sources }), None))
                 }
                 Err(error) => Ok((None, Some(query_refusal(&error)))),
             }
+        })
+    }
+
+    #[staticmethod]
+    #[pyo3(signature = (contract_json, query_json, point=None, interval_region=None, identified_set=None, scenarios=None))]
+    fn prepare(
+        py: Python<'_>,
+        contract_json: &str,
+        query_json: &str,
+        point: Option<Bound<'_, PyAny>>,
+        interval_region: Option<(Bound<'_, PyAny>, Bound<'_, PyAny>, bool)>,
+        identified_set: Option<(Vec<Bound<'_, PyAny>>, bool)>,
+        scenarios: Option<Vec<Bound<'_, PyAny>>>,
+    ) -> PyResult<(Option<PreparedInverse>, Option<String>)> {
+        let BoundEvidence { query, evidence, source_claims, external_sources } =
+            match bind_evidence(
+                contract_json,
+                query_json,
+                point,
+                interval_region,
+                identified_set,
+                scenarios,
+            )? {
+                Ok(bound) => bound,
+                Err(refusal) => return Ok((None, Some(refusal))),
+            };
+        crate::catch_ffi(|| {
+            let ctx = crate::execution_api::context(0);
+            let plan = py
+                .detach(|| compile_inverse_query(query, evidence, &ctx))
+                .map_err(crate::py_err)?;
+            Ok((Some(PreparedInverse { plan, source_claims, external_sources }), None))
         })
     }
 
@@ -460,15 +553,16 @@ struct BaselinePointIn {
     supported: bool,
 }
 
-/// The finite-enumeration baseline: classify each enumerated action by its
-/// forward mean against `target`. Returns `[[id, status], ...]` JSON or a refusal.
+#[pyclass(frozen, skip_from_py_object)]
+struct PreparedBaseline(CompiledFiniteEnumerationBaseline);
+
 #[pyfunction]
-fn inverse_query_baseline(
+fn prepare_inverse_query_baseline(
     points_json: &str,
     target: f64,
     comparison: &str,
     tolerance: f64,
-) -> PyResult<(Option<String>, Option<String>)> {
+) -> PyResult<(Option<PreparedBaseline>, Option<String>)> {
     crate::catch_ffi(|| {
         check_size(points_json)?;
         let comparison = match comparison {
@@ -488,19 +582,48 @@ fn inverse_query_baseline(
         let program =
             compile_finite_enumeration_baseline(points, target, comparison, tolerance, &ctx)
                 .map_err(crate::py_err)?;
-        match program.execute(&ctx) {
-            Ok(classes) => {
-                let rows: Vec<_> =
-                    classes.into_iter().map(|(id, status)| json!([id, status.as_str()])).collect();
-                Ok((Some(serde_json::Value::Array(rows).to_string()), None))
-            }
-            Err(TerminalError::Kernel(error)) => Ok((None, Some(query_refusal(&error)))),
-            Err(TerminalError::Refused(error)) => Err(crate::py_err(error)),
-        }
+        Ok((Some(PreparedBaseline(program)), None))
     })
+}
+
+#[pymethods]
+impl PreparedBaseline {
+    fn run(&self) -> PyResult<(Option<String>, Option<String>)> {
+        crate::catch_ffi(|| {
+            let ctx = crate::execution_api::context(0);
+            let program = &self.0;
+            match program.execute(&ctx) {
+                Ok(classes) => {
+                    let rows: Vec<_> = classes
+                        .into_iter()
+                        .map(|(id, status)| json!([id, status.as_str()]))
+                        .collect();
+                    Ok((Some(serde_json::Value::Array(rows).to_string()), None))
+                }
+                Err(TerminalError::Kernel(error)) => Ok((None, Some(query_refusal(&error)))),
+                Err(TerminalError::Refused(error)) => Err(crate::py_err(error)),
+            }
+        })
+    }
+}
+
+#[pyfunction]
+fn inverse_query_baseline(
+    points_json: &str,
+    target: f64,
+    comparison: &str,
+    tolerance: f64,
+) -> PyResult<(Option<String>, Option<String>)> {
+    match prepare_inverse_query_baseline(points_json, target, comparison, tolerance)? {
+        (Some(plan), _) => plan.run(),
+        (None, refusal) => Ok((None, refusal)),
+    }
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyInverseQueryArtifact>()?;
-    m.add_function(wrap_pyfunction!(inverse_query_baseline, m)?)
+    m.add_class::<PreparedInverse>()?;
+    m.add_class::<PreparedBaseline>()?;
+    m.add_function(wrap_pyfunction!(inverse_query_baseline, m)?)?;
+    m.add_function(wrap_pyfunction!(prepare_inverse_query_baseline, m)?)
 }

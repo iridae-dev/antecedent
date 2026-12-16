@@ -5661,6 +5661,11 @@ refusals = [
   { detail = "functional_inverse_query.artifact_kind_mismatch", remedy = "Supply the inverse query artifact the consumer names." },
 ]
 routes = [
+  { name = "antecedent.analysis.input_decision_programs.CompiledInverseQuery.execute_sealed", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.python.inverse_query.InverseQuery.prepare", stage = "prepare", claim = "none" },
+  { name = "antecedent.python.inverse_query.PreparedInverseQuery.run", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.python.inverse_query.prepare_baseline", stage = "prepare", claim = "none" },
+  { name = "antecedent.python.inverse_query.PreparedBaseline.run", stage = "evaluate", claim = "point_only" },
   { name = "antecedent.decision.inverse_functional", stage = "evaluate", claim = "point_only" },
 ]
 fixtures = [
@@ -21910,6 +21915,10 @@ routes = [
   { name = "antecedent_design.inverse_forward_source.composed_forward_source", stage = "prepare", claim = "point_only" },
   { name = "antecedent_design.inverse_forward_source.composed_forward_source_accepting", stage = "prepare", claim = "point_only" },
   { name = "antecedent.mechanism_composition.PreparedMechanismComposition.inverse_forward_source", stage = "prepare", claim = "point_only" },
+  { name = "antecedent.python.inverse_sources.ForwardSource.prepare", stage = "prepare", claim = "none" },
+  { name = "antecedent.python.inverse_sources.PreparedSourceQuery.run", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.python.inverse_sources.PreparedSourceQuery.seal", stage = "representation", claim = "point_only" },
+  { name = "antecedent.python.inverse_sources.PreparedSourceQuery.seal_per_action", stage = "representation", claim = "point_only" },
   { name = "antecedent.inverse_sources.evaluate", stage = "evaluate", claim = "point_only" },
   { name = "antecedent.inverse_sources.seal", stage = "representation", claim = "point_only" },
   { name = "antecedent_design.inverse_forward_source.composed_law", stage = "evaluate", claim = "point_only" },
@@ -21963,6 +21972,10 @@ routes = [
   { name = "antecedent_design.inverse_forward_source.composed_forward_source", stage = "prepare", claim = "point_only" },
   { name = "antecedent_design.inverse_forward_source.composed_forward_source_accepting", stage = "prepare", claim = "point_only" },
   { name = "antecedent.mechanism_composition.PreparedMechanismComposition.inverse_forward_source", stage = "prepare", claim = "point_only" },
+  { name = "antecedent.python.inverse_sources.ForwardSource.prepare", stage = "prepare", claim = "none" },
+  { name = "antecedent.python.inverse_sources.PreparedSourceQuery.run", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.python.inverse_sources.PreparedSourceQuery.seal", stage = "representation", claim = "point_only" },
+  { name = "antecedent.python.inverse_sources.PreparedSourceQuery.seal_per_action", stage = "representation", claim = "point_only" },
   { name = "antecedent.inverse_sources.evaluate", stage = "evaluate", claim = "point_only" },
   { name = "antecedent.inverse_sources.seal", stage = "representation", claim = "point_only" },
   { name = "antecedent_design.inverse_forward_source.composed_law", stage = "evaluate", claim = "point_only" },
@@ -22079,6 +22092,8 @@ refusals = [
   { detail = "inverse_observational_scenarios.result_mismatch", remedy = "Regenerate the result from the law." },
 ]
 routes = [
+  { name = "antecedent.python.inverse_sources.prepare", stage = "prepare", claim = "none" },
+  { name = "antecedent.python.inverse_sources.PreparedObservationalScenarios.run", stage = "evaluate", claim = "point_only" },
   { name = "antecedent_design.inverse_observational_scenarios.evaluate_observational_scenarios", stage = "evaluate", claim = "point_only" },
   { name = "antecedent_design.inverse_observational_scenarios.verify_observational_scenarios", stage = "consume", claim = "point_only" },
   { name = "antecedent_design.inverse_observational_scenarios.response_curve_forward", stage = "evaluate", reason_code = "joint_law_required", permanent_in_release = true, refusal_test = "crates/antecedent-design/tests/inverse_observational_scenarios.rs", refusal_assertion = "what_the_law_cannot_answer_is_refused_with_a_typed_reason" },

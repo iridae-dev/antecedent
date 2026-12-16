@@ -892,3 +892,34 @@ Staged programs have distinct identities. Eight catalog and four marked
 combined signatures matched the previous binding byte for byte. Four
 Rust and 108 Python tests passed, including withholding and parameter bits.
 Focused optimized build with cached dependencies as above.
+
+### Supplied inverse evidence, supported sources and observational scenarios
+
+Run `workflow_hotspots/python_inverse_query.py` with the optimized binding
+and python/tests on PYTHONPATH. Median µs for 9 preparations and 51 alternating
+pairs. The fresh column includes binding on this revision. Both columns
+include result construction. Export comparisons and signature checks are
+outside the timer.
+
+| Question | Prepare | Fresh | Retained | Repeat speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Supplied law, 1 scenario | 80.0 | 142.0 | 105.2 | 1.35× |
+| Supplied law, 8 scenarios | 116.8 | 357.1 | 318.5 | 1.12× |
+| Mean baseline, 10 points | 25.5 | 25.0 | 14.2 | 1.76× |
+| Mean baseline, 1,000 points | 817.8 | 1128.0 | 367.1 | 3.07× |
+| Composed source | 76.7 | 198.6 | 128.2 | 1.55× |
+| Observational | 48.7 | 78.6 | 39.3 | 2.00× |
+
+Earlier one-shot medians in row order were 134.2, 370.3, 23.2, 1092.6,
+185.4 and 71.1 µs on the preceding binding. These separate runs show
+some increases for fresh calls. Forcing the supplied-law one-shot through
+the retained compiler cost 192.2 µs for one scenario, so fresh evaluation
+keeps direct sealing. Both paths share the evidence conversion. The
+prepared plan seals on every run, including binding the original sources
+at export, and still enforces the query budget.
+
+Thirteen Rust tests passed. The combined Python suite passed 214 tests.
+Twelve SHA-256 artifact signatures and the serialized observational
+report matched the old binding, including restricted evaluation budgets,
+common claims and separate claims by action. Focused optimized builds
+used the cached dependencies described above.

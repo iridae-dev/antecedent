@@ -93,6 +93,9 @@ __all__ = [
     "cohort_forward_source",
     "derive_composed_source",
     "observational_scenarios",
+    "prepare",
+    "PreparedObservationalScenarios",
+    "PreparedSourceQuery",
     "transported_forward_source",
 ]
 
@@ -264,6 +267,25 @@ class ForwardSource(ScientificResult):
             _handle=handle,
         )
 
+    def prepare(
+        self,
+        query: InverseQuery,
+        *,
+        interval_region: bool = False,
+        execution: Execution | None = None,
+    ) -> PreparedSourceQuery:
+        """Bind this source and the requested evidence without deciding or sealing."""
+        plan = _unwrap(
+            resolve_execution(execution)._call(
+                _native.prepare_forward_source,
+                self._handle,
+                json.dumps(_contract(query)._wire()),
+                json.dumps(query._wire()),
+                bool(interval_region),
+            )
+        )
+        return PreparedSourceQuery(query, plan, execution)
+
     @outcome_operation
     def evaluate(
         self,
@@ -292,23 +314,7 @@ class ForwardSource(ScientificResult):
                 )
             )
         )
-        result = body["result"]
-        return SourcedInverseResult(
-            contract_identity=str(result["contract_identity"]),
-            actions=tuple(ActionReport._from_wire(a) for a in result["actions"]),
-            feasible_actions=tuple(result["feasible_actions"]),
-            selected=result["selected"],
-            selection=str(result["selection"]),
-            selection_certified=bool(result["selection_certified"]),
-            grid_fully_decided=bool(result["grid_fully_decided"]),
-            existence=str(result["existence"]),
-            exhaustive=bool(result["exhaustive_over_declared_set"]),
-            evaluations_used=int(result["evaluations_used"]),
-            budget_exhausted=bool(result["budget_exhausted"]),
-            scope_note=str(result["scope_note"]),
-            origin=ForwardOrigin._from_wire(body["source"]["origin"]),
-            per_action=bool(body["source"]["per_action"]),
-        )
+        return _source_result(body)
 
     @outcome_operation
     def seal(
@@ -358,19 +364,119 @@ class ForwardSource(ScientificResult):
                 bool(interval_region),
             )
         )
-        single: dict[str, InverseResult] = {}
-        for action, native in sealed:
-            narrowed = InverseQuery(
-                contract=query.contract,
-                grid=(action,),
-                constraints=query.constraints,
-                scope=query.scope,
-                selection=query.selection,
-                tolerance=query.tolerance,
-                max_evaluations=query.max_evaluations,
+        return _per_action(query, sealed)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedSourceQuery:
+    """One compiled source query with separate evaluation and sealing operations."""
+
+    _query: InverseQuery
+    _plan: _native.PreparedSourcedInverse
+    _execution: Execution | None
+
+    @outcome_operation
+    def run(
+        self,
+        *,
+        execution: Execution | None = None,
+    ) -> SourcedInverseResult:
+        """Evaluate ``query`` on this source; the result carries the source's origin.
+
+        Raises:
+            InverseQueryRefusal: an interval region (refused for every source), a quantile,
+                probability, nonlinear utility or outcome-law input on a point, and any refusal
+                of the engine.
+
+        ``execution`` is the :class:`~antecedent.Execution` the evaluation runs under.
+        """
+        body = json.loads(
+            _unwrap(
+                resolve_execution(execution or self._execution)._call(
+                    _native.run_forward_source_evaluate,
+                    self._plan,
+                )
             )
-            single[action] = InverseResult(narrowed, native)
-        return single
+        )
+        return _source_result(body)
+
+    @outcome_operation
+    def seal(
+        self,
+        *,
+        execution: Execution | None = None,
+    ) -> InverseResult:
+        """Evaluate and seal ``query`` on a source with one claim for every action.
+
+        Raises:
+            InverseQueryRefusal: ``inverse_forward_source.per_action_not_sealable`` for a source
+                that answers each action separately (use :meth:`seal_per_action`), and every
+                refusal of :meth:`run`.
+        """
+        query = self._query
+        native = _unwrap(
+            resolve_execution(execution or self._execution)._call(
+                _native.run_forward_source_seal,
+                self._plan,
+            )
+        )
+        return InverseResult(query, native)
+
+    @outcome_operation
+    def seal_per_action(
+        self,
+        *,
+        execution: Execution | None = None,
+    ) -> dict[str, InverseResult]:
+        """Evaluate and seal one single-action artifact per answered action.
+
+        Each artifact is bound to its own claim and the source's origin; another action's claim
+        never answers it.
+        """
+        query = self._query
+        sealed = _unwrap(
+            resolve_execution(execution or self._execution)._call(
+                _native.run_forward_source_seal_per_action,
+                self._plan,
+            )
+        )
+        return _per_action(query, sealed)
+
+
+def _source_result(body: dict[str, Any]) -> SourcedInverseResult:
+    result = body["result"]
+    return SourcedInverseResult(
+        contract_identity=str(result["contract_identity"]),
+        actions=tuple(ActionReport._from_wire(a) for a in result["actions"]),
+        feasible_actions=tuple(result["feasible_actions"]),
+        selected=result["selected"],
+        selection=str(result["selection"]),
+        selection_certified=bool(result["selection_certified"]),
+        grid_fully_decided=bool(result["grid_fully_decided"]),
+        existence=str(result["existence"]),
+        exhaustive=bool(result["exhaustive_over_declared_set"]),
+        evaluations_used=int(result["evaluations_used"]),
+        budget_exhausted=bool(result["budget_exhausted"]),
+        scope_note=str(result["scope_note"]),
+        origin=ForwardOrigin._from_wire(body["source"]["origin"]),
+        per_action=bool(body["source"]["per_action"]),
+    )
+
+
+def _per_action(query: InverseQuery, sealed: Any) -> dict[str, InverseResult]:
+    single: dict[str, InverseResult] = {}
+    for action, native in sealed:
+        narrowed = InverseQuery(
+            contract=query.contract,
+            grid=(action,),
+            constraints=query.constraints,
+            scope=query.scope,
+            selection=query.selection,
+            tolerance=query.tolerance,
+            max_evaluations=query.max_evaluations,
+        )
+        single[action] = InverseResult(narrowed, native)
+    return single
 
 
 def _contract(query: InverseQuery) -> Any:
@@ -601,6 +707,22 @@ def observational_scenarios(
             coordinate, non-joint alignment, a law that is not observational
             (``distribution_meaning_mismatch``), a non-finite draw and an event with no mass.
     """
+    law, wire = _scenario_inputs(law, outcome, scenarios, event, threshold)
+    handle = _unwrap(
+        resolve_execution(execution)._call(
+            _native.observational_scenarios_evaluate, law._native, wire
+        )
+    )
+    return _scenario_result(handle)
+
+
+def _scenario_inputs(
+    law: JointDistributionArtifact,
+    outcome: ScientificQuantity,
+    scenarios: Sequence[ObservationalScenario],
+    event: Literal["at_least", "at_most"],
+    threshold: float,
+) -> tuple[JointDistributionArtifact, str]:
     law = require_success(law)
     if not isinstance(law, JointDistributionArtifact):
         raise CausalTypeError("law must be a JointDistributionArtifact")
@@ -610,11 +732,45 @@ def observational_scenarios(
         "event": {"direction": event, "threshold": float(threshold)},
         "scenarios": [s._wire() for s in scenarios],
     }
-    handle = _unwrap(
-        resolve_execution(execution)._call(
-            _native.observational_scenarios_evaluate, law._native, json.dumps(wire)
-        )
+    return law, json.dumps(wire)
+
+
+def prepare(
+    law: JointDistributionArtifact,
+    outcome: ScientificQuantity,
+    scenarios: Sequence[ObservationalScenario],
+    *,
+    event: Literal["at_least", "at_most"] = "at_least",
+    threshold: float,
+    execution: Execution | None = None,
+) -> PreparedObservationalScenarios:
+    """Bind the observational law, event and scenario declarations before evaluation."""
+    law, wire = _scenario_inputs(law, outcome, scenarios, event, threshold)
+    plan = resolve_execution(execution)._call(
+        _native.prepare_observational_scenarios, law._native, wire
     )
+    return PreparedObservationalScenarios(plan, execution)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedObservationalScenarios:
+    """A retained observational comparison with no intervention claim."""
+
+    _plan: _native.PreparedScenarios
+    _execution: Execution | None
+
+    @outcome_operation
+    def run(self, *, execution: Execution | None = None) -> ObservationalScenarioResult:
+        """Evaluate the scenarios again on the same aligned draws."""
+        handle = _unwrap(
+            resolve_execution(execution or self._execution)._call(
+                _native.run_observational_scenarios_evaluate, self._plan
+            )
+        )
+        return _scenario_result(handle)
+
+
+def _scenario_result(handle: Any) -> ObservationalScenarioResult:
     info = json.loads(handle.summary_json())
     return ObservationalScenarioResult(
         standing=str(info["standing"]),

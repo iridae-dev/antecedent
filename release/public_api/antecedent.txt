@@ -25415,6 +25415,7 @@ pub fn <antecedent::analysis::input_decision_programs::CompiledInputFunctional>:
 pub fn <antecedent::analysis::input_decision_programs::CompiledInputFunctional>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::input_decision_programs::CompiledInputFunctional>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::input_decision_programs::CompiledInverseQuery>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::inverse_query::InverseResult, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::inverse_query::InverseQueryError>>
+pub fn <antecedent::analysis::input_decision_programs::CompiledInverseQuery>::fn execute_sealed(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::inverse_query_artifact::InverseQueryArtifact, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::inverse_query::InverseQueryError>>
 pub fn <antecedent::analysis::input_decision_programs::CompiledInverseQuery>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::input_decision_programs::CompiledInverseQuery>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::input_decision_programs::CompiledInverseQuery>::fn plan_view(&self) -> antecedent::planner::PlanView

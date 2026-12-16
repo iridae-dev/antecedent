@@ -205,3 +205,20 @@ or `marked_release_law`. Each run simulates again. Rebind the affected
 stages if the history, challenge, structure or draw declaration changes.
 Use the combined question when each run should refit. The separate
 `marked_draw` program produces prototype paths without claiming a catalog law.
+
+### Finite inverse queries and forward sources
+
+Use `query.prepare(point, scenarios=...)` on an `inverse_query.InverseQuery`
+to retain the grid, constraints and evidence. Its `run()` calls the Rust
+`CompiledInverseQuery::execute_sealed` method. Evaluation and sealing occur
+together once per run. Original claims and external sources remain available
+to the export checks. The independent enumeration reference has its own
+`inverse_query.prepare_baseline(points, target)` plan.
+
+A supported `ForwardSource` accepts `source.prepare(query)`. Use `run()` for a
+table with the origin, `seal()` for a common claim or `seal_per_action()`
+for distinct claims. Source type, interval and utility restrictions apply
+on each execution. A law supplied to
+`inverse_sources.prepare(law, outcome, scenarios, threshold=...)` retains
+the observational comparison. Its result has no action ranking or
+intervention claim. Verify against each new law independently.
