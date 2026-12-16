@@ -1,0 +1,60 @@
+"""Compile the conformal call stages against compatible release dependencies."""
+
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+here = Path(__file__).resolve().parent
+rev, out, *options = sys.argv[1:]
+deps = Path("target/release/deps")
+
+
+def read(path):
+    if rev == "-":
+        return Path(path).read_text()
+    return subprocess.check_output(["git", "show", f"{rev}:{path}"], text=True)
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    (root / "conformal_admission.rs").write_text(
+        read("crates/antecedent-validate/src/conformal_admission.rs")
+    )
+    wire = read("crates/antecedent-io/src/conformal_interval_artifact.rs").replace(
+        "antecedent_validate::conformal_admission", "crate::conformal_admission"
+    )
+    (root / "artifact.rs").write_text(wire)
+    facade = read("crates/antecedent/src/analysis/conformal_interval.rs")
+    code = facade[
+        facade.index("fn declared_record(") : facade.index(
+            "/// Replay a decoded artifact"
+        )
+    ]
+    (root / "main.rs").write_text((here / "probe.rs").read_text() + code)
+    args = [
+        "rustc",
+        "--edition=2024",
+        "-O",
+        "-Clto=thin",
+        "-Awarnings",
+        "-L",
+        f"dependency={deps}",
+        "-o",
+        out,
+    ]
+    for name in [
+        "antecedent_core",
+        "antecedent_contract",
+        "antecedent_stats",
+        "antecedent_validate",
+        "antecedent_io",
+        "antecedent_io_core",
+        "serde",
+    ]:
+        lib = max(deps.glob(f"lib{name}-*.rlib"), key=lambda p: p.stat().st_mtime)
+        if path := os.getenv(name.upper() + "_RLIB"):
+            lib = Path(path)
+        args.extend(["--extern", f"{name}={lib}"])
+    subprocess.run([*args, *options, root / "main.rs"], check=True)

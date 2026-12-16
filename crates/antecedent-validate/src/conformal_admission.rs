@@ -315,11 +315,30 @@ pub struct Admission {
     pub assumed: Vec<ObligationRef>,
 }
 
+// Sufficient for equal DeclaredLaw::identity. Parameters and draws affect content,
+// but only Gaussian and mixture bases enter ResultLaw::law_identity alongside
+// the form, dimension and full declaration. Provider operations matter too.
+fn same_identity_inputs(a: &DeclaredLaw, b: &DeclaredLaw) -> bool {
+    use antecedent_stats::result_law::ResultLaw;
+    a.operations() == b.operations()
+        && a.law().form() == b.law().form()
+        && a.law().dimension() == b.law().dimension()
+        && a.declaration() == b.declaration()
+        && match (a.law(), b.law()) {
+            (ResultLaw::Gaussian(x), ResultLaw::Gaussian(y)) => x.basis() == y.basis(),
+            (ResultLaw::Mixture(x), ResultLaw::Mixture(y)) => x.basis() == y.basis(),
+            _ => true,
+        }
+}
+
 /// The identity of a set of laws: the identity of the laws when they share one, otherwise the
 /// digest of the set of their identities.
 #[must_use]
 pub fn set_identity(laws: &[DeclaredLaw]) -> SemanticDigest {
-    let identities: Vec<SemanticDigest> = laws.iter().map(DeclaredLaw::identity).collect();
+    // Set membership ignores multiplicity. Hash one representative per run
+    // and leave non-adjacent duplicates to the canonical set encoder.
+    let identities: Vec<SemanticDigest> =
+        laws.chunk_by(same_identity_inputs).map(|run| run[0].identity()).collect();
     if let Some(first) = identities.first()
         && identities.iter().all(|identity| identity == first)
     {

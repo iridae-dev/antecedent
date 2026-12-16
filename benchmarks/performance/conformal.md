@@ -1,0 +1,31 @@
+# Conformal prediction
+
+Baseline df6258af2f, arm64 macOS, rustc 1.97.1, optimized thin LTO. The [probe](conformal/probe.rs) runs eight split calibrations per batch with 1,024 Gaussian calibration rows and one test row. Repeat holds all parameters constant. Vary changes the mean on every row under one declaration. Distinct also changes the native model per row and declares the common predictor assumption. Keys are unique counter bytes and the predictor is not fitted. All comparisons use nine alternating pairs, median batch microseconds. The combined timer covers disjointness, admission, record and question construction, law extraction, calibration and in-memory artifact creation. It excludes predictor construction, the facade publication gate, report assembly, export and replay. Individual timers overlap. The seal timer includes cloning the record and result.
+
+The [builder](conformal/build.py) compiles the admission and wire modules and extracts the facade record functions from each revision. It uses compatible release dependencies in target/release/deps. Set SERDE_RLIB or the corresponding uppercase crate name with suffix _RLIB to select a matching build when multiple exist. The probe compares program questions, identities and complete exported bytes via the paired runner and replays each export against its retained identity.
+
+```sh
+b=benchmarks/performance
+out=$(mktemp -d)
+python3 "$b/conformal/build.py" df6258af2f "$out/start"
+python3 "$b/conformal/build.py" - "$out/end"
+python3 "$b/pair_resampling.py" "$out/start" "$out/end" '' 9
+python3 "$b/conformal/build.py" - "$out/tests" --test
+"$out/tests"
+```
+
+## Collapse adjacent equal law identities
+
+The equality check includes the full declaration, form, dimension, basis and operation set. Distinct identities still go through canonical set encoding. All three outputs matched and eight focused tests passed.
+
+| Stage | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| identity-repeat | 7154 | 204 | 35.07× |
+| admit-repeat | 7685 | 372 | 20.66× |
+| combined-repeat | 18207 | 10899 | 1.67× |
+| identity-vary | 7235 | 201 | 36.00× |
+| admit-vary | 7781 | 367 | 21.20× |
+| combined-vary | 19125 | 11715 | 1.63× |
+| identity-distinct | 7933 | 8058 | 0.98× |
+| admit-distinct | 8439 | 8313 | 1.02× |
+| combined-distinct | 20012 | 19741 | 1.01× |
