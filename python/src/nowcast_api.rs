@@ -689,6 +689,58 @@ fn parse_decision(value: &Json) -> PyResult<LawDecisionDeclaration> {
     })
 }
 
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedLawPlan {
+    plan: antecedent::analysis::law_plan::CompiledLawPlan,
+}
+
+fn execute_law_plan(
+    plan: &antecedent::analysis::law_plan::CompiledLawPlan,
+    ctx: &antecedent::prelude::ExecutionContext,
+) -> Computed {
+    let result = plan.execute(ctx)?;
+    let bytes = result.export()?;
+    Ok((law_plan_json(&result), bytes))
+}
+
+#[pymethods]
+impl PreparedLawPlan {
+    #[pyo3(signature = (*, cancel=None, memory_limit_bytes=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        cancel: Option<crate::PyCancellationToken>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+    ) -> PyResult<Refused<Produced>> {
+        let limit = memory_limit_bytes.map(crate::bridge::Limit::get);
+        let outcome = crate::detach_catch(py, || {
+            let ctx = execution_context(0, limit, cancel);
+            Ok(execute_law_plan(&self.plan, &ctx))
+        })?;
+        Ok(produce(py, outcome))
+    }
+}
+
+#[pyfunction]
+#[pyo3(signature = (declaration_json, *, cancel=None, memory_limit_bytes=None))]
+fn law_plan_prepare(
+    py: Python<'_>,
+    declaration_json: &str,
+    cancel: Option<crate::PyCancellationToken>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+) -> PyResult<Refused<PreparedLawPlan>> {
+    let graph = parse_law_plan(&parse(declaration_json, "law plan")?)?;
+    let limit = memory_limit_bytes.map(crate::bridge::Limit::get);
+    let outcome = crate::detach_catch(py, move || {
+        let ctx = execution_context(0, limit, cancel);
+        Ok(graph.compile(&ctx))
+    })?;
+    Ok(match outcome {
+        Ok(plan) => (Some(PreparedLawPlan { plan }), None),
+        Err(error) => refused(&error),
+    })
+}
+
 /// Compile and execute one declared-law graph, returning one replay artifact.
 #[pyfunction]
 #[pyo3(signature = (declaration_json, *, cancel=None, memory_limit_bytes=None))]
@@ -702,10 +754,7 @@ fn law_plan_run(
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_limit_bytes, cancel);
-        Ok(plan.compile(&ctx).and_then(|prepared| prepared.execute(&ctx)).and_then(|result| {
-            let artifact = result.export()?;
-            Ok((law_plan_json(&result), artifact))
-        }))
+        Ok(plan.compile(&ctx).and_then(|prepared| execute_law_plan(&prepared, &ctx)))
     })?;
     Ok(produce(py, outcome))
 }
@@ -735,6 +784,8 @@ fn law_plan_consume(
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PreparedLawPlan>()?;
+    module.add_function(wrap_pyfunction!(law_plan_prepare, module)?)?;
     module.add_function(wrap_pyfunction!(law_plan_run, module)?)?;
     module.add_function(wrap_pyfunction!(law_plan_consume, module)?)?;
     module.add_class::<PreparedNowcast>()?;

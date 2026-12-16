@@ -15,13 +15,14 @@ from ._scientific import ScientificResult
 from ._validate import name
 from .decision import Contract
 from .errors import CausalTypeError
-from .execution import Execution
+from .execution import Execution, resolve_execution
 from .joint_distribution import ScientificQuantity
 from .nowcast import NowcastDeclaration, ReconciliationPlan, _dumps, _run
 
 __all__ = [
     "DecideNode",
     "LawPlan",
+    "PreparedLawPlan",
     "LawPlanNodeResult",
     "LawPlanResult",
     "NowcastNode",
@@ -91,6 +92,15 @@ class LawPlan:
 
     def run(self, *, execution: Execution | None = None) -> LawPlanResult:
         """Compile and execute all nodes as one study."""
+        payload, artifact = _run(execution, _native.law_plan_run, self._declaration())
+        return _result(payload, bytes(artifact))
+
+    def prepare(self, *, execution: Execution | None = None) -> PreparedLawPlan:
+        """Check the graph and bind each node without running its operation."""
+        policy = resolve_execution(execution)
+        return PreparedLawPlan(_run(policy, _native.law_plan_prepare, self._declaration()), policy)
+
+    def _declaration(self) -> str:
         nodes = []
         operation: dict[str, Any]
         for node in self.nodes:
@@ -117,10 +127,20 @@ class LawPlan:
                     else node.declaration.to_wire(),
                 }
             )
+        return _dumps({"nodes": nodes, "output": name(self.output, "output node")})
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedLawPlan:
+    """A retained checked graph. Execution publishes only after all nodes succeed."""
+
+    _handle: _native.PreparedLawPlan
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> LawPlanResult:
+        """Execute all nodes and export a fresh sealed graph result."""
         payload, artifact = _run(
-            execution,
-            _native.law_plan_run,
-            _dumps({"nodes": nodes, "output": name(self.output, "output node")}),
+            self._execution if execution is None else execution, self._handle.run
         )
         return _result(payload, bytes(artifact))
 

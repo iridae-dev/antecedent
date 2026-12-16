@@ -545,3 +545,13 @@ Run `python benchmarks/performance/workflow_hotspots/python_nowcast.py` with tha
 | filter-100 | 693.8 | 968.6 | 342.6 | 2.83× |
 | draw-100-10000 | 468.0 | 1075.2 | 657.5 | 1.64× |
 | reconcile-100-10000 | 465.3 | 1812.8 | 1353.1 | 1.34× |
+
+## Python declared-law graphs
+
+The graph rows of `workflow_hotspots/python_nowcast.py` run a forecast and a dependent reconciliation. The columns give the clock length and draw count, median setup over 11 calls, and median execution over 31 alternating pairs. Each result includes the exported artifact and complete draw arrays. All artifact bytes matched. These measurements overlap the sensitivity extension build. The larger cases spend most of their time executing and exporting the nodes.
+
+| Operation | Setup µs | Fresh µs | Retained µs | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| graph-1-1000 | 280.6 | 1508.2 | 1241.1 | 1.22× |
+| graph-1-10000 | 311.8 | 10919.5 | 10649.0 | 1.03× |
+| graph-100-10000 | 763.4 | 11458.0 | 10583.5 | 1.08× |

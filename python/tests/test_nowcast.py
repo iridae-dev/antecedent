@@ -424,7 +424,7 @@ def test_a_law_plan_decision_reads_its_unit_measurement():
         target_population="target",
     )
     forecast = declaration([indicator([1.0, 2.0, NAN])])
-    result = LawPlan(
+    graph = LawPlan(
         [
             NowcastNode("forecast", forecast),
             DecideNode(
@@ -438,7 +438,13 @@ def test_a_law_plan_decision_reads_its_unit_measurement():
             ),
         ],
         output="choice",
-    ).run()
+    )
+    result = graph.run()
+    prepared = graph.prepare()
+    for _ in range(2):
+        retained = prepared.run()
+        assert retained.measurement == result.measurement
+        assert bytes(retained.export()) == bytes(result.export())
     assert result.measurement.unit == "capability:propagation_chain.declared_law_decision"
 
 
@@ -462,6 +468,14 @@ def test_law_plan_runs_two_producers_and_replays_one_artifact():
         output="coherent",
     )
     result = plan.run()
+    prepared = plan.prepare()
+    for _ in range(2):
+        retained = prepared.run()
+        assert bytes(retained.export()) == bytes(result.export())
+        assert retained.output.draws.tobytes() == result.output.draws.tobytes()
+        assert [node.content_digest for node in retained.nodes] == [
+            node.content_digest for node in result.nodes
+        ]
     assert tuple(node.id for node in result.nodes) == ("forecast", "coherent")
     assert result.nodes[0].unit == "temporal.nowcast"
     assert result.output.unit == "propagation_chain.law_reconciliation"
@@ -571,3 +585,17 @@ def test_preparation_checks_budgets_and_replays_the_forecast_artifact():
     with pytest.raises(NowcastRefusal):
         forecast.reconcile(plan(), execution=small)
     assert forecast.reconcile(plan()).n_draws == 64
+
+
+def test_law_plan_checks_inputs_before_execution():
+    from antecedent.law_plan import LawPlan, NowcastNode, ReconcileNode
+
+    graph = LawPlan(
+        [NowcastNode("forecast", pair_declaration()), ReconcileNode("total", "absent", plan())],
+        output="total",
+    )
+    with pytest.raises(NowcastRefusal) as fresh:
+        graph.run()
+    with pytest.raises(NowcastRefusal) as prepared:
+        graph.prepare()
+    assert fresh.value.details == prepared.value.details

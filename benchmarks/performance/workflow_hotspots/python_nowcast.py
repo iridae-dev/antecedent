@@ -6,6 +6,7 @@ from time import perf_counter_ns
 import numpy as np
 from antecedent import Execution
 from antecedent import nowcast as nc
+from antecedent.law_plan import LawPlan, NowcastNode, ReconcileNode
 
 policy = Execution(seed=73, threads=1)
 
@@ -67,6 +68,17 @@ def benchmark(periods, draws):
         f"filter-{periods}",
         lambda: nc.prepare(declaration, execution=policy),
         lambda: nc.nowcast(declaration, execution=policy),
+        lambda study: study.run(),
+        lambda r: bytes(r.export()),
+    )
+    graph = LawPlan(
+        [NowcastNode("forecast", declaration), ReconcileNode("coherent", "forecast", plan)],
+        output="coherent",
+    )
+    compare(
+        f"graph-{periods}-{draws}",
+        lambda: graph.prepare(execution=policy),
+        lambda: graph.run(execution=policy),
         lambda study: study.run(),
         lambda r: bytes(r.export()),
     )
