@@ -683,14 +683,27 @@ impl PreparedStudy {
         Ok(crate::result::ExecutedContract {
             identities: program.identities(snapshot),
             inspection_data_snapshot,
-            identity_scope: if crate::analysis::lowering::has_runtime_callback(&self.study().query)
-            {
-                crate::planner::lowered::ProgramIdentityScope::RuntimeCallbackDeclarationOnly
-            } else {
-                crate::planner::lowered::ProgramIdentityScope::Semantic
-            },
+            identity_scope: self.execution_identity_scope(),
             refute,
         })
+    }
+
+    fn execution_identity_scope(&self) -> crate::planner::lowered::ProgramIdentityScope {
+        use crate::planner::lowered::ProgramIdentityScope;
+
+        // Design lowering obtains this scope from CompileIdentity on the
+        // same immutable query. Reuse that decision both when stamping a
+        // result and when checking it, without rehashing the histories.
+        if matches!(self.query(), CausalQuery::LongitudinalRegime(_))
+            && let Some(lowered) = self.plan().lowered()
+        {
+            return lowered.identity_scope();
+        }
+        if crate::analysis::lowering::has_runtime_callback(self.query()) {
+            ProgramIdentityScope::RuntimeCallbackDeclarationOnly
+        } else {
+            ProgramIdentityScope::Semantic
+        }
     }
 
     /// Contract and claim of an execution of this handle, exactly as
@@ -801,7 +814,8 @@ impl PreparedStudy {
         if result.executed_contract.as_ref().is_some_and(|stamp| {
             stamp.identity_scope
                 == crate::planner::lowered::ProgramIdentityScope::RuntimeCallbackDeclarationOnly
-        }) || crate::analysis::lowering::has_runtime_callback(self.query())
+        }) || self.execution_identity_scope()
+            == crate::planner::lowered::ProgramIdentityScope::RuntimeCallbackDeclarationOnly
         {
             return Err(CausalError::Unsupported {
                 message: "a runtime callback declaration cannot establish a portable result contract",

@@ -630,10 +630,10 @@ impl PyPreparedAnalysis {
         columns: Vec<Bound<'_, PyAny>>,
         outcome: String,
         periods: usize,
-        treatment_history: Vec<bool>,
-        regime_actions: Vec<bool>,
-        treatment_probabilities: Vec<f64>,
-        censoring_probabilities: Vec<f64>,
+        #[pyo3(from_py_with = regime_flags)] treatment_history: Vec<bool>,
+        #[pyo3(from_py_with = regime_flags)] regime_actions: Vec<bool>,
+        #[pyo3(from_py_with = crate::float_buffers::values)] treatment_probabilities: Vec<f64>,
+        #[pyo3(from_py_with = crate::float_buffers::values)] censoring_probabilities: Vec<f64>,
         outcome_observed: Vec<bool>,
         subject_ids: Vec<String>,
         fold_ids: Vec<u32>,
@@ -641,14 +641,14 @@ impl PyPreparedAnalysis {
         probabilities_known_by_design: bool,
         minimum_probability: f64,
         method: &str,
-        period_outcome_predictions: Vec<f64>,
+        #[pyo3(from_py_with = crate::float_buffers::values)] period_outcome_predictions: Vec<f64>,
         known_fixed_outcome_predictions: bool,
         fitted_q: Option<(String, Option<u32>, u32)>,
         schedule_family: Option<(u8, u32, Option<(u8, u8)>, Option<u32>)>,
         calibration_design: Option<String>,
         stabilizing_numerator_probabilities: Vec<f64>,
-        q_predictions: Vec<f64>,
-        observation_history: Vec<bool>,
+        #[pyo3(from_py_with = crate::float_buffers::values)] q_predictions: Vec<f64>,
+        #[pyo3(from_py_with = regime_flags)] observation_history: Vec<bool>,
         prediction_fold_ids: Vec<u32>,
         rule_id: Option<String>,
         rule_version: Option<String>,
@@ -1291,4 +1291,13 @@ fn local_bandwidth_rule(name: &str) -> PyResult<antecedent::query::LocalBandwidt
         "mse_optimal" => Ok(Rule::MseOptimal),
         other => Err(unknown_name("bandwidth rule", other, "declared, mse_optimal")),
     }
+}
+
+/// A detached NumPy bool snapshot has one byte per element. Interpret each
+/// byte logically, including noncanonical true bytes, without casting to bool.
+fn regime_flags(obj: &Bound<'_, PyAny>) -> PyResult<Vec<bool>> {
+    if let Ok(bytes) = obj.cast_exact::<pyo3::types::PyBytes>() {
+        return Ok(bytes.as_bytes().iter().map(|&v| v != 0).collect());
+    }
+    obj.extract()
 }

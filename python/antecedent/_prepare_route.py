@@ -15,6 +15,7 @@ from typing import Any, Literal, cast
 import numpy as np
 
 from ._columns import resolved, resolved_opt, resolved_scalar, scalar_or_values
+from ._freeze import regime_column
 from ._native import PreparedAnalysis as _NativePreparedAnalysis
 from ._native import descending_score_bins as _descending_score_bins
 from ._temporal_design import TEMPORAL_DESIGN_QUERIES, temporal_design_keywords
@@ -2200,21 +2201,15 @@ class _PrepareRoute:
                 reason_code="route_not_supported",
             )
 
-        def flatten(matrix: Any) -> list[Any]:
-            values: list[Any] = []
-            for row in matrix:
-                values.extend(row)
-            return values
-
         native = _NativePreparedAnalysis.prepare_longitudinal_regime(
             self.names,
             self.columns,
             query.outcome,
             query.periods,
-            flatten(query.treatment_history),
-            flatten(query.actions),
-            flatten(query.treatment_probabilities),
-            flatten(query.censoring_probabilities),
+            regime_column(query.treatment_history, bool),
+            regime_column(query.actions, bool),
+            regime_column(query.treatment_probabilities, float),
+            regime_column(query.censoring_probabilities, float),
             list(resolved_opt(query.outcome_observed) or ()),
             list(resolved(query.subject_ids)),
             list(resolved_opt(query.fold_ids) or ()),
@@ -2222,7 +2217,7 @@ class _PrepareRoute:
             query.probabilities_known_by_design,
             query.minimum_probability,
             method=query.method,
-            period_outcome_predictions=flatten(query.period_outcome_predictions)
+            period_outcome_predictions=regime_column(query.period_outcome_predictions, float)
             if query.period_outcome_predictions is not None
             else [],
             known_fixed_outcome_predictions=query.known_fixed_outcome_predictions,
@@ -2240,8 +2235,10 @@ class _PrepareRoute:
             stabilizing_numerator_probabilities=list(query.stabilizing_numerator_probabilities)
             if query.stabilizing_numerator_probabilities is not None
             else [],
-            q_predictions=flatten(query.q_predictions) if query.q_predictions is not None else [],
-            observation_history=flatten(query.observation_history)
+            q_predictions=regime_column(query.q_predictions, float)
+            if query.q_predictions is not None
+            else [],
+            observation_history=regime_column(query.observation_history, bool)
             if query.observation_history is not None
             else [],
             prediction_fold_ids=list(resolved(query.prediction_fold_ids))

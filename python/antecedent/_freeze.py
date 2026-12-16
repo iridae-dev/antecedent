@@ -20,7 +20,7 @@ import numpy as np
 
 _ATOMIC_TYPES = frozenset((type(None), bool, int, float, complex, str, bytes))
 
-#: Frozen containers retained by a live owner, keyed by ``id``: ``[value, owners, scalar_rows]``.
+#: Frozen containers retained by a live owner, keyed by ``id``: ``[value, owners, scalar_rows, packed]``.
 #: Each entry holds a strong reference, so its ``id`` cannot be reused while it is
 #: here; :func:`freeze` returns such a value as is instead of copying it again.
 _RETAINED: dict[int, list[Any]] = {}
@@ -160,11 +160,16 @@ def frozen_rows(owner: Any, matrix: np.ndarray) -> tuple[tuple[Any, ...], ...]:
         raise TypeError("expected a binary or float64 matrix")
     array = np.asarray(matrix)
     n, periods = array.shape
+    packed = None
     if n >= 64 and periods:
         # Broadcast policies and constant probability histories can share a
         # detached tuple. Compare the snapshot as bits so signed zero and NaN
         # payloads survive, even when the source is strided or later mutated.
-        snapshot = array.copy(order="C")
+        # Keep the immutable backing bytes with the rows for native preparation.
+        # Both views must originate from the very same snapshot.
+        data = array.tobytes(order="C")
+        packed = (array.dtype, data)
+        snapshot = np.frombuffer(data, dtype=array.dtype).reshape(array.shape)
         bits = snapshot.view(np.uint64) if array.dtype == np.float64 else snapshot
         if np.all(bits == bits[0]):
             rows = (tuple(snapshot[0].tolist()),) * n
@@ -174,11 +179,30 @@ def frozen_rows(owner: Any, matrix: np.ndarray) -> tuple[tuple[Any, ...], ...]:
             rows = tuple(zip(*([values] * periods), strict=True))
     else:
         rows = tuple(map(tuple, array.tolist()))
-    _register(owner, [rows], scalar_rows=True)
+    _register(owner, [rows], scalar_rows=True, packed=packed)
     return rows
 
 
-def _register(owner: Any, found: list[Any], *, scalar_rows: bool) -> None:
+def regime_column(rows: Any, dtype: type) -> Any:
+    """Reuse a detached scalar matrix, falling back for small or replayed rows."""
+    entry = _RETAINED.get(id(rows))
+    if entry is not None and entry[0] is rows and entry[3] is not None:
+        stored, data = entry[3]
+        if stored == np.dtype(dtype):
+            return data if dtype is bool else np.frombuffer(data, dtype=stored)
+    values: list[Any] = []
+    for row in rows:
+        values.extend(row)
+    return values
+
+
+def _register(
+    owner: Any,
+    found: list[Any],
+    *,
+    scalar_rows: bool,
+    packed: tuple[np.dtype, bytes] | None = None,
+) -> None:
     keys = tuple(id(value) for value in found)
     try:
         weakref.finalize(owner, _release, keys)
@@ -189,7 +213,7 @@ def _register(owner: Any, found: list[Any], *, scalar_rows: bool) -> None:
         if entry is not None and entry[0] is value:
             entry[1] += 1
         else:
-            _RETAINED[key] = [value, 1, scalar_rows]
+            _RETAINED[key] = [value, 1, scalar_rows, packed]
 
 
 def thaw(value: Any) -> Any:

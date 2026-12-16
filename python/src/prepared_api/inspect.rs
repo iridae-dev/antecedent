@@ -204,6 +204,16 @@ impl PyPreparedAnalysis {
         Ok(result)
     }
 
+    /// Private live projection. Only the transport of dense scalar columns
+    /// differs from execution_record(slots_only=True).
+    fn _execution_slots<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        let mut columns = QueryColumns { packed: true, ..Default::default() };
+        let record = self.record_value(py, None, "target", "identity", true, Some(&mut columns))?;
+        let result = RecordValue(&record).into_pyobject(py)?;
+        columns.attach(&result)?;
+        Ok(result)
+    }
+
     /// Inspection of the frozen execution, using the executed reasoning slots.
     #[pyo3(signature = (*, outcome_units=None, population="target", transform="identity"))]
     fn execution_contract(
@@ -584,7 +594,8 @@ impl PyPreparedAnalysis {
 #[derive(Default)]
 struct QueryColumns<'py> {
     variant: &'static str,
-    fields: Vec<(&'static str, Bound<'py, PyList>)>,
+    packed: bool,
+    fields: Vec<(&'static str, Bound<'py, PyAny>)>,
 }
 
 impl<'py> QueryColumns<'py> {
@@ -601,9 +612,27 @@ impl<'py> QueryColumns<'py> {
                 if $q.$field.len() >= 64 {
                     let values = PyList::new(py, $q.$field.iter())?;
                     $q.$field.truncate(1);
-                    self.fields.push((stringify!($field), values));
+                    self.fields.push((stringify!($field), values.into_any()));
                 }
             )+};
+        }
+        // Move each owned numeric buffer into NumPy. Keep one element for
+        // serde's field-presence check, just as on the public list path.
+        macro_rules! numeric {
+            ($q:ident, $($field:ident),+ $(,)?) => {
+                if self.packed {
+                    $(
+                        if $q.$field.len() >= 64 {
+                            let first = $q.$field[0];
+                            let values = std::mem::replace(&mut $q.$field, vec![first]);
+                            let array = numpy::PyArray1::from_vec(py, values);
+                            self.fields.push((stringify!($field), array.into_any()));
+                        }
+                    )+
+                } else {
+                    transfer!($q, $($field),+);
+                }
+            };
         }
         match query {
             CausalQueryWire::PanelDid(q) => {
@@ -612,16 +641,8 @@ impl<'py> QueryColumns<'py> {
             }
             CausalQueryWire::LongitudinalRegime(q) => {
                 self.variant = "longitudinal_regime";
-                transfer!(
-                    q,
-                    treatment_history,
-                    regime_actions,
-                    observation_history,
-                    outcome_observed,
-                    subject_ids,
-                    fold_ids,
-                    prediction_fold_ids
-                );
+                numeric!(q, treatment_history, regime_actions, observation_history);
+                transfer!(q, outcome_observed, subject_ids, fold_ids, prediction_fold_ids);
                 // Non-finite JSON numbers become null. Keep the ordinary wire
                 // conversion for any declaration containing such a value.
                 if q.treatment_probabilities
@@ -632,7 +653,7 @@ impl<'py> QueryColumns<'py> {
                     .chain(&q.stabilizing_numerator_probabilities)
                     .all(|x| x.is_finite())
                 {
-                    transfer!(
+                    numeric!(
                         q,
                         treatment_probabilities,
                         censoring_probabilities,

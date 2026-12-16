@@ -287,7 +287,7 @@ class SlotView:
     payload: dict[str, Any]
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, weakref_slot=True)
 class ReasoningSlots:
     """The four reasoning slots of a result, with the identities of the compiled program.
 

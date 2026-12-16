@@ -11,8 +11,11 @@ import math
 from collections.abc import Mapping, Sequence
 from typing import Any, cast
 
+import numpy as np
+
+from ._freeze import retain_frozen
 from ._native import AnalysisResult as TemporalAnalysisResult
-from ._native import AteAnalysisResult
+from ._native import AteAnalysisResult, PreparedAnalysis
 from ._posterior_row import PosteriorRowEstimate
 from ._quasi_rollout import quasi_rollout_from_raw as _quasi_rollout_from_raw
 from ._temporal_design import temporal_design_from_raw as _temporal_design_from_raw
@@ -1480,8 +1483,26 @@ def _execution_slots(execution: Any | None) -> ReasoningSlots | None:
     # artifact or reaches back into the native execution to materialize a payload.
     # The slot projection keeps the entire contract. It need not serialize
     # the potentially large query again under evidence.identification.
-    record = execution.execution_record(slots_only=True)
-    return ReasoningSlots.from_result_section(record["contract"], record["evidence"])
+    if type(execution) is not PreparedAnalysis:
+        record = execution.execution_record(slots_only=True)
+        return ReasoningSlots.from_result_section(record["contract"], record["evidence"])
+
+    record = execution._execution_slots()
+    contract = record["contract"]
+    regime = contract["target"]["query"].get("longitudinal_regime")
+    columns = []
+    if isinstance(regime, dict):
+        for name, column in regime.items():
+            if type(column) is np.ndarray and column.ndim == 1 and column.dtype.kind in "bf":
+                # Only primitive native arrays are trusted here. Convert once
+                # to the same built-in scalars as the public record, then
+                # share the tuples through the result's recursive freeze.
+                regime[name] = tuple(column.tolist())
+                columns.append(regime[name])
+    slots = ReasoningSlots.from_result_section(contract, record["evidence"])
+    if columns:
+        retain_frozen(slots, *columns)
+    return slots
 
 
 def _wrap_ate(

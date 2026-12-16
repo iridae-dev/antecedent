@@ -2028,6 +2028,7 @@ class PreparedAnalysis:
     ) -> ResponseAnalysisResult: ...
     def has_execution_contract(self) -> bool: ...
     def response_checks_are_scoped(self) -> bool: ...
+    def _execution_slots(self) -> dict[str, Any]: ...
     def execution_record(
         self,
         *,
@@ -2593,10 +2594,10 @@ class PreparedAnalysis:
         columns: Sequence[Any],
         outcome: str,
         periods: int,
-        treatment_history: list[bool],
-        regime_actions: list[bool],
-        treatment_probabilities: list[float],
-        censoring_probabilities: list[float],
+        treatment_history: list[bool] | bytes,
+        regime_actions: list[bool] | bytes,
+        treatment_probabilities: _FloatInput,
+        censoring_probabilities: _FloatInput,
         outcome_observed: list[bool],
         subject_ids: list[str],
         fold_ids: list[int],
@@ -2605,14 +2606,14 @@ class PreparedAnalysis:
         minimum_probability: float,
         *,
         method: str = "ipw",
-        period_outcome_predictions: list[float] = [],
+        period_outcome_predictions: _FloatInput = [],
         known_fixed_outcome_predictions: bool = False,
         fitted_q: tuple[str, int | None, int] | None = None,
         schedule_family: tuple[int, int, tuple[int, int] | None, int | None] | None = None,
         calibration_design: str | None = None,
         stabilizing_numerator_probabilities: list[float] = [],
-        q_predictions: list[float] = [],
-        observation_history: list[bool] = [],
+        q_predictions: _FloatInput = [],
+        observation_history: list[bool] | bytes = [],
         prediction_fold_ids: list[int] = [],
         rule_id: str | None = None,
         rule_version: str | None = None,

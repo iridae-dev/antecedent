@@ -218,3 +218,49 @@ def test_sequential_dr_snapshots_strided_and_repeated_rows_bitwise(n):
     assert np.asarray(query.q_predictions).tobytes() == expected
     assert query.actions == ((True, False),) * n
     assert query.treatment_probabilities == ((0.5, 0.5),) * n
+
+
+def test_sequential_dr_packed_and_replayed_declarations_seal_identical_records():
+    import json
+    import pickle
+
+    from antecedent.results._slots import ReasoningSlots, json_value
+
+    n = 67
+    folds = [i % 3 for i in range(n)]
+    # Strided, noncanonical true bytes must still represent logical True.
+    history = np.arange(n * 4, dtype=np.uint8).reshape(n, 4)[:, ::-2].view(bool)
+    q = np.arange(n * 4, dtype=float).reshape(n, 4)[:, ::-2] / 7
+    q[0] = [-0.0, np.nextafter(0.0, 1.0)]
+    query = LongitudinalRegime(
+        outcome="y",
+        method="sequential_dr",
+        treatment_history=history,
+        actions=[True, False],
+        treatment_probabilities=np.full((n, 2), 0.75),
+        subject_ids=[f"subject-λ-{i}" for i in range(n)],
+        fold_ids=folds,
+        prediction_fold_ids=folds,
+        excluded_fold_predictions=True,
+        observation_history=np.ones_like(history),
+        q_predictions=q,
+    )
+    q.fill(1.0)
+    history.fill(False)
+    # A pickle carries only the public tuples, without the live buffer registry.
+    replay = pickle.loads(pickle.dumps(query))
+    data = {"y": [float(i % 7) for i in range(n)]}
+    packed, scalar = (
+        require_success(antecedent.analyze(data, query=declaration))
+        for declaration in (query, replay)
+    )
+    assert bytes(packed.export()) == bytes(scalar.export())
+    assert packed._execution.execution_record_json() == scalar._execution.execution_record_json()
+    record = packed._execution.execution_record(slots_only=True)
+    expected = ReasoningSlots.from_result_section(record["contract"], record["evidence"])
+    assert json.dumps(json_value(packed.reasoning)) == json.dumps(json_value(expected))
+    sealed = packed.reasoning.contract["target"]["query"]["longitudinal_regime"]
+    assert isinstance(sealed["q_predictions"], tuple)
+    assert np.signbit(sealed["q_predictions"][0])
+    assert sealed["q_predictions"][1] == np.nextafter(0.0, 1.0)
+    assert all(type(flag) is bool for flag in sealed["treatment_history"])
