@@ -126,3 +126,21 @@ is the median of three process medians in ms, with 12 paired calls per process.
 The largest cases improved by about 3%. The smaller differences may reflect
 run-to-run variation. The 10k panel and all sequential DR cases still trail
 their references.
+
+## Native declaration reuse
+
+Python development extension at `e0b84e8ef3`. Nine fresh processes each ran
+`specialist.panel(1000/10000)` and `specialist.regime(2/8/16)` with 12 alternating
+timed pairs per fixture after checking agreement. All 45 checks matched.
+Times in ms show the median of process medians and their full range.
+The ratio divides external by Antecedent time. [Raw pairs](declaration-reuse.json)
+
+| Case | Reference | Antecedent | Reference time | Ratio | Antecedent wins by process |
+|---|---|---:|---:|---:|---:|
+| Two-period fixed effects · 1000 subjects | PyFixest | 6.131 (5.559–13.169) | 7.988 (6.997–15.852) | 1.303× | 9/9 |
+| Two-period fixed effects · 10000 subjects | PyFixest | 43.433 (41.391–54.931) | 13.541 (13.252–27.057) | 0.312× | 0/9 |
+| Cross-fitted sequential DR · 2 decisions | SciPy OLS + NumPy scores | 6.768 (6.319–12.365) | 0.342 (0.313–0.470) | 0.051× | 0/9 |
+| Cross-fitted sequential DR · 8 decisions | SciPy OLS + NumPy scores | 11.672 (11.468–20.054) | 0.620 (0.599–0.726) | 0.053× | 0/9 |
+| Cross-fitted sequential DR · 16 decisions | SciPy OLS + NumPy scores | 18.334 (17.712–30.253) | 1.117 (1.024–1.267) | 0.061× | 0/9 |
+
+The ranges show substantial timing variation. These comparisons measure current workflows. Use the [controlled native runs](../performance/workflow_hotspots.md#compiled-declaration-reuse) to isolate the change.

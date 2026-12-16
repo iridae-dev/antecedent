@@ -1662,3 +1662,41 @@ The bridge transfers long scalar vectors directly from an owned presentation
 copy after sealing. It still returns the complete eager query. Ordered JSON
 comparisons checked scalar types and field order. The 12 sets of result,
 record and artifact fingerprints and all 16 stage fingerprints matched.
+
+## Compiled declaration reuse
+
+The compiled program and evidence frame share the population-bound query.
+An unchanged question reuses its digest. Retargeting still derives the
+original question identity separately. Evidence construction borrows the
+identification certificate until it needs owned fields for export.
+
+Compared the compiler at `9075c4362a` with `e0b84e8ef3` on macOS arm64 using
+the same release development dependencies from the shared checkout.
+Five process pairs alternated build order. Each process took the median of
+12 fresh runs after two warmups. Cells show medians across processes in ms
+before → after (speedup). [Raw process medians](workflow_hotspots/declarations.json)
+
+| Fixture | Prepare + estimate | First record | Repeat record |
+|---|---:|---:|---:|
+| panel-1000 | 2.052 → 1.958 (1.05×) | 0.857 → 0.697 (1.23×) | 0.663 → 0.585 (1.13×) |
+| panel-10000 | 19.027 → 18.364 (1.04×) | 8.126 → 6.545 (1.24×) | 6.476 → 5.662 (1.14×) |
+| regime-2 | 1.317 → 1.168 (1.13×) | 0.664 → 0.619 (1.07×) | 0.620 → 0.612 (1.01×) |
+| regime-8 | 3.247 → 2.827 (1.15×) | 1.693 → 1.659 (1.02×) | 1.661 → 1.657 (1.00×) |
+| regime-16 | 5.836 → 4.975 (1.17×) | 3.085 → 3.032 (1.02×) | 3.025 → 3.023 (1.00×) |
+
+Panel sizes count subjects with two rows each. Regime sizes count decisions
+for 1,000 subjects. Timing starts after input and study construction.
+Both records use the same retained estimate. Repeat regime record times
+were effectively unchanged. Outside timing, all five CBOR records and five
+exported artifacts matched byte for byte between builds. First and repeat
+records also matched.
+
+Run the same probe against both libraries in separate output directories.
+
+```sh
+cargo build --offline --locked --release -p antecedent --features development,measurement-internal,ml-full,ml-neural --lib
+b=benchmarks/performance/workflow_hotspots
+out=$(mktemp -d)
+ANTECEDENT_RLIB=target/release/libantecedent.rlib python3 "$b/build.py" declarations - "$out/probe"
+"$out/probe" "$out"
+```
