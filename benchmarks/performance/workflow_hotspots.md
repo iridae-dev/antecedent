@@ -444,3 +444,47 @@ From the same three studies, capture reasoning slots once with _execution_slots,
 | adjustment | 165.67 | 127.83 | 1.30× |
 | mediation | 138.38 | 108.79 | 1.27× |
 | survival | 95.00 | 75.12 | 1.26× |
+
+## Combined forecast changes against 99e760be23
+
+21 alternating pairs after linking finished, eight operations per batch on one worker. All emitted bits matched. Combined includes draw generation and projection. It excludes the nowcast facade and Python. Changing the seed measures generation alone and does not benefit materially from retained variates.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| new-seed-1000x3 | 504 | 493 | 1.02× |
+| draw-1000x3 | 352 | 83 | 4.24× |
+| project-1000x3 | 348 | 163 | 2.13× |
+| combined-1000x3 | 637 | 194 | 3.28× |
+| new-seed-10000x3 | 4922 | 4785 | 1.03× |
+| draw-10000x3 | 4755 | 260 | 18.29× |
+| project-10000x3 | 3142 | 1263 | 2.49× |
+| combined-10000x3 | 7874 | 1502 | 5.24× |
+| new-seed-4096x5 | 3226 | 3165 | 1.02× |
+| draw-4096x5 | 3071 | 556 | 5.52× |
+| project-4096x5 | 2312 | 903 | 2.56× |
+| combined-4096x5 | 5354 | 1079 | 4.96× |
+| new-seed-2048x9 | 2808 | 2753 | 1.02× |
+| draw-2048x9 | 2625 | 507 | 5.18× |
+| project-2048x9 | 2972 | 1240 | 2.40× |
+| combined-2048x9 | 5568 | 1421 | 3.92× |
+| new-seed-512x25 | 1961 | 1944 | 1.01× |
+| draw-512x25 | 1796 | 432 | 4.16× |
+| project-512x25 | 3296 | 3301 | 1.00× |
+| combined-512x25 | 5091 | 3516 | 1.45× |
+
+## Python comparative reruns
+
+The comparative runner (checkout 413c7933ce) used 30 repetitions after two warmups at each size, single thread, development mode. Entries are median milliseconds in two runs, with build order reversed on the repeat. External times are from the corresponding updated run. The baseline was the installed optimized 99e760be23 build. The focused extension linked the changed IO, analysis and Python bindings through 3f2c4c19ea with existing release dependencies. It did not include the new validate and model libraries, so discovery and forecast require integrated retiming. Different compilation profiles also affect these numbers.
+
+| Operation | Rows | Baseline | Updated | External |
+| --- | ---: | ---: | ---: | ---: |
+| Conformal | 1,000 | .079 / .084 | .055 / .056 | MAPIE .186 / .188 |
+| Conformal | 10,000 | .419 / .453 | .185 / .197 | MAPIE .268 / .308 |
+| Mediation prepared | 1,000 | 1.627 / 1.690 | 1.591 / 1.608 | NumPy .123 / .130 |
+| Mediation prepared | 10,000 | 3.086 / 3.538 | 1.724 / 1.636 | NumPy .525 / .533 |
+| Adjustment prepared | 1,000 | 1.456 / 1.761 | 1.406 / 1.513 | statsmodels .147 / .175 |
+| Adjustment prepared | 10,000 | 2.093 / 2.242 | 2.049 / 1.862 | statsmodels .514 / .494 |
+
+Fresh 10,000-row mediation went from 4.548 / 5.309 to 5.274 / 5.074 ms. Fresh adjustment went from 4.500 / 4.751 to 4.801 / 4.530 ms. Neither showed consistent improvement. The NumPy regression covers a narrower calculation. A profile of 60 updated prepared adjustment calls attributed 35 ms to native record generation, 20 ms to native estimation and 77 ms inclusive to Python result initialization.
+
+At seed 73, compare the sorted JSON of two successive calls at both sizes for adjustment, mediation, survival and conformal. All 16 matched between builds including execution records where available. Only stage_timings and wall_time_ns were excluded. The comparison retains signed zeros and round-trip finite floats. Separate Rust probes check floating-point bits directly.
