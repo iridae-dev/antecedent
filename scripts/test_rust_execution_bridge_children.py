@@ -92,7 +92,7 @@ class BridgeChildrenExecutionTests(unittest.TestCase):
 
     def test_an_outcome_guard_cannot_be_redirected_to_a_different_functional(self):
         original = bridge._item_contents
-        for helper in ("require_bound_action_outcomes", "prepare_chain_decision"):
+        for helper in ("require_bound_action_outcomes", "check_decision_inputs"):
             def changed(root, source, owner, name, target=helper):
                 body = original(root, source, owner, name)
                 if name == target:
@@ -105,7 +105,7 @@ class BridgeChildrenExecutionTests(unittest.TestCase):
 
     def test_preparation_binds_outcome_port(self):
         self._change(
-            _API + "compile_chain_decision", bridge._DECISION, "prepare_chain_decision",
+            _API + "compile_chain_decision", bridge._DECISION, "check_decision_inputs",
             "OutcomeWorld::Interventional(None)", "OutcomeWorld::Interventional(Some(other))",
         )
 

@@ -35,7 +35,7 @@ use antecedent_io_core::artifact_admission::{admit_artifact_bytes, artifact_byte
 use antecedent_model::aggregate::AggregateOperator;
 use antecedent_model::compose::ComposedModelSpec;
 use antecedent_stats::result_law::{
-    Coordinates, DeclaredLaw, Operation, OperationOrigin, TableOperation, admit,
+    Coordinates, DeclaredLaw, LawDeclaration, Operation, OperationOrigin, TableOperation, admit,
 };
 use serde::{Deserialize, Serialize};
 
@@ -391,28 +391,8 @@ impl Step {
                 }
                 let result =
                     operation.execute_law(base.law(), base.declaration(), parent.names(), ctx)?;
-                let mut declaration = result.declaration().clone();
-                if self.names() != parent.names() {
-                    let columns = self
-                        .names()
-                        .iter()
-                        .map(|name| {
-                            parent
-                                .names()
-                                .iter()
-                                .position(|candidate| candidate == name)
-                                .and_then(|index| base.declaration().coordinates().column(index))
-                                .cloned()
-                                .ok_or_else(|| invalid(format!("missing law coordinate {name}")))
-                        })
-                        .collect::<Result<Vec<_>, _>>()?;
-                    declaration = declaration
-                        .with_coordinates(
-                            Coordinates::per_column(columns)
-                                .map_err(|error| invalid(error.to_string()))?,
-                        )
-                        .map_err(|error| invalid(error.to_string()))?;
-                }
+                let declaration =
+                    reconcile_declaration(self.names(), parent, base, result.declaration())?;
                 (result.law(), declaration)
             }
         };
@@ -420,6 +400,35 @@ impl Step {
             .map(|law| (law, Backing::None))
             .map_err(|error| invalid(error.to_string()))
     }
+}
+
+fn reconcile_declaration(
+    names: &[String],
+    parent: &LawPlanNodeResult,
+    base: &DeclaredLaw,
+    declaration: &LawDeclaration,
+) -> Result<LawDeclaration, NowcastRefusal> {
+    let mut declaration = declaration.clone();
+    if names != parent.names() {
+        let columns = names
+            .iter()
+            .map(|name| {
+                parent
+                    .names()
+                    .iter()
+                    .position(|candidate| candidate == name)
+                    .and_then(|index| base.declaration().coordinates().column(index))
+                    .cloned()
+                    .ok_or_else(|| invalid(format!("missing law coordinate {name}")))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        declaration = declaration
+            .with_coordinates(
+                Coordinates::per_column(columns).map_err(|error| invalid(error.to_string()))?,
+            )
+            .map_err(|error| invalid(error.to_string()))?;
+    }
+    Ok(declaration)
 }
 
 fn admit_operation(operation: TableOperation, law: &DeclaredLaw) -> Result<(), NowcastRefusal> {

@@ -630,7 +630,13 @@ fn fit_weights(
             error.to_string(),
         )
     })?;
-    let mut scores = Vec::with_capacity(cells as usize);
+    let mut scores = Vec::with_capacity(usize::try_from(cells).map_err(|_| {
+        refusal(
+            antecedent_core::reason_code!("execution_resource_limit"),
+            details::RESOURCE_LIMIT,
+            "stack scoring capacity exceeds platform limits",
+        )
+    })?);
     for row in rows {
         if ctx.cancellation.is_cancelled() {
             return Err(refusal(

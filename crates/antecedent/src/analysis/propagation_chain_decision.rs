@@ -233,40 +233,7 @@ fn prepare_chain_decision(
             })
             .collect::<Result<_, _>>()?
     };
-    for action in &contract.actions {
-        for input in &action.inputs {
-            if !coordinates.iter().any(|coordinate| {
-                antecedent_design::law_demand::outcome_coordinates_match(coordinate, input)
-            }) {
-                return Err(ChainDecisionError::Coordinate(
-                    "every action input must match a retained chain law coordinate",
-                ));
-            }
-            if input.functional_id == "outcome"
-                && antecedent_design::law_demand::admit_action_outcome(
-                    antecedent_design::law_demand::ActionPort {
-                        evidence: antecedent_design::law_demand::OutcomeEvidence::StoredChain {
-                            predictive_carrier:
-                                antecedent_design::law_demand::stored_chain_answers_outcome(
-                                    chain.plan().reading.as_str(),
-                                ),
-                        },
-                        world: antecedent_design::law_demand::OutcomeWorld::Interventional(None),
-                        column: None,
-                        wanted: None,
-                        held: None,
-                        target_population: None,
-                        prior_coupling: None,
-                    },
-                )
-                .is_err()
-            {
-                return Err(ChainDecisionError::Coordinate(
-                    "outcome risk requires a predictive law; posterior parameter draws are insufficient",
-                ));
-            }
-        }
-    }
+    check_decision_inputs(chain, &contract, &coordinates)?;
     if contract.source_requirement()?.is_some_and(|required| required.is_identified_set()) {
         return Err(ChainDecisionError::Coordinate(
             "an identified-set decision needs joint scenarios, not one output law",
@@ -308,6 +275,48 @@ fn prepare_chain_decision(
         action_worlds,
         input_methods: None,
     })
+}
+
+fn check_decision_inputs(
+    chain: &PropagationChainPlan,
+    contract: &DecisionContract,
+    coordinates: &[ScientificQuantity],
+) -> Result<(), ChainDecisionError> {
+    for action in &contract.actions {
+        for input in &action.inputs {
+            if !coordinates.iter().any(|coordinate| {
+                antecedent_design::law_demand::outcome_coordinates_match(coordinate, input)
+            }) {
+                return Err(ChainDecisionError::Coordinate(
+                    "every action input must match a retained chain law coordinate",
+                ));
+            }
+            if input.functional_id == "outcome"
+                && antecedent_design::law_demand::admit_action_outcome(
+                    antecedent_design::law_demand::ActionPort {
+                        evidence: antecedent_design::law_demand::OutcomeEvidence::StoredChain {
+                            predictive_carrier:
+                                antecedent_design::law_demand::stored_chain_answers_outcome(
+                                    chain.plan().reading.as_str(),
+                                ),
+                        },
+                        world: antecedent_design::law_demand::OutcomeWorld::Interventional(None),
+                        column: None,
+                        wanted: None,
+                        held: None,
+                        target_population: None,
+                        prior_coupling: None,
+                    },
+                )
+                .is_err()
+            {
+                return Err(ChainDecisionError::Coordinate(
+                    "outcome risk requires a predictive law; posterior parameter draws are insufficient",
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Compile declared action worlds and their decision as one retained graph.

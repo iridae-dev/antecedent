@@ -3116,6 +3116,7 @@ Status: [b] · Depends on: none · Blocks: none
   recalculation walk invalidates affected current decisions after withdrawal or supersession.
   Include the declared-law consumers added on the 3.2.0 feature branch.
 - Progress: The Python preference regression now requires refusal for unbound action outcomes and retains the successful joint mean calculation. All 68 preference tests passed. Nine bridge audit tests passed, including mutations of the outcome literal, evidence and world.
+- Progress: Split law-plan construction and propagation input checks while retaining checked score conversions. The bridge audit follows the extracted checks and rejects substitutions. All 26 compiled-path checks and 191 execution audit tests passed.
 
 #### CC-3 Execute the resolved and sealed choices
 

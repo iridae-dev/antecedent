@@ -164,7 +164,7 @@ _CHAIN_DECISION_CALLS = """
     action.inputs.iter action_worlds.then chain.lowered chain.plan chain.within_lowered contract.actions.len
     contract.constraints.iter contract.constraints.len contract.identity contract.source_requirement
     contract.utility_units.as_str contract.validate contract_identity.as_str coordinates.iter
-    antecedent_design::law_demand::outcome_coordinates_match antecedent_design::law_demand::admit_action_outcome
+    check_decision_inputs antecedent_design::law_demand::outcome_coordinates_match antecedent_design::law_demand::admit_action_outcome
     antecedent_design::law_demand::stored_chain_answers_outcome antecedent_design::law_demand::OutcomeWorld::Interventional .reading.as_str lower_chain_with_decision output.quantity.clone quantity.try_into
     required.is_identified_set retained.declaration_identity retained.deferred retained.draft
 """
@@ -190,13 +190,7 @@ def _prepare_chain(root, robust: bool) -> bool:
         parts = (
             "contract.validate()?;",
             "if!matches!(chain.plan().reading,ChainReading::Posterior|ChainReading::Predictive)",
-            "antecedent_design::law_demand::outcome_coordinates_match(coordinate,input)",
-            'ifinput.functional_id==""&&antecedent_design::law_demand::admit_action_outcome('
-            'antecedent_design::law_demand::ActionPort{evidence:'
-            'antecedent_design::law_demand::OutcomeEvidence::StoredChain{predictive_carrier:'
-            'antecedent_design::law_demand::stored_chain_answers_outcome(chain.plan().reading.as_str())},'
-            'world:antecedent_design::law_demand::OutcomeWorld::Interventional(None),column:None,'
-            'wanted:None,held:None,target_population:None,prior_coupling:None}).is_err(){returnErr(',
+            "check_decision_inputs(chain,&contract,&coordinates)?;",
             "letcontract_identity=contract.identity()?;",
             "letlowered=lower_chain_with_decision(retained.draft().clone(),retained.deferred().cloned(),"
             "chain.plan().clone(),Some(program))?;",
@@ -208,9 +202,20 @@ def _prepare_chain(root, robust: bool) -> bool:
             "prepare_chain_decision(&compile_propagation_chain(draft,ctx)?,contract,action_worlds)"
         ):
             return False
+    inputs = _local(root, source, "check_decision_inputs") if not robust else ""
     literal = robust or re.search(r'input\.functional_id\s*==\s*"outcome"',
-                                  _item_contents(root, source, None, name)) is not None
-    return literal and _entry(prepare, parts, _CHAIN_DECISION_CALLS, {"matches", "vec"}) and _chain_lowering(root)
+                                  _item_contents(root, source, None, "check_decision_inputs")) is not None
+    checked_inputs = robust or _entry(inputs, (
+        "antecedent_design::law_demand::outcome_coordinates_match(coordinate,input)",
+        'ifinput.functional_id==""&&antecedent_design::law_demand::admit_action_outcome('
+        'antecedent_design::law_demand::ActionPort{evidence:'
+        'antecedent_design::law_demand::OutcomeEvidence::StoredChain{predictive_carrier:'
+        'antecedent_design::law_demand::stored_chain_answers_outcome(chain.plan().reading.as_str())},'
+        'world:antecedent_design::law_demand::OutcomeWorld::Interventional(None),column:None,'
+        'wanted:None,held:None,target_population:None,prior_coupling:None}).is_err(){returnErr(',
+        "Ok(())",
+    ), _CHAIN_DECISION_CALLS)
+    return literal and checked_inputs and _entry(prepare, parts, _CHAIN_DECISION_CALLS, {"matches", "vec"}) and _chain_lowering(root)
 
 
 def _action_worlds(body: str) -> bool:
