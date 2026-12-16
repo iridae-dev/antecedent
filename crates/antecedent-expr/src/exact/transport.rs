@@ -322,22 +322,22 @@ impl ExactTransportData {
                         .collect();
                     error
                 };
-                let mut conditions =
-                    law.positions(spec.conditioned_on, assignment).map_err(locate)?;
+                let conditions = law.positions(spec.conditioned_on, assignment).map_err(locate)?;
                 let outputs = law.positions(spec.variables, assignment).map_err(locate)?;
-                let key = self
-                    .factor_cache
-                    .as_ref()
-                    .map(|_| (self.law_identities[law_index], outputs.clone(), conditions.clone()));
-                if let (Some(cache), Some(key)) = (&self.factor_cache, &key)
+                // Probe using the owned vectors. Only a miss needs a separate
+                // copy of the key for insertion after successful evaluation.
+                let key = (self.law_identities[law_index], outputs, conditions);
+                if let Some(cache) = &self.factor_cache
                     && let Some(value) = cache
                         .values
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner)
-                        .get(key)
+                        .get(&key)
                 {
                     return Ok(*value);
                 }
+                let pending = self.factor_cache.as_ref().map(|_| key.clone());
+                let (_, outputs, mut conditions) = key;
                 let factor_attempt = antecedent_core::execution_attempt::OperationGuard::begin(
                     antecedent_core::execution_attempt::Operation::FactorEvaluation,
                 );
@@ -364,7 +364,7 @@ impl ExactTransportData {
                     conditions.extend(outputs);
                     law.mass(&conditions) / denominator
                 };
-                if let (Some(cache), Some(key)) = (&self.factor_cache, key) {
+                if let (Some(cache), Some(key)) = (&self.factor_cache, pending) {
                     let mut values =
                         cache.values.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                     if values.len() < cache.capacity {

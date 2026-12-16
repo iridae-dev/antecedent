@@ -95,3 +95,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | factor-uncached-prior-16 | 4386 | 2505 | 1.75× |
 | factor-uncached-prior-64 | 3941 | 2301 | 1.71× |
 | factor-uncached-prior-65536 | 3512 | 2565 | 1.37× |
+| **19. probe the shared factor cache before cloning query vectors** | | | |
+| factor-cached-conditional-16 | 5106 | 4281 | 1.19× |
+| factor-cached-conditional-64 | 4351 | 4234 | 1.03× |
+| factor-cached-conditional-65536 | 5948 | 3983 | 1.49× |
