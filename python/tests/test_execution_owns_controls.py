@@ -66,6 +66,7 @@ ALLOWLIST: dict[str, str] = {
     "antecedent.declared_law.DeclaredLaw.to_distribution:seed": (
         "declared draw stream used to construct the retained distribution"
     ),
+    "antecedent._preparation.Decide:seed": "draw stream encoded in the compiled DecideNode",
     "antecedent.law_plan.DecideNode:seed": "draw stream encoded in the decision node declaration",
     "antecedent.design.planning.Simulation:seed": "declared simulation stream of the planned trial",
     "antecedent.design.planning.SimulatedCharacteristics:seed": "stream recorded on the result",

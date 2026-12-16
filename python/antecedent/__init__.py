@@ -259,7 +259,7 @@ if getattr(_native_module, "__build_optimized__", True) is False:
         RuntimeWarning,
         stacklevel=2,
     )
-from ._preparation import Discover, Estimate, prepare
+from ._preparation import Decide, Discover, Estimate, Forecast, Reconcile, prepare
 from ._row_evidence import UnitKey
 from ._workflow import load
 from .accepted_graph import AcceptedGraph
@@ -367,6 +367,9 @@ __all__ = [
     "TemporalConditionalSustained",
     "TemporalMediationEffect",
     # Graphs
+    "Decide",
+    "Forecast",
+    "Reconcile",
     "Discover",
     "Estimate",
     "Dag",

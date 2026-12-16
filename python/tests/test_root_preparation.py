@@ -62,3 +62,20 @@ def test_unrecognized_callables_and_options_do_not_run():
         ant.prepare(unexpected)
     with pytest.raises(TypeError, match="accept_discovered"):
         ant.prepare(ant.Discover(table(), discovery.PC()), accept_discovered=True)
+
+
+def test_shared_law_is_compiled_once_and_branches_keep_input_order():
+    from antecedent._preparation import _law_plan
+
+    from test_nowcast import pair_declaration, plan
+
+    source = ant.Forecast(pair_declaration())
+    left = ant.Reconcile(source, plan())
+    right = ant.Reconcile(source, plan())
+    graph = _law_plan(ant.Decide([right, left], None, ()))
+    assert len(graph.nodes) == 4
+    first, second, third, decision = graph.nodes
+    assert second.input == third.input == first.id
+    assert second.declaration is right.plan
+    assert third.declaration is left.plan
+    assert decision.inputs == [second.id, third.id]

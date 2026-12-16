@@ -441,8 +441,22 @@ def test_a_law_plan_decision_reads_its_unit_measurement():
     )
     result = graph.run()
     prepared = graph.prepare()
+    import antecedent as ant
+
+    composed = ant.prepare(
+        ant.Decide(
+            [ant.Forecast(forecast, name="forecast")],
+            contract,
+            (held,),
+            assumed_regimes=(("do(a=0)", "do(a=1)"),),
+            draws=64,
+            seed=3,
+            name="choice",
+        )
+    )
     for _ in range(2):
         retained = prepared.run()
+        assert bytes(composed.run().export()) == bytes(result.export())
         assert retained.measurement == result.measurement
         assert bytes(retained.export()) == bytes(result.export())
     assert result.measurement.unit == "capability:propagation_chain.declared_law_decision"
@@ -469,8 +483,14 @@ def test_law_plan_runs_two_producers_and_replays_one_artifact():
     )
     result = plan.run()
     prepared = plan.prepare()
+    import antecedent as ant
+
+    composed = ant.prepare(
+        ant.Reconcile(ant.Forecast(forecast, name="forecast"), reconciliation, name="coherent")
+    )
     for _ in range(2):
         retained = prepared.run()
+        assert bytes(composed.run().export()) == bytes(result.export())
         assert bytes(retained.export()) == bytes(result.export())
         assert retained.output.draws.tobytes() == result.output.draws.tobytes()
         assert [node.content_digest for node in retained.nodes] == [

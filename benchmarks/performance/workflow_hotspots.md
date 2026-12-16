@@ -1317,3 +1317,27 @@ outputs. Fresh transport rose by 4.8%. Large intervals showed no speedup.
 | mean_contrast_uncertainty-10000 | 10875.792 | 10712.125 | 93.542 | 10561.0 | 1.01× |
 | interval-256 | 358.583 | 350.791 | 85.625 | 329.959 | 1.06× |
 | interval-10000 | 10761.666 | 10403.875 | 94.666 | 10458.792 | 0.99× |
+
+### Python composition of forecast and reconciliation
+
+With the optimized binding and cached dependencies, the two-series fixture
+from `python/tests/test_nowcast.py` took 272.7 µs to prepare, 548.9 µs to
+prepare and execute, and 246.8 µs to execute again (2.22×). These are
+medians across 11 batches of 100 calls per case, excluding declaration
+construction. Reproduce with the tests directory on PYTHONPATH.
+
+```python
+from statistics import median
+from timeit import repeat
+import antecedent as ant
+from test_nowcast import pair_declaration, plan
+
+request = ant.Reconcile(ant.Forecast(pair_declaration()), plan())
+prepared = ant.prepare(request)
+for operation in (lambda: ant.prepare(request), lambda: ant.prepare(request).run(), prepared.run):
+    print(median(repeat(operation, number=100, repeat=11)) * 10000)
+```
+
+The native plan includes node names in its identity. Supply the original
+names to reproduce an existing graph's bytes. Repeated references share one
+producer. Separately constructed producers remain distinct.
