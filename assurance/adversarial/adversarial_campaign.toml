@@ -7359,3 +7359,242 @@ file = "crates/antecedent-contract/src/interface_contract/composition.rs"
 old = "|| port.evidence != source.evidence"
 new = "|| false"
 caught_by = ["controls.interface_calibration_membership"]
+
+[[cases]]
+id = "controls.bayesian_support_weakening"
+kind = "invalid"
+runner = "kernel"
+test = "weakening_preserves_each_status_and_handles_missing_grid_labels"
+assertion = "support weakening:"
+
+[[cases]]
+id = "controls.composition_standing_facets"
+kind = "invalid"
+runner = "kernel"
+test = "standing_facets_do_not_mask_each_others_withdrawals"
+assertion = "facet withdrawal:"
+
+[[cases]]
+id = "controls.ledger_pending_reuse"
+kind = "invalid"
+runner = "kernel"
+test = "pending_replacement_and_withdrawal_propagate_only_to_dependents"
+assertion = "ledger reuse:"
+
+[[cases]]
+id = "controls.transported_support_premise"
+kind = "invalid"
+runner = "kernel"
+test = "transported_support_retains_mixed_assumptions_and_withdraws_unsupported"
+assertion = "support premise:"
+
+[[cases]]
+id = "controls.interval_publication"
+kind = "invalid"
+runner = "kernel"
+test = "published_intervals_follow_real_slot_and_finite_estimate"
+assertion = "multi_level_interval_publication:"
+
+[[cases]]
+id = "controls.measurement_model_sequence"
+kind = "changing"
+runner = "kernel"
+test = "model_question_preserves_ordered_model_assignments"
+assertion = "measurement sequence:"
+
+[[cases]]
+id = "controls.operator_port_sequence"
+kind = "changing"
+runner = "kernel"
+test = "operator_identity_keeps_input_and_output_roles_in_separate_ordered_lists"
+assertion = "operator ports:"
+
+[[mutations]]
+id = "controls.bayesian_weakening_promotes_unsupported"
+file = "crates/antecedent-estimate/src/response/bayes.rs"
+old = """        } else {
+            status
+        }
+    }
+    support.status = weaker(support.status);"""
+new = """        } else {
+            SupportStatus::Extrapolative
+        }
+    }
+    support.status = weaker(support.status);"""
+caught_by = ["controls.bayesian_support_weakening"]
+
+[[mutations]]
+id = "controls.composition_ignores_support_withdrawal"
+file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
+old = "out.push(own(WithdrawalKind::Support, coordinates.join(\",\")));"
+new = "let _ = coordinates;"
+caught_by = ["controls.composition_standing_facets"]
+
+[[mutations]]
+id = "controls.ledger_reuse_keeps_replaced_parent"
+file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
+old = "ResultStatus::Replaced { .. } => Revalidation::Recompute,"
+new = "ResultStatus::Replaced { .. } => Revalidation::StillValid,"
+caught_by = ["controls.ledger_pending_reuse"]
+
+[[mutations]]
+id = "controls.transport_drops_support_premise"
+file = "crates/antecedent/src/analysis/composition_verification.rs"
+old = "assumptions.push(premise);"
+new = "let _ = premise;"
+caught_by = ["controls.transported_support_premise"]
+
+[[mutations]]
+id = "controls.interval_accepts_zero_standard_error"
+file = "crates/antecedent/src/analysis/multi_level_treatment.rs"
+old = "(effect.is_finite() && se.is_finite() && se > 0.0).then(|| {"
+new = "(effect.is_finite() && se.is_finite() && se >= 0.0).then(|| {"
+caught_by = ["controls.interval_publication"]
+
+[[mutations]]
+id = "controls.measurement_question_omits_models"
+file = "crates/antecedent/src/analysis/transported_measurement.rs"
+old = """        "antecedent.transported_measurement.model.v2",
+    );
+    declaration.field("models", &ModelsIdentity(models));"""
+new = """        "antecedent.transported_measurement.model.v2",
+    );
+    let _ = models;"""
+caught_by = ["controls.measurement_model_sequence"]
+
+[[mutations]]
+id = "controls.operator_omits_input_roles"
+file = "crates/antecedent/src/planner/statistical.rs"
+old = """    for role in operator.inputs() {
+        writer.text(role.as_str());
+    }"""
+new = """    for _role in operator.inputs() {
+        writer.text(\"omitted\");
+    }"""
+caught_by = ["controls.operator_port_sequence"]
+
+[[cases]]
+id = "controls.transport_parameter_covariance"
+kind = "changing"
+runner = "kernel"
+test = "live_transport_preserves_joint_parameter_covariance_associations"
+assertion = "parameter covariance:"
+
+[[mutations]]
+id = "controls.transport_omits_joint_covariance"
+file = "crates/antecedent-model/src/mechanism_transport.rs"
+old = "w.reals(covariance);"
+new = "w.reals(&[]);"
+caught_by = ["controls.transport_parameter_covariance"]
+
+[[mutations]]
+id = "controls.interval_publishes_overflow"
+file = "crates/antecedent/src/analysis/multi_level_treatment.rs"
+old = "if lower.is_finite() && upper.is_finite() && lower <= upper =>"
+new = "if lower <= upper =>"
+caught_by = ["controls.interval_publication"]
+
+[[cases]]
+id = "controls.discovery_prior_admission"
+kind = "changing"
+runner = "kernel"
+test = "edge_prior_identity_matches_admitted_edge_probability_map"
+assertion = "independent keys "
+
+[[cases]]
+id = "controls.average_modifier_admission"
+kind = "changing"
+runner = "kernel"
+test = "modifier_multiset_and_active_level_survive_query_admission"
+assertion = "independent keys "
+
+[[cases]]
+id = "controls.graph_imputation_admission"
+kind = "changing"
+runner = "kernel"
+test = "admitted_graph_operations_bind_status_and_adjustment_to_each_mask"
+assertion = "independent keys "
+
+[[cases]]
+id = "controls.survival_censoring_admission"
+kind = "changing"
+runner = "kernel"
+test = "known_censoring_identity_keeps_time_column_associations"
+assertion = "independent keys "
+
+[[cases]]
+id = "controls.anomaly_coordinate_admission"
+kind = "changing"
+runner = "kernel"
+test = "anomaly_identity_preserves_target_and_unit_row_coordinates"
+assertion = "independent keys "
+
+[[cases]]
+id = "controls.node_standing_restoration"
+kind = "invalid"
+runner = "kernel"
+test = "restored_node_preserves_combined_standing_facets"
+assertion = "node_restore_trust:"
+
+[[cases]]
+id = "controls.scene_standing_restoration"
+kind = "invalid"
+runner = "kernel"
+test = "restored_scene_preserves_combined_standing_facets"
+assertion = "scene_restore_trust:"
+
+[[mutations]]
+id = "controls.discovery_prior_omits_edge_probability"
+file = "crates/antecedent-core/src/query/discover.rs"
+old = "writer.word(u64::from(from.raw())).word(u64::from(to.raw())).real(p);"
+new = "writer.word(u64::from(from.raw())).word(u64::from(to.raw())).real(p * 0.0);"
+caught_by = ["controls.discovery_prior_admission"]
+
+[[mutations]]
+id = "controls.average_omits_modifier_values"
+file = "crates/antecedent-core/src/query/average.rs"
+old = "encode_variable_set(writer, &self.effect_modifiers);"
+new = "encode_variable_set(writer, &[]);"
+caught_by = ["controls.average_modifier_admission"]
+
+[[mutations]]
+id = "controls.graph_imputation_omits_status"
+file = "crates/antecedent-core/src/graph_imputation_contract.rs"
+old = ".word(u64::from(status_tag(atom.status).unwrap_or(u8::MAX)))"
+new = ".word(u64::from(status_tag(atom.status).unwrap_or(u8::MAX)) * 0)"
+caught_by = ["controls.graph_imputation_admission"]
+
+[[mutations]]
+id = "controls.survival_omits_censoring_floor"
+file = "crates/antecedent-core/src/query/survival.rs"
+old = "writer.real(self.minimum_probability);"
+new = "writer.real(0.0);"
+caught_by = ["controls.survival_censoring_admission"]
+
+[[mutations]]
+id = "controls.anomaly_omits_unit_rows"
+file = "crates/antecedent-core/src/query/attribution.rs"
+old = """        encode_variables(writer, &self.targets);
+        encode_unit_rows(writer, self.unit_rows.as_deref());"""
+new = """        encode_variables(writer, &self.targets);
+        encode_unit_rows(writer, None);"""
+caught_by = ["controls.anomaly_coordinate_admission"]
+
+[[mutations]]
+id = "controls.node_promotes_restored_trust"
+file = "crates/antecedent-io-core/src/composition_verification_artifact.rs"
+old = "node.trust = TrustStanding::from_name(&wire.trust).ok_or(unsupported(\"trust standing\"))?;"
+new = "node.trust = TrustStanding::from_name(&wire.trust).map(|_| TrustStanding::Held).ok_or(unsupported(\"trust standing\"))?;"
+caught_by = ["controls.node_standing_restoration"]
+
+[[mutations]]
+id = "controls.scene_promotes_restored_trust"
+file = "crates/antecedent-io-core/src/transport_revalidation_artifact.rs"
+old = """    scene.graph().map_err(|error| graph_error(&error))?;
+    Ok(scene)"""
+new = """    scene.graph().map_err(|error| graph_error(&error))?;
+    let mut scene = scene;
+    for claim in &mut scene.claims { claim.trust = TrustStanding::Held; }
+    Ok(scene)"""
+caught_by = ["controls.scene_standing_restoration"]
