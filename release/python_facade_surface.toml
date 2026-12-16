@@ -5541,25 +5541,25 @@ python = "native:python/src/preferences_api.rs"
 rust = "antecedent::analysis::preference_learning_programs::compile_choice_model"
 kind = "fn"
 status = "bound"
-python = "native:python/src/preferences_api/learning.rs"
+python = "antecedent.decision_learning.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::preference_learning_programs::compile_choice_model_relearn"
 kind = "fn"
 status = "bound"
-python = "native:python/src/preferences_api/learning.rs"
+python = "antecedent.decision_learning.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::preference_learning_programs::compile_compatible_set"
 kind = "fn"
 status = "bound"
-python = "native:python/src/preferences_api/learning.rs"
+python = "antecedent.decision_learning.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::preference_learning_programs::compile_compatible_set_relearn"
 kind = "fn"
 status = "bound"
-python = "native:python/src/preferences_api/learning.rs"
+python = "antecedent.decision_learning.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::recovery_chain::decide_chain_recovery"

@@ -90,3 +90,16 @@ def test_natives_run_through_their_compiled_family_and_reach_no_kernel_or_hidden
         assert re.search(rf"\b{entry}\(", _body(_source(), subject)), (
             f"{subject} does not call {entry}"
         )
+
+
+def test_learning_preparation_lowers_without_fitting_or_accepting():
+    body = _body(_source(), "prepare_preference_learning")
+    for entry in (
+        "compile_choice_model",
+        "compile_compatible_set",
+        "compile_choice_model_relearn",
+        "compile_compatible_set_relearn",
+    ):
+        assert re.search(rf"\b{entry}\(", body)
+    assert ".execute(" not in body
+    assert ".accept(" not in body

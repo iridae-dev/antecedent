@@ -56,12 +56,13 @@ What each result is and is not:
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from inspect import signature
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Generic, Literal, ParamSpec, TypeVar, overload
 
-from . import _deprecation, _retained
+from . import _deprecation, _native, _retained
 from ._artifact_protocol import (
     ArtifactAcceptance,
     ExportedArtifact,
@@ -87,7 +88,7 @@ from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
 from .joint_distribution import JointDistributionArtifact
 from .measurement import Measurement, measurement_of
-from .outcomes import outcome_operation
+from .outcomes import Outcome, as_outcome, outcome_from_error, outcome_operation
 
 if TYPE_CHECKING:
     from .decision import Contract
@@ -605,6 +606,12 @@ class CompatibleSet:
             wire["min_width_fraction"] = real(self.min_width_fraction, "min_width_fraction")
         return json.dumps(wire)
 
+    def prepare(
+        self, model: Value, records: Records, *, execution: Execution | None = None
+    ) -> PreparedLearning[CompatibleSetResult]:
+        """Bind the model, records and options without learning or accepting."""
+        return prepare(self.learn, model, records, execution=execution)
+
     @outcome_operation
     def learn(
         self, model: Value, records: Records, *, execution: Execution | None = None
@@ -810,6 +817,12 @@ class ChoiceModel:
             wire["shape_max_refinements"] = int(self.shape_search.max_refinements)
         return json.dumps(wire)
 
+    def prepare(
+        self, model: Value, records: Records, *, execution: Execution | None = None
+    ) -> PreparedLearning[ChoiceModelResult]:
+        """Bind the model, records and options without learning or accepting."""
+        return prepare(self.learn, model, records, execution=execution)
+
     @outcome_operation
     def learn(
         self, model: Value, records: Records, *, execution: Execution | None = None
@@ -1009,6 +1022,24 @@ class AcceptedPreferences:
         acknowledgements cleared. The learner reads the execution's cancellation token at its
         work boundaries; a cancelled run is refused with ``cancelled_no_claim``."""
         execution = resolve_execution(execution)
+        using = self._relearning_method(using)
+        wire = _records(records)._wire(self._summary["declared_model"])
+        if isinstance(using, CompatibleSet):
+            native, refusal = self._native.relearn_compatible_set(
+                wire, decider, using._options(), execution.cancel
+            )
+        elif isinstance(using, ChoiceModel):
+            native, refusal = self._native.relearn_choice_model(
+                wire, decider, using._options(), execution.cancel
+            )
+        else:
+            raise CausalTypeError("using= is a CompatibleSet or a ChoiceModel")
+        _raise(refusal)
+        return AcceptedPreferences(native)
+
+    def _relearning_method(
+        self, using: CompatibleSet | ChoiceModel | None
+    ) -> CompatibleSet | ChoiceModel:
         if using is None:
             learning = self._summary.get("learning")
             if learning is None:
@@ -1033,19 +1064,20 @@ class AcceptedPreferences:
                 using = ChoiceModel(
                     learning["level"], learning["n_draws"], learning["seed"], search
                 )
-        wire = _records(records)._wire(self._summary["declared_model"])
-        if isinstance(using, CompatibleSet):
-            native, refusal = self._native.relearn_compatible_set(
-                wire, decider, using._options(), execution.cancel
-            )
-        elif isinstance(using, ChoiceModel):
-            native, refusal = self._native.relearn_choice_model(
-                wire, decider, using._options(), execution.cancel
-            )
-        else:
+        if not isinstance(using, (CompatibleSet, ChoiceModel)):
             raise CausalTypeError("using= is a CompatibleSet or a ChoiceModel")
-        _raise(refusal)
-        return AcceptedPreferences(native)
+        return using
+
+    def prepare_relearn(
+        self,
+        records: Records,
+        *,
+        decider: str | None = None,
+        using: CompatibleSet | ChoiceModel | None = None,
+        execution: Execution | None = None,
+    ) -> PreparedAcceptance:
+        """Bind new records to this version. Running creates a successor."""
+        return prepare(self.relearn, records, decider=decider, using=using, execution=execution)
 
     def _preference_wire(self) -> dict[str, Any]:
         """What a contract reads from ``value=``: the model and the
@@ -1139,7 +1171,111 @@ def load(
     return accepted
 
 
+_Args = ParamSpec("_Args")
+_Fit = TypeVar("_Fit", CompatibleSetResult, ChoiceModelResult)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedLearning(Generic[_Fit]):
+    """A fixed model and choice records. No preference is accepted by learning."""
+
+    _plan: _native.PreparedPreferenceLearning
+    _execution: Execution
+    _parameters: tuple[str, ...]
+    _result: Callable[[Mapping[str, Any], Sequence[str]], _Fit]
+
+    def run(self, *, execution: Execution | None = None) -> Outcome[_Fit]:
+        """Repeat the solve or fit with the declared learner's options and seed."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        try:
+            body, refusal = policy._call(self._plan.learn, policy.cancel)
+            _raise(refusal)
+            assert body is not None
+            return as_outcome(self._result(json.loads(body), self._parameters))
+        except Exception as error:
+            return outcome_from_error(error, operation="learn")
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedAcceptance:
+    """An explicit acceptance or relearning request for a fixed decider."""
+
+    _plan: _native.PreparedPreferenceLearning
+    _execution: Execution
+    _decider: str | None
+
+    def run(self, *, execution: Execution | None = None) -> AcceptedPreferences:
+        """Fit and accept with the original review rules, returning a fresh version."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        native, refusal = policy._call(self._plan.accept, self._decider, policy.cancel)
+        _raise(refusal)
+        assert native is not None
+        return AcceptedPreferences(native)
+
+
+@overload
+def prepare(
+    operation: Callable[_Args, Outcome[_Fit]], /, *args: _Args.args, **kwargs: _Args.kwargs
+) -> PreparedLearning[_Fit]: ...
+
+
+@overload
+def prepare(
+    operation: Callable[_Args, AcceptedPreferences], /, *args: _Args.args, **kwargs: _Args.kwargs
+) -> PreparedAcceptance: ...
+
+
+def prepare(
+    operation: Callable[..., Any], /, *args: Any, **kwargs: Any
+) -> PreparedLearning[Any] | PreparedAcceptance:
+    """Bind a learner's learn or accept method, or an accepted version's relearn method."""
+    owner = getattr(operation, "__self__", None)
+    method = getattr(operation, "__func__", None)
+    if not (
+        isinstance(owner, (CompatibleSet, ChoiceModel))
+        and method
+        in (CompatibleSet.learn, CompatibleSet.accept, ChoiceModel.learn, ChoiceModel.accept)
+        or isinstance(owner, AcceptedPreferences)
+        and method is AcceptedPreferences.relearn
+    ):
+        raise CausalTypeError("prepare requires a bound learn, accept or relearn method")
+    bound = signature(operation).bind(*args, **kwargs)
+    bound.apply_defaults()
+    values = bound.arguments
+    policy = resolve_execution(values["execution"])
+    accepting = method not in (CompatibleSet.learn, ChoiceModel.learn)
+    if isinstance(owner, AcceptedPreferences):
+        learner = owner._relearning_method(values["using"])
+        model = owner._summary["declared_model"]
+        prior = owner._native
+    else:
+        learner = owner
+        model = _model_wire(values["model"])
+        prior = None
+    records = _records(values["records"])._wire(model)
+    plan, refusal = policy._call(
+        _native.prepare_preference_learning,
+        records,
+        learner._options(),
+        isinstance(learner, ChoiceModel),
+        accepting,
+        model_json=json.dumps(model) if prior is None else None,
+        prior=prior,
+    )
+    _raise(refusal)
+    assert plan is not None
+    if accepting:
+        return PreparedAcceptance(plan, policy, values["decider"])
+    parameters = tuple(p["id"] for p in model["parameters"])
+    if isinstance(learner, ChoiceModel):
+        return PreparedLearning(plan, policy, parameters, ChoiceModelResult)
+    return PreparedLearning(plan, policy, parameters, CompatibleSetResult)
+
+
 __all__ = [
+    "prepare",
+    "PreparedLearning",
+    "PreparedAcceptance",
     "AcceptedPreferences",
     "AnalysisAsOf",
     "BeliefSource",

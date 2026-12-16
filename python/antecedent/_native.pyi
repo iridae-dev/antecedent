@@ -8919,6 +8919,21 @@ def preference_compile_across_studies(
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> tuple[_CompiledPreferenceDecision | None, str | None]: ...
+class PreparedPreferenceLearning:
+    def learn(self, cancel: CancellationToken | None) -> tuple[str | None, str | None]: ...
+    def accept(
+        self, decider: str | None, cancel: CancellationToken | None
+    ) -> tuple[_AcceptedPreferences | None, str | None]: ...
+
+def prepare_preference_learning(
+    records_json: str,
+    options_json: str,
+    choice: bool,
+    accepting: bool,
+    *,
+    model_json: str | None = None,
+    prior: _AcceptedPreferences | None = None,
+) -> tuple[PreparedPreferenceLearning | None, str | None]: ...
 def learn_preference_set(
     model_json: str,
     records_json: str,

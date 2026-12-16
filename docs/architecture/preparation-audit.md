@@ -345,3 +345,16 @@ seed stays with the question.
   repeats the native mapping, compatibility, transport and overlap checks.
   The original request digest and observations travel with the resulting
   checked prior into downstream rankings.
+
+### Preference learning and acceptance
+
+`CompatibleSet.prepare(model, records)` and `ChoiceModel.prepare(model, records)`
+retain the corresponding Rust preference learner. A run returns the outcome
+of a new fit. To explicitly accept, use
+`decision_learning.prepare(learner.accept, model, records, decider=...)`.
+To relearn, use `accepted.prepare_relearn(records)` or pass the bound
+`accepted.relearn` method to the module's preparation function. Those
+runs return new accepted handles. Each relearning starts from the same
+immutable predecessor, increments its version once and clears prior
+acknowledgements. A change to the records, pooling, measure seed or
+method requires another preparation.

@@ -587,3 +587,75 @@ def test_accepted_preferences_relearn_on_request():
     learned = declared.relearn(records, using=dl.CompatibleSet())
     assert learned.basis == "compatible_set"
     assert learned.ranges["harm_weight"] == pytest.approx((0.0, 1.0))
+
+
+@pytest.mark.parametrize("choice", [False, True])
+def test_prepared_learning_acceptance_and_relearning_preserve_versions_and_draws(choice):
+    import json
+
+    from antecedent import Execution, ResourceLimits
+    from antecedent.errors import CausalResourceError
+    from antecedent.state import CancellationToken
+
+    learner = dl.ChoiceModel(draws=500, seed=7) if choice else dl.CompatibleSet()
+    records = _noisy_records() if choice else dl.Records((AT_MOST_ONE,), "target", POOLED)
+    model = TWO if choice else MODEL
+    expected = require_success(learner.learn(model, records))
+    accepted = learner.accept(model, records)
+    predecessor = accepted if choice else accepted.acknowledge(*accepted.pending)
+    next_records = records if choice else dl.Records((AT_LEAST_THREE,), "target", POOLED)
+    successor = predecessor.relearn(next_records)
+    fit = learner.prepare(model, records)
+    accept = dl.prepare(learner.accept, model, records)
+    relearn = predecessor.prepare_relearn(next_records)
+    token = CancellationToken()
+    token.cancel()
+    cancelled = Execution(cancel=token)
+    for plan, operation, args in (
+        (fit, learner.learn, (model, records)),
+        (accept, learner.accept, (model, records)),
+        (relearn, predecessor.relearn, (next_records,)),
+    ):
+        with pytest.raises(decision.PreferenceRefusal) as original:
+            require_success(operation(*args, execution=cancelled))
+        with pytest.raises(decision.PreferenceRefusal) as stopped:
+            require_success(plan.run(execution=cancelled))
+        assert stopped.value.detail == original.value.detail
+        assert stopped.value.reason_code == original.value.reason_code
+        with pytest.raises(CausalResourceError):
+            require_success(plan.run(execution=Execution(limits=ResourceLimits(memory_bytes=1))))
+    for seed in (1, 999):
+        policy = Execution(seed=seed)
+        actual = require_success(fit.run(execution=policy))
+        assert actual is not expected
+        assert json.dumps(actual.to_dict(), sort_keys=True, allow_nan=False) == json.dumps(
+            expected.to_dict(), sort_keys=True, allow_nan=False
+        )
+        for program, reference in ((accept, accepted), (relearn, successor)):
+            result = program.run(execution=policy)
+            assert result is not reference
+            assert result.identity == reference.identity
+            assert result.pending == reference.pending
+            assert result.acknowledged == reference.acknowledged
+            assert bytes(result.export()) == bytes(reference.export())
+        assert successor.version == predecessor.version + 1
+        assert successor.acknowledged == ()
+
+
+def test_prepared_conflicts_still_refuse_acceptance_and_keep_the_selected_decider():
+    learner = dl.CompatibleSet()
+    records = dl.Records((AT_MOST_ONE, AT_LEAST_THREE), "target", POOLED)
+    fit = dl.prepare(learner.learn, MODEL, records)
+    assert len(require_success(fit.run()).conflicts) == 2
+    accept = dl.prepare(learner.accept, MODEL, records, decider="clinic")
+    with pytest.raises(decision.PreferenceRefusal) as refused:
+        accept.run()
+    assert refused.value.detail == reason_details.accepted_preferences.CHOICES_CONTRADICTORY
+    declared = dl.AcceptedPreferences.declared(MODEL)
+    with pytest.raises(CausalValueError, match="no learning options"):
+        declared.prepare_relearn(records)
+    valid = dl.Records((AT_MOST_ONE,), "target", POOLED)
+    program = dl.prepare(declared.relearn, valid, using=learner, decider="clinic")
+    assert bytes(program.run().export()) == bytes(
+        declared.relearn(valid, using=learner, decider="clinic").export()
+    )

@@ -1142,3 +1142,28 @@ The complete finite JSON utility matched the previous binding.
 The combined decision suite passed 342 tests with one measurement-only
 case deselected. Checks include mutable inputs, retained support labels,
 hard exclusions, resource refusal and repeated unknown-action errors.
+
+### Preference learning and acceptance
+
+Run `workflow_hotspots/python_preference_learning.py` with the optimized
+binding and python/tests on PYTHONPATH. Median µs for 9 preparations and
+31 alternating pairs. Previous fresh timings came from 027db0f83a in a
+separate process using the same cached dependencies. The range case has
+one choice record. The noisy-choice fit uses 400 records, 500 measure
+draws and seed 7.
+
+| Operation | Previous fresh | Prepare | Fresh | Retained | Fresh / retained |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Learn range | 258.2 | 66.4 | 269.6 | 215.5 | 1.25× |
+| Accept range | 230.3 | 67.0 | 214.1 | 218.0 | 0.98× |
+| Relearn range | 224.0 | 63.3 | 220.9 | 207.0 | 1.07× |
+| Fit choice model | 4743.5 | 3286.9 | 4764.3 | 1467.3 | 3.25× |
+| Accept choice model | 4856.4 | 3294.0 | 4961.0 | 1720.3 | 2.88× |
+| Relearn choice model | 4941.3 | 3353.3 | 4966.7 | 1736.0 | 2.86× |
+
+All six previous signatures matched including sorted finite JSON reports,
+measure draws and exported acceptance bytes. Fitting repeats on every run.
+The smallest acceptance case was 1.8% slower with retention. The largest
+fresh increase was 4.4% for range learning. Tests exercised contradictory
+records, decider selection, cancellation, budget refusal, review items and
+the clearing of acknowledgements on a new version.

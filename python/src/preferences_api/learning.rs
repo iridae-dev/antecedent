@@ -17,7 +17,8 @@ use antecedent::analysis::preference_decision::{
     SetOutcome, analysis_options,
 };
 use antecedent::analysis::preference_learning_programs::{
-    TerminalError, choice_model_measurement, compile_choice_model, compile_choice_model_relearn,
+    CompiledPreferenceChoiceModel, CompiledPreferenceCompatibleSet, TerminalError,
+    choice_model_measurement, compile_choice_model, compile_choice_model_relearn,
     compile_compatible_set, compile_compatible_set_relearn,
 };
 use antecedent::contract::ExternalRefusal;
@@ -554,6 +555,147 @@ fn accepted_json(a: &AcceptedPreferences) -> Value {
 // Learning.
 // ---------------------------------------------------------------------------
 
+enum Learner {
+    Set(CompiledPreferenceCompatibleSet),
+    Choice(CompiledPreferenceChoiceModel),
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedPreferenceLearning {
+    program: Learner,
+    declarations: Vec<(&'static str, usize)>,
+}
+
+impl PreparedPreferenceLearning {
+    fn check(&self) -> PyResult<()> {
+        for &(name, len) in &self.declarations {
+            crate::bridge::check_declared_len(len, &format!("{name} declaration"))?;
+        }
+        Ok(())
+    }
+}
+
+#[pymethods]
+impl PreparedPreferenceLearning {
+    fn learn(&self, py: Python<'_>, cancel: Option<crate::PyCancellationToken>) -> PyResult<Reply> {
+        self.check()?;
+        let ctx = crate::transport_common::execution_context(0, None, cancel);
+        crate::detach_catch(py, move || {
+            Ok(reply(match &self.program {
+                Learner::Set(plan) => match plan.execute(&ctx) {
+                    Ok(value) => Ok(set_result_json(&value)),
+                    Err(TerminalError::Kernel(error)) => Err(refusal(&error.to_refusal())),
+                    Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+                },
+                Learner::Choice(plan) => match plan.execute(&ctx) {
+                    Ok(value) => Ok(choice_result_json(&value)),
+                    Err(TerminalError::Kernel(error)) => Err(refusal(&error.to_refusal())),
+                    Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+                },
+            }))
+        })
+    }
+
+    #[pyo3(signature = (decider, cancel))]
+    fn accept(
+        &self,
+        py: Python<'_>,
+        decider: Option<&str>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<HandleReply> {
+        self.check()?;
+        let ctx = crate::transport_common::execution_context(0, None, cancel);
+        crate::detach_catch(py, move || {
+            let outcome = match &self.program {
+                Learner::Set(plan) => plan.accept(decider, &ctx),
+                Learner::Choice(plan) => plan.accept(decider, &ctx),
+            };
+            match outcome {
+                Ok(value) => Ok(handle(Ok(value))),
+                Err(TerminalError::Kernel(error)) => Ok(handle(Err(error.to_refusal()))),
+                Err(TerminalError::Refused(error)) => Err(crate::py_err(error)),
+            }
+        })
+    }
+}
+
+/// Bind either an initial model or an accepted predecessor, without fitting or accepting.
+#[pyfunction]
+#[pyo3(signature = (records_json, options_json, choice, accepting, *, model_json=None, prior=None))]
+fn prepare_preference_learning(
+    records_json: &str,
+    options_json: &str,
+    choice: bool,
+    accepting: bool,
+    model_json: Option<&str>,
+    prior: Option<&PyAcceptedPreferences>,
+) -> PyResult<(Option<PreparedPreferenceLearning>, Option<String>)> {
+    crate::catch_ffi(|| {
+        let mut declarations = Vec::new();
+        let model = match (model_json, prior) {
+            (Some(text), None) => {
+                declarations.push(("value model", text.len()));
+                Some(model_from(parse(text, "value model")?))
+            }
+            (None, Some(_)) if accepting => None,
+            _ => return Err(crate::value_err("expected a model or one accepted predecessor")),
+        };
+        let records = records_from(records_json)?;
+        declarations.push(("choice records", records_json.len()));
+        let ctx = crate::execution_api::context(0);
+        let program = if choice {
+            let options = choice_options_from(options_json)?;
+            declarations.push(("choice-model options", options_json.len()));
+            let outcome = match (model, prior) {
+                (Some(model), _) => compile_choice_model(model, records, options, &ctx),
+                (_, Some(previous)) => {
+                    compile_choice_model_relearn(previous.inner.clone(), records, options, &ctx)
+                }
+                _ => return Err(crate::value_err("missing preference model")),
+            };
+            match outcome {
+                Ok(plan) => Learner::Choice(plan),
+                Err(TerminalError::Kernel(error)) => {
+                    return Ok((
+                        None,
+                        Some(if accepting {
+                            refusal(&AcceptedPreferencesError::ChoiceModel(error).to_refusal())
+                        } else {
+                            refusal(&error.to_refusal())
+                        }),
+                    ));
+                }
+                Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+            }
+        } else {
+            let options = set_options_from(options_json)?;
+            declarations.push(("compatible-set options", options_json.len()));
+            let outcome = match (model, prior) {
+                (Some(model), _) => compile_compatible_set(model, records, options, &ctx),
+                (_, Some(previous)) => {
+                    compile_compatible_set_relearn(previous.inner.clone(), records, options, &ctx)
+                }
+                _ => return Err(crate::value_err("missing preference model")),
+            };
+            match outcome {
+                Ok(plan) => Learner::Set(plan),
+                Err(TerminalError::Kernel(error)) => {
+                    return Ok((
+                        None,
+                        Some(if accepting {
+                            refusal(&AcceptedPreferencesError::SetLearning(error).to_refusal())
+                        } else {
+                            refusal(&error.to_refusal())
+                        }),
+                    ));
+                }
+                Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+            }
+        };
+        Ok((Some(PreparedPreferenceLearning { program, declarations }), None))
+    })
+}
+
 /// Learn the set of preference parameters compatible with recorded choices; returns
 /// `{pooled, per_decider, overlap}` or a refusal. The learner reads `cancel` before every
 /// linear program.
@@ -855,6 +997,8 @@ fn consume_accepted_preferences(
 }
 
 pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedPreferenceLearning>()?;
+    m.add_function(wrap_pyfunction!(prepare_preference_learning, m)?)?;
     m.add_class::<PyAcceptedPreferences>()?;
     m.add_function(wrap_pyfunction!(learn_preference_set, m)?)?;
     m.add_function(wrap_pyfunction!(estimate_preference_choice_model, m)?)?;
