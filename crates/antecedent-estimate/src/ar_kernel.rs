@@ -231,7 +231,12 @@ pub(crate) fn bic_autoregression(s: &[f64]) -> Autoregression {
 pub(crate) fn bic_autoregression_to(s: &[f64], order_limit: usize) -> Autoregression {
     let n = s.len();
     let max_order = order_limit.min(n.saturating_sub(2));
-    let gamma: Vec<f64> = (0..=max_order).map(|k| dot(&s[k..], s) / n as f64).collect();
+    // One bound covers every lag. Multiplication and the threshold scaling
+    // are monotone on nonnegative magnitudes, including underflow.
+    let peak = f64::from_bits(s.iter().map(|x| x.abs().to_bits()).max().unwrap_or(0));
+    let threshold = (peak * peak) * 2f64.powi(-40);
+    let gamma: Vec<f64> =
+        (0..=max_order).map(|k| lag_product(s, k, threshold) / n as f64).collect();
     if gamma[0] <= 0.0 || !gamma[0].is_finite() {
         return Autoregression::default();
     }
@@ -264,6 +269,24 @@ pub(crate) fn bic_autoregression_to(s: &[f64], order_limit: usize) -> Autoregres
     }
     let autocorrelation = gamma[..=best.len()].iter().map(|g| g / gamma[0]).collect();
     Autoregression { phi: best, autocorrelation, rows: n }
+}
+
+// Use exactly the four chains and tail of dot. An inconclusive bound
+// requires its original per-product check before deciding to compensate.
+fn lag_product(s: &[f64], lag: usize, threshold: f64) -> f64 {
+    let a = &s[lag..];
+    let b = &s[..a.len()];
+    let (a4, at) = a.as_chunks::<4>();
+    let (b4, bt) = b.as_chunks::<4>();
+    let mut acc = [0.0; 4];
+    for (x, y) in a4.iter().zip(b4) {
+        for k in 0..4 {
+            acc[k] += x[k] * y[k];
+        }
+    }
+    let tail = at.iter().zip(bt).fold(0.0, |sum, (x, y)| sum + x * y);
+    let ordinary = (acc[0] + acc[1]) + (acc[2] + acc[3]) + tail;
+    if ordinary.is_finite() && ordinary.abs() >= threshold { ordinary } else { dot(a, b) }
 }
 
 /// Dot product over the common length of `a` and `b` with four independent
@@ -326,6 +349,23 @@ pub(crate) fn dot(a: &[f64], b: &[f64]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bounded_lags_preserve_the_per_product_guard() {
+        for scale in [0.0, 1e-250, 1.0, 1e140, 1e250] {
+            let series = [scale, -scale, -scale, scale, scale, scale * 1e-15, -scale, scale];
+            let threshold = (scale * scale) * 2f64.powi(-40);
+            for n in 1..=series.len() {
+                let x = &series[..n];
+                for lag in 0..n {
+                    assert_eq!(
+                        lag_product(x, lag, threshold).to_bits(),
+                        dot(&x[lag..], x).to_bits()
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn dot_matches_the_four_lane_sum_until_products_cancel() {

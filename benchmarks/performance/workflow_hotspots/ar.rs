@@ -18,6 +18,21 @@ fn main() {
             println!("{}", kernel_bias_factor(&x, block).to_bits());
         }
         if n >= 1024 {
+            let mut rng = antecedent_core::CausalRng::from_seed(47);
+            let scores: Vec<_> = (0..n)
+                .scan(0., |s, _| {
+                    *s = 0.72 * *s + rng.next_f64() - 0.5;
+                    Some(*s)
+                })
+                .collect();
+            for block in [1, 8, 32, 63] {
+                println!("{}", kernel_bias_factor(&scores, block).to_bits());
+            }
+            let start = std::time::Instant::now();
+            for _ in 0..(200000 / n) {
+                black_box(kernel_bias_factor(black_box(&scores), 32));
+            }
+            eprintln!("scores-{n},{}", start.elapsed().as_micros());
             let start = std::time::Instant::now();
             for _ in 0..(200000 / n) {
                 black_box(kernel_bias_factor(black_box(&x), 32));

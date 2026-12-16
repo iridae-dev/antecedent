@@ -26,3 +26,20 @@ The ar probe times floor(200000 / rows) kernel bias factors per batch at block l
 | bias-4097 | 14690 | 12822 | 1.15× |
 | bias-10000 | 15963 | 13460 | 1.19× |
 | bias-50000 | 15797 | 12383 | 1.28× |
+
+## Shared bound across autocovariance lags
+
+Against 510ea22d10. The square of the maximum series magnitude bounds every rounded product. Only sums meeting that conservative guard take the simple four-lane result. Others run the original exact per-product test and scaled fallback. The scores cases use seeded AR(1) scores. Bias cases are oscillatory, with more time spent on autocorrelation tails. Ten tests passed, including all lags at five scales.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| scores-1024 | 3091 | 2598 | 1.19× |
+| bias-1024 | 14937 | 14300 | 1.04× |
+| scores-1025 | 3116 | 2560 | 1.22× |
+| bias-1025 | 14808 | 14294 | 1.04× |
+| scores-4097 | 3435 | 2723 | 1.26× |
+| bias-4097 | 12834 | 12062 | 1.06× |
+| scores-10000 | 4025 | 3134 | 1.28× |
+| bias-10000 | 13549 | 12614 | 1.07× |
+| scores-50000 | 5690 | 4427 | 1.29× |
+| bias-50000 | 12387 | 11072 | 1.12× |
