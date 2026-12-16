@@ -723,6 +723,40 @@ fn frequencies<T: Ord>(keys: &mut [T]) -> (usize, usize, usize) {
     (keys.len(), distinct, largest)
 }
 
+// Only the count and maximum multiplicity are observed. Store row
+// indices so even full-width integer keys are compared exactly. Bounded
+// probes give adversarial inputs the same sorting fallback as large samples.
+fn scalar_frequencies(keys: &mut [u64]) -> (usize, usize, usize) {
+    if !(128..=65535).contains(&keys.len()) {
+        return frequencies(keys);
+    }
+    let size = (keys.len() * 2).next_power_of_two();
+    let mut slots = vec![(0u16, 0u16); size];
+    let mut distinct = 0;
+    let mut largest = 0;
+    for (index, &key) in keys.iter().enumerate() {
+        let start = antecedent_core::mix64(key) as usize;
+        let mut probes = 0;
+        loop {
+            let (row, count) = &mut slots[start.wrapping_add(probes) & (size - 1)];
+            if *count == 0 {
+                *row = u16::try_from(index).expect("bounded sample");
+                distinct += 1;
+            } else if keys[usize::from(*row)] != key {
+                probes += 1;
+                if probes == 64 {
+                    return frequencies(keys);
+                }
+                continue;
+            }
+            *count += 1;
+            largest = largest.max(*count);
+            break;
+        }
+    }
+    (keys.len(), distinct, usize::from(largest))
+}
+
 /// Profile each column of the already admitted sample, preserving report order.
 fn profile_columns(
     data: &TabularData,
@@ -757,8 +791,11 @@ fn profile_columns(
                 }
             }
         }
-        let (observed, distinct, largest) =
-            if vectors.is_empty() { frequencies(&mut scalars) } else { frequencies(&mut vectors) };
+        let (observed, distinct, largest) = if vectors.is_empty() {
+            scalar_frequencies(&mut scalars)
+        } else {
+            frequencies(&mut vectors)
+        };
         let modal = (observed > 0).then(|| largest as f64 / observed as f64);
         let (skew, kurtosis) = moments(&values);
         report.columns.push(DataDiagnosticColumn {
@@ -1160,6 +1197,22 @@ mod tests {
             assert_eq!(report.duplicate_rows, Some(expected));
             assert_eq!(report.missing_patterns, vec![(vec![], 2), (vec!["x".to_owned()], 2)]);
         }
+    }
+
+    #[test]
+    fn bounded_counts_match_sort_even_with_collisions() {
+        for n in [127, 128, 4096, 65535, 65536] {
+            for mut keys in [
+                vec![u64::MAX; n],
+                (0..n as u64).map(antecedent_core::mix64).collect(),
+                (0..n as u64).map(|k| k % 71).collect(),
+            ] {
+                assert_eq!(scalar_frequencies(&mut keys), frequencies(&mut keys));
+            }
+        }
+        let mut keys: Vec<_> =
+            (0..).filter(|&k| antecedent_core::mix64(k) & 255 == 0).take(128).collect();
+        assert_eq!(scalar_frequencies(&mut keys), frequencies(&mut keys));
     }
 
     #[test]

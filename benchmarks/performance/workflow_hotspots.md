@@ -368,3 +368,20 @@ Against 7bc0739db5. The same one-worker probe measures eight calls per batch. Fo
 | draw-512x25 | 451 | 450 | 1.00× |
 | project-512x25 | 3374 | 3410 | 0.99× |
 | combined-512x25 | 3611 | 3601 | 1.00× |
+
+## Exact scalar multiplicities
+
+Six sealed profiles per batch, 17 alternating pairs against the previous diagnostic implementation. A bounded index table checks full keys and falls back to sorting after 64 probes or outside 128–65,535 observations. All ten tests passed, including maximal multiplicity and forced collisions. Continuous samples benefit most. Repeated values with missingness show small losses in some shapes.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| profile-1000x3-0 | 466 | 417 | 1.12× |
+| profile-1000x3-1 | 969 | 959 | 1.01× |
+| profile-10000x3-0 | 1842 | 1688 | 1.09× |
+| profile-10000x3-1 | 3855 | 3983 | 0.97× |
+| profile-10000x6-0 | 3590 | 3246 | 1.11× |
+| profile-10000x6-1 | 6573 | 6581 | 1.00× |
+| profile-100000x4-0 | 8439 | 8233 | 1.03× |
+| profile-100000x4-1 | 11020 | 10976 | 1.00× |
+| profile-4096x12-0 | 5953 | 5340 | 1.11× |
+| profile-4096x12-1 | 11429 | 11675 | 0.98× |
