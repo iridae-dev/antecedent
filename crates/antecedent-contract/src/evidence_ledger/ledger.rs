@@ -666,7 +666,7 @@ impl EvidenceLedger {
         replaceable
     }
 
-    fn require_usable(&self, id: SourceId) -> Result<&EvidenceSource, LedgerError> {
+    pub(crate) fn require_usable(&self, id: SourceId) -> Result<&EvidenceSource, LedgerError> {
         let source = self.require_known(id)?;
         match self.loss_of(id) {
             None => Ok(source),

@@ -1062,6 +1062,12 @@ fn a_forecast_without_an_initial_state_is_indexed_by_that_state() {
         innovation_covariance: vec![1.0, 0.0, 0.0, 1.0],
         schedule: None,
     };
+    let mut invalid = declaration.clone();
+    invalid.state_columns.swap(0, 1);
+    assert!(invalid.without_initial_state(&state, &context).is_err());
+    invalid = declaration.clone();
+    invalid.transition.clear();
+    assert!(invalid.without_initial_state(&state, &context).is_err());
     let family = declaration.without_initial_state(&state, &context).unwrap();
     let marginal = family.at(&state).unwrap();
     let mut plan = fitted_transport_plan();
@@ -1370,6 +1376,24 @@ fn check_transported_stacking_matrix_cases(acceptance: &mut CompiledAcceptance) 
     let bytes = fitted.export().unwrap();
     let replayed = consume_law_plan_artifact(&bytes, Some(fitted.identity()), &context).unwrap();
     assert_eq!(replayed.export().unwrap(), bytes);
+}
+
+#[test]
+fn interval_refuses_a_level_that_rounds_both_tails_to_the_median() {
+    let mut plan = fitted_transport_plan();
+    plan.nodes.push(LawPlanNode {
+        id: "tiny".into(),
+        operation: LawPlanOperation::ModelInterval {
+            input: plan.output.clone(),
+            declaration: ModelIntervalDeclaration {
+                column: "x".into(),
+                level: f64::MIN_POSITIVE,
+                tolerance: 1e-8,
+            },
+        },
+    });
+    plan.output = "tiny".into();
+    assert!(plan.compile(&ctx()).is_err());
 }
 
 fn check_aggregate_and_interval_matrix_cases(acceptance: &mut CompiledAcceptance) {

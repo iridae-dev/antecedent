@@ -7114,6 +7114,7 @@ pub fn <antecedent_stats::stacking::StackingFit>::fn iterations(&self) -> usize
 pub fn <antecedent_stats::stacking::StackingFit>::fn objective(&self) -> f64
 pub fn <antecedent_stats::stacking::StackingFit>::fn weights(&self) -> &[f64]
 pub fn <antecedent_stats::stacking::StackingInput>::fn candidates(&self) -> usize
+pub fn <antecedent_stats::stacking::StackingInput>::fn from_log_measures(log_density: alloc::vec::Vec<f64>, n: usize, k: usize) -> core::result::Result<Self, antecedent_stats::stacking::StackingError>
 pub fn <antecedent_stats::stacking::StackingInput>::fn from_rows(rows: &[alloc::vec::Vec<f64>]) -> core::result::Result<Self, antecedent_stats::stacking::StackingError>
 pub fn <antecedent_stats::stacking::StackingInput>::fn log_density(&self, unit: usize, candidate: usize) -> core::option::Option<f64>
 pub fn <antecedent_stats::stacking::StackingInput>::fn new(log_density: alloc::vec::Vec<f64>, n: usize, k: usize) -> core::result::Result<Self, antecedent_stats::stacking::StackingError>

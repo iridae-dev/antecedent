@@ -496,9 +496,9 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 93 | 0 | 0 | 58 | 9 | 10 | 8 | 96 | 4 | 3 |
+| Items | 85 | 15 | 0 | 61 | 8 | 11 | 12 | 96 | 4 | 3 |
 
-Items: 255 in total. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 8.
+Items: 265 in total. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18.
 
 
 ## 4. Decisions
@@ -970,13 +970,22 @@ P-17 <- P-6, P-10      P-18 <- P-8, C-33      P-19 <- P-6
 P-16 <- P-5, P-6, P-12   P-15 <- every layer's variance
 ```
 
+Audit of P-1 through P-27 against the Rust and Python sources, tests and records (2026-12-16).
+Eight items meet their local completion criteria. Sixteen have partial implementations.
+P-19, P-22 and P-24 still lack their requested uncertainty, measurement or storage change.
+A checked-in reference test or provenance file establishes its presence only. Release receipts,
+coverage campaigns and the Python suite were not rerun in this audit.
+Four surrogate tests passed. A focused Rust harness against cached dependencies passed
+21 checks including the stacking optimizer, mixed stack, state family, rollout and interval.
+The full facade build and integration suites remain unverified in this audit.
+
 ### P-1 Nowcast route
 Status: `[b][r][p]` · Depends on: P-4, P-7, C-38 · Blocks: P-3, P-27, Y-3
-- What: compiled route for the mixed-frequency nowcast: a state-space model with declared parameters, window-aggregate operators (sum, mean, end of window over a declared window) and a ragged edge. `Study::prepare_nowcast` lowers to the `Nowcast` program, `PreparedNowcast::execute` publishes under the registered unit `temporal.nowcast`, and `consume_in` and its siblings replay the stored plan under the program it lowers to. Engineering tests pass. Python `nowcast.py` reaches it. Owed: a provenance record, a verification test, a byte golden of the artifact wire (W-25) and the Python facade rows for `consume_expecting_in` and `consume_with_identity_expecting_in` (Y-15).
+- What: Mixed-frequency Kalman nowcast with window aggregates and missing observations. `Study::prepare_nowcast` executes and replays under `temporal.nowcast`. Provenance, `nowcast_kalman_reference.rs` (statsmodels and hand values), generated refusal details, Python measurement and retained replay are present.
 - Why: roadmap "Nowcasting observation models"; step 4.
-- Extends: `crates/antecedent/src/analysis/nowcast.rs` (`Study::prepare_nowcast` line 123, `execute_unpublished` line 170), `antecedent-io-core/src/nowcast_artifact/{compile,declaration,refusal,result}.rs`, the multivariate state-space kernel `antecedent-model/src/statespace/` and the aggregate operator `antecedent-model/src/aggregate.rs`. Not new.
+- Extends: `analysis/nowcast.rs`, `antecedent-io-core/src/nowcast_artifact/`, `antecedent-model/src/statespace/` and `aggregate.rs`.
 - Where: as listed; `python/src/nowcast_api.rs`, `python/antecedent/nowcast.py`, tests `crates/antecedent/tests/nowcast_engineering.rs`, `python/tests/test_nowcast.py`.
-- Done when: the unit has a capability record (done) and a provenance record (state-space with Kalman filtering and missing-value treatment; BR-7) and a current verification record (W-21); the route takes study data and ledger evidence rather than declared parameters and inline values only (see P-2, P-23); the 16 string-literal refusals use generated constants (W-6); the unit is the nowcast alone with reconciliation split out (C-51); Python reads its `measurement()` (Y-13).
+- Done when: Complete the fitted study and ledger path (P-23), separate embedded reconciliation (C-51), pin the wire bytes (W-25) and confirm current release evidence. Keep the fixed-parameter route of ADR 0049 explicit.
 - Notes: the nowcast takes values inline and a model with declared parameters, with no study data and no ledger; a forecast scope takes its evidence digests from the caller (`PredictiveScope`, `antecedent-model/src/statespace/forecast.rs:49`). `supplied_terminal.rs::enter_family` keeps its reviewed body; the new `lower_family` helper serves the nowcast handle.
 
 ### P-2 Fitted scalar state-space and BVAR families into the multivariate kernel
@@ -991,24 +1000,24 @@ Status: `[x]` · Depends on: none · Blocks: P-23
 
 ### P-3 Probabilistic hierarchical reconciliation
 Status: `[b][r][p]` · Depends on: P-1, P-7, C-37 · Blocks: P-15, P-27
-- What: sample-based minimum-trace reconciliation of a joint law over a declared aggregation structure, checked for coherence, part of the result's lineage. A compiled route under the registered unit `propagation_chain.law_reconciliation` serves any law that declares sampling; engineering tests pass; Python reaches it through the nowcast reconcile entry. Owed: a provenance record (minimum-trace reconciliation; BR-7), a verification test (W-21) and the Python facade row for `reconcile_law` (Y-15). Remaining: a count route (D8: reconcile counts by conditioning by default, minimum-trace under a declared normal approximation); error rows ledger-checked (D12); reconciliation is one operation and one unit whether declared in a nowcast plan or applied afterwards (C-51).
+- What: Minimum-trace reconciliation runs standalone and in the plan. `reconcile_rolling_nowcast` admits rolling errors through the ledger. The model checks coherence and carries obligations. Python exposes `reconcile_law`. Provenance and `law_reconciliation_reference.rs` cover HierarchicalForecast and a hand example.
 - Why: roadmap "Probabilistic hierarchical reconciliation"; done 4 (reconciled draws satisfy the structure exactly).
 - Extends: `antecedent-model/src/reconcile.rs` (accepts only retained draws, `NotDraws`, though Gaussian, mixture and moments laws declare `linear map`) and `antecedent-model/src/aggregate.rs`.
 - Where: `reconcile.rs`; `crates/antecedent/tests/reconciliation_engineering.rs`; D2 reference `hierarchicalforecast` for the verification pin.
-- Done when: unit with verification against the pinned reference; the structure is satisfied exactly; reconciliation states its premises as declared obligations (C-37), not text on the result; the identity tags `reconcile.structure` and `reconcile.reconciled` exist (W-3).
+- Done when: Complete count conditioning with integer support, effective sample size and explicit approximation opt-in. Enforce held-out evidence on every estimated covariance path, separate embedded execution (C-51), and verify identity and release evidence.
 - Notes: structural property (D20 iv): reconciliation is a projection onto the coherent laws and fixes every coherent law (F-5).
 
 ### P-4 Condition (value, aggregate, interval)
 Status: `[b][r][p]` · Depends on: none · Blocks: P-1, P-5
-- What: observation queries on continuous joint laws. Registered as `structural.aggregate_observation` and the sibling cells; Gaussian only; takes a composed model, not any law.
+- What: Gaussian observation queries have provenance. The law plan conditions a retained fitted Gaussian by value in `law_plan/gaussian.rs`. `DeclaredLaw::new` attaches conditional and intervention capabilities for model-backed origins.
 - Why: roadmap "Observation queries on continuous joint laws"; step 4.
 - Extends: `antecedent-model/src/observation_query.rs`, `compose/gaussian_linear.rs` (`condition_gaussian_linear`), `crates/antecedent/src/analysis/observation_query.rs` (the walkthrough of section 2.2).
 - Where: as in section 2.2.
-- Done when: done for the registered Gaussian cell; mixtures and finite joints condition exactly and are not wired (that remains: a conditioning route over any law that declares `conditional law`, `NotGaussian` removed); no form declares `conditional law` or `intervention law` today (`result_law/mod.rs` `declares`); an aggregate observation unit has its verification record (the capability record lists the fixtures as owed).
-- Notes: the observation artifact replay (`ObservationClaim::from_artifact`, `consume_observation_query_artifact`) runs under no unit (W-13).
+- Done when: Dispatch value, aggregate and interval queries by declared capability across eligible forms, including finite joints and mixtures. Check the reference record for each supported unit.
+- Notes: Keep the observation-query artifact route distinct from the law-plan value node. W-13 tracks replay.
 
 ### P-5 Transport as a composing operation
-Status: `[ ]` · Depends on: P-4, C-38 · Blocks: P-16, X-11
+Status: `[~]` · Depends on: P-4, C-38 · Blocks: P-16, X-11
 - What: transport as an operation of the plan: the forward law is exposed; refusal of provider mechanisms (`origin_not_fitted`) lifted (X-11); a set form where a class of graphs disagrees (D7); a population coordinate; the transport premise as an obligation; no interval today.
 - Why: roadmap "Transport"; gap 10: `compile_transported_law_chain_decision` takes an already produced transported law as declared evidence and binds its receipt as a model factor; it neither runs transport nor reads the selection diagram.
 - Extends: `antecedent-model/src/mechanism_transport.rs`, `crates/antecedent/src/analysis/{transported_mechanism,discovered_transport*,compiled_*transport*,bridge_transport_*}.rs`.
@@ -1018,33 +1027,35 @@ Status: `[ ]` · Depends on: P-4, C-38 · Blocks: P-16, X-11
 - Notes: the later release's rule "unsupported transport must not become identification through composition" first applies here (appendix A, B).
 
 ### P-6 Roll forward
-Status: `[ ]` · Depends on: C-38 · Blocks: P-16, P-17, P-19
-- What: temporal rollout under an intervention schedule emits a declared law; rollout accepts a supplied history or initial state law (it refuses today and starts from the last rows of the fitted series).
+Status: `[~]` · Depends on: C-38 · Blocks: P-16, P-17, P-19
+- What: Roll a supplied initial state or temporal history forward under a declared schedule.
 - Why: roadmap "Roll forward"; gap 7; D9 (no initial state returns the family indexed by state).
 - Extends: `antecedent-model/src/statespace/forecast.rs`, `antecedent-model/src/temporal_rollout.rs`, `crates/antecedent/src/analysis/execute/structural_route.rs` (temporal rollout branch).
-- Where: those files; `TemporalPath` returns draws with no declaration today.
+- Where: `analysis/law_plan/roll_forward.rs`, `analysis/structure_route.rs` and `antecedent-stats/src/result_law/state_family.rs`.
 - Done when: rollout returns a declared law with its regime and intervention schedule coordinates (D10); a forecast runs in a population with no fitted series; specification declared.
 - Progress: the law plan can use a retained Gaussian law as the initial state for an explicitly declared linear state equation, including a finite additive intervention schedule without fitted history. `RollForwardDeclaration::without_initial_state` returns the family indexed by state, and supplying that state law recovers the rollout. A fitted temporal graph accepts a supplied history in place of the series tail. `declared_temporal_law` turns that path's terminal step into a declared law whose regime carries the intervention schedule. The stored simulation answer is still the path.
-- Notes: outputs are private forms today.
+- Notes: The state-indexed entry now checks names, order and matrix shape before allocation. Marginalization checks the population and uses shared affine moments, reducing equal-width covariance work from quartic to cubic. The rollout reuses its matrix buffer. Still check origin clock, state ordering at substitution, identification and domain evidence for scheduled interventions, and carry the transition premises. The graph currently reuses the Nowcast program cell.
 
 ### P-7 Aggregate and event forecasts
-Status: `[ ]` · Depends on: C-38 · Blocks: P-1, P-3
+Status: `[~]` · Depends on: C-38 · Blocks: P-1, P-3
 - What: the aggregate operator as a composing operation; event forecasts (paths to counts through the aggregate operator, reporting delay as a ragged edge) emit a declared law. Event counts are computed ad hoc today.
 - Why: roadmap "Aggregate"; nowcasting and reconciliation share the aggregate operators.
 - Extends: `antecedent-model/src/aggregate.rs` (kernel `[b]`), `crates/antecedent/src/analysis/events/{mod,assessment,dynamics,release,study}.rs`.
 - Where: as listed; event laws return `EventLaw` (arrival paths) with counts per call (`count`).
 - Done when: events and nowcast use one aggregate operator; counts are declared laws; `EventLawMeaning` maps to the vocabulary (C-4).
 - Notes: `MAX_EVENTS` (events/mod.rs:86) and `MAX_PATHS` are fixed maxima (L-6).
+- Progress: `law_plan/aggregate.rs` compiles named weighted rows and the acceptance matrix checks a transported sum and its covariance. Event paths still use `EventLaw` and `count_interval`. Integrate declared counts and delayed observations.
 
 ### P-8 Stack
-Status: `[x]` · Depends on: C-38 · Blocks: P-18, P-27
+Status: `[~]` · Depends on: C-38 · Blocks: P-18, P-27
 - What: stacking as an operation: weights across populations carry under an obligation or refit where target validation rows exist (D11); stacks of different families.
 - Why: roadmap "Stack, combine"; ADR 0049 Stack row.
 - Extends: `antecedent-model/src/compose/stacked.rs`, `compose/{pooling,joint_pooling,uncertainty}.rs`.
-- Where: as listed.
+- Where: `analysis/law_plan/stack.rs` and `antecedent-stats/src/stacking.rs`.
 - Done when: a stack of linear-Gaussian, finite and provider laws on retained validation evidence runs and emits a declared law; specification declared.
 - Progress: `StackDeclaration::execute` fits weights on ledger-bound validation rows for linear-Gaussian, finite, and provider-origin laws, emits a mixture when every component is Gaussian, an exact table when every component is finite, and draws otherwise. Source weights still carry to matching target candidates under an explicit assumption. Weight-selection uncertainty is P-18.
-- Notes: selection-aware uncertainty is P-18.
+- Notes: The log score now uses one measure for tables and nonsingular Gaussians. A continuous component has zero mass at an atom. Zero component likelihoods are allowed when the mixture covers the row. Sampling checks positive-weight providers and reserves output memory. Keep the original finite-only constructor for other callers.
+- Progress: Transfer reads weights only from a Gaussian predictive mixture and matches candidates by position. Retain the candidate mapping and fitted weights for table and sampled outputs, check target correspondence, and replace the fixed 256 draws and seed in `sampled_stack` with declared execution settings. Selection uncertainty belongs to P-18.
 
 ### P-9 Intervene
 Status: `[x]` · Depends on: C-38 · Blocks: P-10
@@ -1061,50 +1072,51 @@ Status: `[x]` · Depends on: P-9 · Blocks: P-17
 - What: the latent soft-intervention forecast emits the mixture form of the declared law.
 - Why: old producers list.
 - Extends: `ResultLaw::Mixture` (`antecedent-stats/src/result_law/mixture.rs`); route test script `scripts/rust_execution_latent_soft_intervention.py` names the route.
-- Where: the soft-intervention route in `crates/antecedent/src/analysis/` (find with `git grep -il latent_soft crates/antecedent/src`, unverified).
+- Where: `crates/antecedent/src/analysis/latent_soft_intervention.rs`.
 - Done when: the forecast is a declared mixture law admitted by consumers.
 - Done: `LatentSoftInterventionForecast::declared_action_law` returns a declared `ResultLaw::Mixture` of the version laws, weighted by the version probabilities at the context. Its mean is the weighted component means. The reading is interventional and the regime schedule is the forecast query. `action_marginal` remains the one-coordinate consumer of the same components.
 - Notes: none.
 
 ### P-11 Conformal interval as a composing operation
 Status: `[b][r][p]` · Depends on: C-14 · Blocks: AL-5, P-27, Y-3
-- What: split and rolling calibration, an adaptive variant for dependent sequences and conformalized quantiles over any predictive law. Today it requires one law identity for calibration and test (excluding calibration in a source population with a test in a target, and calibration under another regime), and refuses a law without a declared mean or quantile although the guarantee needs only a fixed predictor. It is not a registered unit.
+- What: Five registered constructions cover split, rolling, weighted, adaptive and conformalized quantile intervals. `antecedent-validate/src/conformal_admission.rs` supports fixed empirical predictors and compatible declarations under explicit population or regime assumptions. Provenance and `conformal_interval_verification.rs` exist.
 - Why: roadmap "Conformal intervals for any predictive law"; gap 12.
-- Extends: `antecedent-stats/src/conformal.rs`, `antecedent-validate/src/conformal_interval.rs`, `crates/antecedent/src/analysis/conformal_interval.rs` (`PreparedConformalInterval::calibrate` line 544, `consume_conformal_interval_artifact` line 672), `antecedent-io/src/conformal_interval_artifact.rs`. Parallel structure: the facade-local `DeclaredLaw`/`ComposedLaw`/`CaseLaws` (C-14).
+- Extends: `antecedent-stats/src/conformal.rs`, `antecedent-validate/src/conformal_interval.rs` and `analysis/conformal_interval.rs`.
 - Where: as listed; Python `conformal_interval.py`, `python/tests/test_conformal_interval.py`.
-- Done when: a unit per variant (ADR 0049) with provenance and verification against MAPIE (D2); calibration and test laws need compatible declarations, not equal identity; sample-only laws are admitted; the interval states its exchangeability or dependence assumption; its own coverage measurement (AL-5); calibration and recalibration run under a lowered program (W-13).
+- Done when: Verify each construction on its own coverage design (AL-5), enforce calibration disjointness throughout composition, and connect calibration and replay to the law graph (P-27). Separate reference agreement from empirical coverage.
 - Notes: structural property: the guarantee depends only on ranks under its premise (F-5).
 - Compiled and tested (engineering lane and Python lane pass): the five variants are program cells (`ConformalSplitInterval`, `ConformalRollingInterval`, `ConformalWeightedInterval`, `ConformalAdaptiveInterval`, `ConformalizedQuantileInterval`) with a lowering, a unit stamp, a publication, consumers with expecting forms, support records and statements; admission by declaration is `antecedent-validate/src/conformal_admission.rs` (a population or regime difference or a differing predictor is a named assumption declared on the test laws and listed on the interval; a difference of variable, role, horizon, functional, units or conditioning is refused with its premise and supply); sample-only laws are read through an empirical predictor; the artifact records the admission facts. Owed: the central build and test run; the provenance of each unit (stated unavailable in `compiled_units.toml`); verification against MAPIE (D2); the coverage measurement of each unit (AL-5); the estimated-weights covariate-shift variant (Tibshirani et al. 2019 with weights estimated from the two samples) is not implemented, weights are declared; a regenerated public API listing and execution sources if the gate asks.
 
 ### P-12 Model-based interval
-Status: `[ ]` · Depends on: C-38 · Blocks: AL-5, P-16
+Status: `[~]` · Depends on: C-38 · Blocks: AL-5, P-16
 - What: model-based intervals as an operation declaring its assumptions.
 - Why: roadmap "Interval".
 - Extends: `antecedent-model` forecast intervals; `events/assessment.rs` (point-estimate-free count interval for events).
-- Where: as listed.
+- Where: `analysis/law_plan/interval.rs`, `TerminalOperation::ModelInterval` and `check_aggregate_and_interval_matrix_cases` in `nowcast_engineering.rs`.
 - Done when: specification declared; coverage measurement owed (AL-5).
 - Notes: the model-based central interval of a provider law is X-14.
+- Progress: The terminal operation returns two certified equal-tailed quantile brackets bound to an input law. It now rejects levels whose tails both round to the median. Confirm premise and provider capability handling, Python exposure and coverage (AL-5).
 
 ### P-13 Assess
-Status: `[b]` · Depends on: C-37 · Blocks: P-25
-- What: scoped assessment as an attesting record: names population, horizon, quantities and scoring rule; bound to the law identity; rejected for a law, population or horizon other than the one it names. Done for the code; the bridge hard-codes the regime "none declared" and intervention "none" in every law declaration it builds, so a law assessed under an intervention or in another population is named under the wrong coordinates, and unordered categorical and joint finite forecast laws are refused (C-16).
+Status: `[b][p]` · Depends on: C-37 · Blocks: P-25
+- What: `PreparedPredictiveAssessment` exposes scope and `consume_predictive_assessment_artifact_expecting` checks identity. The predictor bridge reads population and horizon but assumes the observed regime. Categorical, joint finite and point-evaluated laws have scoring paths without full declared-law conversion.
 - Why: roadmap "Scoped assessment as evidence"; done 3; gap 9.
-- Extends: `antecedent-validate/src/predictive_assessment/` (`scope.rs`: `forecast_law_to_result_law` line 112, `predictor_law_declaration` line 161, `PredictorScope`, `ScopedAssessment`), `crates/antecedent/src/analysis/predictive_assessment.rs`, `antecedent-io/src/predictive_assessment_artifact.rs` (`PredictiveAssessmentMeta` line 380).
+- Extends: `antecedent-validate/src/predictive_assessment/scope.rs` and `analysis/predictive_assessment.rs`.
 - Where: as listed; Python `predictive_assessment.py`, `python/tests/test_predictive_assessment.py`.
-- Done when: regime and intervention come from the source; the scope sits behind an accessor (O2); the assessment is a unit with its own record; `consume_predictive_assessment_artifact` has an expecting form (W-11).
+- Done when: Carry source regime and intervention through the predictor bridge, preserve unordered and joint support, and expose assessment on the compiled law graph with its own record.
 - Notes: the scope is persisted in the artifact; an artifact without one stays unbound (P-25).
 
 ### P-14 Decide over declared laws
-Status: `[b][r]` · Depends on: C-17 · Blocks: none
-- What: the decision over declared laws as a registered unit with a compiled entry: `compile_declared_law_decision` lowers to the registered unit `propagation_chain.declared_law_decision` and `CompiledDeclaredLawDecision::execute` runs it; `evaluate_declared_law_decision` is removed. Engineering tests pass. There is no Python call (Y-15). The capability record has owed fixtures; the provenance record (expected-utility decision) is owed (BR-7).
+Status: `[x]` · Depends on: C-17 · Blocks: none
+- What: Compiled expected-utility decisions over declared laws, including terminal `Decide` nodes.
 - Why: roadmap "Decide ... is the terminal operation, and its outcome guard is a predicate on the declaration."
 - Extends: the demand seam (`antecedent-design/src/decision_evaluation.rs`: `DemandSource`, `MeanDemand`, `ArtifactDemand`, `answers_outcome_law`), `law_demand.rs` (`LawDemand`, `decide_over_laws`; compiles and tested), `analysis/propagation_chain_decision.rs`.
 - Where: the test file `crates/antecedent/tests/declared_law_decision_engineering.rs` (its include, suite map stem and registry rows are in place).
 - Done when: provenance record (expected-utility decision) and a verification record (W-21); a Python call (Y-15); the four demand sources share one outcome guard (C-17).
-- Notes: an observational law is refused naming the assumption and runs once the assumption is declared.
+- Notes: The shared outcome requirement is in `antecedent-design/src/law_demand.rs` (C-17). The registered unit has provenance, `declared_law_decision_reference.rs` and Python `DecideNode` exercised in `python/tests/test_nowcast.py`. Release evidence freshness is separate.
 
 ### P-15 Attribute and the uncertainty budget
-Status: `[ ]` · Depends on: P-3, C-38 · Blocks: P-27
+Status: `[~]` · Depends on: P-3, C-38 · Blocks: P-27
 - What: the layer budget route: layers measurement, mechanism, transport, structure choice and forecast as factors of the plan; the interaction remainder stated; shares sum to the total within the stated tolerance on a composed result. The Shapley reference (R `sensitivity`) is checked for availability or replaced by a Python reference.
 - Why: roadmap "Uncertainty budget"; done 4; step 3 puts it last because it needs a variance from every layer.
 - Extends: `antecedent-attribution/src/shapley.rs`, `variance_budget.rs`; change attribution exists.
@@ -1114,31 +1126,33 @@ Status: `[ ]` · Depends on: P-3, C-38 · Blocks: P-27
 - Notes: Shapley reference availability is not checked (unverified).
 
 ### P-16 Intervals where a route returns a point
-Status: `[ ]` · Depends on: P-5, P-6, P-12 · Blocks: AL-5
+Status: `[~]` · Depends on: P-5, P-6, P-12 · Blocks: AL-5
 - What: transported mechanisms and discovered-class transport, horizon composition, inverse queries, and policy and regime values that feed a forecast each return an interval, with the dependence between the composed parts carried into it.
 - Why: roadmap "Intervals where a route returns a point today"; step 3 exit.
 - Extends: `antecedent-model/src/mechanism_transport.rs`, `crates/antecedent/src/analysis/transported_mechanism.rs`, `discovered_transport*.rs`, `horizon_composition.rs`, `antecedent-design/src/inverse_query.rs`, `crates/antecedent/src/analysis/inverse_outcome.rs`.
 - Where: as listed.
 - Done when: each named route returns an interval and each has its own coverage measurement.
-- Notes: four routes; one of four is partially named by an earlier item. The provider composition interval is X-4 (Monte Carlo error under a stated premise).
+- Notes: `horizon_composition_interval_in` covers linear horizon composition. `typed_transported_mechanism_interval_measurement.rs` covers a specific transport design. Check nonlinear composition, class uncertainty, inverse and policy/regime outputs individually. An input interval used to flag feasibility does not give the inverse solution an interval.
 
 ### P-17 General temporal counterfactuals
-Status: `[ ]` · Depends on: P-6, P-10 · Blocks: P-27
+Status: `[~]` · Depends on: P-6, P-10 · Blocks: P-27
 - What: multi-step and nonlinear counterfactuals, counterfactuals on state-space models, and replay of an event path under a changed intervention with the inferred disturbances held fixed; a counterfactual with no change reproduces the observed path.
 - Why: roadmap "General temporal counterfactuals"; done 5.
 - Extends: `antecedent-model/src/statespace/replay.rs`, `crates/antecedent/src/analysis/events/`, `antecedent-io-core/src/temporal_counterfactual_general_artifact.rs`, `temporal_counterfactual_artifact.rs`, `cross_world_execution_artifact.rs`.
 - Where: as listed.
 - Done when: a temporal counterfactual with an unchanged intervention reproduces the observed path in a test for each family; the state-space route exists; artifacts declare a law (C-28).
 - Notes: the state-space temporal counterfactual route is not started.
+- Progress: `temporal_cross_world/general.rs` implements multi-step abduction and replay. `GeneralTemporalCounterfactual` exposes the artifact and `PreparedEventForecast::replay` exists. Verify unchanged actions per family, nonlinear abduction assumptions and declared-law export. State-space disturbance posterior replay remains open.
 
 ### P-18 Selection-aware stacking
-Status: `[ ]` · Depends on: P-8, C-33 · Blocks: AL-5, P-27
+Status: `[~]` · Depends on: P-8, C-33 · Blocks: AL-5, P-27
 - What: the stacked interval accounts for the weights having been chosen on evidence, and is wider than one that ignores selection where it matters; value of information over a stack uses the widened uncertainty.
 - Why: roadmap "Stacking of predictive laws with selection-aware uncertainty"; done 6.
 - Extends: `antecedent-model/src/compose/stacked.rs`, the 3.1 stacked intervals.
 - Where: as listed.
 - Done when: a case exists where the stacked interval is wider than the one that ignores selection; its coverage measurement.
 - Notes: method, premises and pinned reference are written first (P-26).
+- Progress: `antecedent-stats/src/stacking.rs` already implements Bayesian bootstrap refits. The graph calls only `stacking_weights`. Propagate the replicate weights through interval and decision consumers and measure coverage.
 
 ### P-19 Regime-aware predictive laws
 Status: `[ ]` · Depends on: P-6 · Blocks: P-27
@@ -1147,27 +1161,27 @@ Status: `[ ]` · Depends on: P-6 · Blocks: P-27
 - Extends: the regime coordinate on `LawDeclaration` (`antecedent-stats/src/result_law/declaration.rs`); discovery of regimes in `antecedent-discovery`.
 - Where: as listed.
 - Done when: the forecast reports the regime uncertainty it carried; the standing of the regimes is not raised.
-- Notes: none.
+- Notes: The deterministic schedule in `law_plan/roll_forward.rs` supplies a regime identity. Membership and change-location posterior mixing, reporting and standing checks remain open.
 
 ### P-20 Continuous and multi-surrogate indices
 Status: `[x]` · Depends on: none · Blocks: P-21
 - What: a surrogate index over a continuous surrogate or several surrogates; standing from validation evidence that shares no observation with the fit.
 - Why: roadmap "Continuous and multi-surrogate indices"; step 6.
 - Extends: `antecedent-data/src/surrogate.rs`, `antecedent-contract/src/bridge/`.
-- Where: as listed.
+- Where: `antecedent-contract/src/bridge/surrogate_index.rs` and its unit tests.
 - Done when: an index takes its standing from validation evidence disjoint from the fit (the ledger's overlap check).
 - Done: `fit_surrogate_index` fits ordinary least squares of the long-term outcome on one or more continuous surrogates. Standing is `DisjointValidation` only when `EvidenceLedger::overlap` of the fit and validation sources is `Independent`. A shared observation withholds standing and keeps the coefficients. A value outside the validation range is refused. Python for this route is Y-11.
-- Notes: independent of the rest. The phase-randomization helpers in `antecedent-data/src/surrogate.rs` are a different surrogate.
+- Notes: The fit now checks usable sources and known validation size, rescales translated predictors, reuses row scratch and refuses non-finite results. The ledger checks membership overlap, while row values remain caller-supplied. Follow up on moving the local normal-equation solver to shared rank-revealing least squares for nearly collinear designs.
 
 ### P-21 Surrogate-index decision record home
 Status: `[x]` · Depends on: P-20 · Blocks: none
 - What: a home for the decision record of a surrogate-index result.
 - Why: not started before; named by the earlier list.
-- Extends: the decision record machinery in `antecedent-contract` (home unverified).
-- Where: unverified.
+- Extends: `SurrogateIndex` and `SurrogateIndexDecision`.
+- Where: `antecedent-contract/src/bridge/surrogate_index.rs`.
 - Done when: the decision record is stored and consumed.
 - Done: `SurrogateIndex::decide` records the action, threshold, prediction and whether the index stood on disjoint validation. `SurrogateIndexDecision::store` and `consume` round-trip that record and refuse a changed byte. The home is the surrogate index, not the proposal `DecisionReceipt`.
-- Notes: needs a design look first.
+- Notes: A private fitted identity prevents decisions under substituted sources or modified coefficients. Consumption also checks finite values and threshold consistency. Stored validation describes the fit at decision creation. Current ledger status requires revalidation.
 
 ### P-22 Wider measured scope for joint Bayesian transport
 Status: `[ ]` · Depends on: none · Blocks: none
@@ -1176,25 +1190,25 @@ Status: `[ ]` · Depends on: none · Blocks: none
 - Extends: the joint Bayesian transport units and their measurement assays (`assurance/measurement/`).
 - Where: assays for the transport units.
 - Done when: the measured scope covers many sources and many covariates; no tiling of the supported range (size limits convention).
-- Notes: measurement is earned on this branch (D19).
+- Notes: The facade measurement in `crates/antecedent/tests/joint_bayesian_transport_measurement.rs` names one- and two-source designs. Add unequal sample sizes and noise, many covariates and sources, and varied target designs under ADR 0024.
 
 ### P-23 State-space parameters fitted from data
-Status: `[ ]` · Depends on: P-2 · Blocks: none
-- What: fit state-space parameters from data; the kernel has no estimation.
+Status: `[~]` · Depends on: P-2 · Blocks: none
+- What: Connect estimated state-space parameters to study data and the ledger.
 - Why: gap 8.
 - Extends: `registry/fit/state_space.rs` and the fitted scalar families.
 - Where: as listed.
 - Done when: a fitted state-space model feeds the nowcast and the forecast with its evidence in the ledger.
-- Notes: not started.
+- Notes: `registry/fit/state_space.rs` produces a conditional linear-Gaussian state-space slot. `NowcastDeclaration` still takes declared model parameters. Supply a fitted adapter and demonstrate common evidence in both forecast paths.
 
 ### P-24 Sparse observed-history representation
 Status: `[ ]` · Depends on: none · Blocks: none
 - What: a sparse representation of observed history for the temporal recalculation joint.
 - Why: not started; size.
 - Extends: the temporal recalculation joint (`crates/antecedent/src/analysis/` recalculation modules, `antecedent-core/src/recalc.rs`).
-- Where: unverified.
+- Where: Trace temporal recalculation storage separately from the missing-observation handling in the nowcast filter.
 - Done when: the joint scales with observed entries, not the dense grid.
-- Notes: not started.
+- Notes: No sparse temporal joint or scaling test identified. Compare equal observed counts on grids of increasing width.
 
 ### P-25 Scope record artifact for assessments consumed from older artifacts
 Status: `[x]` · Depends on: P-13 · Blocks: none
@@ -1217,13 +1231,13 @@ Status: `[x]` · Depends on: none · Blocks: none
 - Notes: decided D2 pins only reconciliation, conformal and Shapley.
 
 ### P-27 One compiled study across operations
-Status: `[ ]` · Depends on: P-1, P-3, P-8, P-11, P-15, P-17, P-18, P-19 · Blocks: none
+Status: `[~]` · Depends on: P-1, P-3, P-8, P-11, P-15, P-17, P-18, P-19 · Blocks: none
 - What: one compiled study runs a mixed-frequency nowcast, reconciles it over a declared structure, stacks it with a law of another family, gives it a conformal interval, and replays from one artifact; the engineering test names each step and the interval's coverage record.
 - Why: roadmap done 1 for this part.
 - Extends: the plan graph (C-31) and the chain record wire (`antecedent-io-core/src/propagation_chain_record/`).
-- Where: new engineering test (`crates/antecedent/tests/`), registered.
+- Where: Extend `crates/antecedent/tests/nowcast_engineering.rs` and `python/tests/test_nowcast.py`.
 - Done when: the study replays from one artifact and the same study runs from Python.
-- Notes: needs the plan graph; before that it is a sequence of separate routes.
+- Notes: `LawPlan` already supports multiple producers and single-artifact replay. Python exposes NowcastNode, ReconcileNode and DecideNode. The Rust operation enum lacks a conformal node, and Python lacks stack and conformal plan nodes. Add the exact mixed-family study with a coverage record and replay it in both languages.
 
 ### 5.4 Part four: composition (C)
 

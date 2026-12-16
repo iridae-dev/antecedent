@@ -1826,7 +1826,7 @@ fn a_family_indexed_by_state_becomes_a_law_when_a_state_law_is_supplied() {
     // Y = 3 + 2 S + e with e ~ N(0, 1): the family of laws N(3 + 2 s, 1). With S ~ N(1, 4) the
     // marginal is N(3 + 2 * 1, 1 + 2 * 4 * 2) = N(5, 17).
     let family =
-        StateIndexedLaw::new(declaration_with(10), gaussian(vec![3.0], &[1.0]), vec![2.0], 1)
+        StateIndexedLaw::new(declaration_with(30), gaussian(vec![3.0], &[1.0]), vec![2.0], 1)
             .expect("family");
     let state = declared(gauss_law(1.0, 4.0), 30);
     let marginal = family.at(&state).expect("marginal");
@@ -1841,9 +1841,14 @@ fn a_family_indexed_by_state_becomes_a_law_when_a_state_law_is_supplied() {
     let other = family.at(&declared(gauss_law(0.0, 4.0), 30)).expect("marginal");
     assert_eq!(marginal.identity(), other.identity());
     assert_ne!(marginal.content_digest(), other.content_digest());
-    // A state law under another declaration is another identity.
-    let elsewhere = family.at(&declared(gauss_law(1.0, 4.0), 31)).expect("marginal");
-    assert_ne!(marginal.identity(), elsewhere.identity());
+    // A different declaration in the same population changes the identity.
+    let declaration =
+        LawDeclaration::new(LawParts { declaration: digest(31), ..parts_with(30) }).unwrap();
+    let revised =
+        DeclaredLaw::new(gauss_law(1.0, 4.0), declaration, OperationOrigin::Form).unwrap();
+    assert_ne!(marginal.identity(), family.at(&revised).unwrap().identity());
+    let elsewhere = declared(gauss_law(1.0, 4.0), 31);
+    assert!(matches!(family.at(&elsewhere), Err(DeclarationError::StateLaw { .. })));
     // A state law of another dimension, or of a form with no exact marginal, is refused.
     let two = declared(ResultLaw::Gaussian(gaussian(vec![0.0, 0.0], &[1.0, 0.0, 0.0, 1.0])), 30);
     assert!(matches!(family.at(&two), Err(DeclarationError::StateLaw { .. })));

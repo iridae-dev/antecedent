@@ -46,7 +46,9 @@ impl StateIndexedLaw {
         state_dimension: usize,
     ) -> Result<Self, DeclarationError> {
         declaration.coordinates().check_dimension(residual.dimension())?;
-        if state_dimension == 0 || loading.len() != residual.dimension() * state_dimension {
+        if state_dimension == 0
+            || residual.dimension().checked_mul(state_dimension) != Some(loading.len())
+        {
             return Err(DeclarationError::StateLaw {
                 reason: "the loading must be one row per column and one entry per state coordinate",
             });
@@ -89,7 +91,7 @@ impl StateIndexedLaw {
     ///
     /// # Errors
     /// [`DeclarationError::StateLaw`] unless the state law is Gaussian with the family's state
-    /// dimension.
+    /// dimension and population.
     pub fn at(&self, state_law: &DeclaredLaw) -> Result<DeclaredLaw, DeclarationError> {
         let ResultLaw::Gaussian(state) = state_law.law() else {
             return Err(DeclarationError::StateLaw { reason: "the state law must be Gaussian" });
@@ -100,30 +102,30 @@ impl StateIndexedLaw {
                 reason: "the state law has another dimension than the family's state",
             });
         }
-        let m = self.residual.dimension();
-        let (mean_state, cov_state) = (state.mean(), state.covariance());
-        let mut mean = self.residual.mean().to_vec();
-        for row in 0..m {
-            mean[row] += (0..d).map(|j| self.loading[row * d + j] * mean_state[j]).sum::<f64>();
+        let output = self.declaration.coordinates();
+        let population = output.first().quantity().population;
+        if output
+            .columns()
+            .iter()
+            .chain(state_law.declaration().coordinates().columns())
+            .any(|column| column.quantity().population != population)
+        {
+            return Err(DeclarationError::StateLaw {
+                reason: "the initial state and forecast must share a population",
+            });
         }
-        // (A P A')[r][c] = sum_{i,j} A[r][i] P[i][j] A[c][j]; fill the upper triangle and mirror
-        // it so the result is exactly symmetric.
-        let mut covariance = self.residual.covariance().to_vec();
-        for r in 0..m {
-            for c in r..m {
-                let mut sum = 0.0;
-                for i in 0..d {
-                    for j in 0..d {
-                        sum += self.loading[r * d + i]
-                            * cov_state[i * d + j]
-                            * self.loading[c * d + j];
-                    }
-                }
-                covariance[r * m + c] += sum;
-                if c != r {
-                    covariance[c * m + r] = covariance[r * m + c];
-                }
-            }
+        let m = self.residual.dimension();
+        // Form A P once, then multiply by A' for all output pairs.
+        let (mean, mut covariance) = super::support::affine_moments(
+            state.mean(),
+            state.covariance(),
+            d,
+            &self.loading,
+            m,
+            Some(self.residual.mean()),
+        );
+        for (entry, residual) in covariance.iter_mut().zip(self.residual.covariance()) {
+            *entry += residual;
         }
         let marginal = GaussianLaw::new(mean, &covariance, self.residual.basis())?;
         let state_identity = state_law.identity();

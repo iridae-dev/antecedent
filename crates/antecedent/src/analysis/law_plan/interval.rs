@@ -89,6 +89,7 @@ impl ModelIntervalDeclaration {
         let tail = (1.0 - self.level) * 0.5;
         if !(0.0 < self.level
             && self.level < 1.0
+            && tail < 1.0 - tail
             && 1.0 - tail < 1.0
             && self.tolerance.is_finite()
             && self.tolerance > 0.0)

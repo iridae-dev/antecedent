@@ -26,6 +26,8 @@ pub enum SurrogateIndexStanding {
 /// Fitted index: an intercept, one slope per surrogate, and the standing of that fit.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SurrogateIndex {
+    // Bind decisions to the original coefficients, standing and ledger sources.
+    fitted_identity: String,
     /// Outcome at the origin of the surrogate space.
     pub intercept: f64,
     /// One slope per surrogate, in the order supplied.
@@ -47,7 +49,10 @@ impl SurrogateIndex {
     /// A length that is not the fitted surrogate count, a non-finite value, or a value
     /// outside the validation range of its surrogate.
     pub fn predict(&self, surrogates: &[f64]) -> Result<f64, SurrogateIndexError> {
-        if surrogates.len() != self.slopes.len() {
+        if surrogates.len() != self.slopes.len()
+            || self.surrogate_min.len() != surrogates.len()
+            || self.surrogate_max.len() != surrogates.len()
+        {
             return Err(SurrogateIndexError::Shape);
         }
         let mut value = self.intercept;
@@ -62,7 +67,7 @@ impl SurrogateIndex {
             }
             value += slope * observed;
         }
-        Ok(value)
+        value.is_finite().then_some(value).ok_or(SurrogateIndexError::Shape)
     }
 
     /// Identity of this index together with the fit and validation sources it was stood on.
@@ -102,7 +107,8 @@ impl SurrogateIndex {
     /// stood on disjoint validation.
     ///
     /// # Errors
-    /// The prediction is refused, the action name is empty, or the threshold is not finite.
+    /// The prediction is refused, the action name is empty, the threshold is not finite,
+    /// or the fitted index or its evidence sources changed.
     pub fn decide(
         &self,
         fit: SourceId,
@@ -114,9 +120,13 @@ impl SurrogateIndex {
         if action.is_empty() || !threshold.is_finite() {
             return Err(SurrogateIndexError::Shape);
         }
+        let index_identity = self.identity(fit, validation);
+        if index_identity != self.fitted_identity {
+            return Err(SurrogateIndexError::Record);
+        }
         let prediction = self.predict(surrogates)?;
         let mut record = SurrogateIndexDecision {
-            index_identity: self.identity(fit, validation),
+            index_identity,
             fit: fit.to_hex(),
             validation: validation.to_hex(),
             action: action.to_owned(),
@@ -193,7 +203,15 @@ impl SurrogateIndexDecision {
             validated: cursor.flag()?,
             identity: cursor.string()?,
         };
-        if cursor.remaining() != 0 || record.identity != record.computed_identity() {
+        if cursor.remaining() != 0
+            || !record.prediction.is_finite()
+            || !record.threshold.is_finite()
+            || record.action.is_empty()
+            || record.clears_threshold != (record.prediction >= record.threshold)
+            || SourceId::from_hex(&record.fit).is_none()
+            || SourceId::from_hex(&record.validation).is_none()
+            || record.identity != record.computed_identity()
+        {
             return Err(SurrogateIndexError::Record);
         }
         Ok(record)
@@ -263,18 +281,36 @@ pub fn fit_surrogate_index(
     if rows < width {
         return Err(SurrogateIndexError::Singular);
     }
+    ledger.require_usable(fit).map_err(SurrogateIndexError::Ledger)?;
+    let source = ledger.require_usable(validation).map_err(SurrogateIndexError::Ledger)?;
+    if source.effective.known().is_some_and(|ids| ids.len() != rows) {
+        return Err(SurrogateIndexError::Shape);
+    }
+    let validation_rows = u32::try_from(rows).map_err(|_| SurrogateIndexError::Shape)?;
     let mut normal = vec![0.0; width * width];
     let mut right = vec![0.0; width];
-    let mut surrogate_min = vec![f64::INFINITY; columns];
-    let mut surrogate_max = vec![f64::NEG_INFINITY; columns];
+    let mut surrogate_min = Vec::with_capacity(columns);
+    let mut surrogate_max = Vec::with_capacity(columns);
+    let mut centers = Vec::with_capacity(columns);
+    let mut scales = Vec::with_capacity(columns);
+    // Translate before forming products so a large offset cannot erase
+    // within-column variation. Keep each predictor in [-1, 1].
+    for column in surrogates {
+        let low = column.iter().copied().fold(f64::INFINITY, f64::min);
+        let high = column.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        if low >= high {
+            return Err(SurrogateIndexError::Singular);
+        }
+        let center = low.midpoint(high);
+        centers.push(center);
+        scales.push((high - center).max(center - low));
+        surrogate_min.push(low);
+        surrogate_max.push(high);
+    }
+    let mut point = vec![1.0; width];
     for row in 0..rows {
-        let mut point = Vec::with_capacity(width);
-        point.push(1.0);
-        for (column, value) in surrogates.iter().enumerate() {
-            let observed = value[row];
-            surrogate_min[column] = surrogate_min[column].min(observed);
-            surrogate_max[column] = surrogate_max[column].max(observed);
-            point.push(observed);
+        for (column, values) in surrogates.iter().enumerate() {
+            point[column + 1] = (values[row] - centers[column]) / scales[column];
         }
         let response = outcome[row];
         for i in 0..width {
@@ -284,20 +320,32 @@ pub fn fit_surrogate_index(
             }
         }
     }
-    let coefficients = solve(&mut normal, &mut right, width)?;
+    solve(&mut normal, &mut right, width)?;
+    let mut intercept = right[0];
+    let mut slopes = right.split_off(1);
+    for ((slope, scale), center) in slopes.iter_mut().zip(scales).zip(centers) {
+        *slope /= scale;
+        intercept -= *slope * center;
+    }
+    if !intercept.is_finite() || slopes.iter().any(|slope| !slope.is_finite()) {
+        return Err(SurrogateIndexError::Singular);
+    }
     let overlap = ledger.overlap(fit, validation).map_err(SurrogateIndexError::Ledger)?;
     let standing = match overlap {
         Overlap::Independent => SurrogateIndexStanding::DisjointValidation,
         other => SurrogateIndexStanding::Withheld { overlap: other },
     };
-    Ok(SurrogateIndex {
-        intercept: coefficients[0],
-        slopes: coefficients[1..].to_vec(),
-        validation_rows: u32::try_from(rows).unwrap_or(u32::MAX),
+    let mut index = SurrogateIndex {
+        fitted_identity: String::new(),
+        intercept,
+        slopes,
+        validation_rows,
         surrogate_min,
         surrogate_max,
         standing,
-    })
+    };
+    index.fitted_identity = index.identity(fit, validation);
+    Ok(index)
 }
 
 fn push_str(bytes: &mut Vec<u8>, text: &str) {
@@ -351,11 +399,7 @@ impl<'a> Cursor<'a> {
     }
 }
 
-fn solve(
-    normal: &mut [f64],
-    right: &mut [f64],
-    width: usize,
-) -> Result<Vec<f64>, SurrogateIndexError> {
+fn solve(normal: &mut [f64], right: &mut [f64], width: usize) -> Result<(), SurrogateIndexError> {
     for column in 0..width {
         let mut pivot = column;
         let mut best = normal[column * width + column].abs();
@@ -392,7 +436,7 @@ fn solve(
             right[row] -= factor * right[column];
         }
     }
-    Ok(right.to_vec())
+    Ok(())
 }
 
 #[cfg(test)]
@@ -433,6 +477,25 @@ mod tests {
             withheld.standing,
             SurrogateIndexStanding::Withheld { overlap: Overlap::SharedObservations { shared: 2 } }
         ));
+    }
+
+    #[test]
+    fn shifted_and_small_predictors_keep_their_variation() {
+        let mut ledger = EvidenceLedger::new();
+        let fit = source(&mut ledger, "fit", 0..4);
+        let validation = source(&mut ledger, "validation", 4..8);
+        let outcome = [1.0, 3.0, 5.0, 7.0];
+        for (offset, scale) in [(1e10, 1.0), (0.0, 1e-12)] {
+            let x = [0.0, 1.0, 2.0, 3.0].map(|v| offset + scale * v);
+            let index = fit_surrogate_index(&[&x], &outcome, &ledger, fit, validation).unwrap();
+            assert!((index.predict(&[x[2]]).unwrap() - 5.0).abs() < 1e-5);
+        }
+        let x = [0.0, 1.0, 2.0, 3.0];
+        let index = fit_surrogate_index(&[&x], &outcome, &ledger, fit, validation).unwrap();
+        assert!(index.decide(validation, fit, "act", 1.0, &[1.0]).is_err());
+        assert!(fit_surrogate_index(&[&x[..3]], &outcome[..3], &ledger, fit, validation).is_err());
+        ledger.withdraw_source(validation, "retired").unwrap();
+        assert!(fit_surrogate_index(&[&x], &outcome, &ledger, fit, validation).is_err());
     }
 
     #[test]

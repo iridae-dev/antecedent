@@ -226,6 +226,19 @@ impl RollForwardDeclaration {
             ));
         };
         let n = gaussian.dimension();
+        // This public entry bypasses LawPlan::compile. Validate the same
+        // declaration before allocating the zero state or indexing matrices.
+        let columns = template.declaration().coordinates();
+        let names = (0..n)
+            .map(|index| {
+                columns
+                    .column(index)
+                    .and_then(|column| column.variable())
+                    .map(str::to_owned)
+                    .ok_or_else(|| invalid("a state template needs named coordinates"))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        self.check(&names)?;
         let zero = GaussianLaw::new(vec![0.0; n], &vec![0.0; n * n], gaussian.basis())
             .map_err(|error| invalid(error.to_string()))?;
         let origin = DeclaredLaw::new(
@@ -249,8 +262,8 @@ fn matrix_power(matrix: &[f64], n: usize, steps: usize) -> Vec<f64> {
     for index in 0..n {
         power[index * n + index] = 1.0;
     }
+    let mut next = vec![0.0; n * n];
     for _ in 0..steps {
-        let mut next = vec![0.0; n * n];
         for row in 0..n {
             for col in 0..n {
                 let mut sum = 0.0;
@@ -260,7 +273,7 @@ fn matrix_power(matrix: &[f64], n: usize, steps: usize) -> Vec<f64> {
                 next[row * n + col] = sum;
             }
         }
-        power = next;
+        std::mem::swap(&mut power, &mut next);
     }
     power
 }

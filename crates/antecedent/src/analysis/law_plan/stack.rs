@@ -13,8 +13,8 @@ use antecedent_contract::mechanism_revision::{
 use antecedent_core::{ExecutionContext, SemanticDigest, digest_from_hex, reason_details};
 use antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact;
 use antecedent_stats::result_law::{
-    Basis, DeclaredLaw, LawDeclaration, MixtureBasis, MixtureLaw, ObligationRef, OperationOrigin,
-    ResultLaw, TableOperation,
+    Basis, DeclaredLaw, LawDeclaration, MixtureBasis, MixtureLaw, ObligationRef, Operation,
+    OperationOrigin, ResultLaw, TableOperation,
 };
 use antecedent_stats::stacking::{StackingError, StackingInput, StackingOptions, stacking_weights};
 use serde::{Deserialize, Serialize};
@@ -224,17 +224,48 @@ fn stacked_law(
             .map(ResultLaw::Table)
             .map_err(|error| invalid(error.to_string()));
     }
+    sampled_stack(candidates, weights, ctx)
+}
+
+fn sampled_stack(
+    candidates: &[&DeclaredLaw],
+    weights: &[f64],
+    ctx: &ExecutionContext,
+) -> Result<ResultLaw, NowcastRefusal> {
     let dimension = candidates[0].law().dimension();
     let mut rng = antecedent_core::CausalRng::from_seed(0x57ac);
-    let mut values = Vec::new();
+    if candidates
+        .iter()
+        .zip(weights)
+        .any(|(law, weight)| *weight > 0.0 && !law.declares(Operation::Sample))
+    {
+        return Err(refusal(
+            antecedent_core::reason_code!("uncertainty_representation_insufficient"),
+            details::OPERATION_UNDECLARED,
+            "a sampled stack requires every positive-weight component to declare sampling",
+        ));
+    }
     let draws = 256;
+    let _lease =
+        ctx.acquire_admission_product(0, dimension as u64, 8 * draws as u64).map_err(|error| {
+            refusal(
+                antecedent_core::reason_code!("execution_resource_limit"),
+                details::RESOURCE_LIMIT,
+                error.to_string(),
+            )
+        })?;
+    let mut values = Vec::with_capacity(draws * dimension);
+    let fallback = weights
+        .iter()
+        .rposition(|weight| *weight > 0.0)
+        .ok_or_else(|| invalid("stack has no positive weight"))?;
     for _ in 0..draws {
         let mut threshold = 0.0;
-        let pick = rng_unit(&mut rng);
-        let mut chosen = candidates.len() - 1;
+        let pick = rng.next_f64();
+        let mut chosen = fallback;
         for (index, weight) in weights.iter().enumerate() {
             threshold += weight;
-            if pick <= threshold {
+            if pick < threshold {
                 chosen = index;
                 break;
             }
@@ -259,10 +290,6 @@ fn stacked_law(
     )
     .map(ResultLaw::Draws)
     .map_err(|error| invalid(error.to_string()))
-}
-
-fn rng_unit(rng: &mut antecedent_core::CausalRng) -> f64 {
-    rng.next_f64()
 }
 
 fn require_population(law: &DeclaredLaw, population: SemanticDigest) -> Result<(), NowcastRefusal> {
@@ -433,35 +460,50 @@ fn missing_evidence(message: &'static str) -> NowcastRefusal {
     )
 }
 
-fn log_score(law: &ResultLaw, values: &[f64]) -> Result<f64, NowcastRefusal> {
-    let score = if let ResultLaw::Gaussian(gaussian) = law {
-        gaussian.joint_log_density(values).map_err(|error| invalid(error.to_string()))?
-    } else if values.len() == 1 {
-        let mass = law.pmf(values[0]).map_err(|_| {
-            refusal(
-                antecedent_core::reason_code!("uncertainty_representation_insufficient"),
-                details::OPERATION_UNDECLARED,
-                "a stack candidate must declare a density or a probability mass",
-            )
-        })?;
-        if !(mass.is_finite() && mass > 0.0) {
-            return Err(invalid("a validation outcome has no probability under a candidate"));
+// Use Lebesgue measure plus counting measure on the union of positive-mass
+// atoms. At an atom a continuous candidate has zero mass, regardless of its
+// density or the units used to express the observation.
+fn score_row(
+    laws: &[&DeclaredLaw],
+    values: &[f64],
+    scores: &mut Vec<f64>,
+) -> Result<(), NowcastRefusal> {
+    let start = scores.len();
+    let mut at_atom = false;
+    for law in laws {
+        let score = match (law.law(), values) {
+            (ResultLaw::Table(table), &[value]) if law.declares(Operation::Pmf) => {
+                let mass = table.pmf(value).map_err(|error| invalid(error.to_string()))?;
+                at_atom |= mass > 0.0;
+                mass.ln()
+            }
+            (ResultLaw::Gaussian(gaussian), _) if law.declares(Operation::Density) => {
+                let log_density = gaussian
+                    .joint_log_density(values)
+                    .map_err(|error| invalid(error.to_string()))?;
+                if !log_density.is_finite() {
+                    return Err(invalid("non-finite Gaussian validation log density"));
+                }
+                log_density
+            }
+            _ => {
+                return Err(refusal(
+                    antecedent_core::reason_code!("uncertainty_representation_insufficient"),
+                    details::OPERATION_UNDECLARED,
+                    "stack scoring requires a declared Gaussian density or finite table mass",
+                ));
+            }
+        };
+        scores.push(score);
+    }
+    if at_atom {
+        for (law, score) in laws.iter().zip(&mut scores[start..]) {
+            if matches!(law.law(), ResultLaw::Gaussian(_)) {
+                *score = f64::NEG_INFINITY;
+            }
         }
-        mass.ln()
-    } else {
-        let density = law.joint_density(values).map_err(|_| {
-            refusal(
-                antecedent_core::reason_code!("uncertainty_representation_insufficient"),
-                details::OPERATION_UNDECLARED,
-                "a stack candidate must declare a density or a probability mass",
-            )
-        })?;
-        if !(density.is_finite() && density > 0.0) {
-            return Err(invalid("a validation outcome has no density under a candidate"));
-        }
-        density.ln()
-    };
-    Ok(score)
+    }
+    Ok(())
 }
 
 fn fit_weights(
@@ -486,7 +528,7 @@ fn fit_weights(
             error.to_string(),
         )
     })?;
-    let mut scores = Vec::new();
+    let mut scores = Vec::with_capacity(cells as usize);
     for row in rows {
         if ctx.cancellation.is_cancelled() {
             return Err(refusal(
@@ -498,11 +540,9 @@ fn fit_weights(
         if row.values.iter().any(|value| !value.is_finite()) {
             return Err(invalid("validation outcomes must be finite"));
         }
-        for law in laws {
-            scores.push(log_score(law.law(), &row.values)?);
-        }
+        score_row(laws, &row.values, &mut scores)?;
     }
-    let input = StackingInput::new(scores, rows.len(), laws.len())
+    let input = StackingInput::from_log_measures(scores, rows.len(), laws.len())
         .map_err(|error| stacking_error(&error))?;
     let result = stacking_weights(&input, &StackingOptions::default(), ctx)
         .map_err(|error| stacking_error(&error))?;
@@ -535,8 +575,8 @@ mod tests {
     use antecedent_core::{CanonicalWriter, ExecutionContext};
     use antecedent_stats::result_law::{
         ColumnCoordinate, Coordinates, GaussianLaw, LawDeclaration, LawEvidence, LawParts,
-        NormalityBasis, Operation, ProviderSource, QuantityCoordinates, Reading, Regime, Subject,
-        TableLaw, VariableRole,
+        NormalityBasis, ProviderSource, QuantityCoordinates, Reading, Regime, Subject, TableLaw,
+        VariableRole,
     };
 
     fn coordinate(name: &str) -> SemanticDigest {
@@ -631,6 +671,19 @@ mod tests {
             true,
         );
         let ctx = ExecutionContext::for_tests(1);
+        // One atom and one off-support observation split the weight equally,
+        // even though the Gaussian densities differ at the two observations.
+        let mut mixed = rows.clone();
+        mixed[1].values[0] = 2.0;
+        let weights = fit_weights(&[&finite, &gaussian], &mixed, &ctx).unwrap();
+        assert!((weights[0] - 0.5).abs() < 1e-12);
+        let density_only = DeclaredLaw::new(
+            provider.law().clone(),
+            provider.declaration().clone(),
+            OperationOrigin::Provider { capabilities: vec![Operation::Density] },
+        )
+        .unwrap();
+        assert!(stacked_law(&[&finite, &density_only], &weights, &ctx).is_err());
         let stacked = StackDeclaration::Fit {
             validation_population: coordinate("population").to_hex(),
             validation_source: validation.to_hex(),
@@ -642,6 +695,14 @@ mod tests {
         .unwrap();
         assert!(matches!(stacked.law(), ResultLaw::Draws(_)));
         assert_eq!(stacked.law().dimension(), 1);
-        assert!(stacked.law().as_draws().unwrap().values().iter().all(|value| value.is_finite()));
+        assert!(
+            stacked
+                .law()
+                .as_draws()
+                .unwrap()
+                .values()
+                .iter()
+                .all(|value| matches!(*value, 0.0 | 1.0))
+        );
     }
 }

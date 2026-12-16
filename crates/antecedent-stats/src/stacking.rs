@@ -187,6 +187,30 @@ impl StackingInput {
     /// Empty validation, `k < 2`, a length that is not `n * k`, or any non-finite entry (a zero held-out density must be
     /// resolved by the caller, never passed as negative infinity).
     pub fn new(log_density: Vec<f64>, n: usize, k: usize) -> Result<Self, StackingError> {
+        Self::validate(log_density, n, k, false)
+    }
+
+    /// Log densities relative to one common measure, allowing exact zeros
+    /// (negative infinity). A candidate with a zero on a positively weighted
+    /// unit has a standalone score of negative infinity.
+    ///
+    /// # Errors
+    /// As [`Self::new`], except that individual zeros are allowed when at
+    /// least one candidate covers each validation unit.
+    pub fn from_log_measures(
+        log_density: Vec<f64>,
+        n: usize,
+        k: usize,
+    ) -> Result<Self, StackingError> {
+        Self::validate(log_density, n, k, true)
+    }
+
+    fn validate(
+        log_density: Vec<f64>,
+        n: usize,
+        k: usize,
+        allow_zero: bool,
+    ) -> Result<Self, StackingError> {
         if n == 0 {
             return Err(StackingError::EmptyValidation);
         }
@@ -197,8 +221,16 @@ impl StackingInput {
         if log_density.len() != cells {
             return Err(StackingError::Shape("buffer length is not n * k"));
         }
-        if let Some(pos) = log_density.iter().position(|v| !v.is_finite()) {
+        if let Some(pos) = log_density
+            .iter()
+            .position(|v| !v.is_finite() && !(allow_zero && *v == f64::NEG_INFINITY))
+        {
             return Err(StackingError::NonFiniteDensity { unit: pos / k, candidate: pos % k });
+        }
+        if allow_zero
+            && log_density.chunks_exact(k).any(|row| row.iter().all(|v| *v == f64::NEG_INFINITY))
+        {
+            return Err(StackingError::Degenerate("no candidate covers a validation unit"));
         }
         Ok(Self { n, k, log_density })
     }
@@ -307,7 +339,10 @@ fn indistinguishable_groups(input: &StackingInput, units: &[f64]) -> Vec<Vec<usi
     let same = |a: usize, b: usize| {
         (0..input.n).filter(|&i| units[i] > 0.0).all(|i| {
             let row = input.row(i);
-            (row[a] - row[b]).abs() <= INDISTINGUISHABLE_TOLERANCE * (1.0 + row[a].abs())
+            (row[a] == f64::NEG_INFINITY && row[b] == f64::NEG_INFINITY)
+                || (row[a].is_finite()
+                    && (row[a] - row[b]).abs()
+                        <= INDISTINGUISHABLE_TOLERANCE * (1.0 + row[a].abs()))
         })
     };
     let mut groups: Vec<Vec<usize>> = Vec::new();
@@ -448,7 +483,12 @@ fn fit_normalized(
         iterations += 1;
     }
     let candidate_scores: Vec<f64> = (0..k)
-        .map(|j| (0..n).map(|i| units[i] * input.log_density[i * k + j]).sum::<f64>())
+        .map(|j| {
+            (0..n)
+                .filter(|&i| units[i] > 0.0)
+                .map(|i| units[i] * input.log_density[i * k + j])
+                .sum::<f64>()
+        })
         .collect();
     let indistinguishable = indistinguishable_groups(input, units);
     Ok(StackingFit {
@@ -884,6 +924,20 @@ mod tests {
 
     fn ctx() -> ExecutionContext {
         ExecutionContext::for_tests(1)
+    }
+
+    #[test]
+    fn zero_mass_is_distinct_from_positive_mass_and_zero_weight_omits_the_unit() {
+        let zero = f64::NEG_INFINITY;
+        assert!(StackingInput::from_log_measures(vec![zero, zero], 1, 2).is_err());
+        let input = StackingInput::from_log_measures(vec![zero, 0.0, 0.0, 0.0], 2, 2).unwrap();
+        let options = StackingOptions::default();
+        let fit = stacking_weights(&input, &options, &ctx()).unwrap();
+        assert!(fit.indistinguishable_groups().is_empty());
+        assert!(fit.weights()[1] > 0.999);
+        let omitted = stacking_weights_weighted(&input, &[0.0, 1.0], &options, &ctx()).unwrap();
+        assert!(omitted.candidate_scores().iter().all(|v| v.is_finite()));
+        assert_eq!(omitted.indistinguishable_groups(), &[vec![0, 1]]);
     }
 
     #[test]
