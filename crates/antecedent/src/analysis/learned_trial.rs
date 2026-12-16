@@ -396,12 +396,13 @@ fn fit_with_publication(
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use antecedent_core::{
         ContinuousDomain, GridSpec, ResponseFunctional, ResponseQuery, VariableId,
     };
-    fn fixture() -> (SelectionDiagram, TransportQuery, TrialAipwInput, TrialAipwOptions) {
+    pub(in crate::analysis) fn fixture()
+    -> (SelectionDiagram, TransportQuery, TrialAipwInput, TrialAipwOptions) {
         let mut graph = antecedent_graph::Admg::with_variables(2);
         graph
             .insert_directed(

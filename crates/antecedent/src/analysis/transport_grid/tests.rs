@@ -9,7 +9,7 @@ use antecedent_identify::ClassicalTransportQuery;
 fn v(n: u32) -> VariableId {
     VariableId::from_raw(n)
 }
-fn fixture() -> PreparedStudy<TransportGridState> {
+pub(in crate::analysis) fn fixture() -> PreparedStudy<TransportGridState> {
     let mut graph = Admg::with_variables(2);
     graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
     graph.insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();

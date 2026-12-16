@@ -1151,11 +1151,12 @@ mod tests {
         RegimeKind, Value,
     };
 
-    const INTENTS: [antecedent_contract::TransformIntent; 10] = {
+    const INTENTS: [antecedent_contract::TransformIntent; 15] = {
         use antecedent_contract::TransformIntent::{
             AverageUnweightedClass, ChangeGraph, ChangePhysicalPolicy, ChangePrior,
             CompatibleDataReplace, DisplayPrecision, FilterDisplay, FilterPopulation,
-            NewConditionalQuery, Retarget,
+            NewConditionalQuery, RefitMechanism, Retarget, RetireMechanism,
+            ReviseMechanismStructure, SpecializeMechanism, SupersedeMechanism,
         };
         [
             DisplayPrecision,
@@ -1168,6 +1169,11 @@ mod tests {
             ChangePrior,
             ChangePhysicalPolicy,
             AverageUnweightedClass,
+            RefitMechanism,
+            SpecializeMechanism,
+            ReviseMechanismStructure,
+            SupersedeMechanism,
+            RetireMechanism,
         ]
     };
 
@@ -1195,8 +1201,8 @@ mod tests {
     #[test]
     fn site_a_handle_preview_keeps_obligations_and_refuses_what_it_cannot_apply() {
         use antecedent_contract::{
-            ObligationKind, ObligationRecord, ObligationScope, TransformIntent,
-            TransformationReport, intent_effects,
+            ObligationKind, ObligationRecord, ObligationScope, SemanticLayer::*,
+            TransformEffect::*, TransformIntent, TransformIntent::*, TransformationReport,
         };
         let open = TransformationReport::new(
             TransformIntent::Retarget,
@@ -1212,32 +1218,122 @@ mod tests {
             )],
         );
         let ids = identities();
+        let grid = crate::analysis::transport_grid::tests::fixture();
+        let (diagram, query, input, options) = crate::analysis::learned_trial::tests::fixture();
+        let trial = crate::analysis::StudyBuilder::learned_trial_transport(
+            diagram,
+            query,
+            input,
+            options,
+            &antecedent_core::ExecutionContext::for_tests(8),
+        )
+        .unwrap();
+        let mut bindings = None;
         for intent in INTENTS {
+            let trial_report = trial.preview_transform(intent).unwrap();
+            let grid_report = grid.preview_transform(intent).unwrap();
+            let inputs = [&trial_report, &grid_report].map(|report| {
+                assert_eq!(report.intent, intent);
+                assert_eq!(report.input_identities.len(), 1);
+                let id = report.input_identities[0];
+                assert_eq!(id.domain, antecedent_core::IdentityDomain::Execution);
+                id
+            });
+            assert_ne!(inputs[0], inputs[1]);
+            assert_eq!(bindings.get_or_insert(inputs), &inputs);
             let applies = matches!(
                 intent,
                 TransformIntent::DisplayPrecision
                     | TransformIntent::FilterDisplay
                     | TransformIntent::CompatibleDataReplace
             );
-            let oracle = TransformationReport::new(
+            // Check by scientific consequence, independently of intent_effects.
+            let mut expected = std::collections::BTreeSet::new();
+            let display = matches!(intent, DisplayPrecision | FilterDisplay);
+            let retarget = matches!(intent, Retarget);
+            let population = matches!(intent, FilterPopulation | NewConditionalQuery);
+            let structure =
+                matches!(intent, ChangeGraph | ReviseMechanismStructure | SupersedeMechanism);
+            let retire = matches!(intent, RetireMechanism);
+            let specialize = matches!(intent, SpecializeMechanism);
+            let replace = matches!(intent, CompatibleDataReplace);
+            let average = matches!(intent, AverageUnweightedClass);
+            expected.insert((Target, if retarget || population { Invalidates } else { Preserves }));
+            if structure || retire {
+                expected.insert((Identification, Invalidates));
+            }
+            if structure || population || specialize {
+                expected.insert((Identification, RequiresReidentification));
+            } else if !retire {
+                expected.insert((Identification, Preserves));
+            }
+            if average {
+                expected.insert((Identification, Refused));
+            } else {
+                let rebuild = retarget || population || structure || retire || specialize;
+                expected.insert((Program, if rebuild { Invalidates } else { Preserves }));
+                if intent != ChangePhysicalPolicy {
+                    expected.insert((Results, if display { Weakens } else { Invalidates }));
+                }
+            }
+            if replace || retarget {
+                expected.insert((Support, RequiresReestimation));
+                expected.insert((Data, if replace { Invalidates } else { Preserves }));
+            }
+            if replace {
+                expected.insert((Support, Invalidates));
+            }
+            if retarget || intent == ChangePhysicalPolicy {
+                expected.insert((Execution, Invalidates));
+            }
+            if retarget {
+                expected.insert((Inference, Preserves));
+            }
+            if retire {
+                expected.insert((Inference, Invalidates));
+            }
+            if matches!(
                 intent,
-                Vec::new(),
-                intent_effects(intent).iter().cloned(),
-                Vec::new(),
-            );
+                CompatibleDataReplace
+                    | ChangePrior
+                    | RefitMechanism
+                    | SpecializeMechanism
+                    | ReviseMechanismStructure
+                    | SupersedeMechanism
+            ) {
+                expected.insert((Inference, Invalidates));
+                expected.insert((Inference, RequiresReestimation));
+            }
+            if !applies {
+                expected.insert((Program, Refused));
+                expected.insert((Results, Refused));
+            }
             let reports = [
                 ("exact", preview_transform_report(&ids, intent, "exact").expect("a preview")),
                 (
                     "statistical",
                     preview_transform_report(&ids, intent, "statistical").expect("a preview"),
                 ),
+                (antecedent_core::reason_details::transport::REPREPARE_REQUIRED, trial_report),
+                (antecedent_core::reason_details::transport::REPREPARE_REQUIRED, grid_report),
                 ("handle", handle_preview(intent, Vec::new(), "handle refused".to_owned())),
             ];
             for (handle, report) in reports {
                 assert!(report.obligations.is_empty(), "{intent:?}");
+                let actual = report
+                    .layer_effects
+                    .iter()
+                    .flat_map(|entry| {
+                        entry.effects.iter().map(move |effect| (entry.layer, *effect))
+                    })
+                    .collect::<Vec<_>>();
+                assert_eq!(
+                    actual,
+                    expected.iter().copied().collect::<Vec<_>>(),
+                    "{handle} {intent:?}"
+                );
                 if applies {
-                    assert_eq!(report.layer_effects, oracle.layer_effects, "{intent:?}");
-                    assert_eq!(report.refused, oracle.refused, "{intent:?}");
+                    assert!(!report.refused);
                     assert!(report.refusal.is_none());
                 } else {
                     assert!(report.refused, "{intent:?} must be refused on the {handle} handle");
