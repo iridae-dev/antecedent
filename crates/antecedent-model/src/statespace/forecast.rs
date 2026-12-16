@@ -228,19 +228,28 @@ impl PredictiveLaw {
         let batches = n_draws / LANES;
         if batches != 0 {
             values.resize(batches * LANES * m, 0.0);
-            let fill = |cell_offset: usize, output: &mut [f64]| {
-                let mut z = vec![[0.0; LANES]; m];
-                for (batch, block) in output.chunks_exact_mut(LANES * m).enumerate() {
-                    let first = cell_offset / m + batch * LANES;
-                    for lane in 0..LANES {
-                        let mut rng = stream(first + lane);
-                        for row in &mut z {
-                            row[lane] = standard_normal(&mut rng);
-                        }
+            let generate = |first: usize, z: &mut [[f64; LANES]]| {
+                for lane in 0..LANES {
+                    let mut rng = stream(first + lane);
+                    for row in &mut *z {
+                        row[lane] = standard_normal(&mut rng);
                     }
+                }
+            };
+            let common = common_normals(ctx, mixed, m, values.len(), generate)?;
+            let fill = |cell_offset: usize, output: &mut [f64]| {
+                let mut scratch = if common.is_none() { vec![[0.0; LANES]; m] } else { Vec::new() };
+                for (batch, block) in output.chunks_exact_mut(LANES * m).enumerate() {
+                    let offset = cell_offset + batch * LANES * m;
+                    let z = if let Some(normals) = &common {
+                        normals[offset..offset + LANES * m].as_chunks::<LANES>().0
+                    } else {
+                        generate(offset / m, &mut scratch);
+                        scratch.as_slice()
+                    };
                     for (i, (&mu, row)) in mean.iter().zip(l.chunks_exact(m)).enumerate() {
                         let mut sums = [mu; LANES];
-                        for (&weight, normals) in row[..=i].iter().zip(&z) {
+                        for (&weight, normals) in row[..=i].iter().zip(z) {
                             for lane in 0..LANES {
                                 sums[lane] += weight * normals[lane];
                             }
@@ -278,6 +287,64 @@ impl PredictiveLaw {
         };
         DrawsLaw::new(values, m, None, alignment).map_err(law_error)
     }
+}
+
+// Common random numbers are independent of means, covariance and the
+// reconciliation declaration. Keep at most one bounded prefix per calling
+// thread. Never retain observations, transformed samples or fitted laws.
+struct StandardNormals {
+    mixed: u64,
+    dimension: usize,
+    values: std::sync::Arc<Vec<f64>>,
+}
+
+thread_local! {
+    static LAST_STREAM: std::cell::Cell<Option<(u64, usize)>> = const { std::cell::Cell::new(None) };
+    static NORMALS: std::cell::RefCell<Option<StandardNormals>> = const { std::cell::RefCell::new(None) };
+}
+
+fn common_normals<const LANES: usize>(
+    ctx: &ExecutionContext,
+    mixed: u64,
+    m: usize,
+    cells: usize,
+    generate: impl Fn(usize, &mut [[f64; LANES]]) + Sync,
+) -> Result<Option<std::sync::Arc<Vec<f64>>>, ModelError> {
+    const LIMIT: u64 = 1024 * 1024;
+    let cap = ctx.cache_policy.max_bytes.unwrap_or(LIMIT).min(LIMIT);
+    if !ctx.cache_policy.enabled
+        || cells < 256
+        || f64_bytes(cells as u128) > u128::from(cap)
+        || ctx.memory_limit_bytes().is_some()
+    {
+        return Ok(None);
+    }
+    if let Some(values) = NORMALS.with_borrow(|slot| {
+        slot.as_ref()
+            .filter(|v| {
+                v.mixed == mixed
+                    && v.dimension == m
+                    && v.values.len() >= cells
+                    && f64_bytes(v.values.len() as u128) <= u128::from(cap)
+            })
+            .map(|v| v.values.clone())
+    }) {
+        return Ok(Some(values));
+    }
+    // A one-off seed should neither allocate a second sample nor evict
+    // a reusable stream. Admit only after seeing the stream twice.
+    if LAST_STREAM.replace(Some((mixed, m))) != Some((mixed, m)) {
+        return Ok(None);
+    }
+    let mut values = vec![0.0; cells];
+    fill_draw_blocks(ctx, &mut values, LANES * m, |offset, slice| {
+        for (i, block) in slice.chunks_exact_mut(LANES * m).enumerate() {
+            generate(offset / m + i * LANES, block.as_chunks_mut::<LANES>().0);
+        }
+    })?;
+    let values = std::sync::Arc::new(values);
+    NORMALS.set(Some(StandardNormals { mixed, dimension: m, values: values.clone() }));
+    Ok(Some(values))
 }
 
 // Keep at least 4096 scalar normals per task to amortize worker startup.

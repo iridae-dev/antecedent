@@ -314,3 +314,30 @@ The comparative native driver at 91a0aa9d3b uses P for a retained estimate. Comp
 | retained-10000 | 1697.6 | 65.8 | 25.80× |
 | first-30000 | 7644.3 | 7687.0 | 0.99× |
 | retained-30000 | 5796.2 | 102.3 | 56.66× |
+
+## Reuse standard Gaussian shocks across forecasts
+
+Against 99e760be23 with one worker and caching enabled. Eight calls per batch. New-seed changes the stream every call. Draw and combined repeat it. One repeated seed and dimension can retain at most 1 MiB per caller thread, limited by cache policy. The first sighting uses the uncached path. Finite memory budgets bypass reuse. The cache contains only standard normals. Every call factors its covariance, applies its own mean and factor and builds a new law. The probe compares draw bytes, identities and coherence. All 51 tests passed including different means, covariances, prefixes, seeds, disabled caching and tiny budgets.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| new-seed-1000x3 | 525 | 520 | 1.01× |
+| draw-1000x3 | 337 | 85 | 3.96× |
+| project-1000x3 | 361 | 370 | 0.98× |
+| combined-1000x3 | 669 | 391 | 1.71× |
+| new-seed-10000x3 | 5013 | 4917 | 1.02× |
+| draw-10000x3 | 4999 | 270 | 18.51× |
+| project-10000x3 | 3265 | 3224 | 1.01× |
+| combined-10000x3 | 8240 | 3514 | 2.34× |
+| new-seed-4096x5 | 3341 | 3321 | 1.01× |
+| draw-4096x5 | 3165 | 581 | 5.45× |
+| project-4096x5 | 2371 | 2362 | 1.00× |
+| combined-4096x5 | 5539 | 2582 | 2.15× |
+| new-seed-2048x9 | 2899 | 2859 | 1.01× |
+| draw-2048x9 | 2697 | 534 | 5.05× |
+| project-2048x9 | 3027 | 3070 | 0.99× |
+| combined-2048x9 | 5778 | 3277 | 1.76× |
+| new-seed-512x25 | 2033 | 1971 | 1.03× |
+| draw-512x25 | 1832 | 445 | 4.12× |
+| project-512x25 | 3417 | 3355 | 1.02× |
+| combined-512x25 | 5308 | 3624 | 1.46× |

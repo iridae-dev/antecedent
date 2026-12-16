@@ -126,3 +126,37 @@ fn worker_count_preserves_draw_prefix_and_alignment() {
         }
     }
 }
+
+#[test]
+fn shared_normals_reapply_each_law_and_respect_cache_controls() {
+    let mut ctx = ExecutionContext::production(1, 1);
+    let mut off = ctx.clone();
+    off.cache_policy = antecedent_core::CachePolicy::disabled();
+    for (m, count, seed, shift) in [
+        (3, 1001, 93, 0.),
+        (3, 1001, 93, 1.),
+        (3, 999, 93, -1.),
+        (5, 1000, 93, 2.),
+        (5, 1000, 94, 0.),
+        (5, 1000, 94, 3.),
+        (5, 1000, 94, 2.),
+    ] {
+        let cov: Vec<_> =
+            (0..m * m).map(|i| if i % m == i / m { 2.0 + shift } else { 0.1 }).collect();
+        let law = GaussianLaw::new(vec![shift; m], &cov, NormalityBasis::DeclaredModelLaw).unwrap();
+        let pred = PredictiveLaw { law, law_identity: SemanticDigest::from_bytes([4; 32]) };
+        let expected = pred.draws(count, seed, &off).unwrap();
+        for cap in [1_000_000, 8] {
+            ctx.cache_policy = antecedent_core::CachePolicy::enabled(Some(cap));
+            let actual = pred.draws(count, seed, &ctx).unwrap();
+            assert!(
+                actual
+                    .values()
+                    .iter()
+                    .zip(expected.values())
+                    .all(|(a, b)| a.to_bits() == b.to_bits())
+            );
+            assert_eq!(actual.alignment(), expected.alignment());
+        }
+    }
+}

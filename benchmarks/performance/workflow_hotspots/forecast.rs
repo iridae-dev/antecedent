@@ -21,8 +21,8 @@ struct PredictiveLaw {
     law_identity: SemanticDigest,
 }
 fn main() {
-    let ctx = ExecutionContext::for_tests(1);
-    for (m, count) in [(2, 8192), (4, 4096), (8, 2048), (24, 512)] {
+    let ctx = ExecutionContext::production(1, 1);
+    for (m, count) in [(2, 1000), (2, 10000), (4, 4096), (8, 2048), (24, 512)] {
         let op = AggregateOperator::from_rows(
             m,
             vec![RowSpec::new("total", RowKind::Flow, (0..m).map(|i| (i, 1.)).collect())],
@@ -68,6 +68,12 @@ fn main() {
                 eprintln!("{}-{count}x{n},{}", $name, start.elapsed().as_micros());
             }};
         }
+        let mut seed = 0;
+        bench!("new-seed", {
+            seed += 1;
+            pred.draws(count, seed, &ctx)
+        });
+        let _ = draws();
         bench!("draw", draws());
         bench!("project", project(&input));
         bench!("combined", project(&draws()));
