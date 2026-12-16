@@ -1009,7 +1009,29 @@ fn least_squares(columns: &[Vec<f64>], set: &[usize], target: &[f64]) -> Option<
         v[0] -= alpha;
         let v_norm2 = dot(&v, &v);
         if v_norm2 > 0.0 {
-            for column in a.iter_mut().skip(k) {
+            // Each column has an independent Householder projection.
+            // Interleave four dots, retaining each row order and division.
+            let (groups, rest) = if v.len() >= 48 {
+                a[k..].as_chunks_mut::<4>()
+            } else {
+                // Short columns do not amortize grouped indexing.
+                (&mut [][..], &mut a[k..])
+            };
+            for columns in groups {
+                let mut sums = [-0.0; 4];
+                for (i, &vi) in v.iter().enumerate() {
+                    for (sum, col) in sums.iter_mut().zip(columns.iter()) {
+                        *sum += vi * col[k + i];
+                    }
+                }
+                for (column, sum) in columns.iter_mut().zip(sums) {
+                    let f = 2.0 * sum / v_norm2;
+                    for (entry, vi) in column[k..].iter_mut().zip(&v) {
+                        *entry -= f * vi;
+                    }
+                }
+            }
+            for column in rest {
                 let f = 2.0 * dot(&v, &column[k..]) / v_norm2;
                 for (entry, vi) in column[k..].iter_mut().zip(&v) {
                     *entry -= f * vi;

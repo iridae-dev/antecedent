@@ -50,3 +50,9 @@ Baseline 54636c66f3. Wall microseconds on arm64 macOS. Each change compares seve
 | bartlett-short | 2501 | 1353 | 1.85× |
 | bartlett-long | 4169 | 1227 | 3.40× |
 | bartlett-wide | 17280 | 4338 | 3.98× |
+| **8. interleave long Householder projections in preference bound verification** | | | |
+| preference-bounds-12 | 410 | 454 | 0.90× |
+| preference-bounds-36 | 2290 | 2294 | 1.00× |
+| preference-bounds-64 | 12709 | 11860 | 1.07× |
+| preference-bounds-96 | 48384 | 37568 | 1.29× |
+| preference-bounds-128 | 158106 | 104658 | 1.51× |
