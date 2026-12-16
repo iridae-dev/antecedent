@@ -664,17 +664,12 @@ impl Ord for Entry {
     }
 }
 
-/// The `k` smallest `(distance, position)` candidates seen so far.
-struct Nearest {
-    k: usize,
-    heap: BinaryHeap<Entry>,
+trait Candidates {
+    fn offer(&mut self, distance: f64, position: usize);
+    fn bound(&self) -> Option<f64>;
 }
 
-impl Nearest {
-    fn new(k: usize) -> Self {
-        Self { k, heap: BinaryHeap::with_capacity(k.saturating_add(1)) }
-    }
-
+impl Candidates for Nearest {
     fn offer(&mut self, distance: f64, position: usize) {
         let entry = Entry { distance, position };
         if self.heap.len() < self.k {
@@ -693,6 +688,38 @@ impl Nearest {
             return None;
         }
         self.heap.peek().map(|worst| worst.distance)
+    }
+}
+
+// Self-distance callers only consume the k-th distance. Position ties
+// need no storage. Norms are nonnegative and may be infinite.
+struct SmallDistances<const K: usize>([f64; K]);
+impl<const K: usize> Candidates for SmallDistances<K> {
+    fn offer(&mut self, mut distance: f64, _: usize) {
+        if distance >= self.0[K - 1] {
+            return;
+        }
+        for slot in &mut self.0 {
+            let next = distance.max(*slot);
+            *slot = distance.min(*slot);
+            distance = next;
+        }
+    }
+
+    fn bound(&self) -> Option<f64> {
+        Some(self.0[K - 1])
+    }
+}
+
+/// The `k` smallest `(distance, position)` candidates seen so far.
+struct Nearest {
+    k: usize,
+    heap: BinaryHeap<Entry>,
+}
+
+impl Nearest {
+    fn new(k: usize) -> Self {
+        Self { k, heap: BinaryHeap::with_capacity(k.saturating_add(1)) }
     }
 
     /// The single best candidate, as `(position, distance)`.
@@ -795,7 +822,7 @@ impl KdTree {
         dim: usize,
         query: &[f64],
         exclude: usize,
-        found: &mut Nearest,
+        found: &mut impl Candidates,
     ) {
         self.search_node(features, dim, query, exclude, found, 0, 0, self.perm.len());
     }
@@ -810,7 +837,7 @@ impl KdTree {
         dim: usize,
         query: &[f64],
         exclude: usize,
-        found: &mut Nearest,
+        found: &mut impl Candidates,
         node: usize,
         lo: usize,
         hi: usize,
@@ -866,17 +893,25 @@ impl KdTree {
             let mut found = Nearest::new(k);
             let mut part = Vec::with_capacity(end - start);
             for q in start..end {
-                found.heap.clear();
                 let query = &features[q * dim..(q + 1) * dim];
-                match distance {
-                    MatchingDistance::Euclidean => {
-                        self.search(features, dim, query, q, &mut found);
+                let value = match k {
+                    1 => self.small_distance::<1>(features, query, q, distance),
+                    3 => self.small_distance::<3>(features, query, q, distance),
+                    5 => self.small_distance::<5>(features, query, q, distance),
+                    _ => {
+                        found.heap.clear();
+                        match distance {
+                            MatchingDistance::Euclidean => {
+                                self.search(features, dim, query, q, &mut found)
+                            }
+                            MatchingDistance::Absolute => {
+                                self.search_absolute(features, query[0], q, &mut found)
+                            }
+                        }
+                        found.bound().unwrap_or(f64::INFINITY)
                     }
-                    MatchingDistance::Absolute => {
-                        self.search_absolute(features, query[0], q, &mut found);
-                    }
-                }
-                part.push(found.heap.peek().map_or(f64::INFINITY, |worst| worst.distance));
+                };
+                part.push(value);
             }
             Ok(part)
         })?;
@@ -886,8 +921,29 @@ impl KdTree {
         Ok(())
     }
 
+    fn small_distance<const K: usize>(
+        &self,
+        features: &[f64],
+        query: &[f64],
+        q: usize,
+        distance: MatchingDistance,
+    ) -> f64 {
+        let mut found = SmallDistances([f64::INFINITY; K]);
+        match distance {
+            MatchingDistance::Euclidean => self.search(features, query.len(), query, q, &mut found),
+            MatchingDistance::Absolute => self.search_absolute(features, query[0], q, &mut found),
+        }
+        found.0[K - 1]
+    }
+
     /// One-dimensional variant of [`Self::search`] under the absolute-difference metric.
-    fn search_absolute(&self, features: &[f64], query: f64, exclude: usize, found: &mut Nearest) {
+    fn search_absolute(
+        &self,
+        features: &[f64],
+        query: f64,
+        exclude: usize,
+        found: &mut impl Candidates,
+    ) {
         self.search_absolute_node(features, query, exclude, found, 0, 0, self.perm.len());
     }
 
@@ -900,7 +956,7 @@ impl KdTree {
         features: &[f64],
         query: f64,
         exclude: usize,
-        found: &mut Nearest,
+        found: &mut impl Candidates,
         node: usize,
         lo: usize,
         hi: usize,

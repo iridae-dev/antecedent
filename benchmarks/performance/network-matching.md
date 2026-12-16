@@ -29,3 +29,7 @@ Baseline 8e551259a1. The [native measurements](native-results.md) put the 10,000
 | **6. reuse exact exchangeable laws for identical weighted neighborhoods** | | | |
 | weighted-0 | 50623 | 958 | 52.84× |
 | weighted-1 | 46739 | 899 | 51.99× |
+| **7. track small self-distance orders without heap updates** | | | |
+| ci-self1 | 10706 | 7734 | 1.38× |
+| ci-self3 | 13877 | 10094 | 1.37× |
+| ci-self5 | 18161 | 10915 | 1.66× |
