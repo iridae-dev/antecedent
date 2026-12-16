@@ -72,3 +72,6 @@ The [scoring probe](frontier_predict.rs) uses 8,192 draws with ties, in a modula
 | **10. merge sorted finite-law CRPS breakpoints without copying** | | | |
 | random-atoms | 8842 | 8692 | 1.02× |
 | ordered-atoms | 2573 | 1024 | 2.51× |
+| **11. stream equal-weight empirical CRPS directly from sorted draws** | | | |
+| random-empirical | 7176 | 6285 | 1.14× |
+| ordered-empirical | 1671 | 1115 | 1.50× |

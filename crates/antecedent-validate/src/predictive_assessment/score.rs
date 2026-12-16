@@ -391,7 +391,7 @@ pub(crate) fn score_case_validated(
         (ForecastLaw::EmpiricalSample { draws }, Outcome::Real(y)) => match kind {
             ScoreKind::Crps => {
                 let mut sorted = draws.clone();
-                sorted.sort_by(f64::total_cmp);
+                sorted.sort_unstable_by(f64::total_cmp);
                 let fair = form == EnsembleCrpsForm::Fair;
                 if fair && sorted.len() < 2 {
                     return Err(invalid(
@@ -403,8 +403,14 @@ pub(crate) fn score_case_validated(
                     Ok(crps_ensemble_energy_sorted(&sorted, *y, true))
                 } else {
                     let weight = 1.0 / sorted.len() as f64;
-                    let atoms: Vec<(f64, f64)> = sorted.iter().map(|x| (*x, weight)).collect();
-                    Ok(crps_weighted_atoms(&atoms, *y))
+                    let k = sorted.partition_point(|x| x.total_cmp(y).is_le());
+                    let atom = |&x: &f64| (x, weight);
+                    let points = sorted[..k]
+                        .iter()
+                        .map(atom)
+                        .chain([(*y, 0.0)])
+                        .chain(sorted[k..].iter().map(atom));
+                    Ok(integrate_crps(points, *y))
                 }
             }
             _ => Err(not_defined(
