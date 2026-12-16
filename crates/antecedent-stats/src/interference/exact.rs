@@ -305,6 +305,24 @@ struct CountLaw {
     masses: Vec<(usize, f64)>,
 }
 
+// With unit contributions the only keys are consecutive exact counts.
+// Walk backwards so each transition reads the previous step. The treated
+// contribution precedes the untreated one, just as in ascending key order.
+fn independent_counts(members: &[usize], law: &BlockLaw<'_>) -> Vec<f64> {
+    let mut masses = vec![0.0; members.len() + 1];
+    masses[0] = 1.0;
+    for (i, &block) in members.iter().enumerate() {
+        let p = law.probability(block);
+        let q = 1.0 - p;
+        masses[i + 1] = masses[i] * p;
+        for r in (1..=i).rev() {
+            masses[r] = masses[r - 1] * p + masses[r] * q;
+        }
+        masses[0] *= q;
+    }
+    masses
+}
+
 /// The exact probability that `unit` realizes `level`, or `None` when its law would exceed
 /// [`STATE_CAP`] states.
 #[allow(
@@ -340,6 +358,14 @@ fn unit_probability(
     let mut probability = 0.0;
     match &blocks.law {
         BlockLaw::Independent(_) => {
+            if let [(1.0, members)] = neighbourhood.others.as_slice() {
+                for (r, mass) in independent_counts(members, &blocks.law).into_iter().enumerate() {
+                    if matches(r as f64) {
+                        probability += mass;
+                    }
+                }
+                return Some(p_own * probability);
+            }
             // Poisson-binomial convolution over the other touched blocks.
             let mut states: BTreeMap<u64, f64> = BTreeMap::new();
             states.insert(0.0_f64.to_bits(), 1.0);

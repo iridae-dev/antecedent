@@ -19,3 +19,6 @@ Baseline 8e551259a1. The [native measurements](native-results.md) put the 10,000
 | cluster-quote | 2490 | 1337 | 1.86× |
 | cluster-0 | 4983 | 2451 | 2.03× |
 | cluster-1 | 4995 | 2523 | 1.98× |
+| **4. convolve Bernoulli neighbor counts in place** | | | |
+| independent-0 | 44805 | 4994 | 8.97× |
+| independent-1 | 43557 | 5472 | 7.96× |
