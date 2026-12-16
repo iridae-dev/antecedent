@@ -10,39 +10,39 @@ The two headline tables show median milliseconds (speed relative to baseline). L
 
 | Workload | External baseline | Python | Direct Rust | Prepared Python | Prepared Rust |
 |---|---:|---:|---:|---:|---:|
-| intervention (dowhy) | 2.677 ms (1.00×) | 0.851 ms (3.12×) | 0.554 ms (4.81×) | 0.863 ms (3.10×) | **0.430 ms (6.26×)** ✅ |
-| counterfactual (dowhy) | 1.977 ms (1.00×) | 0.591 ms (3.34×) | 0.251 ms (7.84×) | 0.581 ms (3.39×) | **0.135 ms (14.65×)** ✅ |
-| pcmci (tigramite) | 19.659 ms (1.00×) | 1.848 ms (10.65×) | 1.484 ms (13.17×) | 1.300 ms (15.08×) | **1.190 ms (16.41×)** ✅ |
-| ges (causal-learn) | 3.183 ms (1.00×) | 1.293 ms (2.46×) | 0.929 ms (3.43×) | 0.770 ms (4.15×) | **0.652 ms (4.91×)** ✅ |
-| fci (causal-learn) | 1.207 ms (1.00×) | 1.140 ms (1.08×) | 0.682 ms (1.79×) | 0.527 ms (2.36×) | **0.365 ms (3.39×)** ✅ |
-| mediation (numpy) | 0.524 ms (1.00×) | 4.545 ms (0.12×) | 2.093 ms (0.25×) | 1.439 ms (0.37×) | **0.079 ms (6.81×)** ✅ |
-| pc (causal-learn) | 0.895 ms (1.00×) | 0.831 ms (1.05×) | 0.528 ms (1.67×) | 0.358 ms (2.43×) | **0.271 ms (3.21×)** ✅ |
-| adjustment (statsmodels) | 0.489 ms (1.00×) | 3.615 ms (0.14×) | 1.164 ms (0.42×) | 1.566 ms (0.31×) | **0.070 ms (6.93×)** ✅ |
-| aipw (doubleml) | 23.138 ms (1.00×) | 11.049 ms (2.09×) | 12.293 ms (1.88×) | 7.867 ms (2.94×) | **6.220 ms (3.71×)** ✅ |
-| survival (lifelines) | 6.392 ms (1.00×) | 2.525 ms (2.50×) | 0.959 ms (6.64×) | 1.222 ms (5.26×) | **0.326 ms (19.56×)** ✅ |
-| conformal (mapie) | 0.286 ms (1.00×) | 0.189 ms (1.48×) | **0.161 ms (1.75×)** ✅ | — | — |
-| posterior (scipy) | 0.134 ms (1.00×) | 0.088 ms (1.53×) | **0.085 ms (1.58×)** ✅ | — | — |
-| lingam (lingam) | 12.222 ms (1.00×) | 9.124 ms (1.34×) | 8.718 ms (1.40×) | 8.582 ms (1.42×) | **8.409 ms (1.45×)** ✅ |
-| forecast (hierarchicalforecast) | 0.398 ms (1.00×) | 0.431 ms (0.95×) | 0.311 ms (1.31×) | 0.344 ms (1.17×) | **0.223 ms (1.75×)** ✅ |
+| intervention (dowhy) | 2.957 ms (1.00×) | 0.942 ms (3.09×) | 0.610 ms (4.78×) | 0.920 ms (3.17×) | **0.464 ms (6.39×)** ✅ |
+| counterfactual (dowhy) | 2.171 ms (1.00×) | 0.639 ms (3.45×) | 0.270 ms (8.09×) | 0.608 ms (3.60×) | **0.141 ms (15.50×)** ✅ |
+| pcmci (tigramite) | 21.474 ms (1.00×) | 2.073 ms (10.39×) | 1.657 ms (13.08×) | 1.453 ms (14.86×) | **1.320 ms (16.42×)** ✅ |
+| ges (causal-learn) | 3.439 ms (1.00×) | 1.349 ms (2.53×) | 0.966 ms (3.57×) | 0.784 ms (4.45×) | **0.668 ms (5.08×)** ✅ |
+| fci (causal-learn) | 1.133 ms (1.00×) | 0.945 ms (1.21×) | 0.592 ms (1.92×) | 0.422 ms (2.70×) | **0.319 ms (3.59×)** ✅ |
+| mediation (numpy) | 0.550 ms (1.00×) | 4.151 ms (0.13×) | 1.609 ms (0.35×) | 1.532 ms (0.36×) | **0.087 ms (6.44×)** ✅ |
+| pc (causal-learn) | 1.077 ms (1.00×) | 0.953 ms (1.12×) | 0.603 ms (1.76×) | 0.416 ms (2.56×) | **0.312 ms (3.41×)** ✅ |
+| adjustment (statsmodels) | 0.534 ms (1.00×) | 3.583 ms (0.15×) | 0.816 ms (0.65×) | 1.820 ms (0.29×) | **0.086 ms (6.32×)** ✅ |
+| aipw (doubleml) | 23.946 ms (1.00×) | 11.366 ms (2.11×) | 12.343 ms (1.94×) | 8.068 ms (2.97×) | **6.219 ms (3.83×)** ✅ |
+| survival (lifelines) | 6.496 ms (1.00×) | 2.649 ms (2.47×) | 0.974 ms (6.69×) | 1.284 ms (5.23×) | **0.328 ms (19.93×)** ✅ |
+| conformal (mapie) | 0.288 ms (1.00×) | 0.195 ms (1.48×) | **0.165 ms (1.74×)** ✅ | — | — |
+| posterior (scipy) | 0.137 ms (1.00×) | 0.089 ms (1.53×) | **0.085 ms (1.60×)** ✅ | — | — |
+| lingam (lingam) | 12.344 ms (1.00×) | 9.042 ms (1.37×) | 8.652 ms (1.43×) | 8.512 ms (1.45×) | **8.323 ms (1.49×)** ✅ |
+| forecast (hierarchicalforecast) | 0.395 ms (1.00×) | 0.421 ms (0.94×) | 0.302 ms (1.30×) | 0.335 ms (1.20×) | **0.221 ms (1.76×)** ✅ |
 
 ## 1,000 rows
 
 | Workload | External baseline | Python | Direct Rust | Prepared Python | Prepared Rust |
 |---|---:|---:|---:|---:|---:|
-| intervention (dowhy) | 1.194 ms (1.00×) | 0.303 ms (3.94×) | 0.176 ms (6.73×) | 0.300 ms (4.00×) | **0.080 ms (14.82×)** ✅ |
-| counterfactual (dowhy) | 1.100 ms (1.00×) | 0.280 ms (3.88×) | 0.142 ms (7.93×) | 0.271 ms (4.05×) | **0.050 ms (22.00×)** ✅ |
-| pcmci (tigramite) | 5.639 ms (1.00×) | 0.652 ms (8.90×) | 0.417 ms (13.73×) | 0.374 ms (15.42×) | **0.244 ms (23.37×)** ✅ |
-| ges (causal-learn) | 2.933 ms (1.00×) | 0.500 ms (5.89×) | 0.345 ms (8.60×) | 0.279 ms (10.70×) | **0.179 ms (16.28×)** ✅ |
-| fci (causal-learn) | 1.081 ms (1.00×) | 0.873 ms (1.74×) | 0.433 ms (2.92×) | 0.626 ms (3.24×) | **0.247 ms (5.54×)** ✅ |
-| mediation (numpy) | 0.136 ms (1.00×) | 2.705 ms (0.05×) | 0.501 ms (0.27×) | 1.442 ms (0.09×) | **0.081 ms (1.69×)** ✅ |
-| pc (causal-learn) | 0.672 ms (1.00×) | 0.376 ms (1.79×) | 0.246 ms (2.74×) | 0.202 ms (3.38×) | **0.119 ms (5.65×)** ✅ |
-| adjustment (statsmodels) | 0.148 ms (1.00×) | 2.411 ms (0.06×) | 0.431 ms (0.34×) | 1.217 ms (0.13×) | **0.062 ms (2.31×)** ✅ |
-| aipw (doubleml) | 9.813 ms (1.00×) | 3.284 ms (2.98×) | 1.579 ms (6.24×) | 2.004 ms (4.95×) | **0.718 ms (13.51×)** ✅ |
-| survival (lifelines) | 6.043 ms (1.00×) | 1.721 ms (3.52×) | 0.345 ms (17.35×) | 0.915 ms (6.56×) | **0.095 ms (63.14×)** ✅ |
-| conformal (mapie) | 0.183 ms (1.00×) | 0.056 ms (3.28×) | **0.044 ms (4.12×)** ✅ | — | — |
-| posterior (scipy) | 0.134 ms (1.00×) | 0.058 ms (2.30×) | **0.055 ms (2.42×)** ✅ | — | — |
-| lingam (lingam) | 4.456 ms (1.00×) | 1.089 ms (4.07×) | 0.927 ms (4.79×) | 0.888 ms (5.00×) | **0.782 ms (5.67×)** ✅ |
-| forecast (hierarchicalforecast) | 0.115 ms (1.00×) | 0.204 ms (0.56×) | 0.111 ms (1.04×) | 0.138 ms (0.86×) | **0.044 ms (2.52×)** ✅ |
+| intervention (dowhy) | 1.588 ms (1.00×) | 0.418 ms (3.83×) | 0.236 ms (6.71×) | 0.399 ms (4.12×) | **0.115 ms (14.15×)** ✅ |
+| counterfactual (dowhy) | 1.388 ms (1.00×) | 0.356 ms (3.86×) | 0.183 ms (7.50×) | 0.337 ms (3.99×) | **0.065 ms (20.58×)** ✅ |
+| pcmci (tigramite) | 6.096 ms (1.00×) | 0.595 ms (10.03×) | 0.414 ms (14.65×) | 0.346 ms (17.23×) | **0.244 ms (24.93×)** ✅ |
+| ges (causal-learn) | 3.200 ms (1.00×) | 0.545 ms (5.87×) | 0.369 ms (8.72×) | 0.312 ms (10.47×) | **0.201 ms (15.92×)** ✅ |
+| fci (causal-learn) | 0.882 ms (1.00×) | 0.444 ms (1.94×) | 0.288 ms (3.04×) | 0.244 ms (3.66×) | **0.145 ms (5.95×)** ✅ |
+| mediation (numpy) | 0.142 ms (1.00×) | 2.805 ms (0.05×) | 0.483 ms (0.29×) | 1.562 ms (0.09×) | **0.082 ms (1.70×)** ✅ |
+| pc (causal-learn) | 0.811 ms (1.00×) | 0.429 ms (1.84×) | 0.277 ms (2.83×) | 0.232 ms (3.45×) | **0.139 ms (5.69×)** ✅ |
+| adjustment (statsmodels) | 0.172 ms (1.00×) | 2.726 ms (0.06×) | 0.453 ms (0.38×) | 1.454 ms (0.12×) | **0.080 ms (2.22×)** ✅ |
+| aipw (doubleml) | 10.730 ms (1.00×) | 3.884 ms (2.83×) | 1.740 ms (6.30×) | 2.317 ms (4.69×) | **0.784 ms (13.73×)** ✅ |
+| survival (lifelines) | 6.115 ms (1.00×) | 1.801 ms (3.39×) | 0.354 ms (17.19×) | 0.954 ms (6.45×) | **0.096 ms (63.46×)** ✅ |
+| conformal (mapie) | 0.192 ms (1.00×) | 0.058 ms (3.31×) | **0.046 ms (4.22×)** ✅ | — | — |
+| posterior (scipy) | 0.138 ms (1.00×) | 0.059 ms (2.34×) | **0.055 ms (2.48×)** ✅ | — | — |
+| lingam (lingam) | 4.499 ms (1.00×) | 1.095 ms (4.11×) | 0.929 ms (4.87×) | 0.897 ms (5.02×) | **0.785 ms (5.72×)** ✅ |
+| forecast (hierarchicalforecast) | 0.100 ms (1.00×) | 0.173 ms (0.58×) | 0.096 ms (1.04×) | 0.113 ms (0.89×) | **0.040 ms (2.43×)** ✅ |
 
 ## Bayesian sampling
 
@@ -50,8 +50,8 @@ Higher effective samples per second (ESS/s) is better. Each cell gives the media
 
 | Sampler | Antecedent bulk ESS/s | NumPyro bulk ESS/s | Antecedent tail ESS/s | NumPyro tail ESS/s | Maximum split R̂ across both |
 |---|---:|---:|---:|---:|---:|
-| NUTS | 619,213 | 51,818 | 475,763 | 37,446 | 1.0019 |
-| HMC | 236,975 | 287,241 | 351,798 | 106,255 | 1.0050 |
+| NUTS | 610,844 | 52,393 | 471,793 | 37,391 | 1.0019 |
+| HMC | 376,466 | 288,523 | 566,644 | 104,899 | 1.0050 |
 
 The two samplers target the same binomial logistic posterior. NUTS reports divergences and tree depth. Antecedent’s fixed-step HMC API does not expose divergence counts. [Diagnostic gates](specialist.md) · [Raw chain diagnostics](sampling.json)
 
@@ -61,39 +61,39 @@ Medians in milliseconds over 12 calls after a warmup. Speed factors here are rat
 
 | Workload | Path | Reference | Antecedent (ms) | Reference (ms) | Antecedent speed |
 |---|---|---|---:|---:|---|
-| ODE · 2 states · 1:1 | Python | SciPy RK45 | 0.1163 | 0.3938 | 3.39× faster |
-| ODE · 2 states · 100:1 | Python | SciPy RK45 | 0.2140 | 2.4932 | 11.65× faster |
-| ODE · 2 states · 1000:1 | Python | SciPy RK45 | 0.5260 | 8.5198 | 16.20× faster |
-| ODE · 8 states · 1:1 | Python | SciPy RK45 | 0.1571 | 0.3942 | 2.51× faster |
-| ODE · 8 states · 100:1 | Python | SciPy RK45 | 0.6890 | 3.2364 | 4.70× faster |
-| ODE · 8 states · 1000:1 | Python | SciPy RK45 | 1.4766 | 8.4560 | 5.73× faster |
-| ODE · 32 states · 1:1 | Python | SciPy RK45 | 0.5349 | 0.3899 | 1.37× slower |
-| ODE · 32 states · 100:1 | Python | SciPy RK45 | 4.0934 | 3.1617 | 1.29× slower |
-| ODE · 32 states · 1000:1 | Python | SciPy RK45 | 9.5080 | 8.6071 | 1.10× slower |
-| Weighted refit · 1000 × 8 · full rank | Rust | SciPy GELSY | 0.0892 | 0.2439 | 2.73× faster |
-| Weighted refit · 1000 × 8 · rank deficient | Rust | SciPy GELSY | 0.1257 | 0.2521 | 2.01× faster |
-| Sharp RD · 1000 rows | Python | rdrobust | 4.6479 | 0.8599 | 5.41× slower |
-| Two-period fixed effects · 1000 subjects | Python | PyFixest | 6.2230 | 7.4304 | 1.19× faster |
-| Matching · 1000 rows | Python | SciPy cKDTree + OLS | 2.4122 | 0.5686 | 4.24× slower |
-| Weighted refit · 10000 × 8 · full rank | Rust | SciPy GELSY | 0.4666 | 0.8769 | 1.88× faster |
-| Weighted refit · 10000 × 8 · rank deficient | Rust | SciPy GELSY | 0.5818 | 0.8439 | 1.45× faster |
-| Sharp RD · 10000 rows | Python | rdrobust | 25.2361 | 2.9471 | 8.56× slower |
-| Two-period fixed effects · 10000 subjects | Python | PyFixest | 45.2012 | 13.0201 | 3.47× slower |
-| Matching · 10000 rows | Python | SciPy cKDTree + OLS | 7.3262 | 5.3350 | 1.37× slower |
-| Matching · 100000 rows | Python | SciPy cKDTree + OLS | 61.2276 | 65.0386 | 1.06× faster |
-| Synthetic control · 4 donors | Python | SciPy SLSQP | 1.9817 | 1.1753 | 1.69× slower |
-| Synthetic control · 8 donors | Python | SciPy SLSQP | 3.7800 | 3.9787 | 1.05× faster |
-| Cross-fitted sequential DR · 2 decisions | Python | SciPy OLS + NumPy scores | 6.4750 | 0.3262 | 19.85× slower |
-| Cross-fitted sequential DR · 8 decisions | Python | SciPy OLS + NumPy scores | 11.8393 | 0.5564 | 21.28× slower |
-| Cross-fitted sequential DR · 16 decisions | Python | SciPy OLS + NumPy scores | 19.5886 | 1.0887 | 17.99× slower |
-| Front-door ID · 1 mediator | Python | y0 | 0.3486 | 0.3759 | 1.08× faster |
-| Front-door ID · 3 mediators | Python | y0 | 0.3586 | 0.7125 | 1.99× faster |
-| Front-door ID · 6 mediators | Python | y0 | 0.3699 | 1.3751 | 3.72× faster |
-| Exact Shapley · 6 players | Rust | SHAP Exact | 0.0011 | 0.1693 | 159.26× faster |
-| Exact Shapley · 10 players | Rust | SHAP Exact | 0.0405 | 0.5262 | 13.01× faster |
-| Exact Shapley · 12 players | Rust | SHAP Exact | 0.2047 | 1.6800 | 8.21× faster |
-| Preference bounds · box | Python | SciPy HiGHS | 0.3131 | 1.9527 | 6.24× faster |
-| Preference bounds · coupled | Python | SciPy HiGHS | 0.3106 | 2.1912 | 7.05× faster |
+| ODE · 2 states · 1:1 | Python | SciPy RK45 | 0.1193 | 0.3967 | 3.32× faster |
+| ODE · 2 states · 100:1 | Python | SciPy RK45 | 0.2685 | 2.6643 | 9.92× faster |
+| ODE · 2 states · 1000:1 | Python | SciPy RK45 | 0.5269 | 9.0400 | 17.16× faster |
+| ODE · 8 states · 1:1 | Python | SciPy RK45 | 0.1607 | 0.4064 | 2.53× faster |
+| ODE · 8 states · 100:1 | Python | SciPy RK45 | 0.7843 | 3.4140 | 4.35× faster |
+| ODE · 8 states · 1000:1 | Python | SciPy RK45 | 1.5631 | 8.9686 | 5.74× faster |
+| ODE · 32 states · 1:1 | Python | SciPy RK45 | 0.5334 | 0.3976 | 1.34× slower |
+| ODE · 32 states · 100:1 | Python | SciPy RK45 | 4.4374 | 3.6809 | 1.21× slower |
+| ODE · 32 states · 1000:1 | Python | SciPy RK45 | 9.8903 | 9.5408 | 1.04× slower |
+| Weighted refit · 1000 × 8 · full rank | Rust | SciPy GELSY | 0.1287 | 0.3064 | 2.38× faster |
+| Weighted refit · 1000 × 8 · rank deficient | Rust | SciPy GELSY | 0.1546 | 0.3042 | 1.97× faster |
+| Sharp RD · 1000 rows | Python | rdrobust | 4.9751 | 1.0270 | 4.84× slower |
+| Two-period fixed effects · 1000 subjects | Python | PyFixest | 6.0850 | 7.8934 | 1.30× faster |
+| Matching · 1000 rows | Python | SciPy cKDTree + OLS | 2.9322 | 0.6327 | 4.63× slower |
+| Weighted refit · 10000 × 8 · full rank | Rust | SciPy GELSY | 0.5686 | 1.0327 | 1.82× faster |
+| Weighted refit · 10000 × 8 · rank deficient | Rust | SciPy GELSY | 0.6562 | 1.0211 | 1.56× faster |
+| Sharp RD · 10000 rows | Python | rdrobust | 27.0998 | 3.1380 | 8.64× slower |
+| Two-period fixed effects · 10000 subjects | Python | PyFixest | 40.5081 | 14.4881 | 2.80× slower |
+| Matching · 10000 rows | Python | SciPy cKDTree + OLS | 7.9385 | 5.5863 | 1.42× slower |
+| Matching · 100000 rows | Python | SciPy cKDTree + OLS | 61.7630 | 68.8023 | 1.11× faster |
+| Synthetic control · 4 donors | Python | SciPy SLSQP | 2.4314 | 1.2662 | 1.92× slower |
+| Synthetic control · 8 donors | Python | SciPy SLSQP | 4.3535 | 4.0153 | 1.08× slower |
+| Cross-fitted sequential DR · 2 decisions | Python | SciPy OLS + NumPy scores | 4.9272 | 0.3147 | 15.66× slower |
+| Cross-fitted sequential DR · 8 decisions | Python | SciPy OLS + NumPy scores | 7.1211 | 0.6198 | 11.49× slower |
+| Cross-fitted sequential DR · 16 decisions | Python | SciPy OLS + NumPy scores | 9.9897 | 1.0566 | 9.45× slower |
+| Front-door ID · 1 mediator | Python | y0 | 0.3981 | 0.3995 | 1.00× faster |
+| Front-door ID · 3 mediators | Python | y0 | 0.4288 | 0.7857 | 1.83× faster |
+| Front-door ID · 6 mediators | Python | y0 | 0.4825 | 1.6461 | 3.41× faster |
+| Exact Shapley · 6 players | Rust | SHAP Exact | 0.0014 | 0.1868 | 133.87× faster |
+| Exact Shapley · 10 players | Rust | SHAP Exact | 0.0479 | 0.6237 | 13.03× faster |
+| Exact Shapley · 12 players | Rust | SHAP Exact | 0.1951 | 1.8452 | 9.46× faster |
+| Preference bounds · box | Python | SciPy HiGHS | 0.3756 | 2.0036 | 5.33× faster |
+| Preference bounds · coupled | Python | SciPy HiGHS | 0.3764 | 2.3887 | 6.35× faster |
 
 ## Discovery scaling and Kalman results
 
@@ -105,14 +105,14 @@ Four paired rounds on 1,000 observations. PC and FCI use causal-learn. PCMCI use
 
 | Search | Variables | Conditioning cap | Edges | Antecedent (ms) | External (ms) | Antecedent speed |
 |---|---:|---:|---:|---:|---:|---|
-| PC · sparse | 10 | 8 | 9 | 0.966 | 14.894 | 15.47× faster |
-| PC · sparse | 25 | 23 | 24 | 2.876 | 157.610 | 54.81× faster |
-| PC · sparse | 50 | 48 | 49 | 8.489 | 721.534 | 85.09× faster |
-| PC · sparse | 100 | 98 | 99 | 134.621 | 5,007.549 | 37.02× faster |
-| PCMCI · max lag 1 | 10 | 2 | 9 | 1.935 | 61.483 | 31.54× faster |
-| PCMCI · max lag 3 | 10 | 2 | 9 | 4.187 | 188.977 | 44.27× faster |
-| PCMCI · max lag 6 | 10 | 2 | 12 | 7.379 | 386.149 | 52.58× faster |
-| PCMCI · max lag 12 | 10 | 2 | 14 | 13.932 | 766.040 | 54.71× faster |
+| PC · sparse | 10 | 8 | 9 | 1.011 | 14.706 | 14.48× faster |
+| PC · sparse | 25 | 23 | 24 | 2.802 | 153.956 | 55.83× faster |
+| PC · sparse | 50 | 48 | 49 | 8.649 | 778.333 | 89.45× faster |
+| PC · sparse | 100 | 98 | 99 | 140.432 | 5,606.889 | 39.69× faster |
+| PCMCI · max lag 1 | 10 | 2 | 9 | 1.970 | 66.924 | 34.11× faster |
+| PCMCI · max lag 3 | 10 | 2 | 9 | 4.362 | 204.813 | 46.95× faster |
+| PCMCI · max lag 6 | 10 | 2 | 12 | 7.510 | 416.046 | 55.41× faster |
+| PCMCI · max lag 12 | 10 | 2 | 14 | 14.328 | 828.029 | 57.71× faster |
 
 ### Kalman filtering and smoothing
 
@@ -120,14 +120,14 @@ Twelve paired rounds against statsmodels. Both models are bound before timing. M
 
 | Operation | Periods | Missing | Antecedent (ms) | statsmodels (ms) | Antecedent speed |
 |---|---:|---:|---:|---:|---|
-| Filter | 1,000 | 0% | 0.954 | 0.549 | 1.74× slower |
-| Smoother | 1,000 | 0% | 1.479 | 1.156 | 1.27× slower |
-| Filter | 1,000 | 20% | 0.941 | 1.768 | 1.88× faster |
-| Smoother | 1,000 | 20% | 1.479 | 2.393 | 1.62× faster |
-| Filter | 10,000 | 0% | 8.574 | 4.816 | 1.78× slower |
-| Smoother | 10,000 | 0% | 13.801 | 10.660 | 1.30× slower |
-| Filter | 10,000 | 20% | 8.391 | 16.767 | 2.00× faster |
-| Smoother | 10,000 | 20% | 13.790 | 23.300 | 1.69× faster |
+| Filter | 1,000 | 0% | 0.969 | 0.542 | 1.78× slower |
+| Smoother | 1,000 | 0% | 1.499 | 1.164 | 1.27× slower |
+| Filter | 1,000 | 20% | 0.953 | 1.764 | 1.84× faster |
+| Smoother | 1,000 | 20% | 1.473 | 2.397 | 1.62× faster |
+| Filter | 10,000 | 0% | 8.742 | 4.756 | 1.83× slower |
+| Smoother | 10,000 | 0% | 13.904 | 10.648 | 1.31× slower |
+| Filter | 10,000 | 20% | 8.506 | 16.911 | 1.99× faster |
+| Smoother | 10,000 | 20% | 13.811 | 23.101 | 1.68× faster |
 
 ## Timing boundaries
 
@@ -138,7 +138,7 @@ Direct Rust prepares and executes an existing declaration. Prepared Rust reuses 
 Adjustment and mediation use narrower regression references. See the [protocol](README.md) for details.
 
 Optimized development builds on macOS-26.5.2-arm64-arm-64bit with Python 3.11.15 and rustc 1.97.1 (8bab26f4f 2026-07-14).
-Runner revision `e869f16d33`. Each case had 2 warmups and 120 timed rounds.
+Runner revision `947f9515c4`. Each case had 2 warmups and 120 timed rounds.
 
 ## Relative to the external baseline
 
@@ -146,31 +146,31 @@ Factors use the median within-round ratio. Parentheses count rounds won by Antec
 
 | Workload | n | Baseline | Python | Direct Rust | Prepared Python | Prepared Rust |
 |---|---:|---|---|---|---|---|
-| intervention | 1000 | dowhy 0.14 | 3.94× faster (120/120) | 6.73× faster (120/120) | 4.00× faster (120/120) | 14.82× faster (120/120) |
-| intervention | 10000 | dowhy 0.14 | 3.12× faster (120/120) | 4.81× faster (120/120) | 3.10× faster (120/120) | 6.26× faster (120/120) |
-| counterfactual | 1000 | dowhy 0.14 | 3.88× faster (120/120) | 7.93× faster (120/120) | 4.05× faster (120/120) | 22.00× faster (120/120) |
-| counterfactual | 10000 | dowhy 0.14 | 3.34× faster (120/120) | 7.84× faster (120/120) | 3.39× faster (120/120) | 14.65× faster (120/120) |
-| pcmci | 1000 | tigramite 5.2.9.7 | 8.90× faster (120/120) | 13.73× faster (120/120) | 15.42× faster (120/120) | 23.37× faster (120/120) |
-| pcmci | 10000 | tigramite 5.2.9.7 | 10.65× faster (120/120) | 13.17× faster (120/120) | 15.08× faster (120/120) | 16.41× faster (120/120) |
-| ges | 1000 | causal-learn 0.1.4.3 | 5.89× faster (120/120) | 8.60× faster (120/120) | 10.70× faster (120/120) | 16.28× faster (120/120) |
-| ges | 10000 | causal-learn 0.1.4.3 | 2.46× faster (117/120) | 3.43× faster (119/120) | 4.15× faster (118/120) | 4.91× faster (120/120) |
-| fci | 1000 | causal-learn 0.1.4.3 | 1.74× faster (98/120) | 2.92× faster (120/120) | 3.24× faster (111/120) | 5.54× faster (120/120) |
-| fci | 10000 | causal-learn 0.1.4.3 | 1.08× faster (93/120) | 1.79× faster (116/120) | 2.36× faster (118/120) | 3.39× faster (120/120) |
-| mediation | 1000 | numpy 2.4.6 | 19.56× slower (0/120) | 3.64× slower (0/120) | 10.66× slower (0/120) | 1.69× faster (119/120) |
-| mediation | 10000 | numpy 2.4.6 | 8.59× slower (0/120) | 4.02× slower (0/120) | 2.73× slower (0/120) | 6.81× faster (120/120) |
-| pc | 1000 | causal-learn 0.1.4.3 | 1.79× faster (120/120) | 2.74× faster (120/120) | 3.38× faster (120/120) | 5.65× faster (120/120) |
-| pc | 10000 | causal-learn 0.1.4.3 | 1.05× faster (91/120) | 1.67× faster (120/120) | 2.43× faster (120/120) | 3.21× faster (120/120) |
-| adjustment | 1000 | statsmodels 0.15.0 | 15.61× slower (0/120) | 2.94× slower (0/120) | 8.00× slower (0/120) | 2.31× faster (120/120) |
-| adjustment | 10000 | statsmodels 0.15.0 | 7.34× slower (0/120) | 2.38× slower (0/120) | 3.20× slower (0/120) | 6.93× faster (120/120) |
-| aipw | 1000 | doubleml 0.11.5 | 2.98× faster (120/120) | 6.24× faster (120/120) | 4.95× faster (119/120) | 13.51× faster (120/120) |
-| aipw | 10000 | doubleml 0.11.5 | 2.09× faster (120/120) | 1.88× faster (120/120) | 2.94× faster (120/120) | 3.71× faster (120/120) |
-| survival | 1000 | lifelines 0.30.3 | 3.52× faster (120/120) | 17.35× faster (120/120) | 6.56× faster (120/120) | 63.14× faster (120/120) |
-| survival | 10000 | lifelines 0.30.3 | 2.50× faster (120/120) | 6.64× faster (120/120) | 5.26× faster (120/120) | 19.56× faster (120/120) |
-| conformal | 1000 | mapie 1.6.0 | 3.28× faster (120/120) | 4.12× faster (120/120) | — | — |
-| conformal | 10000 | mapie 1.6.0 | 1.48× faster (120/120) | 1.75× faster (120/120) | — | — |
-| posterior | 1000 | scipy 1.15.3 | 2.30× faster (120/120) | 2.42× faster (120/120) | — | — |
-| posterior | 10000 | scipy 1.15.3 | 1.53× faster (120/120) | 1.58× faster (120/120) | — | — |
-| lingam | 1000 | lingam 1.12.2 | 4.07× faster (120/120) | 4.79× faster (120/120) | 5.00× faster (120/120) | 5.67× faster (120/120) |
-| lingam | 10000 | lingam 1.12.2 | 1.34× faster (119/120) | 1.40× faster (120/120) | 1.42× faster (120/120) | 1.45× faster (120/120) |
-| forecast | 1000 | hierarchicalforecast 1.5.3 | 1.79× slower (0/120) | 1.04× faster (78/120) | 1.17× slower (19/120) | 2.52× faster (120/120) |
-| forecast | 10000 | hierarchicalforecast 1.5.3 | 1.06× slower (43/120) | 1.31× faster (119/120) | 1.17× faster (110/120) | 1.75× faster (120/120) |
+| intervention | 1000 | dowhy 0.14 | 3.83× faster (120/120) | 6.71× faster (120/120) | 4.12× faster (120/120) | 14.15× faster (120/120) |
+| intervention | 10000 | dowhy 0.14 | 3.09× faster (120/120) | 4.78× faster (120/120) | 3.17× faster (120/120) | 6.39× faster (120/120) |
+| counterfactual | 1000 | dowhy 0.14 | 3.86× faster (120/120) | 7.50× faster (120/120) | 3.99× faster (120/120) | 20.58× faster (120/120) |
+| counterfactual | 10000 | dowhy 0.14 | 3.45× faster (120/120) | 8.09× faster (120/120) | 3.60× faster (120/120) | 15.50× faster (120/120) |
+| pcmci | 1000 | tigramite 5.2.9.7 | 10.03× faster (120/120) | 14.65× faster (120/120) | 17.23× faster (120/120) | 24.93× faster (120/120) |
+| pcmci | 10000 | tigramite 5.2.9.7 | 10.39× faster (120/120) | 13.08× faster (120/120) | 14.86× faster (120/120) | 16.42× faster (120/120) |
+| ges | 1000 | causal-learn 0.1.4.3 | 5.87× faster (120/120) | 8.72× faster (120/120) | 10.47× faster (120/120) | 15.92× faster (120/120) |
+| ges | 10000 | causal-learn 0.1.4.3 | 2.53× faster (120/120) | 3.57× faster (120/120) | 4.45× faster (120/120) | 5.08× faster (120/120) |
+| fci | 1000 | causal-learn 0.1.4.3 | 1.94× faster (120/120) | 3.04× faster (120/120) | 3.66× faster (120/120) | 5.95× faster (120/120) |
+| fci | 10000 | causal-learn 0.1.4.3 | 1.21× faster (117/120) | 1.92× faster (120/120) | 2.70× faster (120/120) | 3.59× faster (120/120) |
+| mediation | 1000 | numpy 2.4.6 | 19.98× slower (0/120) | 3.41× slower (0/120) | 11.00× slower (0/120) | 1.70× faster (113/120) |
+| mediation | 10000 | numpy 2.4.6 | 7.55× slower (0/120) | 2.90× slower (0/120) | 2.76× slower (0/120) | 6.44× faster (120/120) |
+| pc | 1000 | causal-learn 0.1.4.3 | 1.84× faster (120/120) | 2.83× faster (120/120) | 3.45× faster (120/120) | 5.69× faster (120/120) |
+| pc | 10000 | causal-learn 0.1.4.3 | 1.12× faster (103/120) | 1.76× faster (120/120) | 2.56× faster (120/120) | 3.41× faster (120/120) |
+| adjustment | 1000 | statsmodels 0.15.0 | 15.92× slower (0/120) | 2.66× slower (0/120) | 8.52× slower (0/120) | 2.22× faster (120/120) |
+| adjustment | 10000 | statsmodels 0.15.0 | 6.76× slower (0/120) | 1.53× slower (0/120) | 3.42× slower (0/120) | 6.32× faster (120/120) |
+| aipw | 1000 | doubleml 0.11.5 | 2.83× faster (120/120) | 6.30× faster (120/120) | 4.69× faster (119/120) | 13.73× faster (120/120) |
+| aipw | 10000 | doubleml 0.11.5 | 2.11× faster (120/120) | 1.94× faster (120/120) | 2.97× faster (120/120) | 3.83× faster (120/120) |
+| survival | 1000 | lifelines 0.30.3 | 3.39× faster (120/120) | 17.19× faster (120/120) | 6.45× faster (120/120) | 63.46× faster (120/120) |
+| survival | 10000 | lifelines 0.30.3 | 2.47× faster (120/120) | 6.69× faster (120/120) | 5.23× faster (120/120) | 19.93× faster (120/120) |
+| conformal | 1000 | mapie 1.6.0 | 3.31× faster (120/120) | 4.22× faster (120/120) | — | — |
+| conformal | 10000 | mapie 1.6.0 | 1.48× faster (120/120) | 1.74× faster (120/120) | — | — |
+| posterior | 1000 | scipy 1.15.3 | 2.34× faster (120/120) | 2.48× faster (120/120) | — | — |
+| posterior | 10000 | scipy 1.15.3 | 1.53× faster (120/120) | 1.60× faster (120/120) | — | — |
+| lingam | 1000 | lingam 1.12.2 | 4.11× faster (120/120) | 4.87× faster (120/120) | 5.02× faster (120/120) | 5.72× faster (120/120) |
+| lingam | 10000 | lingam 1.12.2 | 1.37× faster (120/120) | 1.43× faster (120/120) | 1.45× faster (120/120) | 1.49× faster (120/120) |
+| forecast | 1000 | hierarchicalforecast 1.5.3 | 1.73× slower (0/120) | 1.04× faster (96/120) | 1.12× slower (17/120) | 2.43× faster (120/120) |
+| forecast | 10000 | hierarchicalforecast 1.5.3 | 1.06× slower (32/120) | 1.30× faster (120/120) | 1.20× faster (115/120) | 1.76× faster (120/120) |

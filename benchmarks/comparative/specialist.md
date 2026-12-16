@@ -2,8 +2,7 @@
 
 [Comparative results](report.md#bayesian-sampling) · [Timings](specialist.json) · [Sampler diagnostics](sampling.json)
 
-Specialist comparisons were measured at `e869f16d33` on macOS arm64 with optimized development builds. The separate HMC and NUTS results remain from `b4f627743a`.
-The headline and specialist runs used the staged extension and workers built before the concurrent Rust edits listed in report.json. Those edits are excluded from these timings.
+The headline, specialist, HMC and NUTS comparisons ran at `947f9515c4` on macOS arm64 with optimized development builds.
 
 These are separate from the 14 headline workloads. The results describe one
 fixture per configuration. An agreement check applies to the quantities
@@ -123,13 +122,12 @@ is the median of three process medians in ms, with 12 paired calls per process.
 | Sequential DR, 8 decisions | 12.5577 | 0.6120 | 12.3818 | 0.6341 |
 | Sequential DR, 16 decisions | 20.4165 | 1.0990 | 19.7341 | 1.1196 |
 
-The largest cases improved by about 3%. The smaller differences may reflect
-run-to-run variation. The 10k panel and all sequential DR cases still trail
-their references.
+In this historical comparison the largest cases improved by about 3%.
+The smaller differences may reflect run-to-run variation.
 
 ## Native declaration reuse
 
-Python development extension at `e0b84e8ef3`. Nine fresh processes each ran
+Python development extension at `947f9515c4`. Nine fresh processes each ran
 `specialist.panel(1000/10000)` and `specialist.regime(2/8/16)` with 12 alternating
 timed pairs per fixture after checking agreement. All 45 checks matched.
 Times in ms show the median of process medians and their full range.
@@ -137,10 +135,11 @@ The ratio divides external by Antecedent time. [Raw pairs](declaration-reuse.jso
 
 | Case | Reference | Antecedent | Reference time | Ratio | Antecedent wins by process |
 |---|---|---:|---:|---:|---:|
-| Two-period fixed effects · 1000 subjects | PyFixest | 6.131 (5.559–13.169) | 7.988 (6.997–15.852) | 1.303× | 9/9 |
-| Two-period fixed effects · 10000 subjects | PyFixest | 43.433 (41.391–54.931) | 13.541 (13.252–27.057) | 0.312× | 0/9 |
-| Cross-fitted sequential DR · 2 decisions | SciPy OLS + NumPy scores | 6.768 (6.319–12.365) | 0.342 (0.313–0.470) | 0.051× | 0/9 |
-| Cross-fitted sequential DR · 8 decisions | SciPy OLS + NumPy scores | 11.672 (11.468–20.054) | 0.620 (0.599–0.726) | 0.053× | 0/9 |
-| Cross-fitted sequential DR · 16 decisions | SciPy OLS + NumPy scores | 18.334 (17.712–30.253) | 1.117 (1.024–1.267) | 0.061× | 0/9 |
+| Two-period fixed effects · 1000 subjects | PyFixest | 6.112 (5.952–6.230) | 8.007 (7.693–8.506) | 1.310× | 9/9 |
+| Two-period fixed effects · 10000 subjects | PyFixest | 40.920 (38.996–41.991) | 13.846 (13.285–14.207) | 0.338× | 0/9 |
+| Cross-fitted sequential DR · 2 decisions | SciPy OLS + NumPy scores | 5.092 (4.895–5.285) | 0.355 (0.310–0.388) | 0.070× | 0/9 |
+| Cross-fitted sequential DR · 8 decisions | SciPy OLS + NumPy scores | 7.158 (7.014–7.481) | 0.620 (0.568–0.649) | 0.087× | 0/9 |
+| Cross-fitted sequential DR · 16 decisions | SciPy OLS + NumPy scores | 10.211 (9.913–10.555) | 1.074 (1.026–1.133) | 0.105× | 0/9 |
 
-The ranges show substantial timing variation. These comparisons measure current workflows. Use the [controlled native runs](../performance/workflow_hotspots.md#compiled-declaration-reuse) to isolate the change.
+Across all nine processes, the 1k panel ran faster than PyFixest. The 10k panel
+and all three sequential DR cases trailed their references. The [controlled native runs](../performance/workflow_hotspots.md#compiled-declaration-reuse) isolate the earlier declaration reuse change.
