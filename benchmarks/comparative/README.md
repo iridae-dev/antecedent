@@ -105,7 +105,10 @@ normal binding and return-type costs.
 Direct Rust starts from an existing declaration and times both `Study::prepare`
 and `PreparedStudy::estimate_retained`. Prepared Rust calls `Study::prepare` once
 outside timing, then times just `estimate_retained`. Both run on the same rows
-with default diagnostics enabled. The prepared path can reuse intermediate products.
+with default diagnostics enabled. The Rust worker enables `CachePolicy::enabled(Some(4_000_000))` for both paths.
+A retained study can reuse intermediate products across rounds. In particular,
+compare the fresh adjustment and mediation columns when asking about a new fit.
+The external regression references refit each round on the supplied design.
 Python includes fresh declaration and first execution for the four analyses below.
 Prepared Python excludes both steps and times a new estimate on the retained study.
 
