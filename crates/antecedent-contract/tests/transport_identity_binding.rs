@@ -6,11 +6,13 @@
 use antecedent_contract::evidence_ledger::{
     EvidenceLedger, SourceDeclaration, SourceKind, TransportIdentity,
 };
-use antecedent_contract::interface_contract::{ContractOperation, EvidenceBasis, SupportDomain};
+use antecedent_contract::interface_contract::{
+    ConsumedPort, ContractOperation, EvidenceBasis, InterfaceContract, SupportDomain,
+};
 use antecedent_contract::provider_transport::{
     ProviderTransportSource, SourceTrustRequirement, TRANSPORT_SOURCE_PORT, TransportedClaimOffer,
-    TransportedInputPolicy, connect_bound_provider_source, hand_to_consumer_from_sources,
-    transport_source_consumer,
+    TransportedInputPolicy, connect_bound_provider_source, hand_to_consumer,
+    hand_to_consumer_from_sources, transport_source_consumer,
 };
 use antecedent_contract::{
     DistributionMeaning, ExternalCapability, ExternalScientificObject, ExternalTrustState,
@@ -206,4 +208,90 @@ fn a_handoff_names_only_providers_of_its_transport() {
         refusals[0].detail,
         antecedent_core::reason_details::provider_transport::POPULATION_NOT_A_SOURCE
     );
+}
+
+#[test]
+fn transport_sets_keep_offer_ledger_and_handoff_associations() {
+    let mut cases = Vec::new();
+    // Four independent list transformations crossed with four semantic changes.
+    for flags in 0_u16..256 {
+        let reverse_sources = flags & 1 != 0;
+        let repeat_sources = flags & 2 != 0;
+        let reverse_assumptions = flags & 4 != 0;
+        let repeat_assumptions = flags & 8 != 0;
+        let alternative = flags & 16 != 0;
+        let target = if flags & 32 == 0 { "target" } else { "other" };
+        let diagram = if flags & 64 == 0 { 7 } else { 8 };
+        let second = if flags & 128 == 0 { "trial_b" } else { "trial_c" };
+        let mut sources = vec!["trial_a", second];
+        let mut assumptions =
+            vec!["invariance", if alternative { "other assumption" } else { "selection" }];
+        if reverse_sources {
+            sources.reverse();
+        }
+        if reverse_assumptions {
+            assumptions.reverse();
+        }
+        if repeat_sources {
+            sources.push(sources[0]);
+        }
+        if repeat_assumptions {
+            assumptions.push(assumptions[0]);
+        }
+        let mut identity = transport(&sources, target, &assumptions);
+        identity.selection_diagram = digest(diagram);
+        let mut ledger = EvidenceLedger::new();
+        let source = ledger.add_source(claim_declaration(identity.clone())).unwrap();
+        let offer = TransportedClaimOffer {
+            component: "transport_result".into(),
+            port: "effect".into(),
+            quantity: quantity(target),
+            semantic_identity: "estimand:recovery_under_treatment".into(),
+            support: SupportDomain::Real,
+            operations: [ContractOperation::Mean].into_iter().collect(),
+            uncertainty: None,
+            transport: identity,
+            evidence: [antecedent_contract::evidence_ledger::SourceId::from_digest(digest(5))]
+                .into_iter()
+                .collect(),
+        };
+        let consumer = InterfaceContract {
+            component: "downstream".into(),
+            produces: vec![],
+            consumes: vec![ConsumedPort::new(
+                "effect",
+                quantity(target),
+                "estimand:recovery_under_treatment",
+                SupportDomain::Real,
+                [ContractOperation::Mean],
+            )],
+        };
+        let handoff = hand_to_consumer(
+            &offer,
+            &consumer,
+            "effect",
+            TransportedInputPolicy::AcceptsTransported,
+        )
+        .unwrap();
+        cases.push((
+            (second, target, diagram, alternative),
+            (source, offer.canonical_identity(), handoff.identity()),
+        ));
+    }
+    for (left_key, left) in &cases {
+        for (right_key, right) in &cases {
+            assert_eq!(left.0 == right.0, left_key == right_key);
+            assert_eq!(left.1 == right.1, left_key == right_key);
+            assert_eq!(left.2 == right.2, left_key == right_key);
+        }
+    }
+    for invalid in
+        [transport(&["trial_a"], "target", &[]), transport(&["target"], "target", &[INVARIANT])]
+    {
+        let error = EvidenceLedger::new().add_source(claim_declaration(invalid)).unwrap_err();
+        assert_eq!(
+            error.detail,
+            antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION
+        );
+    }
 }
