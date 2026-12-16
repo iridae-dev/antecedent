@@ -41,3 +41,8 @@ python3 benchmarks/performance/pair_resampling.py /tmp/baseline /tmp/candidate '
 | ordinary-rmst-band | 13643 | 4407 | 3.10× |
 | ordinary-cif-interval | 6634 | 2376 | 2.79× |
 | ordinary-cif-band | 8614 | 3944 | 2.18× |
+| **6. sweep delayed entries with exact per-grid counts** | | | |
+| late-rmst-interval | 13462 | 3309 | 4.07× |
+| late-rmst-band | 17014 | 4341 | 3.92× |
+| late-cif-interval | 16437 | 3583 | 4.59× |
+| late-cif-band | 18655 | 3801 | 4.91× |

@@ -507,7 +507,7 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
     // Keep per-draw validation for malformed source rows. Some draws may omit them.
     let validated =
         known_censoring.is_some_and(|known| validate_ipcw_grid(rows, known, tau, endpoint).is_ok());
-    let mut counts = if known_censoring.is_none() && delayed_entry.is_none() {
+    let mut counts = if known_censoring.is_none() {
         randomized_survival_summary(rows, tau, endpoint)
             .ok()
             .and_then(|summary| CountDraws::new(rows, &summary.times, endpoint))
