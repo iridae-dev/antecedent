@@ -301,4 +301,10 @@ seed stays with the question.
   simulation scratch space. Pre-cancelled runs preserve the compile refusal.
   The `program_identity` property describes the original admission.
 
-The prior-to-signal adapter still requires a separate lifecycle check.
+- `design.prepare(design.adapt_prior_to_signal, catalog, ...)` and
+  `design.prior_signal.prepare(catalog, ...)` retain the decoded posterior
+  sources and Rust's `compile_prior_signal_adaptation` program. Each run
+  checks declaration and artifact sizes under the current policy and
+  repeats the native mapping, compatibility, transport and overlap checks.
+  The original request digest and observations travel with the resulting
+  checked prior into downstream rankings.

@@ -351,3 +351,54 @@ def test_prior_signal_adaptation_runs_under_the_supplied_execution(monkeypatch):
     monkeypatch.setattr(Execution, "_call", spy)
     adapt(execution=Execution(seed=2))
     assert _native.adapt_prior_signal in calls
+
+
+def test_prepared_prior_preserves_lineage_and_rechecks_transport_and_overlap():
+    import json
+
+    from antecedent import Execution, ResourceLimits
+    from antecedent.errors import CausalError
+
+    source = dr.PriorSignalSource("historic", "ate", "target", ("original-study",), ("obs:1",))
+    sources = [source]
+    inputs = dict(
+        query=ac.AverageEffect("t", "y"),
+        sources=sources,
+        signal=dr.BinomialSignal(),
+        state=quantity(),
+        target_population="target",
+        prior_id="historic-prior",
+        resolution=2,
+    )
+    original = catalog()
+    expected = dr.adapt_prior_to_signal(original, **inputs)
+    plan = dr.prepare(dr.adapt_prior_to_signal, original, **inputs)
+    tiny = Execution(limits=ResourceLimits(memory_bytes=1))
+    with pytest.raises(CausalError) as fresh:
+        dr.adapt_prior_to_signal(original, execution=tiny, **inputs)
+    with pytest.raises(type(fresh.value)) as replay:
+        plan.run(execution=tiny)
+    assert str(replay.value) == str(fresh.value)
+    sources.clear()
+    for _ in range(2):
+        actual = plan.run()
+        assert actual is not expected
+        assert json.dumps(actual.diagnostics, sort_keys=True, allow_nan=False) == json.dumps(
+            expected.diagnostics, sort_keys=True, allow_nan=False
+        )
+        assert bytes(rank(actual).export()) == bytes(rank(expected).export())
+        with pytest.raises(dr.DesignRankingRefusal):
+            rank(actual, reuse=("obs:1",))
+    for options in (
+        {"sources": [replace(source, source_population="elsewhere")]},
+        {"sources": [source], "candidate_observation_ids": ["obs:1"]},
+    ):
+        request = inputs | options
+        with pytest.raises(dr.DesignRankingRefusal) as error:
+            dr.adapt_prior_to_signal(original, **request)
+        retained = dr.prepare(dr.adapt_prior_to_signal, original, **request)
+        for _ in range(2):
+            with pytest.raises(type(error.value)) as refused:
+                retained.run()
+            assert refused.value.detail == error.value.detail
+            assert refused.value.reason_code == error.value.reason_code

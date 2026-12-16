@@ -129,6 +129,7 @@ fn refusal(detail: &str, code: &str) -> String {
 }
 
 struct LoadedSources {
+    total_bytes: usize,
     refs: Vec<PriorSourceRef>,
     inputs: Vec<PriorSourceInput>,
     posterior_diagnostics: Vec<serde_json::Value>,
@@ -246,7 +247,80 @@ fn load_sources(
             None => PriorSourceRef::from_meta(meta),
         });
     }
-    Ok(Ok(LoadedSources { refs, inputs, posterior_diagnostics, observations, digests }))
+    Ok(Ok(LoadedSources {
+        total_bytes,
+        refs,
+        inputs,
+        posterior_diagnostics,
+        observations,
+        digests,
+    }))
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedPriorSignal {
+    program: antecedent::analysis::input_decision_programs::CompiledPriorSignalAdaptation,
+    family: NativeSignalFamily,
+    state: antecedent::io::quantity_wire::ScientificQuantityWire,
+    observations: Vec<String>,
+    posterior_diagnostics: Vec<serde_json::Value>,
+    digests: Vec<String>,
+    request_digest: String,
+    declared_bytes: usize,
+    artifact_bytes: usize,
+}
+
+#[pymethods]
+impl PreparedPriorSignal {
+    fn run(&self) -> PyResult<(Option<CheckedPriorSignal>, Option<String>)> {
+        crate::catch_ffi(|| {
+            check_declared_len(self.declared_bytes, "prior signal declaration")?;
+            check_declared_len(self.artifact_bytes, "prior signal artifacts")?;
+            let ctx = crate::execution_api::context(0);
+            let adapted = match self.program.execute(&ctx) {
+                Ok(adapted) => adapted,
+                Err(TerminalError::Kernel(error)) => {
+                    return Ok((None, Some(external_refusal_json(&error.to_refusal()))));
+                }
+                Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+            };
+            let DecisionPrior::Draws(rows) = &adapted.prior else {
+                return Ok((
+                    None,
+                    Some(refusal(
+                        antecedent::reason::reason_details::prior_signal::ADAPTED_PRIOR_NOT_DRAWS,
+                        "invalid_argument",
+                    )),
+                ));
+            };
+            if !rows.iter().all(|v| v.is_finite()) || !adapted.diagnostics.pooled_mean.is_finite() {
+                return Ok((
+                    None,
+                    Some(refusal(
+                        antecedent::reason::reason_details::prior_signal::NONFINITE_MAPPED_PRIOR,
+                        "invalid_argument",
+                    )),
+                ));
+            }
+            let d = &adapted.diagnostics;
+            let diagnostics_json = serde_json::json!({"source_posteriors":self.posterior_diagnostics,"prior_approximation":"deterministic_resampled_original_posterior_draws","calibration":"not_measured","source_ids":d.source_ids,"effective_weights":d.effective_weights,"draws_allocated":d.draws_allocated,"pooled_mean":d.pooled_mean,"lineage":d.lineage,"observations_checked":d.observations_checked,"overlapping_observations":d.overlapping_observations,"transport_policy_id":d.transport_policy_id,"source_digest":d.source_digest}).to_string();
+            let mut digests = self.digests.clone();
+            digests.push(d.source_digest.clone());
+            // Bind population/maps/declared observation lineage, not only numerical adapter rows.
+            digests.push(self.request_digest.clone());
+            Ok((
+                Some(CheckedPriorSignal {
+                    adapted,
+                    family: self.family,
+                    state: self.state.clone(),
+                    observations: self.observations.clone(),
+                    source_digests: digests,
+                    diagnostics_json,
+                }),
+                None,
+            ))
+        })
+    }
 }
 
 #[pyfunction]
@@ -254,6 +328,17 @@ pub(crate) fn adapt_prior_signal(
     sources: &Bound<'_, PyList>,
     request_json: &str,
 ) -> PyResult<(Option<CheckedPriorSignal>, Option<String>)> {
+    match prepare_prior_signal(sources, request_json)? {
+        (Some(program), _) => program.run(),
+        (None, reason) => Ok((None, reason)),
+    }
+}
+
+#[pyfunction]
+fn prepare_prior_signal(
+    sources: &Bound<'_, PyList>,
+    request_json: &str,
+) -> PyResult<(Option<PreparedPriorSignal>, Option<String>)> {
     crate::catch_ffi(|| {
         check_declared_size(request_json, "prior signal")?;
         let wire: RequestWire = serde_json::from_str(request_json)
@@ -284,11 +369,17 @@ pub(crate) fn adapt_prior_signal(
                 ));
             }
         };
-        let LoadedSources { refs, inputs, posterior_diagnostics, observations, mut digests } =
-            match load_sources(sources, &wire.sources)? {
-                Ok(loaded) => loaded,
-                Err(reason) => return Ok((None, Some(reason))),
-            };
+        let LoadedSources {
+            total_bytes,
+            refs,
+            inputs,
+            posterior_diagnostics,
+            observations,
+            digests,
+        } = match load_sources(sources, &wire.sources)? {
+            Ok(loaded) => loaded,
+            Err(reason) => return Ok((None, Some(reason))),
+        };
         // Preserve declared duplicate/missing inputs so the checked adapter issues its own refusal.
         if inputs.len() != wire.sources.len() {
             return Ok((
@@ -320,50 +411,25 @@ pub(crate) fn adapt_prior_signal(
             &ctx,
         )
         .map_err(crate::py_err)?;
-        let adapted = match program.execute(&ctx) {
-            Ok(adapted) => adapted,
-            Err(TerminalError::Kernel(error)) => {
-                return Ok((None, Some(external_refusal_json(&error.to_refusal()))));
-            }
-            Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
-        };
-        let DecisionPrior::Draws(rows) = &adapted.prior else {
-            return Ok((
-                None,
-                Some(refusal(
-                    antecedent::reason::reason_details::prior_signal::ADAPTED_PRIOR_NOT_DRAWS,
-                    "invalid_argument",
-                )),
-            ));
-        };
-        if !rows.iter().all(|v| v.is_finite()) || !adapted.diagnostics.pooled_mean.is_finite() {
-            return Ok((
-                None,
-                Some(refusal(
-                    antecedent::reason::reason_details::prior_signal::NONFINITE_MAPPED_PRIOR,
-                    "invalid_argument",
-                )),
-            ));
-        }
-        let d = &adapted.diagnostics;
-        let diagnostics_json = serde_json::json!({"source_posteriors":posterior_diagnostics,"prior_approximation":"deterministic_resampled_original_posterior_draws","calibration":"not_measured","source_ids":d.source_ids,"effective_weights":d.effective_weights,"draws_allocated":d.draws_allocated,"pooled_mean":d.pooled_mean,"lineage":d.lineage,"observations_checked":d.observations_checked,"overlapping_observations":d.overlapping_observations,"transport_policy_id":d.transport_policy_id,"source_digest":d.source_digest}).to_string();
-        digests.push(d.source_digest.clone());
-        // Bind population/maps/declared observation lineage, not only numerical adapter rows.
-        digests.push(antecedent::identity::blake3_hex(request_json.as_bytes()));
         Ok((
-            Some(CheckedPriorSignal {
-                adapted,
+            Some(PreparedPriorSignal {
+                program,
                 family,
                 state: wire.state,
                 observations,
-                source_digests: digests,
-                diagnostics_json,
+                posterior_diagnostics,
+                digests,
+                request_digest: antecedent::identity::blake3_hex(request_json.as_bytes()),
+                declared_bytes: request_json.len(),
+                artifact_bytes: total_bytes,
             }),
             None,
         ))
     })
 }
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedPriorSignal>()?;
+    m.add_function(wrap_pyfunction!(prepare_prior_signal, m)?)?;
     m.add_class::<CheckedPriorSignal>()?;
     m.add_function(wrap_pyfunction!(adapt_prior_signal, m)?)
 }

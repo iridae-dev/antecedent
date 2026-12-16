@@ -119,7 +119,13 @@ from .plans import (
     Sampling,
     StructurePrior,
 )
-from .prior_signal import CheckedPriorSignal, PriorSignalSource, adapt_prior_to_signal
+from .prior_signal import (
+    CheckedPriorSignal,
+    PreparedPriorSignal,
+    PriorSignalSource,
+    adapt_prior_to_signal,
+)
+from .prior_signal import prepare as _prepare_prior_signal
 from .ranking import (
     Basis,
     ConstraintViolation,
@@ -177,6 +183,12 @@ def prepare(
 ) -> PreparedExperiment: ...
 
 
+@_overload
+def prepare(
+    operation: _Callable[_P, CheckedPriorSignal], /, *args: _P.args, **kwargs: _P.kwargs
+) -> PreparedPriorSignal: ...
+
+
 def prepare(
     operation: _Callable[..., object], /, *args: _Any, **kwargs: _Any
 ) -> (
@@ -185,12 +197,15 @@ def prepare(
     | PreparedStructurePrior
     | PreparedStudyRanking
     | PreparedExperiment
+    | PreparedPriorSignal
 ):
     """Bind a design question before scoring, identifying graphs or searching routes.
 
     Use the original operation and its arguments, for example
     ``design.prepare(design.rank_designs, candidates, prior=prior).run()``.
     """
+    if operation is adapt_prior_to_signal:
+        return _prepare_prior_signal(*args, **kwargs)
     if operation is plan_experiment:
         return planning.prepare(*args, **kwargs)
     if (
@@ -208,7 +223,7 @@ def prepare(
     if operation == StructurePrior.from_graphs:
         return StructurePrior.prepare(*args, **kwargs)
     raise _CausalTypeError(
-        "expected design.rank_designs, design.rank_studies, design.evidence_plan, StructurePrior.from_graphs or an experiment planning operation"
+        "expected design.rank_designs, design.rank_studies, design.evidence_plan, StructurePrior.from_graphs, design.adapt_prior_to_signal or an experiment planning operation"
     )
 
 
@@ -309,5 +324,6 @@ __all__ = [
     "rank_studies",
     "PreparedStudyRanking",
     "PreparedExperiment",
+    "PreparedPriorSignal",
     "prepare_study_ranking",
 ]

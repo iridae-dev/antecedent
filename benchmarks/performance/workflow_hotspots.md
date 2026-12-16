@@ -1042,3 +1042,20 @@ Every result matched the original sorted finite JSON signature including
 the measurement record and simulation. The simulation repeats on every
 call. Tests exercised changed thread counts, cancellation, a one-byte
 budget and retry. The sample size solver dominates its case.
+
+### Prior-to-signal adaptation
+
+Same python_planning.py protocol and f30c72f913 baseline as experiment
+planning. Median µs for a retained two-state original posterior, varying
+the number of mapped draws. Diagnostics and the complete downstream
+ranking artifact were compared outside the timed adaptation.
+
+| Resolution | Previous fresh | Prepare | Fresh | Retained | Fresh / retained |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2 | 112.3 | 76.1 | 118.8 | 37.8 | 3.14× |
+| 1,024 | 126.2 | 71.6 | 131.5 | 48.1 | 2.73× |
+
+Fresh calls slowed by 4–6% in this run. Both previous-binding signatures
+matched, including source digests and evidence lineage. All 287 focused
+Python tests passed across the two families, including refusals for
+undeclared transport, reused evidence and insufficient memory.

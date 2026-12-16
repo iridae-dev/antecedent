@@ -5469,7 +5469,7 @@ reason = "A compiled-program entry with no Python entry of its own yet; it compu
 rust = "antecedent::analysis::input_decision_programs::compile_prior_signal_adaptation"
 kind = "fn"
 status = "bound"
-python = "native:python/src/prior_signal_api.rs"
+python = "antecedent.design.prior_signal.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::input_decision_programs::compile_producer_carrier_ranking"

@@ -1,4 +1,4 @@
-"""Measure experiment planning with python/tests on PYTHONPATH."""
+"""Measure experiment planning and prior adaptation with python/tests on PYTHONPATH."""
 
 import hashlib
 import json
@@ -6,11 +6,15 @@ from dataclasses import asdict
 from statistics import median
 from time import perf_counter_ns
 
+import antecedent as ant
+import test_prior_signal_bridge as prior
 from antecedent import design
 from antecedent.design import planning
 
 
 def signature(result):
+    if isinstance(result, design.CheckedPriorSignal):
+        return result.diagnostics, bytes(prior.rank(result).export()).hex()
     return asdict(result)
 
 
@@ -68,3 +72,20 @@ compare(
     200,
     simulation=planning.Simulation(replicates=64, seed=5),
 )
+for resolution in (2, 1024):
+    compare(
+        f"Prior{resolution}",
+        design.adapt_prior_to_signal,
+        prior.catalog(),
+        query=ant.AverageEffect("t", "y"),
+        sources=[
+            design.PriorSignalSource(
+                "historic", "ate", "target", ("original-study",), ("obs:1",)
+            )
+        ],
+        signal=design.BinomialSignal(),
+        state=prior.quantity(),
+        target_population="target",
+        prior_id="historic-prior",
+        resolution=resolution,
+    )

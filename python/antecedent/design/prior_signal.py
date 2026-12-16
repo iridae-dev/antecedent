@@ -117,6 +117,93 @@ def adapt_prior_to_signal(
     and request declarations are bounded to 16 MiB and 64 sources. ``execution`` is the
     :class:`~antecedent.Execution` the adaptation runs under.
     """
+    payload, text = _prior_request(
+        catalog,
+        query=query,
+        sources=sources,
+        signal=signal,
+        state=state,
+        target_population=target_population,
+        prior_id=prior_id,
+        variables=variables,
+        transport_policy_id=transport_policy_id,
+        candidate_observation_ids=candidate_observation_ids,
+        resolution=resolution,
+    )
+    native, refusal = resolve_execution(execution)._call(_native.adapt_prior_signal, payload, text)
+    raise_refusal(refusal, _refusal_type)
+    assert native is not None
+    return CheckedPriorSignal._from_native(native, signal, prior_id)
+
+
+def prepare(
+    catalog: PriorCatalog,
+    *,
+    query: Any,
+    sources: Sequence[PriorSignalSource],
+    signal: GaussianMeanSignal | BinomialSignal,
+    state: ScientificQuantity,
+    target_population: str,
+    prior_id: str,
+    variables: Sequence[str] = (),
+    transport_policy_id: str | None = None,
+    candidate_observation_ids: Sequence[str] = (),
+    resolution: int = 1024,
+    execution: Execution | None = None,
+) -> PreparedPriorSignal:
+    """Decode and bind the original catalog before mapping posterior draws."""
+    payload, text = _prior_request(
+        catalog,
+        query=query,
+        sources=sources,
+        signal=signal,
+        state=state,
+        target_population=target_population,
+        prior_id=prior_id,
+        variables=variables,
+        transport_policy_id=transport_policy_id,
+        candidate_observation_ids=candidate_observation_ids,
+        resolution=resolution,
+    )
+    policy = resolve_execution(execution)
+    native, refusal = policy._call(_native.prepare_prior_signal, payload, text)
+    raise_refusal(refusal, _refusal_type)
+    assert native is not None
+    return PreparedPriorSignal(native, signal, prior_id, policy)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedPriorSignal:
+    """Original posterior sources bound to a fixed target and signal declaration."""
+
+    _program: _native.PreparedPriorSignal
+    _signal: GaussianMeanSignal | BinomialSignal
+    _prior_id: str
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> CheckedPriorSignal:
+        """Recheck applicability, map draws and return fresh diagnostics and lineage."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        native, refusal = policy._call(self._program.run)
+        raise_refusal(refusal, _refusal_type)
+        assert native is not None
+        return CheckedPriorSignal._from_native(native, self._signal, self._prior_id)
+
+
+def _prior_request(
+    catalog: PriorCatalog,
+    *,
+    query: Any,
+    sources: Sequence[PriorSignalSource],
+    signal: GaussianMeanSignal | BinomialSignal,
+    state: ScientificQuantity,
+    target_population: str,
+    prior_id: str,
+    variables: Sequence[str] = (),
+    transport_policy_id: str | None = None,
+    candidate_observation_ids: Sequence[str] = (),
+    resolution: int = 1024,
+) -> tuple[list[dict[str, Any]], str]:
     if not isinstance(state, ScientificQuantity):
         raise CausalTypeError("state must be a ScientificQuantity")
     if not isinstance(catalog, PriorCatalog):
@@ -160,10 +247,13 @@ def adapt_prior_to_signal(
         text = json.dumps(request, allow_nan=False)
     except (TypeError, ValueError) as error:
         raise CausalValueError("invalid prior signal declaration") from error
-    native, refusal = resolve_execution(execution)._call(_native.adapt_prior_signal, payload, text)
-    raise_refusal(refusal, _refusal_type)
-    assert native is not None
-    return CheckedPriorSignal._from_native(native, signal, prior_id)
+    return payload, text
 
 
-__all__ = ["CheckedPriorSignal", "PriorSignalSource", "adapt_prior_to_signal"]
+__all__ = [
+    "prepare",
+    "PreparedPriorSignal",
+    "CheckedPriorSignal",
+    "PriorSignalSource",
+    "adapt_prior_to_signal",
+]
