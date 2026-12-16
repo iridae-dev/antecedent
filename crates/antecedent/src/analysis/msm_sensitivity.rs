@@ -97,13 +97,7 @@ pub fn published_msm_ate_bounds(
         ctx,
         crate::planner::lowered::ProgramCell::MsmBoundsEstimate,
         "msm_ate_bounds_at",
-        {
-            let mut declaration = crate::analysis::supplied_identity::Declaration::new(
-                "antecedent.msm_sensitivity.bounds.v2",
-            );
-            declaration.field("strata", strata).field("lambda", &lambda);
-            declaration.finish()
-        },
+        bounds_question(strata, lambda),
     )
     .map_err(|error| antecedent_validate::MsmSensitivityError {
         code: error.code(),
@@ -139,15 +133,7 @@ pub fn msm_sensitivity(
         ctx,
         crate::planner::lowered::ProgramCell::MsmBoundsEstimate,
         "msm_sensitivity",
-        {
-            let mut declaration = crate::analysis::supplied_identity::Declaration::new(
-                "antecedent.msm_sensitivity.grid.v2",
-            );
-            declaration
-                .field("strata", strata)
-                .field("spec", &crate::analysis::supplied_identity::Digest(spec_identity(spec)));
-            declaration.finish()
-        },
+        grid_question(strata, spec),
     )
     .map_err(|error| MsmSensitivityError {
         code: error.code(),
@@ -157,6 +143,75 @@ pub fn msm_sensitivity(
     publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
         antecedent_validate::msm_ate_sensitivity(strata, spec)
     }))
+}
+
+fn bounds_question(strata: &[MsmStratum], lambda: f64) -> [u8; 32] {
+    let mut declaration = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.msm_sensitivity.bounds.v2",
+    );
+    declaration.field("strata", strata).field("lambda", &lambda);
+    declaration.finish()
+}
+
+fn grid_question(strata: &[MsmStratum], spec: &MsmSensitivitySpec) -> [u8; 32] {
+    let mut declaration =
+        crate::analysis::supplied_identity::Declaration::new("antecedent.msm_sensitivity.grid.v2");
+    declaration
+        .field("strata", strata)
+        .field("spec", &crate::analysis::supplied_identity::Digest(spec_identity(spec)));
+    declaration.finish()
+}
+
+fn unsupported(error: antecedent_core::NotSupported) -> MsmSensitivityError {
+    MsmSensitivityError { code: error.code(), detail: error.detail, message: error.to_string() }
+}
+
+/// Bind one exact sensitivity coordinate and its stratum laws.
+///
+/// # Errors
+/// Returns a compiler refusal if this program cannot be admitted.
+pub fn prepare_msm_ate_bounds(
+    strata: Vec<MsmStratum>,
+    lambda: f64,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<MsmPoint, MsmSensitivityError>, crate::CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        crate::planner::lowered::ProgramCell::MsmBoundsEstimate,
+        "msm_ate_bounds_at",
+        bounds_question(&strata, lambda),
+        unsupported,
+        move |_| antecedent_io::msm_sensitivity_adapter::msm_ate_bounds_at(&strata, lambda),
+    )
+}
+
+/// Bind a declared grid, strata and tipping-point request without evaluating bounds.
+///
+/// # Errors
+/// Returns a compiler refusal if this program cannot be admitted.
+pub fn prepare_msm_sensitivity(
+    strata: Vec<MsmStratum>,
+    spec: MsmSensitivitySpec,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<MsmSensitivityResult, MsmSensitivityError>, crate::CausalError>
+{
+    super::PreparedCalculation::bind(
+        ctx,
+        crate::planner::lowered::ProgramCell::MsmBoundsEstimate,
+        "msm_sensitivity",
+        grid_question(&strata, &spec),
+        unsupported,
+        move |scoped| {
+            if scoped.cancellation.is_cancelled() {
+                return Err(MsmSensitivityError {
+                    code: "execution_cancelled",
+                    detail: antecedent_core::reason_details::msm_sensitivity::CANCELLED,
+                    message: "the execution context is cancelled".to_owned(),
+                });
+            }
+            antecedent_validate::msm_ate_sensitivity(&strata, &spec)
+        },
+    )
 }
 
 /// The sensitivity artifact of a result.

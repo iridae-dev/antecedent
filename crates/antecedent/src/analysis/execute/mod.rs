@@ -383,7 +383,9 @@ mod gcm_bootstrap;
 mod posterior_witness_state;
 mod randomized_fit;
 mod randomized_quantile_path;
-pub use randomized_quantile_path::published_randomized_quantile_on_grid;
+pub use randomized_quantile_path::{
+    prepare_randomized_quantile_on_grid, published_randomized_quantile_on_grid,
+};
 mod randomized_trial;
 mod rollout_finish;
 mod structural_zero;

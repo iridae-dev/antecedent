@@ -512,6 +512,49 @@ pub fn sampled_decision_estimate(
     }))
 }
 
+/// Retain the selection problem with its declared noise dependence.
+///
+/// # Errors
+/// Returns a compiler refusal if this program cannot be admitted.
+pub fn prepare_selection_aware_winners_curse(
+    estimates: Vec<McEstimate>,
+    n_considered: u64,
+    noise_dependence: NoiseDependence,
+    in_sample_value: f64,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<WinnersCurseBound, ReliabilityError>, CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        ProgramCell::DecisionReliabilitySelectionAwareEvaluation,
+        "selection_aware_winners_curse",
+        winners_curse_question(&estimates, n_considered, noise_dependence, in_sample_value),
+        |refusal| ReliabilityError::RouteNotSupported { message: refusal.message().to_owned() },
+        move |_| winners_curse_bound(&estimates, n_considered, noise_dependence, in_sample_value),
+    )
+}
+
+/// Retain the utility stream and batch plan without estimating the functional.
+///
+/// # Errors
+/// Returns a compiler refusal if this program cannot be admitted.
+pub fn prepare_sampled_decision_estimate(
+    values: Vec<f64>,
+    weights: Option<Vec<f64>>,
+    dependence: WithinStreamDependence,
+    plan: BatchPlan,
+    functional: Functional,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<FunctionalEstimate, ReliabilityError>, CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        ProgramCell::DecisionReliabilityAssessment,
+        "sampled_decision_estimate",
+        sampled_estimate_question(&values, weights.as_deref(), dependence, plan, &functional),
+        |refusal| ReliabilityError::RouteNotSupported { message: refusal.message().to_owned() },
+        move |_| estimate(&values, weights.as_deref(), dependence, plan, &functional),
+    )
+}
+
 #[cfg(test)]
 mod site_tests {
     use super::*;

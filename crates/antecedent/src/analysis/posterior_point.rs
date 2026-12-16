@@ -5,26 +5,28 @@
 
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::EstimationError;
-use antecedent_estimate::categorical_treatment::{
+pub use antecedent_estimate::categorical_treatment::{
     CategoricalTreatmentInput, CategoricalTreatmentSpec, LevelScale, MonotonicityDirection,
 };
 use antecedent_estimate::mechanism_discrepancy::MechanismSummary;
-use antecedent_estimate::posterior_mean::{
+pub use antecedent_estimate::posterior_mean::{
     DirichletNamespace, LocalQuadraticNamespace, PosteriorRequest, ScalarNamespace, ScoreNamespace,
+};
+use antecedent_estimate::posterior_mean::{
     categorical_treatment_posterior, covariance_entry_posterior, dirichlet_posterior_mean,
     dirichlet_supported_mean, known_variance_posterior, latent_class_effect_posterior,
     learned_continuous_score_posterior, local_quadratic_posterior, mechanism_coefficient_posterior,
     mediation_coefficient_posterior, normal_mean_posterior, score_contrast_posterior,
     smoothed_dose_score_posterior, vector_treatment_posterior,
 };
-use antecedent_estimate::vector_treatment::{DesignSummary, VectorTreatmentInput};
+pub use antecedent_estimate::vector_treatment::{DesignSummary, VectorTreatmentInput};
 use antecedent_validate::msm_sensitivity::{MsmStratum, msm_dirichlet_posterior};
 
 use crate::analysis::supplied_identity::{Canonical, Declaration};
 use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use antecedent_core::CanonicalWriter;
-use antecedent_estimate::vector_treatment::{NamedColumn, TreatmentColumn};
+pub use antecedent_estimate::vector_treatment::{NamedColumn, TreatmentColumn};
 
 fn publish<T>(
     ctx: &ExecutionContext,
@@ -687,6 +689,310 @@ pub fn marginal_structural_model(
         "posterior_point::marginal_structural_model",
         marginal_structural_model_question(strata, request),
         msm_dirichlet_posterior(strata, request),
+    )
+}
+
+/// Bind the inputs of [`vector_treatment`] without computing the posterior mean.
+///
+/// # Errors
+/// Returns the compiler's refusal if the program cannot be admitted.
+pub fn prepare_vector_treatment(
+    input: VectorTreatmentInput<'static>,
+    request: PosteriorRequest,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<Vec<f64>, EstimationError>, crate::CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        ProgramCell::VectorTreatmentBayesian,
+        "posterior_point::vector_treatment",
+        vector_treatment_question(&input, request),
+        Into::into,
+        move |_| vector_treatment_posterior(&input, request),
+    )
+}
+
+/// Bind the inputs of [`categorical_treatment`] without computing the posterior mean.
+///
+/// # Errors
+/// Returns the compiler's refusal if the program cannot be admitted.
+pub fn prepare_categorical_treatment(
+    input: CategoricalTreatmentInput<'static>,
+    spec: CategoricalTreatmentSpec,
+    request: PosteriorRequest,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<Vec<f64>, EstimationError>, crate::CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        ProgramCell::CategoricalTreatmentBayesian,
+        "posterior_point::categorical_treatment",
+        categorical_treatment_question(&input, &spec, request),
+        Into::into,
+        move |_| categorical_treatment_posterior(&input, &spec, request),
+    )
+}
+
+/// Bind the inputs of [`local_quadratic`] without computing the posterior mean.
+///
+/// # Errors
+/// Returns the compiler's refusal if the program cannot be admitted.
+pub fn prepare_local_quadratic(
+    dose: Vec<f64>,
+    outcome: Vec<f64>,
+    at: f64,
+    bandwidth: f64,
+    request: PosteriorRequest,
+    namespace: LocalQuadraticNamespace,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<(f64, f64), EstimationError>, crate::CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        quadratic_cell(namespace),
+        "posterior_point::local_quadratic",
+        local_quadratic_question(&dose, &outcome, at, bandwidth, request, namespace),
+        Into::into,
+        move |_| local_quadratic_posterior(&dose, &outcome, at, bandwidth, request, namespace),
+    )
+}
+
+/// Bind the inputs of [`dirichlet_mean`] without computing the posterior mean.
+///
+/// # Errors
+/// Returns the compiler's refusal if the program cannot be admitted.
+pub fn prepare_dirichlet_mean(
+    weights: Vec<f64>,
+    request: PosteriorRequest,
+    namespace: DirichletNamespace,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<Vec<f64>, EstimationError>, crate::CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        dirichlet_cell(namespace),
+        "posterior_point::dirichlet_mean",
+        dirichlet_question("posterior_point::dirichlet_mean", &weights, request, namespace),
+        Into::into,
+        move |_| dirichlet_posterior_mean(&weights, request, namespace),
+    )
+}
+
+/// Bind the inputs of [`dirichlet_supported`] without computing the posterior mean.
+///
+/// # Errors
+/// Returns the compiler's refusal if the program cannot be admitted.
+pub fn prepare_dirichlet_supported(
+    probabilities: Vec<f64>,
+    request: PosteriorRequest,
+    namespace: DirichletNamespace,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<Vec<f64>, EstimationError>, crate::CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        dirichlet_cell(namespace),
+        "posterior_point::dirichlet_supported",
+        dirichlet_question(
+            "posterior_point::dirichlet_supported",
+            &probabilities,
+            request,
+            namespace,
+        ),
+        Into::into,
+        move |_| dirichlet_supported_mean(&probabilities, request, namespace),
+    )
+}
+
+/// Bind the inputs of [`normal_mean`] without computing the posterior mean.
+///
+/// # Errors
+/// Returns the compiler's refusal if the program cannot be admitted.
+pub fn prepare_normal_mean(
+    values: Vec<f64>,
+    request: PosteriorRequest,
+    namespace: ScalarNamespace,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<f64, EstimationError>, crate::CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        scalar_cell(namespace),
+        "posterior_point::normal_mean",
+        normal_mean_question(&values, request, namespace),
+        Into::into,
+        move |_| normal_mean_posterior(&values, request, namespace),
+    )
+}
+
+/// Bind the inputs of [`known_variance`] without computing the posterior mean.
+///
+/// # Errors
+/// Returns the compiler's refusal if the program cannot be admitted.
+pub fn prepare_known_variance(
+    point: f64,
+    variance: f64,
+    request: PosteriorRequest,
+    namespace: ScalarNamespace,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<f64, EstimationError>, crate::CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        scalar_cell(namespace),
+        "posterior_point::known_variance",
+        known_variance_question(point, variance, request, namespace),
+        Into::into,
+        move |_| known_variance_posterior(point, variance, request, namespace),
+    )
+}
+
+/// Bind the inputs of [`covariance_entries`] without computing the posterior mean.
+///
+/// # Errors
+/// Returns the compiler's refusal if the program cannot be admitted.
+pub fn prepare_covariance_entries(
+    entries: Vec<f64>,
+    sampling_variances: Vec<f64>,
+    request: PosteriorRequest,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<Vec<f64>, EstimationError>, crate::CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        ProgramCell::SharedScenarioCovarianceBayesian,
+        "posterior_point::covariance_entries",
+        covariance_entries_question(&entries, &sampling_variances, request),
+        Into::into,
+        move |_| covariance_entry_posterior(&entries, &sampling_variances, request),
+    )
+}
+
+/// Bind the inputs of [`score_contrast`] without computing the posterior mean.
+///
+/// # Errors
+/// Returns the compiler's refusal if the program cannot be admitted.
+pub fn prepare_score_contrast(
+    control: Vec<f64>,
+    treated: Vec<f64>,
+    request: PosteriorRequest,
+    namespace: ScoreNamespace,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<f64, EstimationError>, crate::CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        score_cell(namespace),
+        "posterior_point::score_contrast",
+        score_contrast_question(&control, &treated, request, namespace),
+        Into::into,
+        move |_| score_contrast_posterior(&control, &treated, request, namespace),
+    )
+}
+
+/// Bind the inputs of [`mechanism_coefficients`] without computing the posterior mean.
+///
+/// # Errors
+/// Returns the compiler's refusal if the program cannot be admitted.
+pub fn prepare_mechanism_coefficients(
+    summary: MechanismSummary,
+    request: PosteriorRequest,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<Vec<f64>, EstimationError>, crate::CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        ProgramCell::MechanismDiscrepancyBayesian,
+        "posterior_point::mechanism_coefficients",
+        mechanism_coefficients_question(&summary, request),
+        Into::into,
+        move |_| mechanism_coefficient_posterior(&summary, request),
+    )
+}
+
+/// Bind the inputs of [`learned_continuous`] without computing the posterior mean.
+///
+/// # Errors
+/// Returns the compiler's refusal if the program cannot be admitted.
+pub fn prepare_learned_continuous(
+    scores: Vec<f64>,
+    request: PosteriorRequest,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<f64, EstimationError>, crate::CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        ProgramCell::LearnedContinuousTrialBayesian,
+        "posterior_point::learned_continuous",
+        learned_continuous_question(&scores, request),
+        Into::into,
+        move |_| learned_continuous_score_posterior(&scores, request),
+    )
+}
+
+/// Bind the inputs of [`smoothed_dose`] without computing the posterior mean.
+///
+/// # Errors
+/// Returns the compiler's refusal if the program cannot be admitted.
+pub fn prepare_smoothed_dose(
+    grids: Vec<Vec<f64>>,
+    request: PosteriorRequest,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<Vec<f64>, EstimationError>, crate::CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        ProgramCell::SmoothedDoseResponseBayesian,
+        "posterior_point::smoothed_dose",
+        smoothed_dose_question(&grids, request),
+        Into::into,
+        move |_| smoothed_dose_score_posterior(&grids, request),
+    )
+}
+
+/// Bind the inputs of [`latent_class`] without computing the posterior mean.
+///
+/// # Errors
+/// Returns the compiler's refusal if the program cannot be admitted.
+pub fn prepare_latent_class(
+    designs: Vec<DesignSummary>,
+    request: PosteriorRequest,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<Vec<f64>, EstimationError>, crate::CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        ProgramCell::LatentClassEffectsBayesian,
+        "posterior_point::latent_class",
+        latent_class_question(&designs, request),
+        Into::into,
+        move |_| latent_class_effect_posterior(&designs, request),
+    )
+}
+
+/// Bind the inputs of [`mediation_coefficients`] without computing the posterior mean.
+///
+/// # Errors
+/// Returns the compiler's refusal if the program cannot be admitted.
+pub fn prepare_mediation_coefficients(
+    mediator: DesignSummary,
+    outcome: DesignSummary,
+    request: PosteriorRequest,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<(Vec<f64>, Vec<f64>), EstimationError>, crate::CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        ProgramCell::NonlinearMediationBayesian,
+        "posterior_point::mediation_coefficients",
+        mediation_coefficients_question(&mediator, &outcome, request),
+        Into::into,
+        move |_| mediation_coefficient_posterior(&mediator, &outcome, request),
+    )
+}
+
+/// Bind the inputs of [`marginal_structural_model`] without computing the posterior mean.
+///
+/// # Errors
+/// Returns the compiler's refusal if the program cannot be admitted.
+pub fn prepare_marginal_structural_model(
+    strata: Vec<MsmStratum>,
+    request: PosteriorRequest,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<f64, EstimationError>, crate::CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        ProgramCell::MarginalStructuralModelBayesian,
+        "posterior_point::marginal_structural_model",
+        marginal_structural_model_question(&strata, request),
+        Into::into,
+        move |_| msm_dirichlet_posterior(&strata, request),
     )
 }
 

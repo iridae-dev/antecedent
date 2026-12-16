@@ -316,6 +316,8 @@ pub mod per_population_discovery;
 pub mod planning;
 pub mod posterior_boundaries;
 pub mod posterior_point;
+mod prepared_calculation;
+pub use prepared_calculation::PreparedCalculation;
 pub mod predictive_assessment;
 pub mod preference_decision;
 pub mod preference_learning_programs;
@@ -359,8 +361,8 @@ mod statistical;
 pub mod structure_members;
 pub mod structure_route;
 mod structure_stability;
-pub use execute::published_randomized_quantile_on_grid;
-pub use structure_stability::published_stability_frequencies;
+pub use execute::{prepare_randomized_quantile_on_grid, published_randomized_quantile_on_grid};
+pub use structure_stability::{prepare_stability_frequencies, published_stability_frequencies};
 pub mod target_validation;
 pub mod temporal_counterfactual;
 mod temporal_extensions;
@@ -845,3 +847,6 @@ macro_rules! assert_chain_fixture {
 
 #[cfg(test)]
 use assert_chain_fixture;
+
+/// Quantile effect returned by the declared-grid calculation.
+pub use antecedent_estimate::randomized_quantile::RandomizedQuantileEffect;

@@ -1741,7 +1741,9 @@ pub mod nested_markov_bayesian {
 /// Bounded binary nested-Markov likelihood pilot (record `discovery.binary_nested_markov_pilot`).
 pub mod nested_markov_binary {
     pub use antecedent_estimate::nested_markov_binary::{
-        AdmgDeclaration, FitOptions, NestedMarkovInput, PilotReport, Regime, RegimeCounts,
+        AdmgDeclaration, ConstraintStatus, FitDiagnostics, FitMethod, FitOptions,
+        IdentificationStanding, InferenceStanding, LikelihoodFitStanding, NestedMarkovInput,
+        NestedMarkovRefusal, PilotReport, Regime, RegimeCounts,
     };
 
     use crate::analysis::supplied_identity::{Canonical, Declaration, SetOf};
@@ -1817,6 +1819,44 @@ pub mod nested_markov_binary {
         publication.finish(antecedent_estimate::nested_markov_binary::evaluate_nested_markov_pilot(
             input, options, &scoped,
         ))
+    }
+
+    /// Bind the binary graph, counts and optimizer options without running the fit.
+    ///
+    /// # Errors
+    /// Returns a compiler refusal if this program cannot be admitted.
+    pub fn prepare_nested_markov_pilot(
+        input: NestedMarkovInput,
+        options: FitOptions,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<
+        crate::analysis::PreparedCalculation<
+            PilotReport,
+            Box<antecedent_estimate::nested_markov_binary::NestedMarkovRefusal>,
+        >,
+        crate::CausalError,
+    > {
+        crate::analysis::PreparedCalculation::bind(
+            ctx,
+            crate::planner::lowered::ProgramCell::BinaryNestedMarkovPilot,
+            "evaluate_nested_markov_pilot",
+            pilot_question(&input, &options),
+            |error| {
+                Box::new(antecedent_estimate::nested_markov_binary::NestedMarkovRefusal {
+                    error: antecedent_estimate::EstimationError::refused(
+                        error.code(),
+                        error.to_string(),
+                    ),
+                    diagnostics: None,
+                    route: None,
+                })
+            },
+            move |scoped| {
+                antecedent_estimate::nested_markov_binary::evaluate_nested_markov_pilot(
+                    &input, &options, scoped,
+                )
+            },
+        )
     }
 
     #[cfg(test)]

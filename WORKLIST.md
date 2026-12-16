@@ -2692,6 +2692,8 @@ The [measurements](benchmarks/performance/workflow_hotspots/evidence_and_predict
 separate reading existing obligations from deriving them again. Rolling
 assessments recheck evidence and seal a new artifact on every execution.
 
+Rust supplied calculations now retain the lowered question and owned inputs for posterior means, sensitivity, decision diagnostics, quantiles, stability and the binary pilot. Four engineering tests compare original and retained outputs. See benchmarks/performance/workflow_hotspots/supplied_calculations.md.
+
 **2. Present one public lifecycle.** These examples show the intended Python idiom.
 
 ```python

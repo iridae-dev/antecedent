@@ -403,6 +403,33 @@ pub fn published_stability_frequencies(
     )
 }
 
+/// Retain a reference and the successful resamples, preserving failed mass.
+///
+/// # Errors
+/// Returns a compiler refusal if this program cannot be admitted.
+pub fn prepare_stability_frequencies(
+    reference: CanonicalStructure,
+    resamples: Vec<CanonicalStructure>,
+    requested: u32,
+    ctx: &ExecutionContext,
+) -> Result<super::PreparedCalculation<StructureStability, CausalError>, CausalError> {
+    super::PreparedCalculation::bind(
+        ctx,
+        crate::planner::lowered::ProgramCell::StructureStabilityFrequencies,
+        "tabulate",
+        stability_question(
+            reference.identity(),
+            &resamples.iter().map(CanonicalStructure::identity).collect::<Vec<_>>(),
+            requested,
+        ),
+        |error| CausalError::Compile { message: error.to_string() },
+        move |_| {
+            StructureStability::tabulate(reference.clone(), &resamples, requested)
+                .map_err(|error| CausalError::Compile { message: error.to_string() })
+        },
+    )
+}
+
 #[cfg(test)]
 mod question_tests {
     use super::*;

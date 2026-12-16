@@ -174,6 +174,31 @@ pub fn published_randomized_quantile_on_grid(
     }))
 }
 
+/// Retain the supplied arms, rows, threshold order and quantile level.
+///
+/// # Errors
+/// Returns a compiler refusal if this program cannot be admitted.
+pub fn prepare_randomized_quantile_on_grid(
+    outcome: Vec<f64>,
+    treated: Vec<bool>,
+    thresholds: Vec<f64>,
+    tau: f64,
+    ctx: &ExecutionContext,
+) -> Result<crate::analysis::PreparedCalculation<RandomizedQuantileEffect, CausalError>, CausalError>
+{
+    crate::analysis::PreparedCalculation::bind(
+        ctx,
+        crate::planner::lowered::ProgramCell::RandomizedQuantileGrid,
+        "randomized_quantile_effect_on_grid",
+        quantile_grid_question(&outcome, &treated, &thresholds, tau),
+        |error| refuse(error.code(), error.detail, &error.to_string()),
+        move |_| {
+            randomized_quantile_effect_on_grid(&outcome, &treated, &thresholds, tau)
+                .map_err(CausalError::Estimate)
+        },
+    )
+}
+
 #[cfg(test)]
 mod question_tests {
     use super::quantile_grid_question;
