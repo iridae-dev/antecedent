@@ -24,8 +24,8 @@
 //!   numbers changed;
 //! * `withdrawn`: a version a claim rests on was retired, a source of its evidence was
 //!   withdrawn, or the claim moved to a revision that changed the target, a context,
-//!   the population, the horizon or the structure while keeping the identification
-//!   derivation it had;
+//!   the population, the horizon or the structure without supplying a new
+//!   identification derivation;
 //! * `still_valid`: nothing it rests on changed.
 //!
 //! Revalidation never edits a scene: it compares two and reports, so a withdrawn claim
@@ -288,7 +288,7 @@ pub enum RevisionReason {
         classes: String,
     },
     /// The claim moved to a revision that needs a new identification derivation, and
-    /// it kept the one it had.
+    /// no replacement derivation was supplied.
     RequiresReidentification {
         /// The claim.
         claim: String,
@@ -558,7 +558,8 @@ fn lineage_effects(
         let Some(before) = previous.claim(&claim.key) else { continue };
         if claim.route != RevisionRoute::ModelConditional
             || before.route != RevisionRoute::ModelConditional
-            || claim.derivation != before.derivation
+            // Losing a derivation cannot satisfy a new identification obligation.
+            || (claim.derivation.is_some() && claim.derivation != before.derivation)
         {
             continue;
         }
@@ -665,8 +666,8 @@ fn withdrawal_reason(kind: WithdrawalKind, origin: &str, detail: &str) -> Revisi
 /// `mechanism:<hex>`, `source:<hex>`). A withdrawal from any place wins.
 ///
 /// A claim that moved to a version whose revision changed the target, a context, the
-/// population, the horizon or the structure, and kept the identification derivation it
-/// had, is withdrawn with [`RevisionReason::RequiresReidentification`]; a claim that
+/// population, the horizon or the structure, and lacks a new identification
+/// derivation, is withdrawn with [`RevisionReason::RequiresReidentification`]; a claim that
 /// carries a new derivation is recomputed.
 ///
 /// # Errors

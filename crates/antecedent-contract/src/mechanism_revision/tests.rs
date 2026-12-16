@@ -1547,3 +1547,54 @@ fn an_overlap_the_ledger_cannot_compute_is_refused_across_steps() {
     ));
     assert_eq!(details, [detail::MEMBERSHIP_VALIDATION_OVERLAP_UNKNOWN]);
 }
+
+#[test]
+fn revision_needs_fresh_identification_and_current_support() {
+    for changes_horizon in [false, true] {
+        let mut w = world();
+        let mut before = scene(&w.lineage, &[w.y1], 1);
+        // Only the effect depends on the version directly. The decision must
+        // inherit any withdrawal solely through its dependency on the effect.
+        before.claims[1].versions.clear();
+        let s2 = add(&mut w.ledger, "refit rows", 10..30);
+        let mut next = mech("y", "fit:2", &s2.to_hex());
+        if changes_horizon {
+            next.output.horizon = 3;
+        }
+        let y2 = w.lineage.apply(MechanismRevision::refit(w.y1, next)).unwrap();
+        for previous in [None, Some(digest(1))] {
+            before.claims[0].derivation = previous;
+            for current in [None, Some(digest(1)), Some(digest(2))] {
+                for support in 0..4 {
+                    let mut after = scene(&w.lineage, &[y2], 1);
+                    after.claims[0].derivation = current;
+                    after.claims[1].versions.clear();
+                    for i in 0..2 {
+                        if support & (1 << i) != 0 {
+                            after.claims[i].support =
+                                SupportStanding::Unsupported { coordinates: vec!["site_z".into()] };
+                        }
+                    }
+                    let result = classify_all(&w, &before, &after);
+                    let renewed = current.is_some() && current != previous;
+                    let invalid = changes_horizon && !renewed;
+                    for (key, unsupported) in
+                        [("effect", support & 1 != 0), ("decision", support != 0)]
+                    {
+                        let expected = if invalid || unsupported {
+                            Revalidation::Withdrawn
+                        } else {
+                            Revalidation::Recompute
+                        };
+                        assert_eq!(
+                            result.claim(key).unwrap().class,
+                            expected,
+                            "revision standing mismatch: {key}, horizon change {changes_horizon}, previous {previous:?}, current {current:?}, support mask {support}"
+                        );
+                    }
+                    assert_eq!(result.claim("graph_only").unwrap().class, Revalidation::StillValid);
+                }
+            }
+        }
+    }
+}

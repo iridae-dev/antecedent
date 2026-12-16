@@ -134,7 +134,7 @@ A `MechanismRevisionScene` is a lineage and the claims resting on it. `RevisionV
 |----------|------|
 | `still_valid` | nothing the claim rests on changed; this includes every claim on the parent of a specialization and every claim identified from the graph alone |
 | `recompute` | a version it rests on was superseded, a source of its evidence was superseded, replaced or updated, or it moved to a refitted version under a derivation the revision does not invalidate |
-| `withdrawn` | a version it rests on was retired, a source of its evidence was withdrawn, or it moved to a version that needs re-identification while keeping the derivation it had |
+| `withdrawn` | a version it rests on was retired, a source of its evidence was withdrawn, or it moved to a version that needs re-identification without supplying a new derivation. Removing the old derivation still requires re-identification. |
 
 A withdrawn claim keeps its earlier numbers untouched; classification edits nothing. `require_valid` returns `mechanism_revision.claim_not_valid` with the standing and reasons.
 

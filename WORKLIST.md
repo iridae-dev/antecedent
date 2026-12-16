@@ -3590,6 +3590,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - The bridge and strict and lossless converters exercised six obligation kinds by four assumption statuses. Checked bound source records, invalid identifier refusals and digest-keyed fallback provenance. Both strengthened comparisons passed under exact instrumentation.
 - Profiled all 192 parent and derived status pairs across three domain axes. Exercised mean and sampling capabilities at two provider trust levels and checked calibration and native-data standing. Both production comparisons passed.
 - Executed the real loader after replacing the contract section with resealed alternatives for each of the three domain fields. Replay, host projection, retained binding and lossy projection all refused to restore the altered standing.
+- Progress: A removed identification derivation used to count as renewal after a change of horizon. Require a present replacement before allowing recomputation. Checked 48 combinations of horizon, previous and current derivation and support. Decisions depend on the effect alone and graph-only claims stay valid. All 59 mechanism revision tests passed.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
