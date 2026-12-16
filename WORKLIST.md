@@ -2686,6 +2686,12 @@ declared-grid randomized quantiles now have retained execution. The
 [35-case benchmark](benchmarks/performance/workflow_hotspots/joint_and_supplied.md)
 separates preparation from execution and checks the corresponding results.
 
+Evidence obligations, predictive assessment, calibration, paired score variance,
+drift, case scoring and sampled decision diagnostics now support retained runs.
+The [measurements](benchmarks/performance/workflow_hotspots/evidence_and_predictive.md)
+separate reading existing obligations from deriving them again. Rolling
+assessments recheck evidence and seal a new artifact on every execution.
+
 **2. Present one public lifecycle.** These examples show the intended Python idiom.
 
 ```python
