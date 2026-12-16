@@ -839,6 +839,64 @@ mod tests {
         assert!(EvidenceEnvelope::try_new(units, UncertaintyAxes::absent()).is_err());
     }
 
+    #[test]
+    fn combined_invalid_coordinates_remain_refused_until_each_is_repaired() {
+        // The binding validates syntax, not whether external records are current or match.
+        // Exercise all combinations so an earlier failure cannot hide a missing check.
+        for mask in 0u16..1024 {
+            let mut candidate = binding();
+            if mask & 1 != 0 {
+                candidate.world.world_id = " ".into();
+            }
+            if mask & 2 != 0 {
+                candidate.world.time_id = " ".into();
+            }
+            if mask & 4 != 0 {
+                candidate.premises = Arc::from([Arc::from("b"), Arc::from("a")]);
+            }
+            if mask & 8 != 0 {
+                candidate.origins.source = Some(" ".into());
+            }
+            if mask & 16 != 0 {
+                candidate.origins.selection = Some(" ".into());
+            }
+            if mask & 32 != 0 {
+                candidate.origins.training = Some(" ".into());
+            }
+            if mask & 64 != 0 {
+                candidate.origins.prior = Some(" ".into());
+            }
+            if mask & 128 != 0 {
+                candidate.support.domain_id = " ".into();
+            }
+            let label = if mask & 256 == 0 { "present" } else { " " };
+            candidate.calibration = if mask & 512 == 0 {
+                EvidenceCalibration::Calibrated { record_id: label.into() }
+            } else {
+                EvidenceCalibration::Unstated { reason: label.into() }
+            };
+            let expected = match (mask & 511).trailing_zeros() {
+                0 => Some("evidence_envelope.world"),
+                1 => Some("evidence_envelope.time"),
+                2 => Some("evidence_envelope.premises"),
+                3..=6 => Some("evidence_envelope.origin"),
+                7 => Some("evidence_envelope.support"),
+                8 => Some("evidence_envelope.calibration"),
+                _ => None,
+            };
+            assert_eq!(
+                candidate.validate().err().map(|error| error.detail),
+                expected,
+                "binding refusal: mask {mask}"
+            );
+            assert_eq!(
+                EvidenceEnvelope::try_new(candidate, UncertaintyAxes::absent()).is_ok(),
+                expected.is_none(),
+                "envelope admission: mask {mask}"
+            );
+        }
+    }
+
     // Identity site `contract.evidence_envelope.write_binding` (assurance/identity/identity_sites.toml):
     // structural premises are a set admitted only in canonical (strictly increasing) order, so
     // no envelope can be built whose identity depends on listing order.

@@ -3733,6 +3733,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Added 96 calibration cases crossing four declarations, local coordinate agreement, six upstream conditions and blocking. Distinguish an upstream coordinate mismatch from a changed record, a sibling holding, explicit loss and absence. Check lineage, authority and withdrawal separately. Rust execution awaits the joint checkpoint.
 - Progress: Added public graph revalidation checks across two inherited calibration edges and an independent sibling. Exercise mismatched coordinates, explicit upstream withdrawal, restored declarations requiring recomputation and an unchanged graph. The fixture checks loss of prior authority separately from restored lineage. Pending consolidated execution.
 - Progress: Added 960 compatibility comparisons covering all five operations across three parent orders and six independent mismatch flags. Check all six identification strengths and three valid mass splits over two parents and a child in both parent orders, plus simultaneous mass and domain upgrades. Pending consolidated execution.
+- Progress: Added 1,024 combinations covering world, time, premise order, four origin fields, support and both calibrated and unstated record requirements. Check the first specific refusal and the public constructor independently. This covers binding syntax only. Pending consolidated execution.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
