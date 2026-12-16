@@ -188,3 +188,33 @@ def test_msm_refuses_bad_weights_rank_deficiency_and_duplicate_subjects():
                 ),
             )
         )
+
+
+@pytest.mark.parametrize("n", [63, 64, 1000])
+def test_sequential_dr_snapshots_strided_and_repeated_rows_bitwise(n):
+    q = np.zeros((n, 4))[:, ::-2]
+    q[-1, 0] = -0.0
+    q[n // 2, 1] = np.nextafter(0.0, 1.0)
+    expected = q.tobytes()
+    policy = np.array([True, False])
+    probabilities = np.full((n, 2), 0.5)
+    folds = [i % 2 for i in range(n)]
+    query = LongitudinalRegime(
+        outcome="y",
+        method="sequential_dr",
+        treatment_history=np.tile(policy, (n, 1)),
+        actions=policy,
+        treatment_probabilities=probabilities,
+        subject_ids=[f"s{i}" for i in range(n)],
+        fold_ids=folds,
+        prediction_fold_ids=folds,
+        excluded_fold_predictions=True,
+        observation_history=np.ones((n, 2), dtype=bool),
+        q_predictions=q,
+    )
+    q.fill(1.0)
+    policy.fill(False)
+    probabilities.fill(0.1)
+    assert np.asarray(query.q_predictions).tobytes() == expected
+    assert query.actions == ((True, False),) * n
+    assert query.treatment_probabilities == ((0.5, 0.5),) * n

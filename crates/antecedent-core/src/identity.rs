@@ -186,13 +186,22 @@ impl CanonicalWriter {
 
     /// A count-prefixed sequence of reals: the length as a word, then each `to_bits` word.
     pub fn reals(&mut self, values: &[f64]) -> &mut Self {
+        self.mapped_words(values, f64::to_bits)
+    }
+
+    /// Count-prefixed canonical words, with large updates batched for BLAKE3.
+    pub(crate) fn mapped_words<T: Copy>(
+        &mut self,
+        values: &[T],
+        word: impl Fn(T) -> u64,
+    ) -> &mut Self {
         framing::frame_count(&mut self.hasher, values.len());
         if values.len() < 32 {
             for &value in values {
-                self.real(value);
+                self.word(word(value));
             }
         } else {
-            hash_real_frames(&mut self.hasher, values);
+            hash_word_frames(&mut self.hasher, values, word);
         }
         self
     }
@@ -300,7 +309,7 @@ impl CanonicalWriter {
 // the size of updates to BLAKE3 changes. Isolate the stack buffer from
 // small fields and recursive callers of the writer.
 #[inline(never)]
-fn hash_real_frames(hasher: &mut blake3::Hasher, values: &[f64]) {
+fn hash_word_frames<T: Copy>(hasher: &mut blake3::Hasher, values: &[T], word: impl Fn(T) -> u64) {
     const WORDS: usize = 1024;
     const BLOCK: usize = WORDS * 8;
     struct Buffer {
@@ -327,7 +336,7 @@ fn hash_real_frames(hasher: &mut blake3::Hasher, values: &[f64]) {
         let (chunk, rest) = remaining.split_at(take);
         remaining = rest;
         for &value in chunk {
-            framing::frame_real_bits(&mut buffer, value.to_bits());
+            framing::frame_word(&mut buffer, word(value));
         }
         let sent = buffer.used.min(limit);
         hasher.update(&buffer.bytes[..sent]);
@@ -828,6 +837,31 @@ impl ReusableProduct {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn buffered_flags_and_indices_match_scalar_words() {
+        use crate::canonical_encode::{encode_flags, encode_u32s};
+
+        for n in [0, 1, 31, 32, 33, 1023, 1024, 1025, 16000] {
+            let flags: Vec<_> = (0..n).map(|i| i % 3 == 0).collect();
+            let indices: Vec<_> = (0..n).map(|i| u32::MAX - i).collect();
+            for len in 8168..8185 {
+                let mut reference = CanonicalWriter::new(&"t".repeat(len));
+                let mut actual = reference.clone();
+                reference.word(u64::from(n));
+                for &flag in &flags {
+                    reference.word(u64::from(flag));
+                }
+                reference.word(u64::from(n));
+                for &index in &indices {
+                    reference.word(u64::from(index));
+                }
+                encode_flags(&mut actual, &flags);
+                encode_u32s(&mut actual, &indices);
+                assert_eq!(actual.finish(), reference.finish(), "tag={len}, n={n}");
+            }
+        }
+    }
+
     #[test]
     fn buffered_reals_match_individual_frames_across_chunk_boundaries() {
         let values: Vec<_> = [

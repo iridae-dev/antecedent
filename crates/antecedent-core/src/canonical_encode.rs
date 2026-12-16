@@ -110,18 +110,12 @@ pub(crate) fn encode_usizes(writer: &mut CanonicalWriter, values: &[usize]) {
 
 /// A length-prefixed list of flags in the order given.
 pub(crate) fn encode_flags(writer: &mut CanonicalWriter, values: &[bool]) {
-    writer.word(count(values.len()));
-    for value in values {
-        writer.word(flag(*value));
-    }
+    writer.mapped_words(values, flag);
 }
 
 /// A length-prefixed list of unsigned 32-bit values in the order given.
 pub(crate) fn encode_u32s(writer: &mut CanonicalWriter, values: &[u32]) {
-    writer.word(count(values.len()));
-    for value in values {
-        writer.word(u64::from(*value));
-    }
+    writer.mapped_words(values, u64::from);
 }
 
 /// A length-prefixed list of signed 64-bit values in the order given.

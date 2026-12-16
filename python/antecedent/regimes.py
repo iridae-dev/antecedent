@@ -130,6 +130,10 @@ LongitudinalCalibrationDesign = Literal[
 ]
 
 
+def _is_binary(values: np.ndarray) -> bool:
+    return values.dtype == np.bool_ or bool(np.isin(values, (0, 1, False, True)).all())
+
+
 @dataclass(frozen=True, slots=True, weakref_slot=True)
 class LongitudinalRegime:
     """Prespecified binary regime over complete subject histories.
@@ -232,7 +236,7 @@ class LongitudinalRegime:
             )
         object.__setattr__(self, "covariates", covariates)
         history = np.asarray(self.treatment_history)
-        if history.ndim != 2 or not history.size or not np.isin(history, (0, 1, False, True)).all():
+        if history.ndim != 2 or not history.size or not _is_binary(history):
             raise CausalValueError(
                 "treatment_history must be a non-empty binary subject-by-period array"
             )
@@ -334,7 +338,7 @@ class LongitudinalRegime:
             if (
                 observation is None
                 or observation.shape != (n, periods)
-                or not np.isin(observation, (0, 1, False, True)).all()
+                or not _is_binary(observation)
             ):
                 raise CausalValueError(
                     "sequential_dr requires binary subject-by-period observation history"
@@ -346,7 +350,7 @@ class LongitudinalRegime:
         actions = np.asarray(self.actions)
         if actions.shape == (periods,):
             actions = np.broadcast_to(actions, (n, periods))
-        if actions.shape != (n, periods) or not np.isin(actions, (0, 1, False, True)).all():
+        if actions.shape != (n, periods) or not _is_binary(actions):
             raise CausalValueError(
                 "actions must be binary, with one period row or one subject-by-period row"
             )
@@ -365,7 +369,7 @@ class LongitudinalRegime:
             if self.outcome_observed is None
             else np.asarray(self.outcome_observed)
         )
-        if observed.shape != (n,) or not np.isin(observed, (0, 1, False, True)).all():
+        if observed.shape != (n,) or not _is_binary(observed):
             raise CausalValueError("outcome_observed must contain one binary value per subject")
         ids = tuple(self.subject_ids)
         if (

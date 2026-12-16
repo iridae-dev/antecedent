@@ -78,6 +78,14 @@ def freeze(value: Any) -> Any:
                 return snapshot
             value = snapshot
         return tuple(item if type(item) in _ATOMIC_TYPES else freeze(item) for item in value)
+    # Fold ownership and other scalar pairs need no recursive transformation.
+    if (
+        kind is tuple
+        and len(value) == 2
+        and type(value[0]) in _ATOMIC_TYPES
+        and type(value[1]) in _ATOMIC_TYPES
+    ):
+        return value
     if is_retained_frozen(value):
         return value
     if kind is tuple:
@@ -150,8 +158,22 @@ def frozen_rows(owner: Any, matrix: np.ndarray) -> tuple[tuple[Any, ...], ...]:
     """Detach a validated bool or binary64 matrix as ordinary immutable tuples."""
     if matrix.ndim != 2 or matrix.dtype not in (np.dtype(bool), np.dtype(float)):
         raise TypeError("expected a binary or float64 matrix")
-    # ndarray.tolist converts the scalars in C and preserves binary64 bits.
-    rows = tuple(map(tuple, np.asarray(matrix).tolist()))
+    array = np.asarray(matrix)
+    n, periods = array.shape
+    if n >= 64 and periods:
+        # Broadcast policies and constant probability histories can share a
+        # detached tuple. Compare the snapshot as bits so signed zero and NaN
+        # payloads survive, even when the source is strided or later mutated.
+        snapshot = array.copy(order="C")
+        bits = snapshot.view(np.uint64) if array.dtype == np.float64 else snapshot
+        if np.all(bits == bits[0]):
+            rows = (tuple(snapshot[0].tolist()),) * n
+        else:
+            # Group one flat conversion without allocating n temporary lists.
+            values = iter(snapshot.ravel().tolist())
+            rows = tuple(zip(*([values] * periods), strict=True))
+    else:
+        rows = tuple(map(tuple, array.tolist()))
     _register(owner, [rows], scalar_rows=True)
     return rows
 
