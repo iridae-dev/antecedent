@@ -43,6 +43,10 @@ fn columns(rows: usize, covariates: usize) -> (Vec<f64>, Vec<Vec<f64>>, Vec<f64>
 }
 
 fn run(rows: usize, covariates: usize) -> MeasurementRecord {
+    run_with_selection(rows, covariates, &[])
+}
+
+fn run_with_selection(rows: usize, covariates: usize, selection: &[usize]) -> MeasurementRecord {
     let (treatment, z, outcome) = columns(rows, covariates);
     let refs: Vec<(VariableId, &[f64])> = z
         .iter()
@@ -50,7 +54,7 @@ fn run(rows: usize, covariates: usize) -> MeasurementRecord {
         .map(|(k, c)| (VariableId::from_raw(k as u32 + 2), c.as_slice()))
         .collect();
     let (result, record) = measure(&ExecutionContext::for_tests(5), &NativeProbe, || {
-        let design = CompiledDesign::linear_adjustment(&treatment, &refs, &outcome, &[])?;
+        let design = CompiledDesign::linear_adjustment(&treatment, &refs, &outcome, selection)?;
         let coefficients = FaerBackend.least_squares_coefficients(
             &design.matrix,
             design.nrows,
@@ -64,11 +68,10 @@ fn run(rows: usize, covariates: usize) -> MeasurementRecord {
     record
 }
 
-/// Bytes `linear_adjustment` copies for these shapes: the three input columns plus the
-/// covariates into the matrix, then the matrix, outcome and selection into shared storage.
+/// Treatment, covariates and outcome are copied once. The intercept
+/// and default row indices are generated directly in their final buffers.
 fn designed_copy_bytes(rows: usize, covariates: usize) -> u64 {
-    let columns = 2 + covariates;
-    (rows * columns * 8 + rows * (columns + 3) * 8) as u64
+    (rows * (2 + covariates) * size_of::<f64>()) as u64
 }
 
 #[test]
@@ -83,6 +86,9 @@ fn copied_and_allocated_bytes_follow_the_design_the_engine_built() {
     assert_eq!(small.copy_bytes, designed_copy_bytes(400, 2));
     assert_eq!(more_rows.copy_bytes, designed_copy_bytes(1600, 2));
     assert_eq!(more_columns.copy_bytes, designed_copy_bytes(400, 8));
+    let selection: Vec<usize> = (0..400).rev().collect();
+    let selected = run_with_selection(400, 2, &selection);
+    assert_eq!(selected.copy_bytes, small.copy_bytes + size_of_val(selection.as_slice()) as u64);
     assert_eq!(more_rows.copy_bytes, 4 * small.copy_bytes);
     assert!(more_columns.copy_bytes > small.copy_bytes);
 
