@@ -168,7 +168,7 @@ theorem frame_presence_spec (s : List U8) (present : Bool) :
     framing.frame_presence log s present ⦃ r => r = s ++ presenceBytes present ⦄ := by
   unfold framing.frame_presence
   simp only [lift, bind_ok]
-  cases present <;> simpa [presenceBytes, core.convert.num.FromU64Bool.from] using frame_word_spec s _
+  cases present <;> simp only [presenceBytes, core.convert.num.FromU64Bool.from] <;> apply frame_word_spec
 
 theorem frame_real_bits_spec (s : List U8) (bits : U64) :
     framing.frame_real_bits log s bits ⦃ r => r = s ++ wordBytes bits ⦄ := by
