@@ -115,3 +115,70 @@ Against 9cf92315b3, solve into the bottom output and handle a verified identity 
 | draw-512x25 | 2823 | 2798 | 1.01× |
 | project-512x25 | 3613 | 3352 | 1.08× |
 | combined-512x25 | 6415 | 6116 | 1.05× |
+
+## Temporal mediation against baseline
+
+Both bias kernel changes together. Ten focused tests passed.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| scores-1024 | 4553 | 2598 | 1.75× |
+| bias-1024 | 16507 | 14441 | 1.14× |
+| scores-1025 | 4588 | 2571 | 1.78× |
+| bias-1025 | 16384 | 14456 | 1.13× |
+| scores-4097 | 5555 | 2851 | 1.95× |
+| bias-4097 | 14790 | 12099 | 1.22× |
+| scores-10000 | 6503 | 3243 | 2.01× |
+| bias-10000 | 15967 | 12764 | 1.25× |
+| scores-50000 | 9122 | 4419 | 2.06× |
+| bias-50000 | 15839 | 11107 | 1.43× |
+
+## Adjustment diagnostics against baseline
+
+Both diagnostic changes together. Mode 0 has continuous values and mode 1 has repeated values with missingness.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| profile-1000x3-0 | 1077 | 445 | 2.42× |
+| profile-1000x3-1 | 975 | 934 | 1.04× |
+| profile-10000x3-0 | 4941 | 1776 | 2.78× |
+| profile-10000x3-1 | 3959 | 3800 | 1.04× |
+| profile-10000x6-0 | 7798 | 3460 | 2.25× |
+| profile-10000x6-1 | 7075 | 6554 | 1.08× |
+| profile-100000x4-0 | 11790 | 8391 | 1.41× |
+| profile-100000x4-1 | 11176 | 10942 | 1.02× |
+| profile-4096x12-0 | 12955 | 5813 | 2.23× |
+| profile-4096x12-1 | 12633 | 11447 | 1.10× |
+
+## Forecast reconciliation against baseline
+
+Both projection changes together. Gaussian draws retain the same stream and arithmetic. The unchanged draw control varied by up to 5%.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| draw-8192x3 | 4106 | 4179 | 0.98× |
+| project-8192x3 | 3541 | 2566 | 1.38× |
+| combined-8192x3 | 7632 | 6690 | 1.14× |
+| draw-4096x5 | 3417 | 3589 | 0.95× |
+| project-4096x5 | 3844 | 2320 | 1.66× |
+| combined-4096x5 | 7350 | 5879 | 1.25× |
+| draw-2048x9 | 3265 | 3426 | 0.95× |
+| project-2048x9 | 4185 | 3005 | 1.39× |
+| combined-2048x9 | 7593 | 6296 | 1.21× |
+| draw-512x25 | 2735 | 2811 | 0.97× |
+| project-512x25 | 4212 | 3367 | 1.25× |
+| combined-512x25 | 6836 | 6078 | 1.12× |
+
+## Linear adjustment with a prepared study
+
+The prepared probe links the existing release facade. The revision argument selects its fixture only. These measurements used libantecedent-9f812653a132cedf.rlib before the diagnostic changes. They isolate API choices and cannot measure the effect of those changes. Build with kind=prepared and run the executable directly. Each timing on stderr covers five calls. The table gives median microseconds per call across eleven processes.
+
+The confounded SCM uses seed 73, an explicit graph, linear adjustment, default diagnostics, no bootstrap and no refuters. The retained estimate matched the full run's ATE bits. The other table uses seed 74 and the same schema, constructed once outside timing and reused for all five calls.
+
+| Rows | Full run | Prepare | Retained estimate | Estimate on other table |
+| ---: | ---: | ---: | ---: | ---: |
+| 1000 | 501.8 | 351.4 | 61.0 | 126.0 |
+| 10000 | 2049.4 | 1287.2 | 354.4 | 957.6 |
+| 100000 | 12056.8 | 5022.0 | 3333.4 | 9432.8 |
+
+At 10,000 rows full run time was 5.78× the retained estimate time and 2.14× the other-table estimate time. Retained estimates can reuse the original fit. For a comparison that refits a prepared regression design, time preparation separately on both sides and rotate equivalent same-schema tables through prepared.estimate. Report retained reuse separately. Preparation still counts toward one-off latency.
