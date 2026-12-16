@@ -128,6 +128,28 @@ class LimitationsTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "test"):
                     binding(body.replace("selected", "gone"))
 
+    def test_operation_owners_include_every_family_and_correspondence_gap(self):
+        key = "operation/combine/limit"
+
+        def obligation(records, checks):
+            return limits.Obligation("source", dict(records=records, checks=checks), "one")
+
+        direct = [{"binds": "code"}]
+        mixed = obligation(["identity.combine", "ledger.entry"], direct)
+        self.assertEqual(limits.disposition(key, mixed), ("assigned", ["FA-10", "FA-15", "FA-18"]))
+        with (
+            patch.object(limits, "OPEN_WORK", {"FA-10", "FA-18"}),
+            self.assertRaisesRegex(ValueError, "FA-15"),
+        ):
+            limits.checkpoint({key: mixed})
+        for checks, expected in [(direct, ["FA-10"]), ([{"binds": "model"}], ["FA-10", "FA-18"])]:
+            row = obligation(["identity.combine"], checks)
+            self.assertEqual(limits.disposition(key, row), ("assigned", expected))
+        tests = obligation([], [{"kind": "test", "test": "python:test.py::selected"}])
+        self.assertEqual(limits.disposition(key, tests), ("assigned", ["FA-18"]))
+        with self.assertRaisesRegex(ValueError, "unclassified"):
+            limits.disposition(key, obligation(["unknown.property"], direct))
+
     def test_assignment_lifecycle(self):
         self.assertEqual(limits.validate(self.live, self.checked), [])
         with (

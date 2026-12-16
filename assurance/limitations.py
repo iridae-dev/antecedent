@@ -170,10 +170,15 @@ def operation_obligations(index, operations, proof_bindings):
                 if ref not in test_tokens:
                     test_tokens[ref] = operation_test_binding(index, ref)
                 tests[ref] = test_tokens[ref]
+            elif (check["binds"] not in {"code", "model", "none"} or not check["names"]
+                  or any(not isinstance(name, str) or not name.strip() for name in check["names"])):
+                raise ValueError(f"{oid}: malformed formal evidence")
+        if not tests and not any(c.get("binds") in {"code", "model"} for c in checks):
+            raise ValueError(f"{oid}: no linked test or bound check")
         binding = [op["file"], op["item"], token, op["implementation"], checks, links, tests]
         if not op["limitations"]:
             reason = op.get("empty", {}).get("limitations")
-            direct = [c for c in checks if c.get("binds") == "code" and c.get("scope")
+            direct = [c for c in checks if c.get("binds") == "code" and isinstance(c.get("scope"), str) and c["scope"].strip()
                       and c["kind"] in {"verified_implementation", "bounded_model_check"}]
             if not direct or not isinstance(reason, str) or not reason.strip():
                 raise ValueError(f"{oid}: empty limitations need a reason and a code-bound scope")
@@ -182,7 +187,7 @@ def operation_obligations(index, operations, proof_bindings):
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{oid}: empty limitation")
             yield (f"operation/{oid}/{digest(value)[:16]}",
-                   dict(limit=value, records=records), binding)
+                   dict(limit=value, records=records, checks=checks), binding)
     missing = verified.keys() - seen
     if missing:
         raise ValueError(f"missing operation records: {sorted(missing)}")
@@ -329,10 +334,16 @@ def disposition(key, row):
         return "bounded", row.detail["reason"]
     elif category == "operation":
         owners = {proof_owner(record) for record in row.detail["records"]}
-        # Unbound or multi-family operations require producer correspondence review.
         if None in owners:
             raise ValueError(f"{key}: unclassified proof owner")
-        owner = next(iter(owners)) if len(owners) == 1 else "FA-18"
+        checks = row.detail["checks"]
+        # A selector or a model alone leaves production correspondence open.
+        # Mixed families also need their joint correspondence reviewed.
+        if len(owners) != 1 or not any(c.get("binds") == "code" for c in checks):
+            owners.add("FA-18")
+        if not owners <= OPEN_WORK:
+            raise ValueError(f"{key}: no open assignment for {sorted(owners - OPEN_WORK)}")
+        return "assigned", sorted(owners)
     elif category in {"case", "mutation"}:
         owner = "FA-12"
     elif category in {"identity", "standing", "collection", "candidate", "review", "source"}:
@@ -342,7 +353,7 @@ def disposition(key, row):
         owner = None
     if owner not in OPEN_WORK:
         raise ValueError(f"{key}: no open assignment ({owner})")
-    return "assigned", owner
+    return "assigned", [owner]
 
 
 def checkpoint(live):
@@ -351,7 +362,9 @@ def checkpoint(live):
     for key, row in sorted(live.items()):
         state, reason = disposition(key, row)
         group = key.partition("/")[0]
-        groups.setdefault(group, []).append((key, row.binding, state, reason))
+        # Keep existing single-owner checkpoints stable.
+        value = reason[0] if state == "assigned" and len(reason) == 1 else reason
+        groups.setdefault(group, []).append((key, row.binding, state, value))
     return {group: {"count": len(rows), "sha256": digest(rows)}
             for group, rows in groups.items()}
 
@@ -414,11 +427,12 @@ def main():
     counts = Counter()
     for key, row in sorted(live.items()):
         state, reason = disposition(key, row)
-        if args.owner and args.owner != reason:
+        owners = reason if state == "assigned" else []
+        if args.owner and args.owner not in owners:
             continue
-        counts[reason if state == "assigned" else state] += 1
+        counts.update(owners or [state])
         if args.json:
-            print(json.dumps(dict(id=key, state=state, reason=reason, **vars(row)), sort_keys=True))
+            print(json.dumps(dict(id=key, state=state, owners=owners, reason=reason if not owners else None, **vars(row)), sort_keys=True))
         elif args.owner:
             print(key, row.detail)
     if not args.json:
