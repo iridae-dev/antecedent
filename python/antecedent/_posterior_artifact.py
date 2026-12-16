@@ -132,6 +132,12 @@ class ConsumedPosterior(ScientificResult):
         return float(self._native.unidentified_mass)
 
     @property
+    def unevaluable_mass(self) -> float | None:
+        """Unevaluable mass, or None when the historical record did not retain it."""
+        value = self._native.unevaluable_mass
+        return None if value is None else float(value)
+
+    @property
     def subsampled_out_mass(self) -> float:
         return float(self._native.subsampled_out_mass)
 
@@ -216,6 +222,7 @@ class ConsumedPosterior(ScientificResult):
             "backend_id": self.backend_id,
             "identification": self.identification,
             "unidentified_mass": self.unidentified_mass,
+            "unevaluable_mass": self.unevaluable_mass,
             "subsampled_out_mass": self.subsampled_out_mass,
             "converged": self.converged,
             "hessian_condition": self.hessian_condition,

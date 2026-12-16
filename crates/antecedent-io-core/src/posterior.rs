@@ -9,9 +9,63 @@ use serde::{Deserialize, Serialize};
 
 use crate::container::{ArtifactManifest, EncodedArtifact, SectionBytes, section_descriptor};
 use crate::convert::{from_cbor, to_cbor};
+
 use crate::error::IoError;
 use crate::replay_tolerance::{ReplayNonFinite, ReplayScale, ReplayTolerance};
 use crate::wire::{ArtifactKind, ProvenanceWire, SemanticVersion};
+
+/// Scoped format for posteriors that report nonzero unevaluable mass.
+pub const UNEVALUABLE_MASS_FORMAT: crate::wire::FormatVersion =
+    crate::wire::FormatVersion { major: 0, minor: 6 };
+
+const LEGACY_META: &str = "posterior.meta";
+const EXTENDED_META: &str = "posterior.meta.v2";
+
+// A distinct section also protects old direct decoders that bypass migration.
+fn metadata_section(manifest: &ArtifactManifest) -> Result<&'static str, IoError> {
+    check_posterior_format(manifest)?;
+    let (selected, other) = if manifest.format_version == UNEVALUABLE_MASS_FORMAT {
+        (EXTENDED_META, LEGACY_META)
+    } else {
+        (LEGACY_META, EXTENDED_META)
+    };
+    if manifest.sections.iter().any(|d| d.id == other) {
+        return Err(IoError::Convert("posterior metadata contradicts its format".into()));
+    }
+    Ok(selected)
+}
+
+fn check_posterior_format(manifest: &ArtifactManifest) -> Result<(), IoError> {
+    let version = manifest.format_version;
+    let minimum = manifest.minimum_reader_version;
+    if version == UNEVALUABLE_MASS_FORMAT
+        && minimum == version
+        && manifest.artifact_kind == ArtifactKind::CausalPosterior
+    {
+        return Ok(());
+    }
+    if !crate::migrate::is_supported_source(version)
+        || (minimum.major, minimum.minor)
+            > (crate::migrate::STABLE_FORMAT.major, crate::migrate::STABLE_FORMAT.minor)
+    {
+        return Err(IoError::UnsupportedFormat { major: version.major, minor: version.minor });
+    }
+    Ok(())
+}
+
+fn check_mass_format(
+    meta: &CausalPosteriorWire,
+    manifest: &ArtifactManifest,
+) -> Result<(), IoError> {
+    if meta.unevaluable_mass.is_some_and(|mass| mass != 0.0)
+        != (manifest.format_version == UNEVALUABLE_MASS_FORMAT)
+    {
+        return Err(IoError::Convert(
+            "posterior format 0.6 requires and preserves nonzero unevaluable mass".into(),
+        ));
+    }
+    Ok(())
+}
 
 /// Quantity kind on the wire.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -57,6 +111,9 @@ pub struct CausalPosteriorWire {
     pub identification: String,
     /// Unidentified graph mass retained.
     pub unidentified_mass: f64,
+    /// Failed graph mass, or absent when a historical artifact did not report it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unevaluable_mass: Option<f64>,
     /// Identified graph mass a latency tier left out of the envelope subsample
     /// (never evaluated; not unidentified). Omitted when zero; artifacts written
     /// before this field decode as zero.
@@ -78,6 +135,17 @@ pub struct CausalPosteriorWire {
     /// A physical fact about the run, so it takes no part in any identity.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preparation: Option<PosteriorPreparationWire>,
+}
+
+impl CausalPosteriorWire {
+    /// Whether the posterior reports zero mass outside the evaluated mixture.
+    /// This does not establish convergence, identification or authority to reuse draws.
+    #[must_use]
+    pub fn has_complete_mass(&self) -> bool {
+        self.unidentified_mass == 0.0
+            && self.unevaluable_mass == Some(0.0)
+            && self.subsampled_out_mass == 0.0
+    }
 }
 
 /// Preparation receipt summary recorded on a posterior.
@@ -154,6 +222,13 @@ pub fn validate_posterior_meta(
              after unidentified mass"
                 .into(),
         ));
+    }
+    if meta.unevaluable_mass.is_some_and(|mass| {
+        !mass.is_finite()
+            || !(0.0..=1.0).contains(&mass)
+            || meta.unidentified_mass + meta.subsampled_out_mass + mass > 1.0 + 1e-9
+    }) {
+        return Err(IoError::Convert("posterior unevaluable mass must lie in [0,1] and the reported masses must sum to at most one".into()));
     }
     if meta.backend_id.trim().is_empty() || meta.n_draws == 0 {
         return Err(IoError::Convert(
@@ -277,12 +352,15 @@ pub fn encode_posterior_artifact(
     }
     let meta_bytes = to_cbor(meta)?;
     let draw_bytes = crate::artifact_codec::f64s_to_le_bytes(draws_colmajor);
-    let meta_desc = section_descriptor("posterior.meta", "application/cbor", &meta_bytes);
+    let extended = meta.unevaluable_mass.is_some_and(|mass| mass != 0.0);
+    let section = if extended { EXTENDED_META } else { LEGACY_META };
+    let meta_desc = section_descriptor(section, "application/cbor", &meta_bytes);
     let draw_desc = section_descriptor("posterior.draws", "application/octet-stream", &draw_bytes);
+    let format = if extended { UNEVALUABLE_MASS_FORMAT } else { crate::migrate::STABLE_FORMAT };
     Ok(EncodedArtifact {
         manifest: ArtifactManifest {
-            format_version: crate::migrate::STABLE_FORMAT,
-            minimum_reader_version: crate::migrate::STABLE_FORMAT,
+            format_version: format,
+            minimum_reader_version: format,
             artifact_kind: ArtifactKind::CausalPosterior,
             library_version: SemanticVersion::from_crate_version(library_version)?,
             artifact_id: artifact_id.into(),
@@ -290,7 +368,7 @@ pub fn encode_posterior_artifact(
             provenance: ProvenanceWire { note: "causal_posterior".into() },
         },
         sections: vec![
-            SectionBytes::new("posterior.meta", meta_bytes),
+            SectionBytes::new(section, meta_bytes),
             SectionBytes::new("posterior.draws", draw_bytes),
         ],
     })
@@ -319,7 +397,9 @@ fn posterior_sections(artifact: &EncodedArtifact) -> Result<(CausalPosteriorWire
             .find(|section| section.id == id)
             .ok_or_else(|| IoError::Convert(format!("missing {id}")))
     };
-    let meta = decode_posterior_meta(&section("posterior.meta")?.data)?;
+    let id = metadata_section(&artifact.manifest)?;
+    let meta = decode_posterior_meta(&section(id)?.data)?;
+    check_mass_format(&meta, &artifact.manifest)?;
     let draws = section("posterior.draws")?.data.as_ref();
     if draws.len() % size_of::<f64>() != 0 {
         return Err(IoError::Convert("posterior.draws not multiple of 8".into()));
@@ -360,8 +440,11 @@ fn load_posterior_meta<R: std::io::Read + std::io::Seek>(
     reader: &mut crate::reader::ArtifactReader<R>,
 ) -> Result<CausalPosteriorWire, IoError> {
     require_posterior_kind(&reader.manifest().artifact_kind)?;
-    let access = reader.load_section("posterior.meta")?;
-    decode_posterior_meta(access.as_bytes())
+    let id = metadata_section(reader.manifest())?;
+    let access = reader.load_section(id)?;
+    let meta = decode_posterior_meta(access.as_bytes())?;
+    check_mass_format(&meta, reader.manifest())?;
+    Ok(meta)
 }
 
 fn check_section_extent(
@@ -452,15 +535,7 @@ pub fn decode_posterior_meta_from_bytes(bytes: &[u8]) -> Result<CausalPosteriorW
     let mut reader = crate::reader::ArtifactReader::open_seek(std::io::Cursor::new(bytes))?;
     check_section_extent(reader.index(), bytes.len() as u64)?;
     let manifest = reader.manifest();
-    let version = manifest.format_version;
-    let minimum = manifest.minimum_reader_version;
-    if !crate::migrate::is_supported_source(version) {
-        return Err(IoError::UnsupportedFormat { major: version.major, minor: version.minor });
-    }
-    let stable = crate::migrate::STABLE_FORMAT;
-    if (minimum.major, minimum.minor) > (stable.major, stable.minor) {
-        return Err(IoError::UnsupportedFormat { major: minimum.major, minor: minimum.minor });
-    }
+    let id = metadata_section(manifest)?;
     require_posterior_kind(&manifest.artifact_kind)?;
     let draws = manifest
         .sections
@@ -468,7 +543,8 @@ pub fn decode_posterior_meta_from_bytes(bytes: &[u8]) -> Result<CausalPosteriorW
         .find(|section| section.id == "posterior.draws")
         .ok_or_else(|| IoError::Convert("missing posterior.draws".into()))?
         .uncompressed_size;
-    let meta = decode_posterior_meta(reader.load_section("posterior.meta")?.as_bytes())?;
+    let meta = decode_posterior_meta(reader.load_section(id)?.as_bytes())?;
+    check_mass_format(&meta, reader.manifest())?;
     let draws = usize::try_from(draws).map_err(|_| IoError::TooLarge)?;
     if draws % size_of::<f64>() != 0 {
         return Err(IoError::Convert("posterior.draws not multiple of 8".into()));
@@ -491,19 +567,24 @@ pub fn decode_posterior_meta_from_bytes_expecting(
 }
 
 fn read_selective_posterior_meta(r: impl std::io::Read) -> Result<CausalPosteriorWire, IoError> {
-    let mut artifact =
-        EncodedArtifact::read_selective(r, &std::collections::HashSet::from(["posterior.meta"]))?;
+    let mut artifact = EncodedArtifact::read_selective(
+        r,
+        &std::collections::HashSet::from([LEGACY_META, EXTENDED_META]),
+    )?;
     // Migration only needs the section we materialized. Posterior metadata has no v0.1
     // schema section to upgrade.
-    artifact.manifest.sections.retain(|section| section.id == "posterior.meta");
+    let id = metadata_section(&artifact.manifest)?;
+    artifact.manifest.sections.retain(|section| section.id == id);
     let artifact = crate::migrate::migrate_artifact(artifact)?;
     require_posterior_kind(&artifact.manifest.artifact_kind)?;
     let section = artifact
         .sections
         .iter()
-        .find(|section| section.id == "posterior.meta")
+        .find(|section| section.id == id)
         .ok_or_else(|| IoError::Convert("missing posterior.meta".into()))?;
-    decode_posterior_meta(&section.data)
+    let meta = decode_posterior_meta(&section.data)?;
+    check_mass_format(&meta, &artifact.manifest)?;
+    Ok(meta)
 }
 
 /// Decode posterior wire metadata + draws (Python / tooling consumers).
@@ -551,6 +632,7 @@ mod tests {
             q975: vec![1.095],
             identification: "NonparametricallyIdentified".into(),
             unidentified_mass: 0.0,
+            unevaluable_mass: None,
             subsampled_out_mass: 0.0,
             backend_id: "laplace".into(),
             converged: true,
@@ -624,13 +706,19 @@ mod tests {
             .collect();
         assert!(keys.iter().any(|key| key == "unidentified_mass"));
         assert!(keys.iter().all(|key| key != "subsampled_out_mass"));
+        assert!(keys.iter().all(|key| key != "unevaluable_mass"));
+        let historical: CausalPosteriorWire = from_cbor(&bytes).unwrap();
+        assert_eq!(historical.unevaluable_mass, None);
+        assert_eq!(to_cbor(&historical).unwrap(), bytes);
         assert!(round_trip(&zero).subsampled_out_mass.abs() < f64::EPSILON);
 
         let mut split = valid_meta();
         split.identification = "GraphDependent".into();
         split.unidentified_mass = 0.1;
         split.subsampled_out_mass = 0.4;
+        split.unevaluable_mass = Some(0.2);
         let decoded = round_trip(&split);
+        assert_eq!(decoded.unevaluable_mass, Some(0.2));
         assert!((decoded.subsampled_out_mass - 0.4).abs() < f64::EPSILON);
         assert!((decoded.unidentified_mass - 0.1).abs() < f64::EPSILON);
 
@@ -639,6 +727,73 @@ mod tests {
             invalid.subsampled_out_mass = bad;
             assert!(encode_posterior_artifact(&invalid, &draws, "bad", "0.1.0").is_err(), "{bad}");
         }
+        for bad in [-0.1, 1.1, f64::NAN, f64::INFINITY, 0.6] {
+            let mut invalid = split.clone();
+            invalid.unevaluable_mass = Some(bad);
+            assert!(encode_posterior_artifact(&invalid, &draws, "bad", "0.1.0").is_err());
+        }
+    }
+
+    #[test]
+    fn nonzero_unevaluable_mass_requires_scoped_format_on_all_readers() {
+        use std::io::Cursor;
+        let mut meta = valid_meta();
+        meta.unevaluable_mass = Some(0.2);
+        let artifact = encode_posterior_artifact(&meta, &[0.9, 1.0, 1.1], "mass", "0.1.0").unwrap();
+        assert!(artifact.sections.iter().all(|section| section.id != LEGACY_META));
+        assert_eq!(artifact.manifest.format_version, UNEVALUABLE_MASS_FORMAT);
+        assert_eq!(artifact.manifest.minimum_reader_version, UNEVALUABLE_MASS_FORMAT);
+        let mut bytes = Vec::new();
+        artifact.write_to(&mut bytes).unwrap();
+        assert_eq!(decode_causal_posterior_bytes(&bytes).unwrap().0.unevaluable_mass, Some(0.2));
+        assert_eq!(decode_posterior_meta_from_bytes(&bytes).unwrap().unevaluable_mass, Some(0.2));
+        assert_eq!(
+            decode_posterior_meta_from_seek(Cursor::new(&bytes)).unwrap().unevaluable_mass,
+            Some(0.2)
+        );
+        let retained = crate::retained_artifact::RetainedArtifactIdentity::of_bytes(&bytes);
+        let other = crate::retained_artifact::RetainedArtifactIdentity::of_bytes(b"other");
+        assert_eq!(
+            decode_posterior_meta_from_seek_expecting(Cursor::new(&bytes), &retained)
+                .unwrap()
+                .unevaluable_mass,
+            Some(0.2)
+        );
+        assert!(decode_posterior_meta_from_seek_expecting(Cursor::new(&bytes), &other).is_err());
+        let path = std::env::temp_dir()
+            .join(format!("antecedent-posterior-mass-{}.bin", std::process::id()));
+        {
+            use std::io::Write as _;
+            std::fs::File::create_new(&path).unwrap().write_all(&bytes).unwrap();
+        }
+        assert_eq!(decode_posterior_meta_from_path(&path).unwrap().unevaluable_mass, Some(0.2));
+        assert_eq!(
+            decode_posterior_meta_from_path_expecting(&path, &retained).unwrap().unevaluable_mass,
+            Some(0.2)
+        );
+        assert!(decode_posterior_meta_from_path_expecting(&path, &other).is_err());
+        let _ = std::fs::remove_file(path);
+        for bad_kind in [true, false] {
+            let mut invalid = artifact.clone();
+            if bad_kind {
+                invalid.manifest.artifact_kind = ArtifactKind::ModelBundle;
+            } else {
+                invalid.manifest.minimum_reader_version = crate::migrate::STABLE_FORMAT;
+            }
+            let mut bytes = Vec::new();
+            invalid.write_to(&mut bytes).unwrap();
+            assert!(decode_causal_posterior_bytes(&bytes).is_err());
+            assert!(decode_posterior_meta_from_bytes(&bytes).is_err());
+            assert!(decode_posterior_meta_from_seek(Cursor::new(&bytes)).is_err());
+        }
+        let mut downgraded = artifact;
+        downgraded.manifest.format_version = crate::migrate::STABLE_FORMAT;
+        downgraded.manifest.minimum_reader_version = crate::migrate::STABLE_FORMAT;
+        let mut bytes = Vec::new();
+        downgraded.write_to(&mut bytes).unwrap();
+        assert!(decode_causal_posterior_bytes(&bytes).is_err());
+        assert!(decode_posterior_meta_from_bytes(&bytes).is_err());
+        assert!(decode_posterior_meta_from_seek(Cursor::new(&bytes)).is_err());
     }
 
     #[test]
@@ -773,6 +928,7 @@ mod tests {
             q975: vec![0.5],
             identification: "NonparametricallyIdentified".into(),
             unidentified_mass: 0.0,
+            unevaluable_mass: None,
             subsampled_out_mass: 0.0,
             backend_id: "laplace".into(),
             converged: true,

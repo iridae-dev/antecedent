@@ -59,6 +59,42 @@ def test_historical_summary_only_bytes_load_as_sealed_record():
     assert bytes(result.export()) == data
 
 
+@pytest.mark.parametrize("mass", [None, 0.0, 0.25])
+def test_unevaluable_mass_survives_native_and_consumed_round_trips(mass):
+    native = _native.PosteriorArtifact.from_moments(
+        n_draws=3, mean=[2.0], sd=[1.0], q025=[1.0], q975=[3.0],
+        backend_id="conjugate", identification="NonparametricallyIdentified",
+        quantity_names=["ate"], unevaluable_mass=mass,
+    )
+    data = _native.encode_posterior_artifact(native)
+    decoded = _native.decode_posterior_artifact(data)
+    assert decoded.unevaluable_mass == mass
+    assert _native.decode_posterior_artifact(_native.encode_posterior_artifact(decoded)).unevaluable_mass == mass
+    consumed = consume_posterior(data)
+    assert consumed.unevaluable_mass == mass
+    assert consumed.to_dict()["unevaluable_mass"] == mass
+
+
+@pytest.mark.parametrize("mass", [-0.1, 1.1, float("nan"), float("inf")])
+def test_invalid_unevaluable_mass_is_refused(mass):
+    with pytest.raises(CausalValueError, match="unevaluable mass"):
+        _native.PosteriorArtifact.from_moments(
+            n_draws=3, mean=[2.0], sd=[1.0], q025=[1.0], q975=[3.0],
+            backend_id="conjugate", identification="NonparametricallyIdentified",
+            quantity_names=["ate"], unevaluable_mass=mass,
+        )
+
+
+def test_posterior_mass_parts_must_fit_the_total():
+    with pytest.raises(CausalValueError, match="unevaluable mass"):
+        _native.PosteriorArtifact(
+            n_draws=3, mean=[2.0], sd=[1.0], q025=[1.0], q975=[3.0],
+            draws=[1.0, 2.0, 3.0], backend_id="conjugate",
+            identification="NonparametricallyIdentified", quantity_names=["ate"],
+            unidentified_mass=0.5, subsampled_out_mass=0.3, unevaluable_mass=0.3,
+        )
+
+
 def test_explicit_encoding_digest_binds_only_bytes():
     data = posterior_bytes()
     digest = sha256(data).hexdigest()

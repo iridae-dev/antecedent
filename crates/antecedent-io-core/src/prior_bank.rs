@@ -322,6 +322,8 @@ impl TargetDesign {
 #[serde(rename_all = "snake_case", tag = "code")]
 #[serde(deny_unknown_fields)]
 pub enum CompatibilityRejectReason {
+    /// The posterior did not establish complete, converged retained mass.
+    IncompletePosterior,
     /// Source fit was unidentified and caller did not opt in.
     UnidentifiedSource {
         /// Identification tag from meta.
@@ -611,7 +613,9 @@ pub fn extract_prior_source_meta(
     Ok(Some(decode_prior_source_meta(&sec.data)?))
 }
 
-fn identification_ok_for_prior(identification: &str, allow_unidentified: bool) -> bool {
+/// Check the declared status for transfer, independently of mass completeness.
+#[must_use]
+pub fn identification_ok_for_prior(identification: &str, allow_unidentified: bool) -> bool {
     if allow_unidentified {
         return true;
     }
@@ -838,6 +842,24 @@ fn assess_compatibility(source: &PriorSourceRef, target: &TargetDesign) -> Compa
         }
     };
 
+    if let Some(w) = &wire
+        && !identification_ok_for_prior(&w.identification, target.allow_unidentified)
+    {
+        return CompatibilityReport::Rejected {
+            artifact_id: id,
+            reason: CompatibilityRejectReason::UnidentifiedSource {
+                identification: w.identification.clone(),
+            },
+        };
+    }
+
+    if wire.as_ref().is_some_and(|w| !w.has_complete_mass() || !w.converged) {
+        return CompatibilityReport::Rejected {
+            artifact_id: id,
+            reason: CompatibilityRejectReason::IncompletePosterior,
+        };
+    }
+
     let (qty_names, has_unnamed_coef, effect_names) = match &wire {
         Some(w) => quantity_names(w),
         None => (Vec::new(), true, Vec::new()),
@@ -948,6 +970,7 @@ mod tests {
             q975: vec![0.95; n_q],
             identification: "NonparametricallyIdentified".into(),
             unidentified_mass: 0.0,
+            unevaluable_mass: Some(0.0),
             subsampled_out_mass: 0.0,
             backend_id: "laplace".into(),
             converged: true,
@@ -1081,6 +1104,47 @@ mod tests {
             &reports[0],
             CompatibilityReport::Compatible { artifact_id } if artifact_id == "match"
         ));
+    }
+
+    #[test]
+    fn artifact_compatibility_refuses_unknown_or_incomplete_posterior_mass() {
+        let artifact = mini_posterior("mass", Some(vec!["intercept", "coef_t", "coef_z"]));
+        let (original, draws) = crate::posterior::decode_posterior_artifact(&artifact).unwrap();
+        let target = TargetDesign::new(ate_estimand(), ["t", "y", "z"]);
+        for (unevaluable, unidentified, omitted, converged, accepted) in [
+            (Some(0.0), 0.0, 0.0, true, true),
+            (None, 0.0, 0.0, true, false),
+            (Some(0.1), 0.0, 0.0, true, false),
+            (Some(0.0), 0.1, 0.0, true, false),
+            (Some(0.0), 0.0, 0.1, true, false),
+            (Some(0.0), 0.0, 0.0, false, false),
+        ] {
+            let mut wire = original.clone();
+            wire.unevaluable_mass = unevaluable;
+            wire.unidentified_mass = unidentified;
+            wire.subsampled_out_mass = omitted;
+            wire.converged = converged;
+            let artifact = encode_posterior_artifact(&wire, &draws, "mass", "0.1.0").unwrap();
+            let mut bytes = Vec::new();
+            artifact.write_to(&mut bytes).unwrap();
+            let meta = PriorSourceMeta::new("mass", ate_estimand(), "NonparametricallyIdentified")
+                .with_design(design_tyz());
+            let report = assess_compatibility(&PriorSourceRef::with_bytes(meta, bytes), &target);
+            if accepted {
+                assert!(report.is_usable(), "{report:?}");
+            } else {
+                assert!(
+                    matches!(
+                        report,
+                        CompatibilityReport::Rejected {
+                            reason: CompatibilityRejectReason::IncompletePosterior,
+                            ..
+                        }
+                    ),
+                    "{report:?}"
+                );
+            }
+        }
     }
 
     #[test]

@@ -145,7 +145,7 @@ use `load_section` to decompress into owned bytes.
 | `analysis_result` | `analysis_result.header`, `analysis_result.body`, `analysis_result.contract` (the sealed execution contract), `analysis_result.method_provenance` (below); optional `analysis_result.source_witness` |
 | `schema_graph` | `schema` (CBOR SchemaWire v2), `dag` (CBOR `DagWire`) |
 | `analysis_trace` | `analysis.trace` (CBOR) |
-| `causal_posterior` | `posterior.meta` (CBOR), `posterior.draws` (f64 LE col-major) |
+| `causal_posterior` | `posterior.meta` (CBOR), or `posterior.meta.v2` for nonzero unevaluable mass, and `posterior.draws` (f64 LE col-major) |
 | `model_bundle` | required: `bundle.header`, `schema`, `dag`, `mechanisms`; optional: `contrast`, `query`, `analysis.trace`, `identification`, `estimate`, `refutations`, plans, `provenance`, posterior, discovery |
 | response payload | CBOR `CausalResponseWire`, including estimand, identification payload, uncertainty, empirical support, assumptions, and provenance id |
 | `other("causal_payload")` | `causal_payload.header` (payload kind plus variable names) and `causal_payload.body` (the existing canonical query/result wire type) |
@@ -355,9 +355,15 @@ format `0.1` skinny `SchemaWireV01 { variable_names }` is rewritten to full
 Format `0.3` response queries have no temporal field and therefore retain static
 response semantics. Format `0.4` sections pass through unchanged; their
 structural-mixture results carry no identified-set interval.
-An analysis result whose mediation grid withholds a point is written at the scoped
-format `0.6`, which no other kind uses; it reads without migration, and any other
-`0.6` artifact is refused.
+An analysis result whose mediation grid withholds a point, a compiled study, and a
+posterior reporting nonzero unevaluable mass use scoped format `0.6` and read without
+migration. A nonzero-mass posterior requires reader version 0.6 and uses the distinct
+`posterior.meta.v2` section; other unsupported 0.6 kinds are refused. Historical posterior
+metadata without that mass leaves it unreported, rather than asserting zero. Reuse paths
+that require complete mass require a reported zero, alongside their other admission checks.
+Model bundles retain format 0.5 and use the distinct metadata section for a nonzero-mass
+posterior; project readers refuse an incomplete metadata/draw pair. Readers that ignore
+unknown sections or minimum-reader requirements need their own compatibility checks.
 Unknown format
 versions fail with `IoError::UnsupportedFormat`. Breaking changes require
 migration from at least the previous two stable versions.

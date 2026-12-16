@@ -103,6 +103,7 @@ pub fn encode_causal_posterior_with_payload(
         )
         .into(),
         unidentified_mass: posterior.unidentified_mass,
+        unevaluable_mass: Some(posterior.unevaluable_mass),
         subsampled_out_mass: posterior.subsampled_out_mass,
         backend_id: posterior.diagnostics.backend_id.to_string(),
         converged: posterior.diagnostics.converged,
@@ -159,6 +160,39 @@ mod tests {
         )
         .unwrap();
         let (normal, _) = decode_causal_posterior_bytes(&bytes).unwrap();
+        assert_eq!(normal.unevaluable_mass, Some(0.0));
+        posterior.unevaluable_mass = 0.2;
+        for payload in [PosteriorPayload::Summary, PosteriorPayload::FullDraws] {
+            let bytes =
+                encode_causal_posterior_bytes_with_payload(&posterior, "mass", payload).unwrap();
+            assert_eq!(
+                decode_causal_posterior_bytes(&bytes).unwrap().0.unevaluable_mass,
+                Some(0.2)
+            );
+        }
+        for bad in [-0.1, 1.1, f64::NAN, f64::INFINITY] {
+            posterior.unevaluable_mass = bad;
+            assert!(
+                encode_causal_posterior_bytes_with_payload(
+                    &posterior,
+                    "bad",
+                    PosteriorPayload::Summary
+                )
+                .is_err()
+            );
+        }
+        posterior.unevaluable_mass = 0.2;
+        posterior.unidentified_mass = 0.9;
+        assert!(
+            encode_causal_posterior_bytes_with_payload(
+                &posterior,
+                "bad-total",
+                PosteriorPayload::Summary
+            )
+            .is_err()
+        );
+        posterior.unevaluable_mass = 0.0;
+        posterior.unidentified_mass = 0.0;
         assert_eq!(normal.n_draws, 2);
         assert!(matches!(
             normal.quantities[0],
@@ -205,6 +239,7 @@ mod tests {
             q975: vec![0.1, 2.0],
             identification: "NonparametricallyIdentified".into(),
             unidentified_mass: 0.0,
+            unevaluable_mass: None,
             subsampled_out_mass: 0.0,
             backend_id: "laplace".into(),
             converged: true,
@@ -250,6 +285,7 @@ mod tests {
             q975: vec![1.0],
             identification: "NonparametricallyIdentified".into(),
             unidentified_mass: 0.0,
+            unevaluable_mass: None,
             subsampled_out_mass: 0.0,
             backend_id: "laplace".into(),
             converged: true,

@@ -1412,6 +1412,7 @@ class PosteriorArtifact:
     backend_id: str
     identification: str
     unidentified_mass: float
+    unevaluable_mass: float | None
     subsampled_out_mass: float
     converged: bool
     hessian_condition: float
@@ -1441,6 +1442,7 @@ class PosteriorArtifact:
         hessian_condition: float = ...,
         treatment_contrast: float | None = None,
         subsampled_out_mass: float = 0.0,
+        unevaluable_mass: float | None = 0.0,
     ) -> None: ...
     def __array__(
         self,
@@ -1462,6 +1464,7 @@ class PosteriorArtifact:
         hessian_condition: float = ...,
         treatment_contrast: float | None = None,
         subsampled_out_mass: float = 0.0,
+        unevaluable_mass: float | None = 0.0,
     ) -> PosteriorArtifact: ...
 
 class DiscoveredLink:

@@ -625,6 +625,7 @@ pub fn export_exposure_draws(
         identification: "identified_under_parametric_restrictions".into(),
         unidentified_mass: 0.0,
         subsampled_out_mass: 0.0,
+        unevaluable_mass: Some(0.0),
         backend_id: format!(
             "{BACKEND_PREFIX}.{}.{}.{}.{}.{}",
             draws.kind, draws.declaration_identity, draws.data_identity, draws.levels, draws.seed
@@ -657,6 +658,12 @@ pub fn consume_exposure_draws(
 ) -> Result<ExposureDraws, MeasuredExposureError> {
     let (meta, column_major) =
         decode_causal_posterior_bytes(bytes).map_err(|error| io_error(&error))?;
+    if !meta.converged || !meta.has_complete_mass() {
+        return Err(input("exposure draws require complete, explicitly reported structural mass"));
+    }
+    if meta.draws_encoding != "f64_le_colmajor" {
+        return Err(input("exposure draws require the full draw table"));
+    }
     let parts: Vec<&str> = meta.backend_id.split('.').collect();
     if parts.len() != 6 || parts[0] != BACKEND_PREFIX {
         return Err(input("the artifact is not an exposure-measurement draw record"));
@@ -684,7 +691,11 @@ pub fn consume_exposure_draws(
     let levels: usize = parts[4].parse().map_err(|_| input("malformed level count"))?;
     let seed: u64 = parts[5].parse().map_err(|_| input("malformed seed"))?;
     let (n, m) = (meta.quantities.len(), meta.n_draws as usize);
-    let mut draws = vec![0.0; n * m];
+    let cells = n.checked_mul(m).ok_or_else(|| input("exposure draw shape is too large"))?;
+    if column_major.len() != cells {
+        return Err(input("exposure draw table does not match its shape"));
+    }
+    let mut draws = vec![0.0; cells];
     for i in 0..n {
         for k in 0..m {
             draws[k * n + i] = column_major[i * m + k];
@@ -745,6 +756,45 @@ mod tests {
             data_identity: "data".into(),
             seed,
         }
+    }
+
+    #[test]
+    fn exposure_artifact_requires_complete_mass_and_draw_table() {
+        let bytes = export_exposure_draws("a", &draws(3)).unwrap();
+        let restored = consume_exposure_draws(&bytes, "a", Some("declaration")).unwrap();
+        assert_eq!(restored.draws, draws(3).draws);
+        let (original, columns) = decode_causal_posterior_bytes(&bytes).unwrap();
+        assert_eq!(original.unevaluable_mass, Some(0.0));
+        for case in 0..5 {
+            let mut meta = original.clone();
+            match case {
+                0 => meta.unevaluable_mass = None,
+                1 => meta.unevaluable_mass = Some(0.25),
+                2 => meta.unidentified_mass = 0.25,
+                3 => meta.subsampled_out_mass = 0.25,
+                _ => meta.converged = false,
+            }
+            let artifact =
+                encode_posterior_artifact(&meta, &columns, "exposure-draws", VERSION).unwrap();
+            let mut changed = Vec::new();
+            artifact.write_to(&mut changed).unwrap();
+            let error = consume_exposure_draws(&changed, "a", None).unwrap_err();
+            assert_eq!(
+                error.to_string(),
+                "invalid measured-exposure input: exposure draws require complete, explicitly reported structural mass",
+                "exposure_mass_guard {case}"
+            );
+        }
+        let mut summary = original;
+        summary.draws_encoding = "none".into();
+        let artifact = encode_posterior_artifact(&summary, &[], "exposure-draws", VERSION).unwrap();
+        let mut bytes = Vec::new();
+        artifact.write_to(&mut bytes).unwrap();
+        assert_eq!(
+            consume_exposure_draws(&bytes, "a", None).unwrap_err().to_string(),
+            "invalid measured-exposure input: exposure draws require the full draw table",
+            "exposure_draw_table_guard"
+        );
     }
 
     #[test]

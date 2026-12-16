@@ -25,6 +25,9 @@ pub(crate) struct PosteriorArtifact {
     pub(crate) identification: String,
     #[pyo3(get)]
     pub(crate) unidentified_mass: f64,
+    /// Unevaluable mass; absent on historical artifacts that did not record it.
+    #[pyo3(get)]
+    pub(crate) unevaluable_mass: Option<f64>,
     /// Identified graph mass a latency tier left out of the envelope subsample.
     #[pyo3(get)]
     pub(crate) subsampled_out_mass: f64,
@@ -111,6 +114,7 @@ impl PosteriorArtifact {
         hessian_condition=f64::NAN,
         treatment_contrast=None,
         subsampled_out_mass=0.0,
+        unevaluable_mass=Some(0.0),
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -128,6 +132,7 @@ impl PosteriorArtifact {
         hessian_condition: f64,
         treatment_contrast: Option<f64>,
         subsampled_out_mass: f64,
+        unevaluable_mass: Option<f64>,
     ) -> PyResult<Self> {
         crate::catch_ffi(|| {
             let count =
@@ -147,6 +152,7 @@ impl PosteriorArtifact {
                 q975,
                 identification,
                 unidentified_mass,
+                unevaluable_mass,
                 subsampled_out_mass,
                 backend_id,
                 converged,
@@ -167,6 +173,7 @@ impl PosteriorArtifact {
                 backend_id: meta.backend_id,
                 identification: meta.identification,
                 unidentified_mass: meta.unidentified_mass,
+                unevaluable_mass: meta.unevaluable_mass,
                 subsampled_out_mass: meta.subsampled_out_mass,
                 converged: meta.converged,
                 hessian_condition: meta.hessian_condition,
@@ -205,6 +212,7 @@ impl PosteriorArtifact {
         hessian_condition=f64::NAN,
         treatment_contrast=None,
         subsampled_out_mass=0.0,
+        unevaluable_mass=Some(0.0),
     ))]
     #[allow(clippy::too_many_arguments)]
     fn from_moments(
@@ -221,6 +229,7 @@ impl PosteriorArtifact {
         hessian_condition: f64,
         treatment_contrast: Option<f64>,
         subsampled_out_mass: f64,
+        unevaluable_mass: Option<f64>,
     ) -> PyResult<Self> {
         crate::catch_ffi(|| {
             let count =
@@ -237,6 +246,7 @@ impl PosteriorArtifact {
                 q975,
                 identification,
                 unidentified_mass,
+                unevaluable_mass,
                 subsampled_out_mass,
                 backend_id,
                 converged,
@@ -257,6 +267,7 @@ impl PosteriorArtifact {
                 backend_id: meta.backend_id,
                 identification: meta.identification,
                 unidentified_mass: meta.unidentified_mass,
+                unevaluable_mass: meta.unevaluable_mass,
                 subsampled_out_mass: meta.subsampled_out_mass,
                 converged: meta.converged,
                 hessian_condition: meta.hessian_condition,

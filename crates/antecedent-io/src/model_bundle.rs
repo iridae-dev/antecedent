@@ -222,9 +222,13 @@ fn push_posterior_bundle_sections(
     descs: &mut Vec<crate::wire::SectionDescriptor>,
     sections: &mut Vec<SectionBytes>,
 ) -> Result<(), IoError> {
+    crate::posterior::validate_posterior_meta(meta, Some(draws))?;
+    // A legacy bundle decoder requires the old metadata/draw pair. A v2
+    // metadata section makes it refuse rather than discard failed mass.
+    let extended = meta.unevaluable_mass.is_some_and(|mass| mass != 0.0);
     push_bundle_cbor_section(
-        "posterior.meta",
-        "posterior.meta.v1",
+        if extended { "posterior.meta.v2" } else { "posterior.meta" },
+        if extended { "posterior.meta.v2" } else { "posterior.meta.v1" },
         to_cbor(meta)?,
         descs,
         sections,
@@ -374,10 +378,19 @@ pub fn decode_model_bundle(artifact: &EncodedArtifact) -> Result<ModelBundle, Io
     let diagnostics = opt("diagnostics").map(|s| from_cbor(&s.data)).transpose()?;
     let provenance = opt("provenance").map(|s| from_cbor(&s.data)).transpose()?;
 
-    let (posterior_meta, posterior_draws) = match (opt("posterior.meta"), opt("posterior.draws")) {
+    let extended = opt("posterior.meta.v2");
+    let original = opt("posterior.meta");
+    if extended.is_some() && original.is_some() {
+        return Err(IoError::Convert("ambiguous posterior metadata".into()));
+    }
+    let (posterior_meta, posterior_draws) = match (extended.or(original), opt("posterior.draws")) {
         (Some(meta_sec), Some(draw_sec)) => {
             let meta: CausalPosteriorWire = from_cbor(&meta_sec.data)?;
             let draws = decode_f64_le(draw_sec)?;
+            crate::posterior::validate_posterior_meta(&meta, Some(&draws))?;
+            if extended.is_some() != meta.unevaluable_mass.is_some_and(|mass| mass != 0.0) {
+                return Err(IoError::Convert("posterior metadata contradicts its section".into()));
+            }
             (Some(meta), Some(draws))
         }
         (None, None) => (None, None),
@@ -600,6 +613,7 @@ mod tests {
             identification: "NonparametricallyIdentified".into(),
             unidentified_mass: 0.0,
             subsampled_out_mass: 0.0,
+            unevaluable_mass: Some(0.0),
             backend_id: "test".into(),
             converged: true,
             hessian_condition: 1.0,
@@ -608,27 +622,42 @@ mod tests {
             preparation: None,
         };
         let draws = [1.0, 1.0];
-        let art = encode_model_bundle(&ModelBundleEncode {
-            header: ModelBundleHeaderWire { model_kind: ModelKindWire::Scm, label: None },
-            schema: &schema,
-            dag: &dag,
-            mechanisms: &mechanisms,
-            artifact_id: "posterior-pair",
-            contrast: None,
-            query: None,
-            analysis_trace: None,
-            identification: None,
-            estimate: None,
-            refutations: None,
-            logical_plan: None,
-            physical_plan: None,
-            performance: None,
-            diagnostics: None,
-            provenance: None,
-            posterior: Some((&meta, &draws)),
-            discovery: None,
-        })
-        .unwrap();
+        let encode = |meta: &CausalPosteriorWire| {
+            encode_model_bundle(&ModelBundleEncode {
+                header: ModelBundleHeaderWire { model_kind: ModelKindWire::Scm, label: None },
+                schema: &schema,
+                dag: &dag,
+                mechanisms: &mechanisms,
+                artifact_id: "posterior-pair",
+                contrast: None,
+                query: None,
+                analysis_trace: None,
+                identification: None,
+                estimate: None,
+                refutations: None,
+                logical_plan: None,
+                physical_plan: None,
+                performance: None,
+                diagnostics: None,
+                provenance: None,
+                posterior: Some((meta, &draws)),
+                discovery: None,
+            })
+        };
+        let mut partial = meta.clone();
+        partial.unevaluable_mass = Some(0.25);
+        let mut extended = encode(&partial).unwrap();
+        assert_eq!(decode_model_bundle(&extended).unwrap().posterior_meta, Some(partial.clone()));
+        extended
+            .sections
+            .iter_mut()
+            .find(|section| section.id == "posterior.meta.v2")
+            .unwrap()
+            .id = "posterior.meta".into();
+        assert!(decode_model_bundle(&extended).is_err());
+        partial.unidentified_mass = 0.9;
+        assert!(encode(&partial).is_err());
+        let art = encode(&meta).unwrap();
         let decoded = decode_model_bundle(&art).unwrap();
         assert_eq!(decoded.posterior_meta, Some(meta));
         assert_eq!(decoded.posterior_draws, Some(draws.to_vec()));

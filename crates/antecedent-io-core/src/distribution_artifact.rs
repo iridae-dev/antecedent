@@ -423,7 +423,7 @@ fn convert_legacy_posterior_within(
             "legacy posterior needs complete, explicitly bound draws".into(),
         ));
     }
-    if !old.converged || old.unidentified_mass > 0.0 || old.subsampled_out_mass > 0.0 {
+    if !old.converged || !old.has_complete_mass() {
         return Err(IoError::Convert(
             "legacy posterior with failed fit or unresolved structural mass cannot be converted"
                 .into(),
@@ -1168,8 +1168,7 @@ fn validate_metadata(
             || legacy.n_draws as usize != meta.shape[0]
             || legacy.quantities.len() != meta.shape[1]
             || !legacy.converged
-            || legacy.unidentified_mass > 0.0
-            || legacy.subsampled_out_mass > 0.0
+            || !legacy.has_complete_mass()
             || legacy.draws_encoding != "f64_le_colmajor"
         {
             return Err(IoError::Convert("incompatible legacy posterior receipt".into()));
@@ -1593,6 +1592,7 @@ mod tests {
             identification: "NonparametricallyIdentified".into(),
             unidentified_mass: 0.0,
             subsampled_out_mass: 0.0,
+            unevaluable_mass: Some(0.0),
             backend_id: "conjugate".into(),
             converged: true,
             hessian_condition: 1.0,
@@ -1669,6 +1669,7 @@ mod tests {
             identification: "NonparametricallyIdentified".into(),
             unidentified_mass: 0.0,
             subsampled_out_mass: 0.0,
+            unevaluable_mass: Some(0.0),
             backend_id: "conjugate".into(),
             converged: true,
             hessian_condition: 1.0,
@@ -1817,6 +1818,34 @@ mod tests {
         let (lower, upper) = reloaded.posterior_equal_tailed_interval(0, 0.95).unwrap();
         assert!((lower - old.q025[1]).abs() < 1e-12);
         assert!((upper - old.q975[1]).abs() < 1e-12);
+    }
+
+    #[test]
+    fn legacy_promotion_requires_explicit_zero_unevaluable_mass() {
+        use crate::posterior::encode_posterior_artifact;
+        let LegacyFixture { old, encoded, identity, bindings, .. } = legacy_fixture();
+        let converted = convert_legacy_posterior(&encoded, identity.clone(), &bindings).unwrap();
+        for mass in [None, Some(0.25)] {
+            let mut changed = old.clone();
+            changed.unevaluable_mass = mass;
+            let source = encode_posterior_artifact(
+                &changed,
+                &[0.0, 1.0, 2.0, 0.0, 2.0, 4.0],
+                "source-posterior",
+                "2.2.0",
+            )
+            .unwrap();
+            assert_eq!(convert_legacy_posterior(&source, identity.clone(), &bindings).err(),
+                Some(IoError::Convert("legacy posterior with failed fit or unresolved structural mass cannot be converted".into())),
+                "legacy_admission_unevaluable_guard: {mass:?}");
+            let mut metadata = converted.metadata().clone();
+            metadata.legacy_posterior.as_mut().unwrap().unevaluable_mass = mass;
+            assert_eq!(
+                DistributionArtifact::new(metadata, converted.draws().to_vec()).err(),
+                Some(IoError::Convert("incompatible legacy posterior receipt".into())),
+                "legacy_receipt_unevaluable_guard: {mass:?}"
+            );
+        }
     }
 
     #[test]

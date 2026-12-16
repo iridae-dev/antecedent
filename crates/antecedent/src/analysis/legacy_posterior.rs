@@ -126,6 +126,7 @@ mod tests {
             identification: "NonparametricallyIdentified".into(),
             unidentified_mass: 0.0,
             subsampled_out_mass: 0.0,
+            unevaluable_mass: Some(0.0),
             backend_id: "conjugate".into(),
             converged: true,
             hessian_condition: 1.0,

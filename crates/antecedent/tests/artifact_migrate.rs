@@ -179,6 +179,7 @@ fn posterior_artifact() -> EncodedArtifact {
         identification: "NonparametricallyIdentified".into(),
         unidentified_mass: 0.0,
         subsampled_out_mass: 0.0,
+        unevaluable_mass: None,
         backend_id: "laplace".into(),
         converged: true,
         hessian_condition: 1.0,
