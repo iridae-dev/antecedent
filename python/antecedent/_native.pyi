@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any, Literal
+from typing import Any, Literal, overload
 
 import numpy as np
 from numpy.typing import NDArray
@@ -12080,6 +12080,13 @@ class ParticipantProcedureHandle:
 def participant_procedure_declare(
     declaration_json: str,
 ) -> tuple[ParticipantProcedureHandle | None, str | None]: ...
+
+class PreparedReliability:
+    def run(
+        self, seed: int = 0, cancel: CancellationToken | None = None
+    ) -> tuple[tuple[bytes, str, str] | str | None, str | None]: ...
+
+@overload
 def decision_reliability_assess(
     draws_json: str,
     validation_json: str | None,
@@ -12087,25 +12094,51 @@ def decision_reliability_assess(
     artifact_id: str,
     seed: int = 0,
     cancel: CancellationToken | None = None,
+    *,
+    prepare_only: Literal[False] = False,
 ) -> tuple[tuple[bytes, str, str] | None, str | None]: ...
+@overload
+def decision_reliability_assess(
+    draws_json: str,
+    validation_json: str | None,
+    request_json: str,
+    artifact_id: str,
+    seed: int = 0,
+    cancel: CancellationToken | None = None,
+    *,
+    prepare_only: Literal[True],
+) -> tuple[PreparedReliability | None, str | None]: ...
 def decision_reliability_consume(
     artifact: bytes,
     expected_json: str | None = None,
     seed: int = 0,
     cancel: CancellationToken | None = None,
 ) -> tuple[tuple[str, str] | None, str | None]: ...
+@overload
 def decision_reliability_rank(
     draws_json: str,
     request_json: str,
     seed: int = 0,
     cancel: CancellationToken | None = None,
+    *,
+    prepare_only: Literal[False] = False,
 ) -> tuple[str | None, str | None]: ...
+@overload
+def decision_reliability_rank(
+    draws_json: str,
+    request_json: str,
+    seed: int = 0,
+    cancel: CancellationToken | None = None,
+    *,
+    prepare_only: Literal[True],
+) -> tuple[PreparedReliability | None, str | None]: ...
 def decision_reliability_digests(
     draws_json: str,
 ) -> tuple[tuple[str, str] | None, str | None]: ...
 def decision_reliability_publish(
     route: str, coordinate_json: str
 ) -> tuple[str | None, str | None]: ...
+@overload
 def decision_reliability_derive(
     draws_json: str,
     validation_json: str | None,
@@ -12113,7 +12146,20 @@ def decision_reliability_derive(
     interval_json: str,
     seed: int = 0,
     cancel: CancellationToken | None = None,
+    *,
+    prepare_only: Literal[False] = False,
 ) -> tuple[str | None, str | None]: ...
+@overload
+def decision_reliability_derive(
+    draws_json: str,
+    validation_json: str | None,
+    request_json: str,
+    interval_json: str,
+    seed: int = 0,
+    cancel: CancellationToken | None = None,
+    *,
+    prepare_only: Literal[True],
+) -> tuple[PreparedReliability | None, str | None]: ...
 def decision_reliability_consume_derived(
     artifact: bytes,
     expected_json: str | None,
@@ -12133,6 +12179,7 @@ def decision_reliability_publish_derived(
 ) -> tuple[str | None, str | None]: ...
 def decision_reliability_coverage_design_json() -> tuple[str | None, str | None]: ...
 def decision_reliability_reach_carrier(output_json: str) -> tuple[str | None, str | None]: ...
+@overload
 def decision_reliability_assess_producer(
     output_json: str,
     validation_json: str | None,
@@ -12140,13 +12187,39 @@ def decision_reliability_assess_producer(
     artifact_id: str,
     seed: int = 0,
     cancel: CancellationToken | None = None,
+    *,
+    prepare_only: Literal[False] = False,
 ) -> tuple[tuple[bytes, str, str] | None, str | None]: ...
+@overload
+def decision_reliability_assess_producer(
+    output_json: str,
+    validation_json: str | None,
+    request_json: str,
+    artifact_id: str,
+    seed: int = 0,
+    cancel: CancellationToken | None = None,
+    *,
+    prepare_only: Literal[True],
+) -> tuple[PreparedReliability | None, str | None]: ...
+@overload
 def decision_reliability_rank_producer(
     output_json: str,
     request_json: str,
     seed: int = 0,
     cancel: CancellationToken | None = None,
+    *,
+    prepare_only: Literal[False] = False,
 ) -> tuple[str | None, str | None]: ...
+@overload
+def decision_reliability_rank_producer(
+    output_json: str,
+    request_json: str,
+    seed: int = 0,
+    cancel: CancellationToken | None = None,
+    *,
+    prepare_only: Literal[True],
+) -> tuple[PreparedReliability | None, str | None]: ...
+@overload
 def decision_reliability_derive_producer(
     output_json: str,
     validation_json: str | None,
@@ -12154,7 +12227,20 @@ def decision_reliability_derive_producer(
     interval_json: str,
     seed: int = 0,
     cancel: CancellationToken | None = None,
+    *,
+    prepare_only: Literal[False] = False,
 ) -> tuple[str | None, str | None]: ...
+@overload
+def decision_reliability_derive_producer(
+    output_json: str,
+    validation_json: str | None,
+    request_json: str,
+    interval_json: str,
+    seed: int = 0,
+    cancel: CancellationToken | None = None,
+    *,
+    prepare_only: Literal[True],
+) -> tuple[PreparedReliability | None, str | None]: ...
 def joint_law_check_propagation(
     operation_name: str,
     inputs_json: str,

@@ -78,9 +78,11 @@ and diagnostic embed in a composition bundle with
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from copy import deepcopy
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal
+from inspect import signature
+from typing import TYPE_CHECKING, Any, Generic, Literal, ParamSpec, TypeVar, cast
 
 import numpy as np
 
@@ -112,7 +114,7 @@ from ._validate import finite_float_protocol as _real
 from ._validate import name as _name
 from .errors import CausalTypeError, CausalValueError
 from .execution import Execution
-from .outcomes import outcome_operation, require_success
+from .outcomes import Outcome, capture_outcome, outcome_operation, require_success
 
 if TYPE_CHECKING:
     from .sequential_evaluation import (
@@ -124,6 +126,8 @@ if TYPE_CHECKING:
     )
 
 __all__ = [
+    "PreparedReliability",
+    "prepare",
     "MonteCarloErrorReport",
     "SourceUncertainty",
     "SelectionUncertainty",
@@ -1388,6 +1392,130 @@ class ProducerCarrier(ScientificResult):
 
     def __repr__(self) -> str:
         return f"ProducerCarrier(producer={self.producer!r}, joint_law={self.joint_law})"
+
+
+_Args = ParamSpec("_Args")
+_Result = TypeVar("_Result")
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedReliability(Generic[_Result]):
+    """A retained reliability program. Execution rechecks the producer's standing."""
+
+    _plan: Any
+    _policy: Execution
+    _render: Callable[[Any], _Result]
+
+    def run(self, *, execution: Execution | None = None) -> Outcome[_Result]:
+        """Run the kernel and return the same typed outcome as the supplied operation."""
+        policy = self._policy if execution is None else _execution_policy(execution)
+        return capture_outcome(self._execute, policy)
+
+    def _execute(self, policy: Execution) -> _Result:
+        value, refusal = policy._call(self._plan.run, policy.seed, policy.cancel)
+        _refuse(refusal)
+        return self._render(value)
+
+
+def prepare(
+    operation: Callable[_Args, Outcome[_Result]], /, *args: _Args.args, **kwargs: _Args.kwargs
+) -> PreparedReliability[_Result]:
+    """Prepare assess, rank or derive_uncertainty with its usual arguments.
+
+    Pass a bound method for producer evidence, for example
+    ``prepare(carrier.rank, request)``. Preparing directly from draws uses
+    ``prepare(rank, draws, request)``. A run returns a fresh Outcome.
+    """
+    carrier = getattr(operation, "__self__", None)
+    function = getattr(operation, "__func__", operation)
+    producer = isinstance(carrier, ProducerCarrier)
+    choices = (
+        (ProducerCarrier.assess, ProducerCarrier.rank, ProducerCarrier.derive_uncertainty)
+        if producer
+        else (assess, rank, derive_uncertainty)
+    )
+    if not any(function is valid for valid in choices):
+        raise CausalTypeError(
+            "prepare requires assess, rank or derive_uncertainty, or a bound producer method"
+        )
+    bound = signature(operation).bind(*args, **kwargs)
+    bound.apply_defaults()
+    options = bound.arguments
+    policy = _execution_policy(options["execution"])
+    if isinstance(carrier, ProducerCarrier):
+        source = _dumps(carrier._output.to_wire())
+    else:
+        draws = options["draws"]
+        if not isinstance(draws, DecisionDraws):
+            raise CausalTypeError("draws must be a DecisionDraws")
+        source = _dumps(draws.to_wire())
+    native: Callable[..., Any]
+    render: Callable[[Any], Any]
+    params: list[Any] = [source]
+    if function is choices[1]:
+        native = (
+            _native.decision_reliability_rank_producer
+            if producer
+            else _native.decision_reliability_rank
+        )
+        params.append(_dumps((options["request"] or RankingRequest()).to_wire()))
+
+        def render_rank(text: str) -> RankingReport:
+            return RankingReport(json.loads(text))
+
+        render = render_rank
+    else:
+        validation = options["validation"]
+        request = deepcopy(options["request"] or ReliabilityRequest())
+        params.extend(
+            [
+                None if validation is None else _dumps(validation.to_wire()),
+                _dumps(request.to_wire()),
+            ]
+        )
+        if function is choices[0]:
+            native = (
+                _native.decision_reliability_assess_producer
+                if producer
+                else _native.decision_reliability_assess
+            )
+            params.append(options["artifact_id"])
+            retained = (
+                carrier.draws
+                if isinstance(carrier, ProducerCarrier)
+                else DecisionDraws(json.loads(source))
+            )
+            held_out = None if validation is None else DecisionDraws(json.loads(params[1]))
+
+            def render_assessment(parts: tuple[bytes, str, str]) -> DecisionReliability:
+                artifact, report, inspection = parts
+                return DecisionReliability(
+                    ReliabilityReport(json.loads(report)),
+                    json.loads(inspection),
+                    bytes(artifact),
+                    retained,
+                    request,
+                    held_out,
+                )
+
+            render = render_assessment
+        else:
+            native = (
+                _native.decision_reliability_derive_producer
+                if producer
+                else _native.decision_reliability_derive
+            )
+            params.append(_interval_wire(options["interval"]))
+
+            def render_derivation(text: str) -> DerivedUncertainty:
+                return DerivedUncertainty(json.loads(text))
+
+            render = render_derivation
+    plan, refusal = policy._call(
+        cast(Callable[..., Any], native), *params, policy.seed, policy.cancel, prepare_only=True
+    )
+    _refuse(refusal)
+    return PreparedReliability(plan, policy, cast(Callable[[Any], _Result], render))
 
 
 def reach_carrier(output: ProducerOutputs) -> ProducerCarrier:

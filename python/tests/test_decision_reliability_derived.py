@@ -332,3 +332,83 @@ def test_coverage_design_is_inspectable_data_that_measures_nothing() -> None:
     assert design.to_dict()["measured"] is False
     with pytest.raises(CausalValueError, match="no coverage cell"):
         design.cell("no_such_route")
+
+
+def _wire_bits(value):
+    from collections.abc import Mapping
+    from struct import pack
+
+    if isinstance(value, float):
+        return pack("!d", value)
+    if isinstance(value, Mapping):
+        return {key: _wire_bits(item) for key, item in sorted(value.items())}
+    if isinstance(value, (tuple, list)):
+        return tuple(_wire_bits(item) for item in value)
+    return value
+
+
+def _reliability_signature(value):
+    if isinstance(value, dr.DecisionReliability):
+        return (
+            bytes(value.export()),
+            value.digests(),
+            _wire_bits(value.report.raw),
+            _wire_bits(value.inspection),
+        )
+    return _wire_bits(value.raw)
+
+
+@pytest.mark.parametrize("producer", [False, True])
+@pytest.mark.parametrize("name", ["assess", "rank", "derive_uncertainty"])
+def test_prepared_reliability(producer, name):
+    from antecedent import Execution
+
+    carrier = dr.reach_carrier(_cohort())
+    method = getattr(carrier if producer else dr, name)
+    args = () if producer else (_law(),)
+    top_k = [1]
+    ranking = dr.RankingRequest(top_k=top_k)
+    request = ranking if name == "rank" else dr.ReliabilityRequest(ranking=ranking)
+    options = {"artifact_id": "retained-check"} if name == "assess" else {}
+    policy = Execution(seed=19)
+    expected = require_success(method(*args, request, execution=policy, **options))
+    study = dr.prepare(method, *args, request, **options)
+    top_k.append(7)
+    for _ in range(2):
+        result = require_success(study.run(execution=policy))
+        assert _reliability_signature(result) == _reliability_signature(expected)
+        if name == "assess":
+            digest, candidates = result.digests()
+            replay = require_success(
+                dr.consume_decision_reliability_artifact(
+                    bytes(result.export()), draws_digest=digest, candidate_set_digest=candidates
+                )
+            )
+            assert _wire_bits(replay.report.raw) == _wire_bits(expected.report.raw)
+
+
+def test_prepared_carrier_keeps_marginal_only_refusals():
+    carrier = dr.reach_carrier(_rollout("implementation_keyed"))
+    for method, request in [
+        (carrier.rank, dr.RankingRequest()),
+        (carrier.assess, _request()),
+        (carrier.derive_uncertainty, _request()),
+    ]:
+        plan = dr.prepare(method, request)
+        for _ in range(2):
+            with pytest.raises(DR) as error:
+                require_success(plan.run())
+            assert error.value.reason_code == "joint_law_required"
+
+
+def test_retained_validation_keeps_independence_gate():
+    selection = _law()
+    request = dr.ReliabilityRequest(validation="provided")
+    validation = _law(stream=_stream("validation"))
+    study = dr.prepare(dr.assess, selection, request, validation=validation)
+    expected = require_success(dr.assess(selection, request, validation=validation))
+    assert _reliability_signature(require_success(study.run())) == _reliability_signature(expected)
+    reused = dr.prepare(dr.assess, selection, request, validation=selection)
+    with pytest.raises(DR) as refusal:
+        require_success(reused.run())
+    assert refusal.value.reason_code == "validation_stream_not_independent"

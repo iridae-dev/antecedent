@@ -41,6 +41,23 @@ digest expectations and immutable export metadata. `ant.load(artifact, expected=
 uses the specialized native consumer. Inspecting stored metadata alone does not bind
 those expectations independently.
 
+## Prepare a repeated assessment
+
+```python
+from antecedent.outcomes import require_success
+
+plan = dr.prepare(dr.assess, draws, dr.ReliabilityRequest(ranking=dr.RankingRequest()))
+assessment = require_success(plan.run())
+```
+
+Pass `dr.rank`, `dr.assess` or `dr.derive_uncertainty` and the operation's usual
+arguments. When a producer supplies the evidence, pass its bound method, for
+example `dr.prepare(carrier.rank, request)`. This preserves the producer's
+declaration of which joint claims the evidence supports. Each run checks
+standing and validation independence, recomputes the requested statistics and
+returns a fresh outcome. Assessment seals its artifact again. Changing a
+request or the supplied draws requires a new plan.
+
 ## Input: `DecisionDraws`
 
 The carrier is estimator-free: per-draw utilities of a finite candidate set,

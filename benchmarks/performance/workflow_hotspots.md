@@ -688,3 +688,26 @@ All 58 focused tests passed. Nine baseline signatures matched, including
 program identities, route inspection, contract, claim and numerical bits.
 The tests also exercise source mutation, rebind, seed changes and reuse with
 the native constructor disabled after preparation.
+
+### Supplied decision reliability
+
+`workflow_hotspots/python_reliability.py` measures three candidates under a
+shared simulation law, one thread and seed 19. Times are medians in µs over
+7 setup samples and 15 alternating pairs. Each assessment produces a fresh
+sealed artifact. The fresh path includes serializing and parsing all utility
+draws. A focused Rust build was active during these measurements.
+
+| Operation | Draws | Prepare | Fresh | Retained run | Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| rank | 400 | 2991.6 | 3022.6 | 121.6 | 24.86× |
+| assess | 400 | 4612.6 | 6238.8 | 3385.2 | 1.84× |
+| derive_uncertainty | 400 | 3033.2 | 4014.5 | 1148.1 | 3.50× |
+| rank | 10000 | 67321.9 | 68025.4 | 796.4 | 85.41× |
+| assess | 10000 | 107294.2 | 76600.7 | 8588.6 | 8.92× |
+| derive_uncertainty | 10000 | 69752.0 | 81751.2 | 3570.6 | 22.90× |
+
+All 69 standard focused tests passed. The six baseline output signatures for
+supplied and producer evidence matched, including artifact bytes, inspection
+and report bits. The extra measurement-only calibration test failed on both
+the old and new bindings. This build returns `not_measured` where that test
+requires a measured coverage record. No standing or calibration was granted.

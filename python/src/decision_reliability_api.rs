@@ -20,12 +20,14 @@ use antecedent::analysis::decision_reliability::{
     reach_decision_carrier,
 };
 use antecedent::analysis::decision_reliability_programs::{
-    CompiledDecisionReliabilityAssessment, compile_decision_reliability_assessment,
-    compile_decision_reliability_derivation, compile_producer_carrier_assessment,
-    compile_producer_carrier_derivation,
+    CompiledDecisionReliabilityAssessment, CompiledDecisionReliabilityDerivation,
+    CompiledProducerCarrierAssessment, CompiledProducerCarrierDerivation,
+    compile_decision_reliability_assessment, compile_decision_reliability_derivation,
+    compile_producer_carrier_assessment, compile_producer_carrier_derivation,
 };
 use antecedent::analysis::input_decision_programs::{
-    TerminalError, compile_decision_draws_ranking, compile_producer_carrier_ranking,
+    CompiledDecisionDrawsRanking, CompiledProducerCarrierRanking, TerminalError,
+    compile_decision_draws_ranking, compile_producer_carrier_ranking,
 };
 use antecedent::design::decision_reliability::{RankingRequest, ReliabilityError, support_route};
 use pyo3::prelude::*;
@@ -277,9 +279,131 @@ fn parse_expectation(text: &str) -> Result<DecisionReliabilityExpectation, Strin
     })
 }
 
+enum ReliabilityProgram {
+    Assess {
+        check: Option<Box<CompiledProducerCarrierAssessment>>,
+        seal: Box<CompiledDecisionReliabilityAssessment>,
+        artifact_id: String,
+    },
+    Rank(Box<CompiledDecisionDrawsRanking>),
+    RankProducer(Box<CompiledProducerCarrierRanking>),
+    Derive(Box<CompiledDecisionReliabilityDerivation>),
+    DeriveProducer(Box<CompiledProducerCarrierDerivation>),
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedReliability {
+    program: ReliabilityProgram,
+}
+
+#[derive(IntoPyObject)]
+enum ReliabilityOutput {
+    Plan(PreparedReliability),
+    Assessment(AssessParts),
+    Text(String),
+}
+
+impl ReliabilityProgram {
+    fn dispatch(
+        self,
+        prepare_only: bool,
+        ctx: &antecedent::prelude::ExecutionContext,
+        refused: &CompilerSlot,
+    ) -> Refused<ReliabilityOutput> {
+        if prepare_only {
+            return (Some(ReliabilityOutput::Plan(PreparedReliability { program: self })), None);
+        }
+        self.evaluate(ctx, refused)
+    }
+
+    fn evaluate(
+        &self,
+        ctx: &antecedent::prelude::ExecutionContext,
+        refused: &CompilerSlot,
+    ) -> Refused<ReliabilityOutput> {
+        let failure = |error| match error {
+            TerminalError::Kernel(error) => {
+                let text = if matches!(self, Self::Rank(_)) {
+                    error_json(&error)
+                } else {
+                    reliability_refusal_json(&error)
+                };
+                (None, Some(text))
+            }
+            TerminalError::Refused(error) => {
+                store_compiler(refused, error);
+                (None, None)
+            }
+        };
+        let ranking = |result: Result<_, TerminalError<ReliabilityError>>| match result {
+            Ok(report) => match serde_json::to_string(&report) {
+                Ok(text) => (Some(ReliabilityOutput::Text(text)), None),
+                Err(error) => (None, Some(invalid_json(error.to_string()))),
+            },
+            Err(error) => failure(error),
+        };
+        let derivation = |result| match result {
+            Ok(derived) => {
+                let (text, refusal) = derived_json(&derived);
+                (text.map(ReliabilityOutput::Text), refusal)
+            }
+            Err(error) => failure(error),
+        };
+        match self {
+            Self::Assess { check, seal, artifact_id } => {
+                // A producer's standing must be checked on every run, before
+                // exporting the artifact bound to the corresponding draws.
+                let checked = match check {
+                    Some(program) => program.execute(ctx),
+                    None => seal.execute(ctx),
+                };
+                if let Err(error) = checked {
+                    return failure(error);
+                }
+                let (parts, refusal) = seal_assessment(seal, artifact_id, ctx, refused);
+                (
+                    parts.map(|(bytes, report, inspection)| {
+                        Python::attach(|py| {
+                            ReliabilityOutput::Assessment((
+                                PyBytes::new(py, &bytes).unbind(),
+                                report,
+                                inspection,
+                            ))
+                        })
+                    }),
+                    refusal,
+                )
+            }
+            Self::Rank(program) => ranking(program.execute(ctx)),
+            Self::RankProducer(program) => ranking(program.execute(ctx)),
+            Self::Derive(program) => derivation(program.execute(ctx)),
+            Self::DeriveProducer(program) => derivation(program.execute(ctx)),
+        }
+    }
+}
+
+#[pymethods]
+impl PreparedReliability {
+    #[pyo3(signature=(seed=0,cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        seed: u64,
+        cancel: Option<PyCancellationToken>,
+    ) -> PyResult<Refused<ReliabilityOutput>> {
+        let ctx = execution_context(seed, None, cancel);
+        let refused = std::sync::Mutex::new(None);
+        let outcome = run_worker(py, ctx, |ctx| self.program.evaluate(ctx, &refused))?;
+        match compiler_error(refused) {
+            Some(error) => Err(crate::py_err(error)),
+            None => Ok(outcome),
+        }
+    }
+}
+
 /// Assess the reliability of a decision and export `decision_reliability_v1`.
 #[pyfunction]
-#[pyo3(signature = (draws_json, validation_json, request_json, artifact_id, seed=0, cancel=None))]
+#[pyo3(signature = (draws_json, validation_json, request_json, artifact_id, seed=0, cancel=None, *, prepare_only=false))]
 fn decision_reliability_assess(
     py: Python<'_>,
     draws_json: &str,
@@ -288,7 +412,8 @@ fn decision_reliability_assess(
     artifact_id: &str,
     seed: u64,
     cancel: Option<PyCancellationToken>,
-) -> PyResult<Refused<AssessParts>> {
+    prepare_only: bool,
+) -> PyResult<Refused<ReliabilityOutput>> {
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {
@@ -314,25 +439,16 @@ fn decision_reliability_assess(
                 return (None, None);
             }
         };
-        if let Err(error) = program.execute(ctx) {
-            return match error {
-                TerminalError::Kernel(error) => (None, Some(reliability_refusal_json(&error))),
-                TerminalError::Refused(error) => {
-                    store_compiler(&refused, error);
-                    (None, None)
-                }
-            };
-        }
-        seal_assessment(&program, artifact_id, ctx, &refused)
+        let plan = ReliabilityProgram::Assess {
+            artifact_id: artifact_id.to_owned(),
+            check: None,
+            seal: Box::new(program),
+        };
+        plan.dispatch(prepare_only, ctx, &refused)
     })?;
     match compiler_error(refused) {
         Some(error) => Err(crate::py_err(error)),
-        None => Ok((
-            outcome.0.map(|(bytes, report, inspection)| {
-                (PyBytes::new(py, &bytes).unbind(), report, inspection)
-            }),
-            outcome.1,
-        )),
+        None => Ok(outcome),
     }
 }
 
@@ -365,14 +481,15 @@ fn decision_reliability_consume(
 
 /// Ranking statements over a finite candidate set.
 #[pyfunction]
-#[pyo3(signature = (draws_json, request_json, seed=0, cancel=None))]
+#[pyo3(signature = (draws_json, request_json, seed=0, cancel=None, *, prepare_only=false))]
 fn decision_reliability_rank(
     py: Python<'_>,
     draws_json: &str,
     request_json: &str,
     seed: u64,
     cancel: Option<PyCancellationToken>,
-) -> PyResult<Refused<String>> {
+    prepare_only: bool,
+) -> PyResult<Refused<ReliabilityOutput>> {
     let ctx = execution_context(seed, None, cancel);
     // A compiler refusal is raised as the Python error it is, after the worker returns.
     let refused = std::sync::Mutex::new(None);
@@ -385,22 +502,17 @@ fn decision_reliability_rank(
             Ok(value) => value,
             Err(refusal) => return (None, Some(refusal)),
         };
-        let executed = compile_decision_draws_ranking(draws, request, ctx)
-            .map_err(TerminalError::Refused)
-            .and_then(|program| program.execute(ctx));
-        match executed {
-            Ok(report) => match serde_json::to_string(&report) {
-                Ok(text) => (Some(text), None),
-                Err(error) => (None, Some(invalid_json(error.to_string()))),
-            },
-            Err(TerminalError::Kernel(error)) => (None, Some(error_json(&error))),
-            Err(TerminalError::Refused(error)) => {
-                *refused.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(error);
-                (None, None)
+        let program = match compile_decision_draws_ranking(draws, request, ctx) {
+            Ok(program) => program,
+            Err(error) => {
+                store_compiler(&refused, error);
+                return (None, None);
             }
-        }
+        };
+        let plan = ReliabilityProgram::Rank(Box::new(program));
+        plan.dispatch(prepare_only, ctx, &refused)
     })?;
-    match refused.into_inner().unwrap_or_else(std::sync::PoisonError::into_inner) {
+    match compiler_error(refused) {
         Some(error) => Err(crate::py_err(error)),
         None => Ok(outcome),
     }
@@ -443,7 +555,7 @@ fn decision_reliability_publish(route: &str, coordinate_json: &str) -> Refused<S
 
 /// Derive the three uncertainty components from draws (derived, `not_measured`).
 #[pyfunction]
-#[pyo3(signature = (draws_json, validation_json, request_json, interval_json, seed=0, cancel=None))]
+#[pyo3(signature = (draws_json, validation_json, request_json, interval_json, seed=0, cancel=None, *, prepare_only=false))]
 fn decision_reliability_derive(
     py: Python<'_>,
     draws_json: &str,
@@ -452,7 +564,8 @@ fn decision_reliability_derive(
     interval_json: &str,
     seed: u64,
     cancel: Option<PyCancellationToken>,
-) -> PyResult<Refused<String>> {
+    prepare_only: bool,
+) -> PyResult<Refused<ReliabilityOutput>> {
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {
@@ -483,14 +596,8 @@ fn decision_reliability_derive(
                 return (None, None);
             }
         };
-        match program.execute(ctx) {
-            Ok(derived) => derived_json(&derived),
-            Err(TerminalError::Kernel(error)) => (None, Some(reliability_refusal_json(&error))),
-            Err(TerminalError::Refused(error)) => {
-                store_compiler(&refused, error);
-                (None, None)
-            }
-        }
+        let plan = ReliabilityProgram::Derive(Box::new(program));
+        plan.dispatch(prepare_only, ctx, &refused)
     })?;
     match compiler_error(refused) {
         Some(error) => Err(crate::py_err(error)),
@@ -742,7 +849,7 @@ fn decision_reliability_reach_carrier(output_json: &str) -> Refused<String> {
 
 /// Assess a producer output (carrier standing honoured) and export the artifact.
 #[pyfunction]
-#[pyo3(signature = (output_json, validation_json, request_json, artifact_id, seed=0, cancel=None))]
+#[pyo3(signature = (output_json, validation_json, request_json, artifact_id, seed=0, cancel=None, *, prepare_only=false))]
 fn decision_reliability_assess_producer(
     py: Python<'_>,
     output_json: &str,
@@ -751,7 +858,8 @@ fn decision_reliability_assess_producer(
     artifact_id: &str,
     seed: u64,
     cancel: Option<PyCancellationToken>,
-) -> PyResult<Refused<AssessParts>> {
+    prepare_only: bool,
+) -> PyResult<Refused<ReliabilityOutput>> {
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {
@@ -790,39 +898,31 @@ fn decision_reliability_assess_producer(
                 return (None, None);
             }
         };
-        if let Err(error) = checked.execute(ctx) {
-            return match error {
-                TerminalError::Kernel(error) => (None, Some(reliability_refusal_json(&error))),
-                TerminalError::Refused(error) => {
-                    store_compiler(&refused, error);
-                    (None, None)
-                }
-            };
-        }
-        seal_assessment(&sealed, artifact_id, ctx, &refused)
+        let plan = ReliabilityProgram::Assess {
+            artifact_id: artifact_id.to_owned(),
+            check: Some(Box::new(checked)),
+            seal: Box::new(sealed),
+        };
+        plan.dispatch(prepare_only, ctx, &refused)
     })?;
     match compiler_error(refused) {
         Some(error) => Err(crate::py_err(error)),
-        None => Ok((
-            outcome.0.map(|(bytes, report, inspection)| {
-                (PyBytes::new(py, &bytes).unbind(), report, inspection)
-            }),
-            outcome.1,
-        )),
+        None => Ok(outcome),
     }
 }
 
 /// Rank a producer carrier. The program carries joint-law standing, so a marginal-only
 /// carrier is refused and a shared law ranks that carrier's draws.
 #[pyfunction]
-#[pyo3(signature = (output_json, request_json, seed=0, cancel=None))]
+#[pyo3(signature = (output_json, request_json, seed=0, cancel=None, *, prepare_only=false))]
 fn decision_reliability_rank_producer(
     py: Python<'_>,
     output_json: &str,
     request_json: &str,
     seed: u64,
     cancel: Option<PyCancellationToken>,
-) -> PyResult<Refused<String>> {
+    prepare_only: bool,
+) -> PyResult<Refused<ReliabilityOutput>> {
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {
@@ -841,17 +941,8 @@ fn decision_reliability_rank_producer(
                 return (None, None);
             }
         };
-        match program.execute(ctx) {
-            Ok(report) => match serde_json::to_string(&report) {
-                Ok(text) => (Some(text), None),
-                Err(error) => (None, Some(invalid_json(error.to_string()))),
-            },
-            Err(TerminalError::Kernel(error)) => (None, Some(reliability_refusal_json(&error))),
-            Err(TerminalError::Refused(error)) => {
-                store_compiler(&refused, error);
-                (None, None)
-            }
-        }
+        let plan = ReliabilityProgram::RankProducer(Box::new(program));
+        plan.dispatch(prepare_only, ctx, &refused)
     })?;
     match compiler_error(refused) {
         Some(error) => Err(crate::py_err(error)),
@@ -861,7 +952,7 @@ fn decision_reliability_rank_producer(
 
 /// Derive the three components for a producer output (carrier standing honoured).
 #[pyfunction]
-#[pyo3(signature = (output_json, validation_json, request_json, interval_json, seed=0, cancel=None))]
+#[pyo3(signature = (output_json, validation_json, request_json, interval_json, seed=0, cancel=None, *, prepare_only=false))]
 fn decision_reliability_derive_producer(
     py: Python<'_>,
     output_json: &str,
@@ -870,7 +961,8 @@ fn decision_reliability_derive_producer(
     interval_json: &str,
     seed: u64,
     cancel: Option<PyCancellationToken>,
-) -> PyResult<Refused<String>> {
+    prepare_only: bool,
+) -> PyResult<Refused<ReliabilityOutput>> {
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {
@@ -901,14 +993,8 @@ fn decision_reliability_derive_producer(
                 return (None, None);
             }
         };
-        match program.execute(ctx) {
-            Ok(derived) => derived_json(&derived),
-            Err(TerminalError::Kernel(error)) => (None, Some(reliability_refusal_json(&error))),
-            Err(TerminalError::Refused(error)) => {
-                store_compiler(&refused, error);
-                (None, None)
-            }
-        }
+        let plan = ReliabilityProgram::DeriveProducer(Box::new(program));
+        plan.dispatch(prepare_only, ctx, &refused)
     })?;
     match compiler_error(refused) {
         Some(error) => Err(crate::py_err(error)),
@@ -917,6 +1003,7 @@ fn decision_reliability_derive_producer(
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PreparedReliability>()?;
     module.add_function(wrap_pyfunction!(decision_reliability_assess, module)?)?;
     module.add_function(wrap_pyfunction!(decision_reliability_consume, module)?)?;
     module.add_function(wrap_pyfunction!(decision_reliability_rank, module)?)?;
