@@ -64,6 +64,30 @@ def reviews(text, names):
                     yield section, sid, line.strip()
 
 
+def review_target(index, file, item):
+    """Bind the reason for an exclusion to the production body it describes."""
+    if problem := index.item_problem(file, item):
+        raise ValueError(f"{file} {item}: {problem}")
+    src = index.parsed(file)
+    if (not sites.coverage.production_file(Path(file)) or
+            not sites.coverage._production(src, src.by_locator[item])):
+        raise ValueError(f"{file} {item}: test-only review target")
+    return src.digest(item, "full")
+
+
+def review_annotations(kind, data, decisions, index):
+    for row in data.get("non_sites", []):
+        if set(row) != {"file", "items", "reason"} or not isinstance(row["items"], list) or not row["items"]:
+            raise ValueError(f"{kind}: exclusions need a file, nonempty items and a reason")
+        file = row["file"]
+        for item in row["items"]:
+            yield (f"excluded/{kind}/{file}/{item}", row["reason"], review_target(index, file, item))
+    for category, files in decisions[kind].items():
+        for file, items in files.items():
+            for item, reason in items.items():
+                yield (f"candidate/{kind}/{category}/{file}/{item}", reason, review_target(index, file, item))
+
+
 def discover(root, *, snapshot=None, index=None):
     index = index or sites.Index(root)
     result = {}
@@ -154,12 +178,8 @@ def discover(root, *, snapshot=None, index=None):
             for c in site.get("collections", []):
                 if c["concern"]:
                     add(f"collection/{sid}/{c['name']}", path, c["concern"], binding)
-        for row in data.get("non_sites", []):
-            add(f"excluded/{kind}/{row['file']}/{row['fn']}", path, row["reason"])
-        for category, files in decisions[kind].items():
-            for file, items in files.items():
-                for item, reason in items.items():
-                    add(f"candidate/{kind}/{category}/{file}/{item}", candidates, reason)
+        for key, reason, token in review_annotations(kind, data, decisions, index):
+            add(key, path if key.startswith("excluded/") else candidates, reason, token)
     campaign = "assurance/adversarial/adversarial_campaign.toml"
     cases = {case["id"]: case for case in index.campaign["cases"]}
     for case in cases.values():

@@ -3499,6 +3499,7 @@ Status: [~] · Depends on: FA-2, FA-3, FA-7, FA-8 · Blocks: FA-10–18, FC-12
 - Where: extend Assurance inventory and proof checks with structured dispositions and a machine-readable report. No check parses this worklist.
 - Done when: each obligation is resolved with evidence, explicitly bounded, assigned to open work, externally assumed or justified inapplicable. Reject missing, stale, misclassified and orphaned rows, including assignments to closed work. Show future work separately and check unrelated receipt stability.
 - Progress: Source reconciliation and snapshot validation are in progress.
+- Reconciled 99 historical non-site notes to 155 production bodies, including split file descriptions, the renamed draw-column check and the order-preserving simplifier. All 186 exclusion and candidate references resolve. Body changes, moved or test-only targets and empty groups fail targeted controls. Unrelated functions do not alter the item binding.
 - The native scan found that parse_claim discarded program identity. A failing Python comparison reproduced missed invalidation on removal. FA-11 tracks the decoder correction.
 - Extended source discovery to native Python Rust adapters. Reviewed source claim restoration and excluded an unrelated measurement ParentSpec. Discovery, profiles and review checks now exclude standalone Rust test modules consistently. Twelve focused checks passed.
 - Reject test-only review targets and bind query identity review to the production writer. The wrapper regression fixture passes.

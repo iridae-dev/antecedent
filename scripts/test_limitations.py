@@ -1,5 +1,7 @@
 """Integrity checks for the FA-9 review inventory."""
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import _paths  # noqa: F401
@@ -10,6 +12,43 @@ class LimitationsTest(unittest.TestCase):
     def setUp(self):
         self.live = {"identity/writer": limits.Obligation("source", "property", "one")}
         self.checked = limits.checkpoint(self.live)
+
+    def test_exclusion_is_bound_to_the_reviewed_production_body(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            file = "crates/example/src/lib.rs"
+            path = root / file
+            path.parent.mkdir(parents=True)
+            row = {"file": file, "items": ["fn:check#0"], "reason": "validation only"}
+
+            def scan(text):
+                path.write_text(text)
+                return list(limits.review_annotations(
+                    "identity", {"non_sites": [row]}, {"identity": {}}, limits.sites.Index(root)
+                ))
+
+            base = scan("fn check() {}")
+            self.assertEqual(base, scan("fn check() {} fn unrelated() {}"))
+            self.assertNotEqual(base, scan("fn check() { encode(); }"))
+            with self.assertRaisesRegex(ValueError, "no Rust item"):
+                scan("fn renamed() {}")
+            with self.assertRaisesRegex(ValueError, "test-only"):
+                scan("#[cfg(test)] fn check() {}")
+            row["items"] = []
+            with self.assertRaisesRegex(ValueError, "nonempty items"):
+                scan("fn check() {}")
+
+    def test_all_exclusion_annotations_resolve_to_production(self):
+        base = limits.REPO_ROOT / "assurance/identity"
+        index = limits.sites.Index(limits.REPO_ROOT)
+        decisions = limits.load_toml(base / "site_candidates.toml")
+        for kind in limits.sites.INVENTORIES:
+            data = limits.load_toml(base / f"{kind}_sites.toml")
+            rows = list(limits.review_annotations(kind, data, decisions, index))
+            self.assertEqual(len(rows), len({key for key, _, _ in rows}))
+            for key, reason, token in rows:
+                self.assertTrue(token, key)
+                limits.disposition(key, limits.Obligation("review", reason, token))
 
     def test_assignment_lifecycle(self):
         self.assertEqual(limits.validate(self.live, self.checked), [])

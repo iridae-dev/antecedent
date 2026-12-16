@@ -3978,497 +3978,567 @@ concern = ""
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/adaptive_design/declaration.rs"
-fn = "fn:check_shapes#0"
+items = ["fn:check_shapes#0"]
 reason = "sorts arm labels only to test distinctness; the sorted copy is discarded"
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/bridge/mapping.rs"
-fn = "impl:TrialStatistics#0/fn:of#0"
+items = ["impl:TrialStatistics#0/fn:of#0"]
 reason = "sort by total_cmp only fixes a deterministic summation order for regression statistics; results are numerical, not hashed"
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/bridge/propagation.rs"
-fn = "fn:sorted_assumptions#0"
+items = ["fn:sorted_assumptions#0"]
 reason = "returns contract assumptions in id order for result structs; stable sort by id, ids unique after check_support/validate; the contract identity is written by BridgeContract::identity, not from this copy"
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/composition_verification/view.rs"
-fn = "fn:shared_data_relations#0"
+items = ["fn:shared_data_relations#0"]
 reason = "whole-element sort of its output; the identity is written from CompositionView::of, which re-sorts"
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
-fn = "impl:EvidenceLedger#0/fn:check_borrowing#0"
+items = ["impl:EvidenceLedger#0/fn:check_borrowing#0"]
 reason = "sorts priors/likelihood into canonical operation stored in the record; SynthesisOperation::encode re-sorts digests"
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
-fn = "impl:EvidenceLedger#0/fn:check_listed#0"
+items = ["impl:EvidenceLedger#0/fn:check_listed#0"]
 reason = "sorts to detect repeated sources and returns sorted ids as facts.direct; ids are re-canonicalized in write_ids / account before any digest"
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
-fn = "impl:EvidenceLedger#0/fn:check_transport#0"
+items = ["impl:EvidenceLedger#0/fn:check_transport#0"]
 reason = "sorts transported/native into canonical operation stored in the record; SynthesisOperation::encode re-sorts digests"
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
-fn = "impl:EvidenceLedger#0/fn:result_sources#0"
+items = ["impl:EvidenceLedger#0/fn:result_sources#0"]
 reason = "sorts returned source ids for the caller; never hashed"
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
-fn = "impl:EvidenceLedger#0/fn:source_loss_classification#0"
+items = ["impl:EvidenceLedger#0/fn:source_loss_classification#0"]
 reason = "returns classifications sorted by result id; no digest of the list"
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/joint_law_rule.rs"
-fn = "fn:ledger_shared_evidence#0"
+items = ["fn:ledger_shared_evidence#0"]
 reason = "sorted labels for plan.shared_evidence and refusals; not hashed"
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/joint_law_rule.rs"
-fn = "fn:shared_evidence#0"
+items = ["fn:shared_evidence#0"]
 reason = "sorted labels are a plan field for refusal/display (plan.shared_evidence); not hashed"
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/joint_law_rule/composed_interval.rs"
-fn = "fn:check_horizon_composition#0"
+items = ["fn:check_horizon_composition#0"]
 reason = "sort and dedup only to refuse repeated horizons; the identity-bearing sort is in over_horizons"
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/rewrite_legality/frame.rs"
-fn = "impl:FrameContents#0/fn:store#0"
+items = ["impl:FrameContents#0/fn:store#0"]
 reason = "sorts parallel arrays by row id for canonical iteration; ties impossible (repeated row ids refused) and the fingerprint is an order-independent lane sum"
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/transform.rs"
-fn = "impl:LayerEffect#0/fn:new#0"
+items = ["impl:LayerEffect#0/fn:new#0"]
 reason = "effects sorted and deduplicated for a preview report; the report is not hashed (binds_program/binds_contract compare input identities only)"
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/transform.rs"
-fn = "impl:TransformationReport#0/fn:new#0"
+items = ["impl:TransformationReport#0/fn:new#0"]
 reason = "layer effects sorted by layer for display/comparison; never digested"
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/transform.rs"
-fn = "impl:TransformationReport#0/fn:refused_on_handle#0"
+items = ["impl:TransformationReport#0/fn:refused_on_handle#0"]
 reason = "re-sorts layer effects for the same non-hashed report"
 
 [[non_sites]]
 file = "crates/antecedent-core/src/callback.rs"
-fn = "levels (lines 67-68 duplicates)"
+items = ["impl:CallbackOutput#0/fn:levels#0"]
 reason = "covered as site core.callback.CallbackOutput.levels"
 
 [[non_sites]]
 file = "crates/antecedent-core/src/measurement_model.rs"
-fn = "validate_binary / validate_categorical"
+items = ["impl:MeasurementModel#0/fn:validate_binary#0", "impl:MeasurementModel#0/fn:validate_categorical#0"]
 reason = "sorts for validation/duplicate detection only."
 
 [[non_sites]]
 file = "crates/antecedent-core/src/measurement_record.rs"
-fn = "from_counts / stage_variability"
+items = ["impl:CountVariability#0/fn:from_counts#0", "fn:stage_variability#0"]
 reason = "numerical ordering (quantiles/variability); no identity."
 
 [[non_sites]]
 file = "crates/antecedent-core/src/physical_operator.rs"
-fn = "canonical"
+items = ["fn:canonical#0"]
 reason = "sort+dedup of source/design dependency ids; no identity or digest is written in-crate (PhysicalOperator has no CanonicalEncode). Would be a set site if a consumer in another crate hashes sources()/designs()."
 
 [[non_sites]]
-file = "crates/antecedent-core/src/query/association.rs, counterfactual.rs, history_match.rs, iv_bounds.rs, sequential_contrast.rs, smoothed_dose.rs, transport.rs, discover.rs (validate), temporal_design.rs (columns_are_unique)"
-fn = "validate"
+file = "crates/antecedent-core/src/query/association.rs"
+items = ["impl:AssociationQuery#0/fn:validate#0"]
+reason = "sort + windows(2) duplicate detection in validation; nothing sorted is hashed."
+
+[[non_sites]]
+file = "crates/antecedent-core/src/query/counterfactual.rs"
+items = ["impl:CounterfactualQuery#0/fn:validate#0"]
+reason = "sort + windows(2) duplicate detection in validation; nothing sorted is hashed."
+
+[[non_sites]]
+file = "crates/antecedent-core/src/query/history_match.rs"
+items = ["impl:HistoryMatchQuery#0/fn:validate#0"]
+reason = "sort + windows(2) duplicate detection in validation; nothing sorted is hashed."
+
+[[non_sites]]
+file = "crates/antecedent-core/src/query/iv_bounds.rs"
+items = ["impl:IvBoundsQuery#0/fn:validate#0"]
+reason = "sort + windows(2) duplicate detection in validation; nothing sorted is hashed."
+
+[[non_sites]]
+file = "crates/antecedent-core/src/query/sequential_contrast.rs"
+items = ["impl:SequentialContrastQuery#0/fn:validate#0"]
+reason = "sort + windows(2) duplicate detection in validation; nothing sorted is hashed."
+
+[[non_sites]]
+file = "crates/antecedent-core/src/query/smoothed_dose.rs"
+items = ["impl:SmoothedDoseTransportQuery#0/fn:validate#0"]
+reason = "sort + windows(2) duplicate detection in validation; nothing sorted is hashed."
+
+[[non_sites]]
+file = "crates/antecedent-core/src/query/discover.rs"
+items = ["impl:DiscoverQuery#0/fn:validate#0"]
+reason = "sort + windows(2) duplicate detection in validation; nothing sorted is hashed."
+
+[[non_sites]]
+file = "crates/antecedent-core/src/query/temporal_design.rs"
+items = ["fn:columns_are_unique#0"]
 reason = "sort + windows(2) duplicate detection in validation; nothing sorted is hashed."
 
 [[non_sites]]
 file = "crates/antecedent-core/src/query/cross_world.rs"
-fn = "WorldSpec::new (second sort)"
+items = ["impl:WorldSpec#0/fn:new#0"]
 reason = "covered as site core.query.cross_world.WorldSpec.new"
 
 [[non_sites]]
 file = "crates/antecedent-core/src/query/discover.rs"
-fn = "StructurePriorSpec::statement"
+items = ["impl:StructurePriorSpec#0/fn:statement#0"]
 reason = "display/assumption statement string (edges and tiers in declared order, unframed). Consumed in antecedent crate (lowering/discovery.rs, structure_route/acceptance.rs) as text; if those hash it the statement is not canonical, check in that crate."
 
 [[non_sites]]
 file = "crates/antecedent-core/src/query/model_operations.rs"
-fn = "variables"
+items = ["impl:ModelOperation#0/fn:variables#0"]
 reason = "sort_unstable_by_key + dedup of variables the operation touches, for scope/footprint queries; not written by the encoder (encoders write the declared lists)."
 
 [[non_sites]]
 file = "crates/antecedent-core/src/query/transport.rs"
-fn = "TransportQuery::validate (experiments sort)"
+items = ["impl:TransportQuery#0/fn:validate#0"]
 reason = "sort used only to detect duplicate source_experiments."
 
 [[non_sites]]
 file = "crates/antecedent-core/src/query/transport_catalog.rs"
-fn = "same_variable_set"
+items = ["fn:same_variable_set#0"]
 reason = "sorted copies compared for equality only; no digest."
 
 [[non_sites]]
 file = "crates/antecedent-core/src/query/transport_catalog.rs"
-fn = "unmet_factor_dependencies"
+items = ["impl:EvidenceCatalog#0/fn:unmet_factor_dependencies#0"]
 reason = "sort for reporting unmet needs; no digest."
 
 [[non_sites]]
 file = "crates/antecedent-core/src/query/transport_distribution.rs"
-fn = "EvidenceCatalog::distributions / sorted"
+items = ["impl:EvidenceCatalog#0/fn:distributions#0", "fn:sorted#0"]
 reason = "distributions sorted by regime id for presentation (ties impossible, ids unique); sorted() is the identity helper already covered under canonical_identity."
 
 [[non_sites]]
 file = "crates/antecedent-core/src/recalc.rs"
-fn = "StageIdentities::effective"
+items = ["impl:StageIdentities#0/fn:effective#0"]
 reason = "BTreeMap<Stage, StageIdentity> iterated in its own key order (the declared stages only, in the canonical stage order, which is a topological order of the dependency edges), each part framed by StageIdentity::of; the map is keyed by Stage, so no collection is canonicalized, and an undeclared standing input contributes nothing."
 
 [[non_sites]]
 file = "crates/antecedent-core/src/scientific_target/contrast.rs"
-fn = "require_ids / check_grid"
+items = ["fn:require_ids#0", "fn:check_grid#0"]
 reason = "sorted copies used only for distinctness/coverage checks."
 
 [[non_sites]]
 file = "crates/antecedent-core/src/value_expr.rs"
-fn = "PolicyReads::new (lines 376-380)"
+items = ["impl:PolicyReads#0/fn:new#0"]
 reason = "covered as site core.value_expr.PolicyReads.new"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/adaptive_policy.rs"
-fn = "read_variables, used_features, action, to_value_expr"
+items = ["impl:AdaptivePolicyFamily#0/fn:read_variables#0", "impl:AdaptivePolicyFamily#0/fn:used_features#0", "impl:AdaptivePolicyFamily#0/fn:action#0", "impl:AdaptivePolicyFamily#0/fn:to_value_expr#0"]
 reason = "dedup/sort of feature indices for observability checks and numeric evaluation; identity() hashes features in declared order instead"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/adaptive_policy_search.rs"
-fn = "fractional_lower_tail_mean, compile, search_family"
+items = ["fn:fractional_lower_tail_mean#0", "impl:PreparedAdaptivePolicySearch#0/fn:compile#0", "impl:PreparedAdaptivePolicySearch#0/fn:search_family#0"]
 reason = "numeric tail mean; duplicate-id validation; CMA-style candidate ranking inside the search (search order, not canonicalization)"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/adaptive_trial_transport.rs"
-fn = "check_shape"
+items = ["fn:check_shape#0"]
 reason = "sort used only to check distinctness"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/candidate_generation.rs"
-fn = "sorted, generate_candidates"
+items = ["fn:sorted#0", "fn:generate_candidates#0"]
 reason = "template variable lists and address/route lists are returned as CandidateTemplate values and labels; no digest here (semantic_id is computed later from a validated DurableStudyCandidate)"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/choice_evsi.rs"
-fn = "rank_studies_with_context (lines 362 and 628)"
+items = ["fn:rank_studies_with_context#0"]
 reason = "ranking of study rows by net value with label tie-break; report order only"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/composition_boundary.rs"
-fn = "run_groups"
+items = ["fn:run_groups#0"]
 reason = "restores declared action order of outcomes by index; presentation order"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/composition_boundary/composition.rs"
-fn = "compose_checked"
+items = ["fn:compose_checked#0"]
 reason = "shared evidence ids and route ids are sorted+deduped into the returned CompositionReceipt; nothing in this crate hashes it"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/composition_bundle.rs"
-fn = "decode"
+items = ["fn:decode#0"]
 reason = "nodes sorted by id on read, then CompositionBundle::new sorts and derives the identity again"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/decision_contract.rs"
-fn = "inputs_used"
+items = ["impl:UtilityExpr#0/fn:inputs_used#0"]
 reason = "ascending distinct input indices used for range validation"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/decision_eval.rs"
-fn = "left_inverse, fractional_tail_mean"
+items = ["fn:left_inverse#0", "fn:fractional_tail_mean#0"]
 reason = "numerical quantile and tail-mean work"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/decision_evidence/derive.rs"
-fn = "check_request, derive_uncalibrated (read components)"
+items = ["fn:check_request#0", "fn:derive_uncalibrated#0"]
 reason = "schedule sort for validation; read-component dedup used only to count components read"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/decision_evidence/plan.rs"
-fn = "plan_evidence"
+items = ["fn:plan_evidence#0"]
 reason = "ranking of planning rows by value with id tie-break; not hashed"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/decision_reliability/draws.rs"
-fn = "validate_dependence"
+items = ["impl:DecisionDraws#0/fn:validate_dependence#0"]
 reason = "sorted ranges checked for overlap"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/decision_reliability/mc_error.rs"
-fn = "sorted_copy (and the order-statistic sort near line 796)"
+items = ["fn:sorted_copy#0"]
 reason = "numerical order statistics"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/decision_reliability/ranking.rs"
-fn = "rank_tables"
+items = ["fn:rank_tables#0"]
 reason = "rank positions computed per draw for ranking statistics"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/decision_reliability/report.rs"
-fn = "stream_accounting"
+items = ["fn:stream_accounting#0"]
 reason = "distinct stream count only"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/decision_reliability/selected_value.rs"
-fn = "critical_quantile"
+items = ["fn:critical_quantile#0"]
 reason = "numerical quantile"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/decision_reliability/selection.rs"
-fn = "expected_maximum_independent, winners_curse_bound, held_out_evaluation"
+items = ["fn:expected_maximum_independent#0", "fn:winners_curse_bound#0", "fn:held_out_evaluation#0"]
 reason = "numerical order statistics; held-out span sort used for overlap checking"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/design_ranking_artifact/consuming.rs"
-fn = "verify_order, consume_wire_with_limits"
+items = ["fn:verify_order#0", "fn:consume_wire_with_limits#0"]
 reason = "recompute order/ties to compare with stored values; output candidates ordered by rank for the caller"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/design_ranking_artifact/replay.rs"
-fn = "recompute"
+items = ["fn:recompute#0"]
 reason = "action-id sets sorted only to compare equality"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/evidence_plan.rs"
-fn = "rank_options"
+items = ["fn:rank_options#0"]
 reason = "option ranking by gate/value/cost with members and route tie-breaks; the rank it assigns is hashed by EvidencePlan::identity (listed there)"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/evsi.rs"
-fn = "validate_request"
+items = ["fn:validate_request#0"]
 reason = "sorts only to detect duplicate action ids and candidate ids"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/identification_repair.rs"
-fn = "Route::derive"
+items = ["impl:Route#0/fn:derive#0"]
 reason = "min_by_key tie-break over (missing, size, sorted ids) chooses one set deterministically; the id_list text is the site (plan_common::id_list)"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/planning/analytic.rs"
-fn = "try_allocate"
+items = ["fn:try_allocate#0"]
 reason = "largest-remainder allocation of unit counts, numeric"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/preposterior.rs"
-fn = "expected_max_affine"
+items = ["fn:expected_max_affine#0"]
 reason = "numerical envelope computation"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/prior_signal.rs"
-fn = "allocate, check_overlap"
+items = ["fn:allocate#0", "fn:check_overlap#0"]
 reason = "largest-remainder draw allocation; BTreeSets used to report overlapping observation ids in errors"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/program_search/selection.rs"
-fn = "simultaneous_program_intervals"
+items = ["fn:simultaneous_program_intervals#0"]
 reason = "numerical quantile"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/program_search/selection/procedure.rs"
-fn = "run"
+items = ["fn:run#0"]
 reason = "ranking of search candidates by training value with id tie-break"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/proposal_receipt.rs"
-fn = "check_receipt_matches, ids_of, signatures"
+items = ["fn:check_receipt_matches#0", "fn:ids_of#0", "fn:signatures#0"]
 reason = "recompute sorted obligation ids / regime signatures to compare with stored values; the format!(\"{:?}\") signature strings are compared, never hashed"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/ranker.rs"
-fn = "assemble_ranking, uncertainty_ok"
+items = ["impl:DesignRanker#0/fn:assemble_ranking#0", "impl:RankDrawStats#0/fn:uncertainty_ok#0"]
 reason = "score ranking with index tie-break and uncertainty ordering"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/ranker/entropy.rs"
-fn = "new"
+items = ["impl:EntropyChannel#0/fn:new#0"]
 reason = "category labels sorted and deduped to index entropy categories; numeric"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/ranking.rs"
-fn = "from_structural, verify_replay"
+items = ["impl:RankingRecord#0/fn:from_structural#0", "impl:RankingRecord#0/fn:verify_replay#0"]
 reason = "from_structural orders by (sufficiency, cost, id): ranking meaning, hashed later by identity(); verify_replay normalises the caller's digests only to compare"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/repair.rs"
-fn = "rank"
+items = ["fn:rank#0"]
 reason = "ranking of verified outcomes by cost/sample budget with candidate-id tie-break"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/sequential_evaluation/model.rs"
-fn = "check_header, check_boundaries"
+items = ["impl:FiniteSequentialModel#0/fn:check_header#0", "impl:FiniteSequentialModel#0/fn:check_boundaries#0"]
 reason = "sorts only to prove distinct state names and boundary states"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/sequential_evaluation/offpolicy.rs"
-fn = "evaluate_off_policy, stage_logged_records"
+items = ["fn:evaluate_off_policy#0", "fn:stage_logged_records#0"]
 reason = "id-ordered log makes float sums order-independent and detects repeated trajectory/observation ids; nothing hashes the order (bootstrap_off_policy hashes it and is listed)"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/signal.rs"
-fn = "distinct_finite, validate_values"
+items = ["fn:distinct_finite#0", "fn:validate_values#0"]
 reason = "sorted copies used only for distinctness checks"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/study_planner.rs"
-fn = "plan_studies"
+items = ["fn:plan_studies#0"]
 reason = "candidates ordered by id into StudyPlanResult; compile() checks distinct variables; no digest in this crate"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/transported_policy.rs"
-fn = "evaluate_transported_policy (shifted_mechanisms)"
+items = ["fn:evaluate_transported_policy#0"]
 reason = "sorted list of shifted mechanisms returned on the result; the identity hashes the diagram, not this list"
 
 [[non_sites]]
 file = "crates/antecedent-design/src/z_transport_planner.rs"
-fn = "plan_z_transport_evidence"
+items = ["fn:plan_z_transport_evidence#0"]
 reason = "ranking of checked proposals by cost with id tie-break; BTreeSet of ids only detects duplicates"
 
 [[non_sites]]
 file = "crates/antecedent-expr/src/eval.rs"
-fn = "eval_expectation, compute_density_vars, compute_free_vars"
+items = ["impl:CompiledEvaluator#0/fn:eval_expectation#0", "fn:compute_density_vars#0", "fn:compute_free_vars#0"]
 reason = "sort+dedup of free-variable sets for evaluation planning; no digest."
 
 [[non_sites]]
 file = "crates/antecedent-expr/src/exact.rs"
-fn = "mass_by_axis"
+items = ["impl:ExactDiscreteLaw#0/fn:mass_by_axis#0"]
 reason = "constraints sorted by axis to key a marginal-table cache; in-memory numerical cache only."
 
 [[non_sites]]
 file = "crates/antecedent-expr/src/exact_plan.rs"
-fn = "validate_leaf"
+items = ["impl:Preflight<'_>#0/fn:validate_leaf#0"]
 reason = "sort for duplicate detection."
 
 [[non_sites]]
 file = "crates/antecedent-expr/src/lib.rs"
-fn = "intern_var_set, try_intern_intervention_assignments"
+items = ["impl:CausalExprArena#0/fn:intern_var_set#0", "impl:CausalExprArena#0/fn:try_intern_intervention_assignments#0"]
 reason = "arena interning keys (VarSetId/InterventionSetId); no digest in this crate. Sets are sorted (+dedup for var sets; intervention assignments sorted by variable, conflicting repeats rejected), so the arena content is canonical, but the ids are allocation-order dependent."
 
 [[non_sites]]
 file = "crates/antecedent-expr/src/provider.rs"
-fn = "from_pairs"
+items = ["impl:Assignment#0/fn:from_pairs#0"]
 reason = "sort for provider lookup table; no digest."
 
 [[non_sites]]
 file = "crates/antecedent-expr/src/scope.rs"
-fn = "leaf_bindings, bind_certificate"
+items = ["impl:CausalExprArena#0/fn:leaf_bindings#0", "impl:CausalExprArena#0/fn:bind_certificate#0"]
 reason = "sorting for scope matching/certificate checks; no digest."
 
 [[non_sites]]
 file = "crates/antecedent-expr/src/simplify.rs"
-fn = "rewrite_product, rewrite_ratio, free_var_step, free_vars_recursive, peel_marginalisation"
-reason = "canonical ordering of Product children by ExprId (arena allocation order) and free-variable sets for rewriting; no digest in this crate. Caveat: Product child order depends on interning order, so any consumer that hashes the node list or render_expr output would inherit an allocation-dependent order (not found in crates/antecedent-expr)."
+items = ["fn:free_var_step#0", "fn:distribution_free_vars#0", "fn:peel_marginalisation#0", "fn:apply_local_rules#0"]
+reason = "Free variables and bound variables are sets for rewriting. Nontrivial products preserve evaluation order and ratios retain denominator checks. No identity bytes are written here."
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/analysis_result_artifact/graphless.rs"
-fn = "validate_history_match_serial"
+items = ["fn:validate_history_match_serial#0"]
 reason = "sort+dedup of pair periods to count periods during replay; verification only"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/analysis_result_artifact/graphless/policy.rs"
-fn = "validate_fixed_dose_policy"
+items = ["fn:validate_fixed_dose_policy#0"]
 reason = "sorts copies of stored policy maps only to compare with the replay; nothing is hashed"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/analysis_result_artifact/graphless/policy.rs"
-fn = "validate_policy_multi_action"
+items = ["fn:validate_policy_multi_action#0"]
 reason = "sort+dedup of group labels to index replayed CATE rows; verification only"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/analysis_result_artifact/stated_section_rows.rs"
-fn = "validate_history_match_section"
+items = ["fn:validate_history_match_section#0"]
 reason = "sort+dedup of pair periods for the fixed-b share; verification only"
 
 [[non_sites]]
-file = "crates/antecedent-io-core/src/analysis_result_artifact/validate.rs; analysis_result_artifact/graphless/panel_survival.rs; transport_interference_wire/verify.rs; contract_section/verify/graph_posterior.rs; transport_certificate.rs; randomized_ipow_wire.rs; analysis_wire.rs; expr_wire.rs"
-fn = "BTreeSet/BTreeMap uses"
-reason = "all are validation or verification sets (distinctness checks, cohort/period membership); none is written to an identity encoder"
+file = "crates/antecedent-io-core/src/analysis_result_artifact/validate.rs"
+items = ["fn:validate_result_body#0", "fn:validate_mediation_grid#0", "fn:validate_temporal_namespace#0", "fn:synthetic_support#0"]
+reason = "Ordered maps and sets support verification, indexing or membership checks here. This use does not choose an identity encoding."
+
+[[non_sites]]
+file = "crates/antecedent-io-core/src/analysis_result_artifact/graphless/panel_survival.rs"
+items = ["fn:validate_did_graphless#0"]
+reason = "Ordered maps and sets support verification, indexing or membership checks here. This use does not choose an identity encoding."
+
+[[non_sites]]
+file = "crates/antecedent-io-core/src/transport_interference_wire/verify.rs"
+items = ["fn:id_set#0", "fn:standardize#0", "fn:factorization#0"]
+reason = "Ordered maps and sets support verification, indexing or membership checks here. This use does not choose an identity encoding."
+
+[[non_sites]]
+file = "crates/antecedent-io-core/src/contract_section/verify/graph_posterior.rs"
+items = ["fn:verify_graph_posterior_programs#0", "fn:first_published_atoms#0"]
+reason = "Ordered maps and sets support verification, indexing or membership checks here. This use does not choose an identity encoding."
+
+[[non_sites]]
+file = "crates/antecedent-io-core/src/transport_certificate.rs"
+items = ["impl:StructuralTransportCertificateWire#0/fn:check#0"]
+reason = "Ordered maps and sets support verification, indexing or membership checks here. This use does not choose an identity encoding."
+
+[[non_sites]]
+file = "crates/antecedent-io-core/src/randomized_ipow_wire.rs"
+items = ["impl:RandomizedIpowWire#0/fn:validate_query#0"]
+reason = "Ordered maps and sets support verification, indexing or membership checks here. This use does not choose an identity encoding."
+
+[[non_sites]]
+file = "crates/antecedent-io-core/src/analysis_wire.rs"
+items = ["impl:HedgeCertificateWire#0/fn:validate#0"]
+reason = "Ordered maps and sets support verification, indexing or membership checks here. This use does not choose an identity encoding."
+
+[[non_sites]]
+file = "crates/antecedent-io-core/src/expr_wire.rs"
+items = ["fn:check_arena_limits#0"]
+reason = "Ordered maps and sets support verification, indexing or membership checks here. This use does not choose an identity encoding."
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/calibration.rs"
-fn = "attesting_ids"
+items = ["fn:attesting_ids#0"]
 reason = "sorted lookup table for binary_search of generated attesting record ids; not an identity"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/cohort_decision/prediction.rs"
-fn = "resolve_shift"
+items = ["fn:resolve_shift#0"]
 reason = "sorts the model's feature names to compare with the declared modifiers; the declaration is hashed elsewhere (CovariateShiftDeclaration::new)"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/contract_section/cyclic.rs"
-fn = "verify_cyclic_contract_against_body"
+items = ["fn:verify_cyclic_contract_against_body#0"]
 reason = "sort+dedup of unresolved-reason labels returned from verification; not hashed"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/contract_section/replay.rs"
-fn = "var_set / node"
+items = ["impl:FormulaCanon#0/fn:var_set#0", "impl:FormulaCanon#0/fn:node#0"]
 reason = "interner keys (format!(\"{:?}\") with '|' separators, sorted variable sets and product factors) used only for structural equality during replay, never hashed; products keep multiplicity (sort without dedup) which is right for equality"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/contract_section/replay/functional.rs"
-fn = "verify_nested_counterfactual_result"
+items = ["fn:verify_nested_counterfactual_result#0"]
 reason = "sorts edge lists to compare for equality with the expected triangle; verification only"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/distribution_artifact.rs"
-fn = "posterior_equal_tailed_interval"
+items = ["impl:DistributionArtifact#0/fn:posterior_equal_tailed_interval#0"]
 reason = "sorts draws with total_cmp to take quantiles; numerical"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/evidence_ledger_artifact.rs"
-fn = "bind_to_result"
+items = ["fn:bind_to_result#0"]
 reason = "sorts source id lists to compare declared and ledger sources; comparison only"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/identity/labels.rs"
-fn = "executed_functional_labels / join_ids"
+items = ["fn:executed_functional_labels#0", "fn:join_ids#0"]
 reason = "comma-joined display labels documented as feeding no digest or equality check"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/method_provenance.rs"
-fn = "route_provenance / bibliography / check_bound"
+items = ["fn:route_provenance#0", "fn:bibliography#0", "fn:check_bound#0"]
 reason = "persisted analysis_result.method_provenance section (cited_for sort+dedup, records by (first cited_for, id), bibliography records/caveats sorted after contains-guarded pushes) is not hashed in this crate; sets are sound (dedup or contains-guard)"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/observation_query_artifact.rs"
-fn = "evaluate_finite"
+items = ["fn:evaluate_finite#0"]
 reason = "regime.sort() only builds the expected regime string compared with error_law.regime_id; the string form is hashed through draw_quantities"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/posterior.rs"
-fn = "validate_summaries_against_draws"
+items = ["fn:validate_draw_column#0"]
 reason = "sorts a draw column with total_cmp to recompute summaries; numerical verification"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/prior_bank.rs"
-fn = "TemporalCoordinates::new"
+items = ["impl:TemporalCoordinates#0/fn:new#0"]
 reason = "treatment_lags sort+dedup kept in PriorSourceMeta CBOR and compared with == for compatibility; no digest in this crate"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/prior_bank.rs"
-fn = "rank / missing_variables"
+items = ["impl:PriorCatalog#0/fn:rank#0", "fn:missing_variables#0"]
 reason = "ranking by score (partial_cmp with index tie-break) and a sorted display list of missing variables in a compatibility report"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/sensitivity_artifact.rs"
-fn = "interval_at / leaders_of"
+items = ["impl:JointSamplingView#0/fn:interval_at#0", "fn:leaders_of#0"]
 reason = "total_cmp quantile sort and sorted leader ids of the decision outcome, replay-compared rather than hashed"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/sensitivity_artifact/classification.rs"
-fn = "state_of"
+items = ["fn:state_of#0"]
 reason = "sorts leader id lists to compare decision states; outcome, not identity"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/sensitivity_artifact/utility.rs"
-fn = "references"
+items = ["impl:UtilityTerm#0/fn:references#0"]
 reason = "sorted distinct variable ids read by a utility expression; used for validation only"
 
 [[non_sites]]
 file = "crates/antecedent-io-core/src/transport_proof.rs"
-fn = "inspect"
+items = ["impl:TransportProofWire#0/fn:inspect#0"]
 reason = "factors sorted by expression node for an inspection view (TransportProofView); format!(\"{:?}\") rule names are display"
 
 # Compiled surface: program identities, question and source digests of the facade's
