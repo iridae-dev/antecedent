@@ -75,7 +75,8 @@ fn main() {
         for i in 0..n {
             l[i * n + i] = 1.25;
         }
-        // The two triangular solves contain n(n-1) updates to n-element rows.
+        // Dense-equivalent work for comparisons across revisions. Later builds
+        // skip known zeros, so this is not an executed instruction count.
         measure("inverse_updates", n, n * n * (n - 1), || {
             black_box(chol_inverse(black_box(&l), n));
         });

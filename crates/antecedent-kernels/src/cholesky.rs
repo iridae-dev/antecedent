@@ -290,13 +290,12 @@ fn subtract_row(row: &mut [f64], factor: f64, source: &[f64]) {
 // Keep each destination in a register across four consecutive source
 // rows. The order of all four subtractions is observable.
 #[inline]
-fn subtract_four(row: &mut [f64], factors: [f64; 4], source: &[f64]) {
-    let n = row.len();
+fn subtract_four(row: &mut [f64], factors: [f64; 4], source: &[f64], n: usize) {
     let (a, rest) = source.split_at(n);
     let (b, rest) = rest.split_at(n);
     let (c, d) = rest.split_at(n);
     let d = &d[..n];
-    for i in 0..n {
+    for i in 0..row.len() {
         row[i] -= factors[0] * a[i];
         row[i] -= factors[1] * b[i];
         row[i] -= factors[2] * c[i];
@@ -309,8 +308,13 @@ fn subtract_four(row: &mut [f64], factors: [f64; 4], source: &[f64]) {
 #[must_use]
 pub fn chol_inverse(chol: &[f64], n: usize) -> Vec<f64> {
     let mut inv = vec![0.0; n * n];
-    // Keep each RHS's subtraction order, including structural zeros. Independent
-    // columns are contiguous, so each factor entry feeds an entire vector update.
+    // With finite factors and positive pivots the forward solve of I
+    // has +0 above its diagonal: +0 minus either signed zero is +0.
+    // Keep full rows for exceptional inputs where that argument fails.
+    let triangular = n >= 64
+        && (0..n).all(|i| {
+            chol[i * n + i] > 0.0 && chol[i * n..=i * n + i].iter().all(|v| v.is_finite())
+        });
     for i in 0..n {
         let (before, tail) = inv.split_at_mut(i * n);
         let row = &mut tail[..n];
@@ -318,7 +322,8 @@ pub fn chol_inverse(chol: &[f64], n: usize) -> Vec<f64> {
         let bulk = if n >= 32 { i / 4 * 4 } else { 0 };
         for j in (0..bulk).step_by(4) {
             let f = &chol[i * n + j..i * n + j + 4];
-            subtract_four(row, [f[0], f[1], f[2], f[3]], &before[j * n..]);
+            let width = if triangular { j + 4 } else { n };
+            subtract_four(&mut row[..width], [f[0], f[1], f[2], f[3]], &before[j * n..], n);
         }
         for j in bulk..i {
             subtract_row(row, chol[i * n + j], &before[j * n..(j + 1) * n]);
@@ -333,7 +338,7 @@ pub fn chol_inverse(chol: &[f64], n: usize) -> Vec<f64> {
         let bulk = if n >= 32 { remaining / 4 * 4 } else { 0 };
         for offset in (0..bulk).step_by(4) {
             let f = |k: usize| chol[(i + 1 + offset + k) * n + i];
-            subtract_four(row, [f(0), f(1), f(2), f(3)], &after[offset * n..]);
+            subtract_four(row, [f(0), f(1), f(2), f(3)], &after[offset * n..], n);
         }
         for offset in bulk..remaining {
             subtract_row(row, chol[(i + 1 + offset) * n + i], &after[offset * n..(offset + 1) * n]);

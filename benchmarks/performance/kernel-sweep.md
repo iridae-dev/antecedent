@@ -342,3 +342,23 @@ empirical single-thread references. Neither is a theoretical peak.
 | inv | 128 | 409700 | 319145 |
 | inv | 256 | 3816750 | 3239750 |
 | inv | 512 | 30319500 | 25925250 |
+
+### Structural zeros in the forward solve
+
+Compared with 66803ff36c, the forward solve now skips the part of a
+four-row update that is known to be positive zero for a finite factor
+with positive pivots. A sign-sensitive identity-column test covers the
+negative-pivot fallback and subnormal values. The control file above
+measured the previous dense update. Running the control on this change
+reports *dense-equivalent* throughput because some operations no longer
+execute. The 32-wide control remained on the full update and ran slower
+in this pair. The complete 40,341,020-byte parity record still matched.
+
+| Operation | N | Before CPU ns | After CPU ns |
+| --- | ---: | ---: | ---: |
+| inv | 32 | 5566 | 6170 |
+| inv | 64 | 40367 | 31322 |
+| inv | 97 | 132008 | 105888 |
+| inv | 128 | 274821 | 221382 |
+| inv | 256 | 2885375 | 2264250 |
+| inv | 512 | 26147250 | 17609000 |
