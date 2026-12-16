@@ -3705,6 +3705,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Production graph comparisons cover all 13 ordered partitions on three labels, node subsets, skeleton edits, isolated nodes, storage reordering and duplicate rejection. Recovery rejects unfolded nodes before signature construction. All four checks passed under exact execution.
 - Independently checked permutation generation through length five, including the empty input. Both controls detect disagreement with independent keys when a comparator erases multiplicity or keeps set order. All three targeted tests passed.
 - Progress: Checked all 40 search sequences up to length three over three variables across seven data and name arrangements and four sampling modes. Compared 1,120 inputs against ordered bitwise associations and separately checked the symmetric set of changed columns. All four selective identity tests passed in the joint checkpoint.
+- Progress: Added independent v1 framing checks for 125 program, snapshot and execution triples including empty strings, ambiguous splits and UTF-8. Compare all 15,625 pairs against ordered tuple equality under the digest collision assumption. This covers the writer only. Rust execution awaits the joint checkpoint.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

@@ -373,6 +373,46 @@ mod tests {
         );
     }
 
+    #[test]
+    fn supplied_child_identity_matches_ordered_three_field_equality() {
+        // Include empty strings, ambiguous concatenations, and multibyte text. The
+        // tuple is the independent scientific key: all three roles are ordered.
+        let texts = ["", "a", "aa", "none", "é"];
+        let mut cases = Vec::new();
+        for program in texts {
+            for snapshot in texts {
+                for execution in texts {
+                    // Equality alone cannot distinguish a consistent permutation of roles.
+                    // Spell out the v1 byte contract independently of CanonicalWriter.
+                    let mut frame = Vec::new();
+                    for field in
+                        ["antecedent.decision.supplied_child.v1", program, snapshot, execution]
+                    {
+                        frame.extend_from_slice(&(field.len() as u64).to_le_bytes());
+                        frame.extend_from_slice(field.as_bytes());
+                    }
+                    let actual = supplied_child_identity(program, snapshot, execution);
+                    let expected =
+                        super::SemanticDigest::from_bytes(*blake3::hash(&frame).as_bytes());
+                    assert_eq!(
+                        actual, expected,
+                        "child identity frame: {program:?}, {snapshot:?}, {execution:?}"
+                    );
+                    cases.push(((program, snapshot, execution), actual));
+                }
+            }
+        }
+        for (left_key, left_digest) in &cases {
+            for (right_key, right_digest) in &cases {
+                assert_eq!(
+                    left_digest == right_digest,
+                    left_key == right_key,
+                    "child identities disagree with ordered fields: {left_key:?}, {right_key:?}"
+                );
+            }
+        }
+    }
+
     fn binary_table() -> TabularData {
         TabularData::from_f64_columns([
             ("a", &[0.0, 0.0, 1.0, 1.0][..]),
