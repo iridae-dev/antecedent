@@ -3,9 +3,12 @@
 Run in the specialist environment with benchmarks/comparative on PYTHONPATH.
 Output columns are fixture, size, bootstrap override, preparation, execution outside
 the wrapper, reasoning slots, other wrapping (all ms), and result fingerprint.
+With --records, time only native live and full record generation in ms, followed
+by SHA-256 fingerprints of the result, live record and exported artifact.
 The comparison itself uses the original runners and default scientific options.
 """
 
+import argparse
 import json
 from hashlib import sha256
 from statistics import median
@@ -30,7 +33,7 @@ def fingerprint(result):
     return digest.hexdigest()
 
 
-def probe(factory, size, bootstrap=None):
+def fixture(factory, size):
     # Capture the regular fixture's arguments outside timing. Only the fixture
     # module is patched, never the numerical engine or scientific declarations.
     requests = []
@@ -51,7 +54,31 @@ def probe(factory, size, bootstrap=None):
     ):
         factory(size)
     ((data, options),) = requests
-    measure(factory.__name__, size, data, options, bootstrap)
+    return data, options
+
+
+def measure_records(label, size, data, options):
+    result = require_success(ant.analyze(data, **options))
+    record = result._execution.execution_record_json
+    samples = {True: [], False: []}
+    expected = {mode: record(slots_only=mode) for mode in samples}
+    for i in range(24):
+        for mode in (True, False) if i % 2 else (False, True):
+            start = perf_counter_ns()
+            text = record(slots_only=mode)
+            elapsed = perf_counter_ns() - start
+            if text != expected[mode]:
+                raise ValueError(f"{label} changed its execution record")
+            samples[mode].append(elapsed)
+            del text
+    print(
+        label,
+        size,
+        *(f"{median(times) / 1e6:.4f}" for times in samples.values()),
+        fingerprint(result),
+        sha256(expected[True].encode()).hexdigest(),
+        sha256(bytes(result.export())).hexdigest(),
+    )
 
 
 def measure(label, size, data, options, bootstrap=None):
@@ -96,15 +123,19 @@ def measure(label, size, data, options, bootstrap=None):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--records", action="store_true")
+    records = parser.parse_args().records
+    run = measure_records if records else measure
     for periods in (2, 8, 16):
-        probe(specialist.regime, periods)
+        run("regime", periods, *fixture(specialist.regime, periods))
     for n in (1000, 10000):
-        probe(specialist.rd, n)
-        probe(specialist.panel, n)
-        probe(specialist.matching, n)
+        for factory in (specialist.rd, specialist.panel, specialist.matching):
+            run(factory.__name__, n, *fixture(factory, n))
         adjustment = domains.effects(n, specialist.SEED, False)[0]
-        measure("adjustment", n, adjustment.data, adjustment.kwargs)
-    probe(specialist.matching, 100000)
-    # Isolate resampling cost without changing the published default case.
-    for count in (0, 50, 100, 200):
-        probe(specialist.rd, 10000, count)
+        run("adjustment", n, adjustment.data, adjustment.kwargs)
+    run("matching", 100000, *fixture(specialist.matching, 100000))
+    if not records:
+        # Isolate resampling cost without changing the published default case.
+        for count in (0, 50, 100, 200):
+            measure("rd", 10000, *fixture(specialist.rd, 10000), bootstrap=count)

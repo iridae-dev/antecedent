@@ -1557,3 +1557,46 @@ independent medians, excluding fixture and query construction.
   0, 50, 100 and 200 bootstrap refits. With 199 default refits, about 21 ms
   is attributable to resampling. Even eliminating the wrapper would leave
   the dominant cost. These controls do not replace the default comparison.
+
+## Shared native evidence construction
+
+Compare f13bbcbf0d with 1ff0f159a8 on macOS arm64, optimized development
+builds. In the specialist environment, run the [stage probe](workflow_hotspots/python_regime_rd.py)
+with `--records` and benchmarks/comparative on PYTHONPATH. Each call rebuilds
+a native execution record on an already executed handle and returns JSON to
+Python. Live uses the reasoning projection, full includes the identification
+query. Neither timing includes Python parsing, estimation or artifact export.
+
+After one warmup per mode, alternate modes for 24 calls each, checking exact
+record equality on each call outside timing. Values are means of the two
+process medians in ms, run in baseline, optimized, optimized, baseline order.
+Regime sizes count decisions, panel sizes count subjects, others count rows.
+
+| Case | Live before | Live after | Speedup | Full before | Full after | Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| regime · 2 | 1.3499 | 1.0732 | 1.26× | 1.6668 | 1.3878 | 1.20× |
+| regime · 8 | 3.7111 | 2.8153 | 1.32× | 4.6517 | 3.7655 | 1.24× |
+| regime · 16 | 6.8123 | 4.9838 | 1.37× | 8.6800 | 6.8765 | 1.26× |
+| rd · 1000 | 0.1744 | 0.1639 | 1.06× | 0.1820 | 0.1690 | 1.08× |
+| panel · 1000 | 1.4500 | 1.0619 | 1.37× | 1.6212 | 1.2407 | 1.31× |
+| matching · 1000 | 0.1569 | 0.1413 | 1.11× | 0.1666 | 0.1486 | 1.12× |
+| adjustment · 1000 | 0.2137 | 0.1956 | 1.09× | 0.2222 | 0.2024 | 1.10× |
+| rd · 10000 | 0.1797 | 0.1666 | 1.08× | 0.1877 | 0.1748 | 1.07× |
+| panel · 10000 | 12.9111 | 9.4981 | 1.36× | 14.7049 | 11.2400 | 1.31× |
+| matching · 10000 | 0.1565 | 0.1509 | 1.04× | 0.1636 | 0.1547 | 1.06× |
+| adjustment · 10000 | 0.5120 | 0.4867 | 1.05× | 0.5172 | 0.4940 | 1.05× |
+| matching · 100000 | 0.1565 | 0.1442 | 1.09× | 0.1626 | 0.1503 | 1.08× |
+
+The canonical CBOR stream is buffered in 16 KiB batches before hashing.
+Claim assembly moves execution observations aside during hashing and restores
+them before returning the body. The emitted contract consumes that claim's
+identities, reasoning, execution wire and seal once. There is no cross-call cache.
+
+The timings measure the combined changes. All 12 fixtures matched across
+all four processes for SHA-256 fingerprints covering live and full record
+bytes, exported artifact bytes and result data excluding clock fields.
+All 16 ordinary stage probe fingerprints matched as well. In that separate
+run, 16-decision DR preparation fell from 8.022 to 5.941 ms, execution outside
+wrapping from 5.264 to 3.228 ms and live evidence including Python conversion
+from 11.640 to 9.485 ms. JSON conversion and Python report construction remain
+substantial even after reducing native digest work.
