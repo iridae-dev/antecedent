@@ -29,17 +29,15 @@ _assurance_sys.path.insert(
     0,
     str(next(p for p in _assurance_path(__file__).resolve().parents if (p / "scripts" / "_paths.py").is_file()) / "scripts"),
 )
-import _paths  # noqa: E402, F401
-
-
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from _repo import REPO_ROOT, load_toml
-from formal_index import Index
+import _paths  # noqa: E402, F401
 import site_coverage as coverage
 import site_links
+from _repo import REPO_ROOT, load_toml
+from formal_index import Index
 
 STATUSES = {"observed", "unobserved"}
 CLASSES = {"ordered", "set", "multiset"}
@@ -176,7 +174,7 @@ def errors(root: Path = REPO_ROOT, names: tuple[str, ...] = tuple(INVENTORIES)) 
             # validated profiles. Reporting changes do not alter proof recipes.
             import limitations
             problems.extend(f"formal limitations: {error}" for error in
-                            limitations.errors(root, snapshot=snapshot, index=index))
+                            limitations._checked_errors(root, index, snapshot))
         return problems
     except (ValueError, KeyError, OSError, TypeError, IndexError, RuntimeError) as exc:
         return [f"cannot reconcile site inventories: {exc}"]

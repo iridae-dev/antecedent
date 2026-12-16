@@ -3740,6 +3740,7 @@ Status: [~] · Depends on: FA-2, FA-3, FA-7, FA-8 · Blocks: FA-10–18, FC-12
 - Progress: Cross-crate result-law coverage now binds the shared comparator from the declared test dependency. The fixture checks that the same diagnostic in a separate package only enters the review after adding it as a dependency. All 40 kernel selections resolve, eight with shared diagnostic files.
 - Progress: The limitation report joins kernel catchers to the observed selector and mutated production body. An unrelated hit, a neighbouring function, a proof reference or a declaration alone cannot establish this link. Direct candidates confer no mutation credit. Fourteen focused Python limitation tests and Ruff passed. Live profile reconciliation is pending.
 - Progress: Preview and refresh now include selectors named by changed kernel cases and mutation catchers. Reused the campaign source resolver and Rust attribute inspection. Ambiguous and ignored campaign targets fail before profiling. All 11 site execution regressions passed. The build-free preview at review time found 124 candidates, no removals and four ignored tests. Attribution changes require recapture.
+- Progress: Removed unchecked snapshot injection from public discovery and validation. Cross-file attribution and stale input regressions pass with the other 15 focused tests. Live profile reconciliation awaits the consolidated checkpoint.
 
 #### FA-10 Scientific identity verification depth
 Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 assurance

@@ -249,8 +249,13 @@ def direct_control_candidates(index, runs):
     return candidates
 
 
-def discover(root, *, snapshot=None, index=None):
+def discover(root, *, index=None):
     index = index or sites.Index(root)
+    return _discover_checked(root, index, sites.checked_snapshot(root, index))
+
+
+def _discover_checked(root, index, snapshot):
+    """Reuse the inventory gate's validated snapshot without re-profiling."""
     result = {}
 
     def add(key, path, detail, binding=None):
@@ -300,8 +305,6 @@ def discover(root, *, snapshot=None, index=None):
     ):
         add(key, operations, detail, binding)
     folder = Path("assurance/identity")
-    if snapshot is None:
-        snapshot = sites.checked_snapshot(root, index)
     inventories = {kind: sites.load(root, spec, snapshot) for kind, spec in sites.INVENTORIES.items()}
     names = {kind: {s["id"] for s in data["sites"]} for kind, data in inventories.items()}
     review = folder / "fixed_assertion_review.md"
@@ -444,9 +447,15 @@ def validate(live, previous):
     return problems
 
 
-def errors(root=REPO_ROOT, *, snapshot=None, index=None):
+def _checked_errors(root, index, snapshot):
+    live = _discover_checked(root, index, snapshot)
+    return validate(live, json.loads((root / REGISTER).read_text()))
+
+
+def errors(root=REPO_ROOT, *, index=None):
     try:
-        return validate(discover(root, snapshot=snapshot, index=index), json.loads((root / REGISTER).read_text()))
+        index = index or sites.Index(root)
+        return _checked_errors(root, index, sites.checked_snapshot(root, index))
     except (OSError, KeyError, ValueError, TypeError, AttributeError, IndexError, RuntimeError) as exc:
         return [f"cannot reconcile limitations: {exc}"]
 

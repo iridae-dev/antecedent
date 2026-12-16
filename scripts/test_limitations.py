@@ -2,7 +2,7 @@
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import _paths  # noqa: F401
 import limitations as limits
@@ -191,6 +191,56 @@ class LimitationsTest(unittest.TestCase):
                 self.assertEqual(limits.direct_control_candidates(index, runs), {})
             self.assertEqual(limits.direct_control_candidates(index, {ref: [first, second]}),
                              {first: [dict(mutation="omit", case="case", selector=ref)]})
+
+    def test_cross_file_comparator_hit_does_not_assign_a_writer_control(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = "crates/example/src/writer.rs"
+            adapter = "crates/example/src/check.rs"
+            comparator = "crates/example/src/comparator.rs"
+            for name, text in [(source, "fn writer() { encode(1); }"),
+                               (adapter, "#[test] fn selected() { writer(); compare(); }"),
+                               (comparator, "fn compare() { assert!(true); }")]:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+            case = dict(id="case", runner="kernel", test="selected")
+            mutant = dict(id="omit", file=source, old="encode(1)", caught_by=["case"])
+            index = limits.sites.Index(root, campaign=dict(cases=[case], mutations=[mutant]))
+            ref = f"unit:{adapter}::selected"
+            writer = (source, "fn:writer#0")
+            shared = (comparator, "fn:compare#0")
+            self.assertEqual(limits.direct_control_candidates(index, {ref: [shared]}), {})
+            self.assertEqual(limits.direct_control_candidates(index, {ref: [writer, shared]}),
+                             {writer: [dict(mutation="omit", case="case", selector=ref)]})
+
+    def test_stale_profile_is_rejected_before_it_can_support_candidate_reporting(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            file = "crates/example/src/lib.rs"
+            path = root / file
+            path.parent.mkdir(parents=True)
+            path.write_text("fn writer() { encode(1); } #[test] fn selected() { writer(); }")
+            ref = f"unit:{file}::selected"
+            case = dict(id="case", runner="kernel", test="selected")
+            mutant = dict(id="omit", file=file, old="encode(1)", caught_by=["case"])
+            index = limits.sites.Index(root, campaign=dict(cases=[case], mutations=[mutant]))
+            snapshot = {"attribution": "current", "targets": {"example/lib": "old"},
+                        "execution": {ref: [[file, "fn:writer#0"]]}}
+            capture = Mock(root=root)
+            capture.key.return_value = "new"
+            with patch.object(limits.sites.site_links, "attribution_key", return_value="current"):
+                errors = limits.sites.site_links.snapshot_errors(index, snapshot, capture)
+            self.assertTrue(any("stale" in error for error in errors))
+            with (
+                patch.object(limits.sites, "load_toml", return_value=snapshot),
+                patch.object(limits.sites.site_links, "attribution_key", return_value="current"),
+                patch.object(limits.sites.site_links.execution, "Capture", return_value=capture),
+                patch.object(limits, "direct_control_candidates") as join,
+                self.assertRaisesRegex(ValueError, "stale"),
+            ):
+                limits.discover(root, index=index)
+            join.assert_not_called()
 
     def test_assignment_lifecycle(self):
         self.assertEqual(limits.validate(self.live, self.checked), [])
