@@ -114,17 +114,33 @@ impl Fenwick {
     }
 }
 
-/// `Σ_{i,j} |x_i − x_j| |y_i − y_j|` over ordered pairs.
-fn cross_abs_diff_sum(x: &[f64], y: &[f64], order_x: &[usize]) -> f64 {
-    let n = x.len();
-    // Dense ranks of `y` (1-based); equal values share a rank so ties count as neither
-    // concordant nor discordant.
-    let mut ys: Vec<f64> = y.to_vec();
-    ys.sort_unstable_by(f64::total_cmp);
-    ys.dedup();
-    let rank_of = |v: f64| ys.partition_point(|&u| u < v) + 1;
+#[derive(Clone, Debug, Default)]
+struct Ranks {
+    by_row: Vec<usize>,
+    distinct: usize,
+}
 
-    let mut tree = Fenwick::new(ys.len());
+impl Ranks {
+    // Match sort + numeric dedup, so both signed zeros share one rank.
+    fn new(y: &[f64], order: &[usize]) -> Self {
+        let mut by_row = vec![0; y.len()];
+        let mut distinct = 0;
+        let mut previous = None;
+        for &i in order {
+            if previous != Some(y[i]) {
+                distinct += 1;
+                previous = Some(y[i]);
+            }
+            by_row[i] = distinct;
+        }
+        Self { by_row, distinct }
+    }
+}
+
+/// `Σ_{i,j} |x_i − x_j| |y_i − y_j|` over ordered pairs.
+fn cross_abs_diff_sum(x: &[f64], y: &[f64], order_x: &[usize], ranks: &Ranks) -> f64 {
+    let n = x.len();
+    let mut tree = Fenwick::new(ranks.distinct);
     let mut total = [0.0f64; 4];
     let mut acc = 0.0;
     let mut g = 0;
@@ -138,7 +154,7 @@ fn cross_abs_diff_sum(x: &[f64], y: &[f64], order_x: &[usize]) -> f64 {
             h += 1;
         }
         for &i in &order_x[g..h] {
-            let r = rank_of(y[i]);
+            let r = ranks.by_row[i];
             let below = tree.prefix(r - 1);
             let upto = tree.prefix(r);
             let mut signed = [0.0; 4];
@@ -150,7 +166,7 @@ fn cross_abs_diff_sum(x: &[f64], y: &[f64], order_x: &[usize]) -> f64 {
             acc += x[i] * y[i] * c1 - x[i] * cy - y[i] * cx + cxy;
         }
         for &i in &order_x[g..h] {
-            tree.add(rank_of(y[i]), x[i], y[i]);
+            tree.add(ranks.by_row[i], x[i], y[i]);
             total[0] += 1.0;
             total[1] += x[i];
             total[2] += y[i];
@@ -172,7 +188,7 @@ fn distance_covariance_sq(x: &[f64], y: &[f64], order_x: &[usize], order_y: &[us
     let nf = x.len() as f64;
     let ax = abs_diff_row_sums(x, order_x);
     let ay = abs_diff_row_sums(y, order_y);
-    let s1 = cross_abs_diff_sum(x, y, order_x) / (nf * nf);
+    let s1 = cross_abs_diff_sum(x, y, order_x, &Ranks::new(y, order_y)) / (nf * nf);
     let s2 = (ax.iter().sum::<f64>() / (nf * nf)) * (ay.iter().sum::<f64>() / (nf * nf));
     let s3 = ax.iter().zip(&ay).map(|(a, b)| a * b).sum::<f64>() / (nf * nf * nf);
     s1 + s2 - 2.0 * s3
@@ -214,6 +230,7 @@ fn normalize_distance_covariance(dxy: f64, dxx: f64, dyy: f64) -> f64 {
 pub struct DistanceY {
     /// The regressand shifted to its mean.
     y: Vec<f64>,
+    ranks: Ranks,
     row_sums: Vec<f64>,
     row_sum_total: f64,
     dyy: f64,
@@ -230,6 +247,7 @@ impl DistanceY {
         if !defined {
             return Self {
                 y: y.to_vec(),
+                ranks: Ranks::default(),
                 row_sums: Vec::new(),
                 row_sum_total: 0.0,
                 dyy: 0.0,
@@ -242,7 +260,15 @@ impl DistanceY {
         let row_sums = abs_diff_row_sums(&y, &order);
         let row_sum_total = row_sums.iter().sum();
         let dyy = distance_covariance_sq(&y, &y, &order, &order);
-        Self { y, row_sums, row_sum_total, dyy, defined: true, finite }
+        Self {
+            ranks: Ranks::new(&y, &order),
+            y,
+            row_sums,
+            row_sum_total,
+            dyy,
+            defined: true,
+            finite,
+        }
     }
 
     /// Whether the prepared series has a distance correlation with anything: at least two
@@ -287,8 +313,14 @@ impl DistanceY {
         let x = centred(x);
         let order_x = sorted_order(&x);
         let dxx = distance_covariance_sq(&x, &x, &order_x, &order_x);
-        let dxy =
-            distance_covariance_sq_with_y_rows(&x, y, &order_x, &self.row_sums, self.row_sum_total);
+        let dxy = distance_covariance_sq_with_y_rows(
+            &x,
+            y,
+            &order_x,
+            &self.row_sums,
+            self.row_sum_total,
+            &self.ranks,
+        );
         normalize_distance_covariance(dxy, dxx, self.dyy)
     }
 }
@@ -300,10 +332,11 @@ fn distance_covariance_sq_with_y_rows(
     order_x: &[usize],
     ay: &[f64],
     ay_sum: f64,
+    ranks: &Ranks,
 ) -> f64 {
     let nf = x.len() as f64;
     let ax = abs_diff_row_sums(x, order_x);
-    let s1 = cross_abs_diff_sum(x, y, order_x) / (nf * nf);
+    let s1 = cross_abs_diff_sum(x, y, order_x, ranks) / (nf * nf);
     let s2 = (ax.iter().sum::<f64>() / (nf * nf)) * (ay_sum / (nf * nf));
     let s3 = ax.iter().zip(ay).map(|(a, b)| a * b).sum::<f64>() / (nf * nf * nf);
     s1 + s2 - 2.0 * s3

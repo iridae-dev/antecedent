@@ -46,3 +46,12 @@ python3 benchmarks/performance/pair_resampling.py /tmp/baseline /tmp/candidate '
 | late-rmst-band | 17014 | 4341 | 3.92× |
 | late-cif-interval | 16437 | 3583 | 4.59× |
 | late-cif-band | 18655 | 3801 | 4.91× |
+| **7. derive distance ranks from existing sorted indices** | | | |
+| dcor-4096-false | 1367 | 508 | 2.69× |
+| dcor-4096-false-prepared | 874 | 304 | 2.88× |
+| dcor-4096-true | 1284 | 452 | 2.84× |
+| dcor-4096-true-prepared | 753 | 264 | 2.85× |
+| dcor-65536-false | 43386 | 11489 | 3.78× |
+| dcor-65536-false-prepared | 30705 | 7352 | 4.18× |
+| dcor-65536-true | 46893 | 12201 | 3.84× |
+| dcor-65536-true-prepared | 30003 | 7540 | 3.98× |
