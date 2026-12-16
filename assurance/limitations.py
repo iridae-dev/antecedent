@@ -41,27 +41,63 @@ class Obligation:
 def reviews(text, names):
     """The additional review uses unique suffixes and occasionally shares a row."""
     section = None
-    current = None
-    for line in text.splitlines():
+    current = []
+    fields = set()
+    seen = set()
+
+    def finish():
+        if current and (not {"Scope", "Control"} <= fields or not fields & {"Limits", "Assumptions"}):
+            raise ValueError(f"{section} review {current}: missing scope, control or bounds")
+
+    def resolve(heading):
+        resolved = []
+        for suffix in re.findall(r"`([^`]+)`", heading):
+            matches = [sid for sid in names[section] if sid == suffix or sid.endswith("." + suffix)]
+            if len(matches) != 1:
+                raise ValueError(f"{section} review: unresolved or ambiguous {suffix}")
+            sid = matches[0]
+            if (section, sid) in seen:
+                raise ValueError(f"{section} review: duplicate {sid}")
+            seen.add((section, sid))
+            resolved.append(sid)
+        if not resolved:
+            raise ValueError(f"unreadable review heading {heading}")
+        return resolved
+
+    for raw in text.splitlines():
+        line = raw.strip()
         if line.startswith("## "):
+            finish()
             section = line[3:].lower()
-            current = None
+            current = []
         elif line.startswith(("| Identity site |", "| Standing site |")):
+            finish()
             section = line.split()[1].lower()
-        elif section in names:
-            if line.startswith("### ") or line.startswith("| `"):
-                heading = line.split("|")[1] if line.startswith("|") else line
-                current = []
-                for suffix in re.findall(r"`([^`]+)`", heading):
-                    matches = [sid for sid in names[section] if sid == suffix or sid.endswith("." + suffix)]
-                    if len(matches) != 1:
-                        raise ValueError(f"{section} review: unresolved or ambiguous {suffix}")
-                    current.append(matches[0])
-                if not current:
-                    raise ValueError(f"unreadable review heading {line}")
-            if current and line.strip():
-                for sid in current:
-                    yield section, sid, line.strip()
+            current = []
+        elif line.startswith(("### ", "| `")) and section not in names:
+            raise ValueError(f"review outside a known section: {line}")
+        elif section in names and line:
+            if line.startswith("|"):
+                if re.fullmatch(r"\| *-+ *\| *-+ *\|", line):
+                    continue
+                columns = line.split("|")
+                if len(columns) != 4 or columns[-1] or not columns[2].strip():
+                    raise ValueError(f"invalid review row: {line}")
+                for sid in resolve(columns[1]):
+                    yield section, sid, line
+                continue
+            if line.startswith("### "):
+                finish()
+                current = resolve(line)
+                fields = set()
+            elif line.startswith("- **"):
+                match = re.fullmatch(r"- \*\*(.+?)\*\* +(.+)", line)
+                if not current or not match or match[1] in fields:
+                    raise ValueError(f"invalid review field: {line}")
+                fields.add(match[1])
+            for sid in current:
+                yield section, sid, line
+    finish()
 
 
 def review_target(index, file, item):

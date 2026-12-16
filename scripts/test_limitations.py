@@ -165,6 +165,32 @@ class LimitationsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ambiguous"):
             list(limits.reviews(text, ids))
 
+    def test_review_requires_distinct_sites_and_substantive_fields(self):
+        names = {"identity": {"writer"}, "standing": {"reader"}}
+        block = (
+            "## Identity\n### `writer`\n- **Scope** finite strings\n"
+            "- **Control** swap roles\n- **Limits** digest collisions\n"
+        )
+        tables = (
+            "## Additional review\n| Identity site | Scope |\n| --- | --- |\n"
+            "| `writer` | independent framing |\n| Standing site | Scope |\n"
+            "| --- | --- |\n| `reader` | lost obligations |"
+        )
+        self.assertEqual(len(list(limits.reviews(block, names))), 4)
+        self.assertEqual([sid for _, sid, _ in limits.reviews(tables, names)], ["writer", "reader"])
+        for invalid in (
+            block + tables,
+            block.replace("Identity", "Unknown"),
+            block.replace("swap roles", ""),
+            block.replace("Limits", "Other"),
+            block.replace("Scope", "Control"),
+            tables.replace("independent framing", ""),
+            tables.replace("`writer`", "writer"),
+            tables.replace("`writer`", "`writer`, `writer`"),
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                list(limits.reviews(invalid, names))
+
     def test_discovery_rejects_an_unchecked_execution_snapshot(self):
         with (
             patch.object(limits.sites, "checked_snapshot", side_effect=ValueError("stale execution")),
