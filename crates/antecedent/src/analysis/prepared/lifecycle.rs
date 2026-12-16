@@ -1451,6 +1451,14 @@ impl PreparedStudy {
         }
     }
 
+    /// Replace the sealed binding with one that differs in `choice`.
+    #[cfg(test)]
+    pub(crate) fn substitute_sealed_choice(&mut self, choice: &str) {
+        let plan = std::sync::Arc::make_mut(&mut self.plan);
+        let admitted = plan.execution_binding.take().expect("compile seals the binding");
+        plan.execution_binding = Some(std::sync::Arc::new(admitted.substitute(choice)));
+    }
+
     /// Replace retained series and re-estimate.
     ///
     /// The handle is updated only when estimation succeeds; a refused or

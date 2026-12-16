@@ -349,6 +349,82 @@ impl StudyExecutionBinding {
             rerandomization_replicates: study.settings.rerandomization_replicates,
         }
     }
+
+    /// The first sealed choice on which `self` and `executed` disagree.
+    ///
+    /// Identifier, estimator, inference, missingness, validation, folds and resampling are
+    /// frozen in the binding. A per-atom identifier or estimator is not one of these fields:
+    /// a program that defers atom operations chooses those when the atom is concrete, and
+    /// this comparison does not see them.
+    pub(crate) fn differing_choice(&self, executed: &Self) -> Option<&'static str> {
+        if self.identifier != executed.identifier {
+            return Some("identifier");
+        }
+        if self.estimator != executed.estimator {
+            return Some("estimator");
+        }
+        if self.inference.inference != executed.inference.inference
+            || self.inference.bayesian != executed.inference.bayesian
+            || self.inference.estimator_spec != executed.inference.estimator_spec
+            || self.inference.overlap_policy != executed.inference.overlap_policy
+            || self.inference.observation_options != executed.inference.observation_options
+            || self.inference.split != executed.inference.split
+            || self.inference.response_options != executed.inference.response_options
+            || self.inference.joint_horizons != executed.inference.joint_horizons
+            || self.inference.format != executed.inference.format
+        {
+            return Some("inference");
+        }
+        if self.missing != executed.missing {
+            return Some("missingness");
+        }
+        if self.inference.validation_suite != executed.inference.validation_suite
+            || self.live_owner != executed.live_owner
+        {
+            return Some("validation");
+        }
+        if self.sampling != executed.sampling {
+            return Some("folds");
+        }
+        if self.curve_replicates != executed.curve_replicates
+            || self.stability_replicates != executed.stability_replicates
+            || self.rerandomization_replicates != executed.rerandomization_replicates
+            || self.inference.bootstrap_replicates != executed.inference.bootstrap_replicates
+        {
+            return Some("resampling");
+        }
+        if self != executed {
+            return Some("sealed_binding");
+        }
+        None
+    }
+
+    /// A binding that differs from `self` in exactly `choice`.
+    pub(crate) fn substitute(&self, choice: &str) -> Self {
+        let mut substituted = self.clone();
+        match choice {
+            "identifier" => substituted.identifier = Some(Arc::from("substituted-identifier")),
+            "estimator" => substituted.estimator = Some(Arc::from("substituted-estimator")),
+            "inference" => substituted.inference.inference.push_str("-substituted"),
+            "missingness" => {
+                substituted.missing = match substituted.missing.take() {
+                    Some(_) => None,
+                    None => Some(antecedent_data::MissingDeclaration::new(
+                        antecedent_data::MissingPolicy::ErrorOnMissing,
+                    )),
+                };
+            }
+            "validation" => {
+                substituted.inference.validation_suite = Some("substituted-validation".to_owned());
+            }
+            "folds" => substituted.sampling = Some("substituted-folds".to_owned()),
+            "resampling" => {
+                substituted.curve_replicates = substituted.curve_replicates.saturating_add(1)
+            }
+            _ => {}
+        }
+        substituted
+    }
 }
 
 /// Refuse compile and one-shot run inside the dispatch of a lowered program.

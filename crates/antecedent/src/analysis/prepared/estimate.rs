@@ -310,6 +310,9 @@ impl PreparedStudy {
         notes: &mut ClickNotes,
     ) -> Result<StudyResult, CausalError> {
         self.ensure_schema_compatible(data)?;
+        if let Some(program) = self.plan.lowered() {
+            self.analysis.refuse_substituted_seal(&self.plan, program)?;
+        }
         self.analysis.refuse_unread_sampling_weights_for_route(data)?;
         self.analysis.refuse_unread_class_prior()?;
         // The retained operation executes itself; each implementation runs in

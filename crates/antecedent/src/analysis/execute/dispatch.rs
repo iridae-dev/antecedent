@@ -117,19 +117,10 @@ impl super::Study {
                  declarations differ from this study's"
             ));
         }
-        if bound
-            && physical.execution_binding.as_deref()
-                != Some(&crate::analysis::lowering::StudyExecutionBinding::of(
-                    self,
-                    program.binding().is_none(),
-                    &physical.logical.record,
-                ))
-        {
-            return Err(crate::compile_reason!(
-                "route_not_lowered",
-                "the resolved strategy or the study's inference, validation or data policy differs from the compiled plan"
-            ));
-        }
+        // The sealed choice is checked on fresh, prepared and continuation runs. The
+        // source-row digest below stays on the fresh binding: a same-schema rebind
+        // replaces rows and must still run.
+        self.refuse_substituted_seal(physical, program)?;
         if bound
             && let Some(linear) = physical.compiled_linear_program()
             && let DataInput::Tabular(table) = &self.data
@@ -149,6 +140,35 @@ impl super::Study {
             }
         }
         Ok(program)
+    }
+
+    /// Refuse a substituted frozen choice before the route runs.
+    ///
+    /// The comparison is the binding sealed at compile against the binding this study
+    /// would seal now. A missing binding is not a substitution: internal plans that
+    /// never sealed one are unchanged. Per-atom identifier and estimator are not this
+    /// binding; a deferred program supplies those from the atom's structure.
+    pub(crate) fn refuse_substituted_seal(
+        &self,
+        physical: &PhysicalExecutionPlan,
+        program: &crate::planner::lowered::LoweredProgram,
+    ) -> Result<(), CausalError> {
+        let Some(admitted) = physical.execution_binding.as_deref() else {
+            return Ok(());
+        };
+        let executed = crate::analysis::lowering::StudyExecutionBinding::of(
+            self,
+            program.binding().is_none(),
+            &physical.logical.record,
+        );
+        if admitted != &executed {
+            let choice = admitted.differing_choice(&executed).unwrap_or("sealed_binding");
+            return Err(crate::compile_reason!(
+                "route_not_lowered",
+                "the sealed {choice} differs from the compiled plan"
+            ));
+        }
+        Ok(())
     }
 
     /// Execute against an explicit data slot (prepare/estimate must not clone `Study`).

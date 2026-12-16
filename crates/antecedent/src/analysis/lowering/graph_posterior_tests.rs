@@ -816,6 +816,23 @@ fn a_multi_coordinate_response_names_the_atom_operations_it_defers() {
         );
         assert_eq!(compiled(&single, &ctx).depth(), LoweringDepth::Complete);
         assert_ne!(identity(&study, &ctx), identity(&single, &ctx));
+        // The atom identifier and estimator are resolved from the atom study and the
+        // response, not from a planted plan estimator. A frozen choice on the seal
+        // still refuses before any atom runs.
+        let (identifier, estimator) = study.resolve_response_pair(&query);
+        assert_eq!(
+            estimator.as_ref(),
+            crate::EstimatorId::default_for_response(&query.functional).as_str()
+        );
+        let mut planted = study.compile(&ctx).unwrap();
+        planted.logical.record.estimator = Some(std::sync::Arc::from("planted-estimator"));
+        assert_eq!(study.resolve_response_pair(&query), (identifier, estimator));
+        let admitted = planted.execution_binding.take().expect("compile seals the binding");
+        planted.execution_binding = Some(std::sync::Arc::new(admitted.substitute("inference")));
+        let refusal = study.execute(&planted, &ctx).expect_err("a frozen choice refuses");
+        let text = refusal.to_string();
+        assert!(text.contains("route_not_lowered"), "{text}");
+        assert!(text.contains("inference"), "{text}");
     });
 }
 

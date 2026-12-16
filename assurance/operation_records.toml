@@ -4747,3 +4747,39 @@ limitations = [
     "The function does not build the facts. That projection is unverified input construction.",
 ]
 empty = { premises = "The operation returns a typed verdict. It does not itself raise a reason code.", obligations = "Nothing unmet is carried out. A refusal stops the caller." }
+
+[[operations]]
+id = "antecedent::analysis::lowering::StudyExecutionBinding::differing_choice"
+file = "crates/antecedent/src/analysis/lowering/mod.rs"
+item = "impl:StudyExecutionBinding#0/fn:differing_choice#0"
+generated = ["implementation", "justification"]
+inputs = ["the sealed binding and the binding the current study would seal"]
+output = "The name of the first frozen choice that differs, or none when the bindings agree."
+premises = []
+transformation = "Compare identifier, estimator, inference, missingness, validation, folds and resampling, in that order."
+justification = [
+    { record = "compiler.execution_respects_sealed_choices", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.SealedChoices.frozen_substitution_refused", "Antecedent.Compiler.SealedChoices.deferred_atom_choice_is_supplied", "Antecedent.Compiler.SealedChoices.other_choices_stay_frozen"], model_assumptions = ["the Lean 4 kernel", "the modeled choice classes correspond to the fields of the sealed execution binding"] },
+]
+implementation = { visibility = "crate", bound_by = ["compiler.execution_respects_sealed_choices"] }
+obligations = []
+limitations = ["Per-atom identifier and estimator are not fields of this binding."]
+empty = { premises = "The comparison returns a choice name or none. It does not raise a reason code.", obligations = "Nothing unmet is carried out." }
+
+[[operations]]
+id = "antecedent::analysis::lowering::StudyExecutionBinding::substitute"
+file = "crates/antecedent/src/analysis/lowering/mod.rs"
+item = "impl:StudyExecutionBinding#0/fn:substitute#0"
+generated = ["implementation", "justification"]
+inputs = ["a sealed binding and the name of one choice"]
+output = "A binding that differs in that choice and in no other."
+premises = []
+transformation = "Replace the named choice with a value the sealed binding does not have."
+justification = [
+    { record = "compiler.execution_respects_sealed_choices", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.SealedChoices.frozen_substitution_refused", "Antecedent.Compiler.SealedChoices.deferred_atom_choice_is_supplied", "Antecedent.Compiler.SealedChoices.other_choices_stay_frozen"], model_assumptions = ["the Lean 4 kernel", "the modeled choice classes correspond to the fields of the sealed execution binding"] },
+]
+implementation = { visibility = "crate", bound_by = ["compiler.execution_respects_sealed_choices"] }
+obligations = []
+limitations = [
+    "The substitute exists so a test can name one choice. Production dispatch does not call it.",
+]
+empty = { premises = "The comparison returns a choice name or none. It does not raise a reason code.", obligations = "Nothing unmet is carried out." }

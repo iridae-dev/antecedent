@@ -567,10 +567,7 @@ impl super::super::Study {
     }
 
     /// [`Self::resolve_response_ids`] as wire names, as a plan binding carries them.
-    pub(in crate::analysis::execute) fn resolve_response_pair(
-        &self,
-        query: &ResponseQuery,
-    ) -> (Arc<str>, Arc<str>) {
+    pub(crate) fn resolve_response_pair(&self, query: &ResponseQuery) -> (Arc<str>, Arc<str>) {
         wire_pair(self.resolve_response_ids(query))
     }
 

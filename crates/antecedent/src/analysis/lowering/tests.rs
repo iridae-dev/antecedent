@@ -122,6 +122,83 @@ fn compile_attaches_a_lowered_program_and_execution_stamps_it() {
     assert_eq!(estimated.lowered_program_identity(), prepared.plan().lowered_program_identity());
 }
 
+const SEALED_CHOICES: [&str; 7] =
+    ["identifier", "estimator", "inference", "missingness", "validation", "folds", "resampling"];
+
+fn assert_each_choice_refuses(refusal: impl Fn(&str) -> String) {
+    for choice in SEALED_CHOICES {
+        let text = refusal(choice);
+        assert!(text.contains("route_not_lowered"), "{choice}: {text}");
+        assert!(text.contains(choice), "{choice}: {text}");
+    }
+}
+
+#[test]
+fn explicit_and_default_choices_agree_fresh_and_prepared() {
+    let ctx = ExecutionContext::for_tests(3);
+    let default_study = linear_study();
+    let explicit_study = Study::tabular(match &default_study.data {
+        crate::analysis::builder::DataInput::Tabular(data) => data.clone(),
+        _ => panic!("the linear study is tabular"),
+    })
+    .graph((*default_study.graph).clone())
+    .query(default_study.query.clone())
+    .refute(RefuteSuite::None)
+    .bootstrap_replicates(0)
+    .identifier(crate::IdentifierId::BackdoorAdjustment)
+    .estimator(crate::EstimatorId::LinearAdjustmentAte)
+    .build()
+    .unwrap();
+    let default_plan = default_study.compile(&ctx).unwrap();
+    let explicit_plan = explicit_study.compile(&ctx).unwrap();
+    let default_binding = default_plan.execution_binding.as_deref().unwrap();
+    let explicit_binding = explicit_plan.execution_binding.as_deref().unwrap();
+    assert!(default_binding.differing_choice(explicit_binding).is_none());
+    let fresh_default = default_study.execute(&default_plan, &ctx).unwrap().effect();
+    let fresh_explicit = explicit_study.execute(&explicit_plan, &ctx).unwrap().effect();
+    assert_eq!(fresh_default, fresh_explicit);
+    let prepared_default =
+        default_study.prepare(&ctx).unwrap().estimate_retained(&ctx).unwrap().effect();
+    let prepared_explicit =
+        explicit_study.prepare(&ctx).unwrap().estimate_retained(&ctx).unwrap().effect();
+    assert_eq!(prepared_default, fresh_default);
+    assert_eq!(prepared_explicit, fresh_explicit);
+}
+
+#[test]
+fn prepared_and_continuation_refuse_each_substituted_sealed_choice() {
+    let ctx = ExecutionContext::for_tests(3);
+    let study = linear_study();
+    let data = match &study.data {
+        crate::analysis::builder::DataInput::Tabular(data) => data.clone(),
+        _ => panic!("the linear study is tabular"),
+    };
+    assert_each_choice_refuses(|choice| {
+        let mut prepared = study.prepare(&ctx).unwrap();
+        prepared.substitute_sealed_choice(choice);
+        prepared.estimate_retained(&ctx).expect_err(choice).to_string()
+    });
+    assert_each_choice_refuses(|choice| {
+        let mut prepared = study.prepare(&ctx).unwrap();
+        prepared.refresh_in_place(data.clone(), &ctx).expect("same-schema continuation runs");
+        prepared.substitute_sealed_choice(choice);
+        prepared.refresh_in_place(data.clone(), &ctx).expect_err(choice).to_string()
+    });
+}
+
+#[test]
+fn dispatch_refuses_each_substituted_sealed_choice_before_the_route() {
+    let ctx = ExecutionContext::for_tests(3);
+    let study = linear_study();
+    let plan = study.compile(&ctx).unwrap();
+    assert_each_choice_refuses(|choice| {
+        let mut altered = plan.clone();
+        let admitted = altered.execution_binding.take().expect("compile seals the binding");
+        altered.execution_binding = Some(std::sync::Arc::new(admitted.substitute(choice)));
+        study.execute(&altered, &ctx).expect_err(choice).to_string()
+    });
+}
+
 #[test]
 fn dispatch_refuses_a_plan_without_a_lowered_program() {
     let ctx = ExecutionContext::for_tests(3);

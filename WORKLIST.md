@@ -3243,13 +3243,14 @@ Status: [b][a] · Depends on: FC-1, CC-4 · Blocks: FC-12 for expression routes
 - Progress: `Antecedent.Compiler.Expression` builds. `local_preservation` and `recursive_preservation` hold in the model, and regrouping or merging binders changes the outcome. The expression crate replay passed, including nested scopes, a zero weight, overflow, a zero denominator, a missing cell, and the regrouping mutation. There is no historical evaluator selector in `antecedent-expr`; dense and generic evaluation are one semantics. The record `compiler.expression_simplification_preserves_evaluation` is registered. Its receipt is unearned, so the mark stays short of [x].
 
 #### FC-4 Execution respects resolved choices
-Status: [ ] · Depends on: FC-1, FC-2, CC-3 · Blocks: FC-6, FC-10, FC-12
+Status: [~] · Depends on: FC-1, FC-2, CC-3 · Blocks: FC-6, FC-10, FC-12
 
 - What: classify each choice as frozen, supplied at execution or constrained by an explicit deferral. Prove dispatch consumes exactly the admitted choices.
 - Why: a second default resolution can silently substitute another estimator or inference rule.
 - Extends: `planner/binding.rs`, `StudyExecutionBinding`, `LoweringDepth` and the CC-3 route audit.
 - Where: `analysis/execute/dispatch.rs::require_plan_for_study` and `analysis/prepared/sealed/`. Check per-atom choices when their deferred work becomes concrete.
 - Done when: earn `compiler.execution_respects_sealed_choices`. Fresh, prepared and continuation cases agree for explicit and default choices. Mutate identifier, estimator, inference, missingness, validation, folds and resampling separately. Each forbidden substitution refuses before dispatch.
+- Progress: The sealed-choice comparison runs on fresh dispatch and on every prepared click, including continuation. The source-row digest stays on the fresh binding, so a same-schema rebind still runs. The seven fresh substitutions passed once. The prepared, continuation, explicit-versus-default, and deferred-atom tests are written and have not been run: the facade compile was stopped. `compiler.execution_respects_sealed_choices` is registered. Its receipt is not earned. The mark stays short of [b] and [x].
 
 #### FC-5 Adequacy of identity for each consumer
 Status: [ ] · Depends on: FC-1, W-2, FA-3 · Blocks: FC-6, FC-12
@@ -3497,6 +3498,7 @@ Status: [~] · Depends on: FA-2, FA-3, FA-7, FA-8 · Blocks: FA-10–18, FC-12
 - Where: extend Assurance inventory and proof checks with structured dispositions and a machine-readable report. No check parses this worklist.
 - Done when: each obligation is resolved with evidence, explicitly bounded, assigned to open work, externally assumed or justified inapplicable. Reject missing, stale, misclassified and orphaned rows, including assignments to closed work. Show future work separately and check unrelated receipt stability.
 - Progress: Source reconciliation and snapshot validation are in progress.
+- Extended source discovery to native Python Rust adapters. Reviewed source claim restoration and excluded an unrelated measurement ParentSpec. Discovery, profiles and review checks now exclude standalone Rust test modules consistently. Twelve focused checks passed.
 - Reject test-only review targets and bind query identity review to the production writer. The wrapper regression fixture passes.
 - Earned and checked all 24 selected receipts at 0bf188a03a, including four production replays, Lean axiom audits, reproducible translations and eleven bounded harnesses. Subsequent compiler and kernel edits require a fresh input comparison. These passes do not certify new inputs.
 - The relay theorem and bounded graph harnesses do not consume execution profiles. Removed the generated execution snapshot from their proof inputs while keeping scientific annotations, candidate reviews, source bindings and full inventory checks. Only the proof checkpoint changed. Re-earn both definitions before claiming currency.

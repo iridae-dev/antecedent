@@ -2287,3 +2287,42 @@ theorems = [
     "Antecedent.Compiler.DecisionInputs.forms_match_the_bridge",
     "Antecedent.Compiler.DecisionInputs.forms_reject_the_bare_observation",
 ]
+
+[[records]]
+id = "compiler.execution_respects_sealed_choices"
+proposition = "Dispatch consumes the choices the study sealed. A frozen choice that differs is refused before the route runs. A per-atom identifier or estimator is not in the sealed binding: a program that defers atom operations supplies that choice when the atom is concrete, and supplying it is not a substitution of the seal."
+scope = "The seven sealed choices: identifier, estimator, inference, missingness, validation, folds and resampling. Complete lowering freezes all seven. Atom-deferred lowering still freezes inference, missingness, validation, folds and resampling. Numerical fitting and the source-row digest are outside this statement."
+trusted = [
+    "the Lean 4 kernel",
+    "the modeled choice classes correspond to the fields of the sealed execution binding",
+]
+limitations = [
+    "This is a proof about the model. It is not a proof that the Rust dispatch implements the rule.",
+    "Per-atom identifier and estimator are outside the sealed binding. The atom route resolves them from the atom study and the response, not from a planted plan estimator.",
+    "A same-schema rebind replaces rows. The source-row digest is a separate fresh-run check and is not this theorem.",
+]
+operations = [
+    "antecedent::analysis::lowering::StudyExecutionBinding::differing_choice",
+    "antecedent::analysis::lowering::StudyExecutionBinding::substitute",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["assurance/proofs/Antecedent/Compiler/SealedChoices.lean"]
+model_items = [
+    { file = "crates/antecedent/src/analysis/lowering/mod.rs", items = [
+        "impl:StudyExecutionBinding#0/fn:differing_choice#0",
+        "impl:StudyExecutionBinding#0/fn:substitute#0",
+    ] },
+    { file = "crates/antecedent/src/analysis/execute/dispatch.rs", items = [
+        "impl:super::Study#0/fn:require_plan_for_study#0",
+        "impl:super::Study#0/fn:refuse_substituted_seal#0",
+    ] },
+]
+theorems = [
+    "Antecedent.Compiler.SealedChoices.frozen_substitution_refused",
+    "Antecedent.Compiler.SealedChoices.deferred_atom_choice_is_supplied",
+    "Antecedent.Compiler.SealedChoices.other_choices_stay_frozen",
+]
+
