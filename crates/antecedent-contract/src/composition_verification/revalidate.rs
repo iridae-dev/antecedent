@@ -132,8 +132,8 @@ impl ObservedEffect {
     /// otherwise every identity layer (target, identification and its product,
     /// program, inference binding, observation, data snapshot) is compared, so a
     /// change in any layer with an unchanged data snapshot is not read as
-    /// applicable. The changed layers are named in the cause. With no current
-    /// identities the receiver learns nothing and the freshness reading stands.
+    /// applicable. The changed layers are named in the cause. Absent or matching
+    /// identities cannot override an explicit finding of inapplicability.
     #[must_use]
     pub fn from_claim_contract(
         claim: &ClaimEnvelope,
@@ -173,7 +173,7 @@ impl ObservedEffect {
             changed.push("data_snapshot");
         }
         if changed.is_empty() {
-            return None;
+            return Self::from_freshness(freshness);
         }
         Some(Self::Recomputed { cause: format!("claim.contract_changed:{}", changed.join(",")) })
     }
@@ -938,4 +938,109 @@ pub fn revalidate(
         previous: previous.identity(),
         current: current.identity(),
     })
+}
+
+#[cfg(test)]
+mod claim_contract_tests {
+    use super::*;
+    use crate::{ClaimDomains, ClaimKind, DomainStatus, ReasoningView, SlotAvailability};
+
+    #[test]
+    fn claim_contract_checks_every_identity_and_freshness_precedence() {
+        let d = |n| SemanticDigest::from_bytes([n; 32]);
+        let identities =
+            ContractIdentities::new(d(1), d(2), Some(d(3)), Some(d(4)), d(5), d(6), d(7));
+        let claim = ClaimEnvelope::new(
+            d(8),
+            identities.clone(),
+            ClaimKind::Point,
+            Some(1.0),
+            None,
+            ReasoningView::new(
+                SlotAvailability::unavailable("fixture"),
+                SlotAvailability::unavailable("fixture"),
+                SlotAvailability::unavailable("fixture"),
+                SlotAvailability::unavailable("fixture"),
+            ),
+            ClaimDomains::new(DomainStatus::Unknown, DomainStatus::Unknown, DomainStatus::Unknown),
+            None,
+            [],
+        );
+        for mask in 0u8..128 {
+            let mut now = identities.clone();
+            if mask & 1 != 0 {
+                now.target = d(11);
+            }
+            if mask & 2 != 0 {
+                now.identification = d(12);
+            }
+            if mask & 4 != 0 {
+                now.identification_product = None;
+            }
+            if mask & 8 != 0 {
+                now.program = None;
+            }
+            if mask & 16 != 0 {
+                now.inference_binding = d(15);
+            }
+            if mask & 32 != 0 {
+                now.observation = d(16);
+            }
+            if mask & 64 != 0 {
+                now.data_snapshot = d(17);
+            }
+            let names = [
+                "target",
+                "identification",
+                "identification_product",
+                "program",
+                "inference_binding",
+                "observation",
+                "data_snapshot",
+            ];
+            for withdrawn in [false, true] {
+                for successor in [false, true] {
+                    for applicable in [None, Some(false), Some(true)] {
+                        let freshness = ClaimFreshness {
+                            historically_valid: true,
+                            currently_applicable: applicable,
+                            locally_ready: true,
+                            superseded_by: successor.then(|| d(9)),
+                            withdrawn,
+                            as_of_snapshot: None,
+                        };
+                        let expected = if withdrawn {
+                            Some(ObservedEffect::Withdrawn { cause: "claim.withdrawn".into() })
+                        } else if successor {
+                            Some(ObservedEffect::Recomputed { cause: "claim.superseded".into() })
+                        } else if mask != 0 {
+                            Some(ObservedEffect::Recomputed {
+                                cause: format!(
+                                    "claim.contract_changed:{}",
+                                    names
+                                        .iter()
+                                        .enumerate()
+                                        .filter(|(i, _)| mask & (1 << i) != 0)
+                                        .map(|(_, n)| *n)
+                                        .collect::<Vec<_>>()
+                                        .join(",")
+                                ),
+                            })
+                        } else if applicable == Some(false) {
+                            Some(ObservedEffect::Recomputed {
+                                cause: "claim.snapshot_changed".into(),
+                            })
+                        } else {
+                            None
+                        };
+                        assert_eq!(
+                            ObservedEffect::from_claim_contract(&claim, &freshness, Some(&now)),
+                            expected,
+                            "{mask} {withdrawn} {successor} {applicable:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
 }
