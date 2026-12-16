@@ -41,23 +41,42 @@ pub(crate) fn dag_to_cpdag_with_known(
     for zi in 0..n {
         let z = DenseNodeId::from_raw(crate::indexing::dense_u32(zi));
         let parents = dag.parents(z);
-        for i in 0..parents.len() {
+        if parents.len() < 2 {
+            continue;
+        }
+        // A successful orientation only changes the mark at this child.
+        // Preserve the first witness order and skip already resolved pairs.
+        let mut pending = vec![true; parents.len()];
+        let mut remaining = parents.len();
+        for (i, &p) in parents.iter().enumerate() {
+            if remaining == 0 {
+                break;
+            }
             for j in i + 1..parents.len() {
-                let p = parents[i];
+                if !pending[i] && !pending[j] {
+                    continue;
+                }
                 let q = parents[j];
-                if !dag.has_edge(p, q) && !dag.has_edge(q, p) {
-                    // p → z ← q
-                    if cpdag
-                        .edge_between(p, z)
-                        .is_some_and(antecedent_graph::MarkedEdge::is_undirected)
-                    {
-                        cpdag.orient_undirected(p, z)?;
+                if !dag.has_edge(p, q) {
+                    if pending[i] {
+                        if cpdag
+                            .edge_between(p, z)
+                            .is_some_and(antecedent_graph::MarkedEdge::is_undirected)
+                        {
+                            cpdag.orient_undirected(p, z)?;
+                        }
+                        pending[i] = false;
+                        remaining -= 1;
                     }
-                    if cpdag
-                        .edge_between(q, z)
-                        .is_some_and(antecedent_graph::MarkedEdge::is_undirected)
-                    {
-                        cpdag.orient_undirected(q, z)?;
+                    if pending[j] {
+                        if cpdag
+                            .edge_between(q, z)
+                            .is_some_and(antecedent_graph::MarkedEdge::is_undirected)
+                        {
+                            cpdag.orient_undirected(q, z)?;
+                        }
+                        pending[j] = false;
+                        remaining -= 1;
                     }
                 }
             }

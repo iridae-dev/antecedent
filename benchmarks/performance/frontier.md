@@ -55,3 +55,10 @@ The [graph probe](frontier_graph.rs) measures individual Meek rule passes and co
 | mixed-meek.r1 | 672 | 667 | 1.01× |
 | directed-meek.r1 | 87 | 29 | 3.00× |
 | sink-meek.r1 | 549 | 64 | 8.58× |
+| **9. stop collider searches after every incident parent has a witness** | | | |
+| mixed-essential | 220 | 218 | 1.01× |
+| directed-essential | 863 | 894 | 0.97× |
+| band-essential | 800 | 842 | 0.95× |
+| sparse-essential | 551 | 549 | 1.00× |
+| sink-essential | 151381 | 5053 | 29.96× |
+| clique-essential | 1027 | 1035 | 0.99× |
