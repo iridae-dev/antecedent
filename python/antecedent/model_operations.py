@@ -39,6 +39,7 @@ if TYPE_CHECKING:
 
 
 class _ExecutionOptions(TypedDict):
+    prepare_only: bool
     seed: int
     threads: int | None
 
@@ -305,9 +306,25 @@ def analyze_model_operation(
             f"and reads only data, graph, seed and threads; {', '.join(given)} do not apply",
             reason_code="option_not_applicable",
         )
-    edges = _edges(graph)
+    native = _native_operation(data, query, _edges(graph), execution, prepare_only=False)
+    return ModelOperationResult._from_native(query, native)
+
+
+def _native_operation(
+    data: Any,
+    query: ModelOperationQuery,
+    edges: list[tuple[str, str]],
+    execution: Execution,
+    *,
+    prepare_only: bool,
+) -> Any:
+    """Bind all scientific inputs once, including the target's stream seed."""
     names, columns = as_columns(data)
-    run: _ExecutionOptions = {"seed": int(execution.seed), "threads": execution.threads}
+    run: _ExecutionOptions = {
+        "prepare_only": prepare_only,
+        "seed": int(execution.seed),
+        "threads": execution.threads,
+    }
     if isinstance(query, ArrowStrengths):
         native = _native.model_operation_arrow_strengths(names, columns, edges, **run)
     elif isinstance(query, PopulationContrast):
@@ -367,7 +384,7 @@ def analyze_model_operation(
         )
     else:
         raise CausalTypeError(f"{type(query).__name__} is not a fitted-model operation")
-    return ModelOperationResult._from_native(query, native)
+    return native
 
 
 __all__ = [

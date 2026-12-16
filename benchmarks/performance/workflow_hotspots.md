@@ -655,3 +655,36 @@ reports from the previous binding matched the new binding byte for byte,
 including route and lowered program identity. Two seeds were checked against
 fresh runs with exact floating-point comparisons. The 10,000-row bootstrap
 showed no meaningful speedup. Resampling and validation still run each time.
+
+### Native preparation of fitted-model operations
+
+`workflow_hotspots/python_model_operations.py` times a three-variable DAG under
+seed 5 on one thread. All timed estimates include mechanism fitting.
+Medians in µs use 11 setup samples and 21 alternating pairs. A focused native
+build was active during these measurements. The original Python snapshot path
+was measured before the change under variable compilation load.
+
+| Original operation | Rows | Prepare | Fresh | Repeated | Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ArrowStrengths | 400 | 141.0 | 1593.5 | 1283.1 | 1.24× |
+| PopulationContrast | 400 | 127.4 | 1927.4 | 1466.6 | 1.31× |
+| InterventionalMean | 400 | 366.4 | 1978.8 | 1352.1 | 1.46× |
+| ArrowStrengths | 4000 | 119.9 | 2763.3 | 4012.5 | 0.69× |
+| PopulationContrast | 4000 | 124.2 | 3563.8 | 2917.2 | 1.22× |
+| InterventionalMean | 4000 | 125.6 | 3359.8 | 3453.5 | 0.97× |
+
+| Native preparation | Rows | Prepare | Fresh | Repeated | Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ArrowStrengths | 400 | 350.9 | 616.0 | 252.3 | 2.44× |
+| PopulationContrast | 400 | 434.0 | 836.2 | 348.4 | 2.40× |
+| InterventionalMean | 400 | 340.0 | 678.6 | 315.6 | 2.15× |
+| ArrowStrengths | 4000 | 661.2 | 2120.7 | 1367.9 | 1.55× |
+| PopulationContrast | 4000 | 1020.5 | 2884.4 | 1789.9 | 1.61× |
+| InterventionalMean | 4000 | 656.1 | 2234.1 | 1455.9 | 1.53× |
+
+Ratios compare fresh and repeated calls in each run. Load varied between
+builds, so the two tables do not establish an absolute cross-build speedup.
+All 58 focused tests passed. Nine baseline signatures matched, including
+program identities, route inspection, contract, claim and numerical bits.
+The tests also exercise source mutation, rebind, seed changes and reuse with
+the native constructor disabled after preparation.

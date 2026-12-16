@@ -1,6 +1,6 @@
 """Prepared fitted-model operations: the lifecycle backend of the ``model_operations`` queries.
 
-Preparation checks the declarations and retains an owned copy of the rows; estimation fits the
+Preparation binds the native program to an owned copy of the rows. Estimation fits the
 standard mechanism program on the supplied graph and runs the declared operation through its
 compiled program (an operation of a prepared study, the ``Attribute`` route for the
 do-contrast, or the ``Simulate`` route for the means and the nested counterfactual).
@@ -15,7 +15,7 @@ from ._study_lifecycle import retain
 from ._table_snapshot import Table, table
 from .errors import CausalUnsupportedError
 from .execution import CachePolicy, Execution
-from .model_operations import ModelOperationQuery, _edges, analyze_model_operation
+from .model_operations import ModelOperationQuery, _edges, _native_operation
 from .outcomes import Outcome, capture_outcome
 from .results._report import InspectionReport, SlotModel
 from .results.model_operation import ModelOperationResult
@@ -48,6 +48,7 @@ class PreparedModelOperation:
     _query: ModelOperationQuery
     _edges: tuple[tuple[str, str], ...]
     execution: Execution
+    _plan: Any
     _completed: bool = False
 
     @property
@@ -86,15 +87,32 @@ class PreparedModelOperation:
             changed = value != defaults[name] if name in defaults else value is not None
             if changed:
                 _inapplicable(name, query)
-        return cls(execution._call(table, data), retain(query), tuple(_edges(graph)), execution)
+        return cls._compile(
+            execution._call(table, data), retain(query), tuple(_edges(graph)), execution
+        )
+
+    @classmethod
+    def _compile(
+        cls,
+        data: Table,
+        query: ModelOperationQuery,
+        edges: tuple[tuple[str, str], ...],
+        execution: Execution,
+    ) -> PreparedModelOperation:
+        plan = execution._call(
+            _native_operation, data, query, list(edges), execution, prepare_only=True
+        )
+        return cls(data, query, edges, execution, plan)
 
     def _branch(self, execution: Execution) -> PreparedModelOperation:
         _check_execution(execution, self._query)
+        if execution.seed != self.execution.seed:
+            return self._compile(self._data, self._query, self._edges, execution)
         return replace(self, execution=execution, _completed=False)
 
     def _bind(self, data: Any, execution: Execution) -> PreparedModelOperation:
-        branch = self._branch(execution)
-        return replace(branch, _data=execution._call(table, data))
+        _check_execution(execution, self._query)
+        return self._compile(execution._call(table, data), self._query, self._edges, execution)
 
     def estimate(self) -> Outcome[ModelOperationResult]:
         return capture_outcome(self._estimate)
@@ -102,13 +120,8 @@ class PreparedModelOperation:
     def _estimate(self) -> ModelOperationResult:
         execution = self.execution
         execution._report_progress(0.0, "model_operation")
-        output = analyze_model_operation(
-            self._data,
-            query=self._query,
-            graph=list(self._edges),
-            execution=execution,
-            inapplicable={},
-        )
+        native = execution._call(self._plan.run, threads=execution.threads)
+        output = ModelOperationResult._from_native(self._query, native)
         execution._report_progress(1.0, "model_operation")
         object.__setattr__(output, "_prepared", replace(self, _completed=True))
         return output

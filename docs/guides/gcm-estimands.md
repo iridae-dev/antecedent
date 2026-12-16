@@ -168,3 +168,21 @@ A candidate list or constraint the fit cannot honour is `mechanism_candidates_in
 - [Attribute a change to its causes](intrinsic-influence.md)
 - [Program interventions](intervention-programs.md)
 - [Interventions and worlds](../concepts/interventions-and-worlds.md)
+
+## Repeat a model operation
+
+```python
+study = antecedent.prepare(
+    data, graph=edges, query=mo.InterventionalMean("y", {"x": 2.0}, 300),
+    execution=antecedent.Execution(seed=5),
+)
+first = require_success(study.estimate())
+second = require_success(study.estimate())
+```
+
+Preparation binds the native study, ordered columns, graph and operation
+declaration. Each estimate fits the mechanisms and runs the scientific
+operation again. The same seed preserves the random stream. Use
+`study.reconfigure(execution=antecedent.Execution(seed=17))` to change it,
+or `study.rebind(data=new_data)` to prepare new observations. Both leave the
+original study usable.

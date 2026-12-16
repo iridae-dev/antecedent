@@ -3397,14 +3397,18 @@ class ModelOperationAnswer:
     program_route: str
     program_identity: str | None
 
+class PreparedModelOperation:
+    def run(self, *, threads: int | None = None) -> ModelOperationAnswer: ...
+
 def model_operation_arrow_strengths(
     names: list[str],
     columns: list[Any],
     edges: list[tuple[str, str]],
     *,
+    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
-) -> ModelOperationAnswer: ...
+) -> ModelOperationAnswer | PreparedModelOperation: ...
 def model_operation_population_contrast(
     names: list[str],
     columns: list[Any],
@@ -3414,9 +3418,10 @@ def model_operation_population_contrast(
     delta: float,
     *,
     max_units: int | None = None,
+    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
-) -> ModelOperationAnswer: ...
+) -> ModelOperationAnswer | PreparedModelOperation: ...
 def model_operation_do_sample(
     names: list[str],
     columns: list[Any],
@@ -3431,9 +3436,10 @@ def model_operation_do_sample(
     burn_in: int | None = None,
     thin: int | None = None,
     root_match_tolerance: float | None = None,
+    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
-) -> ModelOperationAnswer: ...
+) -> ModelOperationAnswer | PreparedModelOperation: ...
 def model_operation_evaluation(
     names: list[str],
     columns: list[Any],
@@ -3441,9 +3447,10 @@ def model_operation_evaluation(
     *,
     alpha: float = 0.05,
     n_permutations: int = 20,
+    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
-) -> ModelOperationAnswer: ...
+) -> ModelOperationAnswer | PreparedModelOperation: ...
 def model_operation_interventional_mean(
     names: list[str],
     columns: list[Any],
@@ -3452,9 +3459,10 @@ def model_operation_interventional_mean(
     interventions: dict[str, float],
     n: int,
     *,
+    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
-) -> ModelOperationAnswer: ...
+) -> ModelOperationAnswer | PreparedModelOperation: ...
 def model_operation_nested_counterfactual(
     names: list[str],
     columns: list[Any],
@@ -3464,9 +3472,10 @@ def model_operation_nested_counterfactual(
     inner: dict[str, float],
     frozen: list[str],
     *,
+    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
-) -> ModelOperationAnswer: ...
+) -> ModelOperationAnswer | PreparedModelOperation: ...
 def model_operation_simultaneous_counterfactual(
     names: list[str],
     columns: list[Any],
@@ -3475,9 +3484,10 @@ def model_operation_simultaneous_counterfactual(
     outer: dict[str, float],
     inner: dict[str, float],
     *,
+    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
-) -> ModelOperationAnswer: ...
+) -> ModelOperationAnswer | PreparedModelOperation: ...
 def retain_mechanism(
     fitted: FittedGcm,
     treatment: str,

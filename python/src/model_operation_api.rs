@@ -23,16 +23,19 @@ use antecedent::data::TableView;
 use antecedent::execution::{CausalRng, RngFactory, StreamDomain};
 use antecedent::prelude::{ExecutionContext, TabularData, VariableId};
 use antecedent::query::{
-    ArrowStrengthsTarget, AttributeTarget, CausalQuery, DoSamplerMethod, DoSamplerTarget,
-    ModelEvaluationTarget, ModelOperation, NestedCounterfactualTarget, PopulationDoContrastTarget,
-    SimulateQuery, SimulationTarget,
+    ArrowStrengthsTarget, AttributeQuery, AttributeTarget, CausalQuery, DoSamplerMethod,
+    DoSamplerTarget, ModelEvaluationTarget, ModelOperation, NestedCounterfactualTarget,
+    PopulationDoContrastTarget, SimulateQuery, SimulationTarget,
 };
-use antecedent::{AttributionOutcome, MechanismProgram, SimulationOutcome, Study};
+use antecedent::{
+    AttributionOutcome, CompiledExecution, MechanismProgram, PreparedStudy, SimulationOutcome,
+    Study,
+};
 use pyo3::prelude::*;
 use pyo3::types::PyList;
 
 use crate::NumericColumn;
-use crate::compiled_route_api::{ModelSource, RouteHandle, RouteRecord, outcome_mismatch};
+use crate::compiled_route_api::{RouteHandle, RouteRecord, outcome_mismatch};
 use crate::gcm_api::PyFittedGcm;
 use crate::gcm_estimand_api::{
     PyArrowStrength, PyDoSample, PyModelEvaluation, PyPopulationDoContrast, hard_interventions,
@@ -111,18 +114,71 @@ impl Input {
         self.data.schema().id_of(name).map_err(py_err)
     }
 
-    fn source(self) -> PyResult<(ModelSource, ExecutionContext, u64)> {
-        let ctx = py_execution_context(self.seed, resolve_user_threads(self.threads));
-        let source = ModelSource {
-            dag: dag_from_named_edges(self.data.schema(), &self.edges)?,
-            data: Arc::new(self.data),
-            accepted: None,
-            program: MechanismProgram::standard(),
-            lineage: None,
-            retained: None,
-        };
-        Ok((source, ctx, self.seed))
+    fn dispatch(
+        self,
+        py: Python<'_>,
+        prepare_only: bool,
+        query: CausalQuery,
+        execute: impl Fn(&Arc<PreparedStudy>, &ExecutionContext) -> PyResult<PyModelOperationAnswer>
+        + Send
+        + Sync
+        + 'static,
+    ) -> PyResult<OperationOutput> {
+        detach_catch(py, move || {
+            let ctx = py_execution_context(self.seed, resolve_user_threads(self.threads));
+            let dag = dag_from_named_edges(self.data.schema(), &self.edges)?;
+            let study = Study::tabular(self.data)
+                .graph(dag)
+                .query(query)
+                .mechanisms(MechanismProgram::standard())
+                .build()
+                .map_err(py_err)?;
+            let study = Arc::new(study.prepare(&ctx).map_err(py_err)?);
+            if prepare_only {
+                Ok(OperationOutput::Plan(PreparedModelOperation {
+                    study,
+                    seed: self.seed,
+                    execute: Box::new(execute),
+                }))
+            } else {
+                execute(&study, &ctx).map(OperationOutput::Answer)
+            }
+        })
     }
+}
+
+#[derive(IntoPyObject)]
+enum OperationOutput {
+    Plan(PreparedModelOperation),
+    Answer(PyModelOperationAnswer),
+}
+
+type RunOperation = dyn Fn(&Arc<PreparedStudy>, &ExecutionContext) -> PyResult<PyModelOperationAnswer>
+    + Send
+    + Sync;
+
+/// The target contains the operation's stream seed. Changing it needs a new binding.
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedModelOperation {
+    study: Arc<PreparedStudy>,
+    seed: u64,
+    execute: Box<RunOperation>,
+}
+
+#[pymethods]
+impl PreparedModelOperation {
+    #[pyo3(signature = (*, threads=None))]
+    fn run(&self, py: Python<'_>, threads: Option<u32>) -> PyResult<PyModelOperationAnswer> {
+        detach_catch(py, || {
+            let ctx = py_execution_context(self.seed, resolve_user_threads(threads));
+            (self.execute)(&self.study, &ctx)
+        })
+    }
+}
+
+fn model_record(study: &Arc<PreparedStudy>, ctx: &ExecutionContext) -> PyResult<RouteRecord> {
+    let execution = CompiledExecution::run_prepared(Arc::clone(study), ctx).map_err(py_err)?;
+    Ok(RouteRecord { execution: Arc::new(execution), ctx: ctx.clone(), mechanism_lineage: None })
 }
 
 fn answer(
@@ -178,23 +234,20 @@ fn operated(
 /// The study whose fitted model an operation reads: the supplied rows and DAG under the standard
 /// mechanism program. Its own question is an empty interventional sample; the operation does not
 /// read it, and it neither changes the study nor enters the operation's answer.
-fn run_operation(input: Input, operation: &ModelOperation) -> PyResult<Operated> {
-    let (source, ctx, _) = input.source()?;
-    let carrier =
-        CausalQuery::Simulate(SimulateQuery::new(SimulationTarget::InterventionalSample {
-            interventions: Arc::from([]),
-            draws: 1,
-            seed: 0,
-        }));
-    let prepared = Study::tabular((*source.data).clone())
-        .graph(source.dag.clone())
-        .query(carrier)
-        .mechanisms(source.program.clone())
-        .build()
-        .map_err(py_err)?
-        .prepare(&ctx)
-        .map_err(py_err)?;
-    let compiled = prepared.model_operation(operation, &ctx).map_err(py_err)?;
+fn carrier() -> CausalQuery {
+    CausalQuery::Simulate(SimulateQuery::new(SimulationTarget::InterventionalSample {
+        interventions: Arc::from([]),
+        draws: 1,
+        seed: 0,
+    }))
+}
+
+fn run_operation(
+    prepared: &PreparedStudy,
+    operation: &ModelOperation,
+    ctx: &ExecutionContext,
+) -> PyResult<Operated> {
+    let compiled = prepared.model_operation(operation, ctx).map_err(py_err)?;
     let route = compiled.lowered().route().to_owned();
     let identity = compiled.lowered().identity().to_hex();
     let fit_route = crate::gcm_estimand_api::join_fit_route(
@@ -209,7 +262,7 @@ fn name_of(names: &[String], id: VariableId) -> String {
 
 /// The model-implied strength of every edge, through the compiled `Attribute` route.
 #[pyfunction]
-#[pyo3(signature = (names, columns, edges, *, seed=1, threads=None))]
+#[pyo3(signature = (names, columns, edges, *, seed=1, threads=None, prepare_only=false))]
 fn model_operation_arrow_strengths(
     py: Python<'_>,
     names: Vec<String>,
@@ -217,38 +270,42 @@ fn model_operation_arrow_strengths(
     edges: Vec<(String, String)>,
     seed: u64,
     threads: Option<u32>,
-) -> PyResult<PyModelOperationAnswer> {
+    prepare_only: bool,
+) -> PyResult<OperationOutput> {
     let input = Input::load(&names, columns, edges, seed, threads)?;
-    let run = detach_catch(py, move || {
-        run_operation(input, &ModelOperation::ArrowStrengths(ArrowStrengthsTarget))
-    })?;
-    let ModelOperationAnswer::ArrowStrengths(strengths) = &run.answer else {
-        return Err(outcome_mismatch());
-    };
-    let items = strengths
-        .iter()
-        .map(|s| {
-            Py::new(
-                py,
-                PyArrowStrength {
-                    parent: name_of(&names, s.parent),
-                    child: name_of(&names, s.child),
-                    strength: s.strength,
-                    variance_contribution: s.variance_contribution,
-                    coefficient: s.coefficient,
-                },
-            )
+    let operation = ModelOperation::ArrowStrengths(ArrowStrengthsTarget);
+    input.dispatch(py, prepare_only, carrier(), move |study, ctx| {
+        let run = run_operation(study, &operation, ctx)?;
+        Python::attach(|py| {
+            let ModelOperationAnswer::ArrowStrengths(strengths) = &run.answer else {
+                return Err(outcome_mismatch());
+            };
+            let items = strengths
+                .iter()
+                .map(|s| {
+                    Py::new(
+                        py,
+                        PyArrowStrength {
+                            parent: name_of(&names, s.parent),
+                            child: name_of(&names, s.child),
+                            strength: s.strength,
+                            variance_contribution: s.variance_contribution,
+                            coefficient: s.coefficient,
+                        },
+                    )
+                })
+                .collect::<PyResult<Vec<_>>>()?;
+            let value = PyList::new(py, items)?.into_any().unbind();
+            Ok(operated(py, "arrow_strengths", value, &run))
         })
-        .collect::<PyResult<Vec<_>>>()?;
-    let value = PyList::new(py, items)?.into_any().unbind();
-    Ok(operated(py, "arrow_strengths", value, &run))
+    })
 }
 
 /// The population do-contrast of `parent` on `child`, through the compiled `Attribute` route
 /// (`AttributeTarget::PopulationDoContrast`, with its contract and claim). Both arms draw from
 /// the attribution stream of `seed`.
 #[pyfunction]
-#[pyo3(signature = (names, columns, edges, parent, child, delta, *, max_units=None, seed=1, threads=None))]
+#[pyo3(signature = (names, columns, edges, parent, child, delta, *, max_units=None, seed=1, threads=None, prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "the query's fields and the run settings")]
 fn model_operation_population_contrast(
     py: Python<'_>,
@@ -261,7 +318,8 @@ fn model_operation_population_contrast(
     max_units: Option<crate::bridge::Limit<usize>>,
     seed: u64,
     threads: Option<u32>,
-) -> PyResult<PyModelOperationAnswer> {
+    prepare_only: bool,
+) -> PyResult<OperationOutput> {
     let max_units = max_units.map(crate::bridge::Limit::get);
     crate::require_finite([("delta", delta)])?;
     if delta == 0.0 {
@@ -269,41 +327,38 @@ fn model_operation_population_contrast(
     }
     let input = Input::load(&names, columns, edges, seed, threads)?;
     let (parent_id, child_id) = (input.id(&parent)?, input.id(&child)?);
-    let (result, route) = detach_catch(py, move || {
-        let (source, ctx, seed) = input.source()?;
-        let target = PopulationDoContrastTarget {
-            parent: parent_id,
-            child: child_id,
-            delta,
-            max_units,
-            seed,
-        };
-        let (outcome, route) =
-            source.attribute(AttributeTarget::PopulationDoContrast(target), &ctx)?;
-        let AttributionOutcome::PopulationDoContrast(result) = outcome else {
+    let target =
+        PopulationDoContrastTarget { parent: parent_id, child: child_id, delta, max_units, seed };
+    let query =
+        CausalQuery::Attribute(AttributeQuery::new(AttributeTarget::PopulationDoContrast(target)));
+    input.dispatch(py, prepare_only, query, move |study, ctx| {
+        let route = model_record(study, ctx)?;
+        let payload = route.execution.result().attribution().ok_or_else(outcome_mismatch)?;
+        let AttributionOutcome::PopulationDoContrast(result) = &payload.outcome else {
             return Err(outcome_mismatch());
         };
-        Ok::<_, PyErr>((result, route))
-    })?;
-    let value = Py::new(
-        py,
-        PyPopulationDoContrast {
-            contrast: result.contrast,
-            stderr: result.stderr,
-            parent,
-            child,
-            delta,
-        },
-    )?
-    .into_any();
-    answer_on(py, "population_do_contrast", value, &route, "GcmAttributeDag")
+        Python::attach(|py| {
+            let value = Py::new(
+                py,
+                PyPopulationDoContrast {
+                    contrast: result.contrast,
+                    stderr: result.stderr,
+                    parent: parent.clone(),
+                    child: child.clone(),
+                    delta,
+                },
+            )?
+            .into_any();
+            answer_on(py, "population_do_contrast", value, &route, "GcmAttributeDag")
+        })
+    })
 }
 
 /// A named do-sampler for `outcome` under hard `interventions`, through the compiled `Simulate`
 /// route. The kernel-density and Metropolis-Hastings samplers start from the stream
 /// `FittedGcm.do_sample` draws from under `seed`.
 #[pyfunction]
-#[pyo3(signature = (names, columns, edges, method, outcome, interventions, n=1000, *, bandwidth=None, proposal_sd=None, burn_in=None, thin=None, root_match_tolerance=None, seed=1, threads=None))]
+#[pyo3(signature = (names, columns, edges, method, outcome, interventions, n=1000, *, bandwidth=None, proposal_sd=None, burn_in=None, thin=None, root_match_tolerance=None, seed=1, threads=None, prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "one keyword per sampler control")]
 fn model_operation_do_sample(
     py: Python<'_>,
@@ -321,7 +376,8 @@ fn model_operation_do_sample(
     root_match_tolerance: Option<f64>,
     seed: u64,
     threads: Option<u32>,
-) -> PyResult<PyModelOperationAnswer> {
+    prepare_only: bool,
+) -> PyResult<OperationOutput> {
     crate::require_finite(interventions.iter().map(|(name, level)| (name.as_str(), *level)))?;
     let applicable = |name: &str, given: bool, methods: &[&str]| -> PyResult<()> {
         if given && !methods.contains(&method.as_str()) {
@@ -357,27 +413,31 @@ fn model_operation_do_sample(
     let input = Input::load(&names, columns, edges, seed, threads)?;
     let outcome_id = input.id(&outcome)?;
     let ints = hard_interventions(&input.data, &interventions)?;
-    let run = detach_catch(py, move || {
-        let target = DoSamplerTarget {
-            method: sampler,
-            outcome: outcome_id,
-            interventions: Arc::from(ints),
-            draws: n,
-            seed: stream_seed(input.seed, DO_SAMPLE_STREAM),
-        };
-        run_operation(input, &ModelOperation::DoSample(target))
-    })?;
-    let ModelOperationAnswer::DoSample(result) = &run.answer else {
-        return Err(outcome_mismatch());
+    let target = DoSamplerTarget {
+        method: sampler,
+        outcome: outcome_id,
+        interventions: Arc::from(ints),
+        draws: n,
+        seed: stream_seed(input.seed, DO_SAMPLE_STREAM),
     };
-    let value =
-        Py::new(py, PyDoSample::from_result(result.clone(), run.fit_route.clone()))?.into_any();
-    Ok(operated(py, "do_sample", value, &run))
+    let operation = ModelOperation::DoSample(target);
+    input.dispatch(py, prepare_only, carrier(), move |study, ctx| {
+        let run = run_operation(study, &operation, ctx)?;
+        Python::attach(|py| {
+            let ModelOperationAnswer::DoSample(result) = &run.answer else {
+                return Err(outcome_mismatch());
+            };
+            let value =
+                Py::new(py, PyDoSample::from_result(result.clone(), run.fit_route.clone()))?
+                    .into_any();
+            Ok(operated(py, "do_sample", value, &run))
+        })
+    })
 }
 
 /// The fitted model's falsification evaluation, through the compiled `Simulate` route.
 #[pyfunction]
-#[pyo3(signature = (names, columns, edges, *, alpha=0.05, n_permutations=20, seed=1, threads=None))]
+#[pyo3(signature = (names, columns, edges, *, alpha=0.05, n_permutations=20, seed=1, threads=None, prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "the query's fields and the run settings")]
 fn model_operation_evaluation(
     py: Python<'_>,
@@ -388,42 +448,46 @@ fn model_operation_evaluation(
     n_permutations: usize,
     seed: u64,
     threads: Option<u32>,
-) -> PyResult<PyModelOperationAnswer> {
+    prepare_only: bool,
+) -> PyResult<OperationOutput> {
     if !(alpha > 0.0 && alpha < 1.0) {
         return Err(crate::value_err(format!("alpha must lie in (0, 1), got {alpha}")));
     }
     let input = Input::load(&names, columns, edges, seed, threads)?;
-    let run = detach_catch(py, move || {
-        let target = ModelEvaluationTarget { alpha, n_permutations, seed: input.seed };
-        run_operation(input, &ModelOperation::ModelEvaluation(target))
-    })?;
-    let ModelOperationAnswer::ModelEvaluation(report) = &run.answer else {
-        return Err(outcome_mismatch());
-    };
-    let value = Py::new(
-        py,
-        PyModelEvaluation {
-            in_sample_loglik: report.in_sample_loglik,
-            zero_probability_rows: report.zero_probability_rows,
-            mean_abs_residual: report.mean_abs_residual,
-            residual_independence_p: report.residual_independence_p.to_vec(),
-            local_markov_p: report.local_markov_p.to_vec(),
-            permutation_loglik: report.permutation_loglik,
-            falsified: report.falsified,
-            alpha: report.alpha,
-            notes: report.notes.iter().map(ToString::to_string).collect(),
-            fit_route: run.fit_route.clone(),
-        },
-    )?
-    .into_any();
-    Ok(operated(py, "model_evaluation", value, &run))
+    let target = ModelEvaluationTarget { alpha, n_permutations, seed: input.seed };
+    let operation = ModelOperation::ModelEvaluation(target);
+    input.dispatch(py, prepare_only, carrier(), move |study, ctx| {
+        let run = run_operation(study, &operation, ctx)?;
+        Python::attach(|py| {
+            let ModelOperationAnswer::ModelEvaluation(report) = &run.answer else {
+                return Err(outcome_mismatch());
+            };
+            let value = Py::new(
+                py,
+                PyModelEvaluation {
+                    in_sample_loglik: report.in_sample_loglik,
+                    zero_probability_rows: report.zero_probability_rows,
+                    mean_abs_residual: report.mean_abs_residual,
+                    residual_independence_p: report.residual_independence_p.to_vec(),
+                    local_markov_p: report.local_markov_p.to_vec(),
+                    permutation_loglik: report.permutation_loglik,
+                    falsified: report.falsified,
+                    alpha: report.alpha,
+                    notes: report.notes.iter().map(ToString::to_string).collect(),
+                    fit_route: run.fit_route.clone(),
+                },
+            )?
+            .into_any();
+            Ok(operated(py, "model_evaluation", value, &run))
+        })
+    })
 }
 
 /// The mean of `outcome` over `n` interventional draws, through the compiled `Simulate` route
 /// (the draws of an interventional sample, averaged as the direct kernel averages them). The
 /// draws start from the stream `FittedGcm.interventional_mean` draws from under `seed`.
 #[pyfunction]
-#[pyo3(signature = (names, columns, edges, outcome, interventions, n, *, seed=1, threads=None))]
+#[pyo3(signature = (names, columns, edges, outcome, interventions, n, *, seed=1, threads=None, prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "the query's fields and the run settings")]
 fn model_operation_interventional_mean(
     py: Python<'_>,
@@ -435,19 +499,22 @@ fn model_operation_interventional_mean(
     n: usize,
     seed: u64,
     threads: Option<u32>,
-) -> PyResult<PyModelOperationAnswer> {
+    prepare_only: bool,
+) -> PyResult<OperationOutput> {
     crate::require_finite(interventions.iter().map(|(name, level)| (name.as_str(), *level)))?;
     let input = Input::load(&names, columns, edges, seed, threads)?;
     let outcome_id = input.id(&outcome)?;
     let ints = hard_interventions(&input.data, &interventions)?;
-    let (mean, route) = detach_catch(py, move || {
-        let (source, ctx, seed) = input.source()?;
-        let target = SimulationTarget::InterventionalSample {
-            interventions: Arc::from(ints),
-            draws: n,
-            seed: stream_seed(seed, INTERVENTIONAL_MEAN_STREAM),
-        };
-        let (simulated, route) = source.simulate(target, &ctx)?;
+    let target = SimulationTarget::InterventionalSample {
+        interventions: Arc::from(ints),
+        draws: n,
+        seed: stream_seed(seed, INTERVENTIONAL_MEAN_STREAM),
+    };
+    let query = SimulateQuery::new(target);
+    input.dispatch(py, prepare_only, CausalQuery::Simulate(query), move |study, ctx| {
+        let route = model_record(study, ctx)?;
+        let simulated =
+            &route.execution.result().simulation().ok_or_else(outcome_mismatch)?.outcome;
         let SimulationOutcome::Sample(batch) = simulated else {
             return Err(outcome_mismatch());
         };
@@ -455,16 +522,17 @@ fn model_operation_interventional_mean(
         let column = batch.column(outcome_id.as_usize()).map_err(py_err)?;
         #[allow(clippy::cast_precision_loss, reason = "a draw count")]
         let mean = column.iter().sum::<f64>() / column.len().max(1) as f64;
-        Ok::<_, PyErr>((mean, route))
-    })?;
-    answer(py, "interventional_mean", mean.into_pyobject(py)?.into_any().unbind(), &route)
+        Python::attach(|py| {
+            answer(py, "interventional_mean", (mean).into_pyobject(py)?.into_any().unbind(), &route)
+        })
+    })
 }
 
 /// The mean of `outcome` when the `outer` and `inner` hard interventions hold simultaneously on
 /// the abduced factual noise, through the compiled `Simulate` route. Overlapping sets are refused
 /// when the query is declared.
 #[pyfunction]
-#[pyo3(signature = (names, columns, edges, outcome, outer, inner, *, seed=1, threads=None))]
+#[pyo3(signature = (names, columns, edges, outcome, outer, inner, *, seed=1, threads=None, prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "the query's fields and the run settings")]
 fn model_operation_simultaneous_counterfactual(
     py: Python<'_>,
@@ -476,16 +544,18 @@ fn model_operation_simultaneous_counterfactual(
     inner: HashMap<String, f64>,
     seed: u64,
     threads: Option<u32>,
-) -> PyResult<PyModelOperationAnswer> {
+    prepare_only: bool,
+) -> PyResult<OperationOutput> {
     let input = Input::load(&names, columns, edges, seed, threads)?;
     let outcome_id = input.id(&outcome)?;
     let outer = hard_interventions(&input.data, &outer)?;
     let inner = hard_interventions(&input.data, &inner)?;
     let query = SimulateQuery::simultaneous_world(&outer, &inner, vec![outcome_id])
         .map_err(|e| py_err(antecedent::CausalError::from(e)))?;
-    let (mean, route) = detach_catch(py, move || {
-        let (source, ctx, _) = input.source()?;
-        let (simulated, route) = source.simulate(query.target, &ctx)?;
+    input.dispatch(py, prepare_only, CausalQuery::Simulate(query), move |study, ctx| {
+        let route = model_record(study, ctx)?;
+        let simulated =
+            &route.execution.result().simulation().ok_or_else(outcome_mismatch)?.outcome;
         let SimulationOutcome::Counterfactual(values) = simulated else {
             return Err(outcome_mismatch());
         };
@@ -497,9 +567,15 @@ fn model_operation_simultaneous_counterfactual(
                  different population",
             ));
         }
-        Ok::<_, PyErr>((mean.mean, route))
-    })?;
-    answer(py, "simultaneous_counterfactual", mean.into_pyobject(py)?.into_any().unbind(), &route)
+        Python::attach(|py| {
+            answer(
+                py,
+                "simultaneous_counterfactual",
+                (mean.mean).into_pyobject(py)?.into_any().unbind(),
+                &route,
+            )
+        })
+    })
 }
 
 /// The nested counterfactual mean `Y_{inner, F_{outer}}` of `outcome` over every row: the `inner`
@@ -507,7 +583,7 @@ fn model_operation_simultaneous_counterfactual(
 /// the abduced factual noise. Runs the compiled `Simulate` route
 /// (`SimulationTarget::NestedCounterfactual`), with its contract and claim.
 #[pyfunction]
-#[pyo3(signature = (names, columns, edges, outcome, outer, inner, frozen, *, seed=1, threads=None))]
+#[pyo3(signature = (names, columns, edges, outcome, outer, inner, frozen, *, seed=1, threads=None, prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "the query's fields and the run settings")]
 fn model_operation_nested_counterfactual(
     py: Python<'_>,
@@ -520,7 +596,8 @@ fn model_operation_nested_counterfactual(
     frozen: Vec<String>,
     seed: u64,
     threads: Option<u32>,
-) -> PyResult<PyModelOperationAnswer> {
+    prepare_only: bool,
+) -> PyResult<OperationOutput> {
     crate::require_finite(outer.iter().map(|(name, level)| (name.as_str(), *level)))?;
     crate::require_finite(inner.iter().map(|(name, level)| (name.as_str(), *level)))?;
     let input = Input::load(&names, columns, edges, seed, threads)?;
@@ -534,15 +611,22 @@ fn model_operation_nested_counterfactual(
     };
     let query = SimulateQuery::new(SimulationTarget::NestedCounterfactual(target));
     query.validate().map_err(|e| py_err(antecedent::CausalError::from(e)))?;
-    let (mean, route) = detach_catch(py, move || {
-        let (source, ctx, _) = input.source()?;
-        let (simulated, route) = source.simulate(query.target, &ctx)?;
+    input.dispatch(py, prepare_only, CausalQuery::Simulate(query), move |study, ctx| {
+        let route = model_record(study, ctx)?;
+        let simulated =
+            &route.execution.result().simulation().ok_or_else(outcome_mismatch)?.outcome;
         let SimulationOutcome::NestedCounterfactual(mean) = simulated else {
             return Err(outcome_mismatch());
         };
-        Ok::<_, PyErr>((mean, route))
-    })?;
-    answer(py, "nested_counterfactual", mean.into_pyobject(py)?.into_any().unbind(), &route)
+        Python::attach(|py| {
+            answer(
+                py,
+                "nested_counterfactual",
+                (*mean).into_pyobject(py)?.into_any().unbind(),
+                &route,
+            )
+        })
+    })
 }
 
 #[pymethods]
@@ -567,6 +651,7 @@ impl PyFittedGcm {
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedModelOperation>()?;
     m.add_class::<PyModelOperationAnswer>()?;
     m.add_function(wrap_pyfunction!(model_operation_arrow_strengths, m)?)?;
     m.add_function(wrap_pyfunction!(model_operation_population_contrast, m)?)?;
