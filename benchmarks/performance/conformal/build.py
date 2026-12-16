@@ -25,6 +25,12 @@ with tempfile.TemporaryDirectory() as tmp:
     wire = read("crates/antecedent-io/src/conformal_interval_artifact.rs").replace(
         "antecedent_validate::conformal_admission", "crate::conformal_admission"
     )
+    (root / "conformal_interval.rs").write_text(
+        read("crates/antecedent-validate/src/conformal_interval.rs")
+    )
+    wire = wire.replace(
+        "antecedent_validate::conformal_interval", "crate::conformal_interval"
+    )
     (root / "artifact.rs").write_text(wire)
     facade = read("crates/antecedent/src/analysis/conformal_interval.rs")
     code = facade[
@@ -32,7 +38,12 @@ with tempfile.TemporaryDirectory() as tmp:
             "/// Replay a decoded artifact"
         )
     ]
-    (root / "main.rs").write_text((here / "probe.rs").read_text() + code)
+    (root / "main.rs").write_text(
+        (here / "probe.rs").read_text()
+        + code.replace(
+            "antecedent_validate::conformal_interval::", "conformal_interval::"
+        )
+    )
     args = [
         "rustc",
         "--edition=2024",
@@ -44,6 +55,9 @@ with tempfile.TemporaryDirectory() as tmp:
         "-o",
         out,
     ]
+
+    if "fn fixed_split_record(" in code:
+        args.extend(["--cfg", "fixed_split"])
     for name in [
         "antecedent_core",
         "antecedent_contract",
@@ -53,6 +67,7 @@ with tempfile.TemporaryDirectory() as tmp:
         "antecedent_io_core",
         "serde",
         "ciborium",
+        "thiserror",
     ]:
         lib = max(deps.glob(f"lib{name}-*.rlib"), key=lambda p: p.stat().st_mtime)
         if path := os.getenv(name.upper() + "_RLIB"):

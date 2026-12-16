@@ -682,6 +682,23 @@ fn program_question(
     Ok(Declaration::new(QUESTION_TAG).field("inputs", &inputs).finish())
 }
 
+// The declared Gaussian convenience call publishes the same split program
+// but returns only its bounds. No replay artifact leaves this entry point.
+pub(super) fn fixed_split(
+    law: &DeclaredLaw,
+    target: PredictiveTarget,
+    outcomes: &[f64],
+    alpha: f64,
+    ctx: &ExecutionContext,
+) -> Result<ConformalOutcome, ConformalIntervalRefusal> {
+    let record = fixed_split_record(law, target, outcomes, alpha)?;
+    let question = program_question(&record)?;
+    let (scoped, publication) =
+        enter_family(ctx, cell_of(ConformalVariant::Split), EVALUATOR, question)
+            .map_err(|error| unit_gate(&error))?;
+    publication.finish(fixed_split_outcome(law, &record, &scoped).map_err(Into::into))
+}
+
 /// The record of a request before any value is read: its declared inputs and what admission
 /// established.
 fn declared_record(
@@ -785,6 +802,59 @@ fn declaration_digest(declaration: &LawDeclaration) -> SemanticDigest {
     let mut writer = CanonicalWriter::new("antecedent.conformal_interval.declaration.v1");
     declaration.encode(&mut writer);
     SemanticDigest::from_bytes(writer.finish())
+}
+
+// Admission and the declared metadata depend on a single law. Expand only
+// the ordered record fields used by the v1 program question.
+fn fixed_split_record(
+    law: &DeclaredLaw,
+    target: PredictiveTarget,
+    outcomes: &[f64],
+    alpha: f64,
+) -> Result<ConformalIntervalRecord, ConformalIntervalError> {
+    let n = outcomes.len();
+    let calibration_keys: Vec<_> = (0..n)
+        .map(|i| {
+            ObservationKey::from_bytes(
+                antecedent_core::CanonicalWriter::new("antecedent.declared_law.calibration")
+                    .word(i as u64)
+                    .finish(),
+            )
+        })
+        .collect();
+    check_calibration_disjoint(&FitDeclaration::NotFitted, &calibration_keys)?;
+    let test = std::slice::from_ref(law);
+    let calibration = if n == 0 { &[][..] } else { test };
+    let admission = admit(ConformalVariant::Split, calibration, test).map_err(|r| r.to_error())?;
+    let template = ConformalIntervalSpec {
+        target,
+        calibration: Vec::new(),
+        calibration_keys: Vec::new(),
+        outcomes: Vec::new(),
+        fit: FitDeclaration::NotFitted,
+        test: test.to_vec(),
+        method: ConformalMethod::Split,
+        alpha,
+    };
+    let mut record = declared_record(&template, &admission, None);
+    record.calibration_keys = calibration_keys;
+    record.outcomes = outcomes.to_vec();
+    record.calibration_law_digests = vec![record.test_law_digests[0]; n];
+    Ok(record)
+}
+
+fn fixed_split_outcome(
+    law: &DeclaredLaw,
+    record: &ConformalIntervalRecord,
+    ctx: &ExecutionContext,
+) -> Result<ConformalOutcome, ConformalIntervalError> {
+    let calibration = antecedent_validate::conformal_interval::fixed_split_values(
+        law,
+        record.outcomes.len(),
+        ctx,
+    )?;
+    let test = law_values(std::slice::from_ref(law), &record.method, ctx)?;
+    calibrate(&record.method, record.alpha, &calibration, &record.outcomes, &test, ctx)
 }
 
 /// Replay a decoded artifact as the program its declared inputs lower to, and publish it.

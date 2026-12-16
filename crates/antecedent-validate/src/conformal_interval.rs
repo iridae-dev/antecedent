@@ -256,6 +256,30 @@ pub fn law_values(
     method: &ConformalMethod,
     ctx: &ExecutionContext,
 ) -> Result<LawValues, ConformalIntervalError> {
+    law_values_for_rows(laws, method, laws.len(), ctx)
+}
+
+/// Read one fixed split predictor repeated over the calibration rows.
+/// The admission charge and cancellation checks cover the expanded values.
+///
+/// # Errors
+/// As for [`law_values`].
+#[doc(hidden)]
+pub fn fixed_split_values(
+    law: &DeclaredLaw,
+    rows: usize,
+    ctx: &ExecutionContext,
+) -> Result<LawValues, ConformalIntervalError> {
+    let laws = if rows == 0 { &[][..] } else { std::slice::from_ref(law) };
+    law_values_for_rows(laws, &ConformalMethod::Split, rows, ctx)
+}
+
+fn law_values_for_rows(
+    laws: &[DeclaredLaw],
+    method: &ConformalMethod,
+    rows: usize,
+    ctx: &ExecutionContext,
+) -> Result<LawValues, ConformalIntervalError> {
     let variant = method.variant();
     let operation = variant.operation();
     for (index, declared) in laws.iter().enumerate() {
@@ -284,7 +308,7 @@ pub fn law_values(
         }
     }
     let width = size_of::<f64>() as u64 * 2;
-    let bytes = (laws.len() as u64).saturating_mul(width);
+    let bytes = (rows as u64).saturating_mul(width);
     let _lease = ctx.acquire_admission(0, bytes).map_err(admission)?;
     let poll = |index: usize| {
         if index.is_multiple_of(1024) && ctx.cancellation.is_cancelled() {
@@ -331,7 +355,7 @@ pub fn law_values(
         }
         Ok(LawValues::Quantiles { lower, upper })
     } else {
-        let mut means = Vec::with_capacity(laws.len());
+        let mut means = Vec::with_capacity(rows);
         for (index, declared) in laws.iter().enumerate() {
             poll(index)?;
             if declared.declares(Operation::Mean) {
@@ -339,6 +363,16 @@ pub fn law_values(
                 means.push(mean[0]);
             } else if let Some(draws) = declared.law().as_draws() {
                 means.push(draws_mean(draws));
+            }
+        }
+        if rows > laws.len() {
+            debug_assert_eq!(means.len(), 1);
+            let value = means[0];
+            for start in (0..rows).step_by(1024) {
+                if start != 0 {
+                    poll(start)?;
+                }
+                means.resize((start + 1024).min(rows), value);
             }
         }
         Ok(LawValues::Means(means))
@@ -948,6 +982,27 @@ mod tests {
         })
         .unwrap();
         DeclaredLaw::new(law, declaration, OperationOrigin::Form).unwrap()
+    }
+
+    #[test]
+    fn fixed_split_expands_the_same_mean_bits_across_poll_boundaries() {
+        use antecedent_stats::result_law::{GaussianLaw, NormalityBasis, ResultLaw};
+        let law = declared(ResultLaw::Gaussian(
+            GaussianLaw::new(vec![-0.0], &[1.0], NormalityBasis::DeclaredModelLaw).unwrap(),
+        ));
+        for n in [0, 1, 1023, 1024, 1025, 2049] {
+            let expanded = vec![law.clone(); n];
+            let LawValues::Means(expected) =
+                law_values(&expanded, &ConformalMethod::Split, &ctx()).unwrap()
+            else {
+                unreachable!()
+            };
+            let LawValues::Means(actual) = fixed_split_values(&law, n, &ctx()).unwrap() else {
+                unreachable!()
+            };
+            assert_eq!(actual.len(), expected.len());
+            assert!(actual.iter().zip(expected).all(|(a, b)| a.to_bits() == b.to_bits()));
+        }
     }
 
     #[test]

@@ -4,7 +4,8 @@ use antecedent_contract::CoverageRecord;
 use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_io::{IoError, decode_with_version, predictive_assessment_artifact, to_cbor};
 use antecedent_stats::{conformal::ConformalPremise, result_law::*};
-use antecedent_validate::{conformal_interval, predictive_assessment::*};
+use antecedent_validate::{predictive_assessment, predictive_assessment::*};
+mod conformal_interval;
 use artifact::{ConformalIntervalArtifact, ConformalIntervalRecord};
 use conformal_admission::{Admission, admit, premise_obligation};
 use conformal_interval::*;
@@ -44,6 +45,10 @@ fn main() {
             )
             .unwrap()
         };
+        if std::env::args().nth(1).as_deref() == Some("fixed") {
+            fixed(make(0, &mut predictor), target, &ctx);
+            break;
+        }
         let mut spec = ConformalIntervalSpec {
             calibration: (0..n).map(|i| make(i, &mut predictor)).collect(),
             test: vec![make(0, &mut predictor)],
@@ -133,5 +138,75 @@ fn main() {
                 calibrate(&s.method, s.alpha, &r.calibration, &s.outcomes, &r.test, &ctx).unwrap();
             ConformalIntervalArtifact::seal(r, result).unwrap()
         });
+    }
+}
+
+fn fixed(law: DeclaredLaw, target: PredictiveTarget, ctx: &ExecutionContext) {
+    for (n, reps) in [(1, 1), (9, 1), (1000, 10), (10000, 1)] {
+        let outcomes: Vec<_> = (0..n).map(|i| ((i as f64) * 1.37).sin()).collect();
+        let run = || {
+            #[cfg(not(fixed_split))]
+            {
+                let spec = ConformalIntervalSpec {
+                    target: target.clone(),
+                    calibration: vec![law.clone(); n],
+                    calibration_keys: (0..n)
+                        .map(|i| {
+                            ObservationKey::from_bytes(
+                                antecedent_core::CanonicalWriter::new(
+                                    "antecedent.declared_law.calibration",
+                                )
+                                .word(i as u64)
+                                .finish(),
+                            )
+                        })
+                        .collect(),
+                    outcomes: outcomes.clone(),
+                    fit: FitDeclaration::NotFitted,
+                    test: vec![law.clone()],
+                    method: ConformalMethod::Split,
+                    alpha: 0.1,
+                };
+                check_calibration_disjoint(&spec.fit, &spec.calibration_keys).unwrap();
+                let a = admit(spec.method.variant(), &spec.calibration, &spec.test).unwrap();
+                let mut r = declared_record(&spec, &a, None);
+                let q = r.program_question().unwrap();
+                r.calibration = law_values(&spec.calibration, &spec.method, ctx).unwrap();
+                r.test = law_values(&spec.test, &spec.method, ctx).unwrap();
+                let result = calibrate(
+                    &spec.method,
+                    spec.alpha,
+                    &r.calibration,
+                    &spec.outcomes,
+                    &r.test,
+                    ctx,
+                )
+                .unwrap();
+                let art = ConformalIntervalArtifact::seal(r, result).unwrap();
+                (q, art.outcome().clone())
+            }
+            #[cfg(fixed_split)]
+            {
+                let r = fixed_split_record(&law, target.clone(), &outcomes, 0.1).unwrap();
+                (r.program_question().unwrap(), fixed_split_outcome(&law, &r, ctx).unwrap())
+            }
+        };
+        let start = std::time::Instant::now();
+        let (q, o) = run();
+        let cold = start.elapsed();
+        println!(
+            "{q:?} {:?} {:?} {:?} {o:?}",
+            o.width.to_bits(),
+            o.intervals[0].lower.to_bits(),
+            o.intervals[0].upper.to_bits()
+        );
+        if n >= 1000 {
+            eprintln!("first-{n},{}", cold.as_micros());
+            let start = std::time::Instant::now();
+            for _ in 0..reps {
+                std::hint::black_box(run());
+            }
+            eprintln!("fixed-{n},{}", start.elapsed().as_micros());
+        }
     }
 }

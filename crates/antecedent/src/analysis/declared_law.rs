@@ -15,7 +15,6 @@ use antecedent_stats::result_law::{
     Basis, DeclaredLaw, GaussianLaw, LawEvidence, LawSet, NormalityBasis, OperationOrigin, Reading,
     ResultLaw, StateIndexedLaw, Subject,
 };
-use antecedent_validate::conformal_interval::ConformalMethod;
 use antecedent_validate::predictive_assessment::{
     ObservationKey, PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws,
 };
@@ -23,7 +22,6 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::claim_decision_programs::compile_declared_law_decision;
-use super::conformal_interval::{ConformalIntervalSpec, IntervalAnnotations};
 use super::law_plan::RollForwardDeclaration;
 use super::nowcast::{ReconciliationDeclaration, reconcile_law};
 use super::predictive_assessment::{
@@ -238,41 +236,19 @@ pub fn conformal_gaussian(
 ) -> Result<Value, String> {
     let wire: GaussianWire = serde_json::from_str(wire_json).map_err(|error| error.to_string())?;
     let law = build(&wire)?;
-    let n = outcomes.len();
-    let spec = ConformalIntervalSpec {
-        target: PredictiveTarget::new(
-            &wire.quantities[0].variable_id,
-            Horizon::Contemporaneous,
-            &wire.quantities[0].population_id,
-            &wire.quantities[0].units,
-        ),
-        calibration: vec![law.clone(); n],
-        calibration_keys: (0..n)
-            .map(|i| {
-                ObservationKey::from_bytes(
-                    CanonicalWriter::new("antecedent.declared_law.calibration")
-                        .word(i as u64)
-                        .finish(),
-                )
-            })
-            .collect(),
-        outcomes: outcomes.to_vec(),
-        fit: FitDeclaration::NotFitted,
-        test: vec![law],
-        method: ConformalMethod::Split,
-        alpha,
-    };
-    let prepared = super::conformal_interval::PreparedConformalInterval::calibrate(
-        &spec,
-        &IntervalAnnotations::default(),
-        ctx,
-    )
-    .map_err(|error| error.to_string())?;
-    let interval = prepared.report().outcome.intervals.first().ok_or("no interval")?;
+    let target = PredictiveTarget::new(
+        &wire.quantities[0].variable_id,
+        Horizon::Contemporaneous,
+        &wire.quantities[0].population_id,
+        &wire.quantities[0].units,
+    );
+    let outcome = super::conformal_interval::fixed_split(&law, target, outcomes, alpha, ctx)
+        .map_err(|error| error.to_string())?;
+    let interval = outcome.intervals.first().ok_or("no interval")?;
     Ok(json!({
         "lower": interval.lower,
         "upper": interval.upper,
-        "width": prepared.report().outcome.width,
+        "width": outcome.width,
     }))
 }
 

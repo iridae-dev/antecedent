@@ -90,3 +90,25 @@ Compared with c98b997574. Stage a single digest in a 66-byte buffer and reuse it
 | question-distinct | 1115 | 1010 | 1.10× |
 | seal-distinct | 1166 | 1086 | 1.07× |
 | combined-distinct | 12688 | 12547 | 1.01× |
+
+## Fixed Gaussian split workflow
+
+The comparative Rust profile calls conformal_gaussian. This bounds-only API now admits one predictor and publishes the original program question. It expands the means under the original admission charge and polls cancellation at the same rows. It returns the calibrated bounds directly. Prepared intervals still own their replay artifacts. The fixed selector compares the identity input and outcome bits including signed bounds at 1, 9, 1,000 and 10,000 rows. Fifteen pairs use deterministic sine outcomes. First times one execution per shape, then fixed times 10 calls at 1,000 rows or one at 10,000. Timers start with a built law, include cloned laws and generated keys where applicable, and exclude JSON, dispatch, publication and report formatting. Sixteen tests passed. These are Rust timings, not a direct MAPIE comparison. Changes relative to 55f48ea170 follow.
+
+| Stage | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| first-1000 | 787 | 309 | 2.55× |
+| fixed-1000 | 6511 | 2723 | 2.39× |
+| first-10000 | 7727 | 2781 | 2.78× |
+| fixed-10000 | 6577 | 2631 | 2.50× |
+
+## Fixed Gaussian path versus df6258af2f
+
+Use the same builder and paired runner with selector fixed and 15 pairs.
+
+| Stage | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| first-1000 | 2867 | 297 | 9.65× |
+| fixed-1000 | 27678 | 2625 | 10.54× |
+| first-10000 | 28504 | 2627 | 10.85× |
+| fixed-10000 | 27751 | 2518 | 11.02× |
