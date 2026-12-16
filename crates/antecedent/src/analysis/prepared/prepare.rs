@@ -69,7 +69,8 @@ impl Study {
     ///
     /// The handle records the prepare-time data modality (tabular, series, or
     /// panel) and its estimate / refresh entry points refuse other modalities.
-    /// Discovery inputs and review-required compiles are refused.
+    /// Discovery studies prepare a search without executing it. Downstream estimation
+    /// requires a reviewed structure when the graph has pending marks.
     ///
     /// # Errors
     ///

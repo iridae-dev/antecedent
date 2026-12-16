@@ -1538,18 +1538,41 @@ impl CompiledExecution {
         // preparation or execution is reported as cancelled during the search, as the
         // search engines report it.
         let searching = matches!(study.query, CausalQuery::Discover(_));
-        let stage = |error: CausalError| match error {
+        if searching && ctx.cancellation.is_cancelled() {
+            return Err(CausalError::Cancelled { stage: DISCOVER_CANCELLED_STAGE });
+        }
+        let prepared = study.prepare(ctx).map_err(|error| Self::stage_error(error, searching))?;
+        Self::run_prepared(Arc::new(prepared), ctx)
+    }
+
+    /// Run a fresh execution on the retained data of an already prepared study.
+    ///
+    /// The execution retains the same plan for contract construction and review.
+    /// A discovery result still requires explicit acceptance before downstream use.
+    ///
+    /// # Errors
+    ///
+    /// Propagates the refusals of [`crate::PreparedStudy::estimate_retained`].
+    pub fn run_prepared(
+        prepared: Arc<crate::PreparedStudy>,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, CausalError> {
+        let searching = matches!(prepared.query(), CausalQuery::Discover(_));
+        if searching && ctx.cancellation.is_cancelled() {
+            return Err(CausalError::Cancelled { stage: DISCOVER_CANCELLED_STAGE });
+        }
+        let result =
+            prepared.estimate_retained(ctx).map_err(|error| Self::stage_error(error, searching))?;
+        Ok(Self { prepared, result: Arc::new(result) })
+    }
+
+    fn stage_error(error: CausalError, searching: bool) -> CausalError {
+        match error {
             CausalError::Cancelled { .. } if searching => {
                 CausalError::Cancelled { stage: DISCOVER_CANCELLED_STAGE }
             }
             other => other,
-        };
-        if searching && ctx.cancellation.is_cancelled() {
-            return Err(CausalError::Cancelled { stage: DISCOVER_CANCELLED_STAGE });
         }
-        let prepared = study.prepare(ctx).map_err(stage)?;
-        let result = prepared.estimate_retained(ctx).map_err(stage)?;
-        Ok(Self { prepared: Arc::new(prepared), result: Arc::new(result) })
     }
 
     /// The prepared handle.

@@ -96,7 +96,7 @@ Logical compile writes a route record. It does not build an
 | Type or function | Path | Layer | Crate | Notes |
 | --- | --- | --- | --- | --- |
 | `PreparedStudy`, `SampledPreparedState` | `crates/antecedent/src/analysis/prepared/mod.rs` | workflow | `antecedent` | Freezes `Study`, `PhysicalExecutionPlan`, `CausalSchema`, modality, `SamplingRegularity`, optional `ScoreTable`, and `PreparedExecution`. `program_cache` holds contract payloads. |
-| `Study::prepare` | `crates/antecedent/src/analysis/prepared/prepare.rs` | 2 then 5 | `antecedent` | Refuses discovery and review-required graphs. Caches identification, seals an operation, compiles the physical plan once. |
+| `Study::prepare` | `crates/antecedent/src/analysis/prepared/prepare.rs` | 2 then 5 | `antecedent` | Seals discovery as a search operation. Estimation on the discovered structure requires review. Caches identification where applicable and compiles the physical plan once. |
 | `PreparedStudy::estimate`, `estimate_series`, `estimate_panel`, `estimate_multi_env`, `estimate_retained` | `crates/antecedent/src/analysis/prepared/estimate.rs`, `lifecycle.rs` | 3 | `antecedent` | Same schema and frozen plan. Numeric knobs, seeds, and `ExecutionContext` may change. |
 | `PreparedStudy::rebind_data`, `rebind_series`, `rebind_panel`, `rebind_multi_env` | `crates/antecedent/src/analysis/prepared/lifecycle.rs` | 3 | `antecedent` | Schema-checked data swap that returns a new prepared study and leaves the source unchanged. A frozen-field change is an error, not a recompile. |
 | `PreparedStudy::retarget` | `crates/antecedent/src/analysis/prepared/retarget.rs` | 1 | `antecedent` | Row-weight population on a prepared score table. Identification is unchanged. |

@@ -488,3 +488,14 @@ The comparative runner (checkout 413c7933ce) used 30 repetitions after two warmu
 Fresh 10,000-row mediation went from 4.548 / 5.309 to 5.274 / 5.074 ms. Fresh adjustment went from 4.500 / 4.751 to 4.801 / 4.530 ms. Neither showed consistent improvement. The NumPy regression covers a narrower calculation. A profile of 60 updated prepared adjustment calls attributed 35 ms to native record generation, 20 ms to native estimation and 77 ms inclusive to Python result initialization.
 
 At seed 73, compare the sorted JSON of two successive calls at both sizes for adjustment, mediation, survival and conformal. All 16 matched between builds including execution records where available. Only stage_timings and wall_time_ns were excluded. The comparison retains signed zeros and round-trip finite floats. Separate Rust probes check floating-point bits directly.
+
+## Prepared compiled searches
+
+Build the discovery probe with workflow_hotspots/build.py discovery - /tmp/discovery using compatible optimized libraries. Run /tmp/discovery for medians of 31 alternating pairs per size in microseconds, including construction of the compiled execution. The fresh column prepares and executes. The retained column runs the same native search on an existing Arc of the checked study. Both preserve the graph, links, sorted separating sets, review state, lowered identity and acceptance decisions. The probe checks pointer identity and repeats the execution. Measurements used the focused optimized facade with cached dependencies while other linking was active.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| pc-1000 | 266.38 | 138.12 | 1.93× |
+| fci-1000 | 313.08 | 182.00 | 1.72× |
+| pc-10000 | 1078.33 | 654.46 | 1.65× |
+| fci-10000 | 1698.00 | 1242.42 | 1.37× |

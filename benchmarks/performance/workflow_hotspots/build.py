@@ -21,7 +21,9 @@ with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     names = ["antecedent_core", "antecedent_kernels"]
     fixture = ""
-    if kind == "lifecycle":
+    if kind == "discovery":
+        names += ["antecedent", "antecedent_data"]
+    elif kind == "lifecycle":
         names += ["antecedent", "antecedent_data", "antecedent_graph", "serde_json"]
     elif kind == "prepared":
         names += ["antecedent", "antecedent_data", "antecedent_graph"]
