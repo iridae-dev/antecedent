@@ -304,7 +304,11 @@ pub fn randomized_survival_bootstrap_difference_band_with_observation(
         let sampled_censoring = known_censoring
             .zip(g.as_deref())
             .map(|(known, survival)| KnownCensoring { survival, ..*known });
-        let Ok(sample) = summarize(&rows, sampled_censoring.as_ref()) else {
+        let estimate = match sampled_censoring.as_ref() {
+            Some(known) => ipcw_curve(&rows, known, tau, endpoint),
+            None => randomized_survival_summary(&rows, tau, endpoint),
+        };
+        let Ok(sample) = estimate else {
             continue;
         };
         if let Some(entry) = &left
@@ -492,6 +496,9 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
     if arms.iter().any(|arm| arm.len() < 8) {
         return Err("survival bootstrap requires at least eight subjects in each randomized arm");
     }
+    // Keep per-draw validation for malformed source rows. Some draws may omit them.
+    let validated =
+        known_censoring.is_some_and(|known| validate_ipcw_grid(rows, known, tau, endpoint).is_ok());
     let grid_width = known_censoring.map_or(0, |known| known.times.len());
     let mut rng = seed ^ 0x8BB8_E832_F975_6D5D;
     let mut draws_rmst = Vec::with_capacity(replicates as usize);
@@ -533,17 +540,15 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
             delayed_entry: left.as_deref(),
         };
         let estimate = match known_censoring {
-            Some(known) => randomized_survival_ipcw_summary(
-                &replicate,
-                &KnownCensoring {
-                    times: known.times,
-                    survival: g.as_deref().unwrap_or(&[]),
-                    minimum_probability: known.minimum_probability,
-                },
-                tau,
-                endpoint,
-            )
-            .map(|(summary, _)| summary),
+            Some(known) => {
+                let sampled = KnownCensoring { survival: g.as_deref().unwrap_or(&[]), ..*known };
+                if validated {
+                    ipcw_curve(&replicate, &sampled, tau, endpoint)
+                } else {
+                    randomized_survival_ipcw_summary(&replicate, &sampled, tau, endpoint)
+                        .map(|(summary, _)| summary)
+                }
+            }
             None => randomized_survival_summary(&replicate, tau, endpoint),
         };
         let Ok(estimate) = estimate else { continue };
@@ -799,6 +804,18 @@ pub fn randomized_survival_ipcw_summary(
     tau: f64,
     endpoint: SurvivalEndpoint,
 ) -> Result<(RandomizedSurvivalSummary, f64), &'static str> {
+    let minimum = validate_ipcw_grid(rows, censoring, tau, endpoint)?;
+    ipcw_curve(rows, censoring, tau, endpoint).map(|summary| (summary, minimum))
+}
+
+// Fixed censoring probabilities and row-local conditions survive resampling.
+// A draw can still lose a cause, a time-zero entrant or horizon support.
+fn validate_ipcw_grid(
+    rows: &SurvivalRows<'_>,
+    censoring: &KnownCensoring<'_>,
+    tau: f64,
+    endpoint: SurvivalEndpoint,
+) -> Result<f64, &'static str> {
     let SurvivalRows { duration, event_code, treated, delayed_entry } = *rows;
     let KnownCensoring { times, survival: censoring_survival, minimum_probability } = *censoring;
     let n = duration.len();
@@ -864,8 +881,28 @@ pub fn randomized_survival_ipcw_summary(
         }
         SurvivalEndpoint::Survival => {}
     }
-    let minimum_g = validate_censoring_survival(censoring_survival, m, minimum_probability)
-        .map_err(CensoringSurvivalDefect::message)?;
+    validate_censoring_survival(censoring_survival, m, minimum_probability)
+        .map_err(CensoringSurvivalDefect::message)
+}
+
+fn ipcw_curve(
+    rows: &SurvivalRows<'_>,
+    censoring: &KnownCensoring<'_>,
+    tau: f64,
+    endpoint: SurvivalEndpoint,
+) -> Result<RandomizedSurvivalSummary, &'static str> {
+    let SurvivalRows { duration, event_code, treated, delayed_entry } = *rows;
+    let KnownCensoring { times, survival: censoring_survival, .. } = *censoring;
+    let n = duration.len();
+    let m = times.len();
+    if let SurvivalEndpoint::CumulativeIncidence { target_cause } = endpoint
+        && (!event_code.contains(&target_cause)
+            || !event_code.iter().any(|&code| code > 0 && code != target_cause))
+    {
+        return Err(
+            "cumulative incidence requires two observed causes including the positive target",
+        );
+    }
     for arm in [false, true] {
         if !(0..n).any(|i| treated[i] == arm && duration[i] >= tau) {
             return Err("both randomized arms require observed follow-up through tau");
@@ -953,18 +990,15 @@ pub fn randomized_survival_ipcw_summary(
             previous_time = time;
         }
     }
-    Ok((
-        RandomizedSurvivalSummary {
-            times: times.to_vec(),
-            control: curves[0].clone(),
-            treated: curves[1].clone(),
-            rmst_control: (endpoint == SurvivalEndpoint::Survival).then_some(restricted_means[0]),
-            rmst_treated: (endpoint == SurvivalEndpoint::Survival).then_some(restricted_means[1]),
-            minimum_event_risk_set: minimum_risk_set,
-            minimum_event_risk_set_by_arm: minimum_risk_set_by_arm,
-        },
-        minimum_g,
-    ))
+    Ok(RandomizedSurvivalSummary {
+        times: times.to_vec(),
+        control: curves[0].clone(),
+        treated: curves[1].clone(),
+        rmst_control: (endpoint == SurvivalEndpoint::Survival).then_some(restricted_means[0]),
+        rmst_treated: (endpoint == SurvivalEndpoint::Survival).then_some(restricted_means[1]),
+        minimum_event_risk_set: minimum_risk_set,
+        minimum_event_risk_set_by_arm: minimum_risk_set_by_arm,
+    })
 }
 
 type ArmCurve = (Vec<f64>, Vec<f64>, Option<f64>, Option<usize>);

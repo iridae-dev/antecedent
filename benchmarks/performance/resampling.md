@@ -17,3 +17,8 @@ python3 benchmarks/performance/pair_resampling.py /tmp/baseline /tmp/candidate '
 | **1. reuse at-risk witnesses across delayed-entry band grids** | | | |
 | late-rmst-band | 98219 | 19586 | 5.01× |
 | late-cif-band | 108284 | 21204 | 5.11× |
+| **2. validate fixed censoring grids once per bootstrap** | | | |
+| wide-rmst-interval | 133772 | 85322 | 1.57× |
+| wide-rmst-band | 173543 | 107253 | 1.62× |
+| wide-cif-interval | 125887 | 76890 | 1.64× |
+| wide-cif-band | 190803 | 139081 | 1.37× |
