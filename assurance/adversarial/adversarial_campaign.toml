@@ -7598,3 +7598,45 @@ new = """    scene.graph().map_err(|error| graph_error(&error))?;
     for claim in &mut scene.claims { claim.trust = TrustStanding::Held; }
     Ok(scene)"""
 caught_by = ["controls.scene_standing_restoration"]
+
+[[cases]]
+id = "controls.comparator_rejects_self_comparison"
+kind = "invalid"
+runner = "kernel"
+test = "comparator_rejects_equal_keys_with_distinct_identities"
+assertion = "comparator self comparison:"
+
+[[mutations]]
+id = "controls.comparator_compares_each_identity_to_itself"
+file = "crates/antecedent-core/src/identity_collection_laws.rs"
+old = "left_identity == right_identity,"
+new = "left_identity == left_identity && right_identity == right_identity,"
+caught_by = ["controls.comparator_rejects_self_comparison"]
+
+[[cases]]
+id = "controls.provider_host_binding"
+kind = "invalid"
+runner = "kernel"
+test = "provider_restoration_requires_the_entire_host_verification_binding"
+assertion = "provider_restore_binding:"
+
+[[mutations]]
+id = "controls.provider_ignores_evidence"
+file = "crates/antecedent-io-core/src/provider_envelope.rs"
+old = "&& header.verification_evidence_digest.as_deref() == Some(evidence) => {}"
+new = "&& !evidence.is_empty() => {}"
+caught_by = ["controls.provider_host_binding"]
+
+[[cases]]
+id = "controls.result_coordinates"
+kind = "changing"
+runner = "kernel"
+test = "quantity_and_column_coordinates_preserve_nested_roles"
+assertion = "nested coordinates:"
+
+[[mutations]]
+id = "controls.coordinate_repeats_functional_for_units"
+file = "crates/antecedent-stats/src/result_law/coordinates.rs"
+old = ".bytes(self.units.as_bytes());"
+new = ".bytes(self.functional.as_bytes());"
+caught_by = ["controls.result_coordinates"]

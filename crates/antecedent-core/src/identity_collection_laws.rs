@@ -150,3 +150,24 @@ fn compare_labeled_variants<T: Clone, I: PartialEq + std::fmt::Debug>(
         .collect();
     compare_admitted(&admitted, require_distinct);
 }
+
+#[cfg(test)]
+mod comparator_controls {
+    use super::compare_admitted;
+
+    #[test]
+    fn comparator_rejects_equal_keys_with_distinct_identities() {
+        // Equivalent inputs have one independent key but different identities.
+        // Restricted comparisons permit this key set and must still compare the identities.
+        let cases = [(0u8, 10u8), (0, 11)];
+        let rejected = std::panic::catch_unwind(|| compare_admitted(&cases, false));
+        let diagnostic = rejected.err().and_then(|panic| panic.downcast::<String>().ok());
+        assert_eq!(
+            diagnostic.as_deref().map(
+                |message| message.contains("independent keys 0 and 0 disagree with identities")
+            ),
+            Some(true),
+            "comparator self comparison: inconsistent identity accepted"
+        );
+    }
+}
