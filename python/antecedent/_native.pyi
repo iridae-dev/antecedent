@@ -12035,6 +12035,9 @@ class PreparedNowcast:
 
 class PreparedForecast: ...
 
+class ReconciliationReport:
+    def read(self) -> str: ...
+
 def nowcast_prepare(
     declaration_json: str,
     *,
@@ -12083,7 +12086,7 @@ def nowcast_reconcile_law(
     *,
     cancel: CancellationToken | None = None,
     memory_limit_bytes: int | None = None,
-) -> tuple[tuple[str, NDArray[np.float64], int] | None, str | None]: ...
+) -> tuple[tuple[ReconciliationReport, NDArray[np.float64], int] | None, str | None]: ...
 def nowcast_reconcile(
     artifact: bytes | PreparedForecast,
     plan_json: str,
@@ -12092,7 +12095,7 @@ def nowcast_reconcile(
     *,
     cancel: CancellationToken | None = None,
     memory_limit_bytes: int | None = None,
-) -> tuple[tuple[str, NDArray[np.float64], int] | None, str | None]: ...
+) -> tuple[tuple[ReconciliationReport, NDArray[np.float64], int] | None, str | None]: ...
 
 class EvidenceLedgerHandle:
     def __init__(self) -> None: ...

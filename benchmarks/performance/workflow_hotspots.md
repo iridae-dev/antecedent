@@ -1403,3 +1403,28 @@ each execution. Changes to live sources still require validation.
 - [Transport and supplied requests](workflow_hotspots/transport_and_supplied_requests.md)
   includes the projected likelihood pilot, where repeated execution gained
   only 1.01×. The scientific calculation still runs on each request.
+
+### Python forecast delivery and evidence access
+
+[Forecast export probe](workflow_hotspots/python_forecast_export.py), optimized
+development builds on macOS arm64, one thread, median µs over 101 calls after
+three warmups. Baseline b120a53481. Each call reconciles a prepared nowcast.
+The report column includes delivery plus reading content digest, law identity
+and maximum violation. SHA-256 over all draw bytes and these fields agreed
+before and after in every group.
+
+| Draws | Stream | Array before | Array after | Report before | Report after |
+|---:|---|---:|---:|---:|---:|
+| 1,000 | Fixed | 185.08 | 93.12 | 185.17 | 143.96 |
+| 1,000 | Cache disabled | 177.42 | 133.88 | 177.58 | 185.50 |
+| 1,000 | Changing seed | 205.00 | 156.79 | 205.21 | 208.04 |
+| 10,000 | Fixed | 1123.38 | 278.12 | 1123.50 | 553.00 |
+| 10,000 | Cache disabled | 1073.33 | 807.54 | 1073.58 | 1082.79 |
+| 10,000 | Changing seed | 1132.50 | 842.04 | 1132.67 | 1117.58 |
+
+The execution context now retains eligible standard normals across temporary
+workers. Projection and coherence checks still run for each request. Rust
+retains a bounded original sample for deferred report encoding independently
+of NumPy storage. Explicit memory limits and oversized samples use eager
+encoding. With new seeds or disabled reuse, full access costs about the same
+and can be slightly slower. Array-only calls avoid the encoding work.

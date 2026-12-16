@@ -515,8 +515,55 @@ fn nowcast_rolling_error_source(
     })
 }
 
+/// Keep the immutable Rust result until its report is requested. The NumPy
+/// export is a separate buffer and never supplies bytes for the content digest.
+/// Under an explicit memory limit or for large samples, emit the report eagerly
+/// so the binding does not keep a second large sample alive.
+#[pyclass(frozen, module = "antecedent._native")]
+struct ReconciliationReport(ReportState);
+
+enum ReportState {
+    Ready(String),
+    Pending(Box<Reconciliation>, std::sync::OnceLock<String>),
+}
+
+#[pymethods]
+impl ReconciliationReport {
+    fn read(&self, py: Python<'_>) -> String {
+        match &self.0 {
+            ReportState::Ready(json) => json.clone(),
+            ReportState::Pending(result, json) => {
+                py.detach(|| json.get_or_init(|| reconciliation_json(result).to_string()).clone())
+            }
+        }
+    }
+}
+
+type ReconciliationExport = (ReconciliationReport, DrawArray, usize);
+
+fn export_reconciliation(
+    py: Python<'_>,
+    outcome: Result<Reconciliation, NowcastRefusal>,
+    limited: bool,
+) -> Refused<ReconciliationExport> {
+    let result = match outcome {
+        Ok(result) => result,
+        Err(refusal) => return refused(&refusal),
+    };
+    let bytes = std::mem::size_of_val(result.draws().values())
+        .saturating_add(std::mem::size_of_val(result.bottom_draws().values()));
+    let (values, width) = draw_array(py, &result);
+    let report = if limited || bytes > 1024 * 1024 {
+        let json = py.detach(|| reconciliation_json(&result).to_string());
+        ReconciliationReport(ReportState::Ready(json))
+    } else {
+        ReconciliationReport(ReportState::Pending(Box::new(result), std::sync::OnceLock::new()))
+    };
+    (Some((report, values, width)), None)
+}
+
 /// Reconcile the predictive law of an artifact's result over a declared structure after the
-/// fact: `((reconciliation json, flat draws, width), refusal json)`.
+/// fact: `((native report, flat draws, width), refusal json)`.
 #[pyfunction]
 #[pyo3(signature = (artifact, plan_json, ledger=None, rolling_errors=None, *, cancel=None, memory_limit_bytes=None))]
 fn nowcast_reconcile(
@@ -527,7 +574,7 @@ fn nowcast_reconcile(
     rolling_errors: Option<&str>,
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
-) -> PyResult<Refused<(String, DrawArray, usize)>> {
+) -> PyResult<Refused<ReconciliationExport>> {
     let plan = parse_reconciliation(&parse(plan_json, "reconciliation")?)?;
     let rolling = match (ledger.as_deref(), rolling_errors) {
         (None, None) => None,
@@ -538,23 +585,15 @@ fn nowcast_reconcile(
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_limit_bytes, cancel);
-        let reconciled = source
-            .apply(&ctx, |result| match rolling {
-                Some((ledger, errors)) => {
-                    reconcile_rolling_nowcast(result, &plan, ledger, errors, &ctx)
-                }
-                None => reconcile_nowcast(result, &plan, &ctx),
-            })
-            .map(|r| (reconciliation_json(&r).to_string(), r));
+        let reconciled = source.apply(&ctx, |result| match rolling {
+            Some((ledger, errors)) => {
+                reconcile_rolling_nowcast(result, &plan, ledger, errors, &ctx)
+            }
+            None => reconcile_nowcast(result, &plan, &ctx),
+        });
         Ok(reconciled)
     })?;
-    Ok(match outcome {
-        Ok((json, result)) => {
-            let (values, width) = draw_array(py, &result);
-            (Some((json, values, width)), None)
-        }
-        Err(refusal) => refused(&refusal),
-    })
+    Ok(export_reconciliation(py, outcome, memory_limit_bytes.is_some()))
 }
 
 /// Reconcile the predictive law carried by a nowcast artifact through [`reconcile_law`].
@@ -566,27 +605,19 @@ fn nowcast_reconcile_law(
     plan_json: &str,
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
-) -> PyResult<Refused<(String, DrawArray, usize)>> {
+) -> PyResult<Refused<ReconciliationExport>> {
     let plan = parse_reconciliation(&parse(plan_json, "reconciliation")?)?;
     let source = ForecastInput::read(artifact)?;
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_limit_bytes, cancel);
-        let reconciled = source
-            .apply(&ctx, |result| {
-                let law = result.law();
-                reconcile_law(&law, result.declaration(), result.names(), &plan, &ctx)
-            })
-            .map(|r| (reconciliation_json(&r).to_string(), r));
+        let reconciled = source.apply(&ctx, |result| {
+            let law = result.law();
+            reconcile_law(&law, result.declaration(), result.names(), &plan, &ctx)
+        });
         Ok(reconciled)
     })?;
-    Ok(match outcome {
-        Ok((json, result)) => {
-            let (values, width) = draw_array(py, &result);
-            (Some((json, values, width)), None)
-        }
-        Err(refusal) => refused(&refusal),
-    })
+    Ok(export_reconciliation(py, outcome, memory_limit_bytes.is_some()))
 }
 
 fn parse_law_plan(value: &Json) -> PyResult<LawPlan> {
@@ -790,6 +821,7 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(law_plan_consume, module)?)?;
     module.add_class::<PreparedNowcast>()?;
     module.add_class::<PreparedForecast>()?;
+    module.add_class::<ReconciliationReport>()?;
     module.add_function(wrap_pyfunction!(nowcast_prepare, module)?)?;
     module.add_function(wrap_pyfunction!(forecast_prepare, module)?)?;
     module.add_function(wrap_pyfunction!(nowcast_run, module)?)?;

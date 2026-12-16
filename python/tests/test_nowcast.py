@@ -619,3 +619,49 @@ def test_law_plan_checks_inputs_before_execution():
     with pytest.raises(NowcastRefusal) as prepared:
         graph.prepare()
     assert fresh.value.details == prepared.value.details
+
+
+def test_forecast_report_uses_native_draws_and_preserves_dataclass_views():
+    import pickle
+    from dataclasses import asdict, replace
+
+    result = nc.nowcast(pair_declaration())
+    declared = plan(draws=1031)
+    expected = result.reconcile(declared)
+    fresh = result.prepare().reconcile(declared)
+    assert not fresh.draws.flags.writeable
+    assert fresh._native_report is not None
+    # Even a caller editing an alias of the NumPy copy cannot rewrite Rust evidence.
+    fresh.draws.base[0] += 1
+    assert fresh.content_digest == expected.content_digest
+    assert fresh._native_report is None
+    assert fresh.measurement == expected.measurement
+    for copy in (
+        replace(result.reconcile(declared)),
+        pickle.loads(pickle.dumps(result.reconcile(declared))),
+    ):
+        actual, reference = asdict(copy), asdict(expected)
+        assert actual.pop("_draws").tobytes() == reference.pop("_draws").tobytes()
+        assert actual == reference
+
+
+def test_forecast_workers_reuse_only_the_same_random_stream():
+    from concurrent.futures import ThreadPoolExecutor
+
+    from antecedent import CachePolicy
+
+    result = nc.nowcast(pair_declaration())
+    retained = result.prepare(execution=Execution(threads=1))
+    uncached = Execution(threads=1, cache=CachePolicy.disabled())
+    plans = [plan(seed=seed, draws=n) for seed, n in [(7, 10000), (7, 997), (9, 1031), (7, 30000)]]
+    for _ in range(3):
+        retained.reconcile(plans[0])
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        for declaration, actual in zip(plans, pool.map(retained.reconcile, plans), strict=True):
+            expected = result.reconcile(declaration, execution=uncached)
+            assert actual.draws.tobytes() == expected.draws.tobytes()
+            assert actual.law_identity == expected.law_identity
+            assert actual.content_digest == expected.content_digest
+            assert actual.max_tolerance_ratio.hex() == expected.max_tolerance_ratio.hex()
+    with pytest.raises(NowcastRefusal):
+        retained.reconcile(plans[0], execution=Execution(limits=ResourceLimits(memory_bytes=64)))

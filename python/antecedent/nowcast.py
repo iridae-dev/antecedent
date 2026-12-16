@@ -63,7 +63,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from typing import Any
 
 import numpy as np
@@ -518,8 +518,14 @@ class InconsistentScalar:
     residual: float
 
 
+class _ReportOwner:
+    # Exclude the transient Rust owner from dataclass fields, repr and pickling.
+    __slots__ = ("_native_report",)
+    _native_report: _native.ReconciliationReport | None
+
+
 @dataclass(frozen=True, slots=True, eq=False)
-class Reconciliation:
+class Reconciliation(_ReportOwner):
     """A reconciliation of a law over a declared aggregation structure, with its lineage.
 
     :attr:`draws` (aggregates then bottom series, columns :attr:`row_names`) satisfy the
@@ -553,6 +559,34 @@ class Reconciliation:
     rolling_error_source: str | None = None
     #: What the measurement records say about the reconciliation unit; read :attr:`measurement`.
     _measurement: Mapping[str, Any] | None = field(default=None, repr=False, compare=False)
+
+    @classmethod
+    def _from_native(
+        cls, report: _native.ReconciliationReport, flat: np.ndarray, width: int
+    ) -> Reconciliation:
+        # All checks have passed. Transfer the sample now, as callers may only
+        # need the array. Rust owns the evidence and hashes its original draws.
+        result = object.__new__(cls)
+        draws = flat.reshape(-1, width)
+        draws.setflags(write=False)
+        object.__setattr__(result, "_draws", draws)
+        object.__setattr__(result, "_artifact_bytes", b"")
+        object.__setattr__(result, "_native_report", report)
+        return result
+
+    def __getattr__(self, name: str) -> Any:
+        # Only unmaterialized report slots reach here. Artifact consumers and
+        # directly constructed dataclasses already have all their fields.
+        if name not in type(self).__dataclass_fields__:
+            raise AttributeError(name)
+        report = object.__getattribute__(self, "_native_report")
+        if report is not None:
+            snapshot = _reconciliation(json.loads(report.read()))
+            for item in fields(snapshot):
+                if item.name not in ("_draws", "_artifact_bytes"):
+                    object.__setattr__(self, item.name, getattr(snapshot, item.name))
+            object.__setattr__(self, "_native_report", None)
+        return object.__getattribute__(self, name)
 
     @property
     def measurement(self) -> Measurement:
@@ -739,6 +773,12 @@ def _draws(
     return flat.reshape(-1, width)
 
 
+def _plan_json(plan: ReconciliationPlan) -> str:
+    # to_wire has already validated names, counts and coefficients and
+    # allocated plain containers. Only custom representations need thaw.
+    return json.dumps(plan.to_wire(), default=thaw, allow_nan=False, separators=(",", ":"))
+
+
 def _reconcile(
     source: bytes | _native.PreparedForecast,
     plan: ReconciliationPlan,
@@ -750,15 +790,15 @@ def _reconcile(
         raise CausalTypeError("plan must be a ReconciliationPlan")
     if ledger is not None and not isinstance(ledger, EvidenceLedger):
         raise CausalTypeError("ledger must be an EvidenceLedger")
-    payload, flat, width = _run(
+    report, flat, width = _run(
         execution,
         _native.nowcast_reconcile,
         source,
-        _dumps(plan.to_wire()),
+        _plan_json(plan),
         None if ledger is None else ledger._handle,
         None if rolling_errors is None else _name(rolling_errors, "rolling error source"),
     )
-    return _reconciliation(json.loads(payload), draws=flat.reshape(-1, width))
+    return Reconciliation._from_native(report, flat, width)
 
 
 @dataclass(frozen=True, slots=True)
@@ -837,13 +877,13 @@ def reconcile_law(
     """
     if not isinstance(plan, ReconciliationPlan):
         raise CausalTypeError("plan must be a ReconciliationPlan")
-    payload, flat, width = _run(
+    report, flat, width = _run(
         execution,
         _native.nowcast_reconcile_law,
         artifact,
-        _dumps(plan.to_wire()),
+        _plan_json(plan),
     )
-    return _reconciliation(json.loads(payload), draws=flat.reshape(-1, width))
+    return Reconciliation._from_native(report, flat, width)
 
 
 def nowcast(
