@@ -38,6 +38,12 @@ with tempfile.TemporaryDirectory() as tmp:
             "/// Replay a decoded artifact"
         )
     ]
+    declared = read("crates/antecedent/src/analysis/declared_law.rs")
+    code += declared[
+        declared.index("#[derive(Deserialize)]\nstruct GaussianWire") : declared.index(
+            "fn summary("
+        )
+    ]
     (root / "main.rs").write_text(
         (here / "probe.rs").read_text()
         + code.replace(
@@ -78,6 +84,8 @@ with tempfile.TemporaryDirectory() as tmp:
         "serde",
         "ciborium",
         "blake3",
+        "serde_json",
+        "antecedent_design",
         "thiserror",
     ]:
         lib = max(deps.glob(f"lib{name}-*.rlib"), key=lambda p: p.stat().st_mtime)

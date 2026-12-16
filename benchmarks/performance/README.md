@@ -2,6 +2,8 @@
 
 The Antecedent 3.2.0 benchmark reference records latency, process memory, and allocation activity for complete workflows, scientific procedures, compiler stages, algorithms, and kernels. The reports give input sizes, measured stages, timings and ranges, and scientific output checks. The [coverage audit](coverage.md) records which parts of each capability have published measurements.
 
+The [conformal prediction benchmark](conformal.md) measured warm fixed Gaussian split calls at 65.89× faster for 1,000 rows and 103.57× for 10,000 rows. First calls at each size improved 9.95× and 12.39×. General artifact-producing calibration improved 8.22× for repeated laws and 4.09× for varied means under one declaration. The focused Rust probe excludes dispatch and publication.
+
 The [pivoted QR benchmark](qr_factor.md) separates matrix preparation, pivoting and complete solves. At 128 rows, one- and two-column pivot batches improved 1.24× and 1.14×. The 1,024 × 2 row-scaled solve improved 1.57×. Bootstrap refits with preweighted inputs were roughly flat.
 
 The [bootstrap solver benchmark](bootstrap_solver.md) isolates the weighted QR solve and checks its effect on Gaussian refits. Across 31 alternating pairs, complete solves ran 1.09–1.26× faster and unpenalized refits ran 1.09–1.21× faster. All 1,721 solver outputs and refusals matched the baseline.

@@ -1,15 +1,70 @@
 # Conformal prediction
 
-Baseline df6258af2f, arm64 macOS, rustc 1.97.1, optimized thin LTO. The [probe](conformal/probe.rs) runs eight split calibrations per batch with 1,024 Gaussian calibration rows and one test row. Repeat holds all parameters constant. Vary changes the mean on every row under one declaration. Distinct also changes the native model per row and declares the common predictor assumption. Keys are unique counter bytes and the predictor is not fitted. All comparisons use nine alternating pairs, median batch microseconds. The combined timer covers disjointness, admission, record and question construction, law extraction, calibration and in-memory artifact creation. It excludes predictor construction, the facade publication gate, report assembly, export and replay. Individual timers overlap. The seal timer includes cloning the record and result.
+## Fixed Gaussian split
 
-The [builder](conformal/build.py) compiles the admission and wire modules and extracts the facade record functions from each revision. It uses compatible release dependencies in target/release/deps. Set SERDE_RLIB or the corresponding uppercase crate name with suffix _RLIB to select a matching build when multiple exist. The probe compares program questions, identities and complete exported bytes via the paired runner and replays each export against its retained identity.
+The comparative Rust profile enters through `declared_law::conformal_gaussian`. That function returns a lower bound, upper bound and width. It used to expand a fixed law into one owned copy per observation and prepare an artifact it never returned. It now admits the law once, preserves the program question, and computes those bounds directly. Each call checks the input, reads the outcomes and recomputes the rank and width. The implementation retains no outcomes or calibrated results.
+
+### Final comparison against df6258af2f
+
+This run uses the production changes through bba6e9cc02. The `wire` selector includes input JSON parsing, the actual model-backed Gaussian declaration builder, synthetic observation identities, preparation of the v1 question digest, split calibration and construction of the three-field JSON value. The focused binary excludes planner dispatch, the support gate, publication, any Python boundary and baseline report formatting. These ratios compare Antecedent revisions. They do not measure performance against MAPIE.
+
+Median microseconds per call across 21 alternating process pairs. Each process runs one initial call at each size, then the repeated cases, with 10 calls per batch at 1,000 and one at 10,000. The first 10,000-row call can reuse the public key blocks populated by the 1,000-row case. Changed calls add 0.000123 to every outcome after the first on each iteration. The timer includes that change and retains results for comparison. Cache hits depend on encoded length, declaration content and key layout. Changing the encoded length can require rebuilding the suffix. Batch order is fixed within a process, so differences between warm cases should not be attributed to the change in outcomes.
+
+| Rows | Call | Before µs | After µs | Speedup |
+| ---: | --- | ---: | ---: | ---: |
+| 1,000 | First at size | 3,233.0 | 325.0 | 9.95× |
+| 1,000 | Warm | 3,103.2 | 47.1 | 65.89× |
+| 1,000 | Warm, changed outcomes | 3,081.1 | 42.7 | 72.16× |
+| 10,000 | First at size | 31,814.0 | 2,568.0 | 12.39× |
+| 10,000 | Warm | 30,658.0 | 296.0 | 103.57× |
+| 10,000 | Warm, changed outcomes | 30,897.0 | 233.0 | 132.61× |
+
+### General calibration and export
+
+The ordinary prepared API still retains all ordered law digests and can export a portable artifact. The final comparison below uses 11 alternating pairs of eight calls. Times are median microseconds per batch. Combined excludes the separate export timer.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| identity-repeat | 7268 | 211 | 34.45× |
+| admit-repeat | 7441 | 209 | 35.60× |
+| record-repeat | 1865 | 77 | 24.22× |
+| question-repeat | 2693 | 815 | 3.30× |
+| seal-repeat | 5652 | 878 | 6.44× |
+| export-repeat | 4919 | 2743 | 1.79× |
+| combined-repeat | 18009 | 2191 | 8.22× |
+| identity-vary | 7194 | 201 | 35.79× |
+| admit-vary | 7455 | 210 | 35.50× |
+| record-vary | 1866 | 1880 | 0.99× |
+| question-vary | 2959 | 1011 | 2.93× |
+| seal-vary | 6171 | 1071 | 5.76× |
+| export-vary | 5568 | 2987 | 1.86× |
+| combined-vary | 18973 | 4634 | 4.09× |
+| identity-distinct | 7860 | 8077 | 0.97× |
+| admit-distinct | 8141 | 8320 | 0.98× |
+| record-distinct | 1856 | 1885 | 0.98× |
+| question-distinct | 3066 | 1017 | 3.01× |
+| seal-distinct | 6089 | 1146 | 5.31× |
+| export-distinct | 5602 | 3071 | 1.82× |
+| combined-distinct | 19657 | 12633 | 1.56× |
+
+### Correctness
+
+The paired runner checks complete probe output for every execution, including program question digests, interval bounds and widths, artifact identities and serialized bytes where applicable. Every general export also replayed with its retained identity. Signed-zero and mixed runs of Gaussian, moments, finite table, location-scale and weighted or unweighted draw laws matched the original per-row content digests. The release probe passed 21 admission, validation and artifact tests. The standalone stats module passed 24 additional tests with a debug test-support core. No full workspace build was run.
+
+## Reproduction and incremental runs
+
+Baseline df6258af2f, arm64 macOS, rustc 1.97.1, optimized thin LTO. The [probe](conformal/probe.rs) runs eight split calibrations per batch with 1,024 Gaussian calibration rows and one test row. Repeat holds all parameters constant. Vary changes the mean on every row under one declaration. Distinct also changes the native model per row and declares the common predictor assumption. Keys are unique counter bytes and the predictor is not fitted. Incremental comparisons use nine alternating pairs unless specified otherwise. Times are median batch microseconds. The combined timer covers disjointness, admission, record and question construction, law extraction, calibration and in-memory artifact creation. It excludes predictor construction, the facade publication gate, report assembly, export and replay. Individual timers overlap. The seal timer includes cloning the record and result.
+
+The [builder](conformal/build.py) compiles the admission, validation, statistics and wire modules and extracts the Gaussian builder and facade record functions from each revision. It uses compatible release dependencies in target/release/deps. Set SERDE_RLIB or the corresponding uppercase crate name with suffix _RLIB to select a matching build when multiple exist. The probe compares program questions, identities and complete exported bytes via the paired runner and replays each export against its retained identity.
 
 ```sh
 b=benchmarks/performance
 out=$(mktemp -d)
 python3 "$b/conformal/build.py" df6258af2f "$out/start"
 python3 "$b/conformal/build.py" - "$out/end"
-python3 "$b/pair_resampling.py" "$out/start" "$out/end" '' 9
+python3 "$b/pair_resampling.py" "$out/start" "$out/end" wire 21
+python3 "$b/pair_resampling.py" "$out/start" "$out/end" '' 11
+python3 "$b/pair_resampling.py" "$out/start" "$out/end" fixed 15
 python3 "$b/conformal/build.py" - "$out/tests" --test
 "$out/tests"
 ```
