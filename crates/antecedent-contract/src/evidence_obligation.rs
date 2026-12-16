@@ -843,6 +843,72 @@ mod tests {
     }
 
     #[test]
+    fn mixed_assumptions_are_all_owed_or_explicitly_refused() {
+        use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
+        let names = ["ordinary-a", "bad|a", "ordinary-b", "bad|b"];
+        for mask in 0u8..16 {
+            for reverse in [false, true] {
+                let mut records: Vec<_> = names
+                    .iter()
+                    .enumerate()
+                    .map(|(i, name)| {
+                        ObligationRecord::new(
+                            *name,
+                            ObligationScope::Program,
+                            AssumptionSource::UserDeclared,
+                            crate::ObligationKind::UserAssertion,
+                            if mask & (1 << i) != 0 {
+                                AssumptionStatus::Declared
+                            } else {
+                                AssumptionStatus::Supported
+                            },
+                            "premise",
+                        )
+                    })
+                    .collect();
+                if reverse {
+                    records.reverse();
+                }
+                let owed = unresolved_assumption_obligations(&records);
+                let expected: Vec<_> =
+                    records.iter().filter(|r| r.status == AssumptionStatus::Declared).collect();
+                assert_eq!(owed.len(), expected.len(), "mixed_owed_count {mask} {reverse}");
+                for (obligation, record) in owed.iter().zip(expected) {
+                    let name = record.id.as_ref();
+                    let slot = if name.contains('|') {
+                        format!(
+                            "assumption_record_{}",
+                            antecedent_core::identity::blake3_hex(name.as_bytes())
+                        )
+                    } else {
+                        name.to_owned()
+                    };
+                    assert_eq!(obligation.required_slots.len(), 1);
+                    assert_eq!(
+                        obligation.required_slots[0].as_ref(),
+                        slot,
+                        "mixed_owed_slot {mask} {reverse} {name}"
+                    );
+                    assert_eq!(obligation.scope, ObligationScope::Program);
+                    assert_eq!(obligation.kind, EvidenceObligationKind::EstablishAssumption);
+                    assert!(!obligation.satisfiable_by_study());
+                    assert!(obligation.validate().is_ok());
+                }
+                let invalid_unresolved = (mask & 0b1010) != 0;
+                let strict = try_unresolved_assumption_obligations(&records);
+                assert_eq!(
+                    strict.is_err(),
+                    invalid_unresolved,
+                    "mixed_strict_refusal {mask} {reverse}"
+                );
+                if let Ok(strict) = strict {
+                    assert_eq!(strict, owed);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn names_round_trip() {
         for kind in EvidenceObligationKind::ALL {
             assert_eq!(EvidenceObligationKind::from_name(kind.as_str()), Some(kind));

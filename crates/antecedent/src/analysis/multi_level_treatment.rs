@@ -672,6 +672,7 @@ mod standing_tests {
                             (f64::NAN, 1.0, false),
                             (1.0, f64::INFINITY, false),
                             (1.0, f64::NAN, false),
+                            (f64::MAX * 0.75, f64::MAX * 0.25, false),
                             (f64::MAX, f64::MAX, false),
                             (-f64::MAX, f64::MAX, false),
                         ] {
@@ -693,7 +694,7 @@ mod standing_tests {
                             assert_eq!(
                                 interval.is_some(),
                                 publish,
-                                "interval publication: {effect} {se}"
+                                "multi_level_interval_publication: target={target:?} levels={levels} folds={folds} rows={n_obs} effect={effect} se={se}"
                             );
                             if publish {
                                 let interval = interval.expect("finite interval");
