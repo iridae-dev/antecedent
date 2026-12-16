@@ -361,3 +361,8 @@ Rebuilt 3ab511703a with the same probe as each candidate. The probe now reads co
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Inline Householder blocks up to 2 × 2 | 1338 → 1193 | 1601 → 1457 | 4891 → 4723 | 4456 → 4237 | 947 / 1332 → 961 / 1195 |
 | Defer scratch error string until failure | 1217 → 1088 | 1473 → 1339 | 4780 → 4662 | 4348 → 4170 | 967 / 1069 |
+| Combined, 3ab511703a → f1c466de89 | 1410 → 1115 | 1684 → 1393 | 5147 → 4840 | 4708 → 4331 | 998 / 1113 |
+
+The combined run saved 21% of pivot time, 17% of factor time and 6–8% of solve time. Gather stayed flat (319 → 320 µs). Relative to preallocated Faer, the 32 × 2 overhead fell from 41% to 11–12%, about 25–28 ns per call remaining. At 128 × 2 the repeat measured 1179 / 1225 µs (4%). Production still checks scratch capacity and alignment and returns owned factors. These timings do not isolate the cost of each remaining operation. Forced inlining, a dedicated two-column setup branch and splitting scratch replacement from the capacity check each changed pivot time by at most 2% in separate paired runs and were dropped.
+
+The two-column arithmetic, pivot decisions and scratch admission are unchanged. Both production commits matched all unfiltered probe bytes against the baseline, including 4,500 extra inputs. The focused backend test binary passed 42 tests with one existing performance test ignored. The new direct comparison checks raw factors, coefficient blocks and both permutations for signed-zero identity, dependent and pivot-swapping inputs on either side of the block-size transition.

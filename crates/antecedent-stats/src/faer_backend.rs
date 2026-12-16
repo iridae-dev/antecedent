@@ -2099,6 +2099,81 @@ mod tests {
     }
 
     #[test]
+    fn two_column_factor_matches_faer_across_block_sizes() {
+        let scope = serial_scope();
+        let par = scope.parallelism();
+        let mut scratch = FactorScratch::new();
+        for n in [2, 32, 127, 128, 129, 513] {
+            let block = recommended_block_size::<f64>(n, 2);
+            let mut work = MemBuffer::new(qr_in_place_scratch::<usize, f64>(
+                n,
+                2,
+                block,
+                par,
+                Spec::default(),
+            ));
+            for mode in 0..3 {
+                let mut reference = Mat::from_fn(n, 2, |i, j| match mode {
+                    0 => {
+                        if i == j {
+                            1.0
+                        } else {
+                            -0.0
+                        }
+                    }
+                    1 => {
+                        if i % 2 == 0 {
+                            1.0
+                        } else {
+                            -1.0
+                        }
+                    }
+                    _ => {
+                        if j == 0 {
+                            0.25
+                        } else if i % 3 == 0 {
+                            -2.0
+                        } else {
+                            1.0
+                        }
+                    }
+                });
+                let actual = column_pivoted_qr(reference.clone(), scope, &mut scratch).unwrap();
+                assert!(matches!(actual.q_coeff, QrCoefficients::Inline { .. }));
+                let mut q = Mat::<f64>::zeros(block, 2);
+                let mut forward = [usize::MAX; 2];
+                let mut inverse = [usize::MAX; 2];
+                let _ = qr_in_place(
+                    reference.as_mut(),
+                    q.as_mut(),
+                    &mut forward,
+                    &mut inverse,
+                    par,
+                    MemStack::new(&mut work),
+                    Spec::default(),
+                );
+                assert_eq!(&actual.perm_forward[..], forward);
+                assert_eq!(&actual.perm_inverse[..], inverse);
+                for (got, expected) in [
+                    (actual.matrix.as_ref(), reference.as_ref()),
+                    (actual.q_coeff.as_ref(), q.as_ref()),
+                ] {
+                    assert_eq!(got.shape(), expected.shape());
+                    for j in 0..2 {
+                        for i in 0..expected.nrows() {
+                            assert_eq!(
+                                got[(i, j)].to_bits(),
+                                expected[(i, j)].to_bits(),
+                                "n={n} mode={mode} at ({i},{j})"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn single_column_matches_faer_factor_bits() {
         let scope = serial_scope();
         let par = scope.parallelism();
