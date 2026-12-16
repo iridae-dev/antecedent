@@ -1036,13 +1036,27 @@ fn check_coherence(
 ) -> Result<CoherenceCheck, ReconcileError> {
     let (n, m) = (structure.n_rows(), structure.n_bottom());
     let operator = structure.operator();
+    // For [A; I] the last m checks compare one unit-weight term
+    // with its independently stored bottom value. Verify the actual
+    // operator once, since arbitrary user matrices are accepted too.
+    let identity_tail = (0..m).all(|j| operator.row(n - m + j).eq([(j, 1.0)]));
     let mut max_violation = 0.0_f64;
     let mut max_ratio = 0.0_f64;
     for d in 0..n_draws {
         poll(ctx)?;
         let b = &bottom[d * m..(d + 1) * m];
-        for r in 0..n {
-            let value = all[d * n + r];
+        let draw = &all[d * n..(d + 1) * n];
+        // An exact finite match contributes zero violation and ratio.
+        // On any mismatch run the full ordered check, including tolerance
+        // and the original error location.
+        let checked = if identity_tail
+            && draw[n - m..].iter().zip(b).all(|(&x, &y)| x.is_finite() && x == y)
+        {
+            n - m
+        } else {
+            n
+        };
+        for (r, &value) in draw[..checked].iter().enumerate() {
             let expected = compensated_row_sum(operator.row(r), b);
             let mut scale = value.abs();
             let mut terms = 0usize;
@@ -1146,6 +1160,20 @@ mod tests {
         let n = base_names.len();
         let law = base_law(data, n);
         reconcile(structure, &law, &declaration(1), base_names, covariance, &ctx())
+    }
+
+    #[test]
+    fn identity_tail_checks_mismatches_with_the_original_tolerance() {
+        let structure = total_of_two();
+        let verify =
+            |x| check_coherence(&structure, &[3.0, x, 2.0], &[1.0, 2.0], 1, 0.0, 0.0, &ctx());
+        assert_eq!(verify(1.0).unwrap().max_violation(), 0.0);
+        assert_eq!(verify(1.0 + f64::EPSILON).unwrap().max_violation(), f64::EPSILON);
+        for value in [1.01, f64::INFINITY, f64::NAN] {
+            assert!(
+                matches!(verify(value), Err(ReconcileError::Incoherent {draw:0,row,..}) if row=="b1")
+            );
+        }
     }
 
     // Catches a wrong projection: S = [[1,1],[1,0],[0,1]] with W = I projects orthogonally

@@ -77,3 +77,22 @@ Against 9984abd6f7, a fully distinct sampled column proves uniqueness. Complete 
 | profile-100000x4-1 | 10987 | 11049 | 0.99× |
 | profile-4096x12-0 | 9377 | 6073 | 1.54× |
 | profile-4096x12-1 | 11792 | 11924 | 0.99× |
+
+## Verify exact identity rows directly
+
+Use forecast for the probe. Eight calls per batch with a Gaussian base law and one total above the bottom series. Project includes coherence verification. Exact finite matches on verified identity rows need no further reduction. Mismatches retain the original tolerance and error checks. All 47 focused tests passed. Paired outputs include every base, bottom and projected draw, law identities and coherence statistics. Draw alone is an unchanged control.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| draw-8192x3 | 4127 | 4197 | 0.98× |
+| project-8192x3 | 3511 | 2925 | 1.20× |
+| combined-8192x3 | 7658 | 7085 | 1.08× |
+| draw-4096x5 | 3454 | 3618 | 0.95× |
+| project-4096x5 | 3967 | 3237 | 1.23× |
+| combined-4096x5 | 7408 | 6774 | 1.09× |
+| draw-2048x9 | 3306 | 3390 | 0.98× |
+| project-2048x9 | 4332 | 3668 | 1.18× |
+| combined-2048x9 | 7598 | 6997 | 1.09× |
+| draw-512x25 | 2785 | 2820 | 0.99× |
+| project-512x25 | 4255 | 3626 | 1.17× |
+| combined-512x25 | 7004 | 6489 | 1.08× |

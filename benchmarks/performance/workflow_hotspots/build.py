@@ -20,7 +20,51 @@ def read(path):
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     names = ["antecedent_core", "antecedent_kernels"]
-    if kind == "ar":
+    fixture = ""
+    if kind == "prepared":
+        names += ["antecedent", "antecedent_data", "antecedent_graph"]
+        data = read("crates/antecedent/tests/common/fixtures.rs")
+        start = data.index("pub fn confounded_scm(")
+        fixture = data[start : data.index("\n}", start) + 2]
+    elif kind == "forecast":
+        names += [
+            "antecedent_graph",
+            "antecedent_stats",
+            "antecedent_data",
+            "thiserror",
+        ]
+        model = "crates/antecedent-model/src/"
+        for name in (
+            "error",
+            "aggregate",
+            "reconcile",
+            "statespace/budget",
+            "statespace/dense",
+            "compose/gaussian_linear",
+        ):
+            src = read(model + name + ".rs")
+            if name == "compose/gaussian_linear":
+                src = src.split("#[cfg(test)]\nmod tests")[0]
+            dst = root / (name.removeprefix("statespace/") + ".rs")
+            dst.parent.mkdir(exist_ok=True)
+            dst.write_text(src)
+        src = read(model + "statespace/forecast.rs")
+        fixture = src[
+            src.index("const TAG_RUN") : src.index("\n", src.index("const TAG_LAYOUT"))
+        ]
+        fixture += (
+            "\nimpl PredictiveLaw {"
+            + src[
+                src.index("    pub fn dim(") : src.index(
+                    "    /// The names of the functionals"
+                )
+            ]
+        )
+        fixture += src[src.index("    pub fn draws(") : src.index("/// Terms `(period")]
+        rec = read(model + "reconcile.rs")
+        begin = rec.index("    fn declaration(seed:")
+        fixture += rec[begin : rec.index("    fn base_law(", begin)]
+    elif kind == "ar":
         for name in ("ar_kernel", "splitmix"):
             (root / f"{name}.rs").write_text(
                 read(f"crates/antecedent-estimate/src/{name}.rs")
@@ -39,7 +83,7 @@ with tempfile.TemporaryDirectory() as tmp:
         (root / "data_diagnostics.rs").write_text(s)
     else:
         raise ValueError(kind)
-    (root / "main.rs").write_text((here / f"{kind}.rs").read_text())
+    (root / "main.rs").write_text((here / f"{kind}.rs").read_text() + fixture)
     args = [
         "rustc",
         "--edition=2024",
