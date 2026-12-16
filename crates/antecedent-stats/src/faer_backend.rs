@@ -489,12 +489,7 @@ impl FaerBackend {
             antecedent_core::execution_attempt::Operation::LeastSquaresSolve,
             || {
                 let (coefficients, _, _) = solve_full_rank(x_colmajor, nrows, ncols, y)?;
-                let rss = (0..nrows)
-                    .map(|row| {
-                        let residual = residual_at(x_colmajor, nrows, ncols, y, &coefficients, row);
-                        residual * residual
-                    })
-                    .sum();
+                let rss = residual_sum_of_squares(x_colmajor, nrows, ncols, y, &coefficients);
                 check_residual_rss(rss)?;
                 crate::fit_counts::completed_solve();
                 Ok((coefficients, rss))
@@ -1103,6 +1098,51 @@ pub(crate) fn write_residuals(
     residuals.iter().map(|residual| residual * residual).sum()
 }
 
+// Accumulate independent predictions across rows. The order of the column
+// products, cancellation test and final sum of squares are the scalar ones.
+fn residual_sum_of_squares(
+    design: &[f64],
+    nrows: usize,
+    ncols: usize,
+    y: &[f64],
+    coefficients: &[f64],
+) -> f64 {
+    let mut rss = -0.0;
+    let (blocks, tail) = y.as_chunks::<8>();
+    for (block, outcomes) in blocks.iter().enumerate() {
+        let start = block * 8;
+        let mut predicted = [0.0; 8];
+        let mut largest = [0.0_f64; 8];
+        for (column, &coefficient) in coefficients.iter().enumerate() {
+            let base = column * nrows + start;
+            for (lane, &entry) in design[base..base + 8].iter().enumerate() {
+                let term = entry * coefficient;
+                predicted[lane] += term;
+                largest[lane] = largest[lane].max(term.abs());
+            }
+        }
+        for lane in 0..8 {
+            let residual = stable_residual(outcomes[lane], predicted[lane], largest[lane], || {
+                compensated_prediction(design, nrows, coefficients, start + lane)
+            });
+            rss += residual * residual;
+        }
+    }
+    for row in nrows - tail.len()..nrows {
+        let residual = residual_at(design, nrows, ncols, y, coefficients, row);
+        rss += residual * residual;
+    }
+    rss
+}
+
+fn compensated_prediction(design: &[f64], nrows: usize, coefficients: &[f64], row: usize) -> f64 {
+    let mut acc = antecedent_kernels::numeric::CompensatedSum::default();
+    for (column, &coefficient) in coefficients.iter().enumerate() {
+        acc.add(design[column * nrows + row] * coefficient);
+    }
+    acc.total()
+}
+
 fn residual_at(
     design: &[f64],
     nrows: usize,
@@ -1119,11 +1159,7 @@ fn residual_at(
         max_term = max_term.max(term.abs());
     }
     stable_residual(y[row], predicted, max_term, || {
-        let mut acc = antecedent_kernels::numeric::CompensatedSum::default();
-        for column in 0..ncols {
-            acc.add(design[column * nrows + row] * coefficients[column]);
-        }
-        acc.total()
+        compensated_prediction(design, nrows, &coefficients[..ncols], row)
     })
 }
 
