@@ -52,3 +52,10 @@ Baseline 8e551259a1. The [native measurements](native-results.md) put the 10,000
 | offset-bias-true | 1675 | 2051 | 0.82× |
 | large-bias-false | 14407 | 10719 | 1.34× |
 | large-bias-true | 15155 | 10282 | 1.47× |
+| **12. store only reported bias correction influences** | | | |
+| curve-bias-false | 909 | 840 | 1.08× |
+| curve-bias-true | 999 | 1300 | 0.77× |
+| offset-bias-false | 884 | 1405 | 0.63× |
+| offset-bias-true | 1164 | 799 | 1.46× |
+| large-bias-false | 10284 | 8518 | 1.21× |
+| large-bias-true | 10614 | 8779 | 1.21× |

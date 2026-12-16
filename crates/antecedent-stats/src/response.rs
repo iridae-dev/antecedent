@@ -872,15 +872,15 @@ pub fn gaussian_local_quadratic_bias_corrected_influence(
         return Err(StatsError::Shape { message: "invalid local bias-correction weights" });
     }
     let design = BiasDesign::new(x, y, at, bandwidth, observation_weights);
-    let (cubic, cubic_se, cubic_influence) = design.fit::<4>()?;
-    let (quartic, quartic_se, quartic_influence) = design.fit::<5>()?;
+    let (cubic, cubic_se, cubic_influence) = design.fit::<4, 1>([1])?;
+    let (quartic, quartic_se, quartic_influence) = design.fit::<5, 2>([0, 2])?;
     // Derivative ν of a fitted polynomial in u = (x − at)/h is ν!·γ_ν / h^ν.
     let first_scale = 1.0 / bandwidth;
     let second_scale = 2.0 / (bandwidth * bandwidth);
     let mut covariance = [[0.0; 3]; 3];
     let mut rows = Vec::with_capacity(cubic_influence.len());
     for (cubic_row, quartic_row) in cubic_influence.iter().zip(&quartic_influence) {
-        let psi = [quartic_row[0], cubic_row[1] * first_scale, quartic_row[2] * second_scale];
+        let psi = [quartic_row[0], cubic_row[0] * first_scale, quartic_row[1] * second_scale];
         for a in 0..3 {
             for b in 0..3 {
                 covariance[a][b] += psi[a] * psi[b];
@@ -894,8 +894,8 @@ pub fn gaussian_local_quadratic_bias_corrected_influence(
             first_derivative: cubic[1] * first_scale,
             second_derivative: quartic[2] * second_scale,
             robust_standard_error: quartic_se[0],
-            robust_first_derivative_standard_error: cubic_se[1] * first_scale,
-            robust_second_derivative_standard_error: quartic_se[2] * second_scale,
+            robust_first_derivative_standard_error: cubic_se[0] * first_scale,
+            robust_second_derivative_standard_error: quartic_se[1] * second_scale,
             coefficient_covariance: covariance,
         },
         rows,
@@ -904,7 +904,7 @@ pub fn gaussian_local_quadratic_bias_corrected_influence(
 
 /// Fitted `N`-coefficient local polynomial: point estimates, their sandwich
 /// standard errors, and the per-row influence basis.
-type LocalPolynomialFit<const N: usize> = ([f64; N], [f64; N], Vec<[f64; N]>);
+type LocalPolynomialFit<const N: usize, const K: usize> = ([f64; N], [f64; K], Vec<[f64; K]>);
 
 // Both fits use the same bandwidth and response anchor. The cubic
 // system is the leading 4-by-4 block of the quartic system, including
@@ -953,7 +953,12 @@ impl BiasDesign {
         }
         Self { gram, rhs, rows, weight_sum, response_anchor }
     }
-    fn fit<const N: usize>(&self) -> Result<LocalPolynomialFit<N>, StatsError> {
+    // Residuals require all N coefficients. Only K coordinates enter
+    // the reported sandwich and need observation-level storage.
+    fn fit<const N: usize, const K: usize>(
+        &self,
+        coordinates: [usize; K],
+    ) -> Result<LocalPolynomialFit<N, K>, StatsError> {
         if self.weight_sum <= N as f64 {
             return Err(StatsError::InsufficientLocalWeight { order: N - 1 });
         }
@@ -962,13 +967,13 @@ impl BiasDesign {
             inverse_small(gram).ok_or(StatsError::SingularLocalDesign { order: N - 1 })?;
         let mut gamma: [f64; N] =
             std::array::from_fn(|j| (0..N).map(|k| inverse[j][k] * self.rhs[k]).sum());
-        let mut influence_ss = [0.0; N];
+        let mut influence_ss = [0.0; K];
         let mut influences = Vec::with_capacity(self.rows.len());
         for &(w, row, yi) in &self.rows {
             let residual = yi - row.iter().zip(gamma).map(|(a, b)| a * b).sum::<f64>();
-            let mut psi = [0.0; N];
+            let mut psi = [0.0; K];
             for (k, ss) in influence_ss.iter_mut().enumerate() {
-                let hat = inverse[k].iter().zip(row).map(|(c, v)| c * v).sum::<f64>();
+                let hat = inverse[coordinates[k]].iter().zip(row).map(|(c, v)| c * v).sum::<f64>();
                 psi[k] = w * hat * residual;
                 *ss += psi[k].powi(2);
             }
@@ -1329,7 +1334,7 @@ mod tests {
         let (at, h) = (0.3, 0.5);
         let truth_second = 12.0 * at * at;
         let quadratic = gaussian_local_quadratic(&x, &y, at, h).unwrap();
-        let (cubic, _, _) = BiasDesign::new(&x, &y, at, h, None).fit::<4>().unwrap();
+        let (cubic, _, _) = BiasDesign::new(&x, &y, at, h, None).fit::<4, 1>([1]).unwrap();
         let cubic_second = 2.0 * cubic[2] / (h * h);
         let corrected = gaussian_local_quadratic_bias_corrected(&x, &y, at, h, None).unwrap();
         assert!((quadratic.second_derivative - truth_second).abs() > 0.5);
