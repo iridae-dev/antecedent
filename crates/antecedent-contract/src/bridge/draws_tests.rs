@@ -459,6 +459,102 @@ fn only_aligned_draws_of_the_declared_kind_and_quantity_are_bridged() {
 }
 
 #[test]
+fn distribution_admission_and_calibration_cross_product() {
+    use antecedent_core::reason_details::scientific_bridge as reason;
+    let ids = identities();
+    let other = quantity("trial:other");
+    let summary =
+        MappedDrawsSummary { n_draws: 20, mean: 3.0, variance: 1.0, draws_digest: digest(11) };
+    for supported_contract in [false, true] {
+        for matching_quantity in [false, true] {
+            for source_claim in [ClaimKind::Mixture, ClaimKind::Associational] {
+                for held in [None, Some(ValueKind::Posterior), Some(ValueKind::PredictiveLaw)] {
+                    for joint in [false, true] {
+                        let bridge = affine(
+                            ValueKind::Posterior,
+                            (!supported_contract).then(|| uncertainty(0.01, 0.04, 0.0)),
+                            None,
+                        );
+                        let q = if matching_quantity { &bridge.source.quantity } else { &other };
+                        let source = draws_source(q, &ids, held, source_claim, joint);
+                        let result = bridge.plan_distribution(&source, 11);
+                        let expected = if !supported_contract {
+                            Some(reason::SOURCE_DEPENDENCE_MISSING)
+                        } else if !matching_quantity {
+                            Some(reason::QUANTITY_MISMATCH)
+                        } else if source_claim == ClaimKind::Associational {
+                            Some(reason::SOURCE_NOT_DRAWS)
+                        } else if held.is_none() {
+                            Some(reason::DRAWS_MEANING_MISMATCH)
+                        } else if held != Some(ValueKind::Posterior) {
+                            Some(reason::VALUE_KIND_SUBSTITUTION)
+                        } else if !joint {
+                            Some(reason::DRAWS_NOT_ALIGNED)
+                        } else {
+                            None
+                        };
+                        assert_eq!(
+                            result.as_ref().err().map(|error| code(error).1),
+                            expected,
+                            "draw admission: {source_claim:?} {held:?} {joint}"
+                        );
+                        if let Ok(plan) = result {
+                            let derived = plan.finish(&summary).unwrap();
+                            assert_eq!(
+                                derived.claim.calibration,
+                                crate::claim::CalibrationView::default()
+                            );
+                            assert_eq!(derived.claim.domains.identification, DomainStatus::Unknown);
+                            assert_eq!(derived.claim.domains.support, DomainStatus::Unknown);
+                            assert_eq!(derived.claim.domains.evaluated, DomainStatus::Unknown);
+                            assert_eq!(code(&derived.request_interval().unwrap_err()).1, antecedent_core::reason_details::scientific_bridge::INTERVAL_NOT_SUPPORTED);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn admitted_distribution_laws_do_not_gain_calibration_from_mapping_uncertainty() {
+    let ids = identities();
+    let summary =
+        MappedDrawsSummary { n_draws: 20, mean: 3.0, variance: 1.0, draws_digest: digest(11) };
+    for kind in [ValueKind::Posterior, ValueKind::PredictiveLaw] {
+        for uncertain in [false, true] {
+            let bridge = affine(
+                kind,
+                uncertain.then(|| uncertainty(0.01, 0.04, 0.0)),
+                uncertain.then(independent),
+            );
+            let source =
+                draws_source(&bridge.source.quantity, &ids, Some(kind), ClaimKind::Mixture, true);
+            let derived = bridge.plan_distribution(&source, 11).unwrap().finish(&summary).unwrap();
+            assert_eq!(derived.value_kind, kind);
+            assert_eq!(derived.claim.calibration, crate::claim::CalibrationView::default());
+            assert_eq!(derived.claim.domains.identification, DomainStatus::Unknown);
+            assert_eq!(derived.claim.domains.support, DomainStatus::Unknown);
+            assert_eq!(derived.claim.domains.evaluated, DomainStatus::Unknown);
+            assert_eq!(
+                code(&derived.request_interval().unwrap_err()).1,
+                antecedent_core::reason_details::scientific_bridge::INTERVAL_NOT_SUPPORTED
+            );
+            let obligations = &derived.claim.reasoning.assumptions.as_ref().unwrap().obligations;
+            assert!(
+                obligations
+                    .iter()
+                    .any(|record| record.id.as_ref() == "bridge:validation"
+                        && record.is_unresolved())
+            );
+            assert!(obligations.iter().any(|record| record.id.as_ref()
+                == super::super::super::claim::SOURCE_ASSUMPTIONS_UNAVAILABLE
+                && record.is_unresolved()));
+        }
+    }
+}
+
+#[test]
 fn mapped_draw_summary_must_describe_a_finite_nonempty_law() {
     let bridge =
         affine(ValueKind::PredictiveLaw, Some(uncertainty(0.01, 0.04, 0.0)), Some(independent()));
@@ -644,4 +740,10 @@ fn a_withdrawn_source_withdraws_the_bridged_draws() {
         ObservedEffect::from_freshness(&superseded),
         Some(ObservedEffect::Recomputed { .. })
     ));
+}
+
+#[test]
+fn distribution_freshness_preserves_every_source_facet() {
+    let derived = realize(11, 1);
+    super::super::check_bridge_freshness(|source| derived.freshness(source));
 }

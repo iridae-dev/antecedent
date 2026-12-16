@@ -722,3 +722,32 @@ impl BridgeContract {
         SemanticDigest::from_bytes(out.finish())
     }
 }
+
+#[cfg(test)]
+fn check_bridge_freshness(
+    project: impl Fn(&crate::claim::ClaimFreshness) -> crate::claim::ClaimFreshness,
+) {
+    use crate::claim::ClaimFreshness;
+    use antecedent_core::SemanticDigest;
+
+    for mask in 0u8..32 {
+        for applicability in [None, Some(false), Some(true)] {
+            let source = ClaimFreshness {
+                historically_valid: mask & 1 != 0,
+                currently_applicable: applicability,
+                locally_ready: mask & 2 != 0,
+                withdrawn: mask & 4 != 0,
+                superseded_by: (mask & 8 != 0).then_some(SemanticDigest::from_bytes([9; 32])),
+                as_of_snapshot: (mask & 16 != 0).then_some(SemanticDigest::from_bytes([7; 32])),
+            };
+            // Only a live source can convey current applicability. A replacement
+            // of the source never identifies a successor for a derived claim.
+            let expected = ClaimFreshness {
+                currently_applicable: if mask & 12 == 0 { applicability } else { Some(false) },
+                superseded_by: None,
+                ..source.clone()
+            };
+            assert_eq!(project(&source), expected, "bridge freshness: {source:?}");
+        }
+    }
+}

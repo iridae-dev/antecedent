@@ -1748,6 +1748,12 @@ mod tests {
     }
 
     #[test]
+    fn point_freshness_preserves_every_source_facet() {
+        let derived = derived_with_mapping_uncertainty();
+        super::super::check_bridge_freshness(|source| derived.freshness(source));
+    }
+
+    #[test]
     fn bridge_preserves_unresolved_source_assumptions_across_statuses() {
         use crate::{AssumptionSlot, ObligationKind, ObligationRecord, ObligationScope};
         use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
@@ -1812,6 +1818,110 @@ mod tests {
                     )
                 );
             }
+        }
+    }
+
+    #[test]
+    fn bridge_conserves_mixed_source_obligations_without_promoting_them() {
+        use crate::{AssumptionSlot, ObligationKind, ObligationRecord, ObligationScope};
+        use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
+        let contract = preference(
+            BridgeMapping::Affine { intercept: 0.0, slope: 2.0 },
+            vec![linkage("hypothetical-bias", "stated scales realized")],
+        );
+        let kinds = [
+            ObligationKind::UserAssertion,
+            ObligationKind::FailedCheck,
+            ObligationKind::CheckNotRun,
+            ObligationKind::EmpiricalDiagnostic,
+        ];
+        let names = ["premise-a", "premise-b", "premise-c", "premise-d"];
+        let statuses = [
+            AssumptionStatus::Declared,
+            AssumptionStatus::Supported,
+            AssumptionStatus::Contradicted,
+            AssumptionStatus::Untestable,
+        ];
+        for choices in 0..256usize {
+            let mut source = point_claim(0.5);
+            let records: Vec<_> = (0..4)
+                .map(|i| {
+                    ObligationRecord::new(
+                        names[i],
+                        [
+                            ObligationScope::Program,
+                            ObligationScope::Atom,
+                            ObligationScope::Factor,
+                            ObligationScope::Horizon { horizon: 3 },
+                        ][i],
+                        AssumptionSource::UserDeclared,
+                        kinds[i],
+                        statuses[(choices >> (2 * i)) & 3],
+                        "source premise",
+                    )
+                })
+                .collect();
+            source.reasoning.assumptions =
+                SlotAvailability::Available(AssumptionSlot::new(records.clone()));
+            let quantity = contract.source.quantity.clone();
+            let bridged = derive_bridged_claim(
+                &contract,
+                &BridgeSource { claim: &source, quantity: &quantity },
+            )
+            .unwrap();
+            let SlotAvailability::Available(slot) = &bridged.claim.reasoning.assumptions else {
+                panic!("missing assumptions")
+            };
+            let mut retained = 0;
+            for (i, record) in records.iter().enumerate() {
+                let expected = i == 1
+                    || i == 2
+                    || matches!(
+                        statuses[(choices >> (2 * i)) & 3],
+                        AssumptionStatus::Declared | AssumptionStatus::Contradicted
+                    );
+                let found: Vec<_> =
+                    slot.obligations.iter().filter(|r| r.id.as_ref() == names[i]).collect();
+                assert_eq!(
+                    found.len(),
+                    usize::from(expected),
+                    "bridge obligations: {choices} {}",
+                    names[i]
+                );
+                let receipt_id = format!("source_assumption:{}", names[i]);
+                let mentions = bridged
+                    .receipt
+                    .unresolved
+                    .iter()
+                    .filter(|item| item.as_ref() == receipt_id.as_str())
+                    .count();
+                assert_eq!(
+                    mentions,
+                    usize::from(expected),
+                    "bridge receipt: {choices} {}",
+                    names[i]
+                );
+                if let Some(carried) = found.first() {
+                    retained += 1;
+                    let origin = source.claim_id.to_hex();
+                    let scope = ["program", "atom", "factor", "horizon:3"][i];
+                    let step = format!("pass_on:{origin}:{scope}");
+                    let mut expected_record = record.clone();
+                    expected_record.scope = ObligationScope::Bound {
+                        coordinate: crate::obligation::ObligationCoordinate::of(
+                            &contract.target.quantity,
+                            &step,
+                        ),
+                    };
+                    assert_eq!(**carried, expected_record, "{choices} {}", names[i]);
+                }
+            }
+            assert_eq!(slot.obligations.len(), retained + 1);
+            assert!(
+                slot.obligations
+                    .iter()
+                    .any(|r| r.id.as_ref() == "bridge:hypothetical-bias" && r.is_unresolved())
+            );
         }
     }
 
