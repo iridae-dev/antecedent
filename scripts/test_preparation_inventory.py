@@ -2,7 +2,7 @@
 
 import unittest
 
-from preparation_inventory import inventory
+from preparation_inventory import ROOT, inventory
 from trace_preparation import report_bits
 
 
@@ -26,6 +26,22 @@ class PreparationInventoryTests(unittest.TestCase):
         self.assertIn("CompiledCrossWorldEffect", names)
         public = {path.rsplit("::", 1)[-1] for path in self.plans}
         self.assertEqual(names - public, set())
+
+    def test_terminal_audit_covers_every_facade_terminal_once(self):
+        audit = (ROOT / "docs/architecture/preparation-audit.md").read_text()
+        table = audit.split("| Terminal types | Python boundary | Status |\n", 1)[1]
+        rows = table.split("\n\n", 1)[0].splitlines()[1:]
+        names = []
+        for row in rows:
+            types, boundary, status = (
+                row.removeprefix("| ").removesuffix(" |").split(" | ")
+            )
+            self.assertIn(status, {"Retained", "Nested", "Open"})
+            self.assertTrue(boundary.strip())
+            names.extend(name.strip("`") for name in types.split(", "))
+        self.assertCountEqual(
+            names, [name for _, name in self.index["compiled_terminals"]]
+        )
 
     def test_handwritten_plan_and_distinct_prepared_states(self):
         search = "antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch"
