@@ -3790,6 +3790,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Added 1,024 combinations covering world, time, premise order, four origin fields, support and both calibrated and unstated record requirements. Check the first specific refusal and the public constructor independently. This covers binding syntax only. Pending consolidated execution.
 - Progress: Added 256 mixed source obligation cases with independent target, origin and scope expectations and receipt counts. Both point and distribution projections check 96 freshness states. A 48-case draw admission matrix checks refusal precedence, and four posterior or predictive mappings check retained obligations and lack of inherited calibration. Pending consolidated execution.
 - Progress: Exercise 256 combinations of changed forwarding premises, missing feeds, two suppliers with distinct measurement records and duplicate feeds in either order. The resolver must retain the actual record only when all coordinates permit it. The connection gate must refuse multiple supplies. This is resolver coverage, pending execution.
+- Progress: Added 48 standing cases through graph construction and revalidation. Inspect support, provider trust and calibration withdrawals separately even when another facet already withdraws the claim. Pending consolidated execution.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12

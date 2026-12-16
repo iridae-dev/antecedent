@@ -856,4 +856,81 @@ mod identity_collection_review {
         assert_eq!(undeclared.trust, TrustStanding::Undeclared);
         assert_ne!(undeclared.trust, TrustStanding::Held);
     }
+
+    #[test]
+    fn standing_facets_do_not_mask_each_others_withdrawals() {
+        use super::super::revalidate::{CalibrationState, WithdrawalKind, revalidate};
+        use crate::evidence_ledger::Revalidation;
+        let d = |n| SemanticDigest::from_bytes([n; 32]);
+        for unsupported in [false, true] {
+            for trust in [
+                TrustStanding::NotApplicable,
+                TrustStanding::Held,
+                TrustStanding::Withdrawn,
+                TrustStanding::Undeclared,
+            ] {
+                for calibration in 0..3 {
+                    for matching_coordinate in [false, true] {
+                        let declaration = match calibration {
+                            0 => CalibrationDeclaration::PointOnly,
+                            1 => CalibrationDeclaration::Required,
+                            _ => CalibrationDeclaration::Held {
+                                record: d(1),
+                                coordinate: d(if matching_coordinate { 2 } else { 3 }),
+                            },
+                        };
+                        let support = if unsupported {
+                            SupportStanding::Unsupported { coordinates: vec!["outside".into()] }
+                        } else {
+                            SupportStanding::Supported
+                        };
+                        let standing = ClaimStanding { support, trust, calibration: declaration };
+                        let mut graph = CompositionGraph::new();
+                        graph
+                            .add_node(
+                                CompositionNode::new("claim", NodeKind::Claim, d(9))
+                                    .with_coordinate(d(2))
+                                    .with_standing(standing.clone()),
+                            )
+                            .unwrap();
+                        assert_eq!(graph.node("claim").unwrap().standing(), standing);
+                        let result = revalidate(&graph, &graph, &BTreeMap::new()).unwrap();
+                        let claim = result.claim("claim").unwrap();
+                        let bad_trust =
+                            matches!(trust, TrustStanding::Withdrawn | TrustStanding::Undeclared);
+                        let bad_calibration = calibration == 2 && !matching_coordinate;
+                        assert_eq!(
+                            claim.class,
+                            if unsupported || bad_trust || bad_calibration {
+                                Revalidation::Withdrawn
+                            } else {
+                                Revalidation::StillValid
+                            },
+                            "facet withdrawal: class {trust:?} {calibration}"
+                        );
+                        for (kind, expected) in [
+                            (WithdrawalKind::Support, unsupported),
+                            (WithdrawalKind::ProviderTrust, bad_trust),
+                            (WithdrawalKind::Calibration, bad_calibration),
+                        ] {
+                            assert_eq!(
+                                claim.withdrawals.iter().any(|w| w.kind == kind),
+                                expected,
+                                "facet withdrawal: {kind:?} {unsupported} {trust:?} {calibration} {matching_coordinate}"
+                            );
+                        }
+                        assert_eq!(
+                            claim.calibration.state,
+                            match calibration {
+                                0 => CalibrationState::NotApplicable,
+                                1 => CalibrationState::Required,
+                                _ if bad_calibration => CalibrationState::Lost,
+                                _ => CalibrationState::Held,
+                            }
+                        );
+                    }
+                }
+            }
+        }
+    }
 }
