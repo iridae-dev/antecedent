@@ -1015,7 +1015,9 @@ impl FactorScratch {
     }
 
     fn buffer_mut(&mut self) -> Result<&mut MemBuffer, StatsError> {
-        self.buffer.as_mut().ok_or(StatsError::Backend("faer scratch was not allocated".into()))
+        self.buffer
+            .as_mut()
+            .ok_or_else(|| StatsError::Backend("faer scratch was not allocated".into()))
     }
 }
 

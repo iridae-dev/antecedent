@@ -360,3 +360,4 @@ Rebuilt 3ab511703a with the same probe as each candidate. The probe now reads co
 | Change | Pivot | Factor | Solve | Weighted solve | Direct Faer / production pivot |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Inline Householder blocks up to 2 × 2 | 1338 → 1193 | 1601 → 1457 | 4891 → 4723 | 4456 → 4237 | 947 / 1332 → 961 / 1195 |
+| Defer scratch error string until failure | 1217 → 1088 | 1473 → 1339 | 4780 → 4662 | 4348 → 4170 | 967 / 1069 |
