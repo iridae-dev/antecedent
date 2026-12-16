@@ -898,6 +898,50 @@ impl DiscoverQuery {
 #[cfg(test)]
 mod numeric_option_regressions {
     use super::*;
+
+    #[test]
+    fn edge_prior_identity_matches_admitted_edge_probability_map() {
+        let a = VariableId::from_raw(0);
+        let b = VariableId::from_raw(1);
+        let c = VariableId::from_raw(2);
+        let mut cases = Vec::new();
+        for first in [0.2_f64, 0.4] {
+            for second in [0.3_f64, 0.6] {
+                for reverse in [false, true] {
+                    for duplicate in [false, true] {
+                        let mut edges = vec![(a, b, first), (b, c, second)];
+                        if duplicate {
+                            edges.push((a, b, first));
+                        }
+                        if reverse {
+                            edges.reverse();
+                        }
+                        let prior = StructurePriorSpec {
+                            edge_inclusion: None,
+                            edges: Arc::from(edges),
+                            default_edge: None,
+                            soft_tiers: Arc::from([]),
+                            soft_tier_log_penalty: None,
+                        };
+                        let expected = if duplicate {
+                            Err("duplicate edge")
+                        } else {
+                            Ok((first.to_bits(), second.to_bits()))
+                        };
+                        cases.push((prior, expected));
+                    }
+                }
+            }
+        }
+        crate::identity_collection_laws::compare_admission_cases(&cases, |prior| {
+            if !prior.is_valid_over(&[a, b, c]) {
+                return Err("duplicate edge");
+            }
+            let mut writer = CanonicalWriter::new("edge.prior.test");
+            prior.encode(&mut writer);
+            Ok(writer.finish())
+        });
+    }
     #[test]
     fn invalid_alpha_and_doubled_lag_refuse_before_query_identity() {
         let bounds = SearchBounds {

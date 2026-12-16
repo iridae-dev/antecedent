@@ -820,6 +820,51 @@ mod tests {
     }
 
     #[test]
+    fn admitted_graph_operations_bind_status_and_adjustment_to_each_mask() {
+        let mut cases = Vec::new();
+        for first_status in [false, true] {
+            for second_status in [false, true] {
+                for first_adjustment in [false, true] {
+                    for second_adjustment in [false, true] {
+                        for duplicate in [false, true] {
+                            let mut value = parts();
+                            for (atom, (restricted, adjusted)) in value.atoms.iter_mut().zip([
+                                (first_status, first_adjustment),
+                                (second_status, second_adjustment),
+                            ]) {
+                                atom.status = if restricted {
+                                    IdentificationStatus::IdentifiedUnderParametricRestrictions
+                                } else {
+                                    IdentificationStatus::NonparametricallyIdentified
+                                };
+                                atom.adjustment = if adjusted { vec![2] } else { vec![] };
+                            }
+                            if duplicate {
+                                value.atoms[1].mask = value.atoms[0].mask.clone();
+                            }
+                            let expected = if duplicate {
+                                Err("graph imputation atom operation is invalid")
+                            } else {
+                                Ok((
+                                    first_status,
+                                    second_status,
+                                    first_adjustment,
+                                    second_adjustment,
+                                ))
+                            };
+                            cases.push((value, expected));
+                        }
+                    }
+                }
+            }
+        }
+        crate::identity_collection_laws::compare_admission_cases(&cases, |value| {
+            value.validate()?;
+            Ok(value.contract_digest())
+        });
+    }
+
+    #[test]
     fn site_graph_imputation_candidate_sequence_identity() {
         use crate::identity_site_laws::injective;
         let cases = [vec![], vec![1_u64], vec![1, 5], vec![5, 1], vec![1, 1], vec![1, 3, 5]];

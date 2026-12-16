@@ -170,3 +170,43 @@ impl AverageEffectQuery {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod identity_admission_tests {
+    use super::*;
+
+    #[test]
+    fn modifier_multiset_and_active_level_survive_query_admission() {
+        let treatment = VariableId::from_raw(0);
+        let outcome = VariableId::from_raw(1);
+        let a = VariableId::from_raw(2);
+        let b = VariableId::from_raw(3);
+        let modifiers = [vec![], vec![a], vec![a, b], vec![b, a], vec![a, a], vec![treatment]];
+        let mut cases = Vec::new();
+        for values in modifiers {
+            for active in [1.0_f64, 2.0] {
+                let query = AverageEffectQuery::with_levels(treatment, outcome, 0.0, active)
+                    .with_effect_modifiers(values.clone());
+                let expected = if values.contains(&treatment) {
+                    Err("modifier overlap")
+                } else {
+                    let mut key = values.clone();
+                    key.sort_unstable();
+                    Ok((key, active.to_bits()))
+                };
+                cases.push((query, expected));
+            }
+        }
+        crate::identity_collection_laws::compare_admission_cases(&cases, |query| {
+            match query.validate() {
+                Ok(()) => {
+                    let mut writer = CanonicalWriter::new("average.admission.test");
+                    query.encode(&mut writer);
+                    Ok(writer.finish())
+                }
+                Err(QueryError::ModifierOverlapsTreatmentOrOutcome) => Err("modifier overlap"),
+                Err(_) => Err("other"),
+            }
+        });
+    }
+}
