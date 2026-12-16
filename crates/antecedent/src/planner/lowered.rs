@@ -1934,14 +1934,13 @@ impl LoweredProgram {
                 "a target-bound identification product requires a single scientific target"
             ));
         };
-        match product.target_structure(target) {
-            TargetStructure::Ready => Ok(()),
-            _ => {
-                let Err(error) = product.validate_target(target) else {
-                    unreachable!("target_structure agrees with validate_target");
-                };
-                Err(crate::compile_reason!("quantity_semantics_mismatch", "{error}"))
-            }
+        if product.target_structure(target) == TargetStructure::Ready {
+            Ok(())
+        } else {
+            let Err(error) = product.validate_target(target) else {
+                unreachable!("target_structure agrees with validate_target");
+            };
+            Err(crate::compile_reason!("quantity_semantics_mismatch", "{error}"))
         }
     }
 
@@ -1963,6 +1962,7 @@ impl LoweredProgram {
     }
 
     /// Validate the complete product a sealed consumer was built from.
+    #[cfg(test)]
     pub(crate) fn require_consumed_identification(
         &self,
         consumed: &CompiledIdentificationProduct,

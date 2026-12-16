@@ -325,6 +325,17 @@ fn apply(operation: &mut CheckedLinearOperation, case: &str) {
             IdentificationClaimClass::ModelConditional,
             true,
         )),
+        _ => apply_remaining(operation, case),
+    }
+}
+
+fn apply_remaining(operation: &mut CheckedLinearOperation, case: &str) {
+    let plan = operation.common.physical.as_ref();
+    let linear = plan.linear.as_ref().expect("compiled linear operation");
+    let result = linear.identification.identification.clone();
+    let target = operation.compiled.target().clone();
+    let product = operation.compiled.identification().clone();
+    match case {
         "premise" => {
             let mut source = result.clone();
             assert!(!source.required_assumptions.entries.is_empty(), "the route names a premise");

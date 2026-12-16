@@ -452,7 +452,6 @@ fn adjusted_case_study() -> (Study, VariableId) {
 }
 
 fn replay_adjusted_case(row: &str) {
-    use antecedent_identify::compiled_product::ProductRefusal;
     use antecedent_identify::{
         CompiledIdentificationProduct, CompiledProductParts, IdentificationClaimClass,
     };
@@ -501,7 +500,7 @@ fn replay_adjusted_case(row: &str) {
                 first.numerical_value(),
             );
         }
-        "inference" => {}
+        "inference" | "unbound" => {}
         "contrast" => parts.assembled = None,
         "markov" => source
             .required_assumptions
@@ -517,27 +516,11 @@ fn replay_adjusted_case(row: &str) {
             parts.assembled = restricted.assembled_obligation().cloned();
         }
         "estimator" => plan.logical.record.estimator = None,
-        "unbound" => {}
         _ => panic!("unknown case {row}"),
     }
     let raw = CompiledIdentificationProduct::retain(&source, parts).unwrap();
-    let product = if case == "unbound" {
-        raw
-    } else {
-        match raw.bind_target(target) {
-            Ok(p) => p,
-            Err(
-                ProductRefusal::MissingWorldObligation { .. }
-                | ProductRefusal::DuplicateWorldObligation { .. }
-                | ProductRefusal::UnexpectedWorldObligation { .. },
-            ) => {
-                return assert_eq!(expected, "world");
-            }
-            Err(ProductRefusal::MissingAssembledObligation) => {
-                return assert_eq!(expected, "assembled");
-            }
-            Err(e) => panic!("{row}: {e}"),
-        }
+    let Some(product) = bind_adjusted_product(raw, target, case, expected, row) else {
+        return;
     };
     let mut lowered = plan.lowered().unwrap().clone();
     let IdentificationLayer::Retained(retained) = &mut lowered.identification else {
@@ -563,6 +546,35 @@ fn replay_adjusted_case(row: &str) {
                 "{row}: {e}"
             );
         }
+    }
+}
+
+fn bind_adjusted_product(
+    raw: antecedent_identify::CompiledIdentificationProduct,
+    target: &ScientificTarget,
+    case: &str,
+    expected: &str,
+    row: &str,
+) -> Option<antecedent_identify::CompiledIdentificationProduct> {
+    use antecedent_identify::compiled_product::ProductRefusal;
+    if case == "unbound" {
+        return Some(raw);
+    }
+    match raw.bind_target(target) {
+        Ok(product) => Some(product),
+        Err(
+            ProductRefusal::MissingWorldObligation { .. }
+            | ProductRefusal::DuplicateWorldObligation { .. }
+            | ProductRefusal::UnexpectedWorldObligation { .. },
+        ) => {
+            assert_eq!(expected, "world");
+            None
+        }
+        Err(ProductRefusal::MissingAssembledObligation) => {
+            assert_eq!(expected, "assembled");
+            None
+        }
+        Err(error) => panic!("{row}: {error}"),
     }
 }
 

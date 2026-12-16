@@ -28593,7 +28593,7 @@ gates = ["inventory", "named"]
 id = "engineering-antecedent-analysis-prepared-identification-consumption"
 crate = "antecedent"
 cargo_target = "lib"
-path = "crates/antecedent/src/analysis/prepared/identification_consumption.rs"
+path = "crates/antecedent/src/analysis/prepared/identification_consumption_tests.rs"
 gates = ["inventory", "named"]
 
 [[test]]

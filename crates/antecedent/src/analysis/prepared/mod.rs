@@ -32,6 +32,7 @@ mod sealers;
 mod support;
 
 #[cfg(test)]
+#[path = "identification_consumption_tests.rs"]
 mod identification_consumption;
 #[cfg(test)]
 mod tests;

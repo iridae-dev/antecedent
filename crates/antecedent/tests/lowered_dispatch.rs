@@ -467,8 +467,11 @@ fn a_changed_logical_strategy_cannot_override_the_lowered_program() {
     let mut plan = study.compile(&ctx).unwrap();
     let before = sink.0.lock().unwrap().clone();
     plan.logical.record.estimator = Some(Arc::from("aipw"));
-    let result = study.execute(&plan, &ctx);
-    assert_eq!(refusal_code(result).as_deref(), Some("route_not_lowered"));
+    // Linear admission checks the estimator against the identification product
+    // before the general execution seal is checked.
+    let error = study.execute(&plan, &ctx).unwrap_err();
+    assert_eq!(error.reason_code(), Some("quantity_semantics_mismatch"));
+    assert!(error.to_string().contains("linear admission mismatch: method"), "{error}");
     assert_eq!(*sink.0.lock().unwrap(), before);
 }
 
