@@ -20,6 +20,17 @@ pub use antecedent_validate::data_diagnostics::{
 use super::{builder::DataInput, execute::Study, prepared::PreparedStudy};
 use crate::CausalError;
 
+/// One neutral profile owned by a fitted model, never a query-bound report.
+/// Sharing the slot does not extend the lifetime of the input table.
+#[derive(Clone, Default)]
+pub(super) struct MechanismProfile(Arc<std::sync::OnceLock<(String, Arc<DataDiagnosticsReport>)>>);
+
+impl std::fmt::Debug for MechanismProfile {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("MechanismProfile")
+    }
+}
+
 thread_local! {
     static BATCH_PROFILES: std::cell::RefCell<Option<std::collections::BTreeMap<String, Arc<DataDiagnosticsReport>>>> = const { std::cell::RefCell::new(None) };
 }
@@ -227,8 +238,18 @@ pub(crate) fn evaluate(
         data.schema().variables().iter().map(|v| (&v.name, &v.value_type)).collect::<Vec<_>>(),
         serde_json::to_string(policy).expect("validated policy")
     );
-    let reused = BATCH_PROFILES
-        .with(|slot| slot.borrow().as_ref().and_then(|cache| cache.get(&key).cloned()));
+    // Explicit requests and constrained callers still exercise normal admission.
+    let slot = study.mechanism_profile.as_ref().filter(|_| {
+        automatic && policy.max_sample_rows.is_some() && ctx.memory_limit_bytes().is_none()
+    });
+    let reused = slot
+        .and_then(|profile| profile.0.get())
+        .filter(|(stored, _)| stored == &key)
+        .map(|(_, report)| Arc::clone(report))
+        .or_else(|| {
+            BATCH_PROFILES
+                .with(|slot| slot.borrow().as_ref().and_then(|cache| cache.get(&key).cloned()))
+        });
     let evaluated = match reused {
         Some(profile) => Ok((*profile).clone()),
         // Every return below seals the final report once; intermediate identities would be
@@ -257,6 +278,9 @@ pub(crate) fn evaluate(
         }
         Err(error) => return Err(error),
     };
+    if let Some(profile) = slot {
+        profile.0.get_or_init(|| (key.clone(), Arc::new(report.clone())));
+    }
     BATCH_PROFILES.with(|slot| {
         if let Some(cache) = slot.borrow_mut().as_mut() {
             cache.entry(key).or_insert_with(|| Arc::new(report.clone()));

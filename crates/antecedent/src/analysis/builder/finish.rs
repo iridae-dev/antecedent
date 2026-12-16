@@ -2200,6 +2200,11 @@ fn into_study(exposure: BoundExposure) -> Study {
         live_binding: Arc::new(()),
         config: Arc::new(StudyConfig {
             data_diagnostics: Some(crate::DataDiagnostics::default()),
+            mechanism_profile: matches!(
+                &query,
+                CausalQuery::Simulate(_) | CausalQuery::Attribute(_)
+            )
+            .then(Default::default),
             refute_default_downgrade,
             latency_bootstrap_not_applied,
             estimator_spec_identity: declared.estimator_spec.as_ref().map(|spec| {

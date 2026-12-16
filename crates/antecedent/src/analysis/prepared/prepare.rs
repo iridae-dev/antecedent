@@ -80,6 +80,21 @@ impl Study {
     /// Panics only if an internal route invariant that preparation validates
     /// is violated while sealing the execution plan.
     pub fn prepare(&self, ctx: &ExecutionContext) -> Result<PreparedStudy, CausalError> {
+        self.prepare_with_diagnostics(ctx, Diagnostics::Evaluate)
+    }
+
+    pub(crate) fn prepare_for_identity(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<PreparedStudy, CausalError> {
+        self.prepare_with_diagnostics(ctx, Diagnostics::Transient)
+    }
+
+    fn prepare_with_diagnostics(
+        &self,
+        ctx: &ExecutionContext,
+        diagnostics: Diagnostics<'_>,
+    ) -> Result<PreparedStudy, CausalError> {
         self.require_declared_capabilities(ctx)?;
         antecedent_estimate::prepare::with_preparation_budget(
             crate::planner::PhysicalExecutionPlan::preparation_budget(ctx),
@@ -88,7 +103,7 @@ impl Study {
                     ctx,
                     true,
                     crate::analysis::lowering::CompileReuse::default(),
-                    Diagnostics::Evaluate,
+                    diagnostics,
                 )
             },
         )
@@ -280,7 +295,12 @@ impl Study {
         // when preparation needs a proof the plan did not retain.
         let data_diagnostics = match diagnostics {
             Diagnostics::Retained(previous) => previous.state.data_diagnostics.clone(),
-            Diagnostics::Transient => None,
+            Diagnostics::Transient => {
+                if let Some(policy) = &analysis.data_diagnostics {
+                    policy.validate().map_err(super::super::data_diagnostics::causal)?;
+                }
+                None
+            }
             Diagnostics::Evaluate => analysis
                 .data_diagnostics
                 .as_ref()

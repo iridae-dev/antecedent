@@ -145,3 +145,55 @@ fn execution_reuses_the_bound_report_and_rebinding_replaces_it() {
     assert_eq!(new.rows_complete, Some(300));
     assert_ne!(original.snapshot_identity, new.snapshot_identity);
 }
+
+#[test]
+fn retained_model_rebinds_diagnostics_to_each_query_and_policy() {
+    use antecedent::analysis::mechanism_reuse::{
+        admit_retained_mechanism, retain_fitted_mechanism,
+    };
+    use antecedent::query::{CausalQuery, SimulateQuery, SimulationTarget};
+    let x: Vec<_> = (0..200).map(|i| f64::from(i % 2)).collect();
+    let y: Vec<_> = (0..200).map(|i| 2. * x[i] + (i as f64).sin()).collect();
+    let table = TabularData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())]).unwrap();
+    let mut graph = Dag::with_variables(2);
+    graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+    let model = |active, policy| {
+        Study::tabular(table.clone())
+            .graph(graph.clone())
+            .query(CausalQuery::Simulate(SimulateQuery::new(SimulationTarget::UnitEffects {
+                treatment: VariableId::from_raw(0),
+                outcome: VariableId::from_raw(1),
+                active,
+                control: 0.0,
+            })))
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .data_diagnostics(policy)
+            .build()
+            .unwrap()
+    };
+    let ctx = ExecutionContext::for_tests(7);
+    let source = model(1.0, Some(DataDiagnostics::default())).prepare(&ctx).unwrap();
+    let fit = retain_fitted_mechanism(&source).unwrap();
+    for policy in [
+        Some(DataDiagnostics::default()),
+        Some(DataDiagnostics { max_sample_rows: Some(50), ..DataDiagnostics::default() }),
+        None,
+    ] {
+        let q = model(2.0, policy);
+        let fresh = q.prepare(&ctx).unwrap();
+        let reused = admit_retained_mechanism(&fit, &q, &ctx).unwrap().prepare(&ctx).unwrap();
+        assert_eq!(fresh.data_diagnostics(), reused.data_diagnostics());
+        if let Some(report) = reused.data_diagnostics() {
+            assert_ne!(
+                report.context.plan_identity,
+                source.data_diagnostics().unwrap().context.plan_identity
+            );
+        }
+    }
+    let invalid = model(
+        2.0,
+        Some(DataDiagnostics { max_sample_rows: Some(0), ..DataDiagnostics::default() }),
+    );
+    assert!(admit_retained_mechanism(&fit, &invalid, &ctx).is_err());
+}

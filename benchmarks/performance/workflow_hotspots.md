@@ -269,3 +269,35 @@ Preparation, including deferred preparation, owns the automatic report. Executio
 | --- | ---: | ---: | ---: |
 | batch | 7358 | 2724 | 2.70× |
 | simulation | 9678 | 9613 | 1.01× |
+
+## Retained fitted mechanisms
+
+Against b567d86e7c, same lifecycle probe. The identity-only admission plan validates the diagnostics policy without scanning rows. A fitted model can share one neutral profile for bounded automatic diagnostics under an unlimited memory budget. Reuse requires matching snapshot, schema and policy. Query roles, contrast support, relationships and the sealed report are bound for the new declaration. All eight diagnostics tests passed. Batch is the unchanged control.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| batch | 2268 | 2316 | 0.98× |
+| simulation | 8662 | 1998 | 4.34× |
+
+## Diagnostics against the original lifecycle
+
+Both changes against d0a8f08716, same five-call batches and focused build. These are native comparisons with default diagnostics enabled. The simulation includes admission, compilation and execution of unit effects on a retained model. The probe excludes Python wrapping.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| batch | 5946 | 2281 | 2.61× |
+| simulation | 8548 | 1992 | 4.29× |
+
+### What to time in comparative benchmarks
+
+The [one-call compiled route](../../crates/antecedent/src/analysis/structure_route.rs) prepares the study and then calls estimate_retained. The Python [discovery and fitted-model routes](../../python/src/compiled_route_api.rs) enter that same one-call path. These measurements include preparation even though the entry point is called CompiledExecution. A first PC or FCI call on a new study still owes one diagnostic report.
+
+| Question | Timed region | Interpretation |
+| --- | --- | --- |
+| What does the complete scientific call cost? | CompiledExecution::run | Includes preparation, diagnostics and estimation |
+| What does preparation cost? | Study::prepare or prepare_deferred | Report which one was used. Deferred preparation postpones fitting |
+| What does execution on retained rows cost? | PreparedStudy::estimate_retained or PreparedBatch::execute_retained | May reuse retained fits and scores |
+| What does a refit on different rows cost? | PreparedStudy::estimate on compatible replacement data | The retained report continues to describe the prepared snapshot |
+| What does evidence for new observations cost? | rebind_data or refresh | A new binding needs current diagnostic evidence |
+
+Compare execution on an already materialized handle with the corresponding third-party execution stage. Report cold preparation and Python result wrapping separately. Explicit diagnose_data requests remain independent. These controls do not remove estimator-specific scientific checks or the cost of recording the result.

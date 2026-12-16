@@ -295,6 +295,7 @@ fn audit_identification_inputs(study: &Study) {
         // Not read by identification: caller-facing notes and sinks.
         refute_default_downgrade: _,
         data_diagnostics: _,
+        mechanism_profile: _,
         latency_bootstrap_not_applied: _,
         stage_sink: _,
         wall_ms: _,

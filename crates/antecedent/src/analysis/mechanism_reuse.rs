@@ -28,6 +28,7 @@ use crate::{PreparedStudy, Study};
 #[derive(Debug)]
 pub struct RetainedFittedMechanism {
     fitted: Arc<FittedGcm>,
+    profile: Option<super::data_diagnostics::MechanismProfile>,
     program: MechanismProgram,
     observation: SemanticDigest,
     score_reuse: Option<SemanticDigest>,
@@ -78,6 +79,7 @@ pub fn retain_fitted_mechanism(
     let identities = source.contract()?.identities;
     let score_reuse = source.score_reuse_identity()?;
     Ok(RetainedFittedMechanism {
+        profile: study.mechanism_profile.clone(),
         fitted,
         program,
         observation: identities.observation,
@@ -120,7 +122,9 @@ pub fn admit_retained_mechanism(
     ctx: &ExecutionContext,
 ) -> Result<Study, CausalError> {
     attribution_or_simulation(&query.query)?;
-    let prepared = query.prepare(ctx)?;
+    // This temporary plan supplies identities only. The admitted study
+    // produces the query-bound report when its caller prepares it.
+    let prepared = query.prepare_for_identity(ctx)?;
     let identities = prepared.contract()?.identities;
     // The second query's score-reuse digest names its own identification. It is read and
     // not required to equal the retained one.
@@ -151,7 +155,9 @@ pub fn admit_retained_mechanism(
             detail: "fitted mechanism was retained under another mechanism program",
         });
     }
-    install_prefit(query, &retained.program, &retained.fitted)
+    let mut admitted = install_prefit(query, &retained.program, &retained.fitted)?;
+    Arc::make_mut(&mut admitted.config).mechanism_profile.clone_from(&retained.profile);
+    Ok(admitted)
 }
 
 fn attribution_or_simulation(query: &CausalQuery) -> Result<(), CausalError> {
