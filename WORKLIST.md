@@ -3015,6 +3015,7 @@ Status: `[ ]` · Depends on: none · Blocks: V-11
 - Progress: Regenerated the embedded admission and measurement tables for four missing declared-law capabilities from the compiled unit index. The added units are unsupported pending evidence. No verification or measurement was earned.
 - Progress: Outcomes-only prediction now processes eligible worlds in bounded row blocks. Both streaming tests passed, including the original one-column peak reduction and bitwise comparisons for multiple outcomes, stochastic policies and a partial final block. Filtered, dynamic and stochastic worlds keep full evaluation order.
 - Progress: Both mechanism discrepancy reference tests passed. Centered fits at response offsets through three million agree with the independent Wald and standard-error references at 1e-8, and exact fits still refuse degenerate covariance.
+- Progress: Resolved Cargo graphs for Apple silicon and both Linux targets after adding direct rational arithmetic dependencies. Only the lockfile hash changed across the three compile-time registries. No new units required review. All 40 platform tests and 10 Nix policy tests passed.
 
 ### V-11 Re-earn identity, fuzz and adversarial evidence
 
