@@ -134,7 +134,7 @@ The 3.2.0 comparison covers 14 workloads at 1,000 and 10,000 rows. The table cou
 | --- | ---: | ---: |
 | Fresh Python | 11 of 14 | 11 of 14 |
 | Fresh Rust | 12 of 14 | 12 of 14 |
-| Prepared Python | 9 of 12 | 9 of 12 |
+| Prepared Python | 9 of 12 | 10 of 12 |
 | Prepared Rust | 12 of 12 | 12 of 12 |
 
 Prepared runs reuse the same inputs and can reuse intermediate results. Conformal prediction and posterior inference were timed only as standalone calls. The NumPy mediation and statsmodels adjustment references perform narrower regression calculations. These timings come from optimized development builds on macOS arm64.

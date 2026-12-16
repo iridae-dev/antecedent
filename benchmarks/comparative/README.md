@@ -8,7 +8,7 @@ The 3.2.0 comparison covers 14 workloads at 1,000 and 10,000 rows. The table cou
 | --- | ---: | ---: |
 | Fresh Python | 11 of 14 | 11 of 14 |
 | Fresh Rust | 12 of 14 | 12 of 14 |
-| Prepared Python | 9 of 12 | 9 of 12 |
+| Prepared Python | 9 of 12 | 10 of 12 |
 | Prepared Rust | 12 of 12 | 12 of 12 |
 
 Prepared runs reuse the same inputs and can reuse intermediate results. Conformal prediction and posterior inference were timed only as standalone calls. The NumPy mediation and statsmodels adjustment references perform narrower regression calculations. These timings come from optimized development builds on macOS arm64.
@@ -134,7 +134,11 @@ Prepared Python excludes both steps and times a new estimate on the retained stu
   then uses the first successful estimate's `outcome.study` so materialization
   is complete before timing `ant.estimate`. Result conversion stays timed.
 - Direct Rust loads the nowcast on every call. Prepared Rust loads it once. Python calls
-  `result.reconcile` directly or binds the artifact once with `result.prepare`. Both draw and reconcile each time.
+  `result.reconcile` directly or binds the artifact once with `result.prepare`. Both reconcile each time.
+  The fixed seed allows reuse of standard normals on eligible repeated calls.
+  Python delivers checked NumPy draws inside the timer. Reading the report
+  can trigger additional Rust encoding. The [forecast probe](../performance/workflow_hotspots.md#python-forecast-delivery-and-evidence-access)
+  measures full report access, changing seeds and disabled caching separately.
 - The standalone posterior and conformal cases have no general study preparation
   phase. The posterior computes the interval and predictive mass function from counts.
   Conformal calibration and interval production remain timed on both sides.
