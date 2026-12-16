@@ -3017,6 +3017,7 @@ Status: `[ ]` · Depends on: none · Blocks: V-11
 - Progress: Both mechanism discrepancy reference tests passed. Centered fits at response offsets through three million agree with the independent Wald and standard-error references at 1e-8, and exact fits still refuse degenerate covariance.
 - Progress: Resolved Cargo graphs for Apple silicon and both Linux targets after adding direct rational arithmetic dependencies. Only the lockfile hash changed across the three compile-time registries. No new units required review. All 40 platform tests and 10 Nix policy tests passed.
 - Progress: The clean engineering environment has no installed distribution metadata. Three plotting examples and their notebooks now report the loaded native version through antecedent.__version__. All six previously failing cases passed without package metadata.
+- Progress: Regenerated seven additional notebooks with stale line wrapping or import order. The generator check and all 40 selected script and notebook checks passed without an installed distribution.
 
 ### V-11 Re-earn identity, fuzz and adversarial evidence
 
