@@ -140,14 +140,25 @@ impl InputCbor {
         self.field(rows.len())?;
         self.0[header] |= 0x80;
         self.0.reserve(rows.len().saturating_mul(66));
+        // A digest occupies two header bytes and one or two bytes per
+        // integer. Reuse its exact encoding across consecutive equal rows.
+        let mut encoded = [0_u8; 66];
+        encoded[..2].copy_from_slice(&[0x98, 32]);
+        let mut len = 0;
+        let mut previous = None;
         for digest in rows {
-            self.0.extend_from_slice(&[0x98, 32]);
-            for &byte in digest {
-                if byte >= 24 {
-                    self.0.push(0x18);
+            if previous != Some(digest) {
+                len = 2;
+                for &byte in digest {
+                    // For a small integer the byte overwrites the extra marker.
+                    encoded[len] = 0x18;
+                    len += usize::from(byte >= 24);
+                    encoded[len] = byte;
+                    len += 1;
                 }
-                self.0.push(byte);
+                previous = Some(digest);
             }
+            self.0.extend_from_slice(&encoded[..len]);
         }
         Ok(())
     }

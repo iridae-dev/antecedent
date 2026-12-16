@@ -74,3 +74,19 @@ Compared with d204e8c635. The question and identity still hash definite CBOR arr
 | question-distinct | 2951 | 1094 | 2.70× |
 | seal-distinct | 3022 | 1150 | 2.63× |
 | combined-distinct | 16427 | 12703 | 1.29× |
+
+## Reuse encoded digest rows
+
+Compared with c98b997574. Stage a single digest in a 66-byte buffer and reuse its occupied prefix only after full digest equality. Every output matched and nine tests passed.
+
+| Stage | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| question-repeat | 966 | 804 | 1.20× |
+| seal-repeat | 1026 | 865 | 1.19× |
+| combined-repeat | 2631 | 2276 | 1.16× |
+| question-vary | 1129 | 1009 | 1.12× |
+| seal-vary | 1154 | 1056 | 1.09× |
+| combined-vary | 4852 | 4628 | 1.05× |
+| question-distinct | 1115 | 1010 | 1.10× |
+| seal-distinct | 1166 | 1086 | 1.07× |
+| combined-distinct | 12688 | 12547 | 1.01× |
