@@ -1341,3 +1341,19 @@ for operation in (lambda: ant.prepare(request), lambda: ant.prepare(request).run
 The native plan includes node names in its identity. Supply the original
 names to reproduce an existing graph's bytes. Repeated references share one
 producer. Separately constructed producers remain distinct.
+
+### Estimation feeding a decision
+
+Run `python_composed_decision.py` with the optimized binding and `python/tests`
+on PYTHONPATH. Seven batches of five calls, median per call in µs. A fixed
+64-draw conjugate response curve with two doses uses seed 11. Preparation
+includes data binding. Each run fits again. The script compares inspection
+and serialized decision bodies against the direct contract compiler. These
+are reuse ratios using cached dependencies, without an external comparator.
+
+| Rows | Contract | Prepare | Prepare and run | Run | Reuse |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 240 | Ordinary | 1304.0 | 2157.0 | 735.6 | 2.93× |
+| 240 | Trade-off | 1224.1 | 2101.4 | 746.5 | 2.82× |
+| 10000 | Ordinary | 1529.2 | 2627.5 | 1192.6 | 2.20× |
+| 10000 | Trade-off | 1506.9 | 3208.5 | 1337.7 | 2.40× |

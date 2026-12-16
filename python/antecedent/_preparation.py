@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from functools import wraps
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from .errors import CausalTypeError
@@ -25,13 +26,20 @@ class Discover:
     method: Any
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, init=False)
 class Estimate:
     """Declare a causal estimate using an explicit graph and question."""
 
     data: Any
     query: Any
     graph: Any
+    options: Mapping[str, Any]
+
+    def __init__(self, data: Any, query: Any, graph: Any = None, **options: Any) -> None:
+        object.__setattr__(self, "data", data)
+        object.__setattr__(self, "query", query)
+        object.__setattr__(self, "graph", graph)
+        object.__setattr__(self, "options", MappingProxyType(options))
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -53,15 +61,59 @@ class Reconcile:
 
 @dataclass(frozen=True, slots=True, eq=False)
 class Decide:
-    """Evaluate a contract against ordered laws and explicit regime assumptions."""
+    """Score a contract against estimates, supplied evidence or declared predictive laws."""
 
-    inputs: Sequence[Forecast | Reconcile]
+    inputs: Any
     contract: Contract
-    laws: Sequence[Sequence[ScientificQuantity]]
+    laws: Sequence[Sequence[ScientificQuantity]] | None = None
     assumed_regimes: Sequence[Sequence[str]] | None = None
-    draws: int = 256
-    seed: int = 0
+    draws: int | None = None
+    seed: int | None = None
     name: str | None = None
+    shared: Mapping[tuple[int, int], Any] | None = None
+    refits: int | None = None
+    sampling: str | None = None
+
+
+def _prepare_decision(request: Decide, *, execution: Any = None) -> Any:
+    from .decision import Contract
+
+    if not isinstance(request.contract, Contract):
+        raise CausalTypeError("Decide requires a decision Contract")
+    source = request.inputs
+    sequence = isinstance(source, (list, tuple))
+    items = source if sequence else (source,)
+    if any(isinstance(item, (Forecast, Reconcile)) for item in items):
+        if request.shared is not None or request.refits is not None or request.sampling is not None:
+            raise CausalTypeError("study sampling options cannot bind predictive laws")
+        return _law_plan(request).prepare(execution=execution)
+    if request.laws is not None or request.assumed_regimes is not None or request.name is not None:
+        raise CausalTypeError("laws, assumed_regimes and node names require predictive inputs")
+
+    # Preserve repeated references for evidence checks. Never fit a child here.
+    bound: dict[Estimate, Any] = {}
+
+    def bind(item: Any) -> Any:
+        if isinstance(item, Discover):
+            raise CausalTypeError("discovery requires graph review before estimation")
+        if not isinstance(item, Estimate):
+            return item
+        if item not in bound:
+            options = {} if execution is None else {"execution": execution}
+            bound[item] = prepare(item, **options)
+        return bound[item]
+
+    if any(isinstance(item, (Estimate, Discover)) for item in items):
+        source = [bind(item) for item in items] if sequence else bind(source)
+    return request.contract.prepare(
+        source,
+        execution=execution,
+        draws=request.draws,
+        seed=request.seed,
+        shared=request.shared,
+        refits=request.refits,
+        sampling=request.sampling,
+    )
 
 
 def _law_plan(output: Forecast | Reconcile | Decide) -> LawPlan:
@@ -91,7 +143,12 @@ def _law_plan(output: Forecast | Reconcile | Decide) -> LawPlan:
         return name
 
     if isinstance(output, Decide):
-        inputs = [visit(source) for source in output.inputs]
+        if output.laws is None:
+            raise CausalTypeError("predictive decisions require explicit quantity bindings in laws")
+        sources = output.inputs
+        if isinstance(sources, (Forecast, Reconcile)):
+            sources = (sources,)
+        inputs = [visit(source) for source in sources]
         name = output.name if output.name is not None else f"decide_{len(nodes)}"
         nodes.append(
             DecideNode(
@@ -100,8 +157,8 @@ def _law_plan(output: Forecast | Reconcile | Decide) -> LawPlan:
                 output.contract,
                 output.laws,
                 output.assumed_regimes,
-                output.draws,
-                output.seed,
+                256 if output.draws is None else output.draws,
+                0 if output.seed is None else output.seed,
             )
         )
     else:
@@ -113,7 +170,9 @@ def _law_plan(output: Forecast | Reconcile | Decide) -> LawPlan:
 def prepare(*args: Any, **kwargs: Any) -> Any:
     if len(args) == 1 and "query" not in kwargs:
         declaration = args[0]
-        if isinstance(declaration, (Forecast, Reconcile, Decide)):
+        if isinstance(declaration, Decide):
+            return _prepare_decision(declaration, **kwargs)
+        if isinstance(declaration, (Forecast, Reconcile)):
             return _law_plan(declaration).prepare(**kwargs)
         if isinstance(declaration, Discover):
             from . import discovery
@@ -121,7 +180,11 @@ def prepare(*args: Any, **kwargs: Any) -> Any:
             return discovery.prepare(declaration.data, method=declaration.method, **kwargs)
         if isinstance(declaration, Estimate):
             return _study(
-                declaration.data, graph=declaration.graph, query=declaration.query, **kwargs
+                declaration.data,
+                graph=declaration.graph,
+                query=declaration.query,
+                **declaration.options,
+                **kwargs,
             )
         if type(declaration).__module__ == "antecedent.nowcast":
             from . import nowcast

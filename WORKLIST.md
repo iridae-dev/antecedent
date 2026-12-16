@@ -2620,14 +2620,18 @@ Status: `[x]` · Depends on: BR-6 · Blocks: none
 - Notes: the facade row for `compile_declared_law_decision` is Y-15.
 
 ### Y-14 Python builds and runs a plan graph
-Status: `[ ]` · Depends on: C-31, Y-8 · Blocks: none
+Status: `[~]` · Depends on: C-31, Y-8 · Blocks: none
 - What: the same compositions run from Python: a plan of two or more operations built, compiled, run as one study and replayed from one artifact in Python idiom.
 - Why: roadmap composition done 7 ("the same compositions are available from Python"); P-27's study from Python.
 - Extends: `python/antecedent/propagation_chain.py`, `joint_law_propagation.py`, `python/src/*_api.rs`, `_native.pyi`.
 - Where: as listed.
 - Done when: a Python test runs the P-27 study end to end and replays it from its artifact.
 - Progress: `antecedent.law_plan` builds, runs and replays the two-producer C-31 graph.
-  The full P-27 study is still needed for Y-14.
+  Root preparation lowers Forecast, Reconcile and predictive Decide declarations into
+  that graph, preserving artifact bytes for the same node names. Estimate feeding
+  Decide uses the existing decision compiler and retains its evidence-overlap checks.
+  The latter path still uses the study compiler. It does not establish parity across
+  all law sources. The full P-27 study is still needed for Y-14.
 - Notes: no Rust route without a Python route (Y-11).
 
 ### Y-15 Python facade rows for the nowcast replay, reconciliation and declared-law decision

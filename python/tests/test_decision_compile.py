@@ -187,6 +187,9 @@ def test_ordinary_compile_across_studies_and_design():
         target_population="target",
     )
     joined = require_success(contract.compile([benefit, harm], draws=2000, seed=7))
+    composed = ant.prepare(ant.Decide([benefit, harm], contract, draws=2000, seed=7))
+    assert composed.inspect() == joined.inspect()
+    assert require_success(composed.run())._body == require_success(joined.run())._body
     assert joined.inspect()["joint_law"]["dependence"] == "distinct_evidence"
     decided = require_success(joined.execute())
     assert type(decided) is decision.Decision
@@ -196,6 +199,10 @@ def test_ordinary_compile_across_studies_and_design():
     overlapping = keyed("h", [f"p{i}" for i in range(100, 300)])
     with pytest.raises(decision.DecisionRefusal) as shared:
         require_success(contract.compile([benefit, overlapping], draws=2000, seed=7))
+    with pytest.raises(decision.DecisionRefusal) as root:
+        ant.prepare(ant.Decide([benefit, overlapping], contract, draws=2000, seed=7))
+    assert root.value.detail == shared.value.detail
+    assert root.value.reason_code == shared.value.reason_code
     assert shared.value.reason_code == "evidence_double_counted"
     assert shared.value.detail == reason_details.preference_compile.STUDIES_SHARE_EVIDENCE
 
@@ -399,3 +406,28 @@ def test_an_analysis_error_behind_a_compiled_decision_is_the_analysis_own(form):
         require_success(compiled.execute(execution=starved))
     assert not isinstance(raised.value, decision.DecisionRefusal)
     assert "memory limit" in str(raised.value)
+
+
+@pytest.mark.parametrize("tradeoff", [False, True])
+def test_root_estimate_to_decision(tradeoff):
+    import json
+
+    contract = _priced_contract(_priced_value()) if tradeoff else _dose_contract()
+    data = _dose_table()
+    expected = contract.prepare(_prepared(data))
+    estimate = ant.Estimate(
+        data,
+        ant.ResponseCurve("t", "y", grid=DOSES),
+        graph=[("t", "y")],
+        refute="none",
+        inference=ant.Bayesian(backend="conjugate", n_draws=64),
+        execution=ant.Execution(seed=11),
+    )
+    actual = ant.prepare(ant.Decide(estimate, contract))
+    data["y"][:] = 0
+    assert actual.inspect() == expected.inspect()
+    assert actual.bound_identity == expected.bound_identity
+    for _ in range(2):
+        left = require_success(actual.run())
+        right = require_success(expected.execute())
+        assert json.dumps(left._body, sort_keys=True) == json.dumps(right._body, sort_keys=True)
