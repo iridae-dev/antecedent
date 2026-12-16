@@ -21,6 +21,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use crate::bridge::{check_declared_size, external_refusal_json, serialization};
+use antecedent::analysis::claim_decision_programs::{
+    CompiledDecisionFunctional, compile_decision_functional,
+};
 use antecedent::analysis::decision_claims::{
     ClaimError, IntervalReading, OutcomeBinding, ScenarioClaimBinding, ScenarioDecision,
     envelope_identified_utilities, evaluate_cpdag_decision_in, evaluate_scenario_decision_in,
@@ -808,6 +811,7 @@ pub(crate) fn parse_unsupported(name: &str) -> PyResult<UnsupportedActionPolicy>
 enum CompositionProgram {
     Supported(Box<CompiledSupportedInputDecision>),
     Functional(Box<CompiledInputFunctional>),
+    Distribution(Box<CompiledDecisionFunctional>),
 }
 
 #[pyclass(frozen, module = "antecedent._native")]
@@ -838,6 +842,23 @@ impl PreparedComposition {
                     None,
                 ),
                 Err(TerminalError::Kernel(error)) => (None, Some(boundary_refusal(&error))),
+                Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+            },
+            CompositionProgram::Distribution(program) => match program.execute(&ctx) {
+                Ok(value) => (
+                    Some(
+                        json!({
+                            "value": value.value,
+                            "standard_error": value.standard_error,
+                            "source_mode": format!("{:?}", value.source_mode),
+                        })
+                        .to_string(),
+                    ),
+                    None,
+                ),
+                Err(TerminalError::Kernel(error)) => {
+                    (None, Some(boundary_refusal(&BoundaryError::Eval(error))))
+                }
                 Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
             },
         })
@@ -999,9 +1020,51 @@ fn prepare_composition_functional(
     ))
 }
 
+/// Retain the supplied-law terminal only for an explicitly supported action.
+/// Resolve trust and the support mask through the ordinary decision input.
+#[pyfunction]
+fn prepare_distribution_functional(
+    contract_json: &str,
+    action_id: &str,
+    functional_json: &str,
+    input: &PyDecisionInput,
+) -> PyResult<(Option<PreparedComposition>, Option<String>)> {
+    check_size(contract_json)?;
+    let functional = parsed_functional(functional_json)?;
+    let ctx = crate::execution_api::context(0);
+    let contract = match contract_from_json_refusal_within(contract_json, &ctx) {
+        Ok(value) => value,
+        Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
+    };
+    let InputSource::JointLaw(source) = input.inner.source() else {
+        return Err(crate::value_err("expected a joint distribution"));
+    };
+    if let Some(action) = contract.actions.iter().find(|action| action.id == action_id)
+        && action
+            .inputs
+            .iter()
+            .any(|q| input.inner.support().status_of(q) != Some(SupportStatus::Supported))
+    {
+        return Ok((
+            None,
+            Some(boundary_refusal(&BoundaryError::UnsupportedActions {
+                actions: vec![action.id.clone()],
+            })),
+        ));
+    }
+    let program =
+        compile_decision_functional(contract, action_id, functional, source.clone(), &ctx)
+            .map_err(crate::py_err)?;
+    Ok((
+        Some(PreparedComposition { program: CompositionProgram::Distribution(Box::new(program)) }),
+        None,
+    ))
+}
+
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PreparedComposition>()?;
     m.add_function(wrap_pyfunction!(prepare_composition_evaluate, m)?)?;
+    m.add_function(wrap_pyfunction!(prepare_distribution_functional, m)?)?;
     m.add_function(wrap_pyfunction!(prepare_composition_functional, m)?)?;
     m.add_class::<PyTrustEvidence>()?;
     m.add_class::<PyDecisionInput>()?;

@@ -2672,6 +2672,8 @@ Track retained execution, root API availability and graph participation separate
 
 Supplied choice ranking now binds the posterior, candidates and scientific seed independently of the session. Session look checks stay live. See the supplied decision benchmark for exact and sampled ranking comparisons.
 
+Direct distribution functionals now retain the support-checked law and contract. Tests compare all five functionals and source artifact bytes with the existing input route.
+
 **2. Present one public lifecycle.** These examples show the intended Python idiom.
 
 ```python

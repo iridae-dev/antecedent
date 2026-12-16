@@ -17,3 +17,15 @@ and the ranking, method and uncertainty flags before timing.
 The small pooled example benefits most. No material improvement over a fresh
 binding is evident in the two expensive rankings. Each run repeats the full
 calculation, with seed 13 for the pooled examples.
+
+## Distribution functionals
+
+The reference uses evaluate_functional with a prebuilt DecisionInput. The
+prepared route takes the same supported law directly. It costs more to bind
+than a single reference call. Use it when executing repeatedly. The two
+paths agree on result bits and exported source bytes.
+
+| Functional | Reference | Prepare | Prepare and run | Run |
+| --- | ---: | ---: | ---: | ---: |
+| Variance | 95.76 | 110.52 | 133.03 | 20.05 |
+| Quantile at 0.75 | 87.52 | 106.04 | 125.24 | 19.45 |

@@ -7,8 +7,10 @@ from timeit import repeat
 
 from antecedent import Execution
 from antecedent import choice_inference as ci
+from antecedent import composition as comp
 from antecedent.outcomes import require_success
 from test_choice_inference import _hierarchical, _hierarchical_session, study
+from test_composition import joint, joint_contract
 from test_prepared_choice_ranking import numerical
 
 
@@ -63,6 +65,19 @@ def main():
         ),
         numerical,
     )
+    law = joint(supported=(True, True, True))
+    source = comp.DecisionInput.from_distribution("law", law)
+    for name, functional in (
+        ("variance", comp.Functional.variance()),
+        ("quantile", comp.Functional.quantile(0.75)),
+    ):
+        request = (joint_contract(), "treat", functional)
+        bench(
+            name,
+            partial(comp.evaluate_functional, *request, source),
+            partial(comp.prepare_distribution_functional, *request, law),
+            lambda r: (r.value.hex(), bytes(r.source_artifact.export())),
+        )
 
 
 if __name__ == "__main__":

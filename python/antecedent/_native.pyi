@@ -9111,6 +9111,9 @@ def prepare_composition_evaluate(
     unsupported: str,
     weakest_support: str,
 ) -> tuple[PreparedComposition | None, str | None]: ...
+def prepare_distribution_functional(
+    contract_json: str, action_id: str, functional_json: str, input: DecisionInput
+) -> tuple[PreparedComposition | None, str | None]: ...
 def prepare_composition_functional(
     contract_json: str,
     action_id: str,

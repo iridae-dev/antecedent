@@ -448,7 +448,7 @@ and benchmarks establish equivalence.
 | `CompiledSuppliedClaimDecision`, `CompiledIdentifiedSetDecision` | `decision_robust.prepare` | Retained |
 | `CompiledContractDecision` | `Contract.prepare` and `prepare_evaluation` | Retained |
 | `CompiledDeclaredLawDecision` | `LawPlan.prepare` retains the graph. The decision consumes a law produced during execution. | Nested |
-| `CompiledDecisionFunctional` | Check direct distribution evaluation separately from the input functional. | Open |
+| `CompiledDecisionFunctional` | composition.prepare_distribution_functional checks support at intake and retains the source distribution and contract. | Retained |
 | `CompiledDecisionReliabilityAssessment`, `CompiledProducerCarrierAssessment`, `CompiledDecisionReliabilityDerivation`, `CompiledProducerCarrierDerivation`, `CompiledDecisionDrawsRanking`, `CompiledProducerCarrierRanking` | `decision_reliability.prepare` | Retained |
 | `CompiledIdentificationRepair` | `design.prepare(design.rank_studies, ...)` | Retained |
 | `CompiledStudyAdditionPlan` | `transport.advanced.prepare(plan_studies, ...)` | Retained |

@@ -1119,6 +1119,41 @@ def _prepare_supported(
     )
 
 
+def prepare_distribution_functional(
+    contract: Contract,
+    action_id: str,
+    functional: Functional,
+    source: JointDistributionArtifact,
+    *,
+    execution: Execution | None = None,
+) -> PreparedComposition[FunctionalValue]:
+    """Bind a supplied distribution through the checked support and provenance boundary.
+
+    The native decision evaluator verifies the joint law, coordinates and reading on
+    each run. Keep the resolved input for the independently replayable source artifact.
+    """
+    from .decision import _refuse_if_cancelled
+
+    policy = resolve_execution(execution)
+    _refuse_if_cancelled(policy, "before functional preparation")
+    resolved = _functional_source(contract, DecisionInput.from_distribution("law", source))
+    program, refusal = policy._call(
+        _native.prepare_distribution_functional,
+        json.dumps(contract._wire()),
+        _text(action_id, "action_id"),
+        json.dumps(functional._wire()),
+        resolved._native_value,
+    )
+    raise_refusal(refusal, _refusal_type)
+    assert program is not None
+    return PreparedComposition(
+        program,
+        partial(_render_functional, contract, action_id, functional, resolved),
+        evaluate_functional.__name__,
+        policy,
+    )
+
+
 def _prepare_functional(
     contract: Contract,
     action_id: str,
@@ -1433,6 +1468,7 @@ __all__ = [
     "check_atom_combination",
     "check_composition",
     "check_paired_draws",
+    "prepare_distribution_functional",
     "evaluate_functional",
     "evaluate_with_support",
     "prepare",
