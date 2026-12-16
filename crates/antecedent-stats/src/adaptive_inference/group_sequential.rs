@@ -138,9 +138,9 @@ fn check_fractions(fractions: &[f64]) -> Result<(), Error> {
 /// Continuation-region sub-density of the statistic at one look, on nodes.
 struct Stage {
     fraction: f64,
-    nodes: Vec<f64>,
-    weights: Vec<f64>,
-    density: Vec<f64>,
+    means: Vec<f64>,
+    masses: Vec<f64>,
+    sd: f64,
     mass: f64,
 }
 
@@ -180,18 +180,12 @@ impl<'a> Recursion<'a> {
                 }
             }
             Some(previous) => {
-                let dt = t - previous.fraction;
-                let sd = (dt / t).sqrt();
-                let ratio = (previous.fraction / t).sqrt();
-                let shift = self.drift * dt / t.sqrt();
+                let sd = previous.sd;
                 let mut continuing = 0.0;
-                for ((&u, &w), &g) in
-                    previous.nodes.iter().zip(&previous.weights).zip(&previous.density)
-                {
-                    let mean = u * ratio + shift;
+                for (&mean, &mass) in previous.means.iter().zip(&previous.masses) {
                     let upper = norm_cdf((critical - mean) / sd);
                     let lower = if both { norm_cdf((-critical - mean) / sd) } else { 0.0 };
-                    continuing += w * g * (upper - lower);
+                    continuing += mass * (upper - lower);
                 }
                 previous.mass - continuing
             }
@@ -234,28 +228,37 @@ impl<'a> Recursion<'a> {
                 nodes.iter().map(|&z| norm_pdf(z - mean)).collect()
             }
             Some(previous) => {
-                let dt = t - previous.fraction;
-                let sd = (dt / t).sqrt();
-                let ratio = (previous.fraction / t).sqrt();
-                let shift = self.drift * dt / t.sqrt();
+                let sd = previous.sd;
                 nodes
                     .iter()
                     .map(|&z| {
                         previous
-                            .nodes
+                            .means
                             .iter()
-                            .zip(&previous.weights)
-                            .zip(&previous.density)
-                            .map(|((&u, &w), &g)| {
-                                w * g * norm_pdf((z - (u * ratio + shift)) / sd) / sd
-                            })
+                            .zip(&previous.masses)
+                            .map(|(&mean, &mass)| mass * norm_pdf((z - mean) / sd) / sd)
                             .sum::<f64>()
                     })
                     .collect()
             }
         };
-        let mass = weights.iter().zip(&density).map(|(w, g)| w * g).sum();
-        self.stage = Some(Stage { fraction: t, nodes, weights, density, mass });
+        // A stage is only built when another look follows. Its transition
+        // is fixed across all bisections and all next-stage density nodes.
+        let next = self.fractions[k + 1];
+        let dt = next - t;
+        let sd = (dt / next).sqrt();
+        let ratio = (t / next).sqrt();
+        let shift = self.drift * dt / next.sqrt();
+        let mut means = nodes;
+        for u in &mut means {
+            *u = *u * ratio + shift;
+        }
+        let mut masses = weights;
+        for (w, g) in masses.iter_mut().zip(density) {
+            *w *= g;
+        }
+        let mass = masses.iter().sum();
+        self.stage = Some(Stage { fraction: t, means, masses, sd, mass });
         Ok(())
     }
 

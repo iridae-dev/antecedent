@@ -42,3 +42,10 @@ Wall microseconds, median over seven alternating pairs on this Mac unless noted.
 | retained-z3 | 3366 | 779 | 4.32× |
 | retained-z6 | 5256 | 995 | 5.28× |
 | retained-z12 | 11596 | 1539 | 7.53× |
+| **7. prepare fixed Gaussian transitions for each monitoring look** | | | |
+| three-obrien_fleming_type-boundary | 1117 | 965 | 1.16× |
+| three-obrien_fleming_type-cross | 2608 | 2219 | 1.18× |
+| three-obrien_fleming_type-inference | 117147 | 101719 | 1.15× |
+| three-pocock_type-boundary | 989 | 936 | 1.06× |
+| three-pocock_type-cross | 2415 | 2014 | 1.20× |
+| three-pocock_type-inference | 103685 | 94804 | 1.09× |
