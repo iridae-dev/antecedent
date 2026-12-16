@@ -44,7 +44,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from inspect import signature
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Generic, Literal, ParamSpec, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Generic, Literal, ParamSpec, TypeVar, cast, overload
 
 if TYPE_CHECKING:
     from .scientific_bridge import IdentifiedSetImage
@@ -1080,26 +1080,32 @@ class IdentifiedUtility:
         An outer enclosure by interval arithmetic: sharp when each input appears
         once in the utility, and possibly wider when one appears twice.
         """
-        from .scientific_bridge import IdentifiedSetImage
-
-        action = next((a for a in contract.contract.actions if a.id == action_id), None)
-        intervals = []
-        for index, value in enumerate(inputs):
-            if isinstance(value, IdentifiedSetImage):
-                if action is not None and (
-                    index >= len(action.quantities) or action.quantities[index] != value.quantity
-                ):
-                    raise CausalValueError(
-                        f"bridge image coordinate does not match input {index} of action {action_id!r}"
-                    )
-                intervals.append((value.lower, value.upper))
-            else:
-                lo, hi = value
-                intervals.append((float(lo), float(hi)))
+        intervals = _utility_inputs(contract, action_id, inputs)
         bounds, refusal = _interval(contract._declaration(), action_id, intervals)
         raise_refusal(refusal, DecisionRefusal)
         assert bounds is not None
         return cls(action_id, bounds[0], bounds[1], tuple(hard_exclusions), support)
+
+    @classmethod
+    def prepare(
+        cls,
+        contract: AdmissibleContract,
+        action_id: str,
+        inputs: Sequence[tuple[float, float] | IdentifiedSetImage],
+        *,
+        hard_exclusions: Sequence[str] = (),
+        support: Support | None = None,
+    ) -> PreparedUtilityInterval:
+        """Bind input intervals and coordinates before computing a utility enclosure."""
+        intervals = _utility_inputs(contract, action_id, inputs)
+        program, refusal = _native.prepare_utility_interval(
+            contract._declaration(), action_id, intervals
+        )
+        raise_refusal(refusal, DecisionRefusal)
+        assert program is not None
+        if support is not None:
+            support = replace(support, per_input=MappingProxyType(dict(support.per_input)))
+        return PreparedUtilityInterval(program, action_id, tuple(hard_exclusions), support)
 
     def _wire(self) -> dict[str, Any]:
         return {
@@ -1109,6 +1115,48 @@ class IdentifiedUtility:
             "hard_exclusions": list(self.hard_exclusions),
             "support": None if self.support is None else self.support._wire(),
         }
+
+
+def _utility_inputs(
+    contract: AdmissibleContract,
+    action_id: str,
+    inputs: Sequence[tuple[float, float] | IdentifiedSetImage],
+) -> list[tuple[float, float]]:
+    from .scientific_bridge import IdentifiedSetImage
+
+    action = next((a for a in contract.contract.actions if a.id == action_id), None)
+    intervals = []
+    for index, value in enumerate(inputs):
+        if isinstance(value, IdentifiedSetImage):
+            if action is not None and (
+                index >= len(action.quantities) or action.quantities[index] != value.quantity
+            ):
+                raise CausalValueError(
+                    f"bridge image coordinate does not match input {index} of action {action_id!r}"
+                )
+            intervals.append((value.lower, value.upper))
+        else:
+            lo, hi = value
+            intervals.append((float(lo), float(hi)))
+    return intervals
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedUtilityInterval:
+    """An action and its fixed input intervals, with the original support declaration."""
+
+    _program: _native.PreparedUtilityInterval
+    _action: str
+    _exclusions: tuple[str, ...]
+    _support: Support | None
+
+    def run(self, *, execution: Execution | None = None) -> IdentifiedUtility:
+        """Compute the native outer enclosure using the contract's interval arithmetic."""
+        call = self._program.run
+        bounds, refusal = call() if execution is None else resolve_execution(execution)._call(call)
+        raise_refusal(refusal, DecisionRefusal)
+        assert bounds is not None
+        return IdentifiedUtility(self._action, *bounds, self._exclusions, self._support)
 
 
 @dataclass(frozen=True, slots=True)
@@ -1356,15 +1404,29 @@ def _prepare_claims(
     return PreparedDecision(program, render, "robust")
 
 
+@overload
+def prepare(
+    operation: Callable[_Args, IdentifiedUtility], /, *args: _Args.args, **kwargs: _Args.kwargs
+) -> PreparedUtilityInterval: ...
+
+
+@overload
 def prepare(
     operation: Callable[_Args, Outcome[_Result]], /, *args: _Args.args, **kwargs: _Args.kwargs
-) -> PreparedDecision[_Result]:
+) -> PreparedDecision[_Result]: ...
+
+
+def prepare(
+    operation: Callable[..., Any], /, *args: Any, **kwargs: Any
+) -> PreparedDecision[Any] | PreparedUtilityInterval:
     """Bind the arguments of a supplied-claim or identified-set decision before scoring.
 
     For example, ``prepare(graph_dependent, contract, claims).run()`` returns the
     same outcome type as ``graph_dependent(contract, claims)``. Study-bound joint
     scenarios use :func:`compile_robust_decision`.
     """
+    if operation == IdentifiedUtility.from_inputs:
+        return IdentifiedUtility.prepare(*args, **kwargs)
     if not any(
         operation is choice
         for choice in (
@@ -1387,10 +1449,7 @@ def prepare(
         )
         raise_refusal(refusal, DecisionRefusal)
         assert program is not None
-        return cast(
-            PreparedDecision[_Result],
-            PreparedDecision(program, _identified_result, "identified_sets"),
-        )
+        return PreparedDecision(program, _identified_result, "identified_sets")
     if operation is robust:
         plan = _prepare_claims(**values)
     else:
@@ -1403,11 +1462,12 @@ def prepare(
             elif operation is weighted_atoms:
                 kind = "weighted_graph_posterior"
             plan = _prepare_claims(contract, values["claims"], kind=kind, **values["kwargs"])
-    return cast(PreparedDecision[_Result], replace(plan, _operation=operation.__name__))
+    return replace(plan, _operation=operation.__name__)
 
 
 __all__ = [
     "PreparedDecision",
+    "PreparedUtilityInterval",
     "prepare",
     "RESULT_LINK_ID",
     "ActionRobustness",

@@ -1135,6 +1135,18 @@ fn identified_utility_interval(
     action_id: &str,
     intervals: Vec<(f64, f64)>,
 ) -> PyResult<IntervalOrRefusal> {
+    match prepare_utility_interval(declaration_json, action_id, intervals)? {
+        (Some(plan), _) => plan.run(),
+        (None, refusal) => Ok((None, refusal)),
+    }
+}
+
+#[pyfunction]
+fn prepare_utility_interval(
+    declaration_json: &str,
+    action_id: &str,
+    intervals: Vec<(f64, f64)>,
+) -> PyResult<(Option<PreparedUtilityInterval>, Option<String>)> {
     crate::catch_ffi(|| {
         check_size(declaration_json)?;
         let contract = match admissible_contract_from_json_refusal_within(
@@ -1157,21 +1169,41 @@ fn identified_utility_interval(
         }]);
         let program =
             compile_identified_set_decision(contract, carrier, &ctx).map_err(crate::py_err)?;
-        Ok(match program.utilities(&ctx) {
-            Ok(utilities) => {
-                let set = &utilities[0].utility;
-                (Some((set.lower, set.upper)), None)
-            }
-            Err(TerminalError::Kernel(error)) => {
-                (None, Some(external_refusal_json(&error.to_refusal())))
-            }
-            Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
-        })
+        Ok((
+            Some(PreparedUtilityInterval { program, declaration_len: declaration_json.len() }),
+            None,
+        ))
     })
 }
 
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedUtilityInterval {
+    program: CompiledIdentifiedSetDecision,
+    declaration_len: usize,
+}
+
+#[pymethods]
+impl PreparedUtilityInterval {
+    fn run(&self) -> PyResult<IntervalOrRefusal> {
+        crate::catch_ffi(|| {
+            check_decision_len(self.declaration_len)?;
+            Ok(match self.program.utilities(&decision_context()) {
+                Ok(utilities) => {
+                    let set = &utilities[0].utility;
+                    (Some((set.lower, set.upper)), None)
+                }
+                Err(TerminalError::Kernel(error)) => {
+                    (None, Some(external_refusal_json(&error.to_refusal())))
+                }
+                Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+            })
+        })
+    }
+}
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     compiled_scenarios::register(m)?;
+    m.add_class::<PreparedUtilityInterval>()?;
+    m.add_function(wrap_pyfunction!(prepare_utility_interval, m)?)?;
     m.add_class::<PreparedContractDecision>()?;
     m.add_function(wrap_pyfunction!(prepare_decision_law, m)?)?;
     m.add_function(wrap_pyfunction!(prepare_decision_means, m)?)?;

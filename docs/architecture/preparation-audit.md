@@ -172,7 +172,13 @@ and rechecks the declaration budget, source-backed means and cancellation.
 Only aligned joint draws can export a decision artifact. The distinct
 Rust compiler for accepted preferences still needs a Python parity audit.
 
-Interval construction requires its own lifecycle check.
+For interval inputs, `decision_robust.IdentifiedUtility.prepare(contract,
+action_id, inputs)` binds the same action and coordinate-checked intervals
+as `IdentifiedUtility.from_inputs`. The module's `prepare` also accepts that
+constructor. Each run recomputes the original outer enclosure using
+`CompiledIdentifiedSetDecision::utilities` and returns an identified
+utility with its hard exclusions and support. This step does not choose
+an action or turn interval information into a probability law.
 
 ### Graph imputation with declared support
 

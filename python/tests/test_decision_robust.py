@@ -795,3 +795,31 @@ def test_prepared_identified_sets_recompute_from_fixed_utilities():
         assert json.dumps(result.to_dict(), sort_keys=True, allow_nan=False) == json.dumps(
             expected.to_dict(), sort_keys=True, allow_nan=False
         )
+
+
+def test_prepared_input_interval_owns_support_and_repeats_refusals():
+    from antecedent import Execution, ResourceLimits
+    from antecedent.errors import CausalResourceError
+
+    dr = decision_robust
+    contract = _contract()
+    inputs = [(-2.75, 4.25)]
+    labels = {("A", 0): "weak_overlap"}
+    exclusions = ["unsafe"]
+    options = dict(support=dr.Support(per_input=labels), hard_exclusions=exclusions)
+    expected = dr.IdentifiedUtility.from_inputs(contract, "A", inputs, **options)._wire()
+    plan = dr.prepare(dr.IdentifiedUtility.from_inputs, contract, "A", inputs, **options)
+    inputs.clear()
+    exclusions.clear()
+    labels.clear()
+    with pytest.raises(CausalResourceError):
+        plan.run(execution=Execution(limits=ResourceLimits(memory_bytes=1)))
+    for _ in range(2):
+        assert json.dumps(plan.run()._wire(), sort_keys=True) == json.dumps(
+            expected, sort_keys=True
+        )
+    unknown = dr.IdentifiedUtility.prepare(contract, "ghost", [(0.0, 1.0)])
+    for _ in range(2):
+        with pytest.raises(decision.DecisionRefusal) as refused:
+            unknown.run()
+        assert refused.value.detail == reason_details.decision_adapters.UNKNOWN_ACTION

@@ -1128,3 +1128,17 @@ finite JSON body and exported bytes for joint-law decisions outside
 timing. Every run repeats the scoring and structural checks. Fresh
 timings increased by up to 6.5% for means. Tests cover both cancellation
 details, resource refusal, retries and the restrictions on export.
+
+### Identified utility interval
+
+Run `workflow_hotspots/python_utility_interval.py` in the same environment
+as the trade-off benchmark. Median µs for 31 preparations and 101
+alternating pairs. The 31317a6d5a binding measured 42.3 µs fresh for a
+single input interval. Preparation took 40.5 µs, a fresh call 45.1 µs
+and repeated native enclosure 5.7 µs (7.96×). The fresh call regressed
+6.7%. This small example chiefly measures the cost of binding a contract.
+The complete finite JSON utility matched the previous binding.
+
+The combined decision suite passed 342 tests with one measurement-only
+case deselected. Checks include mutable inputs, retained support labels,
+hard exclusions, resource refusal and repeated unknown-action errors.
