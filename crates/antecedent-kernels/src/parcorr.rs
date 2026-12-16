@@ -185,17 +185,11 @@ fn pearson_floored(x: &[f64], y: &[f64], floors: Option<(f64, f64)>) -> Option<f
     let nf = n as f64;
     let mx = column_mean(x);
     let my = column_mean(y);
-    let mut cxx = CompensatedSum::default();
-    let mut cyy = CompensatedSum::default();
-    let mut cxy = CompensatedSum::default();
-    for i in 0..n {
-        let dx = x[i] - mx;
-        let dy = y[i] - my;
-        cxx.add(dx * dx);
-        cyy.add(dy * dy);
-        cxy.add(dx * dy);
-    }
-    let (cxx, cyy, cxy) = (cxx.total(), cyy.total(), cxy.total());
+    let [cxx, cyy, cxy] = CompensatedSum::parallel_totals(x.iter().zip(y).map(|(&a, &b)| {
+        let dx = a - mx;
+        let dy = b - my;
+        [dx * dx, dy * dy, dx * dy]
+    }));
     // When the mean is close to the precision of the observations, subtract an
     // observed origin before computing it. This retains fractional centered means
     // that cannot be represented at the original offset.

@@ -1,0 +1,18 @@
+# Ordered numerical reductions
+
+Baseline bd86ef7ae0. The [native scaling sweep](native-scaling-results.md) and [PCMCI results](README.md) motivate the [partial correlation probe](partial_queries.rs). Repeat follows the native sweep design at 4,096 rows and 64 queries. Distinct uses 96 unique pairs at 2,000 rows, frame reuses an immutable session for the same queries, and single uses one 4,096-row query. Odd tests remainder lanes. Extreme includes constants, offsets and very small and large inputs. Z denotes conditioning width. Times cover two warm batches (32 calls for single) in portable mode. Both native and portable outputs are compared before and after timing, including undefined results.
+
+The original Pearson implementation overflowed its stack on small nonconstant inputs around 1e-200. Squared deviations vanished and repeated translation by zero made no progress. Commit 65bca14152 sends that case through existing rescaling and tests against a perfectly correlated series. The crashing case has no baseline result. The paired extreme fixture uses 1e-150 for that column. The fix is separate from the performance count.
+
+## Incremental measurements
+
+Wall microseconds, median over seven alternating pairs on this Mac unless noted. Selected paths only. Each change compares all cases in its probe against baseline output bytes. Stage ratios overlap.
+
+| Workload | Before µs | After µs | Ratio |
+| --- | ---: | ---: | ---: |
+| **1. interleave compensated Pearson moments with overflow replay** | | | |
+| frame-z0 | 3139 | 2307 | 1.36× |
+| frame-z1 | 3430 | 2515 | 1.36× |
+| frame-z3 | 3994 | 2804 | 1.42× |
+| frame-z6 | 4767 | 3573 | 1.33× |
+| frame-z12 | 6677 | 6589 | 1.01× |

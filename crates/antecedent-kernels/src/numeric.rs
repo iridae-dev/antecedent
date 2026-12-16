@@ -266,6 +266,11 @@ impl CompensatedSum {
             self.scale += 1;
             next = self.total + scaled_value;
         }
+        self.finish_add(scaled_value, next);
+    }
+
+    #[inline]
+    const fn finish_add(&mut self, scaled_value: f64, next: f64) {
         self.correction += if self.total.abs() >= scaled_value.abs() {
             (self.total - next) + scaled_value
         } else {
@@ -298,6 +303,33 @@ impl CompensatedSum {
             acc.add(value);
         }
         acc.total()
+    }
+
+    /// Interleave independent ordered reductions. The iterator must
+    /// reproduce the same terms when cloned for an overflow replay.
+    #[inline]
+    pub(crate) fn parallel_totals<const N: usize>(
+        values: impl Iterator<Item = [f64; N]> + Clone,
+    ) -> [f64; N] {
+        let mut sums = [Self::default(); N];
+        for row in values.clone() {
+            for (sum, value) in sums.iter_mut().zip(row) {
+                sum.finish_add(value, sum.total + value);
+            }
+        }
+        let totals = sums.map(Self::total);
+        // Once an unscaled partial sum becomes non-finite, IEEE addition
+        // cannot make it finite again. Replay with the scaling path.
+        if totals.iter().all(|v| v.is_finite()) {
+            return totals;
+        }
+        sums = [Self::default(); N];
+        for row in values {
+            for (sum, value) in sums.iter_mut().zip(row) {
+                sum.add(value);
+            }
+        }
+        sums.map(Self::total)
     }
 }
 
@@ -809,6 +841,17 @@ mod tests {
         }
     }
     use super::*;
+
+    #[test]
+    fn interleaved_sums_replay_overflow_without_losing_tiny_terms() {
+        let m = f64::MAX;
+        let t = f64::from_bits(1);
+        let rows = [[m, 1.0, t], [m, t, -t], [t, -1.0, m], [-m, 2.0, -m], [-m, -2.0, t]];
+        let sums = CompensatedSum::parallel_totals(rows.into_iter());
+        for (i, total) in sums.into_iter().enumerate() {
+            assert_eq!(total.to_bits(), CompensatedSum::of(rows.iter().map(|r| r[i])).to_bits());
+        }
+    }
 
     #[test]
     fn compensated_sum_survives_overflowing_partial_total() {
