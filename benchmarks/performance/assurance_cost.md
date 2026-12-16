@@ -38,3 +38,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | support-prefix-16 | 310 | 162 | 1.91× |
 | support-prefix-64 | 754 | 158 | 4.77× |
 | support-prefix-65536 | 3990 | 4 | 997.50× |
+| **7. advance strided marginal cursors once per trailing run** | | | |
+| cold-skip-16 | 491 | 340 | 1.44× |
+| cold-skip-64 | 1030 | 495 | 2.08× |
+| cold-skip-65536 | 10215 | 1699 | 6.01× |

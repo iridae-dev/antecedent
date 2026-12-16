@@ -919,9 +919,19 @@ fn compute_marginal(law: &ExactDiscreteLaw, axes: &[usize]) -> Arc<[f64]> {
         return sums.into_iter().map(CompensatedSum::total).collect();
     }
     let mut cursors: Vec<AxisCursor> = axes.iter().map(|a| AxisCursor::new(law, *a)).collect();
-    for p in law.probabilities.iter() {
+    // Every selected stride is a multiple of the shortest one. Advance
+    // cursors in units of that run, even for reordered or repeated axes.
+    let run = cursors.iter().map(|c| c.stride).min().unwrap_or(1);
+    for cursor in &mut cursors {
+        cursor.stride /= run;
+        cursor.left = cursor.stride;
+    }
+    for values in law.probabilities.chunks_exact(run) {
         let cell = cursors.iter().fold(0usize, |cell, c| cell * c.len + c.level);
-        sums[cell].add(*p);
+        let sum = &mut sums[cell];
+        for &p in values {
+            sum.add(p);
+        }
         for cursor in &mut cursors {
             cursor.advance();
         }
