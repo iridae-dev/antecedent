@@ -3840,10 +3840,42 @@
       "candidate": true
     },
     {
+      "id": "propagation_chain.declared_law_aggregate",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no provenance: no provenance record names this capability or its modules"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "propagation_chain.declared_law_attribution",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no provenance: no provenance record names this capability or its modules"
+      ],
+      "candidate": true
+    },
+    {
       "id": "propagation_chain.declared_law_decision",
       "status": "not_supported",
       "missing_evidence": [
         "flagged: propagation_chain.declared_law_decision: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "propagation_chain.declared_law_model_interval",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no provenance: no provenance record names this capability or its modules"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "propagation_chain.declared_law_stacking",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no provenance: no provenance record names this capability or its modules"
       ],
       "candidate": true
     },
@@ -8177,7 +8209,11 @@
     "capability:propagation_chain.decision_robust_verdicts": "flagged",
     "capability:propagation_chain.decision_scenario_claims": "flagged",
     "capability:propagation_chain.decision_structural_policy": "flagged",
+    "capability:propagation_chain.declared_law_aggregate": "owed",
+    "capability:propagation_chain.declared_law_attribution": "owed",
     "capability:propagation_chain.declared_law_decision": "owed",
+    "capability:propagation_chain.declared_law_model_interval": "owed",
+    "capability:propagation_chain.declared_law_stacking": "owed",
     "capability:propagation_chain.evidence_ledger_dependence_range": "flagged",
     "capability:propagation_chain.evidence_ledger_equal_study_gaussian": "flagged",
     "capability:propagation_chain.evidence_ledger_hierarchical_borrowing": "flagged",

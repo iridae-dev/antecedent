@@ -3008,6 +3008,7 @@ Status: `[ ]` · Depends on: none · Blocks: V-11
   and recheck fixes in the normal engineering lane.
 - **Extends.** `scripts/test.sh engineering`, `scripts/gate_compiled_path.py`, and the test
   registry and generated support indexes they use.
+- Progress: Regenerated the embedded admission and measurement tables for four missing declared-law capabilities from the compiled unit index. The added units are unsupported pending evidence. No verification or measurement was earned.
 
 ### V-11 Re-earn identity, fuzz and adversarial evidence
 
