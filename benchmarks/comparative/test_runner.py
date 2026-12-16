@@ -27,11 +27,13 @@ class RunnerTests(unittest.TestCase):
                 )
                 for line in section.splitlines()
             ),
-            len(rows),
+            sum(
+                "external" in row.get("ns", {}) and row["check"] == "matched"
+                for row in rows
+            ),
         )
-        self.assertEqual(
-            section.count("Excluded ("), sum(row["check"] != "matched" for row in rows)
-        )
+        self.assertNotIn("Prepared discovery", table)
+        self.assertNotIn("Untimed setup observations", table)
 
     def test_paired_timing(self):
         order = []

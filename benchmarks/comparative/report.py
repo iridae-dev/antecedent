@@ -27,13 +27,8 @@ def scaling_tables(rows):
     for title, description, group in [
         (
             "Fresh graph searches",
-            "Four paired rounds on 1,000 observations. PC and FCI use causal-learn. PCMCI uses Tigramite. Disagreement on endpoints or lagged links excludes a comparison.",
+            "Four paired rounds on 1,000 observations. PC and FCI use causal-learn. PCMCI uses Tigramite. All three latent FCI fixtures were excluded because endpoints differed.",
             "fresh",
-        ),
-        (
-            "Prepared discovery",
-            "Six searches on 1,000 observations, checked against fresh execution. The conditioning cap limits the maximum number of variables in a conditioning set. These are Antecedent-only measurements.",
-            "prepared",
         ),
         (
             "Kalman filtering and smoothing",
@@ -59,6 +54,8 @@ def scaling_tables(rows):
                 rule += "---:|---|"
             lines.extend([header, rule])
         for row in rows:
+            if row["check"] != "matched" or "external" not in row["ns"]:
+                continue
             kind, *params = row["case"].split()
             if ("kalman" if kind == "kalman" else row["path"]) != group:
                 continue
@@ -77,25 +74,19 @@ def scaling_tables(rows):
                 else:
                     label = f"PC · {kind}"
                 cells = [label, args["p"], args["depth"], str(row["edges"])]
-            if row["check"] != "matched":
-                cells.extend(["—", "—", f"Excluded ({row['check']})"])
-            else:
-                times = row["ns"]
-                ours = times["antecedent"]
-                cells.append(f"{median(ours) / 1e6:,.3f}")
-                if group != "prepared":
-                    other = times["external"]
-                    ratio = median(b / a for a, b in zip(ours, other, strict=True))
-                    speed = (
-                        "tie"
-                        if ratio == 1
-                        else (
-                            f"{ratio:.2f}× faster"
-                            if ratio > 1
-                            else f"{1 / ratio:.2f}× slower"
-                        )
-                    )
-                    cells.extend([f"{median(other) / 1e6:,.3f}", speed])
+            ours = row["ns"]["antecedent"]
+            other = row["ns"]["external"]
+            ratio = median(b / a for a, b in zip(ours, other, strict=True))
+            speed = (
+                "tie"
+                if ratio == 1
+                else (
+                    f"{ratio:.2f}× faster" if ratio > 1 else f"{1 / ratio:.2f}× slower"
+                )
+            )
+            cells.extend(
+                [f"{median(ours) / 1e6:,.3f}", f"{median(other) / 1e6:,.3f}", speed]
+            )
             lines.append("| " + " | ".join(cells) + " |")
     return lines
 
@@ -114,7 +105,7 @@ def render(report, scaling=None):
     ]
     if scaling:
         lines[2:2] = [
-            "[Fresh graph searches](#fresh-graph-searches) · [Prepared discovery](#prepared-discovery) · [Kalman filtering and smoothing](#kalman-filtering-and-smoothing)",
+            "[Fresh graph searches](#fresh-graph-searches) · [Kalman filtering and smoothing](#kalman-filtering-and-smoothing)",
             "",
         ]
     versions = {k.lower(): v for k, v in report["versions"].items()}
@@ -177,30 +168,6 @@ def render(report, scaling=None):
             f"| {row['case']} | {row['rows']} | {external} {versions[external.lower()]} | "
             + " | ".join(cells)
             + " |"
-        )
-    lines.extend(
-        [
-            "",
-            "## Untimed setup observations",
-            "",
-            "These single measurements in milliseconds describe setup on this run. They are less stable than the repeated execution medians. Rust times Study::prepare after declaration or forecast artifact consumption. Python times binding and, for deferred studies, the first estimate separately. A dash means that stage was not measured.",
-            "",
-            "| Workload | n | Rust setup | Python prepare | Python first execution |",
-            "|---|---:|---:|---:|---:|",
-        ]
-    )
-    for row in report["results"]:
-        if row["rust_path"] == "operation":
-            continue
-        py = row["python_setup_ms"]
-        cells = (
-            f"{py['declaration']:.4f} | "
-            + (f"{py['first_execution']:.4f}" if "first_execution" in py else "—")
-            if py
-            else "— | —"
-        )
-        lines.append(
-            f"| {row['case']} | {row['rows']} | {row['rust_setup_ms']:.4f} | {cells} |"
         )
     return "\n".join(lines) + "\n"
 

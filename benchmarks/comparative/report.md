@@ -1,6 +1,6 @@
 # External baseline vs fresh and prepared Antecedent execution
 
-[Fresh graph searches](#fresh-graph-searches) · [Prepared discovery](#prepared-discovery) · [Kalman filtering and smoothing](#kalman-filtering-and-smoothing)
+[Fresh graph searches](#fresh-graph-searches) · [Kalman filtering and smoothing](#kalman-filtering-and-smoothing)
 
 Each cell shows median milliseconds (speed relative to baseline). Lower times and higher multiples are faster. Each factor is the median of the paired baseline time divided by the implementation time. ✅ marks the lowest median time in each row. A dash means no separate prepared path was measured.
 
@@ -48,7 +48,7 @@ These exploratory Python runs use one seeded dataset per configuration. They are
 
 ### Fresh graph searches
 
-Four paired rounds on 1,000 observations. PC and FCI use causal-learn. PCMCI uses Tigramite. Disagreement on endpoints or lagged links excludes a comparison.
+Four paired rounds on 1,000 observations. PC and FCI use causal-learn. PCMCI uses Tigramite. All three latent FCI fixtures were excluded because endpoints differed.
 
 | Search | Variables | Conditioning cap | Edges | Antecedent (ms) | External (ms) | Antecedent speed |
 |---|---:|---:|---:|---:|---:|---|
@@ -56,39 +56,10 @@ Four paired rounds on 1,000 observations. PC and FCI use causal-learn. PCMCI use
 | PC · sparse | 25 | 23 | 24 | 2.876 | 157.610 | 54.81× faster |
 | PC · sparse | 50 | 48 | 49 | 8.489 | 721.534 | 85.09× faster |
 | PC · sparse | 100 | 98 | 99 | 134.621 | 5,007.549 | 37.02× faster |
-| FCI · hidden causes = 1 | 10 | 2 | 12 | — | — | Excluded (different endpoints) |
-| FCI · hidden causes = 3 | 10 | 2 | 11 | — | — | Excluded (different endpoints) |
-| FCI · hidden causes = 6 | 10 | 2 | 16 | — | — | Excluded (different endpoints) |
 | PCMCI · max lag 1 | 10 | 2 | 9 | 1.935 | 61.483 | 31.54× faster |
 | PCMCI · max lag 3 | 10 | 2 | 9 | 4.187 | 188.977 | 44.27× faster |
 | PCMCI · max lag 6 | 10 | 2 | 12 | 7.379 | 386.149 | 52.58× faster |
 | PCMCI · max lag 12 | 10 | 2 | 14 | 13.932 | 766.040 | 54.71× faster |
-
-### Prepared discovery
-
-Six searches on 1,000 observations, checked against fresh execution. The conditioning cap limits the maximum number of variables in a conditioning set. These are Antecedent-only measurements.
-
-| Search | Variables | Conditioning cap | Edges | Antecedent (ms) |
-|---|---:|---:|---:|---:|
-| PC · sparse | 10 | 2 | 9 | 0.410 |
-| PC · dense | 10 | 2 | 13 | 0.556 |
-| PC · sparse | 25 | 2 | 24 | 1.685 |
-| PC · dense | 25 | 2 | 62 | 5.167 |
-| PC · sparse | 50 | 2 | 49 | 6.786 |
-| PC · dense | 50 | 2 | 192 | 39.445 |
-| PC · sparse | 100 | 2 | 99 | 124.378 |
-| PC · dense | 100 | 2 | 541 | 3,666.441 |
-| PC · dense | 25 | 0 | 219 | 1.377 |
-| PC · dense | 25 | 1 | 101 | 3.055 |
-| PC · dense | 25 | 3 | 57 | 6.102 |
-| PC · dense | 25 | 4 | 56 | 7.385 |
-| FCI · hidden causes = 1 | 10 | 2 | 12 | 0.761 |
-| FCI · hidden causes = 3 | 10 | 2 | 11 | 0.824 |
-| FCI · hidden causes = 6 | 10 | 2 | 16 | 1.237 |
-| PCMCI · max lag 1 | 10 | 2 | 9 | 1.221 |
-| PCMCI · max lag 3 | 10 | 2 | 9 | 3.319 |
-| PCMCI · max lag 6 | 10 | 2 | 12 | 6.524 |
-| PCMCI · max lag 12 | 10 | 2 | 14 | 12.621 |
 
 ### Kalman filtering and smoothing
 
@@ -150,34 +121,3 @@ Factors use the median within-round ratio. Parentheses count rounds won by Antec
 | lingam | 10000 | lingam 1.12.2 | 1.34× faster (120/120) | 1.40× faster (120/120) | 1.42× faster (120/120) | 1.45× faster (120/120) |
 | forecast | 1000 | hierarchicalforecast 1.5.3 | 1.77× slower (1/120) | 1.02× faster (72/120) | 1.14× slower (17/120) | 2.42× faster (120/120) |
 | forecast | 10000 | hierarchicalforecast 1.5.3 | 1.06× slower (33/120) | 1.29× faster (120/120) | 1.19× faster (115/120) | 1.75× faster (120/120) |
-
-## Untimed setup observations
-
-These single measurements in milliseconds describe setup on this run. They are less stable than the repeated execution medians. Rust times Study::prepare after declaration or forecast artifact consumption. Python times binding and, for deferred studies, the first estimate separately. A dash means that stage was not measured.
-
-| Workload | n | Rust setup | Python prepare | Python first execution |
-|---|---:|---:|---:|---:|
-| intervention | 1000 | 0.3958 | 0.1717 | — |
-| intervention | 10000 | 0.5362 | 0.0544 | — |
-| counterfactual | 1000 | 0.3991 | 0.0465 | — |
-| counterfactual | 10000 | 0.5624 | 0.0597 | — |
-| pcmci | 1000 | 0.4655 | 0.6042 | — |
-| pcmci | 10000 | 0.7745 | 0.7116 | — |
-| ges | 1000 | 0.4560 | 0.3967 | — |
-| ges | 10000 | 0.7610 | 0.5967 | — |
-| fci | 1000 | 0.4659 | 0.4790 | — |
-| fci | 10000 | 0.7450 | 0.6257 | — |
-| mediation | 1000 | 0.6109 | 6.3414 | 44.2675 |
-| mediation | 10000 | 0.8536 | 1.0857 | 3.1614 |
-| pc | 1000 | 0.4629 | 0.4290 | — |
-| pc | 10000 | 0.7092 | 0.6197 | — |
-| adjustment | 1000 | 0.7139 | 2.1695 | 2.2981 |
-| adjustment | 10000 | 1.2011 | 1.5728 | 2.2454 |
-| aipw | 1000 | 1.3422 | 1.5289 | 3.0337 |
-| aipw | 10000 | 6.9365 | 1.3977 | 10.0650 |
-| survival | 1000 | 0.5660 | 1.2310 | 1.3407 |
-| survival | 10000 | 1.1154 | 1.5885 | 1.4877 |
-| lingam | 1000 | 0.4573 | 0.6025 | — |
-| lingam | 10000 | 0.7854 | 0.7761 | — |
-| forecast | 1000 | 0.3001 | 0.1982 | — |
-| forecast | 10000 | 0.3242 | 0.1549 | — |
