@@ -43,6 +43,10 @@ if family == "predict":
     body += "fn empirical(draws:&Vec<f64>, y:&f64, form: EnsembleCrpsForm)->Result<f64,()> {"
     body += s[s.index("{", start)+1:s.index("\n            }", start)] + "}"
     (dest / "predict_body.rs").write_text(body)
+if family == "latent":
+    extra.extend(["--extern", "antecedent_stats=target/release/libantecedent_stats.rlib"])
+    s = read("crates/antecedent-stats/src/measurement_error/latent_class.rs")
+    (dest / "latent_body.rs").write_text(s[s.index("use antecedent_core"):])
 main = dest / (family + ".rs")
 main.write_bytes((here / ("frontier_" + family + ".rs")).read_bytes())
 subprocess.run(["rustc", "--edition", "2024", "-O", "-C", "lto=thin", "-Adead_code", "-Aunused_imports", main,

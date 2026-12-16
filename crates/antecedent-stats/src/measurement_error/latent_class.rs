@@ -217,27 +217,28 @@ fn m_step(data: &LatentClassData<'_>, layout: &Layout, resp: &[f64]) -> Params {
         *p /= norm;
     }
     let mut theta = vec![0.0; layout.slots * j * c];
+    // Visit each coding once per unit. Each histogram still receives
+    // contributions in unit order and then coding order for shared laws.
+    let first = layout.first_free_level();
+    for (codes, weights) in data.codings.chunks_exact(k).zip(resp.chunks_exact(j)) {
+        for (coding, &category) in codes.iter().enumerate() {
+            let slot = layout.slot(coding);
+            for (level, &r) in weights.iter().enumerate().skip(first) {
+                theta[layout.at(slot, level, usize::from(category))] += r;
+            }
+        }
+    }
     for slot in 0..layout.slots {
-        for level in 0..j {
-            if let Some(fixed) = layout.pinned.as_ref().filter(|_| level == 0) {
-                for m in 0..c {
-                    theta[layout.at(slot, 0, m)] = fixed[m];
-                }
-                continue;
-            }
-            let mut counts = vec![0.0; c];
-            for i in 0..n {
-                let r = resp[i * j + level];
-                for coding in 0..k {
-                    if layout.slot(coding) == slot {
-                        counts[usize::from(data.codings[i * k + coding])] += r;
-                    }
-                }
-            }
+        if let Some(fixed) = &layout.pinned {
+            let offset = layout.at(slot, 0, 0);
+            theta[offset..offset + c].copy_from_slice(fixed);
+        }
+        for level in first..j {
+            let offset = layout.at(slot, level, 0);
+            let counts = &mut theta[offset..offset + c];
             let sum: f64 = counts.iter().sum();
-            for m in 0..c {
-                theta[layout.at(slot, level, m)] =
-                    if sum > 0.0 { counts[m] / sum } else { 1.0 / c as f64 };
+            for count in counts {
+                *count = if sum > 0.0 { *count / sum } else { 1.0 / c as f64 };
             }
         }
     }

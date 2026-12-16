@@ -77,3 +77,15 @@ The [scoring probe](frontier_predict.rs) uses 8,192 draws with ties, in a modula
 | ordered-empirical | 1671 | 1115 | 1.50× |
 | **12. interleave centered pair and absolute deviations for ensemble scores** | | | |
 | fair | 4048 | 2030 | 1.99× |
+
+## Latent measurement models
+
+The [repeated-coding probe](frontier_latent.rs) runs two starts per fit with seed 1 and at most 120 iterations. Binary has 4,096 units and five codings. Ordinal uses 2,048 units, three classes and 12 codings. Shared uses 4,096 units, three classes and 20 exchangeable codings. Pinned uses two binary codings for 4,096 units with a declared lowest-level law. All four fits converged with standard errors. Each timer covers one fit, four standard-error evaluations or 20 starts or EM substeps. Comparisons include full posterior vectors, response probabilities, likelihood, convergence, identification and uncertainty.
+
+| Workload | Before µs | After µs | Ratio |
+| --- | ---: | ---: | ---: |
+| **13. accumulate latent response histograms in one pass over codings** | | | |
+| binary-maximize | 3348 | 1238 | 2.70× |
+| ordinal-maximize | 9045 | 1523 | 5.94× |
+| shared-maximize | 17562 | 7392 | 2.38× |
+| pinned-maximize | 1021 | 1016 | 1.00× |
