@@ -337,7 +337,7 @@ fn bind_refusal(detail: &'static str, expected: &str, supplied: &str) -> Externa
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use std::sync::Arc;
 
     use super::super::execute::CompiledPreferenceEvaluation;
@@ -614,10 +614,8 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_supplied_child_matches_or_refuses_executed_program_mismatch() {
+    pub(in crate::analysis) fn supplied_child_study() -> (Study, DecisionContract) {
         let data = curve_table();
-        let ctx = ExecutionContext::for_tests(11);
         let mut graph = Dag::with_variables(2);
         graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let study = Study::tabular(data)
@@ -648,6 +646,13 @@ mod tests {
             horizon: 0,
             structural_policy: StructuralPolicy::ReportOnly,
         };
+        (study, contract)
+    }
+
+    #[test]
+    fn a_supplied_child_matches_or_refuses_executed_program_mismatch() {
+        let (study, contract) = supplied_child_study();
+        let ctx = ExecutionContext::for_tests(11);
         let options =
             antecedent_design::preference_evaluation::PreferenceEvaluationOptions::default();
         let compiled = study.compile_for_contract_decision(&contract, &ctx).unwrap();

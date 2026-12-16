@@ -1722,6 +1722,40 @@ mod tests {
     use super::*;
 
     #[test]
+    fn supplied_child_admission_checks_all_three_expected_coordinates() {
+        let (study, contract) = crate::analysis::decision_result::tests::supplied_child_study();
+        let ctx = ExecutionContext::for_tests(11);
+        let other = ExecutionContext::for_tests(99);
+        let compiled = study.compile_for_contract_decision(&contract, &ctx).unwrap();
+        let [structure] = compiled.structures() else { panic!("expected one compiled child") };
+        let child = structure.prepared().unwrap().estimate_retained(&ctx).unwrap();
+        let plan = structure.plan.as_ref().unwrap();
+        let program = plan.semantic_identity().expect("bound child program");
+        let Sources::Studies { studies, .. } = &compiled.sources else { panic!("expected study") };
+        let snapshot = &studies[structure.source].snapshot;
+        let different = format!("{snapshot}-changed");
+        for mask in 0..8 {
+            let expected_plan = (mask & 1 == 0).then_some(plan);
+            let expected_snapshot = if mask & 2 == 0 { snapshot } else { &different };
+            let expected_ctx = if mask & 4 == 0 { &ctx } else { &other };
+            let result =
+                admit_supplied_child(expected_plan, expected_snapshot, &child, expected_ctx);
+            assert_eq!(result.is_ok(), mask == 0, "child admission: mask {mask}");
+            if mask == 0 {
+                assert_eq!(result.unwrap(), Some(program));
+            } else {
+                let error = result.unwrap_err();
+                let refusal = error.refusal().unwrap();
+                assert_eq!(refusal.code, antecedent_core::reason_code!("route_not_lowered"));
+                assert_eq!(
+                    refusal.detail,
+                    antecedent_core::reason_details::preference_compile::EXECUTED_PROGRAM_MISMATCH
+                );
+            }
+        }
+    }
+
+    #[test]
     fn an_executed_identity_other_than_the_compiled_one_is_refused() {
         let compiled = SemanticDigest::from_bytes([1; 32]);
         let other = SemanticDigest::from_bytes([2; 32]);
