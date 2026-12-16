@@ -1,5 +1,7 @@
 # External baseline vs fresh and prepared Antecedent execution
 
+[Fresh graph searches](#fresh-graph-searches) · [Prepared discovery](#prepared-discovery) · [Kalman filtering and smoothing](#kalman-filtering-and-smoothing)
+
 Each cell shows median milliseconds (speed relative to baseline). Lower times and higher multiples are faster. Each factor is the median of the paired baseline time divided by the implementation time. ✅ marks the lowest median time in each row. A dash means no separate prepared path was measured.
 
 ## 10,000 rows
@@ -39,6 +41,69 @@ Each cell shows median milliseconds (speed relative to baseline). Lower times an
 | posterior (scipy) | 0.135 ms (1.00×) | 0.058 ms (2.31×) | **0.055 ms (2.44×)** ✅ | — | — |
 | lingam (lingam) | 4.525 ms (1.00×) | 1.141 ms (3.98×) | 0.974 ms (4.65×) | 0.917 ms (4.95×) | **0.803 ms (5.69×)** ✅ |
 | forecast (hierarchicalforecast) | 0.104 ms (1.00×) | 0.181 ms (0.57×) | 0.102 ms (1.02×) | 0.118 ms (0.88×) | **0.042 ms (2.42×)** ✅ |
+
+## Discovery scaling and Kalman results
+
+These exploratory Python runs use one seeded dataset per configuration. They are separate from the 14 headline workloads. Times are medians in milliseconds. Speed factors use paired timings. [Methods](scaling.md) · [Raw timings](scaling.json)
+
+### Fresh graph searches
+
+Four paired rounds on 1,000 observations. PC and FCI use causal-learn. PCMCI uses Tigramite. Disagreement on endpoints or lagged links excludes a comparison.
+
+| Search | Variables | Conditioning cap | Edges | Antecedent (ms) | External (ms) | Antecedent speed |
+|---|---:|---:|---:|---:|---:|---|
+| PC · sparse | 10 | 8 | 9 | 0.966 | 14.894 | 15.47× faster |
+| PC · sparse | 25 | 23 | 24 | 2.876 | 157.610 | 54.81× faster |
+| PC · sparse | 50 | 48 | 49 | 8.489 | 721.534 | 85.09× faster |
+| PC · sparse | 100 | 98 | 99 | 134.621 | 5,007.549 | 37.02× faster |
+| FCI · hidden causes = 1 | 10 | 2 | 12 | — | — | Excluded (different endpoints) |
+| FCI · hidden causes = 3 | 10 | 2 | 11 | — | — | Excluded (different endpoints) |
+| FCI · hidden causes = 6 | 10 | 2 | 16 | — | — | Excluded (different endpoints) |
+| PCMCI · max lag 1 | 10 | 2 | 9 | 1.935 | 61.483 | 31.54× faster |
+| PCMCI · max lag 3 | 10 | 2 | 9 | 4.187 | 188.977 | 44.27× faster |
+| PCMCI · max lag 6 | 10 | 2 | 12 | 7.379 | 386.149 | 52.58× faster |
+| PCMCI · max lag 12 | 10 | 2 | 14 | 13.932 | 766.040 | 54.71× faster |
+
+### Prepared discovery
+
+Six searches on 1,000 observations, checked against fresh execution. The conditioning cap limits the maximum number of variables in a conditioning set. These are Antecedent-only measurements.
+
+| Search | Variables | Conditioning cap | Edges | Antecedent (ms) |
+|---|---:|---:|---:|---:|
+| PC · sparse | 10 | 2 | 9 | 0.410 |
+| PC · dense | 10 | 2 | 13 | 0.556 |
+| PC · sparse | 25 | 2 | 24 | 1.685 |
+| PC · dense | 25 | 2 | 62 | 5.167 |
+| PC · sparse | 50 | 2 | 49 | 6.786 |
+| PC · dense | 50 | 2 | 192 | 39.445 |
+| PC · sparse | 100 | 2 | 99 | 124.378 |
+| PC · dense | 100 | 2 | 541 | 3,666.441 |
+| PC · dense | 25 | 0 | 219 | 1.377 |
+| PC · dense | 25 | 1 | 101 | 3.055 |
+| PC · dense | 25 | 3 | 57 | 6.102 |
+| PC · dense | 25 | 4 | 56 | 7.385 |
+| FCI · hidden causes = 1 | 10 | 2 | 12 | 0.761 |
+| FCI · hidden causes = 3 | 10 | 2 | 11 | 0.824 |
+| FCI · hidden causes = 6 | 10 | 2 | 16 | 1.237 |
+| PCMCI · max lag 1 | 10 | 2 | 9 | 1.221 |
+| PCMCI · max lag 3 | 10 | 2 | 9 | 3.319 |
+| PCMCI · max lag 6 | 10 | 2 | 12 | 6.524 |
+| PCMCI · max lag 12 | 10 | 2 | 14 | 12.621 |
+
+### Kalman filtering and smoothing
+
+Twelve paired rounds against statsmodels. Both models are bound before timing. Missing series omit every fifth observation.
+
+| Operation | Periods | Missing | Antecedent (ms) | statsmodels (ms) | Antecedent speed |
+|---|---:|---:|---:|---:|---|
+| Filter | 1,000 | 0% | 0.954 | 0.549 | 1.74× slower |
+| Smoother | 1,000 | 0% | 1.479 | 1.156 | 1.27× slower |
+| Filter | 1,000 | 20% | 0.941 | 1.768 | 1.88× faster |
+| Smoother | 1,000 | 20% | 1.479 | 2.393 | 1.62× faster |
+| Filter | 10,000 | 0% | 8.574 | 4.816 | 1.78× slower |
+| Smoother | 10,000 | 0% | 13.801 | 10.660 | 1.30× slower |
+| Filter | 10,000 | 20% | 8.391 | 16.767 | 2.00× faster |
+| Smoother | 10,000 | 20% | 13.790 | 23.300 | 1.69× faster |
 
 ## Timing boundaries
 

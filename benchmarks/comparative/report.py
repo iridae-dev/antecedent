@@ -17,7 +17,90 @@ def relative(row, key):
     return f"{label} ({wins}/{len(pairs)})"
 
 
-def render(report):
+def scaling_tables(rows):
+    lines = [
+        "",
+        "## Discovery scaling and Kalman results",
+        "",
+        "These exploratory Python runs use one seeded dataset per configuration. They are separate from the 14 headline workloads. Times are medians in milliseconds. Speed factors use paired timings. [Methods](scaling.md) · [Raw timings](scaling.json)",
+    ]
+    for title, description, group in [
+        (
+            "Fresh graph searches",
+            "Four paired rounds on 1,000 observations. PC and FCI use causal-learn. PCMCI uses Tigramite. Disagreement on endpoints or lagged links excludes a comparison.",
+            "fresh",
+        ),
+        (
+            "Prepared discovery",
+            "Six searches on 1,000 observations, checked against fresh execution. The conditioning cap limits the maximum number of variables in a conditioning set. These are Antecedent-only measurements.",
+            "prepared",
+        ),
+        (
+            "Kalman filtering and smoothing",
+            "Twelve paired rounds against statsmodels. Both models are bound before timing. Missing series omit every fifth observation.",
+            "kalman",
+        ),
+    ]:
+        lines.extend(["", "### " + title, "", description, ""])
+        if group == "kalman":
+            lines.extend(
+                [
+                    "| Operation | Periods | Missing | Antecedent (ms) | statsmodels (ms) | Antecedent speed |",
+                    "|---|---:|---:|---:|---:|---|",
+                ]
+            )
+        else:
+            header = (
+                "| Search | Variables | Conditioning cap | Edges | Antecedent (ms) |"
+            )
+            rule = "|---|---:|---:|---:|---:|"
+            if group == "fresh":
+                header += " External (ms) | Antecedent speed |"
+                rule += "---:|---|"
+            lines.extend([header, rule])
+        for row in rows:
+            kind, *params = row["case"].split()
+            if ("kalman" if kind == "kalman" else row["path"]) != group:
+                continue
+            args = dict(x.split("=") for x in params)
+            if kind == "kalman":
+                cells = [
+                    "Smoother" if args["smooth"] == "True" else "Filter",
+                    f"{int(args['n']):,}",
+                    "20%" if args["missing"] == "True" else "0%",
+                ]
+            else:
+                if kind.startswith("latent"):
+                    label = f"FCI · hidden causes = {kind[6:]}"
+                elif kind == "temporal":
+                    label = f"PCMCI · max lag {args['lag']}"
+                else:
+                    label = f"PC · {kind}"
+                cells = [label, args["p"], args["depth"], str(row["edges"])]
+            if row["check"] != "matched":
+                cells.extend(["—", "—", f"Excluded ({row['check']})"])
+            else:
+                times = row["ns"]
+                ours = times["antecedent"]
+                cells.append(f"{median(ours) / 1e6:,.3f}")
+                if group != "prepared":
+                    other = times["external"]
+                    ratio = median(b / a for a, b in zip(ours, other, strict=True))
+                    speed = (
+                        "tie"
+                        if ratio == 1
+                        else (
+                            f"{ratio:.2f}× faster"
+                            if ratio > 1
+                            else f"{1 / ratio:.2f}× slower"
+                        )
+                    )
+                    cells.extend([f"{median(other) / 1e6:,.3f}", speed])
+            lines.append("| " + " | ".join(cells) + " |")
+    return lines
+
+
+def render(report, scaling=None):
     if any(
         "error" in row or "rust" not in row["median_ms"] for row in report["results"]
     ):
@@ -29,6 +112,11 @@ def render(report):
         "",
         "Each cell shows median milliseconds (speed relative to baseline). Lower times and higher multiples are faster. Each factor is the median of the paired baseline time divided by the implementation time. ✅ marks the lowest median time in each row. A dash means no separate prepared path was measured.",
     ]
+    if scaling:
+        lines[2:2] = [
+            "[Fresh graph searches](#fresh-graph-searches) · [Prepared discovery](#prepared-discovery) · [Kalman filtering and smoothing](#kalman-filtering-and-smoothing)",
+            "",
+        ]
     versions = {k.lower(): v for k, v in report["versions"].items()}
     keys = ("external", "antecedent", "rust", "prepared_python", "prepared_rust")
     sizes = sorted({row["rows"] for row in report["results"]}, reverse=True)
@@ -58,6 +146,8 @@ def render(report):
             lines.append(
                 f"| {row['case']} ({row['external']}) | " + " | ".join(cells) + " |"
             )
+    if scaling:
+        lines.extend(scaling_tables(scaling))
     lines.extend(
         [
             "",
@@ -116,4 +206,11 @@ def render(report):
 
 
 if __name__ == "__main__":
-    print(render(json.loads(Path(sys.argv[1]).read_text())), end="")
+    source = Path(sys.argv[1])
+    supplement = Path(__file__).with_name("scaling.json")
+    scaling = (
+        json.loads(supplement.read_text())
+        if source.resolve() == supplement.with_name("report.json").resolve()
+        else None
+    )
+    print(render(json.loads(source.read_text()), scaling), end="")

@@ -7,6 +7,32 @@ from run import measure
 
 
 class RunnerTests(unittest.TestCase):
+    def test_published_scaling_tables(self):
+        import json
+        from pathlib import Path
+
+        from report import render
+
+        root = Path(__file__).parent
+        rows = json.loads((root / "scaling.json").read_text())
+        table = render(json.loads((root / "report.json").read_text()), rows)
+        self.assertEqual(table, (root / "report.md").read_text())
+        section = table.split("## Discovery scaling and Kalman results")[1].split(
+            "## Timing boundaries"
+        )[0]
+        self.assertEqual(
+            sum(
+                line.startswith(
+                    ("| PC ", "| FCI ", "| PCMCI ", "| Filter ", "| Smoother ")
+                )
+                for line in section.splitlines()
+            ),
+            len(rows),
+        )
+        self.assertEqual(
+            section.count("Excluded ("), sum(row["check"] != "matched" for row in rows)
+        )
+
     def test_paired_timing(self):
         order = []
         checks = []
