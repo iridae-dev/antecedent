@@ -934,6 +934,20 @@ fn compute_marginal(law: &ExactDiscreteLaw, axes: &[usize]) -> Arc<[f64]> {
 fn compute_observed(law: &ExactDiscreteLaw, counts: &[u64], axes: &[usize]) -> Arc<[f64]> {
     let cells: usize = axes.iter().map(|a| law.axes[*a].values.len()).product();
     let mut observed = vec![0.0; cells];
+    // For consecutive axes, one positive count witnesses a whole run.
+    if let Some(&last) = axes.last()
+        && axes.windows(2).all(|pair| pair[0] + 1 == pair[1])
+    {
+        let stride = law.strides[last];
+        for block in counts.chunks_exact(cells * stride) {
+            for (hit, run) in observed.iter_mut().zip(block.chunks_exact(stride)) {
+                if *hit == 0.0 && run.iter().any(|&count| count > 0) {
+                    *hit = 1.0;
+                }
+            }
+        }
+        return observed.into();
+    }
     let mut cursors: Vec<AxisCursor> = axes.iter().map(|a| AxisCursor::new(law, *a)).collect();
     for count in counts {
         if *count > 0 {

@@ -34,3 +34,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | cold-prefix-16 | 492 | 202 | 2.44× |
 | cold-prefix-64 | 1364 | 366 | 3.73× |
 | cold-prefix-65536 | 11874 | 1707 | 6.96× |
+| **6. stop at the first positive count per contiguous support run** | | | |
+| support-prefix-16 | 310 | 162 | 1.91× |
+| support-prefix-64 | 754 | 158 | 4.77× |
+| support-prefix-65536 | 3990 | 4 | 997.50× |
