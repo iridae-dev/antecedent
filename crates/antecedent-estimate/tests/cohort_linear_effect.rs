@@ -275,6 +275,52 @@ fn a_declared_export_cannot_claim_a_native_fit() {
 }
 
 #[test]
+fn native_replay_binds_joint_row_and_modifier_changes() {
+    let (x, t, y) = one_modifier(120, 1.0);
+    let native = native_of(&x, &t, &y);
+    let original = NativeFitRows {
+        outcome: y,
+        treatment: t,
+        features: vec![x],
+        feature_ids: vec!["x".into()],
+    };
+    assert_eq!(native.rows(), &original);
+    assert_eq!(
+        NativeCohortFit::replay(original.clone(), native.export()).unwrap().rows(),
+        &original
+    );
+    // Choose rows that differ in all three columns. Even swapping all three at
+    // once preserves the sample as a multiset but changes the ordered snapshot.
+    assert_ne!(original.outcome[0], original.outcome[1]);
+    assert_ne!(original.treatment[0], original.treatment[1]);
+    assert_ne!(original.features[0][0], original.features[0][1]);
+    for mask in 1..16 {
+        let mut changed = original.clone();
+        if mask & 1 != 0 {
+            changed.outcome.swap(0, 1);
+        }
+        if mask & 2 != 0 {
+            changed.treatment.swap(0, 1);
+        }
+        if mask & 4 != 0 {
+            changed.features[0].swap(0, 1);
+        }
+        if mask & 8 != 0 {
+            changed.feature_ids[0] = "other".into();
+        }
+        assert_ne!(
+            changed.training_identity(),
+            original.training_identity(),
+            "training snapshot: mask {mask}"
+        );
+        assert_eq!(
+            NativeCohortFit::replay(changed, native.export()).unwrap_err().to_string(),
+            "cohort linear effect: training snapshot differs from the export"
+        );
+    }
+}
+
+#[test]
 fn a_shifted_cohort_stays_point_only() {
     let (x, t, y) = one_modifier(120, 1.0);
     let native = native_of(&x, &t, &y);
