@@ -385,3 +385,20 @@ returns an independent report. Proposed experiments remain unavailable.
 Change the catalog, proof or search bounds by preparing again. This covers
 the catalog search request only. The binding request remains internal to
 evaluation. The facade inventory now lists 862 bound and 48 missing entries.
+
+### Support-aware decisions and input functionals
+
+Use `composition.prepare(composition.evaluate_with_support, contract, inputs)`
+or `composition.prepare(composition.evaluate_functional, contract, action_id,
+functional, source)`. Both retain the Rust program and original source
+handles. Input order and support policy are fixed. Each `run(execution=...)`
+rechecks support and returns a fresh outcome. Evidence is projected onto
+the actions the source answered. Accessing a functional's source artifact
+still constructs it from the original law or evidence. A mean cannot
+supply a probability and separate mean sources cannot supply joint regret.
+
+The dispatch replay with this binding passed 728 tests, skipped two
+development-mode attribution checks and deselected one test.
+All 47 registered query classes ran twice on the same retained study
+with bitwise-matching inspection reports. Three classes also had
+independent repeated calls in the selected tests.

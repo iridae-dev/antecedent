@@ -9082,6 +9082,22 @@ def composition_functional(
     input: DecisionInput,
     weakest_support: str,
 ) -> tuple[str | None, str | None]: ...
+class PreparedComposition:
+    def run(self) -> tuple[str | None, str | None]: ...
+
+def prepare_composition_evaluate(
+    contract_json: str,
+    inputs: list[DecisionInput],
+    unsupported: str,
+    weakest_support: str,
+) -> tuple[PreparedComposition | None, str | None]: ...
+def prepare_composition_functional(
+    contract_json: str,
+    action_id: str,
+    functional_json: str,
+    input: DecisionInput,
+    weakest_support: str,
+) -> tuple[PreparedComposition | None, str | None]: ...
 def composition_check(
     inputs: list[DecisionInput], relations_json: str, operation: str | None = None
 ) -> tuple[str | None, str | None]: ...

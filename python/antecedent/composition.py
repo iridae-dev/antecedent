@@ -45,10 +45,10 @@ Rust owns every decision here; this module builds declarations and returns scien
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import partial
-from typing import Any, Literal, cast
+from typing import Any, Generic, Literal, ParamSpec, TypeVar, cast
 
 from . import _native
 from ._native import composition_check as _check
@@ -69,7 +69,14 @@ from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
 from .external import BoundExternalClaim
 from .joint_distribution import JointDistributionArtifact, ScientificQuantity
-from .outcomes import Answer, outcome_operation, require_success
+from .outcomes import (
+    Answer,
+    Outcome,
+    as_outcome,
+    outcome_from_error,
+    outcome_operation,
+    require_success,
+)
 
 TrustRequirement = Literal["unrestricted", "native", "exact_request_verified"]
 Operation = Literal[
@@ -865,10 +872,7 @@ def evaluate_with_support(
 
     ``execution`` is the :class:`~antecedent.Execution` the evaluation runs under.
     """
-    inputs = tuple(require_success(source) for source in inputs)
-    if not isinstance(contract, Contract):
-        raise CausalTypeError("contract must be a decision.Contract")
-    policy = SupportPolicy() if policy is None else policy
+    inputs, policy = _supported_inputs(contract, inputs, policy)
     result, refusal = resolve_execution(execution)._call(
         _evaluate,
         json.dumps(contract._wire()),
@@ -878,7 +882,22 @@ def evaluate_with_support(
     )
     raise_refusal(refusal, _refusal_type)
     assert result is not None
-    wire = json.loads(result)
+    return _render_supported(contract, inputs, json.loads(result))
+
+
+def _supported_inputs(
+    contract: Contract, inputs: Sequence[DecisionInput], policy: SupportPolicy | None
+) -> tuple[tuple[DecisionInput, ...], SupportPolicy]:
+    inputs = tuple(require_success(source) for source in inputs)
+    if not isinstance(contract, Contract):
+        raise CausalTypeError("contract must be a decision.Contract")
+    policy = SupportPolicy() if policy is None else policy
+    return inputs, policy
+
+
+def _render_supported(
+    contract: Contract, inputs: Sequence[DecisionInput], wire: dict[str, Any]
+) -> SupportedDecision:
     return _supported_from_wire(
         wire,
         source_evidence=tuple(
@@ -995,11 +1014,7 @@ def evaluate_functional(
     execution: Execution | None = None,
 ) -> FunctionalValue:
     """One functional of one action's utility from one input, under ``execution``."""
-    source = require_success(source)
-    if not isinstance(contract, Contract):
-        raise CausalTypeError("contract must be a decision.Contract")
-    if not isinstance(source, DecisionInput):
-        raise CausalTypeError("source must be a DecisionInput")
+    source = _functional_source(contract, source)
     result, refusal = resolve_execution(execution)._call(
         _functional,
         json.dumps(contract._wire()),
@@ -1010,7 +1025,25 @@ def evaluate_functional(
     )
     raise_refusal(refusal, _refusal_type)
     assert result is not None
-    wire = json.loads(result)
+    return _render_functional(contract, action_id, functional, source, json.loads(result))
+
+
+def _functional_source(contract: Contract, source: DecisionInput) -> DecisionInput:
+    source = require_success(source)
+    if not isinstance(contract, Contract):
+        raise CausalTypeError("contract must be a decision.Contract")
+    if not isinstance(source, DecisionInput):
+        raise CausalTypeError("source must be a DecisionInput")
+    return source
+
+
+def _render_functional(
+    contract: Contract,
+    action_id: str,
+    functional: Functional,
+    source: DecisionInput,
+    wire: dict[str, Any],
+) -> FunctionalValue:
     evidence = source.source_evidence
 
     def build_artifact() -> Any:
@@ -1033,6 +1066,101 @@ def evaluate_functional(
         () if evidence is None else (evidence.project(contract, [action_id]),),
         build_artifact if source.source == "joint_law" or evidence is not None else None,
     )
+
+
+_Args = ParamSpec("_Args")
+_Result = TypeVar("_Result")
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedComposition(Generic[_Result]):
+    """A fixed contract and inputs. Each run reassesses support and projects evidence."""
+
+    _program: _native.PreparedComposition
+    _render: Callable[[dict[str, Any]], _Result]
+    _operation: str
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> Outcome[_Result]:
+        """Run the original question under a fresh or retained execution policy."""
+        try:
+            policy = self._execution if execution is None else resolve_execution(execution)
+            result, refusal = policy._call(self._program.run)
+            raise_refusal(refusal, _refusal_type)
+            assert result is not None
+            return as_outcome(self._render(json.loads(result)))
+        except Exception as error:
+            return outcome_from_error(error, operation=self._operation)
+
+
+def _prepare_supported(
+    contract: Contract,
+    inputs: Sequence[DecisionInput],
+    policy: SupportPolicy | None = None,
+    *,
+    execution: Execution | None = None,
+) -> PreparedComposition[SupportedDecision]:
+    inputs, policy = _supported_inputs(contract, inputs, policy)
+    execution = resolve_execution(execution)
+    program, refusal = execution._call(
+        _native.prepare_composition_evaluate,
+        json.dumps(contract._wire()),
+        _natives(inputs),
+        policy.unsupported,
+        policy.weakest_support,
+    )
+    raise_refusal(refusal, _refusal_type)
+    assert program is not None
+    return PreparedComposition(
+        program,
+        partial(_render_supported, contract, inputs),
+        evaluate_with_support.__name__,
+        execution,
+    )
+
+
+def _prepare_functional(
+    contract: Contract,
+    action_id: str,
+    functional: Functional,
+    source: DecisionInput,
+    *,
+    weakest_support: SupportLabel = "supported",
+    execution: Execution | None = None,
+) -> PreparedComposition[FunctionalValue]:
+    source = _functional_source(contract, source)
+    execution = resolve_execution(execution)
+    program, refusal = execution._call(
+        _native.prepare_composition_functional,
+        json.dumps(contract._wire()),
+        _text(action_id, "action_id"),
+        json.dumps(functional._wire()),
+        source._native_value,
+        _label(weakest_support, "weakest_support", _SUPPORT_NAMES),
+    )
+    raise_refusal(refusal, _refusal_type)
+    assert program is not None
+    return PreparedComposition(
+        program,
+        partial(_render_functional, contract, action_id, functional, source),
+        evaluate_functional.__name__,
+        execution,
+    )
+
+
+def prepare(
+    operation: Callable[_Args, Outcome[_Result]], /, *args: _Args.args, **kwargs: _Args.kwargs
+) -> PreparedComposition[_Result]:
+    """Bind evaluate_with_support or evaluate_functional before scoring any action."""
+    compiler: Callable[..., Any]
+    if operation is evaluate_with_support:
+        compiler = _prepare_supported
+    elif operation is evaluate_functional:
+        compiler = _prepare_functional
+    else:
+        raise CausalTypeError("expected evaluate_with_support or evaluate_functional")
+    bind = cast(Callable[_Args, PreparedComposition[_Result]], compiler)
+    return bind(*args, **kwargs)
 
 
 # --------------------------------------------------------------------------- dependence
@@ -1293,6 +1421,7 @@ __all__ = [
     "InputProvenance",
     "Operation",
     "PairRelation",
+    "PreparedComposition",
     "StructuralAtom",
     "SupportPolicy",
     "SupportRefusal",
@@ -1306,4 +1435,5 @@ __all__ = [
     "check_paired_draws",
     "evaluate_functional",
     "evaluate_with_support",
+    "prepare",
 ]

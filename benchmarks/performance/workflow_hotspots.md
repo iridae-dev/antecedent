@@ -1209,3 +1209,31 @@ sorted JSON reports or the exception class and message matched across
 builds. Every run repeats the search. Tests cover a cancelled policy,
 retry, independent report contents and the original evidence ordering.
 The transport and public API suites passed 607 tests with six deselected.
+
+### Support-aware decisions and input functionals
+
+`workflow_hotspots/python_composition.py` compares the prior optimized
+binding (`--baseline`) with the new binding using the same cached release
+dependencies. Median µs over three paired process runs after compilation,
+31 evaluations or 15 preparations per block. The mean grid omits one
+action. Joint sources use three supported coordinates and seeded draws.
+Functionals are the mean grid's expectation or the joint law's probability.
+
+| Input | Operation | Previous fresh | Fresh | Prepare | Run | Fresh / run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Means | Support | 131.5 | 126.5 | 59.5 | 68.9 | 1.83× |
+| Means | Expectation | 70.3 | 71.5 | 59.7 | 11.5 | 6.21× |
+| 128 draws | Support | 146.4 | 148.8 | 64.6 | 83.7 | 1.78× |
+| 128 draws | Probability | 89.7 | 90.9 | 66.1 | 22.6 | 4.02× |
+| 10,000 draws | Support | 642.5 | 648.3 | 214.8 | 424.7 | 1.53× |
+| 10,000 draws | Probability | 396.7 | 397.1 | 217.8 | 166.5 | 2.39× |
+
+During a concurrent native build the same comparisons ranged from 1.56×
+to 6.29× and fresh probability calls took up to 11.4% longer. After
+compilation fresh probability calls differed by at most 1.4%. All six
+signatures matched across builds and calls. Checks outside timing cover
+the support report or value, standard error, source mode and available
+law artifact bytes. The focused run passed 344 tests with four deselected.
+All eight prepared cases passed after adding a separate joint regret
+refusal check. They include native evidence export and independent replay
+of five original-law functionals.

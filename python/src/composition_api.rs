@@ -28,7 +28,8 @@ use antecedent::analysis::decision_claims::{
 };
 use antecedent::analysis::design_ranking::DesignRankingArtifactWire;
 use antecedent::analysis::input_decision_programs::{
-    TerminalError, compile_input_functional, compile_supported_input_decision,
+    CompiledInputFunctional, CompiledSupportedInputDecision, TerminalError,
+    compile_input_functional, compile_supported_input_decision,
 };
 use antecedent::analysis::inverse_query::{
     AtomEvidence, DecisionFunctional, MeanSource, StructuralAtom, StructuralPolicy, Tail,
@@ -804,6 +805,45 @@ pub(crate) fn parse_unsupported(name: &str) -> PyResult<UnsupportedActionPolicy>
     }
 }
 
+enum CompositionProgram {
+    Supported(Box<CompiledSupportedInputDecision>),
+    Functional(Box<CompiledInputFunctional>),
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedComposition {
+    program: CompositionProgram,
+}
+
+#[pymethods]
+impl PreparedComposition {
+    fn run(&self) -> PyResult<Pair> {
+        let ctx = crate::execution_api::context(0);
+        Ok(match &self.program {
+            CompositionProgram::Supported(program) => match program.execute(&ctx) {
+                Ok(decision) => (Some(supported_json(&decision).to_string()), None),
+                Err(TerminalError::Kernel(error)) => (None, Some(boundary_refusal(&error))),
+                Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+            },
+            CompositionProgram::Functional(program) => match program.execute(&ctx) {
+                Ok(value) => (
+                    Some(
+                        json!({
+                            "value": value.value,
+                            "standard_error": value.standard_error,
+                            "source_mode": format!("{:?}", value.source_mode),
+                        })
+                        .to_string(),
+                    ),
+                    None,
+                ),
+                Err(TerminalError::Kernel(error)) => (None, Some(boundary_refusal(&error))),
+                Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+            },
+        })
+    }
+}
+
 /// Evaluate a decision contract over several inputs, deciding support per
 /// action. Returns the dispositions, outcomes and verdict, or a refusal.
 #[pyfunction]
@@ -814,6 +854,22 @@ fn composition_evaluate(
     unsupported: &str,
     weakest_support: &str,
 ) -> PyResult<Pair> {
+    let (plan, refusal) =
+        prepare_composition_evaluate(contract_json, inputs, unsupported, weakest_support)?;
+    match plan {
+        Some(program) => program.run(),
+        None => Ok((None, refusal)),
+    }
+}
+
+#[pyfunction]
+#[allow(clippy::needless_pass_by_value)]
+fn prepare_composition_evaluate(
+    contract_json: &str,
+    inputs: Vec<PyRef<'_, PyDecisionInput>>,
+    unsupported: &str,
+    weakest_support: &str,
+) -> PyResult<(Option<PreparedComposition>, Option<String>)> {
     check_size(contract_json)?;
     let policy = SupportPolicy {
         unsupported: parse_unsupported(unsupported)?,
@@ -830,11 +886,10 @@ fn composition_evaluate(
     let ctx = crate::execution_api::context(0);
     let program =
         compile_supported_input_decision(contract, owned, policy, &ctx).map_err(crate::py_err)?;
-    Ok(match program.execute(&ctx) {
-        Ok(decision) => (Some(supported_json(&decision).to_string()), None),
-        Err(TerminalError::Kernel(error)) => (None, Some(boundary_refusal(&error))),
-        Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
-    })
+    Ok((
+        Some(PreparedComposition { program: CompositionProgram::Supported(Box::new(program)) }),
+        None,
+    ))
 }
 
 #[derive(Deserialize)]
@@ -893,6 +948,27 @@ fn composition_functional(
     input: &PyDecisionInput,
     weakest_support: &str,
 ) -> PyResult<Pair> {
+    let (plan, refusal) = prepare_composition_functional(
+        contract_json,
+        action_id,
+        functional_json,
+        input,
+        weakest_support,
+    )?;
+    match plan {
+        Some(program) => program.run(),
+        None => Ok((None, refusal)),
+    }
+}
+
+#[pyfunction]
+fn prepare_composition_functional(
+    contract_json: &str,
+    action_id: &str,
+    functional_json: &str,
+    input: &PyDecisionInput,
+    weakest_support: &str,
+) -> PyResult<(Option<PreparedComposition>, Option<String>)> {
     check_size(contract_json)?;
     check_size(functional_json)?;
     let weakest = parse_support(weakest_support)?;
@@ -917,24 +993,16 @@ fn composition_functional(
         &ctx,
     )
     .map_err(crate::py_err)?;
-    Ok(match program.execute(&ctx) {
-        Ok(value) => (
-            Some(
-                json!({
-                    "value": value.value,
-                    "standard_error": value.standard_error,
-                    "source_mode": format!("{:?}", value.source_mode),
-                })
-                .to_string(),
-            ),
-            None,
-        ),
-        Err(TerminalError::Kernel(error)) => (None, Some(boundary_refusal(&error))),
-        Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
-    })
+    Ok((
+        Some(PreparedComposition { program: CompositionProgram::Functional(Box::new(program)) }),
+        None,
+    ))
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedComposition>()?;
+    m.add_function(wrap_pyfunction!(prepare_composition_evaluate, m)?)?;
+    m.add_function(wrap_pyfunction!(prepare_composition_functional, m)?)?;
     m.add_class::<PyTrustEvidence>()?;
     m.add_class::<PyDecisionInput>()?;
     proposal::register_class(m)?;

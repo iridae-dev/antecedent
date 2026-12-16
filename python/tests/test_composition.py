@@ -841,3 +841,123 @@ def test_support_and_functional_evaluation_run_under_the_supplied_execution(monk
     assert _native.composition_functional in calls
     with pytest.raises(CausalTypeError):
         comp.evaluate_with_support(mean_contract(), [grid], execution="fast")
+
+
+def test_prepared_support_replays_contract_and_refusal_without_rebinding(monkeypatch):
+    from antecedent import _native
+    from antecedent.execution import Execution
+
+    grid = mean_input("grid", "snap-x", [("do(a=0)", -0.0), ("do(a=1)", 3.0)])
+    inputs = [grid]
+    question = mean_contract()
+    expected = require_success(comp.evaluate_with_support(question, inputs))
+    strict = comp.SupportPolicy.require_all()
+    refusal = comp.evaluate_with_support(question, inputs, strict).refusal
+    assert refusal is not None
+    calls = []
+    original = Execution._call
+
+    def spy(self, operation, /, *args, **kwargs):
+        calls.append((self, operation))
+        return original(self, operation, *args, **kwargs)
+
+    monkeypatch.setattr(Execution, "_call", spy)
+    first, second = Execution(seed=1), Execution(seed=2)
+    plan = comp.prepare(comp.evaluate_with_support, question, inputs, execution=first)
+    assert calls == [(first, _native.prepare_composition_evaluate)]
+    refused = comp.prepare(comp.evaluate_with_support, question, inputs, strict)
+    inputs.clear()
+    for execution in (second, None):
+        result = require_success(plan.run(execution=execution))
+        assert calls[-1][0] is (first if execution is None else second)
+        assert json.dumps(result.to_dict(), sort_keys=True) == json.dumps(
+            expected.to_dict(), sort_keys=True
+        )
+        assert refused.run().refusal == refusal
+    assert sum(op is _native.prepare_composition_evaluate for _, op in calls) == 2
+    with pytest.raises(CausalTypeError):
+        plan.run(execution=False)
+    with pytest.raises(CausalTypeError):
+        comp.prepare(comp.check_composition, inputs)
+
+
+@pytest.mark.parametrize(
+    "functional",
+    [
+        comp.Functional.expectation(),
+        comp.Functional.variance(),
+        comp.Functional.probability(1.0),
+        comp.Functional.quantile(0.75),
+        comp.Functional.tail_expectation(0.5),
+    ],
+)
+def test_prepared_functional_preserves_joint_law_source_and_exact_bits(functional):
+    from antecedent.functional_source import LawFunctionalArtifact
+
+    law = joint_input("law", supported=(True, True, True))
+    args = (joint_contract(), "treat", functional, law)
+    expected = require_success(comp.evaluate_functional(*args))
+    original = expected.source_artifact
+    artifact = bytes(original.export())
+    plan = comp.prepare(comp.evaluate_functional, *args)
+    for _ in range(2):
+        result = require_success(plan.run())
+        assert result.value.hex() == expected.value.hex()
+        assert repr(result.standard_error) == repr(expected.standard_error)
+        assert result.source_mode == expected.source_mode
+        assert bytes(result.source_artifact.export()) == artifact
+        assert (
+            LawFunctionalArtifact.consume(artifact, expected_identity=original.identity).identity
+            == original.identity
+        )
+
+
+def test_prepared_functional_preserves_mean_boundary_and_native_projection():
+    from test_source_projection import _claim, _contract
+
+    grid = mean_input("grid", "snap-x", [("do(a=0)", 1.0), ("do(a=1)", 3.0)])
+    args = (mean_contract(), "treat", comp.Functional.probability(1.0), grid)
+    expected = comp.evaluate_functional(*args).refusal
+    assert expected is not None
+    assert comp.prepare(comp.evaluate_functional, *args).run().refusal == expected
+
+    claim = _claim()
+    problem = _contract(claim.coordinates)
+    source = comp.DecisionInput.from_native_claim("source", claim, contract=problem)
+    for operation, arguments in (
+        (comp.evaluate_functional, (problem, "A", comp.Functional.expectation(), source)),
+        (comp.evaluate_with_support, (problem, [source])),
+    ):
+        fresh = require_success(operation(*arguments))
+        plan = comp.prepare(operation, *arguments)
+        for _ in range(2):
+            retained = require_success(plan.run())
+            assert bytes(retained.source_evidence[0].export()) == bytes(
+                fresh.source_evidence[0].export()
+            )
+            if operation is comp.evaluate_functional:
+                assert bytes(retained.source_artifact.export()) == bytes(
+                    fresh.source_artifact.export()
+                )
+
+
+def test_prepared_composition_keeps_dependence_refusal_between_mean_sources():
+    sources = [
+        mean_input("first", "snap-a", [("do(a=0)", 1.0)]),
+        mean_input("second", "snap-b", [("do(a=1)", 3.0)]),
+    ]
+    problem = contract(
+        [
+            action("wait", "do(a=0)", "mean", affine()),
+            action("treat", "do(a=1)", "mean", affine()),
+        ],
+        decision.Criterion.expected_regret(),
+    )
+    expected = comp.evaluate_with_support(problem, sources).refusal
+    assert expected is not None and expected.code == "joint_law_required"
+    plan = comp.prepare(comp.evaluate_with_support, problem, sources)
+    for _ in range(2):
+        result = plan.run()
+        assert result.refusal == expected
+        with pytest.raises(comp.DependenceRefusal):
+            require_success(result)
