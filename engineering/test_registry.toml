@@ -36094,3 +36094,38 @@ crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_site_execution.py"
 gates = ["inventory"]
+
+[[test]]
+id = "audit-crates-antecedent-src-analysis-execute-posterior-mass-rs"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/execute/posterior_mass.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-contract-src-composition-verification-revalidate-rs"
+crate = "antecedent-contract"
+cargo_target = "lib"
+path = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-core-src-identity-collection-laws-tests-rs"
+crate = "antecedent-core"
+cargo_target = "lib"
+path = "crates/antecedent-core/src/identity_collection_laws_tests.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-stats-src-survival-counts-rs"
+crate = "antecedent-stats"
+cargo_target = "lib"
+path = "crates/antecedent-stats/src/survival/counts.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "scripts-test-limitations"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_limitations.py"
+gates = ["inventory"]

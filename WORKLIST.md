@@ -496,7 +496,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 85 | 15 | 0 | 61 | 8 | 11 | 12 | 96 | 4 | 3 |
+| Items | 84 | 16 | 0 | 60 | 8 | 11 | 12 | 97 | 4 | 3 |
 
 Items: 265 in total. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18.
 
@@ -2131,13 +2131,14 @@ W-8, W-5, BR-7 -> AL-3
 ```
 
 ### W-1 Test registry rows
-Status: `[b]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: a test registry row and suite assignment for every new test file.
 - Why: engineering tests are registered so the lanes find them.
 - Extends: `engineering/test_registry.toml`, `scripts/check_test_registry.py`, `crates/antecedent/tests/suite_map.txt`.
 - Where: as listed.
 - Done when: `python3 scripts/check_test_registry.py` passes (it does at the recorded state).
 - Notes: repeat for each new test file.
+- Progress: Registered five missing files and regenerated the engineering filter. The registry check passed with 4,904 manual entries plus discovered tests.
 
 ### W-2 Identity-site rows already written
 Status: `[a]` · Depends on: none · Blocks: none
