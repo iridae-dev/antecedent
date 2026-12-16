@@ -276,10 +276,36 @@ fn constant_column(css: f64, floor: f64) -> bool {
 /// A constant or non-finite column returns `false` so the caller refuses the test
 /// instead of ridge-shrinking that column toward zero.
 fn build_design(z_cols: &[&[f64]], n: usize, design: &mut [f64]) -> bool {
-    for (j, z) in z_cols.iter().enumerate() {
-        if !scale_column(z, n, &mut design[j * n..(j + 1) * n]) {
-            return false;
+    // A lone query has no scaled-column cache. Process adjacent
+    // columns together while preserving order within each reduction.
+    let mut pairs = z_cols.chunks_exact(2);
+    for (p, pair) in pairs.by_ref().enumerate() {
+        let (a, b) = design[2 * p * n..(2 * p + 2) * n].split_at_mut(n);
+        let [ma, mb] = paired_means(pair[0], pair[1]);
+        for i in 0..n {
+            a[i] = pair[0][i] - ma;
+            b[i] = pair[1][i] - mb;
         }
+        let [aa, bb] =
+            CompensatedSum::parallel_totals(a.iter().zip(b.iter()).map(|(&x, &y)| [x * x, y * y]));
+        for (raw, out, mean, css) in [(pair[0], a, ma, aa), (pair[1], b, mb, bb)] {
+            if !css.is_normal() {
+                if !scale_column(raw, n, out) {
+                    return false;
+                }
+            } else {
+                if constant_column(css, raw_floor(mean, n as f64)) {
+                    return false;
+                }
+                let scale = css.sqrt();
+                for v in out {
+                    *v /= scale;
+                }
+            }
+        }
+    }
+    if let [z] = pairs.remainder() {
+        return scale_column(z, n, &mut design[(z_cols.len() - 1) * n..]);
     }
     true
 }
@@ -287,17 +313,18 @@ fn build_design(z_cols: &[&[f64]], n: usize, design: &mut [f64]) -> bool {
 /// One column of [`build_design`]: centered and scaled to unit sum of squares into `out`.
 fn scale_column(z: &[f64], n: usize, out: &mut [f64]) -> bool {
     let nf = n as f64;
-    if z.iter().take(n).any(|v| !v.is_finite()) {
+    let values = &z[..n];
+    let [sum] = CompensatedSum::parallel_totals(values.iter().map(|&v| [v]));
+    // Non-finite input always produces a non-finite compensated sum.
+    // A finite column can also overflow here, so retain its rescaling path.
+    if !sum.is_finite() && values.iter().any(|v| !v.is_finite()) {
         return false;
     }
-    let mean = column_mean(&z[..n]);
-    let mut css = CompensatedSum::default();
-    for r in 0..n {
-        let d = z[r] - mean;
-        out[r] = d;
-        css.add(d * d);
+    let mean = sum / nf;
+    for (slot, &value) in out.iter_mut().zip(values) {
+        *slot = value - mean;
     }
-    let css = css.total();
+    let [css] = CompensatedSum::parallel_totals(out[..n].iter().map(|d| [d * d]));
     if !css.is_normal()
         && let Some(scaled) = rescale_extreme_column(&z[..n])
     {

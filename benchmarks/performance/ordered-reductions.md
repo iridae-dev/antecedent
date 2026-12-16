@@ -22,3 +22,8 @@ Wall microseconds, median over seven alternating pairs on this Mac unless noted.
 | frame-z3 | 2809 | 2405 | 1.17× |
 | frame-z6 | 3533 | 3157 | 1.12× |
 | frame-z12 | 5233 | 5083 | 1.03× |
+| **3. scale adjacent conditioning columns in paired reductions** | | | |
+| single-z1 | 1847 | 1706 | 1.08× |
+| single-z3 | 3457 | 2835 | 1.22× |
+| single-z6 | 5984 | 4551 | 1.31× |
+| single-z12 | 12549 | 9542 | 1.32× |
