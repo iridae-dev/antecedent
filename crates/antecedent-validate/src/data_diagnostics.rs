@@ -704,6 +704,17 @@ pub fn diagnose_data_unsealed(
     Ok(report)
 }
 
+// A scalar token is one word even for integer values outside f64's
+// exact range. Keep vectors on their separate lexicographic path.
+fn frequencies<T: Ord>(keys: &mut [T]) -> (usize, usize, usize) {
+    keys.sort_unstable();
+    let (distinct, largest) =
+        keys.chunk_by(|a, b| a == b).fold((0_usize, 0_usize), |(distinct, largest), run| {
+            (distinct + 1, largest.max(run.len()))
+        });
+    (keys.len(), distinct, largest)
+}
+
 /// Profile each column of the already admitted sample, preserving report order.
 #[allow(
     clippy::too_many_arguments,
@@ -725,27 +736,30 @@ fn diagnose_columns(
     let sampled = k < n;
     for (index, (variable, view)) in data.schema().variables().iter().zip(views).enumerate() {
         let name = variable.name.to_string();
-        let mut keys = Vec::with_capacity(sample.len());
+        let mut scalars = Vec::new();
+        let mut vectors = Vec::new();
+        if matches!(view, ColumnView::FixedVector(_)) {
+            vectors.reserve(sample.len());
+        } else {
+            scalars.reserve(sample.len());
+        }
         let mut values = vec![];
         for (sample_index, &row) in sample.iter().enumerate() {
             if sample_index % 1024 == 0 && ctx.cancellation.is_cancelled() {
                 return Err(DataDiagnosticsError::Cancelled);
             }
             if let Some(key) = cell(*view, row) {
-                keys.push(key);
+                match key {
+                    CellKey::Scalar(word) => scalars.push(word),
+                    CellKey::Vector(words) => vectors.push(words),
+                }
                 if let Some(value) = numeric(*view, row) {
                     values.push(value);
                 }
             }
         }
-        // Equal tokens are adjacent once sorted: each run is one distinct value and its length
-        // that value's frequency.
-        keys.sort_unstable();
-        let observed = keys.len();
-        let (distinct, largest) =
-            keys.chunk_by(|a, b| a == b).fold((0_usize, 0_usize), |(distinct, largest), run| {
-                (distinct + 1, largest.max(run.len()))
-            });
+        let (observed, distinct, largest) =
+            if vectors.is_empty() { frequencies(&mut scalars) } else { frequencies(&mut vectors) };
         let modal = (observed > 0).then(|| largest as f64 / observed as f64);
         let (skew, kurtosis) = moments(&values);
         report.columns.push(DataDiagnosticColumn {

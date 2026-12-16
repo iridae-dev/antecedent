@@ -43,3 +43,20 @@ Against 510ea22d10. The square of the maximum series magnitude bounds every roun
 | bias-10000 | 13549 | 12614 | 1.07× |
 | scores-50000 | 5690 | 4427 | 1.29× |
 | bias-50000 | 12387 | 11072 | 1.12× |
+
+## Linear adjustment column diagnostics
+
+The diagnostics probe measures six complete sealed reports with default policy, a maximum sample of 4,096 and a full-table snapshot. Case 0 uses continuous columns, case 1 repeats seven values with missingness. Signed zero cases are also checked. Sorting scalar tokens as u64 preserves exact signed integer and float equality rules. Vector tokens retain lexicographic sorting. All serialized reports including identities matched. Eight tests passed.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| profile-1000x3-0 | 1086 | 920 | 1.18× |
+| profile-1000x3-1 | 984 | 925 | 1.06× |
+| profile-10000x3-0 | 4891 | 3951 | 1.24× |
+| profile-10000x3-1 | 4053 | 3824 | 1.06× |
+| profile-10000x6-0 | 7849 | 6016 | 1.30× |
+| profile-10000x6-1 | 7025 | 6567 | 1.07× |
+| profile-100000x4-0 | 11724 | 10430 | 1.12× |
+| profile-100000x4-1 | 11085 | 10740 | 1.03× |
+| profile-4096x12-0 | 12756 | 9311 | 1.37× |
+| profile-4096x12-1 | 12563 | 11297 | 1.11× |
