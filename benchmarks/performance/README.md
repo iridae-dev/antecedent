@@ -2,6 +2,8 @@
 
 The Antecedent 3.2.0 benchmark reference records latency, process memory, and allocation activity for complete workflows, scientific procedures, compiler stages, algorithms, and kernels. The reports give input sizes, measured stages, timings and ranges, and scientific output checks. The [coverage audit](coverage.md) records which parts of each capability have published measurements.
 
+The [ordered reductions benchmark](ordered-reductions.md) measures 13 optimizations across partial correlation, sequential monitoring and sensitivity smoothing. All 64 paired cases matched bit for bit. Three-look stagewise inference fell from 118.7 to 81.4 ms with one-sided O’Brien–Fleming spending.
+
 The [ordered kernel sweep](kernel-sweep.md) covers 24 optimization commits, 16 full Bayesian fit configurations, hardware throughput controls and reproducible bitwise parity checks.
 
 The [non-Bayesian kernel sweep](resampling.md) covers 12 optimization commits and 36 paired release cases. At 1,024 subjects, delayed-entry survival bands ran in about 4 ms and conditional bands with refitted censoring on the longer grid ran in about 7.5 ms. The report includes full-output bit comparisons and a separate permutation probe.
