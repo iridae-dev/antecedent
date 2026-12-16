@@ -30,3 +30,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | observed-prefix-16 | 2308 | 747 | 3.09× |
 | observed-prefix-64 | 2229 | 786 | 2.84× |
 | observed-prefix-65536 | 2931 | 990 | 2.96× |
+| **5. sum contiguous marginal runs in original compensated order** | | | |
+| cold-prefix-16 | 492 | 202 | 2.44× |
+| cold-prefix-64 | 1364 | 366 | 3.73× |
+| cold-prefix-65536 | 11874 | 1707 | 6.96× |

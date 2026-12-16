@@ -903,6 +903,21 @@ const STACK_CONSTRAINTS: usize = 16;
 fn compute_marginal(law: &ExactDiscreteLaw, axes: &[usize]) -> Arc<[f64]> {
     let cells: usize = axes.iter().map(|a| law.axes[*a].values.len()).product();
     let mut sums = vec![CompensatedSum::default(); cells];
+    // Consecutive retained axes repeat the same run of cells. Preserve the
+    // input order within every compensated sum, including repeated runs.
+    if let Some(&last) = axes.last()
+        && axes.windows(2).all(|pair| pair[0] + 1 == pair[1])
+    {
+        let stride = law.strides[last];
+        for block in law.probabilities.chunks_exact(cells * stride) {
+            for (sum, run) in sums.iter_mut().zip(block.chunks_exact(stride)) {
+                for &p in run {
+                    sum.add(p);
+                }
+            }
+        }
+        return sums.into_iter().map(CompensatedSum::total).collect();
+    }
     let mut cursors: Vec<AxisCursor> = axes.iter().map(|a| AxisCursor::new(law, *a)).collect();
     for p in law.probabilities.iter() {
         let cell = cursors.iter().fold(0usize, |cell, c| cell * c.len + c.level);
