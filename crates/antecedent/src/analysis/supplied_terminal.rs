@@ -387,6 +387,35 @@ pub(crate) fn lower_family(
     )
 }
 
+/// A family entry lowered once. Each run enters the original route under
+/// its current execution context, including nested dispatch and publication.
+#[derive(Clone, Debug)]
+pub(crate) struct PreparedFamily {
+    cell: ProgramCell,
+    lowered: Arc<LoweredProgram>,
+}
+
+impl PreparedFamily {
+    pub(crate) fn new(
+        cell: ProgramCell,
+        evaluator: &'static str,
+        question: [u8; 32],
+    ) -> Result<Self, CausalError> {
+        Ok(Self { cell, lowered: lower_family(cell, evaluator, question)? })
+    }
+
+    pub(crate) fn lowered(&self) -> &LoweredProgram {
+        &self.lowered
+    }
+
+    pub(crate) fn enter(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<(ExecutionContext, FamilyPublication), antecedent_core::NotSupported> {
+        enter_lowered_program(ctx, self.cell, &self.lowered)
+    }
+}
+
 /// Lower a declared graph with one physical operator per node, in dependency order.
 pub(crate) fn lower_family_graph(
     output: ProgramCell,
