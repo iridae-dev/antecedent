@@ -3001,16 +3001,16 @@ Status: `[x]` · Depends on: none · Blocks: none
 
 Status: `[ ]` · Depends on: none · Blocks: V-11
 
-- **Current.** The compiled-path gate, retained-route tests, evidence-receipt tests, test registry,
-  ignored-test classification and regenerated unit-identity test have passed during stabilization.
-  A rebuild of the Python extension passed 128 focused contract, compiler and composition tests.
-  The facade execution index now uses current rustdoc spans, and the source audits follow the
-  checked panel, retained chain and typed bridge compilation boundaries. All 188 execution-audit
-  script tests and 40 focused Python stub, typing and selective-discovery tests pass. Workspace
-  formatting passes.
-- **Remaining.** Complete the workspace build, strict Clippy, rustfmt, the Rust engineering
-  suites and the feature-complete Python run. Track failures against the same committed source
-  and recheck fixes in the normal engineering lane.
+- **Current.** The workspace build, strict all-target Clippy, rustfmt, Python lint and typing,
+  test registry, generated surfaces and compiled-path gate passed. The final Rust engineering
+  run passed 19,378 tests with 1,026 filtered out. Rust doctests passed 19 with two ignored.
+  The rebuilt Python extension passed its native identity check and 10,349 engineering tests
+  with 109 skips. The script runner exited successfully on an unchanged checkout with 1,382
+  selected, two expected skips, no errors and no failures. The four publication tests belong
+  to the separate documentation job. No verification or measurement campaign ran.
+- **Remaining.** The successful checkout includes the pending W-12 owner review of 42 updated
+  execution digests and consolidation of four pins for the same contract source. Keep V-10
+  open until the reviewed audit inputs are committed and reproducible from a clean checkout.
 - **Extends.** `scripts/test.sh engineering`, `scripts/gate_compiled_path.py`, and the test
   registry and generated support indexes they use.
 - Progress: Regenerated the embedded admission and measurement tables for four missing declared-law capabilities from the compiled unit index. The added units are unsupported pending evidence. No verification or measurement was earned.
