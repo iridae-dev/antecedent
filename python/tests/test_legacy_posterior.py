@@ -95,6 +95,26 @@ def test_facade_returns_the_converted_artifact_without_rebuilding_the_law() -> N
     assert law.to_dict()["legacy_bindings"][0]["source"] == {"effect": {"name": "ate_x"}}
 
 
+@pytest.mark.parametrize("mass", [None, 0.25], ids=["unreported-default", "positive"])
+def test_conversion_refuses_unreported_or_positive_unevaluable_mass(mass) -> None:
+    kwargs = dict(
+        n_draws=3, mean=[1.0, 2.0], sd=[1.0, 2.0],
+        q025=[0.05, 0.1], q975=[1.95, 3.9], draws=_DRAWS,
+        backend_id="conjugate", identification="NonparametricallyIdentified",
+        quantity_names=["ate_x", "ate_y"], hessian_condition=1.0,
+    )
+    if mass is not None:
+        kwargs["unevaluable_mass"] = mass
+    artifact = _native.PosteriorArtifact(**kwargs)
+    assert artifact.unevaluable_mass == mass
+    with pytest.raises(CausalError, match="unresolved structural mass cannot be converted"):
+        convert_legacy_posterior(
+            _native.encode_posterior_artifact(artifact),
+            _identity("causal_functional_posterior", (_outcome("ate_y"), _outcome("ate_x"))),
+            _bindings(),
+        )
+
+
 def _other_meaning_conversion(semantic: str):
     return convert_legacy_posterior(
         _encoded(["ate_x", "ate_y"], _DRAWS, 3),

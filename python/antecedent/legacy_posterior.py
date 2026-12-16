@@ -50,6 +50,10 @@ def convert_legacy_posterior(
     ``estimator_sampling``, ``empirical_outcome`` and
     ``causal_functional_posterior`` stay distinct. A posterior that does not
     name its outcome quantities is refused (``distribution_meaning_mismatch``).
+    Conversion also requires explicitly reported zero unevaluable mass. An older
+    artifact that did not report this mass is refused; absence does not establish
+    zero. When constructing a posterior, pass ``unevaluable_mass=0.0`` only if
+    that value is known.
 
     The returned artifact is the native conversion, including its legacy
     receipt. Calibration is ``not_measured`` and trust is ``unverified``.

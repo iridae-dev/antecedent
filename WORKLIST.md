@@ -3831,6 +3831,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Exercise the graphless validator with complete draws, each missing mass category, unreported mass, nonconvergence and summary-only encoding. Require specific refusals at the consolidated checkpoint.
 - Progress: Draw and moment constructors now require explicit zero to report no unevaluable mass. Omission round-trips as unknown. Updated legacy conversion success fixtures to declare complete mass. Native lifecycle tests pending.
 - Progress: An absent structural envelope remains valid, while an envelope missing unevaluable mass now fails conversion. Preserved historical subsampling defaults. All 45 response-view tests passed with the installed extension. Native rebuild remains pending.
+- Progress: Test omitted and positive unevaluable mass through the Python conversion facade. Document why historical omission cannot establish zero. Ruff passed and native execution awaits the release extension.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
