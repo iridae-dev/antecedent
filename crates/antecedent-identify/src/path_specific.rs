@@ -421,6 +421,7 @@ fn classify_first_hops(
             }
         }
         PathQuestion::AllRequired(required) => {
+            let eligible = required_path_starts(dag, &required, &an_y, ws);
             let mut open_without = Vec::with_capacity(required.len());
             for &node in &required {
                 open_without.push(ancestors_avoiding(dag, y, &[node], ws));
@@ -430,7 +431,7 @@ fn classify_first_hops(
                     continue;
                 }
                 children_reaching_outcome += 1;
-                if required_on_one_path(dag, child, &required, &an_y) {
+                if eligible.contains(child) {
                     selected.push(child);
                     let misses_one = required
                         .iter()
@@ -508,32 +509,29 @@ fn ancestors_avoiding(
     an
 }
 
-/// Whether some directed path from `start` to `Y` visits every node of `required`.
-///
-/// `an_y` is the ancestor set of `Y` in `dag` (so membership means "reaches `Y`").
-fn required_on_one_path(
+/// Required nodes must lie on a single chain leading to Y. This test
+/// is independent of the first hop. Eligible starts reach every member.
+fn required_path_starts(
     dag: &Dag,
-    start: DenseNodeId,
     required: &[DenseNodeId],
     an_y: &BitSet,
-) -> bool {
-    if required.is_empty() {
-        return an_y.contains(start);
-    }
-    for &node in required {
-        if !an_y.contains(node) || !dag.reaches(start, node) {
-            return false;
+    ws: &mut GraphWorkspace,
+) -> BitSet {
+    let mut starts = an_y.clone();
+    let mut ancestors = BitSet::with_len(dag.node_count());
+    for (i, &node) in required.iter().enumerate() {
+        if !an_y.contains(node)
+            || required[..i].iter().any(|&prior| {
+                !dag.reaches_with(prior, node, ws) && !dag.reaches_with(node, prior, ws)
+            })
+        {
+            starts.clear();
+            break;
         }
+        dag.ancestors_of(&[node], &mut ancestors, ws);
+        starts.intersect_with(&ancestors);
     }
-    for i in 0..required.len() {
-        for j in (i + 1)..required.len() {
-            let (a, b) = (required[i], required[j]);
-            if a != b && !dag.reaches(a, b) && !dag.reaches(b, a) {
-                return false;
-            }
-        }
-    }
-    true
+    starts
 }
 
 /// A recanting witness for π, if one exists: a child of the treatment that

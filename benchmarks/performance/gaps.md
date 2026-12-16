@@ -18,3 +18,10 @@ Baseline 54636c66f3. Wall microseconds on arm64 macOS. Each change compares seve
 | deep-required | 1997 | 621 | 3.22× |
 | small-through | 311 | 111 | 2.80× |
 | small-required | 2535 | 1150 | 2.20× |
+| **3. share required-chain reachability across treatment children** | | | |
+| wide-through | 84 | 83 | 1.01× |
+| wide-required | 3205 | 79 | 40.57× |
+| deep-through | 74 | 74 | 1.00× |
+| deep-required | 621 | 109 | 5.70× |
+| small-through | 112 | 122 | 0.92× |
+| small-required | 1182 | 207 | 5.71× |
