@@ -679,7 +679,12 @@ pub(super) fn program_payloads(
         .map_err(|err| io_err(&err))?,
     };
     let target_digest = digest_wire(IdentityDomain::Target, &target).map_err(|err| io_err(&err))?;
-    let question_digest = target.question_digest().map_err(|err| io_err(&err))?;
+    // A population-free question has precisely the target encoding unless
+    // there is a population to remove. Never reuse a digest across targets.
+    let question_digest = match target.query.target_population() {
+        None | Some(antecedent_io::TargetPopulationWire::AllObserved) => target_digest,
+        Some(_) => target.question_digest().map_err(|err| io_err(&err))?,
+    };
     let observation = observation_identity_wire(
         schema,
         crate::analysis::contract_identity::observation_identity_tags(
@@ -746,7 +751,8 @@ pub(super) fn program_payloads(
     let inference_binding_digest =
         inference_binding_digest(&inference_binding).map_err(|err| io_err(&err))?;
     Ok(ProgramPayloads {
-        target,
+        target_schema: target.schema,
+        query: Arc::new(target.query),
         identification,
         identification_product,
         program,
@@ -880,7 +886,7 @@ pub(super) fn compile_with_payloads(
     let reasoning = reasoning_view(study, prepared, cached, search_capped);
     let lagged = full_temporal_identification(study);
     let mut body = body_frame(
-        &study.query,
+        Arc::clone(&payloads.program.query),
         lagged.as_deref(),
         cached,
         study.declared.population_registry.as_ref(),

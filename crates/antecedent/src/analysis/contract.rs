@@ -274,8 +274,8 @@ impl PartialEq for AdmittedWindowNamespace {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct BodyFrame {
-    /// Target query.
-    query: CausalQueryWire,
+    /// The exact population-bound query hashed by the compiled program.
+    query: Arc<CausalQueryWire>,
     /// Identification certificate the program was compiled with (cached
     /// products, mixture status aggregated), in its original query namespace.
     identification: Option<IdentificationResultWire>,
@@ -392,7 +392,11 @@ impl CausalContract {
             format: antecedent_io::CONTRACT_SECTION_FORMAT,
             identities,
             seal,
-            target: program.target.clone(),
+            target: TargetIdentityWire {
+                format: IDENTITY_FORMAT,
+                schema: program.target_schema.clone(),
+                query: program.query.as_ref().clone(),
+            },
             reasoning,
             graph_class: self.graph_class.as_str().into(),
             structure_source: self.structure_source.as_str().into(),
@@ -1205,7 +1209,10 @@ fn io_err(err: &antecedent_io::IoError) -> CausalError {
 /// click only adds its data snapshot.
 #[derive(Clone, Debug)]
 pub(crate) struct ProgramPayloads {
-    target: TargetIdentityWire,
+    // Keep the hashed target split so the body and program can share its
+    // declaration without retaining the rest of the program in a contract.
+    target_schema: antecedent_io::SchemaWire,
+    query: Arc<CausalQueryWire>,
     identification: IdentificationIdentityWire,
     identification_product: Option<IdentificationProductWire>,
     program: ProgramIdentityWire,
@@ -1222,7 +1229,7 @@ pub(crate) struct ProgramPayloads {
 impl ProgramPayloads {
     /// Borrow the producer's already compiled, population-bound query wire.
     pub(crate) fn retained_query_wire(&self) -> &antecedent_io::CausalQueryWire {
-        &self.target.query
+        &self.query
     }
 
     pub(crate) fn identities(
@@ -1289,6 +1296,33 @@ struct ContractPayloads {
 mod tests {
     use super::*;
     use antecedent_core::{AverageEffectQuery, Diagnostic, DiagnosticKind, DiagnosticSeverity};
+
+    #[test]
+    fn compiled_body_shares_the_hashed_panel_declaration() {
+        let ids: Vec<Arc<str>> = (0..128).map(|i| Arc::from(format!("s{}", i % 64))).collect();
+        let query = antecedent_core::PanelDidQuery::new(
+            antecedent_core::VariableId::from_raw(0),
+            (0..128).map(|i| i % 2 == 0).collect::<Vec<_>>(),
+            (0..128).map(|i| i >= 64).collect::<Vec<_>>(),
+            ids.clone(),
+            ids,
+        );
+        let y = (0..128).map(|i| f64::from(i % 11)).collect::<Vec<_>>();
+        let data = antecedent_data::TabularData::from_f64_columns([("y", y.as_slice())]).unwrap();
+        let ctx = ExecutionContext::for_tests(23);
+        let prepared = Study::tabular(data).query(query).build().unwrap().prepare(&ctx).unwrap();
+        let compiled = prepared.compiled_contract().unwrap();
+        let program = &compiled.payloads.program;
+        assert!(Arc::ptr_eq(&program.query, &compiled.contract.body.query));
+        let result = prepared.estimate_retained(&ctx).unwrap();
+        let (mut section, body) =
+            prepared.execution_record_with_quantity_labels(&result, &ctx, None).unwrap();
+        assert_eq!(section.target.query, body.query);
+        assert_eq!(section.target.query, body.identification.query);
+        assert_eq!(section.target.question_digest().unwrap(), program.target_digest);
+        drop(prepared);
+        assert_eq!(program.retained_query_wire(), &body.query);
+    }
 
     #[test]
     fn response_interval_component_follows_the_interval_tag_not_the_inference_mode() {

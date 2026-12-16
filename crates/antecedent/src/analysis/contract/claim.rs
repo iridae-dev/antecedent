@@ -183,7 +183,7 @@ impl StudyResult {
         let execution_wire = execution_identity_from_context(ctx);
         let execution = execution_digest(&execution_wire).map_err(|err| io_err(&err))?;
         let calibration = if reports_calibrated_effect_interval(&self.payload)
-            || (matches!(&contract.body.query, CausalQueryWire::Survival(query)
+            || (matches!(contract.body.query.as_ref(), CausalQueryWire::Survival(query)
                 if query.delayed_entry.is_some() || query.stratified_censoring.is_some())
                 && self.survival().is_some_and(|curve| {
                     curve.difference_band.is_some()
@@ -330,7 +330,9 @@ impl StudyResult {
         registry: Option<&antecedent_core::PopulationRegistry>,
         temporal: Option<&CachedTemporalIdentification>,
     ) -> Result<AnalysisResultWire, CausalError> {
-        body_for(&body_frame(query, temporal, None, registry)?, self)
+        let query =
+            causal_query_to_wire_with_registry(query, registry).map_err(|err| io_err(&err))?;
+        body_for(&body_frame(Arc::new(query), temporal, None, registry)?, self)
     }
 
     /// The portable static-result body of an executed mediation or

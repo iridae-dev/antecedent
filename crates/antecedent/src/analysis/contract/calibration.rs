@@ -48,7 +48,8 @@ pub(super) fn four_period_dr_design(
     result: &StudyResult,
     contract: &CausalContract,
 ) -> Option<&'static str> {
-    let antecedent_io::CausalQueryWire::LongitudinalRegime(query) = &contract.body.query else {
+    let antecedent_io::CausalQueryWire::LongitudinalRegime(query) = contract.body.query.as_ref()
+    else {
         return None;
     };
     result.longitudinal_regime()?.value_interval_95?;
@@ -59,7 +60,8 @@ pub(super) fn fitted_q_design(
     result: &StudyResult,
     contract: &CausalContract,
 ) -> Option<&'static str> {
-    let antecedent_io::CausalQueryWire::LongitudinalRegime(query) = &contract.body.query else {
+    let antecedent_io::CausalQueryWire::LongitudinalRegime(query) = contract.body.query.as_ref()
+    else {
         return None;
     };
     result.longitudinal_regime()?.fitted_q_bootstrap_replicates_ok?;
@@ -70,7 +72,8 @@ pub(super) fn longitudinal_schedule_design(
     result: &StudyResult,
     contract: &CausalContract,
 ) -> Option<(&'static str, Option<&'static str>, u32, u64)> {
-    let antecedent_io::CausalQueryWire::LongitudinalRegime(query) = &contract.body.query else {
+    let antecedent_io::CausalQueryWire::LongitudinalRegime(query) = contract.body.query.as_ref()
+    else {
         return None;
     };
     let evaluated = result.longitudinal_regime()?.schedule_family.as_ref()?.evaluation_subjects;
@@ -133,7 +136,7 @@ impl StudyResult {
                     && executed.refute == crate::RefuteSuite::None
                     && contract.graph_class == GraphClass::RandomizedTrial
                     && contract.structure_source == StructureSource::RandomizedTrial
-                    && matches!(&contract.body.query, antecedent_io::CausalQueryWire::Survival(query)
+                    && matches!(contract.body.query.as_ref(), antecedent_io::CausalQueryWire::Survival(query)
                         if query.delayed_entry.is_some() || query.stratified_censoring.is_some())
                     && self.survival().is_some_and(|curve| curve.difference_band.is_some()
                         || (curve.target_cause.is_some() && curve.difference_at_tau_interval.is_some()))
@@ -151,7 +154,7 @@ impl StudyResult {
                     && executed.refute == crate::RefuteSuite::None
                     && contract.graph_class == GraphClass::RandomizedTrial
                     && contract.structure_source == StructureSource::RandomizedTrial
-                    && matches!((&self.payload, &contract.body.query),
+                    && matches!((&self.payload, contract.body.query.as_ref()),
                         (ResultPayload::SequentialContrast(_), antecedent_io::CausalQueryWire::SequentialContrast(q))
                             if q.matches_wide_overlap_study()) => "not_applicable",
             (Some(executed), None)
@@ -180,7 +183,7 @@ impl StudyResult {
                     && executed.refute == crate::RefuteSuite::None
                     && contract.graph_class == GraphClass::RandomizedTrial
                     && matches!(
-                        &contract.body.query,
+                        contract.body.query.as_ref(),
                         antecedent_io::CausalQueryWire::LocalPolynomialRatio(_)
                     ) => "not_applicable",
             // These checked graphless routes refuse a validation suite at
@@ -195,7 +198,7 @@ impl StudyResult {
                     && contract.reasoning.support.as_ref().is_some_and(|slot| {
                         slot.matrix_status.as_ref() == "supported"
                             && slot.matrix_coordinate.as_deref().is_some_and(|coordinate| {
-                                match (&self.payload, &contract.body.query) {
+                                match (&self.payload, contract.body.query.as_ref()) {
                                     (ResultPayload::PanelDid(_), antecedent_io::CausalQueryWire::PanelDid(_)) =>
                                         coordinate.starts_with("graphless:difference_in_differences/"),
                                     // The frequentist randomized ITT refuses a validation suite at
@@ -269,7 +272,7 @@ impl StudyResult {
             self.identification.derivation.steps.iter().map(|step| step.rule.as_ref()),
         );
         let bayesian = contract.inference.eq_ignore_ascii_case("bayesian");
-        let synthetic_average = match &contract.body.query {
+        let synthetic_average = match contract.body.query.as_ref() {
             antecedent_io::CausalQueryWire::SyntheticControl(q)
                 if bayesian
                     && self.logical_plan.estimator.as_deref()
@@ -285,7 +288,7 @@ impl StudyResult {
             let query = match &self.payload {
                 _ if synthetic_average.is_some() => "SyntheticControl",
                 _ if matches!(
-                    &contract.body.query,
+                    contract.body.query.as_ref(),
                     antecedent_io::CausalQueryWire::LocalPolynomialRatio(_)
                 ) =>
                 {
@@ -354,7 +357,7 @@ impl StudyResult {
             !bayesian
                 && validation == "not_applicable"
                 && matches!(
-                    &contract.body.query,
+                    contract.body.query.as_ref(),
                     antecedent_io::CausalQueryWire::LocalPolynomialRatio(_)
                 )
         }) {
@@ -404,7 +407,7 @@ impl StudyResult {
                 },
             }];
         }
-        let delayed_survival = match (&contract.body.query, self.survival()) {
+        let delayed_survival = match (contract.body.query.as_ref(), self.survival()) {
             (antecedent_io::CausalQueryWire::Survival(query), Some(curve))
                 if shared.query == "Survival" =>
             {
@@ -432,7 +435,7 @@ impl StudyResult {
                 },
             }];
         }
-        if matches!(&contract.body.query, antecedent_io::CausalQueryWire::LongitudinalRegime(query)
+        if matches!(contract.body.query.as_ref(), antecedent_io::CausalQueryWire::LongitudinalRegime(query)
             if (query.periods == 4 && query.method == "sequential_dr")
                 || matches!(query.method.as_str(), "fitted_g_formula" | "compare_schedules" | "learn_schedule"))
         {

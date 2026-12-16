@@ -61,13 +61,13 @@ pub(crate) fn window_namespace(
 }
 
 pub(super) fn body_frame(
-    query: &antecedent_core::CausalQuery,
+    query: Arc<CausalQueryWire>,
     temporal: Option<&CachedTemporalIdentification>,
     cached: Option<&IdentificationResult>,
     registry: Option<&antecedent_core::PopulationRegistry>,
 ) -> Result<BodyFrame, CausalError> {
     Ok(BodyFrame {
-        query: causal_query_to_wire_with_registry(query, registry).map_err(|err| io_err(&err))?,
+        query,
         identification: cached
             .map(|result| identification_to_wire_with_registry(result, registry))
             .transpose()
@@ -85,21 +85,39 @@ pub(super) fn body_for(
     result: &StudyResult,
 ) -> Result<AnalysisResultWire, CausalError> {
     crate::analysis::target_validation::validate_runtime_refutation_proof(result)?;
-    let mut identification = match &frame.identification {
-        Some(identification) => identification.clone(),
-        None => {
+    let identification = match &frame.identification {
+        Some(identification) => Cow::Borrowed(identification),
+        None => Cow::Owned(
             identification_to_wire_with_registry(&result.identification, frame.registry.as_ref())
-                .map_err(|err| io_err(&err))?
-        }
+                .map_err(|err| io_err(&err))?,
+        ),
     };
     let temporal_identification = frame.temporal_identification.clone();
+    // Select the namespace using the original certificate before binding
+    // the executed target. Its population can differ after retargeting.
     let identification_variables = temporal_identification
         .iter()
         .find(|entry| entry.identification.query == identification.query)
         .or_else(|| temporal_identification.first())
         .map(|entry| entry.variables.clone())
         .or_else(|| frame.window_variables.as_ref().map(|namespace| namespace.entries.to_vec()));
-    identification.query = frame.query.clone();
+    let query = frame.query.as_ref().clone();
+    let identification = match identification {
+        Cow::Owned(wire) => IdentificationResultWire { query, ..wire },
+        // Do not clone a row-sized original query just to overwrite it.
+        Cow::Borrowed(wire) => IdentificationResultWire {
+            query,
+            status: wire.status.clone(),
+            estimands: wire.estimands.clone(),
+            arena: wire.arena.clone(),
+            derivation: wire.derivation.clone(),
+            required_assumptions: wire.required_assumptions.clone(),
+            diagnostics: wire.diagnostics.clone(),
+            candidates_examined: wire.candidates_examined,
+            sets_returned: wire.sets_returned,
+            hedge: wire.hedge.clone(),
+        },
+    };
     let effect = result.estimate.as_effect();
     let published = effect.map(crate::PublishedScalarUncertainty::select);
     let executed_estimate = effect.and_then(|_| executed_scalar(result));
@@ -110,7 +128,7 @@ pub(super) fn body_for(
             .native_execution
             .as_ref()
             .and_then(antecedent_io::native_execution_wire::NativeExecutionWire::from_facts),
-        query: frame.query.clone(),
+        query: frame.query.as_ref().clone(),
         identification,
         identification_variables,
         temporal_identification,
