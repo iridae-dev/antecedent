@@ -505,6 +505,40 @@ mod tests {
     }
 
     #[test]
+    fn compile_identity_preserves_roles_and_order_in_both_cache_orders() {
+        // The independent key is the ordered pair of roles and the ordered
+        // grid of bit patterns. Compare both lazy projections, including
+        // repeated reads and the case where retention initializes the cache.
+        let mut observed = Vec::new();
+        for (treatment, outcome) in [(0, 1), (1, 0), (0, 2)] {
+            for levels in [[0.0, 1.0], [-0.0, 1.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]] {
+                let mut input = study(None);
+                input.query =
+                    CausalQuery::Response(ResponseQuery::new(ResponseFunctional::MeanCurve {
+                        outcome: VariableId::from_raw(outcome),
+                        treatment: ContinuousDomain::new(
+                            VariableId::from_raw(treatment),
+                            GridSpec::Values(Arc::from(levels)),
+                        ),
+                    }));
+                let key = (treatment, outcome, levels.map(f64::to_bits));
+                let first = super::CompileIdentity::new(&input);
+                let second = super::CompileIdentity::new(&input);
+                let query = first.query_digest();
+                let retained = second.retention_key().expect("concrete study");
+                assert_eq!(first.retention_key(), Some(retained));
+                assert_eq!(second.query_digest(), query);
+                assert!(!first.has_runtime_callback() && !second.has_runtime_callback());
+                for (other, old_query, old_retained) in &observed {
+                    assert_eq!(key == *other, query == *old_query);
+                    assert_eq!(key == *other, retained == *old_retained);
+                }
+                observed.push((key, query, retained));
+            }
+        }
+    }
+
+    #[test]
     fn site_query_digest_frames_the_query() {
         let ate = |treatment: u32, outcome: u32| {
             query_digest(&CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
