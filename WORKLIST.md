@@ -496,7 +496,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 84 | 16 | 0 | 58 | 8 | 11 | 12 | 99 | 4 | 3 |
+| Items | 84 | 16 | 0 | 56 | 8 | 11 | 12 | 101 | 4 | 3 |
 
 Items: 265 in total. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18.
 
@@ -2397,13 +2397,14 @@ Status: `[x]` · Depends on: none · Blocks: none
 - Progress: All 21 provider composition and native stub tests passed against the rebuilt extension. The API page check passed with the law, plan and attrition modules included.
 
 ### W-29 Observation replay audit read the consumer before its decode under the context
-Status: `[b]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: `scripts/rust_execution_handle_gates.py` expected `ObservationQueryArtifactWire::decode(bytes)` and the unmasked reason-detail path of the retained-artifact refusal; the consumer decodes under the context (`decode_in(bytes, ctx)`) and the masked source hides the detail path. The audit now reads both as they are.
 - Why: an audit must read the code it audits.
 - Extends: `scripts/rust_execution_handle_gates.py`, `scripts/test_rust_execution_handle_gates.py`.
 - Where: as listed.
 - Done when: the six handle-gate tests pass (they do).
 - Notes: no pin was adopted.
+- Progress: All six handle-gate tests passed against the regenerated compiler index, including observation receipt replay.
 
 ### W-30 An engineering test runs three minutes
 Status: `[!]` · Depends on: none · Blocks: none
@@ -2673,13 +2674,14 @@ Status: `[b]` · Depends on: none · Blocks: none
 - Notes: `d861cf687e`, `2ffd4ebb69` and `298ac4f6e1` (limit and refusal-code commits) do not apply to the prior release.
 
 ### L-2 Receipt consumer skips the decode memory lease
-Status: `[b]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: the receipt consumer skips the decode memory lease.
 - Why: decode work must lease memory.
 - Extends: the receipt consumer in the recalculation modules.
 - Where: `python/src/recalc_api.rs`.
 - Done when: the consumer leases.
 - Notes: the defect existed: the Python receipt consumer decoded with `from_bytes_within`, bounded by a ceiling only, and took no lease. It now admits the artifact under the memory lease first and refuses with a resource limit when the lease cannot be taken (test in `python/tests/test_recalc.py`). The observation-query consumer's second decode in `python/src/observation_query_api.rs` is leased too. Compiled; `test_recalc.py` passes in the Python lane.
+- Progress: The shared extension passed test_recalc.py, including refusal under an insufficient decode budget and recovery with a sufficient lease.
 
 ### L-3 Sampler work quote and nested-Markov options
 Status: `[ ]` · Depends on: none · Blocks: none

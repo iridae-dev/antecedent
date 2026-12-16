@@ -302,6 +302,18 @@ status = "bound"
 python = "antecedent.provider_law.verify_provider_law"
 
 [[entry]]
+rust = "antecedent::analysis::association_reasoning"
+kind = "fn"
+status = "unverified"
+reason = "No Python entry was confirmed for deriving association reasoning from a prepared reasoning context."
+
+[[entry]]
+rust = "antecedent::analysis::bind_graphless_reasoning"
+kind = "fn"
+status = "unverified"
+reason = "No Python entry was confirmed for binding result reasoning to a graphless contract."
+
+[[entry]]
 rust = "antecedent::analysis::check_callback_connection"
 kind = "fn"
 status = "bound"
@@ -412,6 +424,18 @@ rust = "antecedent::analysis::decision_reliability_programs::selection_aware_win
 kind = "fn"
 status = "missing"
 reason = "No Python entry calls it: only Rust tests do. antecedent.decision_reliability reaches the reliability components through compile_decision_reliability_assessment and compile_decision_reliability_derivation."
+
+[[entry]]
+rust = "antecedent::analysis::declared_law::load_distribution_expecting"
+kind = "fn"
+status = "unverified"
+reason = "DeclaredLaw.from_distribution calls load_distribution without the additional retained artifact identity."
+
+[[entry]]
+rust = "antecedent::analysis::derive"
+kind = "fn"
+status = "unverified"
+reason = "No Python entry was confirmed for deriving evidence needs from a study and optional cached identification."
 
 [[entry]]
 rust = "antecedent::analysis::effect_constancy_consumers::published_policy_review"
@@ -681,6 +705,12 @@ status = "bound"
 python = "antecedent.nowcast.NowcastResult.reconcile"
 
 [[entry]]
+rust = "antecedent::analysis::operation_report"
+kind = "fn"
+status = "unverified"
+reason = "No Python entry was confirmed for requesting an operation report from a causal contract."
+
+[[entry]]
 rust = "antecedent::analysis::posterior_point::categorical_treatment"
 kind = "fn"
 status = "missing"
@@ -817,6 +847,12 @@ rust = "antecedent::analysis::predictive_assessment::score_difference_variance"
 kind = "fn"
 status = "missing"
 reason = "No Python entry calls it: only Rust tests do. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+
+[[entry]]
+rust = "antecedent::analysis::preview_obligation"
+kind = "fn"
+status = "unverified"
+reason = "No Python entry was confirmed for constructing a preview obligation from its check and diagnostic."
 
 [[entry]]
 rust = "antecedent::analysis::published_randomized_quantile_on_grid"
