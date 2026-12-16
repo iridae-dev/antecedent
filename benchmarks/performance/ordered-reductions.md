@@ -54,3 +54,6 @@ Wall microseconds, median over seven alternating pairs on this Mac unless noted.
 | close-obrien_fleming_type-cross | 164270 | 52091 | 3.15× |
 | close-pocock_type-boundary | 27533 | 12909 | 2.13× |
 | close-pocock_type-cross | 142992 | 48098 | 2.97× |
+| **9. skip upper CDF evaluations that round to one in boundary searches** | | | |
+| three-obrien_fleming_type-boundary | 935 | 614 | 1.52× |
+| three-pocock_type-boundary | 914 | 539 | 1.70× |

@@ -183,8 +183,12 @@ impl<'a> Recursion<'a> {
                 let sd = previous.sd;
                 let mut continuing = 0.0;
                 for (&mean, &mass) in previous.means.iter().zip(&previous.masses) {
-                    let upper = norm_cdf((critical - mean) / sd);
-                    let lower = if both { norm_cdf((-critical - mean) / sd) } else { 0.0 };
+                    // At nine standard deviations the omitted upper
+                    // tail is below 1.2e-19, far inside the rounding bin
+                    // of 1. Negative tails still use the split erfc path.
+                    let cdf = |x: f64| if x >= 9.0 { 1.0 } else { norm_cdf(x) };
+                    let upper = cdf((critical - mean) / sd);
+                    let lower = if both { cdf((-critical - mean) / sd) } else { 0.0 };
                     continuing += mass * (upper - lower);
                 }
                 previous.mass - continuing
