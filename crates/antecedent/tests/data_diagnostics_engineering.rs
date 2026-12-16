@@ -2,7 +2,7 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-use antecedent::{DataDiagnostics, EstimatorId, RefuteSuite, Study};
+use antecedent::{BatchStudy, DataDiagnostics, EstimatorId, RefuteSuite, Study};
 use antecedent_core::{AverageEffectQuery, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
@@ -107,4 +107,41 @@ fn series_refresh_replaces_evidence_atomically_and_cancelled_refresh_keeps_it() 
     ctx.cancellation.cancel();
     assert!(prepared.refresh_series(series(2.0), &ctx).is_err());
     assert_eq!(prepared.data_diagnostics().unwrap().identity, refreshed.identity);
+}
+
+#[test]
+fn execution_reuses_the_bound_report_and_rebinding_replaces_it() {
+    let ctx = ExecutionContext::for_tests(7);
+    let next = ExecutionContext::for_tests(8);
+    let prepared = study(Some(DataDiagnostics::default())).prepare_deferred(&ctx).unwrap();
+    let report = prepared.data_diagnostics().unwrap();
+    let ready = prepared.materialize(&ctx).unwrap();
+    ready.estimate_retained(&ctx).unwrap();
+    assert!(std::ptr::eq(report, ready.data_diagnostics().unwrap()));
+    let changed = ready.reconfigure_execution(&next).unwrap();
+    assert!(std::ptr::eq(report, changed.data_diagnostics().unwrap()));
+
+    let table = |n: usize| {
+        let t: Vec<_> = (0..n).map(|i| (i % 2) as f64).collect();
+        let y: Vec<_> = (0..n).map(|i| 2. * t[i] + (i as f64).sin()).collect();
+        TabularData::from_f64_columns([("t", t.as_slice()), ("y", y.as_slice())]).unwrap()
+    };
+    let mut graph = Dag::with_variables(2);
+    graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+    let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
+    let batch = BatchStudy::new(table(200), graph)
+        .estimator(EstimatorId::LinearAdjustmentAte)
+        .refute(RefuteSuite::None)
+        .prepare_deferred(&[query], &ctx)
+        .unwrap();
+    let original = batch.data_diagnostics()[0].unwrap();
+    let result = batch.execute_retained(&ctx).unwrap();
+    let again = result.prepared().execute_retained(&next).unwrap();
+    for completed in [&result, &again] {
+        assert!(std::ptr::eq(original, completed.prepared().data_diagnostics()[0].unwrap()));
+    }
+    let rebound = batch.rebind_data(table(300), &ctx).unwrap();
+    let new = rebound.data_diagnostics()[0].unwrap();
+    assert_eq!(new.rows_complete, Some(300));
+    assert_ne!(original.snapshot_identity, new.snapshot_identity);
 }

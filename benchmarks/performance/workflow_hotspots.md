@@ -256,3 +256,16 @@ All three changes against 9fe23e59f9, four workers permitted on both sides. Incl
 | draw-65539x3 | 32073 | 10072 | 3.18× |
 | draw-8192x25 | 42708 | 9573 | 4.46× |
 | draw-2048x128 | 142859 | 15654 | 9.13× |
+
+## Retained batch execution and diagnostic lifecycle
+
+Against d0a8f08716. The lifecycle probe measures five calls per batch at 10,000 rows, with bootstrap and refutation off. Batch measures one already prepared linear adjustment. Simulation is a retained unit-effects query including admission and compiled execution. The runner compares ATE bits, the printed primary simulation estimate and both complete serialized diagnostic reports.
+
+These are focused comparisons. We linked the changed facade against cached release dependencies using rustc with facade opt-level 0 and thin LTO at link opt-level 1. Two unrelated facade modules (conformal_interval and declared_law) used the versions immediately preceding 50b652f2e5 for compatibility with the cached dependencies. To repeat with release artifacts, build kind=lifecycle and set ANTECEDENT_RLIB to each revision's facade. The builder revision argument alone does not select a facade.
+
+Preparation, including deferred preparation, owns the automatic report. Execution-only requotes keep the same report. An estimate on another table leaves the original handle unchanged. Explicit rebind creates new evidence and refresh computes it once before publishing the replacement. Temporary contract or validation handles need no independent report. The lifecycle regression failed on the baseline and passed after the change, including seed changes and a new snapshot.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| batch | 7358 | 2724 | 2.70× |
+| simulation | 9678 | 9613 | 1.01× |

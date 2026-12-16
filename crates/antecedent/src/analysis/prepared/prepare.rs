@@ -24,6 +24,13 @@ use antecedent_core::{
 use antecedent_data::TableView;
 use std::sync::Arc;
 
+/// Only a new retained data binding needs a fresh automatic report.
+pub(super) enum Diagnostics<'a> {
+    Evaluate,
+    Retained(&'a PreparedStudy),
+    Transient,
+}
+
 impl Study {
     /// Compile once into a durable [`PreparedStudy`] for re-estimate-many.
     ///
@@ -76,7 +83,14 @@ impl Study {
         self.require_declared_capabilities(ctx)?;
         antecedent_estimate::prepare::with_preparation_budget(
             crate::planner::PhysicalExecutionPlan::preparation_budget(ctx),
-            || self.prepare_metered(ctx, true, crate::analysis::lowering::CompileReuse::default()),
+            || {
+                self.prepare_metered(
+                    ctx,
+                    true,
+                    crate::analysis::lowering::CompileReuse::default(),
+                    Diagnostics::Evaluate,
+                )
+            },
         )
     }
 
@@ -87,7 +101,14 @@ impl Study {
     pub fn prepare_deferred(&self, ctx: &ExecutionContext) -> Result<PreparedStudy, CausalError> {
         antecedent_estimate::prepare::with_preparation_budget(
             PhysicalExecutionPlan::preparation_budget(ctx),
-            || self.prepare_metered(ctx, false, crate::analysis::lowering::CompileReuse::default()),
+            || {
+                self.prepare_metered(
+                    ctx,
+                    false,
+                    crate::analysis::lowering::CompileReuse::default(),
+                    Diagnostics::Evaluate,
+                )
+            },
         )
     }
 
@@ -107,7 +128,7 @@ impl Study {
         );
         antecedent_estimate::prepare::with_preparation_budget(
             PhysicalExecutionPlan::preparation_budget(ctx),
-            || self.prepare_metered(ctx, materialized, reuse),
+            || self.prepare_metered(ctx, materialized, reuse, Diagnostics::Evaluate),
         )
     }
 
@@ -116,6 +137,7 @@ impl Study {
     pub(super) fn prepare_deferred_retaining(
         &self,
         previous: &PhysicalExecutionPlan,
+        diagnostics: Diagnostics<'_>,
         ctx: &ExecutionContext,
     ) -> Result<PreparedStudy, CausalError> {
         antecedent_estimate::prepare::with_preparation_budget(
@@ -125,6 +147,7 @@ impl Study {
                     ctx,
                     false,
                     crate::analysis::lowering::CompileReuse::Previous(previous),
+                    diagnostics,
                 )
             },
         )
@@ -145,6 +168,7 @@ impl Study {
                     ctx,
                     false,
                     crate::analysis::lowering::CompileReuse::Previous(plan),
+                    Diagnostics::Transient,
                 )
             },
         )
@@ -162,6 +186,7 @@ impl Study {
                     ctx,
                     false,
                     crate::analysis::lowering::CompileReuse::Swapped(proof),
+                    Diagnostics::Evaluate,
                 )
             },
         )
@@ -173,10 +198,11 @@ impl Study {
         ctx: &ExecutionContext,
         materialized: bool,
         reuse: crate::analysis::lowering::CompileReuse<'_>,
+        diagnostics: Diagnostics<'_>,
     ) -> Result<PreparedStudy, CausalError> {
         let mut base = self.clone();
         base.settings.refute = crate::analysis::builder::RefuteSuite::None;
-        let mut handle = base.prepare_metered(ctx, materialized, reuse)?;
+        let mut handle = base.prepare_metered(ctx, materialized, reuse, diagnostics)?;
         handle.analysis.settings.refute = self.settings.refute;
         handle.program_cache = std::sync::OnceLock::new();
         handle.contract_cache = std::sync::OnceLock::new();
@@ -212,13 +238,14 @@ impl Study {
         ctx: &ExecutionContext,
         materialized: bool,
         reuse: crate::analysis::lowering::CompileReuse<'_>,
+        diagnostics: Diagnostics<'_>,
     ) -> Result<PreparedStudy, CausalError> {
         let panel = crate::analysis::execute::CheckedPanelBinding::new(self)?;
         // A functional query under cheap or full validation is prepared as the same query at
         // validation none: its program is the one every refit re-executes, and the handle keeps
         // the requested suite so each estimate validates (see `functional_validation`).
         if crate::analysis::functional_validation::requested(self) {
-            return self.prepare_functional_base(ctx, materialized, reuse);
+            return self.prepare_functional_base(ctx, materialized, reuse, diagnostics);
         }
         ensure_prepared_supported(self)?;
         if let DataInput::Tabular(table) = &self.data {
@@ -251,11 +278,17 @@ impl Study {
         // `identify_caches` reports `identify.compute` once wherever it identifies:
         // at compile when the lowered program retains the products, or above
         // when preparation needs a proof the plan did not retain.
-        let data_diagnostics = analysis
-            .data_diagnostics
-            .as_ref()
-            .map(|policy| super::super::data_diagnostics::evaluate(&analysis, policy, ctx, true))
-            .transpose()?;
+        let data_diagnostics = match diagnostics {
+            Diagnostics::Retained(previous) => previous.state.data_diagnostics.clone(),
+            Diagnostics::Transient => None,
+            Diagnostics::Evaluate => analysis
+                .data_diagnostics
+                .as_ref()
+                .map(|policy| {
+                    super::super::data_diagnostics::evaluate(&analysis, policy, ctx, true)
+                })
+                .transpose()?,
+        };
         let binding = plan.binding();
         let seal_context = SealContext {
             source: self,

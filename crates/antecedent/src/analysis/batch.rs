@@ -1278,7 +1278,7 @@ impl PreparedBatch {
         ctx: &ExecutionContext,
     ) -> Result<Self, CausalError> {
         let data = subset_estimate_rows(&data, self.screen.as_ref())?;
-        self.branch_bound(data, ctx)
+        self.branch_bound(Some(data), ctx)
     }
 
     /// Requote the bound observations and shared design under execution controls, fit-free.
@@ -1294,7 +1294,7 @@ impl PreparedBatch {
             .is_some_and(|design| design.fold_seed != ctx.rng.master_seed())
             || self.execution_owner.as_ref().is_some_and(|owner| !owner.compatible(ctx))
         {
-            return self.branch_bound(self.bound_data()?.clone(), ctx);
+            return self.branch_bound(None, ctx);
         }
         let plans = self
             .plans
@@ -1347,7 +1347,16 @@ impl PreparedBatch {
         clippy::needless_pass_by_value,
         reason = "the operation accepts owned input as part of its interface"
     )]
-    fn branch_bound(&self, data: TabularData, ctx: &ExecutionContext) -> Result<Self, CausalError> {
+    fn branch_bound(
+        &self,
+        replacement: Option<TabularData>,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, CausalError> {
+        let same_binding = replacement.is_none();
+        let data = match replacement {
+            Some(data) => data,
+            None => self.bound_data()?.clone(),
+        };
         let shared = self
             .shared_design
             .as_ref()
@@ -1369,7 +1378,7 @@ impl PreparedBatch {
         let plans = self
             .plans
             .iter()
-            .map(|plan| plan.rebind_batch_data(data.clone(), shared.clone(), ctx))
+            .map(|plan| plan.rebind_batch_data(data.clone(), shared.clone(), same_binding, ctx))
             .collect::<Result<Vec<_>, _>>()?;
         if ctx.cancellation.is_cancelled() {
             return Err(CausalError::Cancelled { stage: crate::analysis::stage::STAGE_IDENTIFY });

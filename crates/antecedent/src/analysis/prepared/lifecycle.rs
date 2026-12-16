@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::estimate::{ClickNotes, ClickScores, Rebound};
+use super::prepare::Diagnostics;
 use super::sealed::{SeriesCall, SeriesEntry};
 use super::{
     PreparedExecution, PreparedModality, PreparedStudy, overlay_prepared_score_functional,
@@ -28,7 +29,7 @@ impl PreparedStudy {
     /// # Errors
     /// Returns declaration, resource, or cancellation errors during preparation.
     pub fn reconfigure_execution(&self, ctx: &ExecutionContext) -> Result<Self, CausalError> {
-        self.analysis.prepare_deferred_retaining(&self.plan, ctx)
+        self.analysis.prepare_deferred_retaining(&self.plan, Diagnostics::Retained(self), ctx)
     }
 
     /// Branch onto compatible tabular observations without fitting.
@@ -46,7 +47,7 @@ impl PreparedStudy {
             // materialization must see covariates and fold metadata for the new rows,
             // rather than the data-dependent design frozen on the original batch.
             let shared = Arc::new(design.rebind(&data)?);
-            return self.rebind_batch_data(data, Some(shared), ctx);
+            return self.rebind_batch_data(data, Some(shared), false, ctx);
         }
         self.rebind_input(DataInput::Tabular(data), ctx)
     }
@@ -56,13 +57,16 @@ impl PreparedStudy {
         &self,
         data: TabularData,
         shared: Option<Arc<crate::analysis::batch::SharedBatchDesign>>,
+        same_binding: bool,
         ctx: &ExecutionContext,
     ) -> Result<Self, CausalError> {
         self.ensure_schema_compatible(&data)?;
         let mut analysis = self.analysis.clone();
         analysis.data = DataInput::Tabular(data);
         analysis.shared_batch_design = shared;
-        let mut next = analysis.prepare_deferred_retaining(&self.plan, ctx)?;
+        let diagnostics =
+            if same_binding { Diagnostics::Retained(self) } else { Diagnostics::Evaluate };
+        let mut next = analysis.prepare_deferred_retaining(&self.plan, diagnostics, ctx)?;
         next.retained = self.branch_retention();
         Ok(next)
     }
@@ -100,7 +104,11 @@ impl PreparedStudy {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<Self, CausalError> {
-        let mut next = self.analysis.prepare_deferred_retaining(&self.plan, ctx)?;
+        let mut next = self.analysis.prepare_deferred_retaining(
+            &self.plan,
+            Diagnostics::Retained(self),
+            ctx,
+        )?;
         if self.materialized
             && self.plan.lowered_program_semantic_identity().is_some()
             && self.plan.lowered_program_semantic_identity()
@@ -173,7 +181,8 @@ impl PreparedStudy {
         // Identification caches are immutable, key-checked scientific products. A new
         // physical plan admits the new row count; preparation retains no old fitted law.
         let tabular = matches!(analysis.data, DataInput::Tabular(_));
-        let mut next = analysis.prepare_deferred_retaining(&self.plan, ctx)?;
+        let mut next =
+            analysis.prepare_deferred_retaining(&self.plan, Diagnostics::Evaluate, ctx)?;
         if tabular {
             next.retained = self.branch_retention();
         }
@@ -458,7 +467,8 @@ impl PreparedStudy {
         refreshed: &Study,
         ctx: &ExecutionContext,
     ) -> Result<(), CausalError> {
-        let mut next = refreshed.prepare_deferred_retaining(&self.plan, ctx)?;
+        let mut next =
+            refreshed.prepare_deferred_retaining(&self.plan, Diagnostics::Transient, ctx)?;
         next.retained = self.branch_retention();
         if self.materialized {
             next = next.materialize(ctx)?;
