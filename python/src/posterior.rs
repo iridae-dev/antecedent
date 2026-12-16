@@ -114,7 +114,7 @@ impl PosteriorArtifact {
         hessian_condition=f64::NAN,
         treatment_contrast=None,
         subsampled_out_mass=0.0,
-        unevaluable_mass=Some(0.0),
+        unevaluable_mass=None,
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -212,7 +212,7 @@ impl PosteriorArtifact {
         hessian_condition=f64::NAN,
         treatment_contrast=None,
         subsampled_out_mass=0.0,
-        unevaluable_mass=Some(0.0),
+        unevaluable_mass=None,
     ))]
     #[allow(clippy::too_many_arguments)]
     fn from_moments(

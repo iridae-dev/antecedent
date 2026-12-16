@@ -62,6 +62,7 @@ def _encoded(quantity_names: list[str], draws: list[float], n_draws: int) -> byt
         identification="NonparametricallyIdentified",
         quantity_names=quantity_names,
         hessian_condition=1.0,
+        unevaluable_mass=0.0,
     )
     return _native.encode_posterior_artifact(artifact)
 
@@ -114,6 +115,7 @@ def _unnamed_outcome_conversion():
         identification="NonparametricallyIdentified",
         quantity_names=[" ", "ate_y"],
         hessian_condition=1.0,
+        unevaluable_mass=0.0,
     )
     return convert_legacy_posterior(
         _native.encode_posterior_artifact(artifact),
@@ -137,6 +139,7 @@ def _unnamed_coefficient_conversion():
         identification="NonparametricallyIdentified",
         quantity_names=["coef_0"],
         hessian_condition=1.0,
+        unevaluable_mass=0.0,
     )
     identity = _identity(
         "parameter_posterior",

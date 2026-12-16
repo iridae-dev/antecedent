@@ -1444,7 +1444,7 @@ class PosteriorArtifact:
         hessian_condition: float = ...,
         treatment_contrast: float | None = None,
         subsampled_out_mass: float = 0.0,
-        unevaluable_mass: float | None = 0.0,
+        unevaluable_mass: float | None = None,
     ) -> None: ...
     def __array__(
         self,
@@ -1466,7 +1466,7 @@ class PosteriorArtifact:
         hessian_condition: float = ...,
         treatment_contrast: float | None = None,
         subsampled_out_mass: float = 0.0,
-        unevaluable_mass: float | None = 0.0,
+        unevaluable_mass: float | None = None,
     ) -> PosteriorArtifact: ...
 
 class DiscoveredLink:

@@ -285,8 +285,12 @@ def test_unevaluable_mass_survives_moments_and_public_view_serialization():
 
     native = _construct_moments(unevaluable_mass=0.25)
     assert native.unevaluable_mass == 0.25
-    assert _construct_moments().unevaluable_mass == 0.0
+    assert _construct_moments().unevaluable_mass is None
     assert _construct_moments(unevaluable_mass=None).unevaluable_mass is None
+    assert _construct_draws().unevaluable_mass is None
+    assert _native.decode_posterior_artifact(
+        _native.encode_posterior_artifact(_construct_draws())
+    ).unevaluable_mass is None
     envelope = EffectEnvelope(effect_mean=2.0, effect_sd=1.0, q025=1.0, q975=3.0,
                               unidentified_mass=0.0, unevaluable_mass=0.25, n_draws=3)
     view = PosteriorView(effect_mean=2.0, effect_sd=1.0, q025=1.0, q975=3.0,
