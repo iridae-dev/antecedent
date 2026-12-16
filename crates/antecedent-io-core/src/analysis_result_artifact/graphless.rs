@@ -166,6 +166,29 @@ const SEQUENTIAL_CONTRAST_INTERVAL: &str = "normal_interval_calibration_not_meas
 /// Uncertainty label of the modular posterior of a sequential contrast.
 const SEQUENTIAL_CONTRAST_POSTERIOR: &str = "modular_bayesian_bootstrap_posterior_no_interval";
 
+fn sequential_interval_draws<'a>(
+    meta: &crate::CausalPosteriorWire,
+    draws: &'a [f64],
+    column: usize,
+) -> Result<&'a [f64], IoError> {
+    if !meta.converged || !meta.has_complete_mass() {
+        return Err(IoError::Convert(
+            "sequential credible interval requires complete posterior mass".into(),
+        ));
+    }
+    if meta.draws_encoding != "f64_le_colmajor" {
+        return Err(IoError::Convert(
+            "sequential credible interval requires posterior draws".into(),
+        ));
+    }
+    let n = meta.n_draws as usize;
+    let start = column.checked_mul(n).ok_or(IoError::TooLarge)?;
+    let end = start.checked_add(n).ok_or(IoError::TooLarge)?;
+    draws
+        .get(start..end)
+        .ok_or_else(|| IoError::Convert("sequential posterior draw shape mismatch".into()))
+}
+
 /// Recompute an observational sequential contrast from its retained scores.
 ///
 /// The result is unsupported: there is no support coordinate to compare, so the check is that it
@@ -246,9 +269,9 @@ pub(in crate::analysis_result_artifact) fn validate_sequential_contrast_graphles
             }) else {
                 return fail("missing sequential contrast draws");
             };
-            let n = meta.n_draws as usize;
+            let column_draws = sequential_interval_draws(&meta, &draws, column)?;
             let expected = antecedent_stats::quantile::posterior_radius_interval(
-                &draws[column * n..(column + 1) * n],
+                column_draws,
                 fit.contrast,
                 fit.coverage,
             );
@@ -454,5 +477,65 @@ fn validate_history_match_serial(
         Ok(())
     } else {
         fail("history match period interval is not the Newey-West interval of its pairs")
+    }
+}
+
+#[cfg(test)]
+mod posterior_interval_tests {
+    use super::*;
+
+    #[test]
+    fn sequential_interval_refuses_unreported_or_incomplete_posterior_mass_and_missing_draws() {
+        let meta = crate::CausalPosteriorWire {
+            quantities: vec![crate::PosteriorQuantityWire::Effect {
+                name: "sequential_contrast".into(),
+            }],
+            n_draws: 2,
+            mean: vec![2.0],
+            sd: vec![1.0],
+            q025: vec![1.0],
+            q975: vec![3.0],
+            identification: "nonparametrically_identified".into(),
+            unidentified_mass: 0.0,
+            unevaluable_mass: Some(0.0),
+            subsampled_out_mass: 0.0,
+            backend_id: "fixture".into(),
+            converged: true,
+            hessian_condition: 1.0,
+            draws_encoding: "f64_le_colmajor".into(),
+            treatment_contrast: None,
+            preparation: None,
+        };
+        let draws = [1.0, 3.0];
+        assert_eq!(sequential_interval_draws(&meta, &draws, 0).unwrap(), &draws);
+        for case in 0..5 {
+            let mut changed = meta.clone();
+            match case {
+                0 => changed.unevaluable_mass = None,
+                1 => changed.unevaluable_mass = Some(0.25),
+                2 => changed.unidentified_mass = 0.25,
+                3 => changed.subsampled_out_mass = 0.25,
+                _ => changed.converged = false,
+            }
+            assert_eq!(
+                sequential_interval_draws(&changed, &draws, 0).err(),
+                Some(IoError::Convert(
+                    "sequential credible interval requires complete posterior mass".into()
+                )),
+                "sequential_posterior_mass_guard {case}"
+            );
+        }
+        let mut summary = meta.clone();
+        summary.draws_encoding = "none".into();
+        assert_eq!(
+            sequential_interval_draws(&summary, &[], 0).err(),
+            Some(IoError::Convert("sequential credible interval requires posterior draws".into())),
+            "sequential_posterior_summary_guard"
+        );
+        assert_eq!(
+            sequential_interval_draws(&meta, &draws[..1], 0).err(),
+            Some(IoError::Convert("sequential posterior draw shape mismatch".into())),
+            "sequential_posterior_shape_guard"
+        );
     }
 }
