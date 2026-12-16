@@ -7,7 +7,7 @@
    - [Crates](#21-the-crates-in-dependency-order) · [One capability through the compiler](#22-one-capability-through-the-compiler-aggregateobservation) · [The assurance model](#23-the-assurance-model-in-a-page) · [Build and test](#24-how-to-build-and-test-here) · [Conventions](#25-conventions-a-newcomer-will-trip-on)
 3. [State of the branch](#3-state-of-the-branch)
 4. [Decisions](#4-decisions)
-   - [Made (D1 to D21)](#made) · [Open (O2 to O11)](#open)
+   - [Made (D1 to D22)](#made) · [Open (O2 to O11)](#open)
 5. [The work](#5-the-work)
    - [5.1 Part one: scientific state and contracts (S)](#51-part-one-scientific-state-and-contracts-s)
    - [5.2 Part two: external models (X)](#52-part-two-external-models-x)
@@ -25,6 +25,7 @@
    - [5.14 Compiler correctness (CC)](#514-compiler-correctness-cc)
    - [5.15 Formal compiler correctness (FC)](#515-formal-compiler-correctness-fc)
    - [5.16 Formal coverage and corrections (FA)](#516-formal-coverage-and-corrections-fa)
+   - [5.17 Build efficiency (BE)](#517-build-efficiency-be)
 6. [Appendices](#6-appendices)
    - A. Scope check against the roadmap (deliverables, between releases, retroactive reach)
    - B. Roadmap exit conditions and the items that cover them
@@ -55,7 +56,7 @@ it through.
   justified (D16). The known cases where this branch built a parallel structure that has to be
   folded back are items C-14 to C-17 and appendix C.1.
 - Items are grouped by the four parts of the release in `ROADMAP.md` and by cross-cutting
-  groups. Inside a group they are ordered by dependency. Each group opens with the roadmap
+  groups. Follow the dependency fields across groups and milestones. Each group opens with the roadmap
   sentences it serves, the exit conditions it has to satisfy and a dependency sketch.
 - Each item has one id that never changes and is never reused. Decisions are `D<n>` and open
   decisions are `O<n>`; both keep their numbers.
@@ -81,7 +82,7 @@ A combined mark such as `[b][p]` counts under each mark. The count table is in s
 
 ```
 ### <id> <title>
-Status: <marks> · Depends on: <ids or none> · Blocks: <ids or none>
+Status: <marks> · Depends on: <ids or none> · Required for completion: <ids> · Required before assurance: <ids> · Blocks: <ids or none>
 - What:        the change, concretely
 - Why:         the rule, decision (D-number) or roadmap sentence it serves
 - Extends:     the existing mechanism with its path, or "new" with the reason
@@ -496,9 +497,9 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 82 | 16 | 0 | 40 | 8 | 10 | 12 | 119 | 4 | 3 |
+| Items | 99 | 19 | 0 | 40 | 8 | 10 | 12 | 120 | 4 | 3 |
 
-Items: 265 in total. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18.
+Items: 286 in total, including separately tracked milestones. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 18, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18, BE 18.
 
 
 ## 4. Decisions
@@ -532,6 +533,7 @@ record named still has to be edited (DOC-4).
 | D19 | Measurement is re-earned on this branch. Verification, fuzz, adversarial and formal records are carried where code is unchanged. Prior-release measurement is still owed on that line and may be earned there by a colleague. The measurement work: attach existing records to every contributing operation; report whether each ran inside its measured design; preserve records and limits through composition; never imply individually calibrated operations establish composed calibration; compute composed error by total variation and the conformal reset only where records support it (an addition, not an exit condition). No measurement on demand and no new record kind | D15; `adr/0031-unified-evidence-records.md`; C-53 to C-63 |
 | D20 | Formal closure of composition rests on four things. (i) The rule is stated in Lean. (ii) The admission kernel, small pure Rust, is machine-checked through Aeneas and Charon (the primary route). (iii) Every operation is replayed against the Lean rule on production code, with seeded faults caught and minimized counterexamples kept. (iv) The structural properties are proved: aggregation is an exact linear map, reconciliation is a projection that fixes every coherent law, a conformal interval's guarantee depends only on ranks under its premise, and only conditioning and reweighting can amplify incoming error. Numerical correctness of each kernel is a later release; in this release it is established by independent verification of the methods at exercised shapes | `ROADMAP.md` 3.2 "The proof targets"; F-1 to F-9 |
 | D21 | **Admission logic stays small, pure and separate from operation bodies.** If it grows into the bodies or takes effects, it stops being extractable by Aeneas and the admission kernel can no longer be checked against the Lean rule. Reviewers reject changes that put admission decisions inside kernels, I/O, planners or generated code, or that make the admission functions depend on more than declarations and requirements | `ROADMAP.md` 3.2 "The proof targets"; F-2 |
+| D22 | Compile shared machinery once where semantics agree. Producers supply declarations. Existing compatible consumers require no new implementation, and composing existing operations requires no new executor. Share preparation, orchestration, evidence traversal and inspection. Specialize for scientific distinctions or measured performance. Use measured dependencies to narrow recompilation, including changes to derived standing. Preserve identities, artifact bytes, authority, formal correspondence, public behavior and representative runtime performance. | D16, D21 and section 5.17. Fold the durable rule into ADR 0011 with the benchmark work. |
 
 **Reading of D5** (confirmed by the owner). Because admission reads only what an input declares,
 an operation behaves the same for every producer that declares the same thing. So the thing to
@@ -570,10 +572,20 @@ criterion. O1 was never used; O10 was decided as D15.
 
 ## 5. The work
 
-Reading order inside a group is dependency order. `Depends on` names item ids that must reach at
-least the mark the dependent item needs (usually `[b]`). `Blocks` is the reverse and is kept
-equal to the other items' `Depends on`. A group opens with the roadmap sentences it serves, the
-exit conditions it must satisfy and a dependency sketch.
+Use the item fields for scheduling. Group sketches show selected paths. A suffix such as
+Y-16a identifies a separately checkable milestone. The two optional fields are omitted
+when empty. All three kinds of prerequisite run from the named item to this one.
+
+- **Depends on** requires the named implementation or check at the mark needed to start
+  (usually `[b]`). A completed milestone is reusable while its parent remains open.
+- **Required for completion** allows work now. Finish the named integration or check
+  before closing the item. Existing marks record progress and do not waive later checks.
+- **Required before assurance** applies only to final checks, trace, carry or earn for
+  affected inputs. Earlier engineering and independent scopes can proceed. A recorded
+  mark stays historical if a change requires revalidation.
+- **Blocks** lists the reverse of all three item relationships. Read the consuming
+  field for timing and scope. D and O references are decision conditions in section 4.
+  Ranges are inclusive. Check reciprocity and topologically sort the union when editing.
 
 Common acceptance for any item that adds or changes an operation, so item entries do not repeat
 it: a statement beside the code (`support::statement!`); refusal details in `contract/reason_details.toml`
@@ -633,7 +645,7 @@ Status: `[x]` · Depends on: S-1 · Blocks: S-3, S-7
 - Done: `lake exe ledger_traces` regenerated the file. The `parents` scope withdraws one parent of a prior-plus-likelihood and one parent of a source derived from three parents, with a newer source already registered, then uses the child. `repeated_parent` refuses a parent named twice. The production ledger follows every sequence, and both campaign cases pass. The previously recorded divergences were the stale file; the regenerated file has none.
 
 ### S-3 A record kind for trace replay
-Status: `[x]` · Depends on: S-1, S-2 · Blocks: S-7, S-13
+Status: `[x]` · Depends on: S-1, S-2 · Blocks: S-7, S-13, FA-5
 - What: a proof-record kind for finite trace replay that names the trace file digest, alphabet, length and the Rust test, separate from properties proved on the model and from translated-Rust proofs.
 - Why: done 6: assurance records keep properties proved on the model apart from the finite set of traces run against the implementation.
 - Extends: `assurance/proof_records.toml` (16 records; a proof about a model, about translated Rust, a Kani check and a trace replay are separate kinds) and the `formal-receipts` gate (`scripts/test_formal_receipts.py` is its test).
@@ -653,7 +665,7 @@ Status: `[x]` · Depends on: none · Blocks: S-1, S-7
 - Done: the header of `LedgerMachine.lean`, the scope of `ledger.machine_invariants`, and the 3.2 open question each list the disposition. The parent list is checked by `lost_parent_refuses_child` and `withdrawn_parent_refuses_child`, for a child that is not the newest source and for a withdrawal or a supersession, replacement or update. A repeated parent is refused by the machine. A derived source with no parents, and a prior-plus-likelihood whose prior is not a prior, are checked by `a_lineage_names_each_parent_once_and_a_prior_is_a_prior`. Overlap, mass and dependence are checked by the evidence-ledger tests. Digests are checked by the identity-site cases. Kinds stay three in the model; exact kind match is `update_replace_and_supersede_have_distinct_rules`. Text, examination order, shared storage and decoder limits stay out for the reasons in the header. Dependency and authority on this machine are length 2. Identity is the identity-site pair. An artifact that still replays is length 3 on the artifact alphabet. The declaration clause of the open question stays open.
 
 ### S-5 Reuse of a prepared analysis in Lean
-Status: `[x]` · Depends on: S-1 · Blocks: S-8, S-11
+Status: `[x]` · Depends on: S-1 · Blocks: S-8, S-11, FC-6
 - What: branching, retargeting, rebinding data and changing an assumption each name what stays valid and what is refused after a changed dependency, stated with the production operations of the prepared study as the operation names, with invariants for sequences of every length.
 - Why: roadmap "Rules for when a prepared analysis may be reused"; done 2.
 - Extends: new module beside `LedgerMachine.lean` reusing its status and refusal types. The ledger model's `evidenceReuse` is reuse of a result, not of a prepared study, so it does not cover this.
@@ -663,7 +675,7 @@ Status: `[x]` · Depends on: S-1 · Blocks: S-8, S-11
 - Done: `PreparedReuse.lean` states branch (`rebind_data`), rebind (`rebind_series`), retarget, assumption change, prepare and reuse. `reuse_after_relevant_dependency_change_any_length` is the refusal after a relevant change, for every finite sequence. The record is `prepared.reuse_after_dependency_change`. `branch_rebind_and_retarget_follow_the_reuse_rule` calls the production operations.
 
 ### S-6 Artifact identity, replay and authority in Lean
-Status: `[x]` · Depends on: S-1 · Blocks: F-9, S-9, S-10, S-13
+Status: `[x]` · Depends on: S-1 · Blocks: F-9, S-9, S-10, S-13, FC-8
 - What: export, seal, load, acceptance with an independently held expected identity, replay after withdrawal (historical authority kept, current authority lost), and the plan node whose evidence is withdrawn goes stale by dependency; invariants proved for every length.
 - Why: roadmap "Rules for artifact identity, replay, and current versus historical authority"; done 1 (no artifact path regains authority).
 - Extends: `Acceptance.lean` (155 lines), `Identity.lean` (141), `ProposalBinding.lean` and the ledger model; Rust: `crates/antecedent/src/analysis/surface/io.rs` (`load_retained_artifact` line 68), `scripts/check_retained_artifact_loaders.py`, `assurance/proofs/retained_loader_compatibility.json`.
@@ -673,7 +685,7 @@ Status: `[x]` · Depends on: S-1 · Blocks: F-9, S-9, S-10, S-13
 - Done: `ArtifactAuthority.lean` states export, seal, load with an expected identity, load without one, replay, current reuse and withdrawal. `withdrawal_blocks_current_reuse_and_replay_holds` is the prior-release sentence. `current_authority_never_returns` is that fact for every later sequence. The plan node is the abstract `planStale` flag. The record is `artifact.current_authority_does_not_return`. `a_withdrawn_source_remains_stored_and_is_not_current` is the production ledger.
 
 ### S-7 Trace replay over the full operation set
-Status: `[x]` · Depends on: S-2, S-3, S-4 · Blocks: S-8, S-9, S-10, S-11, S-12, S-13
+Status: `[x]` · Depends on: S-2, S-3, S-4 · Blocks: S-8, S-9, S-10, S-11, S-12, S-13, FA-5
 - What: the enumerator covers every area the roadmap names, each replayed through its production entry point comparing statuses and refusal codes. S-8 to S-12 are the per-area alphabets.
 - Why: roadmap step 8 "Trace replay over the full operation set, including composition"; done 4.
 - Extends: `LedgerTraces.lean` (one `scope` per area), a replay test per machine under `assurance/adversarial/tests/` (today `ledger_machine_replay.rs`), the `adversarial` runner `scripts/adversarial.py`.
@@ -829,7 +841,7 @@ Status: `[b][r][p]` · Depends on: X-2 · Blocks: X-4, X-5, X-6, X-10, X-11
 - Notes: none.
 
 ### X-4 Provider interval
-Status: `[b][r][p]` · Depends on: X-3 · Blocks: none
+Status: `[b][r][p]` · Depends on: X-3 · Blocks: X-13, X-14, X-15
 - What: `PreparedProviderComposition::interval_in` (signature kept) returns the model-based central interval of the composed law of a contrast at the level: the median as the point, bounds from the law's declared quantile where the contrast is one arm of weight one, the law declares its quantile and the arm sets every parent, otherwise the empirical quantiles of paired draws through `DrawsLaw::central_interval` (the result-law module; no new quantile routine). Premise: each provider law is the law of its quantity. It represents no estimation uncertainty of the laws' parameters, so `standard_error` (first-order parameter standard error) is zero, and the calibration slot is `not_measured`. Simulation error (order-statistic brackets of the median and both bounds, or exact for declared quantiles) is `interval_with_simulation_error_in`, returning the new `ProviderIntervalSimulation`: `FirstOrderInterval` is released and has no field for it. The draw count (`ExecutionContext::with_composition_interval_draws`, default 20 000; no existing context setting governs Monte Carlo size for a route whose signature has no row count: EVSI's is EVSI-specific) is a field of the interval's question, so two counts are two programs and no other unit's identity moves. Runs under `structural.provider_composition_interval`; refused for a law with neither draws nor a quantile (`provider_law_operation_undeclared`), an invalid level, an unknown variable, too few draws to bracket a tail quantile, a budget and cancellation.
 - Why: never refuse where support can be earned; roadmap "Intervals where a route returns a point".
 - Extends: P-16 (intervals for point routes) and P-11 (conformal intervals on sample laws).
@@ -892,7 +904,8 @@ Status: `[ ]` · Depends on: X-1, X-8, X-3 · Blocks: none
 - Notes: examples run headless.
 
 ### X-11 Transport of a provider mechanism
-Status: `[ ]` · Depends on: X-3, P-5 · Blocks: none
+Status: `[ ]` · Depends on: X-3, P-5 · Required for completion: BE-7 · Blocks: none
+- Integration: Transport an eligible provider through BE-7 using its declaration. Preserve the refusal when a required premise is absent.
 - What: the mechanism transport refuses a provider or declared mechanism with `mechanism_transport.origin_not_fitted`. A host-fitted mechanism must be transportable where its declaration supports it.
 - Why: roadmap "A law the host fitted elsewhere ... enters the same way"; never withdraw, earn support.
 - Extends: `antecedent-model/src/mechanism_transport.rs`, `crates/antecedent/src/analysis/transported_mechanism.rs`.
@@ -921,7 +934,8 @@ Status: `[b]` · Depends on: X-4 · Blocks: none
 - Done: `interval_in` returns that wrapper. `suite_engineering_09` `provider_composition_interval` passed, including the replay and the method and premise assertions. The Python class forwards the interval fields and names the method and premise. Pytest has not been run, so this is not yet `[p]` or `[x]`.
 
 ### X-14 Model-based central interval of a provider law
-Status: `[ ]` · Depends on: X-4, P-12 · Blocks: none
+Status: `[ ]` · Depends on: X-4, P-12 · Required for completion: BE-7 · Blocks: none
+- Integration: Use the P-12 interval path through BE-7 for a compatible provider law. Preserve the declared quantile and empirical distinctions.
 - What: the central interval of a provider law as a unit of its own for the general case (ADR 0049's model-based row): arms with weights other than one, laws whose parents the arm does not set, and a law-level interval outside a contrast. The contrast route (X-4) already takes declared quantiles in the single-law case and empirical quantiles otherwise.
 - Why: a quantile-declaring law answers an interval the contrast route does not.
 - Extends: `DrawsLaw::central_interval`, `PreparedProviderComposition`.
@@ -965,6 +979,7 @@ C-38. The status of each is against the composition rule, not against the standa
 ```
 C-38 -> every operation's specification
 P-4, P-7 -> P-1 -> P-3 -> P-27 <- P-11, P-8
+BE-7 -> P-8 -> P-27 Rust fixture -> Y-14 -> Y-16 step 3
 P-2 -> P-23 -> P-1 (fitted)
 P-17 <- P-6, P-10      P-18 <- P-8, C-33      P-19 <- P-6
 P-16 <- P-5, P-6, P-12   P-15 <- every layer's variance
@@ -980,7 +995,7 @@ Four surrogate tests passed. A focused Rust harness against cached dependencies 
 The full facade build and integration suites remain unverified in this audit.
 
 ### P-1 Nowcast route
-Status: `[b][r][p]` · Depends on: P-4, P-7, C-38 · Blocks: P-3, P-27, Y-3
+Status: `[b][r][p]` · Depends on: P-4, P-7, C-38 · Blocks: P-3, P-27, Y-3, W-25
 - What: Mixed-frequency Kalman nowcast with window aggregates and missing observations. `Study::prepare_nowcast` executes and replays under `temporal.nowcast`. Provenance, `nowcast_kalman_reference.rs` (statsmodels and hand values), generated refusal details, Python measurement and retained replay are present.
 - Why: roadmap "Nowcasting observation models"; step 4.
 - Extends: `analysis/nowcast.rs`, `antecedent-io-core/src/nowcast_artifact/`, `antecedent-model/src/statespace/` and `aggregate.rs`.
@@ -1017,7 +1032,8 @@ Status: `[b][r][p]` · Depends on: none · Blocks: P-1, P-5
 - Notes: Keep the observation-query artifact route distinct from the law-plan value node. W-13 tracks replay.
 
 ### P-5 Transport as a composing operation
-Status: `[~]` · Depends on: P-4, C-38 · Blocks: P-16, X-11
+Status: `[~]` · Depends on: P-4, C-38 · Required for completion: BE-7 · Blocks: P-16, X-11
+- Integration: Expose the BE-7 transport path to X-11 as soon as the declared input works. Check the population and transport obligation on the output.
 - What: transport as an operation of the plan: the forward law is exposed; refusal of provider mechanisms (`origin_not_fitted`) lifted (X-11); a set form where a class of graphs disagrees (D7); a population coordinate; the transport premise as an obligation; no interval today.
 - Why: roadmap "Transport"; gap 10: `compile_transported_law_chain_decision` takes an already produced transported law as declared evidence and binds its receipt as a model factor; it neither runs transport nor reads the selection diagram.
 - Extends: `antecedent-model/src/mechanism_transport.rs`, `crates/antecedent/src/analysis/{transported_mechanism,discovered_transport*,compiled_*transport*,bridge_transport_*}.rs`.
@@ -1027,7 +1043,8 @@ Status: `[~]` · Depends on: P-4, C-38 · Blocks: P-16, X-11
 - Notes: the later release's rule "unsupported transport must not become identification through composition" first applies here (appendix A, B).
 
 ### P-6 Roll forward
-Status: `[~]` · Depends on: C-38 · Blocks: P-16, P-17, P-19
+Status: `[~]` · Depends on: C-38 · Required for completion: BE-7 · Blocks: P-16, P-17, P-19
+- Integration: Pass the initial state or history through BE-7. Compare schedule order and replay with the existing rollout.
 - What: Roll a supplied initial state or temporal history forward under a declared schedule.
 - Why: roadmap "Roll forward"; gap 7; D9 (no initial state returns the family indexed by state).
 - Extends: `antecedent-model/src/statespace/forecast.rs`, `antecedent-model/src/temporal_rollout.rs`, `crates/antecedent/src/analysis/execute/structural_route.rs` (temporal rollout branch).
@@ -1037,7 +1054,8 @@ Status: `[~]` · Depends on: C-38 · Blocks: P-16, P-17, P-19
 - Notes: The state-indexed entry now checks names, order and matrix shape before allocation. Marginalization checks the population and uses shared affine moments, reducing equal-width covariance work from quartic to cubic. The rollout reuses its matrix buffer. The state family now binds origin clock, ordered coordinates, reading, subject and basis. Marginalization exposes Gaussian operations only. Rollout carries explicit model, parameter and initial-state premises and records temporal structure and domain obligations for scheduled interventions. A focused harness passed the wrong-clock, reordered-column and marginalization checks. The schedule still needs independent identification and domain evidence. The graph reuses the Nowcast program cell.
 
 ### P-7 Aggregate and event forecasts
-Status: `[~]` · Depends on: C-38 · Blocks: P-1, P-3
+Status: `[~]` · Depends on: C-38 · Required for completion: BE-7 · Blocks: P-1, P-3
+- Integration: Use BE-7 for aggregation over declared paths. Preserve path weights and event dependencies.
 - What: the aggregate operator as a composing operation; event forecasts (paths to counts through the aggregate operator, reporting delay as a ragged edge) emit a declared law. Event counts are computed ad hoc today.
 - Why: roadmap "Aggregate"; nowcasting and reconciliation share the aggregate operators.
 - Extends: `antecedent-model/src/aggregate.rs` (kernel `[b]`), `crates/antecedent/src/analysis/events/{mod,assessment,dynamics,release,study}.rs`.
@@ -1047,7 +1065,8 @@ Status: `[~]` · Depends on: C-38 · Blocks: P-1, P-3
 - Progress: `law_plan/aggregate.rs` compiles named weighted rows and the acceptance matrix checks a transported sum and its covariance. Event paths still use `EventLaw` and `count_interval`. Integrate declared counts and delayed observations.
 
 ### P-8 Stack
-Status: `[~]` · Depends on: C-38 · Blocks: P-18, P-27
+Status: `[~]` · Depends on: C-38 · Required for completion: BE-7 · Blocks: P-18, P-27
+- Integration: Use BE-7 for graph integration. Add a second compatible producer without editing the stacking consumer.
 - What: stacking as an operation: weights across populations carry under an obligation or refit where target validation rows exist (D11); stacks of different families.
 - Why: roadmap "Stack, combine"; ADR 0049 Stack row.
 - Extends: `antecedent-model/src/compose/stacked.rs`, `compose/{pooling,joint_pooling,uncertainty}.rs`.
@@ -1089,7 +1108,8 @@ Status: `[b][r][p]` · Depends on: C-14 · Blocks: AL-5, P-27, Y-3
 - Compiled and tested (engineering lane and Python lane pass): the five variants are program cells (`ConformalSplitInterval`, `ConformalRollingInterval`, `ConformalWeightedInterval`, `ConformalAdaptiveInterval`, `ConformalizedQuantileInterval`) with a lowering, a unit stamp, a publication, consumers with expecting forms, support records and statements; admission by declaration is `antecedent-validate/src/conformal_admission.rs` (a population or regime difference or a differing predictor is a named assumption declared on the test laws and listed on the interval; a difference of variable, role, horizon, functional, units or conditioning is refused with its premise and supply); sample-only laws are read through an empirical predictor; the artifact records the admission facts. Owed: the central build and test run; the provenance of each unit (stated unavailable in `compiled_units.toml`); verification against MAPIE (D2); the coverage measurement of each unit (AL-5); the estimated-weights covariate-shift variant (Tibshirani et al. 2019 with weights estimated from the two samples) is not implemented, weights are declared; a regenerated public API listing and execution sources if the gate asks.
 
 ### P-12 Model-based interval
-Status: `[~]` · Depends on: C-38 · Blocks: AL-5, P-16
+Status: `[~]` · Depends on: C-38 · Required for completion: BE-7 · Blocks: AL-5, P-16, X-14
+- Integration: Expose the interval operation through BE-7 with its assumptions intact, including for X-14.
 - What: model-based intervals as an operation declaring its assumptions.
 - Why: roadmap "Interval".
 - Extends: `antecedent-model` forecast intervals; `events/assessment.rs` (point-estimate-free count interval for events).
@@ -1117,7 +1137,8 @@ Status: `[x]` · Depends on: C-17 · Blocks: none
 - Notes: The shared outcome requirement is in `antecedent-design/src/law_demand.rs` (C-17). The registered unit has provenance, `declared_law_decision_reference.rs` and Python `DecideNode` exercised in `python/tests/test_nowcast.py`. Release evidence freshness is separate.
 
 ### P-15 Attribute and the uncertainty budget
-Status: `[~]` · Depends on: P-3, C-38 · Blocks: P-27
+Status: `[~]` · Depends on: P-3, C-38 · Required for completion: BE-7 · Blocks: P-27
+- Integration: Read the aligned inputs of the executed BE-7 graph. Check that attribution does not rerun a different composition.
 - What: the layer budget route: layers measurement, mechanism, transport, structure choice and forecast as factors of the plan; the interaction remainder stated; shares sum to the total within the stated tolerance on a composed result. The Shapley reference (R `sensitivity`) is checked for availability or replaced by a Python reference.
 - Why: roadmap "Uncertainty budget"; done 4; step 3 puts it last because it needs a variance from every layer.
 - Extends: `antecedent-attribution/src/shapley.rs`, `variance_budget.rs`; change attribution exists.
@@ -1136,7 +1157,8 @@ Status: `[~]` · Depends on: P-5, P-6, P-12 · Blocks: AL-5
 - Notes: `horizon_composition_interval_in` covers linear horizon composition. `typed_transported_mechanism_interval_measurement.rs` covers a specific transport design. Check nonlinear composition, class uncertainty, inverse and policy/regime outputs individually. An input interval used to flag feasibility does not give the inverse solution an interval.
 
 ### P-17 General temporal counterfactuals
-Status: `[~]` · Depends on: P-6, P-10 · Blocks: P-27
+Status: `[~]` · Depends on: P-6, P-10 · Required for completion: BE-7 · Blocks: P-27
+- Integration: Exercise BE-7 with unchanged and changed interventions. Preserve the inferred disturbance coupling.
 - What: multi-step and nonlinear counterfactuals, counterfactuals on state-space models, and replay of an event path under a changed intervention with the inferred disturbances held fixed; a counterfactual with no change reproduces the observed path.
 - Why: roadmap "General temporal counterfactuals"; done 5.
 - Extends: `antecedent-model/src/statespace/replay.rs`, `crates/antecedent/src/analysis/events/`, `antecedent-io-core/src/temporal_counterfactual_general_artifact.rs`, `temporal_counterfactual_artifact.rs`, `cross_world_execution_artifact.rs`.
@@ -1146,7 +1168,8 @@ Status: `[~]` · Depends on: P-6, P-10 · Blocks: P-27
 - Progress: `temporal_cross_world/general.rs` implements multi-step abduction and replay. `GeneralTemporalCounterfactual` exposes the artifact and `PreparedEventForecast::replay` exists. Verify unchanged actions per family, nonlinear abduction assumptions and declared-law export. State-space disturbance posterior replay remains open.
 
 ### P-18 Selection-aware stacking
-Status: `[~]` · Depends on: P-8, C-33 · Blocks: AL-5, P-27
+Status: `[~]` · Depends on: P-8, C-33 · Required for completion: BE-7 · Blocks: AL-5, P-27
+- Integration: Extend the P-8 path through BE-7. Verify that decision inputs retain selection uncertainty.
 - What: the stacked interval accounts for the weights having been chosen on evidence, and is wider than one that ignores selection where it matters; value of information over a stack uses the widened uncertainty.
 - Why: roadmap "Stacking of predictive laws with selection-aware uncertainty"; done 6.
 - Extends: `antecedent-model/src/compose/stacked.rs`, the 3.1 stacked intervals.
@@ -1156,7 +1179,8 @@ Status: `[~]` · Depends on: P-8, C-33 · Blocks: AL-5, P-27
 - Progress: `antecedent-stats/src/stacking.rs` already implements Bayesian bootstrap refits. The graph calls only `stacking_weights`. Propagate the replicate weights through interval and decision consumers and measure coverage.
 
 ### P-19 Regime-aware predictive laws
-Status: `[ ]` · Depends on: P-6 · Blocks: P-27
+Status: `[ ]` · Depends on: P-6 · Required for completion: BE-7 · Blocks: P-27
+- Integration: Check that BE-7 carries membership uncertainty without granting standing to a discovery proposal.
 - What: a forecast through discovered regimes or change points carries the uncertainty of membership and of change location, reports it, and the regimes stay a proposal with no standing.
 - Why: roadmap "Regime-aware predictive laws"; done 6. The regime coordinate exists (D10); the uncertainty does not.
 - Extends: the regime coordinate on `LawDeclaration` (`antecedent-stats/src/result_law/declaration.rs`); discovery of regimes in `antecedent-discovery`.
@@ -1232,7 +1256,8 @@ Status: `[x]` · Depends on: none · Blocks: none
 - Notes: decided D2 pins only reconciliation, conformal and Shapley.
 
 ### P-27 One compiled study across operations
-Status: `[~]` · Depends on: P-1, P-3, P-8, P-11, P-15, P-17, P-18, P-19 · Blocks: none
+Status: `[~]` · Depends on: P-1, P-3, P-8, P-11, P-15, P-17, P-18, P-19 · Required for completion: BE-7 · Blocks: Y-14, BE-13
+- Integration: Prove the Rust graph first. Give Y-14 the same study and replay fixture. Neither language needs a mixed-study executor.
 - What: one compiled study runs a mixed-frequency nowcast, reconciles it over a declared structure, stacks it with a law of another family, gives it a conformal interval, and replays from one artifact; the engineering test names each step and the interval's coverage record.
 - Why: roadmap done 1 for this part.
 - Extends: the plan graph (C-31) and the chain record wire (`antecedent-io-core/src/propagation_chain_record/`).
@@ -1270,7 +1295,8 @@ C-1 -> C-3, C-4, C-8 -> C-19 -> C-20..C-29 -> C-42
 C-13 -> C-38 -> C-41 -> F-4
 C-2 -> C-31 -> C-30, C-32, C-35, C-36
 C-43 -> C-44..C-50 ; C-51 ; C-52
-C-54 -> C-55, C-56 -> C-57, C-58 ; C-59 ; C-62 last
+C-54 -> BE-10 -> C-55, C-56 -> C-57 -> C-59 ; C-54 -> C-58
+C-54, C-63, AL-3 -> C-62 after BE-17 for affected inputs
 ```
 
 ### C-1 Design review: one representation of a probability law
@@ -1407,7 +1433,7 @@ Status: `[x]` · Depends on: none · Blocks: C-38
 - Done: `operation_of` and `capability_of` map each provider capability onto at most one result-law operation and back. An intervention evaluates a provider law only for operations in that map that the declaration lists; a missing one is `provider_law_operation_undeclared`.
 
 ### C-14 Fold the facade-local `DeclaredLaw`, `ComposedLaw` and `CaseLaws`
-Status: `[b]` · Depends on: C-7 · Blocks: P-11
+Status: `[b]` · Depends on: C-7 · Blocks: P-11, BE-7, BE-11
 - What: `crates/antecedent/src/analysis/conformal_interval.rs` defines a trait `ComposedLaw` (line 164), a struct `DeclaredLaw` (line 174, a facade-local result-law-plus-declaration pair) and `CaseLaws` (line 220). They duplicate `antecedent_stats::result_law::DeclaredLaw`. Fold them into the stats type.
 - Why: a parallel structure (D16). The earlier worklist said "the conformal route has no `ComposedLaw` trait"; that was false.
 - Extends: `antecedent-stats/src/result_law/declared.rs`.
@@ -1679,7 +1705,7 @@ Modules that sample and then return only a point, a standard error, or an interv
 Count: 89. Thirteen convert through a `DistributionArtifact` (1–10 and 13). Seventy-six have no declared law.
 
 ### C-30 Plan node to law
-Status: `[b][r]` · Depends on: C-31 · Blocks: C-35
+Status: `[b][r]` · Depends on: C-31 · Blocks: C-35, BE-7
 - What: a plan node yields a declared law.
 - Why: the plan is a graph of operations whose nodes are laws.
 - Extends: C-31; the declared law.
@@ -1689,7 +1715,7 @@ Status: `[b][r]` · Depends on: C-31 · Blocks: C-35
 - Notes: none.
 
 ### C-31 Propagation chain extended to the plan graph
-Status: `[x]` · Depends on: C-2, C-5, C-7 · Blocks: C-30, C-32, C-35, Y-14
+Status: `[x]` · Depends on: C-2, C-5, C-7 · Blocks: C-30, C-32, C-35, Y-14, Y-16a, Y-16, BE-7, BE-9
 - What: a declared law per node, a stage kind per operation, `class_fits` removed, existing chain identities unchanged.
 - Why: roadmap "The plan as a graph of operations"; done 7.
 - Extends: the propagation chain and its record wire; the recalculation planner (one planner).
@@ -1745,7 +1771,7 @@ Status: `[x]` · Depends on: C-33 · Blocks: none
 - Done: Assessment and conformal calibration bind their ordered cases to a registered rolling source. Stacking and revision use it in the validation role. Each consumer accepts later reuse in a training set and rejects overlap at the first origin. Existing artifact formats and the 13 frozen chain fixtures are unchanged.
 
 ### C-35 Per-pair surfaces under the plan
-Status: `[x]` · Depends on: C-30, C-31 · Blocks: C-36
+Status: `[x]` · Depends on: C-30, C-31 · Blocks: C-36, Y-16a, Y-16
 - What: `compile_action_world_chain_decision`, `compile_transported_law_chain_decision`, the composition-bundle node kinds (`antecedent-design/src/composition_bundle/vocabulary.rs`, `NodeKind` has 49 variants), `compiled_*transport*` and `bridge_transport_*` are each derived from the operation specifications or deprecated with the replacement named and removed in 4.0; stored identities do not move.
 - Why: the pair space itself is the problem (gap 4): `class_fits` gates operator class by stage kind and these entry points accept one carrier each.
 - Extends: the plan graph.
@@ -1776,7 +1802,7 @@ Status: `[b]` · Depends on: C-11 · Blocks: P-3, P-13
 - Done: `LawDeclaration::derived` still unions parent obligations, and a unit test checks a premise on an input is on the derived declaration. Nowcast, roll forward, and stack build the downstream declaration through `derived`. Not every operation does. `LawDeclaration::new` remains in `reconcile.rs`, `statespace/forecast.rs`, `law_plan/gaussian.rs`, `law_plan/stack.rs`, `compose/gaussian_linear.rs`, and `observation_query_artifact.rs`, so a premise is not yet on every downstream result. This stays `[b]`.
 
 ### C-38 Operation specifications declared beside each operation
-Status: `[x]` · Depends on: C-13 · Blocks: C-39, C-41, C-61, F-1, F-2, F-3, P-1, P-5, P-6, P-7, P-8, P-9, P-12, P-15
+Status: `[x]` · Depends on: C-13 · Blocks: C-39, C-41, C-61, F-1, F-2, F-3, P-1, P-5, P-6, P-7, P-8, P-9, P-12, P-15, BE-7, BE-9
 - What: a specification mechanism: what the operation requires of its inputs and what it does to the reading, coordinates, obligations, alignment and standing of its output, each premise with its supply (derive, test, assume, evidence, none), declared once beside the code. The 13 operations: transport, condition, roll forward, nowcast, aggregate, reconcile, stack, intervene, counterfactual, interval (conformal and model-based), assess, decide, attribute. Each operation's own specification item is carried in its P item.
 - Why: roadmap "One table of operations"; done 3; operation records (the eight fields of ADR 0029) for verified operations.
 - Extends: `support::statement!` (ADR 0034; `crates/antecedent/src/support/statements.rs`, 771 invocations), which states what an operation does beside its code and holds no data at run time. New: runtime-readable data, because the admission kernel (F-2) and the generated acceptance matrix (C-41) must read the requirements; the design point is to extend the statement with a declaration the macro also emits as data, not a second table. `assurance/operation_records.toml` holds the eight fields.
@@ -1795,7 +1821,7 @@ Status: `[x]` · Depends on: C-38 · Blocks: C-40
 - Done: all 184 codes have a default class. Detail overrides name a reason, including details without a code. The generator rejects missing or invalid classes and emits the Rust and Python lookups. Its `--class-counts` option reports the registry inventory. Both `route_not_supported` and `not_supported` default to engineering. Counts of live raise sites belong to C-40.
 
 ### C-40 Zero engineering refusals on composition paths
-Status: `[ ]` · Depends on: C-39 · Blocks: C-42
+Status: `[ ]` · Depends on: C-39 · Blocks: C-42, BE-13
 - What: each detail under `route_not_supported` in `contract/reason_details.toml` is routed, or reclassified with its reason; each scientific detail on a composition path names its operation, premise identifier and supply; the check counts raise sites in `crates/antecedent*/src`.
 - Why: engineering refusals on composition paths must reach zero.
 - Extends: `scripts/gate_refusal_sites.py` (refusal-sites gate); 1,405 mentions of the token in non-test crates by the old count.
@@ -1819,7 +1845,7 @@ Status: `[b]` · Depends on: C-38, O6 · Blocks: C-36, F-4
 - Notes: the matrix is engineering, not verification (engineering tests never count as verification).
 
 ### C-42 Closure of carriage
-Status: `[ ]` · Depends on: C-20, C-21, C-22, C-23, C-24, C-25, C-26, C-27, C-28, C-29, C-40 · Blocks: none
+Status: `[ ]` · Depends on: C-20, C-21, C-22, C-23, C-24, C-25, C-26, C-27, C-28, C-29, C-40 · Blocks: BE-13
 - What: the compiled-path classification marks every public facade or kernel type that bears a law and lists it as a declared law, as converting to one, or `pending`; release closure allows no `pending` row.
 - Why: acceptance step 4; roadmap composition done 1.
 - Extends: `assurance/support/compiled_path.toml` (1,972 entries) and `scripts/gate_compiled_path.py`.
@@ -1828,7 +1854,7 @@ Status: `[ ]` · Depends on: C-20, C-21, C-22, C-23, C-24, C-25, C-26, C-27, C-2
 - Notes: none.
 
 ### C-43 Units restated: the rule and the decision procedure
-Status: `[ ]` · Depends on: O9 · Blocks: C-44, C-45, C-46, C-47, C-48, C-49, C-50, C-51
+Status: `[ ]` · Depends on: O9 · Blocks: C-44, C-45, C-46, C-47, C-48, C-49, C-50, C-51, C-63
 - What: apply D18 to every existing chain-shaped unit: for each of the 157 `propagation_chain.*` and 9 `composition.*` provenance records, decide which operation and which input shape its tests exercised, and restate the unit as that operation at that shape. Carry verification only where an independent comparison establishes the operation at the exercised shape. A record of a chain directly never makes the chain a unit. A method the literature defines as one method is one unit however many steps it runs. A composed interval is a unit at its own coordinate.
 - Why: roadmap "Units"; D18.
 - Extends: `assurance/support/compiled_units.toml`, `scripts/generate_compiled_units.py`, `unit_identity.toml`, `assurance/support/generated/capability_units.toml`; ADR 0032; carry mechanics (ADR 0031: one span, judgment carry). Not new.
@@ -1837,7 +1863,7 @@ Status: `[ ]` · Depends on: O9 · Blocks: C-44, C-45, C-46, C-47, C-48, C-49, C
 - Notes: the `propagation_chain` prefix is a route-family name, not proof of chain shape, so each record needs a decision. Family counts are in appendix C.3.
 
 ### C-44 Restate: `*_bundle_recomputation` units
-Status: `[ ]` · Depends on: C-43 · Blocks: C-52
+Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
 - What: the 17 per-producer `*_bundle_recomputation` records restate as the operations their bundles recompute at the shape their tests exercised.
 - Why: D18 work (a).
 - Extends: C-43.
@@ -1846,7 +1872,7 @@ Status: `[ ]` · Depends on: C-43 · Blocks: C-52
 - Notes: 17 records.
 
 ### C-45 Restate: adaptive, decision and tradeoff families
-Status: `[ ]` · Depends on: C-43 · Blocks: C-52
+Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
 - What: adaptive (14) and decision-named records (33, including the tradeoff, attached and contract decisions).
 - Why: D18 work (a).
 - Extends: C-43.
@@ -1855,7 +1881,7 @@ Status: `[ ]` · Depends on: C-43 · Blocks: C-52
 - Notes: 47 records (first-match family count, appendix C.3).
 
 ### C-46 Restate: joint-law and inverse or forward-source families
-Status: `[ ]` · Depends on: C-43 · Blocks: C-52
+Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
 - What: joint_law (12) and inverse (7) records.
 - Why: D18 work (a).
 - Extends: C-43.
@@ -1864,7 +1890,7 @@ Status: `[ ]` · Depends on: C-43 · Blocks: C-52
 - Notes: 19 records.
 
 ### C-47 Restate: recalculation, evidence-ledger and retained-range families
-Status: `[ ]` · Depends on: C-43 · Blocks: C-52
+Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
 - What: recalculation (12), evidence_ledger (6) and retained sensitivity range (6) records.
 - Why: D18 work (a).
 - Extends: C-43.
@@ -1873,7 +1899,7 @@ Status: `[ ]` · Depends on: C-43 · Blocks: C-52
 - Notes: 24 records.
 
 ### C-48 Restate: the remaining `propagation_chain.*` records
-Status: `[ ]` · Depends on: C-43 · Blocks: C-52
+Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
 - What: sampling_assumption_union (4), provider_callback (4), flagship (4) and the 38 records that form single-record families (appendix C.3 lists the 157 by family).
 - Why: D18 work (a).
 - Extends: C-43.
@@ -1882,7 +1908,7 @@ Status: `[ ]` · Depends on: C-43 · Blocks: C-52
 - Notes: 50 records.
 
 ### C-49 Restate: the nine `composition.*` records
-Status: `[ ]` · Depends on: C-43 · Blocks: C-52
+Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
 - What: native_authority, panel_experiment_update, program_binding, provenance, release_boundary_fixture, source_lineage, source_projection, structured_refusals, temporal_history_binding.
 - Why: D18 work (a).
 - Extends: C-43.
@@ -1891,7 +1917,7 @@ Status: `[ ]` · Depends on: C-43 · Blocks: C-52
 - Notes: several name a bundle rule rather than an operation; those are checks of the declaration bookkeeping and may leave the unit set.
 
 ### C-50 Restate: transport units
-Status: `[ ]` · Depends on: C-43 · Blocks: C-52
+Status: `[ ]` · Depends on: C-43 · Blocks: C-52, C-63
 - What: the transport units (`compiled_*transport*`, `bridge_transport_*`, discovered transport) restate by operation and input shape.
 - Why: D18; "which existing units merge, split or stay" includes the transport units.
 - Extends: C-43.
@@ -1900,7 +1926,7 @@ Status: `[ ]` · Depends on: C-43 · Blocks: C-52
 - Notes: the count of transport units is not recorded here (unverified).
 
 ### C-51 Split reconciliation from the nowcast unit
-Status: `[ ]` · Depends on: C-43, BR-6 · Blocks: C-52
+Status: `[ ]` · Depends on: C-43, BR-6 · Blocks: C-52, C-63
 - What: reconciliation is the same operation and the same unit whether declared inside a nowcast plan or applied afterwards: the nowcast is one unit and reconciliation another, reached both from a nowcast plan and standalone. The two units are registered separately (`temporal.nowcast`, `propagation_chain.law_reconciliation`) and `reconcile_nowcast` and `reconcile_law` enter the second; what remains is the reconciliation declared inside a nowcast plan stamping the same unit.
 - Why: D18 work (b).
 - Extends: the units `temporal.nowcast` and `propagation_chain.law_reconciliation` (BR-6); `reconcile_nowcast`.
@@ -1909,7 +1935,7 @@ Status: `[ ]` · Depends on: C-43, BR-6 · Blocks: C-52
 - Notes: confirm against the committed tree before starting what a nowcast plan with a declared reconciliation stamps. Found at the tip: the nowcast route still reconciles inside its own plan: `compile_reconciliation` in `crates/antecedent-io-core/src/nowcast_artifact/compile.rs` lowers the declared reconciliation as part of the nowcast program, and `reconcile_nowcast` (`crates/antecedent/src/analysis/nowcast.rs`) reconciles a nowcast result through the nowcast artifact path. Reconciliation must run as its own unit (`propagation_chain.law_reconciliation`) whichever way it is declared; the verification test of that unit (`law_reconciliation_reference.rs`, W-21) exercises `reconcile_law` only, so the in-plan path has no verification of its own until this item lands.
 
 ### C-52 Cross-shape agreement tests
-Status: `[?]` · Depends on: C-44, C-45, C-46, C-47, C-48, C-49, C-50, C-51, O9 · Blocks: none
+Status: `[?]` · Depends on: C-44, C-45, C-46, C-47, C-48, C-49, C-50, C-51, O9 · Blocks: C-63
 - What: for each unit with more than one input shape, a verification-lane test shows the result at each shape tied to the unit's verified shape by an exact, checkable relation (the exact-form result equals the limit of the draws-form result; a mixture conditions component by component), bound to the unit.
 - Why: O9.
 - Extends: the verification lane (`evidence_unit!`, `#[ignore]` with its reason).
@@ -1927,7 +1953,8 @@ Status: `[ ]` · Depends on: none · Blocks: C-54
 - Notes: the composed-error steps are an addition (C-59); the trail items do not need them.
 
 ### C-54 One measurement-trail type
-Status: `[ ]` · Depends on: C-53 · Blocks: C-55, C-56, C-58, C-62
+Status: `[ ]` · Depends on: C-53 · Blocks: C-55, C-56, C-58, C-62, BE-10
+- Integration: Settle the type before BE-10. Leave traversal and projections to that shared implementation.
 - What: one type for the trail: each operation's existing record, what it measured, whether it is current, design membership, and how the step treats incoming error.
 - Why: D15, D19; roadmap "Standing and the measurement trail". No new science and no new record.
 - Extends: `antecedent_io_core::unit_measurement` (`Measurement::of_unit(kind, id)`, `ProductMeasurement`, `MeasurementCurrency`, `NotMeasuredReason` with NotMeasuredYet, PublishesNoProduct, OwedAfterCodeChange, NoEvidenceUnit; `MeasurementKind` has four variants); the facade re-export `crate::support::Measurement`; Python `python/antecedent/measurement.py` (`Measurement`, `measurement_of`).
@@ -1936,7 +1963,7 @@ Status: `[ ]` · Depends on: C-53 · Blocks: C-55, C-56, C-58, C-62
 - Notes: wording rule in C-58.
 
 ### C-55 Results return the trail
-Status: `[ ]` · Depends on: C-54 · Blocks: C-57, Y-10
+Status: `[ ]` · Depends on: C-54, BE-10 · Blocks: C-57, Y-10
 - What: every multi-operation result has a `measurement()` trail (appendix C.5 lists those without: facade predictive assessment, conformal report, nowcast, `ObservationClaim`, chain decision, mechanism composition and revision, events, temporal counterfactual, provider law, reconciliation).
 - Why: roadmap done 6.
 - Extends: the 81 existing `pub fn measurement(` accessors (for example `StudyResult` at `result.rs:1430`, `PreparedJointResponse` at `prepared/joint_response.rs:736`).
@@ -1945,7 +1972,7 @@ Status: `[ ]` · Depends on: C-54 · Blocks: C-57, Y-10
 - Notes: a measurement record is a method's calibration record, not a measurement of the user's quantity.
 
 ### C-56 Prepared studies and plans return the trail
-Status: `[ ]` · Depends on: C-54 · Blocks: C-57, Y-10
+Status: `[ ]` · Depends on: C-54, BE-10 · Blocks: C-57, Y-10
 - What: a prepared study and a plan return the trail; run-dependent entries (realised observables, amplification factors) are marked as determined at run.
 - Why: D15.
 - Extends: `PreparedStudy` (`analysis/prepared/mod.rs:181`); only `joint_response` has an accessor now.
@@ -1954,7 +1981,7 @@ Status: `[ ]` · Depends on: C-54 · Blocks: C-57, Y-10
 - Notes: needs no new science.
 
 ### C-57 Design membership and limits through composition
-Status: `[ ]` · Depends on: C-55, C-56 · Blocks: C-59
+Status: `[ ]` · Depends on: C-55, C-56, BE-10 · Blocks: C-59
 - What: report whether each operation ran inside its measured design; preserve records and limits through composition.
 - Why: roadmap "whether the computation lies inside that record's design".
 - Extends: the measurement design stored with each record (`assurance/measurement/`).
@@ -1972,7 +1999,7 @@ Status: `[ ]` · Depends on: C-54 · Blocks: none
 - Notes: gates never read prose; this is a test of rendered output.
 
 ### C-59 Composed error where records support it
-Status: `[ ]` · Depends on: C-57 · Blocks: C-60
+Status: `[ ]` · Depends on: C-57 · Blocks: C-60, F-8
 - What: composed error by total variation, and the conformal reset, only where existing records support them; an addition, not an exit condition.
 - Why: D15, D19.
 - Extends: total-variation records for exact forms and finite laws; reasons otherwise `no_record`, `outside_design`, `no_conditioning_factor`, `statement_not_covered`.
@@ -1990,7 +2017,7 @@ Status: `[ ]` · Depends on: C-59 · Blocks: none
 - Notes: none.
 
 ### C-61 Statement standing per operation in the trail
-Status: `[ ]` · Depends on: C-12, C-38 · Blocks: F-8
+Status: `[ ]` · Depends on: C-12, C-38, BE-10 · Blocks: F-8
 - What: each operation declares what it does to the standing of a statement (preserves, breaks, cannot be measured) in its specification and the trail names the operations responsible for an unmeasured statement.
 - Why: D6.
 - Extends: `result_law/standing.rs` and the specification (C-38).
@@ -1999,7 +2026,7 @@ Status: `[ ]` · Depends on: C-12, C-38 · Blocks: F-8
 - Notes: none.
 
 ### C-62 Measurement re-earn on this branch
-Status: `[ ]` · Depends on: C-54, AL-3, C-63 · Blocks: none
+Status: `[ ]` · Depends on: C-54, AL-3, C-63 · Required before assurance: BE-17 · Blocks: none
 - What: measurement records are re-earned on this branch for the units whose measured computation or design changed (D19); verification, fuzz, adversarial and formal records are carried where the code is unchanged.
 - Why: D19. Prior-release measurement remains owed there and may be earned by a colleague.
 - Extends: `bash scripts/test.sh measurement`, `assurance/measurement/`.
@@ -2044,7 +2071,7 @@ F-4 -> F-6, F-7
 ```
 
 ### F-1 The composition rule in Lean
-Status: `[x]` · Depends on: S-15, C-38 · Blocks: F-2, F-4, F-5, F-8, S-12
+Status: `[x]` · Depends on: S-15, C-38 · Blocks: F-2, F-4, F-5, F-8, S-12, FC-8, FA-4
 - What: one Lean module states the admission check (operations, reading and coordinates, evidence, premises), the effect of each operation on standing, and the supply of each premise, with the operation names of the operation specifications, proved for sequences of every length: admission is a predicate on declarations, an admitted operation yields a declared law, no operation raises standing, and reading, regime and obligations propagate as specified.
 - Why: roadmap proof target 1. Today the composition rule is established by an engineering matrix that earns no record.
 - Extends: `assurance/proofs/Antecedent/Contract.lean` (obligations), `Standing.lean` (claim standing), `Framing.lean`, `Support.lean` analogues; the Lean statement mirrors `DeclaredLaw::requires`, `same_coordinates`, `reading_admits` and `LawDeclaration::derived`.
@@ -2054,7 +2081,7 @@ Status: `[x]` · Depends on: S-15, C-38 · Blocks: F-2, F-4, F-5, F-8, S-12
 - Done: `Antecedent/Composition.lean` states admission, the yielded law, and that every sequence keeps standing and obligations. `lake build` passes. `composition.admission_rule` is earned at `88355ccbe212`.
 
 ### F-2 The admission kernel, machine-checked
-Status: `[x]` · Depends on: F-1, C-38, D21 · Blocks: F-4
+Status: `[x]` · Depends on: F-1, C-38, D21 · Blocks: F-4, FC-8, FA-4
 - What: the admission kernel, small pure Rust functions deciding admission, extracted by Charon and Aeneas (the primary route) and proved equal to the Lean statement.
 - Why: roadmap proof target 2.
 - Extends: `assurance/proofs/rust/extract.sh` (5 kernels: Standing, Transform, Revalidation, Support, Framing) and the existing equality proofs; the kernel crate is the one holding `DeclaredLaw::requires` and relatives.
@@ -2064,7 +2091,7 @@ Status: `[x]` · Depends on: F-1, C-38, D21 · Blocks: F-4
 - Done: `admission::check_fails` and `admission::admits` decide the declaration checks. `admit` calls both. Charon 0.1.322 and Aeneas `nightly-2026.11.23-2e3d448` translate them, and `check_fails_spec` and `admits_spec` prove them equal to the composition rule. `composition.admission_kernel` is earned at `88355ccbe212`.
 
 ### F-3 Specification data read by the kernel and the matrix
-Status: `[x]` · Depends on: C-38 · Blocks: F-4
+Status: `[x]` · Depends on: C-38 · Blocks: F-4, FC-8, FA-4
 - What: the data form of the specifications is generated into one table that the admission kernel, the acceptance matrix and the replay all read.
 - Why: one source of truth; the replay must use the same names as the Lean module.
 - Extends: the generator pipeline (`scripts/generate_compiled_units.py` style); `check_generated.py`.
@@ -2074,7 +2101,7 @@ Status: `[x]` · Depends on: C-38 · Blocks: F-4
 - Done: `contract/composition_acceptance.json` is generated from `TableOperation::specification`, including each group's premises, supply, and standing effect. `admit` reads that specification, and the acceptance matrix is this table. `check_generated.py --only composition-admission` passes, and the operation names are the Lean names.
 
 ### F-4 Generated pair and triple replay on production code
-Status: `[x]` · Depends on: F-1, F-2, F-3, C-41 · Blocks: F-6, F-7, S-12
+Status: `[x]` · Depends on: F-1, F-2, F-3, C-41 · Blocks: F-6, F-7, S-12, FC-8, FA-4
 - What: every pair of operations, and longer compositions generated only from reachable specifications (O6), replay on production code with the admissions, refusals and standing the Lean rule gives.
 - Why: roadmap proof target 3.
 - Extends: the trace enumerator of S-7 and the acceptance matrix.
@@ -2151,7 +2178,7 @@ Status: `[x]` · Depends on: none · Blocks: none
 - Progress: Registered five missing files and regenerated the engineering filter. The registry check passed with 4,904 manual entries plus discovered tests.
 
 ### W-2 Identity-site rows already written
-Status: `[a]` · Depends on: none · Blocks: none
+Status: `[a]` · Depends on: none · Blocks: FC-5
 - What: rows for provider declaration, closed-form digest, aggregate operator, claim premises, aggregate observation and provider composition; their unit checks pass in the engineering lane.
 - Why: every canonicalized collection has a site.
 - Extends: `assurance/identity/identity_sites.toml` (557 sites; 996 collections).
@@ -2169,7 +2196,7 @@ Status: `[ ]` · Depends on: none · Blocks: none
 - Notes: kernels have settled enough to write them (W-9 does the rest).
 
 ### W-4 Snapshots, indexes and facade rows regenerated
-Status: `[b]` · Depends on: none · Blocks: none
+Status: `[b]` · Depends on: none · Required for completion: BE-14, BE-5 · Blocks: BE-17
 - What: public-API snapshots, source index, surface tables and Python facade rows are regenerated. Of 21 facade and kernel signatures the compiled-path check left unclassified, six are classified by what their bodies do (the nowcast artifact decoder and the two `law` readers, the temporal recalculation expecting decoder as consumers; the predictor law declaration and identity as not scientific); the other fifteen are routed to a unit or classified (W-13, W-16).
 - Why: gates read the generated tables.
 - Extends: `scripts/gate_public_api.sh`, `scripts/gate_compiled_path.py`, `assurance/support/compiled_path.toml`.
@@ -2217,7 +2244,8 @@ Status: `[ ]` · Depends on: BR-6 · Blocks: AL-3
 - Notes: none.
 
 ### W-9 Identity sites for every new encoder
-Status: `[ ]` · Depends on: none · Blocks: none
+Status: `[ ]` · Depends on: none · Required for completion: BE-14 · Blocks: BE-17
+- Integration: Register each encoder with its implementation. BE-14 triggers the final review of affected sites only.
 - What: sites for `result_law/identity.rs` and `declaration.rs` (obligations, evidence and declared operations sorted and deduplicated; mixture and product multisets), `law_set.rs`, `state_family.rs`, the nowcast declaration and aggregate rows, the reconciliation structure, the assessment scope, the conformal declaration and the plan node; each classified `set`, `multiset` or `ordered` with a check on the production function. Written with the item, not deferred to the carry.
 - Why: identity behaviour is stated per encoder.
 - Extends: `identity_sites.toml`.
@@ -2226,7 +2254,8 @@ Status: `[ ]` · Depends on: none · Blocks: none
 - Notes: none.
 
 ### W-10 The writer for pinned execution digests
-Status: `[ ]` · Depends on: none · Blocks: none
+Status: `[ ]` · Depends on: none · Required for completion: BE-14 · Blocks: BE-17
+- Integration: Implement the writer now. Recheck affected pins on the final source after BE-14, retaining W-12 review requirements.
 - What: `scripts/rust_execution_digests.py --write` cannot refresh pins that only the audit tests compare, and in adopting mode a text compared against several pins overwrites the first; give the writer a path over the unedited texts.
 - Why: pins are adopted from unedited texts only.
 - Extends: that script and `engineering/rust_execution_digests.json`.
@@ -2235,7 +2264,8 @@ Status: `[ ]` · Depends on: none · Blocks: none
 - Notes: none.
 
 ### W-11 Every artifact loader offers an expecting form
-Status: `[x]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Required before assurance: FA-6 · Blocks: none
+- Integration: FA-6 applies to revalidation of changed loaders only.
 - What: `consume_conformal_interval_artifact`, `consume_observation_query_artifact`, `consume_predictive_assessment_artifact` and the declared-law, plan and reconciliation artifacts (when they exist) offer a form that requires an expected identity and are listed for the retained-loader scan.
 - Why: roadmap 3.1 proof target "Every loader that accepts an artifact offers a form that requires one"; the identity is established separately from the artifact.
 - Extends: `scripts/check_retained_artifact_loaders.py`, `assurance/proofs/retained_loader_compatibility.json`, Kani `retained_artifact.rs` (2 of 15 harnesses).
@@ -2273,7 +2303,7 @@ Status: `[x]` · Depends on: none · Blocks: none
 - Progress: The engineering run passed every_scenario_matches_its_golden_markdown_and_html.
 
 ### W-15 Script lane
-Status: `[!]` · Depends on: W-13 · Blocks: none
+Status: `[!]` · Depends on: W-13, W-27 · Blocks: none
 - What: at the routes' commit the script tests ran 1,334 tests with the two docs-publication tests (the notebook execution record, written by `render_notebooks.py` in the docs and release workflows, never committed) and the stale execution-audit pin (W-22) failing. The compiled-path gate passes. `test_rust_execution_bridge_children` and `test_surfaces::test_every_audited_entry_point_reaches_a_unit` pass (the surface scan reads a source file only up to its first inline test module; `recalc_receipt.rs` now ends with it).
 - Why: the lane is the check on scripts and gates.
 - Extends: `scripts/test.sh scripts`.
@@ -2329,7 +2359,7 @@ Status: `[x]` · Depends on: none · Blocks: none
 - Progress: The state-family regression passed equal marginal identities, distinct parameter content digests and changed-declaration sensitivity.
 
 ### W-21 Verification tests for the units none credits
-Status: `[b]` · Depends on: BR-6 · Blocks: AL-3
+Status: `[b]` · Depends on: BR-6, W-33 · Blocks: AL-3
 - What: twelve units had no verification test that returns or declares them: `temporal.nowcast`, `propagation_chain.law_reconciliation`, `propagation_chain.declared_law_decision`, `structural.aggregate_observation`, `structural.provider_composition`, the five conformal units and `structural.provider_composition_interval` and `structural.provider_law_verification`. All twelve now have a written test that compiles (`cargo check --workspace --exclude antecedent-py --all-targets` clean, no compile fix needed). Verification is NOT earned: the tests ran once as a sanity run (development build, `cargo nextest` with `--ignore-default-filter`, `--run-ignored only` for the `#[ignore]` ones) and no verification record is written. Per unit:
   - `temporal.nowcast`: `nowcast_kalman_reference.rs` (suite_13), pinned statsmodels 0.14.4 Kalman smoother plus a hand-derived local-level conditioning; 2 tests pass.
   - `propagation_chain.law_reconciliation`: `law_reconciliation_reference.rs` (suite_13), pinned hierarchicalforecast 1.5.3 and the closed-form two-level example; 2 tests pass.
@@ -2355,7 +2385,7 @@ Status: `[x]` · Depends on: none · Blocks: none
 - Notes: the script lane's remaining failures are the two docs-publication tests (W-15).
 
 ### W-23 The `rust_execution` audit tests interfere
-Status: `[x]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: W-27 · Blocks: none
 - What: the `rust_execution` audit tests interfere with each other in one combined unittest run and pass file by file; a defect of the audit tests.
 - Why: a combined run must give the same result as file-by-file runs.
 - Extends: `scripts/test_rust_execution_*.py` and the audit modules `scripts/rust_execution_*.py`.
@@ -2564,7 +2594,7 @@ Status: `[x]` · Depends on: W-19 · Blocks: none
 - Progress: All eight obligation scope tests passed. Native input and dictionary output preserve horizon, horizon:0 and horizon:37 without introducing a bound coordinate.
 
 ### Y-8 Python reads and passes a declared law
-Status: `[x]` · Depends on: C-7, C-9 · Blocks: Y-11, Y-12, Y-14
+Status: `[x]` · Depends on: C-7, C-9 · Blocks: Y-11, Y-12, Y-14, Y-16a, Y-16
 - What: Python reads and passes a declared law in Python idiom: its declaration (reading, subject, basis, coordinates, operations, obligations, evidence), conversion to and from a stored distribution, a set form and a state-indexed family as results, and a law as the input of the declared-law decision, reconciliation, conformal interval and assessment. No module reads or passes it today (`provider_law.py`, `cyclic.py` and `transported_response.py` mention the declaration only).
 - Why: roadmap "Python".
 - Extends: `python/antecedent/forecasting.py`, `provider_law.py`, `joint_law_propagation.py`, `python/src/*_api.rs`, `_native.pyi`.
@@ -2583,7 +2613,8 @@ Status: `[ ]` · Depends on: S-14 · Blocks: none
 - Notes: none.
 
 ### Y-10 Python returns the measurement trail
-Status: `[ ]` · Depends on: C-55, C-56 · Blocks: Y-11
+Status: `[ ]` · Depends on: C-55, C-56, BE-10 · Blocks: Y-11
+- Integration: Expose the existing trail from BE-10. Compare all fields with Rust, including run-dependent entries.
 - What: Python returns the trail from every result, prepared study and plan that has one in Rust, one type, with prepared entries marked as determined at run.
 - Why: D15.
 - Extends: `python/antecedent/measurement.py` (`Measurement`, `measurement_of`).
@@ -2592,7 +2623,7 @@ Status: `[ ]` · Depends on: C-55, C-56 · Blocks: Y-11
 - Notes: none.
 
 ### Y-11 Python parity for the retroactive items
-Status: `[ ]` · Depends on: Y-8, Y-10 · Blocks: none
+Status: `[ ]` · Depends on: Y-8, Y-10 · Required for completion: BE-9 · Blocks: none
 - What: Python parity for each retroactive item (declared evidence on stored distributions, per-origin ledger sources, relational learner, discovery proposals, surrogate indices, regime-aware laws, selection-aware stacking, new intervals, temporal counterfactuals, budget) lands with its Rust route.
 - Why: fixes never open Python gaps.
 - Extends: the per-item Python work.
@@ -2601,7 +2632,7 @@ Status: `[ ]` · Depends on: Y-8, Y-10 · Blocks: none
 - Notes: brief every helper and sweep the diff.
 
 ### Y-12 `forecasting.py` laws assembled in Python
-Status: `[ ]` · Depends on: Y-8 · Blocks: none
+Status: `[ ]` · Depends on: Y-8 · Required for completion: BE-9 · Blocks: none
 - What: laws in `python/antecedent/forecasting.py` are assembled in Python today (using `pa.Law` and `pa.LawSource` from `predictive_assessment.py`, lines 84 to 341); they emit declared laws.
 - Why: the producers list.
 - Extends: that module.
@@ -2620,7 +2651,8 @@ Status: `[x]` · Depends on: BR-6 · Blocks: none
 - Notes: the facade row for `compile_declared_law_decision` is Y-15.
 
 ### Y-14 Python builds and runs a plan graph
-Status: `[~]` · Depends on: C-31, Y-8 · Blocks: none
+Status: `[~]` · Depends on: C-31, Y-8 · Required for completion: BE-9, P-27 Rust fixture · Blocks: Y-16, BE-13
+- Integration: Use the passing Rust fixture before P-27 closes. Exercise it through BE-9 without adding a study-specific native entry. Feed the parity result into Y-16 step 3.
 - What: the same compositions run from Python: a plan of two or more operations built, compiled, run as one study and replayed from one artifact in Python idiom.
 - Why: roadmap composition done 7 ("the same compositions are available from Python"); P-27's study from Python.
 - Extends: `python/antecedent/propagation_chain.py`, `joint_law_propagation.py`, `python/src/*_api.rs`, `_native.pyi`.
@@ -2644,8 +2676,25 @@ Status: `[x]` · Depends on: BR-6 · Blocks: none
 - Progress: retained-artifact replay is `consume_nowcast_artifact`. `reconcile_law` reconciles the predictive law stored in a nowcast artifact. A law-plan `DecideNode` runs the declared-law decision.
 - Notes: the declared-law decision has no Python call today (P-14).
 
+### Y-16a Retained terminal inventory for Y-16 step 1
+Status: `[x]` · Depends on: C-31, C-35, Y-8 · Blocks: Y-16b, BE-8
+- What: use the completed step 1 inventory below as the input to BE-8.
+- Why: distinguish retained execution from root exposure and composition.
+- Extends: `docs/architecture/preparation-audit.md` and the paired benchmarks cited in Y-16.
+- Done when: each terminal is accounted for. The conversion and mapping gaps remain with Y-16.
+
+### Y-16b Root preparation interface for Y-16 step 2
+Status: `[~]` · Depends on: Y-16a · Required for completion: BE-8 · Blocks: Y-16, BE-9
+- What: finish the single-operation lifecycle in step 2 below using BE-8 for shared native work.
+- Why: the graph bridge needs a stable preparation and execution contract.
+- Extends: `python/antecedent/_preparation.py` and `prepared.py` beside it.
+- Done when: typed root preparation, inspection and repeated runs agree with the retained
+  family paths. Check the single-operation examples, signatures, refusals and compatibility.
+  BE-9 consumes this interface. Graph coverage stays with Y-16 step 3.
+
 ### Y-16 One Python preparation and execution lifecycle over the composition graph
-Status: `[~]` · Depends on: C-31, C-35, Y-8 · Blocks: none
+Status: `[~]` · Depends on: C-31, C-35, Y-8 · Required for completion: Y-16b, BE-9, Y-14 · Blocks: BE-13
+- Integration: Y-16a and Y-16b track steps 1 and 2. Integrate BE-9 in step 3, then compare the shared graph with Y-14.
 
 - What: let users write scientific operations inline, pass an operation's output to
   the next operation, prepare the requested output with `ant.prepare(output)` and
@@ -2988,7 +3037,7 @@ Status: `[x]` · Depends on: BR-6 · Blocks: AL-1, AL-3
 - Notes: do not rewrite history; do not merge during an evidence build. The prior release's own measurement is still owed there (3,045 items in 1,308 groups, to be earned by a colleague); a later merge can take those records for units whose code this branch does not change.
 
 ### BR-6 Land the compiled nowcast, reconciliation and declared-law routes
-Status: `[x]` · Depends on: none · Blocks: BR-5, BR-7, BR-9, C-51, W-8, W-16, W-17, Y-13
+Status: `[x]` · Depends on: none · Blocks: BR-5, BR-7, BR-9, C-51, W-8, W-16, W-17, Y-13, W-21, W-32, Y-15
 - What: compiled routes for the nowcast (`temporal.nowcast`), law reconciliation (`propagation_chain.law_reconciliation`) and the decision over declared laws (`propagation_chain.declared_law_decision`) are committed (`48223cbab1`, `35aab71423`, `621d13ea6c`) with registered tests; the engineering lane, doctests and Python lane pass (section 3).
 - Why: composed units.
 - Extends: section 2.2's template.
@@ -3080,7 +3129,8 @@ Status: `[x]` · Depends on: none · Blocks: none
 - Notes: none.
 
 ### V-5 Engineering lanes
-Status: `[b]` · Depends on: none · Blocks: V-6
+Status: `[b]` · Depends on: none · Required for completion: BE-16 · Blocks: V-6, BE-17
+- Integration: Keep running focused checks. Repeat the affected engineering lanes after BE-16 for the final checkpoint.
 - What: at the routes' commit Rust engineering tests and doctests and the Python build and tests pass; the script tests run with the failures of W-15; the lanes rerun once after BR-5.
 - Why: baseline.
 - Extends: section 2.4.
@@ -3089,7 +3139,8 @@ Status: `[b]` · Depends on: none · Blocks: V-6
 - Notes: BR-5 has landed. After the merge of the observation, conformal and provider branches the lanes ran once on the tip: Rust engineering 18,616 tests (3 failed, all fixed; the slow test of W-30 took 635 s), doctests all pass, script lane 1,339 tests (W-15, W-27), Python lane 10,640 tests (3 failed, all fixed).
 
 ### V-6 Lean build, trace regeneration, Aeneas extraction, then Kani
-Status: `[ ]` · Depends on: S-1, V-5 · Blocks: V-7
+Status: `[ ]` · Depends on: S-1, V-5 · Required before assurance: BE-12b, BE-14 · Blocks: V-7, BE-17
+- Integration: The first formal run can proceed. Repeat affected checks on the final production paths before BE-17.
 - What: `lake build`, trace regeneration (S-2), Aeneas extraction (S-16), then Kani, one heavy job at a time.
 - Why: first formal run on this branch.
 - Extends: section 2.4.
@@ -3098,7 +3149,7 @@ Status: `[ ]` · Depends on: S-1, V-5 · Blocks: V-7
 - Notes: Lean specifications (`f0603ac716`) have not been built.
 
 ### V-7 Verification-lane tests of the affected targets before any trace
-Status: `[ ]` · Depends on: V-6 · Blocks: AL-3
+Status: `[ ]` · Depends on: V-6 · Required before assurance: BE-17 · Blocks: AL-3
 - What: run the `--ignored` verification tests of the affected targets before a trace.
 - Why: the engineering lane skips verification tests.
 - Extends: `scripts/test.sh verification --only PATTERN`.
@@ -3153,7 +3204,7 @@ Status: `[x]` · Depends on: none · Blocks: V-11
 
 ### V-11 Re-earn identity, fuzz and adversarial evidence
 
-Status: `[ ]` · Depends on: V-10 · Blocks: none
+Status: `[ ]` · Depends on: V-10 · Required before assurance: BE-17 · Blocks: none
 
 - **Current.** The identity and standing inventories resolve, and 327 facade identity tests
   passed in a focused run. A repeated transport declaration exposed a source identity defect.
@@ -3195,7 +3246,7 @@ Status: `[ ]` · Depends on: AL-1, W-18 · Blocks: none
 - Notes: after the final merge `release-claims` fails only for the missing `v3.1.0.toml`; every other generated-file check passes except `verification-coverage` (W-21).
 
 ### AL-3 One evidence carry from the prior release's final earn commits
-Status: `[ ]` · Depends on: BR-5, W-5, W-8, BR-7, V-7 · Blocks: AL-4, C-62
+Status: `[ ]` · Depends on: BR-5, W-5, W-8, BR-7, V-7, W-21, W-32 · Required before assurance: BE-17 · Blocks: AL-4, C-62
 - What: verification records are carried as one span from the prior release's earn commits where code is unchanged; judgment carry is the default.
 - Why: 3.2.0 evidence stays owed until 3.1.0 is fully earned and locked.
 - Extends: `scripts/gate_carry.py` (unverified name) and the carry mechanics of ADR 0031.
@@ -3204,7 +3255,7 @@ Status: `[ ]` · Depends on: BR-5, W-5, W-8, BR-7, V-7 · Blocks: AL-4, C-62
 - Notes: never a chain of carries.
 
 ### AL-4 Carry the fuzz, adversarial and formal records
-Status: `[ ]` · Depends on: AL-3 · Blocks: none
+Status: `[ ]` · Depends on: AL-3 · Required before assurance: BE-17 · Blocks: none
 - What: carry where the code under them is unchanged; earn only for changed code.
 - Why: D19.
 - Extends: as AL-3.
@@ -3213,7 +3264,7 @@ Status: `[ ]` · Depends on: AL-3 · Blocks: none
 - Notes: none.
 
 ### AL-5 Coverage measurements for each new interval
-Status: `[ ]` · Depends on: P-11, P-12, P-16, P-18 · Blocks: none
+Status: `[ ]` · Depends on: P-11, P-12, P-16, P-18 · Required before assurance: BE-17 · Blocks: none
 - What: coverage measurements for each new interval; no scoped assessment, coherence check or budget stands in for one.
 - Why: roadmap done 2 (predictive); step 8.
 - Extends: `assurance/measurement/`.
@@ -3229,7 +3280,7 @@ prepared, refresh, or replay entry point for the route it covers.
 
 #### CC-1 Bind identification to the scientific target and its consumer
 
-Status: [b] · Depends on: none · Blocks: CC-3 and CC-6
+Status: [b] · Depends on: none · Blocks: CC-3, CC-5, CC-6, FC-2
 
 - **Current.** Lowering checks the retained target and the sealed linear estimator's functional,
   factors, and premises. Tests cover population, intervention, outcome, and horizon mismatches.
@@ -3243,7 +3294,7 @@ Status: [b] · Depends on: none · Blocks: CC-3 and CC-6
 
 #### CC-2 Admit evidence at each decision action-outcome port
 
-Status: [b] · Depends on: none · Blocks: none
+Status: [b] · Depends on: none · Blocks: FC-8
 
 - **Current.** Predictive labels supply no intervention authority, cross-world constraints
   require compatible coupling, and a withdrawn source's historical record still verifies.
@@ -3259,7 +3310,7 @@ Status: [b] · Depends on: none · Blocks: none
 
 #### CC-3 Execute the resolved and sealed choices
 
-Status: [b][p] · Depends on: CC-1 · Blocks: CC-6 and CC-8
+Status: [b][p] · Depends on: CC-1 · Blocks: CC-6, CC-8, FC-4, BE-7
 
 - **Current.** Fresh dispatch checks a sealed study binding. Validated fresh and prepared runs
   use the compiled plan, and continuation replay checks the retained choices before dispatch.
@@ -3273,7 +3324,7 @@ Status: [b][p] · Depends on: CC-1 · Blocks: CC-6 and CC-8
 
 #### CC-4 Preserve executable expression semantics through lowering
 
-Status: [b] · Depends on: none · Blocks: none
+Status: [b] · Depends on: none · Blocks: FC-3
 
 - **Current.** `antecedent-expr/src/simplify.rs` preserves division checks and origin, product
   order, and nested binder scope. Generic and dense tests cover overflow, zero denominators,
@@ -3286,7 +3337,7 @@ Status: [b] · Depends on: none · Blocks: none
 
 #### CC-5 Account for every graph-posterior atom
 
-Status: [b] · Depends on: CC-1 · Blocks: none
+Status: [b] · Depends on: CC-1 · Blocks: FC-7
 
 - **Current.** Plan inspection combines duplicate sample weights by structure. The shared
   scalar mixer requires complete mass for a point result. The tabular route distinguishes
@@ -3302,7 +3353,7 @@ Status: [b] · Depends on: CC-1 · Blocks: none
 
 #### CC-6 Bind reuse to proof, fit, score, and physical inputs
 
-Status: [b] · Depends on: CC-1, CC-3, and CC-7 · Blocks: CC-9
+Status: [b] · Depends on: CC-1, CC-3, and CC-7 · Blocks: CC-9, FC-6, BE-7
 
 - **Current.** `analysis/prepared/lifecycle.rs` requotes refreshes, retains compatible proofs,
   and publishes the refreshed handle only after success. `analysis/prepared/base_reuse.rs`
@@ -3314,7 +3365,7 @@ Status: [b] · Depends on: CC-1, CC-3, and CC-7 · Blocks: CC-9
 
 #### CC-7 Admit the executable physical alternative and report the quote
 
-Status: [b] · Depends on: none · Blocks: CC-6
+Status: [b] · Depends on: none · Blocks: CC-6, FC-9
 
 - **Current.** `planner/plan.rs` admits after projection and encoded shape are known. Linear
   resident and streamed thresholds and the streamed cross-fit fold workspace have tests at
@@ -3328,7 +3379,7 @@ Status: [b] · Depends on: none · Blocks: CC-6
 
 #### CC-8 Enforce reproducibility at logical work boundaries
 
-Status: [b] · Depends on: CC-3 · Blocks: none
+Status: [b] · Depends on: CC-3 · Blocks: FC-10
 
 - **Current.** Results record the actual determinism policy. Bootstrap results agree bit for
   bit across worker counts and cancellation and retry, and linear streaming agrees across
@@ -3341,7 +3392,7 @@ Status: [b] · Depends on: CC-3 · Blocks: none
 
 #### CC-9 Derive retention, execution, and inspection reports from actual state
 
-Status: [b][p] · Depends on: CC-6 · Blocks: none
+Status: [b][p] · Depends on: CC-6 · Blocks: FC-11
 
 - **Current.** `analysis/contract/reasoning.rs` reads the retention layer for sharp RD. The
   guide and plan view describe materialized and deferred preparation. Tests exercise valid
@@ -3376,7 +3427,7 @@ After commit earn each record with `python3 assurance/proofs.py run <id>` and ch
 No gate reads this worklist.
 
 #### FC-1 Scientific semantics of the five compiler layers
-Status: [b][a] · Depends on: none · Blocks: FC-2, FC-3, FC-4, FC-5, FC-7, FC-8, FC-9, FC-12
+Status: [b][a] · Depends on: none · Blocks: FC-2, FC-3, FC-4, FC-5, FC-7, FC-8, FC-9, FC-12, FA-1
 
 - What: define the resolved static linear effect request, scientific problem, retained identification, statistical consumer, evidence decision and physical execution in Lean. Give each boundary a local relation and define permitted observations independently of the intermediate layers.
 - Why: CC-1 and CC-3 need a common statement of which quantity and authority survive a successful lowering.
@@ -3388,7 +3439,7 @@ Status: [b][a] · Depends on: none · Blocks: FC-2, FC-3, FC-4, FC-5, FC-7, FC-8
 - Checked locally: both Lean packages build. The axiom audit passes for the 13 specification and fixture theorems and the three implementation theorems. `compiler.identified_claim` composes the translations of `compiled_linear::identification_claim` and `compiled_product::validate::states_identified_claim`. Re-extraction reproduces the four generated files. The development selection passes all 14 tests. The default release support gate refuses this cell pending scientific verification. Earn both formal receipts and the FA-5 handoff replay receipt from a clean commit before marking [x].
 
 #### FC-2 Checked identification consumption
-Status: [b][a] · Depends on: FC-1, CC-1, FA-1 · Blocks: FC-4, FC-6, FC-12
+Status: [b][a] · Depends on: FC-1, CC-1, FA-1 · Required before assurance: FA-11 · Blocks: FC-4, FC-6, FC-12
 - Final assurance also requires FA-11. Implementation may proceed independently.
 
 - What: isolate the production decision that a sealed estimator consumes the retained product for the requested target. Check worlds, assembled obligations, functional, factors and premises, including estimator eligibility.
@@ -3421,7 +3472,7 @@ Status: [~] · Depends on: FC-1, FC-2, CC-3 · Blocks: FC-6, FC-10, FC-12
 - Progress: The dispatch regression requires the specific linear method mismatch before execution begins. Isolated test-only consumption helpers from production discovery and retained their selectors. Focused refusal checks passed.
 
 #### FC-5 Adequacy of identity for each consumer
-Status: [ ] · Depends on: FC-1, W-2, FA-3 · Blocks: FC-6, FC-12
+Status: [ ] · Depends on: FC-1, W-2, FA-3 · Required before assurance: FA-10, FA-16, FA-7 · Blocks: FC-6, FC-12
 - Final assurance also requires FA-10, FA-16. Implementation may proceed independently.
 
 - What: record what equality of canonical representations permits each consumer to reuse. Prove the relevant semantic fields agree for target, identification, statistical program, fit, score, physical commitments and replay separately.
@@ -3431,7 +3482,7 @@ Status: [ ] · Depends on: FC-1, W-2, FA-3 · Blocks: FC-6, FC-12
 - Done when: register scoped `compiler.identity_*_adequate` proofs. Each omitted field is justified for that use. Test permitted schedule changes and mutations of every relevant dependency, including a writer dropping one field.
 
 #### FC-6 Refresh refines a clean execution
-Status: [ ] · Depends on: FC-2, FC-4, FC-5, FC-9, S-5, CC-6 · Blocks: FC-11, FC-12
+Status: [ ] · Depends on: FC-2, FC-4, FC-5, FC-9, S-5, CC-6 · Required before assurance: FA-10, FA-15, FA-16 · Blocks: FC-11, FC-12
 - Final assurance also requires FA-10, FA-15, FA-16. Implementation may proceed independently.
 
 - What: validate proposed reuse for identification, design, fit, score, inference and authority against the dependencies of each stage.
@@ -3441,7 +3492,7 @@ Status: [ ] · Depends on: FC-2, FC-4, FC-5, FC-9, S-5, CC-6 · Blocks: FC-11, F
 - Done when: `compiler.refresh_refines_clean_execution` proves equivalence under the route's numerical contract and atomic publication on success. Compare with clean runs after each CC-6 dependency change, check actual stage counts, cancel at each publication boundary and retry.
 
 #### FC-7 Posterior mass and disposition
-Status: [b][a] · Depends on: FC-1, CC-5 · Blocks: FC-12 for posterior routes
+Status: [b][a] · Depends on: FC-1, CC-5 · Required before assurance: FA-11 · Blocks: FC-12 for posterior routes
 - Final assurance also requires FA-11. Implementation may proceed independently.
 
 - What: give every original atom a weight and disposition. Prove grouping duplicates preserves mass and only a declared policy permits renormalization.
@@ -3452,7 +3503,7 @@ Status: [b][a] · Depends on: FC-1, CC-5 · Blocks: FC-12 for posterior routes
 - Progress: Exact rational mass accounts for every original atom. Grouping preserves that mass, and a smaller denominator exists only under the declared conditional policy. The five executor replays and the drop tests passed. Floating-point addition is stated separately and is not a hypothesis of the equality. A retained sample list is not always the original posterior in the same order, so flags are used only when the ensemble is that list. The record is registered. Its receipt is unearned, so the mark stays short of [x].
 
 #### FC-8 Decision evidence at each port
-Status: [b][a] · Depends on: FC-1, F-1–F-4, S-6, CC-2, FA-4 · Blocks: FC-12 for decision routes
+Status: [b][a] · Depends on: FC-1, F-1–F-4, S-6, CC-2, FA-4 · Required before assurance: FA-11, FA-13, FA-14, FA-17 · Blocks: FC-12 for decision routes
 - Final assurance also requires FA-11, FA-13, FA-14, FA-17. Implementation may proceed independently.
 
 - What: prove admission for each action and outcome respects reading, regime, population, coordinates, coupling and bound ignorability and positivity premises.
@@ -3473,7 +3524,7 @@ Status: [ ] · Depends on: FC-1, CC-7 · Blocks: FC-6, FC-12
 - Done when: `compiler.physical_plan_admission` proves accepted schedules fit the model. Exercise overflow, both sides of each threshold and streamed fallback. Compare independent quotes and execution facts. Exclude planner optimality and unmodeled allocator costs.
 
 #### FC-10 Deterministic work and continuation
-Status: [ ] · Depends on: FC-4, CC-8 · Blocks: FC-12 for deterministic guarantees
+Status: [ ] · Depends on: FC-4, CC-8 · Required before assurance: FA-15 · Blocks: FC-12 for deterministic guarantees
 - Final assurance also requires FA-15. Implementation may proceed independently.
 
 - What: prove logical stream assignment, exactly-once contribution, prescribed reduction order and checkpoint continuation independent of permitted worker schedules.
@@ -3483,7 +3534,7 @@ Status: [ ] · Depends on: FC-4, CC-8 · Blocks: FC-12 for deterministic guarant
 - Done when: `compiler.schedule_independence` proves the schedule property under explicit kernel assumptions. CC-8 bitwise checks pass across workers, supported batches and cancellation/retry. A worker-index seed or duplicate contribution fails.
 
 #### FC-11 Faithful receipts and inspection
-Status: [ ] · Depends on: FC-6, CC-9 · Blocks: FC-12 for reporting guarantees
+Status: [ ] · Depends on: FC-6, CC-9 · Required before assurance: FA-11, FA-14, FA-15, FA-16 · Blocks: FC-12 for reporting guarantees
 - Final assurance also requires FA-11, FA-14, FA-15, FA-16. Implementation may proceed independently.
 
 - What: define observable stage events and prove reports project the retained, recomputed, deferred and refused work. Cheap inspection must have no identify or fit event.
@@ -3493,7 +3544,7 @@ Status: [ ] · Depends on: FC-6, CC-9 · Blocks: FC-12 for reporting guarantees
 - Done when: earn `compiler.receipt_faithfulness`. Replay accepted, refused, deferred, cancelled and refreshed traces against production. A fabricated cache hit or wrong refusal stage fails.
 
 #### FC-12 Route-level preservation and coverage inventory
-Status: [ ] · Depends on: FC-1, FC-2, FC-4, FC-5, FC-6, FC-9, FA-2, FA-5, FA-6 and applicable FC-3, FC-7, FC-8, FC-10, FC-11 · Blocks: none
+Status: [ ] · Depends on: FC-1, FC-2, FC-4, FC-5, FC-6, FC-9, FA-2, FA-5, FA-6 and applicable FC-3, FC-7, FC-8, FC-10, FC-11 · Required before assurance: FA-7, FA-8, FA-9, FA-12, FA-13, FA-17, FA-18, BE-12b, BE-14 · Blocks: none
 - Final assurance also requires FA-9, FA-12, FA-13, FA-17, FA-18. Implementation may proceed independently.
 
 - What: compose the local results for a named executable route. Inventory pass inputs, outputs, permitted differences, deferrals, assumptions, production sites, records and mutation cases.
@@ -3511,7 +3562,7 @@ FA-2 and FA-3 cover the older inventories. FA-4, FA-5 and FA-6 can proceed indep
 Use the proof, operation, campaign and receipt mechanisms in sections 2.3 and 5.15.
 
 #### FA-1 Connect the static linear proof to production admission
-Status: [b][a] · Depends on: FC-1 local checks · Blocks: FC-2
+Status: [b][a] · Depends on: FC-1 local checks · Blocks: FC-2, BE-12a
 
 - What: distinguish the source request, the licensed identification and the actual consumer. Specify which statuses can produce a complete linear call. Model both world obligations, the assembled contrast and missing target binding. Keep a refused call distinct from an unidentified result.
 - Why: `Identifies` takes the licensed functional as given. `admits` constructs a model witness for restriction-based point outcomes too. The retained back-door route currently produces nonparametric identification. The translated claim classifier alone cannot establish reachability.
@@ -3522,7 +3573,7 @@ Status: [b][a] · Depends on: FC-1 local checks · Blocks: FC-2
 - Follow-up: Lean checks world coverage by permutation. The Rust guard compares the resolved inference selection with the statistical realization. The regenerated 21-case fixture accepts reordered obligations and refuses duplicate or foreign IDs and a changed inference realization. Both compiler Lean targets build and all 14 development tests pass. Production replay remains a separate check from the specification receipt.
 
 #### FA-2 Account for site discovery and the strength of each check
-Status: [b][a] · Depends on: none · Blocks: FC-12
+Status: [b][a] · Depends on: none · Blocks: FC-12, FA-7, FA-8, FA-9
 
 - What: reconcile scientific collection encodings with the identity inventory. Check claim construction, transformation and restoration separately against the standing inventory. Classify each site's evidence by property, scope and limitation. Check unit evidence retention through F-8.
 - Why: the inventory checker resolves named items and tests. A valid test selector alone cannot show that the test exercises the stated property. At review 424 of 558 identity sites and 318 of 395 standing sites referenced only unit selectors. Some unit tests generate cases.
@@ -3532,7 +3583,7 @@ Status: [b][a] · Depends on: none · Blocks: FC-12
 - Progress: The discovery and binding tests pass. Standing construction is tracked separately. FA-7 covers the scientific equivalence review and FA-8 covers unresolved test reachability. Candidate matches and unchanged test bodies earn no proof credit.
 
 #### FA-3 Close identity semantics before relying on identity equality
-Status: [b][a] · Depends on: none · Blocks: FC-5
+Status: [b][a] · Depends on: none · Blocks: FC-5, FA-9
 
 - What: disposition the 125 nonempty collection concern notes at review, including resolved and deliberate choices. Specify order, duplicate handling and relevant fields for each use. Prioritize false equivalence over avoidable cache misses.
 - Why: `Identity.lean` proves permutation equivalence including multiplicity. Set semantics require deduplication or duplicate rejection. The framing proof covers ordered, set and multiset encodings and leaves field selection to the writer. The static graph proof covers DAG and ADMG encodings within its stated bound.
@@ -3542,7 +3593,7 @@ Status: [b][a] · Depends on: none · Blocks: FC-5
 - Progress: Reviewed all 125 original notes. Decisions and input restrictions remain beside the collections. See `assurance/identity/README.md` for changes that require reconstruction. Regressions include a concrete numeric frame collision, misaligned kernel coordinates, isolated selection nodes, role delimiters and temporal chain order. A resolved note is not a proof of adequacy. FA-7 still requires independent canonical comparisons where the current evidence only compares digests.
 
 #### FA-4 Connect composition declarations, admission and execution
-Status: [b][a] · Depends on: F-1–F-4 · Blocks: FC-8
+Status: [b][a] · Depends on: F-1–F-4 · Blocks: FC-8, FA-13, BE-12a
 
 - What: prove the relation between `admits` on declarations and `admitsBool` on projected facts. Cover both interval groups and model a checked sequence that stops at refusal or a terminal result.
 - Why: `Composition.lean::run` applies every step. Its monotonicity theorem holds even for inadmissible sequences. The Rust generator predicts failures but takes the premise lists and output effects from production specifications.
@@ -3553,7 +3604,7 @@ Status: [b][a] · Depends on: F-1–F-4 · Blocks: FC-8
 - Progress: both Lean builds and axiom audits pass (17 model and four translated theorems). The replay passes over 126 declarations and 14 groups. Six post-generation faults exercise the independent comparison. The model tracks obligation history and the replay compares membership after normalization. Method-specific output facts remain an adapter assumption. Refresh receipts under FA-5.
 
 #### FA-5 Bind replay evidence to what actually ran
-Status: [b][a] · Depends on: S-3, S-7 · Blocks: FC-12
+Status: [b][a] · Depends on: S-3, S-7 · Blocks: FC-12, FA-15, FA-18
 
 - What: reconcile the ledger replay receipt, area campaign cases, composition replay and compiler fixtures. Give each finite comparison an independently checkable source, fixture, runner, selection and bound.
 - Why: `assurance/proofs.py::_replay_phase` runs the ledger target only. The FC-1 fixture theorem checks file contents. Neither establishes execution of the other Rust tests.
@@ -3563,7 +3614,7 @@ Status: [b][a] · Depends on: S-3, S-7 · Blocks: FC-12
 - Progress: Four generators reproduce their fixtures. Production replay passed for the ledger, prepared state, composition and compiler. Composition checked 196 pairs, 644 reachable triples and 30,528 carried declarations. The runner binds the executed selection and counts separately for each replay. Receipt tests and campaign declaration checks pass. Clean receipts remain owed.
 
 #### FA-6 Reconcile retained loader checks with actual bindings
-Status: [b][a] · Depends on: none · Blocks: W-11 revalidation and FC-12
+Status: [b][a] · Depends on: none · Blocks: W-11 revalidation, FC-12, FA-16
 
 - What: reopen W-11 acceptance for the four scan findings. Trace the independently supplied expectation to its comparison before deciding whether an API change is needed.
 - Why: `compiled_study::open_expecting` delegates to `open_expecting_with_source` which binds the invariant. `declared_law::load_distribution` takes a DistributionIdentity. Both predictive assessment scope adapters depend on a parent artifact. A name match cannot settle binding or authority.
@@ -3573,7 +3624,7 @@ Status: [b][a] · Depends on: none · Blocks: W-11 revalidation and FC-12
 - Progress: The loader scan and its six tests pass. Compiled study opening checks the invariant before validation. Distribution and both scope entry points now offer retained-byte forms before their semantic checks. The facade tests reject a different artifact, a changed distribution snapshot and a correctly retained record belonging to another parent. A historical assessment remains unbound until a matching scope is supplied.
 
 #### FA-7 Check the equivalence relation at each scientific identity encoding
-Status: [x] · Depends on: FA-2 · Blocks: FC-5, FC-12
+Status: [x] · Depends on: FA-2 · Blocks: FC-5, FC-12, FA-9, FA-10
 
 - What: identify the declarations whose order, multiplicity, role or graph labelling defines scientific equality. For each family state what may vary without changing meaning and which changes must distinguish two inputs.
 - Why: `Identity.lean` proves permutation equivalence including multiplicity and separation of adjacent roles. `Framing.lean` also proves ordered, set and multiset laws. Neither chooses the relevant fields for a particular encoder. Counting callers of a writer or decoder cannot measure this gap.
@@ -3608,7 +3659,7 @@ Status: [x] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - The earlier 590 identity IDs were filtered to the 142 whose Rust selectors were only fixed assertions. Those checks now compare the production writer with an independent key: irrelevant reorderings agree, meaningful changes and role swaps differ, and a dropped field or a key sorted apart from its value fails. Design fixed inspected-pair order, framed delimiter-bearing links, and refused an evidence id containing '+'. `prior_signal::combine` keeps the source order it receives; the public adapter sorts before calling it. Hash collision resistance stays an assumption. Selector profiles for this pass are still owed.
 
 #### FA-8 Verify the property behind each site selector
-Status: [x] · Depends on: FA-2 · Blocks: FC-12
+Status: [x] · Depends on: FA-2 · Blocks: FC-12, FA-9, FA-11
 
 - What: resolve unconfirmed paths between the production item and its test. Review each fixed example for missing distinctions, then add a generated comparison, scoped exhaustive check or proof where feasible.
 - Why: a pinned selector detects changes. It cannot establish that the expected answer is independent or that the test reaches the registered code.
@@ -3765,7 +3816,7 @@ Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 - Progress: Extended the existing kernel runner to integration cases, resolving target and module prefix through the repository suite resolver. Reject unrelated binaries, duplicate executable matches and wrong-module failures. All 15 focused runner checks including mocked Cargo artifact routing and Ruff passed. Live execution awaits the checkpoint.
 
 #### FA-13 Composition declaration and admission correspondence
-Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Blocks: FA-14, FA-18, FC-8 and FC-12 assurance
+Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-14, FA-17, FA-18, FC-8 and FC-12 assurance
 
 - What: verify extraction of declared premise supplies, effects and admission facts from compiler-produced units.
 - Why: the translated kernel trusts its input facts.
@@ -3775,7 +3826,7 @@ Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Blocks: FA-14, FA-18, FC-8 and F
 - Progress: planned.
 
 #### FA-14 Obligation discharge and evidence conservation
-Status: [ ] · Depends on: FA-13 · Blocks: FA-17, FA-18, FC-8 and FC-11 assurance
+Status: [ ] · Depends on: FA-13, FA-9 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-17, FA-18, FC-8 and FC-11 assurance
 
 - What: relate symbolic obligation history to concrete normalization, evidence identity and discharge.
 - Why: membership alone cannot establish that the required evidence licensed a discharge.
@@ -3785,7 +3836,7 @@ Status: [ ] · Depends on: FA-13 · Blocks: FA-17, FA-18, FC-8 and FC-11 assuran
 - Progress: planned.
 
 #### FA-15 Ledger dependence and double-counting correctness
-Status: [ ] · Depends on: FA-5, FA-9 · Blocks: FA-17, FA-18, FC-6, FC-10 and FC-11 assurance
+Status: [ ] · Depends on: FA-5, FA-9 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-17, FA-18, FC-6, FC-10 and FC-11 assurance
 
 - What: model observation identity, mass, overlap, dependence and parent relations.
 - Why: the current state machine cannot express several production double-counting refusals.
@@ -3795,7 +3846,7 @@ Status: [ ] · Depends on: FA-5, FA-9 · Blocks: FA-17, FA-18, FC-6, FC-10 and F
 - Progress: planned.
 
 #### FA-16 Artifact acceptance and authority correspondence
-Status: [ ] · Depends on: FA-6, FA-9, FA-10, FA-11 · Blocks: FA-18, FC-5, FC-6 and FC-11 assurance
+Status: [ ] · Depends on: FA-6, FA-9, FA-10, FA-11 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-18, FC-5, FC-6 and FC-11 assurance
 
 - What: verify loader bindings, semantic acceptance and restored authority across discovered artifact families.
 - Why: structural loader checks alone cannot establish ordering or correctness of runtime comparisons.
@@ -3805,7 +3856,7 @@ Status: [ ] · Depends on: FA-6, FA-9, FA-10, FA-11 · Blocks: FA-18, FC-5, FC-6
 - Progress: planned.
 
 #### FA-17 Measurement transfer and composed error correctness
-Status: [ ] · Depends on: FA-13, FA-14, FA-15 · Blocks: FA-18, FC-8 and FC-12 assurance
+Status: [ ] · Depends on: FA-13, FA-14, FA-15, FA-9 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-18, FC-8 and FC-12 assurance
 
 - What: discharge transfer and join inequalities for applicable law families, including numerical and confidence accounting.
 - Why: a mathematical bound conditional on unverified transfer premises cannot justify a reported chain error.
@@ -3815,7 +3866,7 @@ Status: [ ] · Depends on: FA-13, FA-14, FA-15 · Blocks: FA-18, FC-8 and FC-12 
 - Progress: planned.
 
 #### FA-18 Replay completeness and production correspondence
-Status: [ ] · Depends on: FA-5, FA-12–17 · Blocks: FC-12 assurance
+Status: [ ] · Depends on: FA-5, FA-12–17, FA-9 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FC-12 assurance
 
 - What: reconcile model transitions and refusals with production operations, generated inputs, exact selectors and current receipts.
 - Why: finite replay can miss an operation or compare an unexecuted path.
@@ -3823,6 +3874,174 @@ Status: [ ] · Depends on: FA-5, FA-12–17 · Blocks: FC-12 assurance
 - Where: existing replay registry, generators, production runners and formal receipts. Derive scope from compiled units and operation records.
 - Done when: report uncovered transitions, explicit bounds and residual assumptions. Removing a transition, changing a refusal, skipping an adapter or substituting a fixture fails the check. Regenerate and execute every applicable replay and renew affected receipts.
 - Progress: planned.
+
+### 5.17 Build efficiency (BE)
+
+D16, D21 and D22 apply throughout. Start BE-1 now. Use BE-3 as soon as the focused
+loop is faster. Keep one heavy job at a time and a bounded target directory outside
+the checkout per worktree (section 2.4). Never read this worklist from tooling.
+Use the inventory to choose changes. For an investigation that finds no worthwhile
+change, record the comparison and retain the simpler implementation. That disposition
+cannot waive a scientific check, a shared implementation requirement or the group exit.
+
+```text
+BE-1 -> BE-2 -> BE-4 -> BE-5                     standing refresh
+BE-1 -> BE-3 -> BE-15                            edit and test
+C-14, C-30, C-31, C-38 -> BE-7 -> P-8 -> P-27    execution
+Y-16a -> BE-8 -> Y-16b -> BE-9 -> Y-14, Y-16     Python
+BE-7, C-54 -> BE-10 -> C-55, C-56 -> Y-10       measurement
+BE-12a -> BE-12b -> BE-14 -> BE-16 -> BE-17      before affected assurance
+```
+
+Arrows show selected dependencies. The item fields give the full set. Recheck each
+landed change against BE-1 and report cumulative savings at the integration and freeze
+checkpoints. Exit requires material, repeatable gains in both release and development
+workflows, with the same capabilities and assurance. Keep the durable rules in ADR 0011
+when adopted and the measurements in the benchmark suite after BR-10.
+
+### BE-1 Reproducible build benchmarks
+Status: `[ ]` · Depends on: none · Blocks: BE-2, BE-3
+- What: measure cold Rust release and the release Python wheel, then repeat with only third-party dependencies warm. Separate native compilation, final optimization and linking where tooling permits. Measure focused Rust tests, engineering compilation, the engineering extension and a representative evidence target without earning.
+- Why: D22. Separate the cost of a full distribution from what a contributor waits for after an edit.
+- Extends: `benchmarks/performance/README.md`, `scripts/test.sh`, Cargo timings and the pinned recipes in `assurance/nix/`.
+- Where: add a driver under `benchmarks/performance/` for the missing repeatable edits. Use disposable sources and the existing lane commands.
+- Done when: repeat a no-op, facade body, numerical kernel, native binding, codec and generator-driven standing edit. Record patches, commit, host, toolchain, features, profile, jobs, cache state, wall and CPU time, peak memory, artifact sizes, rebuilt units and critical path. Publish medians and spread over at least three equivalent runs. Set thresholds for meaningful gains above the measured noise before comparing changes. Aim to halve the focused edit cycle. Never add overlapping crate durations.
+
+### BE-2 Compilation and invalidation inventory
+Status: `[ ]` · Depends on: BE-1 · Blocks: BE-4, BE-5, BE-6, BE-7, BE-8, BE-11, BE-12a, BE-15
+- What: compare observed rebuilds with Cargo dependencies, compiled operations, item bindings and affected entry, boundary and format surfaces. Separate parsing, macro expansion, generic instances, code generation and linking on expensive units.
+- Why: find where a small edit repeats unrelated work. Evidence reachability alone cannot establish that an object is reusable.
+- Extends: BE-1 reports, `scripts/evidence_links.py`, `scripts/surfaces.py` and the compiler inventory in `assurance/nix/evidence-target.nix`.
+- Where: derive the report beside the build benchmarks. Keep optional profiling separate from pinned timings.
+- Done when: explain the critical path and largest rebuilds for each scenario, rank candidates by measured cost and edit frequency, and identify the tests, pins and records each candidate touches. Maintain no second dependency registry.
+
+### BE-3 Fast focused engineering builds
+Status: `[ ]` · Depends on: BE-1 · Blocks: BE-15
+- What: try incremental reuse within one worktree, stable feature selections and focused target builds. Compare a Rust-only edit, a native edit and alternating Rust and Python tests.
+- Why: return savings while the scientific implementation is still changing.
+- Extends: the dev lane and engineering extension in `scripts/test.sh`, `scripts/native_build_identity.py` and `docs/guides/test-performance.md`.
+- Where: keep selection and receipts in the existing runner. Bound disk use and document pruning.
+- Done when: land the faster repeatable loop with the same selected tests. A changed native input, feature or checkout cannot silently use a stale extension. Compare a fresh build and a warm run. Preserve full engineering coverage and pinned earning profiles.
+
+### BE-4 Compact generated standing and lookup data
+Status: `[ ]` · Depends on: BE-2 · Blocks: BE-5
+- What: prototype compact sorted indexes and pooled strings for measurement standing first. Extend to surface and matrix data only where measured. Preserve typed reason constants, executable specifications and the pure admission rule.
+- Why: reduce Rust parsing and code generation for derived data.
+- Extends: `scripts/generate_support_matrix_docs.py`, `scripts/surfaces.py` and `scripts/check_generated.py`.
+- Where: `crates/antecedent-io-core/src/release_standing.rs` and `crates/antecedent/src/support/matrix_data/compiled.rs`.
+- Done when: regenerate twice identically, compare every lookup including missing keys and exact refusal details in both build modes, preserve allocation and lookup behavior, and report build and artifact deltas. Keep one generated source of truth.
+
+### BE-5 Keep standing refreshes out of scientific recompilation
+Status: `[ ]` · Depends on: BE-2, BE-4 · Blocks: W-4, BE-16
+- What: move the concrete immutable standing data as late in assembly as the existing gate permits. Keep checks at each required publication and decode boundary. No replaceable database or new verdict source.
+- Why: evidence refreshes recur throughout development and after the freeze.
+- Extends: BE-4, `antecedent_core::support_gate`, `antecedent-io-core/src/{release_standing,unit_support,container}.rs` under `crates/` and facade support lookup.
+- Where: run the BE-1 generator edit through both the Rust and Python products.
+- Done when: exercise current, missing and flagged records. Release refuses and development reports the same reasons as before. Scientific identity stays fixed. Show which numerical units stayed fresh and justify every remaining rebuild. Demonstrate that stale standing cannot survive a refresh.
+
+### BE-6 Reduce repeated compiler work
+Status: `[ ]` · Depends on: BE-2 · Blocks: BE-14
+- What: use BE-2 to move repeated generic orchestration into shared concrete bodies. Inspect serialization, conversion, errors and generated wrappers before numerical kernels.
+- Why: remove repeated instantiations with no scientific benefit.
+- Extends: the measured call sites in `crates/` and `python/src/` and the paired benchmarks under `benchmarks/performance/`.
+- Where: choose one high-cost family first and record its actual symbols and source paths.
+- Done when: compare instance counts and build times. Check numerical bits, refusals, allocations, wire bytes and default user-path latency. Retain specialization where it earns its cost.
+
+### BE-7 Share compiled operation execution
+Status: `[ ]` · Depends on: BE-2, C-14, C-30, C-31, C-38 · Required for completion: CC-3, CC-6 · Blocks: X-11, X-14, P-5, P-6, P-7, P-8, P-12, P-15, P-17, P-18, P-19, P-27, BE-9, BE-10, BE-12b, BE-13
+- What: factor repeated input resolution, resource checks, retention, recalculation and result assembly out of operation bodies where contracts agree. Use the existing graph and pure admission functions.
+- Why: D4, D16, D21 and D22. A new combination should cost no new executor.
+- Extends: `crates/antecedent/src/analysis/{law_plan.rs,execute/,prepared/}` and the C-38 specifications.
+- Where: demonstrate on existing nowcast and reconciliation before integrating stacking. Use CC-3 and CC-6 cases for sealed choices and reuse.
+- Done when: two existing operations share the implementation, with equal identities, bytes, diagnostics, work quotes and live evidence checks. Exercise cancellation, changed inputs and deterministic replay. Measure the edit cost before requiring it of new integrations. P-27 tests the completed graph later.
+
+### BE-8 Share retained native preparation
+Status: `[ ]` · Depends on: BE-2, Y-16a · Blocks: Y-16b, BE-9
+- What: compare conversions, execution contexts, preparation, refusal translation and inspection across retained programs. Share repeated code while preserving concrete results, borrowed arrays and object lifetimes.
+- Why: prevent each new root declaration from duplicating PyO3 machinery.
+- Extends: Y-16a, `docs/architecture/preparation-audit.md`, `python/src/prepared_api/` and `python/antecedent/_preparation.py`.
+- Where: start with two retained families with different input and result types.
+- Done when: both use the same common preparation code. Fresh and repeated calls agree with the family APIs, live checks still run, and native edit and release timings are reported.
+
+### BE-9 One native bridge for compositions
+Status: `[ ]` · Depends on: BE-7, BE-8, Y-16b, C-31, C-38 · Blocks: Y-11, Y-12, Y-14, Y-16, BE-13
+- What: extend root preparation to lower reachable declarations once and call the existing graph compiler. Preserve typed refusals, ordering, review and graph identities.
+- Why: D4 and D22. Python convenience APIs must not create pair-specific native implementations.
+- Extends: `python/antecedent/law_plan.py`, `python/src/nowcast_api.rs` and the Y-16b interface.
+- Where: exercise an existing shared producer and two consumers, then a different compatible producer.
+- Done when: a new combination of existing operations runs without a new PyO3 entry, adapter or Rust executor. The producer executes once per run. Compare inspection, refusal and replay in both languages. Reserve the full mixed study for Y-14.
+
+### BE-10 One measurement trail traversal
+Status: `[ ]` · Depends on: BE-7, C-54 · Blocks: C-55, C-56, C-57, C-61, Y-10, BE-12b, BE-16
+- What: build and project the C-54 trail once over contributing operations. Keep run-dependent entries explicit and evaluate live standing at the required point.
+- Why: D15. The number of result types must not multiply trail implementations.
+- Extends: `crates/antecedent-io-core/src/unit_measurement.rs`, the C-54 type and BE-7.
+- Where: use a shared input and a run-dependent node in the existing plan tests.
+- Done when: the shared traversal preserves contributing records, limits, applicability and breaks in standing. Test missing and flagged inputs. No chain earns a record and measurement content never changes a result.
+
+### BE-11 Narrow numerical dependencies on artifacts
+Status: `[ ]` · Depends on: BE-2, C-14 · Blocks: BE-12b, BE-14
+- What: trace estimator and design imports of container, codec and standing code. Move conversion to existing adapters where possible, keeping wire ownership, retained authority and computational declarations distinct.
+- Why: avoid recompiling numerical work for unrelated reader edits.
+- Extends: `crates/antecedent-{estimate,design,io-core,io}/` and `scripts/check_retained_artifact_loaders.py`.
+- Where: start with the narrowest measured estimator dependency. Preserve the expecting loaders and versioned wire types.
+- Done when: compare the codec-edit rebuild set and boundary surfaces, replay old bytes, reject wrong identities and verify unchanged numerical results. Document unavoidable dependencies.
+
+### BE-12a Identify pure production boundaries
+Status: `[ ]` · Depends on: BE-2, FA-1, FA-4 · Blocks: FA-13, FA-14, FA-15, FA-16, FA-17, FA-18, BE-12b
+- What: map actual admission, identity, obligation and standing functions to extraction roots, production callers and bound inputs before moving code.
+- Why: D20 and D21. Keep the checked functions small and shared with execution.
+- Extends: FA-1, FA-4, `assurance/proofs/` and `crates/antecedent-contract/src/`.
+- Where: identify the affected FA and FC checks per proposed change. Retain the current boundary where no smaller one is sound.
+- Done when: agree the production paths and negative controls with the relevant proof work. No parallel model replaces production correspondence.
+
+### BE-12b Validate the production boundaries
+Status: `[ ]` · Depends on: BE-12a, BE-7, BE-10, BE-11, BE-13 · Blocks: V-6, FC-12, FA-13, FA-14, FA-15, FA-16, FA-17, FA-18, BE-14
+- What: check the resulting extraction and dependency closure on the integrated implementation before final assurance.
+- Why: prevent a build optimization from moving a decision outside the checked code.
+- Extends: BE-12a, `assurance/proofs.py`, the production paths specified in FA-13 through FA-18 (their final checks follow this milestone) and the FC route inventory.
+- Where: use focused extraction, replay and seeded faults for changed paths. Leave earning to the scheduled lanes.
+- Done when: show which production functions ran, which changed inputs trigger checks and which unrelated edits stay local. Recheck affected cases after any later move in BE-14.
+
+### BE-13 Consolidate after mixed-study integration
+Status: `[ ]` · Depends on: BE-7, BE-9, C-40, C-42, P-27, Y-14, Y-16 · Blocks: BE-12b, BE-14
+- What: revisit the BE-2 duplication inventory after P-27 and Y-14. Remove residual pair-specific execution, binding and inspection code. Retain required compatibility wrappers over the same implementation.
+- Why: D16 and D22. Generalize before deciding where to split compilation.
+- Extends: C-35, C-36, C-40, C-42, `docs/architecture/preparation-audit.md` and `scripts/gate_compiled_path.py`.
+- Where: trace the mixed study through the facade and native bindings, then substitute a compatible producer.
+- Done when: both studies use the shared paths. Existing API signatures, review requirements, identities and replay bytes survive. Report native and Rust compilation deltas and justify remaining specializations.
+
+### BE-14 Restructure remaining expensive compilation units
+Status: `[ ]` · Depends on: BE-6, BE-11, BE-12b, BE-13 · Blocks: W-4, W-9, W-10, V-6, FC-12, FA-13, FA-14, FA-15, FA-16, FA-17, FA-18, BE-16
+- What: use fresh measurements to evaluate independent compilation of remaining bottlenecks. Compare the benefit with metadata, linking, API, extraction and surface costs. No mandatory crate split.
+- Why: reduce the critical path and the cost of representative edits after duplication is removed.
+- Extends: BE-2, `Cargo.toml`, `scripts/surfaces.py`, the compiled-path audit and the existing public API snapshots.
+- Where: prototype one measured boundary at a time. Update affected generators, manifests, tests and proof bindings with each landed move.
+- Done when: keep only repeatable improvements with compatible release and development products. Recheck BE-12b cases, affected evidence bindings and runtime baselines. Explain the decision for each remaining bottleneck.
+
+### BE-15 Reduce duplicate test and evidence builds
+Status: `[ ]` · Depends on: BE-2, BE-3 · Blocks: BE-16
+- What: compare duplicate library harnesses, compatible target batches and compilation in mutation worktrees. Land engineering reuse independently. Keep fresh workspace inventory in pinned builds unless equivalent target-specific inventory and isolation are demonstrated.
+- Why: reduce repeated compilation without transferring evidence credit.
+- Extends: `scripts/test.sh`, `scripts/consolidate_tests.py`, `scripts/_measurement_build_cache.py` and `assurance/nix/evidence-target.nix`.
+- Where: compare selected binaries, test ownership, inventory and receipts for a representative batch. Never move cited tests without tracing their readers.
+- Done when: identical selection and provenance survive. Changed inputs, stale caches and wrong targets fail closed. Report engineering and sandbox costs separately. Keep the existing earning recipe if equivalence is unproven.
+
+### BE-16 Establish final performance baselines
+Status: `[ ]` · Depends on: BE-5, BE-10, BE-14, BE-15 · Blocks: V-5, BE-17
+- What: repeat BE-1 on the integrated tree and compare with the starting commit under identical conditions. Separate the cost of new capabilities using paired revisions with the same science.
+- Why: D22. Demonstrate that contributors and release builders both benefit.
+- Extends: the BE-1 driver, `benchmarks/performance/`, `scripts/bench_regression.py` and default user-path comparisons.
+- Where: publish the repeatable commands, raw results, noise thresholds and accepted baselines beside the existing benchmarks.
+- Done when: meet the predeclared release and development thresholds. Include the wheel, warm edits, generated refresh, test selection, memory and disk costs. Explain any regressions and resolve material runtime, allocation or correctness regressions. Add a repeatable comparison for future changes.
+
+### BE-17 Check readiness before affected evidence work
+Status: `[ ]` · Depends on: BE-16 · Required for completion: W-4, W-9, W-10, V-5, V-6 · Blocks: C-62, V-7, V-11, AL-3, AL-4, AL-5
+- What: review the final diff against the BE-2 inventory. List affected production paths, surfaces, tests, generated data, proof inputs and records requiring review, carry or re-earn.
+- Why: D19. Avoid changing a bound input between trace and earn.
+- Extends: section 2.4, `scripts/check_generated.py`, `scripts/gate_compiled_path.py`, `scripts/check_test_registry.py` and the existing dependency and receipt checks.
+- Where: use the stable commit for each affected scope. Record the engineering checks and the separate freeze decision. Reopen the affected checks if their inputs change.
+- Done when: builds, engineering checks, applicable formal checks, snapshots and reviewed pins agree with the intended inputs. No new evidence earn or carry is a prerequisite. This checkpoint grants no credit and does not authorize an earn.
 
 ## 6. Appendices
 
