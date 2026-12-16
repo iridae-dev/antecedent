@@ -7703,8 +7703,8 @@ caught_by = ["controls.distribution_coordinate_associations"]
 [[mutations]]
 id = "controls.result_diagnostic_mass_zeroed"
 file = "crates/antecedent/src/analysis/contract/wire.rs"
-old = "return Ok(Some(unidentified / total));"
-new = "return Ok(Some(unidentified * 0.0 / total));"
+old = "masses.unidentified = unidentified / total;"
+new = "masses.unidentified = unidentified * 0.0 / total;"
 caught_by = ["controls.result_diagnostic_mass"]
 
 [[cases]]
@@ -7764,3 +7764,63 @@ file = "crates/antecedent-state/src/conjugate_block_refresh.rs"
 old = "writer.text(label).text(&block.snapshot().source_digest);"
 new = "let _ = label; writer.text(&block.snapshot().source_digest);"
 caught_by = ["controls.retained_block_label"]
+
+[[cases]]
+id = "controls.dag_isolated_nodes"
+kind = "changing"
+runner = "kernel"
+test = "isolated_nodes_are_part_of_dag_identity"
+assertion = "isolated nodes:"
+
+[[cases]]
+id = "controls.posterior_duplicate_atoms"
+kind = "changing"
+runner = "kernel"
+test = "posterior_premises_preserve_repeated_atoms"
+assertion = "posterior duplicates:"
+
+[[mutations]]
+id = "controls.dag_omits_isolated_node_count"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+old = """    if schema_aligned(&order.nodes) {
+        return Ok(GraphIdentityWire::Dag(DagWire {
+            node_count: wire.node_count,"""
+new = """    if schema_aligned(&order.nodes) {
+        return Ok(GraphIdentityWire::Dag(DagWire {
+            node_count: 0,"""
+caught_by = ["controls.dag_isolated_nodes"]
+
+[[mutations]]
+id = "controls.posterior_drops_repeated_atoms"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+old = "keyed.sort_by(|left, right| left.0.cmp(&right.0));"
+new = "keyed.sort_by(|left, right| left.0.cmp(&right.0)); keyed.dedup_by(|left, right| left.0 == right.0);"
+caught_by = ["controls.posterior_duplicate_atoms"]
+
+[[cases]]
+id = "controls.spill_retained_digest"
+kind = "invalid"
+runner = "kernel"
+test = "swapped_equal_size_ols_frames_do_not_restore_under_the_other_key"
+assertion = "spill association:"
+
+[[mutations]]
+id = "controls.spill_ignores_registry_digest"
+file = "crates/antecedent-state/src/disk_retention.rs"
+old = "if actual != digest {"
+new = "if actual.len() != digest.len() {"
+caught_by = ["controls.spill_retained_digest"]
+
+[[cases]]
+id = "controls.diagnostic_weight_refusal"
+kind = "invalid"
+runner = "kernel"
+test = "result_projection_preserves_structural_and_diagnostic_mass"
+assertion = "diagnostic mass refusal:"
+
+[[mutations]]
+id = "controls.diagnostic_accepts_duplicate_mass"
+file = "crates/antecedent/src/analysis/contract/wire.rs"
+old = "if values.next().is_some() {"
+new = "if false {"
+caught_by = ["controls.diagnostic_weight_refusal"]

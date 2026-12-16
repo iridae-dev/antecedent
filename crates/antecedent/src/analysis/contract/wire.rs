@@ -444,15 +444,16 @@ pub(super) fn identification_slot_from_result(
             mixture.truncated_atoms > 0,
         ));
     }
-    if let Some((unidentified, incomplete, basis)) = projected_mixture_masses(result)? {
-        let identified = (1.0 - unidentified - incomplete).max(0.0);
-        antecedent_io::validate_mixture_masses(identified, unidentified, 0.0, incomplete)
+    if let Some((masses, basis)) = projected_mixture_masses(result)? {
+        let ProjectedMasses { unidentified, unevaluable, incomplete } = masses;
+        let identified = (1.0 - unidentified - unevaluable - incomplete).max(0.0);
+        antecedent_io::validate_mixture_masses(identified, unidentified, unevaluable, incomplete)
             .map_err(|err| io_err(&err))?;
         return Ok(IdentificationSlot::new(
             result.identification.status,
             identified,
             unidentified,
-            0.0,
+            unevaluable,
             incomplete,
             incomplete == 0.0,
             Some(Arc::from(basis)),
@@ -573,84 +574,140 @@ pub(super) fn slot_from_graph_samples(
     )
 }
 
-pub(super) fn projected_mixture_masses(
+fn projected_mixture_masses(
     result: &StudyResult,
-) -> Result<Option<(f64, f64, &'static str)>, CausalError> {
+) -> Result<Option<(ProjectedMasses, &'static str)>, CausalError> {
     let basis = match result.structure_source {
         StructureSource::GraphPosterior => "posterior_probability",
         _ => "completion_enumeration",
     };
-    if let Some(posterior) = &result.posterior
-        && (posterior.unidentified_mass > 0.0
-            || posterior.subsampled_out_mass > 0.0
-            || matches!(
-                result.identification.status,
-                IdentificationStatus::GraphDependent | IdentificationStatus::PartiallyIdentified
-            ))
-    {
-        return Ok(Some((posterior.unidentified_mass, posterior.subsampled_out_mass, basis)));
-    }
-    if matches!(
+    let mixed = matches!(
         result.identification.status,
         IdentificationStatus::GraphDependent | IdentificationStatus::PartiallyIdentified
-    ) {
-        return Ok(unidentified_mass_from_diagnostics(&result.diagnostics)?
-            .map(|unidentified| (unidentified, 0.0, basis)));
+    );
+    if let Some(posterior) = &result.posterior {
+        let masses = ProjectedMasses {
+            unidentified: posterior.unidentified_mass,
+            unevaluable: posterior.unevaluable_mass,
+            incomplete: posterior.subsampled_out_mass,
+        };
+        // Invalid masses must reach validation even for a nominal singleton.
+        if mixed || masses != ProjectedMasses::default() {
+            return Ok(Some((masses, basis)));
+        }
+    }
+    if mixed {
+        return Ok(diagnostic_masses(&result.diagnostics)?.map(|masses| (masses, basis)));
     }
     Ok(None)
 }
 
-/// Identification mass carried on a diagnostic's structured fields.
-///
-/// Prose is never parsed: a message that mentions only `unidentified_mass`
-/// once read as 50% identified.
-pub(super) fn unidentified_mass_from_diagnostics(
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) struct ProjectedMasses {
+    pub(super) unidentified: f64,
+    unevaluable: f64,
+    incomplete: f64,
+}
+
+/// Only structured fields carry mass. A two-weight envelope uses relative
+/// weights. A diagnostic declaring other mass categories reports shares.
+pub(super) fn diagnostic_masses(
     diagnostics: &[antecedent_core::Diagnostic],
-) -> Result<Option<f64>, CausalError> {
+) -> Result<Option<ProjectedMasses>, CausalError> {
+    let mut selected = None;
     for diagnostic in diagnostics {
+        // Artifact-local and non-scientific diagnostics cannot describe the
+        // complete result. Route check bits alone are not envelope weights.
+        if diagnostic.kind != antecedent_core::DiagnosticKind::Scientific
+            || diagnostic.artifact_id.is_some()
+        {
+            continue;
+        }
         let identified = mass_field(diagnostic, "identified_mass")?;
         let Some(unidentified) = mass_field(diagnostic, "unidentified_mass")? else {
             if identified.is_some() {
-                return Err(io_err(&antecedent_io::IoError::Convert(
-                    "diagnostic identified weight requires an unidentified weight".into(),
-                )));
+                return Err(invalid_mass("identified weight requires an unidentified weight"));
             }
             continue;
         };
+        let decimal = mass_field(diagnostic, "unevaluable_mass")?;
+        let bits = unique_field(diagnostic, "unevaluable_mass_bits")?;
+        let unevaluable = match (decimal, bits) {
+            (Some(_), Some(_)) => return Err(invalid_mass("duplicate unevaluable mass")),
+            (value, None) => value,
+            (None, Some(_)) => Some(
+                diagnostic
+                    .unevaluable_mass()
+                    .and_then(|mass| mass.get())
+                    .ok_or_else(|| invalid_mass("invalid or unreported unevaluable mass"))?,
+            ),
+        };
+        let incomplete = unique_field(diagnostic, "subsampled_out_mass_bits")?
+            .map(|bits| {
+                bits.parse::<u64>()
+                    .map(f64::from_bits)
+                    .map_err(|_| invalid_mass("invalid subsampled mass bits"))
+            })
+            .transpose()?;
+        let mut masses = ProjectedMasses {
+            unidentified,
+            unevaluable: unevaluable.unwrap_or_default(),
+            incomplete: incomplete.unwrap_or_default(),
+        };
         if let Some(identified) = identified {
-            // These may be unnormalised weights. Validate both before their
-            // ratio can conceal invalid inputs or an overflowing total.
-            let total = identified + unidentified;
-            if !total.is_finite() || total <= 0.0 {
-                return Err(io_err(&antecedent_io::IoError::Convert(
-                    "diagnostic mass total must be positive and finite".into(),
-                )));
+            if unevaluable.is_some() || incomplete.is_some() {
+                antecedent_io::validate_mixture_masses(
+                    identified,
+                    unidentified,
+                    masses.unevaluable,
+                    masses.incomplete,
+                )
+                .map_err(|err| io_err(&err))?;
+            } else {
+                let total = identified + unidentified;
+                if !total.is_finite() || total <= 0.0 {
+                    return Err(invalid_mass("weight total must be positive and finite"));
+                }
+                masses.unidentified = unidentified / total;
             }
-            return Ok(Some(unidentified / total));
         }
-        return Ok(Some(unidentified));
+        if selected.replace(masses).is_some_and(|earlier| earlier != masses) {
+            return Err(invalid_mass("conflicting envelope weights"));
+        }
     }
-    Ok(None)
+    Ok(selected)
+}
+
+fn invalid_mass(reason: &str) -> CausalError {
+    io_err(&antecedent_io::IoError::Convert(format!("diagnostic mass: {reason}")))
+}
+
+fn unique_field<'a>(
+    diagnostic: &'a antecedent_core::Diagnostic,
+    field: &str,
+) -> Result<Option<&'a str>, CausalError> {
+    let mut values = diagnostic.fields.iter().filter(|(key, _)| key.as_ref() == field);
+    let value = values.next().map(|(_, raw)| raw.as_ref());
+    if values.next().is_some() {
+        return Err(invalid_mass("duplicate weight"));
+    }
+    Ok(value)
 }
 
 fn mass_field(
     diagnostic: &antecedent_core::Diagnostic,
     field: &str,
 ) -> Result<Option<f64>, CausalError> {
-    let mut values = diagnostic.fields.iter().filter(|(key, _)| key.as_ref() == field);
-    let Some((_, raw)) = values.next() else {
+    let Some(raw) = unique_field(diagnostic, field)? else {
         return Ok(None);
     };
     if let Ok(value) = raw.parse::<f64>()
         && value.is_finite()
         && value >= 0.0
-        && values.next().is_none()
     {
         return Ok(Some(value));
     }
-    Err(io_err(&antecedent_io::IoError::Convert(format!(
-        "diagnostic {field} must be a single finite nonnegative weight"
-    ))))
+    Err(invalid_mass("weight must be finite and nonnegative"))
 }
 
 pub(super) fn identification_status_wire(
@@ -847,6 +904,39 @@ mod identification_result_projection_tests {
     use antecedent_graph::Dag;
 
     #[test]
+    fn diagnostic_projection_refuses_conflicts_independent_of_order() {
+        let diagnostic = |kind, value| {
+            Diagnostic::new("mass", kind, DiagnosticSeverity::Info, "fixture")
+                .with_fields([("unidentified_mass", value)])
+        };
+        let first = diagnostic(DiagnosticKind::Scientific, "0.25");
+        let second = diagnostic(DiagnosticKind::Scientific, "0.5");
+        let mut local = second.clone();
+        local.artifact_id = Some("component".into());
+        for reverse in [false, true] {
+            let mut candidates = [first.clone(), second.clone()];
+            if reverse {
+                candidates.reverse();
+            }
+            assert_eq!(
+                diagnostic_masses(&candidates).ok(),
+                None,
+                "diagnostic conflict: reverse={reverse}"
+            );
+            let mut consistent = [
+                first.clone(),
+                first.clone(),
+                local.clone(),
+                diagnostic(DiagnosticKind::Execution, "0.5"),
+            ];
+            if reverse {
+                consistent.reverse();
+            }
+            assert_eq!(diagnostic_masses(&consistent).unwrap().unwrap().unidentified, 0.25);
+        }
+    }
+
+    #[test]
     fn result_projection_preserves_structural_and_diagnostic_mass() {
         let t: Vec<f64> = (0..256).map(|i| (i % 2) as f64).collect();
         let y: Vec<f64> = (0..256).map(|i| 2.0 * t[i] + (i % 17) as f64 / 10.0).collect();
@@ -993,6 +1083,112 @@ mod identification_result_projection_tests {
                 None,
                 "diagnostic mass refusal: {fields:?}"
             );
+        }
+        for fields in [
+            vec![
+                ("unidentified_mass", "0.25".to_string()),
+                ("unevaluable_mass_bits", 0.125_f64.to_bits().to_string()),
+                ("subsampled_out_mass_bits", 0.125_f64.to_bits().to_string()),
+            ],
+            vec![
+                ("identified_mass", "0.5".to_string()),
+                ("unidentified_mass", "0.25".to_string()),
+                ("unevaluable_mass", "0.125".to_string()),
+                ("subsampled_out_mass_bits", 0.125_f64.to_bits().to_string()),
+            ],
+        ] {
+            result.diagnostics = vec![
+                Diagnostic::new(
+                    "mass",
+                    DiagnosticKind::Scientific,
+                    DiagnosticSeverity::Info,
+                    "fixture",
+                )
+                .with_fields(fields),
+            ];
+            let slot = identification_slot_from_result(&result).unwrap();
+            assert_eq!(
+                (
+                    slot.identified_mass,
+                    slot.unidentified_mass,
+                    slot.unevaluable_mass,
+                    slot.incomplete_search_mass
+                ),
+                (0.5, 0.25, 0.125, 0.125),
+                "diagnostic mass conservation: missing category"
+            );
+        }
+        check_posterior_projection(result);
+    }
+
+    fn check_posterior_projection(mut result: StudyResult) {
+        let schema = antecedent_prob::PosteriorSchema {
+            quantities: std::sync::Arc::from([antecedent_prob::PosteriorQuantityKind::Effect {
+                name: std::sync::Arc::from("ate"),
+            }]),
+        };
+        let draws =
+            antecedent_prob::PosteriorDraws::from_column_major(schema, 2, vec![1.0, 3.0]).unwrap();
+        let posterior = antecedent_estimate::CausalPosterior {
+            summaries: draws.summarize(),
+            draws,
+            identification: IdentificationStatus::GraphDependent,
+            prior_sensitivity: None,
+            conflict_summary: None,
+            diagnostics: antecedent_prob::InferenceDiagnostics::analytic("test.projection"),
+            assumptions: antecedent_core::AssumptionSet::new(),
+            unidentified_mass: 0.0,
+            unevaluable_mass: 0.0,
+            subsampled_out_mass: 0.0,
+            early_stopped: false,
+            treatment_contrast: None,
+            preparation: None,
+        };
+        result.structural_response = None;
+        result.diagnostics.clear();
+        result.structure_source = crate::support::StructureSource::GraphPosterior;
+        for status in [
+            IdentificationStatus::GraphDependent,
+            IdentificationStatus::NonparametricallyIdentified,
+        ] {
+            result.identification.status = status;
+            for (unidentified, unevaluable, incomplete, identified) in
+                [(0.25, 0.125, 0.125, 0.5), (0.0, 0.25, 0.0, 0.75)]
+            {
+                let mut source = posterior.clone();
+                source.unidentified_mass = unidentified;
+                source.unevaluable_mass = unevaluable;
+                source.subsampled_out_mass = incomplete;
+                result.posterior = Some(source);
+                let slot = identification_slot_from_result(&result).unwrap();
+                assert_eq!(
+                    (
+                        slot.identified_mass,
+                        slot.unidentified_mass,
+                        slot.unevaluable_mass,
+                        slot.incomplete_search_mass
+                    ),
+                    (identified, unidentified, unevaluable, incomplete),
+                    "posterior_mass_projection {status:?}"
+                );
+                assert_eq!(slot.status, status);
+                assert_eq!(slot.weight_basis.as_deref(), Some("posterior_probability"));
+                assert_eq!(slot.full_mass_scope, incomplete == 0.0);
+                assert_eq!(slot.search_capped, incomplete > 0.0);
+            }
+            for (unidentified, unevaluable, incomplete) in
+                [(-0.1, 0.0, 0.0), (0.0, f64::NAN, 0.0), (0.5, 0.4, 0.3)]
+            {
+                let mut source = posterior.clone();
+                source.unidentified_mass = unidentified;
+                source.unevaluable_mass = unevaluable;
+                source.subsampled_out_mass = incomplete;
+                result.posterior = Some(source);
+                assert!(
+                    identification_slot_from_result(&result).is_err(),
+                    "posterior_invalid_mass {status:?} {unidentified} {unevaluable} {incomplete}"
+                );
+            }
         }
     }
 }

@@ -1480,14 +1480,17 @@ mod tests {
             "Pag not identified; returning prior-predictive draws (unidentified_mass=0.8)",
         );
         assert_eq!(
-            unidentified_mass_from_diagnostics(std::slice::from_ref(&prose)).unwrap(),
+            diagnostic_masses(std::slice::from_ref(&prose)).unwrap(),
             None,
             "prose is not a mass field"
         );
         let unidentified_only = prose.clone().with_fields([("unidentified_mass", "0.8")]);
-        assert_eq!(unidentified_mass_from_diagnostics(&[unidentified_only]).unwrap(), Some(0.8));
+        assert_eq!(
+            diagnostic_masses(&[unidentified_only]).unwrap().map(|m| m.unidentified),
+            Some(0.8)
+        );
         let mixture = prose.with_fields([("identified_mass", "1"), ("unidentified_mass", "3")]);
-        assert_eq!(unidentified_mass_from_diagnostics(&[mixture]).unwrap(), Some(0.75));
+        assert_eq!(diagnostic_masses(&[mixture]).unwrap().map(|m| m.unidentified), Some(0.75));
     }
 
     // Exact 0.0 / 1.0 are the facts under test: no capped case contributes
