@@ -139,3 +139,14 @@ forward grid and freezes the action declarations in Rust's
 functionals still refuse and cancellation remains live. `report.verify()`
 independently recompiles the stored inputs. Attached sensitivity and study
 options remain separate from the classification and identity.
+
+### Graph selection per imputation
+
+Use `missing.prepare(missing.multiple_imputation_with_graph_selection, data,
+treatment="t", outcome="y", ...)` to retain the checked imputer. Rust exposes
+`GraphSelectionPerImputation::prepare` and a plan whose `run` accepts the
+effect-study builder. Every run enters the original publication gate, fills
+each table, rediscovers its graph posterior, fits the child study and pools
+the results. The first table's draws cannot stand for this mixture. The
+composite still withholds intervals and is subject to the existing release
+refusal pending scientific evidence.

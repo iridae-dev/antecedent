@@ -44,10 +44,91 @@ fn graph_selection_imputation_interval() -> String {
     }
 }
 
+#[pyclass(frozen, skip_from_py_object)]
+struct PreparedGraphSelection {
+    program: antecedent::analysis::PreparedGraphSelectionPerImputation,
+    query: AverageEffectQuery,
+    seed: u64,
+    n_draws: usize,
+    prior_scale: f64,
+}
+
+#[derive(IntoPyObject)]
+enum SelectionOutput {
+    Plan(PreparedGraphSelection),
+    Report(String),
+}
+
+#[pymethods]
+impl PreparedGraphSelection {
+    fn run(&self, py: Python<'_>) -> PyResult<(Option<String>, Option<String>)> {
+        let ctx = crate::execution_api::context(self.seed);
+        detach_catch(py, move || {
+            let result = self.program.run(&ctx, |completed, posterior| {
+                Study::tabular(completed.clone())
+                    .graph_posterior(posterior)
+                    .query(self.query.clone())
+                    .inference(InferenceMode::Bayesian(
+                        BayesianConfig::conjugate()
+                            .n_draws(self.n_draws)
+                            .prior_scale(self.prior_scale),
+                    ))
+                    .refute(RefuteSuite::None)
+            });
+            selection_report(result)
+        })
+    }
+}
+
+fn selection_report(
+    result: Result<antecedent::StudyResult, CausalError>,
+) -> PyResult<(Option<String>, Option<String>)> {
+    let invalid = |detail: &str, message: String| {
+        Ok((None, Some(refusal(reason_code!("invalid_argument"), detail, &message))))
+    };
+    let result = match result {
+        Ok(result) => result,
+        Err(error) => return Ok((None, Some(error_refusal(&error)))),
+    };
+    let Some(effect) = result.estimate().as_effect() else {
+        return invalid(
+            antecedent::reason::reason_details::graph_selection_imputation::RESULT,
+            "the pooled answer is not a scalar effect".to_owned(),
+        );
+    };
+    let Some(report) = result.missing_data().as_ref().and_then(|m| m.imputation.as_ref()) else {
+        return invalid(
+            antecedent::reason::reason_details::graph_selection_imputation::RESULT,
+            "the pooled result carries no imputation report".to_owned(),
+        );
+    };
+    let mut payload = json!({
+        "effect": effect.ate,
+        "posterior_sd": effect.uncertainty.analytic.se,
+        "imputations": report.spec.imputations,
+        "points": report.points.as_ref(),
+        "within": report.within,
+        "between": report.between,
+        "total": report.total,
+        "pooling": report.pooling.as_ref(),
+        "estimator": report.estimator.as_ref(),
+        "imputed_cells": report
+            .imputed_cells
+            .iter()
+            .map(|(name, cells)| json!({"variable": name.as_ref(), "cells": cells}))
+            .collect::<Vec<_>>(),
+        "assumptions_digest": report.assumptions_digest.as_ref(),
+        "assumption": report.spec.assumption.name(),
+        "structure": "graph_selection_rerun_per_imputation",
+    });
+    crate::missing_report::add_imputation_domains(&mut payload, report);
+    Ok((Some(payload.to_string()), None))
+}
+
 #[pyfunction]
 #[pyo3(signature = (
     names, columns, treatment, outcome, *, model="chained_equations".to_owned(), imputations=20,
-    iterations=10, seed=1, n_draws=1000, prior_scale=10.0, domains=Vec::new()
+    iterations=10, seed=1, n_draws=1000, prior_scale=10.0, domains=Vec::new(), prepare_only=false
 ))]
 #[doc(hidden)]
 #[allow(clippy::too_many_arguments)]
@@ -64,7 +145,9 @@ fn graph_selection_imputation_run(
     n_draws: usize,
     prior_scale: f64,
     domains: Vec<(String, String)>,
-) -> PyResult<(Option<String>, Option<String>)> {
+    prepare_only: bool,
+) -> PyResult<(Option<SelectionOutput>, Option<String>)> {
+    let ctx = crate::execution_api::context(seed);
     detach_catch(py, move || {
         let invalid = |detail: &str, message: String| {
             Ok((None, Some(refusal(reason_code!("invalid_argument"), detail, &message))))
@@ -124,7 +207,22 @@ fn graph_selection_imputation_run(
         let selection =
             GraphSelectionPerImputation::new(BayesianDiscoverParams::default(), variables)
                 .with_domains(parsed_domains);
-        let ctx = crate::execution_api::context(seed);
+        if prepare_only {
+            return Ok(match selection.prepare(&table, spec, &ctx) {
+                Ok(program) => (
+                    Some(SelectionOutput::Plan(PreparedGraphSelection {
+                        program,
+                        query,
+                        seed,
+                        n_draws,
+                        prior_scale,
+                    })),
+                    None,
+                ),
+                Err(error) => (None, Some(error_refusal(&error))),
+            });
+        }
+
         let result = estimate_with_graph_selection_per_imputation(
             &table,
             spec,
@@ -140,50 +238,15 @@ fn graph_selection_imputation_run(
                     .refute(RefuteSuite::None)
             },
         );
-        let result = match result {
-            Ok(result) => result,
-            Err(error) => return Ok((None, Some(error_refusal(&error)))),
-        };
-        let Some(effect) = result.estimate().as_effect() else {
-            return invalid(
-                antecedent::reason::reason_details::graph_selection_imputation::RESULT,
-                "the pooled answer is not a scalar effect".to_owned(),
-            );
-        };
-        let Some(report) = result.missing_data().as_ref().and_then(|m| m.imputation.as_ref())
-        else {
-            return invalid(
-                antecedent::reason::reason_details::graph_selection_imputation::RESULT,
-                "the pooled result carries no imputation report".to_owned(),
-            );
-        };
-        let mut payload = json!({
-            "effect": effect.ate,
-            "posterior_sd": effect.uncertainty.analytic.se,
-            "imputations": report.spec.imputations,
-            "points": report.points.as_ref(),
-            "within": report.within,
-            "between": report.between,
-            "total": report.total,
-            "pooling": report.pooling.as_ref(),
-            "estimator": report.estimator.as_ref(),
-            "imputed_cells": report
-                .imputed_cells
-                .iter()
-                .map(|(name, cells)| json!({"variable": name.as_ref(), "cells": cells}))
-                .collect::<Vec<_>>(),
-            "assumptions_digest": report.assumptions_digest.as_ref(),
-            "assumption": report.spec.assumption.name(),
-            "structure": "graph_selection_rerun_per_imputation",
-        });
-        crate::missing_report::add_imputation_domains(&mut payload, report);
-        Ok((Some(payload.to_string()), None))
+        let (report, refusal) = selection_report(result)?;
+        Ok((report.map(SelectionOutput::Report), refusal))
     })
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(graph_selection_imputation_run, module)?)?;
     module.add_function(wrap_pyfunction!(graph_selection_imputation_interval, module)?)?;
+    module.add_class::<PreparedGraphSelection>()?;
     module.add_class::<PyCompiledGraphImputation>()?;
     module.add_class::<PyConsumedGraphImputation>()?;
     module.add_function(wrap_pyfunction!(consume_compiled_graph_imputation, module)?)?;

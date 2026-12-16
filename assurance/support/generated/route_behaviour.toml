@@ -11054,6 +11054,9 @@ refusals = [
   { code = "not_supported", detail = "imputation_selection.evidence_owed" },
 ]
 routes = [
+  { route = "antecedent.analysis.api.GraphSelectionPerImputation.prepare", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.analysis.api.PreparedGraphSelectionPerImputation.run", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "point_only" },
+  { route = "antecedent.missing.PreparedGraphSelection.run", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "point_only" },
   { route = "antecedent.analysis.api.estimate_with_graph_selection_per_imputation", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "point_only" },
 ]
 

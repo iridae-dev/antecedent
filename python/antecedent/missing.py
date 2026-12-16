@@ -35,15 +35,16 @@ reason for each exclusion and a digest of exactly which rows were dropped.
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, ParamSpec, overload
 
 from . import _retained
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
 
 if TYPE_CHECKING:
     from ._measured_inference import MeasuredInference
+    from ._native import PreparedGraphSelection as _SelectionHandle
     from .execution import Execution
 
 #: The policy names a route can be asked for.
@@ -409,12 +410,57 @@ def multiple_imputation_with_graph_selection(
     of the effect draws is ``execution.seed``. Refusals raise
     :class:`GraphSelectionImputationRefusal`.
     """
-    import json
+    text = _selection(
+        False,
+        data,
+        treatment=treatment,
+        outcome=outcome,
+        imputations=imputations,
+        iterations=iterations,
+        model=model,
+        n_draws=n_draws,
+        prior_scale=prior_scale,
+        domains=domains,
+        execution=execution,
+    )
+    return _selection_result(text)
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class PreparedGraphSelection:
+    """A retained imputer. Each run discovers a new posterior per completed table."""
+
+    _handle: _SelectionHandle
+    _execution: Execution
+
+    def run(self) -> GraphSelectionImputationResult:
+        """Repeat the seeded imputations, graph searches, fits and pooling."""
+        from ._refusal import raise_refusal
+
+        text, refusal = self._execution._call(self._handle.run)
+        raise_refusal(refusal, GraphSelectionImputationRefusal)
+        return _selection_result(text)
+
+
+def _selection(
+    prepare_only: bool,
+    data: Mapping[str, Any],
+    *,
+    treatment: str,
+    outcome: str,
+    imputations: int = 20,
+    iterations: int = 10,
+    model: str = "chained_equations",
+    n_draws: int = 1000,
+    prior_scale: float = 10.0,
+    domains: Iterable[tuple[str, str]] = (),
+    execution: Execution | None = None,
+) -> Any:
 
     from ._data import _is_missing_scalar
     from ._native import graph_selection_imputation_run as _run
     from ._refusal import raise_refusal
-    from .execution import native_controls
+    from .execution import native_controls, resolve_execution
 
     if not isinstance(data, Mapping) or not data:
         raise CausalTypeError("data must be a non-empty mapping of column names to values")
@@ -425,7 +471,9 @@ def multiple_imputation_with_graph_selection(
     columns = [
         [float("nan") if _is_missing_scalar(v) else float(v) for v in data[name]] for name in data
     ]
-    text, refusal = _run(
+    policy = resolve_execution(execution)
+    text, refusal = policy._call(
+        _run,
         names,
         columns,
         treatment,
@@ -436,9 +484,18 @@ def multiple_imputation_with_graph_selection(
         n_draws=n_draws,
         prior_scale=float(prior_scale),
         domains=list(declaration.domains),
-        **native_controls(execution, seed="seed"),
+        prepare_only=prepare_only,
+        **native_controls(policy, seed="seed"),
     )
     raise_refusal(refusal, GraphSelectionImputationRefusal)
+    if prepare_only:
+        if text is None or isinstance(text, str):
+            raise CausalValueError("native selection preparation returned no plan")
+        return PreparedGraphSelection(text, policy)
+    return text
+
+
+def _selection_result(text: str | None) -> GraphSelectionImputationResult:
     if text is None:  # pragma: no cover - the native contract
         raise CausalValueError("the native routine returned neither a result nor a refusal")
     raw = json.loads(text)
@@ -650,6 +707,16 @@ class PreparedGraphImputation:
         return CompiledGraphImputationArtifact(*map(bytes, (data, program, source, receipt)))
 
 
+_P = ParamSpec("_P")
+
+
+@overload
+def prepare(
+    operation: Callable[_P, GraphSelectionImputationResult], /, *args: _P.args, **kwargs: _P.kwargs
+) -> PreparedGraphSelection: ...
+
+
+@overload
 def prepare(
     data: Mapping[str, Any],
     *,
@@ -667,24 +734,20 @@ def prepare(
     n_draws: int = 500,
     prior_scale: float = 1.0,
     execution: Execution | None = None,
-) -> PreparedGraphImputation:
-    """Bind the bounded graph-imputation program without fitting or selecting graphs.
+) -> PreparedGraphImputation: ...
 
-    A run repeats imputation and estimation under the declared support.
-    Only a successful execution supplies an exportable receipt.
+
+def prepare(*args: Any, **kwargs: Any) -> PreparedGraphSelection | PreparedGraphImputation:
+    """Bind the bounded program with graph_support or name the selection operation.
+
+    Use prepare(multiple_imputation_with_graph_selection, data, ...) to
+    discover the graph independently for every completed table. Passing
+    data directly requires an explicit graph_support declaration.
     """
-    return PreparedGraphImputation(
-        data,
-        treatment=treatment,
-        outcome=outcome,
-        graph_support=graph_support,
-        domains=domains,
-        imputations=imputations,
-        iterations=iterations,
-        n_draws=n_draws,
-        prior_scale=prior_scale,
-        execution=execution,
-    )
+    if args and args[0] is multiple_imputation_with_graph_selection:
+        plan: PreparedGraphSelection = _selection(True, *args[1:], **kwargs)
+        return plan
+    return PreparedGraphImputation(*args, **kwargs)
 
 
 def consume_compiled_graph_imputation(
@@ -723,6 +786,7 @@ __all__ += [
     "CompiledGraphImputationArtifact",
     "CompiledGraphImputationResult",
     "PreparedGraphImputation",
+    "PreparedGraphSelection",
     "prepare",
     "consume_compiled_graph_imputation",
 ]

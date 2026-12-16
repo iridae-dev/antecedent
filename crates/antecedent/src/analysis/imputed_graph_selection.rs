@@ -211,143 +211,240 @@ pub fn estimate_with_graph_selection_per_imputation<F>(
 where
     F: Fn(&TabularData, GraphPosterior) -> StudyBuilder,
 {
+    let question = selection_question(
+        crate::analysis::supplied_terminal::table_identity(data),
+        &spec,
+        selection,
+    );
+    let publication = enter_selection(ctx, question)?;
+    PreparedGraphSelectionPerImputation::bind(data, spec, selection, question)?.execute(
+        ctx,
+        effect_study,
+        publication,
+    )
+}
+
+fn enter_selection(
+    ctx: &ExecutionContext,
+    question: [u8; 32],
+) -> Result<crate::analysis::supplied_terminal::FamilyPublication, CausalError> {
     let (_, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::GraphSelectionPerImputation,
         "imputation_selection.evidence_owed",
-        selection_question(
+        question,
+    )?;
+    Ok(publication)
+}
+
+/// A checked imputation model and search declaration over a fixed source.
+/// Each run creates new completed tables, graph posteriors and child studies.
+#[derive(Clone, Debug)]
+pub struct PreparedGraphSelectionPerImputation {
+    data: TabularData,
+    spec: ImputationSpec,
+    selection: GraphSelectionPerImputation,
+    question: [u8; 32],
+    imputer: Imputer,
+    imputed: Vec<usize>,
+}
+
+impl GraphSelectionPerImputation {
+    /// Bind the source and domain declarations before drawing any missing cells.
+    ///
+    /// # Errors
+    /// Refuses re-entry, incompatible columns and invalid imputation declarations.
+    pub fn prepare(
+        &self,
+        data: &TabularData,
+        spec: ImputationSpec,
+        ctx: &ExecutionContext,
+    ) -> Result<PreparedGraphSelectionPerImputation, CausalError> {
+        crate::analysis::supplied_terminal::admit_compile(ctx)?;
+        let question = selection_question(
             crate::analysis::supplied_terminal::table_identity(data),
             &spec,
-            selection,
-        ),
-    )?;
-    multiple_imputation::check_spec(&spec).map_err(|error| CausalError::Estimate(error.into()))?;
-    let float_ids: Vec<VariableId> = data
-        .storage()
-        .columns()
-        .iter()
-        .filter_map(|column| match column {
-            OwnedColumn::Float64(float) => Some(float.id),
-            _ => None,
-        })
-        .collect();
-    let all_float = float_ids.len() == data.schema().variables().len();
-    if !all_float || float_ids.as_slice() != selection.variables() {
-        return Err(refused(
-            "a graph selection re-run on every completed table needs a table of float columns \
+            self,
+        );
+        PreparedGraphSelectionPerImputation::bind(data, spec, self, question)
+    }
+}
+
+impl PreparedGraphSelectionPerImputation {
+    fn bind(
+        data: &TabularData,
+        spec: ImputationSpec,
+        selection: &GraphSelectionPerImputation,
+        question: [u8; 32],
+    ) -> Result<Self, CausalError> {
+        multiple_imputation::check_spec(&spec)
+            .map_err(|error| CausalError::Estimate(error.into()))?;
+        let float_ids: Vec<VariableId> = data
+            .storage()
+            .columns()
+            .iter()
+            .filter_map(|column| match column {
+                OwnedColumn::Float64(float) => Some(float.id),
+                _ => None,
+            })
+            .collect();
+        let all_float = float_ids.len() == data.schema().variables().len();
+        if !all_float || float_ids.as_slice() != selection.variables() {
+            return Err(refused(
+                "a graph selection re-run on every completed table needs a table of float columns \
              only, searched in column order, because the posterior's atoms index the searched \
              variables by position",
-        ));
-    }
-    if float_ids.len() > multiple_imputation::MAX_IMPUTATION_VARIABLES {
-        return Err(refused(format!(
-            "the table has {} float columns and an imputation model reads at most {}",
-            float_ids.len(),
-            multiple_imputation::MAX_IMPUTATION_VARIABLES
-        )));
-    }
-    let mut columns = Vec::with_capacity(float_ids.len());
-    for &id in &float_ids {
-        let name = Arc::clone(&data.schema().get(id)?.name);
-        let values: Arc<[f64]> = Arc::from(data.float64_values(id)?);
-        columns.push(ImputationColumn::new(name, values));
-    }
-    let units = multiple_imputation::bind_units(None, None, data.row_count())
-        .map_err(|error| CausalError::Estimate(error.into()))?;
-    let imputer = Imputer::new_with_domains(columns, spec, units, &selection.domains)
-        .map_err(|error| CausalError::Estimate(error.into()))?;
-    let imputed: Vec<usize> = imputer
-        .variables()
-        .iter()
-        .enumerate()
-        .filter(|(_, v)| v.missing > 0)
-        .map(|(j, _)| j)
-        .collect();
-
-    let mut base: Option<StudyResult> = None;
-    let run = multiple_imputation::run(&imputer, ctx, |table, ctx| {
-        let replacements: Vec<(VariableId, Arc<[f64]>)> =
-            imputed.iter().map(|&j| (float_ids[j], Arc::clone(&table.columns()[j]))).collect();
-        let completed = complete_float_columns(data, &replacements)?;
-        // The structure is selected afresh on this table, so the pooled spread carries it.
-        let graph_posterior = crate::discovery::engines::discover_exact_dag_posterior(
-            &completed,
-            &selection.variables,
-            &selection.params,
-            ctx,
-        )?;
-        let result = effect_study(&completed, graph_posterior).build()?.run(ctx)?;
-        let estimator = result.logical_plan.estimator.as_deref().unwrap_or("");
-        if estimator != "bayesian.gcomp" {
+            ));
+        }
+        if float_ids.len() > multiple_imputation::MAX_IMPUTATION_VARIABLES {
             return Err(refused(format!(
-                "a graph selection re-run on every completed table stacks `bayesian.gcomp` \
-                 effect posteriors; the study ran `{estimator}`"
+                "the table has {} float columns and an imputation model reads at most {}",
+                float_ids.len(),
+                multiple_imputation::MAX_IMPUTATION_VARIABLES
             )));
         }
-        let fit = fit_of(&result, true)?;
-        if base.is_none() {
-            base = Some(result);
+        let mut columns = Vec::with_capacity(float_ids.len());
+        for &id in &float_ids {
+            let name = Arc::clone(&data.schema().get(id)?.name);
+            let values: Arc<[f64]> = Arc::from(data.float64_values(id)?);
+            columns.push(ImputationColumn::new(name, values));
         }
-        Ok::<ImputationFit, CausalError>(fit)
-    })
-    .map_err(|failure| match failure {
-        MultipleImputationFailure::Imputation(error) => CausalError::Estimate(error.into()),
-        MultipleImputationFailure::Fit { error, .. } => error,
-    })?;
-    let mut result = base.ok_or_else(|| refused("no completed table was fitted"))?;
-    let PooledEstimate::Stacked(stacked) = &run.pooled else {
-        return Err(refused("the pooling rule is not one a Bayesian effect posterior reports"));
-    };
-    // The first table's posterior is not a source-bound posterior of the full
-    // imputation-and-selection procedure. Keep the pooled point and diagnostic
-    // variance, but do not publish its draws or derived quantiles as authority.
-    result.posterior = None;
-    if let Some(effect) = result.estimate.as_effect_mut() {
-        effect.ate = stacked.mean;
-        effect.uncertainty.analytic.se = stacked.variance.sqrt();
-        effect.uncertainty.analytic.kind = None;
-        effect.uncertainty.analytic.reference_df = None;
+        let units = multiple_imputation::bind_units(None, None, data.row_count())
+            .map_err(|error| CausalError::Estimate(error.into()))?;
+        let imputer = Imputer::new_with_domains(columns, spec, units, &selection.domains)
+            .map_err(|error| CausalError::Estimate(error.into()))?;
+        let imputed: Vec<usize> = imputer
+            .variables()
+            .iter()
+            .enumerate()
+            .filter(|(_, v)| v.missing > 0)
+            .map(|(j, _)| j)
+            .collect();
+
+        Ok(Self {
+            data: data.clone(),
+            spec,
+            selection: selection.clone(),
+            question,
+            imputer,
+            imputed,
+        })
     }
-    let points: Arc<[f64]> = run.fits.iter().map(|fit| fit.point).collect();
-    let estimator: Arc<str> = Arc::from(result.logical_plan.estimator.as_deref().unwrap_or(""));
-    let report = ImputationReport {
-        spec,
-        unit: Arc::from(run.unit),
-        units: run.units,
-        imputed_cells: run.imputed_cells.clone().into(),
-        estimator,
-        pooling: Arc::from(RERUN_POOLING),
-        points,
-        within: stacked.within,
-        between: stacked.between,
-        total: stacked.variance,
-        df: None,
-        df_complete: None,
-        fraction_missing_information: None,
-        relative_increase: None,
-        assumptions_digest: Arc::from(run.assumptions.digest()),
-        imputation_domains: run.assumptions.domains.clone().into(),
-        binary_boundary_variables: run.assumptions.binary_boundary_variables.clone().into(),
-        lags: 0,
-        vector: None,
-    };
-    result.extras.interval = None;
-    result.executed_contract = None;
-    let variables: Vec<VariableId> = analysed_variables(&result);
-    let accounting = RowAccounting::imputed(
-        data,
-        data.storage().analysis_mask(),
-        MissingPolicy::MultipleImputation(spec),
-        &variables,
-    )?;
-    let covariates: Arc<[Arc<str>]> = Arc::from(Vec::new());
-    let mut missing = missing_data::report(MissingRoute::Static, true, covariates, accounting);
-    missing.imputation = Some(report);
-    result.extras.missing_data = Some(missing);
-    if let Some(decision) = publication.decision() {
-        result.stamp_support(Some(decision.status), Some(decision.unit.clone()));
+
+    /// Reselect and fit each completed table, then publish the pooled diagnostic result.
+    ///
+    /// # Errors
+    /// Propagates publication, imputation, discovery, child-study and pooling refusals.
+    pub fn run<F>(
+        &self,
+        ctx: &ExecutionContext,
+        effect_study: F,
+    ) -> Result<StudyResult, CausalError>
+    where
+        F: Fn(&TabularData, GraphPosterior) -> StudyBuilder,
+    {
+        self.execute(ctx, effect_study, enter_selection(ctx, self.question)?)
     }
-    publication.finish(Ok(result))
+
+    fn execute<F>(
+        &self,
+        ctx: &ExecutionContext,
+        effect_study: F,
+        publication: crate::analysis::supplied_terminal::FamilyPublication,
+    ) -> Result<StudyResult, CausalError>
+    where
+        F: Fn(&TabularData, GraphPosterior) -> StudyBuilder,
+    {
+        let data = &self.data;
+        let selection = &self.selection;
+        let float_ids = selection.variables();
+        let imputed = &self.imputed;
+        let spec = self.spec;
+        let mut base: Option<StudyResult> = None;
+        let run = multiple_imputation::run(&self.imputer, ctx, |table, ctx| {
+            let replacements: Vec<(VariableId, Arc<[f64]>)> =
+                imputed.iter().map(|&j| (float_ids[j], Arc::clone(&table.columns()[j]))).collect();
+            let completed = complete_float_columns(data, &replacements)?;
+            // The structure is selected afresh on this table, so the pooled spread carries it.
+            let graph_posterior = crate::discovery::engines::discover_exact_dag_posterior(
+                &completed,
+                &selection.variables,
+                &selection.params,
+                ctx,
+            )?;
+            let result = effect_study(&completed, graph_posterior).build()?.run(ctx)?;
+            let estimator = result.logical_plan.estimator.as_deref().unwrap_or("");
+            if estimator != "bayesian.gcomp" {
+                return Err(refused(format!(
+                    "a graph selection re-run on every completed table stacks `bayesian.gcomp` \
+                 effect posteriors; the study ran `{estimator}`"
+                )));
+            }
+            let fit = fit_of(&result, true)?;
+            if base.is_none() {
+                base = Some(result);
+            }
+            Ok::<ImputationFit, CausalError>(fit)
+        })
+        .map_err(|failure| match failure {
+            MultipleImputationFailure::Imputation(error) => CausalError::Estimate(error.into()),
+            MultipleImputationFailure::Fit { error, .. } => error,
+        })?;
+        let mut result = base.ok_or_else(|| refused("no completed table was fitted"))?;
+        let PooledEstimate::Stacked(stacked) = &run.pooled else {
+            return Err(refused("the pooling rule is not one a Bayesian effect posterior reports"));
+        };
+        // The first table's posterior is not a source-bound posterior of the full
+        // imputation-and-selection procedure. Keep the pooled point and diagnostic
+        // variance, but do not publish its draws or derived quantiles as authority.
+        result.posterior = None;
+        if let Some(effect) = result.estimate.as_effect_mut() {
+            effect.ate = stacked.mean;
+            effect.uncertainty.analytic.se = stacked.variance.sqrt();
+            effect.uncertainty.analytic.kind = None;
+            effect.uncertainty.analytic.reference_df = None;
+        }
+        let points: Arc<[f64]> = run.fits.iter().map(|fit| fit.point).collect();
+        let estimator: Arc<str> = Arc::from(result.logical_plan.estimator.as_deref().unwrap_or(""));
+        let report = ImputationReport {
+            spec,
+            unit: Arc::from(run.unit),
+            units: run.units,
+            imputed_cells: run.imputed_cells.clone().into(),
+            estimator,
+            pooling: Arc::from(RERUN_POOLING),
+            points,
+            within: stacked.within,
+            between: stacked.between,
+            total: stacked.variance,
+            df: None,
+            df_complete: None,
+            fraction_missing_information: None,
+            relative_increase: None,
+            assumptions_digest: Arc::from(run.assumptions.digest()),
+            imputation_domains: run.assumptions.domains.clone().into(),
+            binary_boundary_variables: run.assumptions.binary_boundary_variables.clone().into(),
+            lags: 0,
+            vector: None,
+        };
+        result.extras.interval = None;
+        result.executed_contract = None;
+        let variables: Vec<VariableId> = analysed_variables(&result);
+        let accounting = RowAccounting::imputed(
+            data,
+            data.storage().analysis_mask(),
+            MissingPolicy::MultipleImputation(spec),
+            &variables,
+        )?;
+        let covariates: Arc<[Arc<str>]> = Arc::from(Vec::new());
+        let mut missing = missing_data::report(MissingRoute::Static, true, covariates, accounting);
+        missing.imputation = Some(report);
+        result.extras.missing_data = Some(missing);
+        if let Some(decision) = publication.decision() {
+            result.stamp_support(Some(decision.status), Some(decision.unit.clone()));
+        }
+        publication.finish(Ok(result))
+    }
 }
 
 #[cfg(test)]

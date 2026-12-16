@@ -830,3 +830,22 @@ prior binding for all three grids. Focused extension with cached dependencies.
 | 5 | 30.9 | 77.8 | 57.1 | 1.36× |
 | 100 | 259.7 | 870.8 | 732.2 | 1.19× |
 | 1000 | 2478.2 | 9137.6 | 7940.4 | 1.15× |
+
+### Graph selection per imputation
+
+Run `python benchmarks/performance/workflow_hotspots/python_selection.py` with
+`python/tests` on PYTHONPATH. Medians in µs over nine preparations and 16
+alternating pairs with four imputations, three iterations, 200 draws, seed 2
+and one thread. Optimized focused build with cached dependencies during other
+compilation. All serialized result fields matched. Both `--signatures`
+digests matched the previous binding.
+
+| Rows | Prepare | Fresh | Retained run | Fresh / run |
+| --- | ---: | ---: | ---: | ---: |
+| 500 | 423.5 | 12723.7 | 12549.3 | 1.01× |
+| 2000 | 997.5 | 23411.9 | 19663.5 | 1.19× |
+
+Treat 500 rows as neutral. The integrated Rust test counted one builder call
+per completed table per run, checked per-table points and all three variance
+components by bits, and compared the stack to independent per-table fits.
+These development measurements do not grant interval or release support.

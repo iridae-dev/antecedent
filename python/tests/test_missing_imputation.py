@@ -300,3 +300,39 @@ def test_explicit_constant_domains_are_carried_and_change_identity():
         )
     with pytest.raises(CausalValueError):
         ImputationSpec(domains=(("w", "binary"), ("w", "continuous")))
+
+
+@pytest.mark.parametrize("seed", [2, 19])
+def test_prepared_selection_repeats_the_stack_and_preserves_its_refusal(seed):
+    import dataclasses
+    import json
+
+    from antecedent import missing
+
+    data = _selection_data(500, 3)
+    data["t"][::10] = np.nan
+    operation = missing.multiple_imputation_with_graph_selection
+    options = {
+        "treatment": "t",
+        "outcome": "y",
+        "imputations": 4,
+        "iterations": 3,
+        "domains": (("t", "binary"),),
+        "n_draws": 200,
+        "execution": ant.Execution(seed=seed),
+    }
+    reference = operation(data, **options)
+    plan = missing.prepare(operation, data, **options)
+    data["y"][:] = 0.0
+    for _ in range(2):
+        actual = plan.run()
+        assert json.dumps(dataclasses.asdict(actual), sort_keys=True) == json.dumps(
+            dataclasses.asdict(reference), sort_keys=True
+        )
+        with pytest.raises(missing.GraphSelectionImputationRefusal) as refused:
+            actual.interval()
+        assert refused.value.detail == reason_details.graph_selection_imputation.INTERVAL_NOT_MEASURED
+
+    with pytest.raises(missing.GraphSelectionImputationRefusal) as invalid:
+        missing.prepare(operation, data, **{**options, "outcome": "unknown"})
+    assert invalid.value.detail == reason_details.graph_selection_imputation.VARIABLES

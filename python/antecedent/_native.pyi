@@ -7737,6 +7737,9 @@ def msm_empirical_strata(
     cancel: Any | None = None,
 ) -> list[tuple[float, float, list[float], list[float], list[float], list[float]]]: ...
 def graph_selection_imputation_interval() -> str: ...
+class PreparedGraphSelection:
+    def run(self) -> tuple[str | None, str | None]: ...
+
 def graph_selection_imputation_run(
     names: list[str],
     columns: list[list[float]],
@@ -7750,7 +7753,8 @@ def graph_selection_imputation_run(
     n_draws: int = 1000,
     prior_scale: float = 10.0,
     domains: list[tuple[str, str]] = ...,
-) -> tuple[str | None, str | None]: ...
+    prepare_only: bool = False,
+) -> tuple[str | PreparedGraphSelection | None, str | None]: ...
 
 class NativePreparedMnarFixedShift:
     def unit_support(self) -> str | None: ...

@@ -27032,6 +27032,9 @@ search = true
 bounds = { cancellation = true, contract = "antecedent_core::SearchBudget", operation_limit = "imputation and graph search admission", depth_limit = "bounded graph search", memory_limit = "execution admission limits" }
 refusals = [{ detail = "imputation_selection.evidence_owed", when = "The pooled result has yet to earn independently scoped scientific evidence." }]
 routes = [
+  { name = "antecedent.analysis.api.GraphSelectionPerImputation.prepare", stage = "prepare", claim = "none" },
+  { name = "antecedent.analysis.api.PreparedGraphSelectionPerImputation.run", stage = "evaluate", claim = "point_only", reason_code = "not_supported" },
+  { name = "antecedent.missing.PreparedGraphSelection.run", stage = "evaluate", claim = "point_only", reason_code = "not_supported" },
   { name = "antecedent.analysis.api.estimate_with_graph_selection_per_imputation", stage = "evaluate", claim = "point_only", reason_code = "not_supported" },
 ]
 fixtures = [

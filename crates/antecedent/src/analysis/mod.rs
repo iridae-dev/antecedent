@@ -486,7 +486,8 @@ pub use exact::{
     ExactStudyResult,
 };
 pub use imputed_graph_selection::{
-    GraphSelectionPerImputation, estimate_with_graph_selection_per_imputation,
+    GraphSelectionPerImputation, PreparedGraphSelectionPerImputation,
+    estimate_with_graph_selection_per_imputation,
 };
 pub use interface_contract::{
     ConsumedInterfaceContract, CyclicComponentDeclaration, InterfaceContractExport,

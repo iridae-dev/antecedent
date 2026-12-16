@@ -155,6 +155,29 @@ fn graph_selection_is_rerun_on_every_completed_table_and_the_posteriors_are_stac
     assert_eq!(report.estimator.as_ref(), "bayesian.gcomp");
     assert_eq!(report.points.len(), IMPUTATIONS as usize);
 
+    let prepared = selection.prepare(&data, spec(), &ctx()).unwrap();
+    let calls = std::cell::Cell::new(0);
+    for repetition in 1..=2 {
+        let repeated = prepared
+            .run(&ctx(), |table, posterior| {
+                calls.set(calls.get() + 1);
+                selection_study(table, posterior)
+            })
+            .unwrap();
+        assert_eq!(calls.get(), repetition * IMPUTATIONS);
+        assert!(repeated.posterior.is_none());
+        assert_eq!(result.unit().unwrap().record_id(), repeated.unit().unwrap().record_id());
+        let again = report_of(&repeated);
+        assert_eq!(again.assumptions_digest, report.assumptions_digest);
+        assert_eq!(again.points.len(), report.points.len());
+        for (lhs, rhs) in again.points.iter().zip(report.points.iter()) {
+            assert_eq!(lhs.to_bits(), rhs.to_bits());
+        }
+        assert_eq!(again.within.to_bits(), report.within.to_bits());
+        assert_eq!(again.between.to_bits(), report.between.to_bits());
+        assert_eq!(again.total.to_bits(), report.total.to_bits());
+    }
+
     // The reference: the search and the effect study run separately on each completed table.
     let columns: Vec<ImputationColumn> = names
         .iter()
