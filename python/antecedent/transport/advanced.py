@@ -213,7 +213,13 @@ from ._status import (
     LEGACY_IDENTIFICATION_STATUSES,
     identification_status,
 )
-from ._study_planning import StudyCandidate, plan_studies, replay_study_plan
+from ._study_planning import (
+    PreparedStudyPlan,
+    StudyCandidate,
+    plan_studies,
+    prepare,
+    replay_study_plan,
+)
 from ._temporal import (
     TemporalSequenceSpec,
     UnrolledSequence,
@@ -393,6 +399,8 @@ __all__ = [
     "identify_observation_recovery",
     "identify_multi_source_z_transport",
     "identify_z_transport",
+    "PreparedStudyPlan",
+    "prepare",
     "plan_studies",
     "plan_z_transport_evidence",
     "replay_z_transport_proposal",

@@ -101,3 +101,13 @@ the selections exercised successful estimates across 61 distinct query
 class names. This count is independent of the 60 scientific index groups.
 Calls inside one-shot helpers are included. The trace alone cannot verify
 retention, scientific equivalence or repeat execution of an individual plan.
+
+### Transport study planning
+
+With `from antecedent.transport import advanced as transport`, call
+`transport.prepare(transport.plan_studies, graph=graph, query=query,
+catalog=catalog, candidates=candidates)`. This binds the graph, base evidence,
+candidate universe and search limits to Rust's `CompiledStudyAdditionPlan`.
+Each `run()` searches under the declared budget. A proposal still requires
+actual evidence through `receive`. Replaying an artifact still rechecks its
+bindings and replans under the stored limits.

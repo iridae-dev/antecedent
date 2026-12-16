@@ -5,7 +5,9 @@ use crate::transport_common::{
 };
 use crate::transport_z_api::{intervention_assignments, to_py_json};
 use crate::{graphs::Admg, transport_interference_api::parse_catalog};
-use antecedent::analysis::design_planning_programs::{TerminalError, compile_study_addition_plan};
+use antecedent::analysis::design_planning_programs::{
+    CompiledStudyAdditionPlan, TerminalError, compile_study_addition_plan,
+};
 use antecedent::design::{
     StudyArrivalDecision, StudyCandidate, StudyCost, StudyPlanArtifactWire, StudyPlanConsumeLimits,
     StudyPlanError, StudyPlanResult,
@@ -329,7 +331,7 @@ fn plan_studies_stage(
     max_depth: usize,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
-) -> PyResult<StudyPlanStage> {
+) -> PyResult<PreparedStudyPlan> {
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let names = graph.names.clone();
     let coordinates = |variables: &[String]| -> PyResult<Arc<[VariableId]>> {
@@ -410,17 +412,34 @@ fn plan_studies_stage(
         search: SearchLimits { operations: max_operations, depth: max_depth },
         memory_limit_bytes: memory_bytes.unwrap_or(STUDY_PLAN_MEMORY_BYTES),
     };
-    let result = crate::detach_catch(py, move || {
-        let ctx = execution_context(0, memory_bytes, cancel);
+    let program = crate::detach_catch(py, || {
+        let ctx = execution_context(0, memory_bytes, cancel.clone());
         compile_study_addition_plan(shared, route, base, declared, limits, &ctx)
-            .map_err(crate::py_err)?
-            .execute(&ctx)
-            .map_err(|failure| match failure {
+            .map_err(crate::py_err)
+    })?;
+    Ok(PreparedStudyPlan { program, graph: named, memory_bytes, cancel })
+}
+
+#[pyclass(frozen, skip_from_py_object)]
+struct PreparedStudyPlan {
+    program: CompiledStudyAdditionPlan,
+    graph: Admg,
+    memory_bytes: Option<u64>,
+    cancel: Option<crate::PyCancellationToken>,
+}
+
+#[pymethods]
+impl PreparedStudyPlan {
+    fn run(&self, py: Python<'_>) -> PyResult<StudyPlanStage> {
+        let result = crate::detach_catch(py, || {
+            let ctx = execution_context(0, self.memory_bytes, self.cancel.clone());
+            self.program.execute(&ctx).map_err(|failure| match failure {
                 TerminalError::Kernel(failure) => plan_error(failure),
                 TerminalError::Refused(failure) => crate::py_err(failure),
             })
-    })?;
-    Ok(StudyPlanStage { result, names, graph: named })
+        })?;
+        Ok(StudyPlanStage { result, names: self.graph.names.clone(), graph: self.graph.clone() })
+    }
 }
 
 /// Replay an exported study plan under its stored limits and return the plan.
@@ -457,6 +476,7 @@ fn replay_study_plan(
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PreparedStudyPlan>()?;
     module.add_class::<StudyPlanStage>()?;
     module.add_function(wrap_pyfunction!(plan_studies_stage, module)?)?;
     module.add_function(wrap_pyfunction!(replay_study_plan, module)?)?;

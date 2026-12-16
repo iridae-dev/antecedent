@@ -24,7 +24,7 @@ search).
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -37,7 +37,7 @@ from ..errors import CausalTypeError, CausalValueError
 from ..execution import Execution
 from ..graph import Admg
 from ._consumption import TransportConsumption
-from ._controls import call_native
+from ._controls import call_native, resolve
 from ._impl import EvidenceCatalog, _non_negative
 from ._mixed_source import MixedSourceQuery
 from ._multi_source import MultiSourceZTransportQuery, _names
@@ -132,6 +132,45 @@ def plan_studies(
     ``receive`` refuses a ``hypothetical:`` provider snapshot (a planning
     preview) and reports a stop of the public route as ``study_plan.budget``.
     """
+    return prepare(
+        plan_studies,
+        graph=graph,
+        query=query,
+        catalog=catalog,
+        candidates=candidates,
+        max_operations=max_operations,
+        max_depth=max_depth,
+        execution=execution,
+    ).run()
+
+
+@dataclass(frozen=True)
+class PreparedStudyPlan:
+    """A checked catalog and candidate universe. Each run repeats the search."""
+
+    _program: Any
+    _execution: Execution
+
+    def run(self) -> Any:
+        return self._execution._call(self._program.run)
+
+
+def prepare(
+    operation: Callable[..., Any],
+    /,
+    *,
+    graph: Admg,
+    query: MultiSourceZTransportQuery | MixedSourceQuery,
+    catalog: EvidenceCatalog,
+    candidates: Sequence[StudyCandidate],
+    max_operations: int = _MAX_OPERATIONS,
+    max_depth: int | None = None,
+    execution: Execution | None = None,
+) -> PreparedStudyPlan:
+    """Bind plan_studies inputs before running the budgeted subset search."""
+    if operation is not plan_studies:
+        raise CausalTypeError("expected plan_studies")
+    execution = resolve(execution)
     if not isinstance(graph, Admg):
         raise CausalTypeError("plan_studies requires graph=Admg(...)")
     if isinstance(query, MultiSourceZTransportQuery):
@@ -146,7 +185,7 @@ def plan_studies(
     if any(not isinstance(candidate, StudyCandidate) for candidate in candidates):
         raise CausalTypeError("candidates must be StudyCandidate values")
     depth = _MAX_DEPTH[route] if max_depth is None else max_depth
-    return call_native(
+    program = call_native(
         execution,
         _plan_studies_stage,
         graph,
@@ -185,6 +224,7 @@ def plan_studies(
         cancel="cancel",
         memory="memory_bytes",
     )
+    return PreparedStudyPlan(program, execution)
 
 
 @artifact_consumer(
@@ -237,4 +277,4 @@ def replay_study_plan(
     )
 
 
-__all__ = ["StudyCandidate", "plan_studies", "replay_study_plan"]
+__all__ = ["PreparedStudyPlan", "prepare", "StudyCandidate", "plan_studies", "replay_study_plan"]

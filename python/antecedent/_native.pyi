@@ -7294,6 +7294,9 @@ class StudyPlanStage:
     def receive(self, rank: int, catalog: Any, provider_snapshot: str) -> dict[str, Any]: ...
     def export(self) -> bytes: ...
 
+class PreparedStudyPlan:
+    def run(self) -> StudyPlanStage: ...
+
 def plan_studies_stage(
     graph: Admg,
     route: str,
@@ -7322,7 +7325,7 @@ def plan_studies_stage(
     max_depth: int,
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
-) -> StudyPlanStage: ...
+) -> PreparedStudyPlan: ...
 def write_compiled_study(
     invariant: bytes,
     roles: Sequence[str],

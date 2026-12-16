@@ -426,3 +426,22 @@ def test_a_cancelled_plan_is_a_budget_stop_never_a_verdict():
             execution=Execution(cancel=token),
         )
     assert refused.value.reason_code == "transport_budget_cancel"
+
+
+def test_prepared_plan_snapshots_candidates_and_repeats_budgeted_search():
+    expected = plan()
+    candidates = list(CANDIDATES)
+    inputs = dict(graph=graph(), query=query(), catalog=catalog(BASE), candidates=candidates)
+    prepared = transport.prepare(transport.plan_studies, **inputs)
+    limited = transport.prepare(transport.plan_studies, **inputs, max_operations=2)
+    candidates.clear()
+    first = prepared.run()
+    second = prepared.run()
+    assert first is not second
+    assert bytes(first.export()) == bytes(second.export()) == bytes(expected.export())
+    for _ in range(2):
+        with pytest.raises(
+            CausalUnsupportedError, match=reason_details.study_plan.BUDGET
+        ) as refused:
+            limited.run()
+        assert refused.value.reason_code == "transport_budget_cancel"

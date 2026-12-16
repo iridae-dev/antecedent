@@ -767,3 +767,21 @@ plus execution, 523.0 µs for retained `execute`, and 547.9 µs for retained
 against fresh execution reflects reuse already possible with the compiler.
 Both retained names refer to the same method. The spread between them is
 measurement noise during concurrent work.
+
+### Transport study planning
+
+Run `PYTHONPATH=python/tests python benchmarks/performance/workflow_hotspots/python_study_planning.py`
+in an environment with the optimized extension and test dependencies. On the
+mixed-source front-door fixture, medians in µs over 11 preparations and 30
+alternating pairs at one thread were as follows.
+
+| Candidates | Prepare | Fresh | Retained run | Fresh / run |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 117.7 | 741.1 | 636.4 | 1.16× |
+| 2 | 87.8 | 999.8 | 917.3 | 1.09× |
+| 3 | 66.7 | 1145.3 | 1039.7 | 1.10× |
+
+The compiled program retains the catalog and candidate declarations. Every
+run repeats the budgeted search. All 180 exports matched their reference
+outside the timed regions. The three-candidate export also matched the prior
+binding byte for byte. The focused extension reused optimized dependencies.
