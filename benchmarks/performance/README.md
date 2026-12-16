@@ -4,6 +4,8 @@ The Antecedent 3.2.0 benchmark reference records latency, process memory, and al
 
 The [ordered kernel sweep](kernel-sweep.md) covers 24 optimization commits, 16 full Bayesian fit configurations, hardware throughput controls and reproducible bitwise parity checks.
 
+The [non-Bayesian kernel sweep](resampling.md) covers 12 optimization commits and 36 paired release cases. At 1,024 subjects, delayed-entry survival bands ran in about 4 ms and conditional bands with refitted censoring on the longer grid ran in about 7.5 ms. The report includes full-output bit comparisons and a separate permutation probe.
+
 | Reference suite | Published cells | Measurement scope |
 | --- | ---: | --- |
 | [Capability benchmarks](capability-gap-results.md) | 112 | Eleven audited capability families with public route stages, native operation timings, and allocation measurements |
