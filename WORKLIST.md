@@ -3010,6 +3010,7 @@ Status: `[ ]` · Depends on: none · Blocks: V-11
   registry and generated support indexes they use.
 - Progress: Regenerated the embedded admission and measurement tables for four missing declared-law capabilities from the compiled unit index. The added units are unsupported pending evidence. No verification or measurement was earned.
 - Progress: Outcomes-only prediction now processes eligible worlds in bounded row blocks. Both streaming tests passed, including the original one-column peak reduction and bitwise comparisons for multiple outcomes, stochastic policies and a partial final block. Filtered, dynamic and stochastic worlds keep full evaluation order.
+- Progress: Both mechanism discrepancy reference tests passed. Centered fits at response offsets through three million agree with the independent Wald and standard-error references at 1e-8, and exact fits still refuse degenerate covariance.
 
 ### V-11 Re-earn identity, fuzz and adversarial evidence
 

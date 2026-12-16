@@ -116,16 +116,16 @@ fn a_large_response_offset_costs_digits_through_the_summary_and_is_bounded() {
         };
         let outcome = test_mechanism_discrepancy(&source, &target, &options);
         let want = text(&case["wald"]);
-        if offset >= 1e6 {
-            // The residual sum of squares is below 1e-12 of y'y: the summary no longer holds
-            // enough digits to separate it from rounding, and the diagnostic refuses.
-            let error = outcome.expect_err("refused");
-            assert!(error.to_string().contains("degenerate_covariance"), "{offset}: {error}");
-            continue;
-        }
-        let result = outcome.expect("result");
-        // y'y - beta'X'y cancels about log10(y'y / RSS) digits of a summary held in doubles.
-        let tolerance = if offset <= 1e3 { 1e-8 } else { 1e-5 };
+        // Fitting centered observations avoids cancellation in the uncentered
+        // summary. Even the largest shifted designs retain measurable residuals.
+        let result = outcome.expect("full-rank shifted design");
+        let tolerance = 1e-8;
+        near(
+            result.coefficients[0].standard_error,
+            text(&case["se_intercept"]),
+            tolerance,
+            &format!("intercept se at offset {offset}"),
+        );
         near(result.test.statistic, want, tolerance, &format!("wald at offset {offset}"));
         near(
             result.coefficients[1].standard_error,
@@ -133,5 +133,13 @@ fn a_large_response_offset_costs_digits_through_the_summary_and_is_bounded() {
             tolerance,
             &format!("slope se at offset {offset}"),
         );
+
+        let mut exact = source;
+        for (y, x) in exact.outcome.iter_mut().zip(&exact.parent_values[0]) {
+            *y = offset + 2.0 * x;
+        }
+        let error = test_mechanism_discrepancy(&exact, &target, &options)
+            .expect_err("a genuinely exact fit has no residual covariance");
+        assert!(error.to_string().contains("degenerate_covariance"), "{offset}: {error}");
     }
 }
