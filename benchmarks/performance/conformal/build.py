@@ -52,6 +52,7 @@ with tempfile.TemporaryDirectory() as tmp:
         "antecedent_io",
         "antecedent_io_core",
         "serde",
+        "ciborium",
     ]:
         lib = max(deps.glob(f"lib{name}-*.rlib"), key=lambda p: p.stat().st_mtime)
         if path := os.getenv(name.upper() + "_RLIB"):

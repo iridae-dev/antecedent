@@ -115,6 +115,44 @@ pub struct ConformalIntervalRecord {
     pub coverage_record: Option<CoverageRecord>,
 }
 
+// The v1 identity preimages are definite-length CBOR tuples. A digest is
+// an array of 32 unsigned integers, *not* a byte string. Keep Serde for
+// all other fields and write these large fixed-width lists directly.
+struct InputCbor(Vec<u8>);
+
+impl InputCbor {
+    fn new() -> Self {
+        // Both domains have ten common fields and one nested input tuple.
+        Self(vec![0x80 | 11])
+    }
+
+    fn field(&mut self, value: impl Serialize) -> Result<(), IoError> {
+        ciborium::into_writer(&value, &mut self.0).map_err(IoError::cbor_encode)
+    }
+
+    fn digests<'a>(
+        &mut self,
+        rows: impl ExactSizeIterator<Item = &'a [u8; 32]>,
+    ) -> Result<(), IoError> {
+        // A definite array length and an unsigned integer share the same
+        // argument encoding. Only the major type differs.
+        let header = self.0.len();
+        self.field(rows.len())?;
+        self.0[header] |= 0x80;
+        self.0.reserve(rows.len().saturating_mul(66));
+        for digest in rows {
+            self.0.extend_from_slice(&[0x98, 32]);
+            for &byte in digest {
+                if byte >= 24 {
+                    self.0.push(0x18);
+                }
+                self.0.push(byte);
+            }
+        }
+        Ok(())
+    }
+}
+
 impl ConformalIntervalRecord {
     /// The digest of the declared inputs of the interval: everything the record holds except the
     /// values the laws declared and the result computed from them. A program that runs the
@@ -124,38 +162,39 @@ impl ConformalIntervalRecord {
     /// # Errors
     /// An encoding failure.
     pub fn program_question(&self) -> Result<SemanticDigest, IoError> {
-        let bytes = crate::to_cbor(&(
-            PROGRAM_TAG,
-            MethodWire::from_method(&self.method),
-            self.alpha,
-            self.law_identity.as_bytes(),
-            self.declaration.as_bytes(),
-            self.calibration_identity.as_bytes(),
-            self.predictor.name(),
-            &self.reading,
-            self.regime.as_bytes(),
+        let mut out = InputCbor::new();
+        out.field(PROGRAM_TAG)?;
+        out.field(MethodWire::from_method(&self.method))?;
+        out.field(self.alpha)?;
+        out.field(self.law_identity.as_bytes())?;
+        out.field(self.declaration.as_bytes())?;
+        out.field(self.calibration_identity.as_bytes())?;
+        out.field(self.predictor.name())?;
+        out.field(&self.reading)?;
+        out.field(self.regime.as_bytes())?;
+        out.field(
             self.obligations
                 .iter()
                 .map(|(kind, digest)| (kind.as_str(), *digest.as_bytes()))
                 .collect::<Vec<_>>(),
+        )?;
+        out.0.push(0x80 | 7);
+        out.field(target_to_wire(&self.target))?;
+        out.field(&self.outcomes)?;
+        out.digests(self.calibration_keys.iter().map(ObservationKey::as_bytes))?;
+        out.field(FitWire::from_fit(&self.fit))?;
+        out.digests(self.calibration_law_digests.iter().map(SemanticDigest::as_bytes))?;
+        out.digests(self.test_law_digests.iter().map(SemanticDigest::as_bytes))?;
+        out.field(self.coverage_record.as_ref().map(|stored| {
             (
-                target_to_wire(&self.target),
-                &self.outcomes,
-                self.calibration_keys.iter().map(|key| *key.as_bytes()).collect::<Vec<_>>(),
-                FitWire::from_fit(&self.fit),
-                digests(&self.calibration_law_digests),
-                digests(&self.test_law_digests),
-                self.coverage_record.as_ref().map(|stored| {
-                    (
-                        &stored.record_id,
-                        &stored.coordinate_id,
-                        &stored.construction,
-                        stored.nominal_level,
-                        stored.measured,
-                    )
-                }),
-            ),
-        ))?;
+                &stored.record_id,
+                &stored.coordinate_id,
+                &stored.construction,
+                stored.nominal_level,
+                stored.measured,
+            )
+        }))?;
+        let bytes = out.0;
         let mut writer = antecedent_core::CanonicalWriter::new(PROGRAM_TAG);
         writer.bytes(&bytes);
         Ok(SemanticDigest::from_bytes(writer.finish()))
@@ -694,29 +733,28 @@ impl ConformalIntervalArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn identity(&self) -> Result<String, IoError> {
-        let bytes = crate::to_cbor(&(
-            IDENTITY_TAG,
-            &self.method,
-            self.alpha,
-            self.law_identity,
-            self.declaration,
-            self.calibration_identity,
-            &self.predictor,
-            &self.reading,
-            self.regime,
-            &self.obligations,
-            (
-                &self.target,
-                &self.calibration,
-                &self.outcomes,
-                &self.calibration_keys,
-                &self.fit,
-                &self.test,
-                &self.calibration_law_digests,
-                &self.test_law_digests,
-                &self.coverage_record,
-            ),
-        ))?;
+        let mut out = InputCbor::new();
+        out.field(IDENTITY_TAG)?;
+        out.field(&self.method)?;
+        out.field(self.alpha)?;
+        out.field(self.law_identity)?;
+        out.field(self.declaration)?;
+        out.field(self.calibration_identity)?;
+        out.field(&self.predictor)?;
+        out.field(&self.reading)?;
+        out.field(self.regime)?;
+        out.field(&self.obligations)?;
+        out.0.push(0x80 | 9);
+        out.field(&self.target)?;
+        out.field(&self.calibration)?;
+        out.field(&self.outcomes)?;
+        out.digests(self.calibration_keys.iter())?;
+        out.field(&self.fit)?;
+        out.field(&self.test)?;
+        out.digests(self.calibration_law_digests.iter())?;
+        out.digests(self.test_law_digests.iter())?;
+        out.field(&self.coverage_record)?;
+        let bytes = out.0;
         Ok(blake3_hex(&bytes))
     }
 }
@@ -931,6 +969,25 @@ fn stored_premise(method: &ConformalMethod) -> &'static str {
         }
         ConformalMethod::Adaptive { .. } => ConformalPremise::BoundedStepLongRunFrequency,
     })
+}
+
+#[cfg(test)]
+mod input_encoding_tests {
+    use super::*;
+
+    #[test]
+    fn digest_arrays_match_serde_at_cbor_length_boundaries() {
+        let mut rows = vec![[0; 32]; 65_536];
+        for (byte, slot) in (0..=u8::MAX).zip(rows.iter_mut().flatten()) {
+            *slot = byte;
+        }
+        for len in [0, 1, 8, 23, 24, 255, 256, 65_535, 65_536] {
+            let mut out = InputCbor(Vec::new());
+            out.digests(rows[..len].iter()).unwrap();
+            let reference = crate::to_cbor(&&rows[..len]).unwrap();
+            assert!(out.0 == reference, "encoding changed for {len} digest rows");
+        }
+    }
 }
 
 #[cfg(test)]

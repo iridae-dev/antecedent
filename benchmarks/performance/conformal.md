@@ -58,3 +58,19 @@ Compared with 861a3ddab6. Bit comparisons guard reuse, including signed zeros. F
 | combined-vary | 8426 | 8534 | 0.99× |
 | record-distinct | 1842 | 1900 | 0.97× |
 | combined-distinct | 16175 | 16242 | 1.00× |
+
+## Encode v1 digest lists directly
+
+Compared with d204e8c635. The question and identity still hash definite CBOR arrays of unsigned integers. Ciborium writes the other fields. Export and verification use the original full-wire codec. All three comparisons matched and nine tests passed, including every byte value and sequence length boundaries up to 65,536.
+
+| Stage | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| question-repeat | 2707 | 966 | 2.80× |
+| seal-repeat | 2712 | 1016 | 2.67× |
+| combined-repeat | 6139 | 2630 | 2.33× |
+| question-vary | 2950 | 1098 | 2.69× |
+| seal-vary | 2995 | 1143 | 2.62× |
+| combined-vary | 8557 | 4795 | 1.78× |
+| question-distinct | 2951 | 1094 | 2.70× |
+| seal-distinct | 3022 | 1150 | 2.63× |
+| combined-distinct | 16427 | 12703 | 1.29× |
