@@ -562,7 +562,7 @@ class Reconciliation:
         if self._draws is not None:
             return self._draws
         flat, width = _run(None, _native.nowcast_reconciled_draws, self._artifact_bytes)
-        draws = np.asarray(flat, dtype=np.float64).reshape(-1, width)
+        draws = flat.reshape(-1, width)
         draws.setflags(write=False)
         object.__setattr__(self, "_draws", draws)
         return draws
@@ -669,7 +669,7 @@ class NowcastResult(ScientificResult):
             _count(n_draws, "n_draws"),
             _count(seed, "seed"),
         )
-        return np.asarray(flat, dtype=np.float64).reshape(-1, width)
+        return flat.reshape(-1, width)
 
     def reconcile(
         self,
@@ -699,9 +699,7 @@ class NowcastResult(ScientificResult):
             None if ledger is None else ledger._handle,
             None if rolling_errors is None else _name(rolling_errors, "rolling error source"),
         )
-        return _reconciliation(
-            json.loads(payload), draws=np.asarray(flat, dtype=np.float64).reshape(-1, width)
-        )
+        return _reconciliation(json.loads(payload), draws=flat.reshape(-1, width))
 
 
 def _result(payload: str, artifact: bytes) -> NowcastResult:
@@ -754,9 +752,7 @@ def reconcile_law(
         artifact,
         _dumps(plan.to_wire()),
     )
-    return _reconciliation(
-        json.loads(payload), draws=np.asarray(flat, dtype=np.float64).reshape(-1, width)
-    )
+    return _reconciliation(json.loads(payload), draws=flat.reshape(-1, width))
 
 
 def nowcast(

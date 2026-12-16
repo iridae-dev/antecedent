@@ -429,14 +429,25 @@ impl PyDrSession {
     fn prediction_columns(&self) -> Option<Vec<String>> {
         self.inner.prediction_columns()
     }
-    fn row_ids(&self) -> Option<Vec<u64>> {
-        self.inner.score_table().map(|t| t.row_index.iter().map(|id| id.get()).collect())
+    fn row_ids<'py>(&self, py: Python<'py>) -> PyResult<Option<Bound<'py, pyo3::types::PyTuple>>> {
+        self.inner
+            .score_table()
+            .map(|t| pyo3::types::PyTuple::new(py, t.row_index.iter().map(|id| id.get())))
+            .transpose()
     }
-    fn score_contrast(&self) -> Option<Vec<f64>> {
-        let t = self.inner.score_table()?;
-        let c = t.columns.iter().position(|c| c.arm == 0 && c.threshold.is_none())?;
-        let a = t.columns.iter().position(|c| c.arm == 1 && c.threshold.is_none())?;
-        Some(t.column(a).ok()?.iter().zip(t.column(c).ok()?).map(|(a, c)| a - c).collect())
+    fn score_contrast<'py>(
+        &self,
+        py: Python<'py>,
+    ) -> PyResult<Option<Bound<'py, pyo3::types::PyTuple>>> {
+        self.inner
+            .score_table()
+            .and_then(|t| {
+                let c = t.columns.iter().position(|c| c.arm == 0 && c.threshold.is_none())?;
+                let a = t.columns.iter().position(|c| c.arm == 1 && c.threshold.is_none())?;
+                Some(t.column(a).ok()?.iter().zip(t.column(c).ok()?).map(|(a, c)| a - c))
+            })
+            .map(|scores| pyo3::types::PyTuple::new(py, scores))
+            .transpose()
     }
     #[pyo3(signature=(names,columns,specification,*,seed=1,threads=None,memory_limit_bytes=None,cancel=None))]
     #[allow(clippy::too_many_arguments)]

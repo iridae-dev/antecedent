@@ -42,8 +42,46 @@ pub(crate) struct PosteriorArtifact {
     pub(crate) quantity_schema: Option<Vec<PosteriorQuantityWire>>,
 }
 
+// A single coordinate must not materialize every Python list in a wide posterior.
+fn coordinate<T>(values: &[T], index: isize) -> PyResult<&T> {
+    let i = if index < 0 { values.len().checked_add_signed(index) } else { Some(index as usize) };
+    i.and_then(|i| values.get(i))
+        .ok_or_else(|| pyo3::exceptions::PyIndexError::new_err("list index out of range"))
+}
+
 #[pymethods]
 impl PosteriorArtifact {
+    fn _name_at(&self, index: isize) -> PyResult<&str> {
+        coordinate(&self.quantity_names, index).map(String::as_str)
+    }
+
+    fn _mean_at(&self, index: isize) -> PyResult<f64> {
+        coordinate(&self.mean, index).copied()
+    }
+
+    fn _sd_at(&self, index: isize) -> PyResult<f64> {
+        coordinate(&self.sd, index).copied()
+    }
+
+    fn _q025_at(&self, index: isize) -> PyResult<f64> {
+        coordinate(&self.q025, index).copied()
+    }
+
+    fn _q975_at(&self, index: isize) -> PyResult<f64> {
+        coordinate(&self.q975, index).copied()
+    }
+
+    fn _quantity_count(&self) -> usize {
+        self.quantity_names.len()
+    }
+
+    fn _quantity_index(&self, name: &str) -> Option<usize> {
+        let mut matches =
+            self.quantity_names.iter().enumerate().filter(|(_, s)| s.as_str() == name);
+        let (index, _) = matches.next()?;
+        matches.next().is_none().then_some(index)
+    }
+
     /// Posterior draws as a float64 array (one memcpy, no boxed floats). `numpy.asarray(artifact)`
     /// views the same storage through the buffer protocol without copying at all.
     #[getter]

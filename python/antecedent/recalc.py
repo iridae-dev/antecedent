@@ -1159,8 +1159,7 @@ class RecalcSession:
         A weighted mean of these scores is the law, which is how a retargeted value is
         checked independently of the reweight that produced it.
         """
-        scores = self._handle.score_contrast()
-        return None if scores is None else np.asarray(scores, dtype=np.float64)
+        return self._handle.score_contrast()
 
     def plan(
         self,

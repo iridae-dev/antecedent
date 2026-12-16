@@ -419,8 +419,8 @@ impl RetainedBootstrapHandle {
         retention_label(self.inner.retention())
     }
 
-    fn estimates(&self) -> Vec<f64> {
-        self.inner.estimates().to_vec()
+    fn estimates<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyTuple>> {
+        pyo3::types::PyTuple::new(py, self.inner.estimates())
     }
 
     fn summary_only(&self) -> Self {

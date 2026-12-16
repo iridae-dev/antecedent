@@ -21,6 +21,7 @@ use antecedent::analysis::nowcast::{
     StateSpaceDeclaration, StructureRow, StructureTerm, TargetTerm, WindowKind, consume_in,
     consume_with_identity_in, reconcile_law, reconcile_nowcast, reconcile_rolling_nowcast,
 };
+use numpy::PyArray1;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use serde_json::{Map, Value as Json, json};
@@ -43,6 +44,7 @@ fn parse(text: &str, what: &str) -> PyResult<Json> {
 }
 
 type Refused<T> = (Option<T>, Option<String>);
+type DrawArray = Py<PyArray1<f64>>;
 type Produced = (String, Py<PyBytes>);
 
 fn refused<T>(refusal: &NowcastRefusal) -> Refused<T> {
@@ -331,6 +333,11 @@ fn nowcast_consume(
     })
 }
 
+fn draw_array(py: Python<'_>, result: &Reconciliation) -> (DrawArray, usize) {
+    let draws = result.draws();
+    (PyArray1::from_slice(py, draws.values()).unbind(), draws.dimension())
+}
+
 /// `n_draws` joint draws of the targets under a draw-index alignment: `((flat draws, width),
 /// refusal json)`. Draw `i` depends only on `(seed, i)`.
 #[pyfunction]
@@ -342,18 +349,18 @@ fn nowcast_draws(
     seed: u64,
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
-) -> PyResult<Refused<(Vec<f64>, usize)>> {
+) -> PyResult<Refused<(DrawArray, usize)>> {
     let bytes = artifact.to_vec();
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_limit_bytes, cancel);
-        let drawn = consume_in(&bytes, &ctx)
-            .and_then(|result| result.draws(n_draws, seed, &ctx))
-            .map(|draws| (draws.values().to_vec(), draws.dimension()));
+        let drawn = consume_in(&bytes, &ctx).and_then(|result| result.draws(n_draws, seed, &ctx));
         Ok(drawn)
     })?;
     Ok(match outcome {
-        Ok(drawn) => (Some(drawn), None),
+        Ok(drawn) => {
+            (Some((PyArray1::from_slice(py, drawn.values()).unbind(), drawn.dimension())), None)
+        }
         Err(refusal) => refused(&refusal),
     })
 }
@@ -367,18 +374,20 @@ fn nowcast_reconciled_draws(
     artifact: &[u8],
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
-) -> PyResult<Refused<(Vec<f64>, usize)>> {
+) -> PyResult<Refused<(DrawArray, usize)>> {
     let bytes = artifact.to_vec();
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_limit_bytes, cancel);
-        Ok(consume_in(&bytes, &ctx).map(|result| {
-            result.reconciliation().map(|r| (r.draws().values().to_vec(), r.draws().dimension()))
-        }))
+        Ok(consume_in(&bytes, &ctx))
     })?;
     match outcome {
-        Ok(Some(drawn)) => Ok((Some(drawn), None)),
-        Ok(None) => Err(crate::value_err("the nowcast declared no reconciliation")),
+        Ok(result) => {
+            let r = result
+                .reconciliation()
+                .ok_or_else(|| crate::value_err("the nowcast declared no reconciliation"))?;
+            Ok((Some(draw_array(py, r)), None))
+        }
         Err(refusal) => Ok(refused(&refusal)),
     }
 }
@@ -415,7 +424,7 @@ fn nowcast_reconcile(
     rolling_errors: Option<&str>,
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
-) -> PyResult<Refused<(String, Vec<f64>, usize)>> {
+) -> PyResult<Refused<(String, DrawArray, usize)>> {
     let plan = parse_reconciliation(&parse(plan_json, "reconciliation")?)?;
     let rolling = match (ledger.as_deref(), rolling_errors) {
         (None, None) => None,
@@ -433,17 +442,14 @@ fn nowcast_reconcile(
                 }
                 None => reconcile_nowcast(&result, &plan, &ctx),
             })
-            .map(|r| {
-                (
-                    reconciliation_json(&r).to_string(),
-                    r.draws().values().to_vec(),
-                    r.draws().dimension(),
-                )
-            });
+            .map(|r| (reconciliation_json(&r).to_string(), r));
         Ok(reconciled)
     })?;
     Ok(match outcome {
-        Ok(value) => (Some(value), None),
+        Ok((json, result)) => {
+            let (values, width) = draw_array(py, &result);
+            (Some((json, values, width)), None)
+        }
         Err(refusal) => refused(&refusal),
     })
 }
@@ -457,7 +463,7 @@ fn nowcast_reconcile_law(
     plan_json: &str,
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
-) -> PyResult<Refused<(String, Vec<f64>, usize)>> {
+) -> PyResult<Refused<(String, DrawArray, usize)>> {
     let plan = parse_reconciliation(&parse(plan_json, "reconciliation")?)?;
     let bytes = artifact.to_vec();
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
@@ -468,17 +474,14 @@ fn nowcast_reconcile_law(
                 let law = result.law();
                 reconcile_law(&law, result.declaration(), result.names(), &plan, &ctx)
             })
-            .map(|r| {
-                (
-                    reconciliation_json(&r).to_string(),
-                    r.draws().values().to_vec(),
-                    r.draws().dimension(),
-                )
-            });
+            .map(|r| (reconciliation_json(&r).to_string(), r));
         Ok(reconciled)
     })?;
     Ok(match outcome {
-        Ok(value) => (Some(value), None),
+        Ok((json, result)) => {
+            let (values, width) = draw_array(py, &result);
+            (Some((json, values, width)), None)
+        }
         Err(refusal) => refused(&refusal),
     })
 }

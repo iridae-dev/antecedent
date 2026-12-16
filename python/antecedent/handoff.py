@@ -283,9 +283,7 @@ class AdjustmentHandoff:
                     [float(v) for v in np.asarray(cols["Y"], dtype=float)], thresholds
                 )
                 cols["Y"] = (
-                    np.asarray(events[0])
-                    if functional["kind"] == "exceedance"
-                    else np.column_stack([np.asarray(e) for e in events])
+                    events[0] if functional["kind"] == "exceedance" else np.column_stack(events)
                 )
         if self.target_weights is not None:
             weights = np.asarray(self.target_weights, dtype=float)

@@ -143,8 +143,7 @@ class BayesianSession(_Session):
     @property
     def effect_draws(self) -> tuple[float, ...] | None:
         """Copy of actual retained effect rows; never accepted as model state."""
-        rows = self._handle.effect_draws()
-        return None if rows is None else tuple(rows)
+        return self._handle.effect_draws()
 
     @artifact_export
     def export(

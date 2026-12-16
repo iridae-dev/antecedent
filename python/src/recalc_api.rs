@@ -26,7 +26,7 @@ use antecedent::io::recalc_receipt_artifact::{
     plan_from_wire, plan_to_wire,
 };
 use antecedent::prelude::{ExecutionContext, VariableId};
-use numpy::PyReadonlyArray1;
+use numpy::{PyArray1, PyReadonlyArray1};
 use pyo3::prelude::*;
 
 use crate::{detach_catch, py_err, py_msg, value_err, with_reason_code};
@@ -570,14 +570,14 @@ impl PyRecalcSession {
 
     /// The contrast scores `phi_1 - phi_0` of the live frozen score table, for independent
     /// checks; `None` when no study is live.
-    fn score_contrast(&self) -> Option<Vec<f64>> {
+    fn score_contrast<'py>(&self, py: Python<'py>) -> Option<Bound<'py, PyArray1<f64>>> {
         let table = self.inner.score_table()?;
         let column = |arm: u32| {
             let at = table.columns.iter().position(|c| c.arm == arm && c.threshold.is_none())?;
-            table.column(at).ok().map(<[f64]>::to_vec)
+            table.column(at).ok()
         };
         let (control, active) = (column(0)?, column(1)?);
-        Some(active.iter().zip(&control).map(|(a, c)| a - c).collect())
+        Some(PyArray1::from_iter(py, active.iter().zip(control).map(|(a, c)| a - c)))
     }
 
     /// The plan `request` would run under, without running it: JSON.

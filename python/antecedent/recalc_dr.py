@@ -155,13 +155,11 @@ class DrSession:
     @property
     def row_ids(self) -> tuple[int, ...] | None:
         """Original input row indices retained by the complete-case score table."""
-        rows = self._handle.row_ids()
-        return None if rows is None else tuple(rows)
+        return self._handle.row_ids()
 
     def score_contrast(self) -> tuple[float, ...] | None:
         """Marginal AIPW score values, independently of the fitted CATE map."""
-        scores = self._handle.score_contrast()
-        return None if scores is None else tuple(scores)
+        return self._handle.score_contrast()
 
     def plan(
         self,

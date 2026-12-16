@@ -486,11 +486,10 @@ class TransportDecisionResult(ScientificResult):
 def _decision_result(
     native: Any, *, handle: CompiledTransportDecision | None, verified: bool
 ) -> TransportDecisionResult:
-    body = json.loads(native.summary_json())
+    metadata, effect, predictive = native.summary_arrays()
+    body = json.loads(metadata)
     decision = body["decision"]
     fit = body["fit"] or {}
-    effect = body["effect_draws"]
-    predictive = body["predictive_draws"]
     return TransportDecisionResult(
         route=body["route"],
         program_identity=body["program_identity"],
@@ -504,15 +503,8 @@ def _decision_result(
         effective_draws=float(decision["effective_draws"]),
         assumptions=tuple(decision["assumptions"]),
         calibration=str(body["calibration"]),
-        effect_draws=None if effect is None else np.asarray(effect, dtype=np.float64),
-        predictive_draws=(
-            None
-            if predictive is None
-            else (
-                np.asarray(predictive[0], dtype=np.float64),
-                np.asarray(predictive[1], dtype=np.float64),
-            )
-        ),
+        effect_draws=effect,
+        predictive_draws=None if predictive is None else (predictive[0], predictive[1]),
         target_effect_mean=fit.get("target_effect_mean"),
         target_effect_variance=fit.get("target_effect_variance"),
         independently_verified=verified,

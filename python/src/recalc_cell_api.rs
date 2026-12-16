@@ -37,7 +37,7 @@ use antecedent::io::recalc_receipt_artifact::{
     plan_to_wire, stage_from_label,
 };
 use antecedent::prelude::{ExecutionContext, VariableId};
-use numpy::PyReadonlyArray1;
+use numpy::{PyArray1, PyReadonlyArray1};
 use pyo3::prelude::*;
 
 use crate::recalc_api::refusal_json;
@@ -365,13 +365,15 @@ fn export_bytes(table: &FrozenScoreTable) -> PyResult<ExportPayload> {
 }
 
 /// The mean-functional score columns `(arm, scores)` of a table, for independent checks.
-fn mean_columns(table: &ScoreTable) -> Vec<(u32, Vec<f64>)> {
+type MeanColumns<'py> = Vec<(u32, Bound<'py, PyArray1<f64>>)>;
+
+fn mean_columns<'py>(py: Python<'py>, table: &ScoreTable) -> MeanColumns<'py> {
     table
         .columns
         .iter()
         .enumerate()
         .filter(|(_, c)| c.threshold.is_none())
-        .filter_map(|(at, c)| table.column(at).ok().map(|v| (c.arm, v.to_vec())))
+        .filter_map(|(at, c)| table.column(at).ok().map(|v| (c.arm, PyArray1::from_slice(py, v))))
         .collect()
 }
 
@@ -467,8 +469,8 @@ impl PyCellSession {
 
     /// The live frozen mean-functional score columns `(arm, scores)`, for independent checks;
     /// `None` when no scores are live.
-    fn score_columns(&self) -> Option<Vec<(u32, Vec<f64>)>> {
-        self.inner.score_table().map(mean_columns)
+    fn score_columns<'py>(&self, py: Python<'py>) -> Option<MeanColumns<'py>> {
+        self.inner.score_table().map(|table| mean_columns(py, table))
     }
 
     /// The plan the request would run under, without running it: JSON.
@@ -817,13 +819,13 @@ impl PyScoreResume {
     }
 
     /// The original row ids the target weights are indexed by, in row order.
-    fn row_ids(&self) -> Vec<u64> {
-        self.inner.score_table().row_index.iter().map(|id| id.get()).collect()
+    fn row_ids<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<u64>> {
+        PyArray1::from_iter(py, self.inner.score_table().row_index.iter().map(|id| id.get()))
     }
 
     /// The frozen mean-functional score columns `(arm, scores)`.
-    fn score_columns(&self) -> Vec<(u32, Vec<f64>)> {
-        mean_columns(self.inner.score_table())
+    fn score_columns<'py>(&self, py: Python<'py>) -> MeanColumns<'py> {
+        mean_columns(py, self.inner.score_table())
     }
 
     /// Whether a resumed run has completed.

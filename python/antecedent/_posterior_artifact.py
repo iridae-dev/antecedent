@@ -30,7 +30,7 @@ class PosteriorQuantityRecord(ScientificResult):
 
     @property
     def name(self) -> str:
-        return str(self._native.quantity_names[self._index])
+        return str(self._native._name_at(self._index))
 
     @property
     def n_draws(self) -> int:
@@ -38,19 +38,19 @@ class PosteriorQuantityRecord(ScientificResult):
 
     @property
     def mean(self) -> float:
-        return float(self._native.mean[self._index])
+        return float(self._native._mean_at(self._index))
 
     @property
     def sd(self) -> float:
-        return float(self._native.sd[self._index])
+        return float(self._native._sd_at(self._index))
 
     @property
     def q025(self) -> float:
-        return float(self._native.q025[self._index])
+        return float(self._native._q025_at(self._index))
 
     @property
     def q975(self) -> float:
-        return float(self._native.q975[self._index])
+        return float(self._native._q975_at(self._index))
 
     @property
     def draws(self) -> NDArray[np.float64]:
@@ -157,23 +157,30 @@ class ConsumedPosterior(ScientificResult):
 
     def quantity(self, name: str | None = None) -> PosteriorQuantityRecord:
         """Select one recorded quantity; never infer a causal law from its mean."""
-        names = self.quantity_names
         if name is None:
-            if len(names) != 1:
+            if self._native._quantity_count() != 1:
                 raise CausalValueError("select quantity(name) explicitly for multiple quantities")
-            name = names[0]
+            return PosteriorQuantityRecord(self._native, 0)
         if not isinstance(name, str):
             raise CausalTypeError("quantity name must be a string")
-        matches = [index for index, candidate in enumerate(names) if candidate == name]
-        if len(matches) != 1:
+        if type(name) is str:
+            try:
+                index = self._native._quantity_index(name)
+            except UnicodeEncodeError:
+                index = None
+        else:
+            # Honor custom string equality for subclasses.
+            matches = [i for i, candidate in enumerate(self.quantity_names) if candidate == name]
+            index = matches[0] if len(matches) == 1 else None
+        if index is None:
             raise CausalValueError(f"quantity {name!r} is missing or ambiguous")
-        return PosteriorQuantityRecord(self._native, matches[0])
+        return PosteriorQuantityRecord(self._native, index)
 
     def _summary_fields(self) -> dict[str, Any]:
         return {
             "kind": "causal_posterior",
             "n_draws": self.n_draws,
-            "quantities": len(self._native.quantity_names),
+            "quantities": self._native._quantity_count(),
             "backend": self.backend_id,
             "status": self.acceptance.status,
         }
@@ -200,12 +207,12 @@ class ConsumedPosterior(ScientificResult):
     def to_dict(self) -> dict[str, Any]:
         """Explicit summary serialization; draws are read from a selected quantity."""
         return {
-            "quantity_names": list(self.quantity_names),
+            "quantity_names": self._native.quantity_names,
             "n_draws": self.n_draws,
-            "mean": list(self.mean),
-            "sd": list(self.sd),
-            "q025": list(self.q025),
-            "q975": list(self.q975),
+            "mean": self._native.mean,
+            "sd": self._native.sd,
+            "q025": self._native.q025,
+            "q975": self._native.q975,
             "backend_id": self.backend_id,
             "identification": self.identification,
             "unidentified_mass": self.unidentified_mass,

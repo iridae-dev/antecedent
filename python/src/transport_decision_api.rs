@@ -8,6 +8,8 @@
 //! identity and every refusal is Rust's. No route here earns interval coverage
 //! or decision reliability: a result says `not_measured` where its route does.
 
+use numpy::PyArray1;
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use antecedent::CounterfactualTransportOptions;
@@ -607,6 +609,11 @@ fn decision_json(result: &DecisionResult) -> Json {
     })
 }
 
+// The trial already owns contiguous columns. Joint routes reconstruct them
+// from the retained coordinate or chain bits only when requested.
+type DecisionParts<'a> = (Json, Option<Cow<'a, [f64]>>, Option<Vec<Cow<'a, [f64]>>>);
+type DrawArray = Py<PyArray1<f64>>;
+
 impl DecisionOutcome {
     const fn route(&self) -> &'static str {
         match self {
@@ -636,22 +643,26 @@ impl DecisionOutcome {
     }
 
     /// The summary; a result consumed from an artifact was published by no unit and has none.
-    fn summary(&self, live: bool) -> Json {
+    fn summary(&self, live: bool) -> DecisionParts<'_> {
         let chain_columns = |chain: &antecedent::analysis::propagation_chain::PropagationChain| {
             chain
                 .record()
                 .sources
                 .iter()
                 .take(2)
-                .map(|source| source.values.iter().copied().map(f64::from_bits).collect())
-                .collect::<Vec<Vec<f64>>>()
+                .map(|source| {
+                    Cow::Owned(
+                        source.values.iter().copied().map(f64::from_bits).collect::<Vec<_>>(),
+                    )
+                })
+                .collect::<Vec<_>>()
         };
         let (decision, program, calibration, effect, predictive, fit) = match self {
             Self::TrialEffect(result) => (
                 &result.decision,
                 result.lowered_program_identity,
                 result.calibration,
-                Some(result.effect_draws.clone()),
+                Some(Cow::Borrowed(result.effect_draws.as_slice())),
                 None,
                 Json::Null,
             ),
@@ -660,7 +671,13 @@ impl DecisionOutcome {
                 result.lowered_program_identity,
                 result.calibration,
                 None,
-                Some(result.predictive_draws.to_vec()),
+                Some(
+                    result
+                        .predictive_draws
+                        .iter()
+                        .map(|column| Cow::Borrowed(column.as_slice()))
+                        .collect(),
+                ),
                 Json::Null,
             ),
             Self::JointEffect(result) => (
@@ -671,7 +688,7 @@ impl DecisionOutcome {
                     .fit
                     .draws
                     .column("effect.target")
-                    .map(|column| result.fit.draws.coordinate(column)),
+                    .map(|column| Cow::Owned(result.fit.draws.coordinate(column))),
                 None,
                 json!({
                     "target_effect_mean": result.fit.target_effect_mean,
@@ -692,7 +709,7 @@ impl DecisionOutcome {
                 }),
             ),
         };
-        json!({
+        let metadata = json!({
             "route": self.route(),
             "program_identity": program.to_hex(),
             "decision_program_identity": decision.lowered_program_identity.to_hex(),
@@ -704,10 +721,9 @@ impl DecisionOutcome {
                 antecedent::Measurement::without_unit()
             }),
             "decision": decision_json(&decision.decision),
-            "effect_draws": effect,
-            "predictive_draws": predictive,
             "fit": fit,
-        })
+        });
+        (metadata, effect, predictive)
     }
 }
 
@@ -785,7 +801,27 @@ impl TransportDecisionResultNative {
 
     /// Draws, decision, identities and calibration label, as JSON.
     fn summary_json(&self) -> String {
-        self.inner.summary(self.live).to_string()
+        let (mut metadata, effect, predictive) = self.inner.summary(self.live);
+        metadata["effect_draws"] = json!(effect);
+        metadata["predictive_draws"] = json!(predictive);
+        metadata.to_string()
+    }
+
+    /// Keep dense draw columns out of the JSON metadata on the Python read path.
+    fn summary_arrays(
+        &self,
+        py: Python<'_>,
+    ) -> (String, Option<DrawArray>, Option<Vec<DrawArray>>) {
+        let (metadata, effect, predictive) = self.inner.summary(self.live);
+        let array = |column: Cow<'_, [f64]>| match column {
+            Cow::Borrowed(values) => PyArray1::from_slice(py, values).unbind(),
+            Cow::Owned(values) => PyArray1::from_vec(py, values).unbind(),
+        };
+        (
+            metadata.to_string(),
+            effect.map(array),
+            predictive.map(|columns| columns.into_iter().map(array).collect()),
+        )
     }
 
     /// The propagation chain the decision read: `(parts, refusal)`.

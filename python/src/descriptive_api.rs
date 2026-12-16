@@ -220,10 +220,19 @@ fn transform_raw_arms(
 /// a missing outcome stays missing. Handed to an external learner as the outcome column.
 #[pyfunction]
 #[allow(clippy::needless_pass_by_value)]
-fn exceedance_outcome(outcome: Vec<f64>, thresholds: Vec<f64>) -> Vec<Vec<f64>> {
+fn exceedance_outcome(
+    py: Python<'_>,
+    outcome: Vec<f64>,
+    thresholds: Vec<f64>,
+) -> Vec<Bound<'_, numpy::PyArray1<f64>>> {
     thresholds
         .into_iter()
-        .map(|threshold| antecedent::estimate::exceedance_indicator(&outcome, threshold))
+        .map(|threshold| {
+            numpy::PyArray1::from_vec(
+                py,
+                antecedent::estimate::exceedance_indicator(&outcome, threshold),
+            )
+        })
         .collect()
 }
 

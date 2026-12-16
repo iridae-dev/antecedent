@@ -124,7 +124,7 @@ class ScoreResumeUnavailable(ScoreResumeRefusal, RecalcUnavailable):
     """
 
 
-def _row_id_array(ids: Sequence[int]) -> NDArray[np.uint64]:
+def _row_id_array(ids: Sequence[int] | NDArray[np.uint64]) -> NDArray[np.uint64]:
     """Row ids as ``uint64``. A value past ``2**32 - 1`` is not narrowed."""
     return np.asarray(ids, dtype=np.uint64)
 
@@ -346,7 +346,7 @@ class CellSession:
         columns = self._handle.score_columns()
         if columns is None:
             return None
-        return {arm: np.asarray(values, dtype=np.float64) for arm, values in columns}
+        return dict(columns)
 
     def _arguments(
         self, request: CellRequest, run: Execution
@@ -542,10 +542,7 @@ class ScoreResumeSession:
 
     def score_columns(self) -> dict[int, NDArray[np.float64]]:
         """The frozen scores by cell mask (by arm for a cross-fit table)."""
-        return {
-            arm: np.asarray(values, dtype=np.float64)
-            for arm, values in self._handle.score_columns()
-        }
+        return dict(self._handle.score_columns())
 
     # -- the supported operation --
 

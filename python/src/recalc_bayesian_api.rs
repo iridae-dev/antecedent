@@ -290,9 +290,15 @@ impl PyBayesianSession {
             ),
         }
     }
-    fn effect_draws(&self) -> Option<Vec<f64>> {
-        let posterior = self.inner.posterior()?;
-        posterior.draws.column(posterior.effect_column()?).ok().map(<[f64]>::to_vec)
+    fn effect_draws<'py>(
+        &self,
+        py: Python<'py>,
+    ) -> PyResult<Option<Bound<'py, pyo3::types::PyTuple>>> {
+        self.inner
+            .posterior()
+            .and_then(|posterior| posterior.draws.column(posterior.effect_column()?).ok())
+            .map(|values| pyo3::types::PyTuple::new(py, values))
+            .transpose()
     }
     #[pyo3(signature=(*,seed=1,threads=None,cancel=None))]
     fn export_result(
