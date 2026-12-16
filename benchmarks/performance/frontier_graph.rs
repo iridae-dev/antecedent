@@ -31,6 +31,8 @@ mod indexing {
 }
 mod ges_conversion;
 mod orientation;
+#[cfg(test)]
+mod pcmci_plus;
 include!("dag_helpers.rs");
 use orientation::*;
 fn node(i: usize) -> NodeRef {

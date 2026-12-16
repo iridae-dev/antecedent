@@ -54,3 +54,21 @@ fn main() {
         }
     }
 }
+
+#[test]
+fn sorted_crps_preserves_stable_breakpoint_order() {
+    let atoms = [(-1.0, 0.125), (-0.0, 0.125), (0.0, 0.25), (1.0, 0.1), (1.0, 0.4)];
+    for y in [-2.0, -0.0, 0.0, 0.5, 1.0, 1.5] {
+        let mut points = atoms.to_vec();
+        points.push((y, 0.0));
+        points.sort_by(|a, b| f64::total_cmp(&a.0, &b.0));
+        let mut cumulative = 0.0_f64;
+        let mut expected = 0.0;
+        for pair in points.windows(2) {
+            cumulative += pair[0].1;
+            let indicator = if pair[0].0 >= y { 1.0 } else { 0.0 };
+            expected += (pair[1].0 - pair[0].0) * (cumulative - indicator).powi(2);
+        }
+        assert_eq!(crps_weighted_atoms(&atoms, y).to_bits(), expected.to_bits());
+    }
+}

@@ -68,3 +68,17 @@ fn main() {
         }
     }
 }
+
+#[test]
+fn repeated_clamp_keeps_the_last_value_and_signed_zero_in_the_drift() {
+    let ctx = ExecutionContext::production_default(7);
+    let at = |time, value| TimedClamp { time, clamps: vec![Clamp { variable: 0, value }] };
+    let actions = [at(0., 2.), at(0., -0.), at(0.5, 1.)];
+    let out = integrate(&[2., 0.], &[0., 0.5, 1.], &actions, OdePolicy::default(), &ctx, |v| {
+        assert!(v[0].to_bits() == (-0.0_f64).to_bits() || v[0].to_bits() == 1.0_f64.to_bits());
+        Ok(vec![3., v[0]])
+    })
+    .unwrap();
+    assert_eq!(out.states[0][0].to_bits(), (-0.0_f64).to_bits());
+    assert_eq!(out.states[1][0].to_bits(), 1.0_f64.to_bits());
+}

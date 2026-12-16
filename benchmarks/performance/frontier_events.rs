@@ -33,6 +33,44 @@ fn poll(ctx: &ExecutionContext) -> Result<(), EventError> {
 }
 mod kernel {
     include!("events_body.rs");
+
+    #[test]
+    fn periodic_fit_still_refuses_after_iteration_limit() {
+        let ctx = ExecutionContext::production_default(17);
+        let mut work = Work::new(&ctx);
+        let h = EventHistory {
+            catalog: (0..8).collect(),
+            events: (0..2048)
+                .map(|i| Arrival { kind: i % 8, time: i as f64 * 0.25 + 0.01 })
+                .collect(),
+            left: vec![Arrival { kind: 0, time: -1.0 }],
+            window: EventWindow { start: 0.0, end: 512.0 },
+        };
+        let spec = HawkesFitSpec {
+            decay: (0..64).map(|i| 0.7 + i as f64 * 0.003).collect(),
+            column_cap: 0.8,
+            iterations: 2000,
+        };
+        assert!(matches!(
+            fit(&h, &spec, &mut work),
+            Err(EventError::Fit("optimizer iteration limit"))
+        ));
+    }
+
+    #[test]
+    fn shared_rate_preserves_tiny_compensator_increments() {
+        let h = EventHistory {
+            catalog: vec![0, 1],
+            events: vec![],
+            left: vec![Arrival { kind: 0, time: 0.0 }],
+            window: EventWindow { start: 0., end: 1. },
+        };
+        let mut state = HistoryState::at(&h, &[1.2; 4], 0.0, &h.left);
+        let mut integral = [0.; 4];
+        state.advance(1e-200, &mut integral);
+        let expected = 1.2 * -(-1.2_f64 * 1e-200).exp_m1() / 1.2;
+        assert_eq!(integral.map(f64::to_bits), [expected, 0., expected, 0.].map(f64::to_bits));
+    }
     pub fn run() {
         use super::black_box;
         let filter = std::env::args().nth(1).unwrap_or_default();
@@ -93,7 +131,7 @@ mod kernel {
                     println!("{:?}", g.iter().map(|x| x.to_bits()).collect::<Vec<_>>());
                     if n <= 8 {
                         let spec = HawkesFitSpec { decay, column_cap: 0.8, iterations: 2000 };
-                        time!("fit", 2, fit(black_box(&h), &spec, &mut w));
+                        time!("fit", 2, fit(black_box(&h), &spec, &mut w).unwrap());
                     }
                 }
             }

@@ -2,6 +2,30 @@
 use antecedent_stats::{gram, measurement_error::MeasurementErrorError};
 mod model {
     include!("latent_body.rs");
+
+    #[test]
+    fn maximum_sum_start_keeps_the_declared_order() {
+        let codes = [15; 64];
+        let data = LatentClassData {
+            codings: &codes,
+            units: 1,
+            coding_count: 64,
+            categories: 16,
+            latent_levels: 8,
+        };
+        let layout = Layout { j: 8, c: 16, k: 64, slots: 64, pinned: None };
+        let row = sum_score_start(&data, &layout);
+        let reference: Vec<_> = (0..8)
+            .map(|l| {
+                let d = 7.0 - l as f64;
+                (-(d * d) / (2.0 * 0.3 * 0.3)).exp() + 1e-6
+            })
+            .collect();
+        let sum: f64 = reference.iter().sum();
+        assert!(
+            row.into_iter().map(f64::to_bits).eq(reference.iter().map(|x| (x / sum).to_bits()))
+        );
+    }
     pub fn run() {
         use std::hint::black_box;
         let filter = std::env::args().nth(1).unwrap_or_default();
@@ -64,16 +88,16 @@ mod model {
                 (a.pi, a.theta)
             });
             measure!("expect", 20, e_step(black_box(&data), &layout, &p, &mut r).to_bits());
-            if !filter.is_empty() && filter == "expect" || filter.is_empty() {
-                println!("{r:?}");
+            if format!("{label}-expect").contains(&filter) {
+                println!("{:?}", r.iter().map(|x| x.to_bits()).collect::<Vec<_>>());
             }
             let fit = run_em(&data, &layout, start, &settings);
             measure!("errors", 4, standard_errors(black_box(&data), &layout, &fit));
-            measure!(
-                "fit",
-                1,
-                fit_latent_class(black_box(&data), &constraints, &settings).unwrap()
-            );
+            measure!("fit", 1, {
+                let report = fit_latent_class(black_box(&data), &constraints, &settings).unwrap();
+                assert!(report.converged && report.standard_errors.is_some());
+                report
+            });
         }
     }
 }

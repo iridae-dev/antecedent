@@ -56,3 +56,14 @@ fn main() {
         }
     }
 }
+
+#[test]
+fn sparse_and_dense_donor_ids_preserve_first_noise_and_order() {
+    let w = [1., 3., 1., 2., 5., 4.];
+    let q = [2., 0., 1., 0., 3., 5.];
+    let d = [3., 1., 7., 100., 200., 300.];
+    let ids = [4usize, 2, 9, 4, 9, 2];
+    let check = |ids: &[usize]| abadie_imbens_standard_error(&w, ids, &q, &d).unwrap().to_bits();
+    assert_eq!(check(&ids), check(&ids.map(|i| usize::MAX - 10 + i)));
+    assert!(abadie_imbens_standard_error(&[f64::NAN], &[0], &[1.], &[1.]).is_none());
+}
