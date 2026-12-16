@@ -200,6 +200,7 @@ pub struct Transition {
 /// One HMC transition from `position` (log density `logp`, gradient `gradient`), updating all
 /// three in place when the proposal is accepted. The executed step is `step` jittered by a
 /// uniform factor in `[0.8, 1.2]`.
+#[allow(clippy::ptr_arg, reason = "retain the public transition function pointer signature")]
 pub fn transition(
     position: &mut Vec<f64>,
     logp: &mut f64,
@@ -209,38 +210,80 @@ pub fn transition(
     target: &GradientTarget<'_>,
     rng: &mut CausalRng,
 ) -> Result<Transition, MetropolisError> {
-    let dim = position.len();
+    let mut scratch = vec![0.0; 2 * position.len()];
+    transition_with_scratch::<0, _>(
+        position,
+        logp,
+        gradient,
+        step,
+        leapfrog_steps,
+        target,
+        rng,
+        &mut scratch,
+    )
+}
+
+// Proposal and momentum are private to the chain. Rejections leave the
+// current state untouched, so the same storage can serve every trajectory.
+#[inline]
+#[allow(clippy::too_many_arguments, reason = "transition inputs plus reusable chain storage")]
+fn transition_with_scratch<
+    const N: usize,
+    F: Fn(&[f64]) -> Option<(f64, Vec<f64>)> + Sync + ?Sized,
+>(
+    position: &mut [f64],
+    logp: &mut f64,
+    gradient: &mut Vec<f64>,
+    step: f64,
+    leapfrog_steps: u32,
+    target: &F,
+    rng: &mut CausalRng,
+    scratch: &mut [f64],
+) -> Result<Transition, MetropolisError> {
+    let dim = if N == 0 { position.len() } else { N };
+    let scratch = &mut scratch[..2 * dim];
+    let (q, p) = scratch.split_at_mut(dim);
+    q.copy_from_slice(position);
     let step = step * (0.8 + 0.4 * rng.next_f64());
-    let momentum: Vec<f64> = (0..dim).map(|_| standard_normal(rng)).collect();
-    let kinetic = 0.5 * momentum.iter().map(|p| p * p).sum::<f64>();
-    let mut q = position.clone();
-    let mut p = momentum;
-    let mut grad = gradient.clone();
+    for pi in &mut *p {
+        *pi = standard_normal(rng);
+    }
+    let kinetic = 0.5 * p.iter().map(|p| p * p).sum::<f64>();
     let mut proposal_logp = *logp;
-    for (pi, gi) in p.iter_mut().zip(&grad) {
+    let mut proposal_gradient = [0.0; N];
+    let mut dynamic_gradient = None;
+    for (pi, gi) in p.iter_mut().zip(gradient.iter()) {
         *pi += 0.5 * step * gi;
     }
     let mut diverged = false;
     for leap in 0..leapfrog_steps {
-        for (qi, pi) in q.iter_mut().zip(&p) {
+        for (qi, pi) in q.iter_mut().zip(p.iter()) {
             *qi += step * pi;
         }
-        let Some((value, next)) = target(&q) else {
+        let Some((value, next)) = target(q) else {
             diverged = true;
             break;
         };
         if value.is_nan() || value == f64::INFINITY || next.len() != dim {
             return Err(MetropolisError::Invalid("nonfinite target"));
         }
-        if !value.is_finite() || next.iter().any(|g| !g.is_finite()) {
+        // Copy small gradients immediately so an inlined target's temporary
+        // Vec can be eliminated. Wider targets move only the final Vec.
+        if N != 0 {
+            proposal_gradient.copy_from_slice(&next);
+        }
+        let g = if N == 0 { next.as_slice() } else { &proposal_gradient };
+        if !value.is_finite() || g.iter().any(|g| !g.is_finite()) {
             diverged = true;
             break;
         }
         proposal_logp = value;
-        grad = next;
         let factor = if leap + 1 == leapfrog_steps { 0.5 } else { 1.0 };
-        for (pi, gi) in p.iter_mut().zip(&grad) {
+        for (pi, gi) in p.iter_mut().zip(g) {
             *pi += factor * step * gi;
+        }
+        if N == 0 && leap + 1 == leapfrog_steps {
+            dynamic_gradient = Some(next);
         }
     }
     let energy_error = if diverged {
@@ -255,9 +298,13 @@ pub fn transition(
     let accept_prob = energy_error.exp().min(1.0);
     let accepted = rng.next_f64() < accept_prob;
     if accepted {
-        *position = q;
+        position.copy_from_slice(q);
         *logp = proposal_logp;
-        *gradient = grad;
+        if let Some(next) = dynamic_gradient {
+            *gradient = next;
+        } else if N != 0 {
+            gradient.copy_from_slice(&proposal_gradient);
+        }
     }
     Ok(Transition { accepted, accept_prob })
 }
@@ -266,12 +313,17 @@ pub fn transition(
 /// offset of standard deviation `spread` (a start outside the support is redrawn at most 64
 /// times, then the target is refused). Chains run under `ctx.parallelism`; the lowest-index
 /// failure is reported.
-pub fn sample_gradient_hmc_dispersed_parallel(
+///
+/// A concrete target lets the compiler inline the gradient evaluation for small
+/// models. A borrowed [`GradientTarget`] is also accepted.
+pub fn sample_gradient_hmc_dispersed_parallel<
+    F: Fn(&[f64]) -> Option<(f64, Vec<f64>)> + Sync + ?Sized,
+>(
     center: &[f64],
     spread: f64,
     options: GradientHmcOptions,
     ctx: &ExecutionContext,
-    target: &GradientTarget<'_>,
+    target: &F,
 ) -> Result<MetropolisDraws, MetropolisError> {
     let p = center.len();
     if p == 0
@@ -308,13 +360,13 @@ pub fn sample_gradient_hmc_dispersed_parallel(
     Ok(MetropolisDraws { samples, accepted })
 }
 
-fn run_chain(
+fn run_chain<F: Fn(&[f64]) -> Option<(f64, Vec<f64>)> + Sync + ?Sized>(
     chain: usize,
     center: &[f64],
     spread: f64,
     options: GradientHmcOptions,
     ctx: &ExecutionContext,
-    target: &GradientTarget<'_>,
+    target: &F,
 ) -> Result<(Vec<f64>, usize), MetropolisError> {
     let p = center.len();
     let mut rng =
@@ -339,6 +391,15 @@ fn run_chain(
     let mut adaptation = StepAdaptation::new(options.initial_step, options.target_accept);
     let mut step = options.initial_step;
     let mut samples = Vec::with_capacity(p * options.draws);
+    let mut scratch = vec![0.0; 2 * p];
+    // Dispatch once per chain. Zero selects the runtime-width kernel.
+    let advance = match p {
+        1 => transition_with_scratch::<1, _>,
+        2 => transition_with_scratch::<2, _>,
+        3 => transition_with_scratch::<3, _>,
+        4 => transition_with_scratch::<4, _>,
+        _ => transition_with_scratch::<0, _>,
+    };
     let mut acceptance = 0_usize;
     for iteration in 0..options.warmup + options.draws {
         if ctx.cancellation.is_cancelled() {
@@ -349,7 +410,7 @@ fn run_chain(
         } else if iteration < options.warmup {
             step = adaptation.step;
         }
-        let outcome = transition(
+        let outcome = advance(
             &mut q,
             &mut logp,
             &mut gradient,
@@ -357,6 +418,7 @@ fn run_chain(
             options.leapfrog_steps,
             target,
             &mut rng,
+            &mut scratch,
         )?;
         if iteration < options.warmup {
             adaptation.update(outcome.accept_prob);
@@ -1005,6 +1067,57 @@ fn run_tempered_chain(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn small_hmc_trajectories_match_dynamic_width_bit_for_bit() {
+        fn check<const N: usize>() {
+            let ctx = ExecutionContext::for_tests(37);
+            let mut rng = ctx.rng.stream(1);
+            let mut reference_rng = ctx.rng.stream(1);
+            let mut q = vec![0.25; N];
+            let (mut logp, mut grad) = unit_normal(&q).unwrap();
+            let (mut expected_q, mut expected_logp, mut expected_grad) =
+                (q.clone(), logp, grad.clone());
+            let mut scratch = vec![f64::NAN; 2 * N];
+            for step in [0.2, 1.8, 100.0, 0.1] {
+                for leaps in [1, 2, 5] {
+                    let actual = transition_with_scratch::<N, _>(
+                        &mut q,
+                        &mut logp,
+                        &mut grad,
+                        step,
+                        leaps,
+                        &unit_normal,
+                        &mut rng,
+                        &mut scratch,
+                    )
+                    .unwrap();
+                    let expected = transition(
+                        &mut expected_q,
+                        &mut expected_logp,
+                        &mut expected_grad,
+                        step,
+                        leaps,
+                        &unit_normal,
+                        &mut reference_rng,
+                    )
+                    .unwrap();
+                    assert_eq!(actual.accepted, expected.accepted);
+                    assert_eq!(actual.accept_prob.to_bits(), expected.accept_prob.to_bits());
+                    assert_eq!(logp.to_bits(), expected_logp.to_bits());
+                    for (a, b) in q.iter().chain(&grad).zip(expected_q.iter().chain(&expected_grad))
+                    {
+                        assert_eq!(a.to_bits(), b.to_bits());
+                    }
+                }
+            }
+            assert_eq!(rng.next_f64().to_bits(), reference_rng.next_f64().to_bits());
+        }
+        check::<1>();
+        check::<2>();
+        check::<3>();
+        check::<4>();
+    }
 
     /// A strongly correlated Gaussian is sampled with the right mean and variance.
     #[test]
