@@ -490,6 +490,35 @@ pub(super) fn exact_exposure_probabilities(
     Ok(Some(probabilities))
 }
 
+// Distinct non-own blocks with unit contributions have one group
+// of size d. Preserve the existing work quote: d+1 exchangeable splits
+// or twice the sum 1..=d for independent assignments.
+fn simple_cost(
+    unit: usize,
+    edges: &[(usize, f64)],
+    blocks: &Blocks<'_>,
+    mapping: &ExposureMapping,
+    exchangeable: bool,
+) -> Option<(u64, u64)> {
+    let mut ids = [0; 32];
+    if edges.is_empty()
+        || edges.len() > ids.len()
+        || matches!(mapping, ExposureMapping::WeightedNeighborExposure)
+    {
+        return None;
+    }
+    let own = blocks.block_of[unit];
+    for (i, &(source, _)) in edges.iter().enumerate() {
+        let id = blocks.block_of[source];
+        if id == own || ids[..i].contains(&id) {
+            return None;
+        }
+        ids[i] = id;
+    }
+    let d = edges.len() as u64;
+    Some((d + 1, if exchangeable { d + 1 } else { d * (d + 1) }))
+}
+
 /// The largest exact-law state bound over the units and the logical work of the exact law of
 /// every unit; `None` when some neighbourhood exceeds [`STATE_CAP`].
 pub(super) fn exact_law_cost(
@@ -501,19 +530,25 @@ pub(super) fn exact_law_cost(
     let exchangeable = matches!(blocks.law, BlockLaw::Exchangeable { .. });
     let (mut largest, mut work) = (1_u64, 0_u64);
     for (unit, edges) in incoming.iter().enumerate() {
-        let neighbourhood = Neighbourhood::new(unit, edges, &blocks, mapping);
-        let bound = neighbourhood.state_bound(exchangeable);
-        if bound > STATE_CAP {
-            return Ok(None);
-        }
+        let (bound, updates) =
+            if let Some(cost) = simple_cost(unit, edges, &blocks, mapping, exchangeable) {
+                cost
+            } else {
+                let neighbourhood = Neighbourhood::new(unit, edges, &blocks, mapping);
+                let bound = neighbourhood.state_bound(exchangeable);
+                if bound > STATE_CAP {
+                    return Ok(None);
+                }
+                (bound, neighbourhood.state_updates(exchangeable))
+            };
+
         largest = largest.max(bound);
         // Every state update is one ordered-map operation of logarithmic cost; the
         // neighbourhood's edges are grouped once.
         let degree = u64::try_from(edges.len()).unwrap_or(u64::MAX);
         let log_states = u64::from(64 - bound.leading_zeros());
         // One more for the unit's own probability.
-        let unit_work = neighbourhood
-            .state_updates(exchangeable)
+        let unit_work = updates
             .saturating_mul(log_states)
             .saturating_add(degree.saturating_mul(u64::from(64 - degree.max(1).leading_zeros())))
             .saturating_add(1);

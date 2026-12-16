@@ -22,3 +22,7 @@ Baseline 8e551259a1. The [native measurements](native-results.md) put the 10,000
 | **4. convolve Bernoulli neighbor counts in place** | | | |
 | independent-0 | 44805 | 4994 | 8.97× |
 | independent-1 | 43557 | 5472 | 7.96× |
+| **5. quote small distinct neighbor laws without allocation** | | | |
+| count-quote | 1946 | 590 | 3.30× |
+| count-0 | 4552 | 2731 | 1.67× |
+| count-1 | 4602 | 2811 | 1.64× |
