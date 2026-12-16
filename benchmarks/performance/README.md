@@ -2,7 +2,7 @@
 
 The Antecedent 3.2.0 benchmark reference records latency, process memory, and allocation activity for complete workflows, scientific procedures, compiler stages, algorithms, and kernels. The reports give input sizes, measured stages, timings and ranges, and scientific output checks. The [coverage audit](coverage.md) records which parts of each capability have published measurements.
 
-The [ordered kernel sweep](kernel-sweep.md) compares twelve numerical optimizations with the starting build and includes a reproducible bitwise parity check.
+The [ordered kernel sweep](kernel-sweep.md) covers 22 optimization commits, 16 full Bayesian fit configurations, hardware throughput controls and reproducible bitwise parity checks.
 
 | Reference suite | Published cells | Measurement scope |
 | --- | ---: | --- |

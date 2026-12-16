@@ -1,6 +1,51 @@
 # Ordered kernel sweep
 
-Starting point `d3e5a66c28`, Apple arm64, rustc 1.97.1. Each row compares
+## Combined results for complete fits
+
+All 16 measured configurations used less median process CPU time.
+Weighted logit fits were 2.60–5.86× faster and weighted Gaussian fits
+were 1.91–3.97× faster on this metric. The largest absolute saving was
+220 ms per fresh 20,003 × 64 logit fit. These comparisons include all
+solver iterations and 64 draws. The surrounding Python and analysis
+compiler routes are outside the timed interval.
+
+The [paired measurements](kernel-combined-samples.csv) compare the
+original `d3e5a66c28` with `a9cdbebd8a` using the [full Bayesian fit
+procedure](#complete-bayesian-fits). Each figure is the median of eight
+calls. The CPU and wall columns are separate medians in milliseconds.
+The speedup column uses process CPU time. Concurrent work caused large
+swings in elapsed time, so wall ratios should not be extrapolated to a
+dedicated machine.
+
+| Fit | Rows × columns | Workspace | CPU before → after | Speedup | Wall before → after |
+| --- | --- | --- | ---: | ---: | ---: |
+| Logit | 20,003 × 8 | Fresh | 18.45 → 7.09 | 2.60× | 24.93 → 7.32 |
+| Logit | 20,003 × 8 | Reused | 18.73 → 6.96 | 2.69× | 55.08 → 6.96 |
+| Logit | 20,003 × 32 | Fresh | 99.96 → 28.21 | 3.54× | 328.52 → 42.95 |
+| Logit | 20,003 × 32 | Reused | 102.30 → 27.30 | 3.75× | 279.69 → 80.17 |
+| Logit | 20,003 × 64 | Fresh | 286.17 → 66.10 | 4.33× | 800.56 → 182.96 |
+| Logit | 20,003 × 64 | Reused | 279.87 → 72.07 | 3.88× | 607.66 → 208.32 |
+| Logit | 1,025 × 97 | Fresh | 73.71 → 12.59 | 5.86× | 162.61 → 16.42 |
+| Logit | 1,025 × 97 | Reused | 68.40 → 12.95 | 5.28× | 138.91 → 43.82 |
+| Gaussian | 20,003 × 8 | Fresh | 6.42 → 2.54 | 2.53× | 13.08 → 2.54 |
+| Gaussian | 20,003 × 8 | Reused | 5.09 → 2.40 | 2.12× | 6.80 → 2.75 |
+| Gaussian | 20,003 × 32 | Fresh | 30.51 → 11.08 | 2.75× | 56.50 → 24.84 |
+| Gaussian | 20,003 × 32 | Reused | 17.87 → 9.35 | 1.91× | 45.22 → 35.39 |
+| Gaussian | 20,003 × 64 | Fresh | 88.28 → 25.35 | 3.48× | 227.53 → 92.33 |
+| Gaussian | 20,003 × 64 | Reused | 36.29 → 17.10 | 2.12× | 103.88 → 45.70 |
+| Gaussian | 1,025 × 97 | Fresh | 11.00 → 2.77 | 3.97× | 29.98 → 2.77 |
+| Gaussian | 1,025 × 97 | Reused | 4.51 → 2.03 | 2.22× | 5.98 → 2.86 |
+
+The baseline and final binaries agreed on all 16 fit records. Each
+executable also compared every timed fit with its own warm-up. The
+[separate kernel comparison](#differential-check) covers outputs and
+refusals outside these fits. The [throughput controls](#throughput-controls-and-inverse-updates)
+give local references for memory stores and arithmetic. They cannot
+establish a universal speed limit for the engine.
+
+## Individual kernel measurements
+
+Starting point `d3e5a66c28`, Apple arm64, rustc 1.97.1. Unless labeled otherwise, each row compares
 the starting executable with the build at that change. Times are median
 nanoseconds per call across seven batches of at least 15 ms, baseline first.
 These are warm single-process kernel measurements, not application speedups
