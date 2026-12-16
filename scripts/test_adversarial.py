@@ -173,6 +173,11 @@ class AdversarialCheckTest(unittest.TestCase):
             with self.subTest(output):
                 self.assertEqual(adversarial._outcomes("aeneas", output, 1, [name]), {name: outcome})
         self.assertEqual(adversarial._outcomes("lean", "", 0, [name]), {name: "passed"})
+        proof_failure = "AntecedentRust/Framing.lean:5:2: error: unsolved goals"
+        for extra in ("Other.lean:2:1: error: unsolved goals", "error: build failed"):
+            self.assertEqual(adversarial._outcomes("aeneas", proof_failure + "\n" + extra, 1, [name]),
+                             {name: "not run"})
+        self.assertEqual(adversarial._outcomes("aeneas", proof_failure, 0, [name]), {name: "not run"})
 
 
     def test_pytest_requires_the_selected_assertion_and_a_consistent_exit(self):
@@ -212,6 +217,7 @@ class AdversarialCheckTest(unittest.TestCase):
 
     def test_runner_does_not_count_compile_skip_or_unrelated_failure(self):
         for output, code in [("error: could not compile", 101),
+                             ("test suite::target ... ok", 101),
                              ("test suite::target ... ignored", 0),
                              ("test suite::other ... FAILED", 101),
                              ("test suite::target ... FAILED", -1),

@@ -218,6 +218,8 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, ma
             return dict.fromkeys(names, "not run")
         if returncode not in (0, 101) or re.search(r"^error: could not compile", output, re.M):
             return dict.fromkeys(names, "not run")
+        if (returncode == 101) != any(status == "FAILED" for _, status in reports):
+            return dict.fromkeys(names, "not run")
         if any(outcome == "FAILED" and (not returncode or full.split("::")[-1] not in names)
                for full, outcome in reports):
             return dict.fromkeys(names, "not run")
@@ -264,15 +266,19 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, ma
             return dict.fromkeys(names, "failed")
         return absent
     result: dict[str, str] = {}
+    diagnostics = re.findall(r"^(\S+\.lean):\d+:\d+: error\S*: (.*)$", output, re.M)
+    global_error = bool(re.search(r"^error(?:\[.*?\])?:", output, re.M))
     for name in names:  # lake lean elaborates the module once its imports are built
         # Accept recognizable proof failures only. Build errors, failed imports
         # and unclassified diagnostics cannot establish a killed mutation.
         module = re.escape(name.replace(".", "/") + ".lean")
-        errors = re.findall(rf"^(?:\S*/)?{module}:\d+:\d+: error\S*: (.*)$", output, re.M)
+        errors = [message for path, message in diagnostics if re.fullmatch(rf"(?:\S*/)?{module}", path)]
+        other_errors = any(not re.fullmatch(rf"(?:\S*/)?{module}", path) for path, _ in diagnostics)
         unloaded = any(re.match(r"unknown module prefix|object file .* does not exist", error)
                        for error in errors)
-        result[name] = ("passed" if returncode == 0
-                        else "failed" if errors and not unloaded and all(
+        result[name] = ("passed" if returncode == 0 and not diagnostics and not global_error
+                        else "failed" if returncode != 0 and errors and not unloaded
+                        and not other_errors and not global_error and all(
                             re.search(r"unsolved goals|tactic .* failed|`[^`]+` made no progress", error, re.I)
                             for error in errors) else "not run")
     return result

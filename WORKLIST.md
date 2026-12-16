@@ -3862,6 +3862,7 @@ Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 - Progress: The decoder must refuse an unknown trust declaration for exactly that reason. Added a default-to-held mutant alongside post-validation corruption and a retained block label omission. All 40 new mutations resolve statically. Detection is still pending.
 - Progress: Cleared inherited switches for textual runs, refused colliding schema switches and moved result publication after checkout validation. The campaign rechecks its source at exit. Nineteen focused Python runner and schema tests passed, including token equivalence. The new disposable-checkout regression remains pending.
 - Progress: Added controls for diagnostic conflicts, posterior mass projection and export, conversion admission and stored receipt revalidation. Static planning and case validation resolved 695 cases and 487 mutations. Twenty-seven build-free runner, schema and execution-tool tests passed. Actual mutation execution remains outstanding.
+- Progress: The runner rejects mixed module errors, global errors, zero exits with proof diagnostics and Rust failure exits without failing tests. All 28 focused runner and execution tests passed.
 
 #### FA-13 Composition declaration and admission correspondence
 Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-14, FA-17, FA-18, FC-8 and FC-12 assurance
