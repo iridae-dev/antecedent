@@ -115,6 +115,43 @@ pub struct ConformalIntervalRecord {
     pub coverage_record: Option<CoverageRecord>,
 }
 
+// These synthetic identities depend only on the index and domain tag. Retain
+// at most 16,384 keys, in lazily populated blocks. No observations, user
+// keys, outcomes or laws are stored. Partial blocks use the scalar path.
+const BLOCK: usize = 64;
+struct KeyBlock {
+    keys: [ObservationKey; BLOCK],
+    encoded: Vec<u8>,
+}
+static BLOCKS: [std::sync::OnceLock<Box<KeyBlock>>; 256] =
+    [const { std::sync::OnceLock::new() }; 256];
+
+/// Deterministic observation keys for the fixed Gaussian split entry point.
+#[doc(hidden)]
+#[must_use]
+pub fn fixed_split_keys(rows: usize) -> Vec<ObservationKey> {
+    fn key(index: usize) -> ObservationKey {
+        ObservationKey::from_bytes(
+            antecedent_core::CanonicalWriter::new("antecedent.declared_law.calibration")
+                .word(index as u64)
+                .finish(),
+        )
+    }
+
+    let mut keys = Vec::with_capacity(rows);
+    for (i, slot) in BLOCKS.iter().take(rows / BLOCK).enumerate() {
+        let block = slot.get_or_init(|| {
+            let keys = std::array::from_fn(|j| key(i * BLOCK + j));
+            let mut out = InputCbor(Vec::with_capacity(BLOCK * 66));
+            out.digest_body(keys.iter().map(ObservationKey::as_bytes));
+            Box::new(KeyBlock { keys, encoded: out.0 })
+        });
+        keys.extend_from_slice(&block.keys);
+    }
+    keys.extend((keys.len()..rows).map(key));
+    keys
+}
+
 // The v1 identity preimages are definite-length CBOR tuples. A digest is
 // an array of 32 unsigned integers, *not* a byte string. Keep Serde for
 // all other fields and write these large fixed-width lists directly.
@@ -134,12 +171,40 @@ impl InputCbor {
         &mut self,
         rows: impl ExactSizeIterator<Item = &'a [u8; 32]>,
     ) -> Result<(), IoError> {
+        self.digest_header(rows.len())?;
+        self.digest_body(rows);
+        Ok(())
+    }
+
+    fn keys(&mut self, keys: &[ObservationKey]) -> Result<(), IoError> {
+        self.digest_header(keys.len())?;
+        let mut rest = keys;
+        for slot in BLOCKS.iter().take(keys.len() / BLOCK) {
+            let Some(block) = slot.get() else { break };
+            let (chunk, tail) = rest.split_at(BLOCK);
+            // Even when a fixed call populated the cache, ordinary records
+            // and replay may have unrelated keys. Verify every digest.
+            if chunk != block.keys {
+                break;
+            }
+            self.0.extend_from_slice(&block.encoded);
+            rest = tail;
+        }
+        self.digest_body(rest.iter().map(ObservationKey::as_bytes));
+        Ok(())
+    }
+
+    fn digest_header(&mut self, count: usize) -> Result<(), IoError> {
         // A definite array length and an unsigned integer share the same
         // argument encoding. Only the major type differs.
         let header = self.0.len();
-        self.field(rows.len())?;
+        self.field(count)?;
         self.0[header] |= 0x80;
-        self.0.reserve(rows.len().saturating_mul(66));
+        self.0.reserve(count.saturating_mul(66));
+        Ok(())
+    }
+
+    fn digest_body<'a>(&mut self, rows: impl Iterator<Item = &'a [u8; 32]>) {
         // A digest occupies two header bytes and one or two bytes per
         // integer. Reuse its exact encoding across consecutive equal rows.
         let mut encoded = [0_u8; 66];
@@ -160,7 +225,6 @@ impl InputCbor {
             }
             self.0.extend_from_slice(&encoded[..len]);
         }
-        Ok(())
     }
 }
 
@@ -192,7 +256,7 @@ impl ConformalIntervalRecord {
         out.0.push(0x80 | 7);
         out.field(target_to_wire(&self.target))?;
         out.field(&self.outcomes)?;
-        out.digests(self.calibration_keys.iter().map(ObservationKey::as_bytes))?;
+        out.keys(&self.calibration_keys)?;
         out.field(FitWire::from_fit(&self.fit))?;
         out.digests(self.calibration_law_digests.iter().map(SemanticDigest::as_bytes))?;
         out.digests(self.test_law_digests.iter().map(SemanticDigest::as_bytes))?;
@@ -985,6 +1049,20 @@ fn stored_premise(method: &ConformalMethod) -> &'static str {
 #[cfg(test)]
 mod input_encoding_tests {
     use super::*;
+
+    #[test]
+    fn cached_keys_preserve_partial_blocks_and_mixed_records() {
+        let mut keys = fixed_split_keys(BLOCKS.len() * BLOCK + 3);
+        for change in [None, Some(BLOCK + 13), Some(0)] {
+            if let Some(i) = change {
+                keys[i] = ObservationKey::from_bytes([7; 32]);
+            }
+            let mut out = InputCbor(Vec::new());
+            out.keys(&keys).unwrap();
+            let reference = keys.iter().map(ObservationKey::as_bytes).collect::<Vec<_>>();
+            assert!(out.0 == crate::to_cbor(&reference).unwrap());
+        }
+    }
 
     #[test]
     fn digest_arrays_match_serde_at_cbor_length_boundaries() {

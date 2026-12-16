@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory() as tmp:
         (here / "probe.rs").read_text()
         + code.replace(
             "antecedent_validate::conformal_interval::", "conformal_interval::"
-        )
+        ).replace("antecedent_io::conformal_interval_artifact::", "artifact::")
     )
     # Stats unit tests require a test-support core. Run them separately.
     stats = read("crates/antecedent-stats/src/conformal.rs")

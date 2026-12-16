@@ -134,3 +134,14 @@ Against d79378d0b2. The interval outcome publishes the lower bound alone. It use
 | fixed-1000 | 1504 | 1400 | 1.07× |
 | first-10000 | 2598 | 2472 | 1.05× |
 | fixed-10000 | 1335 | 1206 | 1.11× |
+
+## Reuse public key encodings
+
+Relative to ca77d86e83. Each lazily initialized block also retains at most 4,224 encoded bytes (under 1.6 MiB total for keys and bytes across all blocks). The question encoder compares every key before copying any cached block. A mismatch falls back to the original row encoder. All 17 tests passed, including a mixed record exceeding the cache limit.
+
+| Stage | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| first-1000 | 289 | 299 | 0.97× |
+| fixed-1000 | 1412 | 1134 | 1.25× |
+| first-10000 | 2498 | 2479 | 1.01× |
+| fixed-10000 | 1224 | 936 | 1.31× |

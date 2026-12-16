@@ -804,30 +804,6 @@ fn declaration_digest(declaration: &LawDeclaration) -> SemanticDigest {
     SemanticDigest::from_bytes(writer.finish())
 }
 
-// These synthetic identities depend only on the index and domain tag. Retain
-// at most 16,384 keys, in lazily populated blocks. No observations, user
-// keys, outcomes or laws are stored. Partial blocks use the scalar path.
-fn fixed_split_keys(rows: usize) -> Vec<ObservationKey> {
-    use std::sync::OnceLock;
-    const BLOCK: usize = 64;
-    static BLOCKS: [OnceLock<[ObservationKey; BLOCK]>; 256] = [const { OnceLock::new() }; 256];
-
-    fn key(index: usize) -> ObservationKey {
-        ObservationKey::from_bytes(
-            antecedent_core::CanonicalWriter::new("antecedent.declared_law.calibration")
-                .word(index as u64)
-                .finish(),
-        )
-    }
-
-    let mut keys = Vec::with_capacity(rows);
-    for (i, slot) in BLOCKS.iter().take(rows / BLOCK).enumerate() {
-        keys.extend_from_slice(slot.get_or_init(|| std::array::from_fn(|j| key(i * BLOCK + j))));
-    }
-    keys.extend((keys.len()..rows).map(key));
-    keys
-}
-
 // Admission and the declared metadata depend on a single law. Expand only
 // the ordered record fields used by the v1 program question.
 fn fixed_split_record(
@@ -837,7 +813,7 @@ fn fixed_split_record(
     alpha: f64,
 ) -> Result<ConformalIntervalRecord, ConformalIntervalError> {
     let n = outcomes.len();
-    let calibration_keys = fixed_split_keys(n);
+    let calibration_keys = antecedent_io::conformal_interval_artifact::fixed_split_keys(n);
     check_calibration_disjoint(&FitDeclaration::NotFitted, &calibration_keys)?;
     let test = std::slice::from_ref(law);
     let calibration = if n == 0 { &[][..] } else { test };
