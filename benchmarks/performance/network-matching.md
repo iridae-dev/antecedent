@@ -26,3 +26,6 @@ Baseline 8e551259a1. The [native measurements](native-results.md) put the 10,000
 | count-quote | 1946 | 590 | 3.30× |
 | count-0 | 4552 | 2731 | 1.67× |
 | count-1 | 4602 | 2811 | 1.64× |
+| **6. reuse exact exchangeable laws for identical weighted neighborhoods** | | | |
+| weighted-0 | 50623 | 958 | 52.84× |
+| weighted-1 | 46739 | 899 | 51.99× |

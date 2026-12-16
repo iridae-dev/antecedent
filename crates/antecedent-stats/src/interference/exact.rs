@@ -303,6 +303,17 @@ fn hypergeometric(population: usize, drawn: usize, treated: usize) -> Vec<(usize
 struct CountLaw {
     degree: Option<usize>,
     masses: Vec<(usize, f64)>,
+    previous: Option<ExchangeableResult>,
+}
+
+// Within this one design, mapping and requested level, block identities
+// carry no information under exchangeability. Compare every value bit,
+// including the edge-order denominator for weighted exposure.
+struct ExchangeableResult {
+    groups: Vec<(u64, usize)>,
+    own: u64,
+    denominator: u64,
+    probability: f64,
 }
 
 // With unit contributions the only keys are consecutive exact counts.
@@ -411,6 +422,22 @@ fn unit_probability(
                 }
                 return Some(p_own * probability);
             }
+            let denominator = match mapping {
+                ExposureMapping::WeightedNeighborExposure => {
+                    edges.iter().map(|edge| edge.1).sum::<f64>().to_bits()
+                }
+                ExposureMapping::NeighborFraction => edges.len() as u64,
+                _ => 0,
+            };
+            let groups =
+                || neighbourhood.others.iter().map(|(value, ids)| (value.to_bits(), ids.len()));
+            if let Some(last) = &count_law.previous
+                && last.own == neighbourhood.own_value.to_bits()
+                && last.denominator == denominator
+                && last.groups.iter().copied().eq(groups())
+            {
+                return Some(last.probability);
+            }
             // Given `r` treated others, every r-subset is equally likely: the split over value
             // groups has weight prod C(d_g, r_g), normalized within each `r`.
             let ln_choose = |n: usize, k: usize| ln_fact[n] - ln_fact[k] - ln_fact[n - k];
@@ -442,6 +469,12 @@ fn unit_probability(
                     probability += pmf[r] * (log_weight - normalizers[r]).exp();
                 }
             }
+            count_law.previous = Some(ExchangeableResult {
+                groups: groups().collect(),
+                own: neighbourhood.own_value.to_bits(),
+                denominator,
+                probability: p_own * probability,
+            });
         }
     }
     Some(p_own * probability)
