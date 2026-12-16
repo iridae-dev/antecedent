@@ -3521,6 +3521,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Where: identity inventory, shared collection laws, production adapters, bounded harnesses and scientific association proofs. Prefer pre-hash representations and retain the digest assumption.
 - Done when: independently check permutations, order, ties, multiplicity, empty collections, graph labels and isolated nodes, simultaneous changes, numerical policies, roles, coordinates and round trips where applicable. Detect omitted fields and wrong normalization. Repair defects, document reconstruction and demonstrate changed selectors reach the intended writers.
 - Progress: Independent comparisons cover selected families. Review of remaining families is open.
+- The compiler identity suite exposed a moved response query in the multi-coordinate posterior test. Retain the original for the independent estimator assertion and give the fixture a clone.
 - The legacy expected-evidence canonical form preserves repeated measurements, variable/value associations and joint versus separate availability under reordering. The focused Rust test passed independently.
 - Independently reran callback request and cyclic product tests. They check input framing, optional keys, signed zero, product order, program and solution changes, missing components and refused cycles.
 - Posterior restoration passes reordered nested objects and refuses all seven combinations of declaration, opaque payload and embedded identity changes with the retained expectation supplied. Focused pytest and Ruff passed.

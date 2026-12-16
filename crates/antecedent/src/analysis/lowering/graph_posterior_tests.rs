@@ -784,7 +784,7 @@ fn a_multi_coordinate_response_names_the_atom_operations_it_defers() {
             ]),
         });
         let study = tabular_study(
-            CausalQuery::Response(query),
+            CausalQuery::Response(query.clone()),
             tabular_posterior(false),
             InferenceMode::Frequentist,
             0,
