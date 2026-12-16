@@ -47,6 +47,10 @@ if family == "latent":
     extra.extend(["--extern", "antecedent_stats=target/release/libantecedent_stats.rlib"])
     s = read("crates/antecedent-stats/src/measurement_error/latent_class.rs")
     (dest / "latent_body.rs").write_text(s[s.index("use antecedent_core"):])
+if family == "ode":
+    s = read("crates/antecedent-model/src/continuous_cyclic.rs")
+    body = s[s.index("pub struct TimedClamp"):s.index("impl OdeSystem")] + s[s.index("fn validate_policy"):s.index("/// Admission bytes")]
+    (dest / "ode_body.rs").write_text(re.sub(r"^#\[serde.*", "", body, flags=re.M).replace(", Serialize, Deserialize", ""))
 main = dest / (family + ".rs")
 main.write_bytes((here / ("frontier_" + family + ".rs")).read_bytes())
 subprocess.run(["rustc", "--edition", "2024", "-O", "-C", "lto=thin", "-Adead_code", "-Aunused_imports", main,

@@ -104,3 +104,20 @@ The [repeated-coding probe](frontier_latent.rs) runs two starts per fit with see
 | ordinal-start | 947 | 370 | 2.56× |
 | shared-start | 2367 | 582 | 4.07× |
 | pinned-start | 1052 | 408 | 2.58× |
+
+## Continuous dynamics
+
+The [ODE probe](frontier_ode.rs) times four complete adaptive integrations including retention with a cheap cyclic drift. It uses 8, 128 and 512 variables and 2,049, 513 and 129 requested times respectively. Clamps include a signed zero, a mid-step action and replacement at an exact observation boundary. Reject uses rapid decay to exercise step rejection. The probe compares all times and states as binary64 bytes, derivative call counts and accepted and rejected steps. These cases measure the solver rather than the cost of a dense mechanism.
+
+| Workload | Before µs | After µs | Ratio |
+| --- | ---: | ---: | ---: |
+| **17. visit only active sustained clamps during ODE evaluations** | | | |
+| free-8 | 4941 | 4819 | 1.03× |
+| clamped-8 | 5174 | 5022 | 1.03× |
+| reject-8 | 5097 | 4935 | 1.03× |
+| free-128 | 12126 | 11549 | 1.05× |
+| clamped-128 | 12857 | 11509 | 1.12× |
+| reject-128 | 13726 | 12906 | 1.06× |
+| free-512 | 11332 | 10698 | 1.06× |
+| clamped-512 | 11999 | 10860 | 1.10× |
+| reject-512 | 16974 | 16050 | 1.06× |

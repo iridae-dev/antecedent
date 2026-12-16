@@ -199,7 +199,11 @@ where
         .acquire_serial_numerical_admission(u64::try_from(bytes).map_err(|_| invalid("ODE bytes"))?)
         .map_err(|e| EquilibriumError::Resource(e.to_string()))?;
     let mut state = initial.to_vec();
-    let mut clamped = vec![None; n];
+    // Values must retain their exact scheduled bits, including signed
+    // zero, even when adding a zero derivative changes the state sign.
+    let mut clamped = vec![0.0; n];
+    let mut installed = vec![false; n];
+    let mut active = Vec::new();
     // One stage point and one clamped copy serve every evaluation of every step.
     let mut stage = vec![0.0; n];
     let mut clamp_buffer = Vec::with_capacity(n);
@@ -217,7 +221,11 @@ where
         loop {
             while event_index < schedule.len() && schedule[event_index].time <= t {
                 for c in &schedule[event_index].clamps {
-                    clamped[c.variable] = Some(c.value);
+                    if !installed[c.variable] {
+                        installed[c.variable] = true;
+                        active.push(c.variable);
+                    }
+                    clamped[c.variable] = c.value;
                     state[c.variable] = c.value;
                 }
                 // A clamp changes the state and the drift; the carried first stage is stale.
@@ -255,15 +263,13 @@ where
             if t + h <= t {
                 return Err(EquilibriumError::Nonconvergence { residual: h });
             }
-            let any_clamped = clamped.iter().any(Option::is_some);
+
             let mut eval = |values: &[f64]| -> Result<Vec<f64>, EquilibriumError> {
-                let mut d = if any_clamped {
+                let mut d = if !active.is_empty() {
                     clamp_buffer.clear();
                     clamp_buffer.extend_from_slice(values);
-                    for (i, c) in clamped.iter().enumerate() {
-                        if let Some(v) = c {
-                            clamp_buffer[i] = *v;
-                        }
+                    for &i in &active {
+                        clamp_buffer[i] = clamped[i];
                     }
                     drift(&clamp_buffer)?
                 } else {
@@ -272,10 +278,8 @@ where
                 if d.len() != n || d.iter().any(|v| !v.is_finite()) {
                     return Err(invalid("ODE nonfinite derivative"));
                 }
-                for (i, c) in clamped.iter().enumerate() {
-                    if c.is_some() {
-                        d[i] = 0.0;
-                    }
+                for &i in &active {
+                    d[i] = 0.0;
                 }
                 Ok(d)
             };
