@@ -72,3 +72,32 @@ propagation chains, patient surrogates, intervention schedules, cohort
 decisions, longitudinal sensitivity, cyclic decisions, PAG identification
 and bridge transport decisions. Only the listed entry points are admitted.
 Functions that also execute a plan are excluded.
+
+### Runtime evidence for the common estimation entry
+
+With the focused optimized extension and the test helpers on PYTHONPATH,
+run the following from the repository root using the Python test environment.
+
+```sh
+python scripts/trace_preparation.py /tmp/studies.json -q -c python/pyproject.toml \
+    -p no:cacheprovider --import-mode=importlib \
+    $(rg -l 'ant\.prepare\(' python/tests/test_*.py | sort)
+python scripts/trace_preparation.py /tmp/other-studies.json -q -c python/pyproject.toml \
+    -p no:cacheprovider --import-mode=importlib \
+    python/tests/test_{temporal_design_queries,temporal_conditional_sustained,prepared_provider_lifecycle,provider_runtime,provider_native_envelope,temporal_admg_window,association_compiled}.py
+```
+
+The first selection at 1dd69a1b89 exercised 88 files and passed 1,755 tests.
+It returned 1,945 accepted preparations and 138 refused preparations. There
+were 2,357 successful estimates across 49 query classes, 162 refusals and
+27 exceptional exits. Preparation calls raising before returning a study
+are outside these counts. One prepared object may serve many estimates.
+
+The overlapping second selection passed 62 tests. It exercised successful
+estimates for the four classes without one in the first selection
+(`TwoArmExcursion`, `ProviderQuery`, `TemporalConditionalPulse` and
+`TemporalConditionalSustained`), plus association and seven more design classes. Together
+the selections exercised successful estimates across 61 distinct query
+class names. This count is independent of the 60 scientific index groups.
+Calls inside one-shot helpers are included. The trace alone cannot verify
+retention, scientific equivalence or repeat execution of an individual plan.
