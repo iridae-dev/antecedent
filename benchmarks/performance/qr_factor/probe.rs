@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+pub(crate) fn probe() {
+    use std::hint::black_box as bb;
+    let filter = std::env::args().nth(1).unwrap_or_default();
+    let scope = serial_scope();
+    let mut scratch = FactorScratch::new();
+    let mut bytes = Vec::new();
+    let mut check = |x: &[f64], n: usize, p: usize| {
+        let mut scales = vec![];
+        write_column_scales(x, n, p, &mut scales);
+        let qr = factor_equilibrated(x, n, p, &scales, scope, &mut FactorScratch::new()).unwrap();
+        for m in [&qr.matrix, &qr.q_coeff] {
+            for j in 0..m.ncols() {
+                for &v in m.col_as_slice(j) {
+                    bytes.extend(v.to_le_bytes());
+                }
+            }
+        }
+        let y: Vec<_> = (0..n).map(|i| (i as f64 * 1.52).cos()).collect();
+        let out = FaerBackend
+            .least_squares_coefficients_and_rss(x, n, p, &y)
+            .map(|(b, r)| (b.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), r.to_bits()));
+        let (rank, rc) = qr.rank_and_rcond(n);
+        println!(
+            "{n} {p} {:?} {:?} {rank} {:?} {out:?}",
+            qr.perm_forward,
+            qr.perm_inverse,
+            rc.map(f64::to_bits)
+        );
+    };
+    for (n, p, reps) in [
+        (32, 1, 4096),
+        (128, 1, 4096),
+        (1024, 1, 512),
+        (32, 2, 4096),
+        (128, 2, 2048),
+        (129, 2, 2048),
+        (1024, 2, 512),
+        (4096, 2, 128),
+        (1024, 5, 256),
+        (4097, 9, 48),
+        (2048, 24, 16),
+    ] {
+        let x: Vec<_> = (0..n * p)
+            .map(|k| {
+                let i = k % n;
+                let j = k / n;
+                let w = [0_f64, 1., 1., 2., 0., 3.][i % 6].sqrt();
+                if j == 0 { w } else { w * ((i + j * 13) as f64 * (1.71 + j as f64 * 0.19)).sin() }
+            })
+            .collect();
+        let y: Vec<_> = (0..n).map(|i| (i as f64 * 1.52).cos()).collect();
+        check(&x, n, p);
+        let mut scales = vec![];
+        write_column_scales(&x, n, p, &mut scales);
+        let gather = || Mat::<f64>::from_fn(n, p, |i, j| x[j * n + i] / scales[j]);
+        macro_rules! bench {
+            ($kind:expr,$body:expr) => {{
+                let label = format!("{}-{n}x{p}", $kind);
+                if label.contains(&filter) {
+                    let start = std::time::Instant::now();
+                    for _ in 0..reps {
+                        let _ = bb($body);
+                    }
+                    eprintln!("{label},{}", start.elapsed().as_micros());
+                }
+            }};
+        }
+        bench!("gather", bb(gather)());
+        bench!("factor", factor_equilibrated(bb(&x), n, p, &scales, scope, &mut scratch).unwrap());
+        bench!(
+            "solve",
+            FaerBackend.least_squares_coefficients_and_rss(bb(&x), n, p, bb(&y)).unwrap()
+        );
+        let label = format!("pivot-{n}x{p}");
+        if label.contains(&filter) {
+            let mut elapsed = std::time::Duration::ZERO;
+            for _ in 0..reps / 16 {
+                let mut matrices: Vec<_> = (0..16).map(|_| gather()).collect();
+                let start = std::time::Instant::now();
+                for matrix in &mut matrices {
+                    bb(pivoted_qr_in_place(bb(matrix.as_mut()), scope, &mut scratch).unwrap());
+                }
+                elapsed += start.elapsed();
+                bb(matrices);
+            }
+            eprintln!("{label},{}", elapsed.as_micros());
+        }
+    }
+    if filter.is_empty() {
+        for n in (1..=140).chain([255, 256, 257, 511, 512, 513, 1023, 1024, 1025, 4097]) {
+            for p in 1..=3 {
+                for mode in 0..10 {
+                    let x: Vec<_> = (0..n * p)
+                        .map(|k| {
+                            let i = k % n;
+                            let j = k / n;
+                            let u = (i as f64 * 0.991).sin();
+                            let v = ((k * k + 7) as f64 * 0.173).cos();
+                            match mode {
+                                0 => v,
+                                1 => 0.,
+                                2 => u,
+                                3 => u + v * 1e-12,
+                                4 => {
+                                    if j == 0 {
+                                        v
+                                    } else {
+                                        1.
+                                    }
+                                }
+                                5 => {
+                                    if i == j {
+                                        1.
+                                    } else {
+                                        -0.
+                                    }
+                                }
+                                6 => {
+                                    if j == 0 {
+                                        0.
+                                    } else {
+                                        v
+                                    }
+                                }
+                                7 => {
+                                    if j == 1 {
+                                        1e200 * v
+                                    } else {
+                                        1e-200 * u
+                                    }
+                                }
+                                8 => {
+                                    if i == 0 {
+                                        1.
+                                    } else {
+                                        1e-290 * v
+                                    }
+                                }
+                                _ => {
+                                    if i % 3 == 0 {
+                                        0.
+                                    } else {
+                                        v
+                                    }
+                                }
+                            }
+                        })
+                        .collect();
+                    check(&x, n, p);
+                }
+            }
+        }
+    }
+    std::io::Write::write_all(&mut std::io::stdout(), &bytes).unwrap();
+}

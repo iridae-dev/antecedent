@@ -1357,15 +1357,38 @@ fn pivoted_qr_in_place(
     #[cfg(antecedent_numerical_integrity)]
     let input = numerical_integrity::admit("pivoted_qr", nrows, ncols, size.saturating_mul(2))
         .then(|| Mat::from_fn(nrows, ncols, |row, col| qr[(row, col)]));
-    let _ = qr_in_place(
-        qr.rb_mut(),
-        q_coeff.as_mut(),
-        &mut perm_forward,
-        &mut perm_inverse,
-        par,
-        MemStack::new(buffer),
-        Spec::default(),
-    );
+    // A one-column factor has identity permutations and no trailing update.
+    // Keep faer's norm, global scaling, reflector and triangular rescaling.
+    let single_norm = if ncols == 1 && nrows > 0 && qr.row_stride() == 1 {
+        qr.rb().col(0).norm_l2()
+    } else {
+        0.0
+    };
+    if single_norm.is_normal() {
+        let scale = single_norm.recip();
+        let column =
+            qr.rb_mut().col_mut(0).try_as_col_major_mut().expect("unit row stride").as_slice_mut();
+        for entry in &mut *column {
+            *entry *= scale;
+        }
+        let (head, tail) = column.split_first_mut().expect("nonempty column");
+        q_coeff[(0, 0)] = faer::linalg::householder::make_householder_in_place(
+            head,
+            faer::ColMut::from_slice_mut(tail),
+        )
+        .tau;
+        *head *= single_norm;
+    } else {
+        let _ = qr_in_place(
+            qr.rb_mut(),
+            q_coeff.as_mut(),
+            &mut perm_forward,
+            &mut perm_inverse,
+            par,
+            MemStack::new(buffer),
+            Spec::default(),
+        );
+    }
     #[cfg(antecedent_numerical_integrity)]
     if let Some(input) = input {
         let q = numerical_audit_q(qr.rb(), q_coeff.as_ref(), par);
