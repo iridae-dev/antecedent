@@ -1796,7 +1796,11 @@ fn identity_site_bootstrap_reads_the_log_as_a_set() {
     assert!(run(&repeated).is_err());
     let mut changed = log.clone();
     changed[0].outcome_utility += 1.0;
-    assert_ne!(listed.log_identity, run(&changed).unwrap().log_identity);
+    assert_ne!(
+        listed.log_identity,
+        run(&changed).unwrap().log_identity,
+        "bootstrap associations: changed outcome"
+    );
 
     // Ordered pairs are indexed by the two original trajectory IDs, not storage order.
     // The log binds the outcome bits, including the sign of a recorded zero.

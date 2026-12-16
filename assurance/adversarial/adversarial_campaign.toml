@@ -7184,3 +7184,178 @@ file = "crates/antecedent/src/analysis/execute/compile_preference.rs"
 old = "supplied_child_identity(&digest_hex(compiled_program), snapshot, &compiled_execution)"
 new = "supplied_child_identity(&digest_hex(compiled_program), snapshot, &result_execution)"
 caught_by = ["identity.supplied_child_admission"]
+
+[[cases]]
+id = "controls.claim_parent_compatibility"
+kind = "invalid"
+runner = "kernel"
+test = "compare_compatibility_checks_every_parent_coordinate"
+assertion = "parent compatibility:"
+
+[[cases]]
+id = "controls.claim_identification_order"
+kind = "invalid"
+runner = "kernel"
+test = "identification_and_departure_compare_all_parents"
+assertion = "identification order:"
+
+[[cases]]
+id = "controls.evidence_binding_coordinates"
+kind = "invalid"
+runner = "kernel"
+test = "combined_invalid_coordinates_remain_refused_until_each_is_repaired"
+assertion = "binding refusal:"
+
+[[cases]]
+id = "controls.training_snapshot_associations"
+kind = "changing"
+runner = "kernel"
+test = "native_replay_binds_joint_row_and_modifier_changes"
+assertion = "training snapshot:"
+
+[[cases]]
+id = "controls.profile_wire_ordering"
+kind = "changing"
+runner = "kernel"
+test = "profile_wire_preserves_nested_associations_and_multiplicity"
+assertion = "profile ordering:"
+
+[[cases]]
+id = "controls.bootstrap_outcome_associations"
+kind = "changing"
+runner = "kernel"
+test = "identity_site_bootstrap_reads_the_log_as_a_set"
+assertion = "bootstrap associations:"
+
+[[mutations]]
+id = "controls.claim_ignores_observation"
+file = "crates/antecedent-contract/src/claim.rs"
+old = "if parent.identities.observation != first.identities.observation {"
+new = "if false {"
+caught_by = ["controls.claim_parent_compatibility"]
+
+[[mutations]]
+id = "controls.claim_ignores_identification_status"
+file = "crates/antecedent-contract/src/claim.rs"
+old = ".any(|slot| !identification_status_kept_or_lowered(slot.status, derived_slot.status))"
+new = ".any(|_| false)"
+caught_by = ["controls.claim_identification_order"]
+
+[[mutations]]
+id = "controls.evidence_accepts_blank_support"
+file = "crates/antecedent-contract/src/evidence_envelope.rs"
+old = "if is_blank(&self.support.domain_id) {"
+new = "if false {"
+caught_by = ["controls.evidence_binding_coordinates"]
+
+[[mutations]]
+id = "controls.training_omits_outcome"
+file = "crates/antecedent-estimate/src/cohort_linear_effect.rs"
+old = "writer.text(FIT_PROCEDURE_ID).reals(&self.outcome).reals(&self.treatment);"
+new = "writer.text(FIT_PROCEDURE_ID).reals(&self.treatment);"
+caught_by = ["controls.training_snapshot_associations"]
+
+[[mutations]]
+id = "controls.profile_row_status_tie_ignored"
+file = "crates/antecedent-design/src/decision_robust_artifact.rs"
+old = "(&a.action_id, a.input, &a.status).cmp(&(&b.action_id, b.input, &b.status))"
+new = "(&a.action_id, a.input).cmp(&(&b.action_id, b.input))"
+caught_by = ["controls.profile_wire_ordering"]
+
+[[mutations]]
+id = "controls.bootstrap_omits_outcome"
+file = "crates/antecedent-design/src/sequential_evaluation/offpolicy.rs"
+old = ".word(trajectory.outcome_utility.to_bits())"
+new = ".word(0)"
+caught_by = ["controls.bootstrap_outcome_associations"]
+
+[[mutations]]
+id = "controls.replay_accepts_changed_training"
+file = "crates/antecedent-estimate/src/cohort_linear_effect.rs"
+old = "if training.is_some_and(|condition| condition.value_id != rows.training_identity()) {"
+new = "if false {"
+caught_by = ["controls.training_snapshot_associations"]
+
+[[cases]]
+id = "controls.bridge_point_freshness"
+kind = "invalid"
+runner = "kernel"
+test = "point_freshness_preserves_every_source_facet"
+assertion = "bridge freshness:"
+
+[[cases]]
+id = "controls.bridge_draws_freshness"
+kind = "invalid"
+runner = "kernel"
+test = "distribution_freshness_preserves_every_source_facet"
+assertion = "bridge freshness:"
+
+[[cases]]
+id = "controls.bridge_source_obligations"
+kind = "invalid"
+runner = "kernel"
+test = "bridge_conserves_mixed_source_obligations_without_promoting_them"
+assertion = "bridge obligations:"
+
+[[cases]]
+id = "controls.bridge_draws_admission"
+kind = "invalid"
+runner = "kernel"
+test = "distribution_admission_and_calibration_cross_product"
+assertion = "draw admission:"
+
+[[cases]]
+id = "controls.interface_calibration_membership"
+kind = "invalid"
+runner = "kernel"
+test = "inherited_authority_requires_every_coordinate_and_one_supplier"
+assertion = "interface calibration:"
+
+[[mutations]]
+id = "controls.bridge_point_ignores_retirement"
+file = "crates/antecedent-contract/src/bridge/claim.rs"
+old = "let retired = source.withdrawn || source.superseded_by.is_some();"
+new = "let retired = source.withdrawn;"
+caught_by = ["controls.bridge_point_freshness"]
+
+[[mutations]]
+id = "controls.bridge_draws_ignore_retirement"
+file = "crates/antecedent-contract/src/bridge/draws.rs"
+old = "let retired = source.withdrawn || source.superseded_by.is_some();"
+new = "let retired = source.withdrawn;"
+caught_by = ["controls.bridge_draws_freshness"]
+
+[[mutations]]
+id = "controls.bridge_drops_source_obligations"
+file = "crates/antecedent-contract/src/bridge/claim.rs"
+old = """    source_obligations(source)
+        .into_iter()
+        .map(|record| bind_passed_on(contract, origin, record))
+        .collect()"""
+new = """    source_obligations(source)
+        .into_iter()
+        .take(0)
+        .map(|record| bind_passed_on(contract, origin, record))
+        .collect()"""
+caught_by = ["controls.bridge_source_obligations"]
+
+[[mutations]]
+id = "controls.bridge_accepts_unaligned_draws"
+file = "crates/antecedent-contract/src/bridge/draws.rs"
+old = "if !source.joint {"
+new = "if false {"
+caught_by = ["controls.bridge_draws_admission"]
+
+[[mutations]]
+id = "controls.interface_ignores_measurement_models"
+file = "crates/antecedent-contract/src/interface_contract/composition.rs"
+old = "|| port.measurement_models != source.measurement_models"
+new = "|| false"
+caught_by = ["controls.interface_calibration_membership"]
+
+[[mutations]]
+id = "controls.interface_ignores_evidence"
+file = "crates/antecedent-contract/src/interface_contract/composition.rs"
+old = "|| port.evidence != source.evidence"
+new = "|| false"
+caught_by = ["controls.interface_calibration_membership"]

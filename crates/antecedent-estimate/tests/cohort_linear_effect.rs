@@ -313,9 +313,12 @@ fn native_replay_binds_joint_row_and_modifier_changes() {
             original.training_identity(),
             "training snapshot: mask {mask}"
         );
+        let refusal =
+            NativeCohortFit::replay(changed, native.export()).err().map(|error| error.to_string());
         assert_eq!(
-            NativeCohortFit::replay(changed, native.export()).unwrap_err().to_string(),
-            "cohort linear effect: training snapshot differs from the export"
+            refusal.as_deref(),
+            Some("cohort linear effect: training snapshot differs from the export"),
+            "training snapshot: replay mask {mask}"
         );
     }
 }
