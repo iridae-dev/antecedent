@@ -46,7 +46,7 @@ impl StudyResult {
         contract: &CausalContract,
         ctx: &ExecutionContext,
     ) -> Result<ClaimEnvelope, CausalError> {
-        Ok(self.claim_with_body(contract, ctx, None)?.0)
+        Ok(self.claim_with_body(contract, ctx, None)?.0.claim)
     }
 
     fn apply_descriptive_refutation_scopes(
@@ -111,7 +111,7 @@ impl StudyResult {
         contract: &CausalContract,
         ctx: &ExecutionContext,
         quantities: Option<&[antecedent_contract::ScientificQuantity]>,
-    ) -> Result<(ClaimEnvelope, AnalysisResultWire), CausalError> {
+    ) -> Result<(SealedClaim, AnalysisResultWire), CausalError> {
         if self.executed_contract.as_ref().is_some_and(|stamp| {
             stamp.identity_scope
                 == crate::planner::lowered::ProgramIdentityScope::RuntimeCallbackDeclarationOnly
@@ -180,8 +180,8 @@ impl StudyResult {
             reasoning_wire.support.value.as_ref(),
             &reasoning_wire.identification,
         );
-        let execution =
-            execution_digest(&execution_identity_from_context(ctx)).map_err(|err| io_err(&err))?;
+        let execution_wire = execution_identity_from_context(ctx);
+        let execution = execution_digest(&execution_wire).map_err(|err| io_err(&err))?;
         let calibration = if reports_calibrated_effect_interval(&self.payload)
             || (matches!(&contract.body.query, CausalQueryWire::Survival(query)
                 if query.delayed_entry.is_some() || query.stratified_censoring.is_some())
@@ -224,12 +224,34 @@ impl StudyResult {
         );
         envelope.calibration = calibration_view(&calibration);
         envelope.attested = attested_evidence(self);
-        let seal = contract.seal(&reasoning_wire, Some(*execution.as_bytes()))?;
+        let identities = contract.identities_wire(Some(*execution.as_bytes()))?;
+        let seal = antecedent_io::contract_seal(
+            &identities,
+            &reasoning_wire,
+            contract.graph_class.as_str(),
+            contract.structure_source.as_str(),
+            contract.identifier.as_deref(),
+            contract.estimator.as_deref(),
+        )
+        .map_err(|err| io_err(&err))?;
+        // The claim excludes execution observations. We own this body, so
+        // temporarily move them out instead of cloning the full result.
+        let observation = body.native_execution.take();
         let result = antecedent_io::result_digest(&body).map_err(|err| io_err(&err))?;
+        body.native_execution = observation;
         envelope.claim_id =
             claim_digest(&ClaimIdentityWire::new(seal, &claim_section(&envelope), result))
                 .map_err(|err| io_err(&err))?;
-        Ok((envelope, body))
+        Ok((
+            SealedClaim {
+                claim: envelope,
+                execution: execution_wire,
+                identities,
+                reasoning: reasoning_wire,
+                seal,
+            },
+            body,
+        ))
     }
 
     /// Retain the full execution payload alongside a canonical result contract.

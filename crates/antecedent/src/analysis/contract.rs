@@ -380,62 +380,37 @@ impl CausalContract {
         Ok(identities)
     }
 
-    /// Seal over this contract's identities, `reasoning`, and audit fields.
-    ///
-    /// `execution` is the digest the claim being sealed reports, so a claim id
-    /// and the section it is exported in always seal the same identities.
-    fn seal(
-        &self,
-        reasoning: &ReasoningSectionWire,
-        execution: Option<[u8; 32]>,
-    ) -> Result<[u8; 32], CausalError> {
-        antecedent_io::contract_seal(
-            &self.identities_wire(execution)?,
-            reasoning,
-            self.graph_class.as_str(),
-            self.structure_source.as_str(),
-            self.identifier.as_deref(),
-            self.estimator.as_deref(),
-        )
-        .map_err(|err| io_err(&err))
-    }
-
     fn section_from_payloads(
         &self,
         payloads: &ContractPayloads,
-        claim: Option<&ClaimEnvelope>,
-        execution: Option<&ExecutionIdentityWire>,
+        sealed: SealedClaim,
         reuse: &ReuseSection,
-    ) -> Result<AnalysisResultContractWire, CausalError> {
-        let reasoning = reasoning_section(claim.map_or(&self.reasoning, |claim| &claim.reasoning));
+    ) -> AnalysisResultContractWire {
+        let SealedClaim { claim, execution, identities, reasoning, seal } = sealed;
         let program = &payloads.program;
-        let executed = claim.and_then(|claim| claim.execution).map(|digest| *digest.as_bytes());
-        // The seal covers the identities, so the execution and reuse layers it
-        // advertises are sealed and the claim id covers them like every other
-        // identity.
-        Ok(AnalysisResultContractWire {
+        AnalysisResultContractWire {
             format: antecedent_io::CONTRACT_SECTION_FORMAT,
-            identities: self.identities_wire(executed)?,
-            seal: self.seal(&reasoning, executed)?,
+            identities,
+            seal,
             target: program.target.clone(),
             reasoning,
             graph_class: self.graph_class.as_str().into(),
             structure_source: self.structure_source.as_str().into(),
             identifier: self.identifier.as_ref().map(std::string::ToString::to_string),
             estimator: self.estimator.as_ref().map(std::string::ToString::to_string),
-            claim: claim.map(claim_section),
+            claim: Some(claim_section(&claim)),
             identification: Some(program.identification.clone()),
             identification_product: program.identification_product.clone(),
             program: Some(program.program.clone()),
             inference_binding: Some(program.inference_binding.clone()),
             observation: Some(program.observation.clone()),
             data_snapshot: Some(payloads.data_snapshot.clone()),
-            execution: execution.cloned(),
+            execution: Some(execution),
             score_reuse: reuse.score_reuse.clone(),
             adjusted_fit_reuse: reuse.adjusted_fit_reuse.clone(),
             target_weights: reuse.target_weights.clone(),
             checked_aipw_rows: reuse.checked_aipw_rows.clone(),
-        })
+        }
     }
 }
 
@@ -452,11 +427,21 @@ pub struct ReuseSection {
     checked_aipw_rows: Option<antecedent_io::CheckedAipwRowsWire>,
 }
 
+/// The exact inputs and seal used to derive this claim, retained only for
+/// assembly of the same execution record. Never shared across executions.
+struct SealedClaim {
+    claim: ClaimEnvelope,
+    execution: ExecutionIdentityWire,
+    identities: ContractIdentitiesWire,
+    reasoning: ReasoningSectionWire,
+    seal: [u8; 32],
+}
+
 /// One canonical derivation shared by native inspection records and artifacts.
 struct ExecutedRecordParts {
     contract: CausalContract,
     compiled: Arc<CompiledContract>,
-    claim: ClaimEnvelope,
+    sealed: SealedClaim,
     body: AnalysisResultWire,
     reuse: ReuseSection,
 }
@@ -735,7 +720,7 @@ impl PreparedStudy {
         labels: Option<&antecedent_contract::ResponseCoordinateLabels<'_>>,
     ) -> Result<(CausalContract, ClaimEnvelope), CausalError> {
         let parts = self.execution_record_parts(result, ctx, labels)?;
-        Ok((parts.contract, parts.claim))
+        Ok((parts.contract, parts.sealed.claim))
     }
 
     /// Derive the executed native contract section and scientific body without
@@ -751,13 +736,11 @@ impl PreparedStudy {
         labels: Option<&antecedent_contract::ResponseCoordinateLabels<'_>>,
     ) -> Result<(AnalysisResultContractWire, AnalysisResultWire), CausalError> {
         let parts = self.execution_record_parts(result, ctx, labels)?;
-        let execution = execution_identity_from_context(ctx);
         let section = parts.contract.section_from_payloads(
             &parts.compiled.payloads,
-            Some(&parts.claim),
-            Some(&execution),
+            parts.sealed,
             &parts.reuse,
-        )?;
+        );
         Ok((section, parts.body))
     }
 
@@ -789,8 +772,8 @@ impl PreparedStudy {
             .transpose()?;
         let (mut contract, compiled) = self.contract_and_payloads_for_result(result)?;
         let reuse = self.bind_reuse(&mut contract, result)?;
-        let (claim, body) = result.claim_with_body(&contract, ctx, quantities.as_deref())?;
-        Ok(ExecutedRecordParts { contract, compiled, claim, body, reuse })
+        let (sealed, body) = result.claim_with_body(&contract, ctx, quantities.as_deref())?;
+        Ok(ExecutedRecordParts { contract, compiled, sealed, body, reuse })
     }
 
     /// The contract `result` was executed under, recompiled on this handle.
