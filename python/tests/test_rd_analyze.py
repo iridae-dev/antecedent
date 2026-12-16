@@ -123,3 +123,28 @@ def test_sharp_rd_analytic_se_matches_the_rust_reference_pin(se, key):
     assert result.estimate.ate == pytest.approx(expected["jump"], rel=rel)
     assert result.estimate.se_analytic == pytest.approx(expected[key], rel=rel)
     assert result.estimate.se_bootstrap is None
+
+
+def test_rd_bootstrap_preserves_the_seeded_stream_across_workers():
+    rng = np.random.default_rng(42)
+    x = rng.uniform(-1.0, 1.0, size=513)
+    t = (x >= 0.0).astype(float)
+    y = 1e6 + x + t * (2.0 - x) + rng.normal(size=len(x))
+    query = SharpRegressionDiscontinuity("y", "t", "x", 0.0, 0.8, se="hc0")
+
+    def fit(workers, bootstrap):
+        return require_success(
+            antecedent.analyze(
+                {"x": x, "y": y, "t": t},
+                query=query,
+                execution=antecedent.Execution(seed=43, threads=workers),
+                inference=antecedent.Frequentist(bootstrap=bootstrap),
+            )
+        ).estimate
+
+    serial = fit(1, 200)
+    parallel = fit(2, 200)
+    assert serial.se_bootstrap is not None and serial.se_bootstrap > 0
+    assert serial.se_bootstrap.hex() == parallel.se_bootstrap.hex()
+    assert serial.ate.hex() == parallel.ate.hex()
+    assert serial.se_analytic.hex() == parallel.se_analytic.hex()

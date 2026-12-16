@@ -83,10 +83,41 @@ pub(crate) fn gather_count_weighted(
 ) -> usize {
     let distinct = counts.iter().filter(|&&c| c > 0).count();
     let rows = distinct.max(min_rows);
-    x_out.clear();
     x_out.resize(rows * ncols, 0.0);
-    y_out.clear();
     y_out.resize(rows, 0.0);
+    // All active cells are overwritten. Clear only the rank-deficient padding
+    // when a worker reuses the previous replicate's buffers.
+    if rows > distinct {
+        y_out[distinct..].fill(0.0);
+        for col in 0..ncols {
+            x_out[col * rows + distinct..(col + 1) * rows].fill(0.0);
+        }
+    }
+    if ncols == 4 && distinct == rows && rows > 0 && distinct >= counts.len() / 2 {
+        // For dense counts the zero/nonzero branch is unpredictable. A zero
+        // writes the next slot without advancing it. The next positive count
+        // replaces it. Stop at the last retained row to avoid a sentinel cell.
+        let (a, rest) = src.split_at(src_rows);
+        let (b, rest) = rest.split_at(src_rows);
+        let (c, d) = rest.split_at(src_rows);
+        let (xa, rest) = x_out.split_at_mut(rows);
+        let (xb, rest) = rest.split_at_mut(rows);
+        let (xc, xd) = rest.split_at_mut(rows);
+        let mut out = 0;
+        for (i, &count) in counts.iter().enumerate() {
+            let scale = f64::from(count).sqrt();
+            xa[out] = a[i] * scale;
+            xb[out] = b[i] * scale;
+            xc[out] = c[i] * scale;
+            xd[out] = d[i] * scale;
+            y_out[out] = outcome[i] * scale;
+            out += usize::from(count != 0);
+            if out == rows {
+                break;
+            }
+        }
+        return rows;
+    }
     let mut out = 0;
     for (i, &c) in counts.iter().enumerate() {
         if c == 0 {
@@ -164,6 +195,33 @@ mod tests {
     use antecedent_stats::{DenseLinearAlgebra, FaerBackend, LeastSquaresWorkspace};
 
     use super::*;
+
+    #[test]
+    fn four_column_gather_reuses_buffers_without_changing_bits() {
+        let design: Vec<_> = (0..32).map(|i| -f64::from(i) / 7.).collect();
+        let y = &design[8..16];
+        let (mut x_out, mut y_out) = (vec![f64::NAN; 32], vec![f64::NAN; 8]);
+        for counts in [
+            [1, 1, 1, 1, 1, 1, 1, 1],
+            [0, 2, 0, 1, 3, 2, 0, 0],
+            [0, 0, 0, 8, 0, 0, 0, 0],
+            [1, 0, 1, 0, 1, 0, 0, 5],
+        ] {
+            let n = gather_count_weighted(&mut x_out, &mut y_out, &design, y, 8, 4, &counts, 4);
+            for (input, output) in
+                design.chunks_exact(8).zip(x_out.chunks_exact(n)).chain([(y, y_out.as_slice())])
+            {
+                let mut expected: Vec<_> = input
+                    .iter()
+                    .zip(counts)
+                    .filter(|(_, count)| *count > 0)
+                    .map(|(x, count)| (x * f64::from(count).sqrt()).to_bits())
+                    .collect();
+                expected.resize(n, 0);
+                assert_eq!(expected, output.iter().map(|x| x.to_bits()).collect::<Vec<_>>());
+            }
+        }
+    }
 
     #[test]
     fn distinct_rows_scaled_by_multiplicity_fit_like_the_repeated_rows() {

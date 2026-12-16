@@ -622,8 +622,8 @@ impl SharpRegressionDiscontinuity {
             ctx,
             0x5D0C_u64,
             n,
-            || (RdWorkspace::default(), Vec::<f64>::new(), Vec::<f64>::new(), Vec::<u32>::new()),
-            |(ws, x_boot, y_boot, counts), idx| {
+            || (Vec::<f64>::new(), Vec::<f64>::new(), Vec::<u32>::new()),
+            |(x_boot, y_boot, counts), idx| {
                 // The fit of the resample's repeated rows is the fit of its distinct rows
                 // scaled by the root of their multiplicity; no repeated row is materialized.
                 crate::util::resample_counts(counts, n, idx);
@@ -637,8 +637,13 @@ impl SharpRegressionDiscontinuity {
                     counts,
                     RD_NCOLS,
                 );
-                match self.backend.least_squares(x_boot, rows, RD_NCOLS, y_boot, &mut ws.ols) {
-                    Ok(fit) => Ok(Some(fit.coefficients[RD_TREATMENT_COL])),
+                // Retain the full QR rank and finite-RSS checks, without allocating
+                // a residual vector that no bootstrap replicate consumes.
+                match self
+                    .backend
+                    .least_squares_coefficients_and_rss(x_boot, rows, RD_NCOLS, y_boot)
+                {
+                    Ok((coefficients, _)) => Ok(Some(coefficients[RD_TREATMENT_COL])),
                     Err(_) => Ok(None),
                 }
             },
