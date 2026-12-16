@@ -827,9 +827,16 @@ fn a_multi_coordinate_response_names_the_atom_operations_it_defers() {
         let mut planted = study.compile(&ctx).unwrap();
         planted.logical.record.estimator = Some(std::sync::Arc::from("planted-estimator"));
         assert_eq!(study.resolve_response_pair(&query), (identifier, estimator));
-        let admitted = planted.execution_binding.take().expect("compile seals the binding");
-        planted.execution_binding = Some(std::sync::Arc::new(admitted.substitute("inference")));
-        let refusal = study.execute(&planted, &ctx).expect_err("a frozen choice refuses");
+        let refusal = study.execute(&planted, &ctx).expect_err("a planted estimator refuses");
+        let text = refusal.to_string();
+        assert!(text.contains("route_not_lowered") && text.contains("estimator"), "{text}");
+
+        // Start from an intact plan so estimator admission cannot mask an
+        // inference substitution at the next layer.
+        let mut frozen = study.compile(&ctx).unwrap();
+        let admitted = frozen.execution_binding.take().expect("compile seals the binding");
+        frozen.execution_binding = Some(std::sync::Arc::new(admitted.substitute("inference")));
+        let refusal = study.execute(&frozen, &ctx).expect_err("a frozen choice refuses");
         let text = refusal.to_string();
         assert!(text.contains("route_not_lowered"), "{text}");
         assert!(text.contains("inference"), "{text}");
