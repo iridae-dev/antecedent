@@ -132,6 +132,7 @@ retained declarations. Rehashing an old digest cannot recover omitted data.
 
 | Input | Change affecting reuse |
 |---|---|
+| Temporal DAG or ADMG | Unique node keys retain their encoding. Repeated (variable, lag) keys are ambiguous for edge indexing and fail identity construction and canonical verification. Reconstruct from uniquely keyed source data. Do not merge nodes or rehash ambiguous wires. |
 | Weighted transport with a kernel | The kernel marker changes to 2. Sort each variable with its own center and scale. The old digest alone cannot recover the association. |
 | Selection diagram | `TransportIdentityWire.selection_nodes` records the sorted variable IDs, including isolated nodes. Rust literals need the new field. Old graph-bearing wires lack membership and fail canonical admission. Rebuild from the diagram. |
 | Path-specific effect | The shared query now preserves chain order under a new marker. A static filter may therefore cause a conservative cache miss. An old sorted identity cannot certify a temporal chain. |

@@ -3394,7 +3394,7 @@ note = "TemporalAdmg's public constructors admit directed and bidirected edges o
 [[sites.collections]]
 name = "nodes (order permutation)"
 class = "set"
-canonical = "sort_by_key (variable, lag) = whole TemporalNodeKeyWire; repeated nodes impossible (labels claimed)"
+canonical = "Sort by (variable, lag), the complete temporal node key. Identity construction rejects repeated keys before indexing edges."
 concern = ""
 [[sites.collections]]
 name = "directed"
@@ -3416,7 +3416,7 @@ released = true
 [[sites.collections]]
 name = "nodes (order permutation)"
 class = "set"
-canonical = "sort_by_key (variable, lag) over TemporalNodeKeyWire, which is the whole element; duplicates impossible by construction (TemporalDag labels are claimed, a repeated node is refused)"
+canonical = "Sort by (variable, lag), the complete temporal node key. Identity construction rejects repeated keys before indexing edges."
 concern = ""
 [[sites.collections]]
 name = "directed"
@@ -9746,11 +9746,11 @@ file = "crates/antecedent-io-core/src/identity/graph.rs"
 item = "impl:TemporalAdmgIdentityWire#0/fn:is_canonical#0"
 feeds = "Decoded temporal ADMG identity wire canonical admission"
 released = true
-note = "Checks decoded directed and bidirected lists independently against sets through two edges on three nodes, including reversals, repeats, role changes and an out-of-range endpoint. Equal node keys are retained by the existing constructor, so the node order is non-strict. Graph construction and duplicate-label semantics need separate scientific review."
+note = "Checks decoded directed and bidirected lists independently against sets through two edges on three nodes, including reversals, repeats, role changes and an out-of-range endpoint. Node keys must be unique at identity construction and decoded admission because equal keys cannot distinguish edge endpoints independently of insertion order."
 [[sites.collections]]
 name = "temporal node keys"
-class = "multiset"
-canonical = "ascending by variable and lag with repeats retained"
+class = "set"
+canonical = "strictly ascending by variable and lag"
 concern = ""
 [[sites.collections]]
 name = "directed and bidirected edges"

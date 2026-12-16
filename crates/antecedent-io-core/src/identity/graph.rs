@@ -182,10 +182,9 @@ fn temporal_dag_wire_is_canonical(wire: &TemporalGraphWire) -> bool {
         && super::is_strictly_ascending(&wire.directed)
 }
 
-/// Temporal DAG and ADMG nodes are only sorted by `(variable, lag)`: the graph may hold two
-/// nodes with one key, which the constructor keeps, so the order is non-strict.
+/// Temporal DAG and ADMG identities require unique `(variable, lag)` keys.
 fn temporal_nodes_are_canonical(nodes: &[TemporalNodeKeyWire]) -> bool {
-    nodes.windows(2).all(|pair| (pair[0].variable, pair[0].lag) <= (pair[1].variable, pair[1].lag))
+    nodes.windows(2).all(|pair| (pair[0].variable, pair[0].lag) < (pair[1].variable, pair[1].lag))
 }
 
 impl TemporalAdmgIdentityWire {
@@ -633,11 +632,14 @@ pub fn canonical_dag_wire(dag: &Dag) -> Result<DagWire, IoError> {
 ///
 /// # Errors
 ///
-/// Non-lagged nodes.
+/// Non-lagged nodes or duplicate `(variable, lag)` keys.
 pub fn canonical_temporal_dag_wire(graph: &TemporalDag) -> Result<TemporalGraphWire, IoError> {
     let wire = temporal_dag_to_wire(graph)?;
     let mut order: Vec<usize> = (0..wire.nodes.len()).collect();
     order.sort_by_key(|&index| (wire.nodes[index].variable, wire.nodes[index].lag));
+    if !order.windows(2).all(|pair| wire.nodes[pair[0]] != wire.nodes[pair[1]]) {
+        return Err(IoError::Convert("temporal DAG identity requires unique node keys".into()));
+    }
     let mut position = vec![0u32; wire.nodes.len()];
     for (new, &old) in order.iter().enumerate() {
         position[old] = u32::try_from(new).map_err(|_| IoError::TooLarge)?;
@@ -851,7 +853,7 @@ pub fn pag_identity(pag: &Pag) -> Result<GraphIdentityWire, IoError> {
 ///
 /// # Errors
 ///
-/// Non-lagged nodes.
+/// Non-lagged nodes or duplicate `(variable, lag)` keys.
 pub fn temporal_dag_identity(graph: &TemporalDag) -> Result<GraphIdentityWire, IoError> {
     Ok(GraphIdentityWire::TemporalDag(canonical_temporal_dag_wire(graph)?))
 }
@@ -860,7 +862,7 @@ pub fn temporal_dag_identity(graph: &TemporalDag) -> Result<GraphIdentityWire, I
 ///
 /// # Errors
 ///
-/// Non-lagged nodes or an edge index outside the node list.
+/// Non-lagged nodes, duplicate `(variable, lag)` keys, or an edge index outside the node list.
 pub fn temporal_admg_identity(graph: &TemporalAdmg) -> Result<GraphIdentityWire, IoError> {
     Ok(GraphIdentityWire::TemporalAdmg(canonical_temporal_admg_wire(graph)?))
 }
@@ -882,6 +884,9 @@ fn canonical_temporal_admg_wire(graph: &TemporalAdmg) -> Result<TemporalAdmgIden
     }
     let mut order: Vec<usize> = (0..nodes.len()).collect();
     order.sort_by_key(|&index| (nodes[index].variable, nodes[index].lag));
+    if !order.windows(2).all(|pair| nodes[pair[0]] != nodes[pair[1]]) {
+        return Err(IoError::Convert("temporal ADMG identity requires unique node keys".into()));
+    }
     let mut position = vec![0u32; nodes.len()];
     for (new, &old) in order.iter().enumerate() {
         position[old] = u32::try_from(new).map_err(|_| IoError::TooLarge)?;
@@ -1519,6 +1524,90 @@ mod decoded_temporal_admg_tests {
     use std::collections::BTreeSet;
 
     #[test]
+    fn fa10_temporal_identity_refuses_duplicate_node_keys_on_construction_and_restore() {
+        use antecedent_core::{Lag, VariableId};
+        use antecedent_graph::{TemporalAdmg, TemporalDag};
+        let mut admg = TemporalAdmg::empty();
+        let mut dag = TemporalDag::empty();
+        for _ in 0..2 {
+            admg.add_lagged(VariableId::from_raw(0), Lag::CONTEMPORANEOUS).unwrap();
+            dag.add_lagged(VariableId::from_raw(0), Lag::CONTEMPORANEOUS).unwrap();
+        }
+        assert!(super::temporal_admg_identity(&admg).is_err());
+        assert!(super::temporal_dag_identity(&dag).is_err());
+        let nodes = vec![TemporalNodeKeyWire { variable: 0, lag: 0 }; 2];
+        let wire = TemporalAdmgIdentityWire { nodes, directed: vec![], bidirected: vec![] };
+        let restored: super::GraphIdentityWire = crate::from_cbor(
+            &crate::to_cbor(&super::GraphIdentityWire::TemporalAdmg(wire)).unwrap(),
+        )
+        .unwrap();
+        assert!(!restored.is_canonical());
+        let mut unique = TemporalDag::empty();
+        unique.add_lagged(VariableId::from_raw(0), Lag::CONTEMPORANEOUS).unwrap();
+        let super::GraphIdentityWire::TemporalDag(mut wire) =
+            super::temporal_dag_identity(&unique).unwrap()
+        else {
+            unreachable!()
+        };
+        wire.nodes.push(wire.nodes[0]);
+        let restored: super::GraphIdentityWire = crate::from_cbor(
+            &crate::to_cbor(&super::GraphIdentityWire::TemporalDag(wire)).unwrap(),
+        )
+        .unwrap();
+        assert!(!restored.is_canonical());
+    }
+
+    #[test]
+    fn fa10_temporal_admg_identity_matches_labeled_graph_across_storage_orders() {
+        use antecedent_core::{Lag, VariableId};
+        use antecedent_graph::TemporalAdmg;
+        let mut cases = Vec::new();
+        for mask in 0_u8..8 {
+            for order in [[0, 1, 2], [2, 0, 1], [1, 2, 0]] {
+                let mut graph = TemporalAdmg::empty();
+                let mut ids = [None; 3];
+                for n in order {
+                    ids[n] = Some(
+                        graph
+                            .add_lagged(VariableId::from_raw(n as u32), Lag::CONTEMPORANEOUS)
+                            .unwrap(),
+                    );
+                }
+                if mask & 1 != 0 {
+                    graph.insert_directed(ids[0].unwrap(), ids[1].unwrap()).unwrap();
+                }
+                if mask & 2 != 0 {
+                    graph.insert_directed(ids[0].unwrap(), ids[2].unwrap()).unwrap();
+                }
+                if mask & 4 != 0 {
+                    graph.insert_bidirected(ids[2].unwrap(), ids[1].unwrap()).unwrap();
+                }
+                let wire = super::canonical_temporal_admg_wire(&graph).unwrap();
+                let directed = [(0, 1), (0, 2)]
+                    .into_iter()
+                    .enumerate()
+                    .filter_map(|(i, edge)| (mask & (1 << i) != 0).then_some(edge))
+                    .collect::<Vec<_>>();
+                let bidirected = if mask & 4 != 0 { vec![(1, 2)] } else { vec![] };
+                assert_eq!(
+                    wire.nodes,
+                    (0..3)
+                        .map(|variable| TemporalNodeKeyWire { variable, lag: 0 })
+                        .collect::<Vec<_>>()
+                );
+                assert_eq!(wire.directed, directed);
+                assert_eq!(wire.bidirected, bidirected);
+                cases.push((mask, crate::to_cbor(&wire).unwrap()));
+            }
+        }
+        for (key, bytes) in &cases {
+            for (other_key, other_bytes) in &cases {
+                assert_eq!(key == other_key, bytes == other_bytes);
+            }
+        }
+    }
+
+    #[test]
     fn decoded_edges_match_two_role_set_model() {
         let alphabet = [(0, 1), (1, 0), (1, 2), (2, 1), (0, 3)];
         let mut sequences = vec![vec![]];
@@ -1558,7 +1647,7 @@ mod decoded_temporal_admg_tests {
         wire.nodes.swap(0, 1);
         assert!(!wire.is_canonical());
         wire.nodes[0] = wire.nodes[1];
-        assert!(wire.is_canonical()); // Existing graph constructor retains equal temporal keys.
+        assert!(!wire.is_canonical());
     }
 }
 
