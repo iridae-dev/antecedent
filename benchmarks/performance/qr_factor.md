@@ -4,7 +4,7 @@ Baseline 94ea32a9e5 on arm64 macOS. Each candidate runs against the original fac
 
 ## Incremental measurements
 
-Each step compares against the previous retained implementation. Step 1 uses 51 pairs following a noisy 13-pair pilot. Step 2 uses 13 pairs.
+Each step compares against the previous retained implementation. Step 1 uses 51 pairs following a noisy 13-pair pilot. Steps 2 and 3 use 13 pairs each.
 
 | Batch | Before µs | After µs | Ratio |
 | --- | ---: | ---: | ---: |
@@ -45,3 +45,27 @@ Each step compares against the previous retained implementation. Step 1 uses 51 
 | weighted-8192x5 | 14813 | 7885 | 1.88× |
 | weighted-16384x16 | 19492 | 8473 | 2.30× |
 | weighted-2049x24 | 10804 | 9163 | 1.18× |
+| **3. vectorize finite input checks before weighted QR** | | | |
+| weighted-32x1 | 4969 | 4923 | 1.01× |
+| weighted-128x1 | 6891 | 6268 | 1.10× |
+| weighted-1024x1 | 3232 | 2204 | 1.47× |
+| weighted-32x2 | 7916 | 5924 | 1.34× |
+| weighted-128x2 | 5735 | 4527 | 1.27× |
+| weighted-129x2 | 7075 | 5628 | 1.26× |
+| weighted-1024x2 | 5816 | 5023 | 1.16× |
+| weighted-4096x2 | 5517 | 4475 | 1.23× |
+| weighted-1024x5 | 8450 | 7070 | 1.20× |
+| weighted-4097x9 | 14084 | 12505 | 1.13× |
+| weighted-2048x4 | 4863 | 4396 | 1.11× |
+| weighted-2048x8 | 5956 | 5449 | 1.09× |
+| weighted-2048x16 | 8821 | 7884 | 1.12× |
+| weighted-2048x24 | 8334 | 8126 | 1.03× |
+| weighted-2048x64 | 8677 | 7920 | 1.10× |
+| weighted-4096x8 | 6467 | 6276 | 1.03× |
+| weighted-4096x24 | 7468 | 6705 | 1.11× |
+| weighted-4096x64 | 20349 | 20260 | 1.00× |
+| weighted-6144x24 | 12793 | 11780 | 1.09× |
+| weighted-8192x32 | 13353 | 12848 | 1.04× |
+| weighted-8192x5 | 7514 | 8201 | 0.92× |
+| weighted-16384x16 | 8491 | 9339 | 0.91× |
+| weighted-2049x24 | 7831 | 8075 | 0.97× |

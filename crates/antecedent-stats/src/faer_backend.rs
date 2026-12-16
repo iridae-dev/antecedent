@@ -284,7 +284,7 @@ fn solve_row_scaled(
     if row_scale.len() != nrows {
         return Err(StatsError::Shape { message: "row scale length != nrows" });
     }
-    if row_scale.iter().any(|scale| !scale.is_finite()) {
+    if !all_finite(row_scale) {
         return Err(StatsError::Unsupported {
             message: "least squares requires finite row scales",
         });
@@ -745,8 +745,7 @@ fn solve_full_rank_in(
         finite &= scale.is_finite();
         scales.push(if scale == 0.0 { 1.0 } else { scale });
     }
-    // A non-short-circuiting check lets the compiler validate adjacent rows together.
-    if !finite || !y.iter().fold(true, |valid, value| valid & value.is_finite()) {
+    if !finite || !all_finite(y) {
         return Err(StatsError::Unsupported {
             message: "least squares requires finite design and outcome values",
         });
@@ -804,7 +803,7 @@ impl SharedDesignLeastSquares<'_> {
             if y.len() != nrows {
                 return Err(StatsError::Shape { message: "y length != nrows" });
             }
-            if y.iter().any(|value| !value.is_finite()) {
+            if !all_finite(y) {
                 return Err(StatsError::Unsupported {
                     message: "least squares requires finite design and outcome values",
                 });
@@ -833,6 +832,12 @@ impl SharedDesignLeastSquares<'_> {
     }
 }
 
+// Non-short-circuiting within each contiguous slice lets the compiler
+// validate several adjacent entries at once before factorization.
+fn all_finite(values: &[f64]) -> bool {
+    values.iter().fold(true, |valid, value| valid & value.is_finite())
+}
+
 /// Cells of a `nrows × ncols` design after the shape checks every solve makes.
 fn checked_design_cells(
     x: &[f64],
@@ -841,7 +846,7 @@ fn checked_design_cells(
     y: &[f64],
 ) -> Result<usize, StatsError> {
     let cells = checked_design_shape(x, nrows, ncols, y)?;
-    if x[..cells].iter().chain(y).any(|value| !value.is_finite()) {
+    if !all_finite(&x[..cells]) || !all_finite(y) {
         return Err(StatsError::Unsupported {
             message: "least squares requires finite design and outcome values",
         });

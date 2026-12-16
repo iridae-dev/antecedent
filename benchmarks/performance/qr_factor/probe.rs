@@ -84,6 +84,17 @@ pub(crate) fn probe() {
             "solve",
             FaerBackend.least_squares_coefficients_and_rss(bb(&x), n, p, bb(&y)).unwrap()
         );
+        let unit: Vec<_> = x.iter().enumerate().map(|(i, &v)| v / scales[i / n]).collect();
+        let ones = vec![1.0; p];
+        check(&mut bytes, &unit, n, p);
+        bench!(
+            "unit-factor",
+            factor_equilibrated(bb(&unit), n, p, bb(&ones), scope, &mut scratch).unwrap()
+        );
+        bench!(
+            "unit-solve",
+            FaerBackend.least_squares_coefficients_and_rss(bb(&unit), n, p, bb(&y)).unwrap()
+        );
         let weights: Vec<f64> = (0..n).map(|i| [1.0, 0., 0.5, 1.25, 1.75][i % 5]).collect();
         let mut ws = LeastSquaresWorkspace::default();
         let (beta, rank, rc) = solve_row_scaled(&x, n, p, &weights, &y, &mut ws).unwrap();
