@@ -1,0 +1,14 @@
+# Network and matching kernel measurements
+
+Baseline 8e551259a1. The [native measurements](native-results.md) put the 10,000-unit cluster interference route at 18.87 ms and the eight-query nearest-neighbor test at 8.20 ms. These probes isolate their numerical work. Timings are local wall-clock medians in microseconds, alternating old and new binaries for seven pairs unless noted. Concurrent builds introduce variability. Ratios compare adjacent versions, and should not be multiplied.
+
+[Network probe](network_law.rs) uses the cluster fixture’s four ring offsets and 1,000 clusters. It also checks complete randomization with 12 neighbors, heterogeneous Bernoulli assignment with 24 or variable degree, and two weighted designs. The 2,000-draw budget admits exact computation in all six. Quote measures planning alone. Rows 0 and 1 measure separate complete probability calls including validation and planning. Each revision must reproduce all six work quotes, exact method selection and every unit probability bit for both levels.
+
+## Incremental measurements
+
+| Workload | Before µs | After µs | Ratio |
+| --- | ---: | ---: | ---: |
+| **1. skip singleton conditional splits in exchangeable exposure laws** | | | |
+| cluster-quote | 2766 | 2805 | 0.99× |
+| cluster-0 | 12993 | 7827 | 1.66× |
+| cluster-1 | 10103 | 8416 | 1.20× |

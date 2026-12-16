@@ -350,6 +350,16 @@ fn unit_probability(
                 return Some(0.0);
             }
             let by_count = hypergeometric(count - 1, others, remaining);
+            // A single value group has just one state per count. Its
+            // log weight is its own normalizer, so the factor is exp(0).
+            if let [(value, _)] = neighbourhood.others.as_slice() {
+                for (r, mass) in by_count {
+                    if mass > 0.0 && matches(0.0 + r as f64 * value) {
+                        probability += mass;
+                    }
+                }
+                return Some(p_own * probability);
+            }
             // Given `r` treated others, every r-subset is equally likely: the split over value
             // groups has weight prod C(d_g, r_g), normalized within each `r`.
             let ln_choose = |n: usize, k: usize| ln_fact[n] - ln_fact[k] - ln_fact[n - k];
