@@ -204,10 +204,12 @@ def campaign_inputs(root, case):
     features = adversarial._kernel_features(root, case)
     crate = paths[0].relative_to(root).parts[1]
     # The adapter and its comparison may live in different Rust modules.
-    # Include every matching file in this package without hand-linking helpers.
+    # Test support can be supplied by a direct Cargo dependency.
+    from evidence_binding import _dependency_names
+    packages = {crate} | _dependency_names(load_toml(root / "crates" / crate / "Cargo.toml"))
     literal = '"' + case["assertion"]
     helpers = {path for path, text in adversarial._runner_sources(root, "kernel")
-               if path.relative_to(root).parts[1] == crate and literal in text}
+               if literal in text and path.relative_to(root).parts[1] in packages}
     if not helpers:
         raise ValueError(f"{case['id']}: missing kernel assertion source")
     return sorted(set(paths) | helpers), (target, features)

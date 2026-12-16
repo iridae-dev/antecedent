@@ -168,6 +168,9 @@ class LimitationsTest(unittest.TestCase):
             files, selection = limits.campaign_inputs(root, case)
             self.assertEqual(set(files), {adapter, helper})
             self.assertEqual(selection, (("real", None, ""), ["--features", "development"]))
+            manifest = package / "Cargo.toml"
+            manifest.write_text(manifest.read_text() + '[dev-dependencies]\nother = { path = "../other" }\n')
+            self.assertEqual(set(limits.campaign_inputs(root, case)[0]), {adapter, helper, other / "lib.rs"})
             with self.assertRaisesRegex(ValueError, "missing kernel assertion"):
                 limits.campaign_inputs(root, dict(case, assertion="absent:"))
 
