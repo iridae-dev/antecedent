@@ -946,6 +946,101 @@ mod claim_contract_tests {
     use crate::{ClaimDomains, ClaimKind, DomainStatus, ReasoningView, SlotAvailability};
 
     #[test]
+    fn calibration_cross_product_preserves_record_authority() {
+        let d = |n| SemanticDigest::from_bytes([n; 32]);
+        for declaration in 0..4 {
+            for coordinate_matches in [false, true] {
+                for upstream in 0..6 {
+                    for blocked in [false, true] {
+                        let coordinate = d(if coordinate_matches { 2 } else { 3 });
+                        let calibration = match declaration {
+                            0 => CalibrationDeclaration::PointOnly,
+                            1 => CalibrationDeclaration::Required,
+                            2 => CalibrationDeclaration::Held { record: d(1), coordinate },
+                            _ => CalibrationDeclaration::Inherited {
+                                from: "source".into(),
+                                record: d(1),
+                                coordinate,
+                            },
+                        };
+                        let node = super::super::graph::CompositionNode::new(
+                            "target",
+                            NodeKind::Claim,
+                            d(9),
+                        )
+                        .with_coordinate(d(2))
+                        .with_calibration(calibration);
+                        let mut holdings = BTreeMap::new();
+                        match upstream {
+                            0 => {}
+                            1 => {
+                                holdings.insert("source".into(), None);
+                            }
+                            2 => {
+                                holdings.insert("source".into(), Some((d(1), d(2))));
+                            }
+                            3 => {
+                                holdings.insert("source".into(), Some((d(4), d(2))));
+                            }
+                            4 => {
+                                holdings.insert("source".into(), Some((d(1), d(3))));
+                            }
+                            _ => {
+                                holdings.insert("other".into(), Some((d(1), d(2))));
+                            }
+                        }
+                        let (lineage, held, withdrawal) =
+                            evaluate_calibration(&node, blocked, &holdings);
+                        let detail = if declaration >= 2 && !coordinate_matches {
+                            Some("coordinate_mismatch")
+                        } else if declaration == 3 && upstream != 2 {
+                            Some(if matches!(upstream, 3 | 4) {
+                                "record_differs"
+                            } else {
+                                "upstream_calibration_not_held"
+                            })
+                        } else {
+                            None
+                        };
+                        let state = match (declaration, detail) {
+                            (_, Some(_)) => CalibrationState::Lost,
+                            (0, _) => CalibrationState::NotApplicable,
+                            (1, _) => CalibrationState::Required,
+                            (2, _) => CalibrationState::Held,
+                            _ => CalibrationState::Inherited,
+                        };
+                        assert_eq!(
+                            lineage.state, state,
+                            "calibration lineage: {declaration} {coordinate_matches} {upstream} {blocked}"
+                        );
+                        assert_eq!(
+                            lineage.detail,
+                            detail.or((declaration == 1).then_some("no_record"))
+                        );
+                        assert_eq!(lineage.newly_required, detail.is_some() || declaration == 1);
+                        assert_eq!(lineage.from.as_deref(), (declaration == 3).then_some("source"));
+                        let expected_held = (detail.is_none() && declaration >= 2 && !blocked)
+                            .then_some((d(1), coordinate));
+                        assert_eq!(
+                            held, expected_held,
+                            "calibration authority: {declaration} {coordinate_matches} {upstream} {blocked}"
+                        );
+                        assert_eq!(
+                            withdrawal.as_ref().map(|w| w.kind),
+                            detail.map(|_| WithdrawalKind::Calibration)
+                        );
+                        if let Some(withdrawal) = withdrawal {
+                            assert_eq!(withdrawal.origin, "target");
+                            assert_eq!(Some(withdrawal.detail.as_str()), detail);
+                            assert!(withdrawal.via.is_none());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn claim_contract_checks_every_identity_and_freshness_precedence() {
         let d = |n| SemanticDigest::from_bytes([n; 32]);
         let identities =
