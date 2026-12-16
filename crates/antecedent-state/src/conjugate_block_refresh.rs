@@ -499,4 +499,50 @@ mod identity_collection_review {
         }
         assert_eq!(identities.len(), 4);
     }
+
+    #[test]
+    fn reconstructed_block_identity_binds_prior_and_labelled_rows() {
+        let mut cases = Vec::new();
+        for mask in 0u8..32 {
+            let precision = if mask & 1 == 0 { 1.0 } else { 2.0 };
+            let first = if mask & 2 == 0 { 1.0_f64 } else { 3.0 };
+            let second = if mask & 4 == 0 { 1.0_f64 } else { 3.0 };
+            let sources = if mask & 8 == 0 { ["left", "right"] } else { ["right", "left"] };
+            let labels = if mask & 16 == 0 { ["a", "b"] } else { ["a", "c"] };
+            for reverse in [false, true] {
+                let prior = ConjugateOlsPrior::isotropic(1, precision, 2.0, 2.0).unwrap();
+                let mut refresh = ConjugateBlockRefresh::new(prior);
+                let mut order = [0, 1];
+                if reverse {
+                    order.reverse();
+                }
+                for index in order {
+                    let row = RefreshRow::new(1, vec![1.0], [first, second][index]);
+                    refresh.add_block(labels[index], sources[index], vec![row]).unwrap();
+                }
+                assert_eq!(refresh.labels().collect::<Vec<_>>(), labels);
+                for (i, label) in labels.iter().enumerate() {
+                    let block = refresh.block(label).unwrap();
+                    assert_eq!(block.source(), sources[i]);
+                    assert_eq!(block.rows()[0].y.to_bits(), [first, second][i].to_bits());
+                }
+                let identity = refresh.identity();
+                assert_eq!(
+                    identity,
+                    refresh.fresh_identity().unwrap(),
+                    "retained block reconstruction: {mask}"
+                );
+                cases.push((mask, identity));
+            }
+        }
+        for (left_key, left_identity) in &cases {
+            for (right_key, right_identity) in &cases {
+                assert_eq!(
+                    left_identity == right_identity,
+                    left_key == right_key,
+                    "block association: {left_key} {right_key}"
+                );
+            }
+        }
+    }
 }
