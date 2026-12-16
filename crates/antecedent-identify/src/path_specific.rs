@@ -177,7 +177,7 @@ impl PathSpecificIdentifier {
             y,
             path_question(&query, &path_filter),
             &mut workspace.graph,
-        )?;
+        );
         perf.candidates_examined =
             perf.candidates_examined.saturating_add(hops.children_reaching_outcome);
 
@@ -403,7 +403,7 @@ fn classify_first_hops(
     y: DenseNodeId,
     question: PathQuestion,
     ws: &mut GraphWorkspace,
-) -> Result<FirstHops, IdentificationError> {
+) -> FirstHops {
     let mut an_y = BitSet::with_len(dag.node_count());
     dag.ancestors_of(&[y], &mut an_y, ws);
     let children: Vec<DenseNodeId> = dag.children(t).to_vec();
@@ -423,7 +423,7 @@ fn classify_first_hops(
         PathQuestion::AllRequired(required) => {
             let mut open_without = Vec::with_capacity(required.len());
             for &node in &required {
-                open_without.push(ancestors_avoiding(dag, y, &[node], ws)?);
+                open_without.push(ancestors_avoiding(dag, y, &[node], ws));
             }
             for &child in &children {
                 if !an_y.contains(child) {
@@ -452,7 +452,7 @@ fn classify_first_hops(
         }
     }
 
-    Ok(FirstHops { selected, complement, children_reaching_outcome })
+    FirstHops { selected, complement, children_reaching_outcome }
 }
 
 fn classify_mediation(
@@ -463,11 +463,11 @@ fn classify_mediation(
     an_y: &BitSet,
     want_mediated: bool,
     ws: &mut GraphWorkspace,
-) -> Result<FirstHops, IdentificationError> {
+) -> FirstHops {
     let mut selected = Vec::new();
     let mut complement = Vec::new();
     let mut children_reaching_outcome = 0u64;
-    let open = ancestors_avoiding(dag, y, mediators, ws)?;
+    let open = ancestors_avoiding(dag, y, mediators, ws);
     let mediator_set: HashSet<DenseNodeId> = mediators.iter().copied().collect();
     for &child in children {
         if !an_y.contains(child) {
@@ -486,7 +486,7 @@ fn classify_mediation(
             complement.push(child);
         }
     }
-    Ok(FirstHops { selected, complement, children_reaching_outcome })
+    FirstHops { selected, complement, children_reaching_outcome }
 }
 
 /// Ancestors of `y`, including `y`, along directed paths that touch no node in `avoid`.
@@ -495,11 +495,17 @@ fn ancestors_avoiding(
     y: DenseNodeId,
     avoid: &[DenseNodeId],
     ws: &mut GraphWorkspace,
-) -> Result<BitSet, IdentificationError> {
-    let filtered = dag.copy_filtered(|from, to| !avoid.contains(&from) && !avoid.contains(&to))?;
-    let mut an = BitSet::with_len(filtered.node_count());
-    filtered.ancestors_of(&[y], &mut an, ws);
-    Ok(an)
+) -> BitSet {
+    // Walking backwards only needs to hide outgoing edges of avoided
+    // nodes. A blocked seed was isolated in the filtered DAG.
+    let mut an = BitSet::with_len(dag.node_count());
+    if avoid.contains(&y) {
+        an.insert(y);
+    } else {
+        let mask = antecedent_graph::GraphOverlay::remove_outgoing(dag.node_count(), avoid);
+        dag.view(&mask).ancestors_of(&[y], &mut an, ws);
+    }
+    an
 }
 
 /// Whether some directed path from `start` to `Y` visits every node of `required`.

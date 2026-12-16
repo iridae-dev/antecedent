@@ -11,3 +11,10 @@ Baseline 54636c66f3. Wall microseconds on arm64 macOS. Each change compares seve
 | reference-odd | 6301 | 1071 | 5.88× |
 | reference-bulk | 5176 | 4412 | 1.17× |
 | reference-tiny | 1919 | 1452 | 1.32× |
+| **2. compute blocked path ancestry with graph overlays** | | | |
+| wide-through | 274 | 83 | 3.30× |
+| wide-required | 4131 | 3095 | 1.33× |
+| deep-through | 316 | 75 | 4.21× |
+| deep-required | 1997 | 621 | 3.22× |
+| small-through | 311 | 111 | 2.80× |
+| small-required | 2535 | 1150 | 2.20× |
