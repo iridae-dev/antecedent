@@ -79,8 +79,9 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping, Sequence
-from copy import deepcopy
+from copy import copy, deepcopy
 from dataclasses import dataclass, field
+from functools import cached_property
 from inspect import signature
 from typing import TYPE_CHECKING, Any, Generic, Literal, ParamSpec, TypeVar, cast
 
@@ -403,7 +404,9 @@ class DecisionDraws:
     """
 
     def __init__(self, wire: Mapping[str, Any]) -> None:
-        self._wire: dict[str, Any] = json.loads(_dumps(dict(wire)))
+        # Keep the immutable representation that the native consumer accepts.
+        # Exporting a mapping always decodes an independent copy.
+        self._encoded = _dumps(dict(wire))
 
     @classmethod
     def from_arrays(
@@ -476,19 +479,37 @@ class DecisionDraws:
 
     def to_wire(self) -> dict[str, Any]:
         """The carrier as a wire mapping."""
-        return json.loads(_dumps(self._wire))
+        return json.loads(self._encoded)
 
     @property
     def candidate_ids(self) -> tuple[str, ...]:
         """Candidate identities in the order supplied."""
-        return tuple(c["id"] for c in self._wire["candidates"])
+        return self._ids
+
+    @cached_property
+    def _ids(self) -> tuple[str, ...]:
+        return tuple(c["id"] for c in json.loads(self._encoded)["candidates"])
 
     def digests(self) -> tuple[str, str]:
         """``(draws digest, candidate-set digest)``; refuses an invalid or undeclared carrier."""
-        digests, refusal = _native.decision_reliability_digests(_dumps(self._wire))
+        digests, refusal = _native.decision_reliability_digests(self._encoded)
         _refuse(refusal)
         assert digests is not None
         return digests[0], digests[1]
+
+
+def _draws_json(draws: DecisionDraws) -> str:
+    if type(draws) is DecisionDraws:
+        return draws._encoded
+    return _dumps(draws.to_wire())
+
+
+def _snapshot_draws(draws: DecisionDraws, encoded: str) -> DecisionDraws:
+    # Plain carriers own only an immutable string and optional ID tuple.
+    # A subclass may provide a custom to_wire, so retain what was compiled.
+    if type(draws) is DecisionDraws:
+        return copy(draws)
+    return DecisionDraws(json.loads(encoded))
 
 
 # --------------------------------------------------------------------------- requests
@@ -786,8 +807,8 @@ def assess(
     request = request or ReliabilityRequest()
     result, refusal = policy._call(
         _native.decision_reliability_assess,
-        _dumps(draws.to_wire()),
-        None if validation is None else _dumps(validation.to_wire()),
+        _draws_json(draws),
+        None if validation is None else _draws_json(validation),
         _dumps(request.to_wire()),
         artifact_id,
         policy.seed,
@@ -822,7 +843,7 @@ def rank(
     request = request or RankingRequest()
     report, refusal = policy._call(
         _native.decision_reliability_rank,
-        _dumps(draws.to_wire()),
+        _draws_json(draws),
         _dumps(request.to_wire()),
         policy.seed,
         policy.cancel,
@@ -1053,8 +1074,8 @@ def derive_uncertainty(
         raise CausalTypeError("draws must be a DecisionDraws")
     text, refusal = policy._call(
         _native.decision_reliability_derive,
-        _dumps(draws.to_wire()),
-        None if validation is None else _dumps(validation.to_wire()),
+        _draws_json(draws),
+        None if validation is None else _draws_json(validation),
         _dumps((request or ReliabilityRequest()).to_wire()),
         _interval_wire(interval),
         policy.seed,
@@ -1324,7 +1345,7 @@ class ProducerCarrier(ScientificResult):
         result, refusal = policy._call(
             _native.decision_reliability_assess_producer,
             _dumps(self._output.to_wire()),
-            None if validation is None else _dumps(validation.to_wire()),
+            None if validation is None else _draws_json(validation),
             _dumps(request.to_wire()),
             artifact_id,
             policy.seed,
@@ -1380,7 +1401,7 @@ class ProducerCarrier(ScientificResult):
         text, refusal = policy._call(
             _native.decision_reliability_derive_producer,
             _dumps(self._output.to_wire()),
-            None if validation is None else _dumps(validation.to_wire()),
+            None if validation is None else _draws_json(validation),
             _dumps((request or ReliabilityRequest()).to_wire()),
             _interval_wire(interval),
             policy.seed,
@@ -1448,7 +1469,7 @@ def prepare(
         draws = options["draws"]
         if not isinstance(draws, DecisionDraws):
             raise CausalTypeError("draws must be a DecisionDraws")
-        source = _dumps(draws.to_wire())
+        source = _draws_json(draws)
     native: Callable[..., Any]
     render: Callable[[Any], Any]
     params: list[Any] = [source]
@@ -1469,7 +1490,7 @@ def prepare(
         request = deepcopy(options["request"] or ReliabilityRequest())
         params.extend(
             [
-                None if validation is None else _dumps(validation.to_wire()),
+                None if validation is None else _draws_json(validation),
                 _dumps(request.to_wire()),
             ]
         )
@@ -1483,9 +1504,9 @@ def prepare(
             retained = (
                 carrier.draws
                 if isinstance(carrier, ProducerCarrier)
-                else DecisionDraws(json.loads(source))
+                else _snapshot_draws(options["draws"], source)
             )
-            held_out = None if validation is None else DecisionDraws(json.loads(params[1]))
+            held_out = None if validation is None else _snapshot_draws(validation, params[1])
 
             def render_assessment(parts: tuple[bytes, str, str]) -> DecisionReliability:
                 artifact, report, inspection = parts

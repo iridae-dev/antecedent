@@ -711,3 +711,27 @@ supplied and producer evidence matched, including artifact bytes, inspection
 and report bits. The extra measurement-only calibration test failed on both
 the old and new bindings. This build returns `not_measured` where that test
 requires a measured coverage record. No standing or calibration was granted.
+
+### Reuse the canonical decision draw encoding
+
+Repeating the supplied decision benchmark above with the same extension and
+sampling protocol after retaining the input JSON on DecisionDraws. Fresh calls
+still parse the draw document and compile. Prepared calls reuse that program.
+The original array-to-carrier construction is outside both timings. Medians in
+µs, under concurrent compilation as in the original run.
+
+| Operation | Draws | Prepare | Fresh | Retained run | Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| rank | 400 | 161.1 | 183.2 | 108.4 | 1.69× |
+| assess | 400 | 190.1 | 3421.5 | 3352.1 | 1.02× |
+| derive_uncertainty | 400 | 190.2 | 1298.7 | 1181.8 | 1.10× |
+| rank | 10000 | 1446.8 | 2078.9 | 787.2 | 2.64× |
+| assess | 10000 | 1446.0 | 9873.7 | 8467.2 | 1.17× |
+| derive_uncertainty | 10000 | 1501.2 | 4598.3 | 3167.3 | 1.45× |
+
+At 10,000 draws the fresh ranking median fell from 68,025 to 2,079 µs.
+A second run recorded 2,049 µs. The fresh path no longer serializes, parses
+and serializes the whole utility matrix again. The ranking kernel still runs.
+All 70 standard focused tests passed, including independent mutable exports.
+All six assessment, ranking and derivation signatures matched the pre-change
+extension and Python layer. The separate measurement-only gate remains as above.

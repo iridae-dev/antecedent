@@ -412,3 +412,17 @@ def test_retained_validation_keeps_independence_gate():
     with pytest.raises(DR) as refusal:
         require_success(reused.run())
     assert refusal.value.reason_code == "validation_stream_not_independent"
+
+
+def test_draws_own_the_serialized_values_and_return_independent_copies():
+    source = _law().to_wire()
+    draws = dr.DecisionDraws(source)
+    expected = _law()
+    source["candidates"].clear()
+    exported = draws.to_wire()
+    exported["candidates"].clear()
+    assert draws.candidate_ids == expected.candidate_ids
+    assert draws.digests() == expected.digests()
+    assert bytes(require_success(dr.assess(draws)).export()) == bytes(
+        require_success(dr.assess(expected)).export()
+    )
