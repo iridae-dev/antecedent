@@ -521,6 +521,73 @@ pub fn registry_resolved_calibration(
 }
 
 #[cfg(test)]
+mod support_premise_tests {
+    use super::*;
+    use antecedent_contract::composition_verification::{CompositionGraph, revalidate};
+    use antecedent_contract::evidence_ledger::Revalidation;
+
+    #[test]
+    fn transported_support_retains_mixed_assumptions_and_withdraws_unsupported() {
+        for (label, added, supported) in [
+            ("supported", None, true),
+            ("weak_overlap", Some("support_label:weak_overlap"), true),
+            ("extrapolative", Some("support_label:extrapolative"), true),
+            ("outside_empirical_support", None, false),
+            ("missing_evidence", None, false),
+            ("unrecognized", None, false),
+        ] {
+            for mask in 0u8..8 {
+                for reverse in [false, true] {
+                    let mut assumptions = vec!["premise:a".to_owned(), "premise:b".to_owned()];
+                    if mask & 1 != 0 {
+                        assumptions.push("support_label:weak_overlap".into());
+                    }
+                    if mask & 2 != 0 {
+                        assumptions.push("support_label:extrapolative".into());
+                    }
+                    if mask & 4 != 0 {
+                        assumptions.push("premise:a".into());
+                    }
+                    if reverse {
+                        assumptions.reverse();
+                    }
+                    let mut expected = assumptions.clone();
+                    if let Some(premise) = added
+                        && !expected.iter().any(|item| item == premise)
+                    {
+                        expected.push(premise.into());
+                    }
+                    assert_eq!(
+                        with_support_premise(assumptions.clone(), label),
+                        expected,
+                        "support premise: {label} {mask}"
+                    );
+                    let node = library_transported_node(
+                        "claim",
+                        "route",
+                        "identity",
+                        "population",
+                        label,
+                        assumptions,
+                    );
+                    assert_eq!(node.assumptions, expected);
+                    let mut graph = CompositionGraph::new();
+                    graph.add_node(node).unwrap();
+                    expected.sort_unstable();
+                    expected.dedup();
+                    assert_eq!(graph.node("claim").unwrap().assumptions, expected);
+                    let result = revalidate(&graph, &graph, &BTreeMap::new()).unwrap();
+                    assert_eq!(
+                        result.claim("claim").unwrap().class,
+                        if supported { Revalidation::StillValid } else { Revalidation::Withdrawn }
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
 mod registry_resolution_tests {
     use super::CalibrationDeclaration;
     use super::registry_resolved_calibration;
