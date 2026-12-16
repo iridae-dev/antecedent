@@ -103,3 +103,16 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | factor-uncached-conditional-16 | 7645 | 6141 | 1.24× |
 | factor-uncached-conditional-64 | 7339 | 5455 | 1.35× |
 | factor-uncached-conditional-65536 | 6457 | 6082 | 1.06× |
+| **21. retain scalar linear evaluation for fewer than four rows** | | | |
+| topo-1x1 | 684 | 694 | 0.99× |
+| noise-1x1 | 214 | 126 | 1.70× |
+| mean-1x1 | 423 | 103 | 4.11× |
+| invert-1x1 | 2171 | 2368 | 0.92× |
+| topo-1x4 | 1048 | 1063 | 0.99× |
+| noise-1x4 | 886 | 202 | 4.39× |
+| mean-1x4 | 889 | 179 | 4.97× |
+| invert-1x4 | 2787 | 2580 | 1.08× |
+| topo-1x9 | 1377 | 1403 | 0.98× |
+| noise-1x9 | 1828 | 338 | 5.41× |
+| mean-1x9 | 1998 | 305 | 6.55× |
+| invert-1x9 | 9439 | 8774 | 1.08× |

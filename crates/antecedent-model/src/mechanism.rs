@@ -848,6 +848,12 @@ pub(crate) fn evaluate_linear_with_noise(
     noise: &[f64],
     output: &mut [f64],
 ) {
+    if output.len() < 4 {
+        for (row, value) in output.iter_mut().enumerate() {
+            *value = linear_row(intercept + noise[row], coeffs, parents, row);
+        }
+        return;
+    }
     // Stream independent rows while keeping intercept + noise first and
     // accumulating each row's parents in their original order.
     let n = output.len();
@@ -861,7 +867,21 @@ pub(crate) fn evaluate_linear_with_noise(
     }
 }
 
+#[inline]
+fn linear_row(mut value: f64, coeffs: &[f64], cols: &[&[f64]], row: usize) -> f64 {
+    for (coeff, col) in coeffs.iter().zip(cols) {
+        value += coeff * col[row];
+    }
+    value
+}
+
 fn linear_mean_column(intercept: f64, coeffs: &[f64], cols: &[&[f64]], out: &mut [f64]) {
+    if out.len() < 4 {
+        for (row, value) in out.iter_mut().enumerate() {
+            *value = linear_row(intercept, coeffs, cols, row);
+        }
+        return;
+    }
     out.fill(intercept);
     let n = out.len();
     for (coeff, col) in coeffs.iter().zip(cols) {
