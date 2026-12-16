@@ -10,6 +10,10 @@ use antecedent::analysis::choice_inference::{
     ChoiceInferenceRefusal, ChoiceInferenceSession, ChoiceKernel, ChoiceRequest, StudyCandidate,
     consume_choice_inference_result_artifact, retained_source_from_artifact,
 };
+use antecedent::analysis::design_planning_programs::{
+    ChoicePosterior, CompiledChoiceStudyRanking, HierarchicalChoicePrior, TerminalError,
+    compile_choice_study_ranking,
+};
 use antecedent::io::choice_inference_result_artifact::{
     ChoiceDeclarationWire, ChoiceInferenceResultArtifact, ChoiceSpecWire, declaration_from_wire,
     spec_from_wire,
@@ -211,35 +215,12 @@ impl ChoiceInferenceHandle {
         })?;
         Ok(match result {
             Ok(rows) => (
-                Some(
-                    Json::Array(
-                        rows.iter()
-                            .map(|r| {
-                                json!({
-                                    "measurement": crate::measurement_api::measurement_value(
-                                        &ChoiceInferenceSession::study_ranking_measurement()
-                                    ),
-                                    "label": r.candidate.label,
-                                    "observations": r.candidate.observations,
-                                    "cost": r.candidate.cost,
-                                    "evsi": r.evsi,
-                                    "standard_error": r.standard_error,
-                                    "net_value": r.net_value,
-                                    "rank_uncertain": r.rank_uncertain,
-                                    "method": match r.method {
-                                        antecedent::analysis::choice_inference::EvsiMethod::Exact { compositions } =>
-                                            json!({"kind": "exact", "compositions": compositions}),
-                                        antecedent::analysis::choice_inference::EvsiMethod::HierarchicalQuadrature { compositions, max_reported_change, predictive_mass_error } =>
-                                            json!({"kind":"hierarchical_quadrature","compositions":compositions,"max_reported_change":max_reported_change,"predictive_mass_error":predictive_mass_error}),
-                                        antecedent::analysis::choice_inference::EvsiMethod::MonteCarlo { draws } =>
-                                            json!({"kind": "monte_carlo", "draws": draws}),
-                                    },
-                                })
-                            })
-                            .collect(),
-                    )
-                    .to_string(),
-                ),
+                Some(ranking_rows_json(
+                    &rows,
+                    &crate::measurement_api::measurement_value(
+                        &ChoiceInferenceSession::study_ranking_measurement(),
+                    ),
+                )),
                 None,
             ),
             Err(refusal) => refused(&refusal),
@@ -264,13 +245,16 @@ impl ChoiceInferenceHandle {
             Ok(self.inner.rank_hierarchical_studies(&request, &values, &candidates, &ctx))
         })?;
         Ok(match result {
-            Ok(rows) => (Some(Json::Array(rows.iter().map(|r| json!({
-                "measurement":crate::measurement_api::measurement_value(&ChoiceInferenceSession::hierarchical_study_ranking_measurement()),
-                "label":r.candidate.label,"observations":r.candidate.observations,"cost":r.candidate.cost,
-                "evsi":r.evsi,"standard_error":r.standard_error,"net_value":r.net_value,"rank_uncertain":r.rank_uncertain,
-                "method":match r.method { antecedent::analysis::choice_inference::EvsiMethod::Exact {compositions} => json!({"kind":"exact","compositions":compositions}), antecedent::analysis::choice_inference::EvsiMethod::HierarchicalQuadrature {compositions,max_reported_change,predictive_mass_error} => json!({"kind":"hierarchical_quadrature","compositions":compositions,"max_reported_change":max_reported_change,"predictive_mass_error":predictive_mass_error}), antecedent::analysis::choice_inference::EvsiMethod::MonteCarlo {draws} => json!({"kind":"monte_carlo","draws":draws}) }
-            })).collect()).to_string()),None),
-            Err(e) => refused(&e),
+            Ok(rows) => (
+                Some(ranking_rows_json(
+                    &rows,
+                    &crate::measurement_api::measurement_value(
+                        &ChoiceInferenceSession::hierarchical_study_ranking_measurement(),
+                    ),
+                )),
+                None,
+            ),
+            Err(refusal) => refused(&refusal),
         })
     }
 
@@ -488,7 +472,93 @@ fn choice_inference_result_consume(
     })
 }
 
+/// A supplied posterior has no live session, look, or retained-source authority.
+/// A session ranking must continue through its own conflict and withdrawal gates.
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedChoiceRanking {
+    program: CompiledChoiceStudyRanking,
+}
+
+#[pyfunction]
+fn prepare_choice_ranking(ranking_json: &str) -> PyResult<PreparedChoiceRanking> {
+    let value = parse(ranking_json, "supplied choice ranking")?;
+    let map = object(&value, "ranking")?;
+    let posterior = match text(map, "kind")?.as_str() {
+        "pooled" => ChoicePosterior::Pooled {
+            alpha: reals(map, "alpha")?,
+            seed: crate::measurement_model_api::unsigned(map, "seed")?,
+        },
+        "hierarchical" => ChoicePosterior::Hierarchical {
+            prior: HierarchicalChoicePrior {
+                shapes: reals(map, "shapes")?,
+                log_concentration_mean: real(map, "log_concentration_mean")?,
+                log_concentration_sd: real(map, "log_concentration_sd")?,
+            },
+            respondents: serde_json::from_value(member(map, "respondents")?.clone())
+                .map_err(|error| crate::value_err(format!("invalid respondent counts: {error}")))?,
+        },
+        _ => return Err(crate::value_err("unknown choice posterior")),
+    };
+    let ctx = crate::execution_api::context(0);
+    let program = compile_choice_study_ranking(
+        posterior,
+        reals(map, "values")?,
+        candidates_of(&value)?,
+        &ctx,
+    )
+    .map_err(crate::py_err)?;
+    Ok(PreparedChoiceRanking { program })
+}
+
+#[pymethods]
+impl PreparedChoiceRanking {
+    #[pyo3(signature = (*, cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Refused<String>> {
+        let ctx = execution_context(0, None, cancel);
+        let rows = match crate::detach_catch(py, || Ok(self.program.execute(&ctx)))? {
+            Ok(rows) => rows,
+            Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+            Err(TerminalError::Kernel(error)) => {
+                return Ok(refused(&ChoiceInferenceRefusal {
+                    code: error.registered_code(),
+                    detail: "choice_inference.ranking_invalid".into(),
+                    message: error.to_string(),
+                }));
+            }
+        };
+        let measurement = crate::measurement_api::measurement_value(&self.program.measurement());
+        Ok((Some(ranking_rows_json(&rows, &measurement)), None))
+    }
+}
+
+fn ranking_rows_json(
+    rows: &[antecedent::analysis::choice_inference::StudyRank],
+    measurement: &Json,
+) -> String {
+    use antecedent::analysis::choice_inference::EvsiMethod;
+    Json::Array(rows.iter().map(|r| {
+        let method = match r.method {
+            EvsiMethod::Exact { compositions } => json!({"kind":"exact","compositions":compositions}),
+            EvsiMethod::HierarchicalQuadrature { compositions, max_reported_change, predictive_mass_error } =>
+                json!({"kind":"hierarchical_quadrature","compositions":compositions,"max_reported_change":max_reported_change,"predictive_mass_error":predictive_mass_error}),
+            EvsiMethod::MonteCarlo { draws } => json!({"kind":"monte_carlo","draws":draws}),
+        };
+        json!({
+            "measurement":measurement,"label":r.candidate.label,
+            "observations":r.candidate.observations,"cost":r.candidate.cost,
+            "evsi":r.evsi,"standard_error":r.standard_error,"net_value":r.net_value,
+            "rank_uncertain":r.rank_uncertain,"method":method,
+        })
+    }).collect()).to_string()
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PreparedChoiceRanking>()?;
+    module.add_function(wrap_pyfunction!(prepare_choice_ranking, module)?)?;
     module.add_class::<ChoiceInferenceHandle>()?;
     module.add_class::<ConsumedChoiceResultHandle>()?;
     module.add_function(wrap_pyfunction!(choice_inference_prepare, module)?)?;

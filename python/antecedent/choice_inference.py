@@ -42,6 +42,8 @@ from .execution import Execution, resolve_execution
 from .outcomes import outcome_operation
 
 __all__ = [
+    "PreparedChoiceRanking",
+    "prepare_ranking",
     "Candidate",
     "ChoiceInferenceRefusal",
     "ChoiceStudy",
@@ -424,6 +426,102 @@ class StudyRank(ScientificResult):
     _measurement: Any = field(default=None, repr=False, compare=False)
 
 
+def _ranks(rows: Sequence[dict[str, Any]]) -> tuple[StudyRank, ...]:
+    return tuple(
+        StudyRank(
+            label=r["label"],
+            observations=int(r["observations"]),
+            cost=float(r["cost"]),
+            evsi=float(r["evsi"]),
+            standard_error=float(r["standard_error"]),
+            net_value=float(r["net_value"]),
+            rank_uncertain=bool(r["rank_uncertain"]),
+            method=dict(r["method"]),
+            _measurement=r.get("measurement"),
+        )
+        for r in rows
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedChoiceRanking:
+    """A supplied posterior. Live studies must use their session's evidence checks."""
+
+    _program: _native.PreparedChoiceRanking
+    _execution: Execution
+
+    @outcome_operation
+    def run(self, *, execution: Execution | None = None) -> tuple[StudyRank, ...]:
+        """Recompute the ranking using the bound posterior and original draw stream."""
+        from .decision import _refuse_if_cancelled
+
+        policy = self._execution if execution is None else resolve_execution(execution)
+        _refuse_if_cancelled(policy, "before choice ranking")
+        text = _unwrap(policy._call(self._program.run, cancel=policy.cancel))
+        _refuse_if_cancelled(policy, "during choice ranking")
+        return _ranks(json.loads(text))
+
+
+def prepare_ranking(
+    values: Sequence[float],
+    candidates: Sequence[Candidate],
+    *,
+    alpha: Sequence[float] | None = None,
+    shapes: Sequence[float] | None = None,
+    log_concentration_mean: float | None = None,
+    log_concentration_sd: float | None = None,
+    respondents: Sequence[Sequence[int]] | None = None,
+    execution: Execution | None = None,
+) -> PreparedChoiceRanking:
+    """Bind a supplied pooled posterior or hierarchical prior and respondent counts.
+
+    For a live study use ChoiceInferenceSession.rank_studies or
+    rank_hierarchical_studies to recheck withdrawal and conflicts at each look.
+    For a supplied pooled posterior the preparation seed fixes the Monte Carlo stream.
+    """
+    import operator
+
+    policy = resolve_execution(execution)
+    request: dict[str, Any] = {
+        "values": [float(x) for x in values],
+        "candidates": [
+            {
+                "label": c.label,
+                "observations": operator.index(c.observations),
+                "cost": float(c.cost),
+            }
+            for c in candidates
+        ],
+    }
+    if alpha is not None:
+        if any(
+            x is not None
+            for x in (shapes, log_concentration_mean, log_concentration_sd, respondents)
+        ):
+            raise CausalTypeError("pooled alpha cannot be combined with hierarchical inputs")
+        request.update(kind="pooled", alpha=[float(x) for x in alpha], seed=int(policy.seed))
+    else:
+        if (
+            shapes is None
+            or log_concentration_mean is None
+            or log_concentration_sd is None
+            or respondents is None
+        ):
+            raise CausalTypeError(
+                "supply pooled alpha or a complete hierarchical prior and respondent counts"
+            )
+        request.update(
+            kind="hierarchical",
+            shapes=[float(x) for x in shapes],
+            log_concentration_mean=float(log_concentration_mean),
+            log_concentration_sd=float(log_concentration_sd),
+            respondents=[[operator.index(x) for x in row] for row in respondents],
+        )
+    return PreparedChoiceRanking(
+        policy._call(_native.prepare_choice_ranking, _json(request)), policy
+    )
+
+
 # ---------------------------------------------------------------------------------- session
 
 
@@ -543,20 +641,7 @@ class ChoiceInferenceSession:
                 execution._call(self._handle.rank_studies, _json(payload), cancel=execution.cancel)
             )
         )
-        return tuple(
-            StudyRank(
-                label=r["label"],
-                observations=int(r["observations"]),
-                cost=float(r["cost"]),
-                evsi=float(r["evsi"]),
-                standard_error=float(r["standard_error"]),
-                net_value=float(r["net_value"]),
-                rank_uncertain=bool(r["rank_uncertain"]),
-                method=dict(r["method"]),
-                _measurement=r.get("measurement"),
-            )
-            for r in rows
-        )
+        return _ranks(rows)
 
     @outcome_operation
     def rank_hierarchical_studies(
@@ -590,20 +675,7 @@ class ChoiceInferenceSession:
                 )
             )
         )
-        return tuple(
-            StudyRank(
-                label=r["label"],
-                observations=int(r["observations"]),
-                cost=float(r["cost"]),
-                evsi=float(r["evsi"]),
-                standard_error=float(r["standard_error"]),
-                net_value=float(r["net_value"]),
-                rank_uncertain=bool(r["rank_uncertain"]),
-                method=dict(r["method"]),
-                _measurement=r.get("measurement"),
-            )
-            for r in rows
-        )
+        return _ranks(rows)
 
     def withdraw_source(self, label: str, reason: str) -> None:
         """Withdraw a retained source from this session's current evidence ledger."""

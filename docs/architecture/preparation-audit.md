@@ -454,7 +454,7 @@ and benchmarks establish equivalence.
 | `CompiledStudyAdditionPlan` | `transport.advanced.prepare(plan_studies, ...)` | Retained |
 | `CompiledZTransportFailureSnapshot`, `CompiledZTransportEvidencePlan` | `transport.advanced.prepare` on stage failure snapshots and evidence plans | Retained |
 | `CompiledDesignRanking` | `design.prepare_ranking` for declared designs | Retained |
-| `CompiledChoiceStudyRanking` | `ChoiceInferenceSession.prepare` retains a contract. The session checks conflicts at the requested look. Inspect the separate supplied posterior route. | Open |
+| `CompiledChoiceStudyRanking` | choice_inference.prepare_ranking owns supplied posterior parameters or respondent counts. A session still checks the requested look. | Retained |
 | `CompiledGraphIdentification` | The evidence failure builder checks identification before accepting an obstruction. Check reuse of the graph question. | Open |
 | `CompiledStructureIdentification` | `design.StructurePrior.prepare` | Retained |
 | `CompiledSupportedInputDecision`, `CompiledInputFunctional` | `composition.prepare` | Retained |

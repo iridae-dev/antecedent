@@ -54,7 +54,7 @@ use antecedent_io_core::transport_query_wire::{
     MixedSourceQueryWire, MzTransportQueryWire, ZTransportQueryWire,
 };
 use antecedent_prob::WeightedGraphSamples;
-use antecedent_stats::adaptive_inference::HierarchicalChoicePrior;
+pub use antecedent_stats::adaptive_inference::HierarchicalChoicePrior;
 
 use crate::analysis::supplied_identity::{
     Canonical, Declaration, Wire, encoded, unencodable, unencoded_variant, variant,
@@ -664,6 +664,14 @@ pub fn compile_choice_study_ranking(
 }
 
 impl CompiledChoiceStudyRanking {
+    /// Measurement of the supplied-posterior ranking, separate from a session's look.
+    #[must_use]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PLANNING_CHOICE_STUDY_RANKING,
+        )
+    }
+
     /// Rank the candidate studies.
     ///
     /// # Errors

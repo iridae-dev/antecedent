@@ -2670,6 +2670,8 @@ Each run rechecks live evidence, budgets, cancellation, review and any premise
 that depends on realized values. Record a missing binding as an engineering gap.
 Track retained execution, root API availability and graph participation separately.
 
+Supplied choice ranking now binds the posterior, candidates and scientific seed independently of the session. Session look checks stay live. See the supplied decision benchmark for exact and sampled ranking comparisons.
+
 **2. Present one public lifecycle.** These examples show the intended Python idiom.
 
 ```python
