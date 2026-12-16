@@ -3765,6 +3765,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Extended the production bootstrap fixture to compare outcome assignments to two named trajectories across both signed zeros and one. Rotation must preserve the identity and replicates. Pairwise comparison checks the nine raw-bit assignments under the existing digest collision assumption. Pending consolidated execution.
 - Progress: Check eight valid time, column and probability floor combinations through the full survival query encoder. Require distinct horizon and known-censoring refusals for nonfinite and out-of-range values. Digest collision resistance remains assumed. Pending consolidated execution.
 - Progress: Use eight positive definite covariance matrices and matching parameter and axis permutations through actual transport. Changing only the parameter order must change identity. This covers joint dependence on three parameters, with digest collision resistance assumed. Pending consolidated execution.
+- Progress: Compare all 85 measurement sequences through length three over two populations and two sensitivities. Check singleton admission and precise empty and foreign-population refusals at the public boundary. Repeated entries test the question writer only. Pending consolidated execution.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

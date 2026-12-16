@@ -691,4 +691,61 @@ mod model_identity_tests {
         }
         crate::identity_laws::all_distinct(&cases);
     }
+
+    #[test]
+    fn model_question_preserves_ordered_model_assignments() {
+        use antecedent_core::measurement_model::ErrorStructure;
+        let binding = MeasurementAnalysisBinding {
+            construct_id: "construct:disease".into(),
+            population_id: "a".into(),
+            regime_id: "observational".into(),
+            arm_id: None,
+            representation: measurement_fixture::scalar(),
+            representation_mapping: None,
+            assumed_structure: ErrorStructure::NonDifferential,
+        };
+        let mut cases = Vec::new();
+        // A declared model list is ordered. Enumerate every sequence through
+        // length three, including repeated models, before transport admission.
+        for length in 0..=3 {
+            for mut digits in 0..4usize.pow(length) {
+                let mut key = Vec::new();
+                let mut models = Vec::new();
+                for _ in 0..length {
+                    let population = if digits & 1 == 0 { "a" } else { "b" };
+                    let sensitivity = if digits & 2 == 0 { 0.8_f64 } else { 0.9_f64 };
+                    digits >>= 2;
+                    key.push((population, sensitivity.to_bits()));
+                    models.push(measurement_fixture::model(population, sensitivity, 0.7));
+                }
+                cases.push((key, model_question(&models, None, &binding)));
+            }
+        }
+        for (left_key, left_digest) in &cases {
+            for (right_key, right_digest) in &cases {
+                assert_eq!(
+                    left_digest == right_digest,
+                    left_key == right_key,
+                    "measurement sequence: {left_key:?} {right_key:?}"
+                );
+            }
+        }
+        // The same declared singleton is admitted through the public entry path.
+        let model = measurement_fixture::model("a", 0.8, 0.7);
+        assert!(
+            transport_measurement_in(&[model], None, &binding, &ExecutionContext::for_tests(11))
+                .is_ok()
+        );
+        let empty = transport_measurement_in(&[], None, &binding, &ExecutionContext::for_tests(11))
+            .unwrap_err();
+        assert_eq!(empty.detail, antecedent_core::reason_details::measurement_model::NO_MODEL);
+        let foreign = measurement_fixture::model("b", 0.8, 0.7);
+        let missing =
+            transport_measurement_in(&[foreign], None, &binding, &ExecutionContext::for_tests(11))
+                .unwrap_err();
+        assert_eq!(
+            missing.detail,
+            antecedent_core::reason_details::measurement_model::INVARIANCE_PREMISE_REQUIRED
+        );
+    }
 }
