@@ -11752,6 +11752,11 @@ class TypedMechanismFitHandle:
     def summary_json(self) -> str: ...
     def conditional_mean(self, parents: list[float]) -> float: ...
 
+class PreparedTypedMechanism:
+    def run(
+        self, seed: int, *, cancel: CancellationToken | None = None
+    ) -> tuple[Any, str | None]: ...
+
 class TypedTransportedHandle:
     def identity(self) -> str: ...
     def receipt_json(self) -> str: ...
@@ -11762,7 +11767,8 @@ class TypedTransportedHandle:
         seed: int,
         *,
         cancel: CancellationToken | None = None,
-    ) -> tuple[str | None, str | None]: ...
+        prepare_only: bool = False,
+    ) -> tuple[PreparedTypedMechanism | str | None, str | None]: ...
     def mean_contrast_uncertainty(
         self,
         contrast_json: str,
@@ -11770,7 +11776,8 @@ class TypedTransportedHandle:
         seed: int,
         *,
         cancel: CancellationToken | None = None,
-    ) -> tuple[str | None, str | None]: ...
+        prepare_only: bool = False,
+    ) -> tuple[PreparedTypedMechanism | str | None, str | None]: ...
     def interval(
         self,
         contrast_json: str,
@@ -11779,7 +11786,8 @@ class TypedTransportedHandle:
         level: float = 0.95,
         *,
         cancel: CancellationToken | None = None,
-    ) -> tuple[str | None, str | None]: ...
+        prepare_only: bool = False,
+    ) -> tuple[PreparedTypedMechanism | str | None, str | None]: ...
 
 def typed_mechanism_fit(
     spec_json: str,
@@ -11788,14 +11796,16 @@ def typed_mechanism_fit(
     design_from: TypedMechanismFitHandle | None = None,
     *,
     cancel: CancellationToken | None = None,
-) -> tuple[TypedMechanismFitHandle | None, str | None]: ...
+    prepare_only: bool = False,
+) -> tuple[PreparedTypedMechanism | TypedMechanismFitHandle | None, str | None]: ...
 def typed_mechanism_refit(
     source: TypedMechanismFitHandle,
     columns: dict[str, list[float]],
     context_json: str,
     *,
     cancel: CancellationToken | None = None,
-) -> tuple[TypedMechanismFitHandle | None, str | None]: ...
+    prepare_only: bool = False,
+) -> tuple[PreparedTypedMechanism | TypedMechanismFitHandle | None, str | None]: ...
 def typed_mechanism_invariance_check(
     source: TypedMechanismFitHandle, target: TypedMechanismFitHandle, level: float
 ) -> tuple[str | None, str | None]: ...
@@ -11805,7 +11815,8 @@ def typed_mechanism_transport(
     target_fits: list[TypedMechanismFitHandle],
     *,
     cancel: CancellationToken | None = None,
-) -> tuple[tuple[TypedTransportedHandle, str] | None, str | None]: ...
+    prepare_only: bool = False,
+) -> tuple[PreparedTypedMechanism | tuple[TypedTransportedHandle, str] | None, str | None]: ...
 def typed_mechanism_verify_transport(
     transport_json: str,
     source_fits: list[TypedMechanismFitHandle],

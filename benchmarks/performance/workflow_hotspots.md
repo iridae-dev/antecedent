@@ -1294,3 +1294,26 @@ estimation bytes and raw discovery signatures and enforce graph review.
 | FCI-10000 | 691.4 | 900.2 | 334.6 | 2.69× |
 | GES-10000 | 632.5 | 1234.9 | 648.7 | 1.90× |
 | PCMCI-10000 | 672.4 | 1563.4 | 969.8 | 1.61× |
+
+### Retaining typed mechanism programs
+
+Run `python_typed_mechanisms.py --baseline` on the prior optimized binding
+and omit the flag on the new binding. Private compiler timings exclude Python
+composition. Medians across three runs, each with nine setup and 21 execution
+samples, in µs. Focused optimized builds reused cached dependencies.
+Signatures cover parameter bytes, transport receipts and seeded contrast
+outputs. Fresh transport rose by 4.8%. Large intervals showed no speedup.
+
+| Workload | Prior fresh | Fresh | Setup | Run | Fresh / run |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| fit-demand | 6123.417 | 6347.791 | 5814.375 | 446.916 | 14.2× |
+| refit-demand | 6938.25 | 7066.083 | 6790.125 | 435.958 | 16.21× |
+| fit-orders | 6400.083 | 6637.959 | 6001.375 | 744.792 | 8.91× |
+| refit-orders | 7235.625 | 7347.333 | 6677.5 | 754.667 | 9.74× |
+| transport | 142.041 | 148.917 | 100.542 | 100.208 | 1.49× |
+| mean_contrast-256 | 124.584 | 124.125 | 81.625 | 96.041 | 1.29× |
+| mean_contrast-10000 | 1583.833 | 1567.125 | 94.5 | 1544.0 | 1.01× |
+| mean_contrast_uncertainty-256 | 406.208 | 372.75 | 80.625 | 351.042 | 1.06× |
+| mean_contrast_uncertainty-10000 | 10875.792 | 10712.125 | 93.542 | 10561.0 | 1.01× |
+| interval-256 | 358.583 | 350.791 | 85.625 | 329.959 | 1.06× |
+| interval-10000 | 10761.666 | 10403.875 | 94.666 | 10458.792 | 0.99× |

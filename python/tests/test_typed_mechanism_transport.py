@@ -277,3 +277,77 @@ def test_declarations_are_validated() -> None:
 
 def test_the_module_resolves_lazily_on_the_package_root() -> None:
     assert at.typed_mechanism_transport is tmt
+
+
+@pytest.mark.parametrize("variable", OUTCOMES)
+def test_prepare_snapshots_fit_and_preserves_target_design(variable, sources, targets):
+    columns = {name: list(column) for name, column in DATA["source"].items()}
+    plan = tmt._prepare(tmt.fit_typed_mechanism, spec(variable), columns, population="source")
+    columns[variable].clear()
+    refit = tmt._prepare(sources[variable].refit_in_target, DATA["target"], population="target")
+    for retained, expected in ((plan, sources[variable]), (refit, targets[variable])):
+        for _ in range(2):
+            actual = retained.run()
+            assert actual is not expected
+            assert actual._handle.summary_json() == expected._handle.summary_json()
+            assert actual.parameters.tobytes() == expected.parameters.tobytes()
+            assert actual.covariance.tobytes() == expected.covariance.tobytes()
+
+
+def test_prepare_repeats_transport_checks_and_keeps_receipt(sources, targets, transported):
+    declaration = transport()
+    source = list(sources.values())
+    target = list(targets.values())
+    plan = tmt._prepare(tmt.transport_typed_mechanisms, declaration, source, target)
+    incomplete = tmt._prepare(tmt.transport_typed_mechanisms, declaration, source, target[:2])
+    for _ in range(2):
+        result = plan.run()
+        assert result.identity == transported.identity
+        assert result._handle.receipt_json() == transported._handle.receipt_json()
+        assert (
+            tmt.verify_typed_transport(
+                declaration, source, target, expected_identity=result.identity
+            )
+            == result.receipt
+        )
+        with pytest.raises(tmt.TypedMechanismRefusal) as fresh:
+            tmt.transport_typed_mechanisms(declaration, source, target[:2])
+        with pytest.raises(tmt.TypedMechanismRefusal) as retained:
+            incomplete.run()
+        assert retained.value.details == fresh.value.details
+
+
+@pytest.mark.parametrize("operation", ["mean_contrast", "mean_contrast_uncertainty", "interval"])
+def test_prepare_replays_contrast_stream_and_calibration(transported, operation):
+    import json
+    from dataclasses import asdict
+
+    from antecedent.state import CancellationToken
+
+    method = getattr(transported, operation)
+    contrast = level("demand", 1.0)
+    options = {"draws": 256}
+    if operation == "interval":
+        options["level"] = 0.9
+    original = at.Execution(seed=73)
+    plan = tmt._prepare(method, contrast, execution=original, **options)
+    token = CancellationToken()
+    token.cancel()
+    with pytest.raises(at.errors.CausalCancelledError):
+        plan.run(execution=at.Execution(cancel=token))
+    for override in (None, at.Execution(seed=81), None):
+        result = plan.run(execution=override)
+        expected = method(contrast, execution=original if override is None else override, **options)
+        assert json.dumps(asdict(result), sort_keys=True) == json.dumps(
+            asdict(expected), sort_keys=True
+        )
+
+
+def test_separated_fit_refuses_on_run():
+    spec = tmt.MechanismSpecification("n", parents=("x",), family="bernoulli")
+    data = {"x": [i / 10 for i in range(40)], "n": [0.0] * 20 + [1.0] * 20}
+    plan = tmt._prepare(tmt.fit_typed_mechanism, spec, data, population="p")
+    for _ in range(2):
+        with pytest.raises(tmt.TypedMechanismRefusal) as caught:
+            plan.run()
+        assert caught.value.reason_code == "mechanism_fit_not_converged"

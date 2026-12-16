@@ -54,9 +54,9 @@ builds the declaration and presents the result.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Generic, TypeVar
 
 import numpy as np
 
@@ -65,7 +65,7 @@ from ._freeze import thaw
 from ._refusal import StructuredRefusal, raise_refusal
 from ._validate import finite_number as _number
 from ._validate import name as _name
-from .errors import CausalTypeError, CausalValueError
+from .errors import CausalCancelledError, CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
 from .mechanism_composition import (
     FirstOrderInterval,
@@ -84,6 +84,7 @@ __all__ = [
     "MeanContrast",
     "MechanismSpecification",
     "Polynomial",
+    "PreparedTypedMechanism",
     "SelectionNode",
     "TransportInvariance",
     "TypedDependence",
@@ -139,6 +140,17 @@ def _dumps(value: object) -> str:
 def _unwrap(pair: tuple[Any, str | None]) -> Any:
     value, refusal = pair
     raise_refusal(refusal, TypedMechanismRefusal)
+    return value
+
+
+def _execute(policy: Execution, operation: Callable[..., Any], *args: Any) -> Any:
+    # Short contrasts can finish before the first cooperative poll.
+    token = policy.cancel
+    if token is not None and token.is_cancelled():
+        raise CausalCancelledError("cancelled before typed mechanism execution")
+    value = _unwrap(policy._call(operation, *args, cancel=token))
+    if token is not None and token.is_cancelled():
+        raise CausalCancelledError("cancelled during typed mechanism execution")
     return value
 
 
@@ -391,10 +403,8 @@ class FittedTypedMechanism:
         """Refit this mechanism's specification on target data, on this fit's design."""
         execution = resolve_execution(execution)
         context = _context(self.variable, population, regime, artifact_id, evidence_id)
-        handle = _unwrap(
-            _native.typed_mechanism_refit(
-                self._handle, _columns(data), _dumps(context), cancel=execution.cancel
-            )
+        handle = _execute(
+            execution, _native.typed_mechanism_refit, self._handle, _columns(data), _dumps(context)
         )
         return _fitted(handle)
 
@@ -456,22 +466,35 @@ def fit_typed_mechanism(
             family's support, a singular design, or a fit that did not converge (including
             complete separation of a Bernoulli response).
     """
+    arguments, execution = _fit_inputs(
+        specification, data, population, regime, artifact_id, evidence_id, design_from, execution
+    )
+    handle = _execute(execution, _native.typed_mechanism_fit, *arguments)
+    return _fitted(handle)
+
+
+def _fit_inputs(
+    specification: MechanismSpecification,
+    data: Any,
+    population: str,
+    regime: str,
+    artifact_id: str | None,
+    evidence_id: str | None,
+    design_from: FittedTypedMechanism | None,
+    execution: Execution | None,
+) -> tuple[tuple[str, dict[str, list[float]], str, Any], Execution]:
     if not isinstance(specification, MechanismSpecification):
         raise CausalTypeError("specification must be a MechanismSpecification")
     if design_from is not None and not isinstance(design_from, FittedTypedMechanism):
         raise CausalTypeError("design_from must be a FittedTypedMechanism")
     execution = resolve_execution(execution)
     context = _context(specification.variable, population, regime, artifact_id, evidence_id)
-    handle = _unwrap(
-        _native.typed_mechanism_fit(
-            _dumps(specification.to_wire()),
-            _columns(data),
-            _dumps(context),
-            None if design_from is None else design_from._handle,
-            cancel=execution.cancel,
-        )
-    )
-    return _fitted(handle)
+    return (
+        _dumps(specification.to_wire()),
+        _columns(data),
+        _dumps(context),
+        None if design_from is None else design_from._handle,
+    ), execution
 
 
 @dataclass(frozen=True, slots=True)
@@ -688,13 +711,12 @@ class TypedTransportedComposition:
     ) -> ContrastEstimate:
         """``sum_k weight_k * E[outcome | do(arm_k)]`` by Monte Carlo over ``draws`` paired units."""
         execution = resolve_execution(execution)
-        wire = _unwrap(
-            self._handle.mean_contrast(
-                _dumps(_contrast(contrast).to_wire()),
-                _draws(draws),
-                int(execution.seed),
-                cancel=execution.cancel,
-            )
+        wire = _execute(
+            execution,
+            self._handle.mean_contrast,
+            _dumps(_contrast(contrast).to_wire()),
+            _draws(draws),
+            int(execution.seed),
         )
         return _estimate_of(json.loads(wire))
 
@@ -713,26 +735,15 @@ class TypedTransportedComposition:
         """
         execution = resolve_execution(execution)
         wire = json.loads(
-            _unwrap(
-                self._handle.mean_contrast_uncertainty(
-                    _dumps(_contrast(contrast).to_wire()),
-                    _draws(draws),
-                    int(execution.seed),
-                    cancel=execution.cancel,
-                )
+            _execute(
+                execution,
+                self._handle.mean_contrast_uncertainty,
+                _dumps(_contrast(contrast).to_wire()),
+                _draws(draws),
+                int(execution.seed),
             )
         )
-        return TypedUncertainty(
-            estimate=_estimate_of(wire["estimate"]),
-            variance=float(wire["variance"]),
-            standard_error=float(wire["standard_error"]),
-            dependence=str(wire["dependence"]),
-            scope=str(wire["scope"]),
-            gradient=tuple(
-                (str(g["mechanism"]), str(g["parameter"]), float(g["gradient"]))
-                for g in wire["gradient"]
-            ),
-        )
+        return _uncertainty_of(wire)
 
     def interval(
         self,
@@ -749,17 +760,30 @@ class TypedTransportedComposition:
         """
         execution = resolve_execution(execution)
         wire = json.loads(
-            _unwrap(
-                self._handle.interval(
-                    _dumps(_contrast(contrast).to_wire()),
-                    _draws(draws),
-                    int(execution.seed),
-                    level,
-                    cancel=execution.cancel,
-                )
+            _execute(
+                execution,
+                self._handle.interval,
+                _dumps(_contrast(contrast).to_wire()),
+                _draws(draws),
+                int(execution.seed),
+                level,
             )
         )
         return _first_order_interval(wire)
+
+
+def _uncertainty_of(wire: Mapping[str, Any]) -> TypedUncertainty:
+    return TypedUncertainty(
+        estimate=_estimate_of(wire["estimate"]),
+        variance=float(wire["variance"]),
+        standard_error=float(wire["standard_error"]),
+        dependence=str(wire["dependence"]),
+        scope=str(wire["scope"]),
+        gradient=tuple(
+            (str(g["mechanism"]), str(g["parameter"]), float(g["gradient"]))
+            for g in wire["gradient"]
+        ),
+    )
 
 
 def _contrast(contrast: object) -> MeanContrast:
@@ -805,14 +829,18 @@ def transport_typed_mechanisms(
     if not isinstance(transport, TypedTransport):
         raise CausalTypeError("transport must be a TypedTransport")
     execution = resolve_execution(execution)
-    handle, receipt = _unwrap(
-        _native.typed_mechanism_transport(
-            _dumps(transport.to_wire()),
-            _handles(source_fits, "source_fits"),
-            _handles(target_fits, "target_fits"),
-            cancel=execution.cancel,
-        )
+    handle, receipt = _execute(
+        execution,
+        _native.typed_mechanism_transport,
+        _dumps(transport.to_wire()),
+        _handles(source_fits, "source_fits"),
+        _handles(target_fits, "target_fits"),
     )
+    return _transported((handle, receipt))
+
+
+def _transported(result: tuple[Any, str]) -> TypedTransportedComposition:
+    handle, receipt = result
     parsed = _receipt_of(json.loads(receipt))
     return TypedTransportedComposition(identity=parsed.identity, receipt=parsed, _handle=handle)
 
@@ -843,3 +871,107 @@ def verify_typed_transport(
         )
     )
     return _receipt_of(json.loads(receipt))
+
+
+_T = TypeVar("_T")
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedTypedMechanism(Generic[_T]):
+    """A fixed typed fit, transport declaration or contrast. Runs repeat scientific execution."""
+
+    _program: _native.PreparedTypedMechanism
+    _render: Callable[[Any], _T]
+    _execution: Execution
+    _uses_draws: bool
+
+    def run(self, *, execution: Execution | None = None) -> _T:
+        """Execute with the original policy or a replacement, preserving the draw stream."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        seed = int(policy.seed) if self._uses_draws else 0
+        value = _execute(policy, self._program.run, seed)
+        return self._render(value)
+
+
+def _prepare(
+    operation: Callable[..., Any], /, *args: Any, **kwargs: Any
+) -> PreparedTypedMechanism[Any]:
+    """Bind the same arguments as the public operation without fitting or drawing."""
+    from inspect import signature
+
+    bound = signature(operation).bind(*args, **kwargs)
+    bound.apply_defaults()
+    options = bound.arguments
+    owner = getattr(operation, "__self__", None)
+    method = getattr(operation, "__func__", None)
+    uses_draws = False
+    render: Callable[[Any], Any]
+    arguments: tuple[Any, ...]
+    native: Callable[..., Any]
+    if operation is fit_typed_mechanism:
+        arguments, policy = _fit_inputs(**options)
+        native = _native.typed_mechanism_fit
+        render = _fitted
+    elif operation is transport_typed_mechanisms:
+        declaration = options["transport"]
+        if not isinstance(declaration, TypedTransport):
+            raise CausalTypeError("transport must be a TypedTransport")
+        policy = resolve_execution(options["execution"])
+        arguments = (
+            _dumps(declaration.to_wire()),
+            _handles(options["source_fits"], "source_fits"),
+            _handles(options["target_fits"], "target_fits"),
+        )
+        native = _native.typed_mechanism_transport
+        render = _transported
+    elif isinstance(owner, FittedTypedMechanism) and method is FittedTypedMechanism.refit_in_target:
+        policy = resolve_execution(options["execution"])
+        context = _context(
+            owner.variable,
+            options["population"],
+            options["regime"],
+            options["artifact_id"],
+            options["evidence_id"],
+        )
+        arguments = (owner._handle, _columns(options["data"]), _dumps(context))
+        native = _native.typed_mechanism_refit
+        render = _fitted
+    elif isinstance(owner, TypedTransportedComposition) and method in (
+        TypedTransportedComposition.mean_contrast,
+        TypedTransportedComposition.mean_contrast_uncertainty,
+        TypedTransportedComposition.interval,
+    ):
+        policy = resolve_execution(options["execution"])
+        uses_draws = True
+        arguments = (
+            _dumps(_contrast(options["contrast"]).to_wire()),
+            _draws(options["draws"]),
+            int(policy.seed),
+        )
+        if method is TypedTransportedComposition.interval:
+            native = owner._handle.interval
+            arguments += (options["level"],)
+            render = _decode_interval
+        elif method is TypedTransportedComposition.mean_contrast_uncertainty:
+            native = owner._handle.mean_contrast_uncertainty
+            render = _decode_uncertainty
+        else:
+            native = owner._handle.mean_contrast
+            render = _decode_estimate
+    else:
+        raise CausalTypeError("expected a typed fit, refit, transport or bound contrast operation")
+    call: Callable[..., Any] = native
+    program = _unwrap(policy._call(call, *arguments, cancel=policy.cancel, prepare_only=True))
+    return PreparedTypedMechanism(program, render, policy, uses_draws)
+
+
+def _decode_interval(text: str) -> FirstOrderInterval:
+    return _first_order_interval(json.loads(text))
+
+
+def _decode_uncertainty(text: str) -> TypedUncertainty:
+    return _uncertainty_of(json.loads(text))
+
+
+def _decode_estimate(text: str) -> ContrastEstimate:
+    return _estimate_of(json.loads(text))

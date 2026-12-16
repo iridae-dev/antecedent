@@ -13,9 +13,10 @@ use std::collections::BTreeMap;
 
 use antecedent::analysis::mechanism_composition::MechanismCompositionRefusal;
 use antecedent::analysis::typed_transported_mechanism::{
-    ContrastEstimate, CrossBlock, FittedMechanism, InvarianceCheck, MeanSpec, MechanismRole,
-    MechanismSpec, ParameterDependence, ResponseFamily, TypedDisposition,
-    TypedFunctionalUncertainty, TypedTransportReceipt, TypedTransportRequest,
+    CompiledTypedContrast, CompiledTypedMechanismFit, CompiledTypedMechanismRefit,
+    CompiledTypedMechanismTransport, ContrastEstimate, CrossBlock, FittedMechanism,
+    InvarianceCheck, MeanSpec, MechanismRole, MechanismSpec, ParameterDependence, ResponseFamily,
+    TypedDisposition, TypedFunctionalUncertainty, TypedTransportReceipt, TypedTransportRequest,
     TypedTransportedComposition, check_typed_invariance, compile_typed_mechanism_fit,
     compile_typed_mechanism_refit, compile_typed_mechanism_transport, verify_typed_transport,
 };
@@ -390,7 +391,7 @@ impl TypedTransportedHandle {
     }
 
     /// `sum_k weight_k * E[outcome | do(arm_k)]` by Monte Carlo over `draws` paired units.
-    #[pyo3(signature = (contrast_json, draws, seed, *, cancel=None))]
+    #[pyo3(signature = (contrast_json, draws, seed, *, cancel=None, prepare_only=false))]
     fn mean_contrast(
         &self,
         py: Python<'_>,
@@ -398,22 +399,22 @@ impl TypedTransportedHandle {
         draws: u64,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
-    ) -> PyResult<Refused<String>> {
+        prepare_only: bool,
+    ) -> PyResult<Refused<TypedValue>> {
         let contrast = parse_contrast(&parse(contrast_json, "contrast")?)?;
         let draws = draw_count(draws)?;
         let inner = self.inner.clone();
-        let outcome = crate::detach_catch(py, move || {
+        crate::detach_catch(py, move || {
             let ctx: ExecutionContext = execution_context(seed, None, cancel);
-            routed(inner.compile_contrast(contrast, draws, &ctx), |program| program.point(&ctx))
-        })?;
-        Ok(match outcome {
-            Ok(done) => (Some(estimate_json(&done).to_string()), None),
-            Err(refusal) => refused(&refusal),
+            TypedProgram::Point(
+                inner.compile_contrast(contrast, draws, &ctx).map_err(crate::py_err)?,
+            )
+            .dispatch(prepare_only, &ctx)
         })
     }
 
     /// First-order parameter variance of a contrast with its scope label.
-    #[pyo3(signature = (contrast_json, draws, seed, *, cancel=None))]
+    #[pyo3(signature = (contrast_json, draws, seed, *, cancel=None, prepare_only=false))]
     fn mean_contrast_uncertainty(
         &self,
         py: Python<'_>,
@@ -421,26 +422,24 @@ impl TypedTransportedHandle {
         draws: u64,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
-    ) -> PyResult<Refused<String>> {
+        prepare_only: bool,
+    ) -> PyResult<Refused<TypedValue>> {
         let contrast = parse_contrast(&parse(contrast_json, "contrast")?)?;
         let draws = draw_count(draws)?;
         let inner = self.inner.clone();
-        let outcome = crate::detach_catch(py, move || {
+        crate::detach_catch(py, move || {
             let ctx: ExecutionContext = execution_context(seed, None, cancel);
-            routed(inner.compile_contrast_uncertainty(contrast, draws, &ctx), |program| {
-                program.uncertainty(&ctx)
-            })
-        })?;
-        Ok(match outcome {
-            Ok(done) => (Some(uncertainty_json(&done).to_string()), None),
-            Err(refusal) => refused(&refusal),
+            TypedProgram::Uncertainty(
+                inner.compile_contrast_uncertainty(contrast, draws, &ctx).map_err(crate::py_err)?,
+            )
+            .dispatch(prepare_only, &ctx)
         })
     }
 
     /// The first-order interval of a transported contrast at `level` with its calibration
     /// slot (`not_measured` until a coverage record measures the construction), conditional
     /// on the declared transport premises, or the refusal.
-    #[pyo3(signature = (contrast_json, draws, seed, level=0.95, *, cancel=None))]
+    #[pyo3(signature = (contrast_json, draws, seed, level=0.95, *, cancel=None, prepare_only=false))]
     fn interval(
         &self,
         py: Python<'_>,
@@ -449,19 +448,17 @@ impl TypedTransportedHandle {
         seed: u64,
         level: f64,
         cancel: Option<crate::PyCancellationToken>,
-    ) -> PyResult<Refused<String>> {
+        prepare_only: bool,
+    ) -> PyResult<Refused<TypedValue>> {
         let contrast = parse_contrast(&parse(contrast_json, "contrast")?)?;
         let draws = draw_count(draws)?;
         let inner = self.inner.clone();
-        let outcome = crate::detach_catch(py, move || {
+        crate::detach_catch(py, move || {
             let ctx: ExecutionContext = execution_context(seed, None, cancel);
-            routed(inner.compile_interval(contrast, draws, level, &ctx), |program| {
-                program.interval(&ctx)
-            })
-        })?;
-        Ok(match outcome {
-            Ok(done) => (Some(crate::mechanism_composition_api::interval_json(&done)), None),
-            Err(refusal) => refused(&refusal),
+            TypedProgram::Interval(
+                inner.compile_interval(contrast, draws, level, &ctx).map_err(crate::py_err)?,
+            )
+            .dispatch(prepare_only, &ctx)
         })
     }
 }
@@ -470,29 +467,86 @@ impl TypedTransportedHandle {
 // Entry points.
 // ---------------------------------------------------------------------------
 
-/// Fit one typed mechanism from one population's data.
-/// Run a compiled typed-transport program: the outer error is the compiler's refusal, the
-/// inner one the computation's own.
-fn routed<P, T>(
-    compiled: Result<P, antecedent::CausalError>,
-    run: impl FnOnce(
-        &P,
-    ) -> Result<
-        T,
-        antecedent::analysis::input_decision_programs::TerminalError<MechanismCompositionRefusal>,
-    >,
-) -> PyResult<Result<T, MechanismCompositionRefusal>> {
-    use antecedent::analysis::input_decision_programs::TerminalError;
-    let program = compiled.map_err(crate::py_err)?;
-    match run(&program) {
-        Ok(value) => Ok(Ok(value)),
-        Err(TerminalError::Kernel(refusal)) => Ok(Err(refusal)),
-        Err(TerminalError::Refused(error)) => Err(crate::py_err(error)),
+enum TypedProgram {
+    Fit(CompiledTypedMechanismFit),
+    Refit(CompiledTypedMechanismRefit),
+    Transport(CompiledTypedMechanismTransport),
+    Point(CompiledTypedContrast),
+    Uncertainty(CompiledTypedContrast),
+    Interval(CompiledTypedContrast),
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedTypedMechanism {
+    program: Box<TypedProgram>,
+}
+
+#[derive(IntoPyObject)]
+enum TypedValue {
+    Plan(PreparedTypedMechanism),
+    Fit(TypedMechanismFitHandle),
+    Transport((TypedTransportedHandle, String)),
+    Report(String),
+}
+
+impl TypedProgram {
+    fn dispatch(self, prepare_only: bool, ctx: &ExecutionContext) -> PyResult<Refused<TypedValue>> {
+        if prepare_only {
+            return Ok((
+                Some(TypedValue::Plan(PreparedTypedMechanism { program: Box::new(self) })),
+                None,
+            ));
+        }
+        self.execute(ctx)
+    }
+
+    fn execute(&self, ctx: &ExecutionContext) -> PyResult<Refused<TypedValue>> {
+        use antecedent::analysis::input_decision_programs::TerminalError;
+        let fitted = |inner| TypedValue::Fit(TypedMechanismFitHandle { inner });
+        let result = match self {
+            Self::Fit(plan) => plan.execute(ctx).map(fitted),
+            Self::Refit(plan) => plan.execute(ctx).map(fitted),
+            Self::Transport(plan) => plan.execute(ctx).map(|inner| {
+                let receipt = receipt_json(inner.receipt()).to_string();
+                TypedValue::Transport((TypedTransportedHandle { inner }, receipt))
+            }),
+            Self::Point(plan) => {
+                plan.point(ctx).map(|done| TypedValue::Report(estimate_json(&done).to_string()))
+            }
+            Self::Uncertainty(plan) => plan
+                .uncertainty(ctx)
+                .map(|done| TypedValue::Report(uncertainty_json(&done).to_string())),
+            Self::Interval(plan) => plan.interval(ctx).map(|done| {
+                TypedValue::Report(crate::mechanism_composition_api::interval_json(&done))
+            }),
+        };
+        match result {
+            Ok(value) => Ok((Some(value), None)),
+            Err(TerminalError::Kernel(refusal)) => Ok(refused(&refusal)),
+            Err(TerminalError::Refused(error)) => Err(crate::py_err(error)),
+        }
     }
 }
 
+#[pymethods]
+impl PreparedTypedMechanism {
+    #[pyo3(signature=(seed,*,cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        seed: u64,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Refused<TypedValue>> {
+        crate::detach_catch(py, || {
+            let ctx = execution_context(seed, None, cancel);
+            self.program.execute(&ctx)
+        })
+    }
+}
+
+/// Fit one typed mechanism from one population's data.
 #[pyfunction]
-#[pyo3(signature = (spec_json, columns, context_json, design_from=None, *, cancel=None))]
+#[pyo3(signature = (spec_json, columns, context_json, design_from=None, *, cancel=None, prepare_only=false))]
 fn typed_mechanism_fit(
     py: Python<'_>,
     spec_json: &str,
@@ -500,13 +554,14 @@ fn typed_mechanism_fit(
     context_json: &str,
     design_from: Option<PyRef<'_, TypedMechanismFitHandle>>,
     cancel: Option<crate::PyCancellationToken>,
-) -> PyResult<Refused<TypedMechanismFitHandle>> {
+    prepare_only: bool,
+) -> PyResult<Refused<TypedValue>> {
     let spec = parse_spec(&parse(spec_json, "mechanism specification")?)?;
     let fit_context = parse_fit_context(&parse(context_json, "fit context")?)?;
     let design = design_from.map(|d| d.inner.clone());
-    let outcome = crate::detach_catch(py, move || {
+    crate::detach_catch(py, move || {
         let ctx = execution_context(0, None, cancel);
-        routed(
+        TypedProgram::Fit(
             compile_typed_mechanism_fit(
                 spec,
                 columns,
@@ -514,44 +569,39 @@ fn typed_mechanism_fit(
                 fit_context.provenance,
                 design,
                 &ctx,
-            ),
-            |program| program.execute(&ctx),
+            )
+            .map_err(crate::py_err)?,
         )
-    })?;
-    Ok(match outcome {
-        Ok(inner) => (Some(TypedMechanismFitHandle { inner }), None),
-        Err(refusal) => refused(&refusal),
+        .dispatch(prepare_only, &ctx)
     })
 }
 
 /// Refit a source mechanism's specification on target data, on the source's design.
 #[pyfunction]
-#[pyo3(signature = (source, columns, context_json, *, cancel=None))]
+#[pyo3(signature = (source, columns, context_json, *, cancel=None, prepare_only=false))]
 fn typed_mechanism_refit(
     py: Python<'_>,
     source: PyRef<'_, TypedMechanismFitHandle>,
     columns: BTreeMap<String, Vec<f64>>,
     context_json: &str,
     cancel: Option<crate::PyCancellationToken>,
-) -> PyResult<Refused<TypedMechanismFitHandle>> {
+    prepare_only: bool,
+) -> PyResult<Refused<TypedValue>> {
     let fit_context = parse_fit_context(&parse(context_json, "fit context")?)?;
     let source = source.inner.clone();
-    let outcome = crate::detach_catch(py, move || {
+    crate::detach_catch(py, move || {
         let ctx = execution_context(0, None, cancel);
-        routed(
+        TypedProgram::Refit(
             compile_typed_mechanism_refit(
                 source,
                 columns,
                 fit_context.context,
                 fit_context.provenance,
                 &ctx,
-            ),
-            |program| program.execute(&ctx),
+            )
+            .map_err(crate::py_err)?,
         )
-    })?;
-    Ok(match outcome {
-        Ok(inner) => (Some(TypedMechanismFitHandle { inner }), None),
-        Err(refusal) => refused(&refusal),
+        .dispatch(prepare_only, &ctx)
     })
 }
 
@@ -571,27 +621,24 @@ fn typed_mechanism_invariance_check(
 /// Carry invariant mechanisms and use target refits for shifted ones: `(handle, receipt
 /// json)` or the refusal.
 #[pyfunction]
-#[pyo3(signature = (transport_json, source_fits, target_fits, *, cancel=None))]
+#[pyo3(signature = (transport_json, source_fits, target_fits, *, cancel=None, prepare_only=false))]
 fn typed_mechanism_transport(
     py: Python<'_>,
     transport_json: &str,
     source_fits: Vec<PyRef<'_, TypedMechanismFitHandle>>,
     target_fits: Vec<PyRef<'_, TypedMechanismFitHandle>>,
     cancel: Option<crate::PyCancellationToken>,
-) -> PyResult<Refused<(TypedTransportedHandle, String)>> {
+    prepare_only: bool,
+) -> PyResult<Refused<TypedValue>> {
     let sources = source_fits.iter().map(|h| h.inner.clone()).collect();
     let targets = target_fits.iter().map(|h| h.inner.clone()).collect();
     let request = parse_request(&parse(transport_json, "typed transport")?, sources, targets)?;
-    let outcome = crate::detach_catch(py, move || {
+    crate::detach_catch(py, move || {
         let ctx = execution_context(0, None, cancel);
-        routed(compile_typed_mechanism_transport(request, &ctx), |program| program.execute(&ctx))
-    })?;
-    Ok(match outcome {
-        Ok(done) => {
-            let receipt = receipt_json(done.receipt()).to_string();
-            (Some((TypedTransportedHandle { inner: done }, receipt)), None)
-        }
-        Err(refusal) => refused(&refusal),
+        TypedProgram::Transport(
+            compile_typed_mechanism_transport(request, &ctx).map_err(crate::py_err)?,
+        )
+        .dispatch(prepare_only, &ctx)
     })
 }
 
@@ -621,6 +668,7 @@ fn typed_mechanism_verify_transport(
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PreparedTypedMechanism>()?;
     module.add_class::<TypedMechanismFitHandle>()?;
     module.add_class::<TypedTransportedHandle>()?;
     module.add_function(wrap_pyfunction!(typed_mechanism_fit, module)?)?;

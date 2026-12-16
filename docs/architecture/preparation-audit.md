@@ -456,7 +456,7 @@ and benchmarks establish equivalence.
 | `CompiledMatchedDesignSensitivity`, `CompiledSuppliedEstimateEValue`, `CompiledSuppliedOmittedVariableBias`, `CompiledSuppliedMediationSensitivity`, `CompiledSuppliedMsmParameterSensitivity`, `CompiledSuppliedPriorSensitivityTarget`, `CompiledSuppliedPosteriorPredictiveTarget` | `validation.prepare` | Retained |
 | `CompiledTradeoffLawDecision`, `CompiledTradeoffCertifiedLawDecision`, `CompiledTradeoffStructuralDecision`, `CompiledTradeoffCertifiedStructuralDecision` | `Contract.prepare` and `prepare_evaluation` retain the selected variant. | Retained |
 | `CompiledTransportAssumptionRange` | Check the transported response sensitivity builder. | Open |
-| `CompiledTypedMechanismFit`, `CompiledTypedMechanismRefit`, `CompiledTypedMechanismTransport`, `CompiledTypedContrast` | Inspect fit, refit, transport, point and uncertainty separately. | Open |
+| `CompiledTypedMechanismFit`, `CompiledTypedMechanismRefit`, `CompiledTypedMechanismTransport`, `CompiledTypedContrast` | Private Python compiler retains native fit, refit, transport, point, uncertainty and interval programs. Cancellation is checked before and after execution. Root composition remains pending. | Retained |
 | `CompiledZTransportMechanismSensitivity` | The baseline must already have been estimated. Check preparation after that estimate and independent artifact replay. | Open |
 | `CompiledCounterfactualIdEvaluation` | `identified.prepare` for a fixed law | Retained |
 | `CompiledCrossWorldEffect` | `cross_world.prepare` | Retained |
