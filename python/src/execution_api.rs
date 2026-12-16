@@ -77,7 +77,7 @@ pub(crate) fn apply(ctx: &mut ExecutionContext) {
     let Some(policy) = capture() else { return };
     ctx.parallelism = policy.context.parallelism;
     ctx.admission = policy.context.admission.clone();
-    ctx.cache_policy = policy.context.cache_policy;
+    ctx.inherit_cache(&policy.context);
     *ctx =
         ctx.with_exposure_probability_work_limit(policy.context.exposure_probability_work_limit());
     *ctx = ctx.with_hmc_work_limit(policy.context.hmc_work_limit());

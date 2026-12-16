@@ -290,17 +290,18 @@ impl PredictiveLaw {
 }
 
 // Common random numbers are independent of means, covariance and the
-// reconciliation declaration. Keep at most one bounded prefix per calling
-// thread. Never retain observations, transformed samples or fitted laws.
+// reconciliation declaration. Keep at most one bounded prefix per execution
+// context, including its detached workers. Never retain observations, transformed samples or fitted laws.
 struct StandardNormals {
     mixed: u64,
     dimension: usize,
     values: std::sync::Arc<Vec<f64>>,
 }
 
-thread_local! {
-    static LAST_STREAM: std::cell::Cell<Option<(u64, usize)>> = const { std::cell::Cell::new(None) };
-    static NORMALS: std::cell::RefCell<Option<StandardNormals>> = const { std::cell::RefCell::new(None) };
+#[derive(Default)]
+struct StreamCache {
+    last: Option<(u64, usize)>,
+    normals: Option<StandardNormals>,
 }
 
 fn common_normals<const LANES: usize>(
@@ -319,23 +320,26 @@ fn common_normals<const LANES: usize>(
     {
         return Ok(None);
     }
-    if let Some(values) = NORMALS.with_borrow(|slot| {
-        slot.as_ref()
-            .filter(|v| {
-                v.mixed == mixed
-                    && v.dimension == m
-                    && v.values.len() >= cells
-                    && f64_bytes(v.values.len() as u128) <= u128::from(cap)
-            })
-            .map(|v| v.values.clone())
-    }) {
-        return Ok(Some(values));
-    }
-    // A one-off seed should neither allocate a second sample nor evict
-    // a reusable stream. Admit only after seeing the stream twice.
-    if LAST_STREAM.replace(Some((mixed, m))) != Some((mixed, m)) {
+    let Some(cache) = ctx.forecast_workspace::<std::sync::Mutex<StreamCache>>() else {
         return Ok(None);
+    };
+    let key = (mixed, m);
+    {
+        let mut state = cache.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(hit) = state.normals.as_ref().filter(|v| {
+            v.mixed == mixed
+                && v.dimension == m
+                && v.values.len() >= cells
+                && f64_bytes(v.values.len() as u128) <= u128::from(cap)
+        }) {
+            return Ok(Some(hit.values.clone()));
+        }
+        // A one-off seed does not allocate another sample or evict a reusable stream.
+        if state.last.replace(key) != Some(key) {
+            return Ok(None);
+        }
     }
+    // Never hold the cache lock while borrowing workers or observing cancellation.
     let mut values = vec![0.0; cells];
     fill_draw_blocks(ctx, &mut values, LANES * m, |offset, slice| {
         for (i, block) in slice.chunks_exact_mut(LANES * m).enumerate() {
@@ -343,7 +347,15 @@ fn common_normals<const LANES: usize>(
         }
     })?;
     let values = std::sync::Arc::new(values);
-    NORMALS.set(Some(StandardNormals { mixed, dimension: m, values: values.clone() }));
+    let mut state = cache.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if state.last == Some(key)
+        && !state
+            .normals
+            .as_ref()
+            .is_some_and(|v| v.mixed == mixed && v.dimension == m && v.values.len() >= cells)
+    {
+        state.normals = Some(StandardNormals { mixed, dimension: m, values: values.clone() });
+    }
     Ok(Some(values))
 }
 
@@ -679,4 +691,39 @@ fn declare(
 #[allow(clippy::needless_pass_by_value, reason = "map_err passes the declaration refusal by value")]
 fn declaration_error(error: DeclarationError) -> ModelError {
     ModelError::Shape { message: error.to_string() }
+}
+
+#[cfg(test)]
+mod stream_tests {
+    use super::*;
+    use antecedent_core::CachePolicy;
+
+    #[test]
+    fn retained_stream_follows_its_owner_across_workers_only() {
+        let owner = ExecutionContext::production(7, 1);
+        let sample = |ctx: &ExecutionContext, seed, cells| {
+            common_normals::<8>(ctx, seed, 2, cells, |first, out| {
+                out[0].fill(first as f64);
+            })
+            .unwrap()
+        };
+        assert!(sample(&owner, 7, 512).is_none());
+        let retained = sample(&owner, 7, 512).unwrap();
+        let mut worker = ExecutionContext::production(9, 1);
+        assert!(sample(&worker, 7, 256).is_none());
+        worker.inherit_cache(&owner);
+        let prefix = std::thread::spawn(move || {
+            common_normals::<8>(&worker, 7, 2, 256, |_, _| panic!("regenerated")).unwrap().unwrap()
+        })
+        .join()
+        .unwrap();
+        assert!(std::sync::Arc::ptr_eq(&retained, &prefix));
+        assert!(sample(&owner, 8, 512).is_none());
+        let mut limited = owner.clone();
+        limited.cache_policy = CachePolicy::disabled();
+        assert!(sample(&limited, 7, 512).is_none());
+        limited.cache_policy = CachePolicy::enabled(Some(128));
+        assert!(sample(&limited, 7, 512).is_none());
+        assert!(sample(&owner.clone().with_memory_limit(Some(65536)), 7, 512).is_none());
+    }
 }

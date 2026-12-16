@@ -29,6 +29,9 @@ impl Default for RandomizationTestLimits {
     }
 }
 
+type ForecastWorkspace =
+    dyn std::any::Any + Send + Sync + std::panic::RefUnwindSafe + std::panic::UnwindSafe;
+
 /// Full execution context passed into algorithms.
 #[derive(Clone)]
 pub struct ExecutionContext {
@@ -51,6 +54,9 @@ pub struct ExecutionContext {
     pub kernel_policy: KernelPolicy,
     /// Cache policy.
     pub cache_policy: CachePolicy,
+    // The generator lives downstream of core. Its private type prevents a
+    // different generator or an application from supplying its cached draws.
+    forecast_stream: Arc<std::sync::OnceLock<Box<ForecastWorkspace>>>,
     /// Opt-in bootstrap early-stop (estimate SE path); disabled by every constructor.
     pub adaptive_bootstrap: AdaptiveBootstrapBudget,
     /// Opt-in Bayesian draw early-stop (Laplace redraws); disabled by every constructor.
@@ -99,6 +105,28 @@ pub struct ExecutionContext {
 }
 
 impl ExecutionContext {
+    /// Carry the cache owner and its policy together into a detached execution.
+    /// Admission, cancellation, progress and RNG state stay with the receiving context.
+    #[doc(hidden)]
+    pub fn inherit_cache(&mut self, owner: &Self) {
+        self.cache_policy = owner.cache_policy;
+        self.forecast_stream = Arc::clone(&owner.forecast_stream);
+    }
+
+    /// One lazily initialized forecast workspace per execution family. A
+    /// different workspace type must fall back to uncached generation.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn forecast_workspace<
+        T: Default + Send + Sync + std::panic::RefUnwindSafe + std::panic::UnwindSafe + 'static,
+    >(
+        &self,
+    ) -> Option<&T> {
+        let workspace: &dyn std::any::Any =
+            self.forecast_stream.get_or_init(|| Box::<T>::default()).as_ref();
+        workspace.downcast_ref()
+    }
+
     /// Entries a development build recorded for `not_supported` routes it ran anyway, in
     /// order. Shared by every clone of this context. Always empty in a release build.
     #[must_use]
@@ -470,6 +498,7 @@ impl ExecutionContext {
             evsi_monte_carlo_draws: None,
             temporal_materialization_limits: None,
             randomization_test_limits: None,
+            forecast_stream: Arc::default(),
             would_refuse: Arc::default(),
         }
     }
@@ -539,6 +568,7 @@ impl ExecutionContext {
             evsi_monte_carlo_draws: None,
             temporal_materialization_limits: None,
             randomization_test_limits: None,
+            forecast_stream: Arc::default(),
             would_refuse: Arc::default(),
         }
     }
