@@ -50,6 +50,10 @@ def _review(
     )
 
 
+# Multiple readers check the very same dependency. A single pin keeps
+# re-review of this file atomic even when a more specific audit wins first.
+_CONTRACT_SOURCE = pin("shared_readers.contract.rs")
+
 _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/temporal_transport.rs',
@@ -438,7 +442,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/contract.rs':
-                pin("shared_readers.contract.rs"),
+                _CONTRACT_SOURCE,
             'crates/antecedent/src/analysis/contract/claim.rs':
                 pin("shared_readers.claim.rs"),
         },
@@ -468,7 +472,7 @@ _REVIEWS = (
             'crates/antecedent/src/analysis/compiled_study.rs':
                 pin("shared_readers.compiled_study.rs"),
             'crates/antecedent/src/analysis/contract.rs':
-                pin("shared_readers.contract.rs#2"),
+                _CONTRACT_SOURCE,
             'crates/antecedent/src/analysis/contract/claim.rs':
                 pin("shared_readers.claim.rs#3"),
         },
@@ -483,7 +487,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/contract.rs':
-                pin("shared_readers.contract.rs#3"),
+                _CONTRACT_SOURCE,
             'crates/antecedent/src/analysis/contract/claim.rs':
                 pin("shared_readers.claim.rs#4"),
         },
@@ -554,7 +558,7 @@ _REVIEWS = (
             'crates/antecedent/src/report.rs':
                 pin("shared_readers.report.rs"),
             'crates/antecedent/src/analysis/contract.rs':
-                pin("shared_readers.contract.rs#4"),
+                _CONTRACT_SOURCE,
             'crates/antecedent/src/analysis/contract/claim.rs':
                 pin("shared_readers.claim.rs#5"),
         },

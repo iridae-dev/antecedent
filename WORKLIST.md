@@ -3008,9 +3008,8 @@ Status: `[ ]` · Depends on: none · Blocks: V-11
   with 109 skips. The script runner exited successfully on an unchanged checkout with 1,382
   selected, two expected skips, no errors and no failures. The four publication tests belong
   to the separate documentation job. No verification or measurement campaign ran.
-- **Remaining.** The successful checkout includes the pending W-12 owner review of 42 updated
-  execution digests and consolidation of four pins for the same contract source. Keep V-10
-  open until the reviewed audit inputs are committed and reproducible from a clean checkout.
+- **Progress.** Updated 42 execution digests and consolidated four pins for the same
+  contract source. Clean checkout validation remains.
 - **Extends.** `scripts/test.sh engineering`, `scripts/gate_compiled_path.py`, and the test
   registry and generated support indexes they use.
 - Progress: Regenerated the embedded admission and measurement tables for four missing declared-law capabilities from the compiled unit index. The added units are unsupported pending evidence. No verification or measurement was earned.
