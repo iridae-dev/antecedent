@@ -31,6 +31,7 @@ pub(super) fn nw_loo_predict_pair(
     let n = y1.len();
     let h2 = bandwidth * bandwidth;
     let rows = if dim == 1 && n > 1 && cov_rowmajor.iter().all(|value| value.is_finite()) {
+        #[allow(clippy::float_cmp, reason = "only exact ties have unit weights at every bandwidth")]
         if cov_rowmajor.iter().all(|&x| x == cov_rowmajor[0]) {
             // With no adjustment every weight is one. Resume each ordered
             // sum just before its omitted row, avoiding total-minus-self.
@@ -132,6 +133,7 @@ fn discrete_predictions(
     let mut levels = Vec::new();
     let mut indices = vec![0; n];
     for &i in order {
+        #[allow(clippy::float_cmp, reason = "only exact ties may share a weight table row")]
         if levels.last().is_none_or(|&j| cov_rowmajor[j] != cov_rowmajor[i]) {
             levels.push(i);
             if levels.len() > 32 {

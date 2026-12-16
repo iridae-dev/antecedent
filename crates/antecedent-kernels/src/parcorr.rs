@@ -286,11 +286,7 @@ fn build_design(z_cols: &[&[f64]], n: usize, design: &mut [f64]) -> bool {
         let [aa, bb] =
             CompensatedSum::parallel_totals(a.iter().zip(b.iter()).map(|(&x, &y)| [x * x, y * y]));
         for (raw, out, mean, css) in [(pair[0], a, ma, aa), (pair[1], b, mb, bb)] {
-            if !css.is_normal() {
-                if !scale_column(raw, n, out) {
-                    return false;
-                }
-            } else {
+            if css.is_normal() {
                 if constant_column(css, raw_floor(mean, n as f64)) {
                     return false;
                 }
@@ -298,6 +294,8 @@ fn build_design(z_cols: &[&[f64]], n: usize, design: &mut [f64]) -> bool {
                 for v in out {
                     *v /= scale;
                 }
+            } else if !scale_column(raw, n, out) {
+                return false;
             }
         }
     }
