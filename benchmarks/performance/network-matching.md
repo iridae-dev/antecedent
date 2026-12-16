@@ -45,3 +45,10 @@ Baseline 8e551259a1. The [native measurements](native-results.md) put the 10,000
 | curve-adjusted | 1519 | 1271 | 1.20× |
 | offset-adjusted | 1500 | 1229 | 1.22× |
 | large-adjusted | 17594 | 12264 | 1.43× |
+| **11. share weighted moments between cubic and quartic response fits** | | | |
+| curve-bias-false | 1246 | 901 | 1.38× |
+| curve-bias-true | 1489 | 2209 | 0.67× |
+| offset-bias-false | 1998 | 1604 | 1.25× |
+| offset-bias-true | 1675 | 2051 | 0.82× |
+| large-bias-false | 14407 | 10719 | 1.34× |
+| large-bias-true | 15155 | 10282 | 1.47× |

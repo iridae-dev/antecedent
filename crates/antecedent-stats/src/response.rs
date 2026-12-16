@@ -871,10 +871,9 @@ pub fn gaussian_local_quadratic_bias_corrected_influence(
     {
         return Err(StatsError::Shape { message: "invalid local bias-correction weights" });
     }
-    let (cubic, cubic_se, cubic_influence) =
-        robust_local_polynomial::<4>(x, y, at, bandwidth, observation_weights)?;
-    let (quartic, quartic_se, quartic_influence) =
-        robust_local_polynomial::<5>(x, y, at, bandwidth, observation_weights)?;
+    let design = BiasDesign::new(x, y, at, bandwidth, observation_weights);
+    let (cubic, cubic_se, cubic_influence) = design.fit::<4>()?;
+    let (quartic, quartic_se, quartic_influence) = design.fit::<5>()?;
     // Derivative ν of a fitted polynomial in u = (x − at)/h is ν!·γ_ν / h^ν.
     let first_scale = 1.0 / bandwidth;
     let second_scale = 2.0 / (bandwidth * bandwidth);
@@ -907,63 +906,78 @@ pub fn gaussian_local_quadratic_bias_corrected_influence(
 /// standard errors, and the per-row influence basis.
 type LocalPolynomialFit<const N: usize> = ([f64; N], [f64; N], Vec<[f64; N]>);
 
-/// Gaussian-kernel local polynomial with `N` coefficients in the scaled power
-/// basis `u = (x − at)/h`, returning the coefficients and their Eicker–White
-/// sandwich standard errors. Inputs are validated by the caller.
-fn robust_local_polynomial<const N: usize>(
-    x: &[f64],
-    y: &[f64],
-    at: f64,
-    bandwidth: f64,
-    observation_weights: Option<&[f64]>,
-) -> Result<LocalPolynomialFit<N>, StatsError> {
-    // Scaled powers keep the Gram well conditioned; the coefficient on u^k is
-    // h^k times the coefficient on (x − at)^k.
-    let mut gram = [[0.0; N]; N];
-    let mut rhs = [0.0; N];
-    let mut rows = Vec::with_capacity(x.len());
-    let mut weight_sum = 0.0;
-    // The intercept absorbs a response translation. Remove its magnitude
-    // before forming normal equations and residuals, as the quadratic fit does.
-    let response_anchor = y[0];
-    for (i, (&xi, &yi)) in x.iter().zip(y).enumerate() {
-        let yi = yi - response_anchor;
-        let u = (xi - at) / bandwidth;
-        let w = (-0.5 * u * u).exp() * observation_weights.map_or(1.0, |w| w[i]);
-        let mut row = [1.0; N];
-        for k in 1..N {
-            row[k] = row[k - 1] * u;
-        }
-        for j in 0..N {
-            rhs[j] += w * row[j] * yi;
-            for k in 0..N {
-                gram[j][k] += w * row[j] * row[k];
-            }
-        }
-        weight_sum += w;
-        rows.push((w, row, yi));
-    }
-    if weight_sum <= N as f64 {
-        return Err(StatsError::InsufficientLocalWeight { order: N - 1 });
-    }
-    let inverse = inverse_small(gram).ok_or(StatsError::SingularLocalDesign { order: N - 1 })?;
-    let mut gamma: [f64; N] = std::array::from_fn(|j| (0..N).map(|k| inverse[j][k] * rhs[k]).sum());
-    let mut influence_ss = [0.0; N];
-    let mut influences = Vec::with_capacity(rows.len());
-    for &(w, row, yi) in &rows {
-        let residual = yi - row.iter().zip(gamma).map(|(a, b)| a * b).sum::<f64>();
-        let mut psi = [0.0; N];
-        for (k, ss) in influence_ss.iter_mut().enumerate() {
-            let hat = inverse[k].iter().zip(row).map(|(c, v)| c * v).sum::<f64>();
-            psi[k] = w * hat * residual;
-            *ss += psi[k].powi(2);
-        }
-        influences.push(psi);
-    }
-    gamma[0] += response_anchor;
-    Ok((gamma, influence_ss.map(f64::sqrt), influences))
+// Both fits use the same bandwidth and response anchor. The cubic
+// system is the leading 4-by-4 block of the quartic system, including
+// the order in which every weighted product was accumulated.
+struct BiasDesign {
+    gram: [[f64; 5]; 5],
+    rhs: [f64; 5],
+    rows: Vec<(f64, [f64; 5], f64)>,
+    weight_sum: f64,
+    response_anchor: f64,
 }
 
+impl BiasDesign {
+    fn new(
+        x: &[f64],
+        y: &[f64],
+        at: f64,
+        bandwidth: f64,
+        observation_weights: Option<&[f64]>,
+    ) -> Self {
+        // Scaled powers keep the Gram well conditioned; the coefficient on u^k is
+        // h^k times the coefficient on (x − at)^k.
+        let mut gram = [[0.0; 5]; 5];
+        let mut rhs = [0.0; 5];
+        let mut rows = Vec::with_capacity(x.len());
+        let mut weight_sum = 0.0;
+        // The intercept absorbs a response translation. Remove its magnitude
+        // before forming normal equations and residuals, as the quadratic fit does.
+        let response_anchor = y[0];
+        for (i, (&xi, &yi)) in x.iter().zip(y).enumerate() {
+            let yi = yi - response_anchor;
+            let u = (xi - at) / bandwidth;
+            let w = (-0.5 * u * u).exp() * observation_weights.map_or(1.0, |w| w[i]);
+            let mut row = [1.0; 5];
+            for k in 1..5 {
+                row[k] = row[k - 1] * u;
+            }
+            for j in 0..5 {
+                rhs[j] += w * row[j] * yi;
+                for k in 0..5 {
+                    gram[j][k] += w * row[j] * row[k];
+                }
+            }
+            weight_sum += w;
+            rows.push((w, row, yi));
+        }
+        Self { gram, rhs, rows, weight_sum, response_anchor }
+    }
+    fn fit<const N: usize>(&self) -> Result<LocalPolynomialFit<N>, StatsError> {
+        if self.weight_sum <= N as f64 {
+            return Err(StatsError::InsufficientLocalWeight { order: N - 1 });
+        }
+        let gram: [[f64; N]; N] = std::array::from_fn(|j| std::array::from_fn(|k| self.gram[j][k]));
+        let inverse =
+            inverse_small(gram).ok_or(StatsError::SingularLocalDesign { order: N - 1 })?;
+        let mut gamma: [f64; N] =
+            std::array::from_fn(|j| (0..N).map(|k| inverse[j][k] * self.rhs[k]).sum());
+        let mut influence_ss = [0.0; N];
+        let mut influences = Vec::with_capacity(self.rows.len());
+        for &(w, row, yi) in &self.rows {
+            let residual = yi - row.iter().zip(gamma).map(|(a, b)| a * b).sum::<f64>();
+            let mut psi = [0.0; N];
+            for (k, ss) in influence_ss.iter_mut().enumerate() {
+                let hat = inverse[k].iter().zip(row).map(|(c, v)| c * v).sum::<f64>();
+                psi[k] = w * hat * residual;
+                *ss += psi[k].powi(2);
+            }
+            influences.push(psi);
+        }
+        gamma[0] += self.response_anchor;
+        Ok((gamma, influence_ss.map(f64::sqrt), influences))
+    }
+}
 /// Gauss–Jordan inverse with partial pivoting for a small dense matrix.
 fn inverse_small<const N: usize>(a: [[f64; N]; N]) -> Option<[[f64; N]; N]> {
     let mut m = a;
@@ -1315,7 +1329,7 @@ mod tests {
         let (at, h) = (0.3, 0.5);
         let truth_second = 12.0 * at * at;
         let quadratic = gaussian_local_quadratic(&x, &y, at, h).unwrap();
-        let (cubic, _, _) = robust_local_polynomial::<4>(&x, &y, at, h, None).unwrap();
+        let (cubic, _, _) = BiasDesign::new(&x, &y, at, h, None).fit::<4>().unwrap();
         let cubic_second = 2.0 * cubic[2] / (h * h);
         let corrected = gaussian_local_quadratic_bias_corrected(&x, &y, at, h, None).unwrap();
         assert!((quadratic.second_derivative - truth_second).abs() > 0.5);
