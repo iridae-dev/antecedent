@@ -590,3 +590,140 @@ fn ledger_overlap(
     }
     (shared, undecided)
 }
+
+#[cfg(test)]
+mod calibration_membership_tests {
+    use super::*;
+    use crate::interface_contract::{ConsumedPort, ContractOperation, ProducedPort, SupportDomain};
+    use crate::{DistributionMeaning, QuantityRole, ScientificQuantity};
+
+    #[test]
+    fn inherited_authority_requires_every_coordinate_and_one_supplier() {
+        let quantity = ScientificQuantity {
+            variable_id: "x".into(),
+            variable_name: "x".into(),
+            role: QuantityRole::Outcome,
+            units: "unit".into(),
+            population_id: "population".into(),
+            regime_id: "regime".into(),
+            horizon: 0,
+            functional_id: "mean".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        };
+        let base = ProducedPort::new(
+            "out",
+            quantity.clone(),
+            "estimand",
+            SupportDomain::Real,
+            [ContractOperation::Interval],
+        )
+        .with_uncertainty(DistributionMeaning::EstimatorSampling)
+        .with_calibration(CalibrationStatus::Measured { record_id: "record".into() });
+        let input = ConsumedPort::new(
+            "in",
+            quantity,
+            "estimand",
+            SupportDomain::Real,
+            [ContractOperation::Interval],
+        )
+        .with_uncertainty(DistributionMeaning::EstimatorSampling);
+        for mask in 0u16..256 {
+            let a = InterfaceContract {
+                component: "a".into(),
+                produces: vec![base.clone()],
+                consumes: vec![],
+            };
+            let b = InterfaceContract {
+                component: "b".into(),
+                produces: vec![base.clone().with_calibration(CalibrationStatus::Measured {
+                    record_id: "other-record".into(),
+                })],
+                consumes: vec![],
+            };
+            let mut output = base.clone();
+            output.calibration = CalibrationStatus::Inherited { input: "in".into() };
+            if mask & 1 != 0 {
+                output.quantity.units = "other".into();
+            }
+            if mask & 2 != 0 {
+                output.semantic_identity = "other".into();
+            }
+            if mask & 4 != 0 {
+                output.support = SupportDomain::NonNegative;
+            }
+            if mask & 8 != 0 {
+                output.uncertainty = None;
+            }
+            if mask & 16 != 0 {
+                output.operations.insert(ContractOperation::Draws);
+            }
+            if mask & 32 != 0 {
+                output.measurement_models.insert("a".repeat(64));
+            }
+            if mask & 64 != 0 {
+                output = output.with_evidence([SourceId::from_digest(
+                    antecedent_core::SemanticDigest::from_bytes([7; 32]),
+                )]);
+            }
+            if mask & 128 != 0 {
+                output.operations = [ContractOperation::Point].into_iter().collect();
+            }
+            let target = InterfaceContract {
+                component: "target".into(),
+                produces: vec![output],
+                consumes: vec![input.clone()],
+            };
+            let by_name = BTreeMap::from([("a", &a), ("b", &b), ("target", &target)]);
+            let mut absent = Vec::new();
+            let unfed =
+                resolve_inherited_calibration(&["a", "b", "target"], &by_name, &[], &mut absent);
+            assert!(absent.is_empty());
+            assert_eq!(unfed.get(&("target", "out")), Some(&CalibrationStatus::NotMeasured));
+            for supplier in ["a", "b"] {
+                let wires = [ComponentConnection::new(supplier, "out", "target", "in")];
+                let mut refusals = vec![];
+                let resolved = resolve_inherited_calibration(
+                    &["a", "b", "target"],
+                    &by_name,
+                    &wires,
+                    &mut refusals,
+                );
+                if mask & 128 == 0 {
+                    assert!(refusals.is_empty());
+                } else {
+                    assert_eq!(refusals.len(), 1);
+                    assert_eq!(refusals[0].detail, antecedent_core::reason_details::interface_contract::CALIBRATION_WITHOUT_INTERVAL);
+                    assert_eq!(refusals[0].offending.as_deref(), Some("out"));
+                }
+                let expected = if mask == 0 {
+                    CalibrationStatus::Measured {
+                        record_id: if supplier == "a" { "record" } else { "other-record" }.into(),
+                    }
+                } else {
+                    CalibrationStatus::NotMeasured
+                };
+                assert_eq!(
+                    resolved.get(&("target", "out")),
+                    Some(&expected),
+                    "interface calibration: mask {mask}, supplier {supplier}"
+                );
+            }
+            let a_wire = ComponentConnection::new("a", "out", "target", "in");
+            let b_wire = ComponentConnection::new("b", "out", "target", "in");
+            for wires in [
+                [a_wire.clone(), b_wire.clone()],
+                [b_wire.clone(), a_wire.clone()],
+                [a_wire.clone(), a_wire.clone()],
+            ] {
+                let refusal = resolve_connections(&wires, &by_name).unwrap_err();
+                assert_eq!(refusal.len(), 1);
+                assert_eq!(
+                    refusal[0].detail,
+                    antecedent_core::reason_details::interface_contract::PORT_MULTIPLY_FED
+                );
+                assert_eq!(refusal[0].offending.as_deref(), Some("target.in"));
+            }
+        }
+    }
+}
