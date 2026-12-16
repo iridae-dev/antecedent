@@ -80,10 +80,11 @@ pub(super) fn nw_loo_predict_pair(
                 return Err(ValidationError::Cancelled);
             }
             let xi = cov_rowmajor[i];
-            let distances = cov_rowmajor.iter().map(|&xj| {
+            let distances = |j: usize| {
+                let xj = cov_rowmajor[j];
                 let diff = xi - xj;
                 diff * diff
-            });
+            };
             Ok(weighted_predictions(y1, y2, i, distances, nearest[i], h2))
         })?
     } else {
@@ -109,7 +110,7 @@ pub(super) fn nw_loo_predict_pair(
                     *slot = acc;
                     nearest = nearest.min(acc);
                 }
-                Ok(weighted_predictions(y1, y2, i, dist2.iter().copied(), nearest, h2))
+                Ok(weighted_predictions(y1, y2, i, |j| dist2[j], nearest, h2))
             },
         )?
     };
@@ -185,22 +186,20 @@ fn weighted_predictions(
     y1: &[f64],
     y2: &[f64],
     i: usize,
-    distances: impl Iterator<Item = f64>,
+    distance: impl Fn(usize) -> f64,
     nearest: f64,
     h2: f64,
 ) -> (f64, f64) {
     let mut num1 = 0.0;
     let mut num2 = 0.0;
     let mut den = 0.0;
-    for (j, d2) in distances.enumerate() {
-        if i == j {
-            continue;
+    for range in [0..i, i + 1..y1.len()] {
+        for j in range {
+            let w = kernel_weight(distance(j), nearest, h2);
+            num1 += w * y1[j];
+            num2 += w * y2[j];
+            den += w;
         }
-        // The nearest observations always have weight 1, even for a tiny bandwidth.
-        let w = kernel_weight(d2, nearest, h2);
-        num1 += w * y1[j];
-        num2 += w * y2[j];
-        den += w;
     }
     (num1 / den, num2 / den)
 }
@@ -324,6 +323,27 @@ pub(super) fn kernel_residuals(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn constant_and_discrete_paths_preserve_order_with_singletons() {
+        let ctx = ExecutionContext::production(31, 2);
+        let y: Vec<_> = (0..137).map(|i| [1e20, 1.0, -1e20, -3.0][i % 4]).collect();
+        let mut tied: Vec<_> = (0..137).map(|i| [-0.0, 0.0, 4.0][i % 3]).collect();
+        tied[136] = -9.0;
+        for x in [vec![1.0; y.len()], tied] {
+            let padded: Vec<_> = x.iter().flat_map(|&v| [v, 0.0]).collect();
+            for h in [0.3, 1e-100] {
+                let (a, b) = nw_loo_predict_pair(&y, &x, &x, 1, h, &ctx).unwrap();
+                let (u, v) = nw_loo_predict_pair(&y, &x, &padded, 2, h, &ctx).unwrap();
+                assert!(
+                    a.into_iter()
+                        .chain(b)
+                        .map(f64::to_bits)
+                        .eq(u.into_iter().chain(v).map(f64::to_bits))
+                );
+            }
+        }
+    }
 
     #[test]
     fn one_covariate_matches_the_distance_buffer_with_ties_and_tiny_bandwidth() {

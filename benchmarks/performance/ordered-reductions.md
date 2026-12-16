@@ -62,3 +62,10 @@ Wall microseconds, median over seven alternating pairs on this Mac unless noted.
 | **11. reuse Gaussian weights across repeated covariate levels** | | | |
 | binary | 16655 | 4562 | 3.65× |
 | levels | 20679 | 4563 | 4.53× |
+| **12. split continuous kernel scans around the omitted observation** | | | |
+| continuous | 18643 | 15821 | 1.18× |
+| tiny | 15870 | 8264 | 1.92× |
+| two | 26999 | 22963 | 1.18× |
+| three | 28568 | 24335 | 1.17× |
+| four | 30241 | 25955 | 1.17× |
+| wide | 36160 | 31888 | 1.13× |
