@@ -199,3 +199,20 @@ Use kind=gaussian against 9fe23e59f9. Eight calls per batch include factorizatio
 | draw-128x128 | 10797 | 5321 | 2.03× |
 | draw-64x256 | 34361 | 22402 | 1.53× |
 | draw-7x9 | 13 | 15 | 0.87× |
+
+## Covariance factorization for wide draws
+
+Against 4abc9e26a4. Store previous columns in the unused upper triangle, update independent residuals contiguously in the same subtraction order, then restore positive zeros. No extra matrix allocation. All 49 tests passed including scalar factor bit and rejection comparisons at zero, partial and full rank. Small dimensions showed little change.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| draw-24576x1 | 4448 | 4535 | 0.98× |
+| draw-12288x2 | 3888 | 3930 | 0.99× |
+| draw-8192x3 | 3887 | 3810 | 1.02× |
+| draw-4096x5 | 3122 | 3107 | 1.00× |
+| draw-2048x9 | 2664 | 2596 | 1.03× |
+| draw-512x25 | 1852 | 1855 | 1.00× |
+| draw-256x64 | 2840 | 2751 | 1.03× |
+| draw-128x128 | 5234 | 3818 | 1.37× |
+| draw-64x256 | 22213 | 9297 | 2.39× |
+| draw-7x9 | 14 | 16 | 0.88× |

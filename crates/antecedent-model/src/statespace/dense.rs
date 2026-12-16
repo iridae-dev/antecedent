@@ -113,27 +113,35 @@ pub(super) fn psd_factor(a: &[f64], n: usize) -> Option<Vec<f64>> {
         if pivot < -tol {
             return None;
         }
-        if pivot > tol {
-            let root = pivot.sqrt();
-            l[j * n + j] = root;
-            for i in (j + 1)..n {
-                let mut sum = a[i * n + j];
-                for k in 0..j {
-                    sum -= l[i * n + k] * l[j * n + k];
-                }
-                l[i * n + j] = sum / root;
-            }
-        } else {
-            for i in (j + 1)..n {
-                let mut sum = a[i * n + j];
-                for k in 0..j {
-                    sum -= l[i * n + k] * l[j * n + k];
-                }
-                if sum.abs() > 1e-9 * scale {
-                    return None;
-                }
+        // Use the unused upper triangle as contiguous column scratch.
+        // Each residual sees exactly the original sequence of subtractions.
+        let (previous, rest) = l.split_at_mut(j * n);
+        let (current, below) = rest.split_at_mut(n);
+        let (prefix, residuals) = current.split_at_mut(j + 1);
+        for (sum, row) in residuals.iter_mut().zip(a[(j + 1) * n..].chunks_exact(n)) {
+            *sum = row[j];
+        }
+        for (&weight, col) in prefix.iter().zip(previous.chunks_exact(n)) {
+            for (sum, &entry) in residuals.iter_mut().zip(&col[j + 1..]) {
+                *sum -= entry * weight;
             }
         }
+        if pivot > tol {
+            let root = pivot.sqrt();
+            prefix[j] = root;
+            for (sum, row) in residuals.iter_mut().zip(below.chunks_exact_mut(n)) {
+                *sum /= root;
+                row[j] = *sum;
+            }
+        } else {
+            if residuals.iter().any(|sum| sum.abs() > 1e-9 * scale) {
+                return None;
+            }
+            residuals.fill(0.0);
+        }
+    }
+    for (i, row) in l.chunks_exact_mut(n.max(1)).enumerate() {
+        row[i + 1..].fill(0.0);
     }
     Some(l)
 }
@@ -181,5 +189,67 @@ mod tests {
         assert!((l[0] - 2.0).abs() < 1e-15);
         assert!((l[2] - 1.0).abs() < 1e-15);
         assert!((l[3] - 2.0_f64.sqrt()).abs() < 1e-15);
+    }
+    fn scalar_factor(a: &[f64], n: usize) -> Option<Vec<f64>> {
+        if n.checked_mul(n) != Some(a.len()) || a.iter().any(|v| !v.is_finite()) {
+            return None;
+        }
+        let scale = max_diagonal(a, n);
+        let tol = 1e-12 * scale;
+        let mut l = vec![0.0_f64; n * n];
+        for j in 0..n {
+            let mut pivot = a[j * n + j];
+            for k in 0..j {
+                pivot -= l[j * n + k] * l[j * n + k];
+            }
+            if pivot < -tol {
+                return None;
+            }
+            if pivot > tol {
+                let root = pivot.sqrt();
+                l[j * n + j] = root;
+                for i in (j + 1)..n {
+                    let mut sum = a[i * n + j];
+                    for k in 0..j {
+                        sum -= l[i * n + k] * l[j * n + k];
+                    }
+                    l[i * n + j] = sum / root;
+                }
+            } else {
+                for i in (j + 1)..n {
+                    let mut sum = a[i * n + j];
+                    for k in 0..j {
+                        sum -= l[i * n + k] * l[j * n + k];
+                    }
+                    if sum.abs() > 1e-9 * scale {
+                        return None;
+                    }
+                }
+            }
+        }
+        Some(l)
+    }
+
+    #[test]
+    fn psd_column_scratch_matches_scalar_factor_bits() {
+        for n in [0usize, 1, 3, 7, 8, 17, 64, 129] {
+            for rank in [0, n / 2, n] {
+                let mut a = vec![0.0; n * n];
+                for i in 0..n {
+                    for j in 0..=i {
+                        let term = |r: usize, k: usize| ((r * 47 + k * 13 + r * k) as f64).sin();
+                        a[i * n + j] = (0..rank).map(|k| term(i, k) * term(j, k)).sum();
+                    }
+                }
+                for delta in [0.0, 1e-12, 0.5, -1.0] {
+                    let mut b = a.clone();
+                    for i in 0..n {
+                        b[i * n + i] += delta;
+                    }
+                    let bits = |v: Vec<f64>| v.into_iter().map(f64::to_bits).collect::<Vec<_>>();
+                    assert_eq!(psd_factor(&b, n).map(bits), scalar_factor(&b, n).map(bits));
+                }
+            }
+        }
     }
 }
