@@ -73,3 +73,8 @@ python3 benchmarks/performance/pair_resampling.py /tmp/baseline /tmp/candidate '
 | fixed-rmst-band | 8785 | 7427 | 1.18× |
 | fixed-cif-interval | 7522 | 5334 | 1.41× |
 | fixed-cif-band | 12182 | 7142 | 1.71× |
+| **12. reuse stratified arm layouts across subject draws** | | | |
+| fixed-rmst-interval | 5132 | 3836 | 1.34× |
+| fixed-rmst-band | 6597 | 5187 | 1.27× |
+| fixed-cif-interval | 5232 | 4328 | 1.21× |
+| fixed-cif-band | 7206 | 5818 | 1.24× |

@@ -275,7 +275,8 @@ pub fn randomized_survival_bootstrap_difference_band_with_observation(
     // One set of resample buffers serves every replicate; each is emptied before it is refilled.
     let mut d = Vec::with_capacity(duration.len());
     let mut e = Vec::with_capacity(duration.len());
-    let mut a = Vec::with_capacity(duration.len());
+    // Stratified draws always emit control subjects first.
+    let a: Vec<_> = (0..duration.len()).map(|i| i >= arms[0].len()).collect();
     let mut left = delayed_entry.map(|_| Vec::with_capacity(duration.len()));
     let mut indices = Vec::with_capacity(duration.len());
     for _ in 0..replicates {
@@ -290,15 +291,13 @@ pub fn randomized_survival_bootstrap_difference_band_with_observation(
         }
         d.clear();
         e.clear();
-        a.clear();
         if let Some(out) = &mut left {
             out.clear();
         }
         indices.clear();
-        for_each_resampled_subject(&arms, &mut rng, |i, arm| {
+        for_each_resampled_subject(&arms, &mut rng, |i, _| {
             d.push(duration[i]);
             e.push(event_code[i]);
-            a.push(arm);
             if let (Some(entry), Some(out)) = (delayed_entry, &mut left) {
                 out.push(entry[i]);
             }
@@ -521,7 +520,8 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
     // One set of resample buffers serves every replicate; each is emptied before it is refilled.
     let mut d = Vec::with_capacity(duration.len());
     let mut e = Vec::with_capacity(duration.len());
-    let mut a = Vec::with_capacity(duration.len());
+    // Stratified draws always emit control subjects first.
+    let a: Vec<_> = (0..duration.len()).map(|i| i >= arms[0].len()).collect();
     let mut left = delayed_entry.map(|_| Vec::with_capacity(duration.len()));
     let weights =
         known_censoring.filter(|_| validated).map(|known| BootstrapWeights::new(rows, known));
@@ -544,7 +544,6 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
         }
         d.clear();
         e.clear();
-        a.clear();
         if let Some(out) = &mut left {
             out.clear();
         }
@@ -552,10 +551,9 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
         if let Some(out) = &mut g {
             out.clear();
         }
-        for_each_resampled_subject(&arms, &mut rng, |i, arm| {
+        for_each_resampled_subject(&arms, &mut rng, |i, _| {
             d.push(duration[i]);
             e.push(event_code[i]);
-            a.push(arm);
             if let (Some(source), Some(out)) = (delayed_entry, left.as_mut()) {
                 out.push(source[i]);
             }
@@ -923,6 +921,7 @@ fn validate_ipcw_grid(
 struct BootstrapWeights {
     values: Vec<f64>,
     event_grid: Vec<Option<usize>>,
+    arm_rows: [Vec<usize>; 2],
 }
 impl BootstrapWeights {
     fn new(rows: &SurvivalRows<'_>, known: &KnownCensoring<'_>) -> Self {
@@ -943,7 +942,9 @@ impl BootstrapWeights {
             }));
         }
         let event_grid = event_positions(rows, known.times);
-        Self { values: weights, event_grid }
+        let split = rows.treated.iter().filter(|&&arm| !arm).count();
+        let arm_rows = [(0..split).collect(), (split..rows.duration.len()).collect()];
+        Self { values: weights, event_grid, arm_rows }
     }
 }
 
@@ -1006,11 +1007,17 @@ fn ipcw_curve(
         let mut survival = 1.0;
         let mut incidence = 0.0;
         let mut previous_time = 0.0;
-        let arm_rows: Vec<usize> = (0..n).filter(|&i| treated[i] == arm).collect();
+        let direct_rows: Vec<usize>;
+        let arm_rows = if let Some((w, _)) = bootstrap {
+            &w.arm_rows[arm_index]
+        } else {
+            direct_rows = (0..n).filter(|&i| treated[i] == arm).collect();
+            &direct_rows
+        };
         // Accumulate into grid buckets in row order, preserving tie order
         // and counting each duplicate at its position in the draw.
         totals.fill(EventTotals::default());
-        for &i in &arm_rows {
+        for &i in arm_rows {
             let position = match bootstrap {
                 Some((w, indices)) => w.event_grid[indices[i]],
                 None => direct.as_ref().and_then(|v| v[i]),
@@ -1047,7 +1054,7 @@ fn ipcw_curve(
                         risk_weight += value;
                     }
                 } else {
-                    for &i in &arm_rows {
+                    for &i in arm_rows {
                         if duration[i] >= time && delayed_entry.is_none_or(|entry| entry[i] < time)
                         {
                             risk_count += 1;
