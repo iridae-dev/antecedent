@@ -309,55 +309,46 @@ mod tests {
     #[test]
     fn known_censoring_identity_keeps_time_column_associations() {
         let mut cases = Vec::new();
-        for middle in [0.5_f64, 1.0] {
-            for swapped in [false, true] {
-                for floor in [0.01_f64, 0.1] {
-                    let mut columns =
-                        [VariableId::from_raw(4), VariableId::from_raw(5), VariableId::from_raw(6)];
-                    if swapped {
-                        columns.swap(1, 2);
-                    }
+        for middle in [0.5_f64, 1.0, f64::NAN, 0.0, 2.0] {
+            for (order, valid_columns) in [
+                ([4, 5, 6], true),
+                ([4, 6, 5], true),
+                ([4, 5, 5], false), // duplicate probability column
+                ([4, 0, 5], false), // duration column
+            ] {
+                for floor in
+                    [0.01_f64, 0.1, 1.0, 0.0, -1.0, 1.1, f64::NAN, f64::INFINITY, f64::NEG_INFINITY]
+                {
                     let mut q = query();
                     q.known_censoring = Some(KnownCensoringSurvival {
                         times: Arc::from([0.0, middle, 2.0]),
-                        columns: Arc::from(columns),
+                        columns: Arc::from(order.map(VariableId::from_raw)),
                         minimum_probability: floor,
                     });
-                    assert!(q.validate().is_ok());
-                    let mut writer = CanonicalWriter::new("survival.associations.test");
-                    q.encode(&mut writer);
-                    cases.push(((middle.to_bits(), swapped, floor.to_bits()), writer.finish()));
+                    let valid = 0.0 < middle
+                        && middle < 2.0
+                        && valid_columns
+                        && 0.0 < floor
+                        && floor <= 1.0;
+                    let expected = if valid {
+                        Ok((middle.to_bits(), order, floor.to_bits()))
+                    } else {
+                        Err(QueryError::InvalidSurvival(SurvivalFault::KnownCensoring))
+                    };
+                    cases.push((q, expected));
                 }
-            }
-        }
-        for (left_key, left_identity) in &cases {
-            for (right_key, right_identity) in &cases {
-                assert_eq!(
-                    left_identity == right_identity,
-                    left_key == right_key,
-                    "censoring association: {left_key:?} {right_key:?}"
-                );
             }
         }
         for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.0, -1.0] {
             let mut q = query();
             q.tau = bad;
-            assert!(matches!(
-                q.validate(),
-                Err(QueryError::InvalidSurvival(SurvivalFault::Horizon))
-            ));
+            cases.push((q, Err(QueryError::InvalidSurvival(SurvivalFault::Horizon))));
         }
-        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.0, -1.0, 1.1] {
-            let mut q = query();
-            q.known_censoring = Some(KnownCensoringSurvival {
-                times: Arc::from([0.0, 2.0]),
-                columns: Arc::from([VariableId::from_raw(4), VariableId::from_raw(5)]),
-                minimum_probability: bad,
-            });
-            assert!(matches!(
-                q.validate(),
-                Err(QueryError::InvalidSurvival(SurvivalFault::KnownCensoring))
-            ));
-        }
+        crate::identity_collection_laws::compare_admission_cases(&cases, |q| {
+            q.validate()?;
+            let mut writer = CanonicalWriter::new("survival.associations.test");
+            q.encode(&mut writer);
+            Ok(writer.finish())
+        });
     }
 }

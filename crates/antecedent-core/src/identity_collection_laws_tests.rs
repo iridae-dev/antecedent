@@ -1,5 +1,25 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-use crate::identity_collection_laws::{compare_variants, permutations};
+use crate::identity_collection_laws::{compare_admission_cases, compare_variants, permutations};
+
+#[test]
+fn explicit_cases_detect_vacuity_bad_identities_and_refusals() {
+    let cases = [(0, Ok(0)), (1, Ok(1)), (2, Err("invalid"))];
+    compare_admission_cases(&cases, |x| if *x == 2 { Err("invalid") } else { Ok(*x) });
+    let fails =
+        |f: &dyn Fn()| assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).is_err());
+    fails(&|| compare_admission_cases(&cases, |x| if *x == 2 { Err("invalid") } else { Ok(0) }));
+    fails(&|| compare_admission_cases(&cases, |_| Err::<i32, _>("invalid")));
+    fails(&|| compare_admission_cases(&cases, |x| if *x == 2 { Err("wrong") } else { Ok(*x) }));
+    fails(&|| compare_admission_cases(&cases, |x| Ok::<_, &str>(*x)));
+    fails(&|| compare_admission_cases::<i32, i32, &str, i32>(&[], |x| Ok(*x)));
+    fails(&|| compare_admission_cases(&cases[..2], |x| Ok(*x)));
+    let repeated = [(0, Ok(0)), (1, Ok(0)), (2, Err("invalid"))];
+    fails(&|| compare_admission_cases(&repeated, |x| if *x == 2 { Err("invalid") } else { Ok(0) }));
+    let equivalent = [(0, Ok(0)), (1, Ok(0)), (2, Err("invalid")), (3, Ok(3))];
+    fails(&|| {
+        compare_admission_cases(&equivalent, |x| if *x == 2 { Err("invalid") } else { Ok(*x) })
+    });
+}
 
 #[test]
 fn generated_permutations_match_independent_enumeration() {

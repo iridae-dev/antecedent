@@ -73,6 +73,54 @@ pub fn compare_restricted_variants<T: Clone, I: PartialEq + std::fmt::Debug>(
     compare_labeled_variants(items, &labels, identity, normalize, false);
 }
 
+/// Compare explicit scientific keys and refusal categories with a production path.
+/// The caller constructs the bounded cases and their independent expected outcomes.
+/// Include both a refusal and two distinct admitted keys, so a comparator
+/// that always returns the same identity cannot satisfy the contract.
+pub fn compare_admission_cases<T, K, R, I>(
+    cases: &[(T, Result<K, R>)],
+    evaluate: impl Fn(&T) -> Result<I, R>,
+) where
+    K: PartialEq + std::fmt::Debug,
+    R: PartialEq + std::fmt::Debug,
+    I: PartialEq + std::fmt::Debug,
+{
+    let mut admitted = Vec::new();
+    for (index, (input, expected)) in cases.iter().enumerate() {
+        let actual = evaluate(input);
+        assert_eq!(
+            actual.as_ref().err(),
+            expected.as_ref().err(),
+            "admission mismatch: case {index}"
+        );
+        if let (Ok(key), Ok(identity)) = (expected, actual) {
+            admitted.push((key, identity));
+        }
+    }
+    assert!(admitted.len() < cases.len(), "comparison needs a refused case");
+    compare_admitted(&admitted, true);
+}
+
+fn compare_admitted<K: PartialEq + std::fmt::Debug, I: PartialEq + std::fmt::Debug>(
+    admitted: &[(K, I)],
+    require_distinct: bool,
+) {
+    assert!(admitted.len() >= 2, "collection comparison needs two admitted variants");
+    assert!(
+        !require_distinct || admitted.iter().skip(1).any(|(key, _)| key != &admitted[0].0),
+        "collection comparison needs two admitted scientific keys"
+    );
+    for (i, (left_key, left_identity)) in admitted.iter().enumerate() {
+        for (right_key, right_identity) in admitted.iter().skip(i + 1) {
+            assert_eq!(
+                left_key == right_key,
+                left_identity == right_identity,
+                "independent keys {left_key:?} and {right_key:?} disagree with identities"
+            );
+        }
+    }
+}
+
 fn compare_labeled_variants<T: Clone, I: PartialEq + std::fmt::Debug>(
     items: &[T],
     labels: &[usize],
@@ -100,21 +148,5 @@ fn compare_labeled_variants<T: Clone, I: PartialEq + std::fmt::Debug>(
             })
         })
         .collect();
-    assert!(admitted.len() >= 2, "collection comparison needs two admitted variants");
-    assert!(
-        !require_distinct
-            || admitted.iter().enumerate().any(|(i, (left, _))| {
-                admitted.iter().skip(i + 1).any(|(right, _)| left != right)
-            }),
-        "collection comparison needs two admitted scientific keys"
-    );
-    for (i, (left_key, left_identity)) in admitted.iter().enumerate() {
-        for (right_key, right_identity) in admitted.iter().skip(i + 1) {
-            assert_eq!(
-                left_key == right_key,
-                left_identity == right_identity,
-                "independent keys {left_key:?} and {right_key:?} disagree with identities"
-            );
-        }
-    }
+    compare_admitted(&admitted, require_distinct);
 }

@@ -738,6 +738,46 @@ mod tests {
     use crate::ComponentId;
 
     #[test]
+    fn anomaly_identity_preserves_target_and_unit_row_coordinates() {
+        let a = VariableId::from_raw(1);
+        let b = VariableId::from_raw(2);
+        let targets = [vec![], vec![a], vec![a, b], vec![b, a], vec![a, a]];
+        let rows = [
+            None,
+            Some(vec![]),
+            Some(vec![0]),
+            Some(vec![0, 1]),
+            Some(vec![1, 0]),
+            Some(vec![0, 0]),
+        ];
+        let mut cases = Vec::new();
+        for target in &targets {
+            for selection in &rows {
+                for limit in [0, 1, 2] {
+                    let mut query = AnomalyAttributionQuery::new(target.clone(), limit);
+                    if let Some(indices) = selection {
+                        query = query.with_unit_rows(indices.clone());
+                    }
+                    let expected = if target.is_empty() {
+                        Err(QueryError::EmptyAnomalyTargets)
+                    } else if limit == 0 {
+                        Err(QueryError::NonPositiveAnomalyLimit)
+                    } else {
+                        Ok((target.clone(), selection.clone(), limit))
+                    };
+                    cases.push((query, expected));
+                }
+            }
+        }
+        crate::identity_collection_laws::compare_admission_cases(&cases, |query| {
+            query.validate()?;
+            let mut writer = CanonicalWriter::new("anomaly.coordinates.test");
+            query.encode(&mut writer);
+            Ok(writer.finish())
+        });
+    }
+
+    #[test]
     fn nan_bit_encoding_is_canonical_and_distinct_from_zero() {
         let nan = OrderedFloatBits::from_f64(f64::NAN);
         assert!(nan.to_f64().is_nan());
