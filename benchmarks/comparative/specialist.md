@@ -101,3 +101,28 @@ inputs together with the following command.
 ```sh
 "$SP" benchmarks/comparative/report.py benchmarks/comparative/report.json > benchmarks/comparative/report.md
 ```
+
+## Panel and longitudinal column transfer
+
+[Six paired runs](column-transfer.json) isolate the Python extension change
+in aa444faa11 against e2ae244b08. Both optimized development extensions use
+the same e2ae244b08 Rust engine, excluding concurrent adjustment work.
+These measurements supplement the main run. They do not measure the whole
+aa444faa11 checkout.
+
+Each process ran the unchanged panel and regime fixtures above, including
+their respective PyFixest and SciPy/NumPy checks. The process order was
+baseline, candidate, candidate, baseline, baseline, candidate. Each cell
+is the median of three process medians in ms, with 12 paired calls per process.
+
+| Workload | Before | Reference before | After | Reference after |
+| --- | ---: | ---: | ---: | ---: |
+| Panel, 1k subjects | 6.4778 | 7.7546 | 6.3528 | 7.6632 |
+| Panel, 10k subjects | 47.1157 | 13.4035 | 45.8279 | 13.5334 |
+| Sequential DR, 2 decisions | 6.9557 | 0.3254 | 6.9174 | 0.3294 |
+| Sequential DR, 8 decisions | 12.5577 | 0.6120 | 12.3818 | 0.6341 |
+| Sequential DR, 16 decisions | 20.4165 | 1.0990 | 19.7341 | 1.1196 |
+
+The largest cases improved by about 3%. The smaller differences may reflect
+run-to-run variation. The 10k panel and all sequential DR cases still trail
+their references.

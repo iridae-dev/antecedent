@@ -1640,3 +1640,25 @@ separate stage probe, reasoning including Python slot construction fell
 from 9.966 to 4.410 ms for 16 decisions and 15.562 to 13.989 ms for 10k
 panel subjects. The bridge benchmark isolates transfer cost. Preparation,
 estimation and freezing the final report remain outside its timer.
+
+## Direct transfer of row-aligned evidence columns
+
+Use the same `--bridge` probe as above. The direct columns below compare the
+previous direct transfer to aa444faa11 with the Rust dependencies held at
+e2ae244b08. Both builds used optimized development settings with thin LTO.
+Each cell is the median of three process medians (24 calls per mode, ms).
+Process order and [paired workflow results](../comparative/specialist.md#panel-and-longitudinal-column-transfer)
+are recorded separately. Only panel and regime use this optimization.
+
+| Case | Live before | Live after | Speedup | Full before | Full after | Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| regime · 2 | 0.9638 | 0.8094 | 1.19× | 1.1439 | 0.9798 | 1.17× |
+| regime · 8 | 2.3274 | 2.0034 | 1.16× | 2.8210 | 2.4629 | 1.15× |
+| regime · 16 | 4.0077 | 3.5360 | 1.13× | 4.8483 | 4.2780 | 1.13× |
+| panel · 1000 | 1.0814 | 0.9839 | 1.10× | 1.2402 | 1.1352 | 1.09× |
+| panel · 10000 | 9.6223 | 8.2778 | 1.16× | 11.3058 | 9.9477 | 1.14× |
+
+The bridge transfers long scalar vectors directly from an owned presentation
+copy after sealing. It still returns the complete eager query. Ordered JSON
+comparisons checked scalar types and field order. The 12 sets of result,
+record and artifact fingerprints and all 16 stage fingerprints matched.
