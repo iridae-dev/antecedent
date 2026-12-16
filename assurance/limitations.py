@@ -215,6 +215,40 @@ def campaign_inputs(root, case):
     return sorted(set(paths) | helpers), (target, features)
 
 
+def direct_control_candidates(index, runs):
+    """Join unique mutation spans to actual same-selector entries, never award a kill.
+
+    A test that also enters a neighbouring writer does not make the mutant
+    a control for that writer. Shared or indirect controls need separate review.
+    """
+    import adversarial
+
+    observed = {}
+    for case in index.campaign["cases"]:
+        if case["runner"] != "kernel":
+            continue
+        paths = adversarial._case_files(index.root, "kernel", case["test"])
+        if len(paths) != 1:
+            raise ValueError(f"{case['id']}: ambiguous or missing kernel source")
+        ref = f"unit:{paths[0].relative_to(index.root)}::{case['test']}"
+        if ref in runs:
+            observed[case["id"]] = ref
+    candidates = {}
+    for mutant in index.campaign["mutations"]:
+        file = mutant["file"]
+        for case in sorted(set(mutant["caught_by"]) & observed.keys()):
+            ref = observed[case]
+            for source, item in runs[ref]:
+                if file != source:
+                    continue
+                parsed = index.parsed(file)
+                node = parsed.by_locator[item]
+                if mutant["old"] in parsed.text[node.head_end:node.end]:
+                    candidates.setdefault((file, item), []).append(
+                        dict(mutation=mutant["id"], case=case, selector=ref))
+    return candidates
+
+
 def discover(root, *, snapshot=None, index=None):
     index = index or sites.Index(root)
     result = {}
@@ -277,6 +311,10 @@ def discover(root, *, snapshot=None, index=None):
     # This is discovery of kernel review candidates, never a support-unit index.
     production = sites.coverage.discover(root, index)
     runs = snapshot["execution"]
+    problems = adversarial.validate(root, index.campaign)
+    if problems:
+        raise ValueError("invalid adversarial evidence: " + "; ".join(problems))
+    controls = direct_control_candidates(index, runs)
     hits = {}
     for ref, locations in runs.items():
         for file, item in locations:
@@ -298,6 +336,9 @@ def discover(root, *, snapshot=None, index=None):
                           follow_up=sites.coverage.follow_up(site, checks),
                           note=site.get("note"), reason=site.get("reason"),
                           concern=site.get("concern"))
+            direct = controls.get((site["file"], site["item"]), [])
+            if direct:
+                detail["direct_control_candidates"] = direct
             add(key, path, detail, binding)
             if (kind, sid) in blocks:
                 add("review/" + key, review, blocks[kind, sid], binding)
@@ -307,9 +348,6 @@ def discover(root, *, snapshot=None, index=None):
         for key, reason, token in review_annotations(kind, data, decisions, index):
             add(key, path if key.startswith("excluded/") else candidates, reason, token)
     campaign = "assurance/adversarial/adversarial_campaign.toml"
-    problems = adversarial.validate(root, index.campaign)
-    if problems:
-        raise ValueError("invalid adversarial evidence: " + "; ".join(problems))
     for case in index.campaign["cases"]:
         paths, selection = campaign_inputs(root, case)
         sources = sorted(str(path.relative_to(root)) for path in paths)

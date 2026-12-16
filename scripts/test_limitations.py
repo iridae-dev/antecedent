@@ -174,6 +174,24 @@ class LimitationsTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "missing kernel assertion"):
                 limits.campaign_inputs(root, dict(case, assertion="absent:"))
 
+    def test_control_candidates_require_same_selector_and_production_body(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            file = "crates/example/src/lib.rs"
+            path = root / file
+            path.parent.mkdir(parents=True)
+            path.write_text("fn first() { bind(1); } fn second() { bind(2); } "
+                            "#[test] fn selected() { first(); second(); }")
+            case = dict(id="case", runner="kernel", test="selected")
+            mutation = dict(id="omit", file=file, old="bind(1)", caught_by=["case"])
+            index = limits.sites.Index(root, campaign=dict(cases=[case], mutations=[mutation]))
+            first, second = (file, "fn:first#0"), (file, "fn:second#0")
+            ref = f"unit:{file}::selected"
+            for runs in ({}, {ref: [second]}, {ref + "_other": [first]}, {"assurance:proof": [first]}):
+                self.assertEqual(limits.direct_control_candidates(index, runs), {})
+            self.assertEqual(limits.direct_control_candidates(index, {ref: [first, second]}),
+                             {first: [dict(mutation="omit", case="case", selector=ref)]})
+
     def test_assignment_lifecycle(self):
         self.assertEqual(limits.validate(self.live, self.checked), [])
         with (
