@@ -721,3 +721,48 @@ def test_msm_retained_refuses_invalid_numerators_and_unowned_probabilities():
     )
     with pytest.raises(CausalUnsupportedError, match="known sequential randomization"):
         require_success(antecedent.analyze({"y": list(range(8))}, query=query))
+
+
+def test_regime_matrix_retention_detaches_strided_inputs_and_preserves_float_bits():
+    import numpy as np
+    from antecedent._study_lifecycle import replay_declaration, retain
+
+    n = 80
+    history = np.ones((n, 4), dtype=np.int16)[:, ::2]
+    predictions = np.arange(4 * n, dtype=np.float64).reshape(n, 4)[:, ::2]
+    predictions[0, 0] = -0.0
+    expected = predictions.tobytes()
+    query = LongitudinalRegime(
+        outcome="y",
+        method="sequential_dr",
+        treatment_history=history,
+        actions=[True, True],
+        treatment_probabilities=np.full((n, 2), 0.5),
+        subject_ids=list(map(str, range(n))),
+        q_predictions=predictions,
+        observation_history=history,
+        fold_ids=[i % 2 for i in range(n)],
+        prediction_fold_ids=[i % 2 for i in range(n)],
+        excluded_fold_predictions=True,
+    )
+    replayed = replay_declaration(retain(query))
+    predictions[:] = 0.0
+    history[:] = 0
+    assert replayed is not query
+    assert replayed.q_predictions is query.q_predictions
+    assert np.asarray(replayed.q_predictions).tobytes() == expected
+    assert replayed.treatment_history == ((True, True),) * n
+    assert replayed.observation_history == ((True, True),) * n
+
+
+def test_large_declaration_sequences_still_detach_nested_mutable_values():
+    from antecedent._freeze import freeze
+    from antecedent._study_lifecycle import replay_declaration, retain
+
+    last = {"nested": [1]}
+    values = [0] * 100 + [last]
+    frozen = freeze(values)
+    replayed = replay_declaration(retain(tuple(values)))
+    last["nested"].append(2)
+    assert frozen[-1]["nested"] == (1,)
+    assert replayed[-1]["nested"] == (1,)

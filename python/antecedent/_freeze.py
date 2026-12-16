@@ -20,13 +20,33 @@ import numpy as np
 
 _ATOMIC_TYPES = frozenset((type(None), bool, int, float, complex, str, bytes))
 
-#: Frozen containers retained by a live owner, keyed by ``id``: ``[value, owners]``.
+#: Frozen containers retained by a live owner, keyed by ``id``: ``[value, owners, scalar_rows]``.
 #: Each entry holds a strong reference, so its ``id`` cannot be reused while it is
 #: here; :func:`freeze` returns such a value as is instead of copying it again.
 _RETAINED: dict[int, list[Any]] = {}
 
 
+def _map_dataclass(value: Any, transform: Callable[[Any], Any]) -> Any:
+    """Copy the declaration header and keep detached matrix ownership across branches."""
+    result = copy.copy(value)
+    shared = []
+    for field in fields(value):
+        item = getattr(value, field.name)
+        # Only matrices made from built-in scalars have no mutable dataclasses
+        # to detach and no mappings to reconstruct during declaration replay.
+        entry = _RETAINED.get(id(item)) if type(item) is tuple else None
+        if entry is not None and entry[0] is item and entry[2]:
+            shared.append(item)
+        else:
+            object.__setattr__(result, field.name, transform(item))
+    if shared:
+        _register(result, shared, scalar_rows=True)
+    return result
+
+
 def _map_tuple(value: tuple[Any, ...], transform: Callable[[Any], Any]) -> tuple[Any, ...]:
+    if len(value) >= 64 and set(map(type, value)) <= _ATOMIC_TYPES:
+        return value
     for index, item in enumerate(value):
         updated = transform(item)
         if updated is not item:
@@ -50,16 +70,20 @@ def freeze(value: Any) -> Any:
             }
         )
     if kind is list:
+        if len(value) >= 64:
+            # Snapshot before checking types. A concurrent mutation of the
+            # input must never smuggle a mutable element into a frozen report.
+            snapshot = tuple(value)
+            if set(map(type, snapshot)) <= _ATOMIC_TYPES:
+                return snapshot
+            value = snapshot
         return tuple(item if type(item) in _ATOMIC_TYPES else freeze(item) for item in value)
     if is_retained_frozen(value):
         return value
     if kind is tuple:
         return _map_tuple(value, freeze)
     if is_dataclass(value) and not isinstance(value, type):
-        detached = copy.copy(value)
-        for field in fields(value):
-            object.__setattr__(detached, field.name, freeze(getattr(value, field.name)))
-        return detached
+        return _map_dataclass(value, freeze)
     if isinstance(value, (bytearray, memoryview)):
         return bytes(value)
     if isinstance(value, Mapping):
@@ -119,6 +143,20 @@ def retain_frozen(owner: Any, *values: Any) -> None:
         _frozen_containers(value, found)
     if not found:
         return
+    _register(owner, found, scalar_rows=False)
+
+
+def frozen_rows(owner: Any, matrix: np.ndarray) -> tuple[tuple[Any, ...], ...]:
+    """Detach a validated bool or binary64 matrix as ordinary immutable tuples."""
+    if matrix.ndim != 2 or matrix.dtype not in (np.dtype(bool), np.dtype(float)):
+        raise TypeError("expected a binary or float64 matrix")
+    # ndarray.tolist converts the scalars in C and preserves binary64 bits.
+    rows = tuple(map(tuple, np.asarray(matrix).tolist()))
+    _register(owner, [rows], scalar_rows=True)
+    return rows
+
+
+def _register(owner: Any, found: list[Any], *, scalar_rows: bool) -> None:
     keys = tuple(id(value) for value in found)
     try:
         weakref.finalize(owner, _release, keys)
@@ -129,7 +167,7 @@ def retain_frozen(owner: Any, *values: Any) -> None:
         if entry is not None and entry[0] is value:
             entry[1] += 1
         else:
-            _RETAINED[key] = [value, 1]
+            _RETAINED[key] = [value, 1, scalar_rows]
 
 
 def thaw(value: Any) -> Any:

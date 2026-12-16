@@ -2201,7 +2201,10 @@ class _PrepareRoute:
             )
 
         def flatten(matrix: Any) -> list[Any]:
-            return [value for row in matrix for value in row]
+            values: list[Any] = []
+            for row in matrix:
+                values.extend(row)
+            return values
 
         native = _NativePreparedAnalysis.prepare_longitudinal_regime(
             self.names,

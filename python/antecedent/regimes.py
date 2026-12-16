@@ -19,6 +19,7 @@ from numpy.typing import ArrayLike, NDArray
 
 from . import _deprecation, _direct_evidence, _direct_status, _native
 from ._columns import coerce_fields, hold_unresolved, resolved
+from ._freeze import frozen_rows
 from .errors import CausalValueError
 from .execution import Execution, native_controls, resolve_execution
 
@@ -129,7 +130,7 @@ LongitudinalCalibrationDesign = Literal[
 ]
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, weakref_slot=True)
 class LongitudinalRegime:
     """Prespecified binary regime over complete subject histories.
 
@@ -429,19 +430,17 @@ class LongitudinalRegime:
             )
         if self.method == "marginal_structural_model" and np.count_nonzero(observed) <= periods + 1:
             raise CausalValueError("MSM requires more observed subjects than coefficients")
-        coerce_fields(self, treatment_history=tuple(tuple(map(bool, row)) for row in history))
-        coerce_fields(self, actions=tuple(tuple(map(bool, row)) for row in actions))
-        coerce_fields(
-            self, treatment_probabilities=tuple(tuple(map(float, row)) for row in probabilities)
-        )
-        coerce_fields(self, censoring_probabilities=tuple(tuple(map(float, row)) for row in censor))
+        coerce_fields(self, treatment_history=frozen_rows(self, np.asarray(history, dtype=bool)))
+        coerce_fields(self, actions=frozen_rows(self, np.asarray(actions, dtype=bool)))
+        coerce_fields(self, treatment_probabilities=frozen_rows(self, probabilities))
+        coerce_fields(self, censoring_probabilities=frozen_rows(self, censor))
         coerce_fields(self, outcome_observed=tuple(map(bool, observed)))
         coerce_fields(self, subject_ids=ids)
         coerce_fields(self, fold_ids=folds)
         if predictions is not None:
             coerce_fields(
                 self,
-                period_outcome_predictions=tuple(tuple(map(float, row)) for row in predictions),
+                period_outcome_predictions=frozen_rows(self, predictions),
             )
         if numerator is not None:
             coerce_fields(self, stabilizing_numerator_probabilities=tuple(map(float, numerator)))
@@ -450,9 +449,9 @@ class LongitudinalRegime:
             # requires the observation history and fold ownership set here.
             assert observation is not None
             assert self.prediction_fold_ids is not None
-            coerce_fields(self, q_predictions=tuple(tuple(map(float, row)) for row in q))
+            coerce_fields(self, q_predictions=frozen_rows(self, q))
             coerce_fields(
-                self, observation_history=tuple(tuple(map(bool, row)) for row in observation)
+                self, observation_history=frozen_rows(self, np.asarray(observation, dtype=bool))
             )
             coerce_fields(self, prediction_fold_ids=tuple(resolved(self.prediction_fold_ids)))
 

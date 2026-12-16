@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import inspect
 from collections.abc import Callable, Mapping
 from dataclasses import fields, is_dataclass
@@ -18,7 +17,7 @@ from ._columns import (
     guard_identifiers,
     resolve_columns,
 )
-from ._freeze import _ATOMIC_TYPES, _map_tuple, freeze
+from ._freeze import _ATOMIC_TYPES, _map_dataclass, _map_tuple, freeze
 from .errors import CausalValueError
 
 
@@ -30,10 +29,7 @@ def retain(value: Any) -> Any:
     if kind is tuple:
         return _map_tuple(value, retain)
     if is_dataclass(value) and not isinstance(value, type):
-        result = copy.copy(value)
-        for field in fields(value):
-            object.__setattr__(result, field.name, retain(getattr(value, field.name)))
-        return result
+        return _map_dataclass(value, retain)
     if isinstance(value, Mapping):
         # Each child was already detached recursively. Wrap the new mapping
         # without freezing its dataclasses and copying its arrays a second time.
@@ -51,10 +47,7 @@ def replay_declaration(value: Any) -> Any:
     if kind is tuple:
         return _map_tuple(value, replay_declaration)
     if is_dataclass(value) and not isinstance(value, type):
-        result = copy.copy(value)
-        for field in fields(value):
-            object.__setattr__(result, field.name, replay_declaration(getattr(value, field.name)))
-        return result
+        return _map_dataclass(value, replay_declaration)
     if isinstance(value, Mapping):
         return {key: replay_declaration(item) for key, item in value.items()}
     if isinstance(value, tuple):
