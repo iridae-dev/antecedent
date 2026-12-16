@@ -282,6 +282,113 @@ fn produce(py: Python<'_>, outcome: Computed) -> Refused<Produced> {
     }
 }
 
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedNowcast {
+    plan: antecedent::analysis::nowcast::PreparedNowcast,
+}
+
+fn execute_plan(
+    plan: &antecedent::analysis::nowcast::PreparedNowcast,
+    ctx: &antecedent::prelude::ExecutionContext,
+) -> Computed {
+    let result = plan.execute(ctx)?;
+    let bytes = result.export()?;
+    Ok((result_json(&result).to_string(), bytes))
+}
+
+#[pymethods]
+impl PreparedNowcast {
+    #[getter]
+    fn plan_identity(&self) -> String {
+        self.plan.plan_identity().to_hex()
+    }
+
+    #[pyo3(signature = (*, cancel=None, memory_limit_bytes=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        cancel: Option<crate::PyCancellationToken>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+    ) -> PyResult<Refused<Produced>> {
+        let limit = memory_limit_bytes.map(crate::bridge::Limit::get);
+        let outcome = crate::detach_catch(py, || {
+            let ctx = execution_context(0, limit, cancel);
+            Ok(execute_plan(&self.plan, &ctx))
+        })?;
+        Ok(produce(py, outcome))
+    }
+}
+
+#[pyfunction]
+#[pyo3(signature = (declaration_json, *, cancel=None, memory_limit_bytes=None))]
+fn nowcast_prepare(
+    py: Python<'_>,
+    declaration_json: &str,
+    cancel: Option<crate::PyCancellationToken>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+) -> PyResult<Refused<PreparedNowcast>> {
+    let declaration = parse_declaration(&parse(declaration_json, "nowcast declaration")?)?;
+    let limit = memory_limit_bytes.map(crate::bridge::Limit::get);
+    let outcome = crate::detach_catch(py, move || {
+        let ctx = execution_context(0, limit, cancel);
+        Ok(Study::prepare_nowcast(&declaration, &ctx))
+    })?;
+    Ok(match outcome {
+        Ok(plan) => (Some(PreparedNowcast { plan }), None),
+        Err(error) => refused(&error),
+    })
+}
+
+/// The only constructor verifies the artifact and replays its declaration.
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedForecast {
+    result: std::sync::Arc<NowcastResult>,
+}
+
+#[pyfunction]
+#[pyo3(signature = (artifact, *, cancel=None, memory_limit_bytes=None))]
+fn forecast_prepare(
+    py: Python<'_>,
+    artifact: &[u8],
+    cancel: Option<crate::PyCancellationToken>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+) -> PyResult<Refused<PreparedForecast>> {
+    let limit = memory_limit_bytes.map(crate::bridge::Limit::get);
+    let outcome = crate::detach_catch(py, move || {
+        let ctx = execution_context(0, limit, cancel);
+        Ok(consume_in(artifact, &ctx))
+    })?;
+    Ok(match outcome {
+        Ok(result) => (Some(PreparedForecast { result: std::sync::Arc::new(result) }), None),
+        Err(error) => refused(&error),
+    })
+}
+
+enum ForecastInput {
+    Artifact(Vec<u8>),
+    Retained(std::sync::Arc<NowcastResult>),
+}
+
+impl ForecastInput {
+    fn read(value: &Bound<'_, PyAny>) -> PyResult<Self> {
+        if let Ok(handle) = value.cast::<PreparedForecast>() {
+            return Ok(Self::Retained(std::sync::Arc::clone(&handle.get().result)));
+        }
+        Ok(Self::Artifact(value.extract::<&[u8]>()?.to_vec()))
+    }
+
+    fn apply<T>(
+        self,
+        ctx: &antecedent::prelude::ExecutionContext,
+        run: impl FnOnce(&NowcastResult) -> Result<T, NowcastRefusal>,
+    ) -> Result<T, NowcastRefusal> {
+        match self {
+            Self::Artifact(bytes) => run(&consume_in(&bytes, ctx)?),
+            Self::Retained(result) => run(&result),
+        }
+    }
+}
+
 /// Compile and run a nowcast declaration: `((result json, artifact bytes), refusal json)`.
 #[pyfunction]
 #[pyo3(signature = (declaration_json, *, cancel=None, memory_limit_bytes=None))]
@@ -296,11 +403,7 @@ fn nowcast_run(
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_limit_bytes, cancel);
         let computed: Computed = Study::prepare_nowcast(&declaration, &ctx)
-            .and_then(|prepared| prepared.execute(&ctx))
-            .and_then(|result| {
-                let bytes = result.export()?;
-                Ok((result_json(&result).to_string(), bytes))
-            });
+            .and_then(|prepared| execute_plan(&prepared, &ctx));
         Ok(computed)
     })?;
     Ok(produce(py, outcome))
@@ -344,17 +447,17 @@ fn draw_array(py: Python<'_>, result: &Reconciliation) -> (DrawArray, usize) {
 #[pyo3(signature = (artifact, n_draws, seed, *, cancel=None, memory_limit_bytes=None))]
 fn nowcast_draws(
     py: Python<'_>,
-    artifact: &[u8],
+    artifact: &Bound<'_, PyAny>,
     n_draws: usize,
     seed: u64,
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<(DrawArray, usize)>> {
-    let bytes = artifact.to_vec();
+    let source = ForecastInput::read(artifact)?;
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_limit_bytes, cancel);
-        let drawn = consume_in(&bytes, &ctx).and_then(|result| result.draws(n_draws, seed, &ctx));
+        let drawn = source.apply(&ctx, |result| result.draws(n_draws, seed, &ctx));
         Ok(drawn)
     })?;
     Ok(match outcome {
@@ -418,7 +521,7 @@ fn nowcast_rolling_error_source(
 #[pyo3(signature = (artifact, plan_json, ledger=None, rolling_errors=None, *, cancel=None, memory_limit_bytes=None))]
 fn nowcast_reconcile(
     py: Python<'_>,
-    artifact: &[u8],
+    artifact: &Bound<'_, PyAny>,
     plan_json: &str,
     ledger: Option<PyRef<'_, EvidenceLedgerHandle>>,
     rolling_errors: Option<&str>,
@@ -431,16 +534,16 @@ fn nowcast_reconcile(
         (Some(ledger), Some(errors)) => Some((ledger.ledger(), source_id(errors)?)),
         _ => return Err(crate::value_err("supply the ledger and rolling error source together")),
     };
-    let bytes = artifact.to_vec();
+    let source = ForecastInput::read(artifact)?;
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_limit_bytes, cancel);
-        let reconciled = consume_in(&bytes, &ctx)
-            .and_then(|result| match rolling {
+        let reconciled = source
+            .apply(&ctx, |result| match rolling {
                 Some((ledger, errors)) => {
-                    reconcile_rolling_nowcast(&result, &plan, ledger, errors, &ctx)
+                    reconcile_rolling_nowcast(result, &plan, ledger, errors, &ctx)
                 }
-                None => reconcile_nowcast(&result, &plan, &ctx),
+                None => reconcile_nowcast(result, &plan, &ctx),
             })
             .map(|r| (reconciliation_json(&r).to_string(), r));
         Ok(reconciled)
@@ -459,18 +562,18 @@ fn nowcast_reconcile(
 #[pyo3(signature = (artifact, plan_json, *, cancel=None, memory_limit_bytes=None))]
 fn nowcast_reconcile_law(
     py: Python<'_>,
-    artifact: &[u8],
+    artifact: &Bound<'_, PyAny>,
     plan_json: &str,
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<(String, DrawArray, usize)>> {
     let plan = parse_reconciliation(&parse(plan_json, "reconciliation")?)?;
-    let bytes = artifact.to_vec();
+    let source = ForecastInput::read(artifact)?;
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_limit_bytes, cancel);
-        let reconciled = consume_in(&bytes, &ctx)
-            .and_then(|result| {
+        let reconciled = source
+            .apply(&ctx, |result| {
                 let law = result.law();
                 reconcile_law(&law, result.declaration(), result.names(), &plan, &ctx)
             })
@@ -634,6 +737,10 @@ fn law_plan_consume(
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(law_plan_run, module)?)?;
     module.add_function(wrap_pyfunction!(law_plan_consume, module)?)?;
+    module.add_class::<PreparedNowcast>()?;
+    module.add_class::<PreparedForecast>()?;
+    module.add_function(wrap_pyfunction!(nowcast_prepare, module)?)?;
+    module.add_function(wrap_pyfunction!(forecast_prepare, module)?)?;
     module.add_function(wrap_pyfunction!(nowcast_run, module)?)?;
     module.add_function(wrap_pyfunction!(nowcast_consume, module)?)?;
     module.add_function(wrap_pyfunction!(nowcast_draws, module)?)?;

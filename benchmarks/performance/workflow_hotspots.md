@@ -514,3 +514,34 @@ Run `python benchmarks/performance/workflow_hotspots/python_discovery.py` agains
 | FCI-10000 | 1760.0 | 2511.8 | 869.2 | 2.89× |
 | GES-10000 | 771.5 | 2564.2 | 973.3 | 2.63× |
 | PCMCI-10000 | 1758.3 | 1844.5 | 2841.2 | 0.65× |
+
+### Repeat after linking
+
+Same protocol, repeated with the focused extension that also includes the nowcast bindings (opt-level 2, thin LTO). Setup is outside execution. Cached release dependencies predate the latest model and validation kernel optimizations. Compare paths within each run. PCMCI improved in this run.
+
+| Method and rows | Setup µs | Fresh µs | Retained µs | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| PC-1000 | 271.1 | 372.6 | 178.7 | 2.09× |
+| FCI-1000 | 248.5 | 376.7 | 186.7 | 2.02× |
+| GES-1000 | 237.4 | 409.8 | 227.3 | 1.80× |
+| PCMCI-1000 | 228.4 | 390.3 | 215.1 | 1.81× |
+| PC-10000 | 661.3 | 911.1 | 327.0 | 2.79× |
+| FCI-10000 | 659.4 | 933.0 | 340.7 | 2.74× |
+| GES-10000 | 679.7 | 1316.1 | 682.0 | 1.93× |
+| PCMCI-10000 | 649.8 | 1592.1 | 967.7 | 1.65× |
+
+## Python nowcast preparation and forecast replay
+
+Run `python benchmarks/performance/workflow_hotspots/python_nowcast.py` with that same extension. Median setup over 11 calls, then 31 alternating execution pairs. Filter labels give the clock length. The two filter-1 entries repeat the same declaration for the two draw workloads. Draw and reconciliation labels give clock length and draw count. Every filter export and every draw buffer matched byte for byte. Reconciliation also checks law identities and maximum violation. Preparation saves the most when the retained history is long. For a single period and 10,000 draws, execution still dominates.
+
+| Operation | Setup µs | Fresh µs | Retained µs | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| filter-1 | 233.8 | 291.5 | 112.9 | 2.58× |
+| draw-1-1000 | 106.0 | 144.7 | 94.5 | 1.53× |
+| reconcile-1-1000 | 104.5 | 266.0 | 216.9 | 1.23× |
+| filter-1 | 229.0 | 287.4 | 111.5 | 2.58× |
+| draw-1-10000 | 82.9 | 715.1 | 659.5 | 1.08× |
+| reconcile-1-10000 | 96.8 | 1451.3 | 1394.0 | 1.04× |
+| filter-100 | 693.8 | 968.6 | 342.6 | 2.83× |
+| draw-100-10000 | 468.0 | 1075.2 | 657.5 | 1.64× |
+| reconcile-100-10000 | 465.3 | 1812.8 | 1353.1 | 1.34× |

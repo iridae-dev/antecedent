@@ -11596,6 +11596,30 @@ def declared_law_assess(
 ) -> tuple[str | None, str | None]: ...
 def declared_law_set(wire_json: str) -> tuple[str | None, str | None]: ...
 def declared_law_state_family(wire_json: str) -> tuple[str | None, str | None]: ...
+class PreparedNowcast:
+    @property
+    def plan_identity(self) -> str: ...
+    def run(
+        self,
+        *,
+        cancel: CancellationToken | None = None,
+        memory_limit_bytes: int | None = None,
+    ) -> tuple[tuple[str, bytes] | None, str | None]: ...
+
+class PreparedForecast: ...
+
+def nowcast_prepare(
+    declaration_json: str,
+    *,
+    cancel: CancellationToken | None = None,
+    memory_limit_bytes: int | None = None,
+) -> tuple[PreparedNowcast | None, str | None]: ...
+def forecast_prepare(
+    artifact: bytes,
+    *,
+    cancel: CancellationToken | None = None,
+    memory_limit_bytes: int | None = None,
+) -> tuple[PreparedForecast | None, str | None]: ...
 def nowcast_run(
     declaration_json: str,
     *,
@@ -11610,7 +11634,7 @@ def nowcast_consume(
     memory_limit_bytes: int | None = None,
 ) -> tuple[str | None, str | None]: ...
 def nowcast_draws(
-    artifact: bytes,
+    artifact: bytes | PreparedForecast,
     n_draws: int,
     seed: int,
     *,
@@ -11627,14 +11651,14 @@ def nowcast_rolling_error_source(
     plan_json: str, label: str, origins: list[tuple[str, str]]
 ) -> tuple[str | None, str | None]: ...
 def nowcast_reconcile_law(
-    artifact: bytes,
+    artifact: bytes | PreparedForecast,
     plan_json: str,
     *,
     cancel: CancellationToken | None = None,
     memory_limit_bytes: int | None = None,
 ) -> tuple[tuple[str, NDArray[np.float64], int] | None, str | None]: ...
 def nowcast_reconcile(
-    artifact: bytes,
+    artifact: bytes | PreparedForecast,
     plan_json: str,
     ledger: EvidenceLedgerHandle | None = None,
     rolling_errors: str | None = None,

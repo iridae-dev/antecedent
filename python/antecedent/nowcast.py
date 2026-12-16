@@ -87,6 +87,8 @@ __all__ = [
     "NowcastRefusal",
     "NowcastResult",
     "ObservedSeries",
+    "PreparedNowcast",
+    "PreparedForecast",
     "Reconciliation",
     "ReconciliationPlan",
     "Scope",
@@ -96,6 +98,7 @@ __all__ = [
     "WindowTarget",
     "consume_nowcast_artifact",
     "nowcast",
+    "prepare",
     "reconcile_law",
 ]
 
@@ -653,6 +656,13 @@ class NowcastResult(ScientificResult):
         """What the measurement records say about the products of the nowcast unit."""
         return measurement_of(self._measurement)
 
+    def prepare(self, *, execution: Execution | None = None) -> PreparedForecast:
+        """Verify and replay the artifact once for subsequent draws and reconciliation."""
+        policy = resolve_execution(execution)
+        return PreparedForecast(
+            _run(policy, _native.forecast_prepare, self._artifact_bytes), policy
+        )
+
     def draws(
         self, n_draws: int, *, seed: int = 0, execution: Execution | None = None
     ) -> np.ndarray:
@@ -662,14 +672,7 @@ class NowcastResult(ScientificResult):
         and ``seed``: draw ``i`` depends only on ``(seed, i)``, so a shorter run is a prefix of a
         longer one.
         """
-        flat, width = _run(
-            execution,
-            _native.nowcast_draws,
-            self._artifact_bytes,
-            _count(n_draws, "n_draws"),
-            _count(seed, "seed"),
-        )
-        return flat.reshape(-1, width)
+        return _draws(self._artifact_bytes, n_draws, seed, execution)
 
     def reconcile(
         self,
@@ -687,19 +690,107 @@ class NowcastResult(ScientificResult):
         from one artifact. Supply ``ledger`` and a registered ``rolling_errors`` source
         together to check each error row against its own training origin.
         """
-        if not isinstance(plan, ReconciliationPlan):
-            raise CausalTypeError("plan must be a ReconciliationPlan")
-        if ledger is not None and not isinstance(ledger, EvidenceLedger):
-            raise CausalTypeError("ledger must be an EvidenceLedger")
-        payload, flat, width = _run(
-            execution,
-            _native.nowcast_reconcile,
-            self._artifact_bytes,
-            _dumps(plan.to_wire()),
-            None if ledger is None else ledger._handle,
-            None if rolling_errors is None else _name(rolling_errors, "rolling error source"),
+        return _reconcile(self._artifact_bytes, plan, ledger, rolling_errors, execution)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedForecast:
+    """A verified predictive law. Each operation checks its own budget and evidence."""
+
+    _handle: _native.PreparedForecast
+    _execution: Execution
+
+    def draws(
+        self, n_draws: int, *, seed: int = 0, execution: Execution | None = None
+    ) -> np.ndarray:
+        """Draw from the retained law under the same draw-index alignment."""
+        return _draws(
+            self._handle, n_draws, seed, self._execution if execution is None else execution
         )
-        return _reconciliation(json.loads(payload), draws=flat.reshape(-1, width))
+
+    def reconcile(
+        self,
+        plan: ReconciliationPlan,
+        *,
+        ledger: EvidenceLedger | None = None,
+        rolling_errors: str | None = None,
+        execution: Execution | None = None,
+    ) -> Reconciliation:
+        """Reconcile the retained law, checking rolling errors against the current ledger."""
+        return _reconcile(
+            self._handle,
+            plan,
+            ledger,
+            rolling_errors,
+            self._execution if execution is None else execution,
+        )
+
+
+def _draws(
+    source: bytes | _native.PreparedForecast, n_draws: int, seed: int, execution: Execution | None
+) -> np.ndarray:
+    flat, width = _run(
+        execution,
+        _native.nowcast_draws,
+        source,
+        _count(n_draws, "n_draws"),
+        _count(seed, "seed"),
+    )
+    return flat.reshape(-1, width)
+
+
+def _reconcile(
+    source: bytes | _native.PreparedForecast,
+    plan: ReconciliationPlan,
+    ledger: EvidenceLedger | None,
+    rolling_errors: str | None,
+    execution: Execution | None,
+) -> Reconciliation:
+    if not isinstance(plan, ReconciliationPlan):
+        raise CausalTypeError("plan must be a ReconciliationPlan")
+    if ledger is not None and not isinstance(ledger, EvidenceLedger):
+        raise CausalTypeError("ledger must be an EvidenceLedger")
+    payload, flat, width = _run(
+        execution,
+        _native.nowcast_reconcile,
+        source,
+        _dumps(plan.to_wire()),
+        None if ledger is None else ledger._handle,
+        None if rolling_errors is None else _name(rolling_errors, "rolling error source"),
+    )
+    return _reconciliation(json.loads(payload), draws=flat.reshape(-1, width))
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedNowcast:
+    """A checked state-space declaration ready to run the filter."""
+
+    _handle: _native.PreparedNowcast
+    _execution: Execution
+
+    @property
+    def plan_identity(self) -> str:
+        """Identity of the declared plan before any filter execution."""
+        return self._handle.plan_identity
+
+    def run(self, *, execution: Execution | None = None) -> NowcastResult:
+        """Execute the compiled plan and seal a fresh result."""
+        payload, artifact = _run(
+            self._execution if execution is None else execution, self._handle.run
+        )
+        return _result(payload, bytes(artifact))
+
+
+def prepare(
+    declaration: NowcastDeclaration, *, execution: Execution | None = None
+) -> PreparedNowcast:
+    """Compile and admit the declaration without executing its filter."""
+    if not isinstance(declaration, NowcastDeclaration):
+        raise CausalTypeError("declaration must be a NowcastDeclaration")
+    policy = resolve_execution(execution)
+    return PreparedNowcast(
+        _run(policy, _native.nowcast_prepare, _dumps(declaration.to_wire())), policy
+    )
 
 
 def _result(payload: str, artifact: bytes) -> NowcastResult:

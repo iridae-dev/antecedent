@@ -519,6 +519,55 @@ def test_rolling_reconciliation_refuses_overlap_at_the_training_origin():
     np.testing.assert_array_equal(accepted.draws, unchecked.draws)
     assert accepted.rolling_error_source == clean
     assert accepted.law_identity != unchecked.law_identity
+    retained = forecast.prepare()
+    replayed = retained.reconcile(declared, ledger=ledger, rolling_errors=clean)
+    assert replayed.law_identity == accepted.law_identity
+    assert replayed.draws.tobytes() == accepted.draws.tobytes()
+    with pytest.raises(NowcastRefusal) as overlap:
+        retained.reconcile(declared, ledger=ledger, rolling_errors=leaked)
+    assert overlap.value.details == (reason_details.evidence_ledger.SHARED_OBSERVATIONS,)
     with pytest.raises(NowcastRefusal) as refusal:
         forecast.reconcile(declared, ledger=ledger, rolling_errors=leaked)
     assert refusal.value.details == (reason_details.evidence_ledger.SHARED_OBSERVATIONS,)
+
+
+def test_preparation_preserves_nowcast_bytes_and_fresh_forecast_draws():
+    for declared in [pair_declaration(), pair_declaration(plan())]:
+        expected = nc.nowcast(declared)
+        study = nc.prepare(declared)
+        assert study.plan_identity == expected.plan_identity
+        for _ in range(2):
+            result = study.run()
+            assert bytes(result.export()) == bytes(expected.export())
+            assert result.measurement == expected.measurement
+        forecast = expected.prepare()
+        for seed in (0, 29, 0):
+            assert (
+                forecast.draws(301, seed=seed).tobytes() == expected.draws(301, seed=seed).tobytes()
+            )
+        if expected.reconciliation is None:
+            for seed in (3, 5, 3):
+                fresh = expected.reconcile(plan(seed=seed))
+                retained = forecast.reconcile(plan(seed=seed))
+                assert retained.draws.tobytes() == fresh.draws.tobytes()
+                assert retained.law_identity == fresh.law_identity
+                assert retained.base_law_identity == fresh.base_law_identity
+                assert retained.source_law_identity == fresh.source_law_identity
+                assert retained.max_violation.hex() == fresh.max_violation.hex()
+                assert retained.max_tolerance_ratio.hex() == fresh.max_tolerance_ratio.hex()
+                assert retained.measurement == fresh.measurement
+
+
+def test_preparation_checks_budgets_and_replays_the_forecast_artifact():
+    from dataclasses import replace
+
+    small = Execution(limits=ResourceLimits(memory_bytes=64))
+    with pytest.raises(NowcastRefusal):
+        nc.prepare(pair_declaration(), execution=small)
+    result = nc.prepare(pair_declaration()).run()
+    with pytest.raises(NowcastRefusal):
+        replace(result, _artifact_bytes=b"invalid").prepare()
+    forecast = result.prepare()
+    with pytest.raises(NowcastRefusal):
+        forecast.reconcile(plan(), execution=small)
+    assert forecast.reconcile(plan()).n_draws == 64
