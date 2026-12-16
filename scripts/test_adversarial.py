@@ -41,6 +41,15 @@ class AdversarialCheckTest(unittest.TestCase):
         def no_mutations(c):
             c["mutations"] = []
 
+        def duplicate_mutation(c):
+            c["mutations"].append(copy.deepcopy(c["mutations"][0]))
+
+        def unchanged_mutation(c):
+            c["mutations"][0]["new"] = c["mutations"][0]["old"]
+
+        def duplicate_catcher(c):
+            c["mutations"][0]["caught_by"] *= 2
+
         def absent_text(c):
             c["mutations"][0]["old"] = "text that is not in the file at all"
 
@@ -59,7 +68,8 @@ class AdversarialCheckTest(unittest.TestCase):
         def no_negative(c):
             c["cases"] = [case for case in c["cases"] if case["kind"] != "invalid"]
 
-        for edit in (kind, runner, test, duplicate, no_mutations, absent_text, unknown_catcher,
+        for edit in (kind, runner, test, duplicate, no_mutations, duplicate_mutation,
+                     unchanged_mutation, duplicate_catcher, absent_text, unknown_catcher,
                      no_catcher, no_negative, missing_replay, missing_development):
             with self.subTest(edit.__name__):
                 broken = copy.deepcopy(self.campaign)

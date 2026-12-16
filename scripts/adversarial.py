@@ -146,8 +146,13 @@ def validate(root: Path, campaign: dict) -> list[str]:
     mutations = campaign.get("mutations", [])
     if not mutations:
         errors.append("no mutations: the campaign must show it catches a deliberate defect")
+    mutation_ids = [m["id"] for m in mutations]
+    if len(mutation_ids) != len(set(mutation_ids)):
+        errors.append("duplicate mutation ids")
     for mutation in mutations:
         mid = mutation["id"]
+        if mutation["old"] == mutation["new"]:
+            errors.append(f"{mid}: mutation does not change the source")
         path = root / mutation["file"]
         if not path.is_file():
             errors.append(f"{mid}: no file {mutation['file']}")
@@ -156,6 +161,8 @@ def validate(root: Path, campaign: dict) -> list[str]:
         unknown = set(mutation.get("caught_by", [])) - set(ids)
         if unknown or not mutation.get("caught_by"):
             errors.append(f"{mid}: caught_by must name existing cases (unknown {sorted(unknown)})")
+        if len(mutation.get("caught_by", [])) != len(set(mutation.get("caught_by", []))):
+            errors.append(f"{mid}: duplicate catching cases")
     return errors
 
 

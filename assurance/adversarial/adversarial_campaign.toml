@@ -4204,8 +4204,8 @@ caught_by = ["surface.retained_identity_bound"]
 [[mutations]]
 id = "surface_container_kind_unchecked"
 file = "crates/antecedent-io-core/src/artifact_codec.rs"
-old = 'let layout_ok = manifest.artifact_kind == ArtifactKind::Other(kind.into())'
-new = 'let layout_ok = manifest.artifact_kind == manifest.artifact_kind'
+old = 'matches!(&manifest.artifact_kind, ArtifactKind::Other(label) if label == kind)'
+new = 'matches!(&manifest.artifact_kind, ArtifactKind::Other(_))'
 caught_by = ["surface.unreadable_and_kind_swapped_refused"]
 
 [[mutations]]
