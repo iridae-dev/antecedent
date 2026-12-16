@@ -1711,6 +1711,37 @@ fn law_plan_stacking_checks_population_and_each_validation_origin() {
 }
 
 #[test]
+fn sampled_source_stack_transfers_by_id_and_replays_its_draw_plan() {
+    let context = ctx();
+    let mut plan = stacking_plan(&context, true, ValidationRelation::Disjoint);
+    let mut source = plan.nodes.pop().unwrap();
+    let LawPlanOperation::Stack { inputs, declaration } = source.operation else { unreachable!() };
+    source.operation = LawPlanOperation::SampledStack { inputs, declaration, draws: 41, seed: 33 };
+    plan.nodes.push(source);
+    let evidence = SourceId::from_digest(SemanticDigest::from_bytes([45; 32]));
+    plan.nodes.push(fit_candidate("x", "target", evidence, 3.0));
+    plan.nodes.push(fit_candidate("y", "target", evidence, 7.0));
+    plan.nodes.push(LawPlanNode {
+        id: "carried".into(),
+        operation: LawPlanOperation::Stack {
+            inputs: vec!["stack".into(), "y".into(), "x".into()],
+            declaration: Box::new(StackDeclaration::MappedTransfer {
+                assumption: "weights carry".into(),
+                pairs: vec![("a".into(), "x".into()), ("b".into(), "y".into())],
+            }),
+        },
+    });
+    plan.output = "carried".into();
+    let result = plan.compile(&context).unwrap().execute(&context).unwrap();
+    assert_eq!(result.nodes()[2].law().law().as_draws().unwrap().len(), 41);
+    let ResultLaw::Mixture(target) = result.output().law().law() else { unreachable!() };
+    assert!(target.weights()[1] > 0.999);
+    let bytes = result.export().unwrap();
+    let replayed = consume_law_plan_artifact(&bytes, Some(result.identity()), &context).unwrap();
+    assert_eq!(replayed.export().unwrap(), bytes);
+}
+
+#[test]
 fn law_plan_stacking_requires_and_carries_weight_transfer_assumption() {
     let context = ctx();
     let mut plan = stacking_plan(&context, true, ValidationRelation::Disjoint);
@@ -1722,8 +1753,11 @@ fn law_plan_stacking_requires_and_carries_weight_transfer_assumption() {
         candidate.nodes.push(LawPlanNode {
             id: "carried".into(),
             operation: LawPlanOperation::Stack {
-                inputs: vec!["stack".into(), "target_a".into(), "target_b".into()],
-                declaration: Box::new(StackDeclaration::Transfer { assumption: assumption.into() }),
+                inputs: vec!["stack".into(), "target_b".into(), "target_a".into()],
+                declaration: Box::new(StackDeclaration::MappedTransfer {
+                    assumption: assumption.into(),
+                    pairs: vec![("a".into(), "target_a".into()), ("b".into(), "target_b".into())],
+                }),
             },
         });
         candidate.output = "carried".into();
@@ -1740,7 +1774,7 @@ fn law_plan_stacking_requires_and_carries_weight_transfer_assumption() {
             let ResultLaw::Mixture(source) = result.nodes()[2].law().law() else {
                 panic!("missing source mixture")
             };
-            for (&target, &source) in target.weights().iter().zip(source.weights()) {
+            for (&target, &source) in target.weights().iter().zip(source.weights().iter().rev()) {
                 near(target, source);
             }
             assert!(

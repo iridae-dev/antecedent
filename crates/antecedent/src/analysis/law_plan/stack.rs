@@ -2,7 +2,7 @@
 //!
 //! SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use antecedent_contract::evidence_ledger::{
     EvidenceLedger, Lineage, ObservationId, Overlap, SourceId, SourceStatus,
@@ -59,11 +59,17 @@ pub enum StackDeclaration {
         /// Declared dependence of the component fits.
         dependence: StackFitDependence,
     },
-    /// Use the weights of an existing graph stack in another population.
+    /// Transfer to direct transports of the fitted candidates, matched by graph parent.
     Transfer {
-        /// Named assumption that the first input's weights apply to the following candidates,
-        /// in the same order, in their target population.
+        /// Assumption that the fitted weights apply in the target population.
         assumption: String,
+    },
+    /// Transfer to separately fitted candidates with an explicit one-to-one correspondence.
+    MappedTransfer {
+        /// Assumption that the fitted weights apply in the target population.
+        assumption: String,
+        /// Pairs of source and target candidate node IDs.
+        pairs: Vec<(String, String)>,
     },
 }
 
@@ -71,19 +77,66 @@ impl StackDeclaration {
     pub(super) fn candidates<'a, T>(&self, parents: &'a [T]) -> &'a [T] {
         match self {
             Self::Fit { .. } => parents,
-            Self::Transfer { .. } => parents.get(1..).unwrap_or_default(),
+            _ => parents.get(1..).unwrap_or_default(),
         }
+    }
+
+    // Resolve against node IDs once at compile time. Never infer correspondence
+    // from equal dimensions, candidate position or similar fitted parameters.
+    pub(super) fn source_order(
+        &self,
+        sources: &[&str],
+        targets: &[(&str, Option<&str>)],
+    ) -> Result<Vec<usize>, NowcastRefusal> {
+        let mismatch = || {
+            population_refusal(
+                "weight transfer requires a bijection between source and target candidate nodes",
+            )
+        };
+        let mut positions =
+            sources.iter().enumerate().map(|(index, &id)| (id, index)).collect::<BTreeMap<_, _>>();
+        if positions.len() != sources.len() || sources.len() != targets.len() {
+            return Err(mismatch());
+        }
+        let mut declared = BTreeMap::new();
+        if let Self::MappedTransfer { pairs, .. } = self {
+            if pairs.len() != targets.len() {
+                return Err(mismatch());
+            }
+            for (source, target) in pairs {
+                if declared.insert(target.as_str(), source.as_str()).is_some() {
+                    return Err(mismatch());
+                }
+            }
+        }
+        targets
+            .iter()
+            .map(|&(target, parent)| {
+                let source = if matches!(self, Self::MappedTransfer { .. }) {
+                    let named = declared.remove(target).ok_or_else(mismatch)?;
+                    if parent.is_some_and(|id| id != named) {
+                        return Err(mismatch());
+                    }
+                    named
+                } else {
+                    parent.ok_or_else(mismatch)?
+                };
+                positions.remove(source).ok_or_else(mismatch)
+            })
+            .collect()
     }
 
     #[allow(
         clippy::too_many_lines,
         reason = "binds the stacking inputs, weights and authority before constructing the mixture"
     )]
-    pub(crate) fn execute(
+    pub(super) fn execute(
         &self,
         inputs: &[&DeclaredLaw],
+        transfer: Option<(&[f64], &[usize])>,
+        sampling: Option<(usize, u64)>,
         ctx: &ExecutionContext,
-    ) -> Result<DeclaredLaw, NowcastRefusal> {
+    ) -> Result<(DeclaredLaw, Vec<f64>), NowcastRefusal> {
         let candidates = self.candidates(inputs);
         let base = candidates.first().ok_or_else(|| invalid("no stack candidates"))?;
         for law in candidates {
@@ -108,31 +161,44 @@ impl StackDeclaration {
                 check_evidence(ledger.ledger(), source, candidates, rows, *dependence)?;
                 (fit_weights(candidates, rows, ctx)?, Some(source.digest()), None)
             }
-            Self::Transfer { assumption } => {
+            Self::Transfer { assumption } | Self::MappedTransfer { assumption, .. } => {
                 let source = inputs[0];
                 check_coordinates(base, source, true)?;
-                let ResultLaw::Mixture(fit) = source.law() else {
-                    return Err(invalid("transfer needs a fitted stack as the first input"));
-                };
-                if fit.basis() != MixtureBasis::PredictiveStacking
-                    || fit.weights().len() != candidates.len()
-                {
-                    return Err(invalid(
-                        "the source stack must have one weight per target candidate",
+                let (fit, order) =
+                    transfer.ok_or_else(|| invalid("missing fitted stack weights"))?;
+                if order.len() != candidates.len() || fit.len() != order.len() {
+                    return Err(invalid("weight transfer needs one source per target"));
+                }
+                let population = base.declaration().coordinates().first().quantity().population;
+                require_population(base, population)?;
+                if source.declaration().coordinates().first().quantity().population == population {
+                    return Err(population_refusal(
+                        "weight transfer requires a different target population",
                     ));
                 }
+                let carried = order
+                    .iter()
+                    .map(|&index| {
+                        fit.get(index).copied().ok_or_else(|| invalid("unknown source weight"))
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
                 if assumption.trim().is_empty() {
                     return Err(population_refusal(
                         "declare the transportability of the fitted weights",
                     ));
                 }
-                let digest = Declaration::new("antecedent.law_plan.stack.weight_transfer.v1")
+                let targets = candidates
+                    .iter()
+                    .map(|law| law.identity().as_bytes().to_owned())
+                    .collect::<Vec<_>>();
+                let digest = Declaration::new("antecedent.law_plan.stack.weight_transfer.v2")
                     .field("source", &source.identity())
-                    .field("target", &base.identity())
+                    .field("targets", &Wire(&targets))
+                    .field("order", &Wire(&order))
                     .field("assumption", assumption.as_str())
                     .finish();
                 (
-                    fit.weights().to_vec(),
+                    carried,
                     None,
                     Some(ObligationRef::new(
                         SemanticDigest::from_bytes(digest),
@@ -141,12 +207,17 @@ impl StackDeclaration {
                 )
             }
         };
-        let stacked = stacked_law(candidates, &weights, ctx)?;
-        let lineage = SemanticDigest::from_bytes(
-            Declaration::new("antecedent.law_plan.stack.v1").field("weights", &Wire(self)).finish(),
-        );
+        let mut lineage = Declaration::new("antecedent.law_plan.stack.v1");
+        lineage.field("weights", &Wire(self));
+        let stacked = if let Some((draws, seed)) = sampling {
+            // The graph seals the sampling settings. Law identity is draw-independent.
+            sampled_stack(candidates, &weights, draws, seed, ctx)?
+        } else {
+            stacked_law(candidates, &weights)?
+        };
+        let lineage = SemanticDigest::from_bytes(lineage.finish());
         let mut others = candidates[1..].to_vec();
-        if matches!(self, Self::Transfer { .. }) {
+        if !matches!(self, Self::Fit { .. }) {
             others.push(inputs[0]);
         }
         let identities = others.iter().map(|law| law.identity()).collect::<Vec<_>>();
@@ -172,15 +243,12 @@ impl StackDeclaration {
             declaration = declaration.with_evidence(validation);
         }
         DeclaredLaw::new(stacked, declaration, OperationOrigin::Form)
+            .map(|law| (law, weights))
             .map_err(|error| invalid(error.to_string()))
     }
 }
 
-fn stacked_law(
-    candidates: &[&DeclaredLaw],
-    weights: &[f64],
-    ctx: &ExecutionContext,
-) -> Result<ResultLaw, NowcastRefusal> {
+fn stacked_law(candidates: &[&DeclaredLaw], weights: &[f64]) -> Result<ResultLaw, NowcastRefusal> {
     let gaussians = candidates
         .iter()
         .map(|candidate| match candidate.law() {
@@ -224,16 +292,18 @@ fn stacked_law(
             .map(ResultLaw::Table)
             .map_err(|error| invalid(error.to_string()));
     }
-    sampled_stack(candidates, weights, ctx)
+    Err(invalid("mixed families require a SampledStack with a draw count and seed"))
 }
 
 fn sampled_stack(
     candidates: &[&DeclaredLaw],
     weights: &[f64],
+    draws: usize,
+    seed: u64,
     ctx: &ExecutionContext,
 ) -> Result<ResultLaw, NowcastRefusal> {
     let dimension = candidates[0].law().dimension();
-    let mut rng = antecedent_core::CausalRng::from_seed(0x57ac);
+    let mut rng = antecedent_core::CausalRng::from_seed(seed);
     if candidates
         .iter()
         .zip(weights)
@@ -245,42 +315,74 @@ fn sampled_stack(
             "a sampled stack requires every positive-weight component to declare sampling",
         ));
     }
-    let draws = 256;
-    let _lease =
-        ctx.acquire_admission_product(0, dimension as u64, 8 * draws as u64).map_err(|error| {
-            refusal(
-                antecedent_core::reason_code!("execution_resource_limit"),
-                details::RESOURCE_LIMIT,
-                error.to_string(),
-            )
-        })?;
-    let mut values = Vec::with_capacity(draws * dimension);
+    let limit = || {
+        refusal(
+            antecedent_core::reason_code!("execution_resource_limit"),
+            details::RESOURCE_LIMIT,
+            "sampled stack exceeds the execution budget",
+        )
+    };
+    let cells = draws.checked_mul(dimension).ok_or_else(limit)?;
+    let work = (draws as u64)
+        .saturating_mul((dimension as u64).saturating_pow(2).saturating_add(weights.len() as u64));
+    if work > ctx.composition_work_limit() {
+        return Err(limit());
+    }
+    let slots = cells
+        .checked_add(draws)
+        .and_then(|n| n.checked_add(weights.len().checked_mul(2)?))
+        .ok_or_else(limit)?;
+    let _lease = ctx.acquire_admission_product(0, slots as u64, 8).map_err(|_| limit())?;
+    let mut values = vec![0.0; cells];
+    // Bucket row indices by component, then sample each component once.
+    // Scatter into the original order to keep rows exchangeable.
+    let mut buckets = vec![(draws, 0_usize); weights.len()];
+    let mut next = vec![draws; draws];
     let fallback = weights
         .iter()
         .rposition(|weight| *weight > 0.0)
         .ok_or_else(|| invalid("stack has no positive weight"))?;
-    for _ in 0..draws {
-        let mut threshold = 0.0;
-        let pick = rng.next_f64();
-        let mut chosen = fallback;
-        for (index, weight) in weights.iter().enumerate() {
-            threshold += weight;
-            if pick < threshold {
-                chosen = index;
-                break;
-            }
+    for (row, link) in next.iter_mut().enumerate() {
+        if ctx.cancellation.is_cancelled() {
+            return Err(refusal(
+                antecedent_core::reason_code!("cancelled_no_claim"),
+                details::CANCELLED,
+                "stack sampling cancelled",
+            ));
         }
-        let draw = candidates[chosen].law().sample(1, &mut rng, ctx).map_err(|error| {
+        let pick = rng.next_f64();
+        let mut threshold = 0.0;
+        let chosen = weights
+            .iter()
+            .position(|weight| {
+                threshold += weight;
+                pick < threshold
+            })
+            .unwrap_or(fallback);
+        let (head, count) = &mut buckets[chosen];
+        *link = *head;
+        *head = row;
+        *count += 1;
+    }
+    for (candidate, (mut row, count)) in candidates.iter().zip(buckets) {
+        if count == 0 {
+            continue;
+        }
+        let batch = candidate.law().sample(count, &mut rng, ctx).map_err(|error| {
             refusal(
                 antecedent_core::reason_code!("uncertainty_representation_insufficient"),
                 details::OPERATION_UNDECLARED,
                 error.to_string(),
             )
         })?;
-        values.extend_from_slice(draw.values());
-    }
-    if values.len() != draws * dimension {
-        return Err(invalid("stacked draws do not match the candidate dimension"));
+        if batch.values().len() != count * dimension {
+            return Err(invalid("stacked draws do not match the candidate dimension"));
+        }
+        for draw in batch.values().chunks_exact(dimension) {
+            let start = row * dimension;
+            values[start..start + dimension].copy_from_slice(draw);
+            row = next[row];
+        }
     }
     antecedent_stats::result_law::DrawsLaw::new(
         values,
@@ -584,8 +686,17 @@ mod tests {
     }
 
     fn declared(law: ResultLaw, evidence: SemanticDigest, provider: bool) -> DeclaredLaw {
+        declared_in(law, evidence, provider, "population")
+    }
+
+    fn declared_in(
+        law: ResultLaw,
+        evidence: SemanticDigest,
+        provider: bool,
+        population: &str,
+    ) -> DeclaredLaw {
         let quantity = QuantityCoordinates {
-            population: coordinate("population"),
+            population: coordinate(population),
             regime: Regime::observed(),
             horizon: coordinate("horizon"),
             functional: coordinate("functional"),
@@ -613,6 +724,81 @@ mod tests {
             OperationOrigin::Form
         };
         DeclaredLaw::new(law, declaration, origin).unwrap()
+    }
+
+    #[test]
+    fn transfer_uses_candidate_identity_and_rejects_ambiguous_matches() {
+        let direct = StackDeclaration::Transfer { assumption: "invariant".into() };
+        let sources = ["a", "b"];
+        let targets = [("y", Some("b")), ("x", Some("a"))];
+        assert_eq!(direct.source_order(&sources, &targets).unwrap(), [1, 0]);
+        assert!(direct.source_order(&sources, &[("x", None), ("y", None)]).is_err());
+        assert!(direct.source_order(&sources, &[("x", Some("a")), ("y", Some("a"))]).is_err());
+        let mapped = |pairs: &[(&str, &str)]| StackDeclaration::MappedTransfer {
+            assumption: "invariant".into(),
+            pairs: pairs.iter().map(|&(s, t)| (s.into(), t.into())).collect(),
+        };
+        let refits = [("y", None), ("x", None)];
+        assert_eq!(
+            mapped(&[("a", "x"), ("b", "y")]).source_order(&sources, &refits).unwrap(),
+            [1, 0]
+        );
+        for bad in [
+            vec![("a", "x")],
+            vec![("a", "x"), ("a", "y")],
+            vec![("a", "x"), ("b", "x")],
+            vec![("c", "x"), ("b", "y")],
+        ] {
+            assert!(mapped(&bad).source_order(&sources, &refits).is_err());
+        }
+        assert!(mapped(&[("a", "y"), ("b", "x")]).source_order(&sources, &targets).is_err());
+    }
+
+    #[test]
+    fn table_and_sampled_stacks_transfer_retained_weights_in_target_order() {
+        let point = |x, population| {
+            declared_in(
+                ResultLaw::Table(TableLaw::new(vec![x], vec![1.0]).unwrap()),
+                coordinate("fit"),
+                false,
+                population,
+            )
+        };
+        let a = point(1.0, "source");
+        let b = point(2.0, "source");
+        let normal = declared_in(
+            ResultLaw::Gaussian(
+                GaussianLaw::new(vec![0.0], &[1.0], NormalityBasis::DeclaredModelLaw).unwrap(),
+            ),
+            coordinate("fit"),
+            false,
+            "source",
+        );
+        let x = point(10.0, "target");
+        let y = point(20.0, "target");
+        let transfer = StackDeclaration::MappedTransfer {
+            assumption: "invariant".into(),
+            pairs: vec![("a".into(), "x".into()), ("b".into(), "y".into())],
+        };
+        let ctx = ExecutionContext::for_tests(1);
+        let order = transfer.source_order(&["a", "b"], &[("y", None), ("x", None)]).unwrap();
+        let weights = [0.75, 0.25];
+        for second in [&b, &normal] {
+            let origin = if matches!(second.law(), ResultLaw::Table(_)) {
+                stacked_law(&[&a, second], &weights).unwrap()
+            } else {
+                sampled_stack(&[&a, second], &weights, 31, 123, &ctx).unwrap()
+            };
+            let source = declared_in(origin, coordinate("fit"), false, "source");
+            let (result, retained) =
+                transfer.execute(&[&source, &y, &x], Some((&weights, &order)), None, &ctx).unwrap();
+            assert_eq!(retained, [0.25, 0.75]);
+            assert!((result.law().mean().unwrap()[0] - 12.5).abs() < 1e-12);
+            assert!(transfer.execute(&[&source, &y, &x], None, None, &ctx).is_err());
+            assert!(
+                transfer.execute(&[&source, &a, &b], Some((&weights, &order)), None, &ctx).is_err()
+            );
+        }
     }
 
     #[test]
@@ -683,18 +869,26 @@ mod tests {
             OperationOrigin::Provider { capabilities: vec![Operation::Density] },
         )
         .unwrap();
-        assert!(stacked_law(&[&finite, &density_only], &weights, &ctx).is_err());
-        let stacked = StackDeclaration::Fit {
+        assert!(sampled_stack(&[&finite, &density_only], &weights, 32, 7, &ctx).is_err());
+        let fit = StackDeclaration::Fit {
             validation_population: coordinate("population").to_hex(),
             validation_source: validation.to_hex(),
             ledger: bytes,
             rows,
             dependence: StackFitDependence::Independent,
-        }
-        .execute(&[&finite, &gaussian, &provider], &ctx)
-        .unwrap();
+        };
+        let inputs = [&finite, &gaussian, &provider];
+        let (stacked, retained) = fit.execute(&inputs, None, Some((37, 42)), &ctx).unwrap();
+        let (replay, _) = fit.execute(&inputs, None, Some((37, 42)), &ctx).unwrap();
+        let (redraw, _) = fit.execute(&inputs, None, Some((39, 43)), &ctx).unwrap();
+        assert_eq!(stacked.content_digest(), replay.content_digest());
+        assert_eq!(stacked.identity(), redraw.identity());
+        assert_ne!(stacked.content_digest(), redraw.content_digest());
+        assert!(fit.execute(&inputs, None, None, &ctx).is_err());
+        assert_eq!(retained, vec![1.0, 0.0, 0.0]);
         assert!(matches!(stacked.law(), ResultLaw::Draws(_)));
         assert_eq!(stacked.law().dimension(), 1);
+        assert_eq!(stacked.law().as_draws().unwrap().len(), 37);
         assert!(
             stacked
                 .law()

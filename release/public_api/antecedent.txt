@@ -37043,9 +37043,11 @@ pub variant antecedent::analysis::law_plan::LawPlanOperation::ModelInterval { in
 pub variant antecedent::analysis::law_plan::LawPlanOperation::Nowcast { declaration: alloc::boxed::Box<antecedent_io_core::nowcast_artifact::declaration::NowcastDeclaration> }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::Reconcile { input: alloc::string::String, declaration: antecedent_io_core::nowcast_artifact::declaration::ReconciliationDeclaration }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::RollForward { input: alloc::string::String, declaration: antecedent::analysis::law_plan::RollForwardDeclaration }
+pub variant antecedent::analysis::law_plan::LawPlanOperation::SampledStack { inputs: alloc::vec::Vec<alloc::string::String>, declaration: alloc::boxed::Box<antecedent::analysis::law_plan::StackDeclaration>, draws: usize, seed: u64 }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::Stack { inputs: alloc::vec::Vec<alloc::string::String>, declaration: alloc::boxed::Box<antecedent::analysis::law_plan::StackDeclaration> }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::Transport { input: alloc::string::String, declaration: alloc::boxed::Box<antecedent_io_core::mechanism_composition_artifact::MechanismCompositionPremisesWire> }
 pub variant antecedent::analysis::law_plan::StackDeclaration::Fit { validation_population: alloc::string::String, validation_source: alloc::string::String, ledger: alloc::vec::Vec<u8>, rows: alloc::vec::Vec<antecedent::analysis::law_plan::StackValidationRow>, dependence: antecedent::analysis::law_plan::StackFitDependence }
+pub variant antecedent::analysis::law_plan::StackDeclaration::MappedTransfer { assumption: alloc::string::String, pairs: alloc::vec::Vec<(alloc::string::String, alloc::string::String)> }
 pub variant antecedent::analysis::law_plan::StackDeclaration::Transfer { assumption: alloc::string::String }
 pub variant antecedent::analysis::law_plan::StackFitDependence::Independent
 pub variant antecedent::analysis::law_plan::StackFitDependence::SharedFitAllowed

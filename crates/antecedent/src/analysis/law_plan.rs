@@ -109,6 +109,17 @@ pub enum LawPlanOperation {
         /// Evidence or assumption for the weight calculation.
         declaration: Box<StackDeclaration>,
     },
+    /// Draw a predictive stack under explicit, replayable sampling settings.
+    SampledStack {
+        /// Candidate node IDs, preceded by the source stack for transfer.
+        inputs: Vec<String>,
+        /// Evidence or assumption for the weight calculation.
+        declaration: Box<StackDeclaration>,
+        /// Number of joint draws to retain.
+        draws: usize,
+        /// Seed for candidate selection and sampling.
+        seed: u64,
+    },
     /// Report a terminal variance budget over selected columns of aligned draws.
     Attribute {
         /// ID of the joint draw law.
@@ -150,7 +161,9 @@ impl LawPlanOperation {
     fn inputs(&self) -> &[String] {
         match self {
             Self::Nowcast { .. } | Self::FittedGaussian { .. } => &[],
-            Self::Stack { inputs, .. } | Self::Decide { inputs, .. } => inputs,
+            Self::Stack { inputs, .. }
+            | Self::SampledStack { inputs, .. }
+            | Self::Decide { inputs, .. } => inputs,
             Self::Reconcile { input, .. }
             | Self::Transport { input, .. }
             | Self::RollForward { input, .. }
@@ -192,19 +205,61 @@ pub struct LawPlan {
 }
 
 enum Step {
-    FittedGaussian { spec: Box<ComposedModelSpec>, names: Vec<String> },
-    Transport { parent: usize, target: Box<ComposedModelSpec>, names: Vec<String> },
-    Condition { parent: usize, evidence: Vec<(String, f64)>, names: Vec<String> },
-    Intervene { parent: usize, values: Vec<(String, f64)>, names: Vec<String> },
+    FittedGaussian {
+        spec: Box<ComposedModelSpec>,
+        names: Vec<String>,
+    },
+    Transport {
+        parent: usize,
+        target: Box<ComposedModelSpec>,
+        names: Vec<String>,
+    },
+    Condition {
+        parent: usize,
+        evidence: Vec<(String, f64)>,
+        names: Vec<String>,
+    },
+    Intervene {
+        parent: usize,
+        values: Vec<(String, f64)>,
+        names: Vec<String>,
+    },
     Nowcast(Box<CompiledNowcast>),
-    Stack { parents: Vec<usize>, declaration: Box<StackDeclaration>, names: Vec<String> },
-    Terminal { parents: Vec<usize>, operation: TerminalOperation },
-    Aggregate { parent: usize, operator: AggregateOperator },
-    RollForward { parent: usize, declaration: RollForwardDeclaration },
-    Reconcile { parent: usize, operation: CompiledReconciliation },
+    Stack {
+        parents: Vec<usize>,
+        declaration: Box<StackDeclaration>,
+        names: Vec<String>,
+        order: Vec<usize>,
+        sampling: Option<(usize, u64)>,
+    },
+    Terminal {
+        parents: Vec<usize>,
+        operation: TerminalOperation,
+    },
+    Aggregate {
+        parent: usize,
+        operator: AggregateOperator,
+    },
+    RollForward {
+        parent: usize,
+        declaration: RollForwardDeclaration,
+    },
+    Reconcile {
+        parent: usize,
+        operation: CompiledReconciliation,
+    },
 }
 
-type NodeValue = (DeclaredLaw, Option<Arc<GaussianModel>>);
+// Retain the operation-specific input needed downstream, even when the
+// published form (a finite table or draws) no longer encodes the weights.
+#[derive(Clone)]
+enum Backing {
+    Gaussian(Arc<GaussianModel>),
+    Stack(Arc<[f64]>),
+    None,
+}
+
+type NodeValue = (DeclaredLaw, Backing);
 
 impl Step {
     fn cell(&self) -> ProgramCell {
@@ -231,7 +286,9 @@ impl Step {
             Self::Intervene { .. } => PhysicalEffect::Intervene,
             Self::Stack { declaration, .. } => match declaration.as_ref() {
                 StackDeclaration::Fit { .. } => PhysicalEffect::Fit,
-                StackDeclaration::Transfer { .. } => PhysicalEffect::Transport,
+                StackDeclaration::Transfer { .. } | StackDeclaration::MappedTransfer { .. } => {
+                    PhysicalEffect::Transport
+                }
             },
             Self::Terminal { .. } => PhysicalEffect::Solve,
             Self::Aggregate { .. } => PhysicalEffect::Read,
@@ -261,11 +318,11 @@ impl Step {
         let (law, declaration) = match self {
             Self::FittedGaussian { spec, .. } => {
                 let (law, model) = gaussian::source(spec, ctx)?;
-                return Ok((law, Some(Arc::new(model))));
+                return Ok((law, Backing::Gaussian(Arc::new(model))));
             }
             Self::Transport { parent, target, .. } => {
                 let parent = &results[*parent];
-                let model = parent.model.as_deref().ok_or_else(|| {
+                let model = parent.model().ok_or_else(|| {
                     refusal(
                         antecedent_core::reason_code!("route_not_supported"),
                         antecedent_core::reason_details::mechanism_transport::ORIGIN_NOT_FITTED,
@@ -273,37 +330,46 @@ impl Step {
                     )
                 })?;
                 let (law, model) = gaussian::transport(model, parent.law(), target, ctx)?;
-                return Ok((law, Some(Arc::new(model))));
+                return Ok((law, Backing::Gaussian(Arc::new(model))));
             }
             Self::Condition { parent, evidence, .. } => {
                 let parent = &results[*parent];
                 admit_operation(TableOperation::Condition, parent.law())?;
-                let model =
-                    parent.model.as_deref().ok_or_else(|| invalid("missing conditional model"))?;
-                return Ok((gaussian::condition(parent.law(), model, evidence, ctx)?, None));
+                let model = parent.model().ok_or_else(|| invalid("missing conditional model"))?;
+                return Ok((
+                    gaussian::condition(parent.law(), model, evidence, ctx)?,
+                    Backing::None,
+                ));
             }
             Self::Intervene { parent, values, .. } => {
                 let parent = &results[*parent];
                 admit_operation(TableOperation::Intervene, parent.law())?;
-                let model =
-                    parent.model.as_deref().ok_or_else(|| invalid("missing intervention model"))?;
+                let model = parent.model().ok_or_else(|| invalid("missing intervention model"))?;
                 let (law, model) = gaussian::intervene(parent.law(), model, values, ctx)?;
-                return Ok((law, Some(Arc::new(model))));
+                return Ok((law, Backing::Gaussian(Arc::new(model))));
             }
             Self::Nowcast(nowcast) => {
                 let result = nowcast.execute(ctx)?;
                 (result.law(), result.declaration().clone())
             }
             Self::RollForward { parent, declaration } => {
-                return Ok((declaration.execute(results[*parent].law(), ctx)?, None));
+                return Ok((declaration.execute(results[*parent].law(), ctx)?, Backing::None));
             }
-            Self::Stack { parents, declaration, .. } => {
+            Self::Stack { parents, declaration, order, sampling, .. } => {
                 let inputs =
                     parents.iter().map(|&parent| results[parent].law()).collect::<Vec<_>>();
-                return Ok((declaration.execute(&inputs, ctx)?, None));
+                let transfer = match &results[parents[0]].backing {
+                    Backing::Stack(weights) => Some((weights.as_ref(), order.as_slice())),
+                    _ => None,
+                };
+                let (law, weights) = declaration.execute(&inputs, transfer, *sampling, ctx)?;
+                return Ok((law, Backing::Stack(weights.into())));
             }
             Self::Aggregate { parent, operator } => {
-                return Ok((aggregate::execute(operator, results[*parent].law(), ctx)?, None));
+                return Ok((
+                    aggregate::execute(operator, results[*parent].law(), ctx)?,
+                    Backing::None,
+                ));
             }
             Self::Terminal { .. } => {
                 return Err(invalid("the operation publishes a terminal report"));
@@ -351,7 +417,7 @@ impl Step {
             }
         };
         DeclaredLaw::new(law, declaration, OperationOrigin::Form)
-            .map(|law| (law, None))
+            .map(|law| (law, Backing::None))
             .map_err(|error| invalid(error.to_string()))
     }
 }
@@ -412,7 +478,9 @@ impl LawPlan {
         if self.nodes.iter().any(|node| {
             matches!(
                 node.operation,
-                LawPlanOperation::Stack { .. } | LawPlanOperation::Attribute { .. }
+                LawPlanOperation::Stack { .. }
+                    | LawPlanOperation::SampledStack { .. }
+                    | LawPlanOperation::Attribute { .. }
             )
         }) {
             features.push(MULTI_INPUT_FEATURE.to_owned());
@@ -513,7 +581,15 @@ impl LawPlan {
                     declaration.check(steps[parent].names())?;
                     (Step::RollForward { parent, declaration: declaration.clone() }, None)
                 }
-                LawPlanOperation::Stack { inputs, declaration } => {
+                LawPlanOperation::Stack { inputs, declaration }
+                | LawPlanOperation::SampledStack { inputs, declaration, .. } => {
+                    let sampling = match &node.operation {
+                        LawPlanOperation::SampledStack { draws: 0, .. } => {
+                            return Err(invalid("a sampled stack needs positive draws"));
+                        }
+                        LawPlanOperation::SampledStack { draws, seed, .. } => Some((*draws, *seed)),
+                        _ => None,
+                    };
                     let parents =
                         inputs.iter().map(|input| earlier(input)).collect::<Result<Vec<_>, _>>()?;
                     let candidates = declaration.candidates(&parents);
@@ -540,7 +616,45 @@ impl LawPlan {
                             .saturating_mul(candidates.len() as u64)
                             .saturating_mul(8),
                     );
-                    (Step::Stack { parents, declaration: declaration.clone(), names }, None)
+                    let order = if matches!(declaration.as_ref(), StackDeclaration::Fit { .. }) {
+                        Vec::new()
+                    } else {
+                        let Step::Stack { parents: source_inputs, declaration: source, .. } =
+                            &steps[parents[0]]
+                        else {
+                            return Err(invalid("weight transfer requires a source stack node"));
+                        };
+                        let sources = source
+                            .candidates(source_inputs)
+                            .iter()
+                            .map(|&i| self.nodes[i].id.as_str())
+                            .collect::<Vec<_>>();
+                        let targets = candidates
+                            .iter()
+                            .map(|&i| {
+                                let parent = match &steps[i] {
+                                    Step::Transport { parent, .. } => {
+                                        Some(self.nodes[*parent].id.as_str())
+                                    }
+                                    _ => None,
+                                };
+                                (self.nodes[i].id.as_str(), parent)
+                            })
+                            .collect::<Vec<_>>();
+                        declaration.source_order(&sources, &targets)?
+                    };
+                    retained_bytes =
+                        retained_bytes.saturating_add((candidates.len() as u64).saturating_mul(8));
+                    (
+                        Step::Stack {
+                            parents,
+                            declaration: declaration.clone(),
+                            names,
+                            order,
+                            sampling,
+                        },
+                        sampling.map(|(draws, _)| draws as u64),
+                    )
                 }
                 LawPlanOperation::Attribute { input, declaration } => {
                     if output != index || index + 1 != self.nodes.len() {
@@ -634,12 +748,19 @@ pub struct LawPlanNodeResult {
     id: String,
     names: Vec<String>,
     law: DeclaredLaw,
-    model: Option<Arc<GaussianModel>>,
+    backing: Backing,
     unit: &'static str,
     inputs: StageIdentity,
 }
 
 impl LawPlanNodeResult {
+    fn model(&self) -> Option<&GaussianModel> {
+        match &self.backing {
+            Backing::Gaussian(model) => Some(model),
+            _ => None,
+        }
+    }
+
     /// The node's stable identifier.
     #[must_use]
     pub fn id(&self) -> &str {
@@ -980,12 +1101,12 @@ impl CompiledLawPlan {
                 nodes.push(retained.clone());
                 continue;
             }
-            let (law, model) = step.execute(&nodes, &scoped)?;
+            let (law, backing) = step.execute(&nodes, &scoped)?;
             nodes.push(LawPlanNodeResult {
                 id: node.id.clone(),
                 names: step.names().to_vec(),
                 law,
-                model,
+                backing,
                 unit: family_unit(step.cell()).as_str(),
                 inputs: self.node_inputs[index],
             });
