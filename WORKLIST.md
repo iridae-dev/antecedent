@@ -3156,6 +3156,7 @@ Status: [b] · Depends on: CC-1 · Blocks: none
 - **Done when.** Regressions cover duplicates, partial identification, deferred binding, and
   bounded search. Only the declared policy renormalizes mass, and reports the mass used.
   Incomplete and envelope results withhold the aggregate point claim.
+- Progress: Posterior accounting now admits every finite nonnegative binary64 weight. Reduced i128 ratios promote to exact big rationals on overflow. Eight focused mass tests passed including subnormal and exponent-boundary comparisons. Floating tolerances are unchanged. Formal replay remains separate.
 
 #### CC-6 Bind reuse to proof, fit, score, and physical inputs
 

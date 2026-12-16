@@ -42,6 +42,8 @@ ml-neural = ["antecedent-estimate/ml-neural"]
 ml-neural-wgpu = ["ml-neural", "antecedent-learn/ml-neural-wgpu"]
 
 [dependencies]
+num-rational = "0.4"
+num-traits = "0.2"
 antecedent-core = { workspace = true }
 antecedent-contract = { workspace = true }
 antecedent-data = { workspace = true }

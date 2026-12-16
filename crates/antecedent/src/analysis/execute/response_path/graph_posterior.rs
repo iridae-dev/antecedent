@@ -625,6 +625,7 @@ impl super::super::Study {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn replay_response_posterior_mass(
     atoms: &[super::super::posterior_mass::Atom],
     policy: super::super::posterior_mass::Policy,
@@ -636,6 +637,7 @@ pub(crate) fn replay_response_posterior_mass(
     )
 }
 
+#[cfg(test)]
 pub(crate) fn replay_response_posterior_mass_dropping(
     atoms: &[super::super::posterior_mass::Atom],
     policy: super::super::posterior_mass::Policy,

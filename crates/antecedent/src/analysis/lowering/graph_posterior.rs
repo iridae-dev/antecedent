@@ -271,8 +271,8 @@ fn account_original_mass(
                 .into(),
         });
     }
-    let grouped = account.grouped.iter().try_fold(Rat::ZERO, |sum, group| sum.add(group.weight));
-    if grouped != Some(account.total) {
+    let grouped = account.grouped.iter().fold(Rat::zero(), |sum, group| sum.add(&group.weight));
+    if grouped != account.total {
         return Err(CausalError::Compile {
             message: "grouping duplicate graph-posterior atoms did not preserve mass".into(),
         });
@@ -309,7 +309,7 @@ fn original_mass_atoms(
     identification: &IdentificationLayer,
 ) -> Result<Vec<crate::analysis::execute::posterior_mass::Atom>, CausalError> {
     use crate::analysis::execute::posterior_mass::{Atom, Disposition, Rat};
-    let flags = retained_sample_flags(posterior, identification)?;
+    let flags = retained_sample_flags(posterior, identification);
     let mut atoms = Vec::with_capacity(posterior.n_graphs());
     for index in 0..posterior.n_graphs() {
         let weight =
@@ -343,22 +343,19 @@ enum SampleFlags {
 fn retained_sample_flags(
     posterior: &GraphPosterior,
     identification: &IdentificationLayer,
-) -> Result<SampleFlags, CausalError> {
+) -> SampleFlags {
     let IdentificationLayer::Retained(retained) = identification else {
-        return Ok(SampleFlags::Unresolved);
+        return SampleFlags::Unresolved;
     };
     for cache in retained.caches() {
-        if let Some(aligned) = aligned_samples(posterior, cache)? {
-            return Ok(aligned);
+        if let Some(aligned) = aligned_samples(posterior, cache) {
+            return aligned;
         }
     }
-    Ok(SampleFlags::Unresolved)
+    SampleFlags::Unresolved
 }
 
-fn aligned_samples(
-    posterior: &GraphPosterior,
-    cache: &IdentificationCache,
-) -> Result<Option<SampleFlags>, CausalError> {
+fn aligned_samples(posterior: &GraphPosterior, cache: &IdentificationCache) -> Option<SampleFlags> {
     let (keys, flags, bounded): (&[u64], &[antecedent_prob::GraphIdentFlag], Vec<u64>) = match cache
     {
         IdentificationCache::GraphPosterior(cache) => (
@@ -384,7 +381,7 @@ fn aligned_samples(
                 .map(|atom| atom.key)
                 .collect(),
         ),
-        _ => return Ok(None),
+        _ => return None,
     };
     // A retained projection can renumber keys (a temporal class position, a horizon
     // projection). That is not a dropped original atom, so its flags are not used.
@@ -395,9 +392,9 @@ fn aligned_samples(
             .zip(posterior.graph_keys().iter())
             .any(|(cached, original)| cached != original)
     {
-        return Ok(None);
+        return None;
     }
-    Ok(Some(SampleFlags::Aligned { flags: flags.to_vec(), bounded }))
+    Some(SampleFlags::Aligned { flags: flags.to_vec(), bounded })
 }
 
 /// Posterior mass the retained identification leaves unidentified; zero when

@@ -1144,6 +1144,31 @@ fn joint_surface_band(
     })
 }
 
+fn class_response_policy(
+    contributing: &[IdentifiedEstimand],
+    any_partial: bool,
+) -> StructuralAggregationPolicy {
+    let refs: Vec<&IdentifiedEstimand> = contributing.iter().collect();
+    if refs.is_empty() && any_partial {
+        StructuralAggregationPolicy::IdentifiedSetEnvelope
+    } else {
+        resolve_structural_aggregation(&refs, any_partial)
+    }
+}
+
+fn representative_response(
+    weighted: &[(u64, f64, CausalResponse)],
+) -> Result<&CausalResponse, CausalError> {
+    weighted
+        .iter()
+        .find(|(_, weight, _)| *weight > 0.0)
+        .or_else(|| weighted.first())
+        .map(|(_, _, response)| response)
+        .ok_or_else(|| CausalError::Compile {
+            message: "class graph-posterior response mix: no evaluable atom values".into(),
+        })
+}
+
 fn mix_class_posterior_responses(
     identified: &CachedGraphPosteriorIdentification,
     evals: &[ClassAtomResponseEval],
@@ -1168,16 +1193,11 @@ fn mix_class_posterior_responses(
     bind_structural_atom_weights(&mut atoms, &identified.graphs);
 
     let total = identified.graphs.total_weight();
-    let identified_mass = if total > 0.0 { identified_weight / total } else { 0.0 };
-    let unevaluable_mass = if total > 0.0 { unevaluable_weight / total } else { 0.0 };
-    let failed_mass = if total > 0.0 { failed_mass / total } else { 0.0 };
-    let unidentified_mass = if total > 0.0 { unidentified_mass / total } else { 0.0 };
-    let refs: Vec<&IdentifiedEstimand> = contributing.iter().collect();
-    let policy = if refs.is_empty() && any_partial {
-        StructuralAggregationPolicy::IdentifiedSetEnvelope
-    } else {
-        resolve_structural_aggregation(&refs, any_partial)
-    };
+    let fraction = |weight: f64| if total > 0.0 { weight / total } else { 0.0 };
+    let (identified_mass, unevaluable_mass) =
+        (fraction(identified_weight), fraction(unevaluable_weight));
+    let (failed_mass, unidentified_mass) = (fraction(failed_mass), fraction(unidentified_mass));
+    let policy = class_response_policy(&contributing, any_partial);
 
     let conditional_values = weighted
         .iter()
@@ -1194,14 +1214,7 @@ fn mix_class_posterior_responses(
     let conditional =
         if mixable_scalar { Some(mix_response_values(&conditional_refs)?) } else { None };
     let structural_set = response_envelope_from_weighted(&weighted);
-    let first = weighted
-        .iter()
-        .find(|(_, weight, _)| *weight > 0.0)
-        .or_else(|| weighted.first())
-        .map(|(_, _, response)| response)
-        .ok_or_else(|| CausalError::Compile {
-            message: "class graph-posterior response mix: no evaluable atom values".into(),
-        })?;
+    let first = representative_response(&weighted)?;
 
     let (response, mixed_if_se) = class_posterior_response_payload(&ClassPayloadInputs {
         identified,

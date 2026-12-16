@@ -717,6 +717,46 @@ mod tests {
         assert!(super::nested_complete_weights(0.5, &[1.0, -1.0], &[1.0]).is_none());
     }
 
+    fn assert_deferred_or_truncated_atoms_block_mixture(
+        estimand: &IdentifiedEstimand,
+        proofs: &[Proof],
+    ) {
+        let graphs =
+            WeightedGraphSamples::new(vec![1.0], vec![GraphIdentFlag::Identified], vec![3])
+                .unwrap();
+        let evals = [Eval {
+            key: 3,
+            estimand: estimand.clone(),
+            value: 1.0,
+            se: Some(0.1),
+            influence: vec![],
+        }];
+        let blocked = |deferred_weight, truncated_atoms| {
+            mix_atom_evals(
+                &evals,
+                AtomMixInput {
+                    graphs: &graphs,
+                    proofs,
+                    unidentified_mass: 0.0,
+                    full_mass_scope: true,
+                    truncated_atoms,
+                    deferred_weight,
+                    bounds: AtomBoundRule::Point,
+                    estimand_fallback: true,
+                },
+                |_, _| String::new(),
+                String::new,
+            )
+            .unwrap()
+        };
+        for (deferred_weight, truncated_atoms) in [(1.0, 0), (0.0, 1)] {
+            let mixed = blocked(deferred_weight, truncated_atoms);
+            assert!(mixed.estimate.ate.is_nan());
+            assert!(mixed.mixture.conditional_on_identified.is_none());
+            assert!(!mixed.mixable_scalar);
+        }
+    }
+
     #[test]
     fn incomplete_atom_uncertainty_never_becomes_the_whole_mixture_se() {
         let mut dag = Dag::with_variables(2);
@@ -779,40 +819,7 @@ mod tests {
         assert_eq!(only.ate.to_bits(), 1.0_f64.to_bits());
         assert_eq!(only.se_analytic().to_bits(), 0.1_f64.to_bits());
 
-        let graphs =
-            WeightedGraphSamples::new(vec![1.0], vec![GraphIdentFlag::Identified], vec![3])
-                .unwrap();
-        let evals = [Eval {
-            key: 3,
-            estimand: estimand.clone(),
-            value: 1.0,
-            se: Some(0.1),
-            influence: vec![],
-        }];
-        let blocked = |deferred_weight, truncated_atoms| {
-            mix_atom_evals(
-                &evals,
-                AtomMixInput {
-                    graphs: &graphs,
-                    proofs: &proofs,
-                    unidentified_mass: 0.0,
-                    full_mass_scope: true,
-                    truncated_atoms,
-                    deferred_weight,
-                    bounds: AtomBoundRule::Point,
-                    estimand_fallback: true,
-                },
-                |_, _| String::new(),
-                String::new,
-            )
-            .unwrap()
-        };
-        for (deferred_weight, truncated_atoms) in [(1.0, 0), (0.0, 1)] {
-            let mixed = blocked(deferred_weight, truncated_atoms);
-            assert!(mixed.estimate.ate.is_nan());
-            assert!(mixed.mixture.conditional_on_identified.is_none());
-            assert!(!mixed.mixable_scalar);
-        }
+        assert_deferred_or_truncated_atoms_block_mixture(&estimand, &proofs);
 
         // Complete shared-row influences give the variance of the entire weighted
         // estimator: scores [0.2, -0.2, 0.4, -0.4], mean zero; sample

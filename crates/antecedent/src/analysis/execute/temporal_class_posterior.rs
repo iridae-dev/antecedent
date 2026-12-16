@@ -1095,6 +1095,7 @@ fn refute_temporal_class_graph_posterior(
     )
 }
 
+#[cfg(test)]
 pub(super) fn replay_temporal_posterior_mass(
     atoms: &[super::posterior_mass::Atom],
     policy: super::posterior_mass::Policy,
@@ -1102,6 +1103,7 @@ pub(super) fn replay_temporal_posterior_mass(
     super::posterior_mass::replay_route(super::posterior_mass::Route::Temporal, atoms, policy)
 }
 
+#[cfg(test)]
 pub(super) fn replay_temporal_posterior_mass_dropping(
     atoms: &[super::posterior_mass::Atom],
     policy: super::posterior_mass::Policy,

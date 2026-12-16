@@ -1736,6 +1736,7 @@ mod envelope_atom_status_tests {
     }
 }
 
+#[cfg(test)]
 pub(super) fn replay_tabular_posterior_mass(
     atoms: &[posterior_mass::Atom],
     policy: posterior_mass::Policy,
@@ -1743,6 +1744,7 @@ pub(super) fn replay_tabular_posterior_mass(
     posterior_mass::replay_route(posterior_mass::Route::Tabular, atoms, policy)
 }
 
+#[cfg(test)]
 pub(super) fn replay_tabular_posterior_mass_dropping(
     atoms: &[posterior_mass::Atom],
     policy: posterior_mass::Policy,

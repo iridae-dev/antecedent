@@ -1402,6 +1402,7 @@ impl super::Study {
     }
 }
 
+#[cfg(test)]
 pub(super) fn replay_dbn_posterior_mass(
     atoms: &[super::posterior_mass::Atom],
     policy: super::posterior_mass::Policy,
@@ -1409,6 +1410,7 @@ pub(super) fn replay_dbn_posterior_mass(
     super::posterior_mass::replay_route(super::posterior_mass::Route::Dbn, atoms, policy)
 }
 
+#[cfg(test)]
 pub(super) fn replay_dbn_posterior_mass_dropping(
     atoms: &[super::posterior_mass::Atom],
     policy: super::posterior_mass::Policy,
