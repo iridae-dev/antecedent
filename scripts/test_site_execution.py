@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 import _paths  # noqa: F401
 import site_execution as execution
 import site_links
-from _repo import REPO_ROOT, load_toml
+from _repo import REPO_ROOT
 from rust_items import File
 
 

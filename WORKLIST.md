@@ -496,7 +496,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 84 | 16 | 0 | 56 | 8 | 11 | 12 | 101 | 4 | 3 |
+| Items | 84 | 16 | 0 | 43 | 8 | 11 | 12 | 114 | 4 | 3 |
 
 Items: 265 in total. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18.
 
@@ -1293,16 +1293,17 @@ Status: `[x]` · Depends on: none · Blocks: C-31
 - Done: The reviewed design is in [D.4 plan graph](#d4-c-2-plan-graph) and ADR 0049. The baseline fixtures pin the pre-refactor artifact bytes and identities.
 
 ### C-3 Meaning mapping for `DistributionMeaning`
-Status: `[b]` · Depends on: C-1 · Blocks: C-4, C-19
+Status: `[x]` · Depends on: C-1 · Blocks: C-4, C-19
 - What: `DistributionMeaning` (7 variants) maps to subject, basis and reading both ways. Compiles and tested.
 - Why: one subject, basis and reading mapping.
 - Extends: `crates/antecedent-design/src/law_vocabulary.rs` (`coordinate_of`, `declare_law`, `meaning_of`, `facets_of`, `meaning_declaration`, `NoArtifactMeaning`), `crates/antecedent-contract/src/quantity.rs:237`.
 - Where: as listed; table in appendix D.1.
 - Done when: done for this vocabulary.
 - Notes: `DistributionMeaning` is named in 227 files of `crates` by the identifier count (235 in crates and python); stated with its method.
+- Progress: Every distribution meaning round-tripped through the declared facets. Unnamed combinations were refused.
 
 ### C-4 Mapping the other meaning vocabularies and wire spellings
-Status: `[b]` · Depends on: C-3 · Blocks: C-17, C-28
+Status: `[x]` · Depends on: C-3 · Blocks: C-17, C-28
 - What: `LawMeaning` (4 variants: Sampling, Posterior, Predictive, Innovation; 51 files), `EventLawMeaning` (7 variants: Fixture, VerifiedExternal, Fixed, PlugIn, RecursiveRefit, WeightedBelief, Intervened; 6 files) map to the one vocabulary; the wire spellings (`DistributionMeaningWire`, the chain record) keep their bytes.
 - Why: three vocabularies mix basis and reading (gap 3): the chain collapses `PosteriorPredictive`, `InterventionalPredictive` and `EmpiricalOutcome` to `LawMeaning::Predictive`.
 - Extends: `law_vocabulary.rs` (C-3); `antecedent-contract/src/propagation_chain.rs:334`; `crates/antecedent/src/analysis/events/mod.rs:513`; `antecedent-io-core/src/quantity_wire.rs:128`; `result_law` `Reading`, `ReadingKind`, `Subject`, `Basis` (a fifth spelling).
@@ -1313,78 +1314,87 @@ Status: `[b]` · Depends on: C-3 · Blocks: C-17, C-28
   omits the subject and causal reading. The sampling tag does not distinguish an estimator's
   sampling law from a bootstrap. A legacy event tag with no reading or basis keeps that
   facet unstated. Existing decision and artifact behavior has no breaking changes.
+- Progress: Legacy chain and distribution wire spelling checks passed, including CBOR byte equality, along with the independent event reading and basis checks.
 
 ### C-5 `ResultLaw` forms and declared operations
-Status: `[b]` · Depends on: none · Blocks: C-6, C-9, C-10, C-31
+Status: `[x]` · Depends on: none · Blocks: C-6, C-9, C-10, C-31
 - What: the seven forms, declared operations, empirical statements and alignment, tested inline. Not a registered unit (D1).
 - Why: the declared law (ADR 0049).
 - Extends: `crates/antecedent-stats/src/result_law/` (`mod.rs`, `gaussian.rs`, `mixture.rs`, `table.rs`, `location_scale.rs`, `product.rs`, `draws.rs`, `empirical.rs`, `alignment.rs`, `compare.rs`; tests in `tests.rs`).
 - Where: as listed.
 - Done when: done.
 - Notes: `result_law::Operation` has 15 variants (`error.rs:77`).
+- Progress: The engineering suite checked every form against undeclared operations and verified operation reporting.
 
 ### C-6 `LawDeclaration` identity separate from content digest
-Status: `[b]` · Depends on: C-5 · Blocks: C-7
+Status: `[x]` · Depends on: C-5 · Blocks: C-7
 - What: a law identity is the digest of declaration, coordinates, provider and evidence; no parameter and no draw enters it; replay also compares the content digest.
 - Why: a state law's parameters are carried by the content digest alone.
 - Extends: `result_law/identity.rs`, `declaration.rs` (`ResultLaw::law_identity`).
 - Where: as listed.
 - Done when: done; encoders still need identity-site rows (W-9).
 - Notes: a test asserts two marginals of one state-indexed family under state laws of equal declaration have equal law identity and different content digests (W-20).
+- Progress: The declaration and coordinate sensitivity, draw independence and distinct content digest tests passed. W-9 retains encoder coverage.
 
 ### C-7 Declaration attributes
-Status: `[b]` · Depends on: C-6 · Blocks: C-8, C-11, C-14, C-31, Y-8
+Status: `[x]` · Depends on: C-6 · Blocks: C-8, C-11, C-14, C-31, Y-8
 - What: the declaration has reading, subject, basis, per-column coordinates (variable, role, conditioning events, transform), obligation and evidence references, a declared operation set and one regime coordinate (`1d31bc48e1`).
 - Why: ADR 0049 declares eight attributes.
 - Extends: `declaration.rs`, `coordinates.rs`, `reading.rs`, `premise.rs` (`Supply`, `Premise`, `Unmet`), `declared.rs` (`DeclaredLaw::requires`, `same_coordinates`, `reading_admits`: the seeds of the admission kernel, F-2).
 - Where: as listed.
 - Done when: done for the declaration; the regime and intervention fields no longer duplicate each other.
 - Notes: gap 2 is closed.
+- Progress: Declaration tests passed, including typed refusal when the reading conflicts with the regime.
 
 ### C-8 Conversions between a declared law and `DistributionArtifact`
-Status: `[b]` · Depends on: C-7 · Blocks: C-16, C-19
+Status: `[x]` · Depends on: C-7 · Blocks: C-16, C-19
 - What: both ways. The artifact has no evidence field, so a law read from one has undeclared evidence (C-19).
 - Why: stored distributions enter the plan.
 - Extends: `crates/antecedent-design/src/law_carriage.rs` (`artifact_of_law` line 267, `law_of_artifact` line 373) and `antecedent-io-core/src/distribution_artifact.rs` (line 303).
 - Where: as listed.
 - Done when: done for the conversion; evidence is C-19.
 - Notes: `320e58b1da`.
+- Progress: Artifact round trips preserved the declaration and evidence. Unsupported combinations were refused. C-19 retains its evidence scope.
 
 ### C-9 Set form and state-indexed family
-Status: `[b]` · Depends on: C-5 · Blocks: C-12, Y-8
+Status: `[x]` · Depends on: C-5 · Blocks: C-12, Y-8
 - What: the set form (D7) and the state-indexed family (D9); also exercised in `declared_law_decision_engineering.rs`.
 - Why: a class whose members disagree is never averaged.
 - Extends: `result_law/law_set.rs`, `state_family.rs`.
 - Where: as listed.
 - Done when: done.
 - Notes: Python reads neither (Y-8).
+- Progress: Set collapse, unsupported operations, state supply and origin column ordering passed.
 
 ### C-10 Location-scale declares a sample
-Status: `[b]` · Depends on: C-5 · Blocks: none
+Status: `[x]` · Depends on: C-5 · Blocks: none
 - What: the location-scale form derives a sample by the quantile transform (`1d31bc48e1`).
 - Why: sampling of Student-t laws into every consumer.
 - Extends: `result_law/location_scale.rs`, `mod.rs` (`declares`).
 - Where: as listed.
 - Done when: done (gap 13 closed).
 - Notes: none.
+- Progress: The location-scale sample matched the quantile transform of a single uniform stream.
 
 ### C-11 Obligations on the declaration
-Status: `[b]` · Depends on: C-7 · Blocks: C-37
+Status: `[x]` · Depends on: C-7 · Blocks: C-37
 - What: obligations attach to the law's declaration, and `LawDeclaration::derived` carries the union of the parents' obligations. Not every operation derives its declaration through it (11 call sites of `LawDeclaration::derived` by the old count; 18 lines including tests), and the nowcast and reconciliation state premises as text on the result (C-37).
 - Why: roadmap "A declaration on every law-carrying result".
 - Extends: `result_law/obligation.rs`, `declaration.rs:325`, `declared.rs:141`.
 - Where: as listed.
 - Done when: done for the type; C-37 for the callers.
 - Notes: none.
+- Progress: Derived declarations retained the union of parent obligations. C-37 retains the caller audit.
 
 ### C-12 Unit evidence trail
-Status: `[b]` · Depends on: C-9 · Blocks: C-61
+Status: `[x]` · Depends on: C-9 · Blocks: C-61
 - What: retain each occurrence and its declared effect, including missing, pending and out-of-design evidence. C-54 integrates the full records and C-59 separately derives error.
 - Why: D6.
 - Extends: `result_law/standing.rs`; `Standing.lean` for claims; `assurance/identity/standing_sites.toml`.
 - Where: as listed.
 - Done when: the UnitTrail type retains the entire ordered projection under append. F-8 covers integration and proof.
 - Notes: none.
+- Progress: The unit trail append test retained every occurrence and used declared effects. F-8 retains integration and proof.
 
 ### C-13 One operation vocabulary
 Status: `[x]` · Depends on: none · Blocks: C-38
@@ -2251,13 +2261,14 @@ Status: `[x]` · Depends on: none · Blocks: W-15
 - Notes: read, not rerouted. Observation part compiled and tested: `ObservationClaim::from_artifact` and `consume_observation_query_artifact` enter the family of the replayed claim and replay under the program the producer lowers (one shared lowering; the two measured-indicator variants replay as an entry of their own family), with expecting forms `ObservationClaim::from_artifact_expecting` and `consume_observation_query_artifact_expecting` (reason `observation_query.retained_artifact_mismatch`). `ConditionalLaw::empirical_mean` reads retained draws, is not a claim candidate and needs no row. Engineering tests are in `observation_query_facade_engineering.rs`. The public API snapshot and the rust execution source index are regenerated and `scripts/gate_compiled_path.py` passes. The provider part is done: `verify_provider_law`, `verify_provider_law_with_closed_form` and `VerifiedProviderLaw::reverify` publish under `structural.provider_law_verification`, and `StudyBuilder::provider_composition` is classified `prepared`.
 
 ### W-14 Report goldens
-Status: `[b]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: `report::every_scenario_matches_its_golden_markdown_and_html` passes. The execution identity carries the library version and the claim id binds the execution digest, so both move with the version and nothing else: the 3.2.0 code with the version set to 3.1.0 reproduces the claim id of a build of the prior release. Goldens carry only the new Claim id and Execution lines (`59e19372a0`, `36a408932e`).
 - Why: goldens pin rendered output.
 - Extends: the report tests.
 - Where: as listed.
 - Done when: done at the recorded state.
 - Notes: recorded, not re-run.
+- Progress: The engineering run passed every_scenario_matches_its_golden_markdown_and_html.
 
 ### W-15 Script lane
 Status: `[!]` · Depends on: W-13 · Blocks: none
@@ -2296,22 +2307,24 @@ Status: `[b]` · Depends on: none · Blocks: AL-2
 - Notes: none.
 
 ### W-19 Horizon obligation text
-Status: `[b]` · Depends on: none · Blocks: Y-7
+Status: `[x]` · Depends on: none · Blocks: Y-7
 - What: `obligation_scope_text` writes `horizon:N` for a horizon scope, and the text round-trips through `obligation_scope_from_text`. The prior release wrote `horizon:N` in the report and evidence-obligation texts and the bare `horizon` in the host and wire records; no producer on either branch constructs a horizon-scoped obligation (only tests and decoders do), so no stored identity or wire text changes.
 - Why: D3.
 - Extends: `antecedent-contract/src/obligation.rs` line 508.
 - Where: as listed.
 - Done when: done.
 - Notes: none.
+- Progress: The scope text round-trip and coordinate tests passed, including the horizon payload and invalid text refusal.
 
 ### W-20 State-indexed family identity test
-Status: `[b]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: the state-indexed family test asserts that two marginals of one family under state laws of equal declaration and different parameters have equal law identity and different content digests.
 - Why: a law identity is the digest of declaration, coordinates, provider and evidence; no parameter and no draw enters it.
 - Extends: `result_law/state_family.rs` and `ResultLaw::law_identity`.
 - Where: as listed.
 - Done when: done; the code and the predictive-law decision agree.
 - Notes: the marginal's declaration derives from the state law's identity, so the state law's parameters are carried by the content digest alone.
+- Progress: The state-family regression passed equal marginal identities, distinct parameter content digests and changed-declaration sensitivity.
 
 ### W-21 Verification tests for the units none credits
 Status: `[b]` · Depends on: BR-6 · Blocks: AL-3
