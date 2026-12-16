@@ -366,3 +366,49 @@ fn interval_and_law_requests_are_refused_with_the_support_evidence() {
     assert_eq!(law.code, "decision_contract_unsatisfied");
     assert_eq!(law.detail, antecedent_core::reason_details::transported_effect::LAW_NOT_SUPPLIED);
 }
+
+#[test]
+fn transported_cohort_standing_keeps_extrapolation_premise_and_point_only_boundary() {
+    use antecedent::analysis::composition_verification::{
+        CalibrationDeclaration, SupportStanding, TrustStanding,
+    };
+    let bytes = fit(2.0);
+    for (z, weights) in [(&[-1.0, 0.5, 1.0][..], &[0.2, 0.3, 0.5][..]), (&[0.0][..], &[1.0][..])] {
+        let target = cohort_of("clinic_b", z, weights);
+        let result = transport_cohort_effect_from_result(
+            &bytes,
+            None,
+            "clinic_a",
+            &target,
+            Some(&declaration()),
+            &ctx(),
+        )
+        .unwrap();
+        let standing = result.claim_standing();
+        assert_eq!(standing.support, SupportStanding::Supported);
+        assert_eq!(standing.trust, TrustStanding::NotApplicable);
+        assert_eq!(standing.calibration, CalibrationDeclaration::PointOnly);
+        let node = result.composition_node("cohort");
+        assert_eq!(node.standing(), standing);
+        assert!(node.assumptions.iter().any(|a| a == "support_label:extrapolative"));
+        assert_eq!(
+            result.interval_refusal().detail,
+            antecedent_core::reason_details::transported_effect::INTERVAL_NOT_SUPPORTED
+        );
+        assert_eq!(
+            result.law_refusal().detail,
+            antecedent_core::reason_details::transported_effect::LAW_NOT_SUPPLIED
+        );
+    }
+    let outside = cohort_of("clinic_b", &[0.0, 3.0], &[0.5, 0.5]);
+    let refusal = transport_cohort_effect_from_result(
+        &bytes,
+        None,
+        "clinic_a",
+        &outside,
+        Some(&declaration()),
+        &ctx(),
+    )
+    .unwrap_err();
+    assert_eq!(refusal.detail, antecedent_core::reason_details::transported_effect::OUT_OF_SUPPORT);
+}
