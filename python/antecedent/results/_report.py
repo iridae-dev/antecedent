@@ -23,7 +23,7 @@ from pydantic.config import ExtraValues
 
 from .._columns import coerce_fields
 from .._deprecation import field_read_deprecated
-from .._freeze import freeze, is_retained_frozen, retain_frozen, thaw
+from .._freeze import _ATOMIC_TYPES, freeze, is_retained_frozen, retain_frozen, thaw
 
 InspectionStage = Literal[
     "prepared", "executed", "declared", "consumed", "exported", "unavailable", "refused"
@@ -387,7 +387,10 @@ class ResultModel(BaseModel):
         frozen: list[Any] = []
         for name in type(self).model_fields:
             if not name.startswith("_"):
-                value = freeze(getattr(self, name))
+                value = getattr(self, name)
+                if type(value) in _ATOMIC_TYPES:
+                    continue
+                value = freeze(value)
                 object.__setattr__(self, name, value)
                 frozen.append(value)
         frozen_extra = {name: freeze(value) for name, value in extra.items()}

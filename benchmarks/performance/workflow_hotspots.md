@@ -424,3 +424,13 @@ Five operations per batch, 11 alternating pairs. A checked homoskedastic OLS ope
 | retained-100000 | 16271 | 296 | 54.97× |
 | record-100000 | 33218 | 17147 | 1.94× |
 | other-100000 | 44696 | 44632 | 1.00× |
+
+## Python result freezing
+
+Median of 121 alternating pairs of model_copy on the same live result from each 10,000-row study, seed 73. Both implementations shared the retained-container registry. Sorted JSON from every copy matched the source, including diagnostics. Exact immutable scalar fields need neither replacement nor retention. Subclasses still go through recursive freezing. All 85 result tests passed. These are isolated copy times, not total Python execution times.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| adjustment | 110.00 | 94.50 | 1.16× |
+| mediation | 119.12 | 103.88 | 1.15× |
+| survival | 124.54 | 102.46 | 1.22× |

@@ -78,6 +78,8 @@ def _frozen_containers(value: Any, found: list[Any]) -> None:
     # Only containers ``freeze`` produced are shared as is. A dataclass is
     # detached afresh on every freeze, so only its fields are recorded.
     kind = type(value)
+    if kind in _ATOMIC_TYPES:
+        return
     if (
         kind is MappingProxyType
         or kind is tuple
