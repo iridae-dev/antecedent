@@ -112,3 +112,14 @@ Use the same builder and paired runner with selector fixed and 15 pairs.
 | fixed-1000 | 27678 | 2625 | 10.54× |
 | first-10000 | 28504 | 2627 | 10.85× |
 | fixed-10000 | 27751 | 2518 | 11.02× |
+
+## Bounded synthetic key reuse
+
+Against 50b652f2e5. The first 16,384 deterministic observation keys are populated in blocks of 64. No caller data is retained. The first 10,000-row call follows the 1,000-row call and can reuse its first 960 keys. Cold timings are roughly flat. Sixteen tests and the fixed output comparison passed.
+
+| Stage | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| first-1000 | 294 | 301 | 0.98× |
+| fixed-1000 | 2592 | 1493 | 1.74× |
+| first-10000 | 2604 | 2622 | 0.99× |
+| fixed-10000 | 2498 | 1339 | 1.87× |
