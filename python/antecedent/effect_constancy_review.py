@@ -12,13 +12,18 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from . import _native
+from ._prepared_request import PreparedRequest
 from .decision import Contract, Decision, MeanSource
 from .errors import CausalValueError
+from .execution import resolve_execution
 from .external import ScientificQuantity
 from .priors import CompatibilityReport, EstimandFingerprint, PriorCatalog
 from .temporal import Contrast, EffectConstancyIdentity, EffectConstancyResult
 
 __all__ = [
+    "prepare_policy_review",
+    "prepare_prior_ranking",
+    "prepare_transport_diagnostic",
     "TransportDiagnostic",
     "PriorSourceRanking",
     "PolicyPartition",
@@ -29,14 +34,10 @@ __all__ = [
 ]
 
 
-def _review(source: EffectConstancyResult, request: Mapping[str, Any]) -> dict[str, Any]:
+def _request(source: EffectConstancyResult, request: Mapping[str, Any]) -> tuple[bytes, str, str]:
     artifact = bytes(source.export())
     text = json.dumps(request)
-    return dict(
-        json.loads(
-            _native.review_effect_constancy(artifact, json.dumps(source.identity._wire()), text)
-        )
-    )
+    return artifact, json.dumps(source.identity._wire()), text
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,7 +106,31 @@ def transport_diagnostic(
     source: EffectConstancyResult, *, left: str, right: str
 ) -> TransportDiagnostic:
     """Original oriented covariance-aware Holm contrast, with unchanged family and caveats."""
-    out = _review(source, {"mode": "transport", "left": left, "right": right})
+    return _transport_diagnostic_result(
+        _native.review_effect_constancy(
+            *_transport_diagnostic_request(source, left=left, right=right)
+        )
+    )
+
+
+def prepare_transport_diagnostic(
+    source: EffectConstancyResult, *, left: str, right: str
+) -> PreparedRequest[TransportDiagnostic]:
+    """Verify source evidence once and prepare a published advisory review."""
+    program = _native.prepare_effect_constancy_review(
+        *_transport_diagnostic_request(source, left=left, right=right)
+    )
+    return PreparedRequest(program.run, _transport_diagnostic_result, resolve_execution(None))
+
+
+def _transport_diagnostic_request(
+    source: EffectConstancyResult, *, left: str, right: str
+) -> tuple[bytes, str, str]:
+    return _request(source, {"mode": "transport", "left": left, "right": right})
+
+
+def _transport_diagnostic_result(raw: str) -> TransportDiagnostic:
+    out = json.loads(raw)
     ev = out["evidence"]
     return TransportDiagnostic(
         EffectConstancyIdentity(**ev["identity"]),
@@ -129,12 +154,66 @@ def rank_prior_sources(
     allow_unidentified: bool = False,
 ) -> PriorSourceRanking:
     """Original catalog filtering followed by explicit data-dependent effect proximity ranking."""
+    return _rank_prior_sources_result(
+        _native.review_effect_constancy(
+            *_rank_prior_sources_request(
+                source,
+                catalog=catalog,
+                target=target,
+                target_partition=target_partition,
+                partitions=partitions,
+                variables=variables,
+                tags=tags,
+                allow_unidentified=allow_unidentified,
+            )
+        )
+    )
+
+
+def prepare_prior_ranking(
+    source: EffectConstancyResult,
+    *,
+    catalog: PriorCatalog,
+    target: EstimandFingerprint,
+    target_partition: str,
+    partitions: Mapping[str, str],
+    variables: Sequence[str] = (),
+    tags: Mapping[str, str] | None = None,
+    allow_unidentified: bool = False,
+) -> PreparedRequest[PriorSourceRanking]:
+    """Verify source evidence once and prepare a published advisory review."""
+    program = _native.prepare_effect_constancy_review(
+        *_rank_prior_sources_request(
+            source,
+            catalog=catalog,
+            target=target,
+            target_partition=target_partition,
+            partitions=partitions,
+            variables=variables,
+            tags=tags,
+            allow_unidentified=allow_unidentified,
+        )
+    )
+    return PreparedRequest(program.run, _rank_prior_sources_result, resolve_execution(None))
+
+
+def _rank_prior_sources_request(
+    source: EffectConstancyResult,
+    *,
+    catalog: PriorCatalog,
+    target: EstimandFingerprint,
+    target_partition: str,
+    partitions: Mapping[str, str],
+    variables: Sequence[str] = (),
+    tags: Mapping[str, str] | None = None,
+    allow_unidentified: bool = False,
+) -> tuple[bytes, str, str]:
     if len(catalog.sources) > 1024 or len(partitions) > 1024:
         raise CausalValueError(
             "effect_constancy_consumer.invalid_request: catalog exceeds bounds",
             reason_code="invalid_argument",
         )
-    out = _review(
+    return _request(
         source,
         {
             "mode": "prior",
@@ -157,6 +236,10 @@ def rank_prior_sources(
             ],
         },
     )
+
+
+def _rank_prior_sources_result(raw: str) -> PriorSourceRanking:
+    out = json.loads(raw)
     ev = out["evidence"]
     return PriorSourceRanking(
         EffectConstancyIdentity(**ev["identity"]),
@@ -175,9 +258,39 @@ def policy_review(
     source: EffectConstancyResult, *, contract: Contract, effect: ScientificQuantity
 ) -> PolicyReview:
     """Original affine mean-policy evaluation over every fully supported original partition."""
-    out = _review(
+    return _policy_review_result(
+        _native.review_effect_constancy(
+            *_policy_review_request(source, contract=contract, effect=effect)
+        ),
+        contract,
+        effect,
+    )
+
+
+def prepare_policy_review(
+    source: EffectConstancyResult, *, contract: Contract, effect: ScientificQuantity
+) -> PreparedRequest[PolicyReview]:
+    """Verify source evidence once and prepare a published advisory review."""
+    program = _native.prepare_effect_constancy_review(
+        *_policy_review_request(source, contract=contract, effect=effect)
+    )
+    return PreparedRequest(
+        program.run,
+        lambda raw: _policy_review_result(raw, contract, effect),
+        resolve_execution(None),
+    )
+
+
+def _policy_review_request(
+    source: EffectConstancyResult, *, contract: Contract, effect: ScientificQuantity
+) -> tuple[bytes, str, str]:
+    return _request(
         source, {"mode": "policy", "contract": contract._wire(), "effect": effect._wire()}
     )
+
+
+def _policy_review_result(raw: str, contract: Contract, effect: ScientificQuantity) -> PolicyReview:
+    out = json.loads(raw)
     ev = out["evidence"]
     results = []
     for partition in out["partitions"]:

@@ -63,12 +63,13 @@ from ._artifact_protocol import (
 from ._columns import coerce_fields
 from ._deprecation import fields_deprecated
 from ._native import consume_effect_constancy_artifact as _consume
-from ._native import evaluate_effect_constancy as _evaluate
+from ._prepared_request import PreparedRequest
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._validate import non_finite_refusal, real
 from ._validate import nonempty_name as _name
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
+from .execution import resolve_execution
 
 if TYPE_CHECKING:
     from ._artifact_protocol import ExportedArtifact
@@ -93,6 +94,7 @@ def require_ordinary_temporal_curve_posterior(
 
 
 __all__ = [
+    "prepare_effect_constancy",
     "require_ordinary_temporal_curve_posterior",
     "ConstancyConclusion",
     "Contrast",
@@ -459,6 +461,27 @@ def effect_constancy(
     numbers (``invalid_argument``: ``.too_few_partitions``, ``.invalid_covariance``,
     ``.invalid_standard_error``, ``.unknown_reference``, ``.invalid_alpha``, ...).
     """
+    return prepare_effect_constancy(
+        partitions,
+        estimand=estimand,
+        covariance=covariance,
+        against=against,
+        alpha=alpha,
+        coordinate=coordinate,
+    ).run()
+
+
+def prepare_effect_constancy(
+    partitions: Sequence[Partition | Mapping[str, Any] | Sequence[Any]],
+    *,
+    estimand: EffectEstimand | None = None,
+    covariance: Any = None,
+    against: str | None = None,
+    alpha: float = 0.05,
+    coordinate: str = "partition",
+) -> PreparedRequest[EffectConstancyResult]:
+    """Bind the inputs for repeated :func:`effect_constancy` calls without running the estimator."""
+    execution = resolve_execution(None)
     if isinstance(partitions, str | bytes) or not isinstance(partitions, Sequence):
         raise CausalTypeError("partitions must be a sequence")
     if estimand is not None and not isinstance(estimand, EffectEstimand):
@@ -513,7 +536,14 @@ def effect_constancy(
             ),
         ),
     }
-    report, artifact, refusal = _evaluate(json.dumps(request, allow_nan=False), "effect_constancy")
+    program = execution._call(
+        _native.prepare_effect_constancy, json.dumps(request, allow_nan=False), "effect_constancy"
+    )
+    return PreparedRequest(program.run, _prepared_result, execution)
+
+
+def _prepared_result(raw: Any) -> EffectConstancyResult:
+    report, artifact, refusal = raw
     raise_refusal(refusal, TemporalRefusal)
     if report is None or artifact is None:  # pragma: no cover - the native contract
         raise CausalValueError(

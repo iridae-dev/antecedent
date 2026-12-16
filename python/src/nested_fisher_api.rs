@@ -10,6 +10,8 @@ use antecedent::reason::reason_code;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 
+mod pilot;
+
 type RegimeTuple = (Option<Vec<usize>>, Vec<usize>, Vec<f64>);
 fn declared_input(
     variables: Vec<String>,
@@ -160,6 +162,7 @@ fn nested_markov_fisher_measured(
     })
 }
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    pilot::register(module)?;
     module.add_class::<Candidate>()?;
     module.add_function(wrap_pyfunction!(nested_markov_fisher_candidate, module)?)?;
     module.add_function(wrap_pyfunction!(consume_nested_markov_fisher_candidate, module)?)?;

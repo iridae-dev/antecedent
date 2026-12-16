@@ -31,7 +31,36 @@ fn evaluate_observational_survival(
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
-    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    prepare_observational_survival(
+        py,
+        duration,
+        event,
+        treatment,
+        adjustment_names,
+        adjustment_columns,
+        declaration_json,
+    )?
+    .run(py, memory_bytes, cancel)
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedObservationalSurvivalEffect {
+    program: antecedent::analysis::observational_survival::PreparedObservationalSurvivalEffect,
+    seed: u64,
+}
+
+#[pyfunction]
+#[pyo3(signature = (duration, event, treatment, adjustment_names, adjustment_columns, declaration_json))]
+#[allow(clippy::too_many_arguments, reason = "one request: columns, declaration and bounds")]
+fn prepare_observational_survival(
+    py: Python<'_>,
+    duration: Vec<f64>,
+    event: Vec<f64>,
+    treatment: Vec<f64>,
+    adjustment_names: Vec<String>,
+    adjustment_columns: Vec<Vec<f64>>,
+    declaration_json: &str,
+) -> PyResult<PreparedObservationalSurvivalEffect> {
     check_declared_size(declaration_json, "observational survival")?;
     let spec: ObservationalSurvivalSpecWire =
         serde_json::from_str(declaration_json).map_err(|e| {
@@ -57,24 +86,47 @@ fn evaluate_observational_survival(
             .collect(),
         spec,
     };
-    detach_catch(py, move || {
-        let ctx =
-            crate::transport_common::execution_context(request.spec.seed, memory_bytes, cancel);
-        let report = ObservationalSurvivalEffect::evaluate(&request, &ctx).map_err(py_err)?;
-        let mut report =
-            serde_json::to_value(&report).map_err(|e| crate::serialization_err(e.to_string()))?;
-        if let Some(map) = report.as_object_mut() {
-            map.insert(
-                "measurement".to_owned(),
-                crate::measurement_api::measurement_value(
-                    &ObservationalSurvivalEffect::measurement(),
-                ),
-            );
-        }
-        serde_json::to_string(&report).map_err(|e| crate::serialization_err(e.to_string()))
-    })
+    let seed = request.spec.seed;
+
+    let ctx = crate::execution_api::context(0);
+    let program = detach_catch(py, move || {
+        ObservationalSurvivalEffect::prepare(request, &ctx).map_err(crate::py_err)
+    })?;
+    Ok(PreparedObservationalSurvivalEffect { program, seed })
+}
+
+#[pymethods]
+impl PreparedObservationalSurvivalEffect {
+    #[pyo3(signature=(*,memory_bytes=None, cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<String> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+        let seed = self.seed;
+
+        detach_catch(py, move || {
+            let ctx = crate::transport_common::execution_context(seed, memory_bytes, cancel);
+            let report = self.program.run(&ctx).map_err(py_err)?;
+            let mut report = serde_json::to_value(&report)
+                .map_err(|e| crate::serialization_err(e.to_string()))?;
+            if let Some(map) = report.as_object_mut() {
+                map.insert(
+                    "measurement".to_owned(),
+                    crate::measurement_api::measurement_value(
+                        &ObservationalSurvivalEffect::measurement(),
+                    ),
+                );
+            }
+            serde_json::to_string(&report).map_err(|e| crate::serialization_err(e.to_string()))
+        })
+    }
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedObservationalSurvivalEffect>()?;
+    m.add_function(wrap_pyfunction!(prepare_observational_survival, m)?)?;
     m.add_function(wrap_pyfunction!(evaluate_observational_survival, m)?)
 }

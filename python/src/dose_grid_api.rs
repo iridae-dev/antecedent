@@ -153,6 +153,86 @@ fn evaluate_dose_grid_functional(
     Ok((report, bytes.map(|b| PyBytes::new(py, &b).unbind()), refusal))
 }
 
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedDoseGridFunctional {
+    program: antecedent::analysis::dose_grid_functional::PreparedDoseGridFunctional,
+}
+
+#[pyfunction]
+#[pyo3(signature=(request_json, dose, outcome, *, sampling_weights=None, cluster=None, serial_lag=None))]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the request, the table, its declarations and the controls"
+)]
+fn prepare_dose_grid_functional(
+    py: Python<'_>,
+    request_json: &str,
+    #[pyo3(from_py_with = crate::float_buffers::values)] dose: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] outcome: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::optional_values)] sampling_weights: Option<
+        Vec<f64>,
+    >,
+    cluster: Option<Vec<u32>>,
+    serial_lag: Option<u64>,
+) -> PyResult<(Option<PreparedDoseGridFunctional>, Option<String>)> {
+    check_declared_size(request_json, "dose grid")?;
+    let mut request: DoseGridRequestWire = serde_json::from_str(request_json)
+        .map_err(|e| value_err(format!("dose_grid.invalid_request: {e}")))?;
+    request.dose = dose;
+    request.outcome = outcome;
+    request.sampling_weights = sampling_weights;
+    request.cluster = cluster;
+    request.serial_lag = serial_lag;
+
+    let ctx = crate::execution_api::context(0);
+    detach_catch(py, move || match DoseGridFunctional::prepare(request, &ctx) {
+        Ok(program) => Ok((Some(PreparedDoseGridFunctional { program }), None)),
+        Err(error) => match refusal_json(&error, "dose_grid") {
+            Some(json) => Ok((None, Some(json))),
+            None => Err(execution_error(&error)),
+        },
+    })
+}
+
+#[pymethods]
+impl PreparedDoseGridFunctional {
+    #[pyo3(signature=(*,threads=None, max_bytes=None, cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        threads: Option<u32>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<EvaluatePayload> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
+
+        let ctx = dose_context(threads, max_bytes, cancel)?;
+        let payload = detach_catch(py, move || match self.program.run(&ctx) {
+            Ok(done) => {
+                let bytes = done.export().map_err(|e| serialization(&e))?;
+                let mut report = report_json(&done)?;
+                if let Some((band, key)) = self.program.bias_aware_program() {
+                    let mut json: serde_json::Value = serde_json::from_str(&report)
+                        .map_err(|e| crate::serialization_err(e.to_string()))?;
+                    json["program"] = serde_json::json!({
+                        "route":band.plan_view().route().as_str(),
+                        "lowered_program_identity":band.lowered().identity().to_hex(),
+                        "calibration_estimator":key,
+                    });
+                    report = json.to_string();
+                }
+                Ok((Some(report), Some(bytes), None))
+            }
+            Err(error) => match refusal_json(&error, "dose_grid") {
+                Some(json) => Ok((None, None, Some(json))),
+                None => Err(execution_error(&error)),
+            },
+        })?;
+        let (report, bytes, refusal) = payload;
+        Ok((report, bytes.map(|b| PyBytes::new(py, &b).unbind()), refusal))
+    }
+}
+
 /// Consume an artifact by recomputation: `(report json, refusal json)`.
 #[pyfunction]
 #[pyo3(signature = (artifact, *, max_rows=None, max_grid=None, threads=None, max_bytes=None, cancel=None))]
@@ -339,6 +419,8 @@ fn consume_dose_grid_posterior_artifact(
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedDoseGridFunctional>()?;
+    m.add_function(wrap_pyfunction!(prepare_dose_grid_functional, m)?)?;
     m.add_function(wrap_pyfunction!(evaluate_dose_grid_functional, m)?)?;
     m.add_function(wrap_pyfunction!(compiled::evaluate_dose_grid_bias_aware_compiled, m)?)?;
     m.add_function(wrap_pyfunction!(evaluate_dose_grid_posterior, m)?)?;

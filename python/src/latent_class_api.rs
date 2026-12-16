@@ -83,7 +83,38 @@ fn evaluate_latent_class_effects(
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<EvaluatePayload> {
-    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
+    prepare_latent_class_effects(
+        py,
+        outcome,
+        treatment,
+        covariates,
+        covariate_names,
+        config_json,
+        artifact_id,
+        digest_bound,
+    )?
+    .run(py, memory_limit_bytes, cancel)
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedLatentClassEffects {
+    program: antecedent::analysis::latent_class_effects::PreparedLatentClassEffects,
+    artifact_id: String,
+    digest_bound: bool,
+}
+
+#[pyfunction]
+#[pyo3(signature = (outcome, treatment, covariates, covariate_names, config_json, artifact_id, *, digest_bound=false))]
+fn prepare_latent_class_effects(
+    py: Python<'_>,
+    outcome: PyReadonlyArray1<'_, f64>,
+    treatment: PyReadonlyArray1<'_, f64>,
+    covariates: Vec<NumericColumn<'_>>,
+    covariate_names: Vec<String>,
+    config_json: &str,
+    artifact_id: &str,
+    digest_bound: bool,
+) -> PyResult<PreparedLatentClassEffects> {
     let config: LatentClassConfigWire = parse(config_json, "config")?;
     let request = LatentClassRequestWire {
         config,
@@ -98,30 +129,52 @@ fn evaluate_latent_class_effects(
         },
     };
     let artifact_id = artifact_id.to_owned();
-    let ctx = crate::measured_inference_api::context(0, memory_limit_bytes, cancel);
-    detach_catch(py, move || match LatentClassEffects::fit_with(&request, &ctx) {
-        Ok(done) => {
-            let report = report_with_measurement(&done)?;
-            // An export over its byte budget refuses on its own: the fit is complete and its
-            // report returns with the refusal in place of the artifact.
-            let exported = if digest_bound {
-                done.export_digest_bound(&artifact_id)
-            } else {
-                done.export(&artifact_id)
-            };
-            match exported {
-                Ok(bytes) => Ok((Some(report), Some(bytes), None)),
-                Err(error) => match refusal_json(&error, "export") {
-                    Some(json) => Ok((Some(report), None, Some(json))),
-                    None => Err(failure(&error)),
-                },
+
+    let ctx = crate::execution_api::context(0);
+    let program = detach_catch(py, move || {
+        LatentClassEffects::prepare(request, &ctx).map_err(crate::py_err)
+    })?;
+    Ok(PreparedLatentClassEffects { program, artifact_id, digest_bound })
+}
+
+#[pymethods]
+impl PreparedLatentClassEffects {
+    #[pyo3(signature=(*,memory_limit_bytes=None, cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<EvaluatePayload> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
+        let artifact_id = self.artifact_id.as_str();
+        let digest_bound = self.digest_bound;
+
+        let ctx = crate::measured_inference_api::context(0, memory_limit_bytes, cancel);
+        detach_catch(py, move || match self.program.run(&ctx) {
+            Ok(done) => {
+                let report = report_with_measurement(&done)?;
+                // An export over its byte budget refuses on its own: the fit is complete and its
+                // report returns with the refusal in place of the artifact.
+                let exported = if digest_bound {
+                    done.export_digest_bound(artifact_id)
+                } else {
+                    done.export(artifact_id)
+                };
+                match exported {
+                    Ok(bytes) => Ok((Some(report), Some(bytes), None)),
+                    Err(error) => match refusal_json(&error, "export") {
+                        Some(json) => Ok((Some(report), None, Some(json))),
+                        None => Err(failure(&error)),
+                    },
+                }
             }
-        }
-        Err(error) => match refusal_json(&error, "fit") {
-            Some(json) => Ok((None, None, Some(json))),
-            None => Err(failure(&error)),
-        },
-    })
+            Err(error) => match refusal_json(&error, "fit") {
+                Some(json) => Ok((None, None, Some(json))),
+                None => Err(failure(&error)),
+            },
+        })
+    }
 }
 
 /// Consume an artifact by refitting: `(report json, refusal json)`.
@@ -172,6 +225,8 @@ fn consume_latent_class_artifact(
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedLatentClassEffects>()?;
+    m.add_function(wrap_pyfunction!(prepare_latent_class_effects, m)?)?;
     m.add_function(wrap_pyfunction!(evaluate_latent_class_effects, m)?)?;
     m.add_function(wrap_pyfunction!(consume_latent_class_artifact, m)?)
 }

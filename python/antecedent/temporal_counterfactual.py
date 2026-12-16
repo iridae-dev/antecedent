@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any, NoReturn
 
 from antecedent import _reason_details
 
-from . import _retained
+from . import _native, _retained
 from ._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
@@ -42,11 +42,9 @@ from ._native import (
     evaluate_general_temporal_counterfactual as _evaluate_general,
 )
 from ._native import (
-    evaluate_temporal_counterfactual as _evaluate_temporal,
-)
-from ._native import (
     transported_path_specific_refusal as _transported_refusal,
 )
+from ._prepared_request import PreparedRequest
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._validate import non_finite_refusal, real
@@ -59,6 +57,7 @@ if TYPE_CHECKING:
     from ._artifact_protocol import ExportedArtifact
 
 __all__ = [
+    "prepare_fixed_population",
     "AbductionReceipt",
     "ActionHistory",
     "ExecutionWork",
@@ -488,13 +487,45 @@ def temporal_fixed_population(
     ``execution_resource_limit`` and ``.execution_budget_exceeded``; the number of units has no
     fixed limit.
     """
+    return prepare_fixed_population(
+        histories,
+        plus=plus,
+        minus=minus,
+        mechanisms=mechanisms,
+        snapshot=snapshot,
+        horizon=horizon,
+        latent_confounding=latent_confounding,
+        execution=execution,
+    ).run()
+
+
+def prepare_fixed_population(
+    histories: Sequence[UnitHistory],
+    *,
+    plus: ActionHistory,
+    minus: ActionHistory,
+    mechanisms: TemporalMechanisms,
+    snapshot: str,
+    horizon: int = 2,
+    latent_confounding: bool = False,
+    execution: Execution | None = None,
+) -> PreparedRequest[TemporalCounterfactualEffect]:
+    """Bind the inputs for repeated :func:`temporal_fixed_population` calls without running the estimator."""
     request = _fixed_population_request(
         histories, plus, minus, mechanisms, snapshot, horizon, latent_confounding
     )
     execution = resolve_execution(execution)
-    report, artifact, refusal = execution._call(
-        _evaluate_temporal, request, "temporal_counterfactual", seed=execution.seed
+    program = execution._call(
+        _native.prepare_temporal_counterfactual,
+        request,
+        "temporal_counterfactual",
+        seed=execution.seed,
     )
+    return PreparedRequest(program.run, _prepared_result, execution)
+
+
+def _prepared_result(raw: Any) -> TemporalCounterfactualEffect:
+    report, artifact, refusal = raw
     raise_refusal(refusal, TemporalRefusal)
     if report is None or artifact is None:  # pragma: no cover - the native contract
         raise CausalValueError(

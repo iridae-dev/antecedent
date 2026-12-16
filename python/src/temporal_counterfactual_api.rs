@@ -79,6 +79,24 @@ fn evaluate_temporal_counterfactual(
     artifact_id: &str,
     seed: u64,
 ) -> PyResult<EvaluatePayload> {
+    prepare_temporal_counterfactual(py, request_json, artifact_id, seed)?.run(py)
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedTemporalCounterfactual {
+    program: antecedent::analysis::temporal_counterfactual::PreparedTemporalCounterfactual,
+    artifact_id: String,
+    seed: u64,
+}
+
+#[pyfunction]
+#[pyo3(signature = (request_json, artifact_id, *, seed=0))]
+fn prepare_temporal_counterfactual(
+    py: Python<'_>,
+    request_json: &str,
+    artifact_id: &str,
+    seed: u64,
+) -> PyResult<PreparedTemporalCounterfactual> {
     let request: TemporalCounterfactualRequestWire =
         serde_json::from_str(request_json).map_err(|e| {
             with_reason_code(
@@ -87,10 +105,23 @@ fn evaluate_temporal_counterfactual(
             )
         })?;
     let artifact_id = artifact_id.to_owned();
-    detach_catch(py, move || {
-        match TemporalCounterfactual::evaluate(&request, &py_execution_context(seed, 1)) {
+
+    let ctx = crate::execution_api::context(0);
+    let program = detach_catch(py, move || {
+        TemporalCounterfactual::prepare(request, &ctx).map_err(crate::py_err)
+    })?;
+    Ok(PreparedTemporalCounterfactual { program, artifact_id, seed })
+}
+
+#[pymethods]
+impl PreparedTemporalCounterfactual {
+    fn run(&self, py: Python<'_>) -> PyResult<EvaluatePayload> {
+        let artifact_id = self.artifact_id.as_str();
+        let seed = self.seed;
+
+        detach_catch(py, move || match self.program.run(&py_execution_context(seed, 1)) {
             Ok(done) => {
-                let bytes = done.export(&artifact_id).map_err(|e| failure(&e))?;
+                let bytes = done.export(artifact_id).map_err(|e| failure(&e))?;
                 let report = serde_json::to_string(&done.report())
                     .map_err(|e| crate::serialization_err(e.to_string()))?;
                 Ok((Some(report), Some(bytes), None))
@@ -99,8 +130,8 @@ fn evaluate_temporal_counterfactual(
                 Some(json) => Ok((None, None, Some(json))),
                 None => Err(failure(&error)),
             },
-        }
-    })
+        })
+    }
 }
 
 /// Consume an artifact by replaying both worlds: `(report json, refusal json)`.
@@ -398,6 +429,8 @@ impl PyTemporalExecutor {
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedTemporalCounterfactual>()?;
+    m.add_function(wrap_pyfunction!(prepare_temporal_counterfactual, m)?)?;
     m.add_class::<PyTemporalExecutor>()?;
     m.add_function(wrap_pyfunction!(evaluate_temporal_counterfactual, m)?)?;
     m.add_function(wrap_pyfunction!(consume_temporal_counterfactual_artifact, m)?)?;

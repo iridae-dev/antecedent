@@ -88,7 +88,49 @@ pub struct VectorTreatment {
     artifact: VectorTreatmentArtifact,
 }
 
+/// The immutable request and its lowered program. No numerical result is cached.
+pub struct PreparedVectorTreatment {
+    request: VectorTreatmentRequest,
+    family: crate::analysis::supplied_terminal::PreparedFamily,
+}
+
+impl PreparedVectorTreatment {
+    /// Inspect the program without fitting.
+    #[must_use]
+    pub fn lowered(&self) -> &crate::planner::lowered::LoweredProgram {
+        self.family.lowered()
+    }
+
+    /// Execute the retained request under the current support and resource limits.
+    ///
+    /// # Errors
+    /// The same scientific and operational refusals as [`VectorTreatment::evaluate_with`].
+    pub fn run(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<VectorTreatment, VectorTreatmentArtifactError> {
+        VectorTreatment::run_request(&self.request, ctx, Some(&self.family))
+    }
+}
+
 impl VectorTreatment {
+    /// Bind one request and its program identity without executing it.
+    ///
+    /// # Errors
+    /// Re-entry from a lowered dispatch, or a program that cannot be declared.
+    pub fn prepare(
+        request: VectorTreatmentRequest,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<PreparedVectorTreatment, crate::CausalError> {
+        crate::analysis::supplied_terminal::admit_compile(ctx)?;
+        let family = crate::analysis::supplied_terminal::PreparedFamily::new(
+            ProgramCell::VectorTreatmentFit,
+            "VectorTreatment::evaluate_with",
+            vector_treatment_question(&request),
+        )?;
+        Ok(PreparedVectorTreatment { request, family })
+    }
+
     /// Fit the declared treatments jointly and seal the result with its identity.
     ///
     /// # Errors
@@ -125,12 +167,23 @@ impl VectorTreatment {
         request: &VectorTreatmentRequest,
         ctx: &ExecutionContext,
     ) -> Result<Self, VectorTreatmentArtifactError> {
-        let (scoped, publication) = enter_family(
-            ctx,
-            ProgramCell::VectorTreatmentFit,
-            "VectorTreatment::evaluate_with",
-            vector_treatment_question(request),
-        )
+        Self::run_request(request, ctx, None)
+    }
+
+    fn run_request(
+        request: &VectorTreatmentRequest,
+        ctx: &ExecutionContext,
+        prepared: Option<&crate::analysis::supplied_terminal::PreparedFamily>,
+    ) -> Result<Self, VectorTreatmentArtifactError> {
+        let (scoped, publication) = match prepared {
+            Some(family) => family.enter(ctx),
+            None => enter_family(
+                ctx,
+                ProgramCell::VectorTreatmentFit,
+                "VectorTreatment::evaluate_with",
+                vector_treatment_question(request),
+            ),
+        }
         .map_err(|error| {
             VectorTreatmentArtifactError::refused(
                 error.code(),

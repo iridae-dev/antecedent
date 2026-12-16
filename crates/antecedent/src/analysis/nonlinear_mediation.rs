@@ -59,7 +59,49 @@ pub struct NonlinearMediation {
     artifact: NonlinearMediationArtifact,
 }
 
+/// The immutable request and its lowered program. No numerical result is cached.
+pub struct PreparedNonlinearMediation {
+    request: NonlinearMediationRequestWire,
+    family: crate::analysis::supplied_terminal::PreparedFamily,
+}
+
+impl PreparedNonlinearMediation {
+    /// Inspect the program without fitting.
+    #[must_use]
+    pub fn lowered(&self) -> &crate::planner::lowered::LoweredProgram {
+        self.family.lowered()
+    }
+
+    /// Execute the retained request under the current support and resource limits.
+    ///
+    /// # Errors
+    /// The same scientific and operational refusals as [`NonlinearMediation::estimate_with`].
+    pub fn run(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<NonlinearMediation, NonlinearMediationArtifactError> {
+        NonlinearMediation::run_request(&self.request, ctx, Some(&self.family))
+    }
+}
+
 impl NonlinearMediation {
+    /// Bind one request and its program identity without executing it.
+    ///
+    /// # Errors
+    /// Re-entry from a lowered dispatch, or a program that cannot be declared.
+    pub fn prepare(
+        request: NonlinearMediationRequestWire,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<PreparedNonlinearMediation, crate::CausalError> {
+        crate::analysis::supplied_terminal::admit_compile(ctx)?;
+        let family = crate::analysis::supplied_terminal::PreparedFamily::new(
+            crate::planner::lowered::ProgramCell::NonlinearMediationEstimate,
+            "NonlinearMediation::estimate_with",
+            estimate_question("antecedent.estimate.nonlinear_mediation.v2", &request),
+        )?;
+        Ok(PreparedNonlinearMediation { request, family })
+    }
+
     /// Estimate the natural effects on a declared request and seal them with their identity.
     ///
     /// # Errors
@@ -107,12 +149,23 @@ impl NonlinearMediation {
         request: &NonlinearMediationRequestWire,
         ctx: &ExecutionContext,
     ) -> Result<Self, NonlinearMediationArtifactError> {
-        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
-            ctx,
-            crate::planner::lowered::ProgramCell::NonlinearMediationEstimate,
-            "NonlinearMediation::estimate_with",
-            estimate_question("antecedent.estimate.nonlinear_mediation.v2", request),
-        )
+        Self::run_request(request, ctx, None)
+    }
+
+    fn run_request(
+        request: &NonlinearMediationRequestWire,
+        ctx: &ExecutionContext,
+        prepared: Option<&crate::analysis::supplied_terminal::PreparedFamily>,
+    ) -> Result<Self, NonlinearMediationArtifactError> {
+        let (scoped, publication) = match prepared {
+            Some(family) => family.enter(ctx),
+            None => crate::analysis::supplied_terminal::enter_family(
+                ctx,
+                crate::planner::lowered::ProgramCell::NonlinearMediationEstimate,
+                "NonlinearMediation::estimate_with",
+                estimate_question("antecedent.estimate.nonlinear_mediation.v2", request),
+            ),
+        }
         .map_err(|error| {
             NonlinearMediationArtifactError::refused(
                 error.code(),

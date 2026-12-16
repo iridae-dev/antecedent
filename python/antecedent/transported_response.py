@@ -70,13 +70,18 @@ from ._columns import coerce_fields
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._validate import choice, real, text
-from .errors import CausalTypeError, StructuredRefusal
+from .errors import CausalCancelledError, CausalTypeError, StructuredRefusal
 from .execution import Execution, resolve_execution
 from .joint_distribution import JointDistributionArtifact, ScientificQuantity
 from .outcomes import outcome_operation, require_success
 
 __all__ = [
     "ConsumedTransportedDecision",
+    "PreparedTransportedDecision",
+    "PreparedSuppliedDecision",
+    "SuppliedTransportedDecision",
+    "prepare",
+    "prepare_supplied",
     "TransportDeclaration",
     "TransportReceipt",
     "TransportedDecision",
@@ -525,9 +530,22 @@ def evaluate_transported(
             (``.uncertainty_requirement``), exclusions that leave no comparison, and any
             refusal of the decision boundary.
     """
+    from .decision import DecisionRefusal
+
+    arguments = _binding(contract, response, analysis, demand, support_policy)
+    payload = _unwrap(
+        resolve_execution(execution)._call(_native.transported_decision_evaluate, *arguments),
+        DecisionRefusal,
+    )
+    return _decision(payload, _export_handle(arguments))
+
+
+def _binding(
+    contract: Any, response: TransportedResponse, analysis: Any, demand: Demand, support_policy: Any
+) -> tuple[Any, ...]:
     from . import decision_robust
     from .composition import SupportPolicy
-    from .decision import Contract, DecisionRefusal
+    from .decision import Contract
 
     contract = require_success(contract)
     response = require_success(response)
@@ -543,18 +561,22 @@ def evaluate_transported(
     policy = SupportPolicy.require_all("supported") if support_policy is None else support_policy
     if not isinstance(policy, SupportPolicy):
         raise CausalTypeError("support_policy must be a composition.SupportPolicy")
-    payload = _unwrap(
-        resolve_execution(execution)._call(
-            _native.transported_decision_evaluate,
-            _prepared_native(analysis),
-            admissible._declaration(),
-            response._handle,
-            demand,
-            policy.unsupported,
-            policy.weakest_support,
-        ),
-        DecisionRefusal,
+    return (
+        _prepared_native(analysis),
+        admissible._declaration(),
+        response._handle,
+        demand,
+        policy.unsupported,
+        policy.weakest_support,
     )
+
+
+def _export_handle(arguments: tuple[Any, ...]) -> tuple[Any, ...]:
+    _, declaration, handle, _, unsupported, weakest = arguments
+    return declaration, handle, unsupported, weakest
+
+
+def _decision(payload: str, handle: tuple[Any, ...]) -> TransportedDecision:
     wire = json.loads(payload)
     from .composition import _supported_from_wire
 
@@ -569,13 +591,134 @@ def evaluate_transported(
         bound_identity=str(wire["bound_identity"]),
         causal_target=str(wire["causal_target"]),
         causal_identification=str(wire["causal_identification"]),
-        _handle=(
-            admissible._declaration(),
+        _handle=handle,
+    )
+
+
+def _run_checked(policy: Execution, program: Any) -> Any:
+    token = policy.cancel
+    if token is not None and token.is_cancelled():
+        raise CausalCancelledError("cancelled before transport execution")
+    result = policy._call(program.run)
+    if token is not None and token.is_cancelled():
+        raise CausalCancelledError("cancelled during transport execution")
+    return result
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class PreparedTransportedDecision:
+    """Retain the causal binding, response, support checks and decision declaration."""
+
+    _program: _native.PreparedTransportedDecision
+    _handle: tuple[Any, ...]
+    _execution: Execution
+
+    @outcome_operation
+    def run(self, *, execution: Execution | None = None) -> TransportedDecision:
+        """Re-evaluate the bound decision, including all admissibility rules."""
+        from .decision import DecisionRefusal
+
+        policy = self._execution if execution is None else resolve_execution(execution)
+        return _decision(
+            _unwrap(_run_checked(policy, self._program), DecisionRefusal), self._handle
+        )
+
+
+def prepare(
+    contract: Any,
+    response: TransportedResponse,
+    *,
+    analysis: Any,
+    demand: Demand = "expected_utility",
+    support_policy: Any = None,
+    execution: Execution | None = None,
+) -> PreparedTransportedDecision:
+    """Compile the causal binding of evaluate_transported without scoring actions."""
+    from .decision import DecisionRefusal
+
+    policy = resolve_execution(execution)
+    arguments = _binding(contract, response, analysis, demand, support_policy)
+    program = _unwrap(
+        policy._call(_native.prepare_transported_decision, *arguments), DecisionRefusal
+    )
+    return PreparedTransportedDecision(program, _export_handle(arguments), policy)
+
+
+@dataclass(frozen=True, slots=True)
+class SuppliedTransportedDecision(ScientificResult):
+    """Point-only utility under a supplied contract. No causal analysis is attested."""
+
+    decision: Any
+    receipt: TransportReceipt
+    assumptions: tuple[str, ...]
+    inference: str
+    identity: str
+
+    @property
+    def native_target_data(self) -> bool:
+        """The response was carried to the target population."""
+        return False
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class PreparedSuppliedDecision:
+    """A supplied ordinary contract and transported value, without a causal binding."""
+
+    _program: _native.PreparedTransportedPoint
+    _execution: Execution
+
+    @outcome_operation
+    def run(self, *, execution: Execution | None = None) -> SuppliedTransportedDecision:
+        """Check support and evaluate the supplied contract on the carried value."""
+        from .composition import _supported_from_wire
+        from .decision import DecisionRefusal
+
+        policy = self._execution if execution is None else resolve_execution(execution)
+        wire = json.loads(_unwrap(_run_checked(policy, self._program), DecisionRefusal))
+        return SuppliedTransportedDecision(
+            _supported_from_wire(wire["decision"]),
+            TransportReceipt._from_wire(wire["receipt"]),
+            tuple(wire["assumptions"]),
+            wire["inference"],
+            wire["identity"],
+        )
+
+
+def prepare_supplied(
+    contract: Any,
+    response: TransportedResponse,
+    *,
+    demand: Demand = "expected_utility",
+    support_policy: Any = None,
+    execution: Execution | None = None,
+) -> PreparedSuppliedDecision:
+    """Compile an ordinary supplied contract only. Use prepare for a bound analysis or admissibility rules."""
+    from .composition import SupportPolicy
+    from .decision import Contract, DecisionRefusal
+
+    contract = require_success(contract)
+    response = require_success(response)
+    if not isinstance(contract, Contract):
+        raise CausalTypeError("a supplied decision requires an ordinary decision.Contract")
+    if not isinstance(response, TransportedResponse):
+        raise CausalTypeError("response must be a TransportedResponse")
+    choice(demand, "demand", _DEMANDS)
+    policy = SupportPolicy.require_all("supported") if support_policy is None else support_policy
+    if not isinstance(policy, SupportPolicy):
+        raise CausalTypeError("support_policy must be a composition.SupportPolicy")
+    context = resolve_execution(execution)
+    program = _unwrap(
+        context._call(
+            _native.prepare_transported_point,
+            json.dumps(contract._wire()),
             response._handle,
+            demand,
             policy.unsupported,
             policy.weakest_support,
         ),
+        DecisionRefusal,
     )
+    return PreparedSuppliedDecision(program, context)
 
 
 @dataclass(frozen=True, slots=True)

@@ -93,7 +93,43 @@ fn evaluate_categorical_treatment(
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<EvaluatePayload> {
-    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    prepare_categorical_treatment(
+        py,
+        outcome,
+        adjustment_columns,
+        levels,
+        declaration_json,
+        artifact_id,
+        sampling_weights,
+        cluster,
+        serial_lag,
+    )?
+    .run(py, memory_bytes, cancel)
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedCategoricalTreatment {
+    program: antecedent::analysis::categorical_treatment::PreparedCategoricalTreatment,
+    artifact_id: String,
+    posterior: Option<CategoricalPosteriorDeclaration>,
+}
+
+#[pyfunction]
+#[pyo3(signature = (outcome, adjustment_columns, levels, declaration_json, artifact_id, *, sampling_weights=None, cluster=None, serial_lag=None))]
+#[allow(clippy::too_many_arguments, reason = "the rows, their declarations and the artifact id")]
+fn prepare_categorical_treatment(
+    py: Python<'_>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] outcome: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::columns)] adjustment_columns: Vec<Vec<f64>>,
+    levels: Vec<String>,
+    declaration_json: &str,
+    artifact_id: &str,
+    #[pyo3(from_py_with = crate::float_buffers::optional_values)] sampling_weights: Option<
+        Vec<f64>,
+    >,
+    cluster: Option<Vec<u32>>,
+    serial_lag: Option<u64>,
+) -> PyResult<PreparedCategoricalTreatment> {
     check_size(declaration_json)?;
     let declared: Declaration = serde_json::from_str(declaration_json)
         .map_err(|e| value_err(format!("categorical_treatment.invalid_request: {e}")))?;
@@ -120,35 +156,53 @@ fn evaluate_categorical_treatment(
     };
     let artifact_id = artifact_id.to_owned();
     let rows = CategoricalRowsRequest { sampling_weights, cluster, serial_lag };
-    detach_catch(py, move || {
-        let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
-        let fitted = if rows.is_plain() {
-            CategoricalTreatment::evaluate_with(&request, &ctx)
-        } else {
-            CategoricalTreatment::evaluate_declared(&request, &rows, &ctx)
-        };
-        match fitted.and_then(|done| match &posterior {
-            Some(declaration) => done.with_posterior(declaration),
-            None => Ok(done),
-        }) {
-            Ok(done) => {
-                let report = report_with_measurement(&done)?;
-                // An export over its byte budget refuses on its own: the fit is complete and its
-                // report returns with the refusal in place of the artifact.
-                match done.export(&artifact_id) {
-                    Ok(bytes) => Ok((Some(report), Some(bytes), None)),
-                    Err(error) => match refusal_json(&error, "export") {
-                        Some(json) => Ok((Some(report), None, Some(json))),
-                        None => Err(failure(&error)),
-                    },
+
+    let ctx = crate::execution_api::context(0);
+    let program = detach_catch(py, move || {
+        CategoricalTreatment::prepare(request, rows, &ctx).map_err(crate::py_err)
+    })?;
+    Ok(PreparedCategoricalTreatment { program, artifact_id, posterior })
+}
+
+#[pymethods]
+impl PreparedCategoricalTreatment {
+    #[pyo3(signature=(*,memory_bytes=None, cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<EvaluatePayload> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+        let artifact_id = self.artifact_id.as_str();
+        let posterior = &self.posterior;
+
+        detach_catch(py, move || {
+            let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
+            let fitted = self.program.run(&ctx);
+            match fitted.and_then(|done| match posterior {
+                Some(declaration) => done.with_posterior(declaration),
+                None => Ok(done),
+            }) {
+                Ok(done) => {
+                    let report = report_with_measurement(&done)?;
+                    // An export over its byte budget refuses on its own: the fit is complete and its
+                    // report returns with the refusal in place of the artifact.
+                    match done.export(artifact_id) {
+                        Ok(bytes) => Ok((Some(report), Some(bytes), None)),
+                        Err(error) => match refusal_json(&error, "export") {
+                            Some(json) => Ok((Some(report), None, Some(json))),
+                            None => Err(failure(&error)),
+                        },
+                    }
                 }
+                Err(error) => match refusal_json(&error, "fit") {
+                    Some(json) => Ok((None, None, Some(json))),
+                    None => Err(failure(&error)),
+                },
             }
-            Err(error) => match refusal_json(&error, "fit") {
-                Some(json) => Ok((None, None, Some(json))),
-                None => Err(failure(&error)),
-            },
-        }
-    })
+        })
+    }
 }
 
 /// Consume an artifact by recomputation: `(report json, refusal json)`.
@@ -193,6 +247,8 @@ fn consume_categorical_treatment_artifact(
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedCategoricalTreatment>()?;
+    m.add_function(wrap_pyfunction!(prepare_categorical_treatment, m)?)?;
     m.add_function(wrap_pyfunction!(evaluate_categorical_treatment, m)?)?;
     m.add_function(wrap_pyfunction!(consume_categorical_treatment_artifact, m)?)?;
     Ok(())

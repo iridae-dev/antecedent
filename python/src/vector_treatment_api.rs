@@ -87,6 +87,32 @@ fn evaluate_vector_treatment(
     declaration_json: &str,
     artifact_id: &str,
 ) -> PyResult<EvaluatePayload> {
+    prepare_vector_treatment(
+        py,
+        outcome,
+        adjustment_columns,
+        treatment_columns,
+        declaration_json,
+        artifact_id,
+    )?
+    .run(py)
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedVectorTreatment {
+    program: antecedent::analysis::vector_treatment::PreparedVectorTreatment,
+    artifact_id: String,
+}
+
+#[pyfunction]
+fn prepare_vector_treatment(
+    py: Python<'_>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] outcome: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::columns)] adjustment_columns: Vec<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::columns)] treatment_columns: Vec<Vec<f64>>,
+    declaration_json: &str,
+    artifact_id: &str,
+) -> PyResult<PreparedVectorTreatment> {
     check_size(declaration_json)?;
     let declared: Declaration = serde_json::from_str(declaration_json)
         .map_err(|e| value_err(format!("vector_treatment.invalid_request: {e}")))?;
@@ -122,26 +148,39 @@ fn evaluate_vector_treatment(
         contrasts: declared.contrasts,
     };
     let artifact_id = artifact_id.to_owned();
-    // Built on the calling thread: the Execution's policy is thread-local.
+
     let ctx = crate::execution_api::context(0);
-    detach_catch(py, move || match VectorTreatment::evaluate_with(&request, &ctx) {
-        Ok(done) => {
-            let report = report_with_measurement(&done)?;
-            // An export over its byte budget refuses on its own: the fit is complete and its
-            // report returns with the refusal in place of the artifact.
-            match done.export(&artifact_id) {
-                Ok(bytes) => Ok((Some(report), Some(bytes), None)),
-                Err(error) => match refusal_json(&error, "export") {
-                    Some(json) => Ok((Some(report), None, Some(json))),
-                    None => Err(failure(&error)),
-                },
+    let program =
+        detach_catch(py, move || VectorTreatment::prepare(request, &ctx).map_err(crate::py_err))?;
+    Ok(PreparedVectorTreatment { program, artifact_id })
+}
+
+#[pymethods]
+impl PreparedVectorTreatment {
+    fn run(&self, py: Python<'_>) -> PyResult<EvaluatePayload> {
+        let artifact_id = self.artifact_id.as_str();
+
+        // Built on the calling thread: the Execution's policy is thread-local.
+        let ctx = crate::execution_api::context(0);
+        detach_catch(py, move || match self.program.run(&ctx) {
+            Ok(done) => {
+                let report = report_with_measurement(&done)?;
+                // An export over its byte budget refuses on its own: the fit is complete and its
+                // report returns with the refusal in place of the artifact.
+                match done.export(artifact_id) {
+                    Ok(bytes) => Ok((Some(report), Some(bytes), None)),
+                    Err(error) => match refusal_json(&error, "export") {
+                        Some(json) => Ok((Some(report), None, Some(json))),
+                        None => Err(failure(&error)),
+                    },
+                }
             }
-        }
-        Err(error) => match refusal_json(&error, "fit") {
-            Some(json) => Ok((None, None, Some(json))),
-            None => Err(failure(&error)),
-        },
-    })
+            Err(error) => match refusal_json(&error, "fit") {
+                Some(json) => Ok((None, None, Some(json))),
+                None => Err(failure(&error)),
+            },
+        })
+    }
 }
 
 /// Consume an artifact by recomputation: `(report json, refusal json)`.
@@ -186,6 +225,8 @@ fn consume_vector_treatment_artifact(
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedVectorTreatment>()?;
+    m.add_function(wrap_pyfunction!(prepare_vector_treatment, m)?)?;
     m.add_function(wrap_pyfunction!(evaluate_vector_treatment, m)?)?;
     m.add_function(wrap_pyfunction!(consume_vector_treatment_artifact, m)?)
 }

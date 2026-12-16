@@ -58,7 +58,49 @@ fn fit_question(request: &LatentClassRequestWire) -> [u8; 32] {
     d.finish()
 }
 
+/// The immutable request and its lowered program. No numerical result is cached.
+pub struct PreparedLatentClassEffects {
+    request: LatentClassRequestWire,
+    family: crate::analysis::supplied_terminal::PreparedFamily,
+}
+
+impl PreparedLatentClassEffects {
+    /// Inspect the program without fitting.
+    #[must_use]
+    pub fn lowered(&self) -> &crate::planner::lowered::LoweredProgram {
+        self.family.lowered()
+    }
+
+    /// Execute the retained request under the current support and resource limits.
+    ///
+    /// # Errors
+    /// The same scientific and operational refusals as [`LatentClassEffects::fit_with`].
+    pub fn run(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<LatentClassEffects, LatentClassArtifactError> {
+        LatentClassEffects::run_request(&self.request, ctx, Some(&self.family))
+    }
+}
+
 impl LatentClassEffects {
+    /// Bind one request and its program identity without executing it.
+    ///
+    /// # Errors
+    /// Re-entry from a lowered dispatch, or a program that cannot be declared.
+    pub fn prepare(
+        request: LatentClassRequestWire,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<PreparedLatentClassEffects, crate::CausalError> {
+        crate::analysis::supplied_terminal::admit_compile(ctx)?;
+        let family = crate::analysis::supplied_terminal::PreparedFamily::new(
+            ProgramCell::LatentClassEffects,
+            "LatentClassEffects::fit_with",
+            fit_question(&request),
+        )?;
+        Ok(PreparedLatentClassEffects { request, family })
+    }
+
     /// Fit the mixture on a declared request and seal the answer with its identity.
     ///
     /// # Errors
@@ -95,12 +137,23 @@ impl LatentClassEffects {
         request: &LatentClassRequestWire,
         ctx: &ExecutionContext,
     ) -> Result<Self, LatentClassArtifactError> {
-        let (scoped, publication) = enter_family(
-            ctx,
-            ProgramCell::LatentClassEffects,
-            "LatentClassEffects::fit_with",
-            fit_question(request),
-        )
+        Self::run_request(request, ctx, None)
+    }
+
+    fn run_request(
+        request: &LatentClassRequestWire,
+        ctx: &ExecutionContext,
+        prepared: Option<&crate::analysis::supplied_terminal::PreparedFamily>,
+    ) -> Result<Self, LatentClassArtifactError> {
+        let (scoped, publication) = match prepared {
+            Some(family) => family.enter(ctx),
+            None => enter_family(
+                ctx,
+                ProgramCell::LatentClassEffects,
+                "LatentClassEffects::fit_with",
+                fit_question(request),
+            ),
+        }
         .map_err(|error| {
             LatentClassArtifactError::refused(
                 error.code(),

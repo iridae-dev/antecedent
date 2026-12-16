@@ -56,16 +56,24 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
+from . import _native
 from ._deprecation import fields_deprecated
-from ._native import evaluate_multi_level_treatment as _evaluate
+from ._prepared_request import PreparedRequest
 from .errors import CausalTypeError, CausalValueError
-from .execution import Execution, native_controls, resolve_execution
+from .execution import Execution, resolve_execution
 from .measurement import Measurement, measurement_of
 
 if TYPE_CHECKING:
     from ._native import CalibrationStatus
 
-__all__ = ["LevelMean", "LevelRows", "MultiLevelEffect", "MultiLevelInterval", "multi_level_effect"]
+__all__ = [
+    "prepare",
+    "LevelMean",
+    "LevelRows",
+    "MultiLevelEffect",
+    "MultiLevelInterval",
+    "multi_level_effect",
+]
 
 MultiLevelTargetName = Literal["pairwise_subpopulation", "full_population"]
 _TARGETS = ("pairwise_subpopulation", "full_population")
@@ -215,6 +223,32 @@ def multi_level_effect(
         CausalUnsupportedError: A refusal with a registered ``reason_code`` such as
             ``treatment_level_undeclared`` or ``arm_not_populated``.
     """
+    return prepare(
+        outcome,
+        treatment,
+        active=active,
+        control=control,
+        target=target,
+        levels=levels,
+        adjust=adjust,
+        folds=folds,
+        execution=execution,
+    ).run()
+
+
+def prepare(
+    outcome: Sequence[float],
+    treatment: Sequence[float],
+    *,
+    active: float,
+    control: float,
+    target: MultiLevelTargetName,
+    levels: Sequence[float] | None = None,
+    adjust: Mapping[str, Sequence[float]] | None = None,
+    folds: int | None = None,
+    execution: Execution | None = None,
+) -> PreparedRequest[MultiLevelEffect]:
+    """Bind the inputs for repeated :func:`multi_level_effect` calls without running the estimator."""
     execution = resolve_execution(execution)
     if target not in _TARGETS:
         raise CausalValueError(f"target must be one of {_TARGETS}, got {target!r}")
@@ -231,16 +265,19 @@ def multi_level_effect(
     if folds is not None:
         declaration["folds"] = int(folds)
     adjustment = dict(adjust or {})
-    report = json.loads(
-        _evaluate(
-            _column(outcome, "outcome"),
-            _column(treatment, "treatment"),
-            list(adjustment),
-            [_column(values, f"adjust[{name!r}]") for name, values in adjustment.items()],
-            json.dumps(declaration),
-            **native_controls(execution, memory="memory_bytes", cancel="cancel"),
-        )
+    program = execution._call(
+        _native.prepare_multi_level_treatment,
+        _column(outcome, "outcome"),
+        _column(treatment, "treatment"),
+        list(adjustment),
+        [_column(values, f"adjust[{name!r}]") for name, values in adjustment.items()],
+        json.dumps(declaration),
     )
+    return PreparedRequest(program.run, _prepared_result, execution, _memory="memory_bytes")
+
+
+def _prepared_result(raw: Any) -> MultiLevelEffect:
+    report = json.loads(raw)
     return MultiLevelEffect(
         target=report["target"],
         target_population=report["target_population"],

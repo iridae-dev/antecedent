@@ -53,7 +53,7 @@ import numpy as np
 
 from antecedent import _reason_details
 
-from . import _retained
+from . import _native, _retained
 from ._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
@@ -65,7 +65,7 @@ from ._columns import coerce_fields
 from ._defaults import METHOD
 from ._deprecation import fields_deprecated
 from ._native import consume_nonlinear_mediation_artifact as _consume
-from ._native import evaluate_nonlinear_mediation as _evaluate
+from ._prepared_request import PreparedRequest
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._validate import count, non_finite_refusal, real
@@ -77,6 +77,7 @@ if TYPE_CHECKING:
     from ._artifact_protocol import ExportedArtifact
 
 __all__ = [
+    "prepare",
     "DEFAULT_SEED",
     "MediationBootstrap",
     "MediationEffects",
@@ -567,6 +568,44 @@ def mediation_effects(
     overlap (``nonlinear_mediation.overlap``), an integration error above tolerance
     (``nonlinear_mediation.integration_error``) and degenerate or rank-deficient models.
     """
+    return prepare(
+        treatment,
+        mediator,
+        outcome,
+        covariates,
+        premises=premises,
+        estimand=estimand,
+        outcome_degree=outcome_degree,
+        quadrature_nodes=quadrature_nodes,
+        integration_tolerance=integration_tolerance,
+        min_arm_count=min_arm_count,
+        max_support_violation=max_support_violation,
+        bootstrap_replicates=bootstrap_replicates,
+        seed=seed,
+        data_binding=data_binding,
+        execution=execution,
+    ).run()
+
+
+def prepare(
+    treatment: Any,
+    mediator: Any,
+    outcome: Any,
+    covariates: Any = None,
+    *,
+    premises: MediationPremises,
+    estimand: MediationEstimand | str = MediationEstimand.NATURAL_EFFECTS,
+    outcome_degree: int = 2,
+    quadrature_nodes: int = 16,
+    integration_tolerance: float = 1e-6,
+    min_arm_count: int = 10,
+    max_support_violation: float = 0.25,
+    bootstrap_replicates: int = METHOD["nonlinear_mediation"]["bootstrap_replicates"],
+    seed: int = DEFAULT_SEED,
+    data_binding: Literal["embedded", "digest"] = "embedded",
+    execution: Execution | None = None,
+) -> PreparedRequest[MediationEffects]:
+    """Bind the inputs for repeated :func:`mediation_effects` calls without running the estimator."""
     if not isinstance(premises, MediationPremises):
         raise CausalTypeError("premises must be a MediationPremises declaration")
     try:
@@ -596,8 +635,8 @@ def mediation_effects(
         "seed": _seed(seed),
     }
     execution = resolve_execution(execution)
-    report, artifact, refusal = execution._call(
-        _evaluate,
+    program = execution._call(
+        _native.prepare_nonlinear_mediation,
         a,
         m,
         y,
@@ -608,6 +647,11 @@ def mediation_effects(
         "nonlinear_mediation",
         digest_bound=data_binding == "digest",
     )
+    return PreparedRequest(program.run, _prepared_result, execution)
+
+
+def _prepared_result(raw: Any) -> MediationEffects:
+    report, artifact, refusal = raw
     if report is not None and artifact is None and refusal is not None:
         return _result(report, None, refusal)  # the export was refused; the estimate stands
     raise_refusal(refusal, MediationRefusal)

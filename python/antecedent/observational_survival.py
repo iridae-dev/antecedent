@@ -50,13 +50,15 @@ from typing import Any, Literal
 
 import numpy as np
 
+from . import _native
 from ._deprecation import fields_deprecated
-from ._native import evaluate_observational_survival as _evaluate
+from ._prepared_request import PreparedRequest
 from .errors import CausalTypeError, CausalValueError
-from .execution import Execution, native_controls, resolve_execution
+from .execution import Execution, resolve_execution
 from .measurement import Measurement, measurement_of
 
 __all__ = [
+    "prepare",
     "ArmSurvival",
     "ObservationalSurvivalEffect",
     "SurvivalContrast",
@@ -216,6 +218,38 @@ def survival_effect(
             ``required_option_missing`` (no horizon or censoring assumption),
             ``positivity_violated`` or ``treatment_level_undeclared``.
     """
+    return prepare(
+        duration,
+        event,
+        treatment,
+        active=active,
+        control=control,
+        horizon=horizon,
+        censoring=censoring,
+        adjust=adjust,
+        folds=folds,
+        min_propensity=min_propensity,
+        min_censoring_survival=min_censoring_survival,
+        execution=execution,
+    ).run()
+
+
+def prepare(
+    duration: Sequence[float],
+    event: Sequence[float],
+    treatment: Sequence[float],
+    *,
+    active: float,
+    control: float,
+    horizon: float | None = None,
+    censoring: CensoringName | None = None,
+    adjust: Mapping[str, Sequence[float]] | None = None,
+    folds: int | None = None,
+    min_propensity: float | None = None,
+    min_censoring_survival: float | None = None,
+    execution: Execution | None = None,
+) -> PreparedRequest[ObservationalSurvivalEffect]:
+    """Bind the inputs for repeated :func:`survival_effect` calls without running the estimator."""
     execution = resolve_execution(execution)
     declaration: dict[str, Any] = {
         "active": float(active),
@@ -233,17 +267,20 @@ def survival_effect(
     if min_censoring_survival is not None:
         declaration["min_censoring_survival"] = float(min_censoring_survival)
     adjustment = dict(adjust or {})
-    report = json.loads(
-        _evaluate(
-            _column(duration, "duration"),
-            _column(event, "event"),
-            _column(treatment, "treatment"),
-            list(adjustment),
-            [_column(values, f"adjust[{name!r}]") for name, values in adjustment.items()],
-            json.dumps(declaration),
-            **native_controls(execution, memory="memory_bytes", cancel="cancel"),
-        )
+    program = execution._call(
+        _native.prepare_observational_survival,
+        _column(duration, "duration"),
+        _column(event, "event"),
+        _column(treatment, "treatment"),
+        list(adjustment),
+        [_column(values, f"adjust[{name!r}]") for name, values in adjustment.items()],
+        json.dumps(declaration),
     )
+    return PreparedRequest(program.run, _prepared_result, execution, _memory="memory_bytes")
+
+
+def _prepared_result(raw: Any) -> ObservationalSurvivalEffect:
+    report = json.loads(raw)
     return ObservationalSurvivalEffect(
         horizon=report["horizon"],
         censoring=report["censoring"],

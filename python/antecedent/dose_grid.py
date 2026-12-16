@@ -75,7 +75,7 @@ import numpy as np
 
 from antecedent import _reason_details
 
-from . import _retained
+from . import _native, _retained
 from ._artifact_protocol import (
     ExportedArtifact,
     artifact_export,
@@ -90,12 +90,15 @@ from ._native import evaluate_dose_grid_bias_aware_compiled as _evaluate_bias_aw
 from ._native import evaluate_dose_grid_functional as _evaluate
 from ._native import evaluate_dose_grid_posterior as _evaluate_posterior
 from ._posterior_row import PosteriorRowEstimate
+from ._prepared_request import PreparedRequest
 from ._refusal import raise_refusal
 from ._validate import real
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
 from .execution import Execution, resolve_execution
 
 __all__ = [
+    "prepare_quadratic",
+    "prepare",
     "DoseGridPosteriorResult",
     "DoseBiasAware",
     "DoseClaims",
@@ -624,7 +627,10 @@ def _result(report_json: str, artifact: bytes) -> DoseFunctionalResult:
     )
 
 
-def _dose_functional(
+_GridArguments = tuple[str, np.ndarray, np.ndarray, dict[str, Any]]
+
+
+def _grid_arguments(
     dose: Sequence[float] | np.ndarray,
     outcome: Sequence[float] | np.ndarray,
     *,
@@ -643,10 +649,7 @@ def _dose_functional(
     sampling_weights: Sequence[float] | np.ndarray | None = None,
     cluster: Sequence[Any] | np.ndarray | None = None,
     serial_lag: int | None = None,
-    threads: int | None = None,
-    max_bytes: int | None = None,
-    cancel: Any = None,
-) -> DoseFunctionalResult:
+) -> _GridArguments:
     """Estimate one named functional of a randomized-dose response curve.
 
     ``dose`` and ``outcome`` are aligned finite rows (independent unless ``sampling_weights``,
@@ -726,17 +729,49 @@ def _dose_functional(
             "band_seed": band_seed,
         }
     dose_column = _column(dose, "dose")
-    # A bias-aware row runs through its compiled program (DoseGridBiasAware).
-    evaluate = _evaluate if curvature_bound is None else _evaluate_bias_aware
-    report, artifact, refusal = evaluate(
+    return (
         json.dumps(request, allow_nan=False),
         dose_column,
         _column(outcome, "outcome"),
-        **_declared_arguments(len(dose_column), sampling_weights, cluster, serial_lag),
-        threads=threads,
-        max_bytes=max_bytes,
-        cancel=cancel,
+        _declared_arguments(len(dose_column), sampling_weights, cluster, serial_lag),
     )
+
+
+def _dose_functional(
+    dose: Sequence[float] | np.ndarray,
+    outcome: Sequence[float] | np.ndarray,
+    *,
+    threads: int | None = None,
+    max_bytes: int | None = None,
+    cancel: Any = None,
+    **options: Any,
+) -> DoseFunctionalResult:
+    request, doses, outcomes, rows = _grid_arguments(dose, outcome, **options)
+    evaluate = _evaluate_bias_aware if options.get("curvature_bound") is not None else _evaluate
+    return _prepared_result(
+        evaluate(
+            request, doses, outcomes, **rows, threads=threads, max_bytes=max_bytes, cancel=cancel
+        )
+    )
+
+
+def _prepare_grid(
+    args: _GridArguments, execution: Execution
+) -> PreparedRequest[DoseFunctionalResult]:
+    request, dose, outcome, rows = args
+    program, refusal = execution._call(
+        _native.prepare_dose_grid_functional, request, dose, outcome, **rows
+    )
+    raise_refusal(refusal, DoseGridRefusal)
+    if program is None:  # pragma: no cover
+        raise CausalValueError("native dose-grid preparation returned no program")
+    return PreparedRequest(
+        program.run, _prepared_result, execution, _memory="max_bytes", _pass_parallelism=True
+    )
+
+
+def _prepared_result(raw: Any) -> DoseFunctionalResult:
+    report, artifact, refusal = raw
     raise_refusal(refusal, DoseGridRefusal)
     if report is None or artifact is None:  # pragma: no cover - the native contract
         raise CausalValueError("the native dose-grid row returned neither a result nor a refusal")
@@ -795,6 +830,49 @@ def dose_functional(
     )
 
 
+def prepare(
+    dose: Sequence[float] | np.ndarray,
+    outcome: Sequence[float] | np.ndarray,
+    *,
+    bandwidth: float,
+    bandwidth_range: tuple[float, float],
+    functional: Functional = "level",
+    grid: Sequence[float] | None = None,
+    contrast: tuple[float, float] | None = None,
+    minimum_local_ess: float = DEFAULT_MINIMUM_LOCAL_ESS,
+    claims: DoseClaims | None = None,
+    design: Design = "randomized_dose",
+    curvature_bound: float | None = None,
+    band_replicates: int = METHOD["dose_grid"]["band_replicates"],
+    band_seed: int = METHOD["dose_grid"]["band_seed"],
+    sampling_weights: Sequence[float] | np.ndarray | None = None,
+    cluster: Sequence[Any] | np.ndarray | None = None,
+    serial_lag: int | None = None,
+    execution: Execution | None = None,
+) -> PreparedRequest[DoseFunctionalResult]:
+    """Bind the inputs for repeated :func:`dose_functional` calls without running the estimator."""
+    execution = resolve_execution(execution)
+    args = _grid_arguments(
+        dose,
+        outcome,
+        bandwidth=bandwidth,
+        bandwidth_range=bandwidth_range,
+        functional=functional,
+        grid=grid,
+        contrast=contrast,
+        minimum_local_ess=minimum_local_ess,
+        claims=claims,
+        design=design,
+        curvature_bound=curvature_bound,
+        band_replicates=band_replicates,
+        band_seed=band_seed,
+        sampling_weights=sampling_weights,
+        cluster=cluster,
+        serial_lag=serial_lag,
+    )
+    return _prepare_grid(args, execution)
+
+
 def quadratic_dose_functional(
     dose: Sequence[float] | np.ndarray,
     outcome: Sequence[float] | np.ndarray,
@@ -842,6 +920,44 @@ def quadratic_dose_functional(
         cancel=execution.cancel,
         quadratic_mean=True,
     )
+
+
+def prepare_quadratic(
+    dose: Sequence[float] | np.ndarray,
+    outcome: Sequence[float] | np.ndarray,
+    *,
+    bandwidth: float,
+    bandwidth_range: tuple[float, float],
+    functional: Functional = "level",
+    grid: Sequence[float] | None = None,
+    contrast: tuple[float, float] | None = None,
+    minimum_local_ess: float = DEFAULT_MINIMUM_LOCAL_ESS,
+    claims: DoseClaims | None = None,
+    design: Design = "randomized_dose",
+    sampling_weights: Sequence[float] | np.ndarray | None = None,
+    cluster: Sequence[Any] | np.ndarray | None = None,
+    serial_lag: int | None = None,
+    execution: Execution | None = None,
+) -> PreparedRequest[DoseFunctionalResult]:
+    """Bind the inputs for repeated :func:`quadratic_dose_functional` calls without running the estimator."""
+    execution = resolve_execution(execution)
+    args = _grid_arguments(
+        dose,
+        outcome,
+        bandwidth=bandwidth,
+        bandwidth_range=bandwidth_range,
+        functional=functional,
+        grid=grid,
+        contrast=contrast,
+        minimum_local_ess=minimum_local_ess,
+        claims=claims,
+        design=design,
+        sampling_weights=sampling_weights,
+        cluster=cluster,
+        serial_lag=serial_lag,
+        quadratic_mean=True,
+    )
+    return _prepare_grid(args, execution)
 
 
 def dose_support_table(

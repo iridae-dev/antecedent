@@ -102,7 +102,49 @@ pub struct TemporalCounterfactual {
     artifact: TemporalCounterfactualArtifact,
 }
 
+/// The immutable request and its lowered program. No numerical result is cached.
+pub struct PreparedTemporalCounterfactual {
+    request: TemporalCounterfactualRequestWire,
+    family: crate::analysis::supplied_terminal::PreparedFamily,
+}
+
+impl PreparedTemporalCounterfactual {
+    /// Inspect the program without fitting.
+    #[must_use]
+    pub fn lowered(&self) -> &crate::planner::lowered::LoweredProgram {
+        self.family.lowered()
+    }
+
+    /// Execute the retained request under the current support and resource limits.
+    ///
+    /// # Errors
+    /// The same scientific and operational refusals as [`TemporalCounterfactual::evaluate`].
+    pub fn run(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<TemporalCounterfactual, TemporalCounterfactualArtifactError> {
+        TemporalCounterfactual::run_request(&self.request, ctx, Some(&self.family))
+    }
+}
+
 impl TemporalCounterfactual {
+    /// Bind one request and its program identity without executing it.
+    ///
+    /// # Errors
+    /// Re-entry from a lowered dispatch, or a program that cannot be declared.
+    pub fn prepare(
+        request: TemporalCounterfactualRequestWire,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<PreparedTemporalCounterfactual, crate::CausalError> {
+        crate::analysis::supplied_terminal::admit_compile(ctx)?;
+        let family = crate::analysis::supplied_terminal::PreparedFamily::new(
+            ProgramCell::TemporalFixedPopulation,
+            "TemporalCounterfactual::evaluate",
+            request_question("antecedent.temporal_fixed_population.v2", &request),
+        )?;
+        Ok(PreparedTemporalCounterfactual { request, family })
+    }
+
     /// Abduce each unit once, replay both action histories against that history, and seal the
     /// answer with its shared-abduction receipt.
     ///
@@ -118,12 +160,23 @@ impl TemporalCounterfactual {
         request: &TemporalCounterfactualRequestWire,
         ctx: &ExecutionContext,
     ) -> Result<Self, TemporalCounterfactualArtifactError> {
-        let (scoped, publication) = enter_family(
-            ctx,
-            ProgramCell::TemporalFixedPopulation,
-            "TemporalCounterfactual::evaluate",
-            request_question("antecedent.temporal_fixed_population.v2", request),
-        )
+        Self::run_request(request, ctx, None)
+    }
+
+    fn run_request(
+        request: &TemporalCounterfactualRequestWire,
+        ctx: &ExecutionContext,
+        prepared: Option<&crate::analysis::supplied_terminal::PreparedFamily>,
+    ) -> Result<Self, TemporalCounterfactualArtifactError> {
+        let (scoped, publication) = match prepared {
+            Some(family) => family.enter(ctx),
+            None => enter_family(
+                ctx,
+                ProgramCell::TemporalFixedPopulation,
+                "TemporalCounterfactual::evaluate",
+                request_question("antecedent.temporal_fixed_population.v2", request),
+            ),
+        }
         .map_err(|error| {
             TemporalCounterfactualArtifactError::Refused(Box::new(RefusalWire {
                 code: error.code().to_owned(),

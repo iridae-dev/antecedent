@@ -9,12 +9,15 @@
 
 use antecedent::analysis::cohort_decision::{CohortExpectation, consume_cohort_decision_source};
 use antecedent::analysis::input_decision_programs::{
-    TerminalError, compile_bound_transported_decision,
+    CompiledBoundTransportedDecision, CompiledTransportedDecision, TerminalError,
+    compile_bound_transported_decision, compile_transported_decision,
 };
 use antecedent::analysis::inverse_sources::{
     TransportDeclaration, TransportedResponse, TransportedRoute, TransportedValue,
 };
-use antecedent::analysis::transport_assumption_program::compile_transport_assumption_range;
+use antecedent::analysis::transport_assumption_program::{
+    CompiledTransportAssumptionRange, compile_transport_assumption_range,
+};
 use antecedent::analysis::transport_sensitivity::{
     TransportRoute, TransportSensitivityEntryRefusal, TransportSensitivityRequest, ViolationFamily,
     transport_sensitivity_spec,
@@ -250,15 +253,35 @@ fn transported_decision_evaluate(
     unsupported: &str,
     weakest_support: &str,
 ) -> PyResult<Refused<String>> {
+    match prepare_transported_decision(
+        prepared,
+        declaration_json,
+        response,
+        demand,
+        unsupported,
+        weakest_support,
+    )? {
+        (Some(bound), _) => bound.run(),
+        (None, error) => Ok((None, error)),
+    }
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedTransportedDecision(CompiledBoundTransportedDecision);
+
+#[pyfunction]
+fn prepare_transported_decision(
+    prepared: PyRef<'_, PyPreparedAnalysis>,
+    declaration_json: &str,
+    response: PyRef<'_, TransportedResponseHandle>,
+    demand: &str,
+    unsupported: &str,
+    weakest_support: &str,
+) -> PyResult<Refused<PreparedTransportedDecision>> {
     crate::catch_ffi(|| {
         check_size(declaration_json, "decision declaration")?;
         let demand = parse_demand(demand)?;
-        let policy = SupportPolicy {
-            unsupported: parse_unsupported(unsupported)?,
-            weakest_support: SupportStatus::from_name(weakest_support).ok_or_else(|| {
-                crate::value_err(format!("unknown support status {weakest_support:?}"))
-            })?,
-        };
+        let policy = support_policy_of(unsupported, weakest_support)?;
         let admissible = match admissible_contract_from_json_refusal_within(
             declaration_json,
             &crate::transport_common::execution_context(0, None, None),
@@ -275,35 +298,102 @@ fn transported_decision_evaluate(
         let program =
             compile_bound_transported_decision(bound, response.inner.clone(), demand, policy, &ctx)
                 .map_err(crate::py_err)?;
-        Ok(match program.execute(&ctx) {
-            Ok(decided) => {
-                let receipt = serde_json::to_value(decided.receipt())
-                    .map_err(|error| crate::serialization_err(error.to_string()))?;
-                let inner = decided.decision();
-                let inspection = decided.inspect();
-                (
-                    Some(
-                        json!({
-                            "decision": crate::composition_api::supported_json(&inner.decision),
-                            "receipt": receipt,
-                            "assumptions": inner.assumptions,
-                            "inference": inner.inference,
-                            "native_target_data": inspection.native_target_data,
-                            "identity": decided.identity(),
-                            "decision_identity": inner.identity,
-                            "bound_identity": decided.bound_identity(),
-                            "causal_target": decided.causal_target(),
-                            "causal_identification": decided.causal_identification(),
-                        })
-                        .to_string(),
-                    ),
-                    None,
-                )
-            }
-            Err(TerminalError::Kernel(refusal)) => (None, Some(external_refusal_json(&refusal))),
-            Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
-        })
+        Ok((Some(PreparedTransportedDecision(program)), None))
     })
+}
+
+#[pymethods]
+impl PreparedTransportedDecision {
+    fn run(&self) -> PyResult<Refused<String>> {
+        crate::catch_ffi(|| {
+            let ctx = crate::execution_api::context(0);
+            let program = &self.0;
+            Ok(match program.execute(&ctx) {
+                Ok(decided) => {
+                    let receipt = serde_json::to_value(decided.receipt())
+                        .map_err(|error| crate::serialization_err(error.to_string()))?;
+                    let inner = decided.decision();
+                    let inspection = decided.inspect();
+                    (
+                        Some(
+                            json!({
+                                "decision": crate::composition_api::supported_json(&inner.decision),
+                                "receipt": receipt,
+                                "assumptions": inner.assumptions,
+                                "inference": inner.inference,
+                                "native_target_data": inspection.native_target_data,
+                                "identity": decided.identity(),
+                                "decision_identity": inner.identity,
+                                "bound_identity": decided.bound_identity(),
+                                "causal_target": decided.causal_target(),
+                                "causal_identification": decided.causal_identification(),
+                            })
+                            .to_string(),
+                        ),
+                        None,
+                    )
+                }
+                Err(TerminalError::Kernel(refusal)) => {
+                    (None, Some(external_refusal_json(&refusal)))
+                }
+                Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+            })
+        })
+    }
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedTransportedPoint(CompiledTransportedDecision);
+
+#[pyfunction]
+fn prepare_transported_point(
+    declaration_json: &str,
+    response: PyRef<'_, TransportedResponseHandle>,
+    demand: &str,
+    unsupported: &str,
+    weakest_support: &str,
+) -> PyResult<Refused<PreparedTransportedPoint>> {
+    crate::catch_ffi(|| {
+        check_size(declaration_json, "decision declaration")?;
+        let demand = parse_demand(demand)?;
+        let policy = support_policy_of(unsupported, weakest_support)?;
+        let ctx = crate::execution_api::context(0);
+        let contract =
+            match antecedent::design::decision_artifact::contract_from_json_refusal_within(
+                declaration_json,
+                &ctx,
+            ) {
+                Ok(c) => c,
+                Err(e) => return Ok((None, Some(external_refusal_json(&e)))),
+            };
+        let program =
+            compile_transported_decision(contract, response.inner.clone(), demand, policy, &ctx)
+                .map_err(crate::py_err)?;
+        Ok((Some(PreparedTransportedPoint(program)), None))
+    })
+}
+
+#[pymethods]
+impl PreparedTransportedPoint {
+    fn run(&self) -> PyResult<Refused<String>> {
+        crate::catch_ffi(|| {
+            let ctx = crate::execution_api::context(0);
+            Ok(match self.0.execute(&ctx) {
+                Ok(inner) => {
+                    let wire = json!({
+                        "decision": crate::composition_api::supported_json(&inner.decision),
+                        "receipt": inner.receipt,
+                        "assumptions": inner.assumptions,
+                        "inference": inner.inference,
+                        "identity": inner.identity,
+                    });
+                    (Some(wire.to_string()), None)
+                }
+                Err(TerminalError::Kernel(error)) => (None, Some(transported_refusal_json(&error))),
+                Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+            })
+        })
+    }
 }
 
 const DECISION_ARTIFACT_STAGE: &str = "transported_decision";
@@ -454,6 +544,41 @@ fn transport_sensitivity_build(
     coordinate: usize,
     route: Option<&str>,
 ) -> PyResult<(Option<PySensitivityArtifact>, Option<String>, Option<String>)> {
+    match prepare_transport_range(
+        response,
+        family,
+        bound,
+        grid_points,
+        reference_json,
+        reference_value,
+        coordinate,
+        route,
+    )? {
+        (Some(range), _) => range.run(),
+        (None, error) => Ok((None, None, error)),
+    }
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedTransportRange {
+    program: CompiledTransportAssumptionRange,
+    reference: ScientificQuantity,
+    reference_value: f64,
+}
+
+#[pyfunction]
+#[pyo3(signature = (response, family, bound, grid_points, reference_json, reference_value, *, coordinate=0, route=None))]
+#[allow(clippy::too_many_arguments)] // Mirrors the Python signature.
+fn prepare_transport_range(
+    response: PyRef<'_, TransportedResponseHandle>,
+    family: &str,
+    bound: f64,
+    grid_points: usize,
+    reference_json: &str,
+    reference_value: f64,
+    coordinate: usize,
+    route: Option<&str>,
+) -> PyResult<Refused<PreparedTransportRange>> {
     crate::catch_ffi(|| {
         let family = match family {
             "additive_shift" => ViolationFamily::AdditiveShift { bound },
@@ -473,7 +598,7 @@ fn transport_sensitivity_build(
         let request = TransportSensitivityRequest { coordinate, route, family, grid_points };
         let spec = match transport_sensitivity_spec(&response.inner, &request) {
             Ok(spec) => spec,
-            Err(error) => return Ok((None, None, Some(entry_refusal_json(&error)))),
+            Err(error) => return Ok((None, Some(entry_refusal_json(&error)))),
         };
         // The kernel ignores the context. The native has no seed; this context only compiles
         // and passes the support gate.
@@ -482,45 +607,57 @@ fn transport_sensitivity_build(
             Ok(program) => program,
             Err(error) => return Err(crate::py_err(error)),
         };
-        let range = match program.execute(&ctx) {
-            Ok(range) => range,
-            Err(TerminalError::Kernel(error)) => {
-                return Ok((None, None, Some(entry_refusal_json(&error.into()))));
-            }
-            Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
-        };
-        let artifact = match range.to_artifact(&reference, reference_value) {
-            Ok(artifact) => artifact,
-            Err(error) => {
-                return Ok((None, None, Some(entry_refusal_json(&error.into()))));
-            }
-        };
-        let (low, high) = range.range_at_bound();
-        let summary = json!({
-            "route": range.route().as_str(),
-            "premise": range.premise().as_str(),
-            "family": range.family().scale(),
-            "bound": range.family().bound(),
-            "point_value": range.point_value(),
-            "grid": range.grid(),
-            "lower": range.lower(),
-            "upper": range.upper(),
-            "range_at_bound": [low, high],
-            "reference_value": reference_value,
-            "reference_reached_at": range.reference_reached_at(reference_value),
-            "statement": range.statement(),
-            "identity": range.identity().to_hex(),
-        });
-        Ok((
-            Some(PySensitivityArtifact {
-                artifact,
-                source: std::sync::Mutex::new(None),
-                recipe: None,
-            }),
-            Some(summary.to_string()),
-            None,
-        ))
+        Ok((Some(PreparedTransportRange { program, reference, reference_value }), None))
     })
+}
+
+#[pymethods]
+impl PreparedTransportRange {
+    fn run(&self) -> PyResult<(Option<PySensitivityArtifact>, Option<String>, Option<String>)> {
+        crate::catch_ffi(|| {
+            let ctx = crate::execution_api::context(0);
+            let program = &self.program;
+            let reference_value = self.reference_value;
+            let range = match program.execute(&ctx) {
+                Ok(range) => range,
+                Err(TerminalError::Kernel(error)) => {
+                    return Ok((None, None, Some(entry_refusal_json(&error.into()))));
+                }
+                Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+            };
+            let artifact = match range.to_artifact(&self.reference, reference_value) {
+                Ok(artifact) => artifact,
+                Err(error) => {
+                    return Ok((None, None, Some(entry_refusal_json(&error.into()))));
+                }
+            };
+            let (low, high) = range.range_at_bound();
+            let summary = json!({
+                "route": range.route().as_str(),
+                "premise": range.premise().as_str(),
+                "family": range.family().scale(),
+                "bound": range.family().bound(),
+                "point_value": range.point_value(),
+                "grid": range.grid(),
+                "lower": range.lower(),
+                "upper": range.upper(),
+                "range_at_bound": [low, high],
+                "reference_value": reference_value,
+                "reference_reached_at": range.reference_reached_at(reference_value),
+                "statement": range.statement(),
+                "identity": range.identity().to_hex(),
+            });
+            Ok((
+                Some(PySensitivityArtifact {
+                    artifact,
+                    source: std::sync::Mutex::new(None),
+                    recipe: None,
+                }),
+                Some(summary.to_string()),
+                None,
+            ))
+        })
+    }
 }
 
 /// Project the prepared analysis's retained transport result onto a transported response.
@@ -543,6 +680,12 @@ fn project_transported_response(
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PreparedTransportedDecision>()?;
+    module.add_class::<PreparedTransportedPoint>()?;
+    module.add_class::<PreparedTransportRange>()?;
+    module.add_function(wrap_pyfunction!(prepare_transported_point, module)?)?;
+    module.add_function(wrap_pyfunction!(prepare_transported_decision, module)?)?;
+    module.add_function(wrap_pyfunction!(prepare_transport_range, module)?)?;
     module.add_class::<TransportedResponseHandle>()?;
     module.add_function(wrap_pyfunction!(project_transported_response, module)?)?;
     module.add_function(wrap_pyfunction!(transported_response_declared_point, module)?)?;

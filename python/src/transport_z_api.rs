@@ -957,6 +957,53 @@ impl PreparedZTransportStage {
     }
 }
 
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedMechanismSensitivity {
+    program: CompiledZTransportMechanismSensitivity,
+    seed: u64,
+    memory_bytes: Option<u64>,
+    baseline_digest: String,
+    provider_snapshots: Vec<String>,
+    decision_threshold: Option<f64>,
+}
+
+#[pymethods]
+impl PreparedMechanismSensitivity {
+    #[pyo3(signature=(*,memory_bytes=None,cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Py<PyAny>> {
+        let ctx = execution_context(
+            self.seed,
+            memory_bytes.map(crate::bridge::Limit::get).or(self.memory_bytes),
+            cancel,
+        );
+        let result =
+            crate::detach_catch(py, || self.program.execute(&ctx).map_err(mechanism_refusal))?;
+        let decision_threshold = self.decision_threshold;
+        let baseline_digest = &self.baseline_digest;
+        let provider_snapshots = &self.provider_snapshots;
+        let value = serde_json::json!({
+            "status":"available",
+            "estimand": SENSITIVITY_ESTIMAND,
+            "baseline":result.response.baseline,
+            "assumption_range":{"minimum":result.response.minimum,"maximum":result.response.maximum},
+            "interval_interpretation":result.response.interval_interpretation,
+            "delta_domain":result.response.receipt.fraction_domain,
+            "decision_threshold":decision_threshold,
+            "tipping_fraction":result.response.tipping_fraction,
+            "minimizing_outcome_by_stratum":result.response.receipt.minimizing_outcome_by_stratum,
+            "maximizing_outcome_by_stratum":result.response.receipt.maximizing_outcome_by_stratum,
+            "method":result.response.receipt.method,
+            "baseline_binding":{"artifact_digest":baseline_digest,"query":result.query_binding,"source_regime":result.source_regime.raw(),"provider_snapshot":result.provider_snapshot,"provider_snapshots":provider_snapshots}
+        });
+        to_py_json(py, &value)
+    }
+}
+
 #[pymethods]
 impl PreparedZTransportStage {
     #[pyo3(signature=(seed=None))]
@@ -981,12 +1028,31 @@ impl PreparedZTransportStage {
         memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyAny>> {
+        let plan = self.prepare_mechanism_sensitivity(
+            py,
+            max_fraction,
+            decision_threshold,
+            memory_bytes,
+            cancel.clone(),
+        )?;
+        plan.run(py, None, cancel)
+    }
+
+    #[pyo3(signature=(max_fraction, decision_threshold=None, *, memory_bytes=None, cancel=None))]
+    fn prepare_mechanism_sensitivity(
+        &self,
+        py: Python<'_>,
+        max_fraction: f64,
+        decision_threshold: Option<f64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<PreparedMechanismSensitivity> {
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let baseline_bytes = self.raw_export("estimate before sensitivity analysis")?;
         let ctx = self.ctx(memory_bytes, cancel);
         let diagram = self.diagram.clone();
         let inner = self.inner.clone();
-        let result = crate::detach_catch(py, move || {
+        let program = crate::detach_catch(py, move || {
             compile_mechanism_sensitivity(
                 diagram,
                 inner.prepared().functional().clone(),
@@ -994,9 +1060,7 @@ impl PreparedZTransportStage {
                 max_fraction,
                 decision_threshold,
                 &ctx,
-            )?
-            .execute(&ctx)
-            .map_err(mechanism_refusal)
+            )
         })?;
         let baseline_digest =
             antecedent::ZTransportSensitivityArtifactWire::baseline_digest(&baseline_bytes);
@@ -1008,21 +1072,14 @@ impl PreparedZTransportStage {
             .iter()
             .map(|law| law.snapshot_identity().to_owned())
             .collect::<Vec<_>>();
-        let value = serde_json::json!({
-            "status":"available",
-            "estimand": SENSITIVITY_ESTIMAND,
-            "baseline":result.response.baseline,
-            "assumption_range":{"minimum":result.response.minimum,"maximum":result.response.maximum},
-            "interval_interpretation":result.response.interval_interpretation,
-            "delta_domain":result.response.receipt.fraction_domain,
-            "decision_threshold":decision_threshold,
-            "tipping_fraction":result.response.tipping_fraction,
-            "minimizing_outcome_by_stratum":result.response.receipt.minimizing_outcome_by_stratum,
-            "maximizing_outcome_by_stratum":result.response.receipt.maximizing_outcome_by_stratum,
-            "method":result.response.receipt.method,
-            "baseline_binding":{"artifact_digest":baseline_digest,"query":result.query_binding,"source_regime":result.source_regime.raw(),"provider_snapshot":result.provider_snapshot,"provider_snapshots":provider_snapshots}
-        });
-        to_py_json(py, &value)
+        Ok(PreparedMechanismSensitivity {
+            program,
+            seed: self.seed,
+            memory_bytes: memory_bytes.or(self.memory_bytes),
+            baseline_digest,
+            provider_snapshots,
+            decision_threshold,
+        })
     }
 
     /// Execute the frozen point formula. Cited empirical tables also publish a
@@ -1588,6 +1645,7 @@ fn decide_two_source_z_transport_stage(
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PreparedMechanismSensitivity>()?;
     module.add_class::<ZTransportStage>()?;
     module.add_class::<PreparedZFailureSnapshot>()?;
     module.add_class::<PreparedZEvidencePlan>()?;

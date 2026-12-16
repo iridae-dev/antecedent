@@ -265,7 +265,49 @@ pub fn multi_level_interval_basis(
 /// Multi-level observational contrasts.
 pub struct MultiLevelTreatment;
 
+/// The immutable request and its lowered program. No numerical result is cached.
+pub struct PreparedMultiLevelTreatment {
+    request: MultiLevelTreatmentRequest,
+    family: crate::analysis::supplied_terminal::PreparedFamily,
+}
+
+impl PreparedMultiLevelTreatment {
+    /// Inspect the program without fitting.
+    #[must_use]
+    pub fn lowered(&self) -> &crate::planner::lowered::LoweredProgram {
+        self.family.lowered()
+    }
+
+    /// Execute the retained request under the current support and resource limits.
+    ///
+    /// # Errors
+    /// The same scientific and operational refusals as [`MultiLevelTreatment::evaluate`].
+    pub fn run(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<MultiLevelReportWire, CausalError> {
+        MultiLevelTreatment::run_request(&self.request, ctx, Some(&self.family))
+    }
+}
+
 impl MultiLevelTreatment {
+    /// Bind one request and its program identity without executing it.
+    ///
+    /// # Errors
+    /// Re-entry from a lowered dispatch, or a program that cannot be declared.
+    pub fn prepare(
+        request: MultiLevelTreatmentRequest,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<PreparedMultiLevelTreatment, crate::CausalError> {
+        crate::analysis::supplied_terminal::admit_compile(ctx)?;
+        let family = crate::analysis::supplied_terminal::PreparedFamily::new(
+            crate::planner::lowered::ProgramCell::GeneralizedPropensityAipw,
+            "MultiLevelTreatment::evaluate",
+            evaluate_question(&request),
+        )?;
+        Ok(PreparedMultiLevelTreatment { request, family })
+    }
+
     /// What the measurement records say about the products of the generalized-propensity AIPW
     /// unit the contrast is published under.
     #[must_use = "the measurement is assembled on each call"]
@@ -291,12 +333,23 @@ impl MultiLevelTreatment {
         request: &MultiLevelTreatmentRequest,
         ctx: &ExecutionContext,
     ) -> Result<MultiLevelReportWire, CausalError> {
-        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
-            ctx,
-            crate::planner::lowered::ProgramCell::GeneralizedPropensityAipw,
-            "MultiLevelTreatment::evaluate",
-            evaluate_question(request),
-        )?;
+        Self::run_request(request, ctx, None)
+    }
+
+    fn run_request(
+        request: &MultiLevelTreatmentRequest,
+        ctx: &ExecutionContext,
+        prepared: Option<&crate::analysis::supplied_terminal::PreparedFamily>,
+    ) -> Result<MultiLevelReportWire, CausalError> {
+        let (scoped, publication) = match prepared {
+            Some(family) => family.enter(ctx),
+            None => crate::analysis::supplied_terminal::enter_family(
+                ctx,
+                crate::planner::lowered::ProgramCell::GeneralizedPropensityAipw,
+                "MultiLevelTreatment::evaluate",
+                evaluate_question(request),
+            ),
+        }?;
         let report = Self::evaluate_retained(request, &scoped)?;
         if report.interval.is_some() {
             publication.returned_interval("analytic_se");

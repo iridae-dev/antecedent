@@ -40,7 +40,49 @@ pub struct EffectConstancy {
     artifact: EffectConstancyArtifact,
 }
 
+/// The immutable request and its lowered program. No numerical result is cached.
+pub struct PreparedEffectConstancy {
+    request: EffectConstancyRequestWire,
+    family: crate::analysis::supplied_terminal::PreparedFamily,
+}
+
+impl PreparedEffectConstancy {
+    /// Inspect the program without fitting.
+    #[must_use]
+    pub fn lowered(&self) -> &crate::planner::lowered::LoweredProgram {
+        self.family.lowered()
+    }
+
+    /// Execute the retained request under the current support and resource limits.
+    ///
+    /// # Errors
+    /// The same scientific and operational refusals as [`EffectConstancy::evaluate_in`].
+    pub fn run(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<EffectConstancy, EffectConstancyArtifactError> {
+        EffectConstancy::run_request(&self.request, ctx, Some(&self.family))
+    }
+}
+
 impl EffectConstancy {
+    /// Bind one request and its program identity without executing it.
+    ///
+    /// # Errors
+    /// Re-entry from a lowered dispatch, or a program that cannot be declared.
+    pub fn prepare(
+        request: EffectConstancyRequestWire,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<PreparedEffectConstancy, crate::CausalError> {
+        crate::analysis::supplied_terminal::admit_compile(ctx)?;
+        let family = crate::analysis::supplied_terminal::PreparedFamily::new(
+            crate::planner::lowered::ProgramCell::EffectConstancyTest,
+            "EffectConstancy::evaluate",
+            evaluate_question(&request),
+        )?;
+        Ok(PreparedEffectConstancy { request, family })
+    }
+
     /// What the measurement records say about the products of
     /// `temporal.effect_constancy_test`.
     #[must_use = "the measurement is assembled on each call"]
@@ -73,12 +115,23 @@ impl EffectConstancy {
         request: &EffectConstancyRequestWire,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, EffectConstancyArtifactError> {
-        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
-            ctx,
-            crate::planner::lowered::ProgramCell::EffectConstancyTest,
-            "EffectConstancy::evaluate",
-            evaluate_question(request),
-        )
+        Self::run_request(request, ctx, None)
+    }
+
+    fn run_request(
+        request: &EffectConstancyRequestWire,
+        ctx: &antecedent_core::ExecutionContext,
+        prepared: Option<&crate::analysis::supplied_terminal::PreparedFamily>,
+    ) -> Result<Self, EffectConstancyArtifactError> {
+        let (scoped, publication) = match prepared {
+            Some(family) => family.enter(ctx),
+            None => crate::analysis::supplied_terminal::enter_family(
+                ctx,
+                crate::planner::lowered::ProgramCell::EffectConstancyTest,
+                "EffectConstancy::evaluate",
+                evaluate_question(request),
+            ),
+        }
         .map_err(|error| {
             EffectConstancyArtifactError::refused(error.code(), error.detail, error.message())
         })?;

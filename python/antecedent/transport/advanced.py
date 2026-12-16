@@ -11,6 +11,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .._native import ZTransportStage as _ZTransportStage
+from .._prepared_request import PreparedRequest
 from ..errors import CausalTypeError
 from ._admg_conditional import (
     ConditionalTransportQuery,
@@ -22,8 +23,10 @@ from ._advanced_producers import (
     NestedFisherCandidate,
     NestedMarkovPosteriorCandidate,
     NestedMarkovPrior,
+    _prepare_binary_nested_markov_pilot,
     binary_nested_markov,
     binary_nested_markov_fisher_interval,
+    binary_nested_markov_pilot,
     joint_bayesian_transport,
     sampled_observation_recovery,
 )
@@ -290,6 +293,7 @@ __all__ = [
     "identification_status",
     "JointDeviation",
     "binary_nested_markov",
+    "binary_nested_markov_pilot",
     "binary_nested_markov_fisher_interval",
     "NestedFisherCandidate",
     "NestedMarkovPrior",
@@ -482,9 +486,15 @@ from ._joint_posterior import (
 def prepare(
     operation: Callable[..., Any], /, *args: Any, **kwargs: Any
 ) -> (
-    PreparedStudyPlan | PreparedCatalogInspection | PreparedZEvidencePlan | PreparedZFailureSnapshot
+    PreparedStudyPlan
+    | PreparedCatalogInspection
+    | PreparedZEvidencePlan
+    | PreparedZFailureSnapshot
+    | PreparedRequest[dict[str, Any]]
 ):
-    """Bind a study plan, evidence plan or catalog inspection before its search."""
+    """Bind a study plan, evidence plan, catalog inspection or likelihood pilot."""
+    if operation is binary_nested_markov_pilot:
+        return _prepare_binary_nested_markov_pilot(*args, **kwargs)
     if operation is inspect_catalog:
         return _prepare_catalog_inspection(*args, **kwargs)
     if operation is plan_studies:
@@ -495,5 +505,6 @@ def prepare(
     if isinstance(stage, _ZTransportStage) and operation == stage.failure_snapshot:
         return _prepare_z_failure_snapshot(stage, *args, **kwargs)
     raise CausalTypeError(
-        "expected plan_studies, inspect_catalog, plan_z_transport_evidence or stage.failure_snapshot"
+        "expected binary_nested_markov_pilot, plan_studies, inspect_catalog, "
+        "plan_z_transport_evidence or stage.failure_snapshot"
     )

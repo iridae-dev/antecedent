@@ -171,7 +171,49 @@ fn effect_question(request: &ObservationalSurvivalRequest) -> [u8; 32] {
     d.finish()
 }
 
+/// The immutable request and its lowered program. No numerical result is cached.
+pub struct PreparedObservationalSurvivalEffect {
+    request: ObservationalSurvivalRequest,
+    family: crate::analysis::supplied_terminal::PreparedFamily,
+}
+
+impl PreparedObservationalSurvivalEffect {
+    /// Inspect the program without fitting.
+    #[must_use]
+    pub fn lowered(&self) -> &crate::planner::lowered::LoweredProgram {
+        self.family.lowered()
+    }
+
+    /// Execute the retained request under the current support and resource limits.
+    ///
+    /// # Errors
+    /// The same scientific and operational refusals as [`ObservationalSurvivalEffect::evaluate`].
+    pub fn run(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<ObservationalSurvivalReportWire, CausalError> {
+        ObservationalSurvivalEffect::run_request(&self.request, ctx, Some(&self.family))
+    }
+}
+
 impl ObservationalSurvivalEffect {
+    /// Bind one request and its program identity without executing it.
+    ///
+    /// # Errors
+    /// Re-entry from a lowered dispatch, or a program that cannot be declared.
+    pub fn prepare(
+        request: ObservationalSurvivalRequest,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<PreparedObservationalSurvivalEffect, crate::CausalError> {
+        crate::analysis::supplied_terminal::admit_compile(ctx)?;
+        let family = crate::analysis::supplied_terminal::PreparedFamily::new(
+            ProgramCell::ObservationalSurvivalEffect,
+            "ObservationalSurvivalEffect::evaluate",
+            effect_question(&request),
+        )?;
+        Ok(PreparedObservationalSurvivalEffect { request, family })
+    }
+
     /// What the measurement records say about the products of the observational survival effect
     /// unit the effects are published under.
     #[must_use = "the measurement is assembled on each call"]
@@ -199,12 +241,23 @@ impl ObservationalSurvivalEffect {
         request: &ObservationalSurvivalRequest,
         ctx: &ExecutionContext,
     ) -> Result<ObservationalSurvivalReportWire, CausalError> {
-        let (scoped, publication) = enter_family(
-            ctx,
-            ProgramCell::ObservationalSurvivalEffect,
-            "ObservationalSurvivalEffect::evaluate",
-            effect_question(request),
-        )?;
+        Self::run_request(request, ctx, None)
+    }
+
+    fn run_request(
+        request: &ObservationalSurvivalRequest,
+        ctx: &ExecutionContext,
+        prepared: Option<&crate::analysis::supplied_terminal::PreparedFamily>,
+    ) -> Result<ObservationalSurvivalReportWire, CausalError> {
+        let (scoped, publication) = match prepared {
+            Some(family) => family.enter(ctx),
+            None => enter_family(
+                ctx,
+                ProgramCell::ObservationalSurvivalEffect,
+                "ObservationalSurvivalEffect::evaluate",
+                effect_question(request),
+            ),
+        }?;
         publication.finish(Self::evaluate_retained(request, &scoped))
     }
 

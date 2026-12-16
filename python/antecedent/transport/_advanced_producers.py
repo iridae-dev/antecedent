@@ -8,6 +8,7 @@ refusal boundaries.
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Mapping, Sequence
 from functools import partial
@@ -23,6 +24,7 @@ from .._native import joint_bayesian_transport_scope as _joint_bayesian_transpor
 from .._native import (
     sampled_observation_recovery_scope as _sampled_observation_recovery_scope,
 )
+from .._prepared_request import PreparedRequest
 from .._validate import names
 from ..errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from ..execution import Execution
@@ -45,6 +47,7 @@ __all__ = [
     "NestedMarkovPrior",
     "NestedMarkovPosteriorCandidate",
     "binary_nested_markov",
+    "binary_nested_markov_pilot",
     "binary_nested_markov_fisher_interval",
     "joint_bayesian_transport",
     "sampled_observation_recovery",
@@ -287,6 +290,76 @@ def _nested_arguments(
     )
     tables = [_regime_table(names, index, regime) for regime in regimes]
     return names, directed, bidirected, tables
+
+
+def _pilot_threshold(value: float | None) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise CausalTypeError("refuse_constraint_residual_above must be numeric")
+    try:
+        if math.isfinite(value) and value >= 0:
+            return float(value)
+    except OverflowError:
+        pass
+    raise CausalValueError("refuse_constraint_residual_above must be finite and non-negative")
+
+
+def _pilot_report(text: str) -> dict[str, Any]:
+    return dict(json.loads(text))
+
+
+def binary_nested_markov_pilot(
+    *,
+    graph: Admg,
+    regimes: Sequence[Mapping[str, Any]],
+    max_iterations: int = 50_000,
+    tolerance: float = 1e-11,
+    refuse_constraint_residual_above: float | None = None,
+    execution: Execution | None = None,
+) -> dict[str, Any]:
+    """Fit the four-variable binary nested-Markov likelihood and compare point contrasts.
+
+    Supply the selected X1 → X2 → X3 → X4 graph with X2 ↔ X4 and one observational
+    regime containing 16 positive counts in binary order, X4 varying fastest. The
+    returned report includes fitted cells and parameters, the likelihood, diagnostics,
+    the model and plug-in contrasts for intervening on X2 and their separate scientific
+    standings. This point calculation supplies no interval. A numerical refusal keeps
+    its available fit diagnostics on the exception as ``fit_diagnostics``.
+
+    Use ``advanced.prepare(advanced.binary_nested_markov_pilot, graph=..., regimes=...)``
+    to retain the declaration for repeated fits with fresh execution controls.
+    """
+    args = _nested_arguments(graph, regimes, max_iterations, tolerance)
+    text = resolve(execution)._call(
+        _native.binary_nested_markov_pilot,
+        *args,
+        max_iterations,
+        tolerance,
+        _pilot_threshold(refuse_constraint_residual_above),
+    )
+    return _pilot_report(text)
+
+
+def _prepare_binary_nested_markov_pilot(
+    *,
+    graph: Admg,
+    regimes: Sequence[Mapping[str, Any]],
+    max_iterations: int = 50_000,
+    tolerance: float = 1e-11,
+    refuse_constraint_residual_above: float | None = None,
+    execution: Execution | None = None,
+) -> PreparedRequest[dict[str, Any]]:
+    args = _nested_arguments(graph, regimes, max_iterations, tolerance)
+    policy = resolve(execution)
+    program = policy._call(
+        _native.prepare_binary_nested_markov_pilot,
+        *args,
+        max_iterations,
+        tolerance,
+        _pilot_threshold(refuse_constraint_residual_above),
+    )
+    return PreparedRequest(program.run, _pilot_report, policy)
 
 
 def binary_nested_markov(

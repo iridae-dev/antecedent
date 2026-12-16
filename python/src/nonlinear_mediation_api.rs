@@ -95,6 +95,57 @@ fn evaluate_nonlinear_mediation(
     artifact_id: &str,
     digest_bound: bool,
 ) -> PyResult<EvaluatePayload> {
+    prepare_nonlinear_mediation(
+        py,
+        treatment,
+        mediator,
+        outcome,
+        covariates,
+        covariate_names,
+        premises_json,
+        config_json,
+        artifact_id,
+        digest_bound,
+    )?
+    .run(py)
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedNonlinearMediation {
+    program: antecedent::analysis::nonlinear_mediation::PreparedNonlinearMediation,
+    artifact_id: String,
+    digest_bound: bool,
+}
+
+#[pyfunction]
+#[pyo3(signature = (
+    treatment,
+    mediator,
+    outcome,
+    covariates,
+    covariate_names,
+    premises_json,
+    config_json,
+    artifact_id,
+    *,
+    digest_bound=false,
+))]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the declared columns and declarations are the request"
+)]
+fn prepare_nonlinear_mediation(
+    py: Python<'_>,
+    treatment: PyReadonlyArray1<'_, f64>,
+    mediator: PyReadonlyArray1<'_, f64>,
+    outcome: PyReadonlyArray1<'_, f64>,
+    covariates: Vec<NumericColumn<'_>>,
+    covariate_names: Vec<String>,
+    premises_json: &str,
+    config_json: &str,
+    artifact_id: &str,
+    digest_bound: bool,
+) -> PyResult<PreparedNonlinearMediation> {
     let premises: MediationPremisesWire = parse(premises_json, "premises")?;
     let config: MediationConfigWire = parse(config_json, "config")?;
     let request = NonlinearMediationRequestWire {
@@ -112,36 +163,52 @@ fn evaluate_nonlinear_mediation(
         },
     };
     let artifact_id = artifact_id.to_owned();
-    // Built on the calling thread: the Execution's policy is thread-local. The bootstrap seed
-    // is the request's own declared seed.
+
     let ctx = crate::execution_api::context(0);
-    detach_catch(py, move || match NonlinearMediation::estimate_with(&request, &ctx) {
-        Ok(done) => {
-            let mut report = serde_json::to_value(done.report())
-                .map_err(|e| crate::serialization_err(e.to_string()))?;
-            report["measurement"] = crate::measurement_api::measurement_value(&done.measurement());
-            let report = serde_json::to_string(&report)
-                .map_err(|e| crate::serialization_err(e.to_string()))?;
-            // An export over its byte budget refuses on its own: the fit is complete and its
-            // report returns with the refusal in place of the artifact.
-            let exported = if digest_bound {
-                done.export_digest_bound(&artifact_id)
-            } else {
-                done.export(&artifact_id)
-            };
-            match exported {
-                Ok(bytes) => Ok((Some(report), Some(bytes), None)),
-                Err(error) => match refusal_json(&error, "export") {
-                    Some(json) => Ok((Some(report), None, Some(json))),
-                    None => Err(failure(&error)),
-                },
+    let program = detach_catch(py, move || {
+        NonlinearMediation::prepare(request, &ctx).map_err(crate::py_err)
+    })?;
+    Ok(PreparedNonlinearMediation { program, artifact_id, digest_bound })
+}
+
+#[pymethods]
+impl PreparedNonlinearMediation {
+    fn run(&self, py: Python<'_>) -> PyResult<EvaluatePayload> {
+        let artifact_id = self.artifact_id.as_str();
+        let digest_bound = self.digest_bound;
+
+        // Built on the calling thread: the Execution's policy is thread-local. The bootstrap seed
+        // is the request's own declared seed.
+        let ctx = crate::execution_api::context(0);
+        detach_catch(py, move || match self.program.run(&ctx) {
+            Ok(done) => {
+                let mut report = serde_json::to_value(done.report())
+                    .map_err(|e| crate::serialization_err(e.to_string()))?;
+                report["measurement"] =
+                    crate::measurement_api::measurement_value(&done.measurement());
+                let report = serde_json::to_string(&report)
+                    .map_err(|e| crate::serialization_err(e.to_string()))?;
+                // An export over its byte budget refuses on its own: the fit is complete and its
+                // report returns with the refusal in place of the artifact.
+                let exported = if digest_bound {
+                    done.export_digest_bound(artifact_id)
+                } else {
+                    done.export(artifact_id)
+                };
+                match exported {
+                    Ok(bytes) => Ok((Some(report), Some(bytes), None)),
+                    Err(error) => match refusal_json(&error, "export") {
+                        Some(json) => Ok((Some(report), None, Some(json))),
+                        None => Err(failure(&error)),
+                    },
+                }
             }
-        }
-        Err(error) => match refusal_json(&error, "estimate") {
-            Some(json) => Ok((None, None, Some(json))),
-            None => Err(failure(&error)),
-        },
-    })
+            Err(error) => match refusal_json(&error, "estimate") {
+                Some(json) => Ok((None, None, Some(json))),
+                None => Err(failure(&error)),
+            },
+        })
+    }
 }
 
 /// Consume an artifact by re-estimation: `(report json, refusal json)`.
@@ -203,6 +270,8 @@ fn consume_nonlinear_mediation_artifact(
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedNonlinearMediation>()?;
+    m.add_function(wrap_pyfunction!(prepare_nonlinear_mediation, m)?)?;
     m.add_function(wrap_pyfunction!(evaluate_nonlinear_mediation, m)?)?;
     m.add_function(wrap_pyfunction!(consume_nonlinear_mediation_artifact, m)?)
 }

@@ -58,10 +58,16 @@ from .._refusal import raise_refusal
 from .._scientific import ScientificResult
 from .._validate import choice, count, real
 from ..errors import CausalTypeError, CausalValueError
+from ..execution import Execution, resolve_execution
 from ..joint_distribution import ScientificQuantity
-from ..transported_response import TransportedResponse, TransportedResponseRefusal
+from ..transported_response import TransportedResponse, TransportedResponseRefusal, _run_checked
 
-__all__ = ["TransportSensitivity", "transport_sensitivity"]
+__all__ = [
+    "PreparedTransportSensitivity",
+    "TransportSensitivity",
+    "prepare",
+    "transport_sensitivity",
+]
 
 ViolationFamily = Literal["additive_shift", "proportional_shift"]
 _FAMILIES = ("additive_shift", "proportional_shift")
@@ -180,12 +186,52 @@ def transport_sensitivity(
         CausalValueError: ``family`` or ``route`` is not a known name, a real number is not
             finite, or ``grid_points`` or ``coordinate`` is negative.
     """
+    return prepare(
+        response,
+        family=family,
+        bound=bound,
+        grid_points=grid_points,
+        reference=reference,
+        reference_value=reference_value,
+        coordinate=coordinate,
+        route=route,
+    ).run()
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class PreparedTransportSensitivity:
+    """Checked transport declaration and reference coordinate."""
+
+    _program: _native.PreparedTransportRange
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> TransportSensitivity:
+        """Evaluate the range and independently seal the decision source."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        return _range_result(*_run_checked(policy, self._program))
+
+
+def prepare(
+    response: TransportedResponse,
+    *,
+    family: ViolationFamily,
+    bound: float,
+    grid_points: int,
+    reference: ScientificQuantity,
+    reference_value: float,
+    coordinate: int = 0,
+    route: str | None = None,
+    execution: Execution | None = None,
+) -> PreparedTransportSensitivity:
+    """Bind the transported response and sensitivity request without evaluating the grid."""
     if not isinstance(response, TransportedResponse):
         raise CausalTypeError("response must be a TransportedResponse")
     if not isinstance(reference, ScientificQuantity):
         raise CausalTypeError("reference must be a ScientificQuantity")
     choice(family, "family", _FAMILIES)
-    artifact, summary, refusal = _native.transport_sensitivity_build(
+    policy = resolve_execution(execution)
+    program, refusal = policy._call(
+        _native.prepare_transport_range,
         response._handle,
         family,
         real(bound, "bound"),
@@ -195,6 +241,14 @@ def transport_sensitivity(
         coordinate=count(coordinate, "coordinate", minimum=0),
         route=route,
     )
+    raise_refusal(refusal, TransportedResponseRefusal)
+    assert program is not None
+    return PreparedTransportSensitivity(program, policy)
+
+
+def _range_result(
+    artifact: _native.SensitivityArtifact | None, summary: str | None, refusal: str | None
+) -> TransportSensitivity:
     raise_refusal(refusal, TransportedResponseRefusal)
     assert artifact is not None and summary is not None
     from ..sensitivity_decision import SensitivityArtifact

@@ -51,7 +51,7 @@ import numpy as np
 
 from antecedent import _reason_details
 
-from . import _retained
+from . import _native, _retained
 from ._artifact_protocol import (
     ExportedArtifact,
     artifact_export,
@@ -61,7 +61,7 @@ from ._artifact_protocol import (
 from ._defaults import METHOD
 from ._deprecation import fields_deprecated
 from ._native import consume_latent_class_artifact as _consume
-from ._native import evaluate_latent_class_effects as _evaluate
+from ._prepared_request import PreparedRequest
 from ._refusal import raise_refusal
 from ._validate import count, non_finite_refusal, real
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
@@ -69,6 +69,7 @@ from .execution import Execution, resolve_execution
 from .measurement import Measurement, measurement_of
 
 __all__ = [
+    "prepare",
     "LatentClass",
     "LatentClassBootstrap",
     "LatentClassEffects",
@@ -481,6 +482,46 @@ def latent_class_effects(
     ``design_rank_deficient`` / ``latent_class.design_support_too_small``; and
     ``invalid_argument`` input details.
     """
+    return prepare(
+        outcome,
+        treatment,
+        covariates,
+        classes=classes,
+        within_class_randomization=within_class_randomization,
+        seed=seed,
+        restarts=restarts,
+        max_iterations=max_iterations,
+        tolerance=tolerance,
+        min_class_weight=min_class_weight,
+        min_separation=min_separation,
+        variance_floor=variance_floor,
+        bootstrap_replicates=bootstrap_replicates,
+        initial_labels=initial_labels,
+        data_binding=data_binding,
+        execution=execution,
+    ).run()
+
+
+def prepare(
+    outcome: Any,
+    treatment: Any,
+    covariates: Any = None,
+    *,
+    classes: int,
+    within_class_randomization: bool = False,
+    seed: int = 0,
+    restarts: int = METHOD["latent_class"]["restarts"],
+    max_iterations: int = METHOD["latent_class"]["max_iterations"],
+    tolerance: float = METHOD["latent_class"]["tolerance"],
+    min_class_weight: float = METHOD["latent_class"]["min_class_weight"],
+    min_separation: float = METHOD["latent_class"]["min_separation"],
+    variance_floor: float = METHOD["latent_class"]["variance_floor"],
+    bootstrap_replicates: int = METHOD["latent_class"]["bootstrap_replicates"],
+    initial_labels: Sequence[int] | None = None,
+    data_binding: Literal["embedded", "digest"] = "embedded",
+    execution: Execution | None = None,
+) -> PreparedRequest[LatentClassEffects]:
+    """Bind the inputs for repeated :func:`latent_class_effects` calls without running the estimator."""
     if not isinstance(within_class_randomization, bool):
         raise CausalTypeError("within_class_randomization must be a bool")
     execution = resolve_execution(execution)
@@ -509,7 +550,8 @@ def latent_class_effects(
         raise CausalValueError(
             "data_binding must be 'embedded' or 'digest'", reason_code="invalid_argument"
         )
-    report, artifact, refusal = _evaluate(
+    program = execution._call(
+        _native.prepare_latent_class_effects,
         y,
         a,
         columns,
@@ -517,9 +559,12 @@ def latent_class_effects(
         json.dumps(config, allow_nan=False),
         "latent_class_effects",
         digest_bound=data_binding == "digest",
-        memory_limit_bytes=execution.limits.memory_bytes,
-        cancel=execution.cancel,
     )
+    return PreparedRequest(program.run, _prepared_result, execution, _memory="memory_limit_bytes")
+
+
+def _prepared_result(raw: Any) -> LatentClassEffects:
+    report, artifact, refusal = raw
     if report is not None and artifact is None and refusal is not None:
         return _result(report, None, refusal)  # the export was refused; the fit stands
     raise_refusal(refusal, LatentClassRefusal)

@@ -56,7 +56,7 @@ import numpy as np
 
 from antecedent import _reason_details
 
-from . import _retained
+from . import _native, _retained
 from ._artifact_protocol import (
     ExportedArtifact,
     artifact_export,
@@ -65,7 +65,7 @@ from ._artifact_protocol import (
 )
 from ._deprecation import fields_deprecated
 from ._native import consume_vector_treatment_artifact as _consume
-from ._native import evaluate_vector_treatment as _evaluate
+from ._prepared_request import PreparedRequest
 from ._refusal import StructuredRefusal
 from ._validate import nonempty_name as _name
 from .errors import CausalTypeError, CausalValueError
@@ -73,6 +73,7 @@ from .execution import Execution, resolve_execution
 from .measurement import Measurement, measurement_of
 
 __all__ = [
+    "prepare",
     "Coefficient",
     "Contrast",
     "ContrastEffect",
@@ -463,6 +464,30 @@ def joint_effects(
     (``invalid_argument``: ``.too_few_treatments``, ``.too_few_rows``, ``.duplicate_name``,
     ``.non_finite_value``, ``.degenerate_covariance``, contrast details, ...).
     """
+    return prepare(
+        outcome,
+        treatments,
+        adjust=adjust,
+        contrasts=contrasts,
+        covariance=covariance,
+        snapshot=snapshot,
+        artifact_id=artifact_id,
+        execution=execution,
+    ).run()
+
+
+def prepare(
+    outcome: Any,
+    treatments: Mapping[str, Treatment | Any],
+    *,
+    adjust: Mapping[str, Any] | None = None,
+    contrasts: Sequence[Contrast | Mapping[str, Any] | Sequence[Any]] | None = None,
+    covariance: str = "model_based",
+    snapshot: str | None = None,
+    artifact_id: str = _DEFAULT_ARTIFACT_ID,
+    execution: Execution | None = None,
+) -> PreparedRequest[JointEffects]:
+    """Bind the inputs for repeated :func:`joint_effects` calls without running the estimator."""
     if not isinstance(treatments, Mapping):
         raise CausalTypeError("treatments must be a mapping of name -> column")
     if adjust is not None and not isinstance(adjust, Mapping):
@@ -503,14 +528,19 @@ def joint_effects(
         "contrasts": declared_contrasts,
     }
     execution = resolve_execution(execution)
-    report, artifact, refusal = execution._call(
-        _evaluate,
+    program = execution._call(
+        _native.prepare_vector_treatment,
         y,
         list(adjustment.values()),
         [v for _, v, _ in prepared],
         json.dumps(declaration, allow_nan=False),
         _name(artifact_id, "artifact_id"),
     )
+    return PreparedRequest(program.run, _prepared_result, execution)
+
+
+def _prepared_result(raw: Any) -> JointEffects:
+    report, artifact, refusal = raw
     if report is not None and artifact is None and refusal is not None:
         return _result(report, None, refusal)  # the export was refused; the fit stands
     if refusal is not None:

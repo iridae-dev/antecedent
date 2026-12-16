@@ -48,7 +48,51 @@ pub struct CategoricalTreatment {
     artifact: CategoricalTreatmentArtifact,
 }
 
+/// The immutable request and its lowered program. No numerical result is cached.
+pub struct PreparedCategoricalTreatment {
+    request: CategoricalTreatmentRequest,
+    rows: CategoricalRowsRequest,
+    family: crate::analysis::supplied_terminal::PreparedFamily,
+}
+
+impl PreparedCategoricalTreatment {
+    /// Inspect the program without fitting.
+    #[must_use]
+    pub fn lowered(&self) -> &crate::planner::lowered::LoweredProgram {
+        self.family.lowered()
+    }
+
+    /// Execute the retained request under the current support and resource limits.
+    ///
+    /// # Errors
+    /// The same scientific and operational refusals as [`CategoricalTreatment::evaluate_declared`].
+    pub fn run(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<CategoricalTreatment, CategoricalTreatmentArtifactError> {
+        CategoricalTreatment::run_request(&self.request, &self.rows, ctx, Some(&self.family))
+    }
+}
+
 impl CategoricalTreatment {
+    /// Bind one request and its program identity without executing it.
+    ///
+    /// # Errors
+    /// Re-entry from a lowered dispatch, or a program that cannot be declared.
+    pub fn prepare(
+        request: CategoricalTreatmentRequest,
+        rows: CategoricalRowsRequest,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<PreparedCategoricalTreatment, crate::CausalError> {
+        crate::analysis::supplied_terminal::admit_compile(ctx)?;
+        let family = crate::analysis::supplied_terminal::PreparedFamily::new(
+            crate::planner::lowered::ProgramCell::CategoricalTreatmentDeclared,
+            "CategoricalTreatment::evaluate_declared",
+            declared_question(&request, Some(&rows)),
+        )?;
+        Ok(PreparedCategoricalTreatment { request, rows, family })
+    }
+
     /// Fit the declared categorical regime and seal the result with its identity.
     ///
     /// # Errors
@@ -107,12 +151,24 @@ impl CategoricalTreatment {
         rows: &CategoricalRowsRequest,
         ctx: &ExecutionContext,
     ) -> Result<Self, CategoricalTreatmentArtifactError> {
-        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
-            ctx,
-            crate::planner::lowered::ProgramCell::CategoricalTreatmentDeclared,
-            "CategoricalTreatment::evaluate_declared",
-            declared_question(request, Some(rows)),
-        )
+        Self::run_request(request, rows, ctx, None)
+    }
+
+    fn run_request(
+        request: &CategoricalTreatmentRequest,
+        rows: &CategoricalRowsRequest,
+        ctx: &ExecutionContext,
+        prepared: Option<&crate::analysis::supplied_terminal::PreparedFamily>,
+    ) -> Result<Self, CategoricalTreatmentArtifactError> {
+        let (scoped, publication) = match prepared {
+            Some(family) => family.enter(ctx),
+            None => crate::analysis::supplied_terminal::enter_family(
+                ctx,
+                crate::planner::lowered::ProgramCell::CategoricalTreatmentDeclared,
+                "CategoricalTreatment::evaluate_declared",
+                declared_question(request, Some(rows)),
+            ),
+        }
         .map_err(|error| {
             CategoricalTreatmentArtifactError::refused(
                 error.code(),

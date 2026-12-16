@@ -82,7 +82,103 @@ pub struct DoseGridFunctional {
     artifact: DoseGridArtifactWire,
 }
 
+enum GridProgram {
+    Ordinary(crate::analysis::supplied_terminal::PreparedFamily),
+    BiasAware(Box<super::compiled_dose_grid_bias_aware::CompiledDoseGridBiasAware>),
+}
+
+/// A retained immutable grid request and its exact, smoothed or bias-aware program.
+pub struct PreparedDoseGridFunctional {
+    request: DoseGridRequestWire,
+    program: GridProgram,
+}
+
+impl PreparedDoseGridFunctional {
+    /// Inspect the program without fitting.
+    #[must_use]
+    pub fn lowered(&self) -> &crate::planner::lowered::LoweredProgram {
+        match &self.program {
+            GridProgram::Ordinary(family) => family.lowered(),
+            GridProgram::BiasAware(compiled) => compiled.lowered(),
+        }
+    }
+
+    /// The specialized program and calibration key for a bias-aware declaration.
+    #[must_use]
+    pub fn bias_aware_program(
+        &self,
+    ) -> Option<(&super::compiled_dose_grid_bias_aware::CompiledDoseGridBiasAware, &'static str)>
+    {
+        match &self.program {
+            GridProgram::Ordinary(_) => None,
+            GridProgram::BiasAware(compiled) => Some((
+                compiled.as_ref(),
+                super::compiled_dose_grid_bias_aware::CALIBRATION_ESTIMATOR,
+            )),
+        }
+    }
+
+    /// Fit and seal the grid with fresh execution controls and the declared band seed.
+    ///
+    /// # Errors
+    /// The same refusals as [`DoseGridFunctional::evaluate_with_context`].
+    pub fn run(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<DoseGridFunctional, DoseGridArtifactError> {
+        match &self.program {
+            GridProgram::Ordinary(family) => {
+                DoseGridFunctional::run_grid(self.request.clone(), ctx, Some(family))
+            }
+            GridProgram::BiasAware(compiled) => {
+                compiled.seal_retained(self.request.clone(), ctx).map(|(sealed, _)| sealed)
+            }
+        }
+    }
+}
+
+fn grid_cell(request: &DoseGridRequestWire) -> crate::planner::lowered::ProgramCell {
+    if request.quadratic_mean {
+        crate::planner::lowered::ProgramCell::QuadraticDoseEstimate
+    } else {
+        crate::planner::lowered::ProgramCell::DoseGridFunctionalEstimate
+    }
+}
+
 impl DoseGridFunctional {
+    /// Bind the whole request and choose its scientific program without fitting.
+    ///
+    /// # Errors
+    /// A malformed bias-aware declaration or a program that cannot be declared.
+    pub fn prepare(
+        request: DoseGridRequestWire,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<PreparedDoseGridFunctional, DoseGridArtifactError> {
+        let invalid = |error: CausalError| DoseGridArtifactError::Refused {
+            code: antecedent_core::reason_code!("invalid_argument"),
+            detail: antecedent_core::reason_details::dose_grid::INVALID_REQUEST.to_owned(),
+            message: error.to_string(),
+        };
+        crate::analysis::supplied_terminal::admit_compile(ctx).map_err(invalid)?;
+        let program = if request.bias_aware.is_some() {
+            GridProgram::BiasAware(Box::new(
+                super::compiled_dose_grid_bias_aware::CompiledDoseGridBiasAware::from_wire(
+                    &request,
+                )?,
+            ))
+        } else {
+            GridProgram::Ordinary(
+                crate::analysis::supplied_terminal::PreparedFamily::new(
+                    grid_cell(&request),
+                    "DoseGridFunctional::evaluate_with_context",
+                    evaluate_question(&request),
+                )
+                .map_err(invalid)?,
+            )
+        };
+        Ok(PreparedDoseGridFunctional { request, program })
+    }
+
     /// Run the named functional on a declared request and seal it with its digests.
     ///
     /// # Errors
@@ -115,20 +211,23 @@ impl DoseGridFunctional {
             return crate::Study::seal_dose_grid_bias_aware(request, ctx)
                 .map(|result| result.sealed);
         }
-        // A `quadratic_mean` request attests an exact quadratic conditional mean: its answer is
-        // the quadratic-dose unit's estimand, not the smoother's.
-        let quadratic_mean = request.quadratic_mean;
-        let cell = if quadratic_mean {
-            crate::planner::lowered::ProgramCell::QuadraticDoseEstimate
-        } else {
-            crate::planner::lowered::ProgramCell::DoseGridFunctionalEstimate
-        };
-        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
-            ctx,
-            cell,
-            "DoseGridFunctional::evaluate_with_context",
-            evaluate_question(&request),
-        )
+        Self::run_grid(request, ctx, None)
+    }
+
+    fn run_grid(
+        request: DoseGridRequestWire,
+        ctx: &antecedent_core::ExecutionContext,
+        prepared: Option<&crate::analysis::supplied_terminal::PreparedFamily>,
+    ) -> Result<Self, DoseGridArtifactError> {
+        let (scoped, publication) = match prepared {
+            Some(family) => family.enter(ctx),
+            None => crate::analysis::supplied_terminal::enter_family(
+                ctx,
+                grid_cell(&request),
+                "DoseGridFunctional::evaluate_with_context",
+                evaluate_question(&request),
+            ),
+        }
         .map_err(|error| DoseGridArtifactError::Refused {
             code: error.code(),
             detail: antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED.to_owned(),

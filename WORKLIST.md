@@ -2674,6 +2674,12 @@ Supplied choice ranking now binds the posterior, candidates and scientific seed 
 
 Direct distribution functionals now retain the support-checked law and contract. Tests compare all five functionals and source artifact bytes with the existing input route.
 
+Step 1 now covers retained transport decisions and sensitivity, nine supplied
+estimation families, three advisory reviews of effect constancy and the binary
+nested-Markov point pilot. [Measurements and checks](benchmarks/performance/workflow_hotspots/transport_and_supplied_requests.md)
+separate preparation, one-shot calls and repeated execution. These programs
+still use their current family entry points.
+
 **2. Present one public lifecycle.** These examples show the intended Python idiom.
 
 ```python

@@ -67,7 +67,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from . import _retained
+from . import _native, _retained
 from ._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
@@ -77,12 +77,12 @@ from ._artifact_protocol import (
 )
 from ._deprecation import fields_deprecated
 from ._native import consume_categorical_treatment_artifact as _consume
-from ._native import evaluate_categorical_treatment as _evaluate
+from ._prepared_request import PreparedRequest
 from ._refusal import StructuredRefusal
 from ._scientific import ScientificResult
 from ._validate import nonempty_name as _name
 from .errors import CausalTypeError, CausalValueError
-from .execution import Execution, native_controls, resolve_execution
+from .execution import Execution, resolve_execution
 from .measurement import Measurement, measurement_of
 
 if TYPE_CHECKING:
@@ -90,6 +90,7 @@ if TYPE_CHECKING:
     from ._measured_inference import MeasuredInference
 
 __all__ = [
+    "prepare",
     "CategoricalEffects",
     "CategoricalDeclaredRows",
     "CategoricalPosterior",
@@ -806,6 +807,49 @@ def categorical_effects(
     (``invalid_argument``, ``design_rank_deficient``) and a monotonicity test on unordered
     levels (``route_not_supported``, ``categorical_treatment.monotonicity_requires_ordered``).
     """
+    return prepare(
+        outcome,
+        levels,
+        categories=categories,
+        ordered=ordered,
+        reference=reference,
+        pairs=pairs,
+        monotonicity=monotonicity,
+        min_level_rows=min_level_rows,
+        adjust=adjust,
+        covariance=covariance,
+        sampling_weights=sampling_weights,
+        cluster=cluster,
+        serial_lag=serial_lag,
+        snapshot=snapshot,
+        artifact_id=artifact_id,
+        posterior=posterior,
+        execution=execution,
+    ).run()
+
+
+def prepare(
+    outcome: Any,
+    levels: Sequence[Any],
+    *,
+    categories: Sequence[Any] | None = None,
+    ordered: bool = False,
+    reference: Any | None = None,
+    pairs: Sequence[tuple[Any, Any]] | None = None,
+    monotonicity: Direction | str | None = None,
+    min_level_rows: int = 2,
+    adjust: Mapping[str, Any] | None = None,
+    covariance: str = "model_based",
+    sampling_weights: Any | None = None,
+    cluster: Sequence[Any] | None = None,
+    serial_lag: int | None = None,
+    snapshot: str | None = None,
+    artifact_id: str = _DEFAULT_ARTIFACT_ID,
+    posterior: CategoricalPosteriorPrior | None = None,
+    execution: Execution | None = None,
+) -> PreparedRequest[CategoricalEffects]:
+    """Bind the inputs for repeated :func:`categorical_effects` calls without running the estimator."""
+    execution = resolve_execution(execution)
     if isinstance(levels, str | bytes):
         raise CausalTypeError("levels must be a sequence with one label per row")
     if ordered and categories is None:
@@ -880,15 +924,20 @@ def categorical_effects(
         },
         "posterior": None if posterior is None else posterior._wire(),
     }
-    report, artifact, refusal = _evaluate(
+    program = execution._call(
+        _native.prepare_categorical_treatment,
         y,
         list(adjustment.values()),
         labels,
         json.dumps(declaration, allow_nan=False),
         _name(artifact_id, "artifact_id"),
         **native_rows,
-        **native_controls(execution, memory="memory_bytes", cancel="cancel"),
     )
+    return PreparedRequest(program.run, _prepared_result, execution, _memory="memory_bytes")
+
+
+def _prepared_result(raw: Any) -> CategoricalEffects:
+    report, artifact, refusal = raw
     if report is not None and artifact is None and refusal is not None:
         return _result(report, None, refusal)  # the export was refused; the fit stands
     if refusal is not None:

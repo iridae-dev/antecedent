@@ -61,23 +61,51 @@ fn evaluate_effect_constancy(
     request_json: &str,
     artifact_id: &str,
 ) -> PyResult<EvaluatePayload> {
+    prepare_effect_constancy(py, request_json, artifact_id)?.run(py)
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedEffectConstancy {
+    program: antecedent::analysis::effect_constancy::PreparedEffectConstancy,
+    artifact_id: String,
+}
+
+#[pyfunction]
+fn prepare_effect_constancy(
+    py: Python<'_>,
+    request_json: &str,
+    artifact_id: &str,
+) -> PyResult<PreparedEffectConstancy> {
     check_size(request_json)?;
     let request: EffectConstancyRequestWire = serde_json::from_str(request_json)
         .map_err(|e| value_err(format!("effect_constancy.invalid_request: {e}")))?;
     let artifact_id = artifact_id.to_owned();
-    // The caller's execution policy is thread-local: build the context before detaching.
+
     let ctx = crate::execution_api::context(0);
-    detach_catch(py, move || match EffectConstancy::evaluate_in(&request, &ctx) {
-        Ok(done) => {
-            let bytes = done.export(&artifact_id).map_err(|e| failure(&e))?;
-            let report = report_with_measurement(&done)?;
-            Ok((Some(report), Some(bytes), None))
-        }
-        Err(error) => match refusal_json(&error, "test") {
-            Some(json) => Ok((None, None, Some(json))),
-            None => Err(failure(&error)),
-        },
-    })
+    let program =
+        detach_catch(py, move || EffectConstancy::prepare(request, &ctx).map_err(crate::py_err))?;
+    Ok(PreparedEffectConstancy { program, artifact_id })
+}
+
+#[pymethods]
+impl PreparedEffectConstancy {
+    fn run(&self, py: Python<'_>) -> PyResult<EvaluatePayload> {
+        let artifact_id = self.artifact_id.as_str();
+
+        // The caller's execution policy is thread-local: build the context before detaching.
+        let ctx = crate::execution_api::context(0);
+        detach_catch(py, move || match self.program.run(&ctx) {
+            Ok(done) => {
+                let bytes = done.export(artifact_id).map_err(|e| failure(&e))?;
+                let report = report_with_measurement(&done)?;
+                Ok((Some(report), Some(bytes), None))
+            }
+            Err(error) => match refusal_json(&error, "test") {
+                Some(json) => Ok((None, None, Some(json))),
+                None => Err(failure(&error)),
+            },
+        })
+    }
 }
 
 /// Consume an artifact by recomputation: `(report json, refusal json)`.
@@ -116,6 +144,8 @@ fn consume_effect_constancy_artifact(
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedEffectConstancy>()?;
+    m.add_function(wrap_pyfunction!(prepare_effect_constancy, m)?)?;
     m.add_function(wrap_pyfunction!(evaluate_effect_constancy, m)?)?;
     m.add_function(wrap_pyfunction!(consume_effect_constancy_artifact, m)?)
 }

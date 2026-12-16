@@ -54,7 +54,7 @@ use crate::planner::statistical::{Realization, StatisticalProgram};
 
 const PLAN_ID: &str = "dose_grid_bias_aware.v1";
 /// The estimator key the measured coverage of this kernel is recorded under.
-const CALIBRATION_ESTIMATOR: &str = "dose_grid_bias_aware";
+pub(super) const CALIBRATION_ESTIMATOR: &str = "dose_grid_bias_aware";
 /// How the rows of a bound request depend on one another.
 #[derive(Clone, Debug, PartialEq)]
 enum BoundDependence {
@@ -409,26 +409,38 @@ impl Study {
         request: DoseGridRequestWire,
         ctx: &ExecutionContext,
     ) -> Result<SealedDoseGridBiasAware, DoseGridArtifactError> {
+        let compiled = CompiledDoseGridBiasAware::from_wire(&request)?;
+        let (sealed, run) = compiled.seal_retained(request, ctx)?;
+        Ok(SealedDoseGridBiasAware { sealed, run, compiled })
+    }
+}
+
+impl CompiledDoseGridBiasAware {
+    pub(super) fn from_wire(request: &DoseGridRequestWire) -> Result<Self, DoseGridArtifactError> {
         let replicates = request.check_bias_aware()?;
-        let band_seed = request.bias_aware.map_or(0, |declared| declared.band_seed);
-        let compiled = Self::compile_dose_grid_bias_aware(bound_request(&request, replicates)?)
-            .map_err(|error| DoseGridArtifactError::Refused {
+        Study::compile_dose_grid_bias_aware(bound_request(request, replicates)?).map_err(|error| {
+            DoseGridArtifactError::Refused {
                 code: antecedent_core::reason_code!("invalid_argument"),
                 detail: antecedent_core::reason_details::dose_grid::INVALID_REQUEST.to_owned(),
                 message: error.to_string(),
-            })?;
+            }
+        })
+    }
+
+    pub(super) fn seal_retained(
+        &self,
+        request: DoseGridRequestWire,
+        ctx: &ExecutionContext,
+    ) -> Result<(DoseGridFunctional, DoseGridBiasAwareRun), DoseGridArtifactError> {
+        let band_seed = request.bias_aware.map_or(0, |declared| declared.band_seed);
         // The band is drawn from its declared seed, as the sealed artifact draws it.
         let mut band_ctx = ctx.clone();
         band_ctx.rng = antecedent_core::RngFactory::from_seed(band_seed);
-        let scoped = band_ctx.enter_lowered_dispatch(compiled.lowered.identity());
-        let publication = gate_program(&scoped, &compiled).map_err(EstimationError::from)?;
-        let run = compiled.evaluate(&scoped)?;
+        let scoped = band_ctx.enter_lowered_dispatch(self.lowered.identity());
+        let publication = gate_program(&scoped, self).map_err(EstimationError::from)?;
+        let run = self.evaluate(&scoped)?;
         let artifact = DoseGridArtifactWire::seal_bias_aware_fit(request, &run.fit)?;
-        publication.finish(Ok(SealedDoseGridBiasAware {
-            sealed: DoseGridFunctional::from_artifact(artifact),
-            run,
-            compiled,
-        }))
+        publication.finish(Ok((DoseGridFunctional::from_artifact(artifact), run)))
     }
 }
 

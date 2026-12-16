@@ -462,6 +462,153 @@ impl Canonical for BindingsIdentity<'_> {
     }
 }
 
+type Review<T> = Box<dyn Fn() -> Result<T, ConstancyConsumerError> + Send + Sync>;
+
+/// A review bound to an immutable, independently verified constancy result.
+pub struct PreparedConstancyReview<T> {
+    family: super::supplied_terminal::PreparedFamily,
+    evaluate: Review<T>,
+}
+
+impl<T> PreparedConstancyReview<T> {
+    fn new(
+        ctx: &ExecutionContext,
+        entry: &'static str,
+        question: [u8; 32],
+        evaluate: Review<T>,
+    ) -> Result<Self, crate::CausalError> {
+        super::supplied_terminal::admit_compile(ctx)?;
+        let family = super::supplied_terminal::PreparedFamily::new(
+            crate::planner::lowered::ProgramCell::EffectConstancyConsumers,
+            entry,
+            question,
+        )?;
+        Ok(Self { family, evaluate })
+    }
+
+    /// The published review's program before evaluation.
+    #[must_use]
+    pub fn lowered(&self) -> &crate::planner::lowered::LoweredProgram {
+        self.family.lowered()
+    }
+
+    /// Recheck support and all consumer premises, then compute a fresh advisory result.
+    ///
+    /// # Errors
+    /// The same publication and consumer refusals as the direct published review.
+    pub fn run(&self, ctx: &ExecutionContext) -> Result<T, ConstancyConsumerError> {
+        let (_scoped, publication) = self.family.enter(ctx).map_err(support_error)?;
+        publication.finish((self.evaluate)())
+    }
+}
+
+fn support_error(error: antecedent_core::NotSupported) -> ConstancyConsumerError {
+    ConstancyConsumerError { code: error.code(), detail: error.detail, message: error.to_string() }
+}
+
+fn transport_diagnostic_question(
+    consumers: &ConstancyConsumers,
+    left: &str,
+    right: &str,
+) -> [u8; 32] {
+    consumer_question(consumers, "transport_diagnostic", |d| {
+        d.field("left", left).field("right", right);
+    })
+}
+
+impl ConstancyConsumers {
+    /// Bind the inputs of [`published_transport_diagnostic`] without running the review.
+    ///
+    /// # Errors
+    /// Re-entry from a lowered dispatch, or a program that cannot be declared.
+    pub fn prepare_transport_diagnostic(
+        self,
+        left: String,
+        right: String,
+        ctx: &ExecutionContext,
+    ) -> Result<PreparedConstancyReview<TransportConstancyDiagnostic>, crate::CausalError> {
+        let question = transport_diagnostic_question(&self, &left, &right);
+        PreparedConstancyReview::new(
+            ctx,
+            "transport_diagnostic",
+            question,
+            Box::new(move || self.transport_diagnostic(&left, &right)),
+        )
+    }
+}
+
+fn prior_ranking_question(
+    consumers: &ConstancyConsumers,
+    catalog: &PriorCatalog,
+    target: &TargetDesign,
+    target_partition: &str,
+    bindings: &[PriorPartitionBinding],
+) -> [u8; 32] {
+    consumer_question(consumers, "rank_prior_sources", |d| {
+        d.field("catalog", &CatalogIdentity(catalog))
+            .field("target", &TargetIdentity(target))
+            .field("target_partition", target_partition)
+            .field("bindings", &BindingsIdentity(bindings));
+    })
+}
+
+impl ConstancyConsumers {
+    /// Bind the inputs of [`published_prior_ranking`] without running the review.
+    ///
+    /// # Errors
+    /// Re-entry from a lowered dispatch, or a program that cannot be declared.
+    pub fn prepare_prior_ranking(
+        self,
+        catalog: PriorCatalog,
+        target: TargetDesign,
+        target_partition: String,
+        bindings: Vec<PriorPartitionBinding>,
+        ctx: &ExecutionContext,
+    ) -> Result<PreparedConstancyReview<ConstancyPriorRanking>, crate::CausalError> {
+        let question =
+            prior_ranking_question(&self, &catalog, &target, &target_partition, &bindings);
+        PreparedConstancyReview::new(
+            ctx,
+            "rank_prior_sources",
+            question,
+            Box::new(move || {
+                self.rank_prior_sources(&catalog, &target, &target_partition, &bindings)
+            }),
+        )
+    }
+}
+
+fn policy_review_question(
+    consumers: &ConstancyConsumers,
+    contract: &DecisionContract,
+    effect: &ScientificQuantity,
+) -> [u8; 32] {
+    consumer_question(consumers, "policy_review", |d| {
+        d.field("contract", contract).field("effect", effect);
+    })
+}
+
+impl ConstancyConsumers {
+    /// Bind the inputs of [`published_policy_review`] without running the review.
+    ///
+    /// # Errors
+    /// Re-entry from a lowered dispatch, or a program that cannot be declared.
+    pub fn prepare_policy_review(
+        self,
+        contract: DecisionContract,
+        effect: ScientificQuantity,
+        ctx: &ExecutionContext,
+    ) -> Result<PreparedConstancyReview<ConstancyPolicyReview>, crate::CausalError> {
+        let question = policy_review_question(&self, &contract, &effect);
+        PreparedConstancyReview::new(
+            ctx,
+            "policy_review",
+            question,
+            Box::new(move || self.policy_review(&contract, &effect)),
+        )
+    }
+}
+
 fn publish_consumer<T>(
     ctx: &ExecutionContext,
     entry: &'static str,
@@ -474,11 +621,7 @@ fn publish_consumer<T>(
         entry,
         question,
     )
-    .map_err(|error| ConstancyConsumerError {
-        code: error.code(),
-        detail: error.detail,
-        message: error.to_string(),
-    })?;
+    .map_err(support_error)?;
     publication.finish(value)
 }
 
@@ -496,9 +639,7 @@ pub fn published_transport_diagnostic(
     publish_consumer(
         ctx,
         "transport_diagnostic",
-        consumer_question(consumers, "transport_diagnostic", |d| {
-            d.field("left", left).field("right", right);
-        }),
+        transport_diagnostic_question(consumers, left, right),
         consumers.transport_diagnostic(left, right),
     )
 }
@@ -519,12 +660,7 @@ pub fn published_prior_ranking(
     publish_consumer(
         ctx,
         "rank_prior_sources",
-        consumer_question(consumers, "rank_prior_sources", |d| {
-            d.field("catalog", &CatalogIdentity(catalog))
-                .field("target", &TargetIdentity(target))
-                .field("target_partition", target_partition)
-                .field("bindings", &BindingsIdentity(bindings));
-        }),
+        prior_ranking_question(consumers, catalog, target, target_partition, bindings),
         consumers.rank_prior_sources(catalog, target, target_partition, bindings),
     )
 }
@@ -543,9 +679,7 @@ pub fn published_policy_review(
     publish_consumer(
         ctx,
         "policy_review",
-        consumer_question(consumers, "policy_review", |d| {
-            d.field("contract", contract).field("effect", effect);
-        }),
+        policy_review_question(consumers, contract, effect),
         consumers.policy_review(contract, effect),
     )
 }
