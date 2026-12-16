@@ -402,3 +402,25 @@ Same six reports and 17 alternating pairs after bounded counting. Check validity
 | profile-100000x4-1 | 11137 | 11361 | 0.98× |
 | profile-4096x12-0 | 5470 | 3736 | 1.46× |
 | profile-4096x12-1 | 34265 | 12120 | 2.83× |
+
+## Retained linear fit evidence
+
+Five operations per batch, 11 alternating pairs. A checked homoskedastic OLS operation without bootstrap shares complete-case cross-products across clones of one schema and table digest. A new binding gets an empty slot. The probe compares ATE bits and the full debug representation of both data snapshots including moments, and checks rejection of a mismatched retained result. Record timing includes cloning the handle. Fresh studies and different data still compute fresh evidence.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| run-1000 | 1992 | 1930 | 1.03× |
+| prepare-1000 | 1247 | 1189 | 1.05× |
+| retained-1000 | 315 | 192 | 1.64× |
+| record-1000 | 678 | 537 | 1.26× |
+| other-1000 | 687 | 628 | 1.09× |
+| run-10000 | 7410 | 7305 | 1.01× |
+| prepare-10000 | 3517 | 3477 | 1.01× |
+| retained-10000 | 1790 | 207 | 8.65× |
+| record-10000 | 3640 | 2018 | 1.80× |
+| other-10000 | 4704 | 4638 | 1.01× |
+| run-100000 | 56377 | 56134 | 1.00× |
+| prepare-100000 | 22269 | 22118 | 1.01× |
+| retained-100000 | 16271 | 296 | 54.97× |
+| record-100000 | 33218 | 17147 | 1.94× |
+| other-100000 | 44696 | 44632 | 1.00× |

@@ -771,6 +771,8 @@ pub(crate) struct FrozenLinearFit {
 /// procedure. `default_id` preserves the progressive point/uncertainty stages.
 #[derive(Clone)]
 pub(crate) struct CheckedLinearOperation {
+    // Shared only by clones of this binding. A rebind starts a fresh slot.
+    pub(crate) moments: Arc<std::sync::OnceLock<antecedent_io::LinearFitMomentsWire>>,
     pub(crate) frozen_fit: Arc<std::sync::Mutex<Option<FrozenLinearFit>>>,
     pub(crate) compiled: Arc<crate::analysis::compiled_linear::CompiledLinearProgram>,
     /// Immutable table binding of the retained checked design. Equal bindings
@@ -964,6 +966,11 @@ impl CheckedRdOperation {
 }
 
 impl CheckedLinearOperation {
+    pub(crate) fn same_binding(&self, data: &TabularData) -> bool {
+        self.source.schema() == data.schema()
+            && self.source.storage().content_digest() == data.storage().content_digest()
+    }
+
     pub(super) fn sealed_for_direct_execution(&self) -> bool {
         self.graph_class == GraphClass::Dag
             && matches!(
@@ -1031,9 +1038,7 @@ impl CheckedLinearOperation {
         ctx: &ExecutionContext,
     ) -> Result<Self, CausalError> {
         self.consume_retained()?;
-        if self.source.schema() == data.schema()
-            && self.source.storage().content_digest() == data.storage().content_digest()
-        {
+        if self.same_binding(data) {
             self.check_checked_target()?;
             return Ok(self.clone());
         }
@@ -1047,6 +1052,7 @@ impl CheckedLinearOperation {
         let mut common = self.common.as_ref().clone();
         common.physical = Arc::new(physical);
         Ok(Self {
+            moments: Arc::default(),
             frozen_fit: Arc::new(std::sync::Mutex::new(None)),
             compiled: Arc::clone(&product.program),
             source: data.clone(),

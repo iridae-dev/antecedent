@@ -191,6 +191,10 @@ pub(super) fn linear_fit_moments_wire(
     {
         return Ok(None);
     }
+    let retained = operation.same_binding(data);
+    if retained && let Some(moments) = operation.moments.get() {
+        return Ok(Some(moments.clone()));
+    }
     let checked =
         operation.fitter.rebind_checked(&operation.preparation, data).map_err(CausalError::from)?;
     let design = &checked.problem().design;
@@ -229,14 +233,18 @@ pub(super) fn linear_fit_moments_wire(
     let Ok(columns) = u32::try_from(p) else {
         return Ok(None);
     };
-    Ok(Some(antecedent_io::LinearFitMomentsWire {
+    let moments = antecedent_io::LinearFitMomentsWire {
         format: 1,
         complete_case_rows,
         columns,
         gram,
         outcome_cross,
         outcome_square,
-    }))
+    };
+    if retained {
+        let _ = operation.moments.set(moments.clone());
+    }
+    Ok(Some(moments))
 }
 
 /// Cross-product moments of the complete-case columns `columns` (each `(id, values)`, the

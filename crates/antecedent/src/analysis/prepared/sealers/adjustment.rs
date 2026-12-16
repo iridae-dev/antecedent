@@ -53,6 +53,7 @@ pub(super) fn checked_linear(cx: &SealContext<'_>) -> SealOutcome {
             })?;
             let (identifier, estimator) = cx.binding.resolve(RouteDefaults::STATIC_ATE)?;
             Some(CheckedLinearOperation {
+                moments: Arc::default(),
                 frozen_fit: Arc::new(std::sync::Mutex::new(None)),
                 compiled: Arc::clone(&product.program),
                 source: data.clone(),
