@@ -115,6 +115,15 @@ pub fn digest_wire_hex<T: Serialize>(domain: IdentityDomain, value: &T) -> Resul
 #[cfg(test)]
 mod canonical_tests;
 mod inference;
+mod regime;
+#[cfg(test)]
+pub(crate) fn regime_bytes(value: &impl Serialize) -> Vec<u8> {
+    let mut bytes = vec![];
+    regime::encode(value, &mut bytes).unwrap();
+    bytes
+}
+#[doc(hidden)]
+pub use regime::{sealed_body_digest, target_digest};
 mod reuse;
 mod snapshot;
 

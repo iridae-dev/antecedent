@@ -678,7 +678,8 @@ pub(super) fn program_payloads(
         )
         .map_err(|err| io_err(&err))?,
     };
-    let target_digest = digest_wire(IdentityDomain::Target, &target).map_err(|err| io_err(&err))?;
+    let target_digest =
+        antecedent_io::identity::target_digest(&target).map_err(|err| io_err(&err))?;
     // A population-free question has precisely the target encoding unless
     // there is a population to remove. Never reuse a digest across targets.
     let question_digest = match target.query.target_population() {

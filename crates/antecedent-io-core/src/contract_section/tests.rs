@@ -215,6 +215,89 @@ fn schema_and_query_for(names: &[&str]) -> (antecedent_core::CausalSchema, Causa
     (schema, query)
 }
 
+#[test]
+fn regime_digests_follow_ciborium_at_column_boundaries() {
+    use crate::identity::{sealed_body_digest, target_digest};
+    use crate::query_wire::LongitudinalRegimeQueryWire;
+
+    let (mut body, mut target, _) = fixture_body();
+    for n in [23, 24, 255, 256, 257, 16_000, 65_535, 65_536] {
+        let flags: Vec<_> = (0..n).map(|i| i % 3 == 0).collect();
+        let values = [
+            0.0,
+            -0.0,
+            1.0,
+            0.8,
+            f64::from_bits(1),
+            f64::MAX,
+            f64::MIN_POSITIVE,
+            f64::from(f32::from_bits(1)),
+            f64::from(f32::MAX),
+            65504.0,
+            65505.0,
+            f64::from_bits(0x3ff0_0000_0000_0001),
+        ];
+        target.query = CausalQueryWire::LongitudinalRegime(LongitudinalRegimeQueryWire {
+            outcome: 1,
+            method: "sequential_dr".into(),
+            fitted_q: None,
+            schedule_family: None,
+            calibration_design: None,
+            period_outcome_predictions: vec![],
+            known_fixed_outcome_predictions: false,
+            stabilizing_numerator_probabilities: vec![],
+            q_predictions: values.into_iter().cycle().take(n).collect(),
+            observation_history: flags.clone(),
+            prediction_fold_ids: vec![0, 1],
+            periods: n,
+            treatment_history: flags.clone(),
+            regime_actions: flags,
+            treatment_probabilities: vec![0.8; n],
+            censoring_probabilities: vec![1.0; n],
+            outcome_observed: vec![true, false],
+            subject_ids: vec!["λ".into(), "subject".repeat(40)],
+            fold_ids: vec![0, 1],
+            excluded_fold_predictions: true,
+            probabilities_known_by_design: true,
+            minimum_probability: 0.01,
+            rule_id: None,
+            rule_version: None,
+            rule_provenance: None,
+        });
+        body.query = target.query.clone();
+        body.identification.query = target.query.clone();
+        let check = |body: &AnalysisResultWire, target: &TargetIdentityWire| {
+            assert_eq!(crate::identity::regime_bytes(target), to_cbor(target).unwrap());
+            assert_eq!(crate::identity::regime_bytes(body), to_cbor(body).unwrap());
+            assert_eq!(
+                target_digest(target).unwrap(),
+                digest_wire(IdentityDomain::Target, target).unwrap()
+            );
+            assert_eq!(sealed_body_digest(body).unwrap(), crate::result_digest(body).unwrap());
+        };
+        check(&body, &target);
+        let CausalQueryWire::LongitudinalRegime(q) = &mut target.query else { unreachable!() };
+        q.q_predictions.clear();
+        q.observation_history.clear();
+        q.period_outcome_predictions =
+            vec![-0.0, f64::INFINITY, f64::from_bits(0x7ff8_0000_0000_4321)];
+        q.stabilizing_numerator_probabilities = vec![0.2];
+        q.rule_id = Some("π".into());
+        body.query = target.query.clone();
+        body.identification.query = target.query.clone();
+        check(&body, &target);
+    }
+    let CausalQueryWire::LongitudinalRegime(q) = &mut body.query else { unreachable!() };
+    q.period_outcome_predictions = vec![-0.0];
+    body.identification.query = body.query.clone();
+    let CausalQueryWire::LongitudinalRegime(q) = &mut body.identification.query else {
+        unreachable!()
+    };
+    q.period_outcome_predictions[0] = 0.0;
+    assert_eq!(body.query, body.identification.query);
+    assert_eq!(sealed_body_digest(&body).unwrap(), crate::result_digest(&body).unwrap());
+}
+
 fn fixture_body() -> (AnalysisResultWire, TargetIdentityWire, Vec<String>) {
     fixture_body_for(&["t", "y"])
 }

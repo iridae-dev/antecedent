@@ -237,7 +237,8 @@ impl StudyResult {
         // The claim excludes execution observations. We own this body, so
         // temporarily move them out instead of cloning the full result.
         let observation = body.native_execution.take();
-        let result = antecedent_io::result_digest(&body).map_err(|err| io_err(&err))?;
+        let result =
+            antecedent_io::identity::sealed_body_digest(&body).map_err(|err| io_err(&err))?;
         body.native_execution = observation;
         envelope.claim_id =
             claim_digest(&ClaimIdentityWire::new(seal, &claim_section(&envelope), result))
