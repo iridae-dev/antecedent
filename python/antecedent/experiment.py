@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING, Literal, cast
 
 import numpy as np
 
-from . import _deprecation, _direct_evidence, _direct_status
+from . import _deprecation, _direct_evidence, _direct_status, _native
 from ._columns import coerce_fields, first_seen_codes, hold_unresolved, resolved, scalar_or_values
 from ._native import estimate_ancova_effect as _estimate_ancova_effect
 from ._native import estimate_cuped_effect as _estimate_cuped_effect
@@ -35,8 +35,9 @@ from ._native import estimate_switchback_effect as _estimate_switchback_effect
 from ._native import exact_randomization_test as _exact_randomization_test
 from ._native import require_common_bernoulli_probability as _require_common_bernoulli_probability
 from ._native import require_multi_arm_probability_rows as _require_multi_arm_probability_rows
-from .errors import CausalUnsupportedError, CausalValueError
-from .execution import Execution
+from ._validate import real as _real
+from .errors import CausalCancelledError, CausalUnsupportedError, CausalValueError
+from .execution import Execution, resolve_execution
 from .interference import (
     BernoulliAssignment,
     ClusterRandomization,
@@ -1415,7 +1416,64 @@ def _binary_assignment(values: Sequence[bool], n: int, name: str) -> list[bool]:
     return [bool(value) for value in raw]
 
 
+@dataclass(frozen=True, slots=True, eq=False)
+class PreparedRandomizedQuantile:
+    """A fixed randomized trial and its declared threshold grid."""
+
+    _program: _native.PreparedRandomizedQuantile
+    _policy: Execution
+
+    def run(self, *, execution: Execution | None = None) -> _native.RandomizedQuantileResult:
+        """Invert the arm CDFs and return the difference, densities, influences and interval."""
+        policy = self._policy if execution is None else resolve_execution(execution)
+        _check_quantile_cancel(policy)
+        result = policy._call(self._program.run)
+        _check_quantile_cancel(policy)
+        return result
+
+
+def _check_quantile_cancel(policy: Execution) -> None:
+    if policy.cancel is not None and policy.cancel.is_cancelled():
+        raise CausalCancelledError("randomized quantile calculation cancelled")
+
+
+def _quantile_column(values: Sequence[float], name: str) -> list[float]:
+    # The dtype already proves the scalar contract for ordinary float arrays.
+    if type(values) is np.ndarray and values.ndim == 1 and values.dtype == np.float64:
+        return cast(list[float], values.tolist())
+    return [value if type(value) is float else _real(value, name) for value in values]
+
+
+def prepare_randomized_quantile_on_grid(
+    outcome: Sequence[float],
+    treated: Sequence[bool],
+    *,
+    thresholds: Sequence[float],
+    tau: float,
+    execution: Execution | None = None,
+) -> PreparedRandomizedQuantile:
+    """Bind the unadjusted randomized quantile contrast on a strictly increasing grid.
+
+    Supply a Boolean assignment per outcome and a quantile level in (0, 1). The
+    caller asserts independent rows and randomized assignment. Each run checks
+    arm support and computes the iid influence standard error and 95% normal interval.
+    """
+    policy = resolve_execution(execution)
+    _check_quantile_cancel(policy)
+    assignment = _binary_assignment(treated, len(outcome), "treated")
+    program = policy._call(
+        _native.prepare_randomized_quantile_grid,
+        _quantile_column(outcome, "outcome"),
+        assignment,
+        _quantile_column(thresholds, "threshold"),
+        _real(tau, "tau"),
+    )
+    return PreparedRandomizedQuantile(program, policy)
+
+
 __all__ = [
+    "PreparedRandomizedQuantile",
+    "prepare_randomized_quantile_on_grid",
     "ANCOVAEstimate",
     "ComplierEffect",
     "ComplierEffectEstimate",

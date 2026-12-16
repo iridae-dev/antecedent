@@ -112,6 +112,14 @@ pub fn run_mechanism_discrepancy(
     source_ids: &[String],
     target_ids: &[String],
 ) -> Result<MechanismDiscrepancyArtifact, MechanismDiscrepancyArtifactError> {
+    check_units(source_ids, target_ids)?;
+    MechanismDiscrepancyArtifact::seal(request)
+}
+
+fn check_units(
+    source_ids: &[String],
+    target_ids: &[String],
+) -> Result<(), MechanismDiscrepancyArtifactError> {
     if !source_ids.is_empty() && !target_ids.is_empty() {
         let ids: BTreeSet<&str> = source_ids.iter().map(String::as_str).collect();
         if target_ids.iter().any(|id| ids.contains(id.as_str())) {
@@ -122,7 +130,62 @@ pub fn run_mechanism_discrepancy(
             ));
         }
     }
-    MechanismDiscrepancyArtifact::seal(request)
+    Ok(())
+}
+
+/// A diagnostic bound to immutable sample summaries after checking the supplied unit IDs.
+#[derive(Clone, Debug)]
+pub struct PreparedMechanismDiscrepancy {
+    family: super::supplied_terminal::PreparedFamily,
+    request: MechanismDiscrepancyRequestWire,
+}
+
+impl PreparedMechanismDiscrepancy {
+    /// Bind the summaries without fitting either population. Unit IDs are used
+    /// solely to check overlap and never become part of the stored artifact.
+    ///
+    /// # Errors
+    /// Shared units or a declaration the compiler cannot lower.
+    pub fn new(
+        request: MechanismDiscrepancyRequestWire,
+        source_ids: &[String],
+        target_ids: &[String],
+    ) -> Result<Self, MechanismDiscrepancyArtifactError> {
+        check_units(source_ids, target_ids)?;
+        let family = super::supplied_terminal::PreparedFamily::new(
+            crate::planner::lowered::ProgramCell::MechanismDiscrepancyDiagnostic,
+            "run_mechanism_discrepancy",
+            discrepancy_question(&request),
+        )
+        .map_err(|error| {
+            MechanismDiscrepancyArtifactError::refused(
+                antecedent_core::reason_code!("invalid_argument"),
+                antecedent_core::reason_details::mechanism_discrepancy::INVALID_REQUEST,
+                error.to_string(),
+            )
+        })?;
+        Ok(Self { family, request })
+    }
+
+    /// Check publication, fit and seal a fresh diagnostic.
+    ///
+    /// # Errors
+    /// As [`published_mechanism_discrepancy`].
+    pub fn run(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<MechanismDiscrepancyArtifact, MechanismDiscrepancyArtifactError> {
+        let (scoped, publication) = self.family.enter(ctx).map_err(|error| {
+            MechanismDiscrepancyArtifactError::refused(
+                error.code(),
+                error.detail,
+                error.to_string(),
+            )
+        })?;
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            MechanismDiscrepancyArtifact::seal(&self.request)
+        }))
+    }
 }
 
 /// The question of one diagnostic: the request by its wire.

@@ -3,7 +3,7 @@
 //!
 
 use antecedent::analysis::joint_law_propagation::{
-    CorrelationRangeSummary, EnvelopeQueryWire, MixtureComponent, PropagationDraws,
+    CorrelationRangeSummary, EnvelopeQueryWire, JointLawInputs, MixtureComponent, PropagationDraws,
     ValueFunctional, alignment_identity, consume_joint_law_propagation_artifact, propagate,
     propagate_aligned_functional, propagate_correlation_range, propagate_dependence_envelope,
     propagate_mixture,
@@ -120,6 +120,15 @@ fn index_pairing_of_unrelated_marginal_artifacts_is_refused() {
         &ctx(),
     )
     .expect_err("refused");
+    let binding_error = JointLawInputs::aligned_functional(
+        PropagationOperation::Product,
+        &lx,
+        &ry,
+        ValueFunctional::Product,
+    )
+    .expect_err("no alignment across different artifacts");
+    assert_eq!(binding_error.code(), error.code());
+    assert_eq!(binding_error.details(), error.details());
     assert_eq!(error.code(), "joint_law_required");
     assert_eq!(
         error.details(),
@@ -292,6 +301,20 @@ fn the_artifact_replays_in_a_fresh_consumer_and_every_mutation_is_refused() {
     )
     .expect("claim");
     let bytes = claim.export().expect("export");
+    let prepared = JointLawInputs::aligned_functional(
+        PropagationOperation::Product,
+        &dx,
+        &dy,
+        ValueFunctional::Product,
+    )
+    .expect("aligned")
+    .compile(&ctx())
+    .expect("compiled");
+    for _ in 0..2 {
+        let repeated = prepared.run(&ctx()).expect("retained claim");
+        assert_eq!(repeated.value("mean").map(f64::to_bits), claim.value("mean").map(f64::to_bits));
+        assert_eq!(repeated.export().expect("export"), bytes);
+    }
     let consumed = consume_joint_law_propagation_artifact(&bytes, Some(claim.identity()), &ctx())
         .expect("replays");
     assert_eq!(consumed.value("mean").map(f64::to_bits), claim.value("mean").map(f64::to_bits));

@@ -11,7 +11,7 @@ use crate::detach_catch;
 use antecedent::analysis::mechanism_discrepancy::{
     MechanismDiscrepancyArtifact, MechanismDiscrepancyIdentity, MechanismDiscrepancyRefusal,
     MechanismDiscrepancyRequestWire, MechanismMeasurement, ParentSpec, PopulationSample,
-    consume_mechanism_discrepancy, run_mechanism_discrepancy, summarize_sample,
+    PreparedMechanismDiscrepancy, consume_mechanism_discrepancy, summarize_sample,
 };
 use antecedent::reason::reason_code;
 use pyo3::prelude::*;
@@ -94,24 +94,65 @@ fn mechanism_discrepancy_summarize(
     })
 }
 
-/// Run and seal the diagnostic of a declared request; returns the report JSON and the artifact
-/// bytes, or a structured refusal.
+type Diagnostic<'py> = (Option<String>, Option<Bound<'py, PyBytes>>, Option<String>);
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedDiscrepancy {
+    program: PreparedMechanismDiscrepancy,
+    artifact_id: String,
+}
+
+#[pymethods]
+impl PreparedDiscrepancy {
+    fn run<'py>(&self, py: Python<'py>) -> PyResult<Diagnostic<'py>> {
+        let ctx = crate::execution_api::context(0);
+        let (report, bytes, refusal) = detach_catch(py, || {
+            let artifact = match self.program.run(&ctx) {
+                Ok(artifact) => artifact,
+                Err(error) => {
+                    return Ok((
+                        None,
+                        None,
+                        Some(refusal_json(&MechanismDiscrepancyRefusal::from_artifact_error(
+                            &error,
+                        ))),
+                    ));
+                }
+            };
+            let report = report_with_measurement(&artifact);
+            Ok(match (report, artifact.to_bytes(&self.artifact_id)) {
+                (Ok(report), Ok(bytes)) => (Some(report), Some(bytes), None),
+                (_, Err(error)) => (
+                    None,
+                    None,
+                    Some(refusal_json(&MechanismDiscrepancyRefusal::from_artifact_error(&error))),
+                ),
+                (Err(error), _) => (
+                    None,
+                    None,
+                    Some(invalid_json(
+                        antecedent::reason::reason_details::mechanism_discrepancy::INVALID_ARTIFACT,
+                        &error.to_string(),
+                    )),
+                ),
+            })
+        })?;
+        Ok((report, bytes.map(|bytes| PyBytes::new(py, &bytes)), refusal))
+    }
+}
+
 #[pyfunction]
-#[pyo3(signature = (request_json, source_ids, target_ids, artifact_id))]
-#[doc(hidden)]
-#[allow(clippy::type_complexity)]
-fn mechanism_discrepancy_run<'py>(
-    py: Python<'py>,
+fn mechanism_discrepancy_prepare(
+    py: Python<'_>,
     request_json: &str,
     source_ids: Vec<String>,
     target_ids: Vec<String>,
     artifact_id: &str,
-) -> PyResult<(Option<String>, Option<Bound<'py, PyBytes>>, Option<String>)> {
+) -> PyResult<(Option<PreparedDiscrepancy>, Option<String>)> {
     let request: MechanismDiscrepancyRequestWire = match serde_json::from_str(request_json) {
         Ok(request) => request,
         Err(error) => {
             return Ok((
-                None,
                 None,
                 Some(invalid_json(
                     antecedent::reason::reason_details::mechanism_discrepancy::INVALID_REQUEST,
@@ -120,37 +161,35 @@ fn mechanism_discrepancy_run<'py>(
             ));
         }
     };
-    let artifact_id = artifact_id.to_owned();
-    let (report, bytes, refusal) = detach_catch(py, move || {
-        let artifact = match run_mechanism_discrepancy(&request, &source_ids, &target_ids) {
-            Ok(artifact) => artifact,
-            Err(error) => {
-                return Ok((
-                    None,
-                    None,
-                    Some(refusal_json(&MechanismDiscrepancyRefusal::from_artifact_error(&error))),
-                ));
-            }
-        };
-        let report = report_with_measurement(&artifact);
-        Ok(match (report, artifact.to_bytes(&artifact_id)) {
-            (Ok(report), Ok(bytes)) => (Some(report), Some(bytes), None),
-            (_, Err(error)) => (
-                None,
-                None,
-                Some(refusal_json(&MechanismDiscrepancyRefusal::from_artifact_error(&error))),
-            ),
-            (Err(error), _) => (
-                None,
-                None,
-                Some(invalid_json(
-                    antecedent::reason::reason_details::mechanism_discrepancy::INVALID_ARTIFACT,
-                    &error.to_string(),
-                )),
-            ),
-        })
+    let prepared = detach_catch(py, move || {
+        Ok(PreparedMechanismDiscrepancy::new(request, &source_ids, &target_ids))
     })?;
-    Ok((report, bytes.map(|bytes| PyBytes::new(py, &bytes)), refusal))
+    Ok(match prepared {
+        Ok(program) => {
+            (Some(PreparedDiscrepancy { program, artifact_id: artifact_id.to_owned() }), None)
+        }
+        Err(error) => {
+            (None, Some(refusal_json(&MechanismDiscrepancyRefusal::from_artifact_error(&error))))
+        }
+    })
+}
+
+/// Run and seal the diagnostic of a declared request; returns the report JSON and the artifact
+/// bytes, or a structured refusal.
+#[pyfunction]
+#[pyo3(signature = (request_json, source_ids, target_ids, artifact_id))]
+#[doc(hidden)]
+fn mechanism_discrepancy_run<'py>(
+    py: Python<'py>,
+    request_json: &str,
+    source_ids: Vec<String>,
+    target_ids: Vec<String>,
+    artifact_id: &str,
+) -> PyResult<Diagnostic<'py>> {
+    match mechanism_discrepancy_prepare(py, request_json, source_ids, target_ids, artifact_id)? {
+        (Some(program), _) => program.run(py),
+        (None, refusal) => Ok((None, None, refusal)),
+    }
 }
 
 /// Consume artifact bytes by recomputation; returns the report JSON or a structured refusal.
@@ -200,6 +239,8 @@ fn mechanism_discrepancy_consume(
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(mechanism_discrepancy_summarize, module)?)?;
+    module.add_class::<PreparedDiscrepancy>()?;
+    module.add_function(wrap_pyfunction!(mechanism_discrepancy_prepare, module)?)?;
     module.add_function(wrap_pyfunction!(mechanism_discrepancy_run, module)?)?;
     module.add_function(wrap_pyfunction!(mechanism_discrepancy_consume, module)?)?;
     Ok(())

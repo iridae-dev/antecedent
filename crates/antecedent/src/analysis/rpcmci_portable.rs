@@ -288,6 +288,45 @@ impl LearnedRpcmciRequest {
         Ok(DiscoverySpec::rpcmci_learn(params, self.min_regime_len, options, "parcorr")?)
     }
 
+    /// Bind the raw source series, diagnostics and scalar discovery program.
+    /// No regime search is performed until [`PreparedPortableRpcmci::run`].
+    ///
+    /// # Errors
+    /// Invalid declarations or resource and preparation failures of [`Self::run`].
+    pub fn prepare(
+        self,
+        ctx: &ExecutionContext,
+    ) -> Result<PreparedPortableRpcmci, RpcmciReplayError> {
+        self.validate()?;
+        let family = super::supplied_terminal::PreparedFamily::new(
+            crate::planner::lowered::ProgramCell::LearnedRpcmciDiscovery,
+            RUN_ENTRY,
+            self.run_question(),
+        )?;
+        let bytes = series_bytes(self.columns[0].len(), self.columns.len())?;
+        let (_lease, portable) = portable_context(ctx, bytes)?;
+        let study = self.source_study(Some(SourceSchema::ContinuousContextV1))?;
+        let (prepared, _) =
+            crate::support::DeferredPublications::capture(|| study.prepare(&portable));
+        Ok(PreparedPortableRpcmci {
+            request: self,
+            family,
+            bytes,
+            study: std::sync::Arc::new(prepared.map_err(search_error)?),
+        })
+    }
+
+    fn source_study(
+        &self,
+        source_schema: Option<SourceSchema>,
+    ) -> Result<Study, RpcmciReplayError> {
+        let spec = self.discovery_spec()?;
+        let data = self.source_series(source_schema).map_err(CausalError::rejected)?;
+        let width = u32::try_from(self.names.len()).expect("the admitted series width fits a u32");
+        let variables = (0..width).map(VariableId::from_raw).collect::<Vec<_>>();
+        Ok(Study::series(data).discovery(spec, variables).build()?)
+    }
+
     fn run_with_schema(
         self,
         source_schema: Option<SourceSchema>,
@@ -295,31 +334,19 @@ impl LearnedRpcmciRequest {
     ) -> Result<LearnedRpcmciArtifact, RpcmciReplayError> {
         self.validate()?;
         let bytes = series_bytes(self.columns[0].len(), self.columns.len())?;
-        let _lease = ctx.acquire_admission(0, bytes).map_err(|error| {
-            if ctx.cancellation.is_cancelled() {
-                RpcmciReplayError::Cancelled
-            } else {
-                RpcmciReplayError::Resource(error.to_string())
-            }
-        })?;
-        let mut portable = ctx.clone();
-        portable.kernel_policy = KernelPolicy::scalar_only();
-        let spec = self.discovery_spec()?;
-        let data = self.source_series(source_schema).map_err(CausalError::rejected)?;
-        let width = u32::try_from(self.names.len()).expect("the admitted series width fits a u32");
-        let variables = (0..width).map(VariableId::from_raw).collect::<Vec<_>>();
-        let study = Study::series(data).discovery(spec, variables).build()?;
+        let (_lease, portable) = portable_context(ctx, bytes)?;
+        let study = self.source_study(source_schema)?;
         let (execution, _) = crate::support::DeferredPublications::capture(|| {
             CompiledExecution::run(&study, &portable)
         });
-        let execution = execution.map_err(|error| match error {
-            CausalError::Cancelled { .. } => RpcmciReplayError::Cancelled,
-            CausalError::Resource { message }
-            | CausalError::Discovery(antecedent_discovery::DiscoveryError::Resource(message)) => {
-                RpcmciReplayError::Resource(message)
-            }
-            other => other.into(),
-        })?;
+        self.seal_execution(source_schema, execution.map_err(search_error)?)
+    }
+
+    fn seal_execution(
+        self,
+        source_schema: Option<SourceSchema>,
+        execution: CompiledExecution,
+    ) -> Result<LearnedRpcmciArtifact, RpcmciReplayError> {
         let program_identity = execution
             .lowered_identity()
             .ok_or(RpcmciReplayError::Invalid("compiled discovery identity is absent"))?
@@ -379,6 +406,59 @@ impl LearnedRpcmciRequest {
         let wire = Wire { request: self, report };
         let identity = wire_identity(&wire, source_schema)?;
         Ok(LearnedRpcmciArtifact { wire, source_schema, identity, result: result.clone(), plan })
+    }
+}
+
+fn portable_context(
+    ctx: &ExecutionContext,
+    bytes: u64,
+) -> Result<(antecedent_core::execution::AdmissionLease, ExecutionContext), RpcmciReplayError> {
+    let lease = ctx.acquire_admission(0, bytes).map_err(|error| {
+        if ctx.cancellation.is_cancelled() {
+            RpcmciReplayError::Cancelled
+        } else {
+            RpcmciReplayError::Resource(error.to_string())
+        }
+    })?;
+    let mut portable = ctx.clone();
+    portable.kernel_policy = KernelPolicy::scalar_only();
+    Ok((lease, portable))
+}
+
+fn search_error(error: CausalError) -> RpcmciReplayError {
+    match error {
+        CausalError::Cancelled { .. } => RpcmciReplayError::Cancelled,
+        CausalError::Resource { message }
+        | CausalError::Discovery(antecedent_discovery::DiscoveryError::Resource(message)) => {
+            RpcmciReplayError::Resource(message)
+        }
+        other => other.into(),
+    }
+}
+
+/// Frozen source declaration and prepared study for portable learned-regime discovery.
+#[derive(Clone, Debug)]
+pub struct PreparedPortableRpcmci {
+    family: super::supplied_terminal::PreparedFamily,
+    request: LearnedRpcmciRequest,
+    bytes: u64,
+    study: std::sync::Arc<crate::PreparedStudy>,
+}
+
+impl PreparedPortableRpcmci {
+    /// Learn regimes afresh under the caller's seed, with the scalar replay policy.
+    ///
+    /// # Errors
+    /// Publication, admission, discovery or sealing failures of [`LearnedRpcmciRequest::run`].
+    pub fn run(&self, ctx: &ExecutionContext) -> Result<LearnedRpcmciArtifact, RpcmciReplayError> {
+        let (_scoped, publication) = self.family.enter(ctx).map_err(CausalError::from)?;
+        let (_lease, portable) = portable_context(ctx, self.bytes)?;
+        let (execution, _) = crate::support::DeferredPublications::capture(|| {
+            CompiledExecution::run_prepared(std::sync::Arc::clone(&self.study), &portable)
+        });
+        publication.finish_without_interval(execution.map_err(search_error).and_then(|done| {
+            self.request.clone().seal_execution(Some(SourceSchema::ContinuousContextV1), done)
+        }))
     }
 }
 

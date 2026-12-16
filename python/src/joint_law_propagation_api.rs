@@ -7,14 +7,11 @@
 //! alignment identity, and a dependence envelope is never a point.
 
 use antecedent::analysis::joint_law_propagation::{
-    CorrelationRangeSummary, CoverageRecord, EnvelopeQueryWire, ExceedanceQuery,
-    JointLawPropagationRefusal, LinearDependence, MixtureComponent, MixtureDraws, MomentInput,
-    PropagationClaim, PropagationDraws, ValueFunctional, alignment_identity, claim_from_artifact,
-    consume_joint_law_propagation_artifact, propagate, propagate_aligned_functional,
-    propagate_aligned_linear, propagate_aligned_linear_spread, propagate_composed_exceedance,
-    propagate_correlation_range, propagate_dependence_envelope, propagate_linear_moments,
-    propagate_linear_moments_spread, propagate_mixture, propagate_mixture_exceedance,
-    propagate_spread, propagate_transported_spread_aligned,
+    CompiledJointLawPropagation, CorrelationRangeSummary, CoverageRecord, EnvelopeQueryWire,
+    ExceedanceQuery, JointLawInputs, JointLawPropagationRefusal, LinearDependence,
+    MixtureComponent, MixtureDraws, MomentInput, PropagationClaim, PropagationDraws,
+    ValueFunctional, alignment_identity, claim_from_artifact,
+    consume_joint_law_propagation_artifact,
 };
 use antecedent::contract::{
     InputAlignment, InputRole, PropagationDependence, PropagationInput, PropagationOperation,
@@ -118,12 +115,50 @@ fn claim_parts(py: Python<'_>, claim: &PropagationClaim) -> Refused<ClaimParts> 
     (Some((PyBytes::new(py, &bytes).unbind(), summary.to_string())), None)
 }
 
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedJointPropagation {
+    program: Box<CompiledJointLawPropagation>,
+}
+
+#[derive(IntoPyObject)]
+enum JointOutput {
+    Plan(PreparedJointPropagation),
+    Claim(ClaimParts),
+}
+
+#[pymethods]
+impl PreparedJointPropagation {
+    #[pyo3(signature=(cancel=None))]
+    fn run(&self, py: Python<'_>, cancel: Option<PyCancellationToken>) -> Refused<ClaimParts> {
+        let ctx = execution_context(0, None, cancel);
+        match py.detach(|| self.program.run(&ctx)) {
+            Ok(claim) => claim_parts(py, &claim),
+            Err(refusal) => (None, Some(refusal_json(&refusal))),
+        }
+    }
+}
+
 fn finish(
     py: Python<'_>,
-    outcome: Result<PropagationClaim, JointLawPropagationRefusal>,
-) -> Refused<ClaimParts> {
-    match outcome {
-        Ok(claim) => claim_parts(py, &claim),
+    ctx: &antecedent::prelude::ExecutionContext,
+    prepare_only: bool,
+    bind: impl FnOnce() -> Result<JointLawInputs, JointLawPropagationRefusal> + Send,
+) -> Refused<JointOutput> {
+    let compile = || bind()?.compile(ctx);
+    if prepare_only {
+        return match py.detach(compile) {
+            Ok(program) => (
+                Some(JointOutput::Plan(PreparedJointPropagation { program: Box::new(program) })),
+                None,
+            ),
+            Err(refusal) => (None, Some(refusal_json(&refusal))),
+        };
+    }
+    match py.detach(|| compile()?.run(ctx)) {
+        Ok(claim) => {
+            let (value, refusal) = claim_parts(py, &claim);
+            (value.map(JointOutput::Claim), refusal)
+        }
         Err(refusal) => (None, Some(refusal_json(&refusal))),
     }
 }
@@ -186,7 +221,7 @@ fn joint_law_column(
 
 /// `E[g(X, Y)]` of a closed functional under the aligned law of two artifact columns.
 #[pyfunction]
-#[pyo3(signature = (operation_name, x_id, x, x_column, y_id, y, y_column, functional, cancel=None))]
+#[pyo3(signature = (operation_name, x_id, x, x_column, y_id, y, y_column, functional, cancel=None, *, prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "two named columns plus the declaration")]
 fn joint_law_aligned_functional(
     py: Python<'_>,
@@ -199,7 +234,8 @@ fn joint_law_aligned_functional(
     y_column: usize,
     functional: &str,
     cancel: Option<PyCancellationToken>,
-) -> Refused<ClaimParts> {
+    prepare_only: bool,
+) -> Refused<JointOutput> {
     let op = tri!(operation(operation_name));
     let Some(functional) = ValueFunctional::from_name(functional) else {
         return (None, Some(invalid_json(format!("unknown functional `{functional}`"))));
@@ -213,12 +249,12 @@ fn joint_law_aligned_functional(
         Err(r) => return (None, Some(refusal_json(&r))),
     };
     let ctx = execution_context(0, None, cancel);
-    finish(py, py.detach(|| propagate_aligned_functional(op, &dx, &dy, functional, &ctx)))
+    finish(py, &ctx, prepare_only, || JointLawInputs::aligned_functional(op, &dx, &dy, functional))
 }
 
 /// Mean and variance of `a X + b Y` from two aligned artifact columns.
 #[pyfunction]
-#[pyo3(signature = (operation_name, a, b, x_id, x, x_column, y_id, y, y_column, cancel=None))]
+#[pyo3(signature = (operation_name, a, b, x_id, x, x_column, y_id, y, y_column, cancel=None, *, prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "two named columns plus the declaration")]
 fn joint_law_aligned_linear(
     py: Python<'_>,
@@ -232,7 +268,8 @@ fn joint_law_aligned_linear(
     y: &PyJointDistributionArtifact,
     y_column: usize,
     cancel: Option<PyCancellationToken>,
-) -> Refused<ClaimParts> {
+    prepare_only: bool,
+) -> Refused<JointOutput> {
     let op = tri!(operation(operation_name));
     let dx = match PropagationDraws::from_artifact_column(x_id, x.inner(), x_column) {
         Ok(v) => v,
@@ -243,13 +280,13 @@ fn joint_law_aligned_linear(
         Err(r) => return (None, Some(refusal_json(&r))),
     };
     let ctx = execution_context(0, None, cancel);
-    finish(py, py.detach(|| propagate_aligned_linear(op, (a, b), &dx, &dy, &ctx)))
+    finish(py, &ctx, prepare_only, || JointLawInputs::aligned_linear(op, (a, b), &dx, &dy))
 }
 
 /// Linear combination from means and a covariance. `dependence` is
 /// `declared_independent`, `covariance` (with `covariance_id`) or `unknown`.
 #[pyfunction]
-#[pyo3(signature = (operation_name, inputs_json, coefficients, covariance, dependence, covariance_id=None, cancel=None))]
+#[pyo3(signature = (operation_name, inputs_json, coefficients, covariance, dependence, covariance_id=None, cancel=None, *, prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "the declaration is several separately named parts")]
 fn joint_law_linear_moments(
     py: Python<'_>,
@@ -260,7 +297,8 @@ fn joint_law_linear_moments(
     dependence: &str,
     covariance_id: Option<String>,
     cancel: Option<PyCancellationToken>,
-) -> Refused<ClaimParts> {
+    prepare_only: bool,
+) -> Refused<JointOutput> {
     linear_moments_call(
         py,
         RequestedReading::Point,
@@ -271,6 +309,7 @@ fn joint_law_linear_moments(
         dependence,
         covariance_id,
         cancel,
+        prepare_only,
     )
 }
 
@@ -278,7 +317,7 @@ fn joint_law_linear_moments(
 /// and a covariance. With `operation_name` `transported_composition` the inputs are the pieces
 /// of a transported claim (roles `source_sampling`, `target_sampling`, `transport_functional`).
 #[pyfunction]
-#[pyo3(signature = (operation_name, inputs_json, coefficients, covariance, dependence, covariance_id=None, cancel=None))]
+#[pyo3(signature = (operation_name, inputs_json, coefficients, covariance, dependence, covariance_id=None, cancel=None, *, prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "the declaration is several separately named parts")]
 fn joint_law_linear_moments_spread(
     py: Python<'_>,
@@ -289,7 +328,8 @@ fn joint_law_linear_moments_spread(
     dependence: &str,
     covariance_id: Option<String>,
     cancel: Option<PyCancellationToken>,
-) -> Refused<ClaimParts> {
+    prepare_only: bool,
+) -> Refused<JointOutput> {
     linear_moments_call(
         py,
         RequestedReading::Spread,
@@ -300,6 +340,7 @@ fn joint_law_linear_moments_spread(
         dependence,
         covariance_id,
         cancel,
+        prepare_only,
     )
 }
 
@@ -314,7 +355,8 @@ fn linear_moments_call(
     dependence: &str,
     covariance_id: Option<String>,
     cancel: Option<PyCancellationToken>,
-) -> Refused<ClaimParts> {
+    prepare_only: bool,
+) -> Refused<JointOutput> {
     let op = tri!(operation(operation_name));
     let rows: Vec<Json> =
         tri!(parse_bounded(inputs_json).map_err(|e| invalid_json(format!("inputs: {e}"))));
@@ -334,22 +376,21 @@ fn linear_moments_call(
     let spread = reading == RequestedReading::Spread;
     let ctx = execution_context(0, None, cancel);
     let run = |linear: &LinearDependence| {
-        py.detach(|| {
+        finish(py, &ctx, prepare_only, || {
             if spread {
-                propagate_linear_moments_spread(
+                JointLawInputs::linear_moments_spread(
                     op,
                     &inputs,
                     &coefficients,
                     &covariance,
                     linear,
-                    &ctx,
                 )
             } else {
-                propagate_linear_moments(op, &inputs, &coefficients, &covariance, linear, &ctx)
+                JointLawInputs::linear_moments(op, &inputs, &coefficients, &covariance, linear)
             }
         })
     };
-    let outcome = match dependence {
+    match dependence {
         "declared_independent" => run(&LinearDependence::DeclaredIndependent),
         "covariance" => {
             run(&LinearDependence::Covariance { id: covariance_id.clone().unwrap_or_default() })
@@ -370,29 +411,30 @@ fn linear_moments_call(
                 reading,
             };
             let means: Vec<f64> = inputs.iter().map(|m| m.mean).collect();
-            propagate(
-                &declared,
-                PropagationRequestWire::LinearCombination {
-                    coefficients: float_bits(&coefficients),
-                    means: float_bits(&means),
-                    covariance: float_bits(&covariance),
-                },
-                &ctx,
-            )
+            finish(py, &ctx, prepare_only, || {
+                Ok(JointLawInputs::new(
+                    declared,
+                    PropagationRequestWire::LinearCombination {
+                        coefficients: float_bits(&coefficients),
+                        means: float_bits(&means),
+                        covariance: float_bits(&covariance),
+                    },
+                ))
+            })
         }
-        other => return (None, Some(invalid_json(format!("unknown dependence `{other}`")))),
-    };
-    finish(py, outcome)
+        other => (None, Some(invalid_json(format!("unknown dependence `{other}`")))),
+    }
 }
 
 /// Mixture with known weights. `components_json`: `[{id, evidence_id, weight, mean, variance}]`.
 #[pyfunction]
-#[pyo3(signature = (components_json, cancel=None))]
+#[pyo3(signature = (components_json, cancel=None, *, prepare_only=false))]
 fn joint_law_mixture(
     py: Python<'_>,
     components_json: &str,
     cancel: Option<PyCancellationToken>,
-) -> Refused<ClaimParts> {
+    prepare_only: bool,
+) -> Refused<JointOutput> {
     let rows: Vec<Json> =
         tri!(parse_bounded(components_json).map_err(|e| invalid_json(format!("components: {e}"))));
     let mut components = Vec::with_capacity(rows.len());
@@ -406,19 +448,21 @@ fn joint_law_mixture(
         });
     }
     let ctx = execution_context(0, None, cancel);
-    finish(py, py.detach(|| propagate_mixture(&components, &ctx)))
+    finish(py, &ctx, prepare_only, || JointLawInputs::mixture(&components))
 }
 
 /// A mixture whose weights are not declared: always refused by the rule (the bridge for
 /// the negative case, so Python never fabricates a refusal).
 #[pyfunction]
+#[pyo3(signature=(ids_json, weights, means, variances, *, prepare_only=false))]
 fn joint_law_mixture_undeclared(
     py: Python<'_>,
     ids_json: &str,
     weights: Vec<f64>,
     means: Vec<f64>,
     variances: Vec<f64>,
-) -> Refused<ClaimParts> {
+    prepare_only: bool,
+) -> Refused<JointOutput> {
     let ids: Vec<String> =
         tri!(parse_bounded(ids_json).map_err(|e| invalid_json(format!("ids: {e}"))));
     let declared = PropagationRequest {
@@ -436,18 +480,16 @@ fn joint_law_mixture_undeclared(
         reading: RequestedReading::Point,
     };
     let ctx = execution_context(0, None, None);
-    finish(
-        py,
-        propagate(
-            &declared,
+    finish(py, &ctx, prepare_only, || {
+        Ok(JointLawInputs::new(
+            declared,
             PropagationRequestWire::Mixture {
                 weights: float_bits(&weights),
                 means: float_bits(&means),
                 variances: float_bits(&variances),
             },
-            &ctx,
-        ),
-    )
+        ))
+    })
 }
 
 fn query(text: &str) -> Result<EnvelopeQueryWire, String> {
@@ -478,7 +520,7 @@ fn query(text: &str) -> Result<EnvelopeQueryWire, String> {
 
 /// Structural envelope of a functional of two unpaired marginals (draw arrays).
 #[pyfunction]
-#[pyo3(signature = (operation_name, query_json, x_id, x_evidence, x_values, y_id, y_evidence, y_values, cancel=None))]
+#[pyo3(signature = (operation_name, query_json, x_id, x_evidence, x_values, y_id, y_evidence, y_values, cancel=None, *, prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "two named marginals plus the declaration")]
 fn joint_law_envelope(
     py: Python<'_>,
@@ -491,18 +533,19 @@ fn joint_law_envelope(
     y_evidence: &str,
     y_values: Vec<f64>,
     cancel: Option<PyCancellationToken>,
-) -> Refused<ClaimParts> {
+    prepare_only: bool,
+) -> Refused<JointOutput> {
     let op = tri!(operation(operation_name));
     let q = tri!(query(query_json));
     let x = PropagationDraws::independent_marginal(x_id, x_evidence, x_values);
     let y = PropagationDraws::independent_marginal(y_id, y_evidence, y_values);
     let ctx = execution_context(0, None, cancel);
-    finish(py, py.detach(|| propagate_dependence_envelope(op, q, &x, &y, &ctx)))
+    finish(py, &ctx, prepare_only, || JointLawInputs::dependence_envelope(op, q, &x, &y))
 }
 
 /// Ranges over a declared correlation range.
 #[pyfunction]
-#[pyo3(signature = (operation_name, x_id, x_evidence, y_id, y_evidence, x_mean, x_sd, y_mean, y_sd, a, b, rho_lo, rho_hi, cancel=None))]
+#[pyo3(signature = (operation_name, x_id, x_evidence, y_id, y_evidence, x_mean, x_sd, y_mean, y_sd, a, b, rho_lo, rho_hi, cancel=None, *, prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "two summaries plus the declared range")]
 fn joint_law_correlation_range(
     py: Python<'_>,
@@ -520,23 +563,20 @@ fn joint_law_correlation_range(
     rho_lo: f64,
     rho_hi: f64,
     cancel: Option<PyCancellationToken>,
-) -> Refused<ClaimParts> {
+    prepare_only: bool,
+) -> Refused<JointOutput> {
     let op = tri!(operation(operation_name));
     let ctx = execution_context(0, None, cancel);
-    finish(
-        py,
-        py.detach(|| {
-            propagate_correlation_range(
-                op,
-                (x_id, x_evidence),
-                (y_id, y_evidence),
-                CorrelationRangeSummary { x_mean, x_sd, y_mean, y_sd, a, b },
-                rho_lo,
-                rho_hi,
-                &ctx,
-            )
-        }),
-    )
+    finish(py, &ctx, prepare_only, || {
+        JointLawInputs::correlation_range(
+            op,
+            (x_id, x_evidence),
+            (y_id, y_evidence),
+            CorrelationRangeSummary { x_mean, x_sd, y_mean, y_sd, a, b },
+            rho_lo,
+            rho_hi,
+        )
+    })
 }
 
 /// Verify a sealed artifact and replay it to identical bits; returns the summary JSON.
@@ -625,7 +665,7 @@ fn functional_by_name(name: &str) -> Result<ValueFunctional, String> {
 
 /// The spread of `g(X, Y)` under the aligned law of two artifact columns.
 #[pyfunction]
-#[pyo3(signature = (operation_name, x_id, x, x_column, y_id, y, y_column, functional, cancel=None))]
+#[pyo3(signature = (operation_name, x_id, x, x_column, y_id, y, y_column, functional, cancel=None, *, prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "two named columns plus the declaration")]
 fn joint_law_spread(
     py: Python<'_>,
@@ -638,17 +678,18 @@ fn joint_law_spread(
     y_column: usize,
     functional: &str,
     cancel: Option<PyCancellationToken>,
-) -> Refused<ClaimParts> {
+    prepare_only: bool,
+) -> Refused<JointOutput> {
     let op = tri!(operation(operation_name));
     let functional = tri!(functional_by_name(functional));
     let (dx, dy) = tri!(two_columns(x_id, x, x_column, y_id, y, y_column));
     let ctx = execution_context(0, None, cancel);
-    finish(py, py.detach(|| propagate_spread(op, &dx, &dy, functional, &ctx)))
+    finish(py, &ctx, prepare_only, || JointLawInputs::spread(op, &dx, &dy, functional))
 }
 
 /// The spread of `a X + b Y` from two aligned artifact columns.
 #[pyfunction]
-#[pyo3(signature = (operation_name, a, b, x_id, x, x_column, y_id, y, y_column, cancel=None))]
+#[pyo3(signature = (operation_name, a, b, x_id, x, x_column, y_id, y, y_column, cancel=None, *, prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "two named columns plus the declaration")]
 fn joint_law_aligned_linear_spread(
     py: Python<'_>,
@@ -662,16 +703,17 @@ fn joint_law_aligned_linear_spread(
     y: &PyJointDistributionArtifact,
     y_column: usize,
     cancel: Option<PyCancellationToken>,
-) -> Refused<ClaimParts> {
+    prepare_only: bool,
+) -> Refused<JointOutput> {
     let op = tri!(operation(operation_name));
     let (dx, dy) = tri!(two_columns(x_id, x, x_column, y_id, y, y_column));
     let ctx = execution_context(0, None, cancel);
-    finish(py, py.detach(|| propagate_aligned_linear_spread(op, (a, b), &dx, &dy, &ctx)))
+    finish(py, &ctx, prepare_only, || JointLawInputs::aligned_linear_spread(op, (a, b), &dx, &dy))
 }
 
 /// `P(g(X, Y) > threshold)` from aligned artifact columns, with its Monte Carlo band and verdict.
 #[pyfunction]
-#[pyo3(signature = (operation_name, x_id, x, x_column, y_id, y, y_column, functional, threshold, cutoff, band_level, cancel=None))]
+#[pyo3(signature = (operation_name, x_id, x, x_column, y_id, y, y_column, functional, threshold, cutoff, band_level, cancel=None, *, prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "two named columns plus the declaration and query")]
 fn joint_law_composed_exceedance(
     py: Python<'_>,
@@ -687,36 +729,34 @@ fn joint_law_composed_exceedance(
     cutoff: f64,
     band_level: f64,
     cancel: Option<PyCancellationToken>,
-) -> Refused<ClaimParts> {
+    prepare_only: bool,
+) -> Refused<JointOutput> {
     let op = tri!(operation(operation_name));
     let functional = tri!(functional_by_name(functional));
     let (dx, dy) = tri!(two_columns(x_id, x, x_column, y_id, y, y_column));
     let ctx = execution_context(0, None, cancel);
-    finish(
-        py,
-        py.detach(|| {
-            propagate_composed_exceedance(
-                op,
-                &dx,
-                &dy,
-                functional,
-                ExceedanceQuery { threshold, cutoff, band_level },
-                &ctx,
-            )
-        }),
-    )
+    finish(py, &ctx, prepare_only, || {
+        JointLawInputs::composed_exceedance(
+            op,
+            &dx,
+            &dy,
+            functional,
+            ExceedanceQuery { threshold, cutoff, band_level },
+        )
+    })
 }
 
 /// `P(X > threshold)` of a known-weight mixture of draw sets. `components_json`:
 /// `[{id, evidence_id, weight, draws}]`.
 #[pyfunction]
-#[pyo3(signature = (components_json, threshold, cancel=None))]
+#[pyo3(signature = (components_json, threshold, cancel=None, *, prepare_only=false))]
 fn joint_law_mixture_exceedance(
     py: Python<'_>,
     components_json: &str,
     threshold: f64,
     cancel: Option<PyCancellationToken>,
-) -> Refused<ClaimParts> {
+    prepare_only: bool,
+) -> Refused<JointOutput> {
     let rows: Vec<Json> =
         tri!(parse_bounded(components_json).map_err(|e| invalid_json(format!("components: {e}"))));
     let mut components = Vec::with_capacity(rows.len());
@@ -745,7 +785,7 @@ fn joint_law_mixture_exceedance(
         });
     }
     let ctx = execution_context(0, None, cancel);
-    finish(py, py.detach(|| propagate_mixture_exceedance(&components, threshold, &ctx)))
+    finish(py, &ctx, prepare_only, || JointLawInputs::mixture_exceedance(&components, threshold))
 }
 
 /// Parse JSON text after admitting its size against the execution memory limit (a `Value`
@@ -759,7 +799,7 @@ fn parse_bounded<T: serde::de::DeserializeOwned>(text: &str) -> Result<T, String
 /// The spread of a transported claim from the aligned draws of its three pieces (columns of
 /// artifacts; one alignment identity for all three).
 #[pyfunction]
-#[pyo3(signature = (source_id, source, source_column, target_id, target, target_column, functional_id, functional, functional_column, coefficients, cancel=None))]
+#[pyo3(signature = (source_id, source, source_column, target_id, target, target_column, functional_id, functional, functional_column, coefficients, cancel=None, *, prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "three named columns plus coefficients")]
 fn joint_law_transported_spread_aligned(
     py: Python<'_>,
@@ -774,7 +814,8 @@ fn joint_law_transported_spread_aligned(
     functional_column: usize,
     coefficients: Vec<f64>,
     cancel: Option<PyCancellationToken>,
-) -> Refused<ClaimParts> {
+    prepare_only: bool,
+) -> Refused<JointOutput> {
     let coefficients: [f64; 3] = tri!(
         coefficients
             .try_into()
@@ -791,10 +832,9 @@ fn joint_law_transported_spread_aligned(
         Err(r) => return (None, Some(refusal_json(&r))),
     };
     let ctx = execution_context(0, None, cancel);
-    finish(
-        py,
-        py.detach(|| propagate_transported_spread_aligned(&ds, &dt, &df, coefficients, &ctx)),
-    )
+    finish(py, &ctx, prepare_only, || {
+        JointLawInputs::transported_spread_aligned(&ds, &dt, &df, coefficients)
+    })
 }
 
 /// The interval reading of a sealed claim: the artifact is verified and replayed, then resolved
@@ -1006,6 +1046,7 @@ fn joint_law_check_rows_pairable(inputs_json: &str) -> Option<String> {
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PreparedJointPropagation>()?;
     module.add_function(wrap_pyfunction!(joint_law_column, module)?)?;
     module.add_function(wrap_pyfunction!(joint_law_aligned_functional, module)?)?;
     module.add_function(wrap_pyfunction!(joint_law_aligned_linear, module)?)?;

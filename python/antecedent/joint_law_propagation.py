@@ -41,9 +41,9 @@ Every rule, number, identity and refusal is computed in Rust.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
@@ -60,11 +60,11 @@ from ._mean_binding import bind_mean_reading
 from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
 from ._validate import finite_float_protocol as _real
-from .errors import CausalTypeError, CausalValueError
+from .errors import CausalCancelledError, CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
 from .joint_distribution import JointDistributionArtifact
 from .measurement import Measurement, measurement_of
-from .outcomes import Answer, Outcome, outcome_operation, require_success
+from .outcomes import Answer, outcome_operation, require_success
 
 __all__ = [
     "ComposedInterval",
@@ -78,6 +78,8 @@ __all__ = [
     "PropagationClaim",
     "PropagationDraws",
     "PropagationPlan",
+    "PreparedPropagation",
+    "prepare",
     "aligned_functional",
     "aligned_linear",
     "aligned_linear_spread",
@@ -133,7 +135,7 @@ def _floats(values: Sequence[float] | np.ndarray, what: str) -> list[float]:
         raise CausalValueError(f"{what} must be one-dimensional")
     if not np.all(np.isfinite(array)):
         raise CausalValueError(f"{what} must be finite")
-    return [float(v) for v in array]
+    return cast(list[float], array.tolist())
 
 
 def _cancel(execution: Execution | None) -> Any:
@@ -740,6 +742,45 @@ def check_rows_pairable(inputs: Sequence[PropagationDraws | MomentInput]) -> Non
     _refuse(_native.joint_law_check_rows_pairable(_checked_inputs(inputs)))
 
 
+@dataclass(frozen=True, slots=True)
+class PreparedPropagation:
+    """A retained propagation program. Each run checks the rule and seals a fresh claim."""
+
+    _program: _native.PreparedJointPropagation
+    _execution: Execution
+
+    @outcome_operation
+    def run(self, *, execution: Execution | None = None) -> PropagationClaim:
+        policy = self._execution if execution is None else resolve_execution(execution)
+        _check_cancel(policy)
+        result = policy._call(self._program.run, policy.cancel)
+        _check_cancel(policy)
+        return _claim(result)
+
+
+def _check_cancel(policy: Execution) -> None:
+    if policy.cancel is not None and policy.cancel.is_cancelled():
+        raise CausalCancelledError("joint-law propagation cancelled")
+
+
+@dataclass(frozen=True, slots=True)
+class _Inputs:
+    native: Callable[..., Any]
+    arguments: tuple[Any, ...]
+
+    def dispatch(self, policy: Execution, *, prepare_only: bool) -> Any:
+        _check_cancel(policy)
+        args = self.arguments
+        if self.native is not _native.joint_law_mixture_undeclared:
+            args = (*args, policy.cancel)
+        result = policy._call(self.native, *args, prepare_only=prepare_only)
+        _check_cancel(policy)
+        return result
+
+    def evaluate(self, execution: Execution | None) -> PropagationClaim:
+        return _claim(self.dispatch(resolve_execution(execution), prepare_only=False))
+
+
 @outcome_operation
 def aligned_functional(
     operation: str,
@@ -758,14 +799,31 @@ def aligned_functional(
         JointLawPropagationRefusal: ``joint_law_required`` for independent marginals or columns
             of different artifacts.
     """
+    return _aligned_functional(operation, x, y, functional).evaluate(execution)
+
+
+def _aligned_functional(
+    operation: str,
+    x: PropagationDraws,
+    y: PropagationDraws,
+    functional: str,
+) -> _Inputs:
     if functional not in _FUNCTIONALS:
         raise CausalValueError(f"functional must be one of {_FUNCTIONALS}")
     xa, xc = x._require_artifact()
     ya, yc = y._require_artifact()
-    return _claim(
-        _native.joint_law_aligned_functional(
-            operation, x.id, xa, xc, y.id, ya, yc, functional, _cancel(execution)
-        )
+    return _Inputs(
+        _native.joint_law_aligned_functional,
+        (
+            operation,
+            x.id,
+            xa,
+            xc,
+            y.id,
+            ya,
+            yc,
+            functional,
+        ),
     )
 
 
@@ -779,14 +837,32 @@ def aligned_linear(
     execution: Execution | None = None,
 ) -> PropagationClaim:
     """Mean and variance of ``a X + b Y`` from two aligned artifact columns."""
+    return _aligned_linear(operation, coefficients, x, y).evaluate(execution)
+
+
+def _aligned_linear(
+    operation: str,
+    coefficients: tuple[float, float],
+    x: PropagationDraws,
+    y: PropagationDraws,
+) -> _Inputs:
     a = _real(coefficients[0], "coefficients[0]")
     b = _real(coefficients[1], "coefficients[1]")
     xa, xc = x._require_artifact()
     ya, yc = y._require_artifact()
-    return _claim(
-        _native.joint_law_aligned_linear(
-            operation, a, b, x.id, xa, xc, y.id, ya, yc, _cancel(execution)
-        )
+    return _Inputs(
+        _native.joint_law_aligned_linear,
+        (
+            operation,
+            a,
+            b,
+            x.id,
+            xa,
+            xc,
+            y.id,
+            ya,
+            yc,
+        ),
     )
 
 
@@ -807,20 +883,39 @@ def linear_moments(
     ``covariance_id``), ``"declared_independent"`` (distinct evidence only) or ``"unknown"``
     (always refused with ``sampling_dependence_unknown``).
     """
+    return _linear_moments(
+        operation,
+        inputs,
+        coefficients,
+        covariance,
+        dependence=dependence,
+        covariance_id=covariance_id,
+    ).evaluate(execution)
+
+
+def _linear_moments(
+    operation: str,
+    inputs: Sequence[MomentInput],
+    coefficients: Sequence[float],
+    covariance: Sequence[Sequence[float]] | np.ndarray,
+    *,
+    dependence: str,
+    covariance_id: str | None = None,
+) -> _Inputs:
     matrix = np.asarray(covariance, dtype=np.float64)
     k = len(inputs)
     if matrix.shape != (k, k):
         raise CausalValueError("covariance must be a k by k matrix for k inputs")
-    return _claim(
-        _native.joint_law_linear_moments(
+    return _Inputs(
+        _native.joint_law_linear_moments,
+        (
             operation,
             json.dumps([item._wire() for item in inputs]),
             _floats(list(coefficients), "coefficients"),
-            [float(v) for v in matrix.ravel()],
+            matrix.ravel().tolist(),
             dependence,
             covariance_id,
-            _cancel(execution),
-        )
+        ),
     )
 
 
@@ -836,16 +931,25 @@ def mixture(
     ``weights_declared=False`` states that the weights are not declared; the rule refuses
     (``joint_law_propagation.mixture_weights_unknown``).
     """
+    return _mixture(components, weights_declared=weights_declared).evaluate(execution)
+
+
+def _mixture(
+    components: Sequence[MixtureComponent],
+    *,
+    weights_declared: bool = True,
+) -> _Inputs:
     items = [c._wire() for c in components]
     if weights_declared:
-        return _claim(_native.joint_law_mixture(json.dumps(items), _cancel(execution)))
-    return _claim(
-        _native.joint_law_mixture_undeclared(
+        return _Inputs(_native.joint_law_mixture, (json.dumps(items),))
+    return _Inputs(
+        _native.joint_law_mixture_undeclared,
+        (
             json.dumps([i["id"] for i in items]),
             [i["weight"] for i in items],
             [i["mean"] for i in items],
             [i["variance"] for i in items],
-        )
+        ),
     )
 
 
@@ -863,8 +967,18 @@ def dependence_envelope(
     The result is labelled ``structural_envelope``: the extremes over every coupling of the two
     marginals (Frechet-Hoeffding). It is never a point, an interval or a posterior.
     """
-    return _claim(
-        _native.joint_law_envelope(
+    return _dependence_envelope(operation, query, x, y).evaluate(execution)
+
+
+def _dependence_envelope(
+    operation: str,
+    query: EnvelopeQuery,
+    x: PropagationDraws,
+    y: PropagationDraws,
+) -> _Inputs:
+    return _Inputs(
+        _native.joint_law_envelope,
+        (
             operation,
             query._json(),
             x.id,
@@ -873,8 +987,7 @@ def dependence_envelope(
             y.id,
             y.evidence_id,
             [float(v) for v in y.values],
-            _cancel(execution),
-        )
+        ),
     )
 
 
@@ -898,8 +1011,38 @@ def correlation_range(
 
     ``x`` and ``y`` are ``(input id, evidence id)``. Labelled ``assumption_range``.
     """
-    return _claim(
-        _native.joint_law_correlation_range(
+    return _correlation_range(
+        operation,
+        x,
+        y,
+        x_mean=x_mean,
+        x_sd=x_sd,
+        y_mean=y_mean,
+        y_sd=y_sd,
+        rho_lo=rho_lo,
+        rho_hi=rho_hi,
+        a=a,
+        b=b,
+    ).evaluate(execution)
+
+
+def _correlation_range(
+    operation: str,
+    x: tuple[str, str],
+    y: tuple[str, str],
+    *,
+    x_mean: float,
+    x_sd: float,
+    y_mean: float,
+    y_sd: float,
+    rho_lo: float,
+    rho_hi: float,
+    a: float = 1.0,
+    b: float = 1.0,
+) -> _Inputs:
+    return _Inputs(
+        _native.joint_law_correlation_range,
+        (
             operation,
             x[0],
             x[1],
@@ -913,8 +1056,7 @@ def correlation_range(
             _real(b, "b"),
             _real(rho_lo, "rho_lo"),
             _real(rho_hi, "rho_hi"),
-            _cancel(execution),
-        )
+        ),
     )
 
 
@@ -932,15 +1074,17 @@ def spread(
     Carries ``mean``, ``variance`` (sample, divisor ``n - 1``) and ``mean_standard_error`` of the
     composed rows, labelled ``uncalibrated_spread``: no coverage statement.
     """
-    if functional not in _FUNCTIONALS:
-        raise CausalValueError(f"functional must be one of {_FUNCTIONALS}")
-    xa, xc = x._require_artifact()
-    ya, yc = y._require_artifact()
-    return _claim(
-        _native.joint_law_spread(
-            operation, x.id, xa, xc, y.id, ya, yc, functional, _cancel(execution)
-        )
-    )
+    return _spread(operation, x, y, functional).evaluate(execution)
+
+
+def _spread(
+    operation: str,
+    x: PropagationDraws,
+    y: PropagationDraws,
+    functional: str,
+) -> _Inputs:
+    request = _aligned_functional(operation, x, y, functional)
+    return _Inputs(_native.joint_law_spread, request.arguments)
 
 
 @outcome_operation
@@ -953,15 +1097,17 @@ def aligned_linear_spread(
     execution: Execution | None = None,
 ) -> PropagationClaim:
     """The variance (and covariance) of ``a X + b Y`` from aligned columns, as a spread."""
-    a = _real(coefficients[0], "coefficients[0]")
-    b = _real(coefficients[1], "coefficients[1]")
-    xa, xc = x._require_artifact()
-    ya, yc = y._require_artifact()
-    return _claim(
-        _native.joint_law_aligned_linear_spread(
-            operation, a, b, x.id, xa, xc, y.id, ya, yc, _cancel(execution)
-        )
-    )
+    return _aligned_linear_spread(operation, coefficients, x, y).evaluate(execution)
+
+
+def _aligned_linear_spread(
+    operation: str,
+    coefficients: tuple[float, float],
+    x: PropagationDraws,
+    y: PropagationDraws,
+) -> _Inputs:
+    request = _aligned_linear(operation, coefficients, x, y)
+    return _Inputs(_native.joint_law_aligned_linear_spread, request.arguments)
 
 
 @outcome_operation
@@ -976,21 +1122,34 @@ def linear_moments_spread(
     execution: Execution | None = None,
 ) -> PropagationClaim:
     """The variance of ``sum a_i X_i`` under a covariance, as a spread (``uncalibrated_spread``)."""
-    matrix = np.asarray(covariance, dtype=np.float64)
-    k = len(inputs)
-    if matrix.shape != (k, k):
-        raise CausalValueError("covariance must be a k by k matrix for k inputs")
-    return _claim(
-        _native.joint_law_linear_moments_spread(
-            operation,
-            json.dumps([item._wire() for item in inputs]),
-            _floats(list(coefficients), "coefficients"),
-            [float(v) for v in matrix.ravel()],
-            dependence,
-            covariance_id,
-            _cancel(execution),
-        )
+    return _linear_moments_spread(
+        operation,
+        inputs,
+        coefficients,
+        covariance,
+        dependence=dependence,
+        covariance_id=covariance_id,
+    ).evaluate(execution)
+
+
+def _linear_moments_spread(
+    operation: str,
+    inputs: Sequence[MomentInput],
+    coefficients: Sequence[float],
+    covariance: Sequence[Sequence[float]] | np.ndarray,
+    *,
+    dependence: str,
+    covariance_id: str | None = None,
+) -> _Inputs:
+    request = _linear_moments(
+        operation,
+        inputs,
+        coefficients,
+        covariance,
+        dependence=dependence,
+        covariance_id=covariance_id,
     )
+    return _Inputs(_native.joint_law_linear_moments_spread, request.arguments)
 
 
 @outcome_operation
@@ -1012,12 +1171,28 @@ def composed_exceedance(
     the band. The verdict is about the Monte Carlo error of the probability only. Values:
     ``probability``, ``standard_error``, ``band``.
     """
+    return _composed_exceedance(
+        operation, x, y, functional, threshold=threshold, cutoff=cutoff, band_level=band_level
+    ).evaluate(execution)
+
+
+def _composed_exceedance(
+    operation: str,
+    x: PropagationDraws,
+    y: PropagationDraws,
+    functional: str,
+    *,
+    threshold: float,
+    cutoff: float,
+    band_level: float = 0.95,
+) -> _Inputs:
     if functional not in _FUNCTIONALS:
         raise CausalValueError(f"functional must be one of {_FUNCTIONALS}")
     xa, xc = x._require_artifact()
     ya, yc = y._require_artifact()
-    return _claim(
-        _native.joint_law_composed_exceedance(
+    return _Inputs(
+        _native.joint_law_composed_exceedance,
+        (
             operation,
             x.id,
             xa,
@@ -1029,8 +1204,7 @@ def composed_exceedance(
             _real(threshold, "threshold"),
             _real(cutoff, "cutoff"),
             _real(band_level, "band_level"),
-            _cancel(execution),
-        )
+        ),
     )
 
 
@@ -1039,14 +1213,25 @@ def mixture_exceedance(
     components: Sequence[MixtureDraws], *, threshold: float, execution: Execution | None = None
 ) -> PropagationClaim:
     """``P(X > threshold)`` of a known-weight mixture of draw sets (components never paired)."""
+    return _mixture_exceedance(components, threshold=threshold).evaluate(execution)
+
+
+def _mixture_exceedance(
+    components: Sequence[MixtureDraws],
+    *,
+    threshold: float,
+) -> _Inputs:
     items = [c._wire() for c in components]
-    return _claim(
-        _native.joint_law_mixture_exceedance(
-            json.dumps(items), _real(threshold, "threshold"), _cancel(execution)
-        )
+    return _Inputs(
+        _native.joint_law_mixture_exceedance,
+        (
+            json.dumps(items),
+            _real(threshold, "threshold"),
+        ),
     )
 
 
+@outcome_operation
 def transported_spread(
     pieces: Sequence[MomentInput],
     coefficients: Sequence[float],
@@ -1055,7 +1240,7 @@ def transported_spread(
     dependence: str = "covariance",
     covariance_id: str | None = None,
     execution: Execution | None = None,
-) -> Outcome[PropagationClaim]:
+) -> PropagationClaim:
     """The spread of a transported claim from its pieces and their covariance.
 
     ``pieces`` carry the roles ``source_sampling``, ``target_sampling`` and
@@ -1064,14 +1249,26 @@ def transported_spread(
     (``joint_law_propagation.transported_dependence_required``): the pieces are dependent when
     evidence is shared.
     """
-    return linear_moments_spread(
+    return _transported_spread(
+        pieces, coefficients, covariance, dependence=dependence, covariance_id=covariance_id
+    ).evaluate(execution)
+
+
+def _transported_spread(
+    pieces: Sequence[MomentInput],
+    coefficients: Sequence[float],
+    covariance: Sequence[Sequence[float]] | np.ndarray,
+    *,
+    dependence: str = "covariance",
+    covariance_id: str | None = None,
+) -> _Inputs:
+    return _linear_moments_spread(
         "transported_composition",
         pieces,
         coefficients,
         covariance,
         dependence=dependence,
         covariance_id=covariance_id,
-        execution=execution,
     )
 
 
@@ -1089,11 +1286,24 @@ def transported_spread_aligned(
     The three columns must share one alignment identity (columns of one joint law); the
     covariance is the population covariance of the aligned rows.
     """
+    return _transported_spread_aligned(
+        source_sampling, target_sampling, transport_functional, coefficients=coefficients
+    ).evaluate(execution)
+
+
+def _transported_spread_aligned(
+    source_sampling: PropagationDraws,
+    target_sampling: PropagationDraws,
+    transport_functional: PropagationDraws,
+    *,
+    coefficients: Sequence[float] = (1.0, 1.0, 1.0),
+) -> _Inputs:
     sa, sc = source_sampling._require_artifact()
     ta, tc = target_sampling._require_artifact()
     fa, fc = transport_functional._require_artifact()
-    return _claim(
-        _native.joint_law_transported_spread_aligned(
+    return _Inputs(
+        _native.joint_law_transported_spread_aligned,
+        (
             source_sampling.id,
             sa,
             sc,
@@ -1104,9 +1314,40 @@ def transported_spread_aligned(
             fa,
             fc,
             _floats(list(coefficients), "coefficients"),
-            _cancel(execution),
-        )
+        ),
     )
+
+
+_BUILDERS: dict[Callable[..., Any], Callable[..., _Inputs]] = {
+    aligned_functional: _aligned_functional,
+    aligned_linear: _aligned_linear,
+    linear_moments: _linear_moments,
+    mixture: _mixture,
+    dependence_envelope: _dependence_envelope,
+    correlation_range: _correlation_range,
+    spread: _spread,
+    aligned_linear_spread: _aligned_linear_spread,
+    linear_moments_spread: _linear_moments_spread,
+    composed_exceedance: _composed_exceedance,
+    mixture_exceedance: _mixture_exceedance,
+    transported_spread: _transported_spread,
+    transported_spread_aligned: _transported_spread_aligned,
+}
+
+
+def prepare(
+    operation: Callable[..., Any], /, *args: Any, execution: Execution | None = None, **kwargs: Any
+) -> PreparedPropagation:
+    """Bind the same scientific arguments as a joint-law operation without sealing a claim."""
+    builder = next((build for op, build in _BUILDERS.items() if op is operation), None)
+    if builder is None:
+        raise CausalTypeError("expected a registered joint-law propagation operation")
+    policy = resolve_execution(execution)
+    inputs = builder(*args, **kwargs)
+    program, refusal = inputs.dispatch(policy, prepare_only=True)
+    _refuse(refusal)
+    assert program is not None
+    return PreparedPropagation(program, policy)
 
 
 @outcome_operation

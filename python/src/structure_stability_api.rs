@@ -12,6 +12,7 @@
 #![allow(clippy::too_many_arguments, reason = "one keyword per option of the wrapped search")]
 
 use crate::NumericColumn;
+use crate::selective_discovery_api::SelectiveDiscoveryHandle;
 use std::sync::Arc;
 
 use antecedent::discovery::selective::{Mark, StructureEdge, StructureNode};
@@ -222,6 +223,15 @@ fn result_of(
     table: &StructureStability,
     route: RouteRecord,
 ) -> StructureStabilityResult {
+    frequency_result(names, base, table, Some(route))
+}
+
+fn frequency_result(
+    names: Vec<String>,
+    base: &str,
+    table: &StructureStability,
+    route: Option<RouteRecord>,
+) -> StructureStabilityResult {
     let edges = table
         .edges
         .iter()
@@ -264,7 +274,12 @@ fn result_of(
     let reference_edges =
         table.reference.edges().iter().map(|edge| graph_edge(&names, edge)).collect();
     StructureStabilityResult {
-        algorithm_id: "bootstrap_stability".to_owned(),
+        algorithm_id: if route.is_some() {
+            "bootstrap_stability"
+        } else {
+            "structure_stability_frequencies"
+        }
+        .to_owned(),
         base_algorithm: base.to_owned(),
         structure_class: table.class.as_str().to_owned(),
         variable_names: names,
@@ -275,7 +290,7 @@ fn result_of(
         reference_edges,
         edges,
         structures,
-        route: Some(route),
+        route,
     }
 }
 
@@ -685,8 +700,49 @@ fn discover_rpcmci_stability(
     })
 }
 
+/// A table over supplied search outcomes has no bootstrap search route of its own.
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedStabilityFrequencies {
+    names: Vec<String>,
+    program: antecedent::analysis::PreparedCalculation<StructureStability, antecedent::CausalError>,
+}
+
+#[pymethods]
+impl PreparedStabilityFrequencies {
+    fn run(&self, py: Python<'_>) -> PyResult<StructureStabilityResult> {
+        let ctx = crate::execution_api::context(0);
+        detach_catch(py, || {
+            let table = self.program.run(&ctx).map_err(py_err)?;
+            Ok(frequency_result(self.names.clone(), "supplied", &table, None))
+        })
+    }
+}
+
+#[pyfunction]
+fn prepare_stability_frequencies(
+    py: Python<'_>,
+    names: Vec<String>,
+    reference: &SelectiveDiscoveryHandle,
+    resamples: Vec<PyRef<'_, SelectiveDiscoveryHandle>>,
+    requested: u32,
+) -> PyResult<PreparedStabilityFrequencies> {
+    let ctx = crate::execution_api::context(0);
+    let reference = reference.snapshot_structure()?;
+    let resamples =
+        resamples.iter().map(|sample| sample.snapshot_structure()).collect::<PyResult<Vec<_>>>()?;
+    detach_catch(py, move || {
+        let program = antecedent::analysis::prepare_stability_frequencies(
+            reference, resamples, requested, &ctx,
+        )
+        .map_err(py_err)?;
+        Ok(PreparedStabilityFrequencies { names, program })
+    })
+}
+
 /// Register the stability search and its result types on the extension module.
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedStabilityFrequencies>()?;
+    m.add_function(wrap_pyfunction!(prepare_stability_frequencies, m)?)?;
     m.add_class::<StructureStabilityResult>()?;
     m.add_class::<StabilityEdge>()?;
     m.add_class::<StabilityMark>()?;

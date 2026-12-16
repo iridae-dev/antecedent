@@ -601,6 +601,16 @@ pub(crate) struct SelectiveDiscoveryHandle {
     kind: &'static str,
 }
 
+impl SelectiveDiscoveryHandle {
+    pub(crate) fn snapshot_structure(&self) -> PyResult<DiscoveredStructure> {
+        self.inner
+            .as_ref()
+            .and_then(SelectiveDiscoverySession::outcome)
+            .map(|outcome| outcome.structure.clone())
+            .ok_or_else(|| input_err("stability frequencies require a completed search"))
+    }
+}
+
 fn kind_of(kind: &str) -> PyResult<&'static str> {
     match kind {
         "static" => Ok("static"),

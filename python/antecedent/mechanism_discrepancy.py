@@ -51,7 +51,7 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import TYPE_CHECKING, Any, Protocol
 
-from . import _retained
+from . import _native, _retained
 from ._artifact_protocol import (
     ExportedArtifact,
     artifact_export,
@@ -65,7 +65,8 @@ from ._native import mechanism_discrepancy_run as _run
 from ._native import mechanism_discrepancy_summarize as _summarize
 from ._refusal import raise_refusal
 from ._validate import real, text
-from .errors import CausalTypeError, CausalValueError, StructuredRefusal
+from .errors import CausalCancelledError, CausalTypeError, CausalValueError, StructuredRefusal
+from .execution import Execution, resolve_execution
 
 if TYPE_CHECKING:
     from .measurement import Measurement as EvidenceMeasurement
@@ -79,6 +80,8 @@ __all__ = [
     "Sample",
     "SufficientStatistics",
     "diagnose_mechanism_discrepancy",
+    "PreparedDiscrepancy",
+    "prepare",
 ]
 
 _ARTIFACT_ID = "mechanism-discrepancy"
@@ -120,7 +123,9 @@ def _floats(name: str, values: Any) -> list[float]:
         values = values.tolist()
     if isinstance(values, (str, bytes)) or not isinstance(values, Sequence):
         raise CausalTypeError(f"{name} must be a one-dimensional numeric sequence or array")
-    return [_real(value, name) for value in values]
+    # Exact Python floats (including those produced by ndarray.tolist) already
+    # satisfy the scalar type check. The native summary handles nonfinite rows.
+    return [value if type(value) is float else _real(value, name) for value in values]
 
 
 _text = text
@@ -686,6 +691,80 @@ def diagnose_mechanism_discrepancy(
         MechanismDiscrepancyRefusal: the comparison is refused (see above); an
             ``invalid_argument`` refusal is also a :class:`CausalValueError`.
     """
+    arguments = _inputs(
+        source=source,
+        target=target,
+        protocol=protocol,
+        compare_intercept=compare_intercept,
+        alpha=alpha,
+        power=power,
+        dependence=dependence,
+        measurement=measurement,
+    )
+    return _result(_run(*arguments))
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class PreparedDiscrepancy:
+    """Retained population summaries and checked unit separation."""
+
+    _program: _native.PreparedDiscrepancy
+    _policy: Execution
+
+    def run(self, *, execution: Execution | None = None) -> MechanismDiscrepancyResult:
+        """Recompute the fits, test and diagnostic evidence from the fixed summaries."""
+        policy = self._policy if execution is None else resolve_execution(execution)
+        _check_cancel(policy)
+        result = policy._call(self._program.run)
+        _check_cancel(policy)
+        return _result(result)
+
+
+def _check_cancel(policy: Execution) -> None:
+    if policy.cancel is not None and policy.cancel.is_cancelled():
+        raise CausalCancelledError("mechanism discrepancy cancelled")
+
+
+def prepare(
+    *,
+    source: Sample,
+    target: Sample,
+    protocol: MeasurementProtocol | None = None,
+    compare_intercept: bool = True,
+    alpha: float = 0.05,
+    power: float = 0.8,
+    dependence: str = "independent",
+    execution: Execution | None = None,
+) -> PreparedDiscrepancy:
+    """Summarize both populations once without running the discrepancy test."""
+    policy = resolve_execution(execution)
+    _check_cancel(policy)
+    arguments = _inputs(
+        source=source,
+        target=target,
+        protocol=protocol,
+        compare_intercept=compare_intercept,
+        alpha=alpha,
+        power=power,
+        dependence=dependence,
+    )
+    program, refusal = policy._call(_native.mechanism_discrepancy_prepare, *arguments)
+    raise_refusal(refusal, MechanismDiscrepancyRefusal)
+    assert program is not None
+    return PreparedDiscrepancy(program, policy)
+
+
+def _inputs(
+    *,
+    source: Sample,
+    target: Sample,
+    protocol: MeasurementProtocol | None = None,
+    compare_intercept: bool = True,
+    alpha: float = 0.05,
+    power: float = 0.8,
+    dependence: str = "independent",
+    measurement: Any = UNSET,
+) -> tuple[str, list[str], list[str], str]:
     if not isinstance(source, Sample) or not isinstance(target, Sample):
         raise CausalTypeError("source and target must be Sample values")
     protocol = keyword_renamed(
@@ -713,12 +792,16 @@ def diagnose_mechanism_discrepancy(
         "power": target_power,
         "dependence": dependence,
     }
-    report, data, refusal = _run(
+    return (
         json.dumps(request),
         list(source.unit_ids or ()),
         list(target.unit_ids or ()),
         _ARTIFACT_ID,
     )
+
+
+def _result(result: tuple[str | None, bytes | None, str | None]) -> MechanismDiscrepancyResult:
+    report, data, refusal = result
     raise_refusal(refusal, MechanismDiscrepancyRefusal)
     if report is None or data is None:  # pragma: no cover - the native contract
         raise CausalValueError("the native diagnostic returned neither a result nor a refusal")

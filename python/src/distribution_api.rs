@@ -211,7 +211,137 @@ fn convert_legacy_posterior(
     })
 }
 
+use antecedent::analysis::joint_law_propagation::PreparedDistributionSummary as Summary;
+
+enum Reading {
+    Moments(Summary<[f64; 4]>),
+    Aligned(Summary<[f64; 5]>),
+    Exceedance(Summary<f64>),
+    Interval(Summary<(f64, f64)>),
+}
+
+#[derive(IntoPyObject)]
+enum Answer {
+    Moments((f64, f64, f64, f64)),
+    Aligned((f64, f64, f64, f64, f64)),
+    Exceedance(f64),
+    Interval((f64, f64)),
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedDistributionSummary {
+    reading: Reading,
+}
+
+fn summary_error(error: antecedent::io::IoError) -> PyErr {
+    match error {
+        antecedent::io::IoError::Admission(inner) => {
+            crate::CausalResourceError::new_err(inner.to_string())
+        }
+        other => crate::bridge::serialization(other),
+    }
+}
+
+#[pymethods]
+impl PreparedDistributionSummary {
+    #[staticmethod]
+    #[pyo3(signature=(artifact,exceedance=None))]
+    fn moments(
+        py: Python<'_>,
+        artifact: &PyJointDistributionArtifact,
+        exceedance: Option<(usize, f64)>,
+    ) -> PyResult<Self> {
+        Self::bind(py, artifact, |law| match exceedance {
+            Some(pair) => Summary::aligned_draw_moments(law, pair).map(Reading::Aligned),
+            None => Summary::joint_moments(law).map(Reading::Moments),
+        })
+    }
+
+    #[staticmethod]
+    fn probability_above(
+        py: Python<'_>,
+        artifact: &PyJointDistributionArtifact,
+        column: usize,
+        threshold: f64,
+    ) -> PyResult<Self> {
+        Self::bind(py, artifact, |law| {
+            Summary::interventional_probability_above(law, column, threshold)
+                .map(Reading::Exceedance)
+        })
+    }
+
+    #[staticmethod]
+    fn posterior_interval(
+        py: Python<'_>,
+        artifact: &PyJointDistributionArtifact,
+        column: usize,
+        mass: f64,
+    ) -> PyResult<Self> {
+        Self::bind(py, artifact, |law| {
+            Summary::posterior_interval(law, column, mass).map(Reading::Interval)
+        })
+    }
+
+    #[staticmethod]
+    #[pyo3(signature=(data,expected_identity_json,retained_identity=None))]
+    fn loaded_moments(
+        py: Python<'_>,
+        data: &[u8],
+        expected_identity_json: &str,
+        retained_identity: Option<&str>,
+    ) -> PyResult<Self> {
+        check_declared_len(data.len(), "distribution artifact")?;
+        check_declared_size(expected_identity_json, "distribution identity")?;
+        let expected: DistributionIdentity =
+            serde_json::from_str(expected_identity_json).map_err(artifact_error)?;
+        let retained = crate::retained_artifact_api::retained(retained_identity)?;
+        let ctx = crate::execution_api::context(0);
+        crate::detach_catch(py, || {
+            let program = Summary::loaded_joint_moments(data, &expected, retained.as_ref(), &ctx)
+                .map_err(summary_error)?;
+            Ok(Self { reading: Reading::Moments(program) })
+        })
+    }
+
+    fn run(&self, py: Python<'_>) -> PyResult<Answer> {
+        let ctx = crate::execution_api::context(0);
+        crate::detach_catch(py, || {
+            match &self.reading {
+                Reading::Moments(plan) => {
+                    plan.run(&ctx).map(|[a, b, c, d]| Answer::Moments((a, b, c, d)))
+                }
+                Reading::Aligned(plan) => {
+                    plan.run(&ctx).map(|[a, b, c, d, e]| Answer::Aligned((a, b, c, d, e)))
+                }
+                Reading::Exceedance(plan) => plan.run(&ctx).map(Answer::Exceedance),
+                Reading::Interval(plan) => plan.run(&ctx).map(Answer::Interval),
+            }
+            .map_err(summary_error)
+        })
+    }
+}
+
+impl PreparedDistributionSummary {
+    fn bind(
+        py: Python<'_>,
+        artifact: &PyJointDistributionArtifact,
+        bind: impl FnOnce(DistributionArtifact) -> Result<Reading, antecedent::io::IoError> + Send,
+    ) -> PyResult<Self> {
+        let ctx = crate::execution_api::context(0);
+        let source = artifact.inner();
+        crate::detach_catch(py, || {
+            let size = u64::try_from(std::mem::size_of_val(source.draws())).unwrap_or(u64::MAX);
+            let _lease = ctx
+                .acquire_admission(0, size)
+                .map_err(|error| crate::CausalResourceError::new_err(error.to_string()))?;
+            let reading = bind(source.clone()).map_err(summary_error)?;
+            Ok(Self { reading })
+        })
+    }
+}
+
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyJointDistributionArtifact>()?;
+    m.add_class::<PreparedDistributionSummary>()?;
     m.add_function(wrap_pyfunction!(convert_legacy_posterior, m)?)
 }

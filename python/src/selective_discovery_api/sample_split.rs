@@ -353,6 +353,74 @@ impl SampleSplitDiscoveryHandle {
 
 type Split = (Option<SampleSplitDiscoveryHandle>, Option<String>, Option<String>);
 
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedSampleSplit {
+    search: antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery,
+    names: Vec<String>,
+    seed: u64,
+}
+
+#[pymethods]
+impl PreparedSampleSplit {
+    #[pyo3(signature=(*,threads=None,cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        threads: Option<u32>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Split> {
+        let ctx = crate::py_execution_context_cancel(
+            self.seed,
+            crate::resolve_user_threads(threads),
+            cancel,
+        );
+        let result = crate::detach_catch(py, || Ok(self.search.run(&ctx)))?;
+        split_result(result, self.names.clone())
+    }
+}
+
+fn split_declaration(
+    contract_json: &str,
+    rule_json: &str,
+    width: usize,
+) -> PyResult<(u64, super::StaticDiscoveryContract, SplitRule)> {
+    let parsed = parse_json(contract_json)?;
+    let map = contract_map(&parsed, "static")?;
+    let seed = get_u64(map, "seed")?;
+    let contract = static_contract(map, width)?;
+    let rule = rule_of(rule_json)?;
+    Ok((seed, contract, rule))
+}
+
+#[pyfunction]
+#[pyo3(signature=(contract_json,names,columns,rule_json,*,weights=None,mask=None))]
+fn sample_split_prepare(
+    py: Python<'_>,
+    contract_json: &str,
+    names: Vec<String>,
+    columns: Vec<NumericColumn<'_>>,
+    rule_json: &str,
+    weights: Option<Vec<f64>>,
+    mask: Option<Vec<bool>>,
+) -> PyResult<(Option<PreparedSampleSplit>, Option<String>)> {
+    let (seed, contract, rule) = split_declaration(contract_json, rule_json, names.len())?;
+    let batch = crate::numeric_columns_to_batch(&names, &columns)?;
+    let result = crate::detach_catch(py, move || {
+        let (data, _): (TabularData, _) = crate::discovery_api::tabular_from_batch(&batch)?;
+        let data = table_with_rows(data, weights, mask)?;
+        Ok(antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery::new(
+            &contract, &data, rule,
+        ))
+    })?;
+    match result {
+        Ok(search) => Ok((Some(PreparedSampleSplit { search, names, seed }), None)),
+        Err(error) => match error_json(&error) {
+            Some(refusal) => Ok((None, Some(refusal))),
+            None => Err(discovery_failure(&error)),
+        },
+    }
+}
+
 /// Split the rows by the declared rule and discover on the discovery part.
 ///
 /// Returns `(handle, discovery_report_json, refusal)`.
@@ -370,11 +438,7 @@ fn sample_split_discover(
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Split> {
-    let parsed = parse_json(contract_json)?;
-    let map = contract_map(&parsed, "static")?;
-    let seed = get_u64(map, "seed")?;
-    let contract = static_contract(map, names.len())?;
-    let rule = rule_of(rule_json)?;
+    let (seed, contract, rule) = split_declaration(contract_json, rule_json, names.len())?;
     let batch = crate::numeric_columns_to_batch(&names, &columns)?;
     let ctx =
         crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
@@ -384,6 +448,13 @@ fn sample_split_discover(
             let data = table_with_rows(data, weights, mask)?;
             Ok(discover_on_split(&contract, &data, rule, &ctx))
         })?;
+    split_result(result, names)
+}
+
+fn split_result(
+    result: Result<SplitDiscovery, SelectiveDiscoveryError>,
+    names: Vec<String>,
+) -> PyResult<Split> {
     match result {
         Ok(split) => {
             let report = report_json(split.report());
@@ -665,6 +736,8 @@ fn sample_split_parent_set_effect_measure(
 }
 
 pub(super) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PreparedSampleSplit>()?;
+    module.add_function(wrap_pyfunction!(sample_split_prepare, module)?)?;
     module.add_class::<SampleSplitDiscoveryHandle>()?;
     module.add_function(wrap_pyfunction!(sample_split_discover, module)?)?;
     module.add_function(wrap_pyfunction!(sample_split_effect, module)?)?;

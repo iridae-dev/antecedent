@@ -2680,6 +2680,12 @@ nested-Markov point pilot. [Measurements and checks](benchmarks/performance/work
 separate preparation, one-shot calls and repeated execution. These programs
 still use their current family entry points.
 
+Joint-law propagation and distribution summaries, mechanism discrepancy,
+sample-split discovery, portable RPCMCI, supplied stability frequencies and
+declared-grid randomized quantiles now have retained execution. The
+[35-case benchmark](benchmarks/performance/workflow_hotspots/joint_and_supplied.md)
+separates preparation from execution and checks the corresponding results.
+
 **2. Present one public lifecycle.** These examples show the intended Python idiom.
 
 ```python

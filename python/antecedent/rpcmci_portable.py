@@ -101,7 +101,7 @@ class LearnedRpcmciArtifact(ScientificResult):
         return AcceptedGraph.from_graph(graph, algorithm_id="rpcmci")
 
 
-def _run(config: RPCMCI, data: Any, execution: Execution | None) -> LearnedRpcmciArtifact:
+def _source(config: RPCMCI, data: Any, execution: Execution | None) -> tuple[Execution, str]:
     learning = config._learning()
     if learning is None or config.ci != "parcorr":
         raise CausalValueError("portable learned RPCMCI needs a count policy and named parcorr")
@@ -126,6 +126,54 @@ def _run(config: RPCMCI, data: Any, execution: Execution | None) -> LearnedRpcmc
         },
         allow_nan=False,
     )
+    return policy, request
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class PreparedPortableSearch:
+    """A portable RPCMCI study with retained source rows and diagnostics."""
+
+    _search: _native.PreparedPortableSearch
+    _policy: Execution
+
+    def run(self, *, execution: Execution | None = None) -> LearnedRpcmciArtifact:
+        """Learn regimes without accepting a graph. Recheck resources for this run."""
+        policy = self._policy if execution is None else resolve_execution(execution)
+        return LearnedRpcmciArtifact(
+            _checked(
+                policy._call(
+                    self._search.run,
+                    **native_controls(
+                        policy,
+                        seed="seed",
+                        threads="threads",
+                        cancel="cancel",
+                        memory="memory_bytes",
+                    ),
+                )
+            )
+        )
+
+
+def prepare(
+    config: RPCMCI, data: Any, *, execution: Execution | None = None
+) -> PreparedPortableSearch:
+    """Bind the unweighted native series used by RPCMCI.run_portable."""
+    policy, request = _source(config, data, execution)
+    search = _checked(
+        policy._call(
+            _native.learned_rpcmci_prepare,
+            request,
+            **native_controls(
+                policy, seed="seed", threads="threads", cancel="cancel", memory="memory_bytes"
+            ),
+        )
+    )
+    return PreparedPortableSearch(search, policy)
+
+
+def _run(config: RPCMCI, data: Any, execution: Execution | None) -> LearnedRpcmciArtifact:
+    policy, request = _source(config, data, execution)
     return LearnedRpcmciArtifact(
         _checked(
             policy._call(

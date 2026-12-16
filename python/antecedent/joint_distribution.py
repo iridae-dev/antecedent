@@ -10,13 +10,14 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Iterable, Mapping
-from dataclasses import asdict, dataclass
-from typing import TYPE_CHECKING, Any, Literal, get_args
+from dataclasses import asdict, dataclass, field
+from typing import TYPE_CHECKING, Any, Generic, Literal, TypeVar, cast, get_args
 
 import numpy as np
 from numpy.typing import NDArray
 
 from ._artifact_protocol import (
+    ArtifactAcceptance,
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
@@ -30,8 +31,9 @@ from ._validate import count as _count
 
 if TYPE_CHECKING:
     from ._artifact_protocol import ExportedArtifact
-from . import _retained
-from .errors import CausalTypeError, CausalValueError
+from . import _native, _retained
+from ._validate import finite_float_protocol as _real
+from .errors import CausalCancelledError, CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
 from .extensibility import ProviderTrust
 
@@ -798,7 +800,133 @@ class JointDistributionArtifact(ScientificResult):
         return self._native.joint_product_expectation(left, right)
 
 
+_T = TypeVar("_T")
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class PreparedDistributionSummary(Generic[_T]):
+    """A fixed reading with publication rechecked on every run."""
+
+    _program: _native.PreparedDistributionSummary
+    _policy: Execution
+    acceptance: ArtifactAcceptance | None = field(default=None, init=False, repr=False)
+    _artifact_bytes: bytes | None = field(default=None, init=False, repr=False)
+
+    def run(self, *, execution: Execution | None = None) -> _T:
+        """Evaluate the bound reading without ingesting the law again."""
+        policy = self._policy if execution is None else resolve_execution(execution)
+        _check_cancel(policy)
+        result = policy._call(self._program.run)
+        _check_cancel(policy)
+        return cast(_T, result)
+
+
+def _check_cancel(policy: Execution) -> None:
+    if policy.cancel is not None and policy.cancel.is_cancelled():
+        raise CausalCancelledError("distribution summary cancelled")
+
+
+def _source(
+    artifact: JointDistributionArtifact, execution: Execution | None
+) -> tuple[Execution, _NativeJointDistributionArtifact]:
+    if not isinstance(artifact, JointDistributionArtifact):
+        raise CausalTypeError("artifact must be a JointDistributionArtifact")
+    policy = resolve_execution(execution)
+    _check_cancel(policy)
+    return policy, artifact._native
+
+
+def prepare_moments(
+    artifact: JointDistributionArtifact,
+    *,
+    exceedance: tuple[int, float] | None = None,
+    execution: Execution | None = None,
+) -> PreparedDistributionSummary[tuple[float, ...]]:
+    """Bind the means, covariance and product expectation of columns 0 and 1.
+
+    With exceedance=(column, threshold) the fifth value is the probability
+    of exceeding that threshold under an interventional predictive law.
+    """
+    policy, source = _source(artifact, execution)
+    pair = None
+    if exceedance is not None:
+        column, threshold = exceedance
+        pair = (_count(column, "column", minimum=0), _real(threshold, "threshold"))
+    return PreparedDistributionSummary(
+        policy._call(_native.PreparedDistributionSummary.moments, source, pair), policy
+    )
+
+
+@artifact_consumer(
+    proof="joint_distribution.prepare_loaded_moments: native decoder verifies the semantic identity and optional separately retained artifact before any moment is read",
+    replayable=False,
+    input="data",
+)
+def prepare_loaded_moments(
+    data: bytes | ExportedArtifact[JointDistributionArtifact],
+    *,
+    expected_identity: DistributionIdentity,
+    retained_identity: str | None = None,
+    execution: Execution | None = None,
+) -> PreparedDistributionSummary[tuple[float, float, float, float]]:
+    """Bind moments after checking the caller's independent expectation and retained digest."""
+    if not isinstance(expected_identity, DistributionIdentity):
+        raise CausalTypeError("expected_identity must be a DistributionIdentity")
+    if retained_identity is not None and not isinstance(retained_identity, str):
+        raise CausalTypeError("retained_identity must be a 64-character hex string")
+    policy = resolve_execution(execution)
+    _check_cancel(policy)
+    program = policy._call(
+        _native.PreparedDistributionSummary.loaded_moments,
+        container_bytes(data),
+        json.dumps(expected_identity._wire()),
+        _retained.native(retained_identity),
+    )
+    return PreparedDistributionSummary(program, policy)
+
+
+def prepare_exceedance(
+    artifact: JointDistributionArtifact,
+    column: int,
+    threshold: float,
+    *,
+    execution: Execution | None = None,
+) -> PreparedDistributionSummary[float]:
+    """Bind a strict exceedance probability for an interventional predictive column."""
+    policy, source = _source(artifact, execution)
+    program = policy._call(
+        _native.PreparedDistributionSummary.probability_above,
+        source,
+        _count(column, "column", minimum=0),
+        _real(threshold, "threshold"),
+    )
+    return PreparedDistributionSummary(program, policy)
+
+
+def prepare_posterior_interval(
+    artifact: JointDistributionArtifact,
+    column: int,
+    mass: float,
+    *,
+    execution: Execution | None = None,
+) -> PreparedDistributionSummary[tuple[float, float]]:
+    """Bind an equal-tailed posterior draw diagnostic without a coverage claim."""
+    policy, source = _source(artifact, execution)
+    program = policy._call(
+        _native.PreparedDistributionSummary.posterior_interval,
+        source,
+        _count(column, "column", minimum=0),
+        _real(mass, "mass"),
+    )
+    return PreparedDistributionSummary(program, policy)
+
+
 __all__ = [
+    "PreparedDistributionSummary",
+    "prepare_moments",
+    "prepare_loaded_moments",
+    "prepare_exceedance",
+    "prepare_posterior_interval",
     "DistributionIdentity",
     "DistributionMeaning",
     "DrawAlignment",

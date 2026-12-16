@@ -219,24 +219,7 @@ pub fn discover_on_split(
     rule: SplitRule,
     ctx: &ExecutionContext,
 ) -> Result<SplitDiscovery, SelectiveDiscoveryError> {
-    // A split rule this encoding has no arm for has no identity: the program is not compiled.
-    let question = crate::analysis::supplied_identity::encoded(
-        "antecedent.sample_split_analysis.discovery.v2",
-        || {
-            discovery_question(
-                contract.identity().map_err(|error| error.to_string()),
-                table_identity(data),
-                &rule,
-            )
-        },
-    )
-    .map_err(|error| {
-        SelectiveDiscoveryError::refused(
-            antecedent_core::reason_code!("option_not_applicable"),
-            antecedent_core::reason_details::selective_discovery::CONTRACT_IDENTITY,
-            error.to_string(),
-        )
-    })?;
+    let question = split_question(contract, data, &rule)?;
     let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::SampleSplitDiscovery,
@@ -249,8 +232,93 @@ pub fn discover_on_split(
     let ctx = &scoped;
     let split = split_rows(data, &contract.variables, rule)?;
     let contract = contract_on_part(contract, &split.discovery)?;
+    publication.finish_without_interval(discover_part(&contract, split, ctx))
+}
+
+fn split_question(
+    contract: &StaticDiscoveryContract,
+    data: &TabularData,
+    rule: &SplitRule,
+) -> Result<[u8; 32], SelectiveDiscoveryError> {
+    // A split rule this encoding has no arm for has no identity: the program is not compiled.
+    crate::analysis::supplied_identity::encoded(
+        "antecedent.sample_split_analysis.discovery.v2",
+        || {
+            discovery_question(
+                contract.identity().map_err(|error| error.to_string()),
+                table_identity(data),
+                rule,
+            )
+        },
+    )
+    .map_err(|error| {
+        SelectiveDiscoveryError::refused(
+            antecedent_core::reason_code!("option_not_applicable"),
+            antecedent_core::reason_details::selective_discovery::CONTRACT_IDENTITY,
+            error.to_string(),
+        )
+    })
+}
+
+/// A frozen discovery contract, partition and selection receipt. No search has run.
+#[derive(Clone, Debug)]
+pub struct PreparedSplitDiscovery {
+    family: super::supplied_terminal::PreparedFamily,
+    split: SplitRows,
+    contract: StaticDiscoveryContract,
+}
+
+impl PreparedSplitDiscovery {
+    /// Partition once, apply the row mask and bind the discovery weights.
+    ///
+    /// # Errors
+    /// As [`discover_on_split`] for invalid rules, weights or contracts.
+    pub fn new(
+        contract: &StaticDiscoveryContract,
+        data: &TabularData,
+        rule: SplitRule,
+    ) -> Result<Self, SelectiveDiscoveryError> {
+        let question = split_question(contract, data, &rule)?;
+        let family = super::supplied_terminal::PreparedFamily::new(
+            ProgramCell::SampleSplitDiscovery,
+            "StaticSelectiveDiscovery::run",
+            question,
+        )
+        .map_err(|error| {
+            SelectiveDiscoveryError::refused(
+                antecedent_core::reason_code!("option_not_applicable"),
+                antecedent_core::reason_details::selective_discovery::CONTRACT_IDENTITY,
+                error.to_string(),
+            )
+        })?;
+        let split = split_rows(data, &contract.variables, rule)?;
+        let contract = contract_on_part(contract, &split.discovery)?;
+        Ok(Self { family, split, contract })
+    }
+
+    /// Run discovery on the discovery rows only. Review remains explicit.
+    ///
+    /// # Errors
+    /// Scientific, publication and execution failures of [`discover_on_split`].
+    pub fn run(&self, ctx: &ExecutionContext) -> Result<SplitDiscovery, SelectiveDiscoveryError> {
+        let (scoped, publication) = self.family.enter(ctx).map_err(|error| {
+            SelectiveDiscoveryError::refused(error.code(), error.detail, error.message())
+        })?;
+        publication.finish_without_interval(discover_part(
+            &self.contract,
+            self.split.clone(),
+            &scoped,
+        ))
+    }
+}
+
+fn discover_part(
+    contract: &StaticDiscoveryContract,
+    split: SplitRows,
+    ctx: &ExecutionContext,
+) -> Result<SplitDiscovery, SelectiveDiscoveryError> {
     let mut adapter = StaticSelectiveDiscovery::new();
-    let report = adapter.run_kernel(&contract, &split.discovery, ctx)?;
+    let report = adapter.run_kernel(contract, &split.discovery, ctx)?;
     let outcome = adapter.outcome().cloned().ok_or_else(|| {
         SelectiveDiscoveryError::refused(
             antecedent_core::reason_code!("invalid_argument"),
@@ -258,12 +326,7 @@ pub fn discover_on_split(
             "the discovery run retained no outcome",
         )
     })?;
-    publication.finish_without_interval(Ok(SplitDiscovery {
-        split,
-        outcome,
-        report,
-        variables: contract.variables.clone(),
-    }))
+    Ok(SplitDiscovery { split, outcome, report, variables: contract.variables.clone() })
 }
 
 impl SplitDiscovery {

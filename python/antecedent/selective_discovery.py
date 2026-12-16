@@ -92,7 +92,7 @@ from ._scientific import ScientificResult
 from ._validate import count as _shared_count
 from ._validate import name as _name
 from .discovery import BackgroundKnowledge, Link
-from .errors import CausalTypeError, CausalValueError
+from .errors import CausalCancelledError, CausalTypeError, CausalValueError
 from .execution import Execution, native_controls
 from .measurement import Measurement, measurement_of
 
@@ -111,6 +111,9 @@ __all__ = [
     "PerPopulationDiscovery",
     "PreparedPopulationSearch",
     "PreparedSelectiveSearch",
+    "PreparedStabilityFrequencies",
+    "StabilityFrequencies",
+    "prepare_stability_frequencies",
     "PerPopulationReport",
     "PopulationEdge",
     "PopulationResult",
@@ -121,6 +124,8 @@ __all__ = [
     "SplitEffectInterval",
     "SplitReceipt",
     "discover_on_split",
+    "PreparedSampleSplit",
+    "prepare_split",
     "sample_split_effect",
     "sample_split_parent_set_effect",
     "Edge",
@@ -1720,6 +1725,32 @@ def discover_on_split(
             the declared test does not read, or a refused contract.
         CausalDiscoveryError: the algorithm failed or was cancelled.
     """
+    names, columns, rule = _split_inputs(
+        contract, data, discovery_fraction, split_seed, discovery_rows
+    )
+    policy = _policy(execution)
+    return _split_result(
+        names,
+        policy._call(
+            _native.sample_split_discover,
+            json.dumps(contract.to_wire(), sort_keys=True),
+            list(names),
+            columns,
+            rule,
+            weights=_weights(weights),
+            mask=_mask(mask),
+            **_controls(policy),
+        ),
+    )
+
+
+def _split_inputs(
+    contract: StaticContract,
+    data: Mapping[str, Any],
+    discovery_fraction: float | None,
+    split_seed: int | None,
+    discovery_rows: Sequence[int] | None,
+) -> tuple[tuple[str, ...], list[Any], str]:
     if not isinstance(contract, StaticContract):
         raise CausalTypeError("contract must be a StaticContract")
     if discovery_rows is not None:
@@ -1740,23 +1771,63 @@ def discover_on_split(
             "discovery_fraction": float(discovery_fraction),
         }
     columns = _columns(contract, data)
-    policy = _policy(execution)
-    handle, report, refusal = policy._call(
-        _native.sample_split_discover,
-        json.dumps(contract.to_wire(), sort_keys=True),
-        list(contract.variables),
-        columns,
-        json.dumps(rule, sort_keys=True),
-        weights=_weights(weights),
-        mask=_mask(mask),
-        **_controls(policy),
-    )
+    return tuple(contract.variables), columns, json.dumps(rule, sort_keys=True)
+
+
+def _split_result(
+    names: tuple[str, ...],
+    result: tuple[_native.SampleSplitDiscoveryHandle | None, str | None, str | None],
+) -> SampleSplit:
+    handle, report, refusal = result
     _raise(refusal)
     assert handle is not None and report is not None
-    names = tuple(contract.variables)
     discovery = dict(zip(names, handle.discovery_columns(), strict=True))
     analysis = dict(zip(names, handle.analysis_columns(), strict=True))
     return SampleSplit(handle, names, _report(report), discovery, analysis)
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class PreparedSampleSplit:
+    """A fixed split of eligible rows with weights bound to the discovery part."""
+
+    _search: _native.PreparedSampleSplit
+    _names: tuple[str, ...]
+    _policy: Execution
+
+    def run(self, *, execution: Execution | None = None) -> SampleSplit:
+        """Search the discovery part again, retaining the original analysis rows."""
+        policy = self._policy if execution is None else _policy(execution)
+        return _split_result(self._names, policy._call(self._search.run, **_controls(policy)))
+
+
+def prepare_split(
+    contract: StaticContract,
+    data: Mapping[str, Any],
+    *,
+    discovery_fraction: float | None = None,
+    split_seed: int | None = None,
+    discovery_rows: Sequence[int] | None = None,
+    weights: Sequence[float] | None = None,
+    mask: Sequence[bool] | None = None,
+    execution: Execution | None = None,
+) -> PreparedSampleSplit:
+    """Bind the rows and split rule of discover_on_split without searching."""
+    names, columns, rule = _split_inputs(
+        contract, data, discovery_fraction, split_seed, discovery_rows
+    )
+    policy = _policy(execution)
+    search, refusal = policy._call(
+        _native.sample_split_prepare,
+        json.dumps(contract.to_wire(), sort_keys=True),
+        list(names),
+        columns,
+        rule,
+        weights=_weights(weights),
+        mask=_mask(mask),
+    )
+    _raise(refusal)
+    assert search is not None
+    return PreparedSampleSplit(search, names, policy)
 
 
 @dataclass(frozen=True, slots=True)
@@ -2509,3 +2580,86 @@ def scoped_search(
         outcome=_outcome(json.dumps(wire["outcome"]), tuple(contract.variables)),
         report=_report(json.dumps(wire["report"])),
     )
+
+
+@dataclass(repr=False, frozen=True, slots=True)
+class StabilityFrequencies(ScientificResult):
+    """Frequencies over successful supplied structures with failed mass reported separately.
+
+    No search is run by this calculation. The table carries no bootstrap search claim.
+    """
+
+    variable_names: tuple[str, ...]
+    structure_class: str
+    replicates_requested: int
+    replicates_succeeded: int
+    replicates_failed: int
+    reference_frequency: float
+    reference_edges: tuple[_native.GraphEdge, ...]
+    edges: tuple[_native.StabilityEdge, ...]
+    structures: tuple[_native.StabilityStructure, ...]
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class PreparedStabilityFrequencies:
+    """A fixed reference and successful search outcomes in resample order."""
+
+    _program: _native.PreparedStabilityFrequencies
+    _policy: Execution
+
+    def run(self, *, execution: Execution | None = None) -> StabilityFrequencies:
+        """Recheck the success fraction and tabulate adjacency, marks and structures."""
+        policy = self._policy if execution is None else _policy(execution)
+        _check_frequency_cancel(policy)
+        table = policy._call(self._program.run)
+        _check_frequency_cancel(policy)
+        return StabilityFrequencies(
+            tuple(table.variable_names),
+            table.structure_class,
+            table.replicates_requested,
+            table.replicates_succeeded,
+            table.replicates_failed,
+            table.reference_frequency,
+            tuple(table.reference_edges),
+            tuple(table.edges),
+            tuple(table.structures),
+        )
+
+
+def _check_frequency_cancel(policy: Execution) -> None:
+    if policy.cancel is not None and policy.cancel.is_cancelled():
+        raise CausalCancelledError("stability calculation cancelled")
+
+
+def prepare_stability_frequencies(
+    reference: SelectiveDiscovery,
+    resamples: Sequence[SelectiveDiscovery],
+    *,
+    requested: int,
+    execution: Execution | None = None,
+) -> PreparedStabilityFrequencies:
+    """Snapshot native outcomes from completed selective searches on the same variables.
+
+    Pass successful sessions in draw order and the full requested resample count,
+    including failures. At least two and at least half the requested searches must
+    have succeeded. These frequencies describe the search, not graph probabilities.
+    """
+    policy = _policy(execution)
+    _check_frequency_cancel(policy)
+    if not isinstance(reference, SelectiveDiscovery):
+        raise CausalTypeError("reference must be a SelectiveDiscovery session")
+    samples = []
+    for session in resamples:
+        if not isinstance(session, SelectiveDiscovery):
+            raise CausalTypeError("resamples must contain SelectiveDiscovery sessions")
+        if session._names != reference._names or session.kind != reference.kind:
+            raise CausalValueError("all searches must have the same kind and ordered variables")
+        samples.append(session._handle)
+    program = policy._call(
+        _native.prepare_stability_frequencies,
+        list(reference._names),
+        reference._handle,
+        samples,
+        _count(requested, "requested", minimum=1, maximum=2**32 - 1),
+    )
+    return PreparedStabilityFrequencies(program, policy)

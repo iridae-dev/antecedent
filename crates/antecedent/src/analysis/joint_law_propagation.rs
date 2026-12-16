@@ -191,6 +191,9 @@ pub fn alignment_identity(artifact: &DistributionArtifact) -> Result<String, Ref
     .map_err(|e| Refusal::invalid(&e.to_string(), "the alignment identity could not be encoded"))
 }
 
+mod summary;
+pub use summary::PreparedDistributionSummary;
+
 /// Means, covariance and `E[XY]` of an aligned joint artifact, published as
 /// `propagation_chain.joint_distribution_moments`.
 ///
@@ -211,12 +214,7 @@ pub fn published_joint_moments(
         message: error.to_string(),
     })?;
     publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
-        Ok([
-            artifact.mean(0)?,
-            artifact.mean(1)?,
-            artifact.covariance(0, 1)?,
-            artifact.joint_expectation(0, 1, |x, y| x * y)?,
-        ])
+        summary::moments(artifact)
     }))
 }
 
@@ -256,13 +254,7 @@ pub fn published_aligned_draw_moments(
     )
     .map_err(distribution_publication_refusal)?;
     publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
-        Ok([
-            artifact.mean(0)?,
-            artifact.mean(1)?,
-            artifact.covariance(0, 1)?,
-            artifact.joint_expectation(0, 1, |x, y| x * y)?,
-            artifact.interventional_probability_above(exceedance.0, exceedance.1)?,
-        ])
+        summary::aligned(artifact, exceedance)
     }))
 }
 
@@ -289,12 +281,7 @@ pub fn published_loaded_joint_moments(
     .map_err(distribution_publication_refusal)?;
     let artifact = DistributionArtifact::from_bytes_in(bytes, expected, &scoped)?;
     publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
-        Ok([
-            artifact.mean(0)?,
-            artifact.mean(1)?,
-            artifact.covariance(0, 1)?,
-            artifact.joint_expectation(0, 1, |x, y| x * y)?,
-        ])
+        summary::moments(&artifact)
     }))
 }
 
@@ -1150,12 +1137,49 @@ pub fn propagate(
         let artifact = JointLawPropagationArtifactWire::seal(declared, numbers, ctx)?;
         return publication.finish(Ok(PropagationClaim { declared: declared.clone(), artifact }));
     }
-    let program = compile_joint_law_propagation(declared.clone(), numbers, ctx)
-        .map_err(|error| compiler_refusal(&error))?;
-    program.execute(ctx).map_err(|error| match error {
-        TerminalError::Kernel(refusal) => refusal,
-        TerminalError::Refused(error) => compiler_refusal(&error),
-    })
+    JointLawInputs::new(declared.clone(), numbers).compile(ctx)?.run(ctx)
+}
+
+/// A propagation declaration paired with the exact input bits its rule consumes.
+/// Construction never evaluates a functional or seals a claim.
+#[derive(Clone, Debug)]
+pub struct JointLawInputs {
+    declared: PropagationRequest,
+    numbers: PropagationRequestWire,
+}
+
+impl JointLawInputs {
+    /// Supply the low-level pair used by [`propagate`]. The kernel checks their agreement.
+    #[must_use]
+    pub fn new(declared: PropagationRequest, numbers: PropagationRequestWire) -> Self {
+        Self { declared, numbers }
+    }
+
+    /// Retain the checked program without running the propagation kernel.
+    ///
+    /// # Errors
+    /// The compiler's refusal, expressed as a joint-law stage refusal.
+    pub fn compile(self, ctx: &ExecutionContext) -> Result<CompiledJointLawPropagation, Refusal> {
+        compile_joint_law_propagation(self.declared, self.numbers, ctx)
+            .map_err(|error| compiler_refusal(&error))
+    }
+
+    fn evaluate(self, ctx: &ExecutionContext) -> Result<PropagationClaim, Refusal> {
+        propagate(&self.declared, self.numbers, ctx)
+    }
+}
+
+impl CompiledJointLawPropagation {
+    /// Execute with the same refusal vocabulary as [`propagate`].
+    ///
+    /// # Errors
+    /// As [`propagate`].
+    pub fn run(&self, ctx: &ExecutionContext) -> Result<PropagationClaim, Refusal> {
+        self.execute(ctx).map_err(|error| match error {
+            TerminalError::Kernel(refusal) => refusal,
+            TerminalError::Refused(error) => compiler_refusal(&error),
+        })
+    }
 }
 
 compiled_terminal! {
@@ -1270,23 +1294,7 @@ pub fn propagate_aligned_functional(
     functional: ValueFunctional,
     ctx: &ExecutionContext,
 ) -> Result<PropagationClaim, Refusal> {
-    let declared = PropagationRequest {
-        operation,
-        inputs: vec![x.input(), y.input()],
-        dependence: PropagationDependence::AlignedJointLaw,
-        reading: RequestedReading::Point,
-    };
-    check_propagation(&declared).map_err(Refusal::one)?;
-    paired(x, y)?;
-    propagate(
-        &declared,
-        PropagationRequestWire::AlignedFunctional {
-            functional: functional.as_str().to_owned(),
-            x: float_bits(&x.values),
-            y: float_bits(&y.values),
-        },
-        ctx,
-    )
+    JointLawInputs::aligned_functional(operation, x, y, functional)?.evaluate(ctx)
 }
 
 /// Mean and variance of `a X + b Y` from aligned draws (covariance from the
@@ -1301,24 +1309,7 @@ pub fn propagate_aligned_linear(
     y: &PropagationDraws,
     ctx: &ExecutionContext,
 ) -> Result<PropagationClaim, Refusal> {
-    let declared = PropagationRequest {
-        operation,
-        inputs: vec![x.input(), y.input()],
-        dependence: PropagationDependence::AlignedJointLaw,
-        reading: RequestedReading::Point,
-    };
-    check_propagation(&declared).map_err(Refusal::one)?;
-    paired(x, y)?;
-    propagate(
-        &declared,
-        PropagationRequestWire::AlignedLinearCombination {
-            a: coefficients.0.to_bits(),
-            b: coefficients.1.to_bits(),
-            x: float_bits(&x.values),
-            y: float_bits(&y.values),
-        },
-        ctx,
-    )
+    JointLawInputs::aligned_linear(operation, coefficients, x, y)?.evaluate(ctx)
 }
 
 /// Mean and variance of `sum a_i X_i` from means and a covariance (the delta
@@ -1337,15 +1328,8 @@ pub fn propagate_linear_moments(
     dependence: &LinearDependence,
     ctx: &ExecutionContext,
 ) -> Result<PropagationClaim, Refusal> {
-    linear_moments_reading(
-        RequestedReading::Point,
-        operation,
-        inputs,
-        coefficients,
-        covariance,
-        dependence,
-        ctx,
-    )
+    JointLawInputs::linear_moments(operation, inputs, coefficients, covariance, dependence)?
+        .evaluate(ctx)
 }
 
 /// The spread (a variance under the supported dependence route) of
@@ -1362,71 +1346,8 @@ pub fn propagate_linear_moments_spread(
     dependence: &LinearDependence,
     ctx: &ExecutionContext,
 ) -> Result<PropagationClaim, Refusal> {
-    linear_moments_reading(
-        RequestedReading::Spread,
-        operation,
-        inputs,
-        coefficients,
-        covariance,
-        dependence,
-        ctx,
-    )
-}
-
-fn linear_moments_reading(
-    reading: RequestedReading,
-    operation: PropagationOperation,
-    inputs: &[MomentInput],
-    coefficients: &[f64],
-    covariance: &[f64],
-    dependence: &LinearDependence,
-    ctx: &ExecutionContext,
-) -> Result<PropagationClaim, Refusal> {
-    let k = inputs.len();
-    if coefficients.len() != k || covariance.len() != k * k {
-        return Err(Refusal::invalid(
-            operation.as_str(),
-            "give one coefficient per input and a k by k covariance",
-        ));
-    }
-    if matches!(dependence, LinearDependence::DeclaredIndependent) {
-        let cross = (0..k).any(|i| (0..k).any(|j| i != j && covariance[i * k + j] != 0.0));
-        if cross {
-            return Err(Refusal::invalid(
-                "covariance",
-                "the covariance has cross terms but the inputs are declared independent; declare the covariance",
-            ));
-        }
-    }
-    let declared = PropagationRequest {
-        operation,
-        inputs: inputs
-            .iter()
-            .map(|m| PropagationInput {
-                id: m.id.clone(),
-                evidence_id: m.evidence_id.clone(),
-                role: m.role,
-                alignment: InputAlignment::MomentsOnly,
-            })
-            .collect(),
-        dependence: match dependence {
-            LinearDependence::DeclaredIndependent => PropagationDependence::DeclaredIndependent,
-            LinearDependence::Covariance { id } => {
-                PropagationDependence::Covariance { id: id.clone() }
-            }
-        },
-        reading,
-    };
-    let means: Vec<f64> = inputs.iter().map(|m| m.mean).collect();
-    propagate(
-        &declared,
-        PropagationRequestWire::LinearCombination {
-            coefficients: float_bits(coefficients),
-            means: float_bits(&means),
-            covariance: float_bits(covariance),
-        },
-        ctx,
-    )
+    JointLawInputs::linear_moments_spread(operation, inputs, coefficients, covariance, dependence)?
+        .evaluate(ctx)
 }
 
 /// Mean and variance of a finite mixture with known weights, by the law of
@@ -1438,32 +1359,7 @@ pub fn propagate_mixture(
     components: &[MixtureComponent],
     ctx: &ExecutionContext,
 ) -> Result<PropagationClaim, Refusal> {
-    let declared = PropagationRequest {
-        operation: PropagationOperation::Mixture,
-        inputs: components
-            .iter()
-            .map(|c| PropagationInput {
-                id: c.id.clone(),
-                evidence_id: c.evidence_id.clone(),
-                role: InputRole::Estimate,
-                alignment: InputAlignment::MomentsOnly,
-            })
-            .collect(),
-        dependence: PropagationDependence::KnownWeights,
-        reading: RequestedReading::Point,
-    };
-    let weights: Vec<f64> = components.iter().map(|c| c.weight).collect();
-    let means: Vec<f64> = components.iter().map(|c| c.mean).collect();
-    let variances: Vec<f64> = components.iter().map(|c| c.variance).collect();
-    propagate(
-        &declared,
-        PropagationRequestWire::Mixture {
-            weights: float_bits(&weights),
-            means: float_bits(&means),
-            variances: float_bits(&variances),
-        },
-        ctx,
-    )
+    JointLawInputs::mixture(components)?.evaluate(ctx)
 }
 
 /// The structural envelope of a functional of two unpaired marginals: the
@@ -1480,21 +1376,7 @@ pub fn propagate_dependence_envelope(
     y: &PropagationDraws,
     ctx: &ExecutionContext,
 ) -> Result<PropagationClaim, Refusal> {
-    let declared = PropagationRequest {
-        operation,
-        inputs: vec![x.input(), y.input()],
-        dependence: PropagationDependence::MarginalsOnly,
-        reading: RequestedReading::Envelope,
-    };
-    propagate(
-        &declared,
-        PropagationRequestWire::FrechetEnvelope {
-            query,
-            x: MarginalWire::from_draws(&x.values),
-            y: MarginalWire::from_draws(&y.values),
-        },
-        ctx,
-    )
+    JointLawInputs::dependence_envelope(operation, query, x, y)?.evaluate(ctx)
 }
 
 /// Moment summaries and a coefficient pair for a declared correlation range.
@@ -1528,30 +1410,7 @@ pub fn propagate_correlation_range(
     rho_hi: f64,
     ctx: &ExecutionContext,
 ) -> Result<PropagationClaim, Refusal> {
-    let input = |(id, evidence): (&str, &str)| PropagationInput {
-        id: id.to_owned(),
-        evidence_id: evidence.to_owned(),
-        role: InputRole::Estimate,
-        alignment: InputAlignment::MomentsOnly,
-    };
-    let declared = PropagationRequest {
-        operation,
-        inputs: vec![input(x), input(y)],
-        dependence: PropagationDependence::CorrelationRange { rho_lo, rho_hi },
-        reading: RequestedReading::Envelope,
-    };
-    propagate(
-        &declared,
-        PropagationRequestWire::CorrelationRange {
-            x_mean: summary.x_mean.to_bits(),
-            x_sd: summary.x_sd.to_bits(),
-            y_mean: summary.y_mean.to_bits(),
-            y_sd: summary.y_sd.to_bits(),
-            a: summary.a.to_bits(),
-            b: summary.b.to_bits(),
-        },
-        ctx,
-    )
+    JointLawInputs::correlation_range(operation, x, y, summary, rho_lo, rho_hi)?.evaluate(ctx)
 }
 
 // ------------------------------------------------------- spread readings
@@ -1570,18 +1429,7 @@ pub fn propagate_spread(
     functional: ValueFunctional,
     ctx: &ExecutionContext,
 ) -> Result<PropagationClaim, Refusal> {
-    let declared = aligned_declared(operation, x, y, RequestedReading::Spread);
-    check_propagation(&declared).map_err(Refusal::one)?;
-    paired(x, y)?;
-    propagate(
-        &declared,
-        PropagationRequestWire::AlignedFunctionalSpread {
-            functional: functional.as_str().to_owned(),
-            x: float_bits(&x.values),
-            y: float_bits(&y.values),
-        },
-        ctx,
-    )
+    JointLawInputs::spread(operation, x, y, functional)?.evaluate(ctx)
 }
 
 /// The spread (variance and covariance) of `a X + b Y` from aligned draws,
@@ -1596,19 +1444,7 @@ pub fn propagate_aligned_linear_spread(
     y: &PropagationDraws,
     ctx: &ExecutionContext,
 ) -> Result<PropagationClaim, Refusal> {
-    let declared = aligned_declared(operation, x, y, RequestedReading::Spread);
-    check_propagation(&declared).map_err(Refusal::one)?;
-    paired(x, y)?;
-    propagate(
-        &declared,
-        PropagationRequestWire::AlignedLinearCombination {
-            a: coefficients.0.to_bits(),
-            b: coefficients.1.to_bits(),
-            x: float_bits(&x.values),
-            y: float_bits(&y.values),
-        },
-        ctx,
-    )
+    JointLawInputs::aligned_linear_spread(operation, coefficients, x, y)?.evaluate(ctx)
 }
 
 fn aligned_declared(
@@ -1653,21 +1489,7 @@ pub fn propagate_composed_exceedance(
     query: ExceedanceQuery,
     ctx: &ExecutionContext,
 ) -> Result<PropagationClaim, Refusal> {
-    let declared = aligned_declared(operation, x, y, RequestedReading::Spread);
-    check_propagation(&declared).map_err(Refusal::one)?;
-    paired(x, y)?;
-    propagate(
-        &declared,
-        PropagationRequestWire::AlignedExceedance {
-            functional: functional.as_str().to_owned(),
-            x: float_bits(&x.values),
-            y: float_bits(&y.values),
-            threshold: query.threshold.to_bits(),
-            cutoff: query.cutoff.to_bits(),
-            band_level: query.band_level.to_bits(),
-        },
-        ctx,
-    )
+    JointLawInputs::composed_exceedance(operation, x, y, functional, query)?.evaluate(ctx)
 }
 
 /// A component of a finite mixture given as draws, with its known weight.
@@ -1696,30 +1518,7 @@ pub fn propagate_mixture_exceedance(
     threshold: f64,
     ctx: &ExecutionContext,
 ) -> Result<PropagationClaim, Refusal> {
-    let declared = PropagationRequest {
-        operation: PropagationOperation::Mixture,
-        inputs: components
-            .iter()
-            .map(|c| PropagationInput {
-                id: c.id.clone(),
-                evidence_id: c.evidence_id.clone(),
-                role: InputRole::Estimate,
-                alignment: InputAlignment::MomentsOnly,
-            })
-            .collect(),
-        dependence: PropagationDependence::KnownWeights,
-        reading: RequestedReading::Spread,
-    };
-    let weights: Vec<f64> = components.iter().map(|c| c.weight).collect();
-    propagate(
-        &declared,
-        PropagationRequestWire::MixtureExceedance {
-            weights: float_bits(&weights),
-            components: components.iter().map(|c| float_bits(&c.draws)).collect(),
-            threshold: threshold.to_bits(),
-        },
-        ctx,
-    )
+    JointLawInputs::mixture_exceedance(components, threshold)?.evaluate(ctx)
 }
 
 // ------------------------------------------------- transported uncertainty
@@ -1746,15 +1545,8 @@ pub fn propagate_transported_spread(
     covariance_id: &str,
     ctx: &ExecutionContext,
 ) -> Result<PropagationClaim, Refusal> {
-    linear_moments_reading(
-        RequestedReading::Spread,
-        PropagationOperation::TransportedComposition,
-        pieces,
-        coefficients,
-        covariance,
-        &LinearDependence::Covariance { id: covariance_id.to_owned() },
-        ctx,
-    )
+    JointLawInputs::transported_spread(pieces, coefficients, covariance, covariance_id)?
+        .evaluate(ctx)
 }
 
 /// The spread of a transported claim from the aligned draws of its three
@@ -1776,66 +1568,461 @@ pub fn propagate_transported_spread_aligned(
     coefficients: [f64; 3],
     ctx: &ExecutionContext,
 ) -> Result<PropagationClaim, Refusal> {
-    let pieces = [
-        source_sampling.clone().with_role(InputRole::SourceSampling),
-        target_sampling.clone().with_role(InputRole::TargetSampling),
-        transport_functional.clone().with_role(InputRole::TransportFunctional),
-    ];
-    let declared = PropagationRequest {
-        operation: PropagationOperation::TransportedComposition,
-        inputs: pieces.iter().map(PropagationDraws::input).collect(),
-        dependence: PropagationDependence::AlignedJointLaw,
-        reading: RequestedReading::Spread,
-    };
-    let plan = check_propagation(&declared).map_err(Refusal::one)?;
-    let n = pieces[0].values.len();
-    if pieces.iter().any(|p| p.values.len() != n) {
-        return Err(Refusal::invalid(
-            &pieces[0].id,
-            "aligned columns have one value per joint realization; the draw counts differ",
-        ));
+    JointLawInputs::transported_spread_aligned(
+        source_sampling,
+        target_sampling,
+        transport_functional,
+        coefficients,
+    )?
+    .evaluate(ctx)
+}
+
+impl JointLawInputs {
+    /// Bind the inputs of [`propagate_aligned_functional`] for repeated execution.
+    ///
+    /// # Errors
+    /// As [`propagate_aligned_functional`] for invalid declarations and input shapes.
+    pub fn aligned_functional(
+        operation: PropagationOperation,
+        x: &PropagationDraws,
+        y: &PropagationDraws,
+        functional: ValueFunctional,
+    ) -> Result<Self, Refusal> {
+        let declared = PropagationRequest {
+            operation,
+            inputs: vec![x.input(), y.input()],
+            dependence: PropagationDependence::AlignedJointLaw,
+            reading: RequestedReading::Point,
+        };
+        check_propagation(&declared).map_err(Refusal::one)?;
+        paired(x, y)?;
+        Ok(Self::new(
+            declared,
+            PropagationRequestWire::AlignedFunctional {
+                functional: functional.as_str().to_owned(),
+                x: float_bits(&x.values),
+                y: float_bits(&y.values),
+            },
+        ))
     }
-    if n < 2 || pieces.iter().any(|p| p.values.iter().any(|v| !v.is_finite())) {
-        return Err(Refusal::invalid(
-            &pieces[0].id,
-            "a spread needs at least two finite aligned rows",
-        ));
+
+    /// Bind the inputs of [`propagate_aligned_linear`] for repeated execution.
+    ///
+    /// # Errors
+    /// As [`propagate_aligned_linear`] for invalid declarations and input shapes.
+    pub fn aligned_linear(
+        operation: PropagationOperation,
+        coefficients: (f64, f64),
+        x: &PropagationDraws,
+        y: &PropagationDraws,
+    ) -> Result<Self, Refusal> {
+        let declared = PropagationRequest {
+            operation,
+            inputs: vec![x.input(), y.input()],
+            dependence: PropagationDependence::AlignedJointLaw,
+            reading: RequestedReading::Point,
+        };
+        check_propagation(&declared).map_err(Refusal::one)?;
+        paired(x, y)?;
+        Ok(Self::new(
+            declared,
+            PropagationRequestWire::AlignedLinearCombination {
+                a: coefficients.0.to_bits(),
+                b: coefficients.1.to_bits(),
+                x: float_bits(&x.values),
+                y: float_bits(&y.values),
+            },
+        ))
     }
-    let nf = n as f64;
-    let means: Vec<f64> = pieces.iter().map(|p| p.values.iter().sum::<f64>() / nf).collect();
-    let mut covariance = vec![0.0; 9];
-    for i in 0..3 {
-        for j in i..3 {
-            let total: f64 = pieces[i]
-                .values
-                .iter()
-                .zip(&pieces[j].values)
-                .map(|(a, b)| (a - means[i]) * (b - means[j]))
-                .sum();
-            covariance[i * 3 + j] = total / nf;
-            covariance[j * 3 + i] = total / nf;
+
+    /// Bind the inputs of [`propagate_linear_moments`] for repeated execution.
+    ///
+    /// # Errors
+    /// As [`propagate_linear_moments`] for invalid declarations and input shapes.
+    pub fn linear_moments(
+        operation: PropagationOperation,
+        inputs: &[MomentInput],
+        coefficients: &[f64],
+        covariance: &[f64],
+        dependence: &LinearDependence,
+    ) -> Result<Self, Refusal> {
+        Self::linear_moments_reading(
+            RequestedReading::Point,
+            operation,
+            inputs,
+            coefficients,
+            covariance,
+            dependence,
+        )
+    }
+
+    /// Bind the inputs of [`propagate_linear_moments_spread`] for repeated execution.
+    ///
+    /// # Errors
+    /// As [`propagate_linear_moments_spread`] for invalid declarations and input shapes.
+    pub fn linear_moments_spread(
+        operation: PropagationOperation,
+        inputs: &[MomentInput],
+        coefficients: &[f64],
+        covariance: &[f64],
+        dependence: &LinearDependence,
+    ) -> Result<Self, Refusal> {
+        Self::linear_moments_reading(
+            RequestedReading::Spread,
+            operation,
+            inputs,
+            coefficients,
+            covariance,
+            dependence,
+        )
+    }
+
+    fn linear_moments_reading(
+        reading: RequestedReading,
+        operation: PropagationOperation,
+        inputs: &[MomentInput],
+        coefficients: &[f64],
+        covariance: &[f64],
+        dependence: &LinearDependence,
+    ) -> Result<Self, Refusal> {
+        let k = inputs.len();
+        if coefficients.len() != k || covariance.len() != k * k {
+            return Err(Refusal::invalid(
+                operation.as_str(),
+                "give one coefficient per input and a k by k covariance",
+            ));
         }
+        if matches!(dependence, LinearDependence::DeclaredIndependent) {
+            let cross = (0..k).any(|i| (0..k).any(|j| i != j && covariance[i * k + j] != 0.0));
+            if cross {
+                return Err(Refusal::invalid(
+                    "covariance",
+                    "the covariance has cross terms but the inputs are declared independent; declare the covariance",
+                ));
+            }
+        }
+        let declared = PropagationRequest {
+            operation,
+            inputs: inputs
+                .iter()
+                .map(|m| PropagationInput {
+                    id: m.id.clone(),
+                    evidence_id: m.evidence_id.clone(),
+                    role: m.role,
+                    alignment: InputAlignment::MomentsOnly,
+                })
+                .collect(),
+            dependence: match dependence {
+                LinearDependence::DeclaredIndependent => PropagationDependence::DeclaredIndependent,
+                LinearDependence::Covariance { id } => {
+                    PropagationDependence::Covariance { id: id.clone() }
+                }
+            },
+            reading,
+        };
+        let means: Vec<f64> = inputs.iter().map(|m| m.mean).collect();
+        Ok(Self::new(
+            declared,
+            PropagationRequestWire::LinearCombination {
+                coefficients: float_bits(coefficients),
+                means: float_bits(&means),
+                covariance: float_bits(covariance),
+            },
+        ))
     }
-    let alignment = plan.alignment_id.unwrap_or_default();
-    let moment_inputs: Vec<MomentInput> = pieces
-        .iter()
-        .zip(&means)
-        .map(|(p, mean)| MomentInput {
-            id: p.id.clone(),
-            evidence_id: p.evidence_id.clone(),
-            role: p.role,
-            mean: *mean,
-        })
-        .collect();
-    linear_moments_reading(
-        RequestedReading::Spread,
-        PropagationOperation::TransportedComposition,
-        &moment_inputs,
-        &coefficients,
-        &covariance,
-        &LinearDependence::Covariance { id: format!("aligned_draw_covariance:{alignment}") },
-        ctx,
-    )
+
+    /// Bind the inputs of [`propagate_mixture`] for repeated execution.
+    ///
+    /// # Errors
+    /// As [`propagate_mixture`] for invalid declarations and input shapes.
+    pub fn mixture(components: &[MixtureComponent]) -> Result<Self, Refusal> {
+        let declared = PropagationRequest {
+            operation: PropagationOperation::Mixture,
+            inputs: components
+                .iter()
+                .map(|c| PropagationInput {
+                    id: c.id.clone(),
+                    evidence_id: c.evidence_id.clone(),
+                    role: InputRole::Estimate,
+                    alignment: InputAlignment::MomentsOnly,
+                })
+                .collect(),
+            dependence: PropagationDependence::KnownWeights,
+            reading: RequestedReading::Point,
+        };
+        let weights: Vec<f64> = components.iter().map(|c| c.weight).collect();
+        let means: Vec<f64> = components.iter().map(|c| c.mean).collect();
+        let variances: Vec<f64> = components.iter().map(|c| c.variance).collect();
+        Ok(Self::new(
+            declared,
+            PropagationRequestWire::Mixture {
+                weights: float_bits(&weights),
+                means: float_bits(&means),
+                variances: float_bits(&variances),
+            },
+        ))
+    }
+
+    /// Bind the inputs of [`propagate_dependence_envelope`] for repeated execution.
+    ///
+    /// # Errors
+    /// As [`propagate_dependence_envelope`] for invalid declarations and input shapes.
+    pub fn dependence_envelope(
+        operation: PropagationOperation,
+        query: EnvelopeQueryWire,
+        x: &PropagationDraws,
+        y: &PropagationDraws,
+    ) -> Result<Self, Refusal> {
+        let declared = PropagationRequest {
+            operation,
+            inputs: vec![x.input(), y.input()],
+            dependence: PropagationDependence::MarginalsOnly,
+            reading: RequestedReading::Envelope,
+        };
+        Ok(Self::new(
+            declared,
+            PropagationRequestWire::FrechetEnvelope {
+                query,
+                x: MarginalWire::from_draws(&x.values),
+                y: MarginalWire::from_draws(&y.values),
+            },
+        ))
+    }
+
+    /// Bind the inputs of [`propagate_correlation_range`] for repeated execution.
+    ///
+    /// # Errors
+    /// As [`propagate_correlation_range`] for invalid declarations and input shapes.
+    pub fn correlation_range(
+        operation: PropagationOperation,
+        x: (&str, &str),
+        y: (&str, &str),
+        summary: CorrelationRangeSummary,
+        rho_lo: f64,
+        rho_hi: f64,
+    ) -> Result<Self, Refusal> {
+        let input = |(id, evidence): (&str, &str)| PropagationInput {
+            id: id.to_owned(),
+            evidence_id: evidence.to_owned(),
+            role: InputRole::Estimate,
+            alignment: InputAlignment::MomentsOnly,
+        };
+        let declared = PropagationRequest {
+            operation,
+            inputs: vec![input(x), input(y)],
+            dependence: PropagationDependence::CorrelationRange { rho_lo, rho_hi },
+            reading: RequestedReading::Envelope,
+        };
+        Ok(Self::new(
+            declared,
+            PropagationRequestWire::CorrelationRange {
+                x_mean: summary.x_mean.to_bits(),
+                x_sd: summary.x_sd.to_bits(),
+                y_mean: summary.y_mean.to_bits(),
+                y_sd: summary.y_sd.to_bits(),
+                a: summary.a.to_bits(),
+                b: summary.b.to_bits(),
+            },
+        ))
+    }
+
+    /// Bind the inputs of [`propagate_spread`] for repeated execution.
+    ///
+    /// # Errors
+    /// As [`propagate_spread`] for invalid declarations and input shapes.
+    pub fn spread(
+        operation: PropagationOperation,
+        x: &PropagationDraws,
+        y: &PropagationDraws,
+        functional: ValueFunctional,
+    ) -> Result<Self, Refusal> {
+        let declared = aligned_declared(operation, x, y, RequestedReading::Spread);
+        check_propagation(&declared).map_err(Refusal::one)?;
+        paired(x, y)?;
+        Ok(Self::new(
+            declared,
+            PropagationRequestWire::AlignedFunctionalSpread {
+                functional: functional.as_str().to_owned(),
+                x: float_bits(&x.values),
+                y: float_bits(&y.values),
+            },
+        ))
+    }
+
+    /// Bind the inputs of [`propagate_aligned_linear_spread`] for repeated execution.
+    ///
+    /// # Errors
+    /// As [`propagate_aligned_linear_spread`] for invalid declarations and input shapes.
+    pub fn aligned_linear_spread(
+        operation: PropagationOperation,
+        coefficients: (f64, f64),
+        x: &PropagationDraws,
+        y: &PropagationDraws,
+    ) -> Result<Self, Refusal> {
+        let declared = aligned_declared(operation, x, y, RequestedReading::Spread);
+        check_propagation(&declared).map_err(Refusal::one)?;
+        paired(x, y)?;
+        Ok(Self::new(
+            declared,
+            PropagationRequestWire::AlignedLinearCombination {
+                a: coefficients.0.to_bits(),
+                b: coefficients.1.to_bits(),
+                x: float_bits(&x.values),
+                y: float_bits(&y.values),
+            },
+        ))
+    }
+
+    /// Bind the inputs of [`propagate_composed_exceedance`] for repeated execution.
+    ///
+    /// # Errors
+    /// As [`propagate_composed_exceedance`] for invalid declarations and input shapes.
+    pub fn composed_exceedance(
+        operation: PropagationOperation,
+        x: &PropagationDraws,
+        y: &PropagationDraws,
+        functional: ValueFunctional,
+        query: ExceedanceQuery,
+    ) -> Result<Self, Refusal> {
+        let declared = aligned_declared(operation, x, y, RequestedReading::Spread);
+        check_propagation(&declared).map_err(Refusal::one)?;
+        paired(x, y)?;
+        Ok(Self::new(
+            declared,
+            PropagationRequestWire::AlignedExceedance {
+                functional: functional.as_str().to_owned(),
+                x: float_bits(&x.values),
+                y: float_bits(&y.values),
+                threshold: query.threshold.to_bits(),
+                cutoff: query.cutoff.to_bits(),
+                band_level: query.band_level.to_bits(),
+            },
+        ))
+    }
+
+    /// Bind the inputs of [`propagate_mixture_exceedance`] for repeated execution.
+    ///
+    /// # Errors
+    /// As [`propagate_mixture_exceedance`] for invalid declarations and input shapes.
+    pub fn mixture_exceedance(
+        components: &[MixtureDraws],
+        threshold: f64,
+    ) -> Result<Self, Refusal> {
+        let declared = PropagationRequest {
+            operation: PropagationOperation::Mixture,
+            inputs: components
+                .iter()
+                .map(|c| PropagationInput {
+                    id: c.id.clone(),
+                    evidence_id: c.evidence_id.clone(),
+                    role: InputRole::Estimate,
+                    alignment: InputAlignment::MomentsOnly,
+                })
+                .collect(),
+            dependence: PropagationDependence::KnownWeights,
+            reading: RequestedReading::Spread,
+        };
+        let weights: Vec<f64> = components.iter().map(|c| c.weight).collect();
+        Ok(Self::new(
+            declared,
+            PropagationRequestWire::MixtureExceedance {
+                weights: float_bits(&weights),
+                components: components.iter().map(|c| float_bits(&c.draws)).collect(),
+                threshold: threshold.to_bits(),
+            },
+        ))
+    }
+
+    /// Bind the inputs of [`propagate_transported_spread`] for repeated execution.
+    ///
+    /// # Errors
+    /// As [`propagate_transported_spread`] for invalid declarations and input shapes.
+    pub fn transported_spread(
+        pieces: &[MomentInput],
+        coefficients: &[f64],
+        covariance: &[f64],
+        covariance_id: &str,
+    ) -> Result<Self, Refusal> {
+        Self::linear_moments_reading(
+            RequestedReading::Spread,
+            PropagationOperation::TransportedComposition,
+            pieces,
+            coefficients,
+            covariance,
+            &LinearDependence::Covariance { id: covariance_id.to_owned() },
+        )
+    }
+
+    /// Bind the inputs of [`propagate_transported_spread_aligned`] for repeated execution.
+    ///
+    /// # Errors
+    /// As [`propagate_transported_spread_aligned`] for invalid declarations and input shapes.
+    pub fn transported_spread_aligned(
+        source_sampling: &PropagationDraws,
+        target_sampling: &PropagationDraws,
+        transport_functional: &PropagationDraws,
+        coefficients: [f64; 3],
+    ) -> Result<Self, Refusal> {
+        let pieces = [
+            source_sampling.clone().with_role(InputRole::SourceSampling),
+            target_sampling.clone().with_role(InputRole::TargetSampling),
+            transport_functional.clone().with_role(InputRole::TransportFunctional),
+        ];
+        let declared = PropagationRequest {
+            operation: PropagationOperation::TransportedComposition,
+            inputs: pieces.iter().map(PropagationDraws::input).collect(),
+            dependence: PropagationDependence::AlignedJointLaw,
+            reading: RequestedReading::Spread,
+        };
+        let plan = check_propagation(&declared).map_err(Refusal::one)?;
+        let n = pieces[0].values.len();
+        if pieces.iter().any(|p| p.values.len() != n) {
+            return Err(Refusal::invalid(
+                &pieces[0].id,
+                "aligned columns have one value per joint realization; the draw counts differ",
+            ));
+        }
+        if n < 2 || pieces.iter().any(|p| p.values.iter().any(|v| !v.is_finite())) {
+            return Err(Refusal::invalid(
+                &pieces[0].id,
+                "a spread needs at least two finite aligned rows",
+            ));
+        }
+        let nf = n as f64;
+        let means: Vec<f64> = pieces.iter().map(|p| p.values.iter().sum::<f64>() / nf).collect();
+        let mut covariance = vec![0.0; 9];
+        for i in 0..3 {
+            for j in i..3 {
+                let total: f64 = pieces[i]
+                    .values
+                    .iter()
+                    .zip(&pieces[j].values)
+                    .map(|(a, b)| (a - means[i]) * (b - means[j]))
+                    .sum();
+                covariance[i * 3 + j] = total / nf;
+                covariance[j * 3 + i] = total / nf;
+            }
+        }
+        let alignment = plan.alignment_id.unwrap_or_default();
+        let moment_inputs: Vec<MomentInput> = pieces
+            .iter()
+            .zip(&means)
+            .map(|(p, mean)| MomentInput {
+                id: p.id.clone(),
+                evidence_id: p.evidence_id.clone(),
+                role: p.role,
+                mean: *mean,
+            })
+            .collect();
+        Self::linear_moments_reading(
+            RequestedReading::Spread,
+            PropagationOperation::TransportedComposition,
+            &moment_inputs,
+            &coefficients,
+            &covariance,
+            &LinearDependence::Covariance { id: format!("aligned_draw_covariance:{alignment}") },
+        )
+    }
 }
 
 /// Rebuild a claim from a sealed artifact for a further reading (the interval

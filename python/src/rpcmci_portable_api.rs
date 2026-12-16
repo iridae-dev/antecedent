@@ -1,7 +1,8 @@
 //! Native retained-source bridge for learned RPCMCI.
 
 use antecedent::analysis::rpcmci_portable::{
-    LearnedRpcmciArtifact, LearnedRpcmciRequest, RpcmciReplayError, consume_learned_rpcmci,
+    LearnedRpcmciArtifact, LearnedRpcmciRequest, PreparedPortableRpcmci, RpcmciReplayError,
+    consume_learned_rpcmci,
 };
 use antecedent::reason::reason_code;
 use antecedent::{CausalError, GraphRef};
@@ -89,6 +90,49 @@ impl PyLearnedRpcmci {
     }
 }
 
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedPortableSearch {
+    search: PreparedPortableRpcmci,
+    encoded_bytes: usize,
+}
+
+#[pymethods]
+impl PreparedPortableSearch {
+    #[pyo3(signature=(*,seed=1,threads=None,cancel=None,memory_bytes=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        seed: u64,
+        threads: Option<u32>,
+        cancel: Option<PyCancellationToken>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
+    ) -> PyResult<Returned<PyLearnedRpcmci>> {
+        let ctx = context(seed, threads, cancel, memory_bytes.map(crate::bridge::Limit::get));
+        with_source(py, &ctx, self.encoded_bytes, || Ok(self.search.run(&ctx).map(PyLearnedRpcmci)))
+    }
+}
+
+#[pyfunction]
+#[pyo3(signature = (request, *, seed=1, threads=None, cancel=None, memory_bytes=None))]
+fn learned_rpcmci_prepare(
+    py: Python<'_>,
+    request: &str,
+    seed: u64,
+    threads: Option<u32>,
+    cancel: Option<PyCancellationToken>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
+) -> PyResult<Returned<PreparedPortableSearch>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let ctx = context(seed, threads, cancel, memory_bytes);
+    with_source(py, &ctx, request.len(), || {
+        let decoded: LearnedRpcmciRequest =
+            serde_json::from_str(request).map_err(crate::value_err_display)?;
+        Ok(decoded
+            .prepare(&ctx)
+            .map(|search| PreparedPortableSearch { search, encoded_bytes: request.len() }))
+    })
+}
+
 #[pyfunction]
 #[pyo3(signature = (request, *, seed=1, threads=None, cancel=None, memory_bytes=None))]
 fn learned_rpcmci_run(
@@ -101,18 +145,32 @@ fn learned_rpcmci_run(
 ) -> PyResult<Returned<PyLearnedRpcmci>> {
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, cancel, memory_bytes);
-    let ceiling = antecedent::io::artifact_admission::artifact_byte_ceiling(&ctx);
-    if request.len() > ceiling {
+    with_source(py, &ctx, request.len(), || {
+        let decoded: LearnedRpcmciRequest =
+            serde_json::from_str(request).map_err(crate::value_err_display)?;
+        Ok(decoded.run(&ctx).map(PyLearnedRpcmci))
+    })
+}
+
+// Reapply the same source-size limits on each run even when the source was decoded earlier.
+fn with_source<T: Send>(
+    py: Python<'_>,
+    ctx: &antecedent::prelude::ExecutionContext,
+    bytes: usize,
+    run: impl FnOnce() -> PyResult<Result<T, RpcmciReplayError>> + Send,
+) -> PyResult<Returned<T>> {
+    let ceiling = antecedent::io::artifact_admission::artifact_byte_ceiling(ctx);
+    if bytes > ceiling {
         return Ok((
             None,
             Some(refused(&RpcmciReplayError::Resource(format!(
                 "source declaration is {} bytes; the execution admits at most {ceiling} bytes",
-                request.len()
+                bytes
             )))),
         ));
     }
     crate::detach_catch(py, || {
-        let _decode = match ctx.acquire_admission(0, request.len() as u64) {
+        let _decode = match ctx.acquire_admission(0, bytes as u64) {
             Ok(lease) => lease,
             Err(error) => {
                 return Ok((
@@ -125,10 +183,8 @@ fn learned_rpcmci_run(
                 ));
             }
         };
-        let decoded: LearnedRpcmciRequest =
-            serde_json::from_str(request).map_err(crate::value_err_display)?;
-        Ok(match decoded.run(&ctx) {
-            Ok(result) => (Some(PyLearnedRpcmci(result)), None),
+        Ok(match run()? {
+            Ok(result) => (Some(result), None),
             Err(error) => (None, Some(refused(&error))),
         })
     })
@@ -155,6 +211,8 @@ fn learned_rpcmci_consume(
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PreparedPortableSearch>()?;
+    module.add_function(wrap_pyfunction!(learned_rpcmci_prepare, module)?)?;
     module.add_class::<PyLearnedRpcmci>()?;
     module.add_function(wrap_pyfunction!(learned_rpcmci_run, module)?)?;
     module.add_function(wrap_pyfunction!(learned_rpcmci_consume, module)?)
