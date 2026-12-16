@@ -7,6 +7,7 @@ import inspect
 from collections.abc import Callable, Mapping
 from dataclasses import fields, is_dataclass
 from functools import wraps
+from types import MappingProxyType
 from typing import Any, ParamSpec, TypeVar, cast
 
 import numpy as np
@@ -34,7 +35,9 @@ def retain(value: Any) -> Any:
             object.__setattr__(result, field.name, retain(getattr(value, field.name)))
         return result
     if isinstance(value, Mapping):
-        return freeze({key: retain(item) for key, item in value.items()})
+        # Each child was already detached recursively. Wrap the new mapping
+        # without freezing its dataclasses and copying its arrays a second time.
+        return MappingProxyType({key: retain(item) for key, item in value.items()})
     if isinstance(value, (list, tuple)):
         return tuple(retain(item) for item in value)
     return freeze(value)
@@ -68,9 +71,11 @@ R = TypeVar("R")
 def retain_preparation(fn: Callable[P, R]) -> Callable[P, R]:
     """Capture original declarations for every preparation route, including early returns."""
 
+    signature = inspect.signature(fn)
+
     @wraps(fn)
     def call(*args: P.args, **kwargs: P.kwargs) -> R:
-        bound = inspect.signature(fn).bind(*args, **kwargs)
+        bound = signature.bind(*args, **kwargs)
         request = {
             key: retain(value)
             for key, value in bound.arguments.items()

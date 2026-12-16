@@ -35,6 +35,7 @@ from __future__ import annotations
 import copy
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from inspect import signature
 from typing import TYPE_CHECKING, Any, Generic, Literal, TypeVar, cast, overload
 
 from ._defaults import METHOD
@@ -70,9 +71,7 @@ CyclicStudyT = TypeVar("CyclicStudyT", "PreparedCyclicFamily", "PreparedCyclicSy
 
 def _preparation_declarations(**values: Any) -> Mapping[str, Any]:
     """Bind scientific declarations to the canonical signature without preparing work."""
-    from inspect import signature
-
-    bound = signature(prepare).bind(None, **values)
+    bound = _PREPARE_SIGNATURE.bind(None, **values)
     bound.apply_defaults()
     return retain(
         {
@@ -1270,6 +1269,9 @@ def prepare(
         owned,
         _refused=prepared if prepared.refusal is not None else None,
     )
+
+
+_PREPARE_SIGNATURE = signature(prepare)
 
 
 def _fork(study: PreparedAnalysis[Any]) -> Any:

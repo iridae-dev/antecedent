@@ -1428,3 +1428,22 @@ retains a bounded original sample for deferred report encoding independently
 of NumPy storage. Explicit memory limits and oversized samples use eager
 encoding. With new seeds or disabled reuse, full access costs about the same
 and can be slightly slower. Array-only calls avoid the encoding work.
+
+### Fresh adjustment with diagnostics
+
+Same builds and thread limits as the forecast probe. Using the comparative
+adjustment fixture, time ant.prepare and ant.estimate separately on every
+iteration, with no retained study across iterations. Medians in µs over 100
+calls after three warmups, excluding success extraction and ATE access.
+
+| Rows | Prepare before | Prepare after | Estimate before | Estimate after |
+|---:|---:|---:|---:|---:|
+| 1,000 | 962 | 852 | 1583 | 1492 |
+| 10,000 | 1521 | 1379 | 2547 | 2170 |
+
+These are combined measurements for Python declaration retention and Rust
+evidence generation. Python binds cached signatures and detaches declarations
+once. Rust reuses the checked design for matching inputs and computes one
+triangle of the Gram matrix in original row order. Changed inputs still rebind.
+The [comparative report](../comparative/report.md) times the complete fresh
+call against statsmodels fitting an already constructed design.
