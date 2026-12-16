@@ -3763,6 +3763,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Added 2,403 generated profile cases using typed nested multiplicity counts independent of wire spelling and ordering. Exercise all three uncertainty kinds, all five support statuses, repeated and conflicting input rows, tied atom IDs, empty support and independent permutations. Repeated atom IDs test serialization only because decision admission rejects them. Rust execution pending.
 - Progress: Check native construction and replay of the retained sample and all 15 nonempty combinations of outcome, treatment, modifier row swaps and a changed modifier ID. Require snapshot refusal even when all columns move together. Pending consolidated execution.
 - Progress: Extended the production bootstrap fixture to compare outcome assignments to two named trajectories across both signed zeros and one. Rotation must preserve the identity and replicates. Pairwise comparison checks the nine raw-bit assignments under the existing digest collision assumption. Pending consolidated execution.
+- Progress: Check eight valid time, column and probability floor combinations through the full survival query encoder. Require distinct horizon and known-censoring refusals for nonfinite and out-of-range values. Digest collision resistance remains assumed. Pending consolidated execution.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

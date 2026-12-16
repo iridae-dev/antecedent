@@ -305,4 +305,59 @@ mod tests {
             Err(QueryError::InvalidSurvival(SurvivalFault::KnownCensoring))
         ));
     }
+
+    #[test]
+    fn known_censoring_identity_keeps_time_column_associations() {
+        let mut cases = Vec::new();
+        for middle in [0.5_f64, 1.0] {
+            for swapped in [false, true] {
+                for floor in [0.01_f64, 0.1] {
+                    let mut columns =
+                        [VariableId::from_raw(4), VariableId::from_raw(5), VariableId::from_raw(6)];
+                    if swapped {
+                        columns.swap(1, 2);
+                    }
+                    let mut q = query();
+                    q.known_censoring = Some(KnownCensoringSurvival {
+                        times: Arc::from([0.0, middle, 2.0]),
+                        columns: Arc::from(columns),
+                        minimum_probability: floor,
+                    });
+                    assert!(q.validate().is_ok());
+                    let mut writer = CanonicalWriter::new("survival.associations.test");
+                    q.encode(&mut writer);
+                    cases.push(((middle.to_bits(), swapped, floor.to_bits()), writer.finish()));
+                }
+            }
+        }
+        for (left_key, left_identity) in &cases {
+            for (right_key, right_identity) in &cases {
+                assert_eq!(
+                    left_identity == right_identity,
+                    left_key == right_key,
+                    "censoring association: {left_key:?} {right_key:?}"
+                );
+            }
+        }
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.0, -1.0] {
+            let mut q = query();
+            q.tau = bad;
+            assert!(matches!(
+                q.validate(),
+                Err(QueryError::InvalidSurvival(SurvivalFault::Horizon))
+            ));
+        }
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.0, -1.0, 1.1] {
+            let mut q = query();
+            q.known_censoring = Some(KnownCensoringSurvival {
+                times: Arc::from([0.0, 2.0]),
+                columns: Arc::from([VariableId::from_raw(4), VariableId::from_raw(5)]),
+                minimum_probability: bad,
+            });
+            assert!(matches!(
+                q.validate(),
+                Err(QueryError::InvalidSurvival(SurvivalFault::KnownCensoring))
+            ));
+        }
+    }
 }
