@@ -411,7 +411,9 @@ impl Phase {
 struct Subtree {
     inner_p: Vec<f64>,
     outer: Phase,
-    proposal: Phase,
+    // None on a viable subtree means the selected proposal is its
+    // outer endpoint. Defer copying it until the endpoint must survive.
+    proposal: Option<Phase>,
     proposal_energy: f64,
     log_weight: f64,
     momentum: Vec<f64>,
@@ -471,7 +473,7 @@ const fn invalid_leaf() -> Subtree {
     Subtree {
         inner_p: Vec::new(),
         outer: Phase::empty(),
-        proposal: Phase::empty(),
+        proposal: None,
         proposal_energy: f64::NAN,
         log_weight: f64::NEG_INFINITY,
         momentum: Vec::new(),
@@ -505,17 +507,11 @@ fn build(
         if !error.is_finite() || error > DIVERGENCE {
             return Ok(invalid_leaf());
         }
-        let proposal = Phase {
-            q: next.q.clone(),
-            p: Vec::new(),
-            logp: next.logp,
-            gradient: next.gradient.clone(),
-        };
         return Ok(Subtree {
             momentum: next.p.clone(),
             inner_p: next.p.clone(),
             outer: next,
-            proposal,
+            proposal: None,
             proposal_energy: energy,
             log_weight: -error,
             stop: None,
@@ -537,7 +533,16 @@ fn build(
     let (proposal, proposal_energy) = if rng.next_f64().ln() < second.log_weight - log_weight {
         (second.proposal, second.proposal_energy)
     } else {
-        (first.proposal, first.proposal_energy)
+        // The left endpoint is no longer needed for extension.
+        (
+            Some(first.proposal.unwrap_or_else(|| Phase {
+                q: first.outer.q,
+                p: Vec::new(),
+                logp: first.outer.logp,
+                gradient: first.outer.gradient,
+            })),
+            first.proposal_energy,
+        )
     };
     for (left, right) in first.momentum.iter_mut().zip(&second.momentum) {
         *left += right;
@@ -596,7 +601,12 @@ fn nuts_transition(
         }
         completed_depth += 1;
         if rng.next_f64().ln() < subtree.log_weight - log_weight {
-            sample = subtree.proposal;
+            sample = subtree.proposal.unwrap_or_else(|| Phase {
+                q: subtree.outer.q.clone(),
+                p: Vec::new(),
+                logp: subtree.outer.logp,
+                gradient: subtree.outer.gradient.clone(),
+            });
             energy = subtree.proposal_energy;
         }
         log_weight = log_add(log_weight, subtree.log_weight);

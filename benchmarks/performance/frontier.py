@@ -57,6 +57,16 @@ if family == "history":
     body += s[s.index("struct Row {"):s.index("struct MatchedHistories")]
     body += s[s.index("struct Pair {"):s.index("#[cfg(test)]")]
     (dest / "history_body.rs").write_text(body)
+if family == "sampler":
+    extra.extend(["--extern", "antecedent_kernels=target/release/libantecedent_kernels.rlib"])
+    base = "crates/antecedent-prob/src/"
+    for name in ["gradient_hmc.rs","gradient_hmc/diagnostics.rs","sampler_admission.rs"]:
+        (dest / name).parent.mkdir(exist_ok=True)
+        (dest / name).write_text(read(base + name))
+    s = read(base+"metropolis.rs")
+    s = s[s.index("/// Retained samples and actual"):s.index("impl MetropolisError")] + s[s.index("impl From<antecedent_core::execution::MapExecutionError"):s.index("/// Sample an explicit")] + s[s.index("pub(crate) fn admit_draws"):s.index("fn sample_from_starts")]
+    s = re.sub(r"^    #\[error.*", "", s.replace("Debug, Error", "Debug"), flags=re.M)
+    (dest / "metropolis.rs").write_text("use antecedent_core::ExecutionContext;\n"+s)
 main = dest / (family + ".rs")
 main.write_bytes((here / ("frontier_" + family + ".rs")).read_bytes())
 subprocess.run(["rustc", "--edition", "2024", "-O", "-C", "lto=thin", "-Adead_code", "-Aunused_imports", main,

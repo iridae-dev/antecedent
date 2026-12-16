@@ -148,3 +148,20 @@ The [history probe](frontier_history.rs) uses 32,768 treated and 32,768 control 
 | ties-match | 4411 | 2636 | 1.67× |
 | distinct-match | 7559 | 6872 | 1.10× |
 | sparse-match | 7542 | 6807 | 1.11× |
+
+## General MCMC
+
+The [sampling probe](frontier_sampler.rs) runs complete gradient HMC, multinomial NUTS and three-rung tempered NUTS for a 32-coordinate standard Gaussian and independent eight-coordinate Poisson and logistic targets with Gaussian priors. Two chains use seed 31, one worker, 160 warmup and 256 retained draws each, depth seven or twelve fixed leapfrog steps. The comparison includes every coordinate bit and chain acceptance count. Fixed HMC is an unchanged control. These measurements assess sampler overhead on cheap targets and do not certify mixing. The focused sampler suite passed 16 tests with two manual timing harnesses ignored.
+
+| Workload | Before µs | After µs | Ratio |
+| --- | ---: | ---: | ---: |
+| **21. defer NUTS proposal copies until a selected endpoint must survive** | | | |
+| gaussian-hmc | 2079 | 2093 | 0.99× |
+| gaussian-nuts | 5476 | 4940 | 1.11× |
+| gaussian-tempered | 14566 | 13276 | 1.10× |
+| poisson-hmc | 1034 | 1016 | 1.02× |
+| poisson-nuts | 3280 | 2893 | 1.13× |
+| poisson-tempered | 8287 | 7442 | 1.11× |
+| logistic-hmc | 2373 | 2373 | 1.00× |
+| logistic-nuts | 4399 | 4062 | 1.08× |
+| logistic-tempered | 13086 | 12137 | 1.08× |
