@@ -273,38 +273,31 @@ pub(crate) fn dot(a: &[f64], b: &[f64]) -> f64 {
     let n = a.len().min(b.len());
     let (a, b) = (&a[..n], &b[..n]);
     let mut acc = [0.0_f64; 4];
-    let mut max_term = 0.0_f64;
-    let mut overflow = false;
+    // Nonnegative binary64 bit patterns have unsigned magnitude order.
+    // Keep an independent maximum per sum lane. A nonfinite product
+    // necessarily makes the ordinary sum nonfinite and takes the fallback.
+    let mut maxima = [0_u64; 4];
     let (head_a, tail_a) = a.split_at(n - n % 4);
     let (head_b, tail_b) = b.split_at(n - n % 4);
     for (ca, cb) in head_a.chunks_exact(4).zip(head_b.chunks_exact(4)) {
         for k in 0..4 {
             let product = ca[k] * cb[k];
             acc[k] += product;
-            if !product.is_finite() {
-                overflow = true;
-            } else if product.abs() > max_term {
-                max_term = product.abs();
-            }
+            maxima[k] = maxima[k].max(product.abs().to_bits());
         }
     }
+    let mut largest = maxima[0].max(maxima[1]).max(maxima[2].max(maxima[3]));
     let mut tail = 0.0_f64;
     for (u, v) in tail_a.iter().zip(tail_b) {
         let product = u * v;
         tail += product;
-        if !product.is_finite() {
-            overflow = true;
-        } else if product.abs() > max_term {
-            max_term = product.abs();
-        }
+        largest = largest.max(product.abs().to_bits());
     }
+    let max_term = f64::from_bits(largest);
     let ordinary = (acc[0] + acc[1]) + (acc[2] + acc[3]) + tail;
     // A dot that still carries 40 bits beside its largest product is the ordinary
     // four-lane sum. Only a cancelled or overflowing product is recomputed.
-    if !overflow
-        && ordinary.is_finite()
-        && (max_term == 0.0 || ordinary.abs() >= max_term * 2f64.powi(-40))
-    {
+    if ordinary.is_finite() && (max_term == 0.0 || ordinary.abs() >= max_term * 2f64.powi(-40)) {
         return ordinary;
     }
     let max_a = a.iter().map(|value| value.abs()).fold(0.0, f64::max);
