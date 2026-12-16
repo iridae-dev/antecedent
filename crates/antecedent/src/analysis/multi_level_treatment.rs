@@ -629,6 +629,104 @@ mod standing_tests {
     use antecedent_io_core::calibration::rederive_calibration;
     use antecedent_io_core::contract_section::CalibrationStatus;
 
+    #[test]
+    fn published_intervals_follow_real_slot_and_finite_estimate() {
+        use antecedent_estimate::{EffectEstimate, OverlapPolicy};
+        for target in
+            [MultiLevelTargetWire::PairwiseSubpopulation, MultiLevelTargetWire::FullPopulation]
+        {
+            for levels in [3usize, 4] {
+                for folds in [2usize, 5] {
+                    for n_obs in [100u64, 3000] {
+                        let spec = MultiLevelSpecWire {
+                            target,
+                            active: 1.0,
+                            control: 0.0,
+                            levels: Some((0..levels).map(|i| i as f64).collect()),
+                            folds: Some(folds),
+                            seed: 0,
+                        };
+                        let basis = multi_level_interval_basis(target, levels, folds, n_obs);
+                        let slot = capability_interval_slot(
+                            "design_based.generalized_propensity_aipw",
+                            &basis,
+                        );
+                        let (semantics, population) = match target {
+                            MultiLevelTargetWire::PairwiseSubpopulation => (
+                                MultiLevelTarget::PairwiseSubpopulation,
+                                MultiLevelPopulation::RowsAtTheTwoDeclaredLevels,
+                            ),
+                            MultiLevelTargetWire::FullPopulation => (
+                                MultiLevelTarget::FullPopulation {
+                                    levels: spec.levels.clone().unwrap().into(),
+                                },
+                                MultiLevelPopulation::AllCompleteCaseRows,
+                            ),
+                        };
+                        for (effect, se, publish) in [
+                            (1.0, 0.5, true),
+                            (-2.0, 0.25, true),
+                            (f64::MAX, 1.0, true),
+                            (1.0, 0.0, false),
+                            (1.0, -0.5, false),
+                            (f64::NAN, 1.0, false),
+                            (1.0, f64::INFINITY, false),
+                            (1.0, f64::NAN, false),
+                            (f64::MAX, f64::MAX, false),
+                            (-f64::MAX, f64::MAX, false),
+                        ] {
+                            let estimate = MultiLevelEstimate {
+                                effect: EffectEstimate::new(
+                                    effect,
+                                    se,
+                                    AssumptionSet::new(),
+                                    OverlapPolicy::ExplicitOverride,
+                                ),
+                                target: semantics.clone(),
+                                target_population: population,
+                                rows_by_level: vec![],
+                                excluded_rows: 0,
+                                level_means: vec![],
+                            };
+                            let (interval, status, reason) =
+                                publish_interval(&estimate, &spec, folds, n_obs);
+                            assert_eq!(
+                                interval.is_some(),
+                                publish,
+                                "interval publication: {effect} {se}"
+                            );
+                            if publish {
+                                let interval = interval.expect("finite interval");
+                                let half = crate::result::reported_se_interval_z() * se;
+                                assert_eq!(
+                                    (interval.lower, interval.upper),
+                                    (effect - half, effect + half)
+                                );
+                                assert_eq!(status, slot.status.as_str());
+                                assert_eq!(interval.coverage_record, slot.record_id);
+                                assert_eq!(
+                                    reason,
+                                    if slot.status == CalibrationStatus::Calibrated {
+                                        None
+                                    } else {
+                                        slot.reason.clone()
+                                    }
+                                );
+                                if status == MULTI_LEVEL_INTERVAL_CALIBRATED {
+                                    assert!(interval.coverage_record.is_some());
+                                }
+                            } else {
+                                assert!(interval.is_none());
+                                assert_eq!(status, MULTI_LEVEL_INTERVAL_NOT_MEASURED);
+                                assert_eq!(reason.as_deref(), Some(MULTI_LEVEL_NO_STANDARD_ERROR));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// A slot as an attesting record would set it.
     fn calibrated_slot() -> CalibrationSlotWire {
         let mut slot = CalibrationSlotWire::not_measured("fixture");
