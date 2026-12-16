@@ -308,7 +308,7 @@ pub fn randomized_survival_bootstrap_difference_band_with_observation(
             continue;
         };
         if let Some(entry) = &left
-            && !band_grid_has_risk_sets(&rows, entry, &original.times, 1)
+            && !sampled_grid_supported(&d, entry, arms[0].len(), &original.times)
         {
             continue;
         }
@@ -399,6 +399,22 @@ fn band_grid_has_risk_sets(
             }
         }
         counts.into_iter().all(|count| count >= minimum_at_risk)
+    })
+}
+
+// Resampling emits each arm contiguously. One witness per arm suffices for
+// each grid point, and the same subject can cover several successive points.
+fn sampled_grid_supported(duration: &[f64], entry: &[f64], split: usize, grid: &[f64]) -> bool {
+    [0..split, split..duration.len()].into_iter().all(|arm| {
+        let mut witness = arm.start;
+        grid.iter().skip(1).all(|&time| {
+            let covers = |i: usize| entry[i] < time && time <= duration[i];
+            if !covers(witness) {
+                let Some(i) = arm.clone().find(|&i| covers(i)) else { return false };
+                witness = i;
+            }
+            true
+        })
     })
 }
 

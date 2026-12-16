@@ -1,0 +1,19 @@
+# Non-Bayesian kernel comparisons
+
+Starting revision 31b3fcc0bc. The survival workload extends [native scaling](native-scaling-results.md) at 512 subjects per arm, 299 interval draws and 399 band draws. Dense varies exit times, late adds delayed entry, and fixed and wide use subject-specific censoring on 5 and 65 grid points. The distance probe compares direct and prepared dependence scores. Each row gives median wall microseconds from five alternating pairs on this Mac, including estimator allocations. Local load varies, so use the final comparison for cumulative effects. Stage tables show selected affected paths. Every pair compares all returned floats as integer bit patterns and all support fields. These fixtures cannot establish equivalence for every possible input.
+
+Build each revision with the same probe from this directory, running from the repository root. For quick stage checks we compiled the two stats source modules directly with the unchanged quantile and core dependencies. For the integrated comparison use the library build below. Pass an empty selector for all cases.
+
+```sh
+cargo build --release -p antecedent-stats
+rustc --edition 2024 -O -C lto=thin benchmarks/performance/resampling.rs -L dependency=target/release/deps --extern antecedent_stats=target/release/libantecedent_stats.rlib -o /tmp/candidate
+python3 benchmarks/performance/pair_resampling.py /tmp/baseline /tmp/candidate '' 5
+```
+
+## Incremental measurements
+
+| Workload | Before µs | After µs | Ratio |
+| --- | ---: | ---: | ---: |
+| **1. reuse at-risk witnesses across delayed-entry band grids** | | | |
+| late-rmst-band | 98219 | 19586 | 5.01× |
+| late-cif-band | 108284 | 21204 | 5.11× |
