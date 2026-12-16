@@ -79,9 +79,9 @@ Everything numerical, and every refusal, is computed in Rust.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Generic, Literal, ParamSpec, TypeVar, cast
 
 import numpy as np
 
@@ -97,6 +97,8 @@ from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, native_controls, resolve_execution
 
 __all__ = [
+    "PreparedPolicy",
+    "prepare",
     "ActionValue",
     "CrossFittedPolicyValueCandidate",
     "ObservationalPolicyValue",
@@ -432,6 +434,42 @@ def _value(report: Mapping[str, Any], request: _PolicyRequest | None) -> Observa
     )
 
 
+_Args = ParamSpec("_Args")
+_Result = TypeVar("_Result")
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedPolicy(Generic[_Result]):
+    """Policy inputs, graph checks and split seed bound before nuisance fitting."""
+
+    _plan: Any
+    _execution: Execution
+    _render: Callable[[Any], _Result]
+
+    def run(self, *, execution: Execution | None = None) -> _Result:
+        """Refit and score, preserving the compiled split seed."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        value = policy._call(
+            self._plan.run,
+            **native_controls(policy, seed="seed", memory="memory_bytes", cancel="cancel"),
+        )
+        return self._render(value)
+
+
+def prepare(
+    operation: Callable[_Args, _Result], /, *args: _Args.args, **kwargs: _Args.kwargs
+) -> PreparedPolicy[_Result]:
+    """Compile policy_value or compile_policy_subsampling with its usual arguments."""
+    builder: Callable[..., Any]
+    if operation is policy_value:
+        builder = _policy_value
+    elif operation is compile_policy_subsampling:
+        builder = _compile_policy_subsampling
+    else:
+        raise CausalTypeError("prepare requires policy_value or compile_policy_subsampling")
+    return cast(PreparedPolicy[_Result], cast(Callable[..., Any], builder)(True, *args, **kwargs))
+
+
 def policy_value(
     outcome: Sequence[float],
     treatment: Sequence[float],
@@ -482,6 +520,52 @@ def policy_value(
             ``required_option_missing``, ``policy_learned_on_evaluation_rows``,
             ``positivity_violated`` or ``treatment_level_undeclared``.
     """
+    return _policy_value(
+        False,
+        outcome,
+        treatment,
+        support=support,
+        objective=objective,
+        evaluation=evaluation,
+        policy_actions=policy_actions,
+        policy_origin=policy_origin,
+        evaluation_fraction=evaluation_fraction,
+        reference=reference,
+        known_propensity=known_propensity,
+        adjust=adjust,
+        folds=folds,
+        min_propensity=min_propensity,
+        graph=graph,
+        treatment_name=treatment_name,
+        outcome_name=outcome_name,
+        information=information,
+        execution=execution,
+    )
+
+
+def _policy_value(
+    prepare_only: bool,
+    /,
+    outcome: Sequence[float],
+    treatment: Sequence[float],
+    *,
+    support: Sequence[float] | None = None,
+    objective: ObjectiveName | None = None,
+    evaluation: EvaluationName | None = None,
+    policy_actions: Sequence[float] | None = None,
+    policy_origin: PolicyOriginName | None = None,
+    evaluation_fraction: float | None = None,
+    reference: float | None = None,
+    known_propensity: Sequence[float] | Sequence[Sequence[float]] | None = None,
+    adjust: Mapping[str, Sequence[float]] | None = None,
+    folds: int | None = None,
+    min_propensity: float | None = None,
+    graph: Any = None,
+    treatment_name: str | None = None,
+    outcome_name: str | None = None,
+    information: Sequence[str] | None = None,
+    execution: Execution | None = None,
+) -> Any:
     execution = resolve_execution(execution)
     adjustment = dict(adjust or {})
     names = list(adjustment)
@@ -504,17 +588,27 @@ def policy_value(
     outcome_column = _column(outcome, "outcome")
     treatment_column = _column(treatment, "treatment")
     columns = [_column(values, f"adjust[{name!r}]") for name, values in adjustment.items()]
-    text = execution._call(
+    result = execution._call(
         _evaluate,
         outcome_column,
         treatment_column,
         names,
         columns,
         declaration,
+        prepare_only=prepare_only,
         **native_controls(execution, memory="memory_bytes", cancel="cancel"),
     )
-    request = _PolicyRequest(outcome_column, treatment_column, names, columns, declaration, text)
-    return _value(json.loads(text), request)
+
+    def render(text: str) -> ObservationalPolicyValue:
+        request = _PolicyRequest(
+            outcome_column, treatment_column, names, columns, declaration, text
+        )
+        return _value(json.loads(text), request)
+
+    if prepare_only:
+        return PreparedPolicy(result, execution, render)
+    assert isinstance(result, str)
+    return render(result)
 
 
 def consume_compiled_observational_policy(
@@ -608,6 +702,48 @@ def compile_policy_subsampling(
             open, an information set that is not a strict subset of the adjustment columns,
             missing cells, or any refit's refusal.
     """
+    return _compile_policy_subsampling(
+        False,
+        outcome,
+        treatment,
+        support=support,
+        objective=objective,
+        adjust=adjust,
+        graph=graph,
+        treatment_name=treatment_name,
+        outcome_name=outcome_name,
+        information=information,
+        subsample_rows=subsample_rows,
+        replicates=replicates,
+        reference=reference,
+        known_propensity=known_propensity,
+        folds=folds,
+        min_propensity=min_propensity,
+        execution=execution,
+    )
+
+
+def _compile_policy_subsampling(
+    prepare_only: bool,
+    /,
+    outcome: Sequence[float],
+    treatment: Sequence[float],
+    *,
+    support: Sequence[float],
+    objective: ObjectiveName,
+    adjust: Mapping[str, Sequence[float]],
+    graph: Any,
+    treatment_name: str,
+    outcome_name: str,
+    information: Sequence[str],
+    subsample_rows: int,
+    replicates: int,
+    reference: float | None = None,
+    known_propensity: Sequence[float] | Sequence[Sequence[float]] | None = None,
+    folds: int | None = None,
+    min_propensity: float | None = None,
+    execution: Execution | None = None,
+) -> Any:
     execution = resolve_execution(execution)
     adjustment = dict(adjust)
     names = list(adjustment)
@@ -634,9 +770,14 @@ def compile_policy_subsampling(
         declaration,
         _count(subsample_rows, "subsample_rows", minimum=0),
         _count(replicates, "replicates", minimum=0),
+        prepare_only=prepare_only,
         **native_controls(execution, memory="memory_bytes", cancel="cancel"),
     )
-    return _candidate(json.loads(handle.candidate_json), native=handle)
+
+    def render(value: Any) -> CrossFittedPolicyValueCandidate:
+        return _candidate(json.loads(value.candidate_json), native=value)
+
+    return PreparedPolicy(handle, execution, render) if prepare_only else render(handle)
 
 
 def consume_policy_subsampling(

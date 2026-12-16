@@ -298,6 +298,14 @@ def test_native_and_compact_fit_program_receipts_preserve_the_shared_digest() ->
             run.fit, expected_identity=run.fit.identity, learner=learner, **training
         )
     )
+    prepared = cb.prepare(
+        cb.compile_compact_model_refit,
+        run.fit,
+        expected_identity=run.fit.identity,
+        learner=learner,
+        **training,
+    )
+    assert require_success(prepared.run()).model.identity == run.fit.identity
     assert refit.plan_view()["route"] == "CompactModelRefit"
     reproduced = require_success(refit.execute())
     assert reproduced.program_identity == refit.program_identity == refit.plan_view()["identity"]

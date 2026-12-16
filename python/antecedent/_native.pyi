@@ -9336,6 +9336,12 @@ def evaluate_observational_survival(
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> str: ...
+
+class PreparedPolicyValue:
+    def run(
+        self, *, seed: int, memory_bytes: int | None = None, cancel: CancellationToken | None = None
+    ) -> str: ...
+
 def evaluate_observational_policy(
     outcome: NDArray[np.float64] | list[float],
     treatment: NDArray[np.float64] | list[float],
@@ -9345,7 +9351,8 @@ def evaluate_observational_policy(
     *,
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
-) -> str: ...
+    prepare_only: bool = False,
+) -> str | PreparedPolicyValue: ...
 def unit_measurement_json(unit: str) -> str: ...
 def route_measurement_json(route: str) -> str: ...
 def no_unit_measurement_json() -> str: ...
@@ -15946,6 +15953,12 @@ def observational_policy_consume(
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> str: ...
+
+class PreparedPolicySubsampling:
+    def run(
+        self, *, seed: int, memory_bytes: int | None = None, cancel: CancellationToken | None = None
+    ) -> PolicySubsamplingHandle: ...
+
 def policy_subsampling_compile(
     outcome: list[float],
     treatment: list[float],
@@ -15957,7 +15970,8 @@ def policy_subsampling_compile(
     *,
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
-) -> PolicySubsamplingHandle: ...
+    prepare_only: bool = False,
+) -> PolicySubsamplingHandle | PreparedPolicySubsampling: ...
 def policy_subsampling_consume(
     artifact: bytes,
     expected_identity: str,
@@ -15966,6 +15980,12 @@ def policy_subsampling_consume(
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> str: ...
+
+class PreparedSequentialPolicyReliability:
+    def run(
+        self, seed: int = 1, cancel: CancellationToken | None = None
+    ) -> tuple[SequentialPolicyReliabilityHandle | None, str | None]: ...
+
 def sequential_policy_reliability_compile(
     model_json: str,
     policies_json: str,
@@ -15973,7 +15993,11 @@ def sequential_policy_reliability_compile(
     mode_json: str,
     seed: int = 1,
     cancel: CancellationToken | None = None,
-) -> tuple[SequentialPolicyReliabilityHandle | None, str | None]: ...
+    *,
+    prepare_only: bool = False,
+) -> tuple[
+    SequentialPolicyReliabilityHandle | PreparedSequentialPolicyReliability | None, str | None
+]: ...
 def sequential_policy_reliability_consume(
     artifact: bytes,
     expected_identity: str | None = None,
@@ -15988,6 +16012,12 @@ def composition_add_sequential_policy_reliability(
     diagnostic: str,
     cancel: CancellationToken | None = None,
 ) -> str | None: ...
+
+class PreparedSequentialReliabilityBundle:
+    def run(
+        self, seed: int = 1, cancel: CancellationToken | None = None
+    ) -> tuple[SequentialReliabilityBundleHandle | None, str | None]: ...
+
 def sequential_reliability_bundle_compile(
     bundle: CompositionBundle,
     producer: str,
@@ -15995,7 +16025,11 @@ def sequential_reliability_bundle_compile(
     diagnostic: str,
     seed: int = 1,
     cancel: CancellationToken | None = None,
-) -> tuple[SequentialReliabilityBundleHandle | None, str | None]: ...
+    *,
+    prepare_only: bool = False,
+) -> tuple[
+    SequentialReliabilityBundleHandle | PreparedSequentialReliabilityBundle | None, str | None
+]: ...
 def sequential_reliability_bundle_consume(
     artifact: bytes,
     expected_bundle: str,

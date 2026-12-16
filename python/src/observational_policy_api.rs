@@ -9,17 +9,55 @@
 use crate::bridge::check_declared_size;
 use antecedent::analysis::multi_level_treatment::AdjustmentColumn;
 use antecedent::analysis::observational_policy::{
-    ObservationalPolicyRequest, ObservationalPolicySpecWire, ObservationalPolicyValue,
+    CompiledObservationalPolicy, ObservationalPolicyRequest, ObservationalPolicySpecWire,
+    ObservationalPolicyValue,
 };
 use pyo3::prelude::*;
 
 use crate::{detach_catch, py_err, value_err, with_reason_code};
 
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedPolicyValue {
+    plan: CompiledObservationalPolicy,
+}
+
+#[derive(IntoPyObject)]
+enum PolicyOutput {
+    Plan(PreparedPolicyValue),
+    Report(String),
+}
+
+impl PreparedPolicyValue {
+    fn evaluate(&self, ctx: &antecedent::prelude::ExecutionContext) -> PyResult<String> {
+        let report = self.plan.execute(ctx).map_err(py_err)?;
+        serde_json::to_string(&report).map_err(|e| crate::serialization_err(e.to_string()))
+    }
+}
+
+#[pymethods]
+impl PreparedPolicyValue {
+    #[pyo3(signature = (*, seed, memory_bytes=None, cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        seed: u64,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<String> {
+        let ctx = crate::transport_common::execution_context(
+            seed,
+            memory_bytes.map(crate::bridge::Limit::get),
+            cancel,
+        );
+        detach_catch(py, || self.evaluate(&ctx))
+    }
+}
+
 /// Estimate the declared policy's value and return the report as JSON.
 ///
 /// `adjustment_columns[j]` is the column named `adjustment_names[j]`.
 #[pyfunction]
-#[pyo3(signature = (outcome, treatment, adjustment_names, adjustment_columns, declaration_json, *, memory_bytes=None, cancel=None))]
+#[pyo3(signature = (outcome, treatment, adjustment_names, adjustment_columns, declaration_json, *, memory_bytes=None, cancel=None,prepare_only=false))]
 #[allow(clippy::too_many_arguments, reason = "one request: columns, declaration and bounds")]
 fn evaluate_observational_policy(
     py: Python<'_>,
@@ -30,15 +68,22 @@ fn evaluate_observational_policy(
     declaration_json: &str,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
-) -> PyResult<String> {
+    prepare_only: bool,
+) -> PyResult<PolicyOutput> {
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let request =
         policy_request(outcome, treatment, adjustment_names, adjustment_columns, declaration_json)?;
     detach_catch(py, move || {
         let ctx =
             crate::transport_common::execution_context(request.spec.seed, memory_bytes, cancel);
-        let report = ObservationalPolicyValue::evaluate(&request, &ctx).map_err(py_err)?;
-        serde_json::to_string(&report).map_err(|e| crate::serialization_err(e.to_string()))
+        let checked = PreparedPolicyValue {
+            plan: ObservationalPolicyValue::prepare(&request, &ctx).map_err(py_err)?,
+        };
+        if prepare_only {
+            Ok(PolicyOutput::Plan(checked))
+        } else {
+            checked.evaluate(&ctx).map(PolicyOutput::Report)
+        }
     })
 }
 
@@ -78,5 +123,6 @@ pub(crate) fn policy_request(
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedPolicyValue>()?;
     m.add_function(wrap_pyfunction!(evaluate_observational_policy, m)?)
 }

@@ -41,3 +41,17 @@ For a retained search, compare the scored links bitwise, graph marks, contracts,
 diagnostics and refusal behavior. Confirm with a counting CI callback that no search runs
 during preparation and every run invokes the engine. For artifact-producing operations
 compare exported bytes and independent replay as well as arrays, seeds and diagnostics.
+
+### Policy and decision entry points
+
+Pass the usual operation and arguments to the module's `prepare` function.
+For example, `observational_policy.prepare(observational_policy.policy_value,
+*args, **kwargs).run()` evaluates the retained policy study. The same module
+accepts `compile_policy_subsampling`. Rust callers can use
+`ObservationalPolicyValue::prepare` and execute the returned plan.
+
+`decision_reliability.prepare` accepts assessment, ranking, uncertainty
+derivation and sequential policy reliability. Each run returns a fresh
+outcome. `composition_bundle.prepare` accepts the supported bundle compilers,
+including sequential reliability replay. Preparation requires successful
+admission. Repeated runs retain the checked inputs and repeat execution.

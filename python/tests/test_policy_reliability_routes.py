@@ -251,6 +251,20 @@ def test_logged_trajectories_are_bootstrapped_whole_and_replayed() -> None:
             execution=Execution(seed=1),
         )
     )
+    study = dr.prepare(
+        dr.sequential_policy_reliability,
+        _model(),
+        POLICIES,
+        unit="utility",
+        seed=3,
+        behaviour=se.Policy.stochastic("logging", {(): {0: 0.5, 1: 0.5}}),
+        log=log,
+        replicates=64,
+        minimum_effective_sample_size=2.0,
+        execution=Execution(seed=1),
+    )
+    log.clear()
+    assert bytes(require_success(study.run()).export()) == bytes(result.export())
     replayed = require_success(
         dr.consume_sequential_policy_reliability(result.export(), execution=Execution(seed=1))
     )
@@ -345,4 +359,92 @@ def test_a_bundle_without_its_direct_edges_is_refused() -> None:
                 diagnostic="sequential_draws",
                 execution=execution,
             )
+        )
+
+
+@pytest.mark.parametrize("checked", [True, False])
+def test_prepared_policy_value_keeps_source_order_and_split(checked):
+    y, a, z = _draw(1200)
+    graph = {"graph": GRAPH, "treatment_name": "a", "outcome_name": "y"} if checked else {}
+    expected = _held_out(**graph)
+    study = observational_policy.prepare(
+        observational_policy.policy_value,
+        y,
+        a,
+        support=[0.0, 1.0],
+        objective="maximize",
+        evaluation="held_out",
+        evaluation_fraction=0.4,
+        adjust={"z": z},
+        execution=Execution(seed=2),
+        **graph,
+    )
+    y[:] = 0
+    z[:] = 0
+    with pytest.raises(CausalError, match="seed"):
+        study.run(execution=Execution(seed=3))
+    for _ in range(2):
+        result = study.run()
+        assert result.to_dict() == expected.to_dict()
+        assert bytes(result.export()) == bytes(expected.export())
+
+
+def test_prepared_subsampling_refits_and_replays():
+    y, a, z = _draw(300)
+    w = np.sin(np.arange(300) * 0.31)
+    plan = observational_policy.prepare(
+        observational_policy.compile_policy_subsampling,
+        y,
+        a,
+        support=[0.0, 1.0],
+        objective="maximize",
+        adjust={"z": z, "w": w},
+        graph=NARROW_GRAPH,
+        treatment_name="a",
+        outcome_name="y",
+        information=["z"],
+        subsample_rows=150,
+        replicates=100,
+        folds=3,
+        execution=Execution(seed=2),
+    )
+    expected = _subsampling()
+    for _ in range(2):
+        result = plan.run()
+        assert result.program_identity == expected.program_identity
+        assert result.lower.hex() == expected.lower.hex()
+        assert result.upper.hex() == expected.upper.hex()
+        assert bytes(result.export()) == bytes(expected.export())
+
+
+def test_prepared_sequential_and_bundle_replay_every_dependency():
+    execution = Execution(seed=1)
+    policies = list(POLICIES)
+    plan = dr.prepare(
+        dr.sequential_policy_reliability,
+        _model(),
+        policies,
+        unit="utility",
+        seed=5,
+        rollouts=128,
+        execution=execution,
+    )
+    policies.clear()
+    expected = _rollouts()
+    for _ in range(2):
+        result = require_success(plan.run())
+        assert result.to_dict() == expected.to_dict()
+        assert bytes(result.export()) == bytes(expected.export())
+    bundle = (
+        cb.Bundle.builder().add_sequential_policy_reliability(expected, execution=execution).build()
+    )
+    replay = cb.prepare(cb.compile_sequential_reliability_node_bundle, bundle, execution=execution)
+    receipt = require_success(
+        cb.compile_sequential_reliability_node_bundle(bundle, execution=execution)
+    )
+    for _ in range(2):
+        actual = require_success(replay.run())
+        assert actual == receipt
+        assert bytes(actual.export(execution=execution)) == bytes(
+            receipt.export(execution=execution)
         )

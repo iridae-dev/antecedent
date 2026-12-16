@@ -442,8 +442,22 @@ impl ObservationalPolicyValue {
         request: &ObservationalPolicyRequest,
         ctx: &ExecutionContext,
     ) -> Result<ObservationalPolicyReportWire, CausalError> {
+        Self::prepare(request, ctx)?.execute(ctx)
+    }
+
+    /// Check the policy declaration, graph and split before fitting any learner.
+    ///
+    /// Call [`CompiledObservationalPolicy::execute`] with the bound split seed
+    /// for each evaluation. The program retains the original request.
+    ///
+    /// # Errors
+    /// Returns reentry and compilation refusals from [`Self::evaluate`].
+    pub fn prepare(
+        request: &ObservationalPolicyRequest,
+        ctx: &ExecutionContext,
+    ) -> Result<CompiledObservationalPolicy, CausalError> {
         super::supplied_terminal::admit_compile(ctx)?;
-        compile_observational_policy(request.clone(), ctx)?.execute(ctx)
+        compile_observational_policy(request.clone(), ctx)
     }
 
     fn score(

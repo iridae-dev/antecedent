@@ -735,3 +735,24 @@ and serializes the whole utility matrix again. The ranking kernel still runs.
 All 70 standard focused tests passed, including independent mutable exports.
 All six assessment, ranking and derivation signatures matched the pre-change
 extension and Python layer. The separate measurement-only gate remains as above.
+
+### Policy evaluation and sequential reliability
+
+Run `python benchmarks/performance/workflow_hotspots/python_policy.py` with the
+optimized extension. Medians in µs for seven preparations and 15 alternating
+pairs at one thread. Each timed result was exported outside the timer and
+compared byte for byte. Five reference exports also matched the prior binding.
+The focused build reused cached optimized dependencies.
+
+| Operation | Prepare | Fresh | Retained run | Fresh / run |
+| --- | ---: | ---: | ---: | ---: |
+| 100 refits, 300 rows | 205.5 | 15331.0 | 15047.4 | 1.02× |
+| Held out, 1200 rows | 318.1 | 658.3 | 433.7 | 1.52× |
+| Held out, 10000 rows | 1870.8 | 4836.8 | 3116.5 | 1.55× |
+| 128 rollouts | 156.4 | 1642.0 | 1503.6 | 1.09× |
+| 1024 rollouts | 147.2 | 4123.0 | 3941.9 | 1.05× |
+| Bundle replay, 128 rollouts | 94.5 | 3542.3 | 3459.3 | 1.02× |
+
+Held-out evaluation benefits most from retaining the checked inputs. Refits,
+rollouts and bundle replay still run each time. Differences near 1× should be
+treated as neutral.

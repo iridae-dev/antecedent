@@ -65,10 +65,10 @@ registered ``code`` / ``reason_code``, the namespaced ``composition_bundle.<stag
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from inspect import signature as _signature
-from typing import TYPE_CHECKING, Any, Literal, TypeAlias, cast
+from typing import TYPE_CHECKING, Any, Literal, ParamSpec, TypeAlias, cast
 
 from antecedent import _reason_details
 
@@ -1567,6 +1567,8 @@ class CompiledCompactModelRefit:
         identity, artifact, program = result
         return CompactModelRefitRun(_read_refitted_model(identity, artifact), program)
 
+    run = execute
+
 
 @outcome_operation
 def compile_compact_model_refit(
@@ -1909,6 +1911,8 @@ class CompiledBundleRecomputation:
             f"program_identity={self.program_identity[:12]!r})"
         )
 
+    run = execute
+
 
 def _bundle(bundle: object) -> Bundle:
     bundle = require_success(bundle)
@@ -2207,6 +2211,21 @@ def compile_sequential_reliability_node_bundle(
             (``edge_digest_mismatch``), a node that does not replay or a producer, carrier and
             diagnostic that disagree (``swapped_evidence``).
     """
+    return _compile_sequential_reliability_node_bundle(
+        False, bundle, producer=producer, draws=draws, diagnostic=diagnostic, execution=execution
+    )
+
+
+def _compile_sequential_reliability_node_bundle(
+    prepare_only: bool,
+    /,
+    bundle: Bundle,
+    *,
+    producer: str = "sequential_producer",
+    draws: str = "sequential_draws",
+    diagnostic: str = "sequential_diagnostic",
+    execution: Execution | None = None,
+) -> Any:
     if not isinstance(bundle, Bundle):
         raise CausalTypeError("bundle must be a built composition_bundle.Bundle")
     execution = resolve_execution(execution)
@@ -2218,9 +2237,13 @@ def compile_sequential_reliability_node_bundle(
         _name(diagnostic, "diagnostic"),
         execution.seed,
         execution.cancel,
+        prepare_only=prepare_only,
     )
     raise_refusal(refusal, _refusal_type)
     assert handle is not None
+    if prepare_only:
+        return PreparedSequentialBundle(handle, execution)
+    assert isinstance(handle, _native.SequentialReliabilityBundleHandle)
     return _sequential_receipt(handle.receipt_json, native=handle)
 
 
@@ -2374,7 +2397,57 @@ def consume_portable_sequential_reliability_node_bundle(
     return _sequential_receipt(text)
 
 
+@dataclass(frozen=True, slots=True)
+class PreparedSequentialBundle:
+    """Retained sequential bundle with evidence replay deferred to each run."""
+
+    _plan: Any
+    _execution: Execution
+
+    @outcome_operation
+    def run(self, *, execution: Execution | None = None) -> SequentialReliabilityBundleReceipt:
+        """Replay the producer, draws and diagnostic and return a fresh receipt."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        handle, refusal = policy._call(self._plan.run, policy.seed, policy.cancel)
+        raise_refusal(refusal, _refusal_type)
+        assert isinstance(handle, _native.SequentialReliabilityBundleHandle)
+        return _sequential_receipt(handle.receipt_json, native=handle)
+
+    execute = run
+
+
+_Args = ParamSpec("_Args")
+
+
+def prepare(
+    operation: Callable[_Args, Any], /, *args: _Args.args, **kwargs: _Args.kwargs
+) -> CompiledBundleRecomputation | CompiledCompactModelRefit | PreparedSequentialBundle:
+    """Prepare a bundle compiler with its usual arguments. Run with plan.run()."""
+    if operation is compile_sequential_reliability_node_bundle:
+        builder: Callable[..., Any] = _compile_sequential_reliability_node_bundle
+        return cast(PreparedSequentialBundle, builder(True, *args, **kwargs))
+    if any(
+        operation is entry
+        for entry in (
+            compile_compact_model_refit,
+            compile_chain_bundle_recomputation,
+            compile_decision_bundle_recomputation,
+            compile_cohort_decision_bundle_recomputation,
+            compile_counterfactual_transport_decision_bundle_recomputation,
+            compile_ledger_pooled_decision_bundle_recomputation,
+            compile_predictive_fit_decision_bundle,
+        )
+    ):
+        return cast(
+            CompiledBundleRecomputation | CompiledCompactModelRefit,
+            require_success(operation(*args, **kwargs)),
+        )
+    raise CausalTypeError("prepare requires a composition bundle compiler")
+
+
 __all__ = [
+    "PreparedSequentialBundle",
+    "prepare",
     "EMBEDDABLE_KINDS",
     "NODE_KINDS",
     "PREDICTIVE_FIT_KINDS",

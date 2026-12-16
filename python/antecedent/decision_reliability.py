@@ -1441,12 +1441,15 @@ class PreparedReliability(Generic[_Result]):
 def prepare(
     operation: Callable[_Args, Outcome[_Result]], /, *args: _Args.args, **kwargs: _Args.kwargs
 ) -> PreparedReliability[_Result]:
-    """Prepare assess, rank or derive_uncertainty with its usual arguments.
+    """Prepare assess, rank, derive_uncertainty or sequential_policy_reliability.
 
     Pass a bound method for producer evidence, for example
     ``prepare(carrier.rank, request)``. Preparing directly from draws uses
     ``prepare(rank, draws, request)``. A run returns a fresh Outcome.
     """
+    if operation is sequential_policy_reliability:
+        build: Callable[..., Any] = _sequential_policy_reliability
+        return cast(PreparedReliability[_Result], build(True, *args, **kwargs))
     carrier = getattr(operation, "__self__", None)
     function = getattr(operation, "__func__", operation)
     producer = isinstance(carrier, ProducerCarrier)
@@ -1456,9 +1459,7 @@ def prepare(
         else (assess, rank, derive_uncertainty)
     )
     if not any(function is valid for valid in choices):
-        raise CausalTypeError(
-            "prepare requires assess, rank or derive_uncertainty, or a bound producer method"
-        )
+        raise CausalTypeError("prepare requires a reliability operation or a bound producer method")
     bound = signature(operation).bind(*args, **kwargs)
     bound.apply_defaults()
     options = bound.arguments
@@ -1754,6 +1755,36 @@ def sequential_policy_reliability(
         DecisionReliabilityRefusal: a learned or static-score policy, duplicate policies, an
             invalid model or mode, an unsupported action, or a reliability refusal.
     """
+    return _sequential_policy_reliability(
+        False,
+        model,
+        policies,
+        unit=unit,
+        seed=seed,
+        rollouts=rollouts,
+        behaviour=behaviour,
+        log=log,
+        replicates=replicates,
+        minimum_effective_sample_size=minimum_effective_sample_size,
+        execution=execution,
+    )
+
+
+def _sequential_policy_reliability(
+    prepare_only: bool,
+    /,
+    model: FiniteModel,
+    policies: Sequence[Policy | ReweightedStaticScores | LearnedFromEvaluationData],
+    *,
+    unit: str,
+    seed: int,
+    rollouts: int | None = None,
+    behaviour: Policy | None = None,
+    log: Sequence[LoggedTrajectory] | None = None,
+    replicates: int | None = None,
+    minimum_effective_sample_size: float | None = None,
+    execution: Execution | None = None,
+) -> Any:
     from .sequential_evaluation import FiniteModel, _spec_wire
 
     if not isinstance(model, FiniteModel):
@@ -1777,9 +1808,15 @@ def sequential_policy_reliability(
         _dumps(mode),
         policy.seed,
         policy.cancel,
+        prepare_only=prepare_only,
     )
     _refuse(refusal)
     assert handle is not None
+    if prepare_only:
+        return PreparedReliability(
+            handle, policy, lambda value: _sequential(value.parts, native=value)
+        )
+    assert isinstance(handle, _native.SequentialPolicyReliabilityHandle)
     return _sequential(handle.parts, native=handle)
 
 

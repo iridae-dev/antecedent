@@ -103,6 +103,10 @@ def test_a_chain_terminal_is_recomputed_by_its_compiler_and_replayed_portably() 
     assert declared.program_identity == plan.program_identity
 
     receipt = require_success(plan.execute(execution=Execution(seed=23)))
+    prepared = cb.prepare(cb.compile_chain_bundle_recomputation, bundle, "terminal")
+    for _ in range(2):
+        retained = require_success(prepared.run(execution=Execution(seed=23)))
+        assert bytes(retained.export()) == bytes(receipt.export())
     assert receipt.route == "chain"
     assert [dependency.node_id for dependency in receipt.dependencies] == ["terminal"]
     assert receipt.terminal_node == "terminal"

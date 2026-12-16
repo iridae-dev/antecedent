@@ -41,6 +41,8 @@ use crate::sequential_evaluation_api::{
 };
 use crate::transport_common::execution_context;
 
+use std::sync::Arc;
+
 type Refused<T> = (Option<T>, Option<String>);
 
 const RELIABILITY_STAGE: &str = "sequential_policy_reliability";
@@ -146,11 +148,44 @@ fn candidate_wire(
     .to_string())
 }
 
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedPolicySubsampling {
+    plan: Arc<CompiledPolicySubsampling>,
+}
+
+#[derive(IntoPyObject)]
+enum SubsamplingOutput {
+    Plan(PreparedPolicySubsampling),
+    Candidate(PyPolicySubsampling),
+}
+
+impl PreparedPolicySubsampling {
+    fn evaluate(&self, ctx: &ExecutionContext, seed: u64) -> PyResult<PyPolicySubsampling> {
+        let candidate = self.plan.execute(ctx).map_err(|e| policy_err(ctx, e))?;
+        Ok(PyPolicySubsampling { plan: Arc::clone(&self.plan), candidate, seed })
+    }
+}
+
+#[pymethods]
+impl PreparedPolicySubsampling {
+    #[pyo3(signature=(*,seed,memory_bytes=None,cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        seed: u64,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<PyCancellationToken>,
+    ) -> PyResult<PyPolicySubsampling> {
+        let ctx = execution_context(seed, memory_bytes.map(crate::bridge::Limit::get), cancel);
+        crate::detach_catch(py, || self.evaluate(&ctx, seed))
+    }
+}
+
 /// A compiled and executed policy subsampling schedule, retained so the candidate it
 /// reproduces can be sealed.
 #[pyclass(name = "PolicySubsamplingHandle", skip_from_py_object)]
 pub(crate) struct PyPolicySubsampling {
-    plan: CompiledPolicySubsampling,
+    plan: Arc<CompiledPolicySubsampling>,
     candidate: CrossFittedPolicyValueCandidate,
     seed: u64,
 }
@@ -189,7 +224,7 @@ impl PyPolicySubsampling {
 /// Compile the graph-checked cross-fitted policy learner and its full-refit
 /// `subsample_rows`-of-n schedule of `replicates` subsamples, then execute every refit.
 #[pyfunction]
-#[pyo3(signature = (outcome, treatment, adjustment_names, adjustment_columns, declaration_json, subsample_rows, replicates, *, memory_bytes=None, cancel=None))]
+#[pyo3(signature = (outcome, treatment, adjustment_names, adjustment_columns, declaration_json, subsample_rows, replicates, *, memory_bytes=None, cancel=None, prepare_only=false))]
 #[allow(
     clippy::too_many_arguments,
     reason = "one request: columns, declaration, schedule and bounds"
@@ -205,19 +240,23 @@ fn policy_subsampling_compile(
     replicates: usize,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<PyCancellationToken>,
-) -> PyResult<PyPolicySubsampling> {
+    prepare_only: bool,
+) -> PyResult<SubsamplingOutput> {
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let request =
         policy_request(outcome, treatment, adjustment_names, adjustment_columns, declaration_json)?;
     let seed = request.spec.seed;
     let ctx = execution_context(seed, memory_bytes, cancel);
-    let (plan, candidate) = crate::detach_catch(py, move || {
+    crate::detach_catch(py, move || {
         let plan = compile_policy_subsampling(request, subsample_rows, replicates, &ctx)
             .map_err(|e| policy_err(&ctx, e))?;
-        let candidate = plan.execute(&ctx).map_err(|e| policy_err(&ctx, e))?;
-        Ok((plan, candidate))
-    })?;
-    Ok(PyPolicySubsampling { plan, candidate, seed })
+        let checked = PreparedPolicySubsampling { plan: Arc::new(plan) };
+        if prepare_only {
+            Ok(SubsamplingOutput::Plan(checked))
+        } else {
+            checked.evaluate(&ctx, seed).map(SubsamplingOutput::Candidate)
+        }
+    })
 }
 
 /// Independently recompile and rerun a sealed subsampling schedule under the retained program
@@ -349,7 +388,7 @@ fn reliability_parts(
 /// sealed or embedded in a bundle.
 #[pyclass(name = "SequentialPolicyReliabilityHandle", skip_from_py_object)]
 pub(crate) struct PySequentialPolicyReliability {
-    plan: SequentialPolicyReliabilityPlan,
+    plan: Arc<SequentialPolicyReliabilityPlan>,
     result: SequentialPolicyReliabilityResult,
     seed: u64,
 }
@@ -393,11 +432,57 @@ impl PySequentialPolicyReliability {
     }
 }
 
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedSequentialPolicyReliability {
+    plan: Arc<SequentialPolicyReliabilityPlan>,
+}
+
+#[derive(IntoPyObject)]
+enum SequentialPolicyReliabilityOutput {
+    Plan(PreparedSequentialPolicyReliability),
+    Executed(PySequentialPolicyReliability),
+}
+
+#[pymethods]
+impl PreparedSequentialPolicyReliability {
+    #[pyo3(signature=(seed=1,cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        seed: u64,
+        cancel: Option<PyCancellationToken>,
+    ) -> PyResult<Refused<PySequentialPolicyReliability>> {
+        let ctx = execution_context(seed, None, cancel);
+        self.evaluate(py, seed, &ctx)
+    }
+}
+
+impl PreparedSequentialPolicyReliability {
+    fn evaluate(
+        &self,
+        py: Python<'_>,
+        seed: u64,
+        ctx: &ExecutionContext,
+    ) -> PyResult<Refused<PySequentialPolicyReliability>> {
+        let outcome = crate::detach_catch(py, || Ok(self.plan.execute(ctx)))?;
+        if ctx.cancellation.is_cancelled() {
+            return Err(cancelled(RELIABILITY_STAGE));
+        }
+        match outcome {
+            Ok(result) => Ok((
+                Some(PySequentialPolicyReliability { plan: Arc::clone(&self.plan), result, seed }),
+                None,
+            )),
+            Err(error) => Ok((None, Some(reliability_refusal(error, false)?))),
+        }
+    }
+}
+
 /// Compile fixed sequential policies on a declared model, evaluate them and assess the
 /// decision among them. `policies_json` is a list of policy specifications; `mode_json` is
 /// `{"rollout": {...}}` or `{"off_policy": {...}}`. Returns `(handle, refusal)`.
 #[pyfunction]
-#[pyo3(signature = (model_json, policies_json, unit, mode_json, seed=1, cancel=None))]
+#[pyo3(signature = (model_json, policies_json, unit, mode_json, seed=1, cancel=None, *, prepare_only=false))]
 fn sequential_policy_reliability_compile(
     py: Python<'_>,
     model_json: &str,
@@ -406,7 +491,8 @@ fn sequential_policy_reliability_compile(
     mode_json: &str,
     seed: u64,
     cancel: Option<PyCancellationToken>,
-) -> PyResult<Refused<PySequentialPolicyReliability>> {
+    prepare_only: bool,
+) -> PyResult<Refused<SequentialPolicyReliabilityOutput>> {
     let model = model_of(model_json)?;
     let specs: Vec<SpecIn> = declaration(policies_json, "sequential policies")?;
     let mut policies = Vec::with_capacity(specs.len());
@@ -423,19 +509,21 @@ fn sequential_policy_reliability_compile(
         Err(error) => return Ok((None, Some(crate::sequential_evaluation_api::refusal(&error)))),
     };
     let ctx = execution_context(seed, None, cancel);
-    let outcome = crate::detach_catch(py, || {
-        Ok(compile_sequential_policy_reliability(model, policies, unit, mode)
-            .and_then(|plan| plan.execute(&ctx).map(|result| (plan, result))))
+    let compiled = crate::detach_catch(py, || {
+        Ok(compile_sequential_policy_reliability(model, policies, unit, mode))
     })?;
     if ctx.cancellation.is_cancelled() {
         return Err(cancelled(RELIABILITY_STAGE));
     }
-    match outcome {
-        Ok((plan, result)) => {
-            Ok((Some(PySequentialPolicyReliability { plan, result, seed }), None))
-        }
-        Err(error) => Ok((None, Some(reliability_refusal(error, false)?))),
+    let checked = match compiled {
+        Ok(plan) => PreparedSequentialPolicyReliability { plan: Arc::new(plan) },
+        Err(error) => return Ok((None, Some(reliability_refusal(error, false)?))),
+    };
+    if prepare_only {
+        return Ok((Some(SequentialPolicyReliabilityOutput::Plan(checked)), None));
     }
+    let (answer, refusal) = checked.evaluate(py, seed, &ctx)?;
+    Ok((answer.map(SequentialPolicyReliabilityOutput::Executed), refusal))
 }
 
 /// Independently consume sealed reliability bytes by recompiling and re-evaluating the raw
@@ -604,7 +692,7 @@ fn receipt_json(receipt: &SequentialReliabilityBundleReceipt) -> String {
 /// sealed with the bundle.
 #[pyclass(name = "SequentialReliabilityBundleHandle", skip_from_py_object)]
 pub(crate) struct PySequentialReliabilityBundle {
-    plan: CompiledSequentialReliabilityBundle,
+    plan: Arc<CompiledSequentialReliabilityBundle>,
     receipt: SequentialReliabilityBundleReceipt,
     seed: u64,
 }
@@ -650,11 +738,57 @@ impl PySequentialReliabilityBundle {
     }
 }
 
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedSequentialReliabilityBundle {
+    plan: Arc<CompiledSequentialReliabilityBundle>,
+}
+
+#[derive(IntoPyObject)]
+enum SequentialReliabilityBundleOutput {
+    Plan(PreparedSequentialReliabilityBundle),
+    Executed(PySequentialReliabilityBundle),
+}
+
+#[pymethods]
+impl PreparedSequentialReliabilityBundle {
+    #[pyo3(signature=(seed=1,cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        seed: u64,
+        cancel: Option<PyCancellationToken>,
+    ) -> PyResult<Refused<PySequentialReliabilityBundle>> {
+        let ctx = execution_context(seed, None, cancel);
+        self.evaluate(py, seed, &ctx)
+    }
+}
+
+impl PreparedSequentialReliabilityBundle {
+    fn evaluate(
+        &self,
+        py: Python<'_>,
+        seed: u64,
+        ctx: &ExecutionContext,
+    ) -> PyResult<Refused<PySequentialReliabilityBundle>> {
+        let outcome = crate::detach_catch(py, || Ok(self.plan.execute(ctx)))?;
+        if ctx.cancellation.is_cancelled() {
+            return Err(cancelled(BUNDLE_STAGE));
+        }
+        match outcome {
+            Ok(receipt) => Ok((
+                Some(PySequentialReliabilityBundle { plan: Arc::clone(&self.plan), receipt, seed }),
+                None,
+            )),
+            Err(error) => Ok((None, Some(bundle_refusal(error, BundleStage::SwappedEvidence)?))),
+        }
+    }
+}
+
 /// Compile the direct producer, draw carrier and diagnostic graph of a built bundle and
 /// recompute it: the producer is replayed from its raw declaration and the diagnostic is
 /// reassessed from the retained draws. Returns `(handle, refusal)`.
 #[pyfunction]
-#[pyo3(signature = (bundle, producer, draws, diagnostic, seed=1, cancel=None))]
+#[pyo3(signature = (bundle, producer, draws, diagnostic, seed=1, cancel=None, *, prepare_only=false))]
 fn sequential_reliability_bundle_compile(
     py: Python<'_>,
     bundle: PyRef<'_, PyCompositionBundle>,
@@ -663,27 +797,27 @@ fn sequential_reliability_bundle_compile(
     diagnostic: &str,
     seed: u64,
     cancel: Option<PyCancellationToken>,
-) -> PyResult<Refused<PySequentialReliabilityBundle>> {
+    prepare_only: bool,
+) -> PyResult<Refused<SequentialReliabilityBundleOutput>> {
     let graph = bundle.bundle.clone();
     let ctx = execution_context(seed, None, cancel);
-    let outcome = crate::detach_catch(py, || {
-        Ok(match compile_sequential_reliability_node_bundle(graph, producer, draws, diagnostic) {
-            Ok(plan) => plan
-                .execute(&ctx)
-                .map(|receipt| (plan, receipt))
-                .map_err(|error| (error, BundleStage::SwappedEvidence)),
-            Err(error) => Err((error, BundleStage::EdgeDigestMismatch)),
-        })
+    let compiled = crate::detach_catch(py, || {
+        Ok(compile_sequential_reliability_node_bundle(graph, producer, draws, diagnostic))
     })?;
     if ctx.cancellation.is_cancelled() {
         return Err(cancelled(BUNDLE_STAGE));
     }
-    match outcome {
-        Ok((plan, receipt)) => {
-            Ok((Some(PySequentialReliabilityBundle { plan, receipt, seed }), None))
+    let checked = match compiled {
+        Ok(plan) => PreparedSequentialReliabilityBundle { plan: Arc::new(plan) },
+        Err(error) => {
+            return Ok((None, Some(bundle_refusal(error, BundleStage::EdgeDigestMismatch)?)));
         }
-        Err((error, stage)) => Ok((None, Some(bundle_refusal(error, stage)?))),
+    };
+    if prepare_only {
+        return Ok((Some(SequentialReliabilityBundleOutput::Plan(checked)), None));
     }
+    let (answer, refusal) = checked.evaluate(py, seed, &ctx)?;
+    Ok((answer.map(SequentialReliabilityBundleOutput::Executed), refusal))
 }
 
 /// Independently reconstruct a sealed sequential reliability bundle under the retained bundle
@@ -721,6 +855,9 @@ fn sequential_reliability_bundle_consume(
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedPolicySubsampling>()?;
+    m.add_class::<PreparedSequentialPolicyReliability>()?;
+    m.add_class::<PreparedSequentialReliabilityBundle>()?;
     m.add_class::<PyPolicySubsampling>()?;
     m.add_class::<PySequentialPolicyReliability>()?;
     m.add_class::<PySequentialReliabilityBundle>()?;
