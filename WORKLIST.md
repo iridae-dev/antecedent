@@ -3009,6 +3009,7 @@ Status: `[ ]` · Depends on: none · Blocks: V-11
 - **Extends.** `scripts/test.sh engineering`, `scripts/gate_compiled_path.py`, and the test
   registry and generated support indexes they use.
 - Progress: Regenerated the embedded admission and measurement tables for four missing declared-law capabilities from the compiled unit index. The added units are unsupported pending evidence. No verification or measurement was earned.
+- Progress: Outcomes-only prediction now processes eligible worlds in bounded row blocks. Both streaming tests passed, including the original one-column peak reduction and bitwise comparisons for multiple outcomes, stochastic policies and a partial final block. Filtered, dynamic and stochastic worlds keep full evaluation order.
 
 ### V-11 Re-earn identity, fuzz and adversarial evidence
 

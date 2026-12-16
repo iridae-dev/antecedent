@@ -552,6 +552,23 @@ impl CounterfactualEngine {
         Ok(())
     }
 
+    fn can_batch_worlds(&self, worlds: &[CounterfactualWorld]) -> bool {
+        // Dynamic mechanisms may inspect the entire batch, and stochastic policies consume
+        // one node-major random stream. Keep their existing full-world evaluation order.
+        !self
+            .model
+            .mechanisms
+            .slots
+            .iter()
+            .any(|slot| matches!(slot, MechanismSlot::Dynamic { .. }))
+            && worlds.iter().all(|world| {
+                world.unit_rows.is_none()
+                    && !world.interventions.iter().any(|iv| {
+                        matches!(iv, Intervention::Stochastic { .. } | Intervention::Sequence(_))
+                    })
+            })
+    }
+
     fn predict_impl(
         &self,
         exo: &ExogenousPosterior,
@@ -587,11 +604,15 @@ impl CounterfactualEngine {
         if exo.kind == NoiseInferenceKind::PosteriorNoise {
             notes.push(Arc::from(RANK_PRESERVING_ASSUMPTION));
         }
-        // A projected or filtered result still needs a complete world during evaluation.
-        // Keep the existing admission quote for both forms of prediction.
+        // Keep the conservative full-world admission quote for both forms of prediction.
+        let scratch_rows = if outcomes_only && self.can_batch_worlds(worlds) {
+            n_units.min(4096)
+        } else {
+            n_units
+        };
         let mut values_buf =
             if outcomes_only || worlds.iter().any(|world| world.unit_rows.is_some()) {
-                vec![0.0; n_units * n_nodes]
+                vec![0.0; scratch_rows * n_nodes]
             } else {
                 Vec::new()
             };
@@ -617,40 +638,31 @@ impl CounterfactualEngine {
 
             let base = wi * world_width;
             let world_output = &mut output[base..base + world_width];
-            let direct = stored.is_none() && unit_filter.is_none();
-            let world_values = if direct {
-                &mut *world_output
-            } else {
-                values_buf.fill(0.0);
-                &mut values_buf
-            };
-            let mut values = ValueBatchMut::new(n_units, n_nodes, world_values)?;
-            // Each world opens its own stream. World 0 stays on `0xCF_01`.
             let mut rng =
                 ctx.rng.stream_for(StreamDomain::Counterfactual, predict_world_stream(wi));
-            evaluate_world_into(
-                WorldEvaluation { model: &self.model, exo, overlay: &overlay, frozen: None, ctx },
-                &mut rng,
-                &mut values,
-                &mut parent_buf,
-                ws,
-            )?;
-
-            if direct {
-                continue;
-            }
-            for slot in 0..stored_width {
-                let node = stored.as_ref().map_or(slot, |r| r[slot].as_usize());
-                let src = &values_buf[node * n_units..(node + 1) * n_units];
-                let column = &mut world_output[slot * n_units..(slot + 1) * n_units];
-                if let Some(rows) = unit_filter {
-                    column.fill(f64::NAN);
-                    for &r in rows {
-                        column[r] = src[r];
-                    }
-                } else {
-                    column.copy_from_slice(src);
-                }
+            let evaluation = WorldEvaluation {
+                model: &self.model,
+                exo,
+                overlay: &overlay,
+                frozen: None,
+                ctx,
+                row_start: 0,
+                rows: n_units,
+            };
+            if stored.is_none() && unit_filter.is_none() {
+                let mut values = ValueBatchMut::new(n_units, n_nodes, world_output)?;
+                evaluate_world_into(evaluation, &mut rng, &mut values, &mut parent_buf, ws)?;
+            } else {
+                let projection =
+                    WorldProjection { output: world_output, nodes: stored.as_deref(), unit_filter };
+                projection.evaluate(
+                    evaluation,
+                    &mut rng,
+                    scratch_rows,
+                    &mut values_buf,
+                    &mut parent_buf,
+                    ws,
+                )?;
             }
         }
 
@@ -1025,6 +1037,63 @@ struct WorldEvaluation<'a> {
     overlay: &'a InterventionOverlay,
     frozen: Option<&'a [bool]>,
     ctx: &'a ExecutionContext,
+    row_start: usize,
+    rows: usize,
+}
+
+struct WorldProjection<'a> {
+    output: &'a mut [f64],
+    nodes: Option<&'a [DenseNodeId]>,
+    unit_filter: Option<&'a [usize]>,
+}
+
+impl WorldProjection<'_> {
+    fn evaluate(
+        self,
+        world: WorldEvaluation<'_>,
+        rng: &mut CausalRng,
+        batch_rows: usize,
+        scratch: &mut [f64],
+        parents: &mut Vec<f64>,
+        ws: &mut MechanismWorkspace,
+    ) -> Result<(), CounterfactualError> {
+        let n_units = world.exo.n_units;
+        let n_nodes = world.model.n_nodes();
+        let width = self.nodes.map_or(n_nodes, <[DenseNodeId]>::len);
+        for start in (0..n_units).step_by(batch_rows.max(1)) {
+            if world.ctx.cancellation.is_cancelled() {
+                return Err(CounterfactualError::Cancelled);
+            }
+            let rows = (n_units - start).min(batch_rows);
+            let block = &mut scratch[..rows * n_nodes];
+            block.fill(0.0);
+            let mut values = ValueBatchMut::new(rows, n_nodes, block)?;
+            evaluate_world_into(
+                WorldEvaluation { row_start: start, rows, ..world },
+                rng,
+                &mut values,
+                parents,
+                ws,
+            )?;
+            for slot in 0..width {
+                let node = self.nodes.map_or(slot, |ids| ids[slot].as_usize());
+                let source = &block[node * rows..(node + 1) * rows];
+                let target = slot * n_units + start;
+                let column = &mut self.output[target..target + rows];
+                if let Some(filter) = self.unit_filter {
+                    // Filtered worlds always use the full row domain.
+                    debug_assert_eq!(rows, n_units);
+                    column.fill(f64::NAN);
+                    for &row in filter {
+                        column[row] = source[row];
+                    }
+                } else {
+                    column.copy_from_slice(source);
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 fn evaluate_world_into(
@@ -1034,7 +1103,7 @@ fn evaluate_world_into(
     parent_buf: &mut Vec<f64>,
     ws: &mut MechanismWorkspace,
 ) -> Result<(), CounterfactualError> {
-    let WorldEvaluation { model, exo, overlay, frozen, ctx } = evaluation;
+    let WorldEvaluation { model, exo, overlay, frozen, ctx, row_start, rows } = evaluation;
     let n_units = exo.n_units;
     // The per-node precedence (hard set, assignment, stochastic policy, soft override,
     // shift, transform) is the one forward sampling uses; here the retained noise
@@ -1046,7 +1115,7 @@ fn evaluate_world_into(
             continue;
         }
         let noise = NodeNoise::Column {
-            noise: &exo.noise[idx * n_units..(idx + 1) * n_units],
+            noise: &exo.noise[idx * n_units + row_start..idx * n_units + row_start + rows],
             policy_rng: &mut *rng,
         };
         evaluate_node_from_world(eval, gather, parent_buf, noise, values, ws)?;

@@ -292,7 +292,15 @@ fn nested_column_frozen_mean(
     let mut values = ValueBatchMut::new(n_units, n_nodes, &mut values_buf)?;
     let mut parent_buf = Vec::new();
     evaluate_world_into(
-        WorldEvaluation { model: &engine.model, exo, overlay, frozen: Some(is_frozen), ctx },
+        WorldEvaluation {
+            model: &engine.model,
+            exo,
+            overlay,
+            frozen: Some(is_frozen),
+            ctx,
+            row_start: 0,
+            rows: n_units,
+        },
         &mut rng,
         &mut values,
         &mut parent_buf,

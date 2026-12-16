@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 
-use antecedent_core::{ExecutionContext, Intervention, Value, VariableId};
+use antecedent_core::{ExecutionContext, Intervention, StochasticPolicy, Value, VariableId};
 use antecedent_counterfactual::{
     CounterfactualEngine, CounterfactualWorld, ExogenousPosterior, NoiseInferenceKind,
 };
@@ -97,6 +97,54 @@ mod counting {
         let out = work();
         let peak = PEAK.with(Cell::get);
         (out, u64::try_from(peak.saturating_sub(start)).unwrap_or(0))
+    }
+}
+
+#[test]
+fn projected_worlds_preserve_values_across_batches_and_stochastic_streams() {
+    let (engine, exo) = chain();
+    let ctx = ExecutionContext::for_tests(1);
+    let outcomes = [VariableId::from_raw(1), VariableId::from_raw(2)];
+    let worlds = [
+        CounterfactualWorld {
+            unit_rows: None,
+            interventions: Arc::from([Intervention::set(VariableId::from_raw(0), Value::f64(1.0))]),
+        },
+        CounterfactualWorld {
+            unit_rows: None,
+            interventions: Arc::from([
+                Intervention::stochastic(
+                    VariableId::from_raw(0),
+                    StochasticPolicy::gaussian(0.0, 1.0),
+                ),
+                Intervention::stochastic(
+                    VariableId::from_raw(1),
+                    StochasticPolicy::gaussian(2.0, 1.0),
+                ),
+            ]),
+        },
+    ];
+    let mut workspace = MechanismWorkspace::default();
+    for selected in [&worlds[..1], &worlds[1..], &worlds[..]] {
+        let full =
+            engine.predict_kernel(&exo, selected, &outcomes, false, &mut workspace, &ctx).unwrap();
+        let projected = engine
+            .predict_retaining_outcomes_kernel(
+                &exo,
+                selected,
+                &outcomes,
+                false,
+                &mut workspace,
+                &ctx,
+            )
+            .unwrap();
+        for world in 0..selected.len() {
+            for node in [DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)] {
+                let expected = full.outcome_column(world, node).unwrap();
+                let actual = projected.outcome_column(world, node).unwrap();
+                assert!(expected.iter().zip(actual).all(|(a, b)| a.to_bits() == b.to_bits()));
+            }
+        }
     }
 }
 
