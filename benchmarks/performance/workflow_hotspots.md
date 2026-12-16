@@ -1512,3 +1512,48 @@ The baseline was remeasured before editing. The optimized run used cf672574ab.
 | DR, 16 decisions | 86.954 | 30.915 | 2.81× |
 | RD, 1,000 rows | 5.525 | 4.540 | 1.22× |
 | RD, 10,000 rows | 32.513 | 25.724 | 1.26× |
+
+## Fresh estimator performance defects
+
+The [stage probe](workflow_hotspots/python_regime_rd.py) now splits the estimation
+column above into three parts. Run with the specialist environment and the same
+thread limits as the comparison. The table shows medians in ms at 1e9aa5bbeb.
+Execution includes dispatch and native estimation outside the Python result
+wrapper. Evidence includes native record construction, JSON interchange and
+reasoning slots. Other wrapping includes freezing the report. The probe times
+the original functions and checks fresh versus explicitly prepared fingerprints.
+All 16 fingerprints also matched ba0350b233 across revisions. Columns are
+independent medians, excluding fixture and query construction.
+
+| Fixture | Prepare | Execute | Evidence | Other wrapping |
+| --- | ---: | ---: | ---: | ---: |
+| Sharp RD, 1k | 0.912 | 2.850 | 0.492 | 0.583 |
+| Sharp RD, 10k | 1.161 | 23.076 | 0.426 | 0.562 |
+| Panel, 1k subjects | 2.534 | 1.459 | 1.863 | 0.468 |
+| Panel, 10k subjects | 21.718 | 13.768 | 18.073 | 1.436 |
+| Matching, 1k | 0.783 | 0.831 | 0.318 | 0.457 |
+| Matching, 10k | 1.228 | 5.135 | 0.387 | 0.522 |
+| Matching, 100k | 3.949 | 55.209 | 0.490 | 0.629 |
+| Adjustment, 1k | 0.777 | 0.416 | 0.402 | 0.485 |
+| Adjustment, 10k | 1.384 | 0.847 | 0.716 | 0.528 |
+| DR, 2 decisions | 2.404 | 1.253 | 2.377 | 1.210 |
+| DR, 8 decisions | 4.933 | 2.992 | 6.429 | 1.758 |
+| DR, 16 decisions | 8.397 | 5.332 | 12.011 | 2.509 |
+
+- Panel preparation fell from 29.870 to 21.718 ms at 10k subjects after
+  vectorizing binary checks and converting integer identifiers in bulk.
+  Whole calls fell from 62.080 to 55.749 ms in the isolated paired rerun.
+  The live record still carries 587,079 bytes including the panel design.
+- DR's live record grows from 109,164 to 694,258 bytes. The target carries the
+  row-level declaration. Reducing the cost of that round trip alone would
+  leave both preparation and execution slower than the reference.
+- Matching at 10k spends about 2.1 ms outside execution. That fixed cost is
+  less significant at 100k. At 1k even execution alone needs attention.
+- Fresh adjustment reconstructs the study and its scientific record. The
+  statsmodels fixture receives a preassembled design and fits OLS. At 10k
+  preparation alone exceeds the reference. The remaining execution cost
+  also exceeds it, so Python packaging cannot explain the entire gap.
+- RD at 10k takes 1.820, 7.207, 12.355 and 22.948 ms outside wrapping with
+  0, 50, 100 and 200 bootstrap refits. With 199 default refits, about 21 ms
+  is attributable to resampling. Even eliminating the wrapper would leave
+  the dominant cost. These controls do not replace the default comparison.
