@@ -58,7 +58,7 @@ fn io_refusal(error: &IoError) -> String {
     }
 }
 
-fn strata_of(strata: Vec<StratumTuple>) -> Vec<MsmStratum> {
+pub(crate) fn strata_of(strata: Vec<StratumTuple>) -> Vec<MsmStratum> {
     strata
         .into_iter()
         .map(|(mass, propensity, tv, tp, cv, cp)| MsmStratum {
@@ -158,6 +158,118 @@ fn msm_sensitivity_run(
             Ok(result) => (Some(result_json(&result).to_string()), None),
             Err(error) => (None, Some(msm_refusal(&error))),
         })
+    })
+}
+
+use antecedent::analysis::{PreparedCalculation, msm_sensitivity as msm};
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedMsm(PreparedCalculation<MsmSensitivityResult, MsmSensitivityError>);
+
+#[pymethods]
+impl PreparedMsm {
+    #[pyo3(signature=(memory_bytes=None,cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<(Option<String>, Option<String>)> {
+        let ctx = crate::transport_common::execution_context(
+            0,
+            memory_bytes.map(crate::bridge::Limit::get),
+            cancel,
+        );
+        detach_catch(py, || {
+            if ctx.cancellation.is_cancelled() {
+                return Ok((
+                    None,
+                    Some(msm_refusal(&MsmSensitivityError {
+                        code: "execution_cancelled",
+                        detail: antecedent::reason::reason_details::msm_sensitivity::CANCELLED,
+                        message: "the execution context is cancelled".to_owned(),
+                    })),
+                ));
+            }
+            Ok(match self.0.run(&ctx) {
+                Ok(result) => (Some(result_json(&result).to_string()), None),
+                Err(error) => (None, Some(msm_refusal(&error))),
+            })
+        })
+    }
+}
+#[pyfunction]
+#[pyo3(signature = (
+    strata, lambda_max, grid_points=None, decision_threshold=None, tolerance=None,
+    sampling_composition=None, memory_bytes=None, cancel=None
+))]
+#[doc(hidden)]
+fn msm_prepare(
+    py: Python<'_>,
+    strata: Vec<StratumTuple>,
+    lambda_max: f64,
+    grid_points: Option<usize>,
+    decision_threshold: Option<f64>,
+    tolerance: Option<f64>,
+    sampling_composition: Option<String>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
+    cancel: Option<crate::PyCancellationToken>,
+) -> PyResult<PreparedMsm> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let spec =
+        spec_of(lambda_max, grid_points, decision_threshold, tolerance, sampling_composition);
+    let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
+    detach_catch(py, move || {
+        msm::prepare_msm_sensitivity(strata_of(strata), spec, &ctx)
+            .map(PreparedMsm)
+            .map_err(crate::py_err)
+    })
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedMsmPoint(PreparedCalculation<msm::MsmPoint, MsmSensitivityError>);
+
+#[pymethods]
+impl PreparedMsmPoint {
+    #[pyo3(signature=(memory_bytes=None,cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<(Option<(f64, f64, f64)>, Option<String>)> {
+        let ctx = crate::transport_common::execution_context(
+            0,
+            memory_bytes.map(crate::bridge::Limit::get),
+            cancel,
+        );
+        detach_catch(py, || {
+            Ok(match self.0.run(&ctx) {
+                Ok(point) => (Some((point.lambda, point.lower, point.upper)), None),
+                Err(error) => (None, Some(msm_refusal(&error))),
+            })
+        })
+    }
+}
+
+#[pyfunction]
+#[pyo3(signature=(strata,lambda_value,memory_bytes=None,cancel=None))]
+fn msm_prepare_point(
+    py: Python<'_>,
+    strata: Vec<StratumTuple>,
+    lambda_value: f64,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
+    cancel: Option<crate::PyCancellationToken>,
+) -> PyResult<PreparedMsmPoint> {
+    let ctx = crate::transport_common::execution_context(
+        0,
+        memory_bytes.map(crate::bridge::Limit::get),
+        cancel,
+    );
+    detach_catch(py, move || {
+        msm::prepare_msm_ate_bounds(strata_of(strata), lambda_value, &ctx)
+            .map(PreparedMsmPoint)
+            .map_err(crate::py_err)
     })
 }
 
@@ -290,6 +402,10 @@ fn msm_empirical_strata(
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PreparedMsm>()?;
+    module.add_class::<PreparedMsmPoint>()?;
+    module.add_function(wrap_pyfunction!(msm_prepare, module)?)?;
+    module.add_function(wrap_pyfunction!(msm_prepare_point, module)?)?;
     module.add_function(wrap_pyfunction!(msm_sensitivity_run, module)?)?;
     module.add_function(wrap_pyfunction!(msm_empirical_strata, module)?)?;
     module.add_function(wrap_pyfunction!(msm_sensitivity_artifact_run, module)?)?;

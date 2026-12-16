@@ -2694,6 +2694,8 @@ assessments recheck evidence and seal a new artifact on every execution.
 
 Rust supplied calculations now retain the lowered question and owned inputs for posterior means, sensitivity, decision diagnostics, quantiles, stability and the binary pilot. Four engineering tests compare original and retained outputs. See benchmarks/performance/workflow_hotspots/supplied_calculations.md.
 
+Python now exposes posterior point declarations, MSM grids and individual coordinates, reusable conditional policies and the existing panel retry diagnostics. The [supplied calculation benchmark](benchmarks/performance/workflow_hotspots/supplied_calculations.md) separates setup from execution and records the live-source and cache checks.
+
 **2. Present one public lifecycle.** These examples show the intended Python idiom.
 
 ```python

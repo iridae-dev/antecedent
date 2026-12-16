@@ -199,6 +199,7 @@ mod policy_api;
 mod policy_reliability_api;
 mod pooled_measurement_api;
 mod posterior;
+mod posterior_point_api;
 mod predictive_assessment_api;
 mod preferences_api;
 mod preflight_api;
@@ -255,6 +256,7 @@ mod posterior_row_api;
 mod provider_callbacks_api;
 mod provider_composition_api;
 mod provider_law_api;
+mod randomized_quantile_api;
 mod repair_api;
 mod response_api;
 mod retained_artifact_api;
@@ -2052,6 +2054,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     transport_decision_api::register(m)?;
     sampling_assumption_union_api::register(m)?;
     policy_reliability_api::register(m)?;
+    randomized_quantile_api::register(m)?;
     registry::register_module(m)
 }
 

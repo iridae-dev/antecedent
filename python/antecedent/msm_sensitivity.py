@@ -43,7 +43,7 @@ from typing import Any
 
 import numpy as np
 
-from . import _retained
+from . import _native, _retained
 from ._columns import coerce_fields
 from ._digest import canonical_digest
 from ._native import grid_point_matches as _grid_point_matches
@@ -52,13 +52,17 @@ from ._native import msm_sensitivity_artifact_run as _artifact_run
 from ._native import msm_sensitivity_run as _run
 from ._refusal import raise_refusal
 from ._validate import real
-from .errors import CausalTypeError, CausalValueError, StructuredRefusal
-from .execution import Execution, native_controls
+from .errors import CausalCancelledError, CausalTypeError, CausalValueError, StructuredRefusal
+from .execution import Execution, native_controls, resolve_execution
 from .joint_distribution import ScientificQuantity
 from .outcomes import require_success
 from .sensitivity_decision import SensitivityAction, SensitivityArtifact
 
 __all__ = [
+    "PreparedMsm",
+    "PreparedMsmPoint",
+    "prepare",
+    "prepare_point",
     "MsmPoint",
     "MsmResult",
     "MsmSensitivityRefusal",
@@ -556,6 +560,60 @@ def _result(wire: Mapping[str, Any], request: _Request) -> MsmResult:
     )
 
 
+def _request(
+    strata: Sequence[MsmStratum],
+    lambda_max: float,
+    *,
+    grid_points: int | None = None,
+    decision_threshold: float | None = None,
+    tolerance: float | None = None,
+    sampling_composition: str | None = None,
+) -> _Request:
+    if isinstance(strata, (str, bytes)) or not isinstance(strata, Sequence):
+        raise CausalTypeError("strata must be a sequence of MsmStratum")
+    declared = tuple(strata)
+    if any(not isinstance(stratum, MsmStratum) for stratum in declared):
+        raise CausalTypeError("every stratum must be an MsmStratum")
+    lambda_value = _real(lambda_max, "lambda_max")
+    if grid_points is not None:
+        if isinstance(grid_points, bool) or not isinstance(grid_points, int):
+            raise CausalTypeError("grid_points must be an integer")
+        if grid_points < 0:
+            raise CausalValueError("grid_points must be non-negative")
+    threshold = (
+        None if decision_threshold is None else _real(decision_threshold, "decision_threshold")
+    )
+    tol = None if tolerance is None else _real(tolerance, "tolerance")
+    if sampling_composition is not None and not isinstance(sampling_composition, str):
+        raise CausalTypeError("sampling_composition must be a string or None")
+    return _Request(declared, lambda_value, grid_points, threshold, tol)
+
+
+def _arguments(
+    request: _Request,
+) -> tuple[
+    list[tuple[float, float, list[float], list[float], list[float], list[float]]],
+    float,
+    int | None,
+    float | None,
+    float | None,
+]:
+    return (
+        [s._wire() for s in request.strata],
+        request.lambda_max,
+        request.grid_points,
+        request.decision_threshold,
+        request.tolerance,
+    )
+
+
+def _decode(request: _Request, text: str | None, refusal: str | None) -> MsmResult:
+    raise_refusal(refusal, MsmSensitivityRefusal)
+    if text is None:  # pragma: no cover - the native contract
+        raise CausalValueError("the native MSM bounds returned neither a result nor a refusal")
+    return _result(json.loads(text), request)
+
+
 def msm_ate_sensitivity(
     strata: Sequence[MsmStratum],
     lambda_max: float,
@@ -592,39 +650,108 @@ def msm_ate_sensitivity(
         MsmSensitivityRefusal: the model is refused (see above), with the machine-readable
             ``code``, ``detail`` and ``remedy`` of any structured refusal.
     """
-    if isinstance(strata, (str, bytes)) or not isinstance(strata, Sequence):
-        raise CausalTypeError("strata must be a sequence of MsmStratum")
-    declared = tuple(strata)
-    if any(not isinstance(stratum, MsmStratum) for stratum in declared):
-        raise CausalTypeError("every stratum must be an MsmStratum")
-    lambda_value = _real(lambda_max, "lambda_max")
-    if grid_points is not None:
-        if isinstance(grid_points, bool) or not isinstance(grid_points, int):
-            raise CausalTypeError("grid_points must be an integer")
-        if grid_points < 0:
-            raise CausalValueError("grid_points must be non-negative")
-    threshold = (
-        None if decision_threshold is None else _real(decision_threshold, "decision_threshold")
+    request = _request(
+        strata,
+        lambda_max,
+        grid_points=grid_points,
+        decision_threshold=decision_threshold,
+        tolerance=tolerance,
+        sampling_composition=sampling_composition,
     )
-    tol = None if tolerance is None else _real(tolerance, "tolerance")
-    if sampling_composition is not None and not isinstance(sampling_composition, str):
-        raise CausalTypeError("sampling_composition must be a string or None")
-    request = _Request(declared, lambda_value, grid_points, threshold, tol)
-    controls = native_controls(execution, cancel="cancel", memory="memory_bytes")
-    text, refusal = _run(
-        [stratum._wire() for stratum in declared],
-        lambda_value,
-        grid_points,
-        threshold,
-        tol,
-        sampling_composition,
-        controls["memory_bytes"],
-        controls["cancel"],
+    return _decode(
+        request,
+        *_run(
+            *_arguments(request),
+            sampling_composition,
+            **native_controls(execution, cancel="cancel", memory="memory_bytes"),
+        ),
     )
-    raise_refusal(refusal, MsmSensitivityRefusal)
-    if text is None:  # pragma: no cover - the native contract
-        raise CausalValueError("the native MSM bounds returned neither a result nor a refusal")
-    return _result(json.loads(text), request)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedMsm:
+    """Immutable supplied strata and grid. Recompute bounds and tipping on every run."""
+
+    _handle: _native.PreparedMsm
+    _execution: Execution
+    _request: _Request
+
+    def run(self, *, execution: Execution | None = None) -> MsmResult:
+        policy = self._execution if execution is None else resolve_execution(execution)
+        return _decode(
+            self._request,
+            *policy._call(
+                self._handle.run, **native_controls(policy, cancel="cancel", memory="memory_bytes")
+            ),
+        )
+
+
+def prepare(
+    strata: Sequence[MsmStratum],
+    lambda_max: float,
+    *,
+    grid_points: int | None = None,
+    decision_threshold: float | None = None,
+    tolerance: float | None = None,
+    sampling_composition: str | None = None,
+    execution: Execution | None = None,
+) -> PreparedMsm:
+    """Bind the same exact strata and assumptions as msm_ate_sensitivity."""
+    request = _request(
+        strata,
+        lambda_max,
+        grid_points=grid_points,
+        decision_threshold=decision_threshold,
+        tolerance=tolerance,
+        sampling_composition=sampling_composition,
+    )
+    policy = resolve_execution(execution)
+    return PreparedMsm(
+        policy._call(
+            _native.msm_prepare,
+            *_arguments(request),
+            sampling_composition,
+            **native_controls(execution, cancel="cancel", memory="memory_bytes"),
+        ),
+        policy,
+        request,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedMsmPoint:
+    """Sharp bounds at a single declared odds ratio."""
+
+    _handle: _native.PreparedMsmPoint
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> MsmPoint:
+        policy = self._execution if execution is None else resolve_execution(execution)
+        if policy.cancel is not None and policy.cancel.is_cancelled():
+            raise CausalCancelledError("cancelled before sensitivity calculation")
+        point, refusal = policy._call(
+            self._handle.run, **native_controls(policy, cancel="cancel", memory="memory_bytes")
+        )
+        raise_refusal(refusal, MsmSensitivityRefusal)
+        assert point is not None
+        return MsmPoint(*point)
+
+
+def prepare_point(
+    strata: Sequence[MsmStratum], lambda_value: float, *, execution: Execution | None = None
+) -> PreparedMsmPoint:
+    """Bind one coordinate without constructing a grid or a tipping bracket."""
+    request = _request(strata, lambda_value)
+    policy = resolve_execution(execution)
+    return PreparedMsmPoint(
+        policy._call(
+            _native.msm_prepare_point,
+            [s._wire() for s in request.strata],
+            request.lambda_max,
+            **native_controls(execution, cancel="cancel", memory="memory_bytes"),
+        ),
+        policy,
+    )
 
 
 def from_analysis(

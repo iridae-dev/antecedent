@@ -67,6 +67,22 @@ pub struct ConditionalStudyPolicy {
     /// budget (it is part of the sealed payload), not by a count of branches or candidates.
     pub branches: Vec<ConditionalBranch>,
 }
+impl ConditionalStudyPolicy {
+    /// Rank against the current publication. Only the rule is reusable. The
+    /// actual selected action, evidence and receipt must be read on each run.
+    ///
+    /// # Errors
+    /// The same publication, source, policy and budget refusals as
+    /// [`ConditionalStudyRanking::execute_in`].
+    pub fn run(
+        &self,
+        session: &CompositeSession,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<ConditionalStudyRanking, ConditionalRankingError> {
+        ConditionalStudyRanking::execute_in(session, self.clone(), ctx)
+    }
+}
+
 /// Registered checked request/source/artifact refusal.
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct ConditionalRankingError {

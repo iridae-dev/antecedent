@@ -67,6 +67,9 @@ from .missing import ImputationSpec
 from .outcomes import outcome_operation, require_success
 
 __all__ = [
+    "PanelNutsDiagnostics",
+    "NutsChain",
+    "NutsPhase",
     "JointResponseLaw",
     "PreparedJointResponse",
     "compile_joint_response",
@@ -794,6 +797,39 @@ def _graph_node(node: Sequence[Any]) -> dict[str, Any]:
 
 
 @dataclass(frozen=True, slots=True)
+class NutsPhase:
+    """One warmup or sampling phase of a panel retry."""
+
+    transitions: int
+    divergences: int
+    u_turns: int
+    max_depth_hits: int
+    depth_limit_stops: int
+    leapfrog_steps: int
+    last_step_size: float | None
+    mean_acceptance: float | None
+
+
+@dataclass(frozen=True, slots=True)
+class NutsChain:
+    """Separate warmup and sampling diagnostics for one zero-based chain."""
+
+    chain: int
+    warmup: NutsPhase
+    sampling: NutsPhase
+    energy_bfmi: float | None
+
+
+@dataclass(frozen=True, slots=True)
+class PanelNutsDiagnostics:
+    """Telemetry of a retry, including whether the fit retained its draws."""
+
+    selected: bool
+    max_depth: int
+    chains: tuple[NutsChain, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class PreparedPanel:
     """Native checked preparation with synchronized reuse of compatible fits."""
 
@@ -824,6 +860,27 @@ class PreparedPanel:
     def estimate(self, *, execution: Execution | None = None) -> PanelResult:
         """Run the retained Rust program under the caller's ``execution``."""
         return PanelResult(run_panel(execution, self._handle.estimate))
+
+    def estimate_with_nuts_diagnostics(
+        self, *, execution: Execution | None = None
+    ) -> tuple[PanelResult, PanelNutsDiagnostics | None]:
+        """Run with per-chain diagnostics if this call attempts a NUTS retry.
+
+        A cached fit, a temporal panel or a fit without a retry returns None for
+        the report. An unsuccessful retry reports selected=False.
+        """
+        result, report = run_panel(execution, self._handle.estimate_with_nuts_diagnostics)
+        if report is None:
+            return PanelResult(result), None
+        selected, depth, chains = report
+        return PanelResult(result), PanelNutsDiagnostics(
+            selected,
+            depth,
+            tuple(
+                NutsChain(index, NutsPhase(*warmup), NutsPhase(*sampling), bfmi)
+                for index, warmup, sampling, bfmi in chains
+            ),
+        )
 
     def retarget(
         self, worlds: Sequence[Mapping[str, Any]], *, execution: Execution | None = None

@@ -472,6 +472,60 @@ impl PyPreparedJointPanel {
             crate::inspect_receipt_api::finish_observed(py, attempt.result, attempt.facts)?;
         Ok(PyJointPanelResult { inner, facts })
     }
+    #[pyo3(signature=(*,seed=0,threads=1,max_bytes=None,cancel=None))]
+    fn estimate_with_nuts_diagnostics(
+        &self,
+        py: Python<'_>,
+        seed: u64,
+        threads: u32,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<(PyJointPanelResult, Option<NutsReport>)> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
+        let ctx = context(seed, threads, max_bytes, cancel)?;
+        let attempt = crate::detach_catch(py, || {
+            Ok(antecedent::execution::observe(&ctx, || {
+                self.inner.estimate_with_nuts_diagnostics(&ctx).map_err(panel_error)
+            }))
+        })?;
+        let ((inner, diagnostics), facts) =
+            crate::inspect_receipt_api::finish_observed(py, attempt.result, attempt.facts)?;
+        // Preserve the full step counter (u128) and optional geometry without JSON.
+        macro_rules! phase {
+            ($p:expr) => {{
+                let p = $p;
+                (
+                    p.transitions,
+                    p.divergences,
+                    p.u_turns,
+                    p.max_depth_hits,
+                    p.depth_limit_stops,
+                    p.leapfrog_steps,
+                    p.last_step_size,
+                    p.mean_acceptance,
+                )
+            }};
+        }
+        let report = diagnostics.map(|d| {
+            (
+                d.selected,
+                d.sampler.max_depth,
+                d.sampler
+                    .chains
+                    .into_iter()
+                    .map(|chain| {
+                        (
+                            chain.chain,
+                            phase!(chain.warmup),
+                            phase!(chain.sampling),
+                            chain.energy_bfmi,
+                        )
+                    })
+                    .collect(),
+            )
+        });
+        Ok((PyJointPanelResult { inner, facts }, report))
+    }
     #[pyo3(signature=(worlds_json,*,seed=0,threads=1,max_bytes=None,cancel=None))]
     fn retarget(
         &self,
@@ -1346,3 +1400,6 @@ fn artifact_error(error: antecedent::io::joint_panel_artifact::PanelArtifactErro
         _ => crate::serialization_err(error.to_string()),
     }
 }
+
+type NutsPhase = (usize, usize, usize, usize, usize, u128, Option<f64>, Option<f64>);
+type NutsReport = (bool, u32, Vec<(usize, NutsPhase, NutsPhase, Option<f64>)>);

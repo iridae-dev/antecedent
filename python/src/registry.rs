@@ -121,6 +121,7 @@ pub(super) fn register_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     cross_world_execution_api::register(m)?;
     joint_transport_api::register(m)?;
     msm_sensitivity_api::register(m)?;
+    crate::posterior_point_api::register(m)?;
     graph_selection_api::register(m)?;
     mnar_sensitivity_api::register(m)?;
     crate::events_api::register(m)?;

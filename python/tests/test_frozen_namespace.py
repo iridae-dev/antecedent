@@ -336,6 +336,8 @@ _EXPECTED_STAGE_ALL = {
         "project_winning_design",
     },
     "experiment": {
+        "PreparedRandomizedQuantile",
+        "prepare_randomized_quantile_on_grid",
         "ANCOVAEstimate",
         "ComplierEffect",
         "ComplierEffectEstimate",
@@ -832,6 +834,7 @@ _EXPECTED_STAGE_ALL = {
         "retained_omitted_variable_bias_profile",
     },
     "transport.advanced": {
+        "binary_nested_markov_pilot",
         "PreparedCatalogInspection",
         "PreparedZEvidencePlan",
         "PreparedZFailureSnapshot",

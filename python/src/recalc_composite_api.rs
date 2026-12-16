@@ -172,6 +172,23 @@ fn conditional_payload(
         Err(cause) => Ok((None, None, Some(serde_json::json!({"code":cause.code,"detail":cause.detail,"stage":"conditional_study_ranking","message":format!("{cause:?}")}).to_string()), false)),
     }
 }
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedConditionalPolicy {
+    policy: antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy,
+}
+
+#[pymethods]
+impl PreparedConditionalPolicy {
+    fn run(&self, session: &PyCompositeSession) -> PyResult<ConditionalPayload> {
+        crate::catch_ffi(|| {
+            conditional_payload(
+                self.policy.run(&session.inner, &crate::execution_api::context(0)),
+                true,
+            )
+        })
+    }
+}
+
 #[pyclass(name = "CompositeSessionHandle", skip_from_py_object)]
 struct PyCompositeSession {
     inner: CompositeSession,
@@ -264,33 +281,27 @@ impl PyCompositeSession {
             }
         })
     }
-    fn rank_conditional_studies(&self, policy_json: &str) -> PyResult<ConditionalPayload> {
-        crate::catch_ffi(|| {
-            use antecedent::analysis::conditional_study_ranking::{
-                ConditionalStudyPolicy, ConditionalStudyRanking,
-            };
-            if policy_json.len() > 256 * 1024 {
-                return Err(invalid(
-                    antecedent::reason::reason_details::conditional_study_ranking::INVALID_POLICY,
-                    "policy exceeds byte bound",
-                ));
-            }
-            let policy: ConditionalStudyPolicy =
-                serde_json::from_str(policy_json).map_err(|_| {
-                    invalid(
-                        antecedent::reason::reason_details::conditional_study_ranking::INVALID_POLICY,
-                        "invalid policy schema",
-                    )
-                })?;
-            conditional_payload(
-                ConditionalStudyRanking::execute_in(
-                    &self.inner,
-                    policy,
-                    &crate::execution_api::context(0),
-                ),
-                true,
+    fn prepare_conditional_studies(
+        &self,
+        policy_json: &str,
+    ) -> PyResult<PreparedConditionalPolicy> {
+        use antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy;
+        if policy_json.len() > 256 * 1024 {
+            return Err(invalid(
+                antecedent::reason::reason_details::conditional_study_ranking::INVALID_POLICY,
+                "policy exceeds byte bound",
+            ));
+        }
+        let policy: ConditionalStudyPolicy = serde_json::from_str(policy_json).map_err(|_| {
+            invalid(
+                antecedent::reason::reason_details::conditional_study_ranking::INVALID_POLICY,
+                "invalid policy schema",
             )
-        })
+        })?;
+        Ok(PreparedConditionalPolicy { policy })
+    }
+    fn rank_conditional_studies(&self, policy_json: &str) -> PyResult<ConditionalPayload> {
+        self.prepare_conditional_studies(policy_json)?.run(self)
     }
     #[pyo3(signature=(artifact,expected_identity=None))]
     fn consume_conditional_studies(
@@ -379,6 +390,7 @@ fn conditional_study_ranking_inspect(
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PreparedConditionalPolicy>()?;
     module.add_class::<PyCompositeSession>()?;
     module.add_function(wrap_pyfunction!(conditional_study_ranking_inspect, module)?)
 }

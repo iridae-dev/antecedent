@@ -22,7 +22,7 @@ from ._scientific import ScientificResult
 from .composition import SupportedDecision, _supported_from_wire
 from .decision import Contract
 from .design import StructuralCandidate, StructuralEntry
-from .errors import CausalTypeError, CausalValueError, StructuredRefusal
+from .errors import CausalCancelledError, CausalTypeError, CausalValueError, StructuredRefusal
 from .execution import Execution
 from .outcomes import Answer, outcome_operation, require_success
 from .program_claims import ProgramBinding
@@ -305,6 +305,21 @@ def _conditional_result(result):
     )
 
 
+@dataclass(frozen=True, slots=True)
+class PreparedConditionalRanking:
+    """Reuse the policy, reading the actual selected action at each execution."""
+
+    _policy: _native.PreparedConditionalPolicy
+    _session: _native.CompositeSessionHandle
+
+    @outcome_operation
+    def run(self, *, execution: Execution | None = None) -> ConditionalStudyRanking:
+        policy = _execution(execution)
+        if policy.cancel is not None and policy.cancel.is_cancelled():
+            raise CausalCancelledError("cancelled before conditional ranking")
+        return _conditional_result(policy._call(self._policy.run, self._session))
+
+
 class CompositeSession:
     """Hold actual issued native state; plan and publish branches as one transaction.
 
@@ -365,6 +380,14 @@ class CompositeSession:
             _supported_from_wire(body["decision"]),
         )
 
+    def prepare_ranking(self, policy: ConditionalStudyPolicy) -> PreparedConditionalRanking:
+        """Bind a policy without freezing a mutable session's source or ranking."""
+        if not isinstance(policy, ConditionalStudyPolicy):
+            raise CausalTypeError("policy must be ConditionalStudyPolicy")
+        return PreparedConditionalRanking(
+            self._handle.prepare_conditional_studies(json.dumps(policy._wire())), self._handle
+        )
+
     @outcome_operation
     def rank_studies(self, policy: ConditionalStudyPolicy) -> ConditionalStudyRanking:
         """Run original structural ranking for the actual unique selected terminal action.
@@ -412,6 +435,7 @@ __all__ = [
     "CompositeRequest",
     "CompositeResult",
     "CompositeSession",
+    "PreparedConditionalRanking",
     "ConditionalStudyPolicy",
     "ConditionalStudyRanking",
     "ConditionalStudyRankingRefusal",

@@ -26,3 +26,32 @@ published Rust counterparts, including every coefficient bit and signed
 zero. They also check invalid input, changed question identity, MSM grid
 and coordinate results, Monte Carlo error and selection-aware diagnostics.
 The timing fixture covers only the normal mean.
+
+## Python
+
+Run [python_retained_calculations.py](python_retained_calculations.py) with
+python/tests on PYTHONPATH. Same optimized facade, Python 3.11. Each cell is
+the median of three process medians in µs. Within a process the order rotates
+over nine groups of 20 calls. Python result conversion is included. The last
+column measures the existing direct API where available. Fresh measures
+binding and immediately calling run on the new handle.
+
+| Input | Bind | Fresh | Run | Existing direct |
+| --- | ---: | ---: | ---: | ---: |
+| Normal mean, 100 | 14.82 | 58.09 | 43.87 | — |
+| Normal mean, 10,000 | 238.35 | 324.26 | 75.76 | — |
+| Sensitivity coordinate | 63.31 | 112.70 | 43.93 | — |
+| Sensitivity grid, 3 points | 64.88 | 146.58 | 73.93 | 96.30 |
+| Sensitivity grid, 101 points | 65.80 | 341.46 | 252.29 | 280.99 |
+| Conditional ranking | 14.97 | 3471.98 | 3453.47 | 3488.11 |
+
+The sensitivity grid includes a tipping calculation. Fresh setup costs more
+than the direct route. Reusing the policy alone barely affects conditional
+ranking, which must read the live sources and seal the ranking every time.
+The timed ranking makes no provider calls. The tests also update the winning
+action and compare exported artifacts with the direct route.
+
+On a cached panel, the regular and diagnostics-enabled entries took 129.10
+and 126.97 µs respectively (three calls per group). This is a parity check.
+Both reused the original fit. No NUTS retry was attempted in the cached
+calls, so the benchmark cannot quantify collecting telemetry during a retry.

@@ -4922,6 +4922,7 @@ def rank_root_causes(
     seed: int = 0,
     threads: int | None = None,
 ) -> list[Contribution]: ...
+
 class PreparedNativeRanking:
     def run(self, threads: int | None = None) -> DesignRanking: ...
 
@@ -5005,9 +5006,13 @@ def preview_design_rank(
     decision: dict[str, Any] | None = None,
     decision_target: str | None = None,
 ) -> str: ...
+
 class PreparedBoundRanking:
     def run(
-        self, *, threads: int | None = None, memory_bytes: int | None = None,
+        self,
+        *,
+        threads: int | None = None,
+        memory_bytes: int | None = None,
         cancel: CancellationToken | None = None,
     ) -> tuple[DesignRanking, str]: ...
 
@@ -6356,6 +6361,14 @@ class PreparedZTransportStage:
         seed: int | None = None,
     ) -> str: ...
     def export(self) -> bytes: ...
+    def prepare_mechanism_sensitivity(
+        self,
+        max_fraction: float,
+        decision_threshold: float | None = None,
+        *,
+        memory_bytes: int | None = None,
+        cancel: CancellationToken | None = None,
+    ) -> PreparedMechanismSensitivity: ...
     def mechanism_sensitivity(
         self,
         max_fraction: float,
@@ -7230,6 +7243,7 @@ def consume_temporal_interval_candidate(
     artifact: bytes,
     expected_identity: str,
 ) -> tuple[NativeTemporalIntervalCandidate | None, str | None]: ...
+
 class NativeCrossWorldPlan:
     def run(self, seed: int) -> tuple[str, bytes]: ...
 
@@ -7552,7 +7566,11 @@ def consume_repair_artifact(
     cancel: CancellationToken | None = None,
 ) -> RepairStage: ...
 
+class PreparedObligations:
+    def run(self) -> list[dict[str, Any]]: ...
+
 class FailureStage:
+    def prepare_obligations(self) -> PreparedObligations: ...
     @property
     def family(self) -> str: ...
     @property
@@ -7589,7 +7607,9 @@ class FailureStage:
     ) -> EvidencePlanStage: ...
 
 class PreparedEvidenceSearch:
-    def run(self, *, memory_bytes: int | None = None, cancel: CancellationToken | None = None) -> EvidencePlanStage: ...
+    def run(
+        self, *, memory_bytes: int | None = None, cancel: CancellationToken | None = None
+    ) -> EvidencePlanStage: ...
 
 class EvidencePlanStage:
     @property
@@ -7634,6 +7654,7 @@ def consume_evidence_plan(
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> EvidencePlanStage: ...
+
 class PreparedStructurePosterior:
     def run(self) -> tuple[list[bool], list[bool] | None]: ...
 
@@ -7656,6 +7677,7 @@ def identify_structure_posterior(
 def sensitivity_confounder_value(
     artifact: SensitivityArtifact, prior_json: str
 ) -> tuple[str | None, str | None]: ...
+
 class PreparedInverseOutcome:
     def run(self, *, cancel: CancellationToken | None = None) -> dict[str, Any]: ...
 
@@ -7866,6 +7888,7 @@ def msm_empirical_strata(
     cancel: Any | None = None,
 ) -> list[tuple[float, float, list[float], list[float], list[float], list[float]]]: ...
 def graph_selection_imputation_interval() -> str: ...
+
 class PreparedGraphSelection:
     def run(self) -> tuple[str | None, str | None]: ...
 
@@ -8786,6 +8809,7 @@ def estimate_with_rank_drop_json(
     threads: int | None = None,
 ) -> str: ...
 def decision_contract_normalize(contract_json: str) -> tuple[str | None, str | None]: ...
+
 class PreparedContractDecision:
     def run(self) -> tuple[str | None, str | None]: ...
 
@@ -8861,6 +8885,7 @@ def preference_claim_source(
 def preference_claim_joint_artifact(
     contract_json: str, claim: NativeResponseClaim
 ) -> tuple[JointDistributionArtifact | None, str | None]: ...
+
 class PreparedTradeoff:
     def run(self, cancel: CancellationToken | None) -> tuple[str | None, str | None]: ...
 
@@ -8957,6 +8982,7 @@ def preference_compile_across_studies(
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> tuple[_CompiledPreferenceDecision | None, str | None]: ...
+
 class PreparedPreferenceLearning:
     def learn(self, cancel: CancellationToken | None) -> tuple[str | None, str | None]: ...
     def accept(
@@ -9102,6 +9128,7 @@ def composition_functional(
     input: DecisionInput,
     weakest_support: str,
 ) -> tuple[str | None, str | None]: ...
+
 class PreparedComposition:
     def run(self) -> tuple[str | None, str | None]: ...
 
@@ -9170,6 +9197,7 @@ def proposal_ranked_candidates(ranking: bytes) -> list[str]: ...
 def admissible_contract_normalize(declaration_json: str) -> tuple[str | None, str | None]: ...
 def export_admissible_contract(declaration_json: str, artifact_id: str) -> bytes: ...
 def load_admissible_contract(data: bytes, expected_identity: str) -> str: ...
+
 class PreparedClaims:
     def run(self) -> tuple[str | None, str | None]: ...
 
@@ -9202,6 +9230,7 @@ def replay_robust_decision(
     claims_json: str,
     sources: list[JointDistributionArtifact | None],
 ) -> tuple[str | None, str | None]: ...
+
 class PreparedIdentifiedSets:
     def run(self) -> tuple[str | None, str | None]: ...
 
@@ -9211,6 +9240,7 @@ def prepare_identified_set_decision(
 def evaluate_identified_set_decision(
     declaration_json: str, utilities_json: str
 ) -> tuple[str | None, str | None]: ...
+
 class PreparedUtilityInterval:
     def run(self) -> tuple[tuple[float, float] | None, str | None]: ...
 
@@ -9394,8 +9424,11 @@ class ScoreResumeHandle:
     ) -> tuple[str | None, str | None]: ...
 
 def signal_request_fingerprint(signal_json: str, candidate_id: str, sample_size: int) -> str: ...
+
 class PreparedValueRanking:
-    def run(self, *, memory_bytes: int | None = None, cancel: CancellationToken | None = None) -> tuple[str | None, bytes | None, str | None]: ...
+    def run(
+        self, *, memory_bytes: int | None = None, cancel: CancellationToken | None = None
+    ) -> tuple[str | None, bytes | None, str | None]: ...
 
 class PreparedStructuralRanking:
     def run(self) -> tuple[str | None, str | None]: ...
@@ -9422,6 +9455,7 @@ def consume_design_ranking(
 ) -> tuple[str | None, str | None]: ...
 def project_winning_design(rows_json: str) -> str: ...
 def rank_structural_designs(candidates_json: str) -> tuple[str | None, str | None]: ...
+
 class PreparedExperiment:
     @property
     def program_identity(self) -> str: ...
@@ -9860,6 +9894,7 @@ def sensitivity_artifact_from_z_joint(
 def sensitivity_contract(
     artifact: SensitivityArtifact, policy: str
 ) -> tuple[str | None, str | None]: ...
+
 class PreparedSurface:
     def run(self) -> tuple[str | None, str | None]: ...
 
@@ -9919,7 +9954,6 @@ class InverseQueryArtifact:
 def inverse_query_baseline(
     points_json: str, target: float, comparison: str, tolerance: float
 ) -> tuple[str | None, str | None]: ...
-
 def prepare_inverse_query_baseline(
     points_json: str, target: float, comparison: str, tolerance: float
 ) -> tuple[PreparedBaseline | None, str | None]: ...
@@ -10489,6 +10523,11 @@ class SourceEvidenceHandle:
     @staticmethod
     def consume(bytes: bytes) -> SourceEvidenceHandle: ...
 
+class PreparedConditionalPolicy:
+    def run(
+        self, session: CompositeSessionHandle
+    ) -> tuple[str | None, bytes | None, str | None, bool]: ...
+
 class CompositeSessionHandle:
     def __init__(self, native: StaticResponseSessionHandle, payload: dict[str, object]) -> None: ...
     def plan(
@@ -10508,6 +10547,7 @@ class CompositeSessionHandle:
         memory_limit_bytes: int | None = None,
         cancel: CancellationToken | None = None,
     ) -> tuple[str | None, bytes | None, str | None]: ...
+    def prepare_conditional_studies(self, policy_json: str) -> PreparedConditionalPolicy: ...
     def rank_conditional_studies(
         self, policy_json: str
     ) -> tuple[str | None, bytes | None, str | None, bool]: ...
@@ -12559,6 +12599,12 @@ def joint_law_check_rows_pairable(inputs_json: str) -> str | None: ...
 def joint_law_column(
     input_id: str, artifact: JointDistributionArtifact, column: int
 ) -> tuple[str | None, str | None]: ...
+
+class PreparedJointPropagation:
+    def run(
+        self, cancel: CancellationToken | None = None
+    ) -> tuple[tuple[bytes, str] | None, str | None]: ...
+
 def joint_law_aligned_functional(
     operation_name: str,
     x_id: str,
@@ -12569,7 +12615,9 @@ def joint_law_aligned_functional(
     y_column: int,
     functional: str,
     cancel: CancellationToken | None = None,
-) -> tuple[tuple[bytes, str] | None, str | None]: ...
+    *,
+    prepare_only: bool = False,
+) -> tuple[tuple[bytes, str] | PreparedJointPropagation | None, str | None]: ...
 def joint_law_aligned_linear(
     operation_name: str,
     a: float,
@@ -12581,7 +12629,9 @@ def joint_law_aligned_linear(
     y: JointDistributionArtifact,
     y_column: int,
     cancel: CancellationToken | None = None,
-) -> tuple[tuple[bytes, str] | None, str | None]: ...
+    *,
+    prepare_only: bool = False,
+) -> tuple[tuple[bytes, str] | PreparedJointPropagation | None, str | None]: ...
 def joint_law_linear_moments(
     operation_name: str,
     inputs_json: str,
@@ -12590,13 +12640,23 @@ def joint_law_linear_moments(
     dependence: str,
     covariance_id: str | None = None,
     cancel: CancellationToken | None = None,
-) -> tuple[tuple[bytes, str] | None, str | None]: ...
+    *,
+    prepare_only: bool = False,
+) -> tuple[tuple[bytes, str] | PreparedJointPropagation | None, str | None]: ...
 def joint_law_mixture(
-    components_json: str, cancel: CancellationToken | None = None
-) -> tuple[tuple[bytes, str] | None, str | None]: ...
+    components_json: str,
+    cancel: CancellationToken | None = None,
+    *,
+    prepare_only: bool = False,
+) -> tuple[tuple[bytes, str] | PreparedJointPropagation | None, str | None]: ...
 def joint_law_mixture_undeclared(
-    ids_json: str, weights: list[float], means: list[float], variances: list[float]
-) -> tuple[tuple[bytes, str] | None, str | None]: ...
+    ids_json: str,
+    weights: list[float],
+    means: list[float],
+    variances: list[float],
+    *,
+    prepare_only: bool = False,
+) -> tuple[tuple[bytes, str] | PreparedJointPropagation | None, str | None]: ...
 def joint_law_envelope(
     operation_name: str,
     query_json: str,
@@ -12607,7 +12667,9 @@ def joint_law_envelope(
     y_evidence: str,
     y_values: list[float],
     cancel: CancellationToken | None = None,
-) -> tuple[tuple[bytes, str] | None, str | None]: ...
+    *,
+    prepare_only: bool = False,
+) -> tuple[tuple[bytes, str] | PreparedJointPropagation | None, str | None]: ...
 def joint_law_correlation_range(
     operation_name: str,
     x_id: str,
@@ -12623,7 +12685,9 @@ def joint_law_correlation_range(
     rho_lo: float,
     rho_hi: float,
     cancel: CancellationToken | None = None,
-) -> tuple[tuple[bytes, str] | None, str | None]: ...
+    *,
+    prepare_only: bool = False,
+) -> tuple[tuple[bytes, str] | PreparedJointPropagation | None, str | None]: ...
 def joint_law_consume(
     artifact: bytes,
     expected_identity: str | None = None,
@@ -12638,7 +12702,9 @@ def joint_law_linear_moments_spread(
     dependence: str,
     covariance_id: str | None = None,
     cancel: CancellationToken | None = None,
-) -> tuple[tuple[bytes, str] | None, str | None]: ...
+    *,
+    prepare_only: bool = False,
+) -> tuple[tuple[bytes, str] | PreparedJointPropagation | None, str | None]: ...
 def joint_law_spread(
     operation_name: str,
     x_id: str,
@@ -12649,7 +12715,9 @@ def joint_law_spread(
     y_column: int,
     functional: str,
     cancel: CancellationToken | None = None,
-) -> tuple[tuple[bytes, str] | None, str | None]: ...
+    *,
+    prepare_only: bool = False,
+) -> tuple[tuple[bytes, str] | PreparedJointPropagation | None, str | None]: ...
 def joint_law_aligned_linear_spread(
     operation_name: str,
     a: float,
@@ -12661,7 +12729,9 @@ def joint_law_aligned_linear_spread(
     y: JointDistributionArtifact,
     y_column: int,
     cancel: CancellationToken | None = None,
-) -> tuple[tuple[bytes, str] | None, str | None]: ...
+    *,
+    prepare_only: bool = False,
+) -> tuple[tuple[bytes, str] | PreparedJointPropagation | None, str | None]: ...
 def joint_law_composed_exceedance(
     operation_name: str,
     x_id: str,
@@ -12675,10 +12745,16 @@ def joint_law_composed_exceedance(
     cutoff: float,
     band_level: float,
     cancel: CancellationToken | None = None,
-) -> tuple[tuple[bytes, str] | None, str | None]: ...
+    *,
+    prepare_only: bool = False,
+) -> tuple[tuple[bytes, str] | PreparedJointPropagation | None, str | None]: ...
 def joint_law_mixture_exceedance(
-    components_json: str, threshold: float, cancel: CancellationToken | None = None
-) -> tuple[tuple[bytes, str] | None, str | None]: ...
+    components_json: str,
+    threshold: float,
+    cancel: CancellationToken | None = None,
+    *,
+    prepare_only: bool = False,
+) -> tuple[tuple[bytes, str] | PreparedJointPropagation | None, str | None]: ...
 def joint_law_transported_spread_aligned(
     source_id: str,
     source: JointDistributionArtifact,
@@ -12691,7 +12767,9 @@ def joint_law_transported_spread_aligned(
     functional_column: int,
     coefficients: list[float],
     cancel: CancellationToken | None = None,
-) -> tuple[tuple[bytes, str] | None, str | None]: ...
+    *,
+    prepare_only: bool = False,
+) -> tuple[tuple[bytes, str] | PreparedJointPropagation | None, str | None]: ...
 def joint_law_check_composed_interval(
     artifact: bytes,
     construction: str,
@@ -12804,6 +12882,7 @@ def compile_decision_for_study(
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> tuple[str | None, str | None]: ...
+
 class PreparedStudyValue:
     def run(
         self, *, memory_bytes: int | None = None, cancel: CancellationToken | None = None
@@ -13565,6 +13644,7 @@ def forward_source_cohort(
 def forward_source_transported(
     response: TransportedResponseHandle, accepts_transported: bool
 ) -> tuple[ForwardSourceHandle | None, str | None]: ...
+
 class PreparedSourcedInverse: ...
 class PreparedScenarios: ...
 
@@ -13586,18 +13666,15 @@ def forward_source_seal_per_action(
 def observational_scenarios_evaluate(
     law: JointDistributionArtifact, query_json: str
 ) -> tuple[ObservationalScenarioHandle | None, str | None]: ...
-
-def run_forward_source_evaluate(
-    plan: PreparedSourcedInverse
-) -> tuple[str | None, str | None]: ...
+def run_forward_source_evaluate(plan: PreparedSourcedInverse) -> tuple[str | None, str | None]: ...
 def run_forward_source_seal(
-    plan: PreparedSourcedInverse
+    plan: PreparedSourcedInverse,
 ) -> tuple[InverseQueryArtifact | None, str | None]: ...
 def run_forward_source_seal_per_action(
-    plan: PreparedSourcedInverse
+    plan: PreparedSourcedInverse,
 ) -> tuple[list[tuple[str, InverseQueryArtifact]] | None, str | None]: ...
 def run_observational_scenarios_evaluate(
-    plan: PreparedScenarios
+    plan: PreparedScenarios,
 ) -> tuple[ObservationalScenarioHandle | None, str | None]: ...
 
 class TransportSceneHandle:
@@ -14466,6 +14543,17 @@ class _PreparedJointPanel:
         max_bytes: int | None = None,
         cancel: CancellationToken | None = None,
     ) -> _JointPanelResult: ...
+    def estimate_with_nuts_diagnostics(
+        self,
+        *,
+        seed: int = 0,
+        threads: int = 1,
+        max_bytes: int | None = None,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[
+        _JointPanelResult,
+        tuple[bool, int, list[tuple[int, _NutsPhase, _NutsPhase, float | None]]] | None,
+    ]: ...
     def retarget(
         self,
         worlds_json: str,
@@ -16695,3 +16783,403 @@ def nested_markov_posterior_step(
     *,
     deliveries: list[tuple[bytes, str]] | None = None,
 ) -> tuple[str | None, bytes | None, NativeMeasuredInference | None, str | None]: ...
+
+class PreparedTransportedDecision:
+    def run(self) -> tuple[str | None, str | None]: ...
+
+class PreparedTransportedPoint:
+    def run(self) -> tuple[str | None, str | None]: ...
+
+class PreparedTransportRange:
+    def run(self) -> tuple[SensitivityArtifact | None, str | None, str | None]: ...
+
+class PreparedMechanismSensitivity:
+    def run(
+        self,
+        *,
+        memory_bytes: int | None = None,
+        cancel: CancellationToken | None = None,
+    ) -> ZTransportSensitivityResult: ...
+
+def prepare_transported_decision(
+    prepared: PreparedAnalysis,
+    declaration_json: str,
+    response: TransportedResponseHandle,
+    demand: str,
+    unsupported: str,
+    weakest_support: str,
+) -> tuple[PreparedTransportedDecision | None, str | None]: ...
+def prepare_transported_point(
+    declaration_json: str,
+    response: TransportedResponseHandle,
+    demand: str,
+    unsupported: str,
+    weakest_support: str,
+) -> tuple[PreparedTransportedPoint | None, str | None]: ...
+def prepare_transport_range(
+    response: TransportedResponseHandle,
+    family: str,
+    bound: float,
+    grid_points: int,
+    reference_json: str,
+    reference_value: float,
+    *,
+    coordinate: int = 0,
+    route: str | None = None,
+) -> tuple[PreparedTransportRange | None, str | None]: ...
+def msm_prepare(
+    strata: list[tuple[float, float, list[float], list[float], list[float], list[float]]],
+    lambda_max: float,
+    grid_points: int | None = None,
+    decision_threshold: float | None = None,
+    tolerance: float | None = None,
+    sampling_composition: str | None = None,
+    memory_bytes: int | None = None,
+    cancel: CancellationToken | None = None,
+) -> PreparedMsm: ...
+
+class PreparedMsm:
+    def run(
+        self, memory_bytes: int | None = None, cancel: CancellationToken | None = None
+    ) -> tuple[str | None, str | None]: ...
+
+def msm_prepare_point(
+    strata: list[tuple[float, float, list[float], list[float], list[float], list[float]]],
+    lambda_value: float,
+    memory_bytes: int | None = None,
+    cancel: CancellationToken | None = None,
+) -> PreparedMsmPoint: ...
+
+class PreparedMsmPoint:
+    def run(
+        self, memory_bytes: int | None = None, cancel: CancellationToken | None = None
+    ) -> tuple[tuple[float, float, float] | None, str | None]: ...
+
+class PreparedCategoricalTreatment:
+    def run(
+        self, *, memory_bytes: int | None = None, cancel: CancellationToken | None = None
+    ) -> tuple[str | None, bytes | None, str | None]: ...
+
+def prepare_categorical_treatment(
+    outcome: NDArray[np.float64] | list[float],
+    adjustment_columns: list[NDArray[np.float64] | list[float]],
+    levels: list[str],
+    declaration_json: str,
+    artifact_id: str,
+    *,
+    sampling_weights: NDArray[np.float64] | list[float] | None = None,
+    cluster: list[int] | None = None,
+    serial_lag: int | None = None,
+) -> PreparedCategoricalTreatment: ...
+
+class PreparedVectorTreatment:
+    def run(self) -> tuple[str | None, bytes | None, str | None]: ...
+
+def prepare_vector_treatment(
+    outcome: NDArray[np.float64] | list[float],
+    adjustment_columns: list[NDArray[np.float64] | list[float]],
+    treatment_columns: list[NDArray[np.float64] | list[float]],
+    declaration_json: str,
+    artifact_id: str,
+) -> PreparedVectorTreatment: ...
+
+class PreparedMultiLevelTreatment:
+    def run(
+        self, *, memory_bytes: int | None = None, cancel: CancellationToken | None = None
+    ) -> str: ...
+
+def prepare_multi_level_treatment(
+    outcome: NDArray[np.float64] | list[float],
+    treatment: NDArray[np.float64] | list[float],
+    adjustment_names: list[str],
+    adjustment_columns: list[NDArray[np.float64] | list[float]],
+    declaration_json: str,
+) -> PreparedMultiLevelTreatment: ...
+
+class PreparedDoseGridFunctional:
+    def run(
+        self,
+        *,
+        threads: int | None = None,
+        max_bytes: int | None = None,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[str | None, bytes | None, str | None]: ...
+
+def prepare_dose_grid_functional(
+    request_json: str,
+    dose: NDArray[np.float64] | list[float],
+    outcome: NDArray[np.float64] | list[float],
+    *,
+    sampling_weights: NDArray[np.float64] | list[float] | None = None,
+    cluster: list[int] | None = None,
+    serial_lag: int | None = None,
+) -> tuple[PreparedDoseGridFunctional | None, str | None]: ...
+
+class PreparedEffectConstancy:
+    def run(self) -> tuple[str | None, bytes | None, str | None]: ...
+
+def prepare_effect_constancy(request_json: str, artifact_id: str) -> PreparedEffectConstancy: ...
+
+class PreparedLatentClassEffects:
+    def run(
+        self, *, memory_limit_bytes: int | None = None, cancel: CancellationToken | None = None
+    ) -> tuple[str | None, bytes | None, str | None]: ...
+
+def prepare_latent_class_effects(
+    outcome: NDArray[np.float64],
+    treatment: NDArray[np.float64],
+    covariates: list[NDArray[np.float64]],
+    covariate_names: list[str],
+    config_json: str,
+    artifact_id: str,
+    *,
+    digest_bound: bool = False,
+) -> PreparedLatentClassEffects: ...
+
+class PreparedNonlinearMediation:
+    def run(self) -> tuple[str | None, bytes | None, str | None]: ...
+
+def prepare_nonlinear_mediation(
+    treatment: NDArray[np.float64],
+    mediator: NDArray[np.float64],
+    outcome: NDArray[np.float64],
+    covariates: list[NDArray[np.float64]],
+    covariate_names: list[str],
+    premises_json: str,
+    config_json: str,
+    artifact_id: str,
+    *,
+    digest_bound: bool = False,
+) -> PreparedNonlinearMediation: ...
+
+class PreparedObservationalSurvivalEffect:
+    def run(
+        self, *, memory_bytes: int | None = None, cancel: CancellationToken | None = None
+    ) -> str: ...
+
+def prepare_observational_survival(
+    duration: NDArray[np.float64] | list[float],
+    event: NDArray[np.float64] | list[float],
+    treatment: NDArray[np.float64] | list[float],
+    adjustment_names: list[str],
+    adjustment_columns: list[NDArray[np.float64] | list[float]],
+    declaration_json: str,
+) -> PreparedObservationalSurvivalEffect: ...
+
+class PreparedTemporalCounterfactual:
+    def run(self) -> tuple[str | None, bytes | None, str | None]: ...
+
+def prepare_temporal_counterfactual(
+    request_json: str, artifact_id: str, *, seed: int = 0
+) -> PreparedTemporalCounterfactual: ...
+
+class PreparedEffectConstancyReview:
+    def run(self) -> str: ...
+
+def prepare_effect_constancy_review(
+    artifact: bytes, identity_json: str, request_json: str
+) -> PreparedEffectConstancyReview: ...
+
+class PreparedPortableSearch:
+    def run(
+        self,
+        *,
+        seed: int = 1,
+        threads: int | None = None,
+        cancel: CancellationToken | None = None,
+        memory_bytes: int | None = None,
+    ) -> tuple[LearnedRpcmciHandle | None, str | None]: ...
+
+def learned_rpcmci_prepare(
+    request: str,
+    *,
+    seed: int = 1,
+    threads: int | None = None,
+    cancel: CancellationToken | None = None,
+    memory_bytes: int | None = None,
+) -> tuple[PreparedPortableSearch | None, str | None]: ...
+
+class PreparedSampleSplit:
+    def run(
+        self, *, threads: int | None = None, cancel: CancellationToken | None = None
+    ) -> tuple[SampleSplitDiscoveryHandle | None, str | None, str | None]: ...
+
+def sample_split_prepare(
+    contract_json: str,
+    names: list[str],
+    columns: list[Any],
+    rule_json: str,
+    *,
+    weights: list[float] | None = None,
+    mask: list[bool] | None = None,
+) -> tuple[PreparedSampleSplit | None, str | None]: ...
+
+class PreparedDiscrepancy:
+    def run(self) -> tuple[str | None, bytes | None, str | None]: ...
+
+def mechanism_discrepancy_prepare(
+    request_json: str, source_ids: list[str], target_ids: list[str], artifact_id: str
+) -> tuple[PreparedDiscrepancy | None, str | None]: ...
+
+class PreparedDistributionSummary:
+    @staticmethod
+    def moments(
+        artifact: JointDistributionArtifact, exceedance: tuple[int, float] | None = None
+    ) -> PreparedDistributionSummary: ...
+    @staticmethod
+    def probability_above(
+        artifact: JointDistributionArtifact, column: int, threshold: float
+    ) -> PreparedDistributionSummary: ...
+    @staticmethod
+    def posterior_interval(
+        artifact: JointDistributionArtifact, column: int, mass: float
+    ) -> PreparedDistributionSummary: ...
+    @staticmethod
+    def loaded_moments(
+        data: bytes, expected_identity_json: str, retained_identity: str | None = None
+    ) -> PreparedDistributionSummary: ...
+    def run(self) -> tuple[float, ...] | float: ...
+
+class CompiledPredictiveAssessment:
+    def run(
+        self,
+        *,
+        ledger: EvidenceLedgerHandle | None = None,
+        seed: int = 0,
+        cancel: CancellationToken | None = None,
+        memory_limit_bytes: int | None = None,
+    ) -> tuple[PredictiveAssessmentHandle | None, str | None]: ...
+
+class CompiledCaseScore:
+    def run(self) -> tuple[float | None, str | None]: ...
+
+class CompiledDistributionDrift:
+    def run(self) -> tuple[str | None, str | None]: ...
+
+def prepare_predictive_assessment(
+    spec_json: str,
+    *,
+    ledger: EvidenceLedgerHandle | None = None,
+    rolling_sources: list[str] | None = None,
+) -> tuple[CompiledPredictiveAssessment | None, str | None]: ...
+def prepare_case_score(
+    kind: str, form: str, law_json: str, outcome_json: str
+) -> CompiledCaseScore: ...
+def prepare_distribution_drift(
+    reference: list[float], comparison: list[float], bins: int
+) -> CompiledDistributionDrift: ...
+
+class CompiledCalibrationDiagnostics:
+    def run(
+        self,
+        *,
+        ledger: EvidenceLedgerHandle | None = None,
+        seed: int = 0,
+        cancel: CancellationToken | None = None,
+        memory_limit_bytes: int | None = None,
+    ) -> tuple[str | None, str | None]: ...
+
+class PreparedExpectedScore:
+    def run(self) -> tuple[float | None, str | None]: ...
+
+class PreparedScoreVariance:
+    def run(self) -> tuple[float | None, str | None]: ...
+
+def prepare_calibration_diagnostics(
+    spec_json: str,
+    *,
+    ledger: EvidenceLedgerHandle | None = None,
+    rolling_sources: list[str] | None = None,
+) -> tuple[CompiledCalibrationDiagnostics | None, str | None]: ...
+def prepare_expected_score(kind: str, law_json: str, truth_json: str) -> PreparedExpectedScore: ...
+def prepare_score_variance(
+    differences: list[float], dependence_json: str
+) -> tuple[PreparedScoreVariance | None, str | None]: ...
+
+_NutsPhase = tuple[int, int, int, int, int, int, float | None, float | None]
+
+class PreparedPosteriorPoint:
+    def run(
+        self,
+    ) -> float | list[float] | tuple[float, float] | tuple[list[float], list[float]]: ...
+
+def posterior_point_prepare(kind: str, inputs: object, scale: float) -> PreparedPosteriorPoint: ...
+
+class PreparedStabilityFrequencies:
+    def run(self) -> StructureStabilityResult: ...
+
+def prepare_stability_frequencies(
+    names: list[str],
+    reference: SelectiveDiscoveryHandle,
+    resamples: list[SelectiveDiscoveryHandle],
+    requested: int,
+) -> PreparedStabilityFrequencies: ...
+
+class RandomizedQuantileResult:
+    @property
+    def tau(self) -> float: ...
+    @property
+    def difference(self) -> float: ...
+    @property
+    def control_quantile(self) -> float: ...
+    @property
+    def treated_quantile(self) -> float: ...
+    @property
+    def densities(self) -> tuple[float, float]: ...
+    @property
+    def influence(self) -> list[float]: ...
+    @property
+    def se(self) -> float: ...
+    @property
+    def interval_95(self) -> tuple[float, float]: ...
+    @property
+    def n_control(self) -> int: ...
+    @property
+    def n_treated(self) -> int: ...
+    @property
+    def thresholds(self) -> list[float]: ...
+
+class PreparedRandomizedQuantile:
+    def run(self) -> RandomizedQuantileResult: ...
+
+def prepare_randomized_quantile_grid(
+    outcome: list[float], treated: list[bool], thresholds: list[float], tau: float
+) -> PreparedRandomizedQuantile: ...
+
+class PreparedNestedMarkovPilot:
+    def run(self) -> str: ...
+
+def prepare_binary_nested_markov_pilot(
+    variables: list[str],
+    directed: list[tuple[int, int]],
+    bidirected: list[tuple[int, int]],
+    regimes: list[tuple[list[int] | None, list[int], list[float]]],
+    max_iterations: int,
+    tolerance: float,
+    refuse_constraint_residual_above: float | None = None,
+) -> PreparedNestedMarkovPilot: ...
+def binary_nested_markov_pilot(
+    variables: list[str],
+    directed: list[tuple[int, int]],
+    bidirected: list[tuple[int, int]],
+    regimes: list[tuple[list[int] | None, list[int], list[float]]],
+    max_iterations: int,
+    tolerance: float,
+    refuse_constraint_residual_above: float | None = None,
+) -> str: ...
+@overload
+def decision_reliability_calculation(
+    request_json: str,
+    seed: int = 0,
+    cancel: CancellationToken | None = None,
+    *,
+    prepare_only: Literal[False] = False,
+) -> tuple[str | None, str | None]: ...
+@overload
+def decision_reliability_calculation(
+    request_json: str,
+    seed: int = 0,
+    cancel: CancellationToken | None = None,
+    *,
+    prepare_only: Literal[True],
+) -> tuple[PreparedReliability | None, str | None]: ...
