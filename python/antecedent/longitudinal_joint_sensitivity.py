@@ -16,6 +16,7 @@ from ._artifact_protocol import (
     container_bytes,
 )
 from ._deprecation import accessor_deprecated
+from ._prepare_compiler import FamilyPreparation as _FamilyPreparation
 from ._refusal import raise_refusal
 from ._unit_support import read_unit_support
 from .errors import CausalValueError, StructuredRefusal
@@ -218,6 +219,8 @@ class CompiledLongitudinalJointSensitivity:
         handle = _checked(policy._call(self._handle.execute, **_controls(policy)))
         return LongitudinalSensitivityResult(handle)
 
+    run = execute
+
 
 @outcome_operation
 def compile_longitudinal_joint_sensitivity(
@@ -272,6 +275,7 @@ def consume_longitudinal_joint_sensitivity(
 
 
 __all__ = [
+    "prepare",
     "CompiledLongitudinalJointSensitivity",
     "LongitudinalSensitivityCorner",
     "LongitudinalSensitivityDecision",
@@ -283,3 +287,6 @@ __all__ = [
     "compile_longitudinal_joint_sensitivity",
     "consume_longitudinal_joint_sensitivity",
 ]
+
+
+prepare = _FamilyPreparation(compile_longitudinal_joint_sensitivity)

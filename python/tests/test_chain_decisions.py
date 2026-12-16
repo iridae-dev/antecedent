@@ -371,3 +371,23 @@ def test_each_decision_compiler_refuses_the_other_reading() -> None:
         require_success(pc.compile_chain_robust_decision(_chain(), _square_contract()))
     assert predictive.value.code == "decision_contract_unsatisfied"
     assert "assumption envelope" in predictive.value.message
+
+
+def test_family_preparation_keeps_program_identity_replay_and_refusals() -> None:
+    from antecedent.errors import CausalTypeError
+
+    chain, contract = _chain(), _square_contract()
+    expected = require_success(pc.compile_chain_decision(chain, contract))
+    plan = pc.prepare(pc.compile_chain_decision, chain, contract)
+    assert plan.program_identity == expected.program_identity
+    reference = require_success(expected.execute(execution=Execution(seed=SEED)))
+    for _ in range(2):
+        result = require_success(plan.run(execution=Execution(seed=SEED)))
+        assert bytes(result.export()) == bytes(reference.export())
+        assert result.method_provenance == reference.method_provenance
+    with pytest.raises(CausalTypeError, match="prepare expects"):
+        pc.prepare(_chain)
+    with pytest.raises(pc.ChainDecisionRefusal) as refused:
+        pc.prepare(pc.compile_chain_decision, _chain("posterior", "posterior"), contract)
+    assert refused.value.code == "decision_contract_unsatisfied"
+    assert refused.value.detail == "chain_decision.refused"

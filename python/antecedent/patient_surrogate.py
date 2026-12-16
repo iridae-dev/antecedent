@@ -14,6 +14,7 @@ from ._artifact_protocol import (
     artifact_export,
     container_bytes,
 )
+from ._prepare_compiler import FamilyPreparation as _FamilyPreparation
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._unit_support import read_unit_support
@@ -24,6 +25,7 @@ from .joint_distribution import ScientificQuantity
 from .outcomes import outcome_operation
 
 __all__ = [
+    "prepare",
     "CompiledPatientSurrogate",
     "ObservedSurrogatePatient",
     "PatientSurrogateDesign",
@@ -215,6 +217,8 @@ class CompiledPatientSurrogate:
         result = _checked(policy._call(self._handle.execute, **_controls(policy)))
         return PatientSurrogateResult(result, self.program_identity)
 
+    run = execute
+
     @artifact_export
     def export(
         self, artifact_id: str = "patient-surrogate", *, execution: Execution | None = None
@@ -298,3 +302,6 @@ def consume_patient_surrogate(
         )
     )
     return PatientSurrogateResult(result, expected_program)
+
+
+prepare = _FamilyPreparation(compile_patient_surrogate)

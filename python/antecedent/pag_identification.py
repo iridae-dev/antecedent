@@ -15,6 +15,7 @@ from ._artifact_protocol import (
     artifact_export,
     container_bytes,
 )
+from ._prepare_compiler import FamilyPreparation as _FamilyPreparation
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._unit_support import read_unit_support
@@ -24,6 +25,7 @@ from .execution import Execution, native_controls, resolve_execution
 from .outcomes import outcome_operation
 
 __all__ = [
+    "prepare",
     "CompiledPagIdentification",
     "DirectPagResult",
     "PagExactDistribution",
@@ -186,6 +188,8 @@ class CompiledPagIdentification:
         )
         return DirectPagResult(result, self.program_identity)
 
+    run = execute
+
 
 @outcome_operation
 def compile_pag_identification(
@@ -260,3 +264,6 @@ def consume_pag_identification(
         )
     )
     return DirectPagResult(result, expected_program)
+
+
+prepare = _FamilyPreparation(compile_pag_identification)

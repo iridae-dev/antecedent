@@ -71,6 +71,7 @@ from ._artifact_protocol import (
     container_bytes,
 )
 from ._float_bits import float_bits as _bits
+from ._prepare_compiler import FamilyPreparation as _FamilyPreparation
 from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
 from ._validate import finite_float_protocol as _real
@@ -85,6 +86,7 @@ if TYPE_CHECKING:
     from .transported_response import TransportedResponse
 
 __all__ = [
+    "prepare",
     "ChainSource",
     "ChainStage",
     "ChainLaw",
@@ -1603,6 +1605,8 @@ class CompiledChainDecision:
         run = _decided(policy._call(self._handle.execute, **_controls(policy)))
         return _decision_of(run, replayed=False)
 
+    run = execute
+
     def __repr__(self) -> str:
         return f"CompiledChainDecision(program_identity={self.program_identity[:12]!r})"
 
@@ -1873,6 +1877,8 @@ class CompiledChainRobustDecision:
         run = _decided(policy._call(self._handle.execute, **_controls(policy)))
         return _robust_of(run, replayed=False)
 
+    run = execute
+
     def __repr__(self) -> str:
         return f"CompiledChainRobustDecision(program_identity={self.program_identity[:12]!r})"
 
@@ -1946,3 +1952,6 @@ def consume_chain_robust_decision(
         )
     )
     return _robust_of(run, replayed=True)
+
+
+prepare = _FamilyPreparation(compile_chain_decision, compile_chain_robust_decision)

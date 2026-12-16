@@ -106,6 +106,7 @@ from ._artifact_protocol import (
 )
 from ._defaults import METHOD
 from ._mean_binding import bind_mean_reading
+from ._prepare_compiler import FamilyPreparation as _FamilyPreparation
 from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
 from ._validate import count as _shared_count
@@ -118,6 +119,7 @@ from .measurement import Measurement, measurement_of
 from .outcomes import Answer, outcome_operation
 
 __all__ = [
+    "prepare",
     "AnalysisBinding",
     "DifferentialErrorDeclaration",
     "InvarianceDeclaration",
@@ -2101,6 +2103,8 @@ class CompiledPooledDifferentialTransport:
             _measurement=section.measurement,
         )
 
+    run = execute
+
 
 def compile_pooled_differential_transport(
     sources: Sequence[PopulationValidationCounts],
@@ -2128,3 +2132,6 @@ def compile_pooled_differential_transport(
         draws=_count(draws, "draws"),
     )
     return CompiledPooledDifferentialTransport(native)
+
+
+prepare = _FamilyPreparation(compile_pooled_differential_transport)

@@ -60,6 +60,7 @@ def inventory():
                 continue
             compilers.append((path, symbol, sorted(bindings.get(symbol, []))))
     python = []
+    families_with_compilers = {}
     for p in sorted(PYTHON.rglob("*.py")):
         for node in ast.parse(p.read_text()).body:
             if isinstance(node, ast.ClassDef):
@@ -68,12 +69,38 @@ def inventory():
                     for m in node.body
                     if isinstance(m, ast.FunctionDef) and not m.name.startswith("_")
                 ]
+                for member in node.body:
+                    if (
+                        isinstance(member, ast.Assign)
+                        and isinstance(member.value, ast.Name)
+                        and member.value.id == "execute"
+                    ):
+                        methods.extend(
+                            target.id
+                            for target in member.targets
+                            if isinstance(target, ast.Name) and target.id == "run"
+                        )
                 if (
                     node.name.startswith(("Prepared", "Compiled"))
                     or "prepare" in methods
                     or "compile" in methods
                 ):
                     python.append((str(p.relative_to(ROOT)), node.name, methods))
+            elif (
+                isinstance(node, ast.Assign)
+                and any(
+                    isinstance(target, ast.Name) and target.id == "prepare"
+                    for target in node.targets
+                )
+                and isinstance(node.value, ast.Call)
+                and isinstance(node.value.func, ast.Name)
+                and node.value.func.id == "_FamilyPreparation"
+            ):
+                path = str(p.relative_to(ROOT))
+                families_with_compilers[path] = [
+                    ast.unparse(arg) for arg in node.value.args
+                ]
+                python.append((path, "prepare", []))
             elif isinstance(node, ast.FunctionDef) and node.name.startswith(
                 ("prepare", "compile")
             ):
@@ -85,6 +112,7 @@ def inventory():
         "rust_compile_or_prepare_methods": generic,
         "named_rust_compilers_and_possible_bindings": compilers,
         "python_preparation_entries": python,
+        "python_family_compilers": families_with_compilers,
     }
 
 

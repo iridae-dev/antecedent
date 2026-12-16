@@ -50,6 +50,7 @@ from ._artifact_protocol import (
 from ._cyclic_typed import _limits, _with_execution
 from ._deprecation import fields_deprecated
 from ._freeze import freeze
+from ._prepare_compiler import FamilyPreparation as _FamilyPreparation
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from .decision import ActionOutcome, ConstraintExclusion, Contract, Verdict
@@ -64,6 +65,7 @@ if TYPE_CHECKING:
     from .evidence_ledger import EvidenceLedger
 
 __all__ = [
+    "prepare",
     "BundleDependency",
     "BundleRecomputationReceipt",
     "CompiledBundleRecomputation",
@@ -724,6 +726,8 @@ class CompiledCyclicDecision:
         native = self._native.execute(**_limits(execution))
         return CyclicDecisionResult._from_native(native, execution)
 
+    run = execute
+
 
 @_with_execution
 def compile_action_world_decision(
@@ -1030,6 +1034,8 @@ class CompiledBundleRecomputation:
         native = self._native.execute(**_limits(execution))
         return BundleRecomputationReceipt._from_native(native, execution)
 
+    run = execute
+
 
 @_with_execution
 def add_posterior_fit(
@@ -1211,3 +1217,11 @@ def consume_bundle_refitting(
     if wire is None:  # pragma: no cover - the native contract
         raise CausalValueError("the native consumer returned neither a result nor a refusal")
     return ConsumedBundle(json.loads(wire))
+
+
+prepare = _FamilyPreparation(
+    compile_action_world_decision,
+    compile_posterior_decision,
+    compile_component_decision,
+    compile_bundle_recomputation,
+)

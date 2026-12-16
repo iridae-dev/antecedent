@@ -118,6 +118,7 @@ from ._artifact_protocol import (
 from ._deprecation import fields_deprecated
 from ._freeze import thaw
 from ._mean_binding import bind_mean_reading
+from ._prepare_compiler import FamilyPreparation as _FamilyPreparation
 from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
 from ._validate import count as _count
@@ -128,6 +129,7 @@ from .measurement_models import MeasurementModel
 from .outcomes import Answer, Outcome, outcome_operation
 
 __all__ = [
+    "prepare",
     "finite_joint_decision",
     "consume_finite_joint_decision",
     "joint_participant_decision",
@@ -2448,6 +2450,8 @@ class CompiledSamplingBridge:
         )
         return _distribution(json.loads(handle.summary_json()), handle)
 
+    run = execute
+
 
 @dataclass(frozen=True, slots=True, eq=False)
 class PreparedDistributionBridge:
@@ -2851,6 +2855,8 @@ class CompiledBridgeImage:
             _unwrap(controls._call(self._handle.execute, **_image_controls(controls)))
         )
 
+    run = execute
+
     @artifact_export
     def export(
         self, *, artifact_id: str = "bridge-image", execution: Execution | None = None
@@ -3026,3 +3032,11 @@ def compile_trial_bridge_confidence_interval(
         )
     )
     return CompiledBridgeImage(handle, controls)
+
+
+prepare = _FamilyPreparation(
+    compile_identified_set_image,
+    compile_joint_outcome_image,
+    compile_posterior_bridge_interval,
+    compile_trial_bridge_confidence_interval,
+)

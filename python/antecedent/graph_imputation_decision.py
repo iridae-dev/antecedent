@@ -48,6 +48,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
 
 from . import _retained
+from ._prepare_compiler import FamilyPreparation as _FamilyPreparation
 from ._refusal import raise_refusal
 from .decision import ActionOutcome, ConstraintExclusion, Contract, Verdict
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
@@ -366,6 +367,8 @@ class CompiledGraphImputationDecision:
             raise CausalValueError("the native decision returned neither a result nor a refusal")
         return _result(text)
 
+    run = execute
+
     def export(
         self, *, artifact_id: str = "graph-imputation-decision"
     ) -> GraphImputationDecisionArtifact:
@@ -592,6 +595,8 @@ class CompiledGraphImputationTransportBundle:
             raise CausalValueError("the native bundle returned neither a receipt nor a refusal")
         return _receipt(text)
 
+    run = execute
+
     def export(self) -> GraphImputationTransportBundleArtifact:
         """Replay the last receipt and seal the bundle with it.
 
@@ -740,6 +745,7 @@ def consume_graph_imputation_fit_bundle(
 
 
 __all__ = [
+    "prepare",
     "BundleDependency",
     "CompiledGraphImputationDecision",
     "CompiledGraphImputationTransportBundle",
@@ -759,3 +765,8 @@ __all__ = [
     "consume_graph_imputation_fit_bundle",
     "consume_graph_imputation_transport_bundle",
 ]
+
+
+prepare = _FamilyPreparation(
+    compile_graph_imputation_decision, compile_graph_imputation_transport_bundle
+)

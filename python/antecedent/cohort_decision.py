@@ -75,6 +75,7 @@ from ._native import transport_cohort_effect_compiled as _transport
 from ._native import transport_cohort_effect_verify as _transport_verify
 from ._native import transported_cohort_refusal as _transported_refusal
 from ._native import validate_cohort_binding as _validate
+from ._prepare_compiler import FamilyPreparation as _FamilyPreparation
 from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
 from ._unit_support import read_unit_support
@@ -92,6 +93,7 @@ if TYPE_CHECKING:
     from .inverse_query import MeanClaim
 
 __all__ = [
+    "prepare",
     "CohortBinding",
     "CohortDecisionRefusal",
     "CohortDecisionSource",
@@ -838,6 +840,8 @@ class CompiledNativeCohortFit:
         summary, artifact, identity = payload
         return NativeCohortFitRun(_read_native_fit(summary, artifact, self._payload), identity)
 
+    run = execute
+
 
 @outcome_operation
 def compile_native_cohort_fit(
@@ -1290,3 +1294,6 @@ def transport_cohort_effect(
         _decision=_source_of(decision, artifact),
         _retained=(model_bytes, claim, source_population, cohort, shift),
     )
+
+
+prepare = _FamilyPreparation(compile_native_cohort_fit)

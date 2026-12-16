@@ -55,3 +55,20 @@ derivation and sequential policy reliability. Each run returns a fresh
 outcome. `composition_bundle.prepare` accepts the supported bundle compilers,
 including sequential reliability replay. Preparation requires successful
 admission. Repeated runs retain the checked inputs and repeat execution.
+
+### Families with explicit compilers
+
+When a module has multiple compilers, pass the desired compiler as the first
+argument. For example, with `from antecedent import propagation_chain as pc`,
+use `plan = pc.prepare(pc.compile_chain_decision, chain, contract)` and
+`result = plan.run(execution=execution)`. Preparation raises the original
+refusal on failure. Call the explicit compiler to inspect an admission
+outcome directly. The plan retains the existing inspection methods, and
+`run` and `execute` are the same method, including their outcome behavior.
+
+The `python_family_compilers` inventory lists 21 supported compiler functions
+in scientific bridges, graph imputation decisions, measurement models,
+propagation chains, patient surrogates, intervention schedules, cohort
+decisions, longitudinal sensitivity, cyclic decisions, PAG identification
+and bridge transport decisions. Only the listed entry points are admitted.
+Functions that also execute a plan are excluded.

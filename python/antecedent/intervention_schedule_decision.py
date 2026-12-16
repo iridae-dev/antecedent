@@ -15,6 +15,7 @@ from ._artifact_protocol import (
     container_bytes,
 )
 from ._deprecation import fields_deprecated
+from ._prepare_compiler import FamilyPreparation as _FamilyPreparation
 from ._refusal import raise_refusal
 from ._unit_support import read_unit_support
 from .composition_bundle import ConsumedBundle
@@ -24,6 +25,7 @@ from .measurement import Measurement, measurement_of
 from .outcomes import outcome_operation, require_success
 
 __all__ = [
+    "prepare",
     "CompiledIntegratedScheduleDecision",
     "IntegratedScheduleBundle",
     "IntegratedScheduleDecision",
@@ -232,6 +234,8 @@ class CompiledIntegratedScheduleDecision:
             data, identity, _read_decision(encoded), self.plan_view(), self.child_program_identities
         )
 
+    run = execute
+
 
 @outcome_operation
 def compile_integrated_schedule_decision(
@@ -309,3 +313,6 @@ def consume_schedule_decision_bundle(
         )
     )
     return _read_decision(encoded)
+
+
+prepare = _FamilyPreparation(compile_integrated_schedule_decision)

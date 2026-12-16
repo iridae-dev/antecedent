@@ -55,6 +55,7 @@ from typing import Any, Literal, TypeVar, cast
 from . import _native, _retained
 from ._artifact_protocol import ArtifactExpectation, ExportedArtifact, container_bytes
 from ._deprecation import fields_deprecated
+from ._prepare_compiler import FamilyPreparation as _FamilyPreparation
 from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
 from ._unit_support import read_unit_support
@@ -69,6 +70,7 @@ from .outcomes import require_success
 from .scientific_bridge import BridgeContract, TransportabilityPremise, TrialFit, TrialLevelMapping
 
 __all__ = [
+    "prepare",
     "BridgeBundleRecomputation",
     "BridgeDiscrepancy",
     "BridgeTransportDecision",
@@ -310,6 +312,8 @@ class CompiledPremiseAssessment:
         execution = resolve_execution(execution)
         native = _unwrap(execution._call(self._handle.execute, **_controls(execution)))
         return _assessment(json.loads(native.summary_json()), _Run(native, execution))
+
+    run = execute
 
 
 def compile_premise_assessment(
@@ -761,6 +765,8 @@ class CompiledBridgeTransportDecision:
         native = _unwrap(execution._call(self._handle.execute, **_controls(execution)))
         return _decision_result(json.loads(native.summary_json()), _Run(native, execution))
 
+    run = execute
+
 
 def compile_bridge_transport_decision(
     contract: BridgeContract,
@@ -980,6 +986,8 @@ class CompiledBridgeBundleRecomputation:
         native = _unwrap(execution._call(self._handle.execute, **_controls(execution)))
         return _receipt(json.loads(native.summary_json()), _Run(native, execution))
 
+    run = execute
+
 
 def compile_bridge_bundle_recomputation(
     bundle: Bundle,
@@ -1064,3 +1072,10 @@ def consume_bridge_bundle_recomputation(
     result = _receipt(json.loads(body))
     object.__setattr__(result, "_artifact_bytes", raw)
     return result
+
+
+prepare = _FamilyPreparation(
+    compile_premise_assessment,
+    compile_bridge_transport_decision,
+    compile_bridge_bundle_recomputation,
+)

@@ -756,3 +756,14 @@ The focused build reused cached optimized dependencies.
 Held-out evaluation benefits most from retaining the checked inputs. Refits,
 rollouts and bundle replay still run each time. Differences near 1× should be
 treated as neutral.
+
+### Prepared chain decisions
+
+With the optimized binding and `python/tests` on PYTHONPATH, run
+`python benchmarks/performance/workflow_hotspots/python_chain_preparation.py`.
+Medians of 60 rotating triples at one thread were 695.4 µs for compilation
+plus execution, 523.0 µs for retained `execute`, and 547.9 µs for retained
+`run`. All 180 exports matched outside the timed regions. The 1.27× ratio
+against fresh execution reflects reuse already possible with the compiler.
+Both retained names refer to the same method. The spread between them is
+measurement noise during concurrent work.
