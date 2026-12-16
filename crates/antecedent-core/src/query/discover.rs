@@ -924,21 +924,30 @@ mod numeric_option_regressions {
                             soft_tier_log_penalty: None,
                         };
                         let expected = if duplicate {
-                            Err("duplicate edge")
+                            Err(QueryError::InvalidDiscover(DiscoverFault::StructurePrior))
                         } else {
                             Ok((first.to_bits(), second.to_bits()))
                         };
-                        cases.push((prior, expected));
+                        let query = DiscoverQuery::new(
+                            [a, b, c],
+                            DiscoveryMethod::ExactDagPosterior { prior: Some(prior) },
+                            SearchBounds {
+                                alpha: 0.05,
+                                max_cond_size: 2,
+                                max_lag: 0,
+                                schedule: None,
+                                configuration: [0; 32],
+                            },
+                        );
+                        cases.push((query, expected));
                     }
                 }
             }
         }
-        crate::identity_collection_laws::compare_admission_cases(&cases, |prior| {
-            if !prior.is_valid_over(&[a, b, c]) {
-                return Err("duplicate edge");
-            }
+        crate::identity_collection_laws::compare_admission_cases(&cases, |query| {
+            query.validate()?;
             let mut writer = CanonicalWriter::new("edge.prior.test");
-            prior.encode(&mut writer);
+            query.encode(&mut writer);
             Ok(writer.finish())
         });
     }
