@@ -201,8 +201,13 @@ fn pearson_floored(x: &[f64], y: &[f64], floors: Option<(f64, f64)>) -> Option<f
     // that cannot be represented at the original offset.
     if floors.is_none() {
         let translate = |v: &[f64], mean: f64, css: f64| {
-            (mean.is_finite() && css.is_finite() && mean.abs() * 2f64.powi(-40) > (css / nf).sqrt())
-                .then(|| v.iter().map(|value| value - v[0]).collect::<Vec<_>>())
+            // A zero origin cannot improve centering. If the squares
+            // underflow, fall through to scaling instead of recurring forever.
+            (v[0] != 0.0
+                && mean.is_finite()
+                && css.is_finite()
+                && mean.abs() * 2f64.powi(-40) > (css / nf).sqrt())
+            .then(|| v.iter().map(|value| value - v[0]).collect::<Vec<_>>())
         };
         let xs = translate(x, mx, cxx);
         let ys = translate(y, my, cyy);
@@ -975,6 +980,15 @@ mod tests {
     use antecedent_core::ToleranceClass;
 
     use super::*;
+
+    #[test]
+    fn underflow_after_translation_reaches_rescaling() {
+        let y = [0.0, 1.0, 2.0, 3.0];
+        for origin in [0.0, 1e-200] {
+            let x = y.map(|v| origin + v * 1e-200);
+            assert!((pearson(&x, &y).unwrap() - 1.0).abs() < 1e-14);
+        }
+    }
 
     #[test]
     fn extreme_scales_keep_pearson_and_partial_correlation_defined() {
