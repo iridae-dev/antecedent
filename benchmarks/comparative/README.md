@@ -2,6 +2,17 @@
 
 [Headline results for optimized 3.2.0](report.md) · [Raw timings](report.json)
 
+The 3.2.0 comparison covers 14 workloads at 1,000 and 10,000 rows. The table counts workloads where Antecedent was faster than the external baseline, using the median of 120 paired timing ratios per workload.
+
+| Execution path | 1,000 rows | 10,000 rows |
+| --- | ---: | ---: |
+| Fresh Python | 11 of 14 | 11 of 14 |
+| Fresh Rust | 12 of 14 | 12 of 14 |
+| Prepared Python | 9 of 12 | 9 of 12 |
+| Prepared Rust | 12 of 12 | 12 of 12 |
+
+Prepared runs reuse the same inputs and can reuse intermediate results. Conformal prediction and posterior inference were timed only as standalone calls. The NumPy mediation and statsmodels adjustment references perform narrower regression calculations. These timings come from optimized development builds on macOS arm64.
+
 Each headline cell shows median milliseconds followed by speed relative to the
 external baseline in parentheses. Lower times and higher multiples are faster.
 ✅ marks the lowest median time in each row.

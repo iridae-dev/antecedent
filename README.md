@@ -126,6 +126,21 @@ This gives you a way to inspect the basis and limits of an answer, not proof tha
 
 [How Antecedent checks its scientific methods](docs/guides/scientific-verification.md) explains the complete program and follows real verification examples. The [support matrix](docs/support-matrix.md) describes supported combinations, and [reading a result](docs/start/reading-a-result.md) shows where to find the evidence in an analysis.
 
+## Comparative benchmarks
+
+The 3.2.0 comparison covers 14 workloads at 1,000 and 10,000 rows. The table counts workloads where Antecedent was faster than the external baseline, using the median of 120 paired timing ratios per workload.
+
+| Execution path | 1,000 rows | 10,000 rows |
+| --- | ---: | ---: |
+| Fresh Python | 11 of 14 | 11 of 14 |
+| Fresh Rust | 12 of 14 | 12 of 14 |
+| Prepared Python | 9 of 12 | 9 of 12 |
+| Prepared Rust | 12 of 12 | 12 of 12 |
+
+Prepared runs reuse the same inputs and can reuse intermediate results. Conformal prediction and posterior inference were timed only as standalone calls. The NumPy mediation and statsmodels adjustment references perform narrower regression calculations. These timings come from optimized development builds on macOS arm64.
+
+[Results by workload](benchmarks/comparative/report.md) · [Methodology and reproduction](benchmarks/comparative/README.md) · [Raw timings](benchmarks/comparative/report.json)
+
 ## Release, migration and contribution
 
 - [Release notes for 3.1.0](docs/release-notes/v3.1.0.md) describe what is new. [Release notes for 3.0.0](docs/release-notes/v3.0.0.md) describe what changed in the 3.0 claims.
