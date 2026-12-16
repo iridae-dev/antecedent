@@ -49,8 +49,9 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-108 names in 10 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+122 names in 11 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
+- [`antecedent.attrition_bounds`](#antecedentattrition_bounds): Extreme-value bounds for the ATE of a randomized experiment with missing outcomes.
 - [`antecedent.mnar_sensitivity`](#antecedentmnar_sensitivity): Missing-not-at-random (MNAR) sensitivity of a two-arm mean contrast.
 - [`antecedent.mnar_fixed_shift`](#antecedentmnar_fixed_shift): Compiler-retained declared-shift MNAR candidate with a coverage-supported interval.
 - [`antecedent.msm_sensitivity`](#antecedentmsm_sensitivity): Marginal sensitivity model (MSM) bounds, tipping point and sensitivity artifact.
@@ -61,6 +62,17 @@ The names you reach for first, in the order you use them. A name is written as y
 - [`antecedent.sampling_assumption_union`](#antecedentsampling_assumption_union): Whole-chain bootstrap union of an assumption envelope.
 - [`antecedent.mechanism_discrepancy`](#antecedentmechanism_discrepancy): Source-target mechanism discrepancy diagnostic.
 - [`antecedent.scenario_invariance`](#antecedentscenario_invariance): Selection differences and invariances behind each transport-scenario answer.
+
+### `antecedent.attrition_bounds`
+
+Extreme-value bounds for the ATE of a randomized experiment with missing outcomes.
+
+| Name | Signature | Purpose |
+| --- | --- | --- |
+| <a href="../../python/antecedent/attrition_bounds.html#randomized_attrition_bounds"><code>randomized_attrition_bounds</code></a> | <code>(assignment, outcome, *, outcome_support, level=None) -&gt; AttritionBounds</code> | Bound the full-population ATE under binary randomized assignment. |
+| <a href="../../python/antecedent/attrition_bounds.html#AttritionBounds"><code>AttritionBounds</code></a> | <code>(identified_set: AttritionIdentifiedSet, arm_sizes: tuple[int, int], arm_observed: tuple[int, int], ...)</code> | Extreme-value bounds, counts by arm, and optional sampling inference. |
+| <a href="../../python/antecedent/attrition_bounds.html#AttritionConfidenceInterval"><code>AttritionConfidenceInterval</code></a> | <code>(lower: float, upper: float, level: float, method: str = 'hoeffding_union_bound')</code> | Finite-sample confidence interval for the entire population identified set. |
+| <a href="../../python/antecedent/attrition_bounds.html#AttritionIdentifiedSet"><code>AttritionIdentifiedSet</code></a> | <code>(lower: float, upper: float)</code> | Plug-in lower and upper endpoints of the population identified set. |
 
 ### `antecedent.mnar_sensitivity`
 
@@ -130,8 +142,12 @@ Validation: discovery stability, target-native refutation and sensitivity ranges
 | Name | Signature | Purpose |
 | --- | --- | --- |
 | <a href="../../python/antecedent/validation.html#refute_target"><code>refute_target</code></a> | <code>(source, *, checks=None, execution=None) -&gt; TargetRefutation</code> | Explicitly refit a study's complete target under declared perturbations. |
+| <a href="../../python/antecedent/validation.html#retained_omitted_variable_bias_profile"><code>retained_omitted_variable_bias_profile</code></a> | <code>(source, *, treatment_grid, outcome_grid, benchmark_groups=None, multipliers=((1.0, 1.0),), alpha=0.05, execution=None)</code> | Profile a prepared linear ATE on its original observations and adjustment set. |
 | <a href="../../python/antecedent/validation.html#amplify"><code>amplify</code></a> | <code>(gamma: float, lam: float) -&gt; float &#124; None</code> | Return the outcome effect an unobserved covariate needs to produce bias <code>gamma</code>. |
+| <a href="../../python/antecedent/validation.html#local_prior_sensitivity"><code>local_prior_sensitivity</code></a> | <code>(source, variance_multipliers, *, execution=None) -&gt; LocalPriorSensitivity</code> | Vary the resolved coefficient-prior variances of a checked conjugate Gaussian ATE. |
 | <a href="../../python/antecedent/validation.html#matched_design_sensitivity"><code>matched_design_sensitivity</code></a> | <code>(differences=None, *, sets=None, labels=None, score='aligned_ranks', gammas=None, alpha=0.05, ...)</code> | Rosenbaum hidden-bias bounds of a matched design you supply, through a compiled program. |
+| <a href="../../python/antecedent/validation.html#omitted_variable_bias_contour"><code>omitted_variable_bias_contour</code></a> | <code>(estimate, standard_error, dof, *, treatment_grid, outcome_grid, alpha=0.05) -&gt; OvbContour</code> | Evaluate an OLS summary over two ascending partial-R² axes. |
+| <a href="../../python/antecedent/validation.html#omitted_variable_bias_profile"><code>omitted_variable_bias_profile</code></a> | <code>(data, *, outcome, treatment, covariates, treatment_grid, outcome_grid, benchmark_groups=None, ...)</code> | Fit unweighted OLS on complete data and benchmark named covariate groups. |
 | <a href="../../python/antecedent/validation.html#sensitivity_range"><code>sensitivity_range</code></a> | <code>(source, analysis, *, q=1.0, alpha=0.05, r2yz_extreme=1.0, kd=1.0, ky=None, component='indirect', path='indirect', ...)</code> | One sensitivity analysis of a prepared study's own compiled result. |
 | <a href="../../python/antecedent/validation.html#sensitivity_vector_range"><code>sensitivity_vector_range</code></a> | <code>(sources, analysis, *, q=1.0, alpha=0.05, r2yz_extreme=1.0, component='indirect', path='indirect', execution=None)</code> | Return one sensitivity analysis of several prepared studies as a vector target. |
 | <a href="../../python/antecedent/validation.html#supplied_evalue"><code>supplied_evalue</code></a> | <code>(estimate, *, lower=None, upper=None, standard_error=None, scale='risk_ratio', target_source=None, execution=None)</code> | E-values of an effect estimate computed outside the library, through a compiled program. |
@@ -149,6 +165,12 @@ Validation: discovery stability, target-native refutation and sensitivity ranges
 | <a href="../../python/antecedent/validation.html#target_refutation_plan"><code>target_refutation_plan</code></a> | <code>(family: str, *, temporal: bool = False, bayesian: bool = False, suite: str = 'full') -&gt; tuple[str, ...]</code> | The target-native refuter catalogue of a target family in one quadrant. |
 | <a href="../../python/antecedent/validation.html#validator"><code>validator</code></a> | <code>(*, name: str) -&gt; Callable[[Callable[..., dict[str, Any]]], _DeclaredValidator]</code> | Name a caller-defined effect validator. |
 | <a href="../../python/antecedent/validation.html#AssumptionRange"><code>AssumptionRange</code></a> | <code>(target: RefutationTarget, assumption: str, statement: str, parameter: str, null_parameter: float, ...)</code> | A sensitivity analysis as an assumption range tied to its target. |
+| <a href="../../python/antecedent/validation.html#OvbBenchmark"><code>OvbBenchmark</code></a> | <code>(name: str, observed_treatment_r2: float, observed_outcome_r2: float, kd: float, ky: float, point: OvbPoint)</code> | Joint observed partial R²s and the adjusted effect at one bound. |
+| <a href="../../python/antecedent/validation.html#OvbContour"><code>OvbContour</code></a> | <code>(alpha: float, treatment_grid: tuple[float, ...], outcome_grid: tuple[float, ...], points: tuple[OvbPoint, ...])</code> | Pointwise adjustments, ordered by treatment strength, then outcome strength. |
+| <a href="../../python/antecedent/validation.html#OvbPoint"><code>OvbPoint</code></a> | <code>(r2dz: float, r2yz: float, adjusted_estimate: float, adjusted_standard_error: float, adjusted_t: float &#124; None, ...)</code> | Adjustment at a single pair of hypothetical confounding strengths. |
+| <a href="../../python/antecedent/validation.html#OvbProfile"><code>OvbProfile</code></a> | <code>(estimate: float, standard_error: float, dof: float, contour: OvbContour, benchmarks: tuple[OvbBenchmark, ...], ...)</code> | Unweighted OLS summary, grouped benchmarks, and the full two-axis contour. |
+| <a href="../../python/antecedent/validation.html#LocalPriorSensitivity"><code>LocalPriorSensitivity</code></a> | <code>(target: RefutationTarget, points: tuple[LocalPriorSensitivityPoint, ...])</code> | Prior-posterior comparisons bound to the prepared study's causal target. |
+| <a href="../../python/antecedent/validation.html#LocalPriorSensitivityPoint"><code>LocalPriorSensitivityPoint</code></a> | <code>(multiplier: float, mean: float, lower: float, upper: float, method: Literal['base', 'reweighted', 'refit'], ...)</code> | Posterior effect summary at one coefficient-prior variance multiplier. |
 | <a href="../../python/antecedent/validation.html#RangePoint"><code>RangePoint</code></a> | <code>(parameter: float &#124; None, target: float &#124; None, test: float &#124; None)</code> | One probed value of a sensitivity parameter and the target (or its test) there. |
 | <a href="../../python/antecedent/validation.html#RefutationTarget"><code>RefutationTarget</code></a> | <code>(family: str, quadrant: str, labels: tuple[str, ...], identity: str, source: str)</code> | The quantity a refutation or a sensitivity range speaks to. |
 | <a href="../../python/antecedent/validation.html#RefuterRefusal"><code>RefuterRefusal</code></a> | <code>(refuter: str, reason: str, next_attempt: str)</code> | A target-native refuter a route could not run, with the next attempt. |

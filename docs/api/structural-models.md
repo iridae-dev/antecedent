@@ -57,7 +57,7 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-316 names in 18 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+317 names in 18 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
 - [`antecedent.gcm`](#antecedentgcm): Graphical causal models fitted on a discovered structure, and attribution on them.
 - [`antecedent.model`](#antecedentmodel): Interventional sampling helpers, plus one associational convenience predictor.
@@ -406,6 +406,7 @@ Mixed-frequency nowcasts and probabilistic reconciliation of their predictive la
 | --- | --- | --- |
 | <a href="../../python/antecedent/nowcast.html#consume_nowcast_artifact"><code>consume_nowcast_artifact</code></a> | <code>(artifact, expected_identity=None, *, execution=None, retained_identity=None) -&gt; NowcastResult</code> | Independently consume a nowcast artifact and replay it. |
 | <a href="../../python/antecedent/nowcast.html#nowcast"><code>nowcast</code></a> | <code>(declaration: NowcastDeclaration, *, execution: Execution &#124; None = None) -&gt; NowcastResult</code> | Compile and run a nowcast declaration. |
+| <a href="../../python/antecedent/nowcast.html#reconcile_law"><code>reconcile_law</code></a> | <code>(artifact: bytes, plan: ReconciliationPlan, *, execution: Execution &#124; None = None) -&gt; Reconciliation</code> | Reconcile the predictive law stored in a nowcast artifact. |
 | <a href="../../python/antecedent/nowcast.html#ErrorCovariance"><code>ErrorCovariance</code></a> | <code>(kind: str, variances: Any = None, names: Sequence[str] = (), errors: Any = None)</code> | The estimator of the base-forecast error covariance <code>W</code> of a reconciliation. |
 | <a href="../../python/antecedent/nowcast.html#InconsistentScalar"><code>InconsistentScalar</code></a> | <code>(row: str, period: int, residual: float)</code> | An observation the model contradicts: it determines the quantity exactly and the value differs. |
 | <a href="../../python/antecedent/nowcast.html#LatentSeries"><code>LatentSeries</code></a> | <code>(name: str, loading: Any)</code> | A latent series <code>x_s = l_s' alpha</code>, named, read from the states by its <code>loading</code>. |

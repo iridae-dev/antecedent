@@ -53,8 +53,10 @@ The names you reach for first, in the order you use them. A name is written as y
 
 ## Every public name
 
-383 names in 15 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
+395 names in 17 modules, functions before classes, in the order each module exports them. Each name links to its full entry in the generated API reference.
 
+- [`antecedent.declared_law`](#antecedentdeclared_law): A declared Gaussian law and the compiled consumers that take one.
+- [`antecedent.law_plan`](#antecedentlaw_plan): Compile, run and replay a graph of declared-law operations.
 - [`antecedent.composition`](#antecedentcomposition): The composition boundary: what a decision input carries and what may be combined.
 - [`antecedent.composition_bundle`](#antecedentcomposition_bundle): Portable composed result: build, export and independently consume a bundle.
 - [`antecedent.composition_verification`](#antecedentcomposition_verification): End-to-end composition verification: which downstream claims survive a change upstream.
@@ -70,6 +72,28 @@ The names you reach for first, in the order you use them. A name is written as y
 - [`antecedent.joint_panel`](#antecedentjoint_panel): Retained multichannel panel execution through the Rust causal compiler.
 - [`antecedent.program_claims`](#antecedentprogram_claims): Bind claims to the identified program and request they answer.
 - [`antecedent.external`](#antecedentexternal): Bind a foreign scientific result to an identified causal contract.
+
+### `antecedent.declared_law`
+
+A declared Gaussian law and the compiled consumers that take one.
+
+| Name | Signature | Purpose |
+| --- | --- | --- |
+| <a href="../../python/antecedent/declared_law.html#DeclaredLaw"><code>DeclaredLaw</code></a> | <code>(mean, covariance, quantities, *, reading='observational', subject='outcome', basis='predictive')</code> | A Gaussian law declared on one quantity per column. |
+
+### `antecedent.law_plan`
+
+Compile, run and replay a graph of declared-law operations.
+
+| Name | Signature | Purpose |
+| --- | --- | --- |
+| <a href="../../python/antecedent/law_plan.html#consume_law_plan_artifact"><code>consume_law_plan_artifact</code></a> | <code>(artifact, expected_identity=None, *, execution=None, retained_identity=None) -&gt; LawPlanResult</code> | Replay the graph and verify its node commitments and any independently retained identity. |
+| <a href="../../python/antecedent/law_plan.html#DecideNode"><code>DecideNode</code></a> | <code>(id: str, inputs: Sequence[str], contract: Contract, laws: Sequence[Sequence[ScientificQuantity]], ...)</code> | Score a decision contract against the named input laws. |
+| <a href="../../python/antecedent/law_plan.html#LawPlan"><code>LawPlan</code></a> | <code>(nodes: Sequence[NowcastNode &#124; ReconcileNode &#124; DecideNode], output: str)</code> | An ordered graph with node IDs for the inputs and the final output. |
+| <a href="../../python/antecedent/law_plan.html#LawPlanNodeResult"><code>LawPlanNodeResult</code></a> | <code>(id: str, unit: str, names: tuple[str, ...], identity: str, content_digest: str, mean: np.ndarray &#124; None, ...)</code> | A named law and its values in column order. |
+| <a href="../../python/antecedent/law_plan.html#LawPlanResult"><code>LawPlanResult</code></a> | <code>(identity: str, nodes: tuple[LawPlanNodeResult, ...], output_id: str)</code> | The node laws and the compiled graph identity. |
+| <a href="../../python/antecedent/law_plan.html#NowcastNode"><code>NowcastNode</code></a> | <code>(id: str, declaration: NowcastDeclaration)</code> | Produce the joint predictive law of the declared nowcast targets. |
+| <a href="../../python/antecedent/law_plan.html#ReconcileNode"><code>ReconcileNode</code></a> | <code>(id: str, input: str, declaration: ReconciliationPlan)</code> | Reconcile a previous node's law with a declared aggregation structure. |
 
 ### `antecedent.composition`
 
@@ -256,6 +280,7 @@ Composition-aware uncertainty: propagate uncertain inputs under the dependence t
 | <a href="../../python/antecedent/joint_law_propagation.html#transported_spread"><code>transported_spread</code></a> | <code>(pieces, coefficients, covariance, *, dependence='covariance', covariance_id=None, execution=None)</code> | The spread of a transported claim from its pieces and their covariance. |
 | <a href="../../python/antecedent/joint_law_propagation.html#transported_spread_aligned"><code>transported_spread_aligned</code></a> | <code>(source_sampling, target_sampling, transport_functional, *, coefficients=(1.0, 1.0, 1.0), execution=None)</code> | The spread of a transported claim from the aligned draws of its three pieces. |
 | <a href="../../python/antecedent/joint_law_propagation.html#ComposedInterval"><code>ComposedInterval</code></a> | <code>(coordinate_id: str, record_id: str &#124; None, calibration: Mapping[str, Any], construction: str, ...)</code> | A composed interval annotated with the calibration of its composed coordinate. |
+| <a href="../../python/antecedent/joint_law_propagation.html#CoverageRecord"><code>CoverageRecord</code></a> | <code>(record_id: str, coordinate_id: str, construction: str, nominal_level: float, measured: bool)</code> | A coverage record the caller supplies for one composed coordinate and construction. |
 | <a href="../../python/antecedent/joint_law_propagation.html#ConsumedJointLawPropagation"><code>ConsumedJointLawPropagation</code></a> | <code>(identity: str, operation: str, route: str, label: str, is_envelope: bool, alignment_id: str &#124; None, ...)</code> | A replayed artifact; every value equals the stored bits. |
 | <a href="../../python/antecedent/joint_law_propagation.html#EnvelopeQuery"><code>EnvelopeQuery</code></a> | <code>(kind: str, threshold: float &#124; None = None, a: float &#124; None = None, b: float &#124; None = None, ...)</code> | What a dependence envelope is asked for. |
 | <a href="../../python/antecedent/joint_law_propagation.html#JointLawPropagationRefusal"><code>JointLawPropagationRefusal</code></a> |  | A typed refusal of a composition. |
@@ -406,10 +431,13 @@ A verified provider law placed in a composed model.
 | Name | Signature | Purpose |
 | --- | --- | --- |
 | <a href="../../python/antecedent/provider_composition.html#compose_with_provider_laws"><code>compose_with_provider_laws</code></a> | <code>(mechanisms, provider_laws, *, target_population_id, target_regime_id='observational', edges, admissions=(), ...)</code> | Compose linear-Gaussian mechanisms with at least one verified provider law. |
+| <a href="../../python/antecedent/provider_composition.html#LinearGaussianForm"><code>LinearGaussianForm</code></a> | <code>(intercept: float, sigma: float, coefficients: tuple[tuple[str, float], ...])</code> | The linear-Gaussian closed form a provider law was verified against. |
 | <a href="../../python/antecedent/provider_composition.html#PreparedProviderComposition"><code>PreparedProviderComposition</code></a> | <code>(handle: Any)</code> | A composition of linear-Gaussian mechanisms and verified provider laws that compiled. |
 | <a href="../../python/antecedent/provider_composition.html#ProviderLawOrigin"><code>ProviderLawOrigin</code></a> | <code>(variable: str, identity: ProviderIdentity, declaration_digest: str, receipt_digest: str, trust: str, ...)</code> | What a result says about one provider law it ran. |
 | <a href="../../python/antecedent/provider_composition.html#ProviderLawPlacement"><code>ProviderLawPlacement</code></a> | <code>(declaration: MechanismDeclaration, law: VerifiedProviderLaw, expected_identity: ProviderIdentity &#124; None = None)</code> | A verified provider law placed as the mechanism of one variable. |
 | <a href="../../python/antecedent/provider_composition.html#ProviderMonteCarloMean"><code>ProviderMonteCarloMean</code></a> | <code>(mean: float, standard_error: float, draws: int, providers: tuple[ProviderLawOrigin, ...], plan_identity: str)</code> | An interventional mean estimated by drawing through the composed model. |
+| <a href="../../python/antecedent/provider_composition.html#TabularForm"><code>TabularForm</code></a> | <code>(levels: tuple[str, ...], rows: tuple[TabularFormRow, ...])</code> | The finite conditional table a provider law was verified against. |
+| <a href="../../python/antecedent/provider_composition.html#TabularFormRow"><code>TabularFormRow</code></a> | <code>(parent_levels: tuple[tuple[str, str], ...], probabilities: tuple[tuple[str, float], ...])</code> | One parent configuration of a finite closed form, and the probability of each level. |
 
 ### `antecedent.mechanism_revision`
 

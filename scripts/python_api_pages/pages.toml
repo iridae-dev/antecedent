@@ -210,7 +210,7 @@ allowed_missing = 0
 slug = "sensitivity"
 title = "Sensitivity and robustness"
 scope = "probe assumptions the data cannot test, with confounding and missing-outcome bounds, refutation and effect constancy."
-modules = ["mnar_sensitivity", "mnar_fixed_shift", "msm_sensitivity", "longitudinal_joint_sensitivity", "validation", "temporal", "descriptive", "sampling_assumption_union", "mechanism_discrepancy", "scenario_invariance"]
+modules = ["attrition_bounds", "mnar_sensitivity", "mnar_fixed_shift", "msm_sensitivity", "longitudinal_joint_sensitivity", "validation", "temporal", "descriptive", "sampling_assumption_union", "mechanism_discrepancy", "scenario_invariance"]
 featured = [
   "msm_sensitivity.msm_ate_sensitivity",
   "msm_sensitivity.MsmStratum",
@@ -389,7 +389,7 @@ allowed_missing = 0
 slug = "composition"
 title = "Compose and propagate"
 scope = "combine sources into one decision with bundles, verification, joint laws, propagation and mechanism revision."
-modules = ["composition", "composition_bundle", "composition_verification", "joint_distribution", "joint_law_propagation", "propagation_chain", "horizon_composition", "discretized_composition", "mechanism_composition", "provider_law", "provider_composition", "mechanism_revision", "joint_panel", "program_claims", "external"]
+modules = ["declared_law", "law_plan", "composition", "composition_bundle", "composition_verification", "joint_distribution", "joint_law_propagation", "propagation_chain", "horizon_composition", "discretized_composition", "mechanism_composition", "provider_law", "provider_composition", "mechanism_revision", "joint_panel", "program_claims", "external"]
 featured = [
   "composition.check_composition",
   "composition.CompositionReceipt",

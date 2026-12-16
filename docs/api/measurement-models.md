@@ -327,9 +327,9 @@ Conformal intervals for a predictive law, with the premise each one rests on.
 | <a href="../../python/antecedent/conformal_interval.html#ConformalIntervalRefusal"><code>ConformalIntervalRefusal</code></a> |  | A typed refusal of a conformal interval. |
 | <a href="../../python/antecedent/conformal_interval.html#ConformalizedQuantile"><code>ConformalizedQuantile</code></a> | <code>(lower_level: float, upper_level: float, tolerance: float = 1e-09)</code> | Conformalized quantiles from the declared quantiles at <code>lower_level</code> and <code>upper_level</code>. |
 | <a href="../../python/antecedent/conformal_interval.html#IntervalBounds"><code>IntervalBounds</code></a> | <code>(lower: float, upper: float, shape: str, crossed: bool)</code> | One interval. |
-| <a href="../../python/antecedent/conformal_interval.html#Rolling"><code>Rolling</code></a> | <code>(window: int, distances: Sequence[float] &#124; None = None)</code> | Weighted conformal over the latest <code>window</code> calibration rows (time order, latest last). |
+| <a href="../../python/antecedent/conformal_interval.html#Rolling"><code>Rolling</code></a> | <code>(window: int, distances: Sequence[float] &#124; None = None)</code> | Fixed-weight conformal over the latest <code>window</code> calibration rows (time order, latest last). |
 | <a href="../../python/antecedent/conformal_interval.html#Split"><code>Split</code></a> | <code>()</code> | Split conformal: exchangeable calibration and test rows, absolute residual about the mean. |
-| <a href="../../python/antecedent/conformal_interval.html#Weighted"><code>Weighted</code></a> | <code>(weights: Sequence[float], distances: Sequence[float] &#124; None = None)</code> | Declared non-negative per-row weights, with optional declared distances. |
+| <a href="../../python/antecedent/conformal_interval.html#Weighted"><code>Weighted</code></a> | <code>(weights: Sequence[float], distances: Sequence[float] &#124; None = None)</code> | Fixed non-negative per-row weights, set before the calibration outcomes are seen. |
 
 ## See also
 

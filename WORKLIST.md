@@ -496,7 +496,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 84 | 16 | 0 | 59 | 8 | 11 | 12 | 98 | 4 | 3 |
+| Items | 84 | 16 | 0 | 58 | 8 | 11 | 12 | 99 | 4 | 3 |
 
 Items: 265 in total. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18.
 
@@ -2387,13 +2387,14 @@ Status: `[x]` · Depends on: none · Blocks: W-15, W-23
 - Notes: the `Ok(lowered)` arm of `enter_family` is restored as at the reviewed commit; `enter_lowered` serves only `enter_lowered_program`. No pin is adopted and `engineering/rust_execution_digests.json` is unchanged. `--check` is current and one combined run of the `test_rust_execution_*` modules passes (187 tests).
 
 ### W-28 Provider composition module lost its Python entry
-Status: `[b]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: the provider branch's rewrite of `python/antecedent/provider_composition.py` ended the file after the new `interval` method and dropped `compose_with_provider_laws`, while `__all__` and the module text still named it; `generate_python_api_pages.py` reported the name as unresolved. The function is restored from the prior text (the only change is the module's own `interval` signature, which the function does not call).
 - Why: an exported name must be defined.
 - Extends: `python/antecedent/provider_composition.py`.
 - Where: as listed.
 - Done when: the Python provider composition tests and the API page generator pass (they do).
 - Notes: the cause was a whole-file rewrite that truncated the tail; the Python lane's provider tests did not run before the merge.
+- Progress: All 21 provider composition and native stub tests passed against the rebuilt extension. The API page check passed with the law, plan and attrition modules included.
 
 ### W-29 Observation replay audit read the consumer before its decode under the context
 Status: `[b]` · Depends on: none · Blocks: none
