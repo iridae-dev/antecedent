@@ -92,4 +92,19 @@ with tempfile.TemporaryDirectory() as d:
             )
         )
         args += ["-Adead_code", "-Aunused_variables"]
+    elif case == "refit":
+        base = Path("crates/antecedent-model/src/registry/fit")
+        f = source(base / "linear.rs")
+        m = source(base / "mod.rs")
+        assembly = f[
+            f.index("    let n = y.len();") : f.index("    let (coefficients, rss)")
+        ]
+        body = f[f.index("pub(super) fn fit_linear_gaussian_weighted") :]
+        body += m[m.index("pub(super) fn sigma_floor") : m.index("/// Whether raw")]
+        (root / "lib.rs").write_text(
+            probe.replace(
+                'include!("body.rs");', body.replace("pub(super) ", "")
+            ).replace('include!("assembly.rs");', assembly)
+        )
+        args += ["--extern", "antecedent_stats=target/release/libantecedent_stats.rlib"]
     subprocess.run([*args, root / "lib.rs"], check=True)

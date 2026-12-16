@@ -70,3 +70,13 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | invert-1x1 | 3570 | 2120 | 1.68× |
 | invert-1x4 | 3986 | 2700 | 1.48× |
 | invert-1x9 | 11954 | 10208 | 1.17× |
+| **15. reuse the weighted intercept when assembling bootstrap refits** | | | |
+| bootstrap-128 | 1035 | 880 | 1.18× |
+| design-bootstrap-128 | 1329 | 754 | 1.76× |
+| rss-bootstrap-128 | 831 | 882 | 0.94× |
+| bootstrap-1024 | 1522 | 1540 | 0.99× |
+| design-bootstrap-1024 | 2883 | 1350 | 2.14× |
+| rss-bootstrap-1024 | 4352 | 3967 | 1.10× |
+| bootstrap-4097 | 3763 | 3682 | 1.02× |
+| design-bootstrap-4097 | 4990 | 2300 | 2.17× |
+| rss-bootstrap-4097 | 4305 | 5294 | 0.81× |

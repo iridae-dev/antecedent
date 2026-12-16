@@ -41,21 +41,28 @@ pub(super) fn fit_linear_gaussian_weighted(
     // neither a separate unweighted copy nor an augmented second copy exists.
     let extra = if ridge > 0.0 { p } else { 0 };
     let rows = n + extra;
-    let root: Option<Vec<f64>> = weights.map(|w| w.iter().map(|v| v.sqrt()).collect());
-    let scale = |r: usize| root.as_ref().map_or(1.0, |w| w[r]);
     let mut x = vec![0.0; rows * ncols];
-    for r in 0..n {
-        x[r] = scale(r);
+    let mut target = vec![0.0; rows];
+    // The weighted intercept column already stores the square-root weights.
+    let (constant, predictors) = x.split_at_mut(rows);
+    let scale = &mut constant[..n];
+    if let Some(weights) = weights {
+        for (root, w) in scale.iter_mut().zip(&weights[..n]) {
+            *root = w.sqrt();
+        }
+    } else {
+        scale.fill(1.0);
     }
     for (pi, col) in frame.parents.iter().enumerate() {
-        let base = (1 + pi) * rows;
-        for r in 0..n {
-            x[base + r] = col[r] * scale(r);
+        let base = pi * rows;
+        for ((dst, &value), &weight) in
+            predictors[base..base + n].iter_mut().zip(&col[..n]).zip(scale.iter())
+        {
+            *dst = value * weight;
         }
     }
-    let mut target = vec![0.0; rows];
-    for r in 0..n {
-        target[r] = y[r] * scale(r);
+    for ((dst, &value), &weight) in target.iter_mut().zip(y).zip(scale.iter()) {
+        *dst = value * weight;
     }
     if ridge > 0.0 {
         // Ridge rows for the coefficients (not the intercept).
