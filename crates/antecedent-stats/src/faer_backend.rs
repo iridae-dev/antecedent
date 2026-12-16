@@ -1689,6 +1689,50 @@ mod tests {
     }
 
     #[test]
+    fn bootstrap_residual_blocks_match_scalar_recovery_and_row_order() {
+        for n in 1..=33 {
+            let mut x = vec![0.0; 3 * n];
+            let mut y = vec![0.0; n];
+            for i in 0..n {
+                // Rows include zero bootstrap counts, cancellation where the
+                // low term must be recovered, and ordinary inexact predictions.
+                let (first, second, third, outcome) = match i % 4 {
+                    0 => (1e16, 1.0, -1e16, 1.25),
+                    1 => (-0.0, 0.0, -0.0, -0.0),
+                    2 => (0.25, -0.75, 0.125, 0.375),
+                    _ => (1.0, 0.1, -0.5, 0.6),
+                };
+                x[i] = first;
+                x[n + i] = second;
+                x[2 * n + i] = third;
+                y[i] = outcome;
+            }
+            let coefficients = [1.0; 3];
+            let mut residuals = vec![0.0; n];
+            let expected = write_residuals(&x, n, 3, &y, &coefficients, &mut residuals);
+            assert_eq!(residuals[0].to_bits(), 0.25_f64.to_bits());
+            let actual = residual_sum_of_squares(&x, n, 3, &y, &coefficients);
+            assert_eq!(actual.to_bits(), expected.to_bits(), "rows={n}");
+        }
+    }
+
+    #[test]
+    fn bootstrap_refuses_nonfinite_magnitudes_in_every_lane() {
+        for invalid in [f64::INFINITY, f64::NEG_INFINITY, f64::from_bits(0xfff8_0000_0000_0012)] {
+            for i in 0..17 {
+                let mut values = [1.0; 17];
+                values[i] = invalid;
+                for (x, y) in [(&values, &[1.0; 17]), (&[1.0; 17], &values)] {
+                    assert!(matches!(
+                        FaerBackend.least_squares_coefficients_and_rss(x, 17, 1, y),
+                        Err(StatsError::Unsupported { .. })
+                    ));
+                }
+            }
+        }
+    }
+
+    #[test]
     fn coefficients_and_rss_match_the_full_weighted_fit_bit_for_bit() {
         for n in [8, 31, 128] {
             for scale in [1e-9, 1.0, 1e9] {

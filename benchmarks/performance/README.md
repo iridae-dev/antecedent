@@ -2,6 +2,8 @@
 
 The Antecedent 3.2.0 benchmark reference records latency, process memory, and allocation activity for complete workflows, scientific procedures, compiler stages, algorithms, and kernels. The reports give input sizes, measured stages, timings and ranges, and scientific output checks. The [coverage audit](coverage.md) records which parts of each capability have published measurements.
 
+The [bootstrap solver benchmark](bootstrap_solver.md) isolates the weighted QR solve and checks its effect on Gaussian refits. Across 31 alternating pairs, complete solves ran 1.09–1.26× faster and unpenalized refits ran 1.09–1.21× faster. All 1,721 solver outputs and refusals matched the baseline.
+
 The [assurance workload benchmarks](assurance_cost.md) use historical calibration costs to prioritize bounded probes. All 144 timed cases matched bit for bit. Single-row topological replay ran 6.86–8.11× faster and exact factor calls ran 1.58–2.80× faster in the longer repeat. Complete unpenalized bootstrap refits stayed close to baseline.
 
 The [follow-up benchmarks](gaps.md) measure ten optimizations across the seven earlier reference suites. All 30 paired cases matched bit for bit. First-hop classification ran 3.86–50.06× faster and longitudinal g-formula summaries ran 2.17–2.62× faster.

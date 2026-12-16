@@ -35,8 +35,37 @@ with tempfile.TemporaryDirectory() as tmp:
             + rss
             + "rss}\n"
         )
+    # Use the same refit harness on both sides, linked to the backend under test.
+    fit = Path("crates/antecedent-model/src/registry/fit")
+    linear = (fit / "linear.rs").read_text()
+    helpers = (fit / "mod.rs").read_text()
+    assembly = linear[
+        linear.index("    let n = y.len();") : linear.index(
+            "    let (coefficients, rss)"
+        )
+    ]
+    body = linear[linear.index("pub(super) fn fit_linear_gaussian_weighted") :]
+    body += helpers[
+        helpers.index("pub(super) fn sigma_floor") : helpers.index("/// Whether raw")
+    ]
+    harness = (here.parent / "assurance_cost/refit.rs").read_text()
+    (root / "bounded_refit.rs").write_text(
+        harness.replace('include!("body.rs");', body.replace("pub(super) ", ""))
+        .replace('include!("assembly.rs");', assembly)
+        .replace("use antecedent_stats::", "use crate::")
+        .replace("fn main()", "pub(crate) fn run()")
+    )
     with (root / "lib.rs").open("a") as h:
-        h.write("\nfn main(){faer_backend::probe();}\n")
+        h.write("""
+mod bounded_refit;
+fn main() {
+    if std::env::args().nth(1).as_deref() == Some("bootstrap-") {
+        bounded_refit::run();
+    } else {
+        faer_backend::probe();
+    }
+}
+""")
     args = [
         "rustc",
         "--edition=2024",
