@@ -434,6 +434,22 @@ pub fn admit(
     calibration: &[DeclaredLaw],
     test: &[DeclaredLaw],
 ) -> Result<Admission, AdmissionRefusal> {
+    // All admission checks depend only on declaration, operations, form,
+    // basis and dimension. A uniform role has one possible refusal (at
+    // index zero) and one set of obligations. Preserve the full slice on
+    // any difference so mixed-role errors still name their original row.
+    fn representatives(laws: &[DeclaredLaw]) -> &[DeclaredLaw] {
+        if let Some((first, rest)) = laws.split_first()
+            && rest.iter().all(|law| same_identity_inputs(first, law))
+        {
+            &laws[..1]
+        } else {
+            laws
+        }
+    }
+
+    let calibration = representatives(calibration);
+    let test = representatives(test);
     let mut sources = Vec::with_capacity(calibration.len() + test.len());
     for (role, laws) in [(LawRole::Calibration, calibration), (LawRole::Test, test)] {
         if laws.is_empty() {
@@ -608,6 +624,38 @@ mod tests {
             }
         }
         assert_eq!(actual[1], pool[0].identity());
+    }
+
+    #[test]
+    fn identity_runs_preserve_basis_capabilities_and_refusal_index() {
+        let base = gaussian(2, Regime::observed());
+        let other_basis = DeclaredLaw::new(
+            ResultLaw::Gaussian(
+                GaussianLaw::new(vec![0.0], &[1.0], NormalityBasis::ExactConjugatePosterior)
+                    .unwrap(),
+            ),
+            base.declaration().clone(),
+            OperationOrigin::Form,
+        )
+        .unwrap();
+        let restricted = DeclaredLaw::new(
+            base.law().clone(),
+            base.declaration().clone(),
+            OperationOrigin::Provider { capabilities: vec![Operation::Variance] },
+        )
+        .unwrap();
+        for other in [&other_basis, &restricted] {
+            let mut reference = CanonicalWriter::new(SET_TAG);
+            reference.digest_set(vec![*base.identity().as_bytes(), *other.identity().as_bytes()]);
+            let laws = [base.clone(), base.clone(), other.clone(), base.clone()];
+            assert_eq!(set_identity(&laws).as_bytes(), &reference.finish());
+        }
+        let mut test = vec![base.clone(); 17];
+        test.push(restricted);
+        assert!(matches!(
+            admit(ConformalVariant::Split, &[base], &test),
+            Err(AdmissionRefusal::OperationUndeclared { role: LawRole::Test, index: 17, .. })
+        ));
     }
 
     #[test]

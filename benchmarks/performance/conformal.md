@@ -171,3 +171,16 @@ Against 12d764a330. Requests of at least 64 rows populate the last partial block
 | first-10000 | 2521 | 2509 | 1.00× |
 | fixed-10000 | 290 | 277 | 1.05× |
 | changed-10000 | 229 | 220 | 1.04× |
+
+## Validate uniform declarations once per role
+
+Against 8a94c22464. Each role keeps one representative only if all declaration and identity inputs match. A differing basis, dimension, operation, form or declaration retains every row and the original refusal indices. The reference bytes and 20 tests passed, including denial of a required capability at row 17.
+
+| Stage | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| admit-repeat | 375 | 213 | 1.76× |
+| combined-repeat | 2383 | 2248 | 1.06× |
+| admit-vary | 367 | 207 | 1.77× |
+| combined-vary | 4764 | 4578 | 1.04× |
+| admit-distinct | 8253 | 8334 | 0.99× |
+| combined-distinct | 12706 | 12846 | 0.99× |
