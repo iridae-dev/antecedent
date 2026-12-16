@@ -2532,7 +2532,7 @@ caught_by = ["identity_sites.preferences.value_model_relations_and_terms"]
 id = "removed_input_masked_by_an_earlier_change"
 file = "crates/antecedent-core/src/recalc.rs"
 old = "            if self.rule == PlannerRule::RemovalFirst && change.kind == ChangeKind::Removed {\n                return Some(change);\n            }\n            first.get_or_insert(change);"
-new = "            if self.rule == PlannerRule::RemovalFirst && change.kind == ChangeKind::Removed {\n                first.get_or_insert(change);\n            }\n            first.get_or_insert(change);"
+new = "            first.get_or_insert(change);"
 caught_by = ["standing.recalc_dependents_never_outrank_their_dependencies"]
 
 [[mutations]]
