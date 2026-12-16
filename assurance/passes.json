@@ -6,6 +6,7 @@
   "pass:formal:claim_standing.handoff_chain_keeps_losses": "c88ab7bc6c56a0d0c795ac1576b990d2b523f4409e84916a9f8dc328ef18a8fb",
   "pass:formal:claim_standing.never_raised": "6a89ef05e0885c9fb6d4cf6dd27aed5b57186c9546278d3fd6fd22c9f2a3826c",
   "pass:formal:compiler.decision_inputs_admitted": "6589b364bf53d2330c65d1ecb1fef695b6323a76527e21ebfc64335c63820ce8",
+  "pass:formal:compiler.execution_respects_sealed_choices": "9de83e93288d48f04bd2a5a5af5a850e17985ce2554a2df3b288b3db4baf528e",
   "pass:formal:compiler.expression_simplification_preserves_evaluation": "ed770c1d9139d07d8ff6963dde98685ee9cdf078c79d807a5324aa196691a80a",
   "pass:formal:compiler.handoff_traces": "274e2ff36fe48f43c26f89925dcb13f8f4e5ccd0fc398ce2ff38170c4ec84ab7",
   "pass:formal:compiler.identification_consumption": "e981a7489ae6ac705456c84867b7703c85ce569ca9f251901280522dccd9fd42",
