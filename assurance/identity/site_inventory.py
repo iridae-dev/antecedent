@@ -155,27 +155,38 @@ def load(root: Path, inventory: Inventory, snapshot=None) -> dict:
                              bindings["execution"])
 
 
+def checked_inventories(root, index, snapshot, names=tuple(INVENTORIES)):
+    """Reconcile the same source, annotation and evidence inputs for every caller."""
+    candidates = coverage.discover(root, index)
+    review = load_toml(root / coverage.DIRECTORY / "site_candidates.toml")
+    if set(review) != set(INVENTORIES):
+        raise ValueError("unexpected or missing site candidate inventories")
+    inventories = {}
+    problems = []
+    for name in names:
+        spec = INVENTORIES[name]
+        data = load(root, spec, snapshot)
+        found = validate(root, spec, data, index)
+        if not found:
+            found = coverage.reconcile(name, data["sites"], candidates[name], review[name], index)
+        problems += [f"{name} sites: {error}" for error in found]
+        inventories[name] = data
+    if problems:
+        raise ValueError("\n".join(problems))
+    return inventories, candidates, review
+
+
 def errors(root: Path = REPO_ROOT, names: tuple[str, ...] = tuple(INVENTORIES)) -> list[str]:
     """Every problem of the named inventories, each prefixed with its inventory."""
     index = Index(root)
     try:
-        candidates = coverage.discover(root, index)
-        review = load_toml(root / coverage.DIRECTORY / "site_candidates.toml")
         snapshot = checked_snapshot(root, index)
-        problems = []
-        for name in names:
-            data = load(root, INVENTORIES[name], snapshot)
-            found = validate(root, INVENTORIES[name], data, index)
-            if not found:
-                found = coverage.reconcile(name, data["sites"], candidates[name], review[name], index)
-            problems += [f"{name} sites: {error}" for error in found]
-        if not problems and set(names) == set(INVENTORIES):
-            # The full Assurance gate checks all limitations with the same
-            # validated profiles. Reporting changes do not alter proof recipes.
+        if set(names) == set(INVENTORIES):
             import limitations
-            problems.extend(f"formal limitations: {error}" for error in
-                            limitations._checked_errors(root, index, snapshot))
-        return problems
+            return [f"formal limitations: {error}" for error in
+                    limitations._checked_errors(root, index, snapshot)]
+        checked_inventories(root, index, snapshot, names)
+        return []
     except (ValueError, KeyError, OSError, TypeError, IndexError, RuntimeError) as exc:
         return [f"cannot reconcile site inventories: {exc}"]
 

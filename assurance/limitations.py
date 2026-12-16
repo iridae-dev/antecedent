@@ -108,7 +108,10 @@ def review_target(index, file, item):
     if (not sites.coverage.production_file(Path(file)) or
             not sites.coverage._production(src, src.by_locator[item])):
         raise ValueError(f"{file} {item}: test-only review target")
-    return src.digest(item, "full")
+    token = src.digest(item, "full")
+    if not token:
+        raise ValueError(f"{file} {item}: missing production digest")
+    return token
 
 
 def review_annotations(kind, data, decisions, index):
@@ -305,14 +308,13 @@ def _discover_checked(root, index, snapshot):
     ):
         add(key, operations, detail, binding)
     folder = Path("assurance/identity")
-    inventories = {kind: sites.load(root, spec, snapshot) for kind, spec in sites.INVENTORIES.items()}
+    inventories, production, decisions = sites.checked_inventories(root, index, snapshot)
     names = {kind: {s["id"] for s in data["sites"]} for kind, data in inventories.items()}
     review = folder / "fixed_assertion_review.md"
     blocks = {}
     for kind, sid, line in reviews((root / review).read_text(), names):
         blocks.setdefault((kind, sid), []).append(line)
     # This is discovery of kernel review candidates, never a support-unit index.
-    production = sites.coverage.discover(root, index)
     runs = snapshot["execution"]
     problems = adversarial.validate(root, index.campaign)
     if problems:
@@ -326,9 +328,8 @@ def _discover_checked(root, index, snapshot):
         for (file, item), mechanism in items.items():
             add(f"source/{kind}/{file}/{item}", file,
                 dict(mechanism=mechanism, entered_by=sorted(hits.get((file, item), []))),
-                index.parsed(file).digest(item, "full"))
+                review_target(index, file, item))
     candidates = folder / "site_candidates.toml"
-    decisions = load_toml(root / candidates)
     for kind, data in inventories.items():
         path = folder / f"{kind}_sites.toml"
         for site in data["sites"]:

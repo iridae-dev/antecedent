@@ -242,6 +242,29 @@ class LimitationsTest(unittest.TestCase):
                 limits.discover(root, index=index)
             join.assert_not_called()
 
+    def test_unregistered_source_cannot_receive_a_review_checkpoint(self):
+        sites = limits.sites
+        source = ("crates/example/src/lib.rs", "fn:writer#0")
+        with (
+            patch.object(sites.coverage, "discover", return_value={"identity": {source: "collection"}}),
+            patch.object(sites, "load_toml", return_value={"identity": {}, "standing": {}}),
+            patch.object(sites, "load", return_value={"sites": []}),
+            patch.object(sites, "validate", return_value=[]),
+            self.assertRaisesRegex(ValueError, "unregistered collection candidate"),
+        ):
+            sites.checked_inventories(Path("."), Mock(), {}, ("identity",))
+
+    def test_source_discovery_requires_a_production_digest(self):
+        index = Mock()
+        index.item_problem.return_value = None
+        index.parsed.return_value.by_locator = {"fn:writer#0": Mock()}
+        index.parsed.return_value.digest.return_value = None
+        with (
+            patch.object(limits.sites.coverage, "_production", return_value=True),
+            self.assertRaisesRegex(ValueError, "missing production digest"),
+        ):
+            limits.review_target(index, "crates/example/src/lib.rs", "fn:writer#0")
+
     def test_assignment_lifecycle(self):
         self.assertEqual(limits.validate(self.live, self.checked), [])
         with (
