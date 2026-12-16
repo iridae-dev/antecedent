@@ -21,7 +21,8 @@ struct PredictiveLaw {
     law_identity: SemanticDigest,
 }
 fn main() {
-    let ctx = ExecutionContext::for_tests(1);
+    let workers = std::env::var("DRAW_WORKERS").map_or(4, |n| n.parse().unwrap());
+    let ctx = ExecutionContext::production(1, workers);
     let mut stdout = std::io::stdout().lock();
     for (n, count) in [
         (1, 24576),
@@ -34,6 +35,9 @@ fn main() {
         (128, 128),
         (256, 64),
         (9, 7),
+        (3, 65539),
+        (25, 8192),
+        (128, 2048),
     ] {
         for seed in [73, 0, u64::MAX] {
             let cov: Vec<_> = (0..n * n)
@@ -95,6 +99,30 @@ fn original_draw_stream_including_partial_batches() {
                     }
                 }
             }
+        }
+    }
+}
+
+#[test]
+fn worker_count_preserves_draw_prefix_and_alignment() {
+    let n = 5;
+    let cov: Vec<_> = (0..n * n).map(|k| if k % n == k / n { 1.0 } else { 0.1 }).collect();
+    let law = GaussianLaw::new(vec![0.0; n], &cov, NormalityBasis::DeclaredModelLaw).unwrap();
+    let pred = PredictiveLaw { law, law_identity: SemanticDigest::from_bytes([4; 32]) };
+    let serial = pred.draws(10017, 91, &ExecutionContext::production(1, 1)).unwrap();
+    for workers in [2, 3, 4, 8] {
+        let ctx = ExecutionContext::production(1, workers);
+        for count in [1, 8193, 10017] {
+            let actual = pred.draws(count, 91, &ctx).unwrap();
+            assert_eq!(actual.alignment(), serial.alignment());
+            assert_eq!(actual.values().len(), count * n);
+            assert!(
+                actual
+                    .values()
+                    .iter()
+                    .zip(serial.values())
+                    .all(|(a, b)| a.to_bits() == b.to_bits())
+            );
         }
     }
 }

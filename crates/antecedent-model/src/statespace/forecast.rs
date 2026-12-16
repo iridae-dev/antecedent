@@ -228,27 +228,30 @@ impl PredictiveLaw {
         let batches = n_draws / LANES;
         if batches != 0 {
             values.resize(batches * LANES * m, 0.0);
-            let mut z = vec![[0.0; LANES]; m];
-            for batch in 0..batches {
-                let first = batch * LANES;
-                for lane in 0..LANES {
-                    let mut rng = stream(first + lane);
-                    for row in &mut z {
-                        row[lane] = standard_normal(&mut rng);
-                    }
-                }
-                for (i, (&mu, row)) in mean.iter().zip(l.chunks_exact(m)).enumerate() {
-                    let mut sums = [mu; LANES];
-                    for (&weight, normals) in row[..=i].iter().zip(&z) {
-                        for lane in 0..LANES {
-                            sums[lane] += weight * normals[lane];
+            let fill = |cell_offset: usize, output: &mut [f64]| {
+                let mut z = vec![[0.0; LANES]; m];
+                for (batch, block) in output.chunks_exact_mut(LANES * m).enumerate() {
+                    let first = cell_offset / m + batch * LANES;
+                    for lane in 0..LANES {
+                        let mut rng = stream(first + lane);
+                        for row in &mut z {
+                            row[lane] = standard_normal(&mut rng);
                         }
                     }
-                    for (lane, sum) in sums.into_iter().enumerate() {
-                        values[(first + lane) * m + i] = sum;
+                    for (i, (&mu, row)) in mean.iter().zip(l.chunks_exact(m)).enumerate() {
+                        let mut sums = [mu; LANES];
+                        for (&weight, normals) in row[..=i].iter().zip(&z) {
+                            for lane in 0..LANES {
+                                sums[lane] += weight * normals[lane];
+                            }
+                        }
+                        for (lane, sum) in sums.into_iter().enumerate() {
+                            block[lane * m + i] = sum;
+                        }
                     }
                 }
-            }
+            };
+            fill_draw_blocks(ctx, &mut values, LANES * m, fill)?;
         }
         if !n_draws.is_multiple_of(LANES) {
             let mut z = vec![0.0; m];
@@ -275,6 +278,44 @@ impl PredictiveLaw {
         };
         DrawsLaw::new(values, m, None, alignment).map_err(law_error)
     }
+}
+
+// Keep at least 4096 scalar normals per task to amortize worker startup.
+// The map lends each task a disjoint output range without a second output buffer.
+fn fill_draw_blocks(
+    ctx: &ExecutionContext,
+    values: &mut [f64],
+    block_len: usize,
+    fill: impl Fn(usize, &mut [f64]) + Sync,
+) -> Result<(), ModelError> {
+    let blocks = values.len() / block_len;
+    let workers = (ctx.parallelism.max_threads.get() as usize).min(blocks).min(values.len() / 4096);
+    if workers > 1 {
+        let stride = blocks.div_ceil(workers) * block_len;
+        // A failed optional scratch reservation leaves the serial path available.
+        let extra = (values.len().div_ceil(stride) - 1) * block_len;
+        if let Ok(_scratch) = admit(ctx, 0, f64_bytes(extra as u128)) {
+            let chunks: Vec<_> = values.chunks_mut(stride).map(std::sync::Mutex::new).collect();
+            let result = ctx.map_indexed_with_scratch_if_free(
+                chunks.len(),
+                || (),
+                |i, _, _| {
+                    let mut out =
+                        chunks[i].lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                    fill(i * stride, &mut out);
+                    Ok::<_, std::convert::Infallible>(())
+                },
+            );
+            if result.is_ok() {
+                return Ok(());
+            }
+        }
+        if ctx.cancellation.is_cancelled() {
+            return Err(ModelError::Cancelled);
+        }
+    }
+    fill(0, values);
+    Ok(())
 }
 
 /// Terms `(period, state coordinate, weight)` of row `row` of `aggregate` evaluated on the

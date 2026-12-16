@@ -216,3 +216,43 @@ Against 4abc9e26a4. Store previous columns in the unused upper triangle, update 
 | draw-128x128 | 5234 | 3818 | 1.37× |
 | draw-64x256 | 22213 | 9297 | 2.39× |
 | draw-7x9 | 14 | 16 | 0.88× |
+
+## Bounded parallel Gaussian draws
+
+Against f30e8aac68 with four permitted workers on both sides. Use DRAW_WORKERS=1 for serial runs (earlier tables), default 4 here. The context grants available workers. Output ranges are disjoint and stream offsets are global. A serial fallback covers unavailable scratch or CPU capacity. All 50 focused tests passed including prefix and alignment checks with one to eight workers. Serial and four-worker probe outputs also matched byte for byte.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| draw-24576x1 | 4401 | 2234 | 1.97× |
+| draw-12288x2 | 3880 | 2058 | 1.89× |
+| draw-8192x3 | 3782 | 2003 | 1.89× |
+| draw-4096x5 | 3031 | 1708 | 1.77× |
+| draw-2048x9 | 2664 | 1646 | 1.62× |
+| draw-512x25 | 1823 | 1312 | 1.39× |
+| draw-256x64 | 2683 | 1681 | 1.60× |
+| draw-128x128 | 3859 | 2295 | 1.68× |
+| draw-64x256 | 9455 | 7229 | 1.31× |
+| draw-7x9 | 19 | 18 | 1.06× |
+| draw-65539x3 | 31100 | 10254 | 3.03× |
+| draw-8192x25 | 30468 | 9617 | 3.17× |
+| draw-2048x128 | 51198 | 15587 | 3.28× |
+
+## Gaussian draws against the original implementation
+
+All three changes against 9fe23e59f9, four workers permitted on both sides. Includes factorization and output construction. No approximation to log or cosine and no use of the discarded sine component.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| draw-24576x1 | 4617 | 2253 | 2.05× |
+| draw-12288x2 | 4132 | 2103 | 1.96× |
+| draw-8192x3 | 4028 | 1887 | 2.13× |
+| draw-4096x5 | 3387 | 1703 | 1.99× |
+| draw-2048x9 | 3128 | 1572 | 1.99× |
+| draw-512x25 | 2665 | 1383 | 1.93× |
+| draw-256x64 | 5783 | 1682 | 3.44× |
+| draw-128x128 | 10862 | 2376 | 4.57× |
+| draw-64x256 | 34339 | 7241 | 4.74× |
+| draw-7x9 | 15 | 15 | 1.00× |
+| draw-65539x3 | 32073 | 10072 | 3.18× |
+| draw-8192x25 | 42708 | 9573 | 4.46× |
+| draw-2048x128 | 142859 | 15654 | 9.13× |
