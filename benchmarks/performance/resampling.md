@@ -68,3 +68,8 @@ python3 benchmarks/performance/pair_resampling.py /tmp/baseline /tmp/candidate '
 | wide-rmst-band | 76733 | 41307 | 1.86× |
 | wide-cif-interval | 79487 | 28883 | 2.75× |
 | wide-cif-band | 185184 | 40053 | 4.62× |
+| **11. bucket weighted events in draw order without sorting** | | | |
+| fixed-rmst-interval | 10193 | 5903 | 1.73× |
+| fixed-rmst-band | 8785 | 7427 | 1.18× |
+| fixed-cif-interval | 7522 | 5334 | 1.41× |
+| fixed-cif-band | 12182 | 7142 | 1.71× |

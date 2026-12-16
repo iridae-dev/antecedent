@@ -920,7 +920,10 @@ fn validate_ipcw_grid(
 
 // Keep each time slice contiguous for risk-set scans. Index in draw order
 // so repeated subjects contribute separately at their original sum positions.
-struct BootstrapWeights(Vec<f64>);
+struct BootstrapWeights {
+    values: Vec<f64>,
+    event_grid: Vec<Option<usize>>,
+}
 impl BootstrapWeights {
     fn new(rows: &SurvivalRows<'_>, known: &KnownCensoring<'_>) -> Self {
         let m = known.times.len();
@@ -939,8 +942,30 @@ impl BootstrapWeights {
                 }
             }));
         }
-        Self(weights)
+        let event_grid = event_positions(rows, known.times);
+        Self { values: weights, event_grid }
     }
+}
+
+fn event_positions(rows: &SurvivalRows<'_>, times: &[f64]) -> Vec<Option<usize>> {
+    rows.duration
+        .iter()
+        .enumerate()
+        .map(|(i, &t)| {
+            if rows.event_code[i] == 0 {
+                return None;
+            }
+            // Numeric comparison groups signed zeros and ignores exits beyond
+            // the actual grid (the last knot may differ slightly from tau).
+            times.binary_search_by(|v| (v + 0.0).total_cmp(&(t + 0.0))).ok()
+        })
+        .collect()
+}
+
+#[derive(Default, Clone, Copy)]
+struct EventTotals {
+    all: f64,
+    target: f64,
 }
 
 fn ipcw_curve(
@@ -975,43 +1000,38 @@ fn ipcw_curve(
     let mut restricted_means = [0.0_f64; 2];
     let mut minimum_risk_set: Option<usize> = None;
     let mut minimum_risk_set_by_arm = [None; 2];
+    let direct = bootstrap.is_none().then(|| event_positions(rows, times));
+    let mut totals = vec![EventTotals::default(); m];
     for (arm_index, arm) in [false, true].into_iter().enumerate() {
         let mut survival = 1.0;
         let mut incidence = 0.0;
         let mut previous_time = 0.0;
-        // The arm's rows once, and its event rows sorted by exit time (ties by row, so every
-        // tie group is in ascending row order, the order the sums below were always taken in).
-        // A cursor walks the event times along the increasing grid; the risk set is formed only
-        // at a grid time that has an event.
         let arm_rows: Vec<usize> = (0..n).filter(|&i| treated[i] == arm).collect();
-        let mut event_order: Vec<usize> =
-            arm_rows.iter().copied().filter(|&i| event_code[i] > 0).collect();
-        event_order.sort_by(|&x, &y| {
-            (duration[x] + 0.0).total_cmp(&(duration[y] + 0.0)).then_with(|| x.cmp(&y))
-        });
-        let mut cursor = 0;
-
-        let mut event_rows: Vec<usize> = Vec::new();
-        for (j, &time) in times.iter().enumerate() {
-            restricted_means[arm_index] += (time - previous_time) * survival;
-            while cursor < event_order.len() && duration[event_order[cursor]] < time {
-                cursor += 1;
-            }
-            event_rows.clear();
-            event_rows.extend(
-                event_order[cursor..]
-                    .iter()
-                    .copied()
-                    .take_while(|&i| {
-                        duration[i].partial_cmp(&time).is_some_and(std::cmp::Ordering::is_eq)
-                    })
-                    .filter(|&i| delayed_entry.is_none_or(|entry| entry[i] < time)),
-            );
-            if !event_rows.is_empty() {
-                let weight = |i: usize| match bootstrap {
-                    Some((w, indices)) => w.0[j * n + indices[i]],
+        // Accumulate into grid buckets in row order, preserving tie order
+        // and counting each duplicate at its position in the draw.
+        totals.fill(EventTotals::default());
+        for &i in &arm_rows {
+            let position = match bootstrap {
+                Some((w, indices)) => w.event_grid[indices[i]],
+                None => direct.as_ref().and_then(|v| v[i]),
+            };
+            if let Some(j) = position {
+                let weight = match bootstrap {
+                    Some((w, indices)) => w.values[j * n + indices[i]],
                     None => 1.0 / censoring_survival[i * m + j],
                 };
+                totals[j].all += weight;
+                if let SurvivalEndpoint::CumulativeIncidence { target_cause } = endpoint
+                    && event_code[i] == target_cause
+                {
+                    totals[j].target += weight;
+                }
+            }
+        }
+        for (j, &time) in times.iter().enumerate() {
+            restricted_means[arm_index] += (time - previous_time) * survival;
+            let event_weight = totals[j].all;
+            if event_weight > 0.0 {
                 // Risk weights are strictly positive. Adding zero for an excluded
                 // row preserves the sum while avoiding a data-dependent branch.
                 let mut risk_count = 0;
@@ -1020,7 +1040,7 @@ fn ipcw_curve(
                     // Both arms are contiguous in a stratified resample.
                     let start = arm_rows[0];
                     let range = start..start + arm_rows.len();
-                    let weights = &w.0[j * n..(j + 1) * n];
+                    let weights = &w.values[j * n..(j + 1) * n];
                     for &index in &indices[range] {
                         let value = weights[index];
                         risk_count += usize::from(value > 0.0);
@@ -1031,11 +1051,11 @@ fn ipcw_curve(
                         if duration[i] >= time && delayed_entry.is_none_or(|entry| entry[i] < time)
                         {
                             risk_count += 1;
-                            risk_weight += weight(i);
+                            risk_weight += 1.0 / censoring_survival[i * m + j];
                         }
                     }
                 }
-                let event_weight = event_rows.iter().map(|&i| weight(i)).sum::<f64>();
+
                 if !risk_weight.is_finite()
                     || risk_weight <= 0.0
                     || !event_weight.is_finite()
@@ -1044,13 +1064,8 @@ fn ipcw_curve(
                     return Err("IPCW event weight exceeds its finite positive weighted risk set");
                 }
                 let hazard = (event_weight / risk_weight).min(1.0);
-                if let SurvivalEndpoint::CumulativeIncidence { target_cause } = endpoint {
-                    let target_weight = event_rows
-                        .iter()
-                        .filter(|&&i| event_code[i] == target_cause)
-                        .map(|&i| weight(i))
-                        .sum::<f64>();
-                    incidence += survival * target_weight / risk_weight;
+                if matches!(endpoint, SurvivalEndpoint::CumulativeIncidence { .. }) {
+                    incidence += survival * totals[j].target / risk_weight;
                 }
                 survival *= 1.0 - hazard;
                 minimum_risk_set =
