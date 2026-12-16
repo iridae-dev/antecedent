@@ -3814,6 +3814,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Added 32 mixed assumption cases for strict refusal and conservative digest-backed retention, plus finite half-width overflow at publication across 16 slot configurations. The interval matrix now has 176 cases. Execution pending.
 - Progress: The sealed provider matrix crosses attested and verified declarations with three decoding expectations and all eight spec, request and evidence mismatch masks. Checks restored bindings and the exact host verification refusal. Structural decoding alone awards no verified trust. Execution pending.
 - Progress: Checked source decoder expectations over 16 target, observation, evaluated status and finite or NaN value cases. Includes exact refusal precedence and unavailable identification. Accepted values must retain their bits. Awaiting checkpoint execution.
+- Progress: Malformed diagnostic weights could be treated as missing or normalized into an apparently valid slot. Projection now rejects malformed, repeated, negative, nonfinite or incomplete weights and zero or overflowing totals. Positive weights retain their ratio and an unidentified share alone remains supported. Added nine diagnostic and four structural refusals, preserved structural precedence and adjusted the ratio mutation anchor. This tightens admission for malformed result views. Execution pending.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12

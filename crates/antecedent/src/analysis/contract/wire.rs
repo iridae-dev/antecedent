@@ -444,7 +444,7 @@ pub(super) fn identification_slot_from_result(
             mixture.truncated_atoms > 0,
         ));
     }
-    if let Some((unidentified, incomplete, basis)) = projected_mixture_masses(result) {
+    if let Some((unidentified, incomplete, basis)) = projected_mixture_masses(result)? {
         let identified = (1.0 - unidentified - incomplete).max(0.0);
         antecedent_io::validate_mixture_masses(identified, unidentified, 0.0, incomplete)
             .map_err(|err| io_err(&err))?;
@@ -573,7 +573,9 @@ pub(super) fn slot_from_graph_samples(
     )
 }
 
-pub(super) fn projected_mixture_masses(result: &StudyResult) -> Option<(f64, f64, &'static str)> {
+pub(super) fn projected_mixture_masses(
+    result: &StudyResult,
+) -> Result<Option<(f64, f64, &'static str)>, CausalError> {
     let basis = match result.structure_source {
         StructureSource::GraphPosterior => "posterior_probability",
         _ => "completion_enumeration",
@@ -586,16 +588,16 @@ pub(super) fn projected_mixture_masses(result: &StudyResult) -> Option<(f64, f64
                 IdentificationStatus::GraphDependent | IdentificationStatus::PartiallyIdentified
             ))
     {
-        return Some((posterior.unidentified_mass, posterior.subsampled_out_mass, basis));
+        return Ok(Some((posterior.unidentified_mass, posterior.subsampled_out_mass, basis)));
     }
     if matches!(
         result.identification.status,
         IdentificationStatus::GraphDependent | IdentificationStatus::PartiallyIdentified
     ) {
-        let unidentified = unidentified_mass_from_diagnostics(&result.diagnostics)?;
-        return Some((unidentified, 0.0, basis));
+        return Ok(unidentified_mass_from_diagnostics(&result.diagnostics)?
+            .map(|unidentified| (unidentified, 0.0, basis)));
     }
-    None
+    Ok(None)
 }
 
 /// Identification mass carried on a diagnostic's structured fields.
@@ -604,25 +606,51 @@ pub(super) fn projected_mixture_masses(result: &StudyResult) -> Option<(f64, f64
 /// once read as 50% identified.
 pub(super) fn unidentified_mass_from_diagnostics(
     diagnostics: &[antecedent_core::Diagnostic],
-) -> Option<f64> {
-    diagnostics.iter().find_map(|diagnostic| {
-        let unidentified = mass_field(diagnostic, "unidentified_mass")?;
-        if let Some(identified) = mass_field(diagnostic, "identified_mass") {
-            let total = identified + unidentified;
-            if total > 0.0 {
-                return Some(unidentified / total);
+) -> Result<Option<f64>, CausalError> {
+    for diagnostic in diagnostics {
+        let identified = mass_field(diagnostic, "identified_mass")?;
+        let Some(unidentified) = mass_field(diagnostic, "unidentified_mass")? else {
+            if identified.is_some() {
+                return Err(io_err(&antecedent_io::IoError::Convert(
+                    "diagnostic identified weight requires an unidentified weight".into(),
+                )));
             }
+            continue;
+        };
+        if let Some(identified) = identified {
+            // These may be unnormalised weights. Validate both before their
+            // ratio can conceal invalid inputs or an overflowing total.
+            let total = identified + unidentified;
+            if !total.is_finite() || total <= 0.0 {
+                return Err(io_err(&antecedent_io::IoError::Convert(
+                    "diagnostic mass total must be positive and finite".into(),
+                )));
+            }
+            return Ok(Some(unidentified / total));
         }
-        Some(unidentified)
-    })
+        return Ok(Some(unidentified));
+    }
+    Ok(None)
 }
 
-pub(super) fn mass_field(diagnostic: &antecedent_core::Diagnostic, field: &str) -> Option<f64> {
-    diagnostic
-        .fields
-        .iter()
-        .find(|(key, _)| key.as_ref() == field)
-        .and_then(|(_, value)| value.parse().ok())
+fn mass_field(
+    diagnostic: &antecedent_core::Diagnostic,
+    field: &str,
+) -> Result<Option<f64>, CausalError> {
+    let mut values = diagnostic.fields.iter().filter(|(key, _)| key.as_ref() == field);
+    let Some((_, raw)) = values.next() else {
+        return Ok(None);
+    };
+    if let Ok(value) = raw.parse::<f64>()
+        && value.is_finite()
+        && value >= 0.0
+        && values.next().is_none()
+    {
+        return Ok(Some(value));
+    }
+    Err(io_err(&antecedent_io::IoError::Convert(format!(
+        "diagnostic {field} must be a single finite nonnegative weight"
+    ))))
 }
 
 pub(super) fn identification_status_wire(
@@ -812,8 +840,8 @@ mod identification_result_projection_tests {
     use crate::analysis::builder::RefuteSuite;
     use crate::result::{StructuralResponseMixture, StructuralWeightBasis};
     use antecedent_core::{
-        AverageEffectQuery, Diagnostic, DiagnosticKind, DiagnosticSeverity, ExecutionContext,
-        IdentificationStatus,
+        AverageEffectQuery, CausalSchemaBuilder, Diagnostic, DiagnosticKind, DiagnosticSeverity,
+        ExecutionContext, IdentificationStatus, MeasurementSpec, RoleHint, SmallRoleSet, ValueType,
     };
     use antecedent_data::TabularData;
     use antecedent_graph::Dag;
@@ -822,8 +850,25 @@ mod identification_result_projection_tests {
     fn result_projection_preserves_structural_and_diagnostic_mass() {
         let t: Vec<f64> = (0..256).map(|i| (i % 2) as f64).collect();
         let y: Vec<f64> = (0..256).map(|i| 2.0 * t[i] + (i % 17) as f64 / 10.0).collect();
-        let data =
-            TabularData::from_f64_columns([("t", t.as_slice()), ("y", y.as_slice())]).unwrap();
+        let mut builder = CausalSchemaBuilder::new();
+        for (name, role) in [("t", RoleHint::TreatmentCandidate), ("y", RoleHint::OutcomeCandidate)]
+        {
+            builder
+                .add_variable(
+                    name,
+                    ValueType::Continuous,
+                    SmallRoleSet::from_hint(role),
+                    None,
+                    None,
+                    MeasurementSpec::default(),
+                )
+                .unwrap();
+        }
+        let data = TabularData::try_from_schema_f64(
+            builder.build().unwrap(),
+            [("t", t.as_slice()), ("y", y.as_slice())],
+        )
+        .unwrap();
         let graph = Dag::from_named_edges(data.schema(), &[("t", "y")]).unwrap();
         let query = AverageEffectQuery::binary_ate(
             data.schema().id_of("t").unwrap(),
@@ -897,13 +942,57 @@ mod identification_result_projection_tests {
                             slot.unevaluable_mass,
                             slot.incomplete_search_mass
                         ),
-                        (status, 0.5, 0.25, 0.125, 0.125)
+                        (status, 0.5, 0.25, 0.125, 0.125),
+                        "structural_precedes_diagnostic {status:?} {unidentified}"
                     );
                     assert_eq!(slot.weight_basis.as_deref(), Some("posterior_probability"));
                     assert!(!slot.full_mass_scope);
                     assert_eq!(slot.search_capped, truncated > 0);
                 }
             }
+        }
+        for masses in [
+            [f64::NAN, 0.0, 0.0, 0.0],
+            [-0.1, 0.5, 0.5, 0.1],
+            [0.2, 0.2, 0.2, 0.2],
+            [1.1, 0.0, 0.0, 0.0],
+        ] {
+            let mixture = result.structural_response.as_mut().unwrap();
+            mixture.identified_mass = masses[0];
+            mixture.unidentified_mass = masses[1];
+            mixture.unevaluable_mass = masses[2];
+            mixture.subsampled_out_mass = masses[3];
+            assert!(
+                identification_slot_from_result(&result).is_err(),
+                "structural_invalid_mass {masses:?}"
+            );
+        }
+        result.structural_response = None;
+        for fields in [
+            vec![("identified_mass", "0.5")],
+            vec![("unidentified_mass", "-0.1")],
+            vec![("unidentified_mass", "unknown")],
+            vec![("unidentified_mass", "0.25"), ("unidentified_mass", "0.5")],
+            vec![("identified_mass", "NaN"), ("unidentified_mass", "0.2")],
+            vec![("identified_mass", "inf"), ("unidentified_mass", "1")],
+            vec![("identified_mass", "-1"), ("unidentified_mass", "0.1")],
+            vec![("identified_mass", "1e308"), ("unidentified_mass", "1e308")],
+            vec![("identified_mass", "0"), ("unidentified_mass", "0")],
+        ] {
+            result.diagnostics = vec![
+                Diagnostic::new(
+                    "mass",
+                    DiagnosticKind::Scientific,
+                    DiagnosticSeverity::Info,
+                    "fixture",
+                )
+                .with_fields(fields.clone()),
+            ];
+            assert_eq!(
+                identification_slot_from_result(&result).ok().map(|slot| slot.status),
+                None,
+                "diagnostic mass refusal: {fields:?}"
+            );
         }
     }
 }

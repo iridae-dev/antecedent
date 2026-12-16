@@ -7703,8 +7703,8 @@ caught_by = ["controls.distribution_coordinate_associations"]
 [[mutations]]
 id = "controls.result_diagnostic_mass_zeroed"
 file = "crates/antecedent/src/analysis/contract/wire.rs"
-old = "return Some(unidentified / total);"
-new = "return Some(unidentified * 0.0 / total);"
+old = "return Ok(Some(unidentified / total));"
+new = "return Ok(Some(unidentified * 0.0 / total));"
 caught_by = ["controls.result_diagnostic_mass"]
 
 [[cases]]
