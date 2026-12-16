@@ -19,8 +19,6 @@ Run: ``python examples/python/marketing_channel_structural_uncertainty.py``.
 from __future__ import annotations
 
 # %%
-from importlib.metadata import version
-
 import antecedent
 import matplotlib.pyplot as plt
 import numpy as np
@@ -29,7 +27,7 @@ from antecedent import AverageEffect, Bayesian, analyze
 from antecedent.discovery import ExactDagPosterior
 from antecedent.outcomes import require_success
 
-print("antecedent", version("antecedent"))
+print("antecedent", antecedent.__version__)
 
 # %% [markdown]
 # ## Simulate weekly marketing operations
@@ -341,7 +339,7 @@ print(
     {
         "python": platform.python_version(),
         "platform": platform.platform(),
-        "antecedent": version("antecedent"),
+        "antecedent": antecedent.__version__,
         "seed": SEED,
         "weeks": N_WEEKS,
         "true_pipeline_per_£1k_spend": TRUE_PIPELINE_PER_SPEND,

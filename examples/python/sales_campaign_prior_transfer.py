@@ -19,8 +19,6 @@ Run: ``python examples/python/sales_campaign_prior_transfer.py`` (needs pandas a
 from __future__ import annotations
 
 # %%
-from importlib.metadata import version
-
 import antecedent
 import matplotlib.pyplot as plt
 import numpy as np
@@ -29,7 +27,7 @@ from antecedent import AverageEffect, Bayesian, analyze
 from antecedent.outcomes import require_success
 from antecedent.priors import PriorMapping
 
-print("antecedent", version("antecedent"))
+print("antecedent", antecedent.__version__)
 
 # %% [markdown]
 # ## Source: last quarter's mid-market campaign
@@ -449,7 +447,7 @@ print(
     {
         "python": platform.python_version(),
         "platform": platform.platform(),
-        "antecedent": version("antecedent"),
+        "antecedent": antecedent.__version__,
         "source_seed": 21,
         "target_seed": 22,
         "analysis_seed": 5,
