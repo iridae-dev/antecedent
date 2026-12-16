@@ -492,6 +492,17 @@ pub fn diagonal_low_rank_quadratic_traces(
             }
         }
     }
+    finish_traces(trace_d, trace_d2, &gram, &weighted_gram, core, rank)
+}
+
+fn finish_traces(
+    trace_d: f64,
+    trace_d2: f64,
+    gram: &[f64],
+    weighted_gram: &[f64],
+    core: &[f64],
+    rank: usize,
+) -> Result<(f64, f64), StatsError> {
     let mut cg = vec![0.0; core.len()];
     for j in 0..rank {
         for k in 0..rank {
@@ -521,8 +532,12 @@ fn local_variance_degrees_of_freedom(
     inverse: [[f64; 3]; 3],
     smoother_squares: [[f64; 3]; 3],
 ) -> Result<f64, StatsError> {
-    let mut diagonal = Vec::with_capacity(rows.len());
-    let mut basis = Vec::with_capacity(rows.len() * 6);
+    // Stream the six-column basis into its two Gram matrices. Keep
+    // both triangles: d*u[j]*u[k] and d*u[k]*u[j] round differently.
+    let mut gram = [0.0; 36];
+    let mut weighted = [0.0; 36];
+    let (mut trace_d, mut trace_d2) = (0.0, 0.0);
+    let mut finite = true;
     let mut h = [[0.0; 3]; 3];
     for &(w, row, _) in rows {
         let inv_row = matvec(inverse, row);
@@ -535,10 +550,17 @@ fn local_variance_degrees_of_freedom(
             ));
         }
         let d = (w * inv_row[0]).powi(2) / factor;
-        diagonal.push(d);
+        trace_d += d;
+        trace_d2 += d * d;
         let u =
             [d * row[0], d * row[1], d * row[2], w * inv_row[0], w * inv_row[1], w * inv_row[2]];
-        basis.extend_from_slice(&u);
+        finite &= d.is_finite() && u.iter().all(|v| v.is_finite());
+        for j in 0..6 {
+            for k in 0..6 {
+                gram[j * 6 + k] += u[j] * u[k];
+                weighted[j * 6 + k] += d * u[j] * u[k];
+            }
+        }
         for j in 0..3 {
             for k in 0..=j {
                 h[j][k] += d * row[j] * row[k];
@@ -562,7 +584,10 @@ fn local_variance_degrees_of_freedom(
         }
     }
     let core: Vec<f64> = c.into_iter().flatten().collect();
-    let (trace, trace_square) = diagonal_low_rank_quadratic_traces(&diagonal, &basis, &core, 6)?;
+    if !finite || core.iter().any(|v| !v.is_finite()) {
+        return Err(StatsError::Shape { message: "quadratic representation must be finite" });
+    }
+    let (trace, trace_square) = finish_traces(trace_d, trace_d2, &gram, &weighted, &core, 6)?;
     let df = trace * trace / trace_square;
     if !df.is_finite() || df <= 0.0 {
         return Err(StatsError::Backend(

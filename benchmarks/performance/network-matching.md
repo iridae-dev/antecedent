@@ -41,3 +41,7 @@ Baseline 8e551259a1. The [native measurements](native-results.md) put the 10,000
 | line-self3 | 1277 | 121 | 10.55× |
 | line-self5 | 1357 | 126 | 10.77× |
 | line-self17 | 1954 | 139 | 14.06× |
+| **10. stream adjusted response variance traces through fixed Gram buffers** | | | |
+| curve-adjusted | 1519 | 1271 | 1.20× |
+| offset-adjusted | 1500 | 1229 | 1.22× |
+| large-adjusted | 17594 | 12264 | 1.43× |
