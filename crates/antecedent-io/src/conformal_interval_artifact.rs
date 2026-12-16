@@ -117,7 +117,7 @@ pub struct ConformalIntervalRecord {
 
 // These synthetic identities depend only on the index and domain tag. Retain
 // at most 16,384 keys, in lazily populated blocks. No observations, user
-// keys, outcomes or laws are stored. Partial blocks use the scalar path.
+// keys, outcomes or laws are stored. Small requests use the scalar path.
 const BLOCK: usize = 64;
 struct KeyBlock {
     keys: [ObservationKey; BLOCK],
@@ -139,14 +139,15 @@ fn fixed_key(index: usize) -> ObservationKey {
 #[must_use]
 pub fn fixed_split_keys(rows: usize) -> Vec<ObservationKey> {
     let mut keys = Vec::with_capacity(rows);
-    for (i, slot) in BLOCKS.iter().take(rows / BLOCK).enumerate() {
+    let blocks = if rows < BLOCK { 0 } else { rows.div_ceil(BLOCK) };
+    for (i, slot) in BLOCKS.iter().take(blocks).enumerate() {
         let block = slot.get_or_init(|| {
             let keys = std::array::from_fn(|j| fixed_key(i * BLOCK + j));
             let mut out = InputCbor(Vec::with_capacity(BLOCK * 66));
             out.digest_body(keys.iter().map(ObservationKey::as_bytes));
             Box::new(KeyBlock { keys, encoded: out.0 })
         });
-        keys.extend_from_slice(&block.keys);
+        keys.extend_from_slice(&block.keys[..BLOCK.min(rows - keys.len())]);
     }
     keys.extend((keys.len()..rows).map(fixed_key));
     keys
@@ -251,15 +252,8 @@ impl SuffixKey {
         {
             return None;
         }
-        let mut chunks = record.calibration_keys.chunks_exact(BLOCK);
-        for (i, chunk) in chunks.by_ref().enumerate() {
-            if chunk != BLOCKS[i].get()?.keys {
-                return None;
-            }
-        }
-        let tail = chunks.remainder();
-        for (i, key) in tail.iter().enumerate() {
-            if *key != fixed_key(rows - tail.len() + i) {
+        for (i, chunk) in record.calibration_keys.chunks(BLOCK).enumerate() {
+            if chunk != &BLOCKS[i].get()?.keys[..chunk.len()] {
                 return None;
             }
         }

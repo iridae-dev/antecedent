@@ -158,3 +158,16 @@ Relative to b2afc80b12. The probe now also rotates outcomes on every changed cal
 | first-10000 | 2601 | 2554 | 1.02× |
 | fixed-10000 | 1022 | 295 | 3.46× |
 | changed-10000 | 1030 | 232 | 4.44× |
+
+## Reuse partial key blocks
+
+Against 12d764a330. Requests of at least 64 rows populate the last partial block once. Only its requested prefix enters the question. The 19 focused tests and complete fixed probe passed.
+
+| Stage | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| first-1000 | 311 | 320 | 0.97× |
+| fixed-1000 | 476 | 382 | 1.25× |
+| changed-1000 | 459 | 363 | 1.26× |
+| first-10000 | 2521 | 2509 | 1.00× |
+| fixed-10000 | 290 | 277 | 1.05× |
+| changed-10000 | 229 | 220 | 1.04× |
