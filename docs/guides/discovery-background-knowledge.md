@@ -174,3 +174,10 @@ second = search.run(execution=ant.Execution(seed=73, threads=1))
 Preparation retains the observation snapshot, diagnostics, variable order and background knowledge. Each call runs the search again. Prepare again if the scientific declaration or data changes. For an estimation study, pass the finished result to `ant.prepare(data, query=query, discovery=first)`. The default review gate refuses pending marks. Passing a live search configuration directly to estimation remains invalid.
 
 The same preparation entry accepts GES, LiNGAM, NOTEARS, FCI, RFCI, PCMCI, PCMCI+, LPCMCI, J-PCMCI+ and RPCMCI. J-PCMCI+ accepts a panel or multiple environments. RPCMCI takes regime labels or its learning policy and returns a per-regime summary. This summary does not designate a single accepted graph.
+
+For a single table, use the same entry point with a Bayesian method such as
+`ant.discovery.StructureMcmc()`. Each run draws a fresh posterior under the
+requested execution seed and applies the method's convergence checks. Exact DAG,
+PAG, dynamic Bayesian network, equivalence-class and edge-marginal searches
+retain their usual output types. Preparing a search never grants acceptance
+of its posterior. Use the existing pooled search entry for multiple imputations.

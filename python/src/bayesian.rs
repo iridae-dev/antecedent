@@ -21,6 +21,7 @@ use pyo3::types::{PyBytes, PyDict, PyList, PyModule};
 
 use crate::compiled_route_api::{DiscoverInput, RouteRecord};
 use crate::discovery_api::compiled_search;
+use crate::discovery_api::prepared::{SearchOutput, dispatch_search};
 use crate::{
     detach_catch, numeric_columns_to_batch, py_err, py_execution_context, py_msg,
     series_from_batch, tabular_from_batch,
@@ -866,8 +867,7 @@ fn parse_soft_weight(name: &str) -> PyResult<CiSoftWeight> {
     edge_priors=None,
     edge_prior_default=None,
     soft_tiers=None,
-    soft_tier_penalty=None,
-))]
+    soft_tier_penalty=None, prepare_only=false))]
 fn discover_exact_dag_posterior(
     py: Python<'_>,
     names: Vec<String>,
@@ -881,7 +881,8 @@ fn discover_exact_dag_posterior(
     edge_prior_default: Option<f64>,
     soft_tiers: Option<Vec<Vec<String>>>,
     soft_tier_penalty: Option<f64>,
-) -> PyResult<PyGraphPosterior> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     let max_parents = max_parents.map(crate::bridge::Limit::get);
     let family = exact_score_family(score)?;
     let batch = numeric_columns_to_batch(&names, &columns)?;
@@ -896,51 +897,64 @@ fn discover_exact_dag_posterior(
             &names,
             &variables,
         )?;
-        let (post, route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             over_classes(DiscoverySpec::exact_dag_posterior(params), equivalence_classes),
             DiscoverInput::Tabular(data),
             &variables,
             &ctx,
             posterior_of,
-        )?;
-        let configured =
-            family != antecedent::state::GraphScoreFamily::GaussianBic || max_parents.is_some();
-        let accepted = configured.then(|| route.accepted_posterior()).transpose()?;
-        Ok(PyGraphPosterior::from_rust(names, post).with_route(route).with_accepted(accepted))
+            move |post, route| {
+                let configured = family != antecedent::state::GraphScoreFamily::GaussianBic
+                    || max_parents.is_some();
+                let accepted = configured.then(|| route.accepted_posterior()).transpose()?;
+                Ok(SearchOutput::Posterior(
+                    PyGraphPosterior::from_rust(names.clone(), post)
+                        .with_route(route)
+                        .with_accepted(accepted),
+                ))
+            },
+        )
     })
 }
 
 /// Exact posterior over PAG classes of the Gaussian maximal ancestral graphs of at most four
 /// variables (latent confounding allowed), scored by BIC.
 #[pyfunction]
-#[pyo3(signature = (names, columns, *, seed=1, threads=None))]
+#[pyo3(signature = (names, columns, *, seed=1, threads=None, prepare_only=false))]
 fn discover_exact_pag_posterior(
     py: Python<'_>,
     names: Vec<String>,
     columns: Vec<NumericColumn<'_>>,
     seed: u64,
     threads: Option<u32>,
-) -> PyResult<PyGraphPosterior> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     let batch = numeric_columns_to_batch(&names, &columns)?;
     drop(columns);
     detach_catch(py, move || {
         let (data, variables) = tabular_from_batch(&batch)?;
         let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
-        let (post, route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             DiscoverySpec::exact_pag_posterior(bayesian_params()),
             DiscoverInput::Tabular(data),
             &variables,
             &ctx,
             posterior_of,
-        )?;
-        Ok(PyGraphPosterior::from_rust(names, post).with_route(route))
+            move |post, route| {
+                Ok(SearchOutput::Posterior(
+                    PyGraphPosterior::from_rust(names.clone(), post).with_route(route),
+                ))
+            },
+        )
     })
 }
 
 /// Metropolis posterior over PAG classes of the Gaussian maximal ancestral graphs of two to
 /// 31 variables (`PAG_MCMC_MAX_NODES`; latent confounding allowed), by single-pair link moves.
 #[pyfunction]
-#[pyo3(signature = (names, columns, *, n_chains=4, n_warmup=500, n_draws=2000, thin=1, seed=1, threads=None))]
+#[pyo3(signature = (names, columns, *, n_chains=4, n_warmup=500, n_draws=2000, thin=1, seed=1, threads=None, prepare_only=false))]
 fn discover_pag_mcmc(
     py: Python<'_>,
     names: Vec<String>,
@@ -951,21 +965,27 @@ fn discover_pag_mcmc(
     thin: u32,
     seed: u64,
     threads: Option<u32>,
-) -> PyResult<PyGraphPosterior> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     let batch = numeric_columns_to_batch(&names, &columns)?;
     drop(columns);
     detach_catch(py, move || {
         let (data, variables) = tabular_from_batch(&batch)?;
         let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
         let schedule = schedule_from_args(n_chains, n_warmup, n_draws, thin)?;
-        let (post, route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             DiscoverySpec::pag_mcmc(bayesian_params(), schedule),
             DiscoverInput::Tabular(data),
             &variables,
             &ctx,
             posterior_of,
-        )?;
-        Ok(PyGraphPosterior::from_rust(names, post).with_route(route))
+            move |post, route| {
+                Ok(SearchOutput::Posterior(
+                    PyGraphPosterior::from_rust(names.clone(), post).with_route(route),
+                ))
+            },
+        )
     })
 }
 
@@ -985,8 +1005,7 @@ fn discover_pag_mcmc(
     edge_priors=None,
     edge_prior_default=None,
     soft_tiers=None,
-    soft_tier_penalty=None,
-))]
+    soft_tier_penalty=None, prepare_only=false))]
 fn discover_exact_dag_marginals(
     py: Python<'_>,
     names: Vec<String>,
@@ -999,7 +1018,8 @@ fn discover_exact_dag_marginals(
     edge_prior_default: Option<f64>,
     soft_tiers: Option<Vec<Vec<String>>>,
     soft_tier_penalty: Option<f64>,
-) -> PyResult<(Vec<f64>, f64)> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     let max_parents = max_parents.map(crate::bridge::Limit::get);
     let family = exact_score_family(score)?;
     let batch = numeric_columns_to_batch(&names, &columns)?;
@@ -1014,7 +1034,8 @@ fn discover_exact_dag_marginals(
             &names,
             &variables,
         )?;
-        let (marginals, _route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             DiscoverySpec::exact_dag_marginals(params),
             DiscoverInput::Tabular(data),
             &variables,
@@ -1023,8 +1044,13 @@ fn discover_exact_dag_marginals(
                 DiscoveredStructure::EdgeMarginals(marginals) => Some(marginals),
                 _ => None,
             },
-        )?;
-        Ok((marginals.edge_marginals.to_vec(), marginals.log_evidence))
+            move |marginals, _route| {
+                Ok(SearchOutput::Marginals((
+                    marginals.edge_marginals.to_vec(),
+                    marginals.log_evidence,
+                )))
+            },
+        )
     })
 }
 
@@ -1410,8 +1436,7 @@ fn discover_pooled_posterior(
     edge_priors=None,
     edge_prior_default=None,
     soft_tiers=None,
-    soft_tier_penalty=None
-))]
+    soft_tier_penalty=None, prepare_only=false))]
 fn discover_order_mcmc(
     py: Python<'_>,
     names: Vec<String>,
@@ -1430,7 +1455,8 @@ fn discover_order_mcmc(
     edge_prior_default: Option<f64>,
     soft_tiers: Option<Vec<Vec<String>>>,
     soft_tier_penalty: Option<f64>,
-) -> PyResult<PyGraphPosterior> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     let max_parents = max_parents.map(crate::bridge::Limit::get);
     let family = score_family_of(noise)?;
     let batch = numeric_columns_to_batch(&names, &columns)?;
@@ -1446,7 +1472,8 @@ fn discover_order_mcmc(
             &names,
             &variables,
         )?;
-        let (post, route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             over_classes(
                 DiscoverySpec::order_mcmc(params, schedule, require_diagnostics_gate),
                 equivalence_classes,
@@ -1455,8 +1482,12 @@ fn discover_order_mcmc(
             &variables,
             &ctx,
             posterior_of,
-        )?;
-        Ok(PyGraphPosterior::from_rust(names, post).with_route(route))
+            move |post, route| {
+                Ok(SearchOutput::Posterior(
+                    PyGraphPosterior::from_rust(names.clone(), post).with_route(route),
+                ))
+            },
+        )
     })
 }
 
@@ -1479,8 +1510,7 @@ fn discover_order_mcmc(
     edge_priors=None,
     edge_prior_default=None,
     soft_tiers=None,
-    soft_tier_penalty=None
-))]
+    soft_tier_penalty=None, prepare_only=false))]
 fn discover_structure_mcmc(
     py: Python<'_>,
     names: Vec<String>,
@@ -1497,7 +1527,8 @@ fn discover_structure_mcmc(
     edge_prior_default: Option<f64>,
     soft_tiers: Option<Vec<Vec<String>>>,
     soft_tier_penalty: Option<f64>,
-) -> PyResult<PyGraphPosterior> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     let max_parents = max_parents.map(crate::bridge::Limit::get);
     let batch = numeric_columns_to_batch(&names, &columns)?;
     drop(columns);
@@ -1511,14 +1542,19 @@ fn discover_structure_mcmc(
             &names,
             &variables,
         )?;
-        let (post, route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             over_classes(DiscoverySpec::structure_mcmc(params, schedule), equivalence_classes),
             DiscoverInput::Tabular(data),
             &variables,
             &ctx,
             posterior_of,
-        )?;
-        Ok(PyGraphPosterior::from_rust(names, post).with_route(route))
+            move |post, route| {
+                Ok(SearchOutput::Posterior(
+                    PyGraphPosterior::from_rust(names.clone(), post).with_route(route),
+                ))
+            },
+        )
     })
 }
 
@@ -1543,8 +1579,7 @@ fn discover_structure_mcmc(
     edge_priors=None,
     edge_prior_default=None,
     soft_tiers=None,
-    soft_tier_penalty=None
-))]
+    soft_tier_penalty=None, prepare_only=false))]
 fn discover_ci_screened_posterior(
     py: Python<'_>,
     names: Vec<String>,
@@ -1565,7 +1600,8 @@ fn discover_ci_screened_posterior(
     edge_prior_default: Option<f64>,
     soft_tiers: Option<Vec<Vec<String>>>,
     soft_tier_penalty: Option<f64>,
-) -> PyResult<PyGraphPosterior> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let soft = parse_soft_weight(soft_weight)?;
     let ci_name = ci.unwrap_or_else(|| "parcorr".to_string());
@@ -1597,7 +1633,8 @@ fn discover_ci_screened_posterior(
             &names,
             &variables,
         )?;
-        let (post, route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             over_classes(
                 DiscoverySpec::ci_screened_posterior(params, screen, schedule, soft, ci_label),
                 equivalence_classes,
@@ -1606,8 +1643,12 @@ fn discover_ci_screened_posterior(
             &variables,
             &ctx,
             posterior_of,
-        )?;
-        Ok(PyGraphPosterior::from_rust(names, post).with_route(route))
+            move |post, route| {
+                Ok(SearchOutput::Posterior(
+                    PyGraphPosterior::from_rust(names.clone(), post).with_route(route),
+                ))
+            },
+        )
     })
 }
 
@@ -1634,8 +1675,7 @@ fn discover_ci_screened_posterior(
     edge_priors=None,
     edge_prior_default=None,
     soft_tiers=None,
-    soft_tier_penalty=None
-))]
+    soft_tier_penalty=None, prepare_only=false))]
 fn discover_screened_exact_marginals(
     py: Python<'_>,
     names: Vec<String>,
@@ -1654,7 +1694,8 @@ fn discover_screened_exact_marginals(
     edge_prior_default: Option<f64>,
     soft_tiers: Option<Vec<Vec<String>>>,
     soft_tier_penalty: Option<f64>,
-) -> PyResult<(Vec<String>, Vec<f64>, f64, String)> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     let ci_name = ci.unwrap_or_else(|| "parcorr".to_string());
     let ci_label = ci_name.to_ascii_lowercase();
@@ -1694,7 +1735,8 @@ fn discover_screened_exact_marginals(
             &names,
             &variables,
         )?;
-        let (marginals, _route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             DiscoverySpec::screened_exact_marginals(
                 params,
                 screen,
@@ -1711,16 +1753,24 @@ fn discover_screened_exact_marginals(
                 DiscoveredStructure::EdgeMarginals(marginals) => Some(marginals),
                 _ => None,
             },
-        )?;
-        let selected = marginals
-            .variables
-            .as_deref()
-            .unwrap_or(&[])
-            .iter()
-            .map(|variable| names[variable.as_usize()].clone())
-            .collect();
-        let statement = marginals.conditional_on_screen.as_deref().unwrap_or_default().to_owned();
-        Ok((selected, marginals.edge_marginals.to_vec(), marginals.log_evidence, statement))
+            move |marginals, _route| {
+                let selected = marginals
+                    .variables
+                    .as_deref()
+                    .unwrap_or(&[])
+                    .iter()
+                    .map(|variable| names[variable.as_usize()].clone())
+                    .collect();
+                let statement =
+                    marginals.conditional_on_screen.as_deref().unwrap_or_default().to_owned();
+                Ok(SearchOutput::Screened((
+                    selected,
+                    marginals.edge_marginals.to_vec(),
+                    marginals.log_evidence,
+                    statement,
+                )))
+            },
+        )
     })
 }
 
@@ -1743,8 +1793,7 @@ fn discover_screened_exact_marginals(
     edge_priors=None,
     edge_prior_default=None,
     soft_tiers=None,
-    soft_tier_penalty=None
-))]
+    soft_tier_penalty=None, prepare_only=false))]
 fn discover_dbn_posterior(
     py: Python<'_>,
     names: Vec<String>,
@@ -1763,7 +1812,8 @@ fn discover_dbn_posterior(
     edge_prior_default: Option<f64>,
     soft_tiers: Option<Vec<Vec<String>>>,
     soft_tier_penalty: Option<f64>,
-) -> PyResult<PyGraphPosterior> {
+    prepare_only: bool,
+) -> PyResult<SearchOutput> {
     let _ = thin; // DBN engine schedule has no thin; kept for API symmetry.
     let ingested = crate::columns_to_ingested(&names, &columns, unit_lengths.as_deref())?;
     drop(columns);
@@ -1789,7 +1839,8 @@ fn discover_dbn_posterior(
             &names,
             &variables,
         )?;
-        let (post, route) = compiled_search(
+        dispatch_search(
+            prepare_only,
             over_classes(
                 DiscoverySpec::dbn_posterior(params, max_lag, force_mcmc, schedule),
                 equivalence_classes,
@@ -1798,8 +1849,12 @@ fn discover_dbn_posterior(
             &variables,
             &ctx,
             posterior_of,
-        )?;
-        Ok(PyGraphPosterior::from_rust(names, post).with_route(route))
+            move |post, route| {
+                Ok(SearchOutput::Posterior(
+                    PyGraphPosterior::from_rust(names.clone(), post).with_route(route),
+                ))
+            },
+        )
     })
 }
 

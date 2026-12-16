@@ -569,3 +569,23 @@ Run `workflow_hotspots/python_sensitivity.py` against the optimized extension. S
 | supplied_msm_parameter_sensitivity | 228.2 | 372.0 | 180.5 | 2.06× |
 | supplied_prior_sensitivity_target | 543.6 | 563.1 | 110.8 | 5.08× |
 | supplied_posterior_predictive_target | 547.7 | 847.3 | 348.9 | 2.43× |
+
+### Single-table Bayesian discovery
+
+Run `workflow_hotspots/python_posterior.py` with the optimized Python extension.
+Medians in µs for 400 observations, one thread, seed 73, 11 setup samples
+and 31 alternating fresh and retained pairs. The suffix gives the column count.
+Seven columns exercise exact edge marginals. Each timed call runs the solver.
+The focused build used the same cached core dependencies as the nowcast measurements.
+
+| Search | Prepare | Fresh | Retained run | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| ExactDagPosterior-3 | 235.8 | 359.0 | 214.8 | 1.67× |
+| ExactPagPosterior-3 | 203.5 | 523.7 | 373.3 | 1.40× |
+| ExactDagPosterior-7 | 267.8 | 1274.2 | 1047.1 | 1.22× |
+| DbnPosterior-3 | 217.6 | 1372.0 | 1185.9 | 1.16× |
+
+The focused discovery suite passed 83 tests. Single-table comparisons include
+two execution seeds, bitwise posterior weights, marginal and chain diagnostics,
+claims, contracts, mutation of source columns and a separate diagnostics refusal.
+Pooled imputation searches are outside this measurement.

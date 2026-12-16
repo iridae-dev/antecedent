@@ -1861,9 +1861,13 @@ class ExactDagPosterior:
         """
         if imputations is not None or data is None:
             return self._run_pooled(data, imputations, execution)
+        return self._search(data, execution=execution, prepare_only=False)
+
+    def _search(self, data: Any, *, execution: Execution | None, prepare_only: bool) -> Any:
         names, cols = coerce_data(data)
         if len(names) <= EXACT_ENUMERATION_MAX_VARIABLES:
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_exact_dag_posterior,
                 names,
@@ -1871,18 +1875,15 @@ class ExactDagPosterior:
                 **self._score_options(),
                 **_prior_kwargs(self.prior),
             )
-        flat, log_evidence = _run_native(
+        return _search_native(
+            prepare_only,
             execution,
             _discover_exact_dag_marginals,
             names,
             cols,
+            convert=_marginal_converter(tuple(names), self.score, self.max_parents),
             **self._score_options(),
             **_prior_kwargs(self.prior),
-        )
-        n = len(names)
-        matrix = tuple(tuple(flat[i * n : (i + 1) * n]) for i in range(n))
-        return ExactDagMarginals(
-            list(names), n, log_evidence, matrix, score=self.score, max_parents=self.max_parents
         )
 
     def _run_pooled(
@@ -1949,8 +1950,11 @@ class ExactPagPosterior:
         convergence diagnostics where the method reports them. ``execution`` sets the seed and
         threads.
         """
+        return self._search(data, execution=execution, prepare_only=False)
+
+    def _search(self, data: Any, *, execution: Execution | None, prepare_only: bool) -> Any:
         names, cols = coerce_data(data)
-        return _run_native(execution, _discover_exact_pag_posterior, names, cols)
+        return _search_native(prepare_only, execution, _discover_exact_pag_posterior, names, cols)
 
 
 @dataclass(frozen=True)
@@ -1994,8 +1998,12 @@ class PagMcmc:
         convergence diagnostics where the method reports them. ``execution`` sets the seed and
         threads.
         """
+        return self._search(data, execution=execution, prepare_only=False)
+
+    def _search(self, data: Any, *, execution: Execution | None, prepare_only: bool) -> Any:
         names, cols = coerce_data(data)
-        return _run_native(
+        return _search_native(
+            prepare_only,
             execution,
             _discover_pag_mcmc,
             names,
@@ -2085,8 +2093,12 @@ class OrderMcmc:
                 imputations,
                 execution,
             )
+        return self._search(data, execution=execution, prepare_only=False)
+
+    def _search(self, data: Any, *, execution: Execution | None, prepare_only: bool) -> Any:
         names, cols = coerce_data(data)
-        return _run_native(
+        return _search_native(
+            prepare_only,
             execution,
             _discover_order_mcmc,
             names,
@@ -2168,8 +2180,12 @@ class StructureMcmc:
                 imputations,
                 execution,
             )
+        return self._search(data, execution=execution, prepare_only=False)
+
+    def _search(self, data: Any, *, execution: Execution | None, prepare_only: bool) -> Any:
         names, cols = coerce_data(data)
-        return _run_native(
+        return _search_native(
+            prepare_only,
             execution,
             _discover_structure_mcmc,
             names,
@@ -2275,8 +2291,12 @@ class CiScreenedPosterior:
                 imputations,
                 execution,
             )
+        return self._search(data, execution=execution, prepare_only=False)
+
+    def _search(self, data: Any, *, execution: Execution | None, prepare_only: bool) -> Any:
         names, cols = coerce_data(data)
-        return _run_native(
+        return _search_native(
+            prepare_only,
             execution,
             _discover_ci_screened_posterior,
             names,
@@ -2365,8 +2385,12 @@ class DbnPosterior:
                 execution,
                 temporal=True,
             )
+        return self._search(data, execution=execution, prepare_only=False)
+
+    def _search(self, data: Any, *, execution: Execution | None, prepare_only: bool) -> Any:
         names, cols, unit_lengths = coerce_temporal_data(data)
-        return _run_native(
+        return _search_native(
+            prepare_only,
             execution,
             _discover_dbn_posterior,
             names,
@@ -2437,13 +2461,18 @@ class ScreenedExactMarginals:
         }
 
     def run(self, data: Any, *, execution: Execution | None = None) -> ExactDagMarginals:
+        return self._search(data, execution=execution, prepare_only=False)
+
+    def _search(self, data: Any, *, execution: Execution | None, prepare_only: bool) -> Any:
         names, cols = coerce_data(data)
-        selected, flat, log_evidence, statement = _run_native(
+        return _search_native(
+            prepare_only,
             execution,
             _discover_screened_exact_marginals,
             names,
             cols,
             list(self.focus),
+            convert=_screened_marginals,
             max_variables=self.max_variables,
             in_probability=self.in_probability,
             out_probability=self.out_probability,
@@ -2453,9 +2482,6 @@ class ScreenedExactMarginals:
             max_cond_size=self.max_cond_size,
             **_prior_kwargs(self.prior),
         )
-        n = len(selected)
-        matrix = tuple(tuple(flat[i * n : (i + 1) * n]) for i in range(n))
-        return ExactDagMarginals(list(selected), n, log_evidence, matrix, statement)
 
 
 @dataclass(frozen=True)
@@ -2505,10 +2531,14 @@ class EquivalenceClassPosterior:
         convergence diagnostics where the method reports them. ``execution`` sets the seed and
         threads.
         """
+        return self._search(data, execution=execution, prepare_only=False)
+
+    def _search(self, data: Any, *, execution: Execution | None, prepare_only: bool) -> Any:
         base = self.base
         if isinstance(base, DbnPosterior):
             names, cols, unit_lengths = coerce_temporal_data(data)
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_dbn_posterior,
                 names,
@@ -2531,7 +2561,8 @@ class EquivalenceClassPosterior:
                     "Next attempt: use OrderMcmc or StructureMcmc as base",
                     reason_code="option_not_applicable",
                 )
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_exact_dag_posterior,
                 names,
@@ -2541,7 +2572,8 @@ class EquivalenceClassPosterior:
                 **_prior_kwargs(base.prior),
             )
         if isinstance(base, OrderMcmc):
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_order_mcmc,
                 names,
@@ -2551,13 +2583,14 @@ class EquivalenceClassPosterior:
                 n_draws=base.n_draws,
                 thin=base.thin,
                 require_diagnostics_gate=base.require_diagnostics_gate,
-                **({} if base.max_parents is None else {"max_parents": base.max_parents}),
+                max_parents=base.max_parents,
                 equivalence_classes=True,
                 noise=base.noise,
                 **_prior_kwargs(base.prior),
             )
         if isinstance(base, StructureMcmc):
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_structure_mcmc,
                 names,
@@ -2566,11 +2599,12 @@ class EquivalenceClassPosterior:
                 n_warmup=base.n_warmup,
                 n_draws=base.n_draws,
                 thin=base.thin,
-                **({} if base.max_parents is None else {"max_parents": base.max_parents}),
+                max_parents=base.max_parents,
                 equivalence_classes=True,
                 **_prior_kwargs(base.prior),
             )
-        return _run_native(
+        return _search_native(
+            prepare_only,
             execution,
             _discover_ci_screened_posterior,
             names,
@@ -2811,6 +2845,51 @@ _ALL_DISCOVERY_TYPES = (
 )
 
 
+PosteriorDiscovery = (
+    ExactDagPosterior
+    | ExactPagPosterior
+    | PagMcmc
+    | OrderMcmc
+    | StructureMcmc
+    | CiScreenedPosterior
+    | DbnPosterior
+    | ScreenedExactMarginals
+    | EquivalenceClassPosterior
+)
+_POSTERIOR_TYPES = (
+    ExactDagPosterior,
+    ExactPagPosterior,
+    PagMcmc,
+    OrderMcmc,
+    StructureMcmc,
+    CiScreenedPosterior,
+    DbnPosterior,
+    ScreenedExactMarginals,
+    EquivalenceClassPosterior,
+)
+
+
+def _screened_marginals(raw: tuple[list[str], list[float], float, str]) -> ExactDagMarginals:
+    selected, flat, log_evidence, statement = raw
+    n = len(selected)
+    matrix = tuple(tuple(flat[i * n : (i + 1) * n]) for i in range(n))
+    return ExactDagMarginals(list(selected), n, log_evidence, matrix, statement)
+
+
+def _marginal_converter(
+    names: tuple[str, ...], score: str, max_parents: int | None
+) -> Callable[..., ExactDagMarginals]:
+    def convert(raw: tuple[list[float], float]) -> ExactDagMarginals:
+        flat, log_evidence = raw
+        n = len(names)
+        matrix = tuple(tuple(flat[i * n : (i + 1) * n]) for i in range(n))
+        return ExactDagMarginals(
+            list(names), n, log_evidence, matrix, score=score, max_parents=max_parents
+        )
+
+    return convert
+
+
 @dataclass(frozen=True, slots=True)
 class PreparedDiscovery:
     """A checked search on retained observations. Each run produces fresh evidence."""
@@ -2819,10 +2898,11 @@ class PreparedDiscovery:
     _execution: Execution
     _names: tuple[str, ...]
     _callback: bool
+    _convert: Callable[[Any], Any] | None
 
     def run(
         self, *, execution: Execution | None = None
-    ) -> DiscoveryResult | RpcmciDiscoverySummary:
+    ) -> DiscoveryResult | RpcmciDiscoverySummary | GraphPosterior | ExactDagMarginals:
         """Execute without re-ingesting data. Review the returned structure before estimation."""
         policy = self._execution if execution is None else execution
         if not isinstance(policy, Execution):
@@ -2831,8 +2911,10 @@ class PreparedDiscovery:
             if self._callback:
                 controls = native_controls(policy, seed="seed", threads="threads", cancel="cancel")
                 controls["threads"] = 1
-                return self._handle.run(**controls)
-            return _run_native(policy, self._handle.run)
+                raw = self._handle.run(**controls)
+            else:
+                raw = _run_native(policy, self._handle.run)
+            return self._convert(raw) if self._convert is not None else raw
 
 
 def _search_native(
@@ -2841,19 +2923,22 @@ def _search_native(
     native: Callable[..., Any],
     names: list[str],
     columns: Any,
+    *extra: Any,
+    convert: Callable[[Any], Any] | None = None,
     **kwargs: Any,
 ) -> Any:
     if not prepare_only:
-        return _run_native(execution, native, names, columns, **kwargs)
+        raw = _run_native(execution, native, names, columns, *extra, **kwargs)
+        return convert(raw) if convert is not None else raw
     policy = Execution() if execution is None else execution
-    handle = _run_native(policy, native, names, columns, prepare_only=True, **kwargs)
-    return PreparedDiscovery(handle, policy, tuple(names), callable(kwargs.get("ci")))
+    handle = _run_native(policy, native, names, columns, *extra, prepare_only=True, **kwargs)
+    return PreparedDiscovery(handle, policy, tuple(names), callable(kwargs.get("ci")), convert)
 
 
 def prepare(
     data: Any,
     *,
-    method: ReviewedDiscovery,
+    method: ReviewedDiscovery | PosteriorDiscovery,
     execution: Execution | None = None,
     weights: list[float] | None = None,
     regimes: Sequence[int] | None = None,
@@ -2880,6 +2965,13 @@ def prepare(
         raise CausalUnsupportedError(
             "regimes labels RPCMCI discovery only", reason_code="option_not_applicable"
         )
+    if isinstance(method, _POSTERIOR_TYPES):
+        if weights is not None:
+            raise CausalUnsupportedError(
+                "posterior searches do not take observation weights",
+                reason_code="option_not_applicable",
+            )
+        return method._search(data, execution=execution, prepare_only=True)
     if isinstance(method, _STATIC_DISCOVERY_TYPES):
         if weights is not None:
             raise CausalUnsupportedError(
@@ -2905,7 +2997,7 @@ def prepare(
         )
     if isinstance(method, _TEMPORAL_DISCOVERY_TYPES):
         return method._search(data, execution=execution, weights=weights, prepare_only=True)
-    raise CausalTypeError("method must be a reviewed discovery configuration")
+    raise CausalTypeError("method must be a reviewed or posterior discovery configuration")
 
 
 def discover(

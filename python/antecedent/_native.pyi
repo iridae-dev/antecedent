@@ -4251,6 +4251,7 @@ def _identify_structure(
     response_grid: list[float] | None = None,
     response_steps: list[tuple[str, str, list[float]]] | None = None,
 ) -> tuple[str, str, list[str]] | str: ...
+
 class PreparedDiscovery:
     def run(
         self,
@@ -4258,7 +4259,13 @@ class PreparedDiscovery:
         seed: int = 1,
         threads: int | None = None,
         cancel: CancellationToken | None = None,
-    ) -> PcmciDiscoveryResult | RpcmciDiscoverySummary: ...
+    ) -> (
+        PcmciDiscoveryResult
+        | RpcmciDiscoverySummary
+        | GraphPosterior
+        | tuple[list[float], float]
+        | tuple[list[str], list[float], float, str]
+    ): ...
 
 def discover_pcmci(
     names: list[str],
@@ -4485,7 +4492,8 @@ def discover_exact_dag_posterior(
     edge_prior_default: float | None = None,
     soft_tiers: list[list[str]] | None = None,
     soft_tier_penalty: float | None = None,
-) -> GraphPosterior: ...
+    prepare_only: bool = False,
+) -> GraphPosterior | PreparedDiscovery: ...
 def discover_pag_mcmc(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4496,14 +4504,16 @@ def discover_pag_mcmc(
     thin: int = 1,
     seed: int = 1,
     threads: int | None = None,
-) -> GraphPosterior: ...
+    prepare_only: bool = False,
+) -> GraphPosterior | PreparedDiscovery: ...
 def discover_exact_pag_posterior(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
     *,
     seed: int = 1,
     threads: int | None = None,
-) -> GraphPosterior: ...
+    prepare_only: bool = False,
+) -> GraphPosterior | PreparedDiscovery: ...
 def discover_exact_dag_marginals(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4516,7 +4526,8 @@ def discover_exact_dag_marginals(
     edge_prior_default: float | None = None,
     soft_tiers: list[list[str]] | None = None,
     soft_tier_penalty: float | None = None,
-) -> tuple[list[float], float]: ...
+    prepare_only: bool = False,
+) -> tuple[list[float], float] | PreparedDiscovery: ...
 def discover_bootstrap_stability(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4598,7 +4609,8 @@ def discover_order_mcmc(
     edge_prior_default: float | None = None,
     soft_tiers: list[list[str]] | None = None,
     soft_tier_penalty: float | None = None,
-) -> GraphPosterior: ...
+    prepare_only: bool = False,
+) -> GraphPosterior | PreparedDiscovery: ...
 def discover_structure_mcmc(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4615,7 +4627,8 @@ def discover_structure_mcmc(
     edge_prior_default: float | None = None,
     soft_tiers: list[list[str]] | None = None,
     soft_tier_penalty: float | None = None,
-) -> GraphPosterior: ...
+    prepare_only: bool = False,
+) -> GraphPosterior | PreparedDiscovery: ...
 def discover_ci_screened_posterior(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4636,7 +4649,8 @@ def discover_ci_screened_posterior(
     edge_prior_default: float | None = None,
     soft_tiers: list[list[str]] | None = None,
     soft_tier_penalty: float | None = None,
-) -> GraphPosterior: ...
+    prepare_only: bool = False,
+) -> GraphPosterior | PreparedDiscovery: ...
 def discover_screened_exact_marginals(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4655,7 +4669,8 @@ def discover_screened_exact_marginals(
     edge_prior_default: float | None = None,
     soft_tiers: list[list[str]] | None = None,
     soft_tier_penalty: float | None = None,
-) -> tuple[list[str], list[float], float, str]: ...
+    prepare_only: bool = False,
+) -> tuple[list[str], list[float], float, str] | PreparedDiscovery: ...
 def discover_dbn_posterior(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -4674,7 +4689,8 @@ def discover_dbn_posterior(
     edge_prior_default: float | None = None,
     soft_tiers: list[list[str]] | None = None,
     soft_tier_penalty: float | None = None,
-) -> GraphPosterior: ...
+    prepare_only: bool = False,
+) -> GraphPosterior | PreparedDiscovery: ...
 def mediation_effects_summary(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -6729,6 +6745,7 @@ def sensitivity_matched_sets(
     gammas: _FloatInput | None = None,
     alpha: float = 0.05,
 ) -> str: ...
+
 class PreparedSensitivity:
     def run(
         self,
@@ -11590,6 +11607,7 @@ def observation_query_conditional_cdf(
     *,
     cancel: CancellationToken | None = None,
 ) -> tuple[float | None, str | None]: ...
+
 class PreparedLawPlan:
     def run(
         self,
@@ -11634,6 +11652,7 @@ def declared_law_assess(
 ) -> tuple[str | None, str | None]: ...
 def declared_law_set(wire_json: str) -> tuple[str | None, str | None]: ...
 def declared_law_state_family(wire_json: str) -> tuple[str | None, str | None]: ...
+
 class PreparedNowcast:
     @property
     def plan_identity(self) -> str: ...

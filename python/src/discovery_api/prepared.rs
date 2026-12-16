@@ -4,14 +4,17 @@ use super::{
     DiscoverInput, PcmciDiscoveryResult, RouteRecord, RpcmciDiscoverySummary, discovery_err,
 };
 use crate::compiled_route_api::{discovery_record, discovery_study};
-use antecedent::{CompiledExecution, DiscoveredStructure, DiscoverySpec, PreparedStudy};
 use antecedent::prelude::{ExecutionContext, VariableId};
+use antecedent::{CompiledExecution, DiscoveredStructure, DiscoverySpec, PreparedStudy};
 use pyo3::prelude::*;
 use std::sync::Arc;
 
 #[derive(IntoPyObject)]
-pub(super) enum SearchOutput {
+pub(crate) enum SearchOutput {
     Standard(PcmciDiscoveryResult),
+    Posterior(crate::bayesian::PyGraphPosterior),
+    Marginals((Vec<f64>, f64)),
+    Screened((Vec<String>, Vec<f64>, f64, String)),
     Regimes(RpcmciDiscoverySummary),
     Prepared(PreparedDiscovery),
 }
@@ -19,7 +22,7 @@ pub(super) enum SearchOutput {
 type Render = dyn Fn(DiscoveredStructure, RouteRecord) -> PyResult<SearchOutput> + Send + Sync;
 
 #[pyclass(frozen, module = "antecedent._native")]
-pub(super) struct PreparedDiscovery {
+pub(crate) struct PreparedDiscovery {
     study: Arc<PreparedStudy>,
     render: Box<Render>,
 }
@@ -49,7 +52,7 @@ impl PreparedDiscovery {
 }
 
 /// Both entry points use the same structure check and review-bearing result conversion.
-pub(super) fn dispatch_search<T>(
+pub(crate) fn dispatch_search<T>(
     prepare_only: bool,
     spec: DiscoverySpec,
     input: DiscoverInput,

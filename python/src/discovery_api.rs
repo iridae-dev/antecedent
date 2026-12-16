@@ -6,7 +6,7 @@
     clippy::empty_line_after_doc_comments
 )]
 
-mod prepared;
+pub(crate) mod prepared;
 use prepared::{SearchOutput, dispatch_search};
 mod static_routes;
 mod temporal_routes;
