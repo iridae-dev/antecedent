@@ -184,3 +184,13 @@ Against 8a94c22464. Each role keeps one representative only if all declaration a
 | combined-vary | 4764 | 4578 | 1.04× |
 | admit-distinct | 8253 | 8334 | 0.99× |
 | combined-distinct | 12706 | 12846 | 0.99× |
+
+## Serialize the portable wire once
+
+Against 5b4bcc198b. Hash the tagged pair with the empty seal, then replace the last empty string with the computed seal. If the expected final field is absent, use the independent serializer. The verifier still recomputes the original seal. All exported bytes matched. Twenty-one tests passed, including independent v1 serialization at artifact ID length boundaries and rejection of altered bytes.
+
+| Stage | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| export-repeat | 5078 | 2798 | 1.81× |
+| export-vary | 5502 | 3036 | 1.81× |
+| export-distinct | 5622 | 3071 | 1.83× |

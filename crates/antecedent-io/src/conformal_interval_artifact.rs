@@ -999,8 +999,23 @@ impl ConformalIntervalArtifact {
         }
         let mut wire =
             ConformalIntervalArtifactWire::unsealed(artifact_id, &self.record, &self.outcome);
-        wire.seal = wire.compute_seal()?;
-        crate::to_cbor(&wire)
+        // The v1 seal preimage is the CBOR pair (SEAL_TAG, wire with an
+        // empty seal). The wire ends in the "seal" key and an empty text
+        // string, so only that last value changes after hashing.
+        let mut bytes = crate::to_cbor(&wire)?;
+        if !bytes.ends_with(b"\x64seal\x60") {
+            // Fall back to independent serialization if the layout changes.
+            wire.seal = wire.compute_seal()?;
+            return crate::to_cbor(&wire);
+        }
+        let mut hash = blake3::Hasher::new();
+        hash.update(&[0x82]); // definite pair
+        hash.update(&crate::to_cbor(&SEAL_TAG)?);
+        hash.update(&bytes);
+        let seal = hash.finalize().to_hex();
+        bytes.pop();
+        ciborium::into_writer(seal.as_str(), &mut bytes).map_err(IoError::cbor_encode)?;
+        Ok(bytes)
     }
 
     /// Decode and replay an artifact.
@@ -1233,11 +1248,9 @@ mod input_encoding_tests {
         }
     }
 
-    #[test]
-    fn question_reuse_rechecks_all_suffix_fields() {
+    fn fixed_record(n: usize) -> ConformalIntervalRecord {
         let digest = SemanticDigest::from_bytes([42; 32]);
-        let n = 513;
-        let mut record = ConformalIntervalRecord {
+        ConformalIntervalRecord {
             method: ConformalMethod::Split,
             alpha: 0.1,
             law_identity: digest,
@@ -1256,7 +1269,45 @@ mod input_encoding_tests {
             calibration_law_digests: vec![digest; n],
             test_law_digests: vec![digest],
             coverage_record: None,
-        };
+        }
+    }
+
+    #[test]
+    fn export_matches_independent_v1_seal_and_serialization() {
+        let ctx = ExecutionContext::for_tests(5);
+        let mut record = fixed_record(9);
+        record.calibration = LawValues::Means(vec![-0.0; 9]);
+        record.test = LawValues::Means(vec![0.25]);
+        let result = calibrate(
+            &record.method,
+            record.alpha,
+            &record.calibration,
+            &record.outcomes,
+            &record.test,
+            &ctx,
+        )
+        .unwrap();
+        let artifact = ConformalIntervalArtifact::seal(record, result).unwrap();
+        assert!(artifact.to_bytes(" ").is_err());
+        for id in ["α", "12345678901234567890123", "123456789012345678901234"] {
+            let mut reference =
+                ConformalIntervalArtifactWire::unsealed(id, artifact.record(), artifact.outcome());
+            reference.seal = reference.compute_seal().unwrap();
+            let mut bytes = artifact.to_bytes(id).unwrap();
+            assert!(bytes == crate::to_cbor(&reference).unwrap());
+            assert_eq!(reference.identity().unwrap(), artifact.identity());
+            *bytes.last_mut().unwrap() ^= 1;
+            assert!(
+                ConformalIntervalArtifact::from_bytes(&bytes, Some(artifact.identity()), &ctx)
+                    .is_err()
+            );
+        }
+    }
+
+    #[test]
+    fn question_reuse_rechecks_all_suffix_fields() {
+        let n = 513;
+        let mut record = fixed_record(n);
         let check = |r: &ConformalIntervalRecord| {
             assert_eq!(r.program_question().unwrap(), reference_question(r).unwrap());
         };
