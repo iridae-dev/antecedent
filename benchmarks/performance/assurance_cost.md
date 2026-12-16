@@ -62,3 +62,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | noise-256x1 | 1124 | 232 | 4.84× |
 | noise-256x4 | 2687 | 623 | 4.31× |
 | noise-256x9 | 6794 | 2109 | 3.22× |
+| **13. stream linear means for abduction and likelihood calculations** | | | |
+| mean-256x1 | 973 | 238 | 4.09× |
+| mean-256x4 | 2638 | 655 | 4.03× |
+| mean-256x9 | 4572 | 1399 | 3.27× |

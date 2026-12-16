@@ -861,12 +861,12 @@ pub(crate) fn evaluate_linear_with_noise(
 }
 
 fn linear_mean_column(intercept: f64, coeffs: &[f64], cols: &[&[f64]], out: &mut [f64]) {
-    for (r, slot) in out.iter_mut().enumerate() {
-        let mut eta = intercept;
-        for (coeff, col) in coeffs.iter().zip(cols) {
-            eta += coeff * col[r];
+    out.fill(intercept);
+    let n = out.len();
+    for (coeff, col) in coeffs.iter().zip(cols) {
+        for (value, parent) in out.iter_mut().zip(&col[..n]) {
+            *value += coeff * parent;
         }
-        *slot = eta;
     }
 }
 
