@@ -58,3 +58,8 @@ python3 benchmarks/performance/pair_resampling.py /tmp/baseline /tmp/candidate '
 | **8. prepare the fixed GPDC residual across permutations** | | | |
 | null-1024 | 12241 | 7909 | 1.55× |
 | null-8192 | 113552 | 72405 | 1.57× |
+| **9. sweep conditional censoring strata once per refit** | | | |
+| conditional-9-rmst | 8798 | 1966 | 4.48× |
+| conditional-9-cif | 8108 | 1841 | 4.40× |
+| conditional-257-rmst | 414404 | 8162 | 50.77× |
+| conditional-257-cif | 562646 | 6171 | 91.18× |

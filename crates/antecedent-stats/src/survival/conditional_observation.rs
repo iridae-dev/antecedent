@@ -101,7 +101,18 @@ pub fn standardized_conditional_survival(
     );
     grid.sort_by(f64::total_cmp);
     grid.dedup();
-    let design = Standardization { input, cells, grid, tau, endpoint };
+    let spans = rows
+        .duration
+        .iter()
+        .enumerate()
+        .map(|(i, &exit)| {
+            let entry = rows.delayed_entry.map_or(0.0, |values| values[i]);
+            let first = if entry == 0.0 { 0 } else { grid.partition_point(|&time| time <= entry) };
+            let end = grid.partition_point(|&time| time <= exit);
+            first..end
+        })
+        .collect();
+    let design = Standardization { input, cells, spans, grid, tau, endpoint };
     let mut counts = vec![1; n];
     let Fit { curves, minimum_g, minimum_horizon_risk } =
         design.fit(&counts, if draws > 0 { 25 } else { 1 }, &cancelled)?;
@@ -125,6 +136,7 @@ pub fn standardized_conditional_survival(
 struct Standardization<'a> {
     input: &'a ConditionalObservationRows<'a>,
     cells: [[[Vec<usize>; 2]; 2]; 2],
+    spans: Vec<std::ops::Range<usize>>,
     grid: Vec<f64>,
     tau: f64,
     endpoint: SurvivalEndpoint,
@@ -136,7 +148,7 @@ struct Fit {
     minimum_horizon_risk: usize,
 }
 
-#[derive(Default)]
+#[derive(Default, Clone, Copy)]
 struct RiskSet {
     risk: usize,
     events: usize,
@@ -145,33 +157,39 @@ struct RiskSet {
 }
 
 impl Standardization<'_> {
-    fn entry(&self, i: usize) -> f64 {
-        self.input.survival.delayed_entry.map_or(0.0, |entry| entry[i])
-    }
-
-    fn risk_set(&self, cell: &[usize], counts: &[usize], time: f64) -> RiskSet {
-        let mut set = RiskSet::default();
+    // The grid contains every exit through tau, including censoring.
+    // Count starts once, then remove each exit after its tied event step.
+    fn risk_sets(&self, cell: &[usize], counts: &[usize], sets: &mut [RiskSet]) {
+        sets.fill(RiskSet::default());
         let rows = &self.input.survival;
         for &i in cell {
-            let exit = rows.duration[i];
-            if (self.entry(i) < time || (time == 0.0 && self.entry(i) == 0.0)) && exit >= time {
-                let count = counts[i];
-                set.risk += count;
-                if exit.partial_cmp(&time).is_some_and(std::cmp::Ordering::is_eq) {
-                    let cause = rows.event_code[i];
-                    if cause == 0 {
-                        set.censored += count;
-                    } else {
-                        set.events += count;
-                        if matches!(self.endpoint, SurvivalEndpoint::CumulativeIncidence { target_cause } if target_cause == cause)
-                        {
-                            set.target_events += count;
-                        }
-                    }
+            let span = &self.spans[i];
+            if span.is_empty() {
+                continue;
+            }
+            let count = counts[i];
+            sets[span.start].risk += count;
+            if rows.duration[i] > self.tau {
+                continue;
+            }
+            let exit = &mut sets[span.end - 1];
+            let cause = rows.event_code[i];
+            if cause == 0 {
+                exit.censored += count;
+            } else {
+                exit.events += count;
+                if let SurvivalEndpoint::CumulativeIncidence { target_cause } = self.endpoint
+                    && cause == target_cause
+                {
+                    exit.target_events += count;
                 }
             }
         }
-        set
+        let mut active = 0;
+        for set in sets {
+            set.risk += active;
+            active = set.risk - set.events - set.censored;
+        }
     }
 
     fn fit(
@@ -181,10 +199,14 @@ impl Standardization<'_> {
         cancelled: &impl Fn() -> bool,
     ) -> Result<Fit, &'static str> {
         let mut curves = self.cells.each_ref().map(|_| vec![0.0; self.grid.len()]);
+        let mut scratch = [(); 2].map(|()| vec![RiskSet::default(); self.grid.len()]);
         let mut minimum_g = 1.0_f64;
         let mut minimum_horizon_risk = usize::MAX;
         for (arm, entries) in self.cells.iter().enumerate() {
             for (entry, strata) in entries.iter().enumerate() {
+                for (cell, sets) in strata.iter().zip(&mut scratch) {
+                    self.risk_sets(cell, counts, sets);
+                }
                 let mut survival = 1.0;
                 let mut incidence = 0.0;
                 let mut g = [1.0; 2];
@@ -192,7 +214,7 @@ impl Standardization<'_> {
                     if cancelled() {
                         return Err("conditional survival fit was cancelled");
                     }
-                    let sets = strata.each_ref().map(|cell| self.risk_set(cell, counts, time));
+                    let sets = [scratch[0][position], scratch[1][position]];
                     if sets.iter().any(|set| set.risk < minimum_risk) {
                         return Err(
                             "conditional survival has inadequate entry or follow-up overlap within an arm and baseline history",

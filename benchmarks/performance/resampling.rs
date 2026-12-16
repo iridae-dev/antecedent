@@ -13,6 +13,74 @@ fn bits(xs: &[f64]) {
 }
 fn main() {
     let filter = std::env::args().nth(1).unwrap_or_default();
+    if "conditional".contains(&filter) {
+        for m in [9, 257] {
+            let n = 1024;
+            let a: Vec<_> = (0..n).map(|i| i >= 512).collect();
+            let z: Vec<_> = (0..n).map(|i| (i % 2) as f64).collect();
+            let c: Vec<_> = (0..n).map(|i| (i / 2 % 2) as f64).collect();
+            let d: Vec<_> = (0..n)
+                .map(|i| if i % 11 < 5 { (i * 31 % (m - 1) + 1) as f64 } else { m as f64 })
+                .collect();
+            let left: Vec<_> =
+                d.iter().enumerate().map(|(i, &t)| if i % 7 < 3 { t * 0.5 } else { 0.0 }).collect();
+            for ep in [
+                SurvivalEndpoint::Survival,
+                SurvivalEndpoint::CumulativeIncidence { target_cause: 2 },
+            ] {
+                let code: Vec<_> = (0..n)
+                    .map(|i| {
+                        if i % 11 >= 4 {
+                            0
+                        } else if i % 3 == 0 && ep != SurvivalEndpoint::Survival {
+                            2
+                        } else {
+                            1
+                        }
+                    })
+                    .collect();
+                let input = ConditionalObservationRows {
+                    survival: SurvivalRows {
+                        duration: &d,
+                        event_code: &code,
+                        treated: &a,
+                        delayed_entry: Some(&left),
+                    },
+                    entry_stratum: &z,
+                    censoring_stratum: &c,
+                    population_weights: [0.41, 0.59],
+                    censoring_floor: 0.01,
+                };
+                let name = format!(
+                    "conditional-{m}-{}",
+                    if ep == SurvivalEndpoint::Survival { "rmst" } else { "cif" }
+                );
+                let out = measure(&name, || {
+                    standardized_conditional_survival(&input, m as f64, ep, 399, 17, || false)
+                        .unwrap()
+                });
+                let s = out.summary;
+                let b = out.band.unwrap();
+                for v in
+                    [&s.times, &s.control, &s.treated, &b.times, &b.difference, &b.lower, &b.upper]
+                {
+                    bits(v)
+                }
+                println!(
+                    "{:?}",
+                    (
+                        s.rmst_control.map(f64::to_bits),
+                        s.rmst_treated.map(f64::to_bits),
+                        s.minimum_event_risk_set,
+                        s.minimum_event_risk_set_by_arm,
+                        out.minimum_censoring_survival.to_bits(),
+                        b.replicates_ok,
+                        b.minimum_horizon_risk_set
+                    )
+                );
+            }
+        }
+    }
     for (label, m, delayed, weighted) in [
         ("ordinary", 3, false, false),
         ("dense", 512, false, false),
