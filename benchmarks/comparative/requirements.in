@@ -1,0 +1,12 @@
+dowhy==0.14
+tigramite==5.2.9.7
+causal-learn==0.1.4.3
+numpy
+pydantic>=2
+lifelines
+mapie
+doubleml
+hierarchicalforecast
+lingam
+statsmodels
+scipy

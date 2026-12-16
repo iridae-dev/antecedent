@@ -2410,3 +2410,8 @@ path = "tests/suite_engineering_11.rs"
 [[test]]
 name = "suite_engineering_12"
 path = "tests/suite_engineering_12.rs"
+
+[[example]]
+name = "comparative"
+path = "../../benchmarks/comparative/native.rs"
+required-features = ["development", "measurement-internal"]
