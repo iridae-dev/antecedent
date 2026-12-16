@@ -84,8 +84,7 @@ impl SolveScratch {
         cols: &(impl ExactSizeIterator<Item = &'a [f64]> + Clone),
         targets: [(&[f64], f64); 2],
     ) -> bool {
-        let [(x, mx), (y, my)] = targets;
-        let n = x.len();
+        let n = targets[0].0.len();
         let ncols = cols.len();
         let nn = ncols * ncols;
         self.gram_formed[..nn].copy_from_slice(&self.gram[..nn]);
@@ -93,8 +92,7 @@ impl SolveScratch {
         else {
             return false;
         };
-        residual_from_cols(x, mx, cols, &self.beta[..ncols], &mut self.rx[..n]);
-        residual_from_cols(y, my, cols, &self.beta[ncols..2 * ncols], &mut self.ry[..n]);
+        residual_pair(targets, cols, &self.beta[..2 * ncols], &mut self.rx[..n], &mut self.ry[..n]);
         if pivot >= REFINE_PIVOT {
             return true;
         }
@@ -109,8 +107,7 @@ impl SolveScratch {
         for (b, d) in self.beta[..2 * ncols].iter_mut().zip(&self.correction[..2 * ncols]) {
             *b += d;
         }
-        residual_from_cols(x, mx, cols, &self.beta[..ncols], &mut self.rx[..n]);
-        residual_from_cols(y, my, cols, &self.beta[ncols..2 * ncols], &mut self.ry[..n]);
+        residual_pair(targets, cols, &self.beta[..2 * ncols], &mut self.rx[..n], &mut self.ry[..n]);
         true
     }
 }
@@ -421,28 +418,42 @@ fn solve_inplace(gram: &mut [f64], rhs: &mut [f64], ncols: usize) -> Option<f64>
     crate::gram::gauss_jordan_solve_with_pivot(gram, rhs, ncols, 2)
 }
 
-fn residual_from_cols<'a>(
-    y: &[f64],
-    y_mean: f64,
+// A shared conditioning slice feeds both predictions. Each target
+// retains its own sequence of multiply, add and final subtraction.
+fn residual_pair<'a>(
+    targets: [(&[f64], f64); 2],
     cols: &(impl Iterator<Item = &'a [f64]> + Clone),
     beta: &[f64],
-    out: &mut [f64],
+    rx: &mut [f64],
+    ry: &mut [f64],
 ) {
-    // Update independent rows together, preserving each row's original order of
-    // products in the prediction. Keep the active prediction block cache resident.
-    const ROWS: usize = 256;
-    for (block, (prediction, target)) in out.chunks_mut(ROWS).zip(y.chunks(ROWS)).enumerate() {
-        let start = block * ROWS;
-        let end = start + prediction.len();
-        prediction.fill(0.0);
-        for (column, &coefficient) in cols.clone().zip(beta) {
-            for (slot, &value) in prediction.iter_mut().zip(&column[start..end]) {
-                *slot += value * coefficient;
+    let [(x, mx), (y, my)] = targets;
+    let width = beta.len() / 2;
+    rx.fill(0.0);
+    ry.fill(0.0);
+    let mut columns = cols.clone();
+    for c in (0..width).step_by(2) {
+        let Some(first) = columns.next() else { break };
+        let (ax, ay) = (beta[c], beta[c + width]);
+        if let Some(second) = columns.next() {
+            let (bx, by) = (beta[c + 1], beta[c + 1 + width]);
+            for ((u, v), (&a, &b)) in rx.iter_mut().zip(ry.iter_mut()).zip(first.iter().zip(second))
+            {
+                *u = (*u + a * ax) + b * bx;
+                *v = (*v + a * ay) + b * by;
+            }
+        } else {
+            for ((u, v), &a) in rx.iter_mut().zip(ry.iter_mut()).zip(first) {
+                *u += a * ax;
+                *v += a * ay;
             }
         }
-        for (slot, &value) in prediction.iter_mut().zip(target) {
-            *slot = (value - y_mean) - *slot;
-        }
+    }
+    for (r, &v) in rx.iter_mut().zip(x) {
+        *r = (v - mx) - *r;
+    }
+    for (r, &v) in ry.iter_mut().zip(y) {
+        *r = (v - my) - *r;
     }
 }
 

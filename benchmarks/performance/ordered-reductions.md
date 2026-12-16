@@ -33,3 +33,7 @@ Wall microseconds, median over seven alternating pairs on this Mac unless noted.
 | repeat-z3 | 3516 | 1188 | 2.96× |
 | repeat-z6 | 4358 | 1449 | 3.01× |
 | repeat-z12 | 6059 | 1789 | 3.39× |
+| **5. form both residuals from paired conditioning slices** | | | |
+| frame-z3 | 2054 | 1925 | 1.07× |
+| frame-z6 | 2703 | 2225 | 1.21× |
+| frame-z12 | 4234 | 3271 | 1.29× |
