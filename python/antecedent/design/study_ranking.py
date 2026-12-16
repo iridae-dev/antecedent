@@ -18,6 +18,9 @@ the declared evaluation:
   the statistical program, the actions, the utility's affine form, the unit and the contract
   identity, and a carrier the route's realization cannot publish is refused with the next attempt
   named;
+* :func:`prepare` retains the executable study and decision. Calling
+  ``program.run(execution=policy)`` checks the current budget and reruns the
+  valuation, artifact sealing and independent replay.
 * :func:`evaluate_for_study` runs that compile first, then the evaluation, and binds the sealed
   ranking to the lowered program's identity.
 """
@@ -57,6 +60,8 @@ __all__ = [
     "compile_decision_for_study",
     "compile_for_study",
     "evaluate_for_study",
+    "prepare",
+    "PreparedStudyEvaluation",
 ]
 
 
@@ -250,6 +255,82 @@ def compile_for_study(
     )
 
 
+def prepare(
+    study: RankingStudy,
+    decision: DesignDecision,
+    candidates: Sequence[Candidate],
+    *,
+    signal: SignalSpec | None = None,
+    cost_map: CostMap | None = None,
+    require_net_value: bool = False,
+    prior_observations: Sequence[str] = (),
+    source_digests: Sequence[str] = (),
+    mc_error_tolerance: float | None = None,
+    tie_tolerance: float | None = None,
+    max_candidates: int | None = None,
+    artifact_id: str = "design-ranking",
+    monte_carlo: MonteCarlo | None = None,
+    rng_seed: int = 0,
+    execution: Execution | None = None,
+) -> PreparedStudyEvaluation:
+    """Bind the study and decision once, before evaluating any candidates.
+
+    Accepts the same inputs as :func:`evaluate_for_study`. The ranking seed
+    belongs to the declaration and survives changes to the execution policy.
+    """
+    names, columns, edges, treatment, outcome = study._arguments()
+    request = _request(
+        decision,
+        candidates,
+        signal,
+        cost_map,
+        require_net_value,
+        prior_observations,
+        source_digests,
+        mc_error_tolerance,
+        tie_tolerance,
+        max_candidates,
+        monte_carlo,
+        rng_seed,
+    )
+    program, refusal = _call(
+        execution,
+        _native.prepare_design_ranking_for_study,
+        request,
+        artifact_id,
+        names,
+        columns,
+        edges,
+        treatment,
+        outcome,
+        checked_prior=decision.prior._checked,
+        **native_controls(execution, memory="memory_bytes", cancel="cancel"),
+        **_study_options(study),
+    )
+    raise_refusal(refusal, _refusal_type)
+    assert program is not None
+    return PreparedStudyEvaluation(program, execution)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedStudyEvaluation:
+    """A retained posterior study and its declared information-value program."""
+
+    _program: _native.PreparedStudyValue
+    _execution: Execution | None
+
+    def run(self, *, execution: Execution | None = None) -> StudyRanking:
+        """Admit the current budget, score, seal and independently replay the result."""
+        policy = self._execution if execution is None else execution
+        return _study_result(
+            *_call(
+                policy,
+                self._program.run,
+                **native_controls(policy, memory="memory_bytes", cancel="cancel"),
+            )
+        )
+
+
 def evaluate_for_study(
     study: RankingStudy,
     decision: DesignDecision,
@@ -305,6 +386,12 @@ def evaluate_for_study(
         **native_controls(execution, memory="memory_bytes", cancel="cancel"),
         **_study_options(study),
     )
+    return _study_result(body, artifact, program, refusal)
+
+
+def _study_result(
+    body: str | None, artifact: bytes | None, program: str | None, refusal: str | None
+) -> StudyRanking:
     raise_refusal(refusal, _refusal_type)
     assert body is not None and artifact is not None and program is not None
     wire = json.loads(body)

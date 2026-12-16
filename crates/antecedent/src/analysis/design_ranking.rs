@@ -1258,6 +1258,73 @@ pub fn compile_for_study(
         .map_err(DesignRankingError::Compile)
 }
 
+/// A checked study and its information-value program before candidate scoring.
+pub struct PreparedStudyEvaluation {
+    lowered: Arc<crate::planner::lowered::LoweredProgram>,
+    study: Study,
+    inputs: Prepared,
+    compiled: crate::analysis::CompiledEvsiProgram,
+    available: u64,
+}
+
+/// Bind the same study, decision and candidate set as [`evaluate_for_study`].
+///
+/// # Errors
+/// Invalid declarations, reentry, incompatible carriers or insufficient memory.
+pub fn prepare_for_study(
+    study: &Study,
+    wire: DesignRankingRequestWire,
+    ctx: &ExecutionContext,
+) -> Result<PreparedStudyEvaluation, DesignRankingError> {
+    admit_compile(ctx).map_err(DesignRankingError::Compile)?;
+    let lowered = lower_family(
+        ProgramCell::DesignRankingEvaluation,
+        "design_ranking::evaluate_for_study",
+        ranking_question("antecedent.design_ranking_evaluate_for_study.v2", &wire),
+    )
+    .map_err(DesignRankingError::Compile)?;
+    let inputs = Prepared::try_from(wire)?;
+    let available = ctx.admission().available().bytes();
+    let compiled = study
+        .compile_evsi_program(&inputs.problem, &inputs.request, ctx)
+        .map_err(DesignRankingError::Compile)?;
+    Ok(PreparedStudyEvaluation { lowered, study: study.clone(), inputs, compiled, available })
+}
+
+impl PreparedStudyEvaluation {
+    /// Inspect the admitted plan without fitting or simulating.
+    #[must_use]
+    pub const fn plan(&self) -> &PhysicalExecutionPlan {
+        self.compiled.plan()
+    }
+
+    /// Recheck support, admit the current pool and recompute the sealed ranking.
+    ///
+    /// # Errors
+    /// The same evaluation and resource refusals as [`evaluate_for_study`].
+    pub fn run(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<DesignRankingEvaluation, DesignRankingError> {
+        let (_, publication) =
+            enter_lowered_program(ctx, ProgramCell::DesignRankingEvaluation, &self.lowered)?;
+        // Compilation quotes the Monte Carlo store against the current pool.
+        let rebound;
+        let compiled = if !ctx.cancellation.is_cancelled()
+            && ctx.admission().available().bytes() == self.available
+        {
+            &self.compiled
+        } else {
+            rebound = self
+                .study
+                .compile_evsi_program(&self.inputs.problem, &self.inputs.request, ctx)
+                .map_err(DesignRankingError::Compile)?;
+            &rebound
+        };
+        run_study_evaluation(&self.inputs, compiled, ctx, publication)
+    }
+}
+
 /// [`evaluate`], bound to the lowered program of `study` compiled for the request.
 ///
 /// The compile runs first, so a study that cannot carry the request or a store the pool
@@ -1282,6 +1349,15 @@ pub fn evaluate_for_study(
     let compiled = study
         .compile_evsi_program(&prepared.problem, &prepared.request, ctx)
         .map_err(DesignRankingError::Compile)?;
+    run_study_evaluation(&prepared, &compiled, ctx, publication)
+}
+
+fn run_study_evaluation(
+    prepared: &Prepared,
+    compiled: &crate::analysis::CompiledEvsiProgram,
+    ctx: &ExecutionContext,
+    publication: FamilyPublication,
+) -> Result<DesignRankingEvaluation, DesignRankingError> {
     let lowered = compiled
         .plan()
         .lowered()
@@ -1309,7 +1385,7 @@ pub fn evaluate_for_study(
             DesignRankingError::from(error)
         }
     })?;
-    let result = seal_prepared(&prepared, evaluation, ctx, Some(identity));
+    let result = seal_prepared(prepared, evaluation, ctx, Some(identity));
     publish_valuations(valuations, &result);
     publication.finish(result)
 }

@@ -285,5 +285,14 @@ seed stays with the question.
   retain the reasons for every unverified candidate. A changed memory
   cap causes the repair question to be lowered again.
 
-The study-specific EVSI compilation and evaluation pair still requires
-its own lifecycle check.
+- Rust `design_ranking::prepare_for_study` and Python
+  `design.study_ranking.prepare(study, decision, candidates, signal=...)`
+  retain the checked decision, prior and study-specific EVSI program.
+  `compile_for_study` remains available to inspect the plan. Each `run`
+  checks support and the current pool, recompiling the study program if
+  the available bytes changed. Python rechecks the declaration size,
+  exports the ranking and independently replays the artifact as usual.
+
+The standalone prior-to-signal adapter and experimental design planning
+still combine compilation with execution. Check their public operations
+and convenience wrappers separately.

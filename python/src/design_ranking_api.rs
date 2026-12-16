@@ -532,6 +532,100 @@ fn compile_design_ranking_for_study(
     })
 }
 
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedStudyValue {
+    program: antecedent::analysis::design_ranking::PreparedStudyEvaluation,
+    declared_bytes: usize,
+    artifact_id: String,
+}
+
+#[pymethods]
+impl PreparedStudyValue {
+    #[pyo3(signature = (*, memory_bytes=None, cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<StudyEvaluatePayload> {
+        crate::bridge::check_declared_len(self.declared_bytes, "design ranking declaration")?;
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+        detach_catch(py, move || {
+            let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
+            study_payload(self.program.run(&ctx), &self.artifact_id)
+        })
+    }
+}
+
+fn study_payload(
+    evaluation: Result<
+        antecedent::analysis::design_ranking::DesignRankingEvaluation,
+        DesignRankingError,
+    >,
+    artifact_id: &str,
+) -> PyResult<StudyEvaluatePayload> {
+    match evaluation {
+        Ok(done) => {
+            let bytes = done.export(artifact_id).map_err(serialization)?;
+            let body = body_with_measurement(&done)?;
+            let program = done.lowered_program_identity().map(|digest| digest.to_hex());
+            Ok((Some(body), Some(bytes), program, None))
+        }
+        Err(error) => Ok((None, None, None, Some(study_refusal(error)?))),
+    }
+}
+
+/// Retain the checked study and request before scoring.
+#[pyfunction]
+#[pyo3(signature = (request_json, artifact_id, names, columns, edges, treatment, outcome, *, posterior=true, n_draws=256, prior_scale=10.0, checked_prior=None, memory_bytes=None, cancel=None))]
+#[allow(clippy::too_many_arguments, reason = "one request: declaration, study and bounds")]
+fn prepare_design_ranking_for_study(
+    py: Python<'_>,
+    request_json: &str,
+    artifact_id: &str,
+    names: Vec<String>,
+    columns: Vec<Vec<f64>>,
+    edges: Vec<(String, String)>,
+    treatment: &str,
+    outcome: &str,
+    posterior: bool,
+    n_draws: usize,
+    prior_scale: f64,
+    checked_prior: Option<PyRef<'_, crate::prior_signal_api::CheckedPriorSignal>>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
+    cancel: Option<crate::PyCancellationToken>,
+) -> PyResult<(Option<PreparedStudyValue>, Option<String>)> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let declared_bytes = request_json.len();
+    let mut request = parse_request(request_json)?;
+    if let Some(prior) = checked_prior
+        && let Err(refusal) = prior.bind(&mut request)
+    {
+        return Ok((None, Some(refusal)));
+    }
+    let artifact_id = artifact_id.to_owned();
+    let (treatment, outcome) = (treatment.to_owned(), outcome.to_owned());
+    detach_catch(py, move || {
+        let study = evsi_study(
+            &names,
+            &columns,
+            &edges,
+            &treatment,
+            &outcome,
+            posterior,
+            n_draws,
+            prior_scale,
+        )?;
+        let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
+        match antecedent::analysis::design_ranking::prepare_for_study(&study, request, &ctx) {
+            Ok(program) => {
+                Ok((Some(PreparedStudyValue { program, artifact_id, declared_bytes }), None))
+            }
+            Err(error) => Ok((None, Some(study_refusal(error)?))),
+        }
+    })
+}
+
 /// Evaluate a value-of-information request bound to the lowered program of a study compiled for
 /// it: `(artifact body json, artifact bytes, lowered program identity, refusal json)`.
 #[pyfunction]
@@ -574,19 +668,13 @@ fn evaluate_design_ranking_for_study(
             prior_scale,
         )?;
         let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
-        match evaluate_for_study(&study, request, &ctx) {
-            Ok(done) => {
-                let bytes = done.export(&artifact_id).map_err(serialization)?;
-                let body = body_with_measurement(&done)?;
-                let program = done.lowered_program_identity().map(|digest| digest.to_hex());
-                Ok((Some(body), Some(bytes), program, None))
-            }
-            Err(error) => Ok((None, None, None, Some(study_refusal(error)?))),
-        }
+        study_payload(evaluate_for_study(&study, request, &ctx), &artifact_id)
     })
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedStudyValue>()?;
+    m.add_function(wrap_pyfunction!(prepare_design_ranking_for_study, m)?)?;
     m.add_class::<PreparedValueRanking>()?;
     m.add_class::<PreparedStructuralRanking>()?;
     m.add_function(wrap_pyfunction!(prepare_structural_designs, m)?)?;

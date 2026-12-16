@@ -119,7 +119,7 @@ def test_the_evaluation_is_the_ranking_of_the_same_request_bound_to_the_program(
 
 def test_a_study_with_a_sampling_realization_publishes_no_posterior_and_is_refused():
     studies = [_study("study-a")]
-    for call in (sr.compile_for_study, sr.evaluate_for_study):
+    for call in (sr.compile_for_study, sr.evaluate_for_study, sr.prepare):
         with pytest.raises(dr.DesignRankingRefusal) as info:
             call(_study_of(posterior=False), _bet(), studies, signal=_signal())
         assert info.value.reason_code == "distribution_meaning_mismatch"
@@ -154,7 +154,7 @@ def test_a_store_the_admission_pool_cannot_hold_is_refused_before_anything_is_sc
     # the resource error naming the store, before anything is fitted or scored.
     monte_carlo = dr.MonteCarlo(4, 1024, 8, 0.05)
     limits = Execution(limits=ResourceLimits(memory_bytes=100_000))
-    for call in (sr.compile_for_study, sr.evaluate_for_study):
+    for call in (sr.compile_for_study, sr.evaluate_for_study, sr.prepare):
         with pytest.raises(CausalError, match="Monte Carlo store"):
             call(
                 _study_of(),
@@ -241,3 +241,42 @@ def test_malformed_decisions_and_carriers_raise_before_any_compile():
     )
     with pytest.raises(CausalError):
         sr.compile_decision_for_study(study, empty)
+
+
+def test_retained_study_rechecks_pool_and_preserves_artifact_after_refusal():
+    studies = [_study("a"), _study("b")]
+    args = (_study_of(), _bet(), studies)
+    opts = dict(signal=_signal(), rng_seed=77, monte_carlo=dr.MonteCarlo(4, 1024, 8, 0.05))
+    fresh = sr.evaluate_for_study(*args, **opts)
+    plan = sr.prepare(*args, **opts)
+    for size, message in [(1000, "too large"), (100_000, "Monte Carlo store")]:
+        policy = Execution(limits=ResourceLimits(memory_bytes=size))
+        with pytest.raises(CausalError, match=message) as original:
+            sr.evaluate_for_study(*args, **opts, execution=policy)
+        with pytest.raises(type(original.value), match=message) as refused:
+            plan.run(execution=policy)
+        assert str(refused.value) == str(original.value)
+    studies.clear()
+    for policy in (None, Execution(seed=999, limits=ResourceLimits(memory_bytes=16 << 20))):
+        replay = plan.run(execution=policy)
+        assert replay.lowered_program_identity == fresh.lowered_program_identity
+        assert bytes(replay.result.export()) == bytes(fresh.result.export())
+        assert replay.result.to_dict() == fresh.result.to_dict()
+
+
+def test_pre_cancelled_study_keeps_the_compile_refusal_and_can_retry():
+    from antecedent.errors import CausalCancelledError
+    from antecedent.state import CancellationToken
+
+    args = (_study_of(), _bet(), [_study("a")])
+    plan = sr.prepare(*args, signal=_signal())
+    token = CancellationToken()
+    token.cancel()
+    policy = Execution(cancel=token)
+    with pytest.raises(CausalCancelledError, match="cancelled during compile") as original:
+        sr.evaluate_for_study(*args, signal=_signal(), execution=policy)
+    with pytest.raises(CausalCancelledError) as replay:
+        plan.run(execution=policy)
+    assert str(replay.value) == str(original.value)
+    fresh = sr.evaluate_for_study(*args, signal=_signal())
+    assert bytes(plan.run().result.export()) == bytes(fresh.result.export())

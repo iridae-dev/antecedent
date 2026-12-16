@@ -1273,6 +1273,18 @@ status = "bound"
 python = "antecedent.design.study_ranking.compile_for_study"
 
 [[entry]]
+rust = "antecedent::analysis::design_ranking::PreparedStudyEvaluation"
+kind = "type"
+status = "bound"
+python = "antecedent.design.study_ranking.PreparedStudyEvaluation"
+
+[[entry]]
+rust = "antecedent::analysis::design_ranking::prepare_for_study"
+kind = "fn"
+status = "bound"
+python = "antecedent.design.study_ranking.prepare"
+
+[[entry]]
 rust = "antecedent::analysis::design_ranking::evaluate_for_study"
 kind = "fn"
 status = "bound"

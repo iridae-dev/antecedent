@@ -12643,6 +12643,27 @@ def compile_decision_for_study(
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> tuple[str | None, str | None]: ...
+class PreparedStudyValue:
+    def run(
+        self, *, memory_bytes: int | None = None, cancel: CancellationToken | None = None
+    ) -> tuple[str | None, bytes | None, str | None, str | None]: ...
+
+def prepare_design_ranking_for_study(
+    request_json: str,
+    artifact_id: str,
+    names: list[str],
+    columns: list[list[float]],
+    edges: list[tuple[str, str]],
+    treatment: str,
+    outcome: str,
+    *,
+    posterior: bool = True,
+    n_draws: int = 256,
+    prior_scale: float = 10.0,
+    checked_prior: CheckedPriorSignal | None = None,
+    memory_bytes: int | None = None,
+    cancel: CancellationToken | None = None,
+) -> tuple[PreparedStudyValue | None, str | None]: ...
 def evaluate_design_ranking_for_study(
     request_json: str,
     artifact_id: str,

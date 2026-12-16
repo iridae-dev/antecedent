@@ -76,6 +76,7 @@ ALLOWLIST: dict[str, str] = {
     "antecedent.design.evidence.rank_studies:rng_seed": "declared Monte Carlo stream of the ranking",
     "antecedent.design.ranking.prepare_ranking:rng_seed": "declared Monte Carlo stream retained across policy overrides",
     "antecedent.design.ranking.rank_designs:rng_seed": "declared Monte Carlo stream, in the request",
+    "antecedent.design.study_ranking.prepare:rng_seed": "declared stream of the retained EVSI request",
     "antecedent.design.study_ranking.StudyProgram:rng_seed": "stream recorded on the program",
     "antecedent.design.study_ranking.compile_for_study:rng_seed": "declared stream, in the program",
     "antecedent.design.study_ranking.evaluate_for_study:rng_seed": "declared stream, in the request",

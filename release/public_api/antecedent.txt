@@ -630,6 +630,7 @@ impl !core::marker::Freeze for antecedent::analysis::CompiledEvsiProgram [auto]
 impl !core::marker::Freeze for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
 impl !core::marker::Freeze for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun [auto]
 impl !core::marker::Freeze for antecedent::analysis::compiled_discovered_transport::DiscoveredClassTransportRun [auto]
+impl !core::marker::Freeze for antecedent::analysis::design_ranking::PreparedStudyEvaluation [auto]
 impl !core::marker::Freeze for antecedent::analysis::discovered_transport::DiscoveredTransportRun [auto]
 impl !core::marker::Freeze for antecedent::analysis::events::AcceptedExcitation [auto]
 impl !core::marker::Freeze for antecedent::analysis::events::EventDecision [auto]
@@ -728,6 +729,7 @@ impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::cyclic_e
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::cyclic_evidence::CyclicSystemFamilyBridge [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::declared_learners::LearnerFactories [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::design_ranking::PreparedDesignRanking [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::design_ranking::PreparedStudyEvaluation [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::discovery_validation::PreparedDiscoveryValidation [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::file_table::FileTableError [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::graph_imputation::CompiledGraphImputation [auto]
@@ -828,6 +830,7 @@ impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::cyclic_evid
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::cyclic_evidence::CyclicSystemFamilyBridge [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::declared_learners::LearnerFactories [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::design_ranking::PreparedDesignRanking [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::design_ranking::PreparedStudyEvaluation [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::discovery_validation::PreparedDiscoveryValidation [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::file_table::FileTableError [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::graph_imputation::CompiledGraphImputation [auto]
@@ -8419,6 +8422,7 @@ impl core::marker::Send for antecedent::analysis::design_ranking::ExternalDeclWi
 impl core::marker::Send for antecedent::analysis::design_ranking::ExternalLawDeclWire [auto]
 impl core::marker::Send for antecedent::analysis::design_ranking::MonteCarloDeclWire [auto]
 impl core::marker::Send for antecedent::analysis::design_ranking::PreparedDesignRanking [auto]
+impl core::marker::Send for antecedent::analysis::design_ranking::PreparedStudyEvaluation [auto]
 impl core::marker::Send for antecedent::analysis::design_ranking::PriorDeclWire [auto]
 impl core::marker::Send for antecedent::analysis::design_ranking::ProviderDeclWire [auto]
 impl core::marker::Send for antecedent::analysis::design_ranking::SignalDeclWire [auto]
@@ -10931,6 +10935,7 @@ impl core::marker::Sync for antecedent::analysis::design_ranking::ExternalDeclWi
 impl core::marker::Sync for antecedent::analysis::design_ranking::ExternalLawDeclWire [auto]
 impl core::marker::Sync for antecedent::analysis::design_ranking::MonteCarloDeclWire [auto]
 impl core::marker::Sync for antecedent::analysis::design_ranking::PreparedDesignRanking [auto]
+impl core::marker::Sync for antecedent::analysis::design_ranking::PreparedStudyEvaluation [auto]
 impl core::marker::Sync for antecedent::analysis::design_ranking::PriorDeclWire [auto]
 impl core::marker::Sync for antecedent::analysis::design_ranking::ProviderDeclWire [auto]
 impl core::marker::Sync for antecedent::analysis::design_ranking::SignalDeclWire [auto]
@@ -12643,6 +12648,7 @@ impl core::marker::Unpin for antecedent::analysis::design_ranking::ExternalDeclW
 impl core::marker::Unpin for antecedent::analysis::design_ranking::ExternalLawDeclWire [auto]
 impl core::marker::Unpin for antecedent::analysis::design_ranking::MonteCarloDeclWire [auto]
 impl core::marker::Unpin for antecedent::analysis::design_ranking::PreparedDesignRanking [auto]
+impl core::marker::Unpin for antecedent::analysis::design_ranking::PreparedStudyEvaluation [auto]
 impl core::marker::Unpin for antecedent::analysis::design_ranking::PriorDeclWire [auto]
 impl core::marker::Unpin for antecedent::analysis::design_ranking::ProviderDeclWire [auto]
 impl core::marker::Unpin for antecedent::analysis::design_ranking::SignalDeclWire [auto]
@@ -25169,6 +25175,8 @@ pub fn <antecedent::analysis::design_ranking::DesignRankingEvaluation>::fn measu
 pub fn <antecedent::analysis::design_ranking::DesignRankingEvaluation>::fn ranking(&self) -> &antecedent_design::ranking::RankingRecord
 pub fn <antecedent::analysis::design_ranking::DesignRankingEvaluation>::fn report(&self) -> &antecedent_design::evsi::EvsiReport
 pub fn <antecedent::analysis::design_ranking::PreparedDesignRanking>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::design_ranking::DesignRankingEvaluation, antecedent::analysis::design_ranking::DesignRankingError>
+pub fn <antecedent::analysis::design_ranking::PreparedStudyEvaluation>::const fn plan(&self) -> &antecedent::planner::PhysicalExecutionPlan
+pub fn <antecedent::analysis::design_ranking::PreparedStudyEvaluation>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::design_ranking::DesignRankingEvaluation, antecedent::analysis::design_ranking::DesignRankingError>
 pub fn <antecedent::analysis::design_ranking::SignalDeclWire>::fn fingerprint(self, candidate_id: alloc::string::String, sample_size: u64) -> core::result::Result<alloc::string::String, antecedent::analysis::design_ranking::DesignRankingError>
 pub fn <antecedent::analysis::discovered_transport::DiscoveredTransportReport>::const fn assumptions(&self) -> &'static [&'static str]
 pub fn <antecedent::analysis::discovered_transport::DiscoveredTransportReport>::const fn envelope(&self) -> &antecedent_identify::discovered_transport::StructuralTransportEnvelope
@@ -27678,6 +27686,7 @@ pub fn antecedent::analysis::design_ranking::consume_in_expecting(bytes: &[u8], 
 pub fn antecedent::analysis::design_ranking::evaluate(wire: antecedent::analysis::design_ranking::DesignRankingRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::design_ranking::DesignRankingEvaluation, antecedent::analysis::design_ranking::DesignRankingError>
 pub fn antecedent::analysis::design_ranking::evaluate_for_study(study: &antecedent::Study, wire: antecedent::analysis::design_ranking::DesignRankingRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::design_ranking::DesignRankingEvaluation, antecedent::analysis::design_ranking::DesignRankingError>
 pub fn antecedent::analysis::design_ranking::prepare(wire: antecedent::analysis::design_ranking::DesignRankingRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::design_ranking::PreparedDesignRanking, antecedent::analysis::design_ranking::DesignRankingError>
+pub fn antecedent::analysis::design_ranking::prepare_for_study(study: &antecedent::Study, wire: antecedent::analysis::design_ranking::DesignRankingRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::design_ranking::PreparedStudyEvaluation, antecedent::analysis::design_ranking::DesignRankingError>
 pub fn antecedent::analysis::design_ranking::rank_structural(candidates: &[antecedent::analysis::design_ranking::StructuralCandidateDeclWire]) -> core::result::Result<antecedent_design::ranking::RankingRecord, antecedent::analysis::design_ranking::DesignRankingError>
 pub fn antecedent::analysis::discovered_transport::discovered_transport_refusal(refusal: &antecedent_identify::discovered_transport::DiscoveredTransportRefusal) -> antecedent_contract::external_refusal::ExternalRefusal
 pub fn antecedent::analysis::discovered_transport::transport_discovered_structure(outcome: &antecedent_discovery::selective::outcome::DiscoveryOutcome, selection_targets: &[antecedent_core::ids::VariableId], query: &antecedent_core::query::transport::TransportQuery, member_bound: usize) -> core::result::Result<antecedent::analysis::discovered_transport::DiscoveredTransportReport, antecedent_identify::discovered_transport::DiscoveredTransportError>
@@ -29574,6 +29583,8 @@ pub struct antecedent::analysis::design_ranking::ExternalDeclWire
 pub struct antecedent::analysis::design_ranking::MonteCarloDeclWire
 pub struct antecedent::analysis::design_ranking::PreparedDesignRanking
 pub struct antecedent::analysis::design_ranking::PreparedDesignRanking has private fields
+pub struct antecedent::analysis::design_ranking::PreparedStudyEvaluation
+pub struct antecedent::analysis::design_ranking::PreparedStudyEvaluation has private fields
 pub struct antecedent::analysis::design_ranking::SignalDeclWire
 pub struct antecedent::analysis::design_ranking::StructuralCandidateDeclWire
 pub struct antecedent::analysis::design_ranking::UtilityTableDeclWire

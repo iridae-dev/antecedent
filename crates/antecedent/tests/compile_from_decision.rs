@@ -340,6 +340,13 @@ fn evsi_evaluation_keeps_caller_context_and_exact_ranking_artifact() {
     let wire = ranking_wire(&["context-ranking"]);
     let warm =
         evaluate_for_study(&study, wire.clone(), &ExecutionContext::production(3, 1)).unwrap();
+    let retained = antecedent::analysis::design_ranking::prepare_for_study(
+        &study,
+        wire.clone(),
+        &ExecutionContext::production(3, 1),
+    )
+    .unwrap();
+    assert_eq!(Some(decision_identity(retained.plan())), warm.lowered_program_identity());
     let disabled = ExecutionContext::for_tests(999);
     let mut bounded = disabled.clone();
     bounded.cache_policy = CachePolicy::enabled(Some(1024));
@@ -348,6 +355,9 @@ fn evsi_evaluation_keeps_caller_context_and_exact_ranking_artifact() {
     for ctx in [disabled, bounded, finite] {
         let before = ctx.admission().available();
         let evaluated = evaluate_for_study(&study, wire.clone(), &ctx).unwrap();
+        let replay = retained.run(&ctx).unwrap();
+        assert_eq!(replay.export("test").unwrap(), warm.export("test").unwrap());
+        assert_eq!(replay.lowered_program_identity(), warm.lowered_program_identity());
         assert_eq!(evaluated.report(), warm.report());
         assert_eq!(evaluated.artifact(), warm.artifact());
         assert_eq!(evaluated.lowered_program_identity(), warm.lowered_program_identity());
@@ -356,6 +366,7 @@ fn evsi_evaluation_keeps_caller_context_and_exact_ranking_artifact() {
     let tiny = ExecutionContext::for_tests(3).with_memory_limit(Some(64));
     let before = tiny.admission().available();
     let error = evaluate_for_study(&study, wire.clone(), &tiny).unwrap_err();
+    assert_eq!(retained.run(&tiny).unwrap_err().to_string(), error.to_string());
     let DesignRankingError::Compile(resource) = &error else {
         panic!("expected a compile refusal, got {error}");
     };
@@ -370,6 +381,7 @@ fn evsi_evaluation_keeps_caller_context_and_exact_ranking_artifact() {
     let cancelled = ExecutionContext::for_tests(3);
     cancelled.cancellation.cancel();
     let error = evaluate_for_study(&study, wire.clone(), &cancelled).unwrap_err();
+    assert_eq!(retained.run(&cancelled).unwrap_err().to_string(), error.to_string());
     assert!(
         matches!(
             error,

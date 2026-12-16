@@ -1001,3 +1001,25 @@ regressed 12–28% in this run. Reuse beats the previous fresh path by
 semantic candidate IDs) matched byte for byte as sorted JSON with finite
 round-trip floats and measurement metadata. 252 Python tests passed,
 including changed budgets, cancelled searches, retries and mutable inputs.
+
+### Study-bound information value
+
+Run `workflow_hotspots/python_study_value.py` with python/tests and the
+optimized binding on PYTHONPATH. Median µs for nine preparations and 31
+alternating fresh and retained pairs. The previous binding at 9b5f12395e
+ran the same fresh questions separately. Both used the cached dependencies
+described above. Each call includes valuation, sealing and independent replay.
+
+| Candidates | Previous fresh | Prepare | Fresh | Retained | Fresh / retained |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 592.3 | 357.9 | 599.6 | 326.5 | 1.84× |
+| 2 | 738.5 | 362.7 | 734.7 | 435.8 | 1.69× |
+| 8 | 1733.0 | 488.8 | 1645.5 | 1170.5 | 1.41× |
+
+The lowered identity, complete sorted finite JSON report and exported
+bytes matched on every call and all three previous-binding signatures
+matched. Eight Rust tests and 254 focused Python tests passed. Changed
+admission capacity or prior cancellation triggers study recompilation to
+preserve the original refusal and its stage. The measurements use the
+same capacity across runs. Repeated declaration checks and scoring remain
+in the timed path. The fresh one-candidate timing rose by 1.2%.
