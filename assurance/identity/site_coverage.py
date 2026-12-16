@@ -78,6 +78,18 @@ def standing_mechanism(node, head, body):
     return None
 
 
+def production_file(rel: Path) -> bool:
+    """Apply the same Rust source boundary to discovery, profiles and reviews."""
+    parts = rel.parts
+    if rel.suffix != ".rs" or ".." in parts or "tests" in parts:
+        return False
+    if rel.stem == "tests" or rel.stem.endswith("_tests"):
+        return False
+    return (parts[:2] == ("python", "src") or
+            (len(parts) >= 4 and parts[0] == "crates" and parts[2] == "src"
+             and parts[1] != "antecedent-test-support"))
+
+
 def _production(src, node):
     while node:
         if any(TEST.search(src.skel[a:b]) for a, b in node.attrs + node.inner):
@@ -89,10 +101,11 @@ def _production(src, node):
 def discover(root: Path, index: Index):
     """Return file/item pairs and reasons. A new match always needs a disposition."""
     found = {name: {} for name in ("identity", "standing")}
-    for path in sorted((root / "crates").glob("*/src/**/*.rs")):
+    sources = (root / "crates").glob("*/src/**/*.rs")
+    bindings = (root / "python/src").rglob("*.rs")
+    for path in sorted((*sources, *bindings)):
         rel = path.relative_to(root)
-        if rel.parts[1] == "antecedent-test-support" or "tests" in rel.parts or (
-                path.stem == "tests" or path.stem.endswith("_tests")):
+        if not production_file(rel):
             continue
         text = path.read_text(encoding="utf-8")
         if not any(pattern.search(text) for pattern in (WRITER, CHANGE, DEMAND)):

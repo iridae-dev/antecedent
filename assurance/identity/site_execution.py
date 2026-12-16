@@ -108,7 +108,7 @@ def observe(binary, cwd, ref, sites, index, env, tools, names):
             if not file.is_relative_to(REPO_ROOT / "crates"):
                 continue
             rel = file.relative_to(REPO_ROOT)
-            if len(rel.parts) < 4 or rel.parts[2] != "src" or rel.suffix != ".rs":
+            if not site_coverage.production_file(rel):
                 continue
             src = index.parsed(str(rel))
             if src is None:

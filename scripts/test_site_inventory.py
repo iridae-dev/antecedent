@@ -105,6 +105,23 @@ class SiteInventoryTest(unittest.TestCase):
             errors = sites.validate(root, inventory, {"sites": [row]}, Index(root))
             self.assertTrue(any("test-only" in e for e in errors), errors)
 
+    def test_external_test_modules_do_not_become_production(self):
+        for file in ("crates/example/src/tests.rs", "crates/example/src/query_tests.rs",
+                     "crates/example/src/tests/helper.rs", "crates/example/tests/query.rs",
+                     "crates/antecedent-test-support/src/lib.rs", "python/tests/helper.rs"):
+            self.assertFalse(coverage.production_file(Path(file)), file)
+        for file in ("crates/example/src/query.rs", "python/src/native.rs"):
+            self.assertTrue(coverage.production_file(Path(file)), file)
+
+    def test_native_python_bindings_participate_in_discovery(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "python/src/native.rs"
+            path.parent.mkdir(parents=True)
+            path.write_text("fn change() -> ClaimKind { ClaimKind::Point }")
+            found = coverage.discover(root, Index(root))
+            self.assertEqual(found["standing"], {("python/src/native.rs", "fn:change#0"): "transformation"})
+
     def test_source_discovery_without_inventory_hints(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

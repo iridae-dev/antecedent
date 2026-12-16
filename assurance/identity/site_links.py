@@ -115,7 +115,8 @@ def snapshot_errors(index, snapshot, capture):
             errors.append(f"{ref}: missing, duplicate or unsorted hits")
         for file, item in locations:
             src = index.parsed(file)
-            if src is None or item not in src.by_locator or not coverage._production(src, src.by_locator[item]):
+            if (not coverage.production_file(Path(file)) or src is None or
+                    item not in src.by_locator or not coverage._production(src, src.by_locator[item])):
                 errors.append(f"{ref}: missing production target {file} {item}")
     for member in sorted(members | snapshot["targets"].keys()):
         if member not in members or snapshot["targets"].get(member) != capture.key(member):

@@ -23,7 +23,7 @@ reported as unobserved, even for an item with a detailed review.
 
 ## Source discovery
 
-`site_coverage.py` reads Rust items under `crates/*/src` using comment- and
+`site_coverage.py` reads Rust items under `crates/*/src` and `python/src` using comment- and
 literal-free tokens. The two inventories have distinct discovery rules.
 
 * Identity follows the scientific declaration equivalences in `Identity.lean`,

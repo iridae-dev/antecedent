@@ -3025,3 +3025,12 @@ facets = ["identification"]
 action = "compose"
 released = false
 note = "The exact Bayesian DAG test entered this mixer and independently checked its known ATE and full identified mass through preparation and execution. This fixture covers no failed, skipped or unidentified atom."
+
+[[sites]]
+id = "python.scientific_bridge.parse_claim"
+file = "python/src/scientific_bridge_api.rs"
+item = "fn:parse_claim#0"
+facets = ["kind", "domains", "identification", "calibration", "revalidation"]
+action = "restore"
+released = true
+note = "Carry the supplied claim kind, evaluated domain and all identity layers across the Python boundary. Optional identification product and program must remain separately comparable. The two undeclared domains remain unknown and the declaration supplies no calibration record."

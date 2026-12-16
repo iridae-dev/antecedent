@@ -124,7 +124,8 @@ def validate(root: Path, inventory: Inventory, data: dict, index: Index | None =
             errors.append(f"{sid}: {problem}")
         else:
             src = index.parsed(site["file"])
-            if not coverage._production(src, src.by_locator[site["item"]]):
+            if (not coverage.production_file(Path(site["file"])) or
+                    not coverage._production(src, src.by_locator[site["item"]])):
                 errors.append(f"{sid}: review annotation points to a test-only item")
         errors += _kind_specific(inventory, site)
         if site["status"] not in STATUSES:
