@@ -44,6 +44,8 @@ class PreparedRecurrentStudy:
         """Execute the ordinary prepared study."""
         return self.study.estimate()
 
+    run = estimate
+
 
 def prepare(
     data: Mapping[str, Sequence[float]],

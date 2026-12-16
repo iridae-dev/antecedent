@@ -744,6 +744,8 @@ class PreparedBatch:
         """Execute the batch once; the same as :func:`estimate_many` on this batch."""
         return estimate_many(self)
 
+    run = estimate
+
     def rebind(self, *, data: Any) -> PreparedBatch:
         """A new batch on other observations with the same declarations; this one is unchanged.
 

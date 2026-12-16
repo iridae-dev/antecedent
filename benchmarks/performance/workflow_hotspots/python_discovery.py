@@ -1,9 +1,10 @@
 """Measure fresh and prepared Python searches on identical columns, with diagnostics."""
+import sys
 from statistics import median
 from time import perf_counter_ns
 
 import numpy as np
-from antecedent import Execution, discovery
+from antecedent import Discover, Execution, discovery, prepare
 
 execution = Execution(seed=73, threads=1)
 for n in (1000, 10000):
@@ -13,10 +14,15 @@ for n in (1000, 10000):
     table = {"z": z, "t": t, "y": y}
     for config in (discovery.PC, discovery.FCI, discovery.GES, discovery.PCMCI):
         method = config(fdr=False) if config != discovery.GES else config()
+        root = "--root" in sys.argv
         setup_times = []
         for _ in range(11):
             start = perf_counter_ns()
-            study = discovery.prepare(table, method=method, execution=execution)
+            study = (
+                prepare(Discover(table, method=method), execution=execution)
+                if root
+                else discovery.prepare(table, method=method, execution=execution)
+            )
             setup_times.append((perf_counter_ns() - start) / 1000)
         setup = median(setup_times)
         baseline = method.run(table, execution=execution)

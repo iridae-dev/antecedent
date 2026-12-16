@@ -85,6 +85,8 @@ _EXPECTED_ALL = {
     "TemporalConditionalSustained",
     "TemporalMediationEffect",
     # Graphs (five graph classes)
+    "Discover",
+    "Estimate",
     "Dag",
     "Cpdag",
     "Pag",

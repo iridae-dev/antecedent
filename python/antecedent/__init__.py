@@ -259,6 +259,7 @@ if getattr(_native_module, "__build_optimized__", True) is False:
         RuntimeWarning,
         stacklevel=2,
     )
+from ._preparation import Discover, Estimate, prepare
 from ._row_evidence import UnitKey
 from ._workflow import load
 from .accepted_graph import AcceptedGraph
@@ -279,7 +280,7 @@ from .ids import Estimator, Identifier, Latency, Refute
 from .inference import Bayesian, ClassPrior, Frequentist
 from .interference import InterferenceQuery
 from .outcomes import Outcome, Refusal
-from .prepared import PreparedAnalysis, analyze, estimate, prepare, rebind, reconfigure
+from .prepared import PreparedAnalysis, analyze, estimate, rebind, reconfigure
 from .query import (
     AnomalyAttribution,
     AnomalyReference,
@@ -366,6 +367,8 @@ __all__ = [
     "TemporalConditionalSustained",
     "TemporalMediationEffect",
     # Graphs
+    "Discover",
+    "Estimate",
     "Dag",
     "Cpdag",
     "Pag",

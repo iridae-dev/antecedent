@@ -897,6 +897,8 @@ class PreparedMeasuredAnalysis:
             )
         )
 
+    run = estimate
+
     def rebind(self, *, data: Any) -> PreparedMeasuredAnalysis:
         """Prepare the same declaration on other data (the exposure is imputed afresh)."""
         return prepare_measured(

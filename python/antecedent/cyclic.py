@@ -783,6 +783,8 @@ class PreparedCyclicSystem:
         owner, facts = self._handle.execute(**_limits(execution))
         return CyclicResult(owner, facts, self, execution)
 
+    run = execute
+
     @outcome_operation
     @_with_execution
     def posterior(
@@ -1303,6 +1305,8 @@ class PreparedCyclicFamily:
             self._prepare(execution=execution)
             owner, facts = self._handle.execute(**limits)
         return CyclicResult(owner, facts, self, execution)
+
+    run = execute
 
 
 @_with_execution

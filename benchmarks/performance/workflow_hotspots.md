@@ -1274,3 +1274,23 @@ All four signatures matched again.
 
 The combined transport, composition and API run on the final focused
 binding passed 862 tests with ten deselected by the default marker filter.
+
+### Root preparation for discovery and estimation
+
+Run `python_discovery.py --root` with the optimized Python binding. The setup
+median includes constructing Discover and preparing the data (11 samples).
+Fresh and retained medians use 31 alternating pairs with seed 73 and one
+thread. Diagnostics stay enabled. These are within-library comparisons
+using cached release dependencies. The root tests also compare exported
+estimation bytes and raw discovery signatures and enforce graph review.
+
+| Search and rows | Setup µs | Fresh µs | Run µs | Fresh / run |
+| --- | ---: | ---: | ---: | ---: |
+| PC-1000 | 381.4 | 339.0 | 175.2 | 1.94× |
+| FCI-1000 | 222.9 | 347.5 | 183.2 | 1.90× |
+| GES-1000 | 256.4 | 387.2 | 221.0 | 1.75× |
+| PCMCI-1000 | 228.8 | 377.1 | 215.2 | 1.75× |
+| PC-10000 | 639.1 | 902.2 | 323.6 | 2.79× |
+| FCI-10000 | 691.4 | 900.2 | 334.6 | 2.69× |
+| GES-10000 | 632.5 | 1234.9 | 648.7 | 1.90× |
+| PCMCI-10000 | 672.4 | 1563.4 | 969.8 | 1.61× |

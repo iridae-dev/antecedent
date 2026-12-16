@@ -150,6 +150,8 @@ class PreparedAnalysis(Generic[T]):
         """Execute this study and return its outcome; see :func:`antecedent.estimate`."""
         return estimate(self)
 
+    run = estimate
+
     def save_compiled_study(self) -> WrittenStudy:
         """Save an executed average-effect branch with its full source table.
 
