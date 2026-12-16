@@ -434,3 +434,13 @@ Median of 121 alternating pairs of model_copy on the same live result from each 
 | adjustment | 110.00 | 94.50 | 1.16× |
 | mediation | 119.12 | 103.88 | 1.15× |
 | survival | 124.54 | 102.46 | 1.22× |
+
+## Freezing fresh execution records
+
+From the same three studies, capture reasoning slots once with _execution_slots, then alternate freeze implementations 251 times using the same retained-container registry. Mutable JSON lists and dictionaries are never retained frozen containers. Their exact built-in scalar leaves can be copied directly. Every frozen payload serialized identically to its input with sorted keys and mapping proxies converted to dictionaries. All 85 result tests passed.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| adjustment | 165.67 | 127.83 | 1.30× |
+| mediation | 138.38 | 108.79 | 1.27× |
+| survival | 95.00 | 75.12 | 1.26× |

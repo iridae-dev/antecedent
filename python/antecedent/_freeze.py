@@ -41,14 +41,20 @@ def freeze(value: Any) -> Any:
     kind = type(value)
     if kind in _ATOMIC_TYPES:
         return value
+    # A mutable JSON container cannot be a retained frozen value.
+    if kind is dict:
+        return MappingProxyType(
+            {
+                key: item if type(item) in _ATOMIC_TYPES else freeze(item)
+                for key, item in value.items()
+            }
+        )
+    if kind is list:
+        return tuple(item if type(item) in _ATOMIC_TYPES else freeze(item) for item in value)
     if is_retained_frozen(value):
         return value
-    if kind is dict:
-        return MappingProxyType({key: freeze(item) for key, item in value.items()})
     if kind is tuple:
         return _map_tuple(value, freeze)
-    if kind is list:
-        return tuple(freeze(item) for item in value)
     if is_dataclass(value) and not isinstance(value, type):
         detached = copy.copy(value)
         for field in fields(value):
