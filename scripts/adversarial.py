@@ -182,30 +182,51 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str]) -> di
             result[name] = ({"ok": "passed", "FAILED": "failed"}.get(matches[0], "not run")
                             if len(matches) == 1 else "not run")
         return result
+    if runner == "python":
+        # The campaign uses pytest -rA and non-parameterized selectors. A
+        # collection/teardown error, duplicate leaf, or another test failing
+        # cannot establish that the selected comparison detected the defect.
+        absent = dict.fromkeys(names, "not run")
+        reports = re.findall(r"^(PASSED|FAILED|ERROR|SKIPPED) (\S+)", output, re.M)
+        failures = [node for status, node in reports if status == "FAILED"]
+        if (returncode != int(bool(failures)) or any(status == "ERROR" for status, _ in reports)
+                or any(node.split("::")[-1] not in names for node in failures)):
+            return absent
+        if failures and not re.search(r"^E +(?:assert |AssertionError\b)", output, re.M):
+            return absent
+        result = {}
+        for name in names:
+            matches = [status for status, node in reports if node.endswith("::" + name)]
+            result[name] = ({"PASSED": "passed", "FAILED": "failed"}.get(matches[0], "not run")
+                            if len(matches) == 1 else "not run")
+        return result
+    if runner == "kani":
+        # Each invocation requests one harness. Unwind failures and runtime
+        # checks are findings, but do not demonstrate the property assertion.
+        absent = dict.fromkeys(names, "not run")
+        harnesses = re.findall(r"^Checking harness (\S+)\.\.\.$", output, re.M)
+        verdicts = re.findall(r"^VERIFICATION:- (SUCCESSFUL|FAILED)$", output, re.M)
+        if len(harnesses) != 1 or names != [harnesses[0].split("::")[-1]]:
+            return absent
+        failures = re.findall(r"^Failed Checks: (.*)$", output, re.M)
+        if returncode == 0 and verdicts == ["SUCCESSFUL"] and not failures:
+            return dict.fromkeys(names, "passed")
+        if (returncode == 1 and verdicts == ["FAILED"] and failures
+                and all(message.startswith("assertion failed:") for message in failures)):
+            return dict.fromkeys(names, "failed")
+        return absent
     result: dict[str, str] = {}
-    for name in names:
-        if runner == "python":
-            m = re.search(rf"^(PASSED|FAILED|ERROR|SKIPPED)\S* \S*::{re.escape(name)}\b", output, re.M)
-            result[name] = {"PASSED": "passed", "FAILED": "failed"}.get(
-                m.group(1), "not run") if m else "not run"
-        elif runner == "kani":
-            m = re.search(
-                rf"Checking harness (?:\S+::)?{re.escape(name)}\.\.\."
-                r"(?:(?!Checking harness).)*?VERIFICATION:- (SUCCESSFUL|FAILED)",
-                output, re.S,
-            )
-            result[name] = {"SUCCESSFUL": "passed", "FAILED": "failed"}[m.group(1)] if m else "not run"
-        else:  # `lake lean` elaborates the module once its imports are built
-            # Accept recognizable proof failures only. Build errors, failed imports
-            # and unclassified diagnostics cannot establish a killed mutation.
-            module = re.escape(name.replace(".", "/") + ".lean")
-            errors = re.findall(rf"^(?:\S*/)?{module}:\d+:\d+: error\S*: (.*)$", output, re.M)
-            unloaded = any(re.match(r"unknown module prefix|object file .* does not exist", error)
-                           for error in errors)
-            result[name] = ("passed" if returncode == 0
-                            else "failed" if errors and not unloaded and all(
-                                re.search(r"unsolved goals|tactic .* failed|`[^`]+` made no progress", error, re.I)
-                                for error in errors) else "not run")
+    for name in names:  # lake lean elaborates the module once its imports are built
+        # Accept recognizable proof failures only. Build errors, failed imports
+        # and unclassified diagnostics cannot establish a killed mutation.
+        module = re.escape(name.replace(".", "/") + ".lean")
+        errors = re.findall(rf"^(?:\S*/)?{module}:\d+:\d+: error\S*: (.*)$", output, re.M)
+        unloaded = any(re.match(r"unknown module prefix|object file .* does not exist", error)
+                       for error in errors)
+        result[name] = ("passed" if returncode == 0
+                        else "failed" if errors and not unloaded and all(
+                            re.search(r"unsolved goals|tactic .* failed|`[^`]+` made no progress", error, re.I)
+                            for error in errors) else "not run")
     return result
 
 
@@ -244,10 +265,15 @@ def run_cases(root: Path, campaign: dict, only: set[str] | None = None,
                 if done:
                     done([case["id"] for case in target_cases])
             continue
-        if runner == "python" and only is not None:
-            # Selected cases run only their own tests.
-            names = " or ".join(sorted({case["test"] for case in cases}))
-            spec = {**spec, "command": spec["command"] + ["-k", names]}
+        if runner == "python":
+            # Pytest prints assertion details separately from its summary.
+            # Isolate cases so another failure cannot supply those details.
+            for case in cases:
+                single = {**spec, "command": spec["command"] + ["-k", case["test"]]}
+                outcomes.update(_run_group(root, runner, single, [case], env))
+                if done:
+                    done([case["id"]])
+            continue
         for group in groups:
             outcomes.update(_run_group(root, runner, spec, group, env))
             if done:

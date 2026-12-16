@@ -96,6 +96,35 @@ class AdversarialCheckTest(unittest.TestCase):
         self.assertEqual(adversarial._outcomes("lean", "", 0, [name]), {name: "passed"})
 
 
+    def test_pytest_requires_the_selected_assertion_and_a_consistent_exit(self):
+        def read(output, code):
+            return adversarial._outcomes("python", output, code, ["target"])["target"]
+
+        ok = "PASSED tests/example.py::target"
+        failed = "E       assert first != second\nFAILED tests/example.py::target"
+        self.assertEqual(read(ok, 0), "passed")
+        self.assertEqual(read(failed, 1), "failed")
+        for text, code in [(ok, 1), (failed, 0), (failed, 2), (ok + "\n" + ok, 0),
+                           (failed + "\nERROR tests/example.py::target", 1),
+                           (failed + "\nFAILED tests/example.py::other", 1),
+                           ("E   ValueError: unrelated\nFAILED tests/example.py::target", 1)]:
+            self.assertEqual(read(text, code), "not run", text)
+
+    def test_kani_requires_one_selected_harness_and_an_assertion_failure(self):
+        def read(output, code):
+            return adversarial._outcomes("kani", output, code, ["target"])["target"]
+
+        header = "Checking harness graph::target...\n"
+        ok = header + "VERIFICATION:- SUCCESSFUL"
+        failed = header + "Failed Checks: assertion failed: a == b\nVERIFICATION:- FAILED"
+        self.assertEqual(read(ok, 0), "passed")
+        self.assertEqual(read(failed, 1), "failed")
+        for text, code in [(ok, 1), (failed, 0), (failed, 2), (failed, -9),
+                           (failed.replace("target", "other"), 1), (ok + "\n" + failed, 1),
+                           (failed.replace("assertion failed:", "unwinding assertion"), 1),
+                           (header + "VERIFICATION:- FAILED", 1)]:
+            self.assertEqual(read(text, code), "not run", text)
+
     def test_mutation_verdict_requires_every_catcher_to_run(self):
         self.assertEqual(adversarial._verdict({}), ("unexecuted", []))
         self.assertEqual(adversarial._verdict({"a": "failed", "b": "not run"}), ("unexecuted", []))
