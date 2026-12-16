@@ -10,8 +10,8 @@ use antecedent_model::statespace::{
     StateSpaceModel, predictive_law,
 };
 use antecedent_stats::result_law::{
-    ColumnCoordinate, Coordinates, DeclaredLaw, GaussianLaw, LawDeclaration, OperationOrigin,
-    Reading, Regime, ResultLaw, StateIndexedLaw, TableOperation,
+    ColumnCoordinate, Coordinates, DeclaredLaw, GaussianLaw, LawDeclaration, ObligationRef,
+    OperationOrigin, Reading, Regime, ResultLaw, StateIndexedLaw, TableOperation,
 };
 use serde::{Deserialize, Serialize};
 
@@ -56,13 +56,22 @@ impl RollForwardDeclaration {
         Ok(())
     }
 
+    pub(super) fn execute(
+        &self,
+        base: &DeclaredLaw,
+        ctx: &ExecutionContext,
+    ) -> Result<DeclaredLaw, NowcastRefusal> {
+        self.roll(base, true, ctx)
+    }
+
     #[allow(
         clippy::too_many_lines,
         reason = "keeps the rollout state admission and law construction in evaluation order"
     )]
-    pub(super) fn execute(
+    fn roll(
         &self,
         base: &DeclaredLaw,
+        supplied_state: bool,
         ctx: &ExecutionContext,
     ) -> Result<DeclaredLaw, NowcastRefusal> {
         admit_operation(TableOperation::RollForward, base)?;
@@ -74,6 +83,9 @@ impl RollForwardDeclaration {
             ));
         };
         let initial = base.declaration();
+        if !matches!(initial.reading(), Reading::Observational | Reading::Interventional) {
+            return Err(invalid("a forward state cannot discard a counterfactual coupling"));
+        }
         let columns = initial.coordinates();
         let first = columns.column(0).ok_or_else(|| invalid("missing state coordinate"))?;
         let quantity = first.quantity();
@@ -195,11 +207,27 @@ impl RollForwardDeclaration {
         );
         let reading =
             if regime.is_observed() { Reading::Observational } else { Reading::Interventional };
-        let declaration = LawDeclaration::derived((initial, &base.identity()), &[], &lineage, &[])
-            .with_coordinates_and_reading(coordinates, reading)
-            .map_err(|error| invalid(error.to_string()))?
-            .with_provider(*result.declaration().provider())
-            .with_source(*result.declaration().source());
+        let mut premises = vec![
+            ObligationRef::new(lineage, "mechanism_constancy"),
+            ObligationRef::new(lineage, "parameter_treatment"),
+            ObligationRef::new(lineage, "model_correctness"),
+        ];
+        if supplied_state {
+            premises.push(ObligationRef::new(
+                base.identity(),
+                antecedent_stats::result_law::INITIAL_STATE_KIND,
+            ));
+        }
+        if self.schedule.is_some() {
+            premises.push(ObligationRef::new(lineage, "temporal_structure"));
+            premises.push(ObligationRef::new(lineage, "history_or_domain"));
+        }
+        let declaration =
+            LawDeclaration::derived((initial, &base.identity()), &[], &lineage, &premises)
+                .with_coordinates_and_reading(coordinates, reading)
+                .map_err(|error| invalid(error.to_string()))?
+                .with_provider(*result.declaration().provider())
+                .with_source(*result.declaration().source());
         DeclaredLaw::new(result.law(), declaration, OperationOrigin::Form)
             .map_err(|error| invalid(error.to_string()))
     }
@@ -247,12 +275,13 @@ impl RollForwardDeclaration {
             template.origin().clone(),
         )
         .map_err(|error| invalid(error.to_string()))?;
-        let residual_law = self.execute(&origin, ctx)?;
+        let residual_law = self.roll(&origin, false, ctx)?;
         let ResultLaw::Gaussian(residual) = residual_law.law().clone() else {
             return Err(invalid("a linear rollout without an initial state is Gaussian"));
         };
         let loading = matrix_power(&self.transition, n, self.steps);
         StateIndexedLaw::new(residual_law.declaration().clone(), residual, loading, n)
+            .and_then(|family| family.with_initial_template(template.declaration()))
             .map_err(|error| invalid(error.to_string()))
     }
 }

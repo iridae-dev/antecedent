@@ -1822,6 +1822,29 @@ fn a_premise_on_an_input_declaration_is_present_on_the_derived_output() {
 }
 
 #[test]
+fn state_family_checks_the_order_of_the_origin_columns() {
+    let coordinate = |name: &str| ColumnCoordinate::new(quantity_with(30)).with_variable(name);
+    let state = |names: [&str; 2]| {
+        let coordinates = Coordinates::per_column(names.map(coordinate).to_vec()).unwrap();
+        let declaration = declaration_with(30).with_coordinates(coordinates).unwrap();
+        DeclaredLaw::new(
+            ResultLaw::Gaussian(gaussian(vec![2.0, 7.0], &[1.0, 0.0, 0.0, 1.0])),
+            declaration,
+            OperationOrigin::Form,
+        )
+        .unwrap()
+    };
+    let xy = state(["x", "y"]);
+    let family =
+        StateIndexedLaw::new(declaration_with(30), gaussian(vec![1.0], &[1.0]), vec![1.0, 2.0], 2)
+            .unwrap()
+            .with_initial_template(xy.declaration())
+            .unwrap();
+    close(family.at(&xy).unwrap().law().mean().unwrap()[0], 17.0, 1e-12);
+    assert!(matches!(family.at(&state(["y", "x"])), Err(DeclarationError::StateLaw { .. })));
+}
+
+#[test]
 fn a_family_indexed_by_state_becomes_a_law_when_a_state_law_is_supplied() {
     // Y = 3 + 2 S + e with e ~ N(0, 1): the family of laws N(3 + 2 s, 1). With S ~ N(1, 4) the
     // marginal is N(3 + 2 * 1, 1 + 2 * 4 * 2) = N(5, 17).
@@ -1835,7 +1858,21 @@ fn a_family_indexed_by_state_becomes_a_law_when_a_state_law_is_supplied() {
     let kinds: Vec<&str> =
         marginal.declaration().obligations().iter().map(ObligationRef::kind).collect();
     assert_eq!(kinds, vec![INITIAL_STATE_KIND]);
-    assert!(marginal.declares(Operation::ConditionalLaw));
+    assert!(!marginal.declares(Operation::ConditionalLaw));
+    assert!(!marginal.declares(Operation::InterventionLaw));
+    let bound = family.clone().with_initial_template(state.declaration()).unwrap();
+    assert_ne!(bound.identity(), family.identity());
+    assert!(bound.at(&state).is_ok());
+    let mut shifted = quantity_with(30);
+    shifted.horizon = digest(99);
+    let shifted_declaration = state
+        .declaration()
+        .clone()
+        .with_coordinates(Coordinates::uniform(ColumnCoordinate::new(shifted)))
+        .unwrap();
+    let wrong_clock =
+        DeclaredLaw::new(gauss_law(1.0, 4.0), shifted_declaration, OperationOrigin::Form).unwrap();
+    assert!(matches!(bound.at(&wrong_clock), Err(DeclarationError::StateLaw { .. })));
     // Another state law under the same declaration is another marginal: the identity reads the
     // declaration and form, so the parameters show in the content digest.
     let other = family.at(&declared(gauss_law(0.0, 4.0), 30)).expect("marginal");

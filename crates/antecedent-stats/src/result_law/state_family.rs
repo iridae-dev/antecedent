@@ -8,12 +8,12 @@
 
 use antecedent_core::{CanonicalEncode, CanonicalWriter, SemanticDigest};
 
-use super::ResultLaw;
 use super::declaration::LawDeclaration;
 use super::declared::{DeclaredLaw, OperationOrigin};
 use super::error::DeclarationError;
 use super::gaussian::GaussianLaw;
 use super::obligation::ObligationRef;
+use super::{Basis, Coordinates, Reading, ResultLaw, Subject};
 
 const FAMILY_TAG: &str = "antecedent.result_law.state_family.identity.v1";
 const MARGINAL_TAG: &str = "antecedent.result_law.state_family.marginal.v1";
@@ -29,6 +29,15 @@ pub struct StateIndexedLaw {
     residual: GaussianLaw,
     loading: Vec<f64>,
     state_dimension: usize,
+    initial: Option<Box<InitialState>>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct InitialState {
+    coordinates: Coordinates,
+    reading: Reading,
+    subject: Subject,
+    basis: Basis,
 }
 
 impl StateIndexedLaw {
@@ -56,7 +65,26 @@ impl StateIndexedLaw {
         if loading.iter().any(|value| !value.is_finite()) {
             return Err(DeclarationError::StateLaw { reason: "the loading must be finite" });
         }
-        Ok(Self { declaration, residual, loading, state_dimension })
+        Ok(Self { declaration, residual, loading, state_dimension, initial: None })
+    }
+
+    /// Require the origin clock, column order, units and semantics of this state.
+    /// The caller can still supply different fitted moments and evidence.
+    ///
+    /// # Errors
+    /// The coordinate count differs from the loading width.
+    pub fn with_initial_template(
+        mut self,
+        template: &LawDeclaration,
+    ) -> Result<Self, DeclarationError> {
+        template.coordinates().check_dimension(self.state_dimension)?;
+        self.initial = Some(Box::new(InitialState {
+            coordinates: template.coordinates().clone(),
+            reading: *template.reading(),
+            basis: template.basis(),
+            subject: template.subject(),
+        }));
+        Ok(self)
     }
 
     /// The declaration of the family.
@@ -80,6 +108,12 @@ impl StateIndexedLaw {
             .word(u64::try_from(self.state_dimension).unwrap_or(u64::MAX))
             .reals(&self.loading)
             .bytes(ResultLaw::Gaussian(self.residual.clone()).content_digest().as_bytes());
+        if let Some(initial) = &self.initial {
+            initial.coordinates.encode(&mut writer);
+            initial.reading.encode(&mut writer);
+            initial.subject.encode(&mut writer);
+            initial.basis.encode(&mut writer);
+        }
         SemanticDigest::from_bytes(writer.finish())
     }
 
@@ -91,7 +125,7 @@ impl StateIndexedLaw {
     ///
     /// # Errors
     /// [`DeclarationError::StateLaw`] unless the state law is Gaussian with the family's state
-    /// dimension and population.
+    /// dimension, population and any declared initial template.
     pub fn at(&self, state_law: &DeclaredLaw) -> Result<DeclaredLaw, DeclarationError> {
         let ResultLaw::Gaussian(state) = state_law.law() else {
             return Err(DeclarationError::StateLaw { reason: "the state law must be Gaussian" });
@@ -101,6 +135,18 @@ impl StateIndexedLaw {
             return Err(DeclarationError::StateLaw {
                 reason: "the state law has another dimension than the family's state",
             });
+        }
+        if let Some(initial) = &self.initial {
+            let state = state_law.declaration();
+            if state.reading() != &initial.reading
+                || state.subject() != initial.subject
+                || state.basis() != initial.basis
+                || (0..d).any(|i| state.coordinates().column(i) != initial.coordinates.column(i))
+            {
+                return Err(DeclarationError::StateLaw {
+                    reason: "the state law differs from the forecast origin or ordered state coordinates",
+                });
+            }
         }
         let output = self.declaration.coordinates();
         let population = output.first().quantity().population;
@@ -139,6 +185,6 @@ impl StateIndexedLaw {
             &SemanticDigest::from_bytes(lineage.finish()),
             &[obligation],
         );
-        DeclaredLaw::new(ResultLaw::Gaussian(marginal), declaration, OperationOrigin::ModelBacked)
+        DeclaredLaw::new(ResultLaw::Gaussian(marginal), declaration, OperationOrigin::Form)
     }
 }

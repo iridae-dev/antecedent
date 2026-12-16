@@ -1038,6 +1038,16 @@ fn law_plan_rolls_transported_state_over_an_additive_schedule() {
     assert_ne!(before.quantity().horizon, after.quantity().horizon);
     assert_eq!(before.quantity().population, after.quantity().population);
     assert!(after.regime().schedule().is_some());
+    for kind in [
+        "mechanism_constancy",
+        "parameter_treatment",
+        "model_correctness",
+        "initial_state_law",
+        "temporal_structure",
+        "history_or_domain",
+    ] {
+        assert!(output.declaration().obligations().iter().any(|entry| entry.kind() == kind));
+    }
     assert_eq!(output.law().mean().unwrap(), vec![5.0, 12.0]);
     let bytes = run.export().unwrap();
     let replay = consume_law_plan_artifact(&bytes, Some(run.identity()), &context).unwrap();

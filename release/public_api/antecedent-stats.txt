@@ -7061,6 +7061,7 @@ pub fn <antecedent_stats::result_law::StateIndexedLaw>::const fn state_dimension
 pub fn <antecedent_stats::result_law::StateIndexedLaw>::fn at(&self, state_law: &antecedent_stats::result_law::DeclaredLaw) -> core::result::Result<antecedent_stats::result_law::DeclaredLaw, antecedent_stats::result_law::DeclarationError>
 pub fn <antecedent_stats::result_law::StateIndexedLaw>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent_stats::result_law::StateIndexedLaw>::fn new(declaration: antecedent_stats::result_law::LawDeclaration, residual: antecedent_stats::result_law::GaussianLaw, loading: alloc::vec::Vec<f64>, state_dimension: usize) -> core::result::Result<Self, antecedent_stats::result_law::DeclarationError>
+pub fn <antecedent_stats::result_law::StateIndexedLaw>::fn with_initial_template(self, template: &antecedent_stats::result_law::LawDeclaration) -> core::result::Result<Self, antecedent_stats::result_law::DeclarationError>
 pub fn <antecedent_stats::result_law::Subject>::const fn name(self) -> &'static str
 pub fn <antecedent_stats::result_law::Supply>::const fn name(self) -> &'static str
 pub fn <antecedent_stats::result_law::TableLaw>::fn cdf(&self, t: f64) -> core::result::Result<f64, antecedent_stats::result_law::ResultLawError>
