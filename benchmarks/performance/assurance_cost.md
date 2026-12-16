@@ -66,3 +66,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | mean-256x1 | 973 | 238 | 4.09× |
 | mean-256x4 | 2638 | 655 | 4.03× |
 | mean-256x9 | 4572 | 1399 | 3.27× |
+| **14. reuse the noise destination for linear abduction means** | | | |
+| invert-1x1 | 3570 | 2120 | 1.68× |
+| invert-1x4 | 3986 | 2700 | 1.48× |
+| invert-1x9 | 11954 | 10208 | 1.17× |

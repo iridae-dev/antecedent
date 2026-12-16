@@ -36,6 +36,10 @@ mod compile {
     }
 }
 use compile::MechanismSlot;
+type CausalRng = ();
+pub enum NoiseInferenceMode {
+    Invertible,
+}
 include!("body.rs");
 fn main() {
     probe();
@@ -76,6 +80,7 @@ pub(crate) fn probe() {
             };
             let noise = NoiseBatchMut::new(n, nodes, &mut noise).unwrap();
             let mut values = ValueBatchMut::new(n, nodes, &mut out).unwrap();
+            evaluate_batch_topo(&order, &gathers, &slots, &noise, &mut values, &mut ws).unwrap();
             let label = format!("topo-{n}x{degree}");
             if label.contains(&filter) {
                 let t = std::time::Instant::now();
@@ -90,7 +95,7 @@ pub(crate) fn probe() {
             let cols: Vec<_> = out.chunks_exact(n).take(degree).collect();
             let coeffs: Vec<_> = (0..degree).map(|i| 1. / (i + 1) as f64).collect();
             let mut result = vec![0.; n];
-            for kind in ["noise", "mean"] {
+            for kind in ["noise", "mean", "invert"] {
                 let label = format!("{kind}-{n}x{degree}");
                 if !label.contains(&filter) {
                     continue;
@@ -99,6 +104,15 @@ pub(crate) fn probe() {
                 for _ in 0..repeats * 12 {
                     if kind == "noise" {
                         evaluate_linear_with_noise(-0.25, bb(&coeffs), &cols, &out, &mut result);
+                    } else if kind == "invert" {
+                        infer_noise_column_rng(
+                            bb(slots.last().unwrap()),
+                            &out[n * 11..],
+                            ParentBatch { n_rows: n, n_parents: degree, values: &out },
+                            &mut result,
+                            &mut (),
+                        )
+                        .unwrap();
                     } else {
                         linear_mean_column(-0.25, bb(&coeffs), &cols, &mut result);
                     }

@@ -76,6 +76,10 @@ with tempfile.TemporaryDirectory() as d:
         body += section(
             "pub(crate) fn evaluate_linear_with_noise", "/// Gaussian log-density"
         )
+        body += (
+            section("pub fn infer_noise_column_rng(", "        MechanismSlot::Constant")
+            + "_ => unreachable!(),}}\n"
+        )
         body += section("pub fn evaluate_batch_topo", "#[cfg(test)]")
         plan = plan[
             plan.index("pub struct ParentGatherPlan") : plan.index(

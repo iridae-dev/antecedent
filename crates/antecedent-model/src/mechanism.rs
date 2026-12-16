@@ -565,10 +565,11 @@ pub fn infer_noise_column_rng(
                     message: "linear gaussian coeff length != n_parents".into(),
                 });
             }
-            let mut mean = vec![0.0; n];
-            linear_mean_column(*intercept, coeffs, &parents.columns()?, &mut mean);
+            // Validate parent shape before touching the destination.
+            let cols = parents.columns()?;
+            linear_mean_column(*intercept, coeffs, &cols, &mut output[..n]);
             for r in 0..n {
-                output[r] = value[r] - mean[r];
+                output[r] = value[r] - output[r];
             }
             Ok(NoiseInferenceMode::Invertible)
         }
