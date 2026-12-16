@@ -21,7 +21,7 @@ use pyo3::types::{PyBytes, PyDict, PyList, PyModule};
 
 use crate::compiled_route_api::{DiscoverInput, RouteRecord};
 use crate::discovery_api::compiled_search;
-use crate::discovery_api::prepared::{Pool, SearchOutput, dispatch_search};
+use crate::discovery_api::prepared::{Pool, SearchChecks, SearchOutput, dispatch_search};
 use crate::{
     detach_catch, numeric_columns_to_batch, py_err, py_execution_context, py_msg,
     series_from_batch, tabular_from_batch,
@@ -898,7 +898,7 @@ fn discover_exact_dag_posterior(
             &variables,
         )?;
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks::default()),
             over_classes(DiscoverySpec::exact_dag_posterior(params), equivalence_classes),
             DiscoverInput::Tabular(data),
             &variables,
@@ -936,7 +936,7 @@ fn discover_exact_pag_posterior(
         let (data, variables) = tabular_from_batch(&batch)?;
         let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks::default()),
             DiscoverySpec::exact_pag_posterior(bayesian_params()),
             DiscoverInput::Tabular(data),
             &variables,
@@ -974,7 +974,7 @@ fn discover_pag_mcmc(
         let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
         let schedule = schedule_from_args(n_chains, n_warmup, n_draws, thin)?;
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks { schedule: Some(schedule), ..Default::default() }),
             DiscoverySpec::pag_mcmc(bayesian_params(), schedule),
             DiscoverInput::Tabular(data),
             &variables,
@@ -1035,7 +1035,7 @@ fn discover_exact_dag_marginals(
             &variables,
         )?;
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks::default()),
             DiscoverySpec::exact_dag_marginals(params),
             DiscoverInput::Tabular(data),
             &variables,
@@ -1173,7 +1173,7 @@ fn discover_pooled_exact_dag_marginals(
                 pick,
             )?;
         }
-        parts.finish(pick, |parts| {
+        parts.finish(SearchChecks::default(), pick, |parts| {
             let pooled = antecedent::discovery::ExactDagMarginals::pooled_over_imputations(parts)
                 .map_err(py_msg)?;
             Ok(SearchOutput::Marginals((pooled.edge_marginals.to_vec(), pooled.log_evidence)))
@@ -1238,6 +1238,7 @@ fn discover_pooled_posterior(
     let prior = PriorArgs { edge_priors, edge_prior_default, soft_tiers, soft_tier_penalty };
     let get = |key: &str| setting(settings, key, algorithm);
     // The search, as a function of the searched variables.
+    let mut checks = SearchChecks::default();
     let build: SearchBuilder = match algorithm {
         "exact_dag_posterior" => {
             if !settings.is_empty() {
@@ -1259,6 +1260,7 @@ fn discover_pooled_posterior(
                 get("n_draws")?.extract()?,
                 get("thin")?.extract()?,
             )?;
+            checks.schedule = Some(schedule);
             let max_parents: Option<usize> = settings
                 .get_item("max_parents")?
                 .filter(|value| !value.is_none())
@@ -1288,6 +1290,7 @@ fn discover_pooled_posterior(
         }
         "ci_screened_posterior" => {
             let max_cond_size: usize = get("max_cond_size")?.extract()?;
+            checks.conditioning = Some(max_cond_size);
             crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
             let soft = parse_soft_weight(&get("soft_weight")?.extract::<String>()?)?;
             let ci_name: String = settings
@@ -1322,6 +1325,7 @@ fn discover_pooled_posterior(
                 get("n_draws")?.extract()?,
                 get("thin")?.extract()?,
             )?;
+            checks.schedule = Some(schedule);
             let prior = prior.clone();
             let names = names.clone();
             Box::new(move |variables| {
@@ -1344,6 +1348,7 @@ fn discover_pooled_posterior(
                 get("n_draws")?.extract()?,
                 1,
             )?;
+            checks.schedule = Some(schedule);
             let prior = prior.clone();
             let names = names.clone();
             Box::new(move |variables| {
@@ -1400,7 +1405,7 @@ fn discover_pooled_posterior(
             }
             posteriors.push(prepare_only, spec, input, &variables, &ctx, posterior_of)?;
         }
-        posteriors.finish(posterior_of, move |posteriors| {
+        posteriors.finish(checks, posterior_of, move |posteriors| {
             let pooled = RustGraphPosterior::pooled_over_imputations(posteriors).map_err(py_msg)?;
             // The pooled tabular search is accepted with its provenance: the search and its
             // declared structure prior, the pooling and the tables it ran on.
@@ -1484,7 +1489,7 @@ fn discover_order_mcmc(
             &variables,
         )?;
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks { schedule: Some(schedule), ..Default::default() }),
             over_classes(
                 DiscoverySpec::order_mcmc(params, schedule, require_diagnostics_gate),
                 equivalence_classes,
@@ -1554,7 +1559,7 @@ fn discover_structure_mcmc(
             &variables,
         )?;
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks { schedule: Some(schedule), ..Default::default() }),
             over_classes(DiscoverySpec::structure_mcmc(params, schedule), equivalence_classes),
             DiscoverInput::Tabular(data),
             &variables,
@@ -1645,7 +1650,11 @@ fn discover_ci_screened_posterior(
             &variables,
         )?;
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks {
+                conditioning: Some(max_cond_size),
+                schedule: Some(schedule),
+                ..Default::default()
+            }),
             over_classes(
                 DiscoverySpec::ci_screened_posterior(params, screen, schedule, soft, ci_label),
                 equivalence_classes,
@@ -1747,7 +1756,10 @@ fn discover_screened_exact_marginals(
             &variables,
         )?;
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks {
+                conditioning: Some(max_cond_size),
+                ..Default::default()
+            }),
             DiscoverySpec::screened_exact_marginals(
                 params,
                 screen,
@@ -1851,7 +1863,7 @@ fn discover_dbn_posterior(
             &variables,
         )?;
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks { schedule: Some(schedule), ..Default::default() }),
             over_classes(
                 DiscoverySpec::dbn_posterior(params, max_lag, force_mcmc, schedule),
                 equivalence_classes,

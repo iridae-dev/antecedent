@@ -27,9 +27,8 @@ use pyo3::prelude::*;
 use pyo3::types::PyModule;
 
 use crate::compiled_route_api::{DiscoverInput, RouteRecord};
-use crate::discovery_api::{
-    compiled_search, knowledge_arg, panel_units_from_unit_batches, tabular_from_ingested,
-};
+use crate::discovery_api::prepared::{SearchChecks, SearchOutput, dispatch_search};
+use crate::discovery_api::{knowledge_arg, panel_units_from_unit_batches, tabular_from_ingested};
 use crate::{GraphEdge, detach_catch, numeric_columns_to_batch, py_err};
 
 /// How often one pair of endpoint marks appeared on a node pair.
@@ -305,6 +304,7 @@ fn named_ci(name: Option<&str>) -> PyResult<(SharedCi, String)> {
     names,
     columns,
     *,
+    prepare_only=false,
     base="pc",
     replicates=200,
     alpha=0.05,
@@ -329,6 +329,7 @@ fn discover_bootstrap_stability(
     py: Python<'_>,
     names: Vec<String>,
     columns: Vec<NumericColumn<'_>>,
+    prepare_only: bool,
     base: &str,
     replicates: u32,
     alpha: f64,
@@ -348,7 +349,7 @@ fn discover_bootstrap_stability(
     cancel: Option<crate::PyCancellationToken>,
     unit_lengths: Option<Vec<usize>>,
     background_knowledge: Option<String>,
-) -> PyResult<StructureStabilityResult> {
+) -> PyResult<SearchOutput> {
     let max_subset = max_subset.map(crate::bridge::Limit::get);
     crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     crate::bridge::check_work("replicates", u64::from(replicates), 8)?;
@@ -439,7 +440,12 @@ fn discover_bootstrap_stability(
             };
             (spec, DiscoverInput::Tabular(data), variables)
         };
-        let (table, route) = compiled_search(
+        dispatch_search(
+            prepare_only.then_some(SearchChecks {
+                conditioning: Some(max_cond_size),
+                replicates: Some(replicates),
+                ..Default::default()
+            }),
             spec.bootstrap_stability(replicates),
             input,
             &variables,
@@ -448,8 +454,10 @@ fn discover_bootstrap_stability(
                 DiscoveredStructure::Stability(table) => Some(table),
                 _ => None,
             },
-        )?;
-        Ok(result_of(names, &base, &table, route))
+            move |table, route| {
+                Ok(SearchOutput::Stability(result_of(names.clone(), &base, &table, route)))
+            },
+        )
     })
 }
 
@@ -489,6 +497,7 @@ impl RegimeStabilityResult {
     names,
     env_columns,
     *,
+    prepare_only=false,
     replicates=200,
     max_lag=1,
     alpha=0.05,
@@ -504,6 +513,7 @@ fn discover_jpcmci_plus_stability(
     py: Python<'_>,
     names: Vec<String>,
     env_columns: Vec<Vec<NumericColumn<'_>>>,
+    prepare_only: bool,
     replicates: u32,
     max_lag: u32,
     alpha: f64,
@@ -514,7 +524,7 @@ fn discover_jpcmci_plus_stability(
     cancel: Option<crate::PyCancellationToken>,
     context_names: Option<Vec<String>>,
     max_cond_size: usize,
-) -> PyResult<StructureStabilityResult> {
+) -> PyResult<SearchOutput> {
     crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     crate::bridge::check_work("replicates", u64::from(replicates), 8)?;
     if env_columns.is_empty() {
@@ -565,7 +575,12 @@ fn discover_jpcmci_plus_stability(
         };
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
-        let (table, route) = compiled_search(
+        dispatch_search(
+            prepare_only.then_some(SearchChecks {
+                conditioning: Some(max_cond_size),
+                replicates: Some(replicates),
+                ..Default::default()
+            }),
             DiscoverySpec::jpcmci_plus(params, ci_label).bootstrap_stability(replicates),
             DiscoverInput::MultiEnv(multi),
             &system,
@@ -574,8 +589,10 @@ fn discover_jpcmci_plus_stability(
                 DiscoveredStructure::Stability(table) => Some(table),
                 _ => None,
             },
-        )?;
-        Ok(result_of(names, "jpcmci_plus", &table, route))
+            move |table, route| {
+                Ok(SearchOutput::Stability(result_of(names.clone(), "jpcmci_plus", &table, route)))
+            },
+        )
     })
 }
 
@@ -587,6 +604,7 @@ fn discover_jpcmci_plus_stability(
     columns,
     *,
     regimes,
+    prepare_only=false,
     replicates=200,
     max_lag=1,
     alpha=0.05,
@@ -603,6 +621,7 @@ fn discover_rpcmci_stability(
     names: Vec<String>,
     columns: Vec<NumericColumn<'_>>,
     regimes: Vec<u32>,
+    prepare_only: bool,
     replicates: u32,
     max_lag: u32,
     alpha: f64,
@@ -613,7 +632,7 @@ fn discover_rpcmci_stability(
     cancel: Option<crate::PyCancellationToken>,
     max_cond_size: usize,
     min_regime_len: Option<usize>,
-) -> PyResult<RegimeStabilityResult> {
+) -> PyResult<SearchOutput> {
     crate::bridge::check_work("max_cond_size", max_cond_size as u64, 0)?;
     crate::bridge::check_work("replicates", u64::from(replicates), 8)?;
     let (ci_impl, ci_label) = named_ci(ci.as_deref())?;
@@ -636,7 +655,12 @@ fn discover_rpcmci_stability(
         };
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
-        let (tables, route) = compiled_search(
+        dispatch_search(
+            prepare_only.then_some(SearchChecks {
+                conditioning: Some(max_cond_size),
+                replicates: Some(replicates),
+                ..Default::default()
+            }),
             DiscoverySpec::rpcmci(params, assignment, min_regime_len, ci_label)
                 .bootstrap_stability(replicates),
             DiscoverInput::Series(series),
@@ -646,13 +670,18 @@ fn discover_rpcmci_stability(
                 DiscoveredStructure::RegimeStability(tables) => Some(tables),
                 _ => None,
             },
-        )?;
-        let regime_ids = tables.iter().map(|(regime, _)| regime.raw()).collect();
-        let tables = tables
-            .iter()
-            .map(|(_, table)| result_of(names.clone(), "rpcmci", table, route.clone()))
-            .collect();
-        Ok(RegimeStabilityResult { regimes: regime_ids, tables })
+            move |tables, route| {
+                let regime_ids = tables.iter().map(|(regime, _)| regime.raw()).collect();
+                let tables = tables
+                    .iter()
+                    .map(|(_, table)| result_of(names.clone(), "rpcmci", table, route.clone()))
+                    .collect();
+                Ok(SearchOutput::RegimeStability(RegimeStabilityResult {
+                    regimes: regime_ids,
+                    tables,
+                }))
+            },
+        )
     })
 }
 

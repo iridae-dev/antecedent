@@ -52,7 +52,10 @@ fn discover_pcmci(
             };
             let names = names.to_vec();
             dispatch_search(
-                prepare_only,
+                prepare_only.then_some(SearchChecks {
+                    conditioning: Some(max_cond_size),
+                    ..Default::default()
+                }),
                 DiscoverySpec::pcmci(params, ci_name.clone()),
                 series_input(units, panel),
                 variables,
@@ -134,7 +137,10 @@ fn discover_pcmci_plus(
             };
             let names = names.to_vec();
             dispatch_search(
-                prepare_only,
+                prepare_only.then_some(SearchChecks {
+                    conditioning: Some(max_cond_size),
+                    ..Default::default()
+                }),
                 DiscoverySpec::pcmci_plus(params, ci_name.clone()),
                 series_input(units, panel),
                 variables,
@@ -218,7 +224,10 @@ fn discover_lpcmci(
             };
             let names = names.to_vec();
             dispatch_search(
-                prepare_only,
+                prepare_only.then_some(SearchChecks {
+                    conditioning: Some(max_cond_size),
+                    ..Default::default()
+                }),
                 DiscoverySpec::lpcmci(params, ci_name.clone()),
                 series_input(units, panel),
                 variables,
@@ -373,7 +382,10 @@ fn discover_jpcmci_plus(
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks {
+                conditioning: Some(max_cond_size),
+                ..Default::default()
+            }),
             DiscoverySpec::jpcmci_plus(params, ci_name.clone()),
             DiscoverInput::MultiEnv(multi),
             &system,
@@ -498,7 +510,10 @@ fn discover_rpcmci(
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks {
+                conditioning: Some(max_cond_size),
+                ..Default::default()
+            }),
             rpcmci_spec(params, ci_name, regimes, learning, series.row_count())?,
             DiscoverInput::Series(series),
             &variables,

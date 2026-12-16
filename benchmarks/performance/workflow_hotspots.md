@@ -613,3 +613,22 @@ build was running concurrently.
 source mutation, bitwise weights, marginals and diagnostics, the absence of a
 single-route contract, and refusals for incompatible declarations. Seven-column
 exact marginal pooling also checks log evidence and imputation count.
+
+### Bootstrap stability with per-run policy checks
+
+`workflow_hotspots/python_stability.py` times three columns, 20 resamples, one
+thread and seed 73. Times are medians in µs over 11 setup samples and 21
+alternating fresh and retained pairs. Both paths rerun the reference search
+and every resample. A focused Rust compilation was running concurrently.
+
+| Base | Rows | Prepare | Fresh | Retained run | Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| pc | 400 | 601.5 | 2245.2 | 1752.7 | 1.28× |
+| pcmci | 400 | 577.5 | 7062.4 | 6815.2 | 1.04× |
+| pc | 10000 | 2045.8 | 11732.1 | 9370.5 | 1.25× |
+| pcmci | 10000 | 1931.7 | 32315.8 | 31440.0 | 1.03× |
+
+177 focused tests passed. All eleven base methods were compared at two seeds,
+including exact frequency bits, endpoint marks, success and failure counts,
+claims and contracts. Tighter conditioning, replicate and MCMC work budgets
+refused both fresh and retained runs. Reusing the plan after refusal succeeded.

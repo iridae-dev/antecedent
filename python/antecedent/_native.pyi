@@ -4262,6 +4262,8 @@ class PreparedDiscovery:
     ) -> (
         PcmciDiscoveryResult
         | RpcmciDiscoverySummary
+        | StructureStabilityResult
+        | RegimeStabilityResult
         | GraphPosterior
         | tuple[list[float], float]
         | tuple[list[str], list[float], float, str]
@@ -4540,6 +4542,7 @@ def discover_bootstrap_stability(
     columns: Sequence[NDArray[np.float64]],
     *,
     base: str = "pc",
+    prepare_only: bool = False,
     replicates: int = 200,
     alpha: float = 0.05,
     fdr: bool = True,
@@ -4558,7 +4561,7 @@ def discover_bootstrap_stability(
     cancel: CancellationToken | None = None,
     unit_lengths: list[int] | None = None,
     background_knowledge: str | None = None,
-) -> StructureStabilityResult: ...
+) -> StructureStabilityResult | PreparedDiscovery: ...
 
 class RegimeStabilityResult:
     """One structure-stability table per labelled regime of a regime-PCMCI stability search."""
@@ -4571,6 +4574,7 @@ def discover_jpcmci_plus_stability(
     names: list[str],
     env_columns: Sequence[Sequence[NDArray[np.float64]]],
     *,
+    prepare_only: bool = False,
     replicates: int = 200,
     max_lag: int = 1,
     alpha: float = 0.05,
@@ -4581,12 +4585,13 @@ def discover_jpcmci_plus_stability(
     cancel: CancellationToken | None = None,
     context_names: list[str] | None = None,
     max_cond_size: int = 2,
-) -> StructureStabilityResult: ...
+) -> StructureStabilityResult | PreparedDiscovery: ...
 def discover_rpcmci_stability(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
     *,
     regimes: list[int],
+    prepare_only: bool = False,
     replicates: int = 200,
     max_lag: int = 1,
     alpha: float = 0.05,
@@ -4597,7 +4602,7 @@ def discover_rpcmci_stability(
     cancel: CancellationToken | None = None,
     max_cond_size: int = 2,
     min_regime_len: int | None = None,
-) -> RegimeStabilityResult: ...
+) -> RegimeStabilityResult | PreparedDiscovery: ...
 def discover_order_mcmc(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],

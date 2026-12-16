@@ -2769,6 +2769,16 @@ class BootstrapStability:
         ``regimes`` label per row and returns a :class:`RegimeStabilityResult`, one table per
         regime, from resamples that carry their labels.
         """
+        return self._search(data, execution=execution, regimes=regimes, prepare_only=False)
+
+    def _search(
+        self,
+        data: Any,
+        *,
+        execution: Execution | None,
+        regimes: Sequence[int] | None,
+        prepare_only: bool,
+    ) -> Any:
         base = self.base
         ci = getattr(base, "ci", "parcorr")
         if not isinstance(ci, str):
@@ -2779,8 +2789,9 @@ class BootstrapStability:
             )
         common: dict[str, Any] = {"replicates": self.replicates}
         if isinstance(base, JPCMCIPlus):
-            names, env_columns = data
-            return _run_native(
+            names, env_columns = _environment_columns(data) if prepare_only else data
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_jpcmci_plus_stability,
                 list(names),
@@ -2806,7 +2817,8 @@ class BootstrapStability:
                     reason_code="required_option_missing",
                 )
             names, cols = coerce_data(data, temporal=True)
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_rpcmci_stability,
                 names,
@@ -2822,7 +2834,8 @@ class BootstrapStability:
         if isinstance(base, (PCMCI, PCMCIPlus, LPCMCI)):
             names, cols, unit_lengths = coerce_temporal_data(data)
             with _named_positions(names):
-                return _run_native(
+                return _search_native(
+                    prepare_only,
                     execution,
                     _discover_bootstrap_stability,
                     names,
@@ -2843,7 +2856,8 @@ class BootstrapStability:
                 )
         names, cols = coerce_data(data)
         if isinstance(base, LiNGAM):
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_bootstrap_stability,
                 names,
@@ -2855,7 +2869,8 @@ class BootstrapStability:
                 **common,
             )
         if isinstance(base, NOTEARS):
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_bootstrap_stability,
                 names,
@@ -2873,7 +2888,8 @@ class BootstrapStability:
         if isinstance(base, GES):
             extra = {"screen_pc": base.screen_pc, "max_subset": base.max_subset}
         with _named_positions(names):
-            return _run_native(
+            return _search_native(
+                prepare_only,
                 execution,
                 _discover_bootstrap_stability,
                 names,
@@ -2979,7 +2995,14 @@ class PreparedDiscovery:
 
     def run(
         self, *, execution: Execution | None = None
-    ) -> DiscoveryResult | RpcmciDiscoverySummary | GraphPosterior | ExactDagMarginals:
+    ) -> (
+        DiscoveryResult
+        | RpcmciDiscoverySummary
+        | GraphPosterior
+        | ExactDagMarginals
+        | StructureStabilityResult
+        | RegimeStabilityResult
+    ):
         """Execute without re-ingesting data. Review the returned structure before estimation."""
         policy = self._execution if execution is None else execution
         if not isinstance(policy, Execution):
@@ -3012,11 +3035,30 @@ def _search_native(
     return PreparedDiscovery(handle, policy, tuple(names), callable(kwargs.get("ci")), convert)
 
 
+def _environment_columns(data: Any) -> tuple[list[str], Any]:
+    from ._data import as_multi_env_columns
+    from .data import MultiEnvFrame, PanelFrame
+
+    if isinstance(data, MultiEnvFrame):
+        return list(data.names), data.env_columns
+    if isinstance(data, PanelFrame):
+        return list(data.names), data.unit_columns
+    # Preserve the explicit (names, environment columns) input of stability.run.
+    if (
+        isinstance(data, tuple)
+        and len(data) == 2
+        and isinstance(data[0], (list, tuple))
+        and all(isinstance(name, str) for name in data[0])
+    ):
+        return list(data[0]), data[1]
+    return as_multi_env_columns(list(data))
+
+
 def prepare(
     data: Any = None,
     *,
     imputations: Sequence[Any] | None = None,
-    method: ReviewedDiscovery | PosteriorDiscovery,
+    method: ReviewedDiscovery | PosteriorDiscovery | BootstrapStability,
     execution: Execution | None = None,
     weights: list[float] | None = None,
     regimes: Sequence[int] | None = None,
@@ -3039,6 +3081,17 @@ def prepare(
             "J-PCMCI+ requires multiple environments or a panel",
             reason_code="data_modality_not_supported",
         )
+    if isinstance(method, BootstrapStability):
+        if weights is not None or imputations is not None:
+            raise CausalUnsupportedError(
+                "stability searches do not take weights or imputations",
+                reason_code="option_not_applicable",
+            )
+        if regimes is not None and not isinstance(method.base, RPCMCI):
+            raise CausalUnsupportedError(
+                "regimes labels RPCMCI discovery only", reason_code="option_not_applicable"
+            )
+        return method._search(data, execution=execution, regimes=regimes, prepare_only=True)
     if regimes is not None and not isinstance(method, RPCMCI):
         raise CausalUnsupportedError(
             "regimes labels RPCMCI discovery only", reason_code="option_not_applicable"
@@ -3062,14 +3115,7 @@ def prepare(
             )
         return method._search(data, execution=execution, prepare_only=True)
     if isinstance(method, JPCMCIPlus):
-        from ._data import as_multi_env_columns
-
-        if isinstance(data, MultiEnvFrame):
-            names, columns = list(data.names), data.env_columns
-        elif isinstance(data, PanelFrame):
-            names, columns = list(data.names), data.unit_columns
-        else:
-            names, columns = as_multi_env_columns(list(data))
+        names, columns = _environment_columns(data)
         return method._search(
             names, columns, execution=execution, weights=weights, prepare_only=True
         )
@@ -3079,7 +3125,9 @@ def prepare(
         )
     if isinstance(method, _TEMPORAL_DISCOVERY_TYPES):
         return method._search(data, execution=execution, weights=weights, prepare_only=True)
-    raise CausalTypeError("method must be a reviewed or posterior discovery configuration")
+    raise CausalTypeError(
+        "method must be a reviewed, posterior or bootstrap stability discovery configuration"
+    )
 
 
 def discover(

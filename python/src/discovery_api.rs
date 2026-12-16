@@ -7,7 +7,7 @@
 )]
 
 pub(crate) mod prepared;
-use prepared::{SearchOutput, dispatch_search};
+use prepared::{SearchChecks, SearchOutput, dispatch_search};
 mod static_routes;
 mod temporal_routes;
 
@@ -717,6 +717,7 @@ fn pcmci_result_from_static_cpdag(
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<prepared::PreparedDiscovery>()?;
+    m.add_class::<prepared::PreparedPool>()?;
     temporal_routes::register_first(m)?;
     static_routes::register(m)?;
     temporal_routes::register_remaining(m)?;

@@ -12,6 +12,8 @@ use std::sync::Arc;
 #[derive(IntoPyObject)]
 pub(crate) enum SearchOutput {
     Standard(PcmciDiscoveryResult),
+    Stability(crate::structure_stability_api::StructureStabilityResult),
+    RegimeStability(crate::structure_stability_api::RegimeStabilityResult),
     Posterior(crate::bayesian::PyGraphPosterior),
     Marginals((Vec<f64>, f64)),
     Screened((Vec<String>, Vec<f64>, f64, String)),
@@ -20,10 +22,35 @@ pub(crate) enum SearchOutput {
     Pooled(PreparedPool),
 }
 
+/// Repeat binding-level admission under the run's current policy. The Rust
+/// solver also performs its own data-dependent admission on each execution.
+#[derive(Default)]
+pub(crate) struct SearchChecks {
+    pub(crate) conditioning: Option<usize>,
+    pub(crate) schedule: Option<antecedent::discovery::GraphMcmcSchedule>,
+    pub(crate) replicates: Option<u32>,
+}
+
+impl SearchChecks {
+    fn check(&self) -> PyResult<()> {
+        if let Some(size) = self.conditioning {
+            crate::bridge::check_work("max_cond_size", size as u64, 0)?;
+        }
+        if let Some(count) = self.replicates {
+            crate::bridge::check_work("replicates", u64::from(count), 8)?;
+        }
+        if let Some(s) = &self.schedule {
+            crate::bridge::check_mcmc_schedule(s.n_chains, s.n_warmup, s.n_draws, s.thin)?;
+        }
+        Ok(())
+    }
+}
+
 type Render = dyn Fn(DiscoveredStructure, RouteRecord) -> PyResult<SearchOutput> + Send + Sync;
 
 #[pyclass(frozen, module = "antecedent._native")]
 pub(crate) struct PreparedDiscovery {
+    checks: SearchChecks,
     study: Arc<PreparedStudy>,
     render: Box<Render>,
 }
@@ -38,6 +65,7 @@ impl PreparedDiscovery {
         threads: Option<u32>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<SearchOutput> {
+        self.checks.check()?;
         crate::detach_catch(py, || {
             let ctx = crate::py_execution_context_cancel(
                 seed,
@@ -54,7 +82,7 @@ impl PreparedDiscovery {
 
 /// Both entry points use the same structure check and review-bearing result conversion.
 pub(crate) fn dispatch_search<T>(
-    prepare_only: bool,
+    preparation: Option<SearchChecks>,
     spec: DiscoverySpec,
     input: DiscoverInput,
     variables: &[VariableId],
@@ -65,10 +93,10 @@ pub(crate) fn dispatch_search<T>(
 where
     T: 'static,
 {
-    if !prepare_only {
+    let Some(checks) = preparation else {
         let (result, route) = super::compiled_search(spec, input, variables, ctx, pick)?;
         return render(result, route);
-    }
+    };
     let study = discovery_study(spec, input, variables).map_err(discovery_err)?;
     let study = Arc::new(study.prepare(ctx).map_err(discovery_err)?);
     let render = Box::new(move |structure, record| {
@@ -79,13 +107,14 @@ where
         })?;
         render(result, record)
     });
-    Ok(SearchOutput::Prepared(PreparedDiscovery { study, render }))
+    Ok(SearchOutput::Prepared(PreparedDiscovery { study, render, checks }))
 }
 
 type PoolRunner = dyn Fn(&ExecutionContext) -> PyResult<SearchOutput> + Send + Sync;
 
 #[pyclass(frozen, module = "antecedent._native")]
 pub(crate) struct PreparedPool {
+    checks: SearchChecks,
     execute: Box<PoolRunner>,
 }
 
@@ -99,6 +128,7 @@ impl PreparedPool {
         threads: Option<u32>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<SearchOutput> {
+        self.checks.check()?;
         crate::detach_catch(py, || {
             let ctx = crate::py_execution_context_cancel(
                 seed,
@@ -142,6 +172,7 @@ impl<T: 'static> Pool<T> {
 
     pub(crate) fn finish(
         self,
+        checks: SearchChecks,
         pick: fn(DiscoveredStructure) -> Option<T>,
         combine: impl Fn(&[T]) -> PyResult<SearchOutput> + Send + Sync + 'static,
     ) -> PyResult<SearchOutput> {
@@ -164,6 +195,6 @@ impl<T: 'static> Pool<T> {
             }
             combine(&results)
         });
-        Ok(SearchOutput::Pooled(PreparedPool { execute }))
+        Ok(SearchOutput::Pooled(PreparedPool { execute, checks }))
     }
 }

@@ -42,7 +42,10 @@ fn discover_pc(
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks {
+                conditioning: Some(max_cond_size),
+                ..Default::default()
+            }),
             DiscoverySpec::pc(params, ci_name.clone()),
             DiscoverInput::Tabular(data),
             &variables,
@@ -117,7 +120,10 @@ fn discover_ges(
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks {
+                conditioning: Some(max_cond_size),
+                ..Default::default()
+            }),
             DiscoverySpec::ges(params, ci_name.clone()),
             DiscoverInput::Tabular(data),
             &variables,
@@ -185,7 +191,10 @@ fn discover_lingam(
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks {
+                conditioning: Some(max_cond_size),
+                ..Default::default()
+            }),
             DiscoverySpec::lingam(params, prune_threshold, "parcorr"),
             DiscoverInput::Tabular(data),
             &variables,
@@ -264,7 +273,10 @@ fn discover_notears(
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks {
+                conditioning: Some(max_cond_size),
+                ..Default::default()
+            }),
             DiscoverySpec::notears(params, l1, threshold, standardize, missing, "parcorr"),
             DiscoverInput::Tabular(data),
             &variables,
@@ -343,7 +355,10 @@ fn discover_fci(
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks {
+                conditioning: Some(max_cond_size),
+                ..Default::default()
+            }),
             DiscoverySpec::fci(params, ci_name.clone()),
             DiscoverInput::Tabular(data),
             &variables,
@@ -424,7 +439,10 @@ fn discover_rfci(
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
         dispatch_search(
-            prepare_only,
+            prepare_only.then_some(SearchChecks {
+                conditioning: Some(max_cond_size),
+                ..Default::default()
+            }),
             DiscoverySpec::rfci(params, ci_name.clone()),
             DiscoverInput::Tabular(data),
             &variables,

@@ -195,3 +195,14 @@ order. Exact DAG, order MCMC, structure MCMC, CI-screened and DBN posteriors
 support pooling. Exact DAG pooling retains the uncapped Gaussian BIC restriction.
 The pooled result has no single search contract. Its existing provenance and
 acceptance rules still apply.
+
+Use the same interface to prepare a bootstrap stability analysis. For example,
+`ant.discovery.prepare(data, method=ant.discovery.BootstrapStability(ant.discovery.PC(fdr=False), replicates=100))`
+binds the base search and resampling declaration. Each run repeats the reference
+search and resampling. For J-PCMCI+ pass multiple environments or a panel.
+For regime PCMCI supply fixed labels with `regimes=`. Resampled frequencies
+remain stability evidence and do not accept a graph for estimation.
+
+Execution limits apply again on every run. A tighter work limit can refuse
+a previously prepared conditioning size, sample schedule or replicate count.
+The refusal leaves the plan available for another run.
