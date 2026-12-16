@@ -143,3 +143,8 @@ The [history probe](frontier_history.rs) uses 32,768 treated and 32,768 control 
 | ties-error | 1546 | 509 | 3.04× |
 | distinct-error | 14854 | 1108 | 13.41× |
 | sparse-error | 8008 | 8000 | 1.00× |
+| **20. build the history index with a stable score-only sort** | | | |
+| binary-match | 3611 | 1225 | 2.95× |
+| ties-match | 4411 | 2636 | 1.67× |
+| distinct-match | 7559 | 6872 | 1.10× |
+| sparse-match | 7542 | 6807 | 1.11× |

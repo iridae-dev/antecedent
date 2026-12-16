@@ -739,8 +739,7 @@ struct Pair {
 /// Match every treated row to its nearest control row, with replacement. Returns the pairs in
 /// treated order and the number of control scores left after equal scores collapsed.
 fn match_rows(caliper: Option<f64>, treated: &[Row], control: &[Row]) -> (Vec<Pair>, usize) {
-    let scores: Vec<f64> = control.iter().map(|row| row.score).collect();
-    let index = CollapsedHistoryIndex::from_donors(&scores);
+    let index = CollapsedHistoryIndex::from_donors(control);
     let mut pairs = Vec::new();
     for query in treated {
         let Some((donor_slot, _)) = index.nearest(query.score, caliper) else {
@@ -769,10 +768,12 @@ struct CollapsedHistoryIndex {
 
 impl CollapsedHistoryIndex {
     #[must_use]
-    fn from_donors(donors: &[f64]) -> Self {
-        let mut by_score: Vec<(f64, usize)> =
-            donors.iter().copied().enumerate().map(|(index, score)| (score, index)).collect();
-        by_score.sort_by(|left, right| left.0.total_cmp(&right.0).then(left.1.cmp(&right.1)));
+    fn from_donors(donors: &[Row]) -> Self {
+        let mut by_score: Vec<_> =
+            donors.iter().enumerate().map(|(index, row)| (row.score, index)).collect();
+        // Stable sorting preserves ascending input slots for equal scores,
+        // exposing duplicate keys to the sort without an index tie-break.
+        by_score.sort_by(|left, right| left.0.total_cmp(&right.0));
         // The first entry of an equal-score run is its lowest donor index, which is the only
         // one a query can resolve to; the rest never change a result.
         by_score.dedup_by(|later, kept| later.0.total_cmp(&kept.0).is_eq());
