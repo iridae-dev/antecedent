@@ -155,6 +155,8 @@ def refresh(root, extra, *, since=None):
     snapshot = load_toml(root / BINDINGS)
     capture = execution.Capture(root)
     changed, removed, ignored = execution.changed_tests(root, since) if since else (set(), set(), set())
+    if since:
+        changed |= execution.changed_kernel_campaign_tests(root, since)
     for ref in sorted(ignored - snapshot["execution"].keys()):
         print(f"ignored test requires explicit discovery: {ref}", file=sys.stderr)
     for ref in sorted(removed & snapshot["execution"].keys()):
@@ -232,6 +234,7 @@ if __name__ == "__main__":
         if not args.since or args.refresh or args.profiles:
             parser.error("--preview needs --since alone")
         added, removed, ignored = execution.changed_tests(REPO_ROOT, args.since)
+        added |= execution.changed_kernel_campaign_tests(REPO_ROOT, args.since)
         print(json.dumps({"new_or_changed": sorted(added), "removed": sorted(removed),
                           "ignored": sorted(ignored)}, indent=2))
         sys.exit(0)

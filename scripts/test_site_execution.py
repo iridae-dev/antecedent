@@ -14,6 +14,39 @@ from rust_items import File
 
 
 class ExecutionTest(unittest.TestCase):
+    def test_new_kernel_control_discovers_unchanged_catcher_source(self):
+        before = b'''[[cases]]\nid="old"\nrunner="kernel"\ntest="same"\n'''
+        current = {"cases": [{"id": "old", "runner": "kernel", "test": "same"}],
+                   "mutations": [{"id": "new", "caught_by": ["old"]}]}
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "crates/example/src/lib.rs"
+            path.parent.mkdir(parents=True)
+            path.write_text("#[test] fn same() {}")
+            ref = "unit:crates/example/src/lib.rs::same"
+            with patch.object(execution.subprocess, "check_output", return_value=before), \
+                 patch.object(execution, "load_toml", return_value=current), \
+                 patch.object(execution, "Index") as index:
+                self.assertEqual(execution.changed_kernel_campaign_tests(root, "base"), {ref})
+                index.assert_not_called()
+                path.write_text("#[test] #[ignore] fn same() {}")
+                with self.assertRaisesRegex(ValueError, "ignored kernel test"):
+                    execution.changed_kernel_campaign_tests(root, "base")
+
+    def test_new_kernel_control_refuses_ambiguous_source(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "crates" / "example").mkdir(parents=True)
+            current = {"cases": [{"id": "new", "runner": "kernel", "test": "same"}]}
+            src = root / "crates/example/src"
+            src.mkdir()
+            for filename in ["one.rs", "two.rs"]:
+                (src / filename).write_text("#[test] fn same() {}")
+            with patch.object(execution.subprocess, "check_output", return_value=b""), \
+                 patch.object(execution, "load_toml", return_value=current), \
+                 self.assertRaisesRegex(ValueError, "expected one source"):
+                execution.changed_kernel_campaign_tests(root, "base")
+
     def test_changed_tests_tracks_bodies_renames_removals_and_untracked(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

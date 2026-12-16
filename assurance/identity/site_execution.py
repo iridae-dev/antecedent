@@ -21,7 +21,7 @@ import _paths  # noqa: E402,F401
 import evidence_links
 import site_coverage
 import site_inventory
-from _repo import REPO_ROOT, test_target
+from _repo import REPO_ROOT, load_toml, test_target
 from evidence_capture import instrumented_run
 from formal_index import Index
 
@@ -151,25 +151,26 @@ def test_sources(root, crate, index):
                 yield ref
 
 
+def _test_signatures(text, path):
+    from rust_items import File
+
+    src = File(text)
+    found = {}
+    for ref, locator in _source_tests(src, path):
+        if ref in found:
+            raise ValueError(f"{ref}: ambiguous test selector")
+        ignored = any(re.match(r"#\s*\[\s*ignore\b", src.skel[a:b])
+                      for a, b in src.by_locator[locator].attrs)
+        found[ref] = (src.digest(locator, "full"), ignored)
+    return found
+
+
 def changed_tests(root, baseline):
     """Return changed, removed and changed-but-ignored selectors since a Git commit.
 
     Includes untracked Rust files. A rename changes the selector even when its body is unchanged.
     This identifies candidates only; exact execution still establishes coverage.
     """
-    from rust_items import File
-
-    def tests(text, path):
-        src = File(text)
-        found = {}
-        for ref, locator in _source_tests(src, path):
-            if ref in found:
-                raise ValueError(f"{ref}: ambiguous test selector")
-            ignored = any(re.match(r"#\s*\[\s*ignore\b", src.skel[a:b])
-                          for a, b in src.by_locator[locator].attrs)
-            found[ref] = (src.digest(locator, "full"), ignored)
-        return found
-
     def eligible(path):
         parts = Path(path).parts
         return (len(parts) >= 4 and parts[0] == "crates" and parts[2] in {"src", "tests"}
@@ -198,12 +199,48 @@ def changed_tests(root, baseline):
     for old, new in pairs:
         if old and eligible(old):
             text = subprocess.check_output(["git", "show", f"{baseline}:{old}"], cwd=root).decode("utf-8")
-            before.update(tests(text, old))
+            before.update(_test_signatures(text, old))
         if new and eligible(new) and (root / new).is_file():
-            after.update(tests((root / new).read_text(encoding="utf-8"), new))
+            after.update(_test_signatures((root / new).read_text(encoding="utf-8"), new))
     changed = {ref for ref, signature in after.items() if before.get(ref) != signature}
     ignored = {ref for ref in changed if after[ref][1]}
     return changed - ignored, before.keys() - after.keys(), ignored
+
+
+def changed_kernel_campaign_tests(root, baseline):
+    """Selectors newly registered or named by changed mutations since baseline."""
+    import tomllib
+
+    if not baseline or baseline.startswith("-"):
+        raise ValueError("expected a Git revision")
+    path = "assurance/adversarial/adversarial_campaign.toml"
+    before = tomllib.loads(subprocess.check_output(
+        ["git", "show", f"{baseline}:{path}"], cwd=root).decode("utf-8"))
+    current = load_toml(root / path)
+    old_cases = {case["id"]: case for case in before.get("cases", [])}
+    old_mutations = {mutation["id"]: mutation for mutation in before.get("mutations", [])}
+    cases = {case["id"]: case for case in current.get("cases", [])}
+    selected = {cid for cid, case in cases.items()
+                if case.get("runner") == "kernel" and old_cases.get(cid) != case}
+    for mutation in current.get("mutations", []):
+        if old_mutations.get(mutation["id"]) != mutation:
+            selected.update(cid for cid in mutation.get("caught_by", [])
+                            if cid in cases and cases[cid].get("runner") == "kernel")
+    names = {cases[cid]["test"] for cid in selected}
+    import adversarial
+
+    refs = set()
+    for name in sorted(names):
+        paths = adversarial._case_files(root, "kernel", name)
+        if len(paths) != 1:
+            raise ValueError(f"kernel test {name}: expected one source, found {paths}")
+        path = str(paths[0].relative_to(root))
+        ref = f"unit:{path}::{name}"
+        signatures = _test_signatures(paths[0].read_text(encoding="utf-8"), path)
+        if ref not in signatures or signatures[ref][1]:
+            raise ValueError(f"{ref}: missing or ignored kernel test")
+        refs.add(ref)
+    return refs
 
 
 def main():
