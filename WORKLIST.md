@@ -3869,6 +3869,7 @@ Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 - Progress: The runner rejects mixed module errors, global errors, zero exits with proof diagnostics and Rust failure exits without failing tests. All 28 focused runner and execution tests passed.
 - Progress: Added two mutations against production interval replay and bound both to the encoded artifact comparison. Execution and survivor review pending.
 - Progress: Python control runs use a checkout-local uv environment and a fresh JUnit report. Require one matching module and test, a consistent exit, and an assertion failure. Reject spoofed stdout, malformed reports, skips and setup errors. Ruff and 18 runner tests passed. Release campaign validation pending.
+- Progress: The transport test compares several properties. Only the exact assumption-change assertion now earns detection for omitted assumptions. Verified real pytest and Hypothesis JUnit formatting with a disposable failing fixture. Runner tests and Ruff passed. This probe does not establish a production mutation kill.
 
 #### FA-13 Composition declaration and admission correspondence
 Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-14, FA-17, FA-18, FC-8 and FC-12 assurance

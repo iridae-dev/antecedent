@@ -113,7 +113,7 @@ def test_a_relevant_transport_change_changes_the_source_identity(populations, as
     if extra not in populations:
         assert transported_source([*populations, extra], assumptions) != base
     if extra not in assumptions:
-        assert transported_source(populations, [*assumptions, extra]) != base
+        assert transported_source(populations, [*assumptions, extra]) != base, "transport assumptions:"
     assert transported_source(populations, assumptions, target="elsewhere") != base
     # The two lists cannot trade an element: moving one changes the identity.
     if len(populations) > 1 and populations[0] not in assumptions:

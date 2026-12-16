@@ -128,6 +128,10 @@ class AdversarialCheckTest(unittest.TestCase):
         def no_catcher(c):
             c["mutations"][0]["caught_by"] = []
 
+        def missing_python_marker(c):
+            case = next(case for case in c["cases"] if case["id"] == "ledger.transport_change_changes_identity")
+            case.pop("assertion", None)
+
         def missing_replay(c):
             c["cases"] = [case for case in c["cases"] if case["id"] != "compiler.static_linear_handoff"]
 
@@ -139,7 +143,7 @@ class AdversarialCheckTest(unittest.TestCase):
 
         for edit in (kind, runner, test, duplicate, no_mutations, duplicate_mutation,
                      unchanged_mutation, duplicate_catcher, absent_text, unknown_catcher,
-                     no_catcher, no_negative, missing_replay, missing_development):
+                     no_catcher, missing_python_marker, no_negative, missing_replay, missing_development):
             with self.subTest(edit.__name__):
                 broken = copy.deepcopy(self.campaign)
                 edit(broken)
@@ -194,11 +198,11 @@ class AdversarialCheckTest(unittest.TestCase):
     def test_pytest_requires_the_selected_assertion_and_a_consistent_exit(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "report.xml"
-            def read(body, code):
+            def read(body, code, marker="property:"):
                 path.write_text(f'<testsuites><testsuite>{body}</testsuite></testsuites>')
-                return adversarial._pytest_outcomes(path, code, ["target"], "tests.example")["target"]
+                return adversarial._pytest_outcomes(path, code, ["target"], "tests.example", marker)["target"]
             ok = '<testcase classname="tests.example" name="target"/>'
-            failed = '<testcase classname="tests.example" name="target"><failure message="assert first != second">trace</failure></testcase>'
+            failed = '<testcase classname="tests.example" name="target"><failure message="AssertionError: property:">trace</failure></testcase>'
             self.assertEqual(read(ok, 0), "passed")
             self.assertEqual(read(failed, 1), "failed")
             for body, code in [(ok, 1), (failed, 0), (failed, 2), (ok + ok, 0),
@@ -206,8 +210,11 @@ class AdversarialCheckTest(unittest.TestCase):
                                ('<testcase classname="tests.example" name="target"><skipped/></testcase>', 0),
                                ('<testcase classname="tests.example" name="target"><failure message="ValueError: unrelated"/>'
                                 '<system-out>E   assert fake</system-out></testcase>', 1),
+                               (failed.replace("property:", "other: property:"), 1),
+                               (failed.replace("property:", "property: extra"), 1),
                                (failed.replace('name="target"', 'name="other"'), 1)]:
                 self.assertEqual(read(body, code), "not run", body)
+            self.assertEqual(read(failed, 1, ""), "not run")
             path.write_text("invalid XML")
             self.assertEqual(adversarial._pytest_outcomes(path, 1, ["target"], "tests.example"), {"target": "not run"})
             path.write_text('<testsuite><testcase classname="tests.other" name="target"/></testsuite>')

@@ -154,6 +154,7 @@ def validate(root: Path, campaign: dict) -> list[str]:
     mutation_ids = [m["id"] for m in mutations]
     if len(mutation_ids) != len(set(mutation_ids)):
         errors.append("duplicate mutation ids")
+    by_id = {c["id"]: c for c in cases}
     for mutation in mutations:
         mid = mutation["id"]
         if mutation["old"] == mutation["new"]:
@@ -168,6 +169,12 @@ def validate(root: Path, campaign: dict) -> list[str]:
             errors.append(f"{mid}: caught_by must name existing cases (unknown {sorted(unknown)})")
         if len(mutation.get("caught_by", [])) != len(set(mutation.get("caught_by", []))):
             errors.append(f"{mid}: duplicate catching cases")
+        for catcher in mutation.get("caught_by", []):
+            case = by_id.get(catcher, {})
+            if case.get("runner") == "python":
+                marker = case.get("assertion")
+                if not isinstance(marker, str) or not marker.strip():
+                    errors.append(f"{mid}: Python catcher {case['id']} needs an assertion marker")
     return errors
 
 
@@ -406,7 +413,7 @@ def _kernel_features(root: Path, case: dict) -> list[str]:
 
 
 def _pytest_outcomes(path: Path, returncode: int, names: list[str],
-                     module: str) -> dict[str, str]:
+                     module: str, marker: str = "") -> dict[str, str]:
     absent = dict.fromkeys(names, "not run")
     try:
         report = ET.parse(path).getroot()
@@ -425,8 +432,8 @@ def _pytest_outcomes(path: Path, returncode: int, names: list[str],
     failures = case.findall("failure")
     if not failures and returncode == 0:
         return {names[0]: "passed"}
-    if (len(failures) == 1 and returncode == 1
-            and re.match(r"^(?:assert\b|AssertionError\b)", failures[0].get("message", ""))):
+    message = failures[0].get("message", "") if len(failures) == 1 else ""
+    if marker and returncode == 1 and message.partition("\n")[0] == "AssertionError: " + marker:
         return {names[0]: "failed"}
     return absent
 
@@ -481,7 +488,8 @@ def _run_group(root: Path, runner: str, spec: dict, cases: list[dict],
             module = ".".join(sources[0].relative_to(root / spec["directory"]).with_suffix("").parts)
         except (IndexError, ValueError):
             module = ""
-        names = (_pytest_outcomes(report_path, proc.returncode, [c["test"] for c in cases], module)
+        names = (_pytest_outcomes(report_path, proc.returncode, [c["test"] for c in cases], module,
+                                 cases[0].get("assertion", ""))
                  if len(sources) == 1 and module else {c["test"]: "not run" for c in cases})
     else:
         names = _outcomes(runner, output, proc.returncode, [c["test"] for c in cases], marker=marker, prefix=prefix)
