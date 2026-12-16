@@ -190,8 +190,11 @@ class AdversarialCheckTest(unittest.TestCase):
                 self.assertEqual(adversarial._run_group(root, "kernel", spec, [case]), {"test": "failed"})
                 self.assertEqual(run.call_args.args[0],
                                  ["cargo", "test", "-p", "real-package", "--lib", "--", "target"])
-                process.communicate.return_value = (report.replace("ordered", "other"), "")
-                self.assertEqual(adversarial._run_group(root, "kernel", spec, [case]), {"test": "not run"})
+                for wrong in ("other", "unordered", "setup failed for ordered"):
+                    with self.subTest(wrong=wrong):
+                        process.communicate.return_value = (report.replace("ordered", wrong), "")
+                        self.assertEqual(adversarial._run_group(root, "kernel", spec, [case]),
+                                         {"test": "not run"})
                 resolve.return_value = (source, source)
                 run.reset_mock()
                 self.assertEqual(adversarial._run_group(root, "kernel", spec, [case]), {"test": "not run"})

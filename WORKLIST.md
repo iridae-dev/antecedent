@@ -3755,6 +3755,7 @@ Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 - Progress: Bound the runner and selector fixture arguments at each loop iteration for the FA-9 and FA-12 regression tests. Both focused controls and the repository Ruff checks on the changed scripts passed.
 - Progress: Reject duplicate mutation IDs, repeated catchers and no-op replacements. Retargeted the artifact kind control to the borrowed label guard while retaining the variant and layout checks. Both declaration tests passed. Execution of the revised mutant is pending.
 - Progress: The campaign resolves 648 cases and 435 mutations. The schema planner accepted all five new switches for swapped child roles, missing execution, wrong upstream record or coordinate and blocked transfer. Both packages resolve from their test sources. Passing baselines and assertion-specific detections are still required.
+- Progress: Three further controls substitute the supplied program, snapshot or execution for the compiled expectation. A diagnostic must start with the expected property message after the assertion prefix. Reject suffix and quoted-marker false positives. All 20 declaration, runner and schema checks passed including one isolated Git fixture rerun. All eight new switches resolve, with 649 cases and 438 mutations overall. No compiled detection credit yet.
 
 #### FA-13 Composition declaration and admission correspondence
 Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Blocks: FA-14, FA-18, FC-8 and FC-12 assurance

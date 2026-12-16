@@ -189,9 +189,16 @@ def _rust_assertion(output: str, full: str, marker: str = "") -> bool:
     # printed by the test before an unrelated unwrap panic cannot stand in.
     panics = re.findall(r"^thread '([^']+)'(?: \(\d+\))? panicked at [^\n]+:\n([^\n]*)",
                         bodies[0], re.M)
-    return (len(panics) == 1 and panics[0][0] == full and marker in panics[0][1]
-            and re.match(r"(?:Test failed: )?assertion (?:`left [!=]= right` )?failed(?::|$)",
-                         panics[0][1]) is not None)
+    if len(panics) != 1 or panics[0][0] != full:
+        return False
+    # Match the property message itself. A different assertion may quote
+    # the expected marker in a value or contain it as a suffix of its label.
+    diagnostic = re.match(
+        r"(?:Test failed: )?assertion (?:`left [!=]= right` )?failed(?::\s*|$)",
+        panics[0][1],
+    )
+    return diagnostic is not None and panics[0][1][diagnostic.end():].startswith(marker)
+
 
 
 def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, marker: str = "") -> dict[str, str]:

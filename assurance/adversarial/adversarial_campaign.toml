@@ -7156,3 +7156,31 @@ file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
 old = "(!blocked).then_some((*record, *coordinate)),"
 new = "Some((*record, *coordinate)),"
 caught_by = ["standing.inherited_calibration"]
+
+[[cases]]
+id = "identity.supplied_child_admission"
+kind = "invalid"
+runner = "kernel"
+test = "supplied_child_admission_checks_all_three_expected_coordinates"
+assertion = "child admission:"
+
+[[mutations]]
+id = "identity.child_admits_foreign_program"
+file = "crates/antecedent/src/analysis/execute/compile_preference.rs"
+old = "supplied_child_identity(&digest_hex(compiled_program), snapshot, &compiled_execution)"
+new = "supplied_child_identity(&digest_hex(result_program), snapshot, &compiled_execution)"
+caught_by = ["identity.supplied_child_admission"]
+
+[[mutations]]
+id = "identity.child_admits_foreign_snapshot"
+file = "crates/antecedent/src/analysis/execute/compile_preference.rs"
+old = "supplied_child_identity(&digest_hex(compiled_program), snapshot, &compiled_execution)"
+new = "supplied_child_identity(&digest_hex(compiled_program), &result_snapshot, &compiled_execution)"
+caught_by = ["identity.supplied_child_admission"]
+
+[[mutations]]
+id = "identity.child_admits_foreign_execution"
+file = "crates/antecedent/src/analysis/execute/compile_preference.rs"
+old = "supplied_child_identity(&digest_hex(compiled_program), snapshot, &compiled_execution)"
+new = "supplied_child_identity(&digest_hex(compiled_program), snapshot, &result_execution)"
+caught_by = ["identity.supplied_child_admission"]
