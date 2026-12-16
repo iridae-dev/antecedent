@@ -179,18 +179,18 @@ impl SampleSplitDiscoveryHandle {
     }
 
     /// The original row index of each discovery row, in the part's row order.
-    fn discovery_row_ids(&self) -> Vec<usize> {
-        self.inner.discovery_row_ids().to_vec()
+    fn discovery_row_ids<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<i64>> {
+        PyArray1::from_iter(py, self.inner.discovery_row_ids().iter().map(|&id| id as i64))
     }
 
     /// The original row index of each analysis row, in the part's row order.
-    fn analysis_row_ids(&self) -> Vec<usize> {
-        self.inner.analysis_row_ids().to_vec()
+    fn analysis_row_ids<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<i64>> {
+        PyArray1::from_iter(py, self.inner.analysis_row_ids().iter().map(|&id| id as i64))
     }
 
     /// The analysis rows' weights, unnormalized; `None` for an unweighted source.
-    fn analysis_weights(&self) -> Option<Vec<f64>> {
-        self.inner.analysis_weights().map(<[f64]>::to_vec)
+    fn analysis_weights<'py>(&self, py: Python<'py>) -> Option<Bound<'py, PyArray1<f64>>> {
+        self.inner.analysis_weights().map(|weights| PyArray1::from_slice(py, weights))
     }
 
     /// The discovery outcome as JSON.

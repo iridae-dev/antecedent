@@ -77,11 +77,11 @@ impl PosteriorArtifact {
     #[allow(clippy::too_many_arguments)]
     fn new(
         n_draws: usize,
-        mean: Vec<f64>,
-        sd: Vec<f64>,
-        q025: Vec<f64>,
-        q975: Vec<f64>,
-        draws: Vec<f64>,
+        #[pyo3(from_py_with = crate::float_buffers::values)] mean: Vec<f64>,
+        #[pyo3(from_py_with = crate::float_buffers::values)] sd: Vec<f64>,
+        #[pyo3(from_py_with = crate::float_buffers::values)] q025: Vec<f64>,
+        #[pyo3(from_py_with = crate::float_buffers::values)] q975: Vec<f64>,
+        #[pyo3(from_py_with = crate::float_buffers::values)] draws: Vec<f64>,
         backend_id: String,
         identification: String,
         quantity_names: Vec<String>,
@@ -171,10 +171,10 @@ impl PosteriorArtifact {
     #[allow(clippy::too_many_arguments)]
     fn from_moments(
         n_draws: usize,
-        mean: Vec<f64>,
-        sd: Vec<f64>,
-        q025: Vec<f64>,
-        q975: Vec<f64>,
+        #[pyo3(from_py_with = crate::float_buffers::values)] mean: Vec<f64>,
+        #[pyo3(from_py_with = crate::float_buffers::values)] sd: Vec<f64>,
+        #[pyo3(from_py_with = crate::float_buffers::values)] q025: Vec<f64>,
+        #[pyo3(from_py_with = crate::float_buffers::values)] q975: Vec<f64>,
         backend_id: String,
         identification: String,
         quantity_names: Vec<String>,

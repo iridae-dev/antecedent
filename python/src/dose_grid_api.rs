@@ -117,9 +117,11 @@ fn report_json(done: &DoseGridFunctional) -> PyResult<String> {
 fn evaluate_dose_grid_functional(
     py: Python<'_>,
     request_json: &str,
-    dose: Vec<f64>,
-    outcome: Vec<f64>,
-    sampling_weights: Option<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] dose: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] outcome: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::optional_values)] sampling_weights: Option<
+        Vec<f64>,
+    >,
     cluster: Option<Vec<u32>>,
     serial_lag: Option<u64>,
     threads: Option<u32>,
@@ -183,8 +185,8 @@ fn consume_dose_grid_artifact(
 #[pyfunction]
 fn dose_support_labels(
     py: Python<'_>,
-    dose: Vec<f64>,
-    points: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] dose: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] points: Vec<f64>,
     bandwidth: f64,
     minimum_local_ess: f64,
 ) -> PyResult<ConsumePayload> {
@@ -263,8 +265,8 @@ fn posterior_report_json(done: &BayesianPosteriorRow) -> PyResult<String> {
 fn evaluate_dose_grid_posterior(
     py: Python<'_>,
     request_json: &str,
-    dose: Vec<f64>,
-    outcome: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] dose: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] outcome: Vec<f64>,
     threads: Option<u32>,
     max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,

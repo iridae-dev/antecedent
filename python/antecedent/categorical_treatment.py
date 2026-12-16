@@ -1012,7 +1012,7 @@ class PreparedCategoricalPosteriorCandidate:
         self._execution = resolve_execution(execution)
         self._handle = self._execution._call(
             CompiledCategoricalPosteriorCandidateHandle,
-            _column(outcome, "outcome").tolist(),
+            _column(outcome, "outcome").copy(),
             list(levels),
             list(declared_levels),
             list(subject_ids),

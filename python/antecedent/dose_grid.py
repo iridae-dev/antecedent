@@ -473,14 +473,15 @@ def _point_dict(point: DosePoint) -> dict[str, Any]:
     }
 
 
-def _column(values: object, what: str) -> list[float]:
+def _column(values: object, what: str) -> np.ndarray:
     try:
-        array = np.asarray(values, dtype=np.float64)
+        # Snapshot before coercing later arguments, which can reuse this buffer.
+        array = np.array(values, dtype=np.float64, copy=True)
     except (TypeError, ValueError) as error:
         raise CausalTypeError(f"{what} must be a numeric sequence") from error
     if array.ndim != 1:
         raise CausalValueError(f"{what} must be one-dimensional")
-    return array.tolist()
+    return array
 
 
 def _non_finite(what: str) -> DoseGridRefusal:
@@ -490,10 +491,14 @@ def _non_finite(what: str) -> DoseGridRefusal:
 _number = partial(real, finite=True, non_finite=_non_finite)
 
 
-def _finite_list(values: list[float], what: str) -> list[float]:
-    if not all(math.isfinite(x) for x in values):
+def _finite_column(array: np.ndarray, what: str) -> np.ndarray:
+    if not np.isfinite(array).all():
         raise _invalid(f"{what} has a non-finite entry", what)
-    return values
+    return array
+
+
+def _finite_list(array: np.ndarray, what: str) -> list[float]:
+    return _finite_column(array, what).tolist()
 
 
 def _cluster_ids(cluster: object, rows: int) -> list[int]:
@@ -855,7 +860,7 @@ def dose_support_table(
     """
     labels, refusal = _support_labels(
         _column(dose, "dose"),
-        _finite_list(_column(points, "points"), "points"),
+        _finite_column(_column(points, "points"), "points"),
         _number(bandwidth, "bandwidth"),
         _number(minimum_local_ess, "minimum_local_ess"),
     )

@@ -128,6 +128,7 @@ mod fallback_stage_api;
 mod ffi;
 mod file_source_api;
 mod finite_discrete_api;
+mod float_buffers;
 mod forward_source_api;
 mod functional_source_api;
 mod gcm_api;

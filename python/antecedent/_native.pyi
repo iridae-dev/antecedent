@@ -1419,11 +1419,11 @@ class PosteriorArtifact:
     def __init__(
         self,
         n_draws: int,
-        mean: list[float],
-        sd: list[float],
-        q025: list[float],
-        q975: list[float],
-        draws: list[float],
+        mean: NDArray[np.float64] | list[float],
+        sd: NDArray[np.float64] | list[float],
+        q025: NDArray[np.float64] | list[float],
+        q975: NDArray[np.float64] | list[float],
+        draws: NDArray[np.float64] | list[float],
         backend_id: str,
         identification: str,
         quantity_names: list[str],
@@ -1441,10 +1441,10 @@ class PosteriorArtifact:
     @staticmethod
     def from_moments(
         n_draws: int,
-        mean: list[float],
-        sd: list[float],
-        q025: list[float],
-        q975: list[float],
+        mean: NDArray[np.float64] | list[float],
+        sd: NDArray[np.float64] | list[float],
+        q025: NDArray[np.float64] | list[float],
+        q975: NDArray[np.float64] | list[float],
         backend_id: str,
         identification: str,
         quantity_names: list[str],
@@ -9109,10 +9109,10 @@ def consume_array_fit_artifact(
 ) -> _ArrayFit: ...
 def evaluate_dose_grid_bias_aware_compiled(
     request_json: str,
-    dose: list[float],
-    outcome: list[float],
+    dose: NDArray[np.float64] | list[float],
+    outcome: NDArray[np.float64] | list[float],
     *,
-    sampling_weights: list[float] | None = None,
+    sampling_weights: NDArray[np.float64] | list[float] | None = None,
     cluster: list[int] | None = None,
     serial_lag: int | None = None,
     threads: int | None = None,
@@ -9121,10 +9121,10 @@ def evaluate_dose_grid_bias_aware_compiled(
 ) -> tuple[str | None, bytes | None, str | None]: ...
 def evaluate_dose_grid_functional(
     request_json: str,
-    dose: list[float],
-    outcome: list[float],
+    dose: NDArray[np.float64] | list[float],
+    outcome: NDArray[np.float64] | list[float],
     *,
-    sampling_weights: list[float] | None = None,
+    sampling_weights: NDArray[np.float64] | list[float] | None = None,
     cluster: list[int] | None = None,
     serial_lag: int | None = None,
     threads: int | None = None,
@@ -9133,8 +9133,8 @@ def evaluate_dose_grid_functional(
 ) -> tuple[str | None, bytes | None, str | None]: ...
 def evaluate_dose_grid_posterior(
     request_json: str,
-    dose: list[float],
-    outcome: list[float],
+    dose: NDArray[np.float64] | list[float],
+    outcome: NDArray[np.float64] | list[float],
     *,
     threads: int | None = None,
     max_bytes: int | None = None,
@@ -9159,7 +9159,10 @@ def consume_dose_grid_artifact(
     cancel: CancellationToken | None = None,
 ) -> tuple[str | None, str | None]: ...
 def dose_support_labels(
-    dose: list[float], points: list[float], bandwidth: float, minimum_local_ess: float
+    dose: NDArray[np.float64] | list[float],
+    points: NDArray[np.float64] | list[float],
+    bandwidth: float,
+    minimum_local_ess: float,
 ) -> tuple[str | None, str | None]: ...
 def recover_recovery_chain(
     nodes: list[str],
@@ -12577,9 +12580,9 @@ class SampleSplitDiscoveryHandle:
     def analysis_columns(self) -> list[Any]: ...
     def evidence_sources(self, snapshot_id: bytes) -> tuple[str | None, str | None]: ...
     def verify(self) -> str | None: ...
-    def discovery_row_ids(self) -> list[int]: ...
-    def analysis_row_ids(self) -> list[int]: ...
-    def analysis_weights(self) -> list[float] | None: ...
+    def discovery_row_ids(self) -> NDArray[np.int64]: ...
+    def analysis_row_ids(self) -> NDArray[np.int64]: ...
+    def analysis_weights(self) -> NDArray[np.float64] | None: ...
     def verify_source(
         self,
         names: list[str],
@@ -14586,7 +14589,7 @@ class GraphScoreCache:
 
     def __init__(
         self,
-        columns: Sequence[Sequence[float]],
+        columns: Sequence[NDArray[np.float64] | Sequence[float]],
         *,
         family: str = "gaussian_bic",
         byte_budget: int | None = None,
@@ -14607,8 +14610,10 @@ class RollingMechanismDiagnostics:
     """Rolling linear-Gaussian mechanism fit and residual diagnostics over the last window rows."""
 
     def __init__(self, ncols: int, window: int) -> None: ...
-    def append_row(self, row: list[float], y: float) -> None: ...
-    def append_batch(self, rows: list[float], y: list[float]) -> None: ...
+    def append_row(self, row: NDArray[np.float64] | list[float], y: float) -> None: ...
+    def append_batch(
+        self, rows: NDArray[np.float64] | list[float], y: NDArray[np.float64] | list[float]
+    ) -> None: ...
     def refresh(self) -> None: ...
     @property
     def ncols(self) -> int: ...
@@ -14736,7 +14741,7 @@ def consume_compiled_graph_imputation(
 class CompiledCategoricalPosteriorCandidateHandle:
     def __init__(
         self,
-        outcome: list[float],
+        outcome: NDArray[np.float64] | list[float],
         levels: list[str],
         declared_levels: list[str],
         subject_ids: list[str],

@@ -81,9 +81,9 @@ fn check_size(text: &str) -> PyResult<()> {
 #[pyfunction]
 fn evaluate_vector_treatment(
     py: Python<'_>,
-    outcome: Vec<f64>,
-    adjustment_columns: Vec<Vec<f64>>,
-    treatment_columns: Vec<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] outcome: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::columns)] adjustment_columns: Vec<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::columns)] treatment_columns: Vec<Vec<f64>>,
     declaration_json: &str,
     artifact_id: &str,
 ) -> PyResult<EvaluatePayload> {

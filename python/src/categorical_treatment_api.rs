@@ -80,12 +80,14 @@ fn check_size(text: &str) -> PyResult<()> {
 #[allow(clippy::too_many_arguments, reason = "the rows, their declarations and the artifact id")]
 fn evaluate_categorical_treatment(
     py: Python<'_>,
-    outcome: Vec<f64>,
-    adjustment_columns: Vec<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] outcome: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::columns)] adjustment_columns: Vec<Vec<f64>>,
     levels: Vec<String>,
     declaration_json: &str,
     artifact_id: &str,
-    sampling_weights: Option<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::optional_values)] sampling_weights: Option<
+        Vec<f64>,
+    >,
     cluster: Option<Vec<u32>>,
     serial_lag: Option<u64>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,

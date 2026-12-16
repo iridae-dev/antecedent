@@ -49,7 +49,11 @@ impl PyGraphScoreCache {
     /// The signed-uniform score integrates coefficients under known unit noise and zero intercept.
     #[new]
     #[pyo3(signature = (columns, *, family="gaussian_bic", byte_budget=None))]
-    fn new(columns: Vec<Vec<f64>>, family: &str, byte_budget: Option<u64>) -> PyResult<Self> {
+    fn new(
+        #[pyo3(from_py_with = crate::float_buffers::columns)] columns: Vec<Vec<f64>>,
+        family: &str,
+        byte_budget: Option<u64>,
+    ) -> PyResult<Self> {
         crate::catch_ffi(|| {
             let family = family_of(family)?;
             let n_rows = columns.first().map_or(0, Vec::len);
@@ -147,12 +151,20 @@ impl PyRollingMechanismDiagnostics {
     }
 
     /// Append one design row and response; the oldest row leaves a full window.
-    fn append_row(&mut self, row: Vec<f64>, y: f64) -> PyResult<()> {
+    fn append_row(
+        &mut self,
+        #[pyo3(from_py_with = crate::float_buffers::values)] row: Vec<f64>,
+        y: f64,
+    ) -> PyResult<()> {
         self.inner.append_row(&row, y).map_err(state_err)
     }
 
     /// Append row-major design rows and their responses.
-    fn append_batch(&mut self, rows: Vec<f64>, y: Vec<f64>) -> PyResult<()> {
+    fn append_batch(
+        &mut self,
+        #[pyo3(from_py_with = crate::float_buffers::values)] rows: Vec<f64>,
+        #[pyo3(from_py_with = crate::float_buffers::values)] y: Vec<f64>,
+    ) -> PyResult<()> {
         self.inner.append_batch(&rows, &y).map_err(state_err)
     }
 

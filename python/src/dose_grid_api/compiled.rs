@@ -33,9 +33,11 @@ use crate::{detach_catch, value_err};
 pub(super) fn evaluate_dose_grid_bias_aware_compiled(
     py: Python<'_>,
     request_json: &str,
-    dose: Vec<f64>,
-    outcome: Vec<f64>,
-    sampling_weights: Option<Vec<f64>>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] dose: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::values)] outcome: Vec<f64>,
+    #[pyo3(from_py_with = crate::float_buffers::optional_values)] sampling_weights: Option<
+        Vec<f64>,
+    >,
     cluster: Option<Vec<u32>>,
     serial_lag: Option<u64>,
     threads: Option<u32>,

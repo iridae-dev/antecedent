@@ -1344,12 +1344,12 @@ class SampleSplit(ScientificResult):
     @property
     def discovery_row_ids(self) -> np.ndarray:
         """Original row index of each discovery row, in the part's row order."""
-        return np.asarray(self._handle.discovery_row_ids(), dtype=np.int64)
+        return self._handle.discovery_row_ids()
 
     @property
     def analysis_row_ids(self) -> np.ndarray:
         """Original row index of each analysis row, in the part's row order."""
-        return np.asarray(self._handle.analysis_row_ids(), dtype=np.int64)
+        return self._handle.analysis_row_ids()
 
     def participants(
         self, data: Mapping[str, Any], column: str, *, require_disjoint: bool = True
@@ -1387,8 +1387,7 @@ class SampleSplit(ScientificResult):
     @property
     def analysis_weights(self) -> np.ndarray | None:
         """Weights of the analysis rows, unnormalized; ``None`` for an unweighted source."""
-        weights = self._handle.analysis_weights()
-        return None if weights is None else np.asarray(weights, dtype=np.float64)
+        return self._handle.analysis_weights()
 
     @property
     def analysis_effective_sample_size(self) -> float | None:

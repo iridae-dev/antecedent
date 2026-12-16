@@ -21,7 +21,7 @@ fn candidate_error(error: antecedent::CausalError) -> PyErr {
 impl PyCompiledCategoricalPosteriorCandidate {
     #[new]
     fn new(
-        outcome: Vec<f64>,
+        #[pyo3(from_py_with = crate::float_buffers::values)] outcome: Vec<f64>,
         levels: Vec<String>,
         declared_levels: Vec<String>,
         subject_ids: Vec<String>,
