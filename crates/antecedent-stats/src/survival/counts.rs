@@ -103,7 +103,7 @@ impl CountDraws {
             other |= row.other;
         });
         let survival_endpoint = self.endpoint == SurvivalEndpoint::Survival;
-        if !survival_endpoint && !(target && other) {
+        if !(survival_endpoint || (target && other)) {
             return None;
         }
         let mut risk = [arms[0].len(), arms[1].len()];

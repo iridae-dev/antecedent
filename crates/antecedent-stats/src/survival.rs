@@ -187,6 +187,75 @@ pub fn for_each_resampled_subject(
     }
 }
 
+// Reuse row buffers for fixed-weight draws and the general fallback.
+// The within-arm sampler emits all controls before all treated subjects.
+struct SubjectDraw {
+    duration: Vec<f64>,
+    event_code: Vec<i64>,
+    treated: Vec<bool>,
+    entry: Option<Vec<f64>>,
+    indices: Vec<usize>,
+    probabilities: Vec<f64>,
+}
+
+impl SubjectDraw {
+    fn new(rows: &SurvivalRows<'_>, controls: usize) -> Self {
+        let n = rows.duration.len();
+        Self {
+            duration: Vec::with_capacity(n),
+            event_code: Vec::with_capacity(n),
+            treated: (0..n).map(|i| i >= controls).collect(),
+            entry: rows.delayed_entry.map(|_| Vec::with_capacity(n)),
+            indices: Vec::with_capacity(n),
+            probabilities: Vec::new(),
+        }
+    }
+
+    fn refill(&mut self, rows: &SurvivalRows<'_>, arms: &[Vec<usize>; 2], rng: &mut u64) {
+        self.duration.clear();
+        self.event_code.clear();
+        self.indices.clear();
+        if let Some(entry) = &mut self.entry {
+            entry.clear();
+        }
+        for_each_resampled_subject(arms, rng, |i, _| {
+            self.duration.push(rows.duration[i]);
+            self.event_code.push(rows.event_code[i]);
+            self.indices.push(i);
+            if let (Some(source), Some(out)) = (rows.delayed_entry, &mut self.entry) {
+                out.push(source[i]);
+            }
+        });
+    }
+
+    fn estimate(
+        &mut self,
+        known: Option<&KnownCensoring<'_>>,
+        weights: Option<&BootstrapWeights>,
+        tau: f64,
+        endpoint: SurvivalEndpoint,
+    ) -> Result<RandomizedSurvivalSummary, &'static str> {
+        let rows = SurvivalRows {
+            duration: &self.duration,
+            event_code: &self.event_code,
+            treated: &self.treated,
+            delayed_entry: self.entry.as_deref(),
+        };
+        let Some(known) = known else { return randomized_survival_summary(&rows, tau, endpoint) };
+        if let Some(w) = weights {
+            return ipcw_curve(&rows, known, tau, endpoint, Some((w, &self.indices)));
+        }
+        // Invalid source grids can still yield valid subsets.
+        let width = known.times.len();
+        self.probabilities.clear();
+        for &i in &self.indices {
+            self.probabilities.extend_from_slice(&known.survival[i * width..(i + 1) * width]);
+        }
+        let sampled = KnownCensoring { survival: &self.probabilities, ..*known };
+        randomized_survival_ipcw_summary(&rows, &sampled, tau, endpoint).map(|(summary, _)| summary)
+    }
+}
+
 /// Build a simultaneous curve-difference band by subject resampling within arms.
 ///
 /// At least 80 subjects per arm and 399 valid replicates are required. The
@@ -232,7 +301,7 @@ pub fn randomized_survival_bootstrap_difference_band_with_observation(
     seed: u64,
     cancelled: impl Fn() -> bool,
 ) -> Result<SurvivalDifferenceBand, &'static str> {
-    let SurvivalRows { duration, event_code, delayed_entry, .. } = *rows;
+    let delayed_entry = rows.delayed_entry;
     if replicates < SURVIVAL_BAND_MIN_REPLICATES {
         return Err("survival simultaneous band requires at least 399 replicates");
     }
@@ -272,13 +341,7 @@ pub fn randomized_survival_bootstrap_difference_band_with_observation(
         None
     };
     let weights = known_censoring.map(|known| BootstrapWeights::new(rows, known));
-    // One set of resample buffers serves every replicate; each is emptied before it is refilled.
-    let mut d = Vec::with_capacity(duration.len());
-    let mut e = Vec::with_capacity(duration.len());
-    // Stratified draws always emit control subjects first.
-    let a: Vec<_> = (0..duration.len()).map(|i| i >= arms[0].len()).collect();
-    let mut left = delayed_entry.map(|_| Vec::with_capacity(duration.len()));
-    let mut indices = Vec::with_capacity(duration.len());
+    let mut draw = SubjectDraw::new(rows, arms[0].len());
     for _ in 0..replicates {
         if cancelled() {
             return Err("survival simultaneous band was cancelled");
@@ -289,37 +352,13 @@ pub fn randomized_survival_bootstrap_difference_band_with_observation(
             }
             continue;
         }
-        d.clear();
-        e.clear();
-        if let Some(out) = &mut left {
-            out.clear();
-        }
-        indices.clear();
-        for_each_resampled_subject(&arms, &mut rng, |i, _| {
-            d.push(duration[i]);
-            e.push(event_code[i]);
-            if let (Some(entry), Some(out)) = (delayed_entry, &mut left) {
-                out.push(entry[i]);
-            }
-            if weights.is_some() {
-                indices.push(i);
-            }
-        });
-        let rows = SurvivalRows {
-            duration: &d,
-            event_code: &e,
-            treated: &a,
-            delayed_entry: left.as_deref(),
-        };
-        let estimate = match known_censoring.zip(weights.as_ref()) {
-            Some((known, w)) => ipcw_curve(&rows, known, tau, endpoint, Some((w, &indices))),
-            None => randomized_survival_summary(&rows, tau, endpoint),
-        };
+        draw.refill(rows, &arms, &mut rng);
+        let estimate = draw.estimate(known_censoring, weights.as_ref(), tau, endpoint);
         let Ok(sample) = estimate else {
             continue;
         };
-        if let Some(entry) = &left
-            && !sampled_grid_supported(&d, entry, arms[0].len(), &original.times)
+        if let Some(entry) = &draw.entry
+            && !sampled_grid_supported(&draw.duration, entry, arms[0].len(), &original.times)
         {
             continue;
         }
@@ -513,22 +552,12 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
     } else {
         None
     };
-    let grid_width = known_censoring.map_or(0, |known| known.times.len());
     let mut rng = seed ^ 0x8BB8_E832_F975_6D5D;
     let mut draws_rmst = Vec::with_capacity(replicates as usize);
     let mut draws_tau = Vec::with_capacity(replicates as usize);
-    // One set of resample buffers serves every replicate; each is emptied before it is refilled.
-    let mut d = Vec::with_capacity(duration.len());
-    let mut e = Vec::with_capacity(duration.len());
-    // Stratified draws always emit control subjects first.
-    let a: Vec<_> = (0..duration.len()).map(|i| i >= arms[0].len()).collect();
-    let mut left = delayed_entry.map(|_| Vec::with_capacity(duration.len()));
     let weights =
         known_censoring.filter(|_| validated).map(|known| BootstrapWeights::new(rows, known));
-    let mut indices = Vec::with_capacity(duration.len());
-    let mut g = known_censoring
-        .filter(|_| !validated)
-        .map(|_| Vec::with_capacity(duration.len() * grid_width));
+    let mut draw = SubjectDraw::new(rows, arms[0].len());
     for _ in 0..replicates {
         if cancelled() {
             return Err("survival subject bootstrap was cancelled");
@@ -542,46 +571,8 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
             }
             continue;
         }
-        d.clear();
-        e.clear();
-        if let Some(out) = &mut left {
-            out.clear();
-        }
-        indices.clear();
-        if let Some(out) = &mut g {
-            out.clear();
-        }
-        for_each_resampled_subject(&arms, &mut rng, |i, _| {
-            d.push(duration[i]);
-            e.push(event_code[i]);
-            if let (Some(source), Some(out)) = (delayed_entry, left.as_mut()) {
-                out.push(source[i]);
-            }
-            if weights.is_some() {
-                indices.push(i);
-            }
-            if let (Some(known), Some(out)) = (known_censoring, g.as_mut()) {
-                out.extend_from_slice(&known.survival[i * grid_width..(i + 1) * grid_width]);
-            }
-        });
-        let replicate = SurvivalRows {
-            duration: &d,
-            event_code: &e,
-            treated: &a,
-            delayed_entry: left.as_deref(),
-        };
-        let estimate = match known_censoring {
-            Some(known) => {
-                let sampled = KnownCensoring { survival: g.as_deref().unwrap_or(&[]), ..*known };
-                if let Some(w) = &weights {
-                    ipcw_curve(&replicate, known, tau, endpoint, Some((w, &indices)))
-                } else {
-                    randomized_survival_ipcw_summary(&replicate, &sampled, tau, endpoint)
-                        .map(|(summary, _)| summary)
-                }
-            }
-            None => randomized_survival_summary(&replicate, tau, endpoint),
-        };
+        draw.refill(rows, &arms, &mut rng);
+        let estimate = draw.estimate(known_censoring, weights.as_ref(), tau, endpoint);
         let Ok(estimate) = estimate else { continue };
         let last = estimate.treated.last().zip(estimate.control.last());
         if let Some((&treated_tau, &control_tau)) = last {
@@ -825,10 +816,6 @@ pub fn validate_censoring_survival(
 /// Returns an error for misaligned rows or times, invalid event codes, absent
 /// arm support through `tau`, or censoring probabilities that violate the
 /// declared positivity and monotonicity contract.
-#[allow(
-    clippy::too_many_lines,
-    reason = "validate the rows, then per arm build the censoring-weighted curve and risk-set diagnostics that the contrast reads"
-)]
 pub fn randomized_survival_ipcw_summary(
     rows: &SurvivalRows<'_>,
     censoring: &KnownCensoring<'_>,
@@ -969,6 +956,10 @@ struct EventTotals {
     target: f64,
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "keep ordered event and risk sums together with their support checks and arm diagnostics"
+)]
 fn ipcw_curve(
     rows: &SurvivalRows<'_>,
     censoring: &KnownCensoring<'_>,
