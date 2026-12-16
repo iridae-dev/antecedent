@@ -233,6 +233,10 @@ impl MarginalShard {
         let next = self.clock.wrapping_add(1);
         let (previous, table) = {
             let (tick, table) = self.entries.get_mut(axes)?;
+            // Repeated cells of one factor already occupy the newest LRU slot.
+            if *tick == self.clock {
+                return Some(Arc::clone(table));
+            }
             let previous = std::mem::replace(tick, next);
             (previous, Arc::clone(table))
         };

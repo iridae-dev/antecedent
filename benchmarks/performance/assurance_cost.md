@@ -16,3 +16,13 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | positions-16 | 5266 | 2515 | 2.09× |
 | positions-64 | 9034 | 5915 | 1.53× |
 | positions-65536 | 11244 | 6108 | 1.84× |
+| **3. skip redundant LRU updates on repeated factor lookups** | | | |
+| hot-prefix-16 | 2294 | 1801 | 1.27× |
+| hot-suffix-16 | 2308 | 1811 | 1.27× |
+| hot-skip-16 | 2262 | 1865 | 1.21× |
+| hot-prefix-64 | 3790 | 1804 | 2.10× |
+| hot-suffix-64 | 2341 | 1803 | 1.30× |
+| hot-skip-64 | 4268 | 1795 | 2.38× |
+| hot-prefix-65536 | 3062 | 2484 | 1.23× |
+| hot-suffix-65536 | 2644 | 3639 | 0.73× |
+| hot-skip-65536 | 2941 | 2440 | 1.21× |
