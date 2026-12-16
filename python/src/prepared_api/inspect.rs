@@ -164,13 +164,14 @@ impl PyPreparedAnalysis {
 
     /// Capture native contract and evidence at the explicit execution boundary.
     /// Posterior draw payloads and response values are not serialized into this record.
-    #[pyo3(signature = (*, outcome_units=None, population="target", transform="identity"))]
+    #[pyo3(signature = (*, outcome_units=None, population="target", transform="identity", slots_only=false))]
     fn execution_record_json(
         &self,
         py: Python<'_>,
         outcome_units: Option<&str>,
         population: &str,
         transform: &str,
+        slots_only: bool,
     ) -> PyResult<String> {
         let result = self
             .last
@@ -206,11 +207,11 @@ impl PyPreparedAnalysis {
                 "identified_set_interval": response.identified_set_interval,
             })
         });
-        serde_json::to_string(&serde_json::json!({
+        let mut record = serde_json::json!({
             "contract": section,
             "evidence": {
                 "lowered_program_id": result.lowered_program_identity().map(|id| id.to_hex()),
-                "identification": body.identification,
+                "identification": null,
                 "identification_variables": body.identification_variables,
                 "assumptions": body.assumptions,
                 "refutations": body.refutations,
@@ -220,8 +221,21 @@ impl PyPreparedAnalysis {
                 "response": response,
                 "structural_response": structural,
             },
-        }))
-        .map_err(|error| crate::value_err(error.to_string()))
+        });
+        // Live reasoning reads exactly these three identification fields in
+        // portable_evidence. The full query already lives in contract.target.
+        // Leave the complete record and artifact export paths unchanged.
+        let id = &body.identification;
+        record["evidence"]["identification"] = if slots_only {
+            serde_json::json!({
+                "estimands": id.estimands,
+                "required_assumptions": id.required_assumptions,
+                "derivation": id.derivation,
+            })
+        } else {
+            serde_json::to_value(id).map_err(|error| crate::value_err(error.to_string()))?
+        };
+        serde_json::to_string(&record).map_err(|error| crate::value_err(error.to_string()))
     }
 
     /// Inspection of the frozen execution, using the executed reasoning slots.

@@ -2034,6 +2034,7 @@ class PreparedAnalysis:
         outcome_units: str | None = None,
         population: str = "target",
         transform: str = "identity",
+        slots_only: bool = False,
     ) -> str: ...
     def execution_contract(
         self,

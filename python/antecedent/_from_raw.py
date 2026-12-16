@@ -1478,7 +1478,9 @@ def _execution_slots(execution: Any | None) -> ReasoningSlots | None:
     # Capture the native contract and scientific evidence once, at execution.
     # Inspection reads these immutable presentation records; it never exports an
     # artifact or reaches back into the native execution to materialize a payload.
-    record = json.loads(execution.execution_record_json())
+    # The slot projection keeps the entire contract. It need not serialize
+    # the potentially large query again under evidence.identification.
+    record = json.loads(execution.execution_record_json(slots_only=True))
     return ReasoningSlots.from_result_section(record["contract"], record["evidence"])
 
 

@@ -690,3 +690,29 @@ def test_execution_inspection_uses_metadata_captured_before_display(monkeypatch,
     if counterfactual:
         assert report.uncertainty.payload["unit_effects"]["effects"] == tuple(result.unit_effects)
     assert len(repr(result)) < 1000
+
+
+def test_live_reasoning_retains_the_complete_contract_without_duplicate_history():
+    from antecedent.regimes import LongitudinalRegime
+    from antecedent.results._slots import ReasoningSlots
+
+    data = {"y": [2.0, 0.0, 0.0, 0.0]}
+    query = LongitudinalRegime(
+        outcome="y",
+        treatment_history=[[True, True], [True, False], [False, True], [False, False]],
+        actions=[True, True],
+        treatment_probabilities=[[0.5, 0.5]] * 4,
+        subject_ids=list("abcd"),
+    )
+    result = require_success(ant.analyze(data, query=query))
+    full = json.loads(result._execution.execution_record_json())
+    live = json.loads(result._execution.execution_record_json(slots_only=True))
+    assert live["contract"] == full["contract"]
+    assert "query" not in live["evidence"]["identification"]
+    assert full["evidence"]["identification"]["query"] == full["contract"]["target"]["query"]
+    expected = ReasoningSlots.from_result_section(full["contract"], full["evidence"])
+    assert (
+        live["evidence"]["identification"]["estimands"]
+        == full["evidence"]["identification"]["estimands"]
+    )
+    assert result.reasoning.to_dict() == expected.to_dict()
