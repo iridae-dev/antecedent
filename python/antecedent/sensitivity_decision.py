@@ -64,7 +64,7 @@ from ._native import sensitivity_contract as _contract
 from ._native import sensitivity_decide as _decide
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
-from .decision import Contract, StructuralPolicy, _leaf_kinds
+from .decision import Contract, StructuralPolicy, _leaf_kinds, _refuse_if_cancelled
 from .decision import Expr as _Expr
 from .decision import const as _const
 from .decision import maximum as _maximum
@@ -74,6 +74,7 @@ from .execution import Execution, resolve_execution
 from .external import LineageLink
 from .joint_distribution import ScientificQuantity
 from .outcomes import Answer, outcome_operation, require_success
+from .outcomes import Outcome as ExecutionOutcome
 
 #: Identity of the reported assumption range within :attr:`SensitivityArtifact.lineage`.
 CLAIM_LINK_ID = "sensitivity_claim"
@@ -934,6 +935,25 @@ def decide(
     ``not_supported`` today. ``execution`` is the :class:`~antecedent.Execution` the evaluation
     runs under.
     """
+    artifact, contract_json, spec_json = _inputs(
+        contract, artifact, range, weights, sampling_composition
+    )
+    policy = resolve_execution(execution)
+    _refuse_if_cancelled(policy, "before sensitivity evaluation")
+    text, refusal = policy._call(_decide, contract_json, artifact._native, spec_json)
+    _refuse_if_cancelled(policy, "during sensitivity evaluation")
+    raise_refusal(refusal, SensitivityRefusal)
+    assert text is not None
+    return SensitivityDecision(contract, artifact, json.loads(text))
+
+
+def _inputs(
+    contract: Contract,
+    artifact: SensitivityArtifact,
+    range: tuple[float, float] | None,  # noqa: A002
+    weights: Sequence[float] | None,
+    sampling_composition: str | None,
+) -> tuple[SensitivityArtifact, str, str]:
     artifact = require_success(artifact)
     if not isinstance(contract, Contract):
         raise CausalTypeError("contract must be a decision.Contract")
@@ -944,12 +964,54 @@ def decide(
         "weights": None if weights is None else [float(w) for w in weights],
         "sampling_composition": sampling_composition,
     }
-    text, refusal = resolve_execution(execution)._call(
-        _decide, json.dumps(contract._wire()), artifact._native, json.dumps(spec)
+    return artifact, json.dumps(contract._wire()), json.dumps(spec)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedSensitivityDecision:
+    """Retain a compiled surface and evaluate its structural atoms on each run."""
+
+    _program: _native.PreparedSurface
+    _contract: Contract
+    _artifact: SensitivityArtifact
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> ExecutionOutcome[SensitivityDecision]:
+        """Return the same outcome, including refusal details, as decide."""
+        from .outcomes import as_outcome, outcome_from_error
+
+        policy = self._execution if execution is None else resolve_execution(execution)
+        _refuse_if_cancelled(policy, "before sensitivity evaluation")
+        try:
+            text, refusal = policy._call(self._program.run)
+            _refuse_if_cancelled(policy, "during sensitivity evaluation")
+            raise_refusal(refusal, SensitivityRefusal)
+            assert text is not None
+            return as_outcome(SensitivityDecision(self._contract, self._artifact, json.loads(text)))
+        except Exception as error:
+            return outcome_from_error(error, operation=decide.__name__)
+
+
+def prepare(
+    contract: Contract,
+    artifact: SensitivityArtifact,
+    *,
+    range: tuple[float, float] | None = None,  # noqa: A002
+    weights: Sequence[float] | None = None,
+    sampling_composition: str | None = None,
+    execution: Execution | None = None,
+) -> PreparedSensitivityDecision:
+    """Bind the same surface and policy as decide without evaluating its actions."""
+    artifact, contract_json, spec_json = _inputs(
+        contract, artifact, range, weights, sampling_composition
+    )
+    policy = resolve_execution(execution)
+    program, refusal = policy._call(
+        _native.prepare_sensitivity_decision, contract_json, artifact._native, spec_json
     )
     raise_refusal(refusal, SensitivityRefusal)
-    assert text is not None
-    return SensitivityDecision(contract, artifact, json.loads(text))
+    assert program is not None
+    return PreparedSensitivityDecision(program, contract, artifact, policy)
 
 
 @outcome_operation
@@ -1014,6 +1076,8 @@ __all__ = [
     "SensitivityAction",
     "SensitivityArtifact",
     "SensitivityDecision",
+    "PreparedSensitivityDecision",
+    "prepare",
     "SensitivityRefusal",
     "SourceTipping",
     "SurfaceProvenance",

@@ -1357,3 +1357,26 @@ are reuse ratios using cached dependencies, without an external comparator.
 | 240 | Trade-off | 1224.1 | 2101.4 | 746.5 | 2.82× |
 | 10000 | Ordinary | 1529.2 | 2627.5 | 1192.6 | 2.20× |
 | 10000 | Trade-off | 1506.9 | 3208.5 | 1337.7 | 2.40× |
+
+### Sensitivity surface and confounder valuation
+
+Run `python_sensitivity_surface.py` with `python/tests` on PYTHONPATH, adding
+`--baseline` on the prior optimized binding. Each cell reports the median of
+three runs of 15 rotating batches of five calls, in µs. Focused optimized
+bindings reused release dependencies. Concurrent compilation affected timing,
+especially between processes. The reuse factor uses fresh and retained times
+from the same binding. The hashes of the decision bodies, and of the value
+frames including prior and source identities, matched across bindings.
+
+| Operation and grid size | Prior fresh | Fresh | Bind | Run | Reuse |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Decision 3 | 141.7 | 169.7 | 56.6 | 101.8 | 1.67× |
+| Value 3 | 141.6 | 141.4 | 33.0 | 120.1 | 1.18× |
+| Decision 101 | 2072.2 | 2011.3 | 64.7 | 1963.8 | 1.02× |
+| Value 101 | 1978.5 | 1865.7 | 42.2 | 1847.2 | 1.01× |
+
+Small fresh decision timings ranged from 153.5 to 249.9 µs in the new
+binding. The median rose 20% against the previous process. The large-grid
+work is still evaluated and rendered on every run. The tests cover
+cancellation and reuse, subranges, unsupported sampling composition and
+invalid prior length.

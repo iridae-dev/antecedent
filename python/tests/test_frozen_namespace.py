@@ -242,6 +242,7 @@ _EXPECTED_STAGE_ALL = {
         "PreparedExperiment",
         "PreparedPriorSignal",
         "prepare_ranking",
+        "PreparedConfounderDecision",
         "PreparedEvidencePlan",
         "PreparedDesignRanking",
         "PreparedStructurePrior",

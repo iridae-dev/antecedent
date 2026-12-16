@@ -188,7 +188,15 @@ def confounder_decision(
     result with a :class:`StudyValue` for each study that would measure the confounder. A
     surface with an assumption range, or with an unevaluated grid point, refuses.
     """
-    from ..sensitivity_decision import SensitivityArtifact, SensitivityRefusal
+    units = _confounder_units(artifact, prior)
+    text, refusal = _native.sensitivity_confounder_value(
+        artifact._native, json.dumps(prior._wire(), allow_nan=False)
+    )
+    return _confounder_result(text, refusal, units, prior, contract_identity)
+
+
+def _confounder_units(artifact: Any, prior: ConfounderPrior) -> str:
+    from ..sensitivity_decision import SensitivityArtifact
 
     if not isinstance(artifact, SensitivityArtifact):
         raise CausalTypeError("artifact must be a sensitivity_decision.SensitivityArtifact")
@@ -199,9 +207,60 @@ def confounder_decision(
         raise CausalValueError(
             "the surface's actions read no quantity, so utility units are undetermined"
         )
-    text, refusal = _native.sensitivity_confounder_value(
-        artifact._native, json.dumps(prior._wire(), allow_nan=False)
+    return str(units)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedConfounderDecision:
+    """A retained report-only surface with the analyst's explicit coordinate prior."""
+
+    _program: _native.PreparedSurface
+    _units: str
+    _prior: ConfounderPrior
+    _identity: str | None
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> ConfounderDecision:
+        """Recompute the utilities and recheck the prior against the evaluated surface."""
+        from ..decision import _refuse_if_cancelled
+
+        policy = self._execution if execution is None else resolve_execution(execution)
+        _refuse_if_cancelled(policy, "before confounder valuation")
+        text, refusal = policy._call(self._program.run)
+        _refuse_if_cancelled(policy, "during confounder valuation")
+        return _confounder_result(text, refusal, self._units, self._prior, self._identity)
+
+
+def _prepare_confounder(
+    artifact: Any,
+    prior: ConfounderPrior,
+    *,
+    contract_identity: str | None = None,
+    execution: Execution | None = None,
+) -> PreparedConfounderDecision:
+    from ..sensitivity_decision import SensitivityRefusal
+
+    units = _confounder_units(artifact, prior)
+    policy = resolve_execution(execution)
+    program, refusal = policy._call(
+        _native.prepare_confounder_value,
+        artifact._native,
+        json.dumps(prior._wire(), allow_nan=False),
     )
+    raise_refusal(refusal, SensitivityRefusal)
+    assert program is not None
+    return PreparedConfounderDecision(program, units, prior, contract_identity, policy)
+
+
+def _confounder_result(
+    text: str | None,
+    refusal: str | None,
+    units: str,
+    prior: ConfounderPrior,
+    contract_identity: str | None,
+) -> ConfounderDecision:
+    from ..sensitivity_decision import SensitivityRefusal
+
     raise_refusal(refusal, SensitivityRefusal)
     assert text is not None
     wire = json.loads(text)

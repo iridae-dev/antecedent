@@ -458,7 +458,7 @@ and benchmarks establish equivalence.
 | `CompiledGraphIdentification` | The evidence failure builder checks identification before accepting an obstruction. Check reuse of the graph question. | Open |
 | `CompiledStructureIdentification` | `design.StructurePrior.prepare` | Retained |
 | `CompiledSupportedInputDecision`, `CompiledInputFunctional` | `composition.prepare` | Retained |
-| `CompiledSensitivityDecision` | `sensitivity_decision.decide` and the confounder value calculation compile during execution. | Open |
+| `CompiledSensitivityDecision` | `sensitivity_decision.prepare` and `design.prepare(design.confounder_decision, ...)` bind the surface and contract. Each run evaluates the actions and checks any explicit prior. | Retained |
 | `CompiledInverseQuery`, `CompiledFiniteEnumerationBaseline` | `InverseQuery.prepare` and `inverse_query.prepare_baseline` | Retained |
 | `CompiledPriorSignalAdaptation` | `design.prior_signal.prepare` | Retained |
 | `CompiledEvidenceObligations` | Trace the supplied identification result to the evidence failure builder. | Open |

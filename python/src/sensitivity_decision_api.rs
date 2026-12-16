@@ -8,7 +8,9 @@
 //! and never a sampling interval; composing the two is refused natively.
 
 use crate::bridge::{RefusalJson, check_declared_size, serialization};
-use antecedent::analysis::input_decision_programs::{TerminalError, compile_sensitivity_decision};
+use antecedent::analysis::input_decision_programs::{
+    CompiledSensitivityDecision, TerminalError, compile_sensitivity_decision,
+};
 use antecedent::analysis::inverse_query::StructuralPolicy;
 use antecedent::analysis::sensitivity_decision::{
     ActionUtility, AssumptionCoordinate, AssumptionRangeStatement, IdentifiedBound, PointSupport,
@@ -556,6 +558,38 @@ fn sensitivity_contract(
     }
 }
 
+type SurfaceAnswer = (Option<String>, Option<String>);
+type SurfaceBinding = (Option<PreparedSurface>, Option<String>);
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedSurface {
+    program: CompiledSensitivityDecision,
+    prior: Option<ConfounderPriorIn>,
+}
+
+#[pymethods]
+impl PreparedSurface {
+    fn run(&self) -> PyResult<SurfaceAnswer> {
+        let ctx = crate::execution_api::context(0);
+        let result = match self.program.execute(&ctx) {
+            Ok(result) => result,
+            Err(TerminalError::Kernel(error)) => return Ok((None, Some(decision_refusal(&error)))),
+            Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+        };
+        match &self.prior {
+            Some(prior) => confounder_frame(result, prior.clone()),
+            None => Ok((Some(decision_json(&result).to_string()), None)),
+        }
+    }
+}
+
+fn evaluate(binding: SurfaceBinding) -> PyResult<SurfaceAnswer> {
+    match binding {
+        (Some(program), _) => program.run(),
+        (None, refusal) => Ok((None, refusal)),
+    }
+}
+
 /// Evaluate a contract over the surface; returns the result JSON or a refusal.
 #[pyfunction]
 fn sensitivity_decide(
@@ -563,6 +597,15 @@ fn sensitivity_decide(
     artifact: &PySensitivityArtifact,
     spec_json: &str,
 ) -> PyResult<(Option<String>, Option<String>)> {
+    evaluate(prepare_sensitivity_decision(contract_json, artifact, spec_json)?)
+}
+
+#[pyfunction]
+fn prepare_sensitivity_decision(
+    contract_json: &str,
+    artifact: &PySensitivityArtifact,
+    spec_json: &str,
+) -> PyResult<SurfaceBinding> {
     check_size(contract_json)?;
     check_size(spec_json)?;
     let contract = match contract_from_json_refusal_within(
@@ -590,30 +633,22 @@ fn sensitivity_decide(
         weights: spec.weights,
         sampling_composition: spec.sampling_composition,
     };
-    match compiled_decide(contract, &artifact.artifact, spec)? {
-        Ok(result) => Ok((Some(decision_json(&result).to_string()), None)),
-        Err(error) => Ok((None, Some(decision_refusal(&error)))),
-    }
+    bind_surface(contract, &artifact.artifact, spec, None)
 }
 
-/// Decide over the surface through the compiled sensitivity-decision program; the outer error
-/// is the compiler's refusal, the inner one the decision's own.
-fn compiled_decide(
+fn bind_surface(
     contract: antecedent::analysis::inverse_query::DecisionContract,
     artifact: &SensitivityArtifact,
     spec: SensitivityDecisionSpec,
-) -> PyResult<Result<SensitivityDecisionResult, SensitivityDecisionError>> {
+    prior: Option<ConfounderPriorIn>,
+) -> PyResult<SurfaceBinding> {
     let ctx = crate::execution_api::context(0);
     let program = compile_sensitivity_decision(contract, artifact.clone(), spec, &ctx)
         .map_err(crate::py_err)?;
-    match program.execute(&ctx) {
-        Ok(result) => Ok(Ok(result)),
-        Err(TerminalError::Kernel(error)) => Ok(Err(error)),
-        Err(TerminalError::Refused(error)) => Err(crate::py_err(error)),
-    }
+    Ok((Some(PreparedSurface { program, prior }), None))
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ConfounderPriorIn {
     declared_by: String,
@@ -630,6 +665,14 @@ fn sensitivity_confounder_value(
     artifact: &PySensitivityArtifact,
     prior_json: &str,
 ) -> PyResult<(Option<String>, Option<String>)> {
+    evaluate(prepare_confounder_value(artifact, prior_json)?)
+}
+
+#[pyfunction]
+fn prepare_confounder_value(
+    artifact: &PySensitivityArtifact,
+    prior_json: &str,
+) -> PyResult<SurfaceBinding> {
     check_size(prior_json)?;
     let prior: ConfounderPriorIn = match serde_json::from_str(prior_json) {
         Ok(prior) => prior,
@@ -639,11 +682,13 @@ fn sensitivity_confounder_value(
         Ok(contract) => contract,
         Err(error) => return Ok((None, Some(decision_refusal(&error)))),
     };
-    let result =
-        match compiled_decide(contract, &artifact.artifact, SensitivityDecisionSpec::default())? {
-            Ok(result) => result,
-            Err(error) => return Ok((None, Some(decision_refusal(&error)))),
-        };
+    bind_surface(contract, &artifact.artifact, SensitivityDecisionSpec::default(), Some(prior))
+}
+
+fn confounder_frame(
+    result: SensitivityDecisionResult,
+    prior: ConfounderPriorIn,
+) -> PyResult<SurfaceAnswer> {
     let declaration = antecedent::design::ConfounderPriorDeclaration {
         declared_by: prior.declared_by.into(),
         basis: prior.basis.into(),
@@ -671,6 +716,9 @@ fn sensitivity_confounder_value(
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedSurface>()?;
+    m.add_function(wrap_pyfunction!(prepare_confounder_value, m)?)?;
+    m.add_function(wrap_pyfunction!(prepare_sensitivity_decision, m)?)?;
     m.add_function(wrap_pyfunction!(sensitivity_confounder_value, m)?)?;
     m.add_class::<PySensitivityArtifact>()?;
     m.add_function(wrap_pyfunction!(sensitivity_artifact_from_surface, m)?)?;

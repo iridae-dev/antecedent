@@ -2732,6 +2732,8 @@ route in both languages, public examples use one lifecycle and the following pas
 
 **Progress.** Root discovery, estimation, estimation-backed decisions and a subset
 of predictive graphs are available. The retained-program audit is ongoing.
+The sensitivity decision and confounder valuation now retain the compiled
+surface. Their runs still evaluate every requested atom and recheck the prior.
 The common interface, complete graph coverage and examples above are targets.
 Completing step 1 alone does not close Y-16.
 

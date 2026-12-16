@@ -84,6 +84,7 @@ from .evidence import (
     PlanOutcome,
     PlanRoute,
     PlanUnlocks,
+    PreparedConfounderDecision,
     PreparedEvidencePlan,
     PreparedStudyRanking,
     RankedStudy,
@@ -91,6 +92,7 @@ from .evidence import (
     StudyValue,
     UnverifiedRoute,
     UnverifiedStudy,
+    _prepare_confounder,
     confounder_decision,
     consume_plan,
     evidence_plan,
@@ -155,6 +157,12 @@ _P = _ParamSpec("_P")
 
 @_overload
 def prepare(
+    operation: _Callable[_P, ConfounderDecision], /, *args: _P.args, **kwargs: _P.kwargs
+) -> PreparedConfounderDecision: ...
+
+
+@_overload
+def prepare(
     operation: _Callable[_P, EvidencePlan], /, *args: _P.args, **kwargs: _P.kwargs
 ) -> PreparedEvidencePlan: ...
 
@@ -192,7 +200,8 @@ def prepare(
 def prepare(
     operation: _Callable[..., object], /, *args: _Any, **kwargs: _Any
 ) -> (
-    PreparedEvidencePlan
+    PreparedConfounderDecision
+    | PreparedEvidencePlan
     | PreparedDesignRanking
     | PreparedStructurePrior
     | PreparedStudyRanking
@@ -204,6 +213,8 @@ def prepare(
     Use the original operation and its arguments, for example
     ``design.prepare(design.rank_designs, candidates, prior=prior).run()``.
     """
+    if operation is confounder_decision:
+        return _prepare_confounder(*args, **kwargs)
     if operation is adapt_prior_to_signal:
         return _prepare_prior_signal(*args, **kwargs)
     if operation is plan_experiment:
@@ -223,7 +234,7 @@ def prepare(
     if operation == StructurePrior.from_graphs:
         return StructurePrior.prepare(*args, **kwargs)
     raise _CausalTypeError(
-        "expected design.rank_designs, design.rank_studies, design.evidence_plan, StructurePrior.from_graphs, design.adapt_prior_to_signal or an experiment planning operation"
+        "expected design.confounder_decision, design.rank_designs, design.rank_studies, design.evidence_plan, StructurePrior.from_graphs, design.adapt_prior_to_signal or an experiment planning operation"
     )
 
 
@@ -231,6 +242,7 @@ __all__ = [
     "prepare",
     "prepare_evidence_plan",
     "prepare_ranking",
+    "PreparedConfounderDecision",
     "PreparedEvidencePlan",
     "PreparedDesignRanking",
     "PreparedStructurePrior",
