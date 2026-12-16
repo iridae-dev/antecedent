@@ -345,7 +345,9 @@ impl ExactTransportData {
                     crate::execution_counts::StaticWork::FactorEvaluation,
                 );
                 // A conditioning context no counted cell reaches was never observed.
-                if law.observed(&conditions) == Some(false) {
+                // Retained counts have positive total by construction. The
+                // unconditional event therefore needs no support table.
+                if !conditions.is_empty() && law.observed(&conditions) == Some(false) {
                     return Err(locate(law.error("sampling_zero")));
                 }
                 let denominator = if conditions.is_empty() { 1.0 } else { law.mass(&conditions) };
@@ -356,8 +358,12 @@ impl ExactTransportData {
                         "sampling_zero"
                     })));
                 }
-                conditions.extend(outputs);
-                let value = law.mass(&conditions) / denominator;
+                let value = if conditions.is_empty() {
+                    law.mass(&outputs)
+                } else {
+                    conditions.extend(outputs);
+                    law.mass(&conditions) / denominator
+                };
                 if let (Some(cache), Some(key)) = (&self.factor_cache, key) {
                     let mut values =
                         cache.values.lock().unwrap_or_else(std::sync::PoisonError::into_inner);

@@ -91,3 +91,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | lookup-conditional-64 | 2577 | 1221 | 2.11× |
 | lookup-prior-65536 | 2224 | 1000 | 2.22× |
 | lookup-conditional-65536 | 2425 | 1286 | 1.89× |
+| **18. skip redundant support and conditioning work for marginal factors** | | | |
+| factor-uncached-prior-16 | 4386 | 2505 | 1.75× |
+| factor-uncached-prior-64 | 3941 | 2301 | 1.71× |
+| factor-uncached-prior-65536 | 3512 | 2565 | 1.37× |
