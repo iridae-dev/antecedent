@@ -2061,6 +2061,112 @@ mod tests {
     }
 
     #[test]
+    fn single_column_matches_faer_factor_bits() {
+        let scope = serial_scope();
+        let par = scope.parallelism();
+        let mut scratch = FactorScratch::new();
+        for n in [1, 2, 3, 7, 8, 17, 128, 513, 1024, 4097] {
+            for mode in 0..5 {
+                let mut reference = Mat::from_fn(n, 1, |i, _| match mode {
+                    0 => -0.0,
+                    1 => {
+                        if i == 0 {
+                            -1.0
+                        } else {
+                            -0.0
+                        }
+                    }
+                    2 => {
+                        if i == 0 {
+                            f64::MIN_POSITIVE
+                        } else {
+                            0.0
+                        }
+                    }
+                    3 => {
+                        if i % 3 == 0 {
+                            0.0
+                        } else {
+                            1.0
+                        }
+                    }
+                    _ => {
+                        if i % 2 == 0 {
+                            -0.375
+                        } else {
+                            0.8125
+                        }
+                    }
+                });
+                let actual = column_pivoted_qr(reference.clone(), scope, &mut scratch).unwrap();
+                let mut q = Mat::<f64>::zeros(1, 1);
+                let mut forward = [usize::MAX];
+                let mut inverse = [usize::MAX];
+                let mut buffer = MemBuffer::new(qr_in_place_scratch::<usize, f64>(
+                    n,
+                    1,
+                    1,
+                    par,
+                    Spec::default(),
+                ));
+                let _ = qr_in_place(
+                    reference.as_mut(),
+                    q.as_mut(),
+                    &mut forward,
+                    &mut inverse,
+                    par,
+                    MemStack::new(&mut buffer),
+                    Spec::default(),
+                );
+                assert_eq!(&actual.perm_forward[..], forward);
+                assert_eq!(&actual.perm_inverse[..], inverse);
+                assert_eq!(actual.q_coeff[(0, 0)].to_bits(), q[(0, 0)].to_bits());
+                for i in 0..n {
+                    assert_eq!(
+                        actual.matrix[(i, 0)].to_bits(),
+                        reference[(i, 0)].to_bits(),
+                        "length {n}, mode {mode}, row {i}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn pivot_storage_preserves_nontrivial_permutations_across_inline_cutoff() {
+        let scope = serial_scope();
+        let mut scratch = FactorScratch::new();
+        for p in 2..=6 {
+            // Orthogonal columns with strictly increasing norms pivot in reverse.
+            let matrix = Mat::<f64>::from_fn(11, p, |row, col| {
+                if row == col { f64::from(u32::try_from(col + 1).unwrap()) } else { 0.0 }
+            });
+            let factor = column_pivoted_qr(matrix, scope, &mut scratch).unwrap();
+            let expected: Vec<_> = (0..p).rev().collect();
+            assert_eq!(&factor.perm_forward[..], expected);
+            assert_eq!(&factor.perm_inverse[..], expected);
+            assert_eq!(factor.perm_forward.into_vec(), expected);
+        }
+    }
+
+    #[test]
+    fn weighted_qr_rejects_overflow_before_writing_the_factor() {
+        let mut ws = LeastSquaresWorkspace::default();
+        for row in 0..17 {
+            let mut design = [1.0; 17];
+            design[row] = f64::MAX;
+            let result = solve_row_scaled(&design, 17, 1, &[2.0; 17], &[1.0; 17], &mut ws);
+            assert!(matches!(
+                result,
+                Err(StatsError::Unsupported {
+                    message: "least squares requires a finite scaled design",
+                })
+            ));
+            assert!(ws.scratch.is_empty());
+        }
+    }
+
+    #[test]
     fn row_scaled_solve_equals_the_materialized_scaled_design_bit_for_bit() {
         let (n, p) = (150usize, 5usize);
         let (x, y) = smooth_design(n, p);

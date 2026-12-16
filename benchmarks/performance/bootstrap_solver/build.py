@@ -8,7 +8,9 @@ import tempfile
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
-rev, out = sys.argv[1:]
+rev, out, *options = sys.argv[1:]
+if options not in ([], ["--qr"]):
+    raise SystemExit("usage: build.py REV OUT [--qr]")
 base = Path("crates/antecedent-stats")
 deps = Path("target/release/deps")
 os.environ["CARGO_MANIFEST_DIR"] = str(base.resolve())
@@ -22,19 +24,27 @@ with tempfile.TemporaryDirectory() as tmp:
                 ["git", "show", f"{rev}:{base}/src/faer_backend.rs"]
             )
         )
-    source = file.read_text()
-    a = source.index(
-        "                let rss =",
-        source.index("pub fn least_squares_coefficients_and_rss("),
-    )
-    rss = source[a : source.index("                check_residual_rss", a)]
-    with file.open("a") as h:
-        h.write("\n" + (here / "probe.rs").read_text())
-        h.write(
-            "\nfn probe_rss(x_colmajor:&[f64],nrows:usize,ncols:usize,y:&[f64],coefficients:&[f64])->f64{"
-            + rss
-            + "rss}\n"
+        resampling = Path("src/faer_backend/resampling.rs")
+        (root / "faer_backend/resampling.rs").write_bytes(
+            subprocess.check_output(["git", "show", f"{rev}:{base}/{resampling}"])
         )
+    if options:
+        with file.open("a") as h:
+            h.write("\n" + (here.parent / "qr_factor/probe.rs").read_text())
+    else:
+        source = file.read_text()
+        a = source.index(
+            "                let rss =",
+            source.index("pub fn least_squares_coefficients_and_rss("),
+        )
+        rss = source[a : source.index("                check_residual_rss", a)]
+        with file.open("a") as h:
+            h.write("\n" + (here / "probe.rs").read_text())
+            h.write(
+                "\nfn probe_rss(x_colmajor:&[f64],nrows:usize,ncols:usize,y:&[f64],coefficients:&[f64])->f64{"
+                + rss
+                + "rss}\n"
+            )
     # Use the same refit harness on both sides, linked to the backend under test.
     fit = Path("crates/antecedent-model/src/registry/fit")
     linear = (fit / "linear.rs").read_text()
