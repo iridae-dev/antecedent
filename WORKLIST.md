@@ -3729,6 +3729,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Executed the real loader after replacing the contract section with resealed alternatives for each of the three domain fields. Replay, host projection, retained binding and lossy projection all refused to restore the altered standing.
 - Progress: A removed identification derivation used to count as renewal after a change of horizon. Require a present replacement before allowing recomputation. Checked 48 combinations of horizon, previous and current derivation and support. Decisions depend on the effect alone and graph-only claims stay valid. All 59 mechanism revision tests passed.
 - Progress: Added 96 calibration cases crossing four declarations, local coordinate agreement, six upstream conditions and blocking. Distinguish an upstream coordinate mismatch from a changed record, a sibling holding, explicit loss and absence. Check lineage, authority and withdrawal separately. Rust execution awaits the joint checkpoint.
+- Progress: Added public graph revalidation checks across two inherited calibration edges and an independent sibling. Exercise mismatched coordinates, explicit upstream withdrawal, restored declarations requiring recomputation and an unchanged graph. The fixture checks loss of prior authority separately from restored lineage. Pending consolidated execution.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12

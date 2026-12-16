@@ -559,6 +559,90 @@ fn transport_pair(
 }
 
 #[test]
+fn inherited_calibration_propagates_loss_and_recovers_on_a_live_chain() {
+    let graph = |root_coordinate: u8| {
+        let mut g = CompositionGraph::new();
+        g.add_node(node("root", NodeKind::Claim, 1).with_coordinate(d(10)).with_calibration(
+            CalibrationDeclaration::Held { record: d(90), coordinate: d(root_coordinate) },
+        ))
+        .unwrap();
+        for (key, upstream, id) in [("middle", "root", 2), ("leaf", "middle", 3)] {
+            g.add_node(node(key, NodeKind::Claim, id).with_coordinate(d(10)).with_calibration(
+                CalibrationDeclaration::Inherited {
+                    from: upstream.into(),
+                    record: d(90),
+                    coordinate: d(10),
+                },
+            ))
+            .unwrap();
+            g.add_edge(key, upstream, DependencyKind::Calibration).unwrap();
+        }
+        g.add_node(
+            node("sibling", NodeKind::Claim, 4).with_coordinate(d(10)).with_calibration(
+                CalibrationDeclaration::Held { record: d(90), coordinate: d(10) },
+            ),
+        )
+        .unwrap();
+        g
+    };
+    let live = graph(10);
+    let broken = graph(11);
+    let invalidated = revalidate(&live, &broken, &no_effects()).unwrap();
+    for (key, reason) in [
+        ("root", "coordinate_mismatch"),
+        ("middle", "upstream_calibration_not_held"),
+        ("leaf", "upstream_calibration_not_held"),
+    ] {
+        let claim = invalidated.claim(key).unwrap();
+        assert_eq!(claim.class, Revalidation::Withdrawn, "{key}");
+        assert_eq!(claim.calibration.state, CalibrationState::Lost, "{key}");
+        assert_eq!(claim.calibration.detail, Some(reason), "{key}");
+        assert!(claim.calibration.newly_required, "{key}");
+    }
+    assert_eq!(invalidated.claim("sibling").unwrap().class, Revalidation::StillValid);
+    assert_eq!(invalidated.claim("sibling").unwrap().calibration.state, CalibrationState::Held);
+
+    let restored = revalidate(&broken, &live, &no_effects()).unwrap();
+    // Restoring the record allows fresh calibration to propagate. It does
+    // not reinstate the prior numerical result at any dependent claim.
+    for key in ["root", "middle", "leaf"] {
+        let claim = restored.claim(key).unwrap();
+        assert_eq!(claim.class, Revalidation::Recompute, "{key}");
+        assert_eq!(claim.authority, PriorAuthority::NotRetained, "{key}");
+        assert!(claim.withdrawals.is_empty(), "{key}");
+        if key != "root" {
+            assert_eq!(claim.calibration.state, CalibrationState::Inherited, "{key}");
+        }
+    }
+    let recovered = revalidate(&live, &live, &no_effects()).unwrap();
+    for (key, state, from) in [
+        ("root", CalibrationState::Held, None),
+        ("middle", CalibrationState::Inherited, Some("root")),
+        ("leaf", CalibrationState::Inherited, Some("middle")),
+        ("sibling", CalibrationState::Held, None),
+    ] {
+        let claim = recovered.claim(key).unwrap();
+        assert_eq!(claim.class, Revalidation::StillValid, "{key}");
+        assert_eq!(claim.calibration.state, state, "{key}");
+        assert_eq!(claim.calibration.from.as_deref(), from, "{key}");
+        assert!(!claim.calibration.newly_required, "{key}");
+    }
+
+    let effects = BTreeMap::from([(
+        "root".to_owned(),
+        ObservedEffect::Withdrawn { cause: "retired".into() },
+    )]);
+    let blocked = revalidate(&live, &live, &effects).unwrap();
+    assert_eq!(blocked.claim("root").unwrap().calibration.state, CalibrationState::Held);
+    for key in ["middle", "leaf"] {
+        let claim = blocked.claim(key).unwrap();
+        assert_eq!(claim.class, Revalidation::Withdrawn, "{key}");
+        assert_eq!(claim.calibration.detail, Some("upstream_calibration_not_held"), "{key}");
+    }
+    assert_eq!(blocked.claim("sibling").unwrap().class, Revalidation::StillValid);
+}
+
+#[test]
 fn transported_calibration_is_never_inherited_by_a_different_target() {
     let (t1, t2) = (d(101), d(102));
     // the same target: inherited
