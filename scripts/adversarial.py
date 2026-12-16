@@ -51,8 +51,10 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
+import xml.etree.ElementTree as ET
 from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -233,23 +235,8 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, ma
                             if len(matches) == 1 else "not run")
         return result
     if runner == "python":
-        # The campaign uses pytest -rA and non-parameterized selectors. A
-        # collection/teardown error, duplicate leaf, or another test failing
-        # cannot establish that the selected comparison detected the defect.
-        absent = dict.fromkeys(names, "not run")
-        reports = re.findall(r"^(PASSED|FAILED|ERROR|SKIPPED) (\S+)", output, re.M)
-        failures = [node for status, node in reports if status == "FAILED"]
-        if (returncode != int(bool(failures)) or any(status == "ERROR" for status, _ in reports)
-                or any(node.split("::")[-1] not in names for node in failures)):
-            return absent
-        if failures and not re.search(r"^E +(?:assert |AssertionError\b)", output, re.M):
-            return absent
-        result = {}
-        for name in names:
-            matches = [status for status, node in reports if node.endswith("::" + name)]
-            result[name] = ({"PASSED": "passed", "FAILED": "failed"}.get(matches[0], "not run")
-                            if len(matches) == 1 else "not run")
-        return result
+        # Text output is not an authoritative pytest report.
+        return dict.fromkeys(names, "not run")
     if runner == "kani":
         # Each invocation requests one harness. Unwind failures and runtime
         # checks are findings, but do not demonstrate the property assertion.
@@ -298,7 +285,12 @@ def run_cases(root: Path, campaign: dict, only: set[str] | None = None,
     outcomes: dict[str, str] = {}
     for runner, cases in by_runner.items():
         spec = runners[runner]
-        if not prepare(root, runner, env):
+        # An exact uv sync prunes unrelated packages. Keep its environment
+        # private to this checkout and use it for all isolated case invocations.
+        runner_env = env
+        if runner == "python":
+            runner_env = {**(env or {}), "UV_PROJECT_ENVIRONMENT": str(root.resolve() / "target/adversarial-python")}
+        if not prepare(root, runner, runner_env):
             outcomes.update((case["id"], "not run") for case in cases)
             if done:
                 done([case["id"] for case in cases])
@@ -324,7 +316,7 @@ def run_cases(root: Path, campaign: dict, only: set[str] | None = None,
             # Isolate cases so another failure cannot supply those details.
             for case in cases:
                 single = {**spec, "command": spec["command"] + ["-k", case["test"]]}
-                outcomes.update(_run_group(root, runner, single, [case], env))
+                outcomes.update(_run_group(root, runner, single, [case], runner_env))
                 if done:
                     done([case["id"]])
             continue
@@ -413,9 +405,40 @@ def _kernel_features(root: Path, case: dict) -> list[str]:
     return scientific_target_feature_args(root / "crates" / crate / "Cargo.toml", selection)
 
 
+def _pytest_outcomes(path: Path, returncode: int, names: list[str],
+                     module: str) -> dict[str, str]:
+    absent = dict.fromkeys(names, "not run")
+    try:
+        report = ET.parse(path).getroot()
+    except (OSError, ET.ParseError):
+        return absent
+    cases = report.findall(".//testcase")
+    if (len(names) != 1 or len(cases) != 1 or cases[0].get("name") != names[0]
+            or report.findall(".//error")):
+        return absent
+    case = cases[0]
+    classname = case.get("classname", "")
+    if not module or classname != module:
+        return absent
+    if case.findall("error") or case.findall("skipped"):
+        return absent
+    failures = case.findall("failure")
+    if not failures and returncode == 0:
+        return {names[0]: "passed"}
+    if (len(failures) == 1 and returncode == 1
+            and re.match(r"^(?:assert\b|AssertionError\b)", failures[0].get("message", ""))):
+        return {names[0]: "failed"}
+    return absent
+
+
 def _run_group(root: Path, runner: str, spec: dict, cases: list[dict],
-               env: dict[str, str] | None = None) -> dict[str, str]:
+               env: dict[str, str] | None = None, report_path: Path | None = None) -> dict[str, str]:
+    if runner == "python" and report_path is None:
+        with tempfile.TemporaryDirectory(prefix="adversarial-pytest-") as temporary:
+            return _run_group(root, runner, spec, cases, env, Path(temporary) / "results.xml")
     command = list(spec["command"])
+    if runner == "python":
+        command.append(f"--junitxml={report_path}")
     marker = prefix = ""
     if runner == "kernel":
         # Derive the package from the unique Rust test source. The selector
@@ -452,7 +475,16 @@ def _run_group(root: Path, runner: str, spec: dict, cases: list[dict],
         print(f"adversarial: runner {runner} exceeded {spec['timeout']} s on {names}", file=sys.stderr)
         return {c["id"]: "not run" for c in cases}
     output = stdout + stderr
-    names = _outcomes(runner, output, proc.returncode, [c["test"] for c in cases], marker=marker, prefix=prefix)
+    if runner == "python":
+        sources = _case_files(root, "python", cases[0]["test"])
+        try:
+            module = ".".join(sources[0].relative_to(root / spec["directory"]).with_suffix("").parts)
+        except (IndexError, ValueError):
+            module = ""
+        names = (_pytest_outcomes(report_path, proc.returncode, [c["test"] for c in cases], module)
+                 if len(sources) == 1 and module else {c["test"]: "not run" for c in cases})
+    else:
+        names = _outcomes(runner, output, proc.returncode, [c["test"] for c in cases], marker=marker, prefix=prefix)
     if proc.returncode != 0 and not any(outcome == "failed" for outcome in names.values()):
         names = dict.fromkeys(names, "not run")
         print(f"adversarial: runner {runner} failed before running its cases:\n{output[-3000:]}", file=sys.stderr)

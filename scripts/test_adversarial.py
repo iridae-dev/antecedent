@@ -180,19 +180,41 @@ class AdversarialCheckTest(unittest.TestCase):
         self.assertEqual(adversarial._outcomes("aeneas", proof_failure, 0, [name]), {name: "not run"})
 
 
-    def test_pytest_requires_the_selected_assertion_and_a_consistent_exit(self):
-        def read(output, code):
-            return adversarial._outcomes("python", output, code, ["target"])["target"]
+    def test_python_setup_and_execution_share_a_private_environment(self):
+        case = next(c for c in self.campaign["cases"] if c["runner"] == "python")
+        with (
+            mock.patch.object(adversarial, "prepare", return_value=True) as setup,
+            mock.patch.object(adversarial, "_run_group", return_value={}) as run,
+        ):
+            adversarial.run_cases(self.root, self.campaign, {case["id"]}, {"UV_PROJECT_ENVIRONMENT": "shared"})
+        env = setup.call_args.args[-1]
+        self.assertEqual(env["UV_PROJECT_ENVIRONMENT"], str(self.root / "target/adversarial-python"))
+        self.assertEqual(run.call_args.args[-1], env)
 
-        ok = "PASSED tests/example.py::target"
-        failed = "E       assert first != second\nFAILED tests/example.py::target"
-        self.assertEqual(read(ok, 0), "passed")
-        self.assertEqual(read(failed, 1), "failed")
-        for text, code in [(ok, 1), (failed, 0), (failed, 2), (ok + "\n" + ok, 0),
-                           (failed + "\nERROR tests/example.py::target", 1),
-                           (failed + "\nFAILED tests/example.py::other", 1),
-                           ("E   ValueError: unrelated\nFAILED tests/example.py::target", 1)]:
-            self.assertEqual(read(text, code), "not run", text)
+    def test_pytest_requires_the_selected_assertion_and_a_consistent_exit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "report.xml"
+            def read(body, code):
+                path.write_text(f'<testsuites><testsuite>{body}</testsuite></testsuites>')
+                return adversarial._pytest_outcomes(path, code, ["target"], "tests.example")["target"]
+            ok = '<testcase classname="tests.example" name="target"/>'
+            failed = '<testcase classname="tests.example" name="target"><failure message="assert first != second">trace</failure></testcase>'
+            self.assertEqual(read(ok, 0), "passed")
+            self.assertEqual(read(failed, 1), "failed")
+            for body, code in [(ok, 1), (failed, 0), (failed, 2), (ok + ok, 0),
+                               ('<testcase classname="tests.example" name="target"><error message="setup"/></testcase>', 1),
+                               ('<testcase classname="tests.example" name="target"><skipped/></testcase>', 0),
+                               ('<testcase classname="tests.example" name="target"><failure message="ValueError: unrelated"/>'
+                                '<system-out>E   assert fake</system-out></testcase>', 1),
+                               (failed.replace('name="target"', 'name="other"'), 1)]:
+                self.assertEqual(read(body, code), "not run", body)
+            path.write_text("invalid XML")
+            self.assertEqual(adversarial._pytest_outcomes(path, 1, ["target"], "tests.example"), {"target": "not run"})
+            path.write_text('<testsuite><testcase classname="tests.other" name="target"/></testsuite>')
+            self.assertEqual(adversarial._pytest_outcomes(path, 0, ["target"], "tests.example"),
+                             {"target": "not run"})
+            self.assertEqual(adversarial._outcomes("python", "E assert fake\nFAILED x::target", 1, ["target"]),
+                             {"target": "not run"})
 
     def test_kani_requires_one_selected_harness_and_an_assertion_failure(self):
         def read(output, code):
