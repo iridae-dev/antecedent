@@ -4,7 +4,7 @@ Baseline 94ea32a9e5 on arm64 macOS. Each candidate runs against the original fac
 
 ## Incremental measurements
 
-Each step compares against the previous retained implementation. Step 1 uses 51 pairs following a noisy 13-pair pilot.
+Each step compares against the previous retained implementation. Step 1 uses 51 pairs following a noisy 13-pair pilot. Step 2 uses 13 pairs.
 
 | Batch | Before µs | After µs | Ratio |
 | --- | ---: | ---: | ---: |
@@ -21,3 +21,27 @@ Each step compares against the previous retained implementation. Step 1 uses 51 
 | factor-1024x1 | 1092 | 1070 | 1.02× |
 | solve-1024x1 | 2972 | 2934 | 1.01× |
 | pivot-1024x1 | 976 | 943 | 1.03× |
+| **2. stream row-scaled QR equilibration into the factor workspace** | | | |
+| weighted-32x1 | 5170 | 5416 | 0.95× |
+| weighted-128x1 | 7588 | 6744 | 1.13× |
+| weighted-1024x1 | 3635 | 2681 | 1.36× |
+| weighted-32x2 | 6628 | 6003 | 1.10× |
+| weighted-128x2 | 5515 | 4494 | 1.23× |
+| weighted-129x2 | 6787 | 6396 | 1.06× |
+| weighted-1024x2 | 7496 | 5512 | 1.36× |
+| weighted-4096x2 | 7308 | 5202 | 1.40× |
+| weighted-1024x5 | 9876 | 7529 | 1.31× |
+| weighted-4097x9 | 15277 | 12729 | 1.20× |
+| weighted-2048x4 | 7291 | 4723 | 1.54× |
+| weighted-2048x8 | 7288 | 5364 | 1.36× |
+| weighted-2048x16 | 9880 | 7965 | 1.24× |
+| weighted-2048x24 | 9092 | 7508 | 1.21× |
+| weighted-2048x64 | 9086 | 8288 | 1.10× |
+| weighted-4096x8 | 7962 | 5749 | 1.38× |
+| weighted-4096x24 | 8812 | 7266 | 1.21× |
+| weighted-4096x64 | 21831 | 18571 | 1.18× |
+| weighted-6144x24 | 13908 | 14101 | 0.99× |
+| weighted-8192x32 | 31809 | 12736 | 2.50× |
+| weighted-8192x5 | 14813 | 7885 | 1.88× |
+| weighted-16384x16 | 19492 | 8473 | 2.30× |
+| weighted-2049x24 | 10804 | 9163 | 1.18× |

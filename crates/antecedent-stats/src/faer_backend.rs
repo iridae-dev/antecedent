@@ -295,17 +295,19 @@ fn solve_row_scaled(
     // Column scales of the row-scaled design, without building it.
     let mut scales = vec![0.0; ncols];
     for (column, scale) in scales.iter_mut().enumerate() {
-        let mut largest = 0.0_f64;
-        for (value, row_scale) in
-            x_colmajor[column * nrows..(column + 1) * nrows].iter().zip(row_scale)
-        {
-            let scaled = value * row_scale;
-            if !scaled.is_finite() {
-                return Err(StatsError::Unsupported {
-                    message: "least squares requires a finite scaled design",
-                });
-            }
-            largest = largest.max(scaled.abs());
+        // As in the unweighted factor, absolute binary64 encodings order
+        // magnitudes and place every nonfinite product above finite ones.
+        let magnitude = x_colmajor[column * nrows..(column + 1) * nrows]
+            .iter()
+            .zip(row_scale)
+            .map(|(value, weight)| (value * weight).abs().to_bits())
+            .max()
+            .unwrap_or(0);
+        let largest = f64::from_bits(magnitude);
+        if !largest.is_finite() {
+            return Err(StatsError::Unsupported {
+                message: "least squares requires a finite scaled design",
+            });
         }
         *scale = if largest == 0.0 { 1.0 } else { largest };
     }
@@ -318,13 +320,15 @@ fn solve_row_scaled(
         workspace.scratch.resize(cells, 0.0);
     }
     let buffer = &mut workspace.scratch[..cells];
-    let mut qr = MatMut::from_column_major_slice_mut(buffer, nrows, ncols);
-    for column in 0..ncols {
-        for row in 0..nrows {
-            qr[(row, column)] =
-                (x_colmajor[column * nrows + row] * row_scale[row]) / scales[column];
+    for (column, &scale) in scales.iter().enumerate() {
+        let start = column * nrows;
+        let source = &x_colmajor[start..start + nrows];
+        let target = &mut buffer[start..start + nrows];
+        for ((entry, &value), &weight) in target.iter_mut().zip(source).zip(row_scale) {
+            *entry = (value * weight) / scale;
         }
     }
+    let mut qr = MatMut::from_column_major_slice_mut(buffer, nrows, ncols);
     record_traffic(|traffic| {
         traffic.design_gathers = traffic.design_gathers.saturating_add(1);
         traffic.gathered_cells =

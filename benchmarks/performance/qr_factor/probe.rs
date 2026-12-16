@@ -5,7 +5,7 @@ pub(crate) fn probe() {
     let scope = serial_scope();
     let mut scratch = FactorScratch::new();
     let mut bytes = Vec::new();
-    let mut check = |x: &[f64], n: usize, p: usize| {
+    let check = |bytes: &mut Vec<u8>, x: &[f64], n: usize, p: usize| {
         let mut scales = vec![];
         write_column_scales(x, n, p, &mut scales);
         let qr = factor_equilibrated(x, n, p, &scales, scope, &mut FactorScratch::new()).unwrap();
@@ -39,7 +39,19 @@ pub(crate) fn probe() {
         (4096, 2, 128),
         (1024, 5, 256),
         (4097, 9, 48),
+        (2048, 4, 128),
+        (2048, 8, 64),
+        (2048, 16, 32),
         (2048, 24, 16),
+        (2048, 64, 4),
+        (4096, 8, 32),
+        (4096, 24, 8),
+        (4096, 64, 4),
+        (6144, 24, 8),
+        (8192, 32, 4),
+        (8192, 5, 32),
+        (16384, 16, 4),
+        (2049, 24, 16),
     ] {
         let x: Vec<_> = (0..n * p)
             .map(|k| {
@@ -50,7 +62,7 @@ pub(crate) fn probe() {
             })
             .collect();
         let y: Vec<_> = (0..n).map(|i| (i as f64 * 1.52).cos()).collect();
-        check(&x, n, p);
+        check(&mut bytes, &x, n, p);
         let mut scales = vec![];
         write_column_scales(&x, n, p, &mut scales);
         let gather = || Mat::<f64>::from_fn(n, p, |i, j| x[j * n + i] / scales[j]);
@@ -72,11 +84,24 @@ pub(crate) fn probe() {
             "solve",
             FaerBackend.least_squares_coefficients_and_rss(bb(&x), n, p, bb(&y)).unwrap()
         );
+        let weights: Vec<f64> = (0..n).map(|i| [1.0, 0., 0.5, 1.25, 1.75][i % 5]).collect();
+        let mut ws = LeastSquaresWorkspace::default();
+        let (beta, rank, rc) = solve_row_scaled(&x, n, p, &weights, &y, &mut ws).unwrap();
+        println!(
+            "scaled {rank} {:?} {:?}",
+            rc.map(f64::to_bits),
+            beta.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
+        );
+        for v in &ws.scratch[..n * p] {
+            bytes.extend(v.to_le_bytes());
+        }
+        bench!("weighted", solve_row_scaled(bb(&x), n, p, bb(&weights), &y, &mut ws).unwrap());
         let label = format!("pivot-{n}x{p}");
         if label.contains(&filter) {
             let mut elapsed = std::time::Duration::ZERO;
-            for _ in 0..reps / 16 {
-                let mut matrices: Vec<_> = (0..16).map(|_| gather()).collect();
+            let batch = reps.min(16);
+            for _ in 0..reps / batch {
+                let mut matrices: Vec<_> = (0..batch).map(|_| gather()).collect();
                 let start = std::time::Instant::now();
                 for matrix in &mut matrices {
                     bb(pivoted_qr_in_place(bb(matrix.as_mut()), scope, &mut scratch).unwrap());
@@ -147,7 +172,7 @@ pub(crate) fn probe() {
                             }
                         })
                         .collect();
-                    check(&x, n, p);
+                    check(&mut bytes, &x, n, p);
                 }
             }
         }
