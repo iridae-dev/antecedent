@@ -39,3 +39,10 @@ Baseline 54636c66f3. Wall microseconds on arm64 macOS. Each change compares seve
 | world-replay-128 | 1185 | 1305 | 0.91× |
 | world-validation-1024 | 18639 | 1360 | 13.71× |
 | world-replay-1024 | 1066 | 1261 | 0.85× |
+| **6. check temporal parent uniqueness with reusable generation tags** | | | |
+| world-validation-8 | 1615 | 647 | 2.50× |
+| world-replay-8 | 741 | 762 | 0.97× |
+| world-validation-128 | 157 | 35 | 4.49× |
+| world-replay-128 | 1019 | 1018 | 1.00× |
+| world-validation-1024 | 1678 | 638 | 2.63× |
+| world-replay-1024 | 1093 | 1757 | 0.62× |

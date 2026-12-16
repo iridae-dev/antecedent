@@ -259,15 +259,21 @@ pub(super) fn check_fit(
         }
     }
     let mut ordered = Vec::with_capacity(slots.len());
+    // A parent is duplicated only if it was already seen for this node.
+    // Generation tags avoid allocating and sorting each parent list.
+    let mut seen = vec![usize::MAX; nodes];
     for (i, entry) in slots.into_iter().enumerate() {
         let node = 2 * i;
         let Some(mech) = entry.filter(|_| !duplicate[i]) else {
             return Err(mismatch(format!("node {node}")));
         };
-        let mut parents: Vec<usize> = mech.parent_coefficients.iter().map(|&(p, _)| p).collect();
-        parents.sort_unstable();
-        let structured = parents.iter().all(|&p| p < node && p < nodes)
-            && parents.windows(2).all(|w| w[0] != w[1]);
+        let structured = mech.parent_coefficients.iter().all(|&(p, _)| {
+            if p >= node || seen[p] == node {
+                return false;
+            }
+            seen[p] = node;
+            true
+        });
         let finite = mech.intercept.is_finite()
             && mech.parent_coefficients.iter().all(|&(_, c)| c.is_finite())
             && mech.noise_halfwidth.is_none_or(|h| h.is_finite() && h > 0.0);
