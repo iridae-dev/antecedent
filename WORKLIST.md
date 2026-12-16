@@ -3774,6 +3774,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Added 16 prior, 12 average-effect and 32 imputation comparisons against independent keys and refusal expectations. Prior validation exposes a boolean only. Modifier multiplicity is checked at query admission, with downstream estimator policy outside this test. Fixed masks and endpoints, digest collision assumption and pending execution remain explicit.
 - Progress: All 16 source variants now compare restored coordinate lists, draw buffers and weights before comparing the source digest. Restoration must refuse reversed expected quantity identity. Execution remains pending.
 - Progress: Added 64 result-law combinations of population, schedule presence, horizon, functional, units and column order. Compares every pair against independent mask keys with fixed labels. Execution and collision resistance remain separate requirements.
+- Progress: Added a 16-case comparison using actual declared laws and set construction. Reversing storage preserves member assignment and duplicate keys require the typed refusal. Two member keys, one Gaussian form and two declaration regimes bound the comparison. Execution pending.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

@@ -2065,3 +2065,42 @@ fn site_law_declaration_obligation_set_and_evidence_roles() {
     }
     assert_eq!(ids.len(), 8);
 }
+
+#[test]
+fn admitted_law_sets_keep_member_declaration_roles_bound_to_keys() {
+    let mut cases = Vec::new();
+    for first in [false, true] {
+        for second in [false, true] {
+            for reverse in [false, true] {
+                for duplicate in [false, true] {
+                    let make = |interventional| {
+                        let declaration = if interventional {
+                            interventional_with(10, 55)
+                        } else {
+                            declaration_with(10)
+                        };
+                        DeclaredLaw::new(gauss_law(0.0, 1.0), declaration, OperationOrigin::Form)
+                            .unwrap()
+                    };
+                    let mut members = vec![
+                        (digest(1), make(first)),
+                        (digest(if duplicate { 1 } else { 2 }), make(second)),
+                    ];
+                    if reverse {
+                        members.reverse();
+                    }
+                    let expected =
+                        if duplicate { Err("duplicate member") } else { Ok((first, second)) };
+                    cases.push((members, expected));
+                }
+            }
+        }
+    }
+    antecedent_core::identity_collection_laws::compare_admission_cases(&cases, |members| {
+        match LawSet::new(digest(90), members.clone()) {
+            Ok(set) => Ok(set.identity()),
+            Err(DeclarationError::DuplicateMember) => Err("duplicate member"),
+            Err(_) => Err("other"),
+        }
+    });
+}
