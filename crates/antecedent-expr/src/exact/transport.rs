@@ -244,8 +244,15 @@ impl ExactTransportData {
             Ok(())
         };
         if let Some(regime) = spec.regime {
-            let digest = world_digest(spec.population, regime, &wanted)?;
-            if let Some(bucket) = self.index.get(&digest) {
+            // A single law needs no digest lookup. Still compare the complete
+            // binding, including the requested regime, before accepting it.
+            let bucket = if self.laws.len() == 1 {
+                self.index.values().next()
+            } else {
+                let digest = world_digest(spec.population, regime, &wanted)?;
+                self.index.get(&digest)
+            };
+            if let Some(bucket) = bucket {
                 for (binding, index) in bucket {
                     consider(binding, *index)?;
                 }

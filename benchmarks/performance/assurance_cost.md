@@ -84,3 +84,10 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | rss-ridge-128 | 886 | 588 | 1.51× |
 | rss-ridge-1024 | 1984 | 652 | 3.04× |
 | rss-ridge-4097 | 5766 | 1073 | 5.37× |
+| **17. match single-law factor bindings without hashing the world** | | | |
+| lookup-prior-16 | 2458 | 936 | 2.63× |
+| lookup-conditional-16 | 2395 | 1219 | 1.96× |
+| lookup-prior-64 | 2228 | 959 | 2.32× |
+| lookup-conditional-64 | 2577 | 1221 | 2.11× |
+| lookup-prior-65536 | 2224 | 1000 | 2.22× |
+| lookup-conditional-65536 | 2425 | 1286 | 1.89× |

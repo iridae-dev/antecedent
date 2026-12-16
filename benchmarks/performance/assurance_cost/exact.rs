@@ -50,6 +50,44 @@ pub(crate) fn probe() {
         );
         let a = Assignment::from_pairs(vars.iter().map(|&v| (v, Value::Float64(1.))));
         bench!(format!("positions-{size}"), 30000, law.positions(bb(&vars), &a).unwrap());
+        let data = ExactTransportData::try_new([law.clone()], size).unwrap();
+        let cached = data.clone().with_shared_factor_cache(100);
+        for (name, k) in [("prior", 0), ("conditional", 2)] {
+            let spec = crate::FactorSpec {
+                population: "p",
+                regime: Some(RegimeId::from_raw(0)),
+                domain: crate::DomainRef::Observational,
+                intervention: &[],
+                variables: &vars[k..k + 1],
+                conditioned_on: &vars[..k],
+            };
+            bench!(
+                format!("lookup-{name}-{size}"),
+                30000,
+                data.require_factor(bb(&spec)).unwrap().regime().raw()
+            );
+            for (mode, provider) in [("uncached", &data), ("cached", &cached)] {
+                bench!(
+                    format!("factor-{mode}-{name}-{size}"),
+                    15000,
+                    provider.probability_checked(bb(&spec), &a).unwrap().to_bits()
+                );
+                if filter.is_empty() {
+                    for mask in 0..1 << width {
+                        let env = Assignment::from_pairs(
+                            vars.iter()
+                                .enumerate()
+                                .map(|(i, &v)| (v, Value::Int64((mask >> i) & 1))),
+                        );
+                        println!(
+                            "{:?}",
+                            provider.probability_checked(&spec, &env).map(f64::to_bits)
+                        );
+                    }
+                    println!("{:?}", provider.probability_checked(&spec, &Assignment::new()));
+                }
+            }
+        }
         let all = law.positions(&vars, &a).unwrap();
         bench!(format!("joint-{size}"), 150000, law.mass(bb(&all)).to_bits());
         bench!(format!("observed-full-{size}"), 30000, law.observed(bb(&all)));
