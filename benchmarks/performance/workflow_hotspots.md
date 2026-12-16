@@ -1500,3 +1500,15 @@ All nine result fingerprints matched across revisions, including the complete
 execution record bytes and excluding only clock fields. A separate exact
 comparison covered the five default fixtures and 12 seeded RD cases with
 large offsets, varying sample sizes, two workers and four variance estimators.
+
+Fresh specialist calls with query construction, median milliseconds over
+12 timed calls per implementation from separate baseline and optimized runs.
+The baseline was remeasured before editing. The optimized run used cf672574ab.
+
+| Fixture | 2286dbc1e4 | Optimized | Speedup |
+| --- | ---: | ---: | ---: |
+| DR, 2 decisions | 24.175 | 8.579 | 2.82× |
+| DR, 8 decisions | 49.973 | 17.968 | 2.78× |
+| DR, 16 decisions | 86.954 | 30.915 | 2.81× |
+| RD, 1,000 rows | 5.525 | 4.540 | 1.22× |
+| RD, 10,000 rows | 32.513 | 25.724 | 1.26× |

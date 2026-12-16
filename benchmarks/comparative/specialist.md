@@ -2,7 +2,7 @@
 
 [Comparative results](report.md#bayesian-sampling) · [Timings](specialist.json) · [Sampler diagnostics](sampling.json)
 
-Measured at `b4f627743a` with optimized development builds on macOS arm64.
+Specialist comparisons were measured at `cf672574ab` on macOS arm64 with optimized development builds. The separate HMC and NUTS results remain from `b4f627743a`.
 These are separate from the 14 headline workloads. The results describe one
 fixture per configuration. An agreement check applies to the quantities
 listed below. It does not imply identical diagnostics, scientific support or
@@ -58,7 +58,7 @@ and absolute tolerances are 1e-7 and 1e-9.
 |---|---|
 | Dynamics | Prepared ODE execution and SciPy RK45 integrate independent exponential decay on [0,1] at 21 output times. Rates span 1 to 1, 100 or 1,000. Initial step 0.001, relative tolerance 1e-8 and absolute tolerance 1e-10. Both trajectories must agree with the exact solution to 2e-7 relative and 2e-9 absolute. The rate sweep tests time-scale separation with explicit solvers only. |
 | Weighted refits | Both use the same preweighted matrix and response, with weights 0.1 to 2. Compare Rust full-rank least squares or minimum norm for a duplicated column against SciPy GELSY and a NumPy pseudoinverse. Every coefficient must agree. Reference rank thresholds use machine epsilon times the larger dimension. GELSY's default classified a duplicated column differently in the pilot. Weighting and rank-case selection are outside timing. |
-| Sharp RD | Check the conventional local-linear jump and HC0 SE against rdrobust with uniform kernel, zero cutoff and fixed bandwidth 1.5. No claim about its bias-corrected interval. |
+| Sharp RD | Check the conventional local-linear jump and HC0 SE against rdrobust with uniform kernel, zero cutoff and fixed bandwidth 1.5. Antecedent also performs 199 bootstrap refits. rdrobust computes bias-corrected quantities. These additional outputs are outside the agreement check. |
 | Fixed effects | Balanced two-period panel DiD against PyFixest with subject and period effects. Check the treatment × post coefficient and subject-clustered SE with G/(G−1) correction only. |
 | Matching | One continuous covariate, nearest opposite-arm donor with replacement. SciPy cKDTree, arm-specific linear bias correction and donor reuse weights reproduce the ATE and homoskedastic analytic SE. |
 | Synthetic control | Compare the 10-period post gap, pre-period RMSE, donor weights and every leave-one-donor-out placebo gap to SciPy SLSQP using the same 30 pre-periods and simplex constraints. Absolute tolerance 1e-5. |

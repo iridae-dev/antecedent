@@ -6,7 +6,7 @@ The 3.2.0 comparison covers 14 workloads at 1,000 and 10,000 rows. The table cou
 
 | Execution path | 1,000 rows | 10,000 rows |
 | --- | ---: | ---: |
-| Fresh Python | 11 of 14 | 11 of 14 |
+| Fresh Python | 11 of 14 | 12 of 14 |
 | Fresh Rust | 12 of 14 | 12 of 14 |
 | Prepared Python | 9 of 12 | 10 of 12 |
 | Prepared Rust | 12 of 12 | 12 of 12 |

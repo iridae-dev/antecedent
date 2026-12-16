@@ -1,7 +1,7 @@
 # Discovery scaling and state-space comparisons
 
-Optimized Python on macOS arm64 with the same environment and native binary as
-the [main comparison](report.md). These are separate exploratory runs on a
+Optimized Python on macOS arm64 with the environment and native binary used for
+the [main comparison](report.md) at `1c7f4bbef0`. These are separate exploratory runs on a
 single seeded data set per configuration. They do not enter the main win counts.
 Times are medians in milliseconds after one untimed check, with alternating order
 for pairs. [Raw nanoseconds](scaling.json) · [Runner](scaling.py)
