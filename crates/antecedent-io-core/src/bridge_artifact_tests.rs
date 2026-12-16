@@ -698,6 +698,70 @@ fn source_from_wire_does_not_upgrade_identification_or_support() {
 }
 
 #[test]
+fn restored_source_refuses_conflicting_identity_and_domain_fields_in_order() {
+    for mask in 0u8..8 {
+        for value in [1.25_f64, f64::NAN] {
+            let mut wire = source_wire("evaluated");
+            wire.value_bits = value.to_bits();
+            if mask & 1 != 0 {
+                wire.target = "bad".into();
+            }
+            if mask & 2 != 0 {
+                wire.observation = "bad".into();
+            }
+            if mask & 4 != 0 {
+                wire.evaluated = "not_a_status".into();
+            }
+            let actual = source_from_wire(&wire);
+            let expected = if mask & 1 != 0 {
+                Some(ScientificBridgeArtifactError::Malformed(
+                    "source target identity is not 64 hex digits".into(),
+                ))
+            } else if mask & 2 != 0 {
+                Some(ScientificBridgeArtifactError::Malformed(
+                    "source observation identity is not 64 hex digits".into(),
+                ))
+            } else if mask & 4 != 0 {
+                Some(ScientificBridgeArtifactError::UnsupportedSemantics("domain status"))
+            } else {
+                None
+            };
+            assert_eq!(
+                actual.as_ref().err(),
+                expected.as_ref(),
+                "bridge_source_refusal: mask={mask} value={value}"
+            );
+            if let Ok(claim) = actual {
+                assert_eq!(
+                    claim.domains.identification,
+                    DomainStatus::Unknown,
+                    "bridge_source_identification: mask={mask}"
+                );
+                assert_eq!(
+                    claim.domains.support,
+                    DomainStatus::Unknown,
+                    "bridge_source_support: mask={mask}"
+                );
+                assert_eq!(
+                    claim.domains.evaluated,
+                    DomainStatus::Evaluated,
+                    "bridge_source_evaluated: mask={mask}"
+                );
+                assert_eq!(
+                    claim.value.unwrap().to_bits(),
+                    value.to_bits(),
+                    "bridge_source_value: mask={mask}"
+                );
+                assert!(
+                    !claim.reasoning.identification.is_available(),
+                    "bridge_source_reasoning: mask={mask}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn source_summary_replays_accepts_the_legacy_evaluated_word_and_refuses_a_change() {
     let bridged = bridged_draws(5);
     let rebuilt = source_to_wire(&bridged.source_envelope()).expect("rebuilt source");
