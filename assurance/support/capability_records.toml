@@ -990,7 +990,7 @@ surface = ["python/antecedent/transport/_study_planning.py"]
 surface_rust = ["crates/antecedent-core/src/query/transport_delta.rs", "crates/antecedent-identify/src/sid/study_planning.rs", "crates/antecedent-design/src/study_planner.rs", "crates/antecedent-design/src/study_plan_artifact.rs"]
 surface_pyo3 = ["python/src/study_planning_api.rs"]
 surface_exports = ["python/antecedent/transport/advanced.py"]
-owned_exports = ["StudyCandidate", "plan_studies", "replay_study_plan"]
+owned_exports = ["StudyCandidate", "PreparedStudyPlan", "prepare", "plan_studies", "replay_study_plan"]
 surface_values = ["EvidenceCatalogDelta", "StudyPlanRefusal", "StudyPlanRoute", "StudyPlanCandidate", "StudyPlanLimits", "StudyBaseFailure", "StudySubsetOutcome", "StudySubsetRecord", "StudyFactor", "StudyRepair", "StudyProposalDerivation", "StudyProposal", "StudyPlanStop", "StudyPlan", "StudyCost", "StudyCandidate", "StudyPlanError", "StudyPlanResult", "StudyPlanProposal", "StudyArrivalDecision", "StudyArrival", "StudyCandidateWire", "StudyPlanLimitsWire", "StudyPlanPremisesWire", "StudyPlanDataWire", "StudyBaseFailureWire", "StudySubsetWire", "StudyRepairWire", "StudyDerivationWire", "StudyProposalWire", "StudyPlanStopWire", "StudyPlanOutcomeWire", "StudyPlanArtifactWire", "StudyPlanConsumeLimits", "StudyPlanStage"]
 surface_internal = [
   { name = "plan_studies_stage", why = "Native pyfunction backing the routed Python plan_studies (antecedent.transport.advanced), reached only through that wrapper; the Python route owns its evidence." },
@@ -1013,6 +1013,8 @@ routes = [
   { name = "antecedent_design.plan_studies", stage = "identify", claim = "none" },
   { name = "antecedent_design.StudyPlanProposal.receive", stage = "prepare", claim = "none" },
   { name = "antecedent_design.StudyPlanArtifactWire.consume_with_limits", stage = "consume", claim = "none" },
+  { name = "antecedent.transport.advanced.prepare", stage = "prepare", claim = "none" },
+  { name = "antecedent.transport.advanced.PreparedStudyPlan.run", stage = "identify", claim = "none" },
   { name = "antecedent.transport.advanced.plan_studies", stage = "identify", claim = "none" },
   { name = "antecedent.transport.advanced.StudyPlanStage.receive", stage = "prepare", claim = "none" },
   { name = "antecedent.transport.advanced.StudyPlanStage.export", stage = "representation", claim = "none" },
@@ -1796,7 +1798,7 @@ surface_rust = ["crates/antecedent/src/analysis/inverse_outcome.rs"]
 surface_pyo3 = ["python/src/inverse_outcome_api.rs"]
 surface_values = ["ActionReason", "TargetDirection", "InverseQuery", "SupportBasis", "IntervalScope", "ForwardInterval", "ForwardEvaluation", "ActionConstraint", "ActionSpec", "ActionStatus", "ActionOutcome", "EnumeratedStatus", "IntervalMeta", "InverseOutcomeReport", "InverseOutcomeError", "Action", "ActionResult", "ChanceConstraint", "MissingEvidenceView", "ObservationalScenarios", "SensitivityView", "TargetMean", "TargetQuantile"]
 surface_internal = [
-  { name = "classify_inverse_outcome_stage", why = "Native pyfunction backing the routed Python inverse_outcome (antecedent.inverse), reached only through that wrapper; the Python route owns its evidence." },
+  { name = "prepare_inverse_outcome_stage", why = "Native compiler for antecedent.inverse preparation, classification and independent verification. The Python route owns its evidence." },
 ]
 bounds = { cancellation = true, cancellation_check = "once per enumerated action; a cancelled enumeration reports inverse.cancelled and no classification" }
 refusals = [
@@ -1813,6 +1815,8 @@ refusals = [
 ]
 routes = [
   { name = "antecedent.classify_inverse_outcome", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.inverse.prepare", stage = "prepare", claim = "none" },
+  { name = "antecedent.inverse.PreparedInverseOutcome.run", stage = "evaluate", claim = "point_only" },
   { name = "antecedent.inverse.inverse_outcome", stage = "evaluate", claim = "point_only" },
   { name = "antecedent.inverse.InverseOutcomeReport.verify", stage = "consume", claim = "point_only" },
   { name = "antecedent.inverse.probability_target", stage = "evaluate", permanent_in_release = true, reason_code = "inverse_functional_unsupported", refusal_test = "python/tests/test_inverse_outcome.py", refusal_assertion = "test_a_probability_target_is_refused_because_a_mean_is_not_a_chance_constraint" },
@@ -1855,7 +1859,7 @@ fixtures = [
   { id = "decision.finite_action_inverse.python_verify.artifact", role = "artifact", intent = "Python surface: verify recomputes the report from its stored inputs; an edited target is detected; a cancelled enumeration refuses inverse.cancelled." },
   { id = "decision.finite_action_inverse.cancel_every_action.budget", role = "budget", intent = "A token tripped after k actions (k = 0 .. actions - 1) stops the enumeration with inverse.cancelled and no classification for every k, and the exact budget classifies every action." },
 ]
-inference_outputs = [{ id = "decision.finite_action_inverse.classification", fields = ["InverseOutcomeReport.outcomes", "InverseOutcomeReport.feasible", "InverseOutcomeReport.enumerated"], method = "Exact enumeration: each action is feasible iff its forward mean m(a) meets the threshold within tolerance after constraints, budget and support.", owner = "antecedent", operation_or_object = "antecedent::classify_inverse_outcome", public_producers = ["antecedent.classify_inverse_outcome", "antecedent.inverse.inverse_outcome"], closed_producers = [], independent_consumers = [], method_source = "crates/antecedent/src/analysis/inverse_outcome.rs", truth_design = "Known structural law E[Y | do(a)] = 1 + 2a on the grid {0, 0.5, 1, 1.5, 2}; feasibility against the analytic inverse a >= 1 (at least 3) and a <= 1 (at most 3).", truth_fixtures = ["crates/antecedent/src/analysis/inverse_outcome.rs::forward_inverse_round_trip_matches_the_analytic_inverse"], nominal_level = "none; a decision relative to the enumerated set", acceptance_threshold = "Every action's status equals the analytic inverse and the boundary action is within tolerance.", boundary = "Relative to the enumerated action set and the forward route's assumptions; a mean threshold is not a chance or quantile constraint.", allocated_coverage_records = [], inherited_coverage_records = [] }]
+inference_outputs = [{ id = "decision.finite_action_inverse.classification", fields = ["InverseOutcomeReport.outcomes", "InverseOutcomeReport.feasible", "InverseOutcomeReport.enumerated"], method = "Exact enumeration: each action is feasible iff its forward mean m(a) meets the threshold within tolerance after constraints, budget and support.", owner = "antecedent", operation_or_object = "antecedent::classify_inverse_outcome", public_producers = ["antecedent.classify_inverse_outcome", "antecedent.inverse.inverse_outcome", "antecedent.inverse.PreparedInverseOutcome.run"], closed_producers = [], independent_consumers = [], method_source = "crates/antecedent/src/analysis/inverse_outcome.rs", truth_design = "Known structural law E[Y | do(a)] = 1 + 2a on the grid {0, 0.5, 1, 1.5, 2}; feasibility against the analytic inverse a >= 1 (at least 3) and a <= 1 (at most 3).", truth_fixtures = ["crates/antecedent/src/analysis/inverse_outcome.rs::forward_inverse_round_trip_matches_the_analytic_inverse"], nominal_level = "none; a decision relative to the enumerated set", acceptance_threshold = "Every action's status equals the analytic inverse and the boundary action is within tolerance.", boundary = "Relative to the enumerated action set and the forward route's assumptions; a mean threshold is not a chance or quantile constraint.", allocated_coverage_records = [], inherited_coverage_records = [] }]
 
 
 [[record]]
@@ -23428,6 +23432,8 @@ routes = [
   { name = "antecedent.graph_imputation.compiled_point", stage = "evaluate", claim = "point_only" },
   { name = "antecedent.graph_imputation.decision", stage = "evaluate", reason_code = "decision_contract_unsatisfied", refusal_test = "crates/antecedent/src/analysis/execute/compile_decision.rs", refusal_assertion = "graph_imputation_candidate_refuses_decision_carriers" },
   { name = "antecedent.graph_imputation.compiled_interval", stage = "uncertainty", claim = "interval" },
+  { name = "antecedent.python.missing.prepare", stage = "prepare", claim = "none" },
+  { name = "antecedent.python.missing.PreparedGraphImputation.run", stage = "evaluate", claim = "point_only" },
   { name = "antecedent.python.missing.PreparedGraphImputation", stage = "evaluate", claim = "point_only" },
   { name = "antecedent.python.missing.CompiledGraphImputationResult.interval", stage = "uncertainty", claim = "interval" },
 ]

@@ -184,8 +184,7 @@ fn report_json(report: &InverseOutcomeReport) -> serde_json::Value {
     budget=None, tolerance=1e-9, cancel=None
 ))]
 #[allow(clippy::too_many_arguments)] // Mirrors the Python signature.
-fn classify_inverse_outcome_stage(
-    py: Python<'_>,
+fn prepare_inverse_outcome_stage(
     query_kind: &str,
     threshold: f64,
     direction: &str,
@@ -196,7 +195,7 @@ fn classify_inverse_outcome_stage(
     budget: Option<f64>,
     tolerance: f64,
     cancel: Option<crate::PyCancellationToken>,
-) -> PyResult<Py<PyAny>> {
+) -> PyResult<PreparedInverseOutcome> {
     let query = match query_kind {
         "target_mean" => InverseQuery::TargetMean {
             threshold,
@@ -236,14 +235,33 @@ fn classify_inverse_outcome_stage(
     let ctx = crate::py_execution_context_cancel(0, 1, cancel);
     let program = compile_inverse_outcome(query, forward, actions, budget, tolerance, &ctx)
         .map_err(crate::py_err)?;
-    let report = program.execute(&ctx).map_err(|error| match error {
-        TerminalError::Kernel(error) => inverse_error(error),
-        TerminalError::Refused(error) => crate::py_err(error),
-    })?;
-    to_py_json(py, &report_json(&report))
+    Ok(PreparedInverseOutcome { program })
+}
+
+#[pyclass(frozen, skip_from_py_object)]
+struct PreparedInverseOutcome {
+    program: antecedent::analysis::CompiledInverseOutcome,
+}
+
+#[pymethods]
+impl PreparedInverseOutcome {
+    #[pyo3(signature = (*, cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Py<PyAny>> {
+        let ctx = crate::py_execution_context_cancel(0, 1, cancel);
+        let report = self.program.execute(&ctx).map_err(|error| match error {
+            TerminalError::Kernel(error) => inverse_error(error),
+            TerminalError::Refused(error) => crate::py_err(error),
+        })?;
+        to_py_json(py, &report_json(&report))
+    }
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_function(wrap_pyfunction!(classify_inverse_outcome_stage, module)?)?;
+    module.add_class::<PreparedInverseOutcome>()?;
+    module.add_function(wrap_pyfunction!(prepare_inverse_outcome_stage, module)?)?;
     Ok(())
 }

@@ -14,10 +14,12 @@ from ._inverse import (
     InverseQuery,
     MissingEvidenceView,
     ObservationalScenarios,
+    PreparedInverseOutcome,
     SensitivityView,
     TargetMean,
     TargetQuantile,
     inverse_outcome,
+    prepare,
 )
 
 __all__ = [
@@ -31,5 +33,7 @@ __all__ = [
     "SensitivityView",
     "TargetMean",
     "TargetQuantile",
+    "PreparedInverseOutcome",
+    "prepare",
     "inverse_outcome",
 ]

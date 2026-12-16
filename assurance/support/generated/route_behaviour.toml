@@ -361,6 +361,8 @@ routes = [
   { route = "antecedent_design.plan_studies", stage = "identify", status = "supported", claim = "none" },
   { route = "antecedent_design.StudyPlanProposal.receive", stage = "prepare", status = "supported", claim = "none" },
   { route = "antecedent_design.StudyPlanArtifactWire.consume_with_limits", stage = "consume", status = "supported", claim = "none" },
+  { route = "antecedent.transport.advanced.prepare", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.transport.advanced.PreparedStudyPlan.run", stage = "identify", status = "supported", claim = "none" },
   { route = "antecedent.transport.advanced.plan_studies", stage = "identify", status = "supported", claim = "none" },
   { route = "antecedent.transport.advanced.StudyPlanStage.receive", stage = "prepare", status = "supported", claim = "none" },
   { route = "antecedent.transport.advanced.StudyPlanStage.export", stage = "representation", status = "supported", claim = "none" },
@@ -645,6 +647,8 @@ refusals = [
 ]
 routes = [
   { route = "antecedent.classify_inverse_outcome", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.inverse.prepare", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.inverse.PreparedInverseOutcome.run", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.inverse.inverse_outcome", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.inverse.InverseOutcomeReport.verify", stage = "consume", status = "supported", claim = "point_only" },
   { route = "antecedent.inverse.probability_target", stage = "evaluate", status = "closed", reason_code = "inverse_functional_unsupported", claim = "point_only" },
@@ -9865,6 +9869,8 @@ routes = [
   { route = "antecedent.graph_imputation.compiled_point", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.graph_imputation.decision", stage = "evaluate", status = "closed", reason_code = "decision_contract_unsatisfied", claim = "interval" },
   { route = "antecedent.graph_imputation.compiled_interval", stage = "uncertainty", status = "supported", claim = "interval" },
+  { route = "antecedent.python.missing.prepare", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.python.missing.PreparedGraphImputation.run", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.python.missing.PreparedGraphImputation", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.python.missing.CompiledGraphImputationResult.interval", stage = "uncertainty", status = "supported", claim = "interval" },
 ]

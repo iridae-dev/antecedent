@@ -7527,7 +7527,10 @@ def identify_structure_posterior(
 def sensitivity_confounder_value(
     artifact: SensitivityArtifact, prior_json: str
 ) -> tuple[str | None, str | None]: ...
-def classify_inverse_outcome_stage(
+class PreparedInverseOutcome:
+    def run(self, *, cancel: CancellationToken | None = None) -> dict[str, Any]: ...
+
+def prepare_inverse_outcome_stage(
     query_kind: str,
     threshold: float,
     direction: str,
@@ -7551,7 +7554,7 @@ def classify_inverse_outcome_stage(
     budget: float | None = None,
     tolerance: float = 1e-9,
     cancel: CancellationToken | None = None,
-) -> dict[str, Any]: ...
+) -> PreparedInverseOutcome: ...
 def matched_case_control_odds_ratio(
     stratum: list[str],
     case: list[float],

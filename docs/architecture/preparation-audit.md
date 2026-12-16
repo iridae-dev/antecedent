@@ -130,3 +130,12 @@ checks the source and publication gate and repeats imputation, scoring and
 estimation. Export requires execution. The separate
 `multiple_imputation_with_graph_selection` entry has a different scientific
 contract and is outside this binding.
+
+### Finite-action inverse outcomes
+
+`inverse.prepare(response, query=target, actions=actions)` binds the published
+forward grid and freezes the action declarations in Rust's
+`CompiledInverseOutcome`. Each `run()` enumerates the actions again. Unsupported
+functionals still refuse and cancellation remains live. `report.verify()`
+independently recompiles the stored inputs. Attached sensitivity and study
+options remain separate from the classification and identity.

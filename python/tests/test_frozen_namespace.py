@@ -344,6 +344,8 @@ _EXPECTED_STAGE_ALL = {
         "exact_randomization_test",
     },
     "discovery": {
+        "PreparedDiscovery",
+        "prepare",
         "BackgroundKnowledge",
         "BootstrapStability",
         "CiScreenedPosterior",
@@ -744,6 +746,8 @@ _EXPECTED_STAGE_ALL = {
         "result_lineage_fingerprint",
     },
     "validation": {
+        "PreparedSensitivity",
+        "prepare",
         "validator",
         "AssumptionRange",
         "LocalPriorSensitivity",
@@ -812,6 +816,8 @@ _EXPECTED_STAGE_ALL = {
         "retained_omitted_variable_bias_profile",
     },
     "transport.advanced": {
+        "PreparedStudyPlan",
+        "prepare",
         "AdjustedContrast",
         "AugmentedResponseGrid",
         "ClassicalTransportIdentification",

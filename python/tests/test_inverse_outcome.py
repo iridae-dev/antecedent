@@ -587,3 +587,49 @@ def test_verify_recomputes_the_report_and_detects_an_edited_one():
     )
     with pytest.raises(TypeError, match="unexpected keyword"):
         inverse_outcome(_forward(), query=TargetMean(3.0), actions=_actions(), cancel=cancel)
+
+
+def test_prepared_inverse_isolates_inputs_reports_and_rechecks_cancellation():
+    import json
+
+    from antecedent import inverse
+
+    actions = _actions()
+    forward = _forward()
+    views = {"assumption_range": {"minimum": 0.1, "maximum": 0.9}, "frontier": [0.2]}
+    expected = inverse_outcome(forward, query=TargetMean(3.0), actions=actions, sensitivity=views)
+    token = ant.state.CancellationToken()
+    prepared = inverse.prepare(
+        forward,
+        query=TargetMean(3.0),
+        actions=actions,
+        sensitivity=views,
+        execution=ant.Execution(cancel=token),
+    )
+    actions.clear()
+    views["frontier"].append(0.5)
+    first = prepared.run()
+    assert first.verify()
+    first.sensitivity.fields["frontier"].append(0.6)
+    first._call["threshold"] = 5.0
+    assert not first.verify()
+    second = prepared.run()
+    assert second.verify()
+    assert second.sensitivity.fields["frontier"] == [0.2]
+    assert json.dumps(second._payload, sort_keys=True) == json.dumps(
+        expected._payload, sort_keys=True
+    )
+    token.cancel()
+    _refused("transport_budget_cancel", reason_details.inverse.CANCELLED, prepared.run)
+
+
+def test_prepared_inverse_repeats_scientific_refusal_on_execution():
+    from antecedent import inverse
+
+    prepared = inverse.prepare(_forward(), query=ChanceConstraint(3.0, 0.9), actions=_actions())
+    for _ in range(2):
+        _refused(
+            "inverse_functional_unsupported",
+            reason_details.inverse.PROBABILITY_TARGET,
+            prepared.run,
+        )

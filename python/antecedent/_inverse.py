@@ -31,6 +31,7 @@ classification or the report identity.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from copy import deepcopy
 from dataclasses import dataclass, field
 from functools import partial
 from typing import Any, Literal
@@ -249,7 +250,7 @@ class InverseOutcomeReport:
         public classification fields and stored native payload. This does not
         authenticate edited inputs or certify the forward model.
         """
-        recomputed = _native.classify_inverse_outcome_stage(**self._call)
+        recomputed = _native.prepare_inverse_outcome_stage(**self._call).run()
         if recomputed != self._payload:
             return False
         expected_actions = tuple(_action_result(row) for row in recomputed["actions"])
@@ -486,6 +487,69 @@ def inverse_outcome(
     ``study_options`` (a study plan) and ``sensitivity`` (a sensitivity result)
     are attached as separate views and never change the classification.
     """
+    plan = _bind(
+        response,
+        query=query,
+        actions=actions,
+        budget=budget,
+        tolerance=tolerance,
+        execution=execution,
+    )
+    payload = plan._execute()
+    return plan._report(
+        payload,
+        None if study_options is None else _missing_evidence(study_options),
+        None if sensitivity is None else _sensitivity(sensitivity),
+    )
+
+
+def prepare(
+    response: CausalResponseView,
+    *,
+    query: InverseQuery,
+    actions: Sequence[Action],
+    budget: float | None = None,
+    tolerance: float = METHOD["inverse_outcome"]["tolerance"],
+    study_options: Any = None,
+    sensitivity: Mapping[str, Any] | None = None,
+    execution: Execution | None = None,
+) -> PreparedInverseOutcome:
+    """Bind the forward grid and action declarations without classifying actions."""
+    plan = _bind(
+        response,
+        query=query,
+        actions=actions,
+        budget=budget,
+        tolerance=tolerance,
+        execution=execution,
+    )
+    return PreparedInverseOutcome(
+        plan._program,
+        plan._execution,
+        {k: _freeze(v) for k, v in plan._call.items()},
+        plan._declared_horizons,
+        plan._selected_horizon,
+        None if study_options is None else deepcopy(_missing_evidence(study_options)),
+        None if sensitivity is None else deepcopy(_sensitivity(sensitivity)),
+    )
+
+
+def _freeze(value: Any) -> Any:
+    # Replay wires contain only scalar leaves and nested lists or tuples.
+    if isinstance(value, (tuple, list)):
+        return tuple(_freeze(item) for item in value)
+    return value
+
+
+def _bind(
+    response: CausalResponseView,
+    *,
+    query: InverseQuery,
+    actions: Sequence[Action],
+    budget: float | None = None,
+    tolerance: float = METHOD["inverse_outcome"]["tolerance"],
+    execution: Execution | None = None,
+) -> PreparedInverseOutcome:
     arguments = _query_arguments(query)
     if isinstance(actions, (str, bytes)) or not all(isinstance(a, Action) for a in actions):
         raise CausalTypeError("actions must be a sequence of Action values")
@@ -513,41 +577,77 @@ def inverse_outcome(
         "tolerance": float(tolerance),
     }
     execution = resolve_execution(execution)
-    payload = execution._call(
-        _native.classify_inverse_outcome_stage,
+    program = execution._call(
+        _native.prepare_inverse_outcome_stage,
         **call,
         **native_controls(execution, cancel="cancel"),
     )
-    return InverseOutcomeReport(
-        query=TargetMean(payload["query"]["threshold"], payload["query"]["direction"]),
-        tolerance=payload["tolerance"],
-        budget=payload["budget"],
-        outcome=payload["outcome"],
-        population=payload["population"],
-        forward_claim_id=payload["forward_claim_id"],
-        forward_program_id=payload["forward_program_id"],
-        forward_data_snapshot_id=payload["forward_data_snapshot_id"],
-        horizons=selected_horizon,
-        assumptions=tuple(payload["assumptions"]),
-        support_basis=payload["support_basis"],
-        interval=payload["interval"],
-        actions=tuple(_action_result(row) for row in payload["actions"]),
-        feasible=tuple(payload["feasible"]),
-        infeasible=tuple(payload["infeasible"]),
-        unsupported=tuple(payload["unsupported"]),
-        unevaluated=tuple(payload["unevaluated"]),
-        cheapest_feasible=tuple(payload["cheapest_feasible"]),
-        robustly_feasible=tuple(payload["robustly_feasible"]),
-        enumerated=payload["enumerated"],
-        inference_claim=payload["inference_claim"],
-        scope_note=payload["scope_note"],
-        identity=payload["identity"],
-        missing_evidence=None if study_options is None else _missing_evidence(study_options),
-        sensitivity=None if sensitivity is None else _sensitivity(sensitivity),
-        _call=call,
-        _payload=payload,
-        _declared_horizons=None if declared_horizons is None else tuple(declared_horizons),
+    return PreparedInverseOutcome(
+        program,
+        execution,
+        call,
+        None if declared_horizons is None else tuple(declared_horizons),
+        selected_horizon,
     )
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class PreparedInverseOutcome:
+    """A retained finite-action program. Every run repeats the checked enumeration."""
+
+    _program: _native.PreparedInverseOutcome
+    _execution: Execution
+    _call: Mapping[str, Any]
+    _declared_horizons: tuple[int, ...] | None
+    _selected_horizon: tuple[int, ...] | None
+    _missing: MissingEvidenceView | None = None
+    _sensitivity: SensitivityView | None = None
+
+    def _execute(self) -> dict[str, Any]:
+        return self._execution._call(
+            self._program.run, **native_controls(self._execution, cancel="cancel")
+        )
+
+    def run(self) -> InverseOutcomeReport:
+        """Classify every action and return a separately verifiable report."""
+        return self._report(self._execute(), deepcopy(self._missing), deepcopy(self._sensitivity))
+
+    def _report(
+        self,
+        payload: dict[str, Any],
+        missing: MissingEvidenceView | None,
+        sensitivity: SensitivityView | None,
+    ) -> InverseOutcomeReport:
+        return InverseOutcomeReport(
+            query=TargetMean(payload["query"]["threshold"], payload["query"]["direction"]),
+            tolerance=payload["tolerance"],
+            budget=payload["budget"],
+            outcome=payload["outcome"],
+            population=payload["population"],
+            forward_claim_id=payload["forward_claim_id"],
+            forward_program_id=payload["forward_program_id"],
+            forward_data_snapshot_id=payload["forward_data_snapshot_id"],
+            horizons=self._selected_horizon,
+            assumptions=tuple(payload["assumptions"]),
+            support_basis=payload["support_basis"],
+            interval=payload["interval"],
+            actions=tuple(_action_result(row) for row in payload["actions"]),
+            feasible=tuple(payload["feasible"]),
+            infeasible=tuple(payload["infeasible"]),
+            unsupported=tuple(payload["unsupported"]),
+            unevaluated=tuple(payload["unevaluated"]),
+            cheapest_feasible=tuple(payload["cheapest_feasible"]),
+            robustly_feasible=tuple(payload["robustly_feasible"]),
+            enumerated=payload["enumerated"],
+            inference_claim=payload["inference_claim"],
+            scope_note=payload["scope_note"],
+            identity=payload["identity"],
+            missing_evidence=missing,
+            sensitivity=sensitivity,
+            _call=dict(self._call),
+            _payload=payload,
+            _declared_horizons=self._declared_horizons,
+        )
 
 
 __all__ = [
@@ -561,5 +661,7 @@ __all__ = [
     "SensitivityView",
     "TargetMean",
     "TargetQuantile",
+    "PreparedInverseOutcome",
+    "prepare",
     "inverse_outcome",
 ]

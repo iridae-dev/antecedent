@@ -814,3 +814,19 @@ the program, also possible through the explicit constructor.
 | --- | ---: | ---: | ---: | ---: |
 | 12 | 452.1 | 113.1 | 4.00× | 4.03× |
 | 120 | 528.2 | 144.9 | 3.64× | 3.76× |
+
+### Inverse outcomes
+
+With `python/tests` on PYTHONPATH run
+`python benchmarks/performance/workflow_hotspots/python_inverse.py`.
+Medians in µs over nine preparations and 24 alternating pairs with seed 4
+and one thread. The published forward grid is outside both timings. Checked
+full sorted JSON payloads including identities and independently reran
+verification outside the timer. The `--signatures` digests also matched the
+prior binding for all three grids. Focused extension with cached dependencies.
+
+| Actions | Prepare | Fresh | Retained run | Fresh / run |
+| --- | ---: | ---: | ---: | ---: |
+| 5 | 30.9 | 77.8 | 57.1 | 1.36× |
+| 100 | 259.7 | 870.8 | 732.2 | 1.19× |
+| 1000 | 2478.2 | 9137.6 | 7940.4 | 1.15× |
