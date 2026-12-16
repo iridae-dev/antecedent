@@ -980,8 +980,8 @@ fn partial_correlation_batch_impl(
             });
         }
     }
-    // Queries of one batch usually repeat conditioning columns; a lone query gains
-    // nothing from the bookkeeping.
+    // A retained frame can already own all the products a lone query
+    // needs. Only build a fresh cache when several queries can share it.
     let mut shared = None;
     let corr: FlooredPearson =
         if mode.is_portable() { pearson_fused_floored } else { pearson_floored };
@@ -1004,7 +1004,7 @@ fn partial_correlation_batch_impl(
             continue;
         }
         // Unconditioned batches never use the conditioning pool or its pair tables.
-        if q.z_len > 0 && rows >= 3 && queries.len() > 1 {
+        if q.z_len > 0 && rows >= 3 && (frame.is_some() || queries.len() > 1) {
             let design =
                 shared.get_or_insert_with(|| SharedDesign::new(rows, columns.len(), frame));
             if let Served::Answer(r) = design.query(columns, q, z_flat, workspace, corr) {

@@ -37,3 +37,8 @@ Wall microseconds, median over seven alternating pairs on this Mac unless noted.
 | frame-z3 | 2054 | 1925 | 1.07× |
 | frame-z6 | 2703 | 2225 | 1.21× |
 | frame-z12 | 4234 | 3271 | 1.29× |
+| **6. use retained frame products for single conditioned queries** | | | |
+| retained-z1 | 1924 | 695 | 2.77× |
+| retained-z3 | 3366 | 779 | 4.32× |
+| retained-z6 | 5256 | 995 | 5.28× |
+| retained-z12 | 11596 | 1539 | 7.53× |

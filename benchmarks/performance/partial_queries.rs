@@ -13,6 +13,7 @@ fn main() {
         ("distinct", 2000, 96),
         ("frame", 2000, 96),
         ("single", 4096, 1),
+        ("retained", 4096, 1),
         ("odd", 509, 23),
         ("extreme", 257, 24),
     ] {
@@ -72,7 +73,7 @@ fn main() {
             let mut out = vec![None; batch];
             for mode in [ParCorrMode::Native, ParCorrMode::Portable] {
                 let mut work = |out: &mut [Option<f64>]| {
-                    if name == "frame" {
+                    if matches!(name, "frame" | "retained") {
                         frame.batch(black_box(&queries), &z, out, &mut ws, mode)
                     } else {
                         partial_correlation_batch(
