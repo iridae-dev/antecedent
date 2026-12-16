@@ -5661,8 +5661,9 @@ python = "antecedent.decision.Contract.prepare_evaluation"
 [[entry]]
 rust = "antecedent::analysis::transport_identification::compile_transport_identification"
 kind = "fn"
-status = "missing"
-reason = "A compiled-program entry with no Python entry of its own yet; it computes nothing outside the compiler, and the program family it compiles is reached from Python only through the entries bound to that family."
+status = "bound"
+python = "native:python/src/transport_exact_api.rs"
+reason = "CatalogSearch retains a compiled identification program for inspect_catalog. CatalogBinding is internal to exact, grid and statistical evaluation."
 
 [[entry]]
 rust = "antecedent::analysis::transported_cohort::transport_cohort_effect"

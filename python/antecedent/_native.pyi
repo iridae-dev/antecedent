@@ -6124,6 +6124,14 @@ def method_defaults() -> dict[str, dict[str, Any]]:
 def identification_status_names() -> list[str]:
     """Every native identification status string, exhaustively (the verdict table's key set)."""
 
+class PreparedCatalogSearch:
+    def run(
+        self,
+        *,
+        memory_bytes: int | None = None,
+        cancel: CancellationToken | None = None,
+    ) -> str: ...
+
 class ClassicalTransportStage:
     def export(self) -> bytes: ...
     def certificate_json(self) -> str: ...
@@ -6174,6 +6182,15 @@ class ClassicalTransportStage:
         memory_bytes: int | None = None,
         cancel: CancellationToken | None = None,
     ) -> str: ...
+    def prepare_catalog_search(
+        self,
+        catalog: Any,
+        *,
+        max_steps: int | None = None,
+        max_depth: int | None = None,
+        memory_bytes: int | None = None,
+        cancel: CancellationToken | None = None,
+    ) -> PreparedCatalogSearch: ...
 
 def identify_classical_transport_stage(
     graph: Admg,

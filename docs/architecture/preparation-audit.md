@@ -373,3 +373,15 @@ compiler and preserves the refusal for marginal-only standing. These
 mappings describe existing behavior and introduce no timing change.
 The facade check now reports 861 bound, 325 internal, 49 missing and
 nine unverified entries. These counts include non-operational symbols.
+
+### Catalog inspection
+
+With `from antecedent.transport import advanced as transport`, call
+`transport.prepare(transport.inspect_catalog, proof, catalog)`. The native
+plan retains the checked derivation, diagram, regimes and search limits in
+`compile_transport_identification(CatalogSearch { ... }, ctx)`.
+Each `run(execution=...)` calls `identify` under the support gate and
+returns an independent report. Proposed experiments remain unavailable.
+Change the catalog, proof or search bounds by preparing again. This covers
+the catalog search request only. The binding request remains internal to
+evaluation. The facade inventory now lists 862 bound and 48 missing entries.

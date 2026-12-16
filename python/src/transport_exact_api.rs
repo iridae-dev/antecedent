@@ -92,6 +92,102 @@ fn identification_error(
     }
 }
 
+use antecedent::analysis::transport_identification::{
+    CompiledTransportIdentification, TransportIdentificationOutcome as CatalogOutcome,
+    TransportIdentificationRequest as CatalogRequest, compile_transport_identification,
+};
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedCatalogSearch {
+    program: CompiledTransportIdentification,
+}
+
+fn prepare_catalog_search(
+    derivation: antecedent::identify::ClassicalTransportDerivation,
+    diagram: SelectionDiagram,
+    catalog: antecedent::query::EvidenceCatalog,
+    limits: SidLimits,
+    ctx: &ExecutionContext,
+) -> PyResult<PreparedCatalogSearch> {
+    let program = compile_transport_identification(
+        CatalogRequest::CatalogSearch {
+            derivation: Box::new(derivation),
+            diagram,
+            catalog,
+            limits,
+        },
+        ctx,
+    )
+    .map_err(identification_error)?;
+    Ok(PreparedCatalogSearch { program })
+}
+
+impl PreparedCatalogSearch {
+    fn search(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> PyResult<antecedent::identify::CatalogTransportResult> {
+        match self.program.identify(ctx).map_err(identification_error)? {
+            CatalogOutcome::CatalogSearch(result) => Ok(result),
+            _ => Err(error("compiled catalog search returned another outcome")),
+        }
+    }
+
+    fn inspect(&self, ctx: &ExecutionContext) -> PyResult<String> {
+        let result = self.search(ctx)?;
+        let CatalogRequest::CatalogSearch { catalog, .. } = self.program.request() else {
+            return Err(error("expected a compiled catalog search"));
+        };
+        let future: Vec<_> = catalog
+            .regimes
+            .iter()
+            .filter(|r| !r.evidence_kind.can_satisfy_factor())
+            .map(|r| r.label.as_deref().unwrap_or("unlabelled"))
+            .collect();
+        let status = result.identification_status().as_str();
+        let mut value = match result {
+            antecedent::identify::CatalogTransportResult::Identified(bound) => {
+                serde_json::json!({
+                    "outcome":"identified", "searched":bound.searched_alternatives().iter().map(AsRef::as_ref).collect::<Vec<_>>(),
+                    "missing_factors":[],"future_experiments":future,"exhausted":false,"finite_catalog_complete":false})
+            }
+            antecedent::identify::CatalogTransportResult::MissingEvidence {
+                searched,
+                obligations,
+            } => serde_json::json!({
+                    "outcome":"missing_evidence", "searched":searched.iter().map(AsRef::as_ref).collect::<Vec<_>>(),
+                    "missing_factors":obligations.iter().map(AsRef::as_ref).collect::<Vec<_>>(),"future_experiments":future,
+                    "exhausted":!obligations.iter().any(|note|note.contains("capped")),"finite_catalog_complete":false}),
+            antecedent::identify::CatalogTransportResult::NotCertified {
+                searched,
+                obligations,
+            } => serde_json::json!({
+                    "outcome":antecedent::query::TransportOutcomeKind::NotCertified.as_str(), "searched":searched.iter().map(AsRef::as_ref).collect::<Vec<_>>(),
+                    "missing_factors":obligations.iter().map(AsRef::as_ref).collect::<Vec<_>>(),"future_experiments":future,
+                    "exhausted":!obligations.iter().any(|note|note.contains("capped")),"finite_catalog_complete":false}),
+        };
+        value["identification_status"] = status.into();
+        Ok(value.to_string())
+    }
+}
+
+#[pymethods]
+impl PreparedCatalogSearch {
+    #[pyo3(signature=(*,memory_bytes=None,cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<String> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+        crate::detach_catch(py, move || {
+            let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
+            self.inspect(&ctx)
+        })
+    }
+}
+
 /// Search the catalog for the alternatives of a derivation through its compiled route.
 pub(crate) fn search_catalog_compiled(
     proof: &antecedent::identify::ClassicalTransportDerivation,
@@ -100,24 +196,8 @@ pub(crate) fn search_catalog_compiled(
     limits: SidLimits,
     ctx: &ExecutionContext,
 ) -> PyResult<antecedent::identify::CatalogTransportResult> {
-    use antecedent::analysis::transport_identification::{
-        TransportIdentificationOutcome as O, TransportIdentificationRequest as R,
-        compile_transport_identification,
-    };
-    let program = compile_transport_identification(
-        R::CatalogSearch {
-            derivation: Box::new(proof.clone()),
-            diagram: diagram.clone(),
-            catalog: catalog.clone(),
-            limits,
-        },
-        ctx,
-    )
-    .map_err(identification_error)?;
-    match program.identify(ctx).map_err(identification_error)? {
-        O::CatalogSearch(result) => Ok(result),
-        _ => Err(error("compiled catalog search returned another outcome")),
-    }
+    prepare_catalog_search(proof.clone(), diagram.clone(), catalog.clone(), limits, ctx)?
+        .search(ctx)
 }
 
 /// Bind a derivation to the catalog through its compiled route, falling back to the compiled
@@ -286,43 +366,44 @@ impl ClassicalTransportStage {
         let catalog = parse_catalog(catalog, &self.graph)?;
         crate::detach_catch(py, move || {
             let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
-            let result = search_catalog_compiled(
-                &proof,
-                &diagram,
-                &catalog,
+            prepare_catalog_search(
+                *proof,
+                diagram,
+                catalog,
                 SidLimits { steps: max_steps, depth: max_depth },
                 &ctx,
-            )?;
-            let future: Vec<_> = catalog
-                .regimes
-                .iter()
-                .filter(|r| !r.evidence_kind.can_satisfy_factor())
-                .map(|r| r.label.as_deref().unwrap_or("unlabelled"))
-                .collect();
-            let status = result.identification_status().as_str();
-            let mut value = match result {
-                antecedent::identify::CatalogTransportResult::Identified(bound) => {
-                    serde_json::json!({
-                    "outcome":"identified", "searched":bound.searched_alternatives().iter().map(AsRef::as_ref).collect::<Vec<_>>(),
-                    "missing_factors":[],"future_experiments":future,"exhausted":false,"finite_catalog_complete":false})
-                }
-                antecedent::identify::CatalogTransportResult::MissingEvidence {
-                    searched,
-                    obligations,
-                } => serde_json::json!({
-                    "outcome":"missing_evidence", "searched":searched.iter().map(AsRef::as_ref).collect::<Vec<_>>(),
-                    "missing_factors":obligations.iter().map(AsRef::as_ref).collect::<Vec<_>>(),"future_experiments":future,
-                    "exhausted":!obligations.iter().any(|note|note.contains("capped")),"finite_catalog_complete":false}),
-                antecedent::identify::CatalogTransportResult::NotCertified {
-                    searched,
-                    obligations,
-                } => serde_json::json!({
-                    "outcome":antecedent::query::TransportOutcomeKind::NotCertified.as_str(), "searched":searched.iter().map(AsRef::as_ref).collect::<Vec<_>>(),
-                    "missing_factors":obligations.iter().map(AsRef::as_ref).collect::<Vec<_>>(),"future_experiments":future,
-                    "exhausted":!obligations.iter().any(|note|note.contains("capped")),"finite_catalog_complete":false}),
-            };
-            value["identification_status"] = status.into();
-            Ok(value.to_string())
+            )?
+            .inspect(&ctx)
+        })
+    }
+    #[pyo3(signature=(catalog,*,max_steps=None,max_depth=None,memory_bytes=None,cancel=None))]
+    fn prepare_catalog_search(
+        &self,
+        py: Python<'_>,
+        catalog: &Bound<'_, PyAny>,
+        max_steps: Option<crate::bridge::Limit<usize>>,
+        max_depth: Option<crate::bridge::Limit<usize>>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<PreparedCatalogSearch> {
+        let max_depth = crate::bridge::default_depth(max_depth);
+        let max_steps = crate::bridge::default_steps(max_steps);
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+        let ClassicalTransportResult::Identified(proof) = &self.result else {
+            return Err(error("catalog search requires an identified theorem query"));
+        };
+        let proof = proof.clone();
+        let diagram = self.diagram.clone();
+        let catalog = parse_catalog(catalog, &self.graph)?;
+        crate::detach_catch(py, move || {
+            let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
+            prepare_catalog_search(
+                *proof,
+                diagram,
+                catalog,
+                SidLimits { steps: max_steps, depth: max_depth },
+                &ctx,
+            )
         })
     }
     #[pyo3(signature = (catalog, laws, assignments, *, max_operations=None, max_depth=None, max_support_rows=None, max_steps=None, memory_bytes=None))]
@@ -629,6 +710,7 @@ fn transport_identification_statuses() -> (Vec<&'static str>, Vec<(&'static str,
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(transport_identification_statuses, m)?)?;
     m.add_class::<ClassicalTransportStage>()?;
+    m.add_class::<PreparedCatalogSearch>()?;
     m.add_function(wrap_pyfunction!(consume_transport_certificate, m)?)?;
     m.add_function(wrap_pyfunction!(identify_meta_transport_stage, m)?)?;
     m.add_class::<PreparedExactStage>()?;

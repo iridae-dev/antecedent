@@ -883,3 +883,55 @@ def test_raising_regime_property_propagates():
     armed.append(True)
     with pytest.raises(RuntimeError, match="selected_on failed"):
         transport.evaluate_exact(identified, catalog, data, at={"x": 1.0})
+
+
+def test_prepared_catalog_rechecks_execution_and_returns_independent_reports():
+    from antecedent.state import CancellationToken
+
+    proof, catalog, _ = fixture()
+    expected = transport.inspect_catalog(proof, catalog)
+    token = CancellationToken()
+    policy = _ant_api.Execution(cancel=token)
+    plan = transport.prepare(transport.inspect_catalog, proof, catalog, execution=policy)
+    first = plan.run()
+    assert first == expected
+    first["searched"].clear()
+    token.cancel()
+    with pytest.raises(CausalCancelledError, match="transport.cancelled"):
+        plan.run()
+    assert plan.run(execution=_ant_api.Execution()) == expected
+    with pytest.raises(CausalCancelledError, match="transport.cancelled"):
+        plan.run()
+    with pytest.raises(TypeError, match="Execution"):
+        plan.run(execution=False)
+
+
+def test_prepared_catalog_defers_search_and_keeps_proposals_unavailable():
+    proof, _, _ = fixture()
+    proposals = [
+        transport.EvidenceRegime(
+            f"future-{i}",
+            "source",
+            kind="experimental",
+            interventions=["x"],
+            measured=["y"],
+            evidence_kind="proposed",
+        )
+        for i in range(16)
+    ]
+    catalog = transport.EvidenceCatalog(regimes=proposals)
+    plan = transport.prepare(transport.inspect_catalog, identification=proof, catalog=catalog)
+    limited = transport.prepare(transport.inspect_catalog, proof, catalog, max_steps=1)
+    expected = transport.inspect_catalog(proof, catalog)
+    assert expected["outcome"] == "missing_evidence"
+    assert expected["future_experiments"] == sorted(r.id for r in proposals)
+    assert expected["missing_factors"]
+    assert not expected["finite_catalog_complete"]
+    with pytest.raises(CausalResourceError, match="transport.identification_budget"):
+        transport.inspect_catalog(proof, catalog, max_steps=1)
+    proposals.clear()
+    del proof, catalog
+    for _ in range(2):
+        with pytest.raises(CausalResourceError, match="transport.identification_budget"):
+            limited.run()
+        assert plan.run() == expected

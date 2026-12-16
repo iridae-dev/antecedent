@@ -1187,3 +1187,25 @@ versus 133.1 and 147.8 µs now. The change binds the reviewed identity.
 There is no demonstrated speedup over the former retained path.
 The combined focused suite passed 479 tests with one measurement test
 deselected, including explicit measures and structural sources.
+
+### Classical transport catalog inspection
+
+`workflow_hotspots/python_catalog_inspection.py` times a checked two-node
+derivation and varies available and proposed regimes. Median µs across
+three paired processes per build, each taking medians of 101 calls and
+51 preparations. The previous binding used `--baseline` and the same
+cached release dependencies. A separate native binding was compiling
+during timing. Absolute latency varied considerably under load.
+
+| Proposed | Target observed | Steps | Previous fresh | Fresh | Prepare | Run | Fresh / run |
+| ---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | Yes | 100000 | 220.7 | 199.3 | 165.0 | 107.5 | 1.85× |
+| 16 | No | 100000 | 754.4 | 752.1 | 759.6 | 151.5 | 4.96× |
+| 64 | Yes | 100000 | 2206.5 | 1583.7 | 1376.0 | 174.4 | 9.08× |
+| 16 | No | 1 | 747.9 | 734.2 | 627.3 | 174.0 | 4.22× |
+
+The last row measures a budget refusal. All four SHA-256 signatures of
+sorted JSON reports or the exception class and message matched across
+builds. Every run repeats the search. Tests cover a cancelled policy,
+retry, independent report contents and the original evidence ordering.
+The transport and public API suites passed 607 tests with six deselected.

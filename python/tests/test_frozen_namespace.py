@@ -826,6 +826,7 @@ _EXPECTED_STAGE_ALL = {
         "retained_omitted_variable_bias_profile",
     },
     "transport.advanced": {
+        "PreparedCatalogInspection",
         "PreparedStudyPlan",
         "prepare",
         "AdjustedContrast",

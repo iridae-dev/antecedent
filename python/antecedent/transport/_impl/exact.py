@@ -22,6 +22,7 @@ from .._evaluation import TransportEvaluation, require_evaluation
 from .._status import identification_status as _canonical_status
 
 if TYPE_CHECKING:
+    from ..._native import PreparedCatalogSearch
     from ...estimation import _PreparedEngine
 
 
@@ -475,6 +476,45 @@ class ExactTransportQuery:
     def __post_init__(self) -> None:
         require_evaluation(self.evaluation)
         coerce_fields(self, at=MappingProxyType(dict(self.at)))
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedCatalogInspection:
+    """A fixed proof, evidence catalog and bounds for repeated searches."""
+
+    _program: PreparedCatalogSearch
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> dict[str, Any]:
+        """Search again under the supplied execution policy or the original one."""
+        import json
+
+        from .._controls import resolve
+
+        policy = self._execution if execution is None else resolve(execution)
+        return dict(json.loads(policy._call(self._program.run)))
+
+
+def prepare_catalog_inspection(
+    identification: ClassicalTransportIdentification,
+    catalog: EvidenceCatalog,
+    *,
+    max_steps: int = 100_000,
+    max_depth: int = 256,
+    execution: Execution | None = None,
+) -> PreparedCatalogInspection:
+    """Bind the proof and declared regimes without searching for alternatives."""
+    from ..._study_lifecycle import replay_declaration
+    from .._controls import resolve
+
+    policy = resolve(execution)
+    program = policy._call(
+        identification._native.prepare_catalog_search,
+        replay_declaration(catalog),
+        max_steps=max_steps,
+        max_depth=max_depth,
+    )
+    return PreparedCatalogInspection(program, policy)
 
 
 def inspect_catalog(

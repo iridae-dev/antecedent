@@ -7,6 +7,10 @@ and stage verbs live here; they are not re-exported from
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import Any
+
+from ..errors import CausalTypeError
 from ._admg_conditional import (
     ConditionalTransportQuery,
     consume_admg_conditional_obstruction_artifact,
@@ -128,6 +132,8 @@ from ._impl import (
     replay_z_transport_proposal,
     restore_lowered_program,
 )
+from ._impl.exact import PreparedCatalogInspection
+from ._impl.exact import prepare_catalog_inspection as _prepare_catalog_inspection
 from ._joint_cells_learners import JointCellsLearnersEstimate, analyze_joint_cells
 from ._joint_interval_artifact import (
     JointSensitivityIntervalArtifact,
@@ -217,8 +223,10 @@ from ._study_planning import (
     PreparedStudyPlan,
     StudyCandidate,
     plan_studies,
-    prepare,
     replay_study_plan,
+)
+from ._study_planning import (
+    prepare as _prepare_study_plan,
 )
 from ._temporal import (
     TemporalSequenceSpec,
@@ -399,6 +407,7 @@ __all__ = [
     "identify_observation_recovery",
     "identify_multi_source_z_transport",
     "identify_z_transport",
+    "PreparedCatalogInspection",
     "PreparedStudyPlan",
     "prepare",
     "plan_studies",
@@ -462,3 +471,14 @@ from ._joint_posterior import (
     JointTransportTarget,
     consume_joint_transport_posterior,
 )
+
+
+def prepare(
+    operation: Callable[..., Any], /, *args: Any, **kwargs: Any
+) -> PreparedStudyPlan | PreparedCatalogInspection:
+    """Bind a study plan or catalog inspection before running its search."""
+    if operation is inspect_catalog:
+        return _prepare_catalog_inspection(*args, **kwargs)
+    if operation is plan_studies:
+        return _prepare_study_plan(operation, *args, **kwargs)
+    raise CausalTypeError("expected plan_studies or inspect_catalog")
