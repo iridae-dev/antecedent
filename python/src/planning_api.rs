@@ -406,6 +406,66 @@ fn plan_experiment_py(
     Ok(encode(&executed).to_string())
 }
 
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedExperiment {
+    plan: antecedent::analysis::planning::PlanningPlan,
+    request: PlanningRequest,
+    workers: u32,
+    available: u64,
+}
+
+#[pyfunction]
+fn prepare_experiment_py(
+    py: Python<'_>,
+    request_json: &str,
+    threads: u32,
+    cancel: Option<PyCancellationToken>,
+) -> PyResult<PreparedExperiment> {
+    let request = request(request_json)?;
+    let seed = request.simulation.map_or(0, |spec| spec.seed);
+    let ctx = crate::py_execution_context_cancel(seed, threads.max(1), cancel);
+    detach_catch(py, move || {
+        let workers = ctx.parallelism.max_threads.get();
+        let available = ctx.admission().available().bytes();
+        let plan = compile_planning(&request, &ctx).map_err(py_err)?;
+        Ok(PreparedExperiment { plan, request, workers, available })
+    })
+}
+
+#[pymethods]
+impl PreparedExperiment {
+    #[getter]
+    fn program_identity(&self) -> String {
+        self.plan.identity().to_hex()
+    }
+
+    fn run(
+        &self,
+        py: Python<'_>,
+        threads: u32,
+        cancel: Option<PyCancellationToken>,
+    ) -> PyResult<String> {
+        let seed = self.request.simulation.map_or(0, |spec| spec.seed);
+        let ctx = crate::py_execution_context_cancel(seed, threads.max(1), cancel);
+        let executed = detach_catch(py, || {
+            // The simulation scratch quote depends on both the pool and worker count.
+            let rebound;
+            let plan = if ctx.cancellation.is_cancelled()
+                || (self.request.simulation.is_some()
+                    && (ctx.parallelism.max_threads.get() != self.workers
+                        || ctx.admission().available().bytes() != self.available))
+            {
+                rebound = compile_planning(&self.request, &ctx).map_err(py_err)?;
+                &rebound
+            } else {
+                &self.plan
+            };
+            plan.execute(&ctx).map_err(py_err)
+        })?;
+        Ok(encode(&executed).to_string())
+    }
+}
+
 /// Identity of the lowered program a planning request compiles to.
 #[pyfunction]
 fn planning_program_identity_py(request_json: &str) -> PyResult<String> {
@@ -426,6 +486,8 @@ fn planning_unit_support_py(request_json: &str) -> PyResult<String> {
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PreparedExperiment>()?;
+    module.add_function(wrap_pyfunction!(prepare_experiment_py, module)?)?;
     module.add_function(wrap_pyfunction!(plan_experiment_py, module)?)?;
     module.add_function(wrap_pyfunction!(planning_program_identity_py, module)?)?;
     module.add_function(wrap_pyfunction!(planning_unit_support_py, module)?)?;

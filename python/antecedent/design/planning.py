@@ -45,7 +45,7 @@ from typing import Any, Literal
 from .. import _native
 from .._deprecation import fields_deprecated
 from ..errors import CausalTypeError, CausalValueError
-from ..execution import Execution, native_controls
+from ..execution import Execution, native_controls, resolve_execution
 from ..measurement import Measurement, measurement_of
 from .plans import Experiment, Sampling
 
@@ -69,6 +69,8 @@ __all__ = [
     "NormalPrior",
     "OutcomeAdaptive",
     "PlanningResult",
+    "PreparedExperiment",
+    "prepare",
     "PosteriorPrecision",
     "PosteriorSuccess",
     "Power",
@@ -851,6 +853,44 @@ def _request(
     )
 
 
+def prepare(
+    design: Design,
+    assumptions: Assumptions,
+    criterion: Criterion,
+    goal: Goal,
+    *,
+    simulation: Simulation | None = None,
+    execution: Execution | None = None,
+) -> PreparedExperiment:
+    """Compile the experiment and admit its simulation before solving it."""
+    request = _request(design, assumptions, criterion, goal, simulation)
+    policy = resolve_execution(execution)
+    controls = native_controls(policy, threads="threads", cancel="cancel")
+    threads = 1 if controls["threads"] is None else controls["threads"]
+    plan = policy._call(_native.prepare_experiment_py, request, threads, controls["cancel"])
+    return PreparedExperiment(plan, policy)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedExperiment:
+    """Fixed assumptions and simulation seed with a reusable experiment plan."""
+
+    _plan: _native.PreparedExperiment
+    _execution: Execution
+
+    @property
+    def program_identity(self) -> str:
+        """Identity of the initially admitted program."""
+        return self._plan.program_identity
+
+    def run(self, *, execution: Execution | None = None) -> PlanningResult:
+        """Solve analytically and rerun any declared simulation under the current policy."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        controls = native_controls(policy, threads="threads", cancel="cancel")
+        threads = 1 if controls["threads"] is None else controls["threads"]
+        return _result(json.loads(policy._call(self._plan.run, threads, controls["cancel"])))
+
+
 def plan_experiment(
     design: Design,
     assumptions: Assumptions,
@@ -936,6 +976,26 @@ def minimum_detectable_effect(
         simulation=simulation,
         execution=execution,
     )
+
+
+def _prepare_goal(operation: Any, /, *args: Any, **kwargs: Any) -> PreparedExperiment:
+    """Bind convenience arguments with the defaults of the public operation."""
+    from inspect import signature
+
+    bound = signature(operation).bind(*args, **kwargs)
+    bound.apply_defaults()
+    values = bound.arguments
+    goal: Goal
+    if operation is sample_size:
+        goal = SampleSize(values.pop("max_units"))
+    elif operation is operating_characteristics:
+        goal = Evaluate(values.pop("units"))
+    else:
+        goal = MinimumDetectableEffect(values.pop("units"))
+        values["criterion"] = Power(values.pop("power"))
+    if values["criterion"] is None:
+        values["criterion"] = Power()
+    return prepare(goal=goal, **values)
 
 
 def planning_program_identity(

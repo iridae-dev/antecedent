@@ -1829,7 +1829,7 @@ python = "native:python/src/selective_discovery_api.rs"
 rust = "antecedent::analysis::planning::compile_planning"
 kind = "fn"
 status = "bound"
-python = "antecedent.design.planning.planning_program_identity"
+python = "antecedent.design.planning.prepare"
 reason = "compiles the request to its lowered program; tested in python/tests/test_experiment_planning.py"
 
 [[entry]]

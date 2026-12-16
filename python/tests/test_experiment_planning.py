@@ -213,3 +213,47 @@ def test_program_identity_tracks_every_assumption() -> None:
             planning.Complete(), assumptions, planning.Power(), planning.SampleSize()
         )
         assert other != base
+
+
+def test_retained_experiment_rechecks_policy_and_preserves_simulation_stream():
+    import json
+    from dataclasses import asdict
+
+    from antecedent import ResourceLimits
+    from antecedent.state import CancellationToken
+
+    args = (planning.Complete(), _continuous(effect=0.3), planning.Power(), planning.Evaluate(200))
+    sim = planning.Simulation(replicates=64, seed=5)
+    program = design.prepare(design.plan_experiment, *args, simulation=sim)
+    assert program.program_identity == planning.planning_program_identity(*args, simulation=sim)
+    token = CancellationToken()
+    token.cancel()
+    for policy in (Execution(cancel=token), Execution(limits=ResourceLimits(memory_bytes=1))):
+        with pytest.raises(CausalError) as original:
+            design.plan_experiment(*args, simulation=sim, execution=policy)
+        with pytest.raises(type(original.value)) as refused:
+            program.run(execution=policy)
+        assert str(refused.value) == str(original.value)
+    for workers in (1, 4, 1):
+        execution = Execution(threads=workers, seed=999)
+        expected = design.plan_experiment(*args, simulation=sim, execution=execution)
+        actual = program.run(execution=execution)
+        assert json.dumps(asdict(actual), sort_keys=True, allow_nan=False) == json.dumps(
+            asdict(expected), sort_keys=True, allow_nan=False
+        )
+
+
+@pytest.mark.parametrize(
+    "operation,args",
+    [
+        (planning.sample_size, (_continuous(effect=0.3),)),
+        (planning.operating_characteristics, (_continuous(effect=0.3), 200)),
+        (planning.minimum_detectable_effect, (_continuous(), 200, 0.9)),
+    ],
+)
+def test_retained_planning_shortcuts(operation, args):
+    full_args = (planning.Complete(), *args)
+    expected = operation(*full_args)
+    plan = design.prepare(operation, *full_args)
+    assert plan.run() == expected
+    assert plan.run() == expected

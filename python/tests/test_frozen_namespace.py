@@ -234,6 +234,7 @@ _EXPECTED_STAGE_ALL = {
         "prepare_evidence_plan",
         "prepare_study_ranking",
         "PreparedStudyRanking",
+        "PreparedExperiment",
         "prepare_ranking",
         "PreparedEvidencePlan",
         "PreparedDesignRanking",

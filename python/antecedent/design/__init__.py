@@ -108,7 +108,7 @@ from .objectives import (
     MeasurementColumn,
     ModelDistinction,
 )
-from .planning import PlanningResult, plan_experiment
+from .planning import PlanningResult, PreparedExperiment, plan_experiment
 from .planning import planning_unit_support as planning_unit_support
 from .plans import (
     DesignPlan,
@@ -171,14 +171,34 @@ def prepare(
 ) -> PreparedStudyRanking: ...
 
 
+@_overload
+def prepare(
+    operation: _Callable[_P, PlanningResult], /, *args: _P.args, **kwargs: _P.kwargs
+) -> PreparedExperiment: ...
+
+
 def prepare(
     operation: _Callable[..., object], /, *args: _Any, **kwargs: _Any
-) -> PreparedEvidencePlan | PreparedDesignRanking | PreparedStructurePrior | PreparedStudyRanking:
+) -> (
+    PreparedEvidencePlan
+    | PreparedDesignRanking
+    | PreparedStructurePrior
+    | PreparedStudyRanking
+    | PreparedExperiment
+):
     """Bind a design question before scoring, identifying graphs or searching routes.
 
     Use the original operation and its arguments, for example
     ``design.prepare(design.rank_designs, candidates, prior=prior).run()``.
     """
+    if operation is plan_experiment:
+        return planning.prepare(*args, **kwargs)
+    if (
+        operation is planning.sample_size
+        or operation is planning.operating_characteristics
+        or operation is planning.minimum_detectable_effect
+    ):
+        return planning._prepare_goal(operation, *args, **kwargs)
     if operation is evidence_plan:
         return prepare_evidence_plan(*args, **kwargs)
     if operation is rank_studies:
@@ -188,7 +208,7 @@ def prepare(
     if operation == StructurePrior.from_graphs:
         return StructurePrior.prepare(*args, **kwargs)
     raise _CausalTypeError(
-        "expected design.rank_designs, design.rank_studies, design.evidence_plan or StructurePrior.from_graphs"
+        "expected design.rank_designs, design.rank_studies, design.evidence_plan, StructurePrior.from_graphs or an experiment planning operation"
     )
 
 
@@ -288,5 +308,6 @@ __all__ = [
     "rank_structural",
     "rank_studies",
     "PreparedStudyRanking",
+    "PreparedExperiment",
     "prepare_study_ranking",
 ]

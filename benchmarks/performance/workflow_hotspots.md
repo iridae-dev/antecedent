@@ -1023,3 +1023,22 @@ admission capacity or prior cancellation triggers study recompilation to
 preserve the original refusal and its stage. The measurements use the
 same capacity across runs. Repeated declaration checks and scoring remain
 in the timed path. The fresh one-candidate timing rose by 1.2%.
+
+### Experiment planning
+
+Run `workflow_hotspots/python_planning.py` with python/tests and the
+optimized binding on PYTHONPATH. Median µs for 9 preparations and 31
+alternating pairs. The previous binding at f30c72f913 ran separately.
+Focused optimized builds used cached dependencies as above.
+
+| Complete randomization | Previous fresh | Prepare | Fresh | Retained | Fresh / retained |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Evaluate 200 units | 132.2 | 83.4 | 129.6 | 106.7 | 1.21× |
+| Sample size | 558.0 | 72.9 | 544.9 | 521.5 | 1.04× |
+| Minimum detectable effect | 183.4 | 72.2 | 181.3 | 159.2 | 1.14× |
+| 64 simulated replicates | 408.0 | 99.1 | 395.4 | 357.8 | 1.11× |
+
+Every result matched the original sorted finite JSON signature including
+the measurement record and simulation. The simulation repeats on every
+call. Tests exercised changed thread counts, cancellation, a one-byte
+budget and retry. The sample size solver dominates its case.

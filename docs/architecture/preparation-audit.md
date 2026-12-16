@@ -293,6 +293,12 @@ seed stays with the question.
   the available bytes changed. Python rechecks the declaration size,
   exports the ranking and independently replays the artifact as usual.
 
-The standalone prior-to-signal adapter and experimental design planning
-still combine compilation with execution. Check their public operations
-and convenience wrappers separately.
+- `design.planning.prepare(design, assumptions, criterion, goal)` retains
+  Rust's `compile_planning` result. `design.prepare` also accepts
+  `plan_experiment`, `planning.sample_size`, `planning.operating_characteristics`
+  and `planning.minimum_detectable_effect`. Every run solves the plan and
+  repeats its simulation. A changed worker count or pool re-quotes
+  simulation scratch space. Pre-cancelled runs preserve the compile refusal.
+  The `program_identity` property describes the original admission.
+
+The prior-to-signal adapter still requires a separate lifecycle check.
