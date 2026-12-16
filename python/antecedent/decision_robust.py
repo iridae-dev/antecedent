@@ -40,14 +40,16 @@ and is never labelled natively verified.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal, cast
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from inspect import signature
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any, Generic, Literal, ParamSpec, TypeVar, cast
 
 if TYPE_CHECKING:
     from .scientific_bridge import IdentifiedSetImage
 
-from . import _deprecation, _retained
+from . import _deprecation, _native, _retained
 from ._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
@@ -78,10 +80,18 @@ from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._validate import choice
 from .decision import Contract, DecisionRefusal
-from .errors import CausalValueError
+from .errors import CausalTypeError, CausalValueError
+from .execution import Execution, resolve_execution
 from .external import BoundExternalClaim, LineageLink
 from .joint_distribution import JointDistributionArtifact
-from .outcomes import Answer, outcome_operation, require_success
+from .outcomes import (
+    Answer,
+    Outcome,
+    as_outcome,
+    outcome_from_error,
+    outcome_operation,
+    require_success,
+)
 
 SupportLabel = Literal[
     "supported", "weak_overlap", "extrapolative", "outside_empirical_support", "missing_evidence"
@@ -924,13 +934,7 @@ def robust(
     with :func:`joint_scenario_carrier` (or load one under its retained identity with
     :func:`consume_joint_scenarios`), bind it to the study and call ``evaluate()``.
     """
-    if kind == "finite_scenarios":
-        _deprecation.compiled_wrapper_deprecated(
-            "antecedent.decision_robust.robust(kind='finite_scenarios')",
-            "antecedent.decision_robust.compile_robust_decision(study, contract, "
-            "joint_scenario_carrier(study, contract, claims, joint_structure=..., "
-            "exhaustive=..., receipts=...)).evaluate()",
-        )
+    _warn_finite(kind)
     payload, sources = _claims_payload(claims, kind)
     result, refusal = _evaluate_robust(
         contract._declaration(),
@@ -1241,6 +1245,10 @@ def identified_sets(
     result, refusal = _evaluate_sets(
         contract._declaration(), json.dumps([u._wire() for u in utilities])
     )
+    return _identified_result(result, refusal)
+
+
+def _identified_result(result: str | None, refusal: str | None) -> IdentifiedDecision:
     raise_refusal(refusal, DecisionRefusal)
     assert result is not None
     wire = json.loads(result)
@@ -1277,7 +1285,130 @@ def identified_sets(
     )
 
 
+def _warn_finite(kind: ClaimKind) -> None:
+    if kind == "finite_scenarios":
+        _deprecation.compiled_wrapper_deprecated(
+            "antecedent.decision_robust.robust(kind='finite_scenarios')",
+            "antecedent.decision_robust.compile_robust_decision(study, contract, "
+            "joint_scenario_carrier(study, contract, claims, joint_structure=..., "
+            "exhaustive=..., receipts=...)).evaluate()",
+        )
+
+
+_Args = ParamSpec("_Args")
+_Result = TypeVar("_Result")
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedDecision(Generic[_Result]):
+    """A fixed admissible contract with supplied claims or identified utilities."""
+
+    _program: _native.PreparedClaims | _native.PreparedIdentifiedSets
+    _render: Callable[[str | None, str | None], _Result]
+    _operation: str
+
+    def run(self, *, execution: Execution | None = None) -> Outcome[_Result]:
+        """Decide again under the current policy and return a fresh outcome."""
+        try:
+            return as_outcome(self._execute(execution))
+        except Exception as error:
+            return outcome_from_error(error, operation=self._operation)
+
+    def _execute(self, execution: Execution | None) -> _Result:
+        call = self._program.run
+        reply = call() if execution is None else resolve_execution(execution)._call(call)
+        return self._render(*reply)
+
+
+def _prepare_claims(
+    contract: AdmissibleContract,
+    claims: Sequence[Claim],
+    *,
+    kind: ClaimKind = "finite_scenarios",
+    receipts: Sequence[ExternalReceipt] = (),
+) -> PreparedDecision[RobustDecision]:
+    _warn_finite(kind)
+    # Export and replay consult the original support declarations. Own any mutable maps.
+    snapshot = tuple(
+        claim
+        if claim.support is None
+        else replace(
+            claim,
+            support=replace(
+                claim.support, per_input=MappingProxyType(dict(claim.support.per_input))
+            ),
+        )
+        for claim in claims
+    )
+    retained = tuple(receipts)
+    payload, sources = _claims_payload(snapshot, kind)
+    program, refusal = _native.prepare_claim_decision(
+        contract._declaration(), kind, payload, sources, json.dumps([r._wire() for r in retained])
+    )
+    raise_refusal(refusal, DecisionRefusal)
+    assert program is not None
+
+    def render(result: str | None, refusal: str | None) -> RobustDecision:
+        raise_refusal(refusal, DecisionRefusal)
+        assert result is not None
+        return RobustDecision(contract, snapshot, kind, json.loads(result), receipts=retained)
+
+    return PreparedDecision(program, render, "robust")
+
+
+def prepare(
+    operation: Callable[_Args, Outcome[_Result]], /, *args: _Args.args, **kwargs: _Args.kwargs
+) -> PreparedDecision[_Result]:
+    """Bind the arguments of a supplied-claim or identified-set decision before scoring.
+
+    For example, ``prepare(graph_dependent, contract, claims).run()`` returns the
+    same outcome type as ``graph_dependent(contract, claims)``. Study-bound joint
+    scenarios use :func:`compile_robust_decision`.
+    """
+    if not any(
+        operation is choice
+        for choice in (
+            robust,
+            point_claim,
+            graph_dependent,
+            weighted_atoms,
+            finite_scenarios,
+            identified_sets,
+        )
+    ):
+        raise CausalTypeError("prepare requires a supplied-claim or identified-set decision")
+    bound = signature(operation).bind(*args, **kwargs)
+    bound.apply_defaults()
+    values = bound.arguments
+    contract = values["contract"]
+    if operation is identified_sets:
+        program, refusal = _native.prepare_identified_set_decision(
+            contract._declaration(), json.dumps([u._wire() for u in values["utilities"]])
+        )
+        raise_refusal(refusal, DecisionRefusal)
+        assert program is not None
+        return cast(
+            PreparedDecision[_Result],
+            PreparedDecision(program, _identified_result, "identified_sets"),
+        )
+    if operation is robust:
+        plan = _prepare_claims(**values)
+    else:
+        if operation is point_claim:
+            plan = _prepare_claims(contract, [values["claim"]], kind="point", **values["kwargs"])
+        else:
+            kind: ClaimKind = "finite_scenarios"
+            if operation is graph_dependent:
+                kind = "graph_dependent"
+            elif operation is weighted_atoms:
+                kind = "weighted_graph_posterior"
+            plan = _prepare_claims(contract, values["claims"], kind=kind, **values["kwargs"])
+    return cast(PreparedDecision[_Result], replace(plan, _operation=operation.__name__))
+
+
 __all__ = [
+    "PreparedDecision",
+    "prepare",
     "RESULT_LINK_ID",
     "ActionRobustness",
     "AdmissibilityRules",

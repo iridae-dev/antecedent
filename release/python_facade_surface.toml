@@ -5244,13 +5244,13 @@ reason = "A compiled-program entry with no Python entry of its own yet; it compu
 rust = "antecedent::analysis::claim_decision_programs::compile_identified_set_decision"
 kind = "fn"
 status = "bound"
-python = "native:python/src/decision_api.rs"
+python = "antecedent.decision_robust.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::claim_decision_programs::compile_supplied_claim_decision"
 kind = "fn"
 status = "bound"
-python = "native:python/src/decision_api.rs"
+python = "antecedent.decision_robust.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::compiled_local_cyclic::compile_local_cyclic"

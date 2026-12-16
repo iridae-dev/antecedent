@@ -141,7 +141,19 @@ plan as `require_success(contract.compile(study))`. The inputs can also be
 several prepared studies or a joint design. Use `plan.run()` to execute under
 the original outcome rules. Mean-grid decisions still refuse joint-draw export.
 Supplying replacement results still requires `execute_supplied` and its identity
-checks. Direct evaluation of already supplied claims is a separate path.
+checks.
+
+For supplied claims, use `decision_robust.prepare(operation, contract, inputs)`
+with `point_claim`, `graph_dependent`, `weighted_atoms`, `robust`, or
+`identified_sets`. This retains Rust's compiled supplied-claim or identified-set
+decision. The deprecated finite-scenario shortcut retains its warning and
+requires the same evidence. The separate study-bound carrier path remains
+`compile_robust_decision`. Each `run()` returns an outcome, adapts the inputs
+under the structural policy, and checks support. Robust decisions reseal the
+receipt-bearing artifact. External inputs keep their original trust level.
+
+Ordinary law and mean sources passed directly to `Contract.evaluate`,
+trade-offs and interval construction require separate lifecycle checks.
 
 ### Graph imputation with declared support
 

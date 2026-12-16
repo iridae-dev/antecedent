@@ -1059,3 +1059,26 @@ Fresh calls slowed by 4–6% in this run. Both previous-binding signatures
 matched, including source digests and evidence lineage. All 287 focused
 Python tests passed across the two families, including refusals for
 undeclared transport, reused evidence and insufficient memory.
+
+### Supplied claims and identified sets
+
+Run `workflow_hotspots/python_robust_decision.py` with python/tests and the
+optimized binding on PYTHONPATH. Median µs for 9 preparations and 31
+alternating fresh and retained pairs. The separate previous binding was
+2c650352f8. Focused optimized builds reused cached dependencies as above.
+
+| Decision | Previous fresh | Prepare | Fresh | Retained | Fresh / retained |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Point | 182.1 | 62.7 | 172.5 | 125.3 | 1.38× |
+| Two graphs | 223.8 | 60.8 | 224.9 | 163.2 | 1.38× |
+| Posterior weights | 225.1 | 64.7 | 212.5 | 158.3 | 1.34× |
+| Identified intervals | 87.6 | 49.7 | 88.8 | 45.8 | 1.94× |
+| 32 graphs | 1281.0 | 198.8 | 1225.8 | 995.8 | 1.23× |
+
+All five previous-binding signatures matched. Checks outside timing compare
+sorted finite JSON reports and complete exported bytes where available.
+Execution still adapts and scores the claims and seals the robust artifact.
+Fresh two-graph and interval timings rose 0.5% and 1.3% respectively.
+280 focused tests passed with one measurement-only case deselected by
+the standard configuration. Replay retained the external receipts after
+the caller cleared its original input collections and support mapping.

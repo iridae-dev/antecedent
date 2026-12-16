@@ -6,8 +6,9 @@
 
 use crate::bridge::{check_declared_size, external_refusal_json, serialization};
 use antecedent::analysis::claim_decision_programs::{
-    ContractSource, IdentifiedAction, IdentifiedSetCarrier, SuppliedClaimSet, TerminalError,
-    compile_contract_decision, compile_identified_set_decision, compile_supplied_claim_decision,
+    CompiledIdentifiedSetDecision, CompiledSuppliedClaimDecision, ContractSource, IdentifiedAction,
+    IdentifiedSetCarrier, SuppliedClaimSet, TerminalError, compile_contract_decision,
+    compile_identified_set_decision, compile_supplied_claim_decision,
 };
 use antecedent::analysis::inverse_query::MeanSource;
 use antecedent::analysis::preference_decision::DecisionOutcome;
@@ -467,7 +468,14 @@ fn decide_compiled(
     };
     let ctx = decision_context();
     let program = compile_supplied_claim_decision(contract, claims, &ctx).map_err(crate::py_err)?;
-    match program.execute(&ctx) {
+    execute_claims(&program, &ctx)
+}
+
+fn execute_claims(
+    program: &CompiledSuppliedClaimDecision,
+    ctx: &ExecutionContext,
+) -> PyResult<Result<(Prepared, AdaptedDecision), String>> {
+    match program.execute(ctx) {
         Ok(readout) => Ok(Ok((
             Prepared {
                 contract: program.contract().clone(),
@@ -669,23 +677,97 @@ fn evaluate_robust_decision(
         check_size(declaration_json)?;
         check_size(claims_json)?;
         check_size(receipts_json)?;
-        let run = |(prepared, decision): (Prepared, AdaptedDecision)| -> Result<String, String> {
-            let artifact = seal(&prepared, &decision, receipts_json)?;
-            Ok(serde_json::json!({
-                "kind": kind,
-                "structural": structural_json(&decision.structural),
-                "robust": robust_value(&artifact)?,
-                "method_provenance": artifact.method_records(),
-                "completion_counts": decision.completion_counts,
-                "standing": decision.robust.standing().as_str(),
-                "statement": decision.robust.statement(),
-            })
-            .to_string())
-        };
-        Ok(match decide_compiled(declaration_json, kind, claims_json, &sources)?.and_then(run) {
-            Ok(json) => (Some(json), None),
-            Err(refusal) => (None, Some(refusal)),
+        robust_payload(
+            decide_compiled(declaration_json, kind, claims_json, &sources)?,
+            kind,
+            receipts_json,
+        )
+    })
+}
+
+type DecisionPayload = (Option<String>, Option<String>);
+
+fn robust_payload(
+    readout: Result<(Prepared, AdaptedDecision), String>,
+    kind: &str,
+    receipts_json: &str,
+) -> PyResult<DecisionPayload> {
+    let run = |(prepared, decision): (Prepared, AdaptedDecision)| -> Result<String, String> {
+        let artifact = seal(&prepared, &decision, receipts_json)?;
+        Ok(serde_json::json!({
+            "kind": kind,
+            "structural": structural_json(&decision.structural),
+            "robust": robust_value(&artifact)?,
+            "method_provenance": artifact.method_records(),
+            "completion_counts": decision.completion_counts,
+            "standing": decision.robust.standing().as_str(),
+            "statement": decision.robust.statement(),
         })
+        .to_string())
+    };
+    Ok(match readout.and_then(run) {
+        Ok(json) => (Some(json), None),
+        Err(refusal) => (None, Some(refusal)),
+    })
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedClaims {
+    program: CompiledSuppliedClaimDecision,
+    kind: String,
+    receipts: String,
+    declaration_len: usize,
+    claims_len: usize,
+}
+
+#[pymethods]
+impl PreparedClaims {
+    fn run(&self) -> PyResult<DecisionPayload> {
+        crate::catch_ffi(|| {
+            check_decision_len(self.declaration_len)?;
+            check_decision_len(self.claims_len)?;
+            check_size(&self.receipts)?;
+            robust_payload(
+                execute_claims(&self.program, &decision_context())?,
+                &self.kind,
+                &self.receipts,
+            )
+        })
+    }
+}
+
+fn check_decision_len(len: usize) -> PyResult<()> {
+    crate::bridge::check_declared_len(len, "decision declaration")
+}
+
+#[pyfunction]
+fn prepare_claim_decision(
+    declaration_json: &str,
+    kind: &str,
+    claims_json: &str,
+    sources: Vec<Option<PyRef<'_, PyJointDistributionArtifact>>>,
+    receipts_json: &str,
+) -> PyResult<(Option<PreparedClaims>, Option<String>)> {
+    crate::catch_ffi(|| {
+        check_size(declaration_json)?;
+        check_size(claims_json)?;
+        check_size(receipts_json)?;
+        let (contract, claims) = match parse_claims(declaration_json, kind, claims_json, &sources) {
+            Ok(parsed) => parsed,
+            Err(refusal) => return Ok((None, Some(refusal))),
+        };
+        let program = compile_supplied_claim_decision(contract, claims, &decision_context())
+            .map_err(crate::py_err)?;
+        Ok((
+            Some(PreparedClaims {
+                program,
+                kind: kind.to_owned(),
+                receipts: receipts_json.to_owned(),
+                declaration_len: declaration_json.len(),
+                claims_len: claims_json.len(),
+            }),
+            None,
+        ))
     })
 }
 
@@ -843,7 +925,42 @@ fn identified_json(decision: &IdentifiedSetDecision) -> serde_json::Value {
 fn evaluate_identified_set_decision(
     declaration_json: &str,
     utilities_json: &str,
-) -> PyResult<(Option<String>, Option<String>)> {
+) -> PyResult<DecisionPayload> {
+    match prepare_identified_set_decision(declaration_json, utilities_json)? {
+        (Some(plan), _) => plan.run(),
+        (None, refusal) => Ok((None, refusal)),
+    }
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedIdentifiedSets {
+    program: CompiledIdentifiedSetDecision,
+    declaration_len: usize,
+    utilities_len: usize,
+}
+
+#[pymethods]
+impl PreparedIdentifiedSets {
+    fn run(&self) -> PyResult<DecisionPayload> {
+        crate::catch_ffi(|| {
+            check_decision_len(self.declaration_len)?;
+            check_decision_len(self.utilities_len)?;
+            Ok(match self.program.execute(&decision_context()) {
+                Ok(decision) => (Some(identified_json(&decision).to_string()), None),
+                Err(TerminalError::Kernel(error)) => {
+                    (None, Some(external_refusal_json(&error.to_refusal())))
+                }
+                Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+            })
+        })
+    }
+}
+
+#[pyfunction]
+fn prepare_identified_set_decision(
+    declaration_json: &str,
+    utilities_json: &str,
+) -> PyResult<(Option<PreparedIdentifiedSets>, Option<String>)> {
     crate::catch_ffi(|| {
         check_size(declaration_json)?;
         check_size(utilities_json)?;
@@ -886,13 +1003,14 @@ fn evaluate_identified_set_decision(
             &ctx,
         )
         .map_err(crate::py_err)?;
-        Ok(match program.execute(&ctx) {
-            Ok(decision) => (Some(identified_json(&decision).to_string()), None),
-            Err(TerminalError::Kernel(error)) => {
-                (None, Some(external_refusal_json(&error.to_refusal())))
-            }
-            Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
-        })
+        Ok((
+            Some(PreparedIdentifiedSets {
+                program,
+                declaration_len: declaration_json.len(),
+                utilities_len: utilities_json.len(),
+            }),
+            None,
+        ))
     })
 }
 
@@ -944,6 +1062,10 @@ fn identified_utility_interval(
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     compiled_scenarios::register(m)?;
+    m.add_class::<PreparedClaims>()?;
+    m.add_class::<PreparedIdentifiedSets>()?;
+    m.add_function(wrap_pyfunction!(prepare_claim_decision, m)?)?;
+    m.add_function(wrap_pyfunction!(prepare_identified_set_decision, m)?)?;
     m.add_function(wrap_pyfunction!(admissible_contract_normalize, m)?)?;
     m.add_function(wrap_pyfunction!(export_admissible_contract, m)?)?;
     m.add_function(wrap_pyfunction!(load_admissible_contract, m)?)?;

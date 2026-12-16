@@ -686,3 +686,112 @@ def test_unmapped_scalar_receipt_does_not_inherit_verified_bound_response_trust(
     assert not imported.native_verified
     assert imported.receipts[0].trust == "externally_attested"
     assert original.trust is ProviderTrust.VERIFIED_EXTENSION
+
+
+def test_prepared_graph_claims_own_support_and_keep_external_receipts():
+    from antecedent import Execution, ResourceLimits
+    from antecedent.errors import CausalResourceError
+
+    contract = _contract(rules=_require_supported())
+    per_input = {("A", 0): "weak_overlap"}
+    claims = _claims(
+        (5.0, 3.0), (1.0, 4.0), support=(decision_robust.Support(per_input=per_input), SUPPORTED)
+    )
+    receipts = [
+        decision_robust.ExternalReceipt(
+            "s1", "lab-model", "snap-9", "cd" * 32, 4.25, attestor="outside-lab"
+        )
+    ]
+    operation = decision_robust.graph_dependent
+    fresh = require_success(operation(contract, claims, receipts=receipts))
+    expected = bytes(fresh.export())
+    plan = decision_robust.prepare(operation, contract, claims, receipts=receipts)
+    per_input.clear()
+    claims.clear()
+    receipts.clear()
+    with pytest.raises(CausalResourceError):
+        require_success(plan.run(execution=Execution(limits=ResourceLimits(memory_bytes=1))))
+    for _ in range(2):
+        result = require_success(plan.run())
+        assert result is not fresh
+        assert bytes(result.export()) == expected
+        assert result.receipts == fresh.receipts
+        assert not result.native_verified
+        original = _claims(
+            (5.0, 3.0),
+            (1.0, 4.0),
+            support=(decision_robust.Support(per_input={("A", 0): "weak_overlap"}), SUPPORTED),
+        )
+        replayed = require_success(
+            decision_robust.replay(bytes(result.export()), contract=contract, claims=original)
+        )
+        assert replayed.external_atoms == ("s1",)
+        assert not replayed.native_verified
+
+
+@pytest.mark.parametrize(
+    "kind", ["point", "graph_dependent", "weighted_graph_posterior", "finite_scenarios"]
+)
+def test_prepared_claim_kinds_preserve_every_artifact(kind):
+    dr = decision_robust
+    contract = _contract()
+    claims = _claims((5.0, 3.0), (1.0, 4.0))
+    if kind == "point":
+        claims = claims[:1]
+    if kind == "weighted_graph_posterior":
+        contract = _contract("bayes_over_structures")
+        claims = _claims((5.0, 3.0), (1.0, 4.0), probabilities=(0.5, 0.5))
+    op = {
+        "point": dr.point_claim,
+        "graph_dependent": dr.graph_dependent,
+        "weighted_graph_posterior": dr.weighted_atoms,
+        "finite_scenarios": dr.finite_scenarios,
+    }[kind]
+    expected = require_success(dr.robust(contract, claims, kind=kind))
+    for plan in (
+        dr.prepare(dr.robust, contract, claims, kind=kind),
+        dr.prepare(op, contract, claims[0] if kind == "point" else claims),
+    ):
+        for _ in range(2):
+            result = require_success(plan.run())
+            assert bytes(result.export()) == bytes(expected.export())
+            assert json.dumps(result.to_dict(), sort_keys=True) == json.dumps(
+                expected.to_dict(), sort_keys=True
+            )
+
+
+def test_prepared_sets_and_claims_keep_the_refusal_type_and_details():
+    dr = decision_robust
+    for operation, values in (
+        (dr.identified_sets, [dr.IdentifiedUtility("A", 2.0, 5.0)]),
+        (dr.graph_dependent, _claims((5.0, 3.0), (1.0, 4.0), probabilities=(0.5, 0.5))),
+    ):
+        contract = _contract()
+        with pytest.raises(decision.DecisionRefusal) as expected:
+            require_success(operation(contract, values))
+        plan = dr.prepare(operation, contract, values)
+        for _ in range(2):
+            with pytest.raises(decision.DecisionRefusal) as actual:
+                require_success(plan.run())
+            assert actual.value.detail == expected.value.detail
+            assert actual.value.reason_code == expected.value.reason_code
+            assert str(actual.value) == str(expected.value)
+
+
+def test_prepared_identified_sets_recompute_from_fixed_utilities():
+    dr = decision_robust
+    contract = _contract(rules=_require_supported())
+    utilities = [
+        dr.IdentifiedUtility("A", 8.0, 9.0, support=dr.Support("extrapolative")),
+        dr.IdentifiedUtility("B", 1.0, 2.0, support=SUPPORTED),
+    ]
+    expected = require_success(dr.identified_sets(contract, utilities))
+    plan = dr.prepare(dr.identified_sets, contract, utilities)
+    utilities.clear()
+    first = require_success(plan.run())
+    second = require_success(plan.run())
+    assert first is not second
+    for result in (first, second):
+        assert json.dumps(result.to_dict(), sort_keys=True, allow_nan=False) == json.dumps(
+            expected.to_dict(), sort_keys=True, allow_nan=False
+        )
