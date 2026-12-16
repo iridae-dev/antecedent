@@ -17,6 +17,7 @@ fn main() {
         ("independent", 4096, 24),
         ("weighted", 512, 9),
         ("mixed", 2048, 12),
+        ("irregular", 1024, 10),
         ("unequal", 4096, 11),
     ] {
         if !name.contains(&filter) {
@@ -24,11 +25,15 @@ fn main() {
         }
         let mapping = match name {
             "cluster" => ExposureMapping::OwnTreatment,
-            "weighted" | "mixed" => ExposureMapping::WeightedNeighborExposure,
+            "irregular" | "weighted" | "mixed" => ExposureMapping::WeightedNeighborExposure,
             "unequal" => ExposureMapping::NeighborFraction,
             _ => ExposureMapping::NeighborCount,
         };
         let design = match name {
+            "irregular" => AssignmentDesign::ClusterRandomization {
+                clusters: (0..n).map(|i| (i / 2) as u32).collect(),
+                treated_clusters: n / 4,
+            },
             "cluster" => AssignmentDesign::ClusterRandomization {
                 clusters: (0..n).map(|i| (i % 1000) as u32).collect(),
                 treated_clusters: 500,
@@ -40,11 +45,12 @@ fn main() {
         };
         let incoming: Vec<Vec<_>> = (0..n)
             .map(|i| {
-                (0..if name == "unequal" { i % (degree + 1) } else { degree })
+                (0..if matches!(name, "unequal" | "irregular") { i % (degree + 1) } else { degree })
                     .map(|j| {
                         let step = if name == "cluster" { [1, 7, 31, 101][j] } else { j + 1 };
                         let w = match name {
                             "weighted" => 1.0 / (j + 1) as f64,
+                            "irregular" => 1. + ((i * 3 + j * 5) % 7) as f64,
                             "mixed" => 1. + (j % 3) as f64,
                             _ => 1.,
                         };
@@ -61,7 +67,7 @@ fn main() {
             let neighbors = match name {
                 "cluster" => 0.,
                 "weighted" => 1. / (1..=degree).map(|j| 1. / j as f64).sum::<f64>(),
-                "mixed" | "unequal" => 0.5,
+                "mixed" | "unequal" | "irregular" => 0.5,
                 _ => (degree / 2) as f64,
             };
             let t = std::time::Instant::now();

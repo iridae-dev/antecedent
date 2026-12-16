@@ -334,6 +334,43 @@ fn independent_counts(members: &[usize], law: &BlockLaw<'_>) -> Vec<f64> {
     masses
 }
 
+fn independent_probability(
+    neighbourhood: &Neighbourhood,
+    law: &BlockLaw<'_>,
+    matches: impl Fn(f64) -> bool,
+) -> f64 {
+    let mut probability = 0.0;
+    if let [(1.0, members)] = neighbourhood.others.as_slice() {
+        for (r, mass) in independent_counts(members, law).into_iter().enumerate() {
+            if matches(r as f64) {
+                probability += mass;
+            }
+        }
+        return probability;
+    }
+    // Poisson-binomial convolution over the other touched blocks.
+    let mut states: BTreeMap<u64, f64> = BTreeMap::new();
+    states.insert(0.0_f64.to_bits(), 1.0);
+    for (value, members) in &neighbourhood.others {
+        for &block in members {
+            let p = law.probability(block);
+            let mut next: BTreeMap<u64, f64> = BTreeMap::new();
+            for (&bits, &mass) in &states {
+                let total = f64::from_bits(bits);
+                *next.entry(total.to_bits()).or_insert(0.0) += mass * (1.0 - p);
+                *next.entry((total + value).to_bits()).or_insert(0.0) += mass * p;
+            }
+            states = next;
+        }
+    }
+    for (bits, mass) in states {
+        if matches(f64::from_bits(bits)) {
+            probability += mass;
+        }
+    }
+    probability
+}
+
 /// The exact probability that `unit` realizes `level`, or `None` when its law would exceed
 /// [`STATE_CAP`] states.
 #[allow(
@@ -369,34 +406,7 @@ fn unit_probability(
     let mut probability = 0.0;
     match &blocks.law {
         BlockLaw::Independent(_) => {
-            if let [(1.0, members)] = neighbourhood.others.as_slice() {
-                for (r, mass) in independent_counts(members, &blocks.law).into_iter().enumerate() {
-                    if matches(r as f64) {
-                        probability += mass;
-                    }
-                }
-                return Some(p_own * probability);
-            }
-            // Poisson-binomial convolution over the other touched blocks.
-            let mut states: BTreeMap<u64, f64> = BTreeMap::new();
-            states.insert(0.0_f64.to_bits(), 1.0);
-            for (value, members) in &neighbourhood.others {
-                for &block in members {
-                    let p = blocks.law.probability(block);
-                    let mut next: BTreeMap<u64, f64> = BTreeMap::new();
-                    for (&bits, &mass) in &states {
-                        let total = f64::from_bits(bits);
-                        *next.entry(total.to_bits()).or_insert(0.0) += mass * (1.0 - p);
-                        *next.entry((total + value).to_bits()).or_insert(0.0) += mass * p;
-                    }
-                    states = next;
-                }
-            }
-            for (bits, mass) in states {
-                if matches(f64::from_bits(bits)) {
-                    probability += mass;
-                }
-            }
+            probability = independent_probability(&neighbourhood, &blocks.law, matches);
         }
         &BlockLaw::Exchangeable { blocks: count, treated } => {
             // Treated blocks among the others, given the own block: hypergeometric.

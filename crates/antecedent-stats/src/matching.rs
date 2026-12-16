@@ -1261,6 +1261,31 @@ mod tests {
     }
 
     #[test]
+    fn absolute_windows_preserve_rounded_ties_and_extreme_gaps() {
+        let values = [
+            f64::MAX,
+            -0.0,
+            1.0,
+            -f64::MAX,
+            0.0,
+            1.0 + f64::EPSILON,
+            1.0,
+            f64::from_bits(1),
+            -1e200,
+            1e200,
+            -1.0,
+        ];
+        let n = values.len();
+        let mut distances = vec![0.0; n];
+        for k in 1..n {
+            absolute_self_distances(&values, k, &mut distances, &ctx()).unwrap();
+            for (i, d) in scan_kth_self(&values, n, 1, MatchingDistance::Absolute, k, 0..n) {
+                assert_eq!(distances[i].to_bits(), d.to_bits(), "row={i}, k={k}");
+            }
+        }
+    }
+
+    #[test]
     fn kth_self_distances_reproduce_the_exhaustive_scan_bit_for_bit() {
         // Duplicated rows and coarse-lattice ties exercise the exclude-by-index rule, and a
         // multi-threaded context must give the same bits as a serial one.
@@ -1282,7 +1307,7 @@ mod tests {
                 let (head, tail) = feats.split_at_mut(r * dim);
                 tail[..dim].copy_from_slice(&head[..dim]);
             }
-            for k in [1usize, 3, 7] {
+            for k in [1usize, 3, 5, 7] {
                 let mut via_tree = vec![0.0; n];
                 MatchingIndex::kth_self_distances_within(
                     &feats,
