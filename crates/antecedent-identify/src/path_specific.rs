@@ -469,15 +469,18 @@ fn classify_mediation(
     let mut complement = Vec::new();
     let mut children_reaching_outcome = 0u64;
     let open = ancestors_avoiding(dag, y, mediators, ws);
-    let mediator_set: HashSet<DenseNodeId> = mediators.iter().copied().collect();
+    // Ancestor closure includes the seeds themselves, so a first hop
+    // directly into a mediator is covered by the same membership test.
+    let seeds: Vec<_> = mediators.iter().copied().filter(|&m| an_y.contains(m)).collect();
+    let mut through = BitSet::with_len(dag.node_count());
+    dag.ancestors_of(&seeds, &mut through, ws);
     for &child in children {
         if !an_y.contains(child) {
             continue;
         }
         children_reaching_outcome += 1;
-        let unmediated = !mediator_set.contains(&child) && open.contains(child);
-        let mediated = mediator_set.contains(&child)
-            || mediators.iter().any(|m| an_y.contains(*m) && dag.reaches(child, *m));
+        let mediated = through.contains(child);
+        let unmediated = open.contains(child) && (child != y || !mediators.contains(&child));
         let (is_selected, is_complement) =
             if want_mediated { (mediated, unmediated) } else { (unmediated, mediated) };
         if is_selected {

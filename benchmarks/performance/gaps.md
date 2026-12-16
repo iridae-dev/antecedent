@@ -25,3 +25,10 @@ Baseline 54636c66f3. Wall microseconds on arm64 macOS. Each change compares seve
 | deep-required | 621 | 109 | 5.70× |
 | small-through | 112 | 122 | 0.92× |
 | small-required | 1182 | 207 | 5.71× |
+| **4. classify mediated paths with a single reverse traversal** | | | |
+| wide-through | 84 | 26 | 3.23× |
+| wide-required | 79 | 81 | 0.98× |
+| deep-through | 75 | 24 | 3.12× |
+| deep-required | 108 | 111 | 0.97× |
+| small-through | 111 | 74 | 1.50× |
+| small-required | 200 | 205 | 0.98× |
