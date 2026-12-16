@@ -485,6 +485,98 @@ mod posterior_interval_tests {
     use super::*;
 
     #[test]
+    fn sequential_result_replay_refuses_partial_or_summary_posteriors() {
+        let query = crate::CausalQueryWire::SequentialContrast(
+            crate::query_wire::SequentialContrastQueryWire {
+                outcome: 2,
+                first_treatment: 0,
+                second_treatment: 1,
+                baseline: vec![],
+                intermediate: vec![],
+                active: [1, 1],
+                control: [0, 0],
+                fold_of_row: vec![0, 1],
+                fold_count: 2,
+                min_probability: 0.1,
+            },
+        );
+        let mut result = super::super::tests::fixture();
+        result.query = query.clone();
+        result.identification.query = query;
+        result.estimate = None;
+        result.standard_error = None;
+        result.sequential_contrast = Some(crate::SequentialContrastWire {
+            active_regime: [1, 1],
+            control_regime: [0, 0],
+            contrast: 2.0,
+            active_mean: 3.0,
+            control_mean: 1.0,
+            evaluated_rows: 2,
+            minimum_action_probability: 0.5,
+            min_probability: 0.1,
+            standard_error: None,
+            interval: None,
+            posterior_symmetric_interval: Some([1.0, 3.0]),
+            coverage: 0.95,
+            active_scores: vec![3.0, 3.0],
+            control_scores: vec![1.0, 1.0],
+            contrast_scores: vec![2.0, 2.0],
+            uncertainty: "modular_bayesian_bootstrap_symmetric_credible_interval".into(),
+            calibration: "not_measured".into(),
+            supported: false,
+        });
+        let original = crate::CausalPosteriorWire {
+            quantities: vec![crate::PosteriorQuantityWire::Effect {
+                name: "sequential_contrast".into(),
+            }],
+            n_draws: 2,
+            mean: vec![2.0],
+            sd: vec![2.0_f64.sqrt()],
+            q025: vec![1.05],
+            q975: vec![2.95],
+            identification: "nonparametrically_identified".into(),
+            unidentified_mass: 0.0,
+            unevaluable_mass: Some(0.0),
+            subsampled_out_mass: 0.0,
+            backend_id: "fixture".into(),
+            converged: true,
+            hessian_condition: 1.0,
+            draws_encoding: "f64_le_colmajor".into(),
+            treatment_contrast: None,
+            preparation: None,
+        };
+        for case in 0..7 {
+            let mut meta = original.clone();
+            match case {
+                1 => meta.unevaluable_mass = None,
+                2 => meta.unevaluable_mass = Some(0.25),
+                3 => meta.draws_encoding = "none".into(),
+                4 => meta.converged = false,
+                5 => meta.unidentified_mass = 0.1,
+                6 => meta.subsampled_out_mass = 0.1,
+                _ => {}
+            }
+            let draws: &[f64] = if case == 3 { &[] } else { &[1.0, 3.0] };
+            let artifact =
+                crate::encode_posterior_artifact(&meta, draws, "posterior", "0.1.0").unwrap();
+            let mut bytes = vec![];
+            artifact.write_to(&mut bytes).unwrap();
+            result.posterior_artifact = Some(bytes);
+            let actual = validate_sequential_contrast_graphless(&result);
+            let expected = match case {
+                0 => None,
+                1 | 2 | 4..=6 => Some(IoError::Convert(
+                    "sequential credible interval requires complete posterior mass".into(),
+                )),
+                _ => Some(IoError::Convert(
+                    "sequential credible interval requires posterior draws".into(),
+                )),
+            };
+            assert_eq!(actual.err(), expected, "sequential_result_replay_guard {case}");
+        }
+    }
+
+    #[test]
     fn sequential_interval_refuses_unreported_or_incomplete_posterior_mass_and_missing_draws() {
         let meta = crate::CausalPosteriorWire {
             quantities: vec![crate::PosteriorQuantityWire::Effect {

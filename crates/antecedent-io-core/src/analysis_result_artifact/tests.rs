@@ -4,7 +4,7 @@
 
 use super::*;
 
-fn fixture() -> AnalysisResultWire {
+pub(super) fn fixture() -> AnalysisResultWire {
     let query = serde_json::json!({"response": {
         "functional": {"average_derivative": {"outcome": 1, "treatment": 0, "weighting": "observed"}},
         "target_population": "all_observed", "observation": "complete", "observation_assumptions": []
