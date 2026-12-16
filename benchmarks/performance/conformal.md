@@ -29,3 +29,19 @@ The equality check includes the full declaration, form, dimension, basis and ope
 | identity-distinct | 7933 | 8058 | 0.98× |
 | admit-distinct | 8439 | 8313 | 1.02× |
 | combined-distinct | 20012 | 19741 | 1.01× |
+
+## Compute the portable seal at export
+
+Compared with a1956adc94. In-memory calibration retains the identity alone. Export still seals the complete wire with its actual identifier and replay independently recomputes the seal. All outputs matched and eight tests passed.
+
+| Stage | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| seal-repeat | 5511 | 2738 | 2.01× |
+| export-repeat | 4950 | 5079 | 0.97× |
+| combined-repeat | 10775 | 7973 | 1.35× |
+| seal-vary | 6067 | 2960 | 2.05× |
+| export-vary | 5525 | 5590 | 0.99× |
+| combined-vary | 11531 | 8602 | 1.34× |
+| seal-distinct | 6095 | 3070 | 1.99× |
+| export-distinct | 5450 | 5480 | 0.99× |
+| combined-distinct | 19626 | 16377 | 1.20× |

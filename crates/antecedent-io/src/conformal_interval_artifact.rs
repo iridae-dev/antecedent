@@ -580,12 +580,12 @@ fn digests(values: &[SemanticDigest]) -> Vec<[u8; 32]> {
 }
 
 impl ConformalIntervalArtifactWire {
-    fn from_record(
+    fn unsealed(
         artifact_id: &str,
         record: &ConformalIntervalRecord,
         outcome: &ConformalOutcome,
-    ) -> Result<Self, IoError> {
-        let mut wire = Self {
+    ) -> Self {
+        Self {
             version: CONFORMAL_INTERVAL_ARTIFACT_VERSION,
             required_features: vec![CONFORMAL_INTERVAL_ARTIFACT_FEATURE.to_owned()],
             kind: CONFORMAL_INTERVAL_ARTIFACT_KIND.to_owned(),
@@ -623,9 +623,7 @@ impl ConformalIntervalArtifactWire {
             }),
             result: OutcomeWire::from_outcome(outcome),
             seal: String::new(),
-        };
-        wire.seal = wire.compute_seal()?;
-        Ok(wire)
+        }
     }
 
     fn to_record(&self) -> Result<ConformalIntervalRecord, IoError> {
@@ -742,7 +740,9 @@ impl ConformalIntervalArtifact {
         record: ConformalIntervalRecord,
         outcome: ConformalOutcome,
     ) -> Result<Self, IoError> {
-        let wire = ConformalIntervalArtifactWire::from_record("", &record, &outcome)?;
+        // Only the identity survives in memory. The portable seal binds the
+        // caller's artifact identifier, which is not known until export.
+        let wire = ConformalIntervalArtifactWire::unsealed("", &record, &outcome);
         let identity = wire.identity()?;
         Ok(Self { record, outcome, identity })
     }
@@ -773,8 +773,9 @@ impl ConformalIntervalArtifact {
         if artifact_id.trim().is_empty() {
             return Err(invalid("an artifact needs a non-empty identifier"));
         }
-        let wire =
-            ConformalIntervalArtifactWire::from_record(artifact_id, &self.record, &self.outcome)?;
+        let mut wire =
+            ConformalIntervalArtifactWire::unsealed(artifact_id, &self.record, &self.outcome);
+        wire.seal = wire.compute_seal()?;
         crate::to_cbor(&wire)
     }
 
