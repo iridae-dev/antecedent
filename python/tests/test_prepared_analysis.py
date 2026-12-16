@@ -257,3 +257,30 @@ def test_prepared_multi_horizon_mediation_retains_every_slice_and_artifact_axis(
     assert [
         slice_["horizon"] for slice_ in artifact.to_dict()["payload"]["mediation_grid"]["slices"]
     ] == [1, 2]
+
+
+def test_fresh_linear_evidence_preserves_row_order_bits():
+    data, edges = confounded_scm(n=500, seed=19)
+    result = require_success(
+        antecedent.analyze(
+            data,
+            graph=edges,
+            query=antecedent.AverageEffect(treatment="t", outcome="y"),
+            inference=antecedent.Frequentist(profile="interactive"),
+            execution=antecedent.Execution(seed=1),
+        )
+    )
+    moments = result.reasoning.contract["data_snapshot"]["linear_fit_moments"]
+    columns = (np.ones(len(data["t"])), data["t"], data["z"])
+
+    def dot(left, right):
+        total = 0.0
+        for a, b in zip(left, right, strict=True):
+            total += float(a) * float(b)
+        return total
+
+    gram = [dot(x, z) for x in columns for z in columns]
+    cross = [dot(x, data["y"]) for x in columns]
+    assert np.asarray(moments["gram"]).tobytes() == np.asarray(gram).tobytes()
+    assert np.asarray(moments["outcome_cross"]).tobytes() == np.asarray(cross).tobytes()
+    assert moments["outcome_square"].hex() == dot(data["y"], data["y"]).hex()

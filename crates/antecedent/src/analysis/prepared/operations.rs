@@ -1287,7 +1287,7 @@ impl CheckedLinearOperation {
     }
 
     /// Refuses execution when the retained fit no longer matches the checked target.
-    fn check_checked_target(&self) -> Result<(), CausalError> {
+    pub(crate) fn check_checked_target(&self) -> Result<(), CausalError> {
         self.consume_retained()?;
         self.admits_assumptions(self.preparation.required_assumptions())
     }

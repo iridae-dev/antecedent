@@ -195,8 +195,20 @@ pub(super) fn linear_fit_moments_wire(
     if retained && let Some(moments) = operation.moments.get() {
         return Ok(Some(moments.clone()));
     }
-    let checked =
-        operation.fitter.rebind_checked(&operation.preparation, data).map_err(CausalError::from)?;
+    // This is the checked complete-case design used by the fit. Rebuilding
+    // it for the first evidence record repeats row selection and projection.
+    // A changed schema or table must still perform the full checked rebind.
+    let rebound;
+    let checked = if retained {
+        operation.check_checked_target()?;
+        &operation.preparation
+    } else {
+        rebound = operation
+            .fitter
+            .rebind_checked(&operation.preparation, data)
+            .map_err(CausalError::from)?;
+        &rebound
+    };
     let design = &checked.problem().design;
     if design.nrows == 0 || design.ncols < 2 || design.matrix.len() != design.nrows * design.ncols {
         return Ok(None);
@@ -204,24 +216,21 @@ pub(super) fn linear_fit_moments_wire(
     let p = design.ncols;
     let mut gram = vec![0.0; p * p];
     let mut outcome_cross = vec![0.0; p];
-    let mut outcome_square = 0.0;
-    for row in 0..design.nrows {
-        let y = design.outcome[row];
-        if !y.is_finite() {
-            return Ok(None);
-        }
-        outcome_square += y * y;
-        for left in 0..p {
-            let x_left = design.matrix[left * design.nrows + row];
-            if !x_left.is_finite() {
-                return Ok(None);
-            }
-            outcome_cross[left] += x_left * y;
-            for right in 0..p {
-                gram[left * p + right] += x_left * design.matrix[right * design.nrows + row];
-            }
+    // Walk contiguous columns. Each accumulator still visits rows in source
+    // order, with the same multiply and add. Finite products are symmetric.
+    let dot = |x: &[f64], y: &[f64]| x.iter().zip(y).fold(0.0, |sum, (&a, &b)| sum + a * b);
+    let y = &design.outcome[..design.nrows];
+    let outcome_square = dot(y, y);
+    let columns = design.matrix.chunks_exact(design.nrows);
+    for (left, x) in columns.clone().enumerate() {
+        outcome_cross[left] = dot(x, y);
+        for (right, z) in columns.clone().take(left + 1).enumerate() {
+            let value = dot(x, z);
+            gram[left * p + right] = value;
+            gram[right * p + left] = value;
         }
     }
+    // A nonfinite cell necessarily makes its own diagonal nonfinite.
     if gram.iter().chain(&outcome_cross).any(|value| !value.is_finite())
         || !outcome_square.is_finite()
     {
