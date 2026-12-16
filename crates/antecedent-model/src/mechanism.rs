@@ -1221,9 +1221,8 @@ pub fn evaluate_batch_topo(
         let parent_owned = ws.parents[..gather.n_parents().saturating_mul(n_rows)].to_vec();
         let parents = ParentBatch { n_rows, n_parents: gather.n_parents(), values: &parent_owned };
         let noise_slice = noise.column(node.as_usize())?;
-        let noise_owned = noise_slice.to_vec();
         let out = values.column_mut(node.as_usize())?;
-        evaluate_column(&slots[node.as_usize()], parents, &noise_owned, out, ws)?;
+        evaluate_column(&slots[node.as_usize()], parents, noise_slice, out, ws)?;
     }
     Ok(())
 }

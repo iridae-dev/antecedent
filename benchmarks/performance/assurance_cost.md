@@ -46,3 +46,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | support-skip-16 | 351 | 300 | 1.17× |
 | support-skip-64 | 776 | 279 | 2.78× |
 | support-skip-65536 | 4043 | 10 | 404.30× |
+| **9. borrow noise columns across topological mechanism evaluations** | | | |
+| topo-1x1 | 6669 | 3920 | 1.70× |
+| topo-1x4 | 6731 | 4896 | 1.37× |
+| topo-1x9 | 11839 | 8229 | 1.44× |

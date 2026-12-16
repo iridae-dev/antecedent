@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory() as d:
         "-o",
         out,
     ]
-    for name in ("core", "kernels"):
+    for name in ("core", "kernels") if case == "exact" else ():
         args += [
             "--extern",
             f"antecedent_{name}=target/release/libantecedent_{name}.rlib",
@@ -59,4 +59,33 @@ with tempfile.TemporaryDirectory() as d:
                 max(deps.glob("librustc_hash-*.rlib"), key=lambda p: p.stat().st_mtime)
             ),
         ]
+    elif case == "model":
+        base = Path("crates/antecedent-model/src")
+        (root / "batch.rs").write_text(source(base / "batch.rs"))
+        plan = source(base / "compile.rs")
+        m = source(base / "mechanism.rs")
+
+        def section(a, b):
+            start = m.index(a)
+            return m[start : m.index(b, start)]
+
+        body = (
+            section("pub fn evaluate_column(", "        MechanismSlot::LinearBasis")
+            + "}}\n"
+        )
+        body += section(
+            "pub(crate) fn evaluate_linear_with_noise", "/// Gaussian log-density"
+        )
+        body += section("pub fn evaluate_batch_topo", "#[cfg(test)]")
+        plan = plan[
+            plan.index("pub struct ParentGatherPlan") : plan.index(
+                "/// Layout of sampled outputs"
+            )
+        ]
+        (root / "lib.rs").write_text(
+            probe.replace('include!("plan.rs");', plan).replace(
+                'include!("body.rs");', body
+            )
+        )
+        args += ["-Adead_code", "-Aunused_variables"]
     subprocess.run([*args, root / "lib.rs"], check=True)
