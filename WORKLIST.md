@@ -3159,6 +3159,7 @@ Status: [b] · Depends on: CC-1 · Blocks: none
   bounded search. Only the declared policy renormalizes mass, and reports the mass used.
   Incomplete and envelope results withhold the aggregate point claim.
 - Progress: Posterior accounting now admits every finite nonnegative binary64 weight. Reduced i128 ratios promote to exact big rationals on overflow. Eight focused mass tests passed including subnormal and exponent-boundary comparisons. Floating tolerances are unchanged. Formal replay remains separate.
+- Progress: Checked dyadic addition and zero shortcuts against unbounded rational arithmetic in isolation, including operand reversal, cancellation and overflow. On 2,000 accounts of 128 equal weights the optimized path took 44–49 ms versus 64–81 ms for the earlier bounded carrier in three local trials. This is a microbenchmark only.
 
 #### CC-6 Bind reuse to proof, fit, score, and physical inputs
 

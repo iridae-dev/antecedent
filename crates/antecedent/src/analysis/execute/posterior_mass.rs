@@ -135,6 +135,30 @@ impl Rat {
     }
     pub(crate) fn add(&self, other: &Self) -> Self {
         use num_traits::CheckedAdd;
+        if self.is_zero() {
+            return other.clone();
+        }
+        if other.is_zero() {
+            return self.clone();
+        }
+        // Binary weights have power-of-two denominators. Align them exactly,
+        // then cancel only common powers of two. Overflow takes the general path.
+        if let (Self::Small(a), Self::Small(b)) = (self, other)
+            && a.denom().count_ones() == 1
+            && b.denom().count_ones() == 1
+        {
+            let (lo, hi) = if a.denom() <= b.denom() { (a, b) } else { (b, a) };
+            let shift = hi.denom().trailing_zeros() - lo.denom().trailing_zeros();
+            if let Some(n) =
+                lo.numer().checked_mul(1_i128 << shift).and_then(|n| n.checked_add(*hi.numer()))
+            {
+                let cancel = n.trailing_zeros().min(hi.denom().trailing_zeros());
+                return Self::Small(num_rational::Ratio::new_raw(
+                    n >> cancel,
+                    hi.denom() >> cancel,
+                ));
+            }
+        }
         if let (Self::Small(a), Self::Small(b)) = (self, other)
             && let Some(r) = a.checked_add(b)
         {
@@ -695,6 +719,21 @@ mod tests {
         assert_eq!(a.add(&b), Rat::ratio(10_808_639_105_689_191, 36_028_797_018_963_968).unwrap());
         assert_eq!(a.div(&a).unwrap(), Rat::from_i64(1));
         assert_eq!(a.mul(&Rat::ratio(1, 2).unwrap()), Rat::from_f64(0.05).unwrap());
+    }
+
+    #[test]
+    fn dyadic_sums_match_unbounded_arithmetic() {
+        for left in 0..=126 {
+            for right in [0, 1, left, 63, 126] {
+                for n in [-7, 0, 7, i128::MAX] {
+                    let a = Rat::ratio(n, 1_i128 << left).unwrap();
+                    let b = Rat::ratio(7, 1_i128 << right).unwrap();
+                    let expected = Rat::normalize(a.wide() + b.wide());
+                    assert_eq!(a.add(&b), expected);
+                    assert_eq!(b.add(&a), expected);
+                }
+            }
+        }
     }
 
     #[test]
