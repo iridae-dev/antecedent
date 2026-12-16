@@ -3828,6 +3828,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Sequential credible interval replay now checks convergence, complete mass, encoding and the requested slice before calculating a radius. A summary artifact could previously reach unchecked indexing. Historical unreported mass cannot establish complete interval evidence from a quantity label alone. Helper tests cover malformed shapes and incomplete evidence. End-to-end replay pending.
 - Progress: Exercise the graphless validator with complete draws, each missing mass category, unreported mass, nonconvergence and summary-only encoding. Require specific refusals at the consolidated checkpoint.
 - Progress: Draw and moment constructors now require explicit zero to report no unevaluable mass. Omission round-trips as unknown. Updated legacy conversion success fixtures to declare complete mass. Native lifecycle tests pending.
+- Progress: An absent structural envelope remains valid, while an envelope missing unevaluable mass now fails conversion. Preserved historical subsampling defaults. All 45 response-view tests passed with the installed extension. Native rebuild remains pending.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12

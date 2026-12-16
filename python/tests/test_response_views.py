@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from antecedent.errors import CausalValueError
+from antecedent.estimation import _structural_unevaluable_mass
 from antecedent.results import IdentificationView
 from antecedent.results.response import (
     CausalResponseView,
@@ -15,6 +18,15 @@ from antecedent.results.response import (
     SupportDiagnostic,
     SupportReport,
 )
+
+
+def test_native_structural_mass_must_be_reported_when_envelope_exists():
+    assert _structural_unevaluable_mass(SimpleNamespace(identified_mass=None)) is None
+    for raw in [SimpleNamespace(identified_mass=1.0), SimpleNamespace(identified_mass=1.0, unevaluable_mass=None)]:
+        with pytest.raises(RuntimeError, match="omitted unevaluable mass"):
+            _structural_unevaluable_mass(raw)
+    assert _structural_unevaluable_mass(SimpleNamespace(identified_mass=1.0, unevaluable_mass=0.0)) == 0.0
+    assert _structural_unevaluable_mass(SimpleNamespace(identified_mass=0.75, unevaluable_mass=0.25)) == 0.25
 
 
 def _ident() -> IdentificationView:

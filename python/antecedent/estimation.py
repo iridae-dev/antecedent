@@ -475,6 +475,16 @@ def _support_point_status(raw: Any) -> tuple[SupportStatus, ...] | None:
     return tuple(cast(SupportStatus, status) for status in cells) if cells else None
 
 
+def _structural_unevaluable_mass(raw: Any) -> float | None:
+    """Keep an absent envelope distinct from an envelope with unreported mass."""
+    if getattr(raw, "identified_mass", None) is None:
+        return None
+    mass = getattr(raw, "unevaluable_mass", None)
+    if mass is None:
+        raise RuntimeError("native structural response omitted unevaluable mass")
+    return float(mass)
+
+
 def _wrap_prepared_response(
     raw: Any,
     query: ResponseCurve | InterventionResponse | None = None,
@@ -544,7 +554,8 @@ def _wrap_prepared_response(
         )
     certificate_json = getattr(raw, "certificate_json", None)
     envelope = None
-    if getattr(raw, "identified_mass", None) is not None:
+    unevaluable_mass = _structural_unevaluable_mass(raw)
+    if unevaluable_mass is not None:
         if raw.lower is None or raw.upper is None:
             raise RuntimeError("native structural response omitted its identified envelope")
         envelope = ResponseEnvelopeView(
@@ -573,7 +584,7 @@ def _wrap_prepared_response(
             atom_weights=tuple(raw.atom_weights),
             atom_statuses=tuple(raw.atom_statuses),
             atom_values=tuple(tuple(values) for values in raw.atom_values),
-            unevaluable_mass=float(getattr(raw, "unevaluable_mass", None) or 0.0),
+            unevaluable_mass=unevaluable_mass,
             subsampled_out_mass=float(getattr(raw, "subsampled_out_mass", None) or 0.0),
         )
     basis_json = raw.program_basis_json()
