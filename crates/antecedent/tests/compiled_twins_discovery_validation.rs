@@ -261,3 +261,34 @@ fn the_checks_find_the_known_lag_one_link() {
         assert_eq!(null.n_sim, 10);
     });
 }
+
+#[test]
+fn retained_validation_replays_the_program_and_checks_cancellation_per_run() {
+    on_large_stack(|| {
+        let series = lag1_series(240, 41);
+        let study = series_study(
+            &series,
+            DiscoverySpec::pcmci(params(1, 0.05, false, "parcorr"), "parcorr"),
+        );
+        let check = DiscoveryCheck::BlockBootstrap { replicates: 12, block_size: 20 };
+        let expected = study.validate_discovery(check.clone(), &ctx()).unwrap();
+        let plan = study.prepare_discovery_validation(check, &ctx()).unwrap();
+        assert_eq!(plan.lowered_identity(), expected.lowered_identity());
+        drop(study);
+        let cancelled = ctx();
+        cancelled.cancellation.cancel();
+        assert!(matches!(plan.run(&cancelled), Err(antecedent::CausalError::Cancelled { .. })));
+        for _ in 0..2 {
+            let actual = plan.run(&ctx()).unwrap();
+            assert_eq!(actual.lowered_identity(), expected.lowered_identity());
+            assert_eq!(actual.check(), expected.check());
+            let actual = stability(actual.report().clone());
+            let reference = stability(expected.report().clone());
+            assert_eq!(
+                bits(actual.frequencies.iter().map(|link| link.frequency)),
+                bits(reference.frequencies.iter().map(|link| link.frequency))
+            );
+            assert_eq!(format!("{actual:?}"), format!("{reference:?}"));
+        }
+    });
+}

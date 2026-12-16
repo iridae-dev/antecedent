@@ -9,7 +9,8 @@ use std::sync::Arc;
 
 use antecedent::analysis::discovery_validation::{
     DiscoveryCheck, DiscoveryCheckReport, EnvironmentHoldoutReport, FalsePositiveCheckReport,
-    NullCalibrationReport, OrientationStabilityReport, RegimeStabilityReport,
+    NullCalibrationReport, OrientationStabilityReport, PreparedDiscoveryValidation,
+    RegimeStabilityReport,
 };
 use antecedent::data::TableView;
 use antecedent::discovery::{MultiDatasetConstraints, RegimeAssignment};
@@ -37,7 +38,7 @@ fn compiled_series_check(
     fdr: bool,
     ci: &str,
     ctx: &antecedent::prelude::ExecutionContext,
-) -> PyResult<antecedent::analysis::discovery_validation::DiscoveryValidation> {
+) -> PyResult<PreparedDiscoveryValidation> {
     let params = check_params(max_lag, alpha, fdr, ci)?;
     let spec = match &check {
         DiscoveryCheck::Orientation { .. } => antecedent::DiscoverySpec::pcmci_plus(params, ci),
@@ -57,7 +58,7 @@ fn compiled_series_check(
     };
     let study =
         antecedent::Study::series(series).discovery(spec, variables).build().map_err(py_err)?;
-    study.validate_discovery(check, ctx).map_err(py_err)
+    study.prepare_discovery_validation(check, ctx).map_err(py_err)
 }
 
 /// The report of `check` over the columns as the direct validator's dictionary.
@@ -83,6 +84,7 @@ fn series_check_dict(
         let validation = compiled_series_check(
             series, variables, check, regimes, max_lag, alpha, fdr, &ci, &ctx,
         )?;
+        let validation = validation.run(&ctx).map_err(py_err)?;
         Python::attach(|py| report_dict(py, &names, validation.report()))
     })
 }
@@ -324,7 +326,7 @@ fn compiled_environment_check(
     ci: &str,
     n_discovery: usize,
     ctx: &antecedent::prelude::ExecutionContext,
-) -> PyResult<antecedent::analysis::discovery_validation::DiscoveryValidation> {
+) -> PyResult<PreparedDiscoveryValidation> {
     let multi = multi_env_from_batches(names, batches)?;
     let params = check_params(max_lag, alpha, fdr, ci)?;
     #[allow(
@@ -337,7 +339,7 @@ fn compiled_environment_check(
         .build()
         .map_err(py_err)?;
     study
-        .validate_discovery(DiscoveryCheck::EnvironmentHoldout { n_discovery }, ctx)
+        .prepare_discovery_validation(DiscoveryCheck::EnvironmentHoldout { n_discovery }, ctx)
         .map_err(py_err)
 }
 
@@ -380,6 +382,7 @@ fn validate_environment_holdout(
             n_discovery,
             &ctx,
         )?;
+        let validation = validation.run(&ctx).map_err(py_err)?;
         Python::attach(|py| report_dict(py, &names, validation.report()))
     })
 }
@@ -622,6 +625,52 @@ fn check_dict(
     Ok(report)
 }
 
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedDiscoveryCheck {
+    plan: PreparedDiscoveryValidation,
+    names: Vec<String>,
+    replicates: Option<u32>,
+}
+
+#[derive(IntoPyObject)]
+enum CheckOutput {
+    Plan(PreparedDiscoveryCheck),
+    Report(Py<PyDict>),
+}
+
+impl PreparedDiscoveryCheck {
+    fn report(&self, ctx: &antecedent::prelude::ExecutionContext) -> PyResult<Py<PyDict>> {
+        let validation = self.plan.run(ctx).map_err(py_err)?;
+        Python::attach(|py| check_dict(py, &self.names, &validation))
+    }
+
+    fn dispatch(
+        self,
+        prepare_only: bool,
+        ctx: &antecedent::prelude::ExecutionContext,
+    ) -> PyResult<CheckOutput> {
+        if prepare_only {
+            Ok(CheckOutput::Plan(self))
+        } else {
+            self.report(ctx).map(CheckOutput::Report)
+        }
+    }
+}
+
+#[pymethods]
+impl PreparedDiscoveryCheck {
+    #[pyo3(signature = (*, seed=1, threads=None))]
+    fn run(&self, py: Python<'_>, seed: u64, threads: Option<u32>) -> PyResult<Py<PyDict>> {
+        if let Some(count) = self.replicates {
+            crate::bridge::check_work("replicates", u64::from(count), 8)?;
+        }
+        detach_catch(py, || {
+            let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
+            self.report(&ctx)
+        })
+    }
+}
+
 /// A validation check of a temporal search over one series, through the compiled
 /// `DiscoveryValidation` route: the study searches with PCMCI (PCMCI+ for `orientation`,
 /// regime PCMCI over `regimes` for `regime_stability`) at the given parameters, and the check
@@ -630,7 +679,7 @@ fn check_dict(
 #[pyo3(signature = (
     names, columns, check, *, max_lag=1, alpha=0.05, fdr=false, ci="parcorr",
     replicates=20, block_size=20, transform="permute", alphas=None, max_lags=None,
-    ci_names=None, n_sim=20, n_obs=100, n_vars=3, regimes=None, seed=1, threads=None
+    ci_names=None, n_sim=20, n_obs=100, n_vars=3, regimes=None, seed=1, threads=None, prepare_only=false
 ))]
 fn discovery_validation_run(
     py: Python<'_>,
@@ -653,7 +702,8 @@ fn discovery_validation_run(
     regimes: Option<Vec<u32>>,
     seed: u64,
     threads: Option<u32>,
-) -> PyResult<Py<PyDict>> {
+    prepare_only: bool,
+) -> PyResult<CheckOutput> {
     crate::bridge::check_work("replicates", u64::from(replicates), 8)?;
     let check = check_of(
         &check.to_ascii_lowercase(),
@@ -676,7 +726,8 @@ fn discovery_validation_run(
         let validation = compiled_series_check(
             series, variables, check, regimes, max_lag, alpha, fdr, &ci, &ctx,
         )?;
-        Python::attach(|py| check_dict(py, &names, &validation))
+        PreparedDiscoveryCheck { plan: validation, names, replicates: Some(replicates) }
+            .dispatch(prepare_only, &ctx)
     })
 }
 
@@ -685,7 +736,7 @@ fn discovery_validation_run(
 #[pyfunction]
 #[pyo3(signature = (
     names, env_columns, *, max_lag=1, alpha=0.05, fdr=false, ci="parcorr",
-    n_discovery=1, seed=1, threads=None
+    n_discovery=1, seed=1, threads=None, prepare_only=false
 ))]
 fn discovery_validation_run_environments(
     py: Python<'_>,
@@ -698,7 +749,8 @@ fn discovery_validation_run_environments(
     n_discovery: usize,
     seed: u64,
     threads: Option<u32>,
-) -> PyResult<Py<PyDict>> {
+    prepare_only: bool,
+) -> PyResult<CheckOutput> {
     if env_columns.is_empty() {
         return Err(crate::value_err("env_columns needs ≥1 environment"));
     }
@@ -720,11 +772,13 @@ fn discovery_validation_run_environments(
             n_discovery,
             &ctx,
         )?;
-        Python::attach(|py| check_dict(py, &names, &validation))
+        PreparedDiscoveryCheck { plan: validation, names, replicates: None }
+            .dispatch(prepare_only, &ctx)
     })
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PreparedDiscoveryCheck>()?;
     m.add_function(wrap_pyfunction!(validate_pcmci_block_bootstrap, m)?)?;
     m.add_function(wrap_pyfunction!(validate_pcmci_false_positive, m)?)?;
     m.add_function(wrap_pyfunction!(validate_pcmci_alpha_sensitivity, m)?)?;

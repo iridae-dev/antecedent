@@ -424,6 +424,23 @@ impl Study {
         check: DiscoveryCheck,
         ctx: &ExecutionContext,
     ) -> Result<DiscoveryValidation, CausalError> {
+        self.prepare_discovery_validation(check, ctx)?.run(ctx)
+    }
+
+    /// Compile a check over the study's temporal search without running its engine.
+    ///
+    /// The plan binds the original data and check. Every run admits its own work
+    /// and publishes a new report under the supplied execution context.
+    ///
+    /// # Errors
+    ///
+    /// Returns the compilation, search compatibility and cancellation errors of
+    /// [`Self::validate_discovery`]. Data-dependent check failures occur on run.
+    pub fn prepare_discovery_validation(
+        &self,
+        check: DiscoveryCheck,
+        ctx: &ExecutionContext,
+    ) -> Result<PreparedDiscoveryValidation, CausalError> {
         crate::analysis::lowering::refuse_reentry(ctx)?;
         if ctx.cancellation.is_cancelled() {
             return Err(CausalError::Cancelled { stage: VALIDATION_STAGE });
@@ -435,7 +452,7 @@ impl Study {
                 antecedent_core::reason_details::discovery_validation::NOT_A_SEARCH
             ));
         };
-        let spec = self.discovery.as_deref().ok_or_else(|| {
+        let spec = self.discovery.as_ref().ok_or_else(|| {
             crate::compile_reason!(
                 "route_not_supported",
                 "{}: the study carries no executable search; build it with \
@@ -451,7 +468,7 @@ impl Study {
                 spec.method().id()
             )));
         }
-        let params = spec.temporal_params().ok_or_else(|| {
+        spec.temporal_params().ok_or_else(|| {
             wrong_search(format!("the {} check validates a temporal search", check.id()))
         })?;
         let plan = self.compile(ctx)?;
@@ -464,15 +481,60 @@ impl Study {
         })?;
         let lowered =
             Arc::new(crate::analysis::lowering::discovery_validation::lower(search, &check)?);
+        Ok(PreparedDiscoveryValidation {
+            data: self.data.clone(),
+            query: query.clone(),
+            spec: Arc::clone(spec),
+            check,
+            lowered,
+        })
+    }
+}
+
+/// A checked temporal validation program bound to the study's observations.
+#[derive(Clone)]
+pub struct PreparedDiscoveryValidation {
+    data: super::builder::DataInput,
+    query: antecedent_core::DiscoverQuery,
+    spec: Arc<DiscoverySpec>,
+    check: DiscoveryCheck,
+    lowered: Arc<LoweredProgram>,
+}
+
+impl PreparedDiscoveryValidation {
+    /// Identity of the check and its underlying search program.
+    #[must_use]
+    pub fn lowered_identity(&self) -> antecedent_core::SemanticDigest {
+        self.lowered.identity()
+    }
+
+    /// Execute the retained program with a fresh workspace and admission lease.
+    ///
+    /// # Errors
+    ///
+    /// Returns policy, resource, cancellation and engine refusals for this run.
+    pub fn run(&self, ctx: &ExecutionContext) -> Result<DiscoveryValidation, CausalError> {
+        crate::analysis::lowering::refuse_reentry(ctx)?;
+        if ctx.cancellation.is_cancelled() {
+            return Err(CausalError::Cancelled { stage: VALIDATION_STAGE });
+        }
+        let params = self.spec.temporal_params().ok_or_else(|| {
+            wrong_search(format!("the {} check validates a temporal search", self.check.id()))
+        })?;
+        let lowered = Arc::clone(&self.lowered);
         let publication = gate_program(ctx, &CheckProgram(Arc::clone(&lowered)))?;
         let data = DiscoverData::from(&self.data);
-        let lease = data.admit_search(query, spec, ctx, "discovery validation")?;
-        let report = run_check(&check, spec, params, &data, &query.variables, ctx)?;
+        let lease = data.admit_search(&self.query, &self.spec, ctx, "discovery validation")?;
+        let report = run_check(&self.check, &self.spec, params, &data, &self.query.variables, ctx)?;
         drop(lease);
         if ctx.cancellation.is_cancelled() {
             return Err(CausalError::Cancelled { stage: VALIDATION_STAGE });
         }
-        publication.finish_without_interval(Ok(DiscoveryValidation { lowered, check, report }))
+        publication.finish_without_interval(Ok(DiscoveryValidation {
+            lowered,
+            check: self.check.clone(),
+            report,
+        }))
     }
 }
 

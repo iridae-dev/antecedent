@@ -632,3 +632,26 @@ and every resample. A focused Rust compilation was running concurrently.
 including exact frequency bits, endpoint marks, success and failure counts,
 claims and contracts. Tighter conditioning, replicate and MCMC work budgets
 refused both fresh and retained runs. Reusing the plan after refusal succeeded.
+
+### Temporal discovery validation
+
+`workflow_hotspots/python_discovery_validation.py` times three variables, one
+thread and seed 73. Times are medians in µs over 11 setup samples and 21
+alternating fresh and retained pairs. The alpha grid has three points, the
+bootstrap has 20 resamples, and holdout uses two environments of the indicated
+size. A focused native build was running concurrently.
+
+| Check | Rows | Prepare | Fresh | Retained run | Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| alpha | 400 | 114.2 | 400.3 | 288.3 | 1.39× |
+| block_bootstrap | 400 | 104.7 | 3674.2 | 3499.4 | 1.05× |
+| environment_holdout | 400 | 165.4 | 556.8 | 389.6 | 1.43× |
+| alpha | 10000 | 117.8 | 4121.6 | 3932.0 | 1.05× |
+| block_bootstrap | 10000 | 120.7 | 58529.3 | 58407.0 | 1.00× |
+| environment_holdout | 10000 | 146.5 | 4732.6 | 4567.1 | 1.04× |
+
+All 3 Rust validation tests and 199 focused Python tests passed. Ten serialized
+reports from the previous binding matched the new binding byte for byte,
+including route and lowered program identity. Two seeds were checked against
+fresh runs with exact floating-point comparisons. The 10,000-row bootstrap
+showed no meaningful speedup. Resampling and validation still run each time.

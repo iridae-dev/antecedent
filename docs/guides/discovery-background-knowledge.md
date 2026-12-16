@@ -206,3 +206,22 @@ remain stability evidence and do not accept a graph for estimation.
 Execution limits apply again on every run. A tighter work limit can refuse
 a previously prepared conditioning size, sample schedule or replicate count.
 The refusal leaves the plan available for another run.
+
+## Prepare a temporal validation check
+
+Use `Study::prepare_discovery_validation(check, ctx)` in Rust. The returned plan
+runs with `plan.run(ctx)`. Python takes the same arguments as `validate_discovery`.
+
+```python
+from antecedent import discovery_validation
+
+check = discovery_validation.prepare(
+    data, "block_bootstrap", replicates=100, block_size=20
+)
+report = check.run(execution=ant.Execution(seed=73, threads=1))
+```
+
+The check binds the search, grid or resampling options and input data. Changing
+those inputs requires a new plan. Each execution runs the check under its own
+budget and seed. Reports retain the lowered program identity, route and check
+name. A validation report remains a diagnostic and does not approve a graph.

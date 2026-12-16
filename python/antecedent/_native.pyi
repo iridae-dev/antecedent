@@ -5640,6 +5640,10 @@ def validate_environment_holdout(
     seed: int = 1,
     threads: int | None = None,
 ) -> dict[str, Any]: ...
+
+class PreparedDiscoveryCheck:
+    def run(self, *, seed: int = 1, threads: int | None = None) -> dict[str, Any]: ...
+
 def discovery_validation_run(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
@@ -5659,9 +5663,10 @@ def discovery_validation_run(
     n_obs: int = 100,
     n_vars: int = 3,
     regimes: list[int] | None = None,
+    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
-) -> dict[str, Any]: ...
+) -> dict[str, Any] | PreparedDiscoveryCheck: ...
 def discovery_validation_run_environments(
     names: list[str],
     env_columns: list[list[NDArray[np.float64]]],
@@ -5671,9 +5676,10 @@ def discovery_validation_run_environments(
     fdr: bool = False,
     ci: str = "parcorr",
     n_discovery: int = 1,
+    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
-) -> dict[str, Any]: ...
+) -> dict[str, Any] | PreparedDiscoveryCheck: ...
 def validate_regime_stability(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],

@@ -127,3 +127,43 @@ def test_each_deprecated_validator_warns_and_the_compiled_check_matches(case):
 def test_a_grid_check_without_its_grid_is_refused():
     with pytest.raises(ValueError, match="needs alphas"):
         validate_discovery(DATA, "alpha", execution=_execution())
+
+
+def _bits(value):
+    import struct
+
+    if isinstance(value, float):
+        return struct.pack("!d", value)
+    if isinstance(value, dict):
+        return {key: _bits(v) for key, v in value.items()}
+    if isinstance(value, (tuple, list)):
+        return type(value)(_bits(v) for v in value)
+    return value
+
+
+@pytest.mark.parametrize("case", list(_DEPRECATED_PARITY))
+def test_retained_validation_recomputes_each_report(case):
+    from copy import deepcopy
+
+    from antecedent.discovery_validation import prepare
+
+    _, _, _, data, options = _DEPRECATED_PARITY[case]
+    kind = "false_positive" if case.startswith("false_positive") else case
+    snapshot = deepcopy(data)
+    study = prepare(snapshot, kind, execution=_execution(), **options)
+    for table in snapshot if isinstance(snapshot, list) else [snapshot]:
+        for column in table.values():
+            column[:] = 0
+    for policy in (_execution(), Execution(seed=91, threads=1)):
+        expected = validate_discovery(data, kind, execution=policy, **options)
+        assert _bits(study.run(execution=policy)) == _bits(expected)
+
+
+def test_validation_rechecks_replicate_admission():
+    from antecedent.discovery_validation import prepare
+    from antecedent.errors import CausalResourceError
+
+    plan = prepare(DATA, "block_bootstrap", replicates=6, block_size=15)
+    with pytest.raises(CausalResourceError, match="replicates"):
+        plan.run(execution=Execution(fit_work_limit=4))
+    assert plan.run()["check"] == "block_bootstrap"

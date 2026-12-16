@@ -18,6 +18,7 @@ diagnostics is not measured.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any, Literal
 
 from ._data import as_columns, as_multi_env_columns
@@ -28,7 +29,7 @@ from ._native import (
 from .errors import CausalValueError
 from .execution import Execution, native_controls
 
-__all__ = ["DiscoveryCheckName", "validate_discovery"]
+__all__ = ["DiscoveryCheckName", "PreparedDiscoveryCheck", "prepare", "validate_discovery"]
 
 DiscoveryCheckName = Literal[
     "block_bootstrap",
@@ -41,6 +42,20 @@ DiscoveryCheckName = Literal[
     "environment_holdout",
     "regime_stability",
 ]
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedDiscoveryCheck:
+    """A lowered temporal search check bound to the original observations."""
+
+    _handle: Any
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> dict[str, Any]:
+        """Run the check again under the current execution policy."""
+        policy = self._execution if execution is None else execution
+        controls = native_controls(policy, seed="seed", threads="threads")
+        return policy._call(self._handle.run, **controls)
 
 
 def validate_discovery(
@@ -72,6 +87,50 @@ def validate_discovery(
     ``alphas``, ``max_lags`` or ``ci_names`` and, unless the search parameter is given, searches
     at the grid's first point.
     """
+    return prepare(
+        data,
+        check,
+        max_lag=max_lag,
+        alpha=alpha,
+        fdr=fdr,
+        ci=ci,
+        replicates=replicates,
+        block_size=block_size,
+        transform=transform,
+        alphas=alphas,
+        max_lags=max_lags,
+        ci_names=ci_names,
+        n_sim=n_sim,
+        n_obs=n_obs,
+        n_vars=n_vars,
+        regimes=regimes,
+        n_discovery=n_discovery,
+        execution=execution,
+    ).run()
+
+
+def prepare(
+    data: Mapping[str, Any] | Any | Sequence[Mapping[str, Any] | Any],
+    check: DiscoveryCheckName,
+    *,
+    max_lag: int | None = None,
+    alpha: float | None = None,
+    fdr: bool = False,
+    ci: str | None = None,
+    replicates: int = 20,
+    block_size: int = 20,
+    transform: str = "permute",
+    alphas: Sequence[float] | None = None,
+    max_lags: Sequence[int] | None = None,
+    ci_names: Sequence[str] | None = None,
+    n_sim: int = 20,
+    n_obs: int = 100,
+    n_vars: int = 3,
+    regimes: Sequence[int] | None = None,
+    n_discovery: int = 1,
+    execution: Execution | None = None,
+) -> PreparedDiscoveryCheck:
+    """Bind the same inputs as validate_discovery without running the check."""
     execution = Execution() if execution is None else execution
     grid_alphas = None if alphas is None else [float(a) for a in alphas]
     grid_lags = None if max_lags is None else [int(m) for m in max_lags]
@@ -90,7 +149,7 @@ def validate_discovery(
                 reason_code="invalid_argument",
             )
         names, env_columns = as_multi_env_columns(data)
-        return execution._call(
+        handle = execution._call(
             _discovery_validation_run_environments,
             names,
             env_columns,
@@ -99,10 +158,12 @@ def validate_discovery(
             fdr=fdr,
             ci=ci,
             n_discovery=n_discovery,
+            prepare_only=True,
             **controls,
         )
+        return PreparedDiscoveryCheck(handle, execution)
     names, columns = as_columns(data)
-    return execution._call(
+    handle = execution._call(
         _discovery_validation_run,
         names,
         columns,
@@ -121,5 +182,7 @@ def validate_discovery(
         n_obs=n_obs,
         n_vars=n_vars,
         regimes=None if regimes is None else [int(r) for r in regimes],
+        prepare_only=True,
         **controls,
     )
+    return PreparedDiscoveryCheck(handle, execution)
