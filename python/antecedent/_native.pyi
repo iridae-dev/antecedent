@@ -5005,6 +5005,12 @@ def preview_design_rank(
     decision: dict[str, Any] | None = None,
     decision_target: str | None = None,
 ) -> str: ...
+class PreparedBoundRanking:
+    def run(
+        self, *, threads: int | None = None, memory_bytes: int | None = None,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[DesignRanking, str]: ...
+
 def rank_studies_bound(
     stage: FailureStage,
     prepared: PreparedAnalysis,
@@ -5027,11 +5033,10 @@ def rank_studies_bound(
     batch_size: int = 8,
     rank_uncertainty_threshold: float = 0.05,
     seed: int = 0,
-    threads: int | None = None,
     memory_bytes: int | None = None,
     decision_target: str | None = None,
     cancel: CancellationToken | None = None,
-) -> tuple[DesignRanking, str]: ...
+) -> PreparedBoundRanking: ...
 def support_cells() -> list[str]: ...
 def support_cell_report(coordinate: str) -> str: ...
 def build_cost_model(

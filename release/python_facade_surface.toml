@@ -2630,8 +2630,8 @@ reason = "bound design ranking runs through the native rank_designs, whose struc
 rust = "antecedent::design::rank_studies_bound"
 kind = "fn"
 status = "bound"
-python = "antecedent.design.evidence.EvidencePlan.variable_unlocks"
-reason = "Python derives the unlock list from the verified studies of an evidence plan (EvidencePlan.variable_unlocks) and ranks through the native rank_designs, whose structure-prior inputs are the declared or derived graph weights (StructurePrior.from_graphs)"
+python = "antecedent.design.evidence.rank_studies"
+reason = "rank_studies and prepare_study_ranking run the identification repair and score verified candidates through the prepared study contract on every execution."
 
 [[entry]]
 rust = "antecedent::design::rollout_artifact::consume"

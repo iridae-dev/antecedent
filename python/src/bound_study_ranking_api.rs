@@ -9,7 +9,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::design_planning_programs::{
-    TerminalError, compile_identification_repair,
+    CompiledIdentificationRepair, TerminalError, compile_identification_repair,
 };
 use antecedent::analysis::repair::{RepairLimits, RepairObjective};
 use antecedent::design::rank_studies_bound as rank_bound;
@@ -57,7 +57,6 @@ use crate::{catch_ffi, detach_catch, py_err, py_execution_context, value_err};
     batch_size=8,
     rank_uncertainty_threshold=0.05,
     seed=0,
-    threads=None,
     memory_bytes=None,
     decision_target=None,
     cancel=None,
@@ -85,11 +84,10 @@ fn rank_studies_bound(
     batch_size: u32,
     rank_uncertainty_threshold: f64,
     seed: u64,
-    threads: Option<u32>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     decision_target: Option<String>,
     cancel: Option<crate::PyCancellationToken>,
-) -> PyResult<(DesignRanking, String)> {
+) -> PyResult<PreparedBoundRanking> {
     let max_sample_budget = max_sample_budget.map(crate::bridge::Limit::get);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let objective = match repair_objective {
@@ -154,57 +152,110 @@ fn rank_studies_bound(
     })?;
     let query = QueryId::from_raw(query_id);
 
-    let (ranked, record) = detach_catch(py, move || {
-        let repair_ctx = execution_context(0, memory_bytes, cancel);
-        let report = compile_identification_repair(
-            failure_route,
-            candidates.clone(),
-            objective,
-            limits,
-            &repair_ctx,
-        )
-        .map_err(py_err)?
-        .execute(&repair_ctx)
-        .map_err(|failure| match failure {
-            TerminalError::Kernel(error) => repair_error(&error),
-            TerminalError::Refused(error) => py_err(error),
-        })?;
-        let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
-        let contract = study.contract().map_err(py_err)?;
-        let eval = inputs.context::<(), ()>(None);
-        let ranked = rank_bound(
-            &contract,
-            &ranker,
-            &inputs.objective,
-            &candidates,
-            &report,
-            &observed,
-            query,
-            &eval,
-            &ctx,
-            target,
-        )
-        .map_err(py_err)?;
-        let name_of = |variable: &VariableId| {
-            names
-                .get(variable.as_usize())
-                .cloned()
-                .unwrap_or_else(|| format!("v{}", variable.raw()))
-        };
-        let record = serde_json::json!({
-            "verified": ranked.verified,
-            "unverified": ranked.unverified.iter().map(|study| serde_json::json!({
-                "index": study.index,
-                "semantic_id": study.semantic_id.as_ref(),
-                "classification": study.classification.as_str(),
-                "reasons": study.reasons,
-            })).collect::<Vec<_>>(),
-            "unlock": ranked.unlock.iter().map(name_of).collect::<Vec<_>>(),
-            "measurement": crate::measurement_api::measurement_value(&ranked.measurement()),
-        });
-        Ok((ranking_view(&ranked.ranking, &ranked.measurement()), record.to_string()))
+    let program = detach_catch(py, move || {
+        let ctx = execution_context(0, memory_bytes, cancel);
+        compile_identification_repair(failure_route, candidates, objective, limits, &ctx)
+            .map_err(py_err)
     })?;
-    Ok((ranked, record))
+    Ok(PreparedBoundRanking {
+        program,
+        study,
+        names,
+        observed,
+        inputs,
+        ranker,
+        target,
+        limits,
+        objective,
+        query,
+        seed,
+    })
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedBoundRanking {
+    program: CompiledIdentificationRepair,
+    study: std::sync::Arc<antecedent::PreparedStudy>,
+    names: Vec<String>,
+    observed: Vec<VariableId>,
+    inputs: RankInputs,
+    ranker: antecedent::design::DesignRanker,
+    target: Option<antecedent::scientific::SemanticDigest>,
+    limits: RepairLimits,
+    objective: RepairObjective,
+    query: QueryId,
+    seed: u64,
+}
+
+#[pymethods]
+impl PreparedBoundRanking {
+    #[pyo3(signature = (*, threads=None, memory_bytes=None, cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        threads: Option<u32>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<(DesignRanking, String)> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+        detach_catch(py, move || {
+            let repair_ctx = execution_context(0, memory_bytes, cancel);
+            // Repair limits participate in the lowered declaration.
+            let cap = crate::transport_common::search_memory_cap(memory_bytes);
+            let rebound;
+            let program = if self.limits.memory_limit_bytes == cap {
+                &self.program
+            } else {
+                rebound = compile_identification_repair(
+                    self.program.contract().clone(),
+                    self.program.candidates().to_vec(),
+                    self.objective,
+                    RepairLimits { memory_limit_bytes: cap, ..self.limits },
+                    &repair_ctx,
+                )
+                .map_err(py_err)?;
+                &rebound
+            };
+            let report = program.execute(&repair_ctx).map_err(|failure| match failure {
+                TerminalError::Kernel(error) => repair_error(&error),
+                TerminalError::Refused(error) => py_err(error),
+            })?;
+            let ctx = py_execution_context(self.seed, crate::resolve_user_threads(threads));
+            let contract = self.study.contract().map_err(py_err)?;
+            let eval = self.inputs.context::<(), ()>(None);
+            let ranked = rank_bound(
+                &contract,
+                &self.ranker,
+                &self.inputs.objective,
+                program.candidates(),
+                &report,
+                &self.observed,
+                self.query,
+                &eval,
+                &ctx,
+                self.target,
+            )
+            .map_err(py_err)?;
+            let name_of = |variable: &VariableId| {
+                self.names
+                    .get(variable.as_usize())
+                    .cloned()
+                    .unwrap_or_else(|| format!("v{}", variable.raw()))
+            };
+            let record = serde_json::json!({
+                "verified": ranked.verified,
+                "unverified": ranked.unverified.iter().map(|study| serde_json::json!({
+                    "index": study.index,
+                    "semantic_id": study.semantic_id.as_ref(),
+                    "classification": study.classification.as_str(),
+                    "reasons": study.reasons,
+                })).collect::<Vec<_>>(),
+                "unlock": ranked.unlock.iter().map(name_of).collect::<Vec<_>>(),
+                "measurement": crate::measurement_api::measurement_value(&ranked.measurement()),
+            });
+            Ok((ranking_view(&ranked.ranking, &ranked.measurement()), record.to_string()))
+        })
+    }
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {

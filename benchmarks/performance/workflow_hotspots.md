@@ -982,3 +982,22 @@ tests and 250 focused Python tests passed, including callback counts, binding
 mutations, budget exhaustion, cancellation, retries and declared seeds.
 The focused optimized build used cached dependencies as above. Development
 mode allows measurement of routes whose release support remains withheld.
+
+### Contract-bound study ranking
+
+Same python_design.py protocol and cached dependencies. Each case includes
+one blind registry and distinct cohorts varying cost and sample size.
+Times in µs include the full ranking record and all refusals.
+
+| Candidates | Previous fresh | Prepare | Fresh | Retained | Fresh / retained |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2 | 208.7 | 108.8 | 261.1 | 157.6 | 1.66× |
+| 5 | 405.6 | 168.7 | 518.9 | 346.4 | 1.50× |
+| 9 | 713.4 | 296.4 | 798.9 | 523.7 | 1.53× |
+
+The split adds a second native call to fresh execution. Fresh calls
+regressed 12–28% in this run. Reuse beats the previous fresh path by
+1.17–1.36×. All three separate baseline comparisons (including duplicate
+semantic candidate IDs) matched byte for byte as sorted JSON with finite
+round-trip floats and measurement metadata. 252 Python tests passed,
+including changed budgets, cancelled searches, retries and mutable inputs.

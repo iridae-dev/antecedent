@@ -278,6 +278,12 @@ seed stays with the question.
   and sealing. A new search memory cap changes the question identity and
   requires a fresh lowering with that cap.
 
-The separate `design.rank_studies` repair and ranking composite and the
-study-specific EVSI compilation and evaluation pair require their own
-lifecycle checks.
+- `design.prepare(design.rank_studies, study, contract, candidates, prior,
+  route="backdoor")` retains the compiled identification repair, prior,
+  candidate labels and ranker. The prepared study supplies the contract
+  again on each run. The search must verify each scored study, and reports
+  retain the reasons for every unverified candidate. A changed memory
+  cap causes the repair question to be lowered again.
+
+The study-specific EVSI compilation and evaluation pair still requires
+its own lifecycle check.

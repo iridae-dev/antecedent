@@ -859,6 +859,42 @@ def rank_studies(
     ``prior`` is the :class:`~antecedent.design.StructurePrior` ranked against; ordering is
     ``point_only`` and its ``measurement`` is read from the measurement records.
     """
+    return prepare_study_ranking(
+        study,
+        contract,
+        candidates,
+        prior,
+        route=route,
+        query_id=query_id,
+        objective=objective,
+        limits=limits,
+        max_cost=max_cost,
+        max_sample_budget=max_sample_budget,
+        monte_carlo=monte_carlo,
+        rng_seed=rng_seed,
+        decision_target=decision_target,
+        execution=execution,
+    ).run()
+
+
+def prepare_study_ranking(
+    study: Any,
+    contract: FailureContract,
+    candidates: Sequence[StudyCandidate],
+    prior: StructurePrior,
+    *,
+    route: str | None = None,
+    query_id: int = 0,
+    objective: Literal["minimize_cost", "minimize_sample_budget"] = "minimize_cost",
+    limits: RepairLimits | None = None,
+    max_cost: float | None = None,
+    max_sample_budget: int | None = None,
+    monte_carlo: MonteCarlo | None = None,
+    rng_seed: int = 0,
+    decision_target: str | None = None,
+    execution: Execution | None = None,
+) -> PreparedStudyRanking:
+    """Bind the repair route, candidate declarations and ranking prior before search."""
     if not isinstance(contract, FailureContract):
         raise CausalTypeError("rank_studies requires a repair.FailureContract")
     if not isinstance(prior, StructurePrior):
@@ -882,7 +918,7 @@ def rank_studies(
             rank_uncertainty_threshold=monte_carlo.rank_uncertainty_threshold,
         )
     execution = Execution() if execution is None else execution
-    native_ranking, record = _run(
+    plan = _run(
         execution,
         _native.rank_studies_bound,
         contract._stage,
@@ -905,14 +941,39 @@ def rank_studies(
         max_cost=max_cost,
         max_sample_budget=max_sample_budget,
         seed=_count(rng_seed, "rng_seed"),
-        threads=execution.threads,
         memory_bytes=execution.limits.memory_bytes,
         decision_target=_target_digest(decision_target),
         cancel=execution.cancel,
         **options,
     )
+    return PreparedStudyRanking(plan, tuple(c.label for c in candidates), execution)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedStudyRanking:
+    """A retained repair search and ranking declaration for one study contract."""
+
+    _plan: _native.PreparedBoundRanking
+    _labels: tuple[str, ...]
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> StudyRanking:
+        """Verify sufficiency again and score only the verified candidates."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        ranking, record = _run(
+            policy,
+            self._plan.run,
+            threads=policy.threads,
+            memory_bytes=policy.limits.memory_bytes,
+            cancel=policy.cancel,
+        )
+        return _study_ranking(ranking, record, self._labels)
+
+
+def _study_ranking(
+    native_ranking: _native.DesignRanking, record: str, labels: tuple[str, ...]
+) -> StudyRanking:
     facts = json.loads(record)
-    labels = [c.label for c in candidates]
     return StudyRanking(
         ranked=tuple(
             RankedStudy(
@@ -972,4 +1033,6 @@ __all__ = [
     "consume_plan",
     "evidence_plan",
     "rank_studies",
+    "PreparedStudyRanking",
+    "prepare_study_ranking",
 ]

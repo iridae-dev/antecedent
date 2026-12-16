@@ -72,6 +72,7 @@ ALLOWLIST: dict[str, str] = {
     "antecedent.design._declarations.SignalSpec:rng_seed": "declared Monte Carlo stream of a value",
     "antecedent.design._declarations.ConsumedRanking:rng_seed": "stream recorded on the ranking",
     "antecedent.design.evidence.EvidenceValue:rng_seed": "declared Monte Carlo stream of a value",
+    "antecedent.design.evidence.prepare_study_ranking:rng_seed": "declared Monte Carlo stream retained across policy overrides",
     "antecedent.design.evidence.rank_studies:rng_seed": "declared Monte Carlo stream of the ranking",
     "antecedent.design.ranking.prepare_ranking:rng_seed": "declared Monte Carlo stream retained across policy overrides",
     "antecedent.design.ranking.rank_designs:rng_seed": "declared Monte Carlo stream, in the request",

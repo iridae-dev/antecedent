@@ -85,6 +85,7 @@ from .evidence import (
     PlanRoute,
     PlanUnlocks,
     PreparedEvidencePlan,
+    PreparedStudyRanking,
     RankedStudy,
     StudyRanking,
     StudyValue,
@@ -94,6 +95,7 @@ from .evidence import (
     consume_plan,
     evidence_plan,
     prepare_evidence_plan,
+    prepare_study_ranking,
     rank_studies,
 )
 from .objectives import (
@@ -163,9 +165,15 @@ def prepare(
 ) -> PreparedStructurePrior: ...
 
 
+@_overload
+def prepare(
+    operation: _Callable[_P, StudyRanking], /, *args: _P.args, **kwargs: _P.kwargs
+) -> PreparedStudyRanking: ...
+
+
 def prepare(
     operation: _Callable[..., object], /, *args: _Any, **kwargs: _Any
-) -> PreparedEvidencePlan | PreparedDesignRanking | PreparedStructurePrior:
+) -> PreparedEvidencePlan | PreparedDesignRanking | PreparedStructurePrior | PreparedStudyRanking:
     """Bind a design question before scoring, identifying graphs or searching routes.
 
     Use the original operation and its arguments, for example
@@ -173,12 +181,14 @@ def prepare(
     """
     if operation is evidence_plan:
         return prepare_evidence_plan(*args, **kwargs)
+    if operation is rank_studies:
+        return prepare_study_ranking(*args, **kwargs)
     if operation is rank_designs:
         return prepare_ranking(*args, **kwargs)
     if operation == StructurePrior.from_graphs:
         return StructurePrior.prepare(*args, **kwargs)
     raise _CausalTypeError(
-        "expected design.rank_designs, design.evidence_plan or StructurePrior.from_graphs"
+        "expected design.rank_designs, design.rank_studies, design.evidence_plan or StructurePrior.from_graphs"
     )
 
 
@@ -277,4 +287,6 @@ __all__ = [
     "rank_designs",
     "rank_structural",
     "rank_studies",
+    "PreparedStudyRanking",
+    "prepare_study_ranking",
 ]

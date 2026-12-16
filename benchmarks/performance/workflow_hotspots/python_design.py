@@ -1,6 +1,7 @@
 """Measure checked planning, with the optimized binding and python/tests on PYTHONPATH."""
 
 import json
+from dataclasses import asdict
 from statistics import median
 from time import perf_counter_ns
 
@@ -13,6 +14,8 @@ from antecedent import Admg, design
 def signature(result):
     if isinstance(result, design.StructurePrior):
         return result
+    if isinstance(result, design.StudyRanking):
+        return json.dumps(asdict(result), sort_keys=True, allow_nan=False)
     report = json.dumps(result.to_dict(), sort_keys=True, allow_nan=False)
     if isinstance(result, design.EvidencePlan) or result.basis in {"evsi", "net_value"}:
         return report, bytes(result.export())
@@ -26,7 +29,9 @@ def compare(name, method, *args, **kwargs):
     expected = signature(fresh())
     preparation = []
     calls = [fresh]
-    if hasattr(design, "prepare"):
+    if hasattr(design, "prepare") and (
+        method is not design.rank_studies or hasattr(design, "prepare_study_ranking")
+    ):
         for _ in range(9):
             start = perf_counter_ns()
             program = design.prepare(method, *args, **kwargs)
@@ -114,3 +119,15 @@ compare(
     design.rank_designs,
     [design.StructuralCandidate(str(i), i % 2 == 0, i + 1) for i in range(100)],
 )
+
+for count in (1, 4, 8):
+    compare(
+        f"Repair and rank ({count + 1} studies)",
+        design.rank_studies,
+        evidence.supported_study(),
+        contract,
+        [evidence.complete(template, i + 1, n=i + 3, label=str(i)) for i in range(count)]
+        + [evidence.obs("blind", ["t", "y"], 1)],
+        design.StructurePrior((1.0, 1.0), (True, False), (1, 2)),
+        route="backdoor",
+    )

@@ -173,3 +173,35 @@ def test_value_ranking_admits_each_run_after_a_cancelled_execution():
     with pytest.raises(CausalCancelledError, match="evsi.cancelled"):
         program.run(execution=Execution(cancel=token))
     assert bytes(program.run().export()) == bytes(ranking._rank(candidates).export())
+
+
+@pytest.mark.parametrize("verified", [False, True])
+def test_prepared_study_ranking_rechecks_repair_and_preserves_every_record(verified):
+    from dataclasses import asdict
+
+    from antecedent import Execution, ResourceLimits
+    from antecedent.state import CancellationToken
+
+    contract = evidence.backdoor_contract()
+    candidates = [evidence.obs("blind", ["t", "y"], 1)]
+    if verified:
+        template = evidence.template_measuring(contract, {"t", "y", "z"})
+        candidates.append(evidence.complete(template, 3, label="cohort"))
+    prior = design.StructurePrior((1.0, 1.0), (True, False), (1, 2))
+    args = (evidence.supported_study(), contract, candidates, prior)
+    expected = design.rank_studies(*args, route="backdoor", rng_seed=57)
+    plan = design.prepare(design.rank_studies, *args, route="backdoor", rng_seed=57)
+    limited = Execution(limits=ResourceLimits(memory_bytes=1))
+    stopped = design.rank_studies(*args, route="backdoor", rng_seed=57, execution=limited)
+    candidates.clear()
+    assert asdict(plan.run(execution=limited)) == asdict(stopped)
+    token = CancellationToken()
+    token.cancel()
+    with pytest.raises(repair.RepairBudgetRefusal, match="transport_budget_cancel"):
+        plan.run(execution=Execution(cancel=token))
+    for policy in (None, Execution(seed=999, threads=1)):
+        actual = plan.run(execution=policy)
+        assert actual is not expected
+        assert json.dumps(asdict(actual), sort_keys=True, allow_nan=False) == json.dumps(
+            asdict(expected), sort_keys=True, allow_nan=False
+        )
