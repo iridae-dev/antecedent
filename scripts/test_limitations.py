@@ -118,7 +118,7 @@ class LimitationsTest(unittest.TestCase):
                 ("test.py", "python", "def selected(): assert 1 == 1\ndef other(): assert 2 == 2\n"),
                 ("test.rs", "unit", "#[test] fn selected() { assert!(1 == 1); } #[test] fn other() { assert!(2 == 2); }"),
             ):
-                def binding(text):
+                def binding(text, filename=filename, kind=kind):
                     (root / filename).write_text(text)
                     return limits.operation_test_binding(limits.sites.Index(root), f"{kind}:{filename}::selected")
 

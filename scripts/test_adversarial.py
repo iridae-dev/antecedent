@@ -149,7 +149,7 @@ class AdversarialCheckTest(unittest.TestCase):
         header = "---- suite::target stdout ----\n"
         panic = "thread 'suite::target' (431) panicked at src/lib.rs:1:1:\n"
         for runner in ("rust", "facade"):
-            def classify(output):
+            def classify(output, runner=runner):
                 return adversarial._outcomes(runner, output, 101, ["target"])["target"]
 
             for message in ("assertion failed: valid", "assertion `left != right` failed",
