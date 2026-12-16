@@ -2208,7 +2208,16 @@ old = """    if schema_aligned(&order.nodes) {
         return Ok(GraphIdentityWire::Dag(DagWire {"""
 new = """    if true {
         return Ok(GraphIdentityWire::Dag(DagWire {"""
-caught_by = ["identity_sites.graph_identity_binds_labels", "identity_sites.graph_exhaustive_three_nodes_dag", "identity_sites.dag_labels_bound"]
+caught_by = ["identity_sites.graph_identity_binds_labels", "identity_sites.graph_exhaustive_three_nodes_dag"]
+
+# Kani checks canonical endpoint remapping, upstream of DAG wire selection.
+# With dense labels [1, 0, 2], the edge (2, 0) must become (2, 1).
+[[mutations]]
+id = "graph_identity_keeps_dense_destination"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+old = "    let b = *position.get(b as usize)?;"
+new = "    let _ = position.get(b as usize)?;"
+caught_by = ["identity_sites.dag_labels_bound"]
 
 [[mutations]]
 id = "graph_identity_keeps_dense_order"
