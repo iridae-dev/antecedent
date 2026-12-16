@@ -120,7 +120,7 @@ scientific verdict. No generated binding should be copied by hand.
 ## Unit evidence
 
 The trail retains unit occurrences, including missing and out-of-design observations.
-The Rust test uses every specification group and arities zero through two.
+The Rust test checks each declared group against independent operation semantics at arities zero, one, two, three and usize::MAX across all four measurement states.
 The Lean model proves retention for arbitrary lengths. Neither checks the planner's
 choice of unit or the truth of a supplied record.
 

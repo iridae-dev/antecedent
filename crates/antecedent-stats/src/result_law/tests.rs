@@ -1858,21 +1858,47 @@ fn a_family_indexed_by_state_becomes_a_law_when_a_state_law_is_supplied() {
 
 #[test]
 fn unit_trail_retains_every_occurrence_and_uses_declared_effects() {
+    // This is a semantic expectation for the algebra. It never consults
+    // effect.standing to decide the expected answer or enumerates routes.
     let mut trail = UnitTrail::default();
     let mut expected = Vec::new();
     for op in TableOperation::ALL {
-        for (group, spec) in op.specification().groups.iter().enumerate() {
-            for inputs in 0..=2 {
+        let declaration = op.specification();
+        assert_eq!(declaration.operation, op);
+        assert!(!declaration.groups.is_empty());
+        for (group, spec) in declaration.groups.iter().enumerate() {
+            let unary = match op {
+                // A population change, reconciliation or pooling defines
+                // a new coordinate even when there is just one input.
+                TableOperation::Transport | TableOperation::Reconcile | TableOperation::Stack => {
+                    StandingEffect::Breaks
+                }
+                TableOperation::Interval => match spec.name {
+                    "conformal" => StandingEffect::Breaks,
+                    "model_based" => StandingEffect::Unmeasurable,
+                    other => panic!("unspecified interval semantics for {other}"),
+                },
+                TableOperation::Assess | TableOperation::Attribute => StandingEffect::Unmeasurable,
+                TableOperation::Condition
+                | TableOperation::RollForward
+                | TableOperation::Nowcast
+                | TableOperation::Aggregate
+                | TableOperation::Intervene
+                | TableOperation::Counterfactual
+                | TableOperation::Decide => StandingEffect::Preserves,
+            };
+            assert_eq!(spec.effect.standing, unary, "{op:?} group {group}");
+            for inputs in [0, 1, 2, 3, usize::MAX] {
                 for measurement in [
                     UnitMeasurement::Missing,
                     UnitMeasurement::Pending(digest(2)),
                     UnitMeasurement::Outside(digest(3), digest(4)),
                     UnitMeasurement::Inside(digest(5)),
                 ] {
-                    let mut effect = spec.effect.standing;
-                    if inputs != 1 && effect == StandingEffect::Preserves {
-                        effect = StandingEffect::Breaks;
-                    }
+                    let effect = match (inputs, unary) {
+                        (1, _) | (_, StandingEffect::Unmeasurable) => unary,
+                        _ => StandingEffect::Breaks,
+                    };
                     let unit = digest(u8::try_from(group).expect("group fits in u8"));
                     expected.push(TrailEntry { unit, operation: op, group, measurement, effect });
                     assert_eq!(trail.record(unit, op, group, inputs, measurement), expected.last());
