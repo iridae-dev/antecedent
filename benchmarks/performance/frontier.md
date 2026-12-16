@@ -131,3 +131,15 @@ The [ODE probe](frontier_ode.rs) times four complete adaptive integrations inclu
 | free-512 | 10562 | 6065 | 1.74× |
 | clamped-512 | 10986 | 6262 | 1.75× |
 | reject-512 | 15925 | 9044 | 1.76× |
+
+## History matching
+
+The [history probe](frontier_history.rs) uses 32,768 treated and 32,768 control rows after history-mean scoring. Scores occupy two, 33 or up to 32,771 levels. Sparse uses large identifiers near usize::MAX. Each timer covers four nearest-control passes or eight conditional standard errors. Checks include all matched identifiers, weights, differences, collapsed counts and standard error bits. This is separate from constructing histories and serial interval estimation.
+
+| Workload | Before µs | After µs | Ratio |
+| --- | ---: | ---: | ---: |
+| **19. aggregate compact history donor shares in ascending index order** | | | |
+| binary-error | 981 | 944 | 1.04× |
+| ties-error | 1546 | 509 | 3.04× |
+| distinct-error | 14854 | 1108 | 13.41× |
+| sparse-error | 8008 | 8000 | 1.00× |

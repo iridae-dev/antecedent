@@ -567,12 +567,35 @@ pub fn abadie_imbens_standard_error(
         || donors.len() != pairs
         || query_noise.len() != pairs
         || donor_noise.len() != pairs
-        || weights.iter().any(|weight| weight.partial_cmp(&0.0_f64) != Some(Ordering::Greater))
     {
         return None;
     }
-    let total: f64 = weights.iter().sum();
+    let mut total = -0.0;
+    let mut highest = 0;
+    for (&weight, &donor) in weights.iter().zip(donors) {
+        if weight.partial_cmp(&0.0) != Some(Ordering::Greater) {
+            return None;
+        }
+        total += weight;
+        highest = highest.max(donor);
+    }
     let mut variance = 0.0_f64;
+    // For compact input indices a direct table visits donors in the
+    // same ascending order as the map. Bound it by the number of pairs
+    // so sparse or external identifiers cannot drive allocation size.
+
+    if highest < pairs.saturating_mul(2) {
+        let mut donated = vec![None; highest + 1];
+        for k in 0..pairs {
+            let share = weights[k] / total;
+            variance += share * share * query_noise[k];
+            donated[donors[k]].get_or_insert((0.0, donor_noise[k])).0 += share;
+        }
+        for (share, noise) in donated.into_iter().flatten() {
+            variance += share * share * noise;
+        }
+        return (variance.is_finite() && variance >= 0.0).then_some(variance.sqrt());
+    }
     let mut donated: BTreeMap<usize, (f64, f64)> = BTreeMap::new();
     for k in 0..pairs {
         let share = weights[k] / total;
