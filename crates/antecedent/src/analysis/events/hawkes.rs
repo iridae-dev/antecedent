@@ -261,7 +261,8 @@ impl<'a> HistoryState<'a> {
 
 struct Likelihood {
     n: usize,
-    features: Vec<(usize, Vec<f64>)>,
+    kinds: Vec<usize>,
+    features: Vec<f64>,
     compensator: Vec<f64>,
 }
 
@@ -271,17 +272,19 @@ impl Likelihood {
         work.take((history.left.len() + history.events.len() + 1) * n * n)?;
         let mut state = HistoryState::at(history, decay, history.window.start, &history.left);
         let mut integral = vec![0.0; n * n];
-        let mut features = Vec::with_capacity(history.events.len());
+        let mut kinds = Vec::with_capacity(history.events.len());
+        let mut features = Vec::with_capacity(history.events.len() * n);
         for event in &history.events {
             state.advance(event.time, &mut integral);
             let start = event.kind * n;
-            features.push((event.kind, state.values[start..start + n].to_vec()));
+            kinds.push(event.kind);
+            features.extend_from_slice(&state.values[start..start + n]);
             state.arrive(event.kind);
         }
         state.advance(history.window.end, &mut integral);
         let mut compensator = vec![history.window.end - history.window.start; n];
         compensator.extend(integral);
-        Ok(Self { n, features, compensator })
+        Ok(Self { n, kinds, features, compensator })
     }
 
     fn evaluate(
@@ -290,12 +293,12 @@ impl Likelihood {
         gradient: &mut [f64],
         work: &mut Work<'_>,
     ) -> Result<f64, EventError> {
-        work.take((self.features.len() + 1) * (self.n + 1))?;
+        work.take((self.kinds.len() + 1) * (self.n + 1))?;
         if !gradient.is_empty() {
             gradient.copy_from_slice(&self.compensator);
         }
         let mut loss: f64 = self.compensator.iter().zip(x).map(|(a, b)| a * b).sum();
-        for (kind, row) in &self.features {
+        for (kind, row) in self.kinds.iter().zip(self.features.chunks_exact(self.n.max(1))) {
             let offset = self.n + *kind * self.n;
             let intensity = x[*kind]
                 + row.iter().zip(&x[offset..offset + self.n]).map(|(a, b)| a * b).sum::<f64>();
@@ -315,10 +318,10 @@ impl Likelihood {
 
     fn weak_information(&self, work: &mut Work<'_>) -> Result<bool, EventError> {
         let n = self.n;
-        work.take((self.features.len() + 1) * (n + 1) * (n + 1))?;
+        work.take((self.kinds.len() + 1) * (n + 1) * (n + 1))?;
         let width = n + 1;
         let mut covariance = vec![vec![0.0; width * width]; n];
-        for (kind, features) in &self.features {
+        for (kind, features) in self.kinds.iter().zip(self.features.chunks_exact(self.n.max(1))) {
             let row: Vec<_> = std::iter::once(1.0).chain(features.iter().copied()).collect();
             for i in 0..width {
                 for j in 0..width {

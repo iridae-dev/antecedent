@@ -12,3 +12,10 @@ The [native Hawkes measurements](route-stage-results.md#hawkes-event-processes) 
 | likelihood-common-2 | 456 | 350 | 1.30× |
 | likelihood-common-8 | 3364 | 615 | 5.47× |
 | likelihood-common-17 | 14232 | 1404 | 10.14× |
+| **2. store Hawkes likelihood rows in one contiguous buffer** | | | |
+| likelihood-common-2 | 354 | 177 | 2.00× |
+| likelihood-mixed-2 | 452 | 287 | 1.57× |
+| likelihood-common-8 | 621 | 437 | 1.42× |
+| likelihood-mixed-8 | 3403 | 3243 | 1.05× |
+| likelihood-common-17 | 1402 | 1185 | 1.18× |
+| likelihood-mixed-17 | 14263 | 14011 | 1.02× |
