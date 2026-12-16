@@ -3,6 +3,15 @@
 import unittest
 
 from preparation_inventory import inventory
+from trace_preparation import report_bits
+
+
+class ReportComparisonTests(unittest.TestCase):
+    def test_numeric_fields_preserve_bits_and_types(self):
+        self.assertNotEqual(report_bits([0.0]), report_bits([-0.0]))
+        self.assertNotEqual(report_bits({"flag": True}), report_bits({"flag": 1}))
+        self.assertNotEqual(report_bits(1.0), report_bits(1.0000000000000002))
+        self.assertEqual(report_bits({"value": 0.5}), report_bits({"value": 0.5}))
 
 
 class PreparationInventoryTests(unittest.TestCase):

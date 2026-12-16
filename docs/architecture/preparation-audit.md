@@ -170,7 +170,9 @@ from the repository root with the tested package and `python/tests` on
 PYTHONPATH. This mode fails if a declared query class lacks any of three
 observations in the suite. Its registered method must return a binding, a
 study with that exact query type must prepare successfully, and an estimate
-for that type must succeed. It records counts separately for each observation.
+on that same object must succeed. The tracer keeps references only within
+the current test to prevent object address reuse. It records how many
+prepared objects the tests independently execute at least twice.
 A single successful call cannot establish coverage of all estimator choices.
 
 At 2fb46166e2 the focused suite covered all 47 registered query classes in
@@ -178,6 +180,18 @@ At 2fb46166e2 the focused suite covered all 47 registered query classes in
 attribution refusal cases and deselected one test under the standard settings.
 The registry omits specialized inline paths. The lifecycle counts above
 cover additional queries that do not use this dispatch table.
+
+With `--replay-dispatch` in place of `--dispatch-suite`, the tracer also
+repeats the first successful estimate per registered type in the controlled
+suite. The gate requires a separate result object and compares every field
+of `inspect().to_dict()` with binary64 comparisons for floats. Callbacks run
+again. No report payloads go into the trace. This covers the inspection
+surface, with artifact and individual result checks in the family tests.
+
+The object identity run linked 366 prepared studies across all 47 registered
+types. Six objects across three types were already reused within the
+tests. The additional replay check matched all 47 reports. Each run passed
+711 tests with two development-mode skips and one deselection.
 
 ### Selective discovery and population comparisons
 
