@@ -5273,8 +5273,8 @@ reason = "A compiled-program entry with no Python entry of its own yet; it compu
 [[entry]]
 rust = "antecedent::analysis::design_planning_programs::compile_design_ranking"
 kind = "fn"
-status = "missing"
-reason = "A compiled-program entry with no Python entry of its own yet; it computes nothing outside the compiler, and the program family it compiles is reached from Python only through the entries bound to that family."
+status = "bound"
+python = "native:python/src/design_api.rs"
 
 [[entry]]
 rust = "antecedent::analysis::design_planning_programs::compile_graph_identification"
@@ -5462,8 +5462,8 @@ python = "native:python/src/composition_api.rs"
 [[entry]]
 rust = "antecedent::analysis::input_decision_programs::compile_inverse_query"
 kind = "fn"
-status = "missing"
-reason = "A compiled-program entry with no Python entry of its own yet; it computes nothing outside the compiler, and the program family it compiles is reached from Python only through the entries bound to that family."
+status = "bound"
+python = "native:python/src/inverse_query_api.rs"
 
 [[entry]]
 rust = "antecedent::analysis::input_decision_programs::compile_prior_signal_adaptation"
@@ -5474,8 +5474,8 @@ python = "antecedent.design.prior_signal.prepare"
 [[entry]]
 rust = "antecedent::analysis::input_decision_programs::compile_producer_carrier_ranking"
 kind = "fn"
-status = "missing"
-reason = "Python's decision_reliability.rank compiles ranking from draws. ProducerCarrier exposes assessment and derivation, and has no ranking entry that preserves the carrier's joint-law standing."
+status = "bound"
+python = "native:python/src/decision_reliability_api.rs"
 
 [[entry]]
 rust = "antecedent::analysis::input_decision_programs::compile_sensitivity_decision"

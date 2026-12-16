@@ -362,3 +362,14 @@ runs return new accepted handles. Each relearning starts from the same
 immutable predecessor, increments its version once and clears prior
 acknowledgements. A change to the records, pooling, measure seed or
 method requires another preparation.
+
+### Checking the facade inventory against actual calls
+
+Three entries previously marked missing have retained native programs.
+`design.prepare_ranking` compiles the declared design when no study is
+supplied. `InverseQuery.prepare` binds evidence to the inverse compiler.
+`decision_reliability.prepare(carrier.rank, ...)` uses the producer
+compiler and preserves the refusal for marginal-only standing. These
+mappings describe existing behavior and introduce no timing change.
+The facade check now reports 861 bound, 325 internal, 49 missing and
+nine unverified entries. These counts include non-operational symbols.
