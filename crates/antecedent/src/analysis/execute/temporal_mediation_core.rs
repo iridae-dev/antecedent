@@ -468,19 +468,42 @@ fn fit_frequentist_horizon(
         .with_allow_gaps(gaps);
     // The iid analytic SEs stay NaN for every contrast; one shared circular-block
     // bootstrap over lag-aligned rows supplies the Total/Direct/Mediated SEs.
-    let (mut mediation, block) = estimator
-        .estimate_with_block_bootstrap_kernel(
-            inputs.data,
-            &click.estimand,
-            horizon_query,
-            &click.adjustment,
-            antecedent_estimate::BlockBootstrap {
-                replicates: bootstrap_replicates,
-                stream_base: mediation_block_stream(MediationRoute::Temporal, click.horizon),
+    let fit = || {
+        estimator
+            .estimate_with_block_bootstrap_kernel(
+                inputs.data,
+                &click.estimand,
+                horizon_query,
+                &click.adjustment,
+                antecedent_estimate::BlockBootstrap {
+                    replicates: bootstrap_replicates,
+                    stream_base: mediation_block_stream(MediationRoute::Temporal, click.horizon),
+                },
+                ctx,
+            )
+            .map_err(CausalError::from)
+    };
+    // Retain the deterministic fit and its score diagnostics together. Bootstrap
+    // attempts have their own cancellation and progress semantics.
+    let (mut mediation, block) = if bootstrap_replicates == 0 {
+        crate::analysis::prepared::base_reuse::reuse(
+            "temporal_mediation.frequentist.point.v1",
+            |key| {
+                key.bytes("storage", &inputs.data.storage().content_digest())
+                    .debug("schema", antecedent_data::TableView::schema(inputs.data))
+                    .debug("clock", inputs.data.time_index())
+                    .debug("query", horizon_query)
+                    .debug("method", &click.estimand.method)
+                    .debug("mediators", &click.estimand.mediators)
+                    .debug("adjustment", &click.adjustment)
+                    .debug("gaps", &gaps)
+                    .context(ctx);
             },
-            ctx,
-        )
-        .map_err(CausalError::from)?;
+            fit,
+        )?
+    } else {
+        fit()?
+    };
     let cancelled = mediation.effect.uncertainty.bootstrap.cancelled;
     let mut diagnostics = Vec::new();
     if block.replicates_attempted > 0 {

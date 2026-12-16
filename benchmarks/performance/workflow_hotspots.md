@@ -301,3 +301,16 @@ The [one-call compiled route](../../crates/antecedent/src/analysis/structure_rou
 | What does evidence for new observations cost? | rebind_data or refresh | A new binding needs current diagnostic evidence |
 
 Compare execution on an already materialized handle with the corresponding third-party execution stage. Report cold preparation and Python result wrapping separately. Explicit diagnose_data requests remain independent. These controls do not remove estimator-specific scientific checks or the cost of recording the result.
+
+## Retain deterministic temporal mediation fits
+
+The comparative native driver at 91a0aa9d3b uses P for a retained estimate. Compare 99e760be23 with the focused updated facade using the existing release dependencies and a thin LTO link. One worker, development enabled, no bootstrap, seeds 73 through 79. Median microseconds per call, seven first calls and 77 subsequent calls per size with alternating order. All total, direct and mediated float bits matched across workers. The four horizon engineering tests passed, including alternating replacement series and cancellation. The bounded prepared fit store retains the fitted horizon and its score diagnostics. Each call still performs routing, validation and result assembly. Bootstrap fits remain independent.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| first-1000 | 1820.5 | 1778.0 | 1.02× |
+| retained-1000 | 189.5 | 48.8 | 3.88× |
+| first-10000 | 3429.0 | 3322.5 | 1.03× |
+| retained-10000 | 1697.6 | 65.8 | 25.80× |
+| first-30000 | 7644.3 | 7687.0 | 0.99× |
+| retained-30000 | 5796.2 | 102.3 | 56.66× |

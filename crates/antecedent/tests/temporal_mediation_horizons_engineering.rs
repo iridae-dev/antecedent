@@ -374,3 +374,55 @@ fn temporal_pag_mediation_is_a_window_route_and_reads_one_horizon() {
         "{error}"
     );
 }
+
+#[test]
+fn retained_horizon_fits_follow_the_series_and_match_fresh_bits() {
+    let series = |slope: f64| {
+        let t: Vec<_> = (0..257).map(|i| (f64::from(i) * 0.63).sin()).collect();
+        let m: Vec<_> =
+            (0..257).map(|i| slope * t[(i + 256) % 257] + (i as f64 * 1.17).cos()).collect();
+        let y: Vec<_> = (0..257).map(|i| 0.5 * m[i] + (i as f64 * 0.71).sin()).collect();
+        TimeSeriesData::from_f64_columns(
+            [("t", t.as_slice()), ("m", m.as_slice()), ("y", y.as_slice())],
+            1,
+        )
+        .unwrap()
+    };
+    let mut graph = TemporalDag::empty();
+    let t = ensure_lagged(&mut graph, VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
+    let m = ensure_lagged(&mut graph, VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
+    let y = ensure_lagged(&mut graph, VariableId::from_raw(2), Lag::CONTEMPORANEOUS).unwrap();
+    graph.insert_directed(t, m).unwrap();
+    graph.insert_directed(m, y).unwrap();
+    let ctx = ExecutionContext::for_tests(7);
+    let prepare = |data: &TimeSeriesData| {
+        Study::series(data.clone())
+            .graph(graph.clone())
+            .query(CausalQuery::Mediation(query(&[1])))
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap()
+            .prepare(&ctx)
+            .unwrap()
+    };
+    let bits = |result: antecedent::StudyResult| {
+        let value = result.mediation().unwrap();
+        [
+            value.total.unwrap().to_bits(),
+            value.direct.unwrap().to_bits(),
+            value.mediated.unwrap().to_bits(),
+        ]
+    };
+    let a = series(0.9);
+    let b = series(-1.3);
+    let prepared = prepare(&a);
+    let first = bits(prepared.estimate_retained(&ctx).unwrap());
+    let other = bits(prepare(&b).estimate_retained(&ctx).unwrap());
+    assert_ne!(first, other);
+    for (data, expected) in [(&a, first), (&b, other), (&b, other), (&a, first)] {
+        assert_eq!(bits(prepared.estimate_series(data, &ctx).unwrap()), expected);
+    }
+    ctx.cancellation.cancel();
+    assert!(prepared.estimate_retained(&ctx).is_err());
+}
