@@ -402,3 +402,16 @@ development-mode attribution checks and deselected one test.
 All 47 registered query classes ran twice on the same retained study
 with bitwise-matching inspection reports. Three classes also had
 independent repeated calls in the selected tests.
+
+### Z-transport snapshots and evidence planning
+
+Use `transport.advanced.prepare(stage.failure_snapshot, catalog)` to
+retain a failure question. Each run produces fresh snapshot bytes.
+For planning, pass `plan_z_transport_evidence`, the stage, catalog and
+candidate sequence to the same preparation function. The snapshot is a
+scientific input to planning. Preparation recomputes it and checks any
+supplied bytes against the stage and catalog before accepting candidates.
+Every run repeats the bounded assessment and produces independent
+proposals and a receipt listing evaluated and unevaluated candidates.
+The stage's identification limits remain fixed. A run can supply a new
+execution policy, including a new cancellation token.

@@ -46,7 +46,7 @@ from ...query import (
     SemiElasticity,
 )
 from .._consumption import TransportConsumption
-from .._controls import call_native
+from .._controls import call_native, resolve
 from .._status import identification_status as _canonical_status
 from .catalog import (
     EvidenceCatalog,
@@ -559,6 +559,81 @@ def consume_z_transport_artifact(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class PreparedZFailureSnapshot:
+    """Retained z-transport failure question under the stage's search limits."""
+
+    _program: Any
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> bytes:
+        """Recompute and serialize the failure under the current execution policy."""
+        policy = self._execution if execution is None else resolve(execution)
+        return bytes(call_native(policy, self._program.run, memory=None))
+
+
+def prepare_z_failure_snapshot(
+    stage: Any, catalog: EvidenceCatalog, *, execution: Execution | None = None
+) -> PreparedZFailureSnapshot:
+    """Compile the snapshot question without assessing evidence."""
+    policy = resolve(execution)
+    return PreparedZFailureSnapshot(
+        call_native(policy, stage.prepare_failure_snapshot, catalog, memory=None), policy
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedZEvidencePlan:
+    """A verified failure snapshot and fixed candidate universe."""
+
+    _program: Any
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> tuple[dict[str, Any], tuple[Any, ...]]:
+        """Assess the candidates anew and return the budget receipt and proposals."""
+        import json
+
+        policy = self._execution if execution is None else resolve(execution)
+        report, proposals = call_native(policy, self._program.run, memory=None)
+        return json.loads(report), tuple(proposals)
+
+
+def prepare_z_transport_evidence(
+    stage: Any,
+    catalog: EvidenceCatalog,
+    candidates: Sequence[ZTransportCandidate],
+    *,
+    failure_snapshot: bytes | None = None,
+    max_evaluated: int | None = None,
+    execution: Execution | None = None,
+) -> PreparedZEvidencePlan:
+    """Bind the stage, verify its failure and compile the candidate assessments."""
+    policy = resolve(execution)
+    _validate_evidence_plan(stage, failure_snapshot, max_evaluated)
+    program = call_native(
+        policy,
+        stage.prepare_evidence,
+        catalog,
+        list(candidates),
+        failure_snapshot,
+        max_evaluated=max_evaluated,
+        cancel="cancel",
+        memory=None,
+    )
+    return PreparedZEvidencePlan(program, policy)
+
+
+def _validate_evidence_plan(
+    stage: Any, failure_snapshot: bytes | None, max_evaluated: int | None
+) -> None:
+    if not hasattr(stage, "plan_evidence"):
+        raise CausalTypeError("stage must be returned by identify_z_transport")
+    if failure_snapshot is not None and not isinstance(failure_snapshot, bytes):
+        raise CausalTypeError("failure_snapshot must be bytes")
+    if max_evaluated is not None and _non_negative("max_evaluated", max_evaluated) == 0:
+        raise CausalValueError("max_evaluated must be at least one")
+
+
 def plan_z_transport_evidence(
     stage: Any,
     catalog: EvidenceCatalog,
@@ -578,12 +653,7 @@ def plan_z_transport_evidence(
     """
     import json
 
-    if not hasattr(stage, "plan_evidence"):
-        raise CausalTypeError("stage must be returned by identify_z_transport")
-    if failure_snapshot is not None and not isinstance(failure_snapshot, bytes):
-        raise CausalTypeError("failure_snapshot must be bytes")
-    if max_evaluated is not None and _non_negative("max_evaluated", max_evaluated) == 0:
-        raise CausalValueError("max_evaluated must be at least one")
+    _validate_evidence_plan(stage, failure_snapshot, max_evaluated)
     report, proposals = call_native(
         execution,
         stage.plan_evidence,

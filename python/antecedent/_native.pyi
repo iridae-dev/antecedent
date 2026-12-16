@@ -6245,6 +6245,14 @@ class PreparedExactStage:
         cancel: CancellationToken | None = None,
     ) -> str: ...
 
+class PreparedZFailureSnapshot:
+    def run(self, *, cancel: CancellationToken | None = None) -> bytes: ...
+
+class PreparedZEvidencePlan:
+    def run(
+        self, *, cancel: CancellationToken | None = None
+    ) -> tuple[str, list[ZTransportProposalStage]]: ...
+
 class ZTransportStage:
     @property
     def identification_status(self) -> str: ...
@@ -6290,6 +6298,18 @@ class ZTransportStage:
     def failure_snapshot(
         self, catalog: Any, *, cancel: CancellationToken | None = None
     ) -> bytes: ...
+    def prepare_evidence(
+        self,
+        catalog: Any,
+        candidates: list[Any],
+        failure_snapshot: bytes | None = None,
+        *,
+        max_evaluated: int | None = None,
+        cancel: CancellationToken | None = None,
+    ) -> PreparedZEvidencePlan: ...
+    def prepare_failure_snapshot(
+        self, catalog: Any, *, cancel: CancellationToken | None = None
+    ) -> PreparedZFailureSnapshot: ...
     def inspect_proof(self, catalog: Any) -> dict[str, Any]: ...
     def not_certified_inspection(self) -> dict[str, Any] | None: ...
     def decide(

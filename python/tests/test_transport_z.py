@@ -1349,11 +1349,9 @@ def test_connected_two_source_decide_combines_only_without_a_cross_outcome_arc(
         assert all(factor["failure"] is None for factor in component["inspection"]["factors"])
 
 
-def test_z_transport_plan_report_carries_the_evaluation_budget_receipt():
-    """Planning under ``max_evaluated`` evaluates the first candidates only and
-    names the rest as unevaluated; the receipt says the search was truncated."""
+def _planning_fixture():
     names = ["w", "z", "x", "y"]
-    graph, stage, catalog, _prepared, _laws = fixture(False)
+    _, stage, catalog, _, _ = fixture(False)
     coordinates = tuple(transport.VariableCoordinate(name, "binary") for name in names)
     base = transport.EvidenceCatalog(
         environments=(transport.Environment("source", coordinates),),
@@ -1385,6 +1383,75 @@ def test_z_transport_plan_report_carries_the_evaluation_budget_receipt():
         )
         for candidate_id, cost in (("cheap", 1.0), ("costly", 5.0))
     ]
+    return stage, base, candidates
+
+
+def test_prepared_z_snapshot_and_planning_repeat_publication_and_review():
+    from antecedent.state import CancellationToken
+
+    stage, base, candidates = _planning_fixture()
+    snapshot = stage.failure_snapshot(base)
+    retained = transport.prepare(stage.failure_snapshot, base)
+    assert retained.run() == snapshot
+    token = CancellationToken()
+    policy = Execution(cancel=token)
+    plan = transport.prepare(
+        transport.plan_z_transport_evidence,
+        stage,
+        base,
+        candidates,
+        failure_snapshot=snapshot,
+        max_evaluated=1,
+        execution=policy,
+    )
+    expected, proposals = transport.plan_z_transport_evidence(
+        stage, base, candidates, failure_snapshot=snapshot, max_evaluated=1
+    )
+    exported = bytes(proposals[0].export())
+    candidates.clear()
+    del stage, base
+    first, first_proposals = plan.run()
+    assert first == expected and first["unevaluated"] == ["costly"]
+    assert bytes(first_proposals[0].export()) == exported
+    first["assessments"].clear()
+    token.cancel()
+    with pytest.raises(CausalCancelledError):
+        retained.run(execution=policy)
+    with pytest.raises(CausalCancelledError):
+        plan.run()
+    assert retained.run() == snapshot
+    second, second_proposals = plan.run(execution=Execution())
+    assert second == expected
+    assert second_proposals[0] is not first_proposals[0]
+    assert bytes(second_proposals[0].export()) == exported
+    second_proposals[0].replay()
+    transport.replay_z_transport_proposal(exported)
+
+
+def test_prepared_z_planning_checks_supplied_snapshot_and_candidate_limit():
+    stage, base, candidates = _planning_fixture()
+    with pytest.raises(CausalValueError, match="max_evaluated"):
+        transport.prepare(
+            transport.plan_z_transport_evidence, stage, base, candidates, max_evaluated=0
+        )
+    for operation in (
+        transport.plan_z_transport_evidence,
+        lambda *a, **k: transport.prepare(transport.plan_z_transport_evidence, *a, **k),
+    ):
+        with pytest.raises(CausalSerializationError):
+            operation(stage, base, candidates, failure_snapshot=b"invalid")
+    plan = transport.prepare(transport.plan_z_transport_evidence, stage, base, candidates)
+    expected, proposals = transport.plan_z_transport_evidence(stage, base, candidates)
+    for _ in range(2):
+        report, actual = plan.run()
+        assert report == expected
+        assert [bytes(p.export()) for p in actual] == [bytes(p.export()) for p in proposals]
+
+
+def test_z_transport_plan_report_carries_the_evaluation_budget_receipt():
+    """Planning under ``max_evaluated`` evaluates the first candidates only and
+    names the rest as unevaluated; the receipt says the search was truncated."""
+    stage, base, candidates = _planning_fixture()
     full, proposals = transport.plan_z_transport_evidence(stage, base, candidates)
     assert full["ranked_sufficient"] == ["cheap", "costly"]
     assert full["candidate_universe_size"] == 2 and full["search_limit"] == 2

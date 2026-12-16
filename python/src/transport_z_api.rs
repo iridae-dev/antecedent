@@ -5,7 +5,8 @@ use crate::transport_common::{
 };
 use crate::{graphs::Admg, transport_interference_api::parse_catalog};
 use antecedent::analysis::design_planning_programs::{
-    TerminalError, compile_z_transport_evidence_plan, compile_z_transport_failure_snapshot,
+    CompiledZTransportEvidencePlan, CompiledZTransportFailureSnapshot, TerminalError,
+    compile_z_transport_evidence_plan, compile_z_transport_failure_snapshot,
 };
 use antecedent::analysis::z_transport_sensitivity_program::{
     CompiledZTransportMechanismSensitivity, compile_z_transport_mechanism_sensitivity,
@@ -417,21 +418,28 @@ impl ZTransportStage {
         catalog: &Bound<'_, PyAny>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<pyo3::types::PyBytes>> {
+        self.prepare_failure_snapshot(py, catalog, cancel.clone())?.run(py, cancel)
+    }
+
+    #[pyo3(signature=(catalog, *, cancel=None))]
+    fn prepare_failure_snapshot(
+        &self,
+        py: Python<'_>,
+        catalog: &Bound<'_, PyAny>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<PreparedZFailureSnapshot> {
         let catalog = parse_catalog(catalog, &self.graph)?;
         let diagram = self.diagram.clone();
         let query = self.query.clone();
         let limits = self.limits;
-        let bytes = crate::detach_catch(py, move || {
-            let ctx = limits.context(cancel);
-            let snapshot =
+        // Lowering only encodes the declaration. Keep the interruptible worker for execution.
+        let ctx = limits.context(cancel);
+        let program = py
+            .detach(move || {
                 compile_z_transport_failure_snapshot(diagram, query, catalog, limits.sid(), &ctx)
-                    .map_err(crate::py_err)?
-                    .execute(&ctx)
-                    .map_err(z_plan_error)?;
-            let wire = snapshot.to_wire().map_err(error)?;
-            serde_json::to_vec(&wire).map_err(serialization_error)
-        })?;
-        Ok(py_bytes(py, &bytes))
+            })
+            .map_err(crate::py_err)?;
+        Ok(PreparedZFailureSnapshot { program, limits })
     }
 
     /// Inspect every checked rule and source-factor obligation against a catalog.
@@ -528,6 +536,27 @@ impl ZTransportStage {
         max_evaluated: Option<crate::bridge::Limit<usize>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(String, Vec<Py<ZTransportProposalStage>>)> {
+        self.prepare_evidence(
+            py,
+            catalog,
+            candidates,
+            failure_snapshot,
+            max_evaluated,
+            cancel.clone(),
+        )?
+        .run(py, cancel)
+    }
+
+    #[pyo3(signature=(catalog, candidates, failure_snapshot=None, *, max_evaluated=None, cancel=None))]
+    fn prepare_evidence(
+        &self,
+        py: Python<'_>,
+        catalog: &Bound<'_, PyAny>,
+        candidates: Vec<Py<PyAny>>,
+        failure_snapshot: Option<Vec<u8>>,
+        max_evaluated: Option<crate::bridge::Limit<usize>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<PreparedZEvidencePlan> {
         let max_evaluated = max_evaluated.map(crate::bridge::Limit::get);
         let base = parse_catalog(catalog, &self.graph)?;
         let ctx = self.limits.context(cancel);
@@ -632,12 +661,63 @@ impl ZTransportStage {
             candidates: parsed,
             identification_limits: self.limits.sid(),
         };
-        let planned_snapshot = Arc::clone(&snapshot);
-        let plan = crate::detach_catch(py, move || {
-            compile_z_transport_evidence_plan(planned_snapshot, spec, &ctx)
-                .map_err(crate::py_err)?
-                .execute(&ctx)
-                .map_err(z_plan_error)
+        let program = py
+            .detach(move || compile_z_transport_evidence_plan(snapshot, spec, &ctx))
+            .map_err(crate::py_err)?;
+        Ok(PreparedZEvidencePlan {
+            program,
+            graph: self.graph.clone(),
+            diagram: self.diagram.clone(),
+            query: self.query.clone(),
+            limits: self.limits,
+        })
+    }
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedZFailureSnapshot {
+    program: CompiledZTransportFailureSnapshot,
+    limits: StageLimits,
+}
+
+#[pymethods]
+impl PreparedZFailureSnapshot {
+    #[pyo3(signature=(*, cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Py<pyo3::types::PyBytes>> {
+        let bytes = crate::detach_catch(py, || {
+            let ctx = self.limits.context(cancel);
+            let snapshot = self.program.execute(&ctx).map_err(z_plan_error)?;
+            let wire = snapshot.to_wire().map_err(error)?;
+            serde_json::to_vec(&wire).map_err(serialization_error)
+        })?;
+        Ok(py_bytes(py, &bytes))
+    }
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedZEvidencePlan {
+    program: CompiledZTransportEvidencePlan,
+    graph: Admg,
+    diagram: SelectionDiagram,
+    query: ZTransportQuery,
+    limits: StageLimits,
+}
+
+#[pymethods]
+impl PreparedZEvidencePlan {
+    #[pyo3(signature=(*, cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<(String, Vec<Py<ZTransportProposalStage>>)> {
+        let plan = crate::detach_catch(py, || {
+            let ctx = self.limits.context(cancel);
+            self.program.execute(&ctx).map_err(z_plan_error)
         })?;
         let truncated = plan.truncated();
         let ids = |ids: Vec<Arc<str>>| ids.iter().map(ToString::to_string).collect::<Vec<_>>();
@@ -1509,6 +1589,8 @@ fn decide_two_source_z_transport_stage(
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<ZTransportStage>()?;
+    module.add_class::<PreparedZFailureSnapshot>()?;
+    module.add_class::<PreparedZEvidencePlan>()?;
     module.add_class::<PreparedZTransportStage>()?;
     module.add_class::<ZTransportProposalStage>()?;
     module.add_function(wrap_pyfunction!(identify_z_transport_stage, module)?)?;

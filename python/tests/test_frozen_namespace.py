@@ -827,6 +827,8 @@ _EXPECTED_STAGE_ALL = {
     },
     "transport.advanced": {
         "PreparedCatalogInspection",
+        "PreparedZEvidencePlan",
+        "PreparedZFailureSnapshot",
         "PreparedStudyPlan",
         "prepare",
         "AdjustedContrast",

@@ -1237,3 +1237,40 @@ law artifact bytes. The focused run passed 344 tests with four deselected.
 All eight prepared cases passed after adding a separate joint regret
 refusal check. They include native evidence export and independent replay
 of five original-law functionals.
+
+### Z-transport failure snapshots and evidence planning
+
+`workflow_hotspots/python_z_planning.py` times a checked graph with a
+missing experimental regime. Median µs over three paired processes,
+31 calls and 15 preparations per block, same cached release dependencies
+and prior binding with `--baseline`. The two eight-candidate cases supply
+a snapshot that must match the stage and catalog. The single candidate
+case derives it from the stage.
+
+| Operation | Previous fresh | Fresh | Prepare | Run | Fresh / run |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Failure snapshot | 98.3 | 109.1 | 28.0 | 87.7 | 1.24× |
+| Assess one of one | 196.0 | 197.0 | 138.3 | 55.5 | 3.55× |
+| Assess one of eight | 368.5 | 355.3 | 294.6 | 59.1 | 6.01× |
+| Assess all eight | 424.8 | 425.5 | 289.0 | 134.0 | 3.17× |
+
+The first implementation launched a separate worker for lowering. Under
+concurrent compilation fresh snapshot latency reached 385.6 µs against
+202.8 µs previously. The final implementation releases the GIL for
+lowering and keeps the interruptible worker for scientific execution.
+The final fresh snapshot still costs 11% more. Prepared plans reuse
+checked declarations and repeat the candidate assessment. Snapshot
+bytes, report signatures including budget receipts, and ordered exported
+proposal bytes matched across all builds. The transport suite passed
+609 tests with six deselected, including replay, malformed snapshot
+refusal, cancellation and retry.
+
+Repeating the classical catalog measurements above after compilation
+gave 1.32×, 3.15×, 8.30× and 3.94× in table order. Previous fresh,
+fresh, prepare and run medians in µs were respectively
+81.7/81.5/69.7/61.8, 257.5/256.2/219.7/81.3,
+749.8/759.3/716.3/91.5 and 248.3/244.5/218.4/62.0.
+All four signatures matched again.
+
+The combined transport, composition and API run on the final focused
+binding passed 862 tests with ten deselected by the default marker filter.

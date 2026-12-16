@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from .._native import ZTransportStage as _ZTransportStage
 from ..errors import CausalTypeError
 from ._admg_conditional import (
     ConditionalTransportQuery,
@@ -134,6 +135,9 @@ from ._impl import (
 )
 from ._impl.exact import PreparedCatalogInspection
 from ._impl.exact import prepare_catalog_inspection as _prepare_catalog_inspection
+from ._impl.identify import PreparedZEvidencePlan, PreparedZFailureSnapshot
+from ._impl.identify import prepare_z_failure_snapshot as _prepare_z_failure_snapshot
+from ._impl.identify import prepare_z_transport_evidence as _prepare_z_transport_evidence
 from ._joint_cells_learners import JointCellsLearnersEstimate, analyze_joint_cells
 from ._joint_interval_artifact import (
     JointSensitivityIntervalArtifact,
@@ -408,6 +412,8 @@ __all__ = [
     "identify_multi_source_z_transport",
     "identify_z_transport",
     "PreparedCatalogInspection",
+    "PreparedZEvidencePlan",
+    "PreparedZFailureSnapshot",
     "PreparedStudyPlan",
     "prepare",
     "plan_studies",
@@ -475,10 +481,19 @@ from ._joint_posterior import (
 
 def prepare(
     operation: Callable[..., Any], /, *args: Any, **kwargs: Any
-) -> PreparedStudyPlan | PreparedCatalogInspection:
-    """Bind a study plan or catalog inspection before running its search."""
+) -> (
+    PreparedStudyPlan | PreparedCatalogInspection | PreparedZEvidencePlan | PreparedZFailureSnapshot
+):
+    """Bind a study plan, evidence plan or catalog inspection before its search."""
     if operation is inspect_catalog:
         return _prepare_catalog_inspection(*args, **kwargs)
     if operation is plan_studies:
         return _prepare_study_plan(operation, *args, **kwargs)
-    raise CausalTypeError("expected plan_studies or inspect_catalog")
+    if operation is plan_z_transport_evidence:
+        return _prepare_z_transport_evidence(*args, **kwargs)
+    stage = getattr(operation, "__self__", None)
+    if isinstance(stage, _ZTransportStage) and operation == stage.failure_snapshot:
+        return _prepare_z_failure_snapshot(stage, *args, **kwargs)
+    raise CausalTypeError(
+        "expected plan_studies, inspect_catalog, plan_z_transport_evidence or stage.failure_snapshot"
+    )
