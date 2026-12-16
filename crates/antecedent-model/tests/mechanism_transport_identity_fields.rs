@@ -33,6 +33,70 @@ fn identity_of(request: &MechanismTransportRequest) -> [u8; 32] {
     transport_linear_gaussian(request).unwrap().identity()
 }
 
+#[test]
+fn live_transport_preserves_joint_parameter_covariance_associations() {
+    let parameter = |mechanism: &str, term| ParameterId { mechanism: mechanism.into(), term };
+    let parameters = [
+        parameter("x", ParameterTerm::Intercept),
+        parameter("y", ParameterTerm::Intercept),
+        parameter("y", ParameterTerm::Coefficient("x".into())),
+    ];
+    let mut cases = Vec::new();
+    for first in [1.0_f64, 2.0] {
+        for second in [3.0_f64, 4.0] {
+            for cross in [0.1_f64, 0.2] {
+                for reverse in [false, true] {
+                    let mut req = request();
+                    let order = if reverse { [2, 1, 0] } else { [0, 1, 2] };
+                    let terms = order.iter().map(|&i| parameters[i].clone()).collect();
+                    // Strictly diagonally dominant, symmetric, with distinct cross terms.
+                    let matrix = [[first, cross, 0.3], [cross, second, 0.4], [0.3, 0.4, 5.0]];
+                    let covariance = order
+                        .iter()
+                        .flat_map(|&i| order.iter().map(move |&j| matrix[i][j]))
+                        .collect();
+                    req.dependence = PosteriorDependence::Joint {
+                        meaning: UncertaintyMeaning::SamplingDistribution,
+                        parameters: terms,
+                        covariance,
+                    };
+                    let transported = transport_linear_gaussian(&req).unwrap();
+                    cases.push((
+                        (first.to_bits(), second.to_bits(), cross.to_bits()),
+                        transported.identity(),
+                    ));
+                }
+            }
+        }
+    }
+    for (left_key, left_identity) in &cases {
+        for (right_key, right_identity) in &cases {
+            assert_eq!(
+                left_identity == right_identity,
+                left_key == right_key,
+                "parameter covariance: {left_key:?} {right_key:?}"
+            );
+        }
+    }
+    // Reordering only the axes changes which parameters share each covariance.
+    let covariance = vec![1.0, 0.1, 0.3, 0.1, 3.0, 0.4, 0.3, 0.4, 5.0];
+    let mut original = request();
+    original.dependence = PosteriorDependence::Joint {
+        meaning: UncertaintyMeaning::SamplingDistribution,
+        parameters: parameters.to_vec(),
+        covariance: covariance.clone(),
+    };
+    let mut mismatched = original.clone();
+    let mut reversed = parameters.to_vec();
+    reversed.reverse();
+    mismatched.dependence = PosteriorDependence::Joint {
+        meaning: UncertaintyMeaning::SamplingDistribution,
+        parameters: reversed,
+        covariance,
+    };
+    assert_ne!(identity_of(&original), identity_of(&mismatched));
+}
+
 fn uncertainty(variance: f64) -> MechanismUncertainty {
     MechanismUncertainty {
         meaning: UncertaintyMeaning::SamplingDistribution,
