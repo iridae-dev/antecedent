@@ -22,3 +22,8 @@ python3 benchmarks/performance/pair_resampling.py /tmp/baseline /tmp/candidate '
 | wide-rmst-band | 173543 | 107253 | 1.62× |
 | wide-cif-interval | 125887 | 76890 | 1.64× |
 | wide-cif-band | 190803 | 139081 | 1.37× |
+| **3. index time-major censoring weights in draw order** | | | |
+| wide-rmst-interval | 79087 | 71713 | 1.10× |
+| wide-rmst-band | 167405 | 96345 | 1.74× |
+| wide-cif-interval | 212395 | 79381 | 2.68× |
+| wide-cif-band | 276674 | 106009 | 2.61× |

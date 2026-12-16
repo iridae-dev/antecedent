@@ -264,13 +264,13 @@ pub fn randomized_survival_bootstrap_difference_band_with_observation(
         .collect::<Vec<_>>();
     let mut rng = seed ^ 0x7D0C_0B41_5752_5A3D;
     let mut suprema = Vec::with_capacity(replicates as usize);
-    let width = known_censoring.map_or(0, |known| known.times.len());
+    let weights = known_censoring.map(BootstrapWeights::new);
     // One set of resample buffers serves every replicate; each is emptied before it is refilled.
     let mut d = Vec::with_capacity(duration.len());
     let mut e = Vec::with_capacity(duration.len());
     let mut a = Vec::with_capacity(duration.len());
     let mut left = delayed_entry.map(|_| Vec::with_capacity(duration.len()));
-    let mut g = known_censoring.map(|known| Vec::with_capacity(known.survival.len()));
+    let mut indices = Vec::with_capacity(duration.len());
     for _ in 0..replicates {
         if cancelled() {
             return Err("survival simultaneous band was cancelled");
@@ -281,9 +281,7 @@ pub fn randomized_survival_bootstrap_difference_band_with_observation(
         if let Some(out) = &mut left {
             out.clear();
         }
-        if let Some(out) = &mut g {
-            out.clear();
-        }
+        indices.clear();
         for_each_resampled_subject(&arms, &mut rng, |i, arm| {
             d.push(duration[i]);
             e.push(event_code[i]);
@@ -291,8 +289,8 @@ pub fn randomized_survival_bootstrap_difference_band_with_observation(
             if let (Some(entry), Some(out)) = (delayed_entry, &mut left) {
                 out.push(entry[i]);
             }
-            if let (Some(known), Some(out)) = (known_censoring, &mut g) {
-                out.extend_from_slice(&known.survival[i * width..(i + 1) * width]);
+            if weights.is_some() {
+                indices.push(i);
             }
         });
         let rows = SurvivalRows {
@@ -301,11 +299,8 @@ pub fn randomized_survival_bootstrap_difference_band_with_observation(
             treated: &a,
             delayed_entry: left.as_deref(),
         };
-        let sampled_censoring = known_censoring
-            .zip(g.as_deref())
-            .map(|(known, survival)| KnownCensoring { survival, ..*known });
-        let estimate = match sampled_censoring.as_ref() {
-            Some(known) => ipcw_curve(&rows, known, tau, endpoint),
+        let estimate = match known_censoring.zip(weights.as_ref()) {
+            Some((known, w)) => ipcw_curve(&rows, known, tau, endpoint, Some((w, &indices))),
             None => randomized_survival_summary(&rows, tau, endpoint),
         };
         let Ok(sample) = estimate else {
@@ -508,7 +503,11 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
     let mut e = Vec::with_capacity(duration.len());
     let mut a = Vec::with_capacity(duration.len());
     let mut left = delayed_entry.map(|_| Vec::with_capacity(duration.len()));
-    let mut g = known_censoring.map(|_| Vec::with_capacity(duration.len() * grid_width));
+    let weights = known_censoring.filter(|_| validated).map(BootstrapWeights::new);
+    let mut indices = Vec::with_capacity(duration.len());
+    let mut g = known_censoring
+        .filter(|_| !validated)
+        .map(|_| Vec::with_capacity(duration.len() * grid_width));
     for _ in 0..replicates {
         if cancelled() {
             return Err("survival subject bootstrap was cancelled");
@@ -519,6 +518,7 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
         if let Some(out) = &mut left {
             out.clear();
         }
+        indices.clear();
         if let Some(out) = &mut g {
             out.clear();
         }
@@ -528,6 +528,9 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
             a.push(arm);
             if let (Some(source), Some(out)) = (delayed_entry, left.as_mut()) {
                 out.push(source[i]);
+            }
+            if weights.is_some() {
+                indices.push(i);
             }
             if let (Some(known), Some(out)) = (known_censoring, g.as_mut()) {
                 out.extend_from_slice(&known.survival[i * grid_width..(i + 1) * grid_width]);
@@ -542,8 +545,8 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
         let estimate = match known_censoring {
             Some(known) => {
                 let sampled = KnownCensoring { survival: g.as_deref().unwrap_or(&[]), ..*known };
-                if validated {
-                    ipcw_curve(&replicate, &sampled, tau, endpoint)
+                if let Some(w) = &weights {
+                    ipcw_curve(&replicate, known, tau, endpoint, Some((w, &indices)))
                 } else {
                     randomized_survival_ipcw_summary(&replicate, &sampled, tau, endpoint)
                         .map(|(summary, _)| summary)
@@ -805,7 +808,7 @@ pub fn randomized_survival_ipcw_summary(
     endpoint: SurvivalEndpoint,
 ) -> Result<(RandomizedSurvivalSummary, f64), &'static str> {
     let minimum = validate_ipcw_grid(rows, censoring, tau, endpoint)?;
-    ipcw_curve(rows, censoring, tau, endpoint).map(|summary| (summary, minimum))
+    ipcw_curve(rows, censoring, tau, endpoint, None).map(|summary| (summary, minimum))
 }
 
 // Fixed censoring probabilities and row-local conditions survive resampling.
@@ -885,11 +888,26 @@ fn validate_ipcw_grid(
         .map_err(CensoringSurvivalDefect::message)
 }
 
+// Keep each time slice contiguous for risk-set scans. Index in draw order
+// so repeated subjects contribute separately at their original sum positions.
+struct BootstrapWeights(Vec<f64>);
+impl BootstrapWeights {
+    fn new(known: &KnownCensoring<'_>) -> Self {
+        let m = known.times.len();
+        let mut weights = Vec::with_capacity(known.survival.len());
+        for j in 0..m {
+            weights.extend(known.survival.chunks_exact(m).map(|row| 1.0 / row[j]));
+        }
+        Self(weights)
+    }
+}
+
 fn ipcw_curve(
     rows: &SurvivalRows<'_>,
     censoring: &KnownCensoring<'_>,
     tau: f64,
     endpoint: SurvivalEndpoint,
+    bootstrap: Option<(&BootstrapWeights, &[usize])>,
 ) -> Result<RandomizedSurvivalSummary, &'static str> {
     let SurvivalRows { duration, event_code, treated, delayed_entry } = *rows;
     let KnownCensoring { times, survival: censoring_survival, .. } = *censoring;
@@ -955,7 +973,10 @@ fn ipcw_curve(
                 }));
             }
             if !event_rows.is_empty() {
-                let weight = |i: usize| 1.0 / censoring_survival[i * m + j];
+                let weight = |i: usize| match bootstrap {
+                    Some((w, indices)) => w.0[j * n + indices[i]],
+                    None => 1.0 / censoring_survival[i * m + j],
+                };
                 let risk_weight = at_risk.iter().map(|&i| weight(i)).sum::<f64>();
                 let event_weight = event_rows.iter().map(|&i| weight(i)).sum::<f64>();
                 if !risk_weight.is_finite()
