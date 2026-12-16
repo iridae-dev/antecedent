@@ -26,3 +26,16 @@ The bounded [probe](bootstrap_solver/probe.rs) isolates the zero-ridge weighted 
 | solve-1024x5 | 7872 | 8012 | 0.98× |
 | solve-4097x9 | 12284 | 11582 | 1.06× |
 | solve-2048x24 | 7852 | 7942 | 0.99× |
+| **3. stream finite response checks and copy unscaled QR responses** | | | |
+| solve-128x2 | 5192 | 5431 | 0.96× |
+| solve-1024x2 | 6335 | 6153 | 1.03× |
+| solve-4096x2 | 5817 | 5603 | 1.04× |
+| solve-1024x5 | 7987 | 7915 | 1.01× |
+| solve-4097x9 | 12275 | 11956 | 1.03× |
+| solve-2048x24 | 7951 | 7990 | 1.00× |
+| rhs-128x2 | 722 | 679 | 1.06× |
+| rhs-1024x2 | 815 | 773 | 1.05× |
+| rhs-4096x2 | 672 | 612 | 1.10× |
+| rhs-1024x5 | 783 | 705 | 1.11× |
+| rhs-4097x9 | 971 | 884 | 1.10× |
+| rhs-2048x24 | 361 | 342 | 1.06× |

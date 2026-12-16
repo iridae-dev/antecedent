@@ -741,7 +741,8 @@ fn solve_full_rank_in(
         finite &= scale.is_finite();
         scales.push(if scale == 0.0 { 1.0 } else { scale });
     }
-    if !finite || y.iter().any(|value| !value.is_finite()) {
+    // A non-short-circuiting check lets the compiler validate adjacent rows together.
+    if !finite || !y.iter().fold(true, |valid, value| valid & value.is_finite()) {
         return Err(StatsError::Unsupported {
             message: "least squares requires finite design and outcome values",
         });
@@ -1418,7 +1419,13 @@ fn solve_pivoted(
     } else {
         1.0
     };
-    let mut rhs = Mat::<f64>::from_fn(y.len(), 1, |row, _| y[row] / scale);
+    // Ordinary responses need only a copy. Extreme values retain the original
+    // power-of-two scaling and refinement below.
+    let mut rhs = if scale.to_bits() == 1.0_f64.to_bits() {
+        Mat::<f64>::from_fn(y.len(), 1, |row, _| y[row])
+    } else {
+        Mat::<f64>::from_fn(y.len(), 1, |row, _| y[row] / scale)
+    };
     let par = scope.parallelism();
     let (nrows, ncols) = qr.shape();
     let required =
