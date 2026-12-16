@@ -1049,6 +1049,81 @@ pub struct PosteriorAtomIdentityWire {
     pub execution_key: u64,
 }
 
+#[cfg(test)]
+mod graph_identity_negative_controls {
+    use super::*;
+
+    #[test]
+    fn isolated_nodes_are_part_of_dag_identity() {
+        for count in 0..=4 {
+            let graph = Dag::with_variables(count);
+            let GraphIdentityWire::Dag(wire) = dag_identity(&graph).unwrap() else {
+                panic!("expected a schema-aligned DAG")
+            };
+            assert_eq!(wire.node_count, count, "isolated nodes: {count}");
+            assert!(wire.edges.is_empty());
+        }
+    }
+
+    #[test]
+    fn mixed_admg_identity_keeps_isolated_labels_and_edge_roles() {
+        use antecedent_graph::DenseNodeId;
+        for isolated in [7_u32, 8] {
+            for reverse in [false, true] {
+                for bidirected in [false, true] {
+                    let mut graph = Admg::empty();
+                    let labels = if reverse { [isolated, 5, 3] } else { [3, 5, isolated] };
+                    for label in labels {
+                        graph.add_node(NodeRef::Static(VariableId::from_raw(label))).unwrap();
+                    }
+                    let index = |label| {
+                        DenseNodeId::from_raw(
+                            u32::try_from(labels.iter().position(|v| *v == label).unwrap())
+                                .unwrap(),
+                        )
+                    };
+                    graph.insert_directed(index(3), index(5)).unwrap();
+                    if bidirected {
+                        graph.insert_bidirected(index(3), index(5)).unwrap();
+                    }
+                    let expected = GraphIdentityWire::LabeledAdmg(LabeledStaticGraphIdentityWire {
+                        nodes: vec![
+                            IdentityNodeWire::Static { variable: 3 },
+                            IdentityNodeWire::Static { variable: 5 },
+                            IdentityNodeWire::Static { variable: isolated },
+                        ],
+                        directed: vec![(0, 1)],
+                        bidirected: if bidirected { vec![(0, 1)] } else { vec![] },
+                    });
+                    assert_eq!(admg_identity(&graph).unwrap(), expected);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn posterior_premises_preserve_repeated_atoms() {
+        let atom = PosteriorAtomIdentityWire {
+            format: IDENTITY_FORMAT,
+            weight_bits: 0.5_f64.to_bits(),
+            graph: PosteriorAtomGraphWire::Static(DagWire { node_count: 2, edges: vec![] }),
+            execution_key: 7,
+        };
+        let posterior = GraphIdentityWire::GraphPosterior {
+            graph_class: "dag".into(),
+            n_atoms: 2,
+            atoms: vec![atom.clone(), atom],
+        };
+        let GraphIdentityWire::GraphPosterior { atoms, .. } = posterior.try_premises().unwrap()
+        else {
+            panic!("expected posterior premises")
+        };
+        assert_eq!(atoms.len(), 2, "posterior duplicates: multiplicity changed");
+        assert_eq!(atoms[0].execution_key, 0);
+        assert_eq!(atoms[0], atoms[1]);
+    }
+}
+
 /// Durable identities for every graph-posterior atom, static or DBN.
 ///
 /// # Errors

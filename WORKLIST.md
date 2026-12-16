@@ -3778,6 +3778,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Added a 16-case comparison using actual declared laws and set construction. Reversing storage preserves member assignment and duplicate keys require the typed refusal. Two member keys, one Gaussian form and two declaration regimes bound the comparison. Execution pending.
 - Progress: Expanded retained block comparisons to 64 combinations including equal outcomes, swapped source assignments, renamed labels and reversed insertion. Verify retained sources and response bits before checking reconstruction and digest equivalence. Limited to two one-row blocks and isotropic priors. Execution pending.
 - Progress: The OLS spill fixture checks restored row fields before exchanging two valid equal-sized frames. Both must fail at the registry digest comparison. This covers retained frame binding only. Execution pending.
+- Progress: Added checks over empty DAGs with zero through four nodes, eight labelled ADMGs with mixed edge roles and isolated labels, and repeated atoms after execution keys are cleared. The latter is a wire projection check only. Execution pending.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
