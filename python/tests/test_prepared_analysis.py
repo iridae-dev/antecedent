@@ -37,7 +37,7 @@ def test_prepared_reestimate_matches_fresh_analyze():
     assert retained._live_study is None
     assert first._live_study is first_outcome.study
     assert first.reasoning is retained.reasoning
-    with pytest.raises(TypeError):
+    with pytest.raises(TypeError, match="item assignment"):
         first.reasoning.contract["claim"] = {}
     second = require_success(antecedent.estimate(antecedent.rebind(prepared, data=data)))
     assert math.isfinite(first.ate)
