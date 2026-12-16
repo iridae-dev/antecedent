@@ -223,7 +223,11 @@ fn fixed(law: DeclaredLaw, target: PredictiveTarget, ctx: &ExecutionContext) {
             #[cfg(fixed_split)]
             {
                 let r = fixed_split_record(law, target.clone(), outcomes, 0.1).unwrap();
-                (r.program_question().unwrap(), fixed_split_outcome(law, &r, ctx).unwrap())
+                #[cfg(implicit_keys)]
+                let question = r.fixed_split_question().unwrap();
+                #[cfg(not(implicit_keys))]
+                let question = r.program_question().unwrap();
+                (question, fixed_split_outcome(law, &r, ctx).unwrap())
             }
         };
         let run = |outcomes: &[f64]| {

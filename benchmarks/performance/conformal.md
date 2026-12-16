@@ -249,3 +249,16 @@ Against 5b4bcc198b. Hash the tagged pair with the empty seal, then replace the l
 | export-repeat | 5078 | 2798 | 1.81× |
 | export-vary | 5502 | 3036 | 1.81× |
 | export-distinct | 5622 | 3071 | 1.83× |
+
+## Implicit fixed split inputs
+
+Against 99e760be23 with the wire selector. Fifteen alternating pairs, ten calls at 1,000 rows and one at 10,000 for the repeated batches. Synthetic keys and repeated law digests are produced on a suffix miss. A hit still hashes all supplied outcomes and recalibrates. Artifact verification continues to read the full ordered inputs. All 22 tests passed including independent digest comparisons through 50,000 rows, signed zeros and changed outcomes.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| first-1000 | 321 | 319 | 1.01× |
+| fixed-1000 | 466 | 427 | 1.09× |
+| changed-1000 | 425 | 384 | 1.11× |
+| first-10000 | 2545 | 2524 | 1.01× |
+| fixed-10000 | 297 | 202 | 1.47× |
+| changed-10000 | 234 | 197 | 1.19× |

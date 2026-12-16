@@ -692,7 +692,9 @@ pub(super) fn fixed_split(
     ctx: &ExecutionContext,
 ) -> Result<ConformalOutcome, ConformalIntervalRefusal> {
     let record = fixed_split_record(law, target, outcomes, alpha)?;
-    let question = program_question(&record)?;
+    let inputs =
+        record.fixed_split_question().map_err(|error| ConformalIntervalRefusal::from_io(&error))?;
+    let question = Declaration::new(QUESTION_TAG).field("inputs", &inputs).finish();
     let (scoped, publication) =
         enter_family(ctx, cell_of(ConformalVariant::Split), EVALUATOR, question)
             .map_err(|error| unit_gate(&error))?;
@@ -813,8 +815,8 @@ fn fixed_split_record(
     alpha: f64,
 ) -> Result<ConformalIntervalRecord, ConformalIntervalError> {
     let n = outcomes.len();
-    let calibration_keys = antecedent_io::conformal_interval_artifact::fixed_split_keys(n);
-    check_calibration_disjoint(&FitDeclaration::NotFitted, &calibration_keys)?;
+    // No training observations exist. Keep synthetic calibration keys implicit.
+    check_calibration_disjoint(&FitDeclaration::NotFitted, &[])?;
     let test = std::slice::from_ref(law);
     let calibration = if n == 0 { &[][..] } else { test };
     let admission = admit(ConformalVariant::Split, calibration, test).map_err(|r| r.to_error())?;
@@ -829,9 +831,7 @@ fn fixed_split_record(
         alpha,
     };
     let mut record = declared_record(&template, &admission, None);
-    record.calibration_keys = calibration_keys;
     record.outcomes = outcomes.to_vec();
-    record.calibration_law_digests = vec![record.test_law_digests[0]; n];
     Ok(record)
 }
 

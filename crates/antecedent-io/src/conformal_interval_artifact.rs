@@ -333,6 +333,31 @@ impl ConformalIntervalRecord {
     /// # Errors
     /// An encoding failure.
     pub fn program_question(&self) -> Result<SemanticDigest, IoError> {
+        self.question(None)
+    }
+
+    /// Hash a split template whose synthetic keys and repeated law identities
+    /// are implicit. Stored artifacts always use the full verification path.
+    ///
+    /// # Errors
+    /// Rejects a populated or non-split template and propagates encoding failures.
+    #[doc(hidden)]
+    pub fn fixed_split_question(&self) -> Result<SemanticDigest, IoError> {
+        let [digest] = self.test_law_digests.as_slice() else {
+            return Err(invalid("expected one fixed predictor"));
+        };
+        if !matches!(self.method, ConformalMethod::Split)
+            || !matches!(self.fit, FitDeclaration::NotFitted)
+            || self.coverage_record.is_some()
+            || !self.calibration_keys.is_empty()
+            || !self.calibration_law_digests.is_empty()
+        {
+            return Err(invalid("expected an unexpanded fixed split template"));
+        }
+        self.question(Some(*digest))
+    }
+
+    fn question(&self, fixed: Option<SemanticDigest>) -> Result<SemanticDigest, IoError> {
         let mut out = InputCbor::new();
         out.field(PROGRAM_TAG)?;
         out.field(MethodWire::from_method(&self.method))?;
@@ -352,7 +377,14 @@ impl ConformalIntervalRecord {
         out.0.push(0x80 | 7);
         out.field(target_to_wire(&self.target))?;
         out.field(&self.outcomes)?;
-        let key = SuffixKey::of(self, out.0.len());
+        let key = match fixed {
+            Some(digest) => (self.outcomes.len() >= 256).then_some(SuffixKey {
+                rows: self.outcomes.len(),
+                digest,
+                prefix_len: out.0.len(),
+            }),
+            None => SuffixKey::of(self, out.0.len()),
+        };
         if let Some(key) = key
             && let Some(digest) = LAST_SUFFIX.with_borrow(|slot| {
                 slot.as_ref().filter(|cached| cached.key == key).map(|cached| cached.digest(&out.0))
@@ -360,9 +392,16 @@ impl ConformalIntervalRecord {
         {
             return Ok(digest);
         }
-        out.keys(&self.calibration_keys)?;
-        out.field(FitWire::from_fit(&self.fit))?;
-        out.digests(self.calibration_law_digests.iter().map(SemanticDigest::as_bytes))?;
+        if let Some(digest) = &fixed {
+            let rows = self.outcomes.len();
+            out.keys(&fixed_split_keys(rows))?;
+            out.field(FitWire::from_fit(&self.fit))?;
+            out.digests(std::iter::repeat_n(digest.as_bytes(), rows))?;
+        } else {
+            out.keys(&self.calibration_keys)?;
+            out.field(FitWire::from_fit(&self.fit))?;
+            out.digests(self.calibration_law_digests.iter().map(SemanticDigest::as_bytes))?;
+        }
         out.digests(self.test_law_digests.iter().map(SemanticDigest::as_bytes))?;
         out.field(self.coverage_record.as_ref().map(|stored| {
             (
@@ -1301,6 +1340,27 @@ mod input_encoding_tests {
                 ConformalIntervalArtifact::from_bytes(&bytes, Some(artifact.identity()), &ctx)
                     .is_err()
             );
+        }
+    }
+
+    #[test]
+    fn implicit_split_matches_expanded_questions_across_cache_boundaries() {
+        for n in [1, 63, 64, 255, 256, 513, 16385, 50000] {
+            let mut expanded = fixed_record(n);
+            assert!(expanded.fixed_split_question().is_err());
+            let mut template = expanded.clone();
+            template.calibration_keys.clear();
+            template.calibration_law_digests.clear();
+            for value in [0.0, -0.0, 0.123456789, 0.123456788] {
+                expanded.outcomes[0] = value;
+                template.outcomes[0] = value;
+                assert_eq!(
+                    template.fixed_split_question().unwrap(),
+                    reference_question(&expanded).unwrap()
+                );
+            }
+            template.fit = FitDeclaration::FittedOn(Vec::new());
+            assert!(template.fixed_split_question().is_err());
         }
     }
 

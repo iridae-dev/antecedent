@@ -72,6 +72,8 @@ with tempfile.TemporaryDirectory() as tmp:
         out,
     ]
 
+    if "fn fixed_split_question(" in wire:
+        args.extend(["--cfg", "implicit_keys"])
     if "fn fixed_split_record(" in code:
         args.extend(["--cfg", "fixed_split"])
     for name in [
