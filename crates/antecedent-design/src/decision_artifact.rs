@@ -1211,7 +1211,23 @@ mod identity_collection_review {
                             draws.swap(2, 3);
                         }
                         let artifact = DistributionArtifact::new(metadata, draws).unwrap();
-                        assert!(ids.insert(source_digest(&artifact)));
+                        let source = source_digest(&artifact);
+                        assert!(ids.insert(source.clone()));
+                        let bytes = artifact.to_bytes("distribution").unwrap();
+                        let restored =
+                            DistributionArtifact::from_bytes(&bytes, &artifact.metadata().identity)
+                                .unwrap();
+                        assert_eq!(
+                            restored.metadata().identity.quantities,
+                            artifact.metadata().identity.quantities
+                        );
+                        assert_eq!(restored.draws(), artifact.draws());
+                        assert_eq!(restored.metadata().weights, artifact.metadata().weights);
+                        assert_eq!(source_digest(&restored), source);
+                        let mut wrong = artifact.metadata().identity.clone();
+                        wrong.quantities.reverse();
+                        assert!(matches!(DistributionArtifact::from_bytes(&bytes, &wrong),
+                            Err(IoError::Refused { code, .. }) if code == antecedent_core::reason_code!("quantity_semantics_mismatch")));
                     }
                 }
             }

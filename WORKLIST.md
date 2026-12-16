@@ -3770,6 +3770,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Compare 36 constructed causal solve operators against their independent input, output and feedback tuples. Exercise empty, repeated and reversed inputs and output multiplicity under the digest collision assumption. Pending consolidated execution.
 - Progress: The shared comparator now supports explicit scientific keys and typed refusals. It requires a negative case and distinct admitted keys. Controls exercise false admission, lost distinctions, spurious refusal, wrong reasons, split equivalents and vacuous domains. Converted the survival test to 185 admission and identity cases and added 90 anomaly query cases covering order, repeats, absent rows and invalid targets or limits. Pending consolidated execution.
 - Progress: Added 16 prior, 12 average-effect and 32 imputation comparisons against independent keys and refusal expectations. Prior validation exposes a boolean only. Modifier multiplicity is checked at query admission, with downstream estimator policy outside this test. Fixed masks and endpoints, digest collision assumption and pending execution remain explicit.
+- Progress: All 16 source variants now compare restored coordinate lists, draw buffers and weights before comparing the source digest. Restoration must refuse reversed expected quantity identity. Execution remains pending.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
