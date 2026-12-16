@@ -122,6 +122,10 @@ def validate(root: Path, inventory: Inventory, data: dict, index: Index | None =
             located.add((site["file"], site["item"]))
         if problem := index.item_problem(site["file"], site["item"]):
             errors.append(f"{sid}: {problem}")
+        else:
+            src = index.parsed(site["file"])
+            if not coverage._production(src, src.by_locator[site["item"]]):
+                errors.append(f"{sid}: review annotation points to a test-only item")
         errors += _kind_specific(inventory, site)
         if site["status"] not in STATUSES:
             errors.append(f"{sid}: status must be one of {sorted(STATUSES)}")

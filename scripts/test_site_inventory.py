@@ -92,6 +92,19 @@ class SiteInventoryTest(unittest.TestCase):
                 errors = sites.validate(self.root, inventory, data, self.index)
                 self.assertTrue(any("evidence changed" in e for e in errors))
 
+    def test_review_cannot_substitute_a_test_wrapper_for_production(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "crates/example/src/lib.rs"
+            path.parent.mkdir(parents=True)
+            path.write_text("#[cfg(test)] fn identity() { }")
+            inventory = sites.INVENTORIES["identity"]
+            row = copy.deepcopy(sites.load(self.root, inventory, self.snapshot)["sites"][0])
+            row.update(file=str(path.relative_to(root)), item="fn:identity#0",
+                       checks=[], status="unobserved", reason="fixture")
+            errors = sites.validate(root, inventory, {"sites": [row]}, Index(root))
+            self.assertTrue(any("test-only" in e for e in errors), errors)
+
     def test_source_discovery_without_inventory_hints(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -8234,10 +8234,10 @@ concern = ""
 [[sites]]
 id = "antecedent.lowering.query_digest.query_digest"
 file = "crates/antecedent/src/analysis/lowering/query_digest.rs"
-item = "fn:query_digest#0"
+item = "fn:query_identity#0"
 feeds = "ProblemTarget::QueryFunctional { query } of every functional-target lowering, hence the lowered program identity; retention_key"
 released = true
-note = "Wraps CausalQuery::encode (antecedent-core), which canonicalizes the query's set-valued inputs; this site adds only its tag."
+note = "Wraps CausalQuery::encode (antecedent-core), which canonicalizes the query's set-valued inputs; the compiler caches its tagged digest and runtime callback flag together."
 [[sites.collections]]
 name = "parts (the query's own canonical encoding)"
 class = "ordered"
