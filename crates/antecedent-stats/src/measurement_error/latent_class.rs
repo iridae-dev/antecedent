@@ -309,21 +309,28 @@ fn run_em(
 
 fn sum_score_start(data: &LatentClassData<'_>, layout: &Layout) -> Vec<f64> {
     let (n, j, c, k) = (data.units, layout.j, layout.c, layout.k);
-    let top = (k * (c - 1)) as f64;
-    let mut resp = vec![0.0; n * j];
-    for i in 0..n {
-        let score: f64 = (0..k).map(|coding| f64::from(data.codings[i * k + coding])).sum();
-        let position = score / top * (j - 1) as f64;
-        let mut total = 0.0;
-        for level in 0..j {
-            let d = position - level as f64;
-            let w = (-(d * d) / (2.0 * 0.3 * 0.3)).exp() + 1e-6;
-            resp[i * j + level] = w;
-            total += w;
+    // Validated codes sum to at most 64 * 15, exactly representable
+    // in binary64. Cache only observed totals to avoid unused exponentials.
+    let top = k * (c - 1);
+    let mut by_score = vec![0.0; (top + 1) * j];
+    let mut resp = Vec::with_capacity(n * j);
+    for codes in data.codings.chunks_exact(k) {
+        let score: usize = codes.iter().map(|&m| usize::from(m)).sum();
+        let row = &mut by_score[score * j..(score + 1) * j];
+        // The additive floor makes every normalized weight positive.
+        if row[0] == 0.0 {
+            let position = score as f64 / top as f64 * (j - 1) as f64;
+            let mut total = 0.0;
+            for (level, weight) in row.iter_mut().enumerate() {
+                let d = position - level as f64;
+                *weight = (-(d * d) / (2.0 * 0.3 * 0.3)).exp() + 1e-6;
+                total += *weight;
+            }
+            for weight in &mut *row {
+                *weight /= total;
+            }
         }
-        for level in 0..j {
-            resp[i * j + level] /= total;
-        }
+        resp.extend_from_slice(row);
     }
     resp
 }

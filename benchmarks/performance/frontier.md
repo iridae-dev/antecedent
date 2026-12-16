@@ -99,3 +99,8 @@ The [repeated-coding probe](frontier_latent.rs) runs two starts per fit with see
 | ordinal-errors | 35425 | 7968 | 4.45× |
 | shared-errors | 3452 | 2987 | 1.16× |
 | pinned-errors | 244 | 248 | 0.98× |
+| **16. cache latent starting probabilities by exact coding totals** | | | |
+| binary-start | 1191 | 505 | 2.36× |
+| ordinal-start | 947 | 370 | 2.56× |
+| shared-start | 2367 | 582 | 4.07× |
+| pinned-start | 1052 | 408 | 2.58× |
