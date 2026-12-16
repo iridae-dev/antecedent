@@ -14,6 +14,12 @@ fn column_mean(values: &[f64]) -> f64 {
     CompensatedSum::of(values.iter().copied()) / values.len() as f64
 }
 
+fn paired_means(x: &[f64], y: &[f64]) -> [f64; 2] {
+    debug_assert_eq!(x.len(), y.len());
+    CompensatedSum::parallel_totals(x.iter().zip(y).map(|(&a, &b)| [a, b]))
+        .map(|sum| sum / x.len() as f64)
+}
+
 /// Gram, coefficient and residual buffers of one solve.
 #[derive(Clone, Debug, Default)]
 struct SolveScratch {
@@ -183,8 +189,7 @@ fn pearson_floored(x: &[f64], y: &[f64], floors: Option<(f64, f64)>) -> Option<f
         return None;
     }
     let nf = n as f64;
-    let mx = column_mean(x);
-    let my = column_mean(y);
+    let [mx, my] = paired_means(x, y);
     let [cxx, cyy, cxy] = CompensatedSum::parallel_totals(x.iter().zip(y).map(|(&a, &b)| {
         let dx = a - mx;
         let dy = b - my;
@@ -447,7 +452,7 @@ fn partial_correlation_impl(
     }
     let scratch = &mut workspace.scratch;
     form_gram(design, n, ncols, &mut scratch.gram[..ncols * ncols]);
-    let (mx, my) = (column_mean(x), column_mean(y));
+    let [mx, my] = paired_means(x, y);
     let floors = (residual_floor(x, mx), residual_floor(y, my));
     let x_scaled = (!floors.0.is_normal()).then(|| rescale_extreme_column(x)).flatten();
     let y_scaled = (!floors.1.is_normal()).then(|| rescale_extreme_column(y)).flatten();

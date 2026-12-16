@@ -16,3 +16,9 @@ Wall microseconds, median over seven alternating pairs on this Mac unless noted.
 | frame-z3 | 3994 | 2804 | 1.42× |
 | frame-z6 | 4767 | 3573 | 1.33× |
 | frame-z12 | 6677 | 6589 | 1.01× |
+| **2. compute paired Pearson means in one ordered scan** | | | |
+| frame-z0 | 2080 | 1875 | 1.11× |
+| frame-z1 | 2428 | 2003 | 1.21× |
+| frame-z3 | 2809 | 2405 | 1.17× |
+| frame-z6 | 3533 | 3157 | 1.12× |
+| frame-z12 | 5233 | 5083 | 1.03× |
