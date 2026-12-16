@@ -32,3 +32,12 @@ python3 benchmarks/performance/pair_resampling.py /tmp/baseline /tmp/candidate '
 | wide-rmst-band | 100243 | 71624 | 1.40× |
 | wide-cif-interval | 76281 | 57718 | 1.32× |
 | wide-cif-band | 99828 | 71978 | 1.39× |
+| **5. tabulate resampled exits on the observed event grid** | | | |
+| dense-rmst-interval | 9553 | 2859 | 3.34× |
+| dense-rmst-band | 13764 | 3793 | 3.63× |
+| dense-cif-interval | 10525 | 2758 | 3.82× |
+| dense-cif-band | 14707 | 3694 | 3.98× |
+| ordinary-rmst-interval | 8080 | 2385 | 3.39× |
+| ordinary-rmst-band | 13643 | 4407 | 3.10× |
+| ordinary-cif-interval | 6634 | 2376 | 2.79× |
+| ordinary-cif-band | 8614 | 3944 | 2.18× |

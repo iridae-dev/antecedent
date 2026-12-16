@@ -10,6 +10,8 @@ use std::collections::BTreeSet;
 use antecedent_core::splitmix64;
 
 mod conditional_observation;
+mod counts;
+use counts::CountDraws;
 
 pub use conditional_observation::{
     ConditionalObservationEstimate, ConditionalObservationRows, STRATIFIED_CENSORING_BAND,
@@ -264,6 +266,11 @@ pub fn randomized_survival_bootstrap_difference_band_with_observation(
         .collect::<Vec<_>>();
     let mut rng = seed ^ 0x7D0C_0B41_5752_5A3D;
     let mut suprema = Vec::with_capacity(replicates as usize);
+    let mut counts = if known_censoring.is_none() {
+        CountDraws::new(rows, &original.times, endpoint)
+    } else {
+        None
+    };
     let weights = known_censoring.map(BootstrapWeights::new);
     // One set of resample buffers serves every replicate; each is emptied before it is refilled.
     let mut d = Vec::with_capacity(duration.len());
@@ -274,6 +281,12 @@ pub fn randomized_survival_bootstrap_difference_band_with_observation(
     for _ in 0..replicates {
         if cancelled() {
             return Err("survival simultaneous band was cancelled");
+        }
+        if let Some(plan) = &mut counts {
+            if let Some(draw) = plan.sample(&arms, &mut rng, Some(&difference)) {
+                suprema.push(draw.supremum);
+            }
+            continue;
         }
         d.clear();
         e.clear();
@@ -494,6 +507,13 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
     // Keep per-draw validation for malformed source rows. Some draws may omit them.
     let validated =
         known_censoring.is_some_and(|known| validate_ipcw_grid(rows, known, tau, endpoint).is_ok());
+    let mut counts = if known_censoring.is_none() && delayed_entry.is_none() {
+        randomized_survival_summary(rows, tau, endpoint)
+            .ok()
+            .and_then(|summary| CountDraws::new(rows, &summary.times, endpoint))
+    } else {
+        None
+    };
     let grid_width = known_censoring.map_or(0, |known| known.times.len());
     let mut rng = seed ^ 0x8BB8_E832_F975_6D5D;
     let mut draws_rmst = Vec::with_capacity(replicates as usize);
@@ -511,6 +531,15 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
     for _ in 0..replicates {
         if cancelled() {
             return Err("survival subject bootstrap was cancelled");
+        }
+        if let Some(plan) = &mut counts {
+            if let Some(draw) = plan.sample(&arms, &mut rng, None) {
+                draws_tau.push(draw.horizon);
+                if endpoint == SurvivalEndpoint::Survival {
+                    draws_rmst.push(draw.rmst);
+                }
+            }
+            continue;
         }
         d.clear();
         e.clear();
