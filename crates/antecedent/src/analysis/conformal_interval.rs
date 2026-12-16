@@ -728,18 +728,55 @@ fn declared_record(
         calibration_keys: spec.calibration_keys.clone(),
         fit: spec.fit.clone(),
         test: LawValues::Means(Vec::new()),
-        calibration_law_digests: spec
-            .calibration
-            .iter()
-            .map(antecedent_stats::result_law::DeclaredLaw::content_digest)
-            .collect(),
-        test_law_digests: spec
-            .test
-            .iter()
-            .map(antecedent_stats::result_law::DeclaredLaw::content_digest)
-            .collect(),
+        calibration_law_digests: content_digests(&spec.calibration),
+        test_law_digests: content_digests(&spec.test),
         coverage_record: coverage_record.cloned(),
     }
+}
+
+// Content is independent of the declaration. Match the bit framing used by
+// ResultLaw::encode, including negative zero, before sharing a digest.
+fn same_content(a: &DeclaredLaw, b: &DeclaredLaw) -> bool {
+    fn bits(x: &[f64], y: &[f64]) -> bool {
+        x.len() == y.len() && x.iter().zip(y).all(|(a, b)| a.to_bits() == b.to_bits())
+    }
+    match (a.law(), b.law()) {
+        (ResultLaw::Gaussian(x), ResultLaw::Gaussian(y)) => {
+            x.basis() == y.basis()
+                && bits(x.mean(), y.mean())
+                && bits(x.covariance(), y.covariance())
+        }
+        (ResultLaw::Moments(x), ResultLaw::Moments(y)) => {
+            bits(x.mean(), y.mean()) && bits(x.covariance(), y.covariance())
+        }
+        (ResultLaw::Table(x), ResultLaw::Table(y)) => {
+            bits(x.support(), y.support()) && bits(x.probabilities(), y.probabilities())
+        }
+        (ResultLaw::LocationScale(x), ResultLaw::LocationScale(y)) => {
+            x.location().to_bits() == y.location().to_bits()
+                && x.scale().to_bits() == y.scale().to_bits()
+                && x.degrees_of_freedom().to_bits() == y.degrees_of_freedom().to_bits()
+        }
+        (ResultLaw::Draws(x), ResultLaw::Draws(y)) => {
+            x.dimension() == y.dimension()
+                && x.alignment() == y.alignment()
+                && bits(x.values(), y.values())
+                && match (x.weights(), y.weights()) {
+                    (None, None) => true,
+                    (Some(a), Some(b)) => bits(a, b),
+                    _ => false,
+                }
+        }
+        _ => false,
+    }
+}
+
+fn content_digests(laws: &[DeclaredLaw]) -> Vec<SemanticDigest> {
+    let mut digests = Vec::with_capacity(laws.len());
+    for run in laws.chunk_by(same_content) {
+        digests.extend(std::iter::repeat_n(run[0].content_digest(), run.len()));
+    }
+    digests
 }
 
 /// The digest of a law declaration: the value an artifact carries for it.

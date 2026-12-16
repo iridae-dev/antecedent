@@ -45,3 +45,16 @@ Compared with a1956adc94. In-memory calibration retains the identity alone. Expo
 | seal-distinct | 6095 | 3070 | 1.99× |
 | export-distinct | 5450 | 5480 | 0.99× |
 | combined-distinct | 19626 | 16377 | 1.20× |
+
+## Retain a digest per row without rehashing identical content
+
+Compared with 861a3ddab6. Bit comparisons guard reuse, including signed zeros. Five forms have explicit comparisons. Mixtures and products retain the per-row encoder. The record timer improved 24.86× for repeated laws and cost about 3% more for distinct content. Eight focused tests, the complete byte comparison and a signed-zero sequence against independent per-row digests passed.
+
+| Stage | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| record-repeat | 1840 | 74 | 24.86× |
+| combined-repeat | 7884 | 6114 | 1.29× |
+| record-vary | 1845 | 1899 | 0.97× |
+| combined-vary | 8426 | 8534 | 0.99× |
+| record-distinct | 1842 | 1900 | 0.97× |
+| combined-distinct | 16175 | 16242 | 1.00× |

@@ -72,6 +72,26 @@ fn main() {
             spec.calibration[0].identity() == spec.calibration[1].identity(),
             mode != "distinct"
         );
+        let mut edge = vec![];
+        for mean in [0.0, -0.0, -0.0, 1.0, 0.0] {
+            let law = ResultLaw::Gaussian(
+                GaussianLaw::new(vec![mean], &[1.0], NormalityBasis::DeclaredModelLaw).unwrap(),
+            );
+            edge.push(
+                DeclaredLaw::new(
+                    law,
+                    spec.calibration[0].declaration().clone(),
+                    OperationOrigin::Form,
+                )
+                .unwrap(),
+            );
+        }
+        let original = std::mem::replace(&mut spec.calibration, edge);
+        let edge_admission = admit(spec.method.variant(), &spec.calibration, &spec.test).unwrap();
+        let direct: Vec<_> = spec.calibration.iter().map(DeclaredLaw::content_digest).collect();
+        assert_ne!(direct[0], direct[1]);
+        assert_eq!(declared_record(&spec, &edge_admission, None).calibration_law_digests, direct);
+        spec.calibration = original;
         let s = &spec;
         let admission = || admit(s.method.variant(), &s.calibration, &s.test).unwrap();
         let a = admission();
