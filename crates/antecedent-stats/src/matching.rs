@@ -301,8 +301,11 @@ impl MatchingIndex {
         }
         let _admitted =
             check_budget(ctx, "k-th self-distance search", self_distance_bytes(n, k, ctx))?;
+        if distance == MatchingDistance::Absolute {
+            return absolute_self_distances(features_rowmajor, k, &mut out[..n], ctx);
+        }
         let tree = KdTree::build(features_rowmajor, n, dim, ctx)?;
-        tree.kth_self_distances(features_rowmajor, dim, distance, k, &mut out[..n], ctx)
+        tree.kth_self_distances(features_rowmajor, dim, k, &mut out[..n], ctx)
     }
 
     /// Distance to the `k`-th nearest donor for each query row (row-major queries), where
@@ -372,14 +375,7 @@ impl MatchingIndex {
             Layout::Tree(tree) => {
                 let _admitted =
                     check_budget(ctx, "k-th self-distance search", self_distance_bytes(n, k, ctx))?;
-                tree.kth_self_distances(
-                    &self.features,
-                    self.dim,
-                    self.distance,
-                    k,
-                    &mut out[..n],
-                    ctx,
-                )
+                tree.kth_self_distances(&self.features, self.dim, k, &mut out[..n], ctx)
             }
             Layout::Sorted { .. } => Self::kth_self_distances_within(
                 &self.features,
@@ -576,6 +572,40 @@ fn self_distance_bytes(n: usize, k: usize, ctx: &ExecutionContext) -> Option<u64
         .checked_add(QUERY_CHUNK * core::mem::size_of::<f64>())?
         .checked_mul(workers)?;
     u64::try_from(KdTree::bytes_for(n)?.checked_add(candidates)?).ok()
+}
+
+// A window of k+1 consecutive sorted rows containing the query
+// supplies k other rows, even with repeated values. Slide right when
+// the next right endpoint is closer than the leftmost incumbent.
+// Left gaps only grow and right gaps only shrink as the query moves
+// toward the next endpoint, so a discarded left row never wins again.
+fn absolute_self_distances(
+    values: &[f64],
+    k: usize,
+    out: &mut [f64],
+    ctx: &ExecutionContext,
+) -> Result<(), StatsError> {
+    if ctx.cancellation.is_cancelled() {
+        return Err(StatsError::Cancelled);
+    }
+    let mut order: Vec<_> = (0..values.len()).collect();
+    order.sort_unstable_by(|&a, &b| values[a].total_cmp(&values[b]));
+    let mut left = 0;
+    for (i, &row) in order.iter().enumerate() {
+        if i % QUERY_CHUNK == 0 && ctx.cancellation.is_cancelled() {
+            return Err(StatsError::Cancelled);
+        }
+        let x = values[row];
+        left = left.max(i.saturating_sub(k));
+        while left < i
+            && left + k + 1 < order.len()
+            && values[order[left + k + 1]] - x < x - values[order[left]]
+        {
+            left += 1;
+        }
+        out[row] = (x - values[order[left]]).abs().max((values[order[left + k]] - x).abs());
+    }
+    Ok(())
 }
 
 /// Whether two finite values compare equal (`-0.0 == 0.0`).
@@ -890,7 +920,6 @@ impl KdTree {
         &self,
         features: &[f64],
         dim: usize,
-        distance: MatchingDistance,
         k: usize,
         out: &mut [f64],
         ctx: &ExecutionContext,
@@ -903,24 +932,17 @@ impl KdTree {
             }
             let start = chunk * QUERY_CHUNK;
             let end = (start + QUERY_CHUNK).min(n);
-            let mut found = Nearest::new(k);
+            let mut found = Nearest::new(if matches!(k, 1 | 3 | 5) { 0 } else { k });
             let mut part = Vec::with_capacity(end - start);
             for q in start..end {
                 let query = &features[q * dim..(q + 1) * dim];
                 let value = match k {
-                    1 => self.small_distance::<1>(features, query, q, distance),
-                    3 => self.small_distance::<3>(features, query, q, distance),
-                    5 => self.small_distance::<5>(features, query, q, distance),
+                    1 => self.small_distance::<1>(features, query, q),
+                    3 => self.small_distance::<3>(features, query, q),
+                    5 => self.small_distance::<5>(features, query, q),
                     _ => {
                         found.heap.clear();
-                        match distance {
-                            MatchingDistance::Euclidean => {
-                                self.search(features, dim, query, q, &mut found)
-                            }
-                            MatchingDistance::Absolute => {
-                                self.search_absolute(features, query[0], q, &mut found)
-                            }
-                        }
+                        self.search(features, dim, query, q, &mut found);
                         found.bound().unwrap_or(f64::INFINITY)
                     }
                 };
@@ -934,65 +956,10 @@ impl KdTree {
         Ok(())
     }
 
-    fn small_distance<const K: usize>(
-        &self,
-        features: &[f64],
-        query: &[f64],
-        q: usize,
-        distance: MatchingDistance,
-    ) -> f64 {
+    fn small_distance<const K: usize>(&self, features: &[f64], query: &[f64], q: usize) -> f64 {
         let mut found = SmallDistances([f64::INFINITY; K]);
-        match distance {
-            MatchingDistance::Euclidean => self.search(features, query.len(), query, q, &mut found),
-            MatchingDistance::Absolute => self.search_absolute(features, query[0], q, &mut found),
-        }
+        self.search(features, query.len(), query, q, &mut found);
         found.0[K - 1]
-    }
-
-    /// One-dimensional variant of [`Self::search`] under the absolute-difference metric.
-    fn search_absolute(
-        &self,
-        features: &[f64],
-        query: f64,
-        exclude: usize,
-        found: &mut impl Candidates,
-    ) {
-        self.search_absolute_node(features, query, exclude, found, 0, 0, self.perm.len());
-    }
-
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "the recursion threads the search state and the node's position range explicitly to stay allocation-free"
-    )]
-    fn search_absolute_node(
-        &self,
-        features: &[f64],
-        query: f64,
-        exclude: usize,
-        found: &mut impl Candidates,
-        node: usize,
-        lo: usize,
-        hi: usize,
-    ) {
-        if hi - lo <= KD_LEAF {
-            for &pos in &self.perm[lo..hi] {
-                if pos != exclude {
-                    found.offer((query - features[pos]).abs(), pos);
-                }
-            }
-            return;
-        }
-        let mid = lo + (hi - lo) / 2;
-        let diff = query - self.split[node];
-        let (near, far) = if diff <= 0.0 {
-            ((2 * node + 1, lo, mid), (2 * node + 2, mid, hi))
-        } else {
-            ((2 * node + 2, mid, hi), (2 * node + 1, lo, mid))
-        };
-        self.search_absolute_node(features, query, exclude, found, near.0, near.1, near.2);
-        if found.bound().is_none_or(|worst| diff.abs() <= worst) {
-            self.search_absolute_node(features, query, exclude, found, far.0, far.1, far.2);
-        }
     }
 }
 

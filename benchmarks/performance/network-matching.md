@@ -36,3 +36,8 @@ Baseline 8e551259a1. The [native measurements](native-results.md) put the 10,000
 | **8. retain a single nearest donor on the stack** | | | |
 | plane-match | 2684 | 1370 | 1.96× |
 | space-match | 2603 | 1538 | 1.69× |
+| **9. sweep sorted absolute self-distances with a moving window** | | | |
+| line-self1 | 827 | 127 | 6.51× |
+| line-self3 | 1277 | 121 | 10.55× |
+| line-self5 | 1357 | 126 | 10.77× |
+| line-self17 | 1954 | 139 | 14.06× |
