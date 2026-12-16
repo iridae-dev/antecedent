@@ -229,15 +229,35 @@ impl<'a> Recursion<'a> {
             }
             Some(previous) => {
                 let sd = previous.sd;
+                // At |x| >= 40 the exponent in norm_pdf is <= -800,
+                // below binary64 rounding to zero. Test the actual rounded
+                // argument, retaining the tails all the way through subnormals.
+                let narrow = previous.means.is_sorted()
+                    && previous.masses.iter().all(|&m| m.is_finite() && !m.is_sign_negative())
+                    && previous.means.iter().all(|m| m.is_finite())
+                    && sd > 0.0
+                    && previous
+                        .means
+                        .last()
+                        .zip(previous.means.first())
+                        .is_some_and(|(hi, lo)| hi - lo > 40.0 * sd);
                 nodes
                     .iter()
                     .map(|&z| {
-                        previous
-                            .means
+                        let range = if narrow && z.is_finite() {
+                            let start = previous.means.partition_point(|&m| (z - m) / sd >= 40.0);
+                            let end = previous.means.partition_point(|&m| (z - m) / sd > -40.0);
+                            start..end
+                        } else {
+                            0..previous.means.len()
+                        };
+                        let skipped = range.len() < previous.means.len();
+                        let sum = previous.means[range.clone()]
                             .iter()
-                            .zip(&previous.masses)
+                            .zip(&previous.masses[range])
                             .map(|(&mean, &mass)| mass * norm_pdf((z - mean) / sd) / sd)
-                            .sum::<f64>()
+                            .sum::<f64>();
+                        if skipped { sum + 0.0 } else { sum }
                     })
                     .collect()
             }

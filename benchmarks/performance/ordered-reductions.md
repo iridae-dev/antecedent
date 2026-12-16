@@ -49,3 +49,8 @@ Wall microseconds, median over seven alternating pairs on this Mac unless noted.
 | three-pocock_type-boundary | 989 | 936 | 1.06× |
 | three-pocock_type-cross | 2415 | 2014 | 1.20× |
 | three-pocock_type-inference | 103685 | 94804 | 1.09× |
+| **8. bound narrow transition scans at guaranteed binary64 underflow** | | | |
+| close-obrien_fleming_type-boundary | 31714 | 13838 | 2.29× |
+| close-obrien_fleming_type-cross | 164270 | 52091 | 3.15× |
+| close-pocock_type-boundary | 27533 | 12909 | 2.13× |
+| close-pocock_type-cross | 142992 | 48098 | 2.97× |
