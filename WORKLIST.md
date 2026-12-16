@@ -3751,6 +3751,7 @@ Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 - Progress: The kernel runner resolves Cargo packages from unique test sources and shares one compiled schema across both libraries. Reject setup panics, mismatched test diagnostics and wrong property markers. Both original comparisons passed. Five switches detected lost names, lost sampling intervals, digest self-comparison, removal counted as renewal and dropped claim dependencies. All 32 combined script tests passed. This is diagnostic evidence only.
 - Progress: Bound the runner and selector fixture arguments at each loop iteration for the FA-9 and FA-12 regression tests. Both focused controls and the repository Ruff checks on the changed scripts passed.
 - Progress: Reject duplicate mutation IDs, repeated catchers and no-op replacements. Retargeted the artifact kind control to the borrowed label guard while retaining the variant and layout checks. Both declaration tests passed. Execution of the revised mutant is pending.
+- Progress: The campaign resolves 648 cases and 435 mutations. The schema planner accepted all five new switches for swapped child roles, missing execution, wrong upstream record or coordinate and blocked transfer. Both packages resolve from their test sources. Passing baselines and assertion-specific detections are still required.
 
 #### FA-13 Composition declaration and admission correspondence
 Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Blocks: FA-14, FA-18, FC-8 and FC-12 assurance

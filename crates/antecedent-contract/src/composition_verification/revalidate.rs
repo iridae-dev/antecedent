@@ -1011,7 +1011,7 @@ mod claim_contract_tests {
                         };
                         assert_eq!(
                             lineage.state, state,
-                            "calibration lineage: {declaration} {coordinate_matches} {upstream} {blocked}"
+                            "calibration authority: lineage {declaration} {coordinate_matches} {upstream} {blocked}"
                         );
                         assert_eq!(
                             lineage.detail,
@@ -1023,7 +1023,7 @@ mod claim_contract_tests {
                             .then_some((d(1), coordinate));
                         assert_eq!(
                             held, expected_held,
-                            "calibration authority: {declaration} {coordinate_matches} {upstream} {blocked}"
+                            "calibration authority: holding {declaration} {coordinate_matches} {upstream} {blocked}"
                         );
                         assert_eq!(
                             withdrawal.as_ref().map(|w| w.kind),

@@ -7107,3 +7107,52 @@ file = "crates/antecedent-contract/src/mechanism_revision/revalidation.rs"
 old = "for upstream in &claim.rests_on {"
 new = "for upstream in claim.rests_on.iter().skip(1) {"
 caught_by = ["standing.revision_renewal_and_support"]
+
+[[cases]]
+id = "identity.supplied_child_frame"
+kind = "changing"
+runner = "kernel"
+test = "supplied_child_identity_matches_ordered_three_field_equality"
+assertion = "child identity frame:"
+
+[[mutations]]
+id = "identity.child_swaps_program_and_snapshot"
+file = "crates/antecedent/src/analysis/decision_result.rs"
+old = "writer.text(program);\n    writer.text(snapshot);"
+new = "writer.text(snapshot);\n    writer.text(program);"
+caught_by = ["identity.supplied_child_frame"]
+
+[[mutations]]
+id = "identity.child_omits_execution"
+file = "crates/antecedent/src/analysis/decision_result.rs"
+old = "writer.text(execution);"
+new = "let _ = execution;"
+caught_by = ["identity.supplied_child_frame"]
+
+[[cases]]
+id = "standing.inherited_calibration"
+kind = "invalid"
+runner = "kernel"
+test = "calibration_cross_product_preserves_record_authority"
+assertion = "calibration authority:"
+
+[[mutations]]
+id = "standing.inherits_wrong_coordinate"
+file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
+old = "held != (*record, *coordinate)"
+new = "held.0 != *record"
+caught_by = ["standing.inherited_calibration"]
+
+[[mutations]]
+id = "standing.inherits_wrong_record"
+file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
+old = "held != (*record, *coordinate)"
+new = "held.1 != *coordinate"
+caught_by = ["standing.inherited_calibration"]
+
+[[mutations]]
+id = "standing.blocked_calibration_still_transferable"
+file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
+old = "(!blocked).then_some((*record, *coordinate)),"
+new = "Some((*record, *coordinate)),"
+caught_by = ["standing.inherited_calibration"]
