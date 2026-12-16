@@ -271,7 +271,7 @@ pub fn randomized_survival_bootstrap_difference_band_with_observation(
     } else {
         None
     };
-    let weights = known_censoring.map(BootstrapWeights::new);
+    let weights = known_censoring.map(|known| BootstrapWeights::new(rows, known));
     // One set of resample buffers serves every replicate; each is emptied before it is refilled.
     let mut d = Vec::with_capacity(duration.len());
     let mut e = Vec::with_capacity(duration.len());
@@ -523,7 +523,8 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
     let mut e = Vec::with_capacity(duration.len());
     let mut a = Vec::with_capacity(duration.len());
     let mut left = delayed_entry.map(|_| Vec::with_capacity(duration.len()));
-    let weights = known_censoring.filter(|_| validated).map(BootstrapWeights::new);
+    let weights =
+        known_censoring.filter(|_| validated).map(|known| BootstrapWeights::new(rows, known));
     let mut indices = Vec::with_capacity(duration.len());
     let mut g = known_censoring
         .filter(|_| !validated)
@@ -921,11 +922,22 @@ fn validate_ipcw_grid(
 // so repeated subjects contribute separately at their original sum positions.
 struct BootstrapWeights(Vec<f64>);
 impl BootstrapWeights {
-    fn new(known: &KnownCensoring<'_>) -> Self {
+    fn new(rows: &SurvivalRows<'_>, known: &KnownCensoring<'_>) -> Self {
         let m = known.times.len();
         let mut weights = Vec::with_capacity(known.survival.len());
         for j in 0..m {
-            weights.extend(known.survival.chunks_exact(m).map(|row| 1.0 / row[j]));
+            let time = known.times[j];
+            // Zero is an unambiguous exclusion marker: every admitted
+            // reciprocal probability is at least one.
+            weights.extend(known.survival.chunks_exact(m).enumerate().map(|(i, row)| {
+                if rows.duration[i] >= time
+                    && rows.delayed_entry.is_none_or(|entry| entry[i] < time)
+                {
+                    1.0 / row[j]
+                } else {
+                    0.0
+                }
+            }));
         }
         Self(weights)
     }
@@ -1009,11 +1021,10 @@ fn ipcw_curve(
                     let start = arm_rows[0];
                     let range = start..start + arm_rows.len();
                     let weights = &w.0[j * n..(j + 1) * n];
-                    for i in range {
-                        let included = (duration[i] >= time)
-                            & delayed_entry.is_none_or(|entry| entry[i] < time);
-                        risk_count += usize::from(included);
-                        risk_weight += if included { weights[indices[i]] } else { 0.0 };
+                    for &index in &indices[range] {
+                        let value = weights[index];
+                        risk_count += usize::from(value > 0.0);
+                        risk_weight += value;
                     }
                 } else {
                     for &i in &arm_rows {

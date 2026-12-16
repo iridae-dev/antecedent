@@ -63,3 +63,8 @@ python3 benchmarks/performance/pair_resampling.py /tmp/baseline /tmp/candidate '
 | conditional-9-cif | 8108 | 1841 | 4.40× |
 | conditional-257-rmst | 414404 | 8162 | 50.77× |
 | conditional-257-cif | 562646 | 6171 | 91.18× |
+| **10. encode fixed risk membership in the bootstrap weights** | | | |
+| wide-rmst-interval | 52029 | 30109 | 1.73× |
+| wide-rmst-band | 76733 | 41307 | 1.86× |
+| wide-cif-interval | 79487 | 28883 | 2.75× |
+| wide-cif-band | 185184 | 40053 | 4.62× |
