@@ -1,46 +1,46 @@
 {
   "candidate": {
-    "count": 30,
-    "sha256": "8ba10d162e3aabb35fc0fb886fbf345ed12172c01e5dadf23efe1adeb0dc5018"
+    "count": 31,
+    "sha256": "24244cc0eaef1a72149146015f3697c8f5a0c93895dc339e43d96fc93238454f"
   },
   "case": {
     "count": 644,
-    "sha256": "78500965e21669bb64f2a4179666bf6c5970189fc5382a7f04383b752a648add"
+    "sha256": "ef71598b5670abaa4e30b2693832203705472afc5c30021b89b99ffde68d47c1"
   },
   "collection": {
     "count": 51,
     "sha256": "781ad3ca83565b417b5b09c54c922919844c68afd6e219f08a7c2934a7f76163"
   },
   "excluded": {
-    "count": 99,
-    "sha256": "a5d8c7a2fec9de1231d3cac46603130186f341c21a7b02d5d49557aa1509fcd3"
+    "count": 155,
+    "sha256": "7f032249863ef434d24c482c156f2761b09d7023c331240bf6326470e97b0199"
   },
   "identity": {
     "count": 882,
-    "sha256": "d7c7e089cae7b4125f37935b2e12ac13340d53514624dfd52cd494b1077b9864"
+    "sha256": "5dac555ff8f0e56a51e2b5cf367a91c92007e2ca2b6a5a144d978c193d172362"
   },
   "mutation": {
-    "count": 424,
-    "sha256": "5f73ffa577850b0ce1b74ac1c2f227bf27c17fe570e1d9f588d8fac5fe5782e3"
+    "count": 425,
+    "sha256": "8affcdb387f65d595dd25f7837ff5e9bda309f1376e8d24da780ec51fed2b2c6"
   },
   "operation": {
-    "count": 167,
-    "sha256": "4b0a8b69aaeeec5f18ea6b2aa66d994a0e17038814b0e94e0f7ae771b9525fc3"
+    "count": 169,
+    "sha256": "a9d0d5a2872a97d47359ea2b80ac70636980d0f816340a2f8719e8b478950a8e"
   },
   "proof": {
-    "count": 205,
-    "sha256": "064de133d86994edc60367d6285bb3d5685d7523c384d32c52b5c4143419309b"
+    "count": 211,
+    "sha256": "e41944be70936f731101149fffd6ef1c79567a5c153fe3d7773b24045073aea5"
   },
   "review": {
     "count": 321,
-    "sha256": "1aa0f128dfa65ece5e6cc3e9b61fd5027051956e3c3d56ed90541619486b0c0e"
+    "sha256": "341cd7cad753be3bfa2d0a404f320ac7682422864bccaa351bfac1285249b094"
   },
   "source": {
-    "count": 677,
-    "sha256": "998dd8fb71ccf730f696b8160e191e6d197b32b8d29e6f66e3125ca54b703e47"
+    "count": 679,
+    "sha256": "2ace37782f5996244dc78d18f0852372c07547b10b4f511d4f5abdedaf6f106e"
   },
   "standing": {
-    "count": 364,
-    "sha256": "4b9c2e8196e579d693d1c71ca21aed79fbb54cf4d027341c1cba9856c0d8125d"
+    "count": 365,
+    "sha256": "4ae44fc404cc2dcaacad5b83445f2db087a0fd8e1d78a92cca94252d07298ad3"
   }
 }

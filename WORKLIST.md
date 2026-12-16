@@ -3547,6 +3547,7 @@ Status: [~] · Depends on: FA-2, FA-3, FA-7, FA-8 · Blocks: FA-10–18, FC-12
 - Exact LLVM profiles can now discover production entry directly from Rust tests without any site-to-test registry. The reverse lookup checks the named test and item signatures. Execution alone grants no assertion or verification credit.
 - ADR 0029 now separates scientific review from operation evidence. Removed seven review-derived justifications and their producer links. Each operation retains separate tests or formal checks. Compiler units and output evidence continue to come from ADRs 0031 and 0032.
 - Discovery now joins site evidence, fixed reviews (including shared suffixes), collection concerns, exclusions, proof and operation limitations, campaign cases and controls. Six inventory tests pass. Disposition reconciliation and gate integration remain open.
+- Progress: Replayed all 1,221 diagnostic selectors across 50 targets. Exact execution preserved prior hits and added 83. The inventory resolves 882 identity and 365 standing sites. Reviewed the new Python claim restoration boundary, item-specific exclusions, sealed choice model and adversarial inputs. The checker reconciles 3,933 entries including 3,685 assigned obligations. No receipt or property credit follows from these hits.
 
 #### FA-10 Scientific identity verification depth
 Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 assurance
