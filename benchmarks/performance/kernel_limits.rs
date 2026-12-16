@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Single-threaded throughput controls for macOS. No fast math or fused operations.
+use antecedent_core::{CanonicalWriter, blake3_hex};
 use antecedent_kernels::{cholesky::chol_inverse, scalar::pairwise_l1_fill};
 use std::hint::black_box;
 
@@ -44,6 +45,28 @@ fn measure(label: &str, n: usize, units: usize, mut run: impl FnMut()) {
 
 fn main() {
     println!("operation,width,units,median_ns,giga_units_sec,min_ns,max_ns");
+    // Compare canonical streaming with one BLAKE3 call on the same
+    // preframed bytes. Materialization of the reference is outside timing.
+    for n in [8usize, 32, 64] {
+        let values: Vec<_> = (0..20003 * n).map(|i| (i as f64).sin()).collect();
+        let tag = "design";
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(&(tag.len() as u64).to_le_bytes());
+        bytes.extend_from_slice(tag.as_bytes());
+        bytes.extend_from_slice(&(values.len() as u64).to_le_bytes());
+        for v in &values {
+            bytes.extend_from_slice(&v.to_le_bytes());
+        }
+        let stream = || CanonicalWriter::new(tag).reals(black_box(&values)).finish_hex();
+        let raw = || blake3_hex(black_box(&bytes));
+        assert_eq!(stream(), raw());
+        measure("preframed_bytes", n, bytes.len(), || {
+            black_box(raw());
+        });
+        measure("canonical_bytes", n, bytes.len(), || {
+            black_box(stream());
+        });
+    }
     for n in [256usize, 512, 1024, 2048] {
         let x: Vec<_> = (0..n).map(|i| (i as f64).sin()).collect();
         let mut out = vec![0.; n * n];

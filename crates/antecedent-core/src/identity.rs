@@ -302,8 +302,9 @@ impl CanonicalWriter {
 #[inline(never)]
 fn hash_real_frames(hasher: &mut blake3::Hasher, values: &[f64]) {
     const WORDS: usize = 1024;
+    const BLOCK: usize = WORDS * 8;
     struct Buffer {
-        bytes: [u8; WORDS * 8],
+        bytes: [u8; BLOCK + 8],
         used: usize,
     }
     impl FrameSink for Buffer {
@@ -313,12 +314,28 @@ fn hash_real_frames(hasher: &mut blake3::Hasher, values: &[f64]) {
             self.used = end;
         }
     }
-    let mut buffer = Buffer { bytes: [0; WORDS * 8], used: 0 };
-    for chunk in values.chunks(WORDS) {
-        buffer.used = 0;
+    // A length-prefixed tag can end at any byte. Finish the current
+    // BLAKE3 subtree first, then feed aligned 8 KiB subtrees. Carry the
+    // tail of a split word without changing or padding the framed stream.
+    let mut buffer = Buffer { bytes: [0; BLOCK + 8], used: 0 };
+    let mut remaining = values;
+    let offset =
+        usize::try_from(hasher.count() % BLOCK as u64).expect("offset is smaller than the buffer");
+    let mut limit = BLOCK - offset;
+    while !remaining.is_empty() {
+        let take = remaining.len().min((limit - buffer.used).div_ceil(8));
+        let (chunk, rest) = remaining.split_at(take);
+        remaining = rest;
         for &value in chunk {
             framing::frame_real_bits(&mut buffer, value.to_bits());
         }
+        let sent = buffer.used.min(limit);
+        hasher.update(&buffer.bytes[..sent]);
+        buffer.bytes.copy_within(sent..buffer.used, 0);
+        buffer.used -= sent;
+        limit = BLOCK;
+    }
+    if buffer.used != 0 {
         hasher.update(&buffer.bytes[..buffer.used]);
     }
 }
@@ -828,17 +845,22 @@ mod tests {
         .cycle()
         .take(3097)
         .collect();
-        for n in [0, 1, 31, 32, 33, 1023, 1024, 1025, 2048, 3097] {
-            let mut reference = super::CanonicalWriter::new("frames");
-            let mut actual = reference.clone();
-            reference.word(n as u64);
-            for &v in &values[..n] {
-                reference.real(v);
+        // The tag length and real count each contribute one word.
+        // Cover every byte position immediately before and after a block.
+        for len in (0..8).chain(8168..8185) {
+            let tag = "t".repeat(len);
+            for n in [0, 1, 31, 32, 33, 1021, 1022, 1023, 1024, 1025, 2048, 3097] {
+                let mut reference = super::CanonicalWriter::new(&tag);
+                let mut actual = reference.clone();
+                reference.word(n as u64);
+                for &v in &values[..n] {
+                    reference.real(v);
+                }
+                actual.reals(&values[..n]);
+                actual.text("suffix");
+                reference.text("suffix");
+                assert_eq!(actual.finish(), reference.finish(), "tag={len}, n={n}");
             }
-            actual.reals(&values[..n]);
-            actual.text("suffix");
-            reference.text("suffix");
-            assert_eq!(actual.finish(), reference.finish());
         }
     }
 

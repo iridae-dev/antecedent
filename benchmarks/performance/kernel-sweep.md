@@ -358,8 +358,17 @@ padding outside the design.
 
 ## Throughput controls and inverse updates
 
-Build [kernel_limits.rs](kernel_limits.rs) with the kernel driver command
-above, substituting its filename, then run without arguments on macOS.
+Build and run [kernel_limits.rs](kernel_limits.rs) on macOS.
+
+```sh
+cargo build --release -p antecedent-core -p antecedent-kernels
+rustc --edition 2024 -O -C lto=thin benchmarks/performance/kernel_limits.rs \
+  --extern antecedent_kernels=target/release/libantecedent_kernels.rlib \
+  --extern antecedent_core=target/release/libantecedent_core.rlib \
+  -L dependency=target/release/deps -o /tmp/limits
+/tmp/limits
+```
+
 The [control samples](kernel-limits.csv) are median, minimum and maximum
 batch times for nine batches of at least 20 ms process CPU. These are
 empirical single-thread references. Neither is a theoretical peak.
@@ -426,3 +435,30 @@ case at 65,536 values took 1.42, 1.71 and 1.77 ms. The heuristic addresses
 the severe binary regression but does not guarantee a win at every
 cardinality. This follow-up only changes rank sorting. The complete fit
 benchmarks above do not call it.
+
+Repeating the 2,048-level case at width 256 in alternating executable
+order gave original batch medians of 1.717, 1.703, 1.800, 1.559 and
+1.568 ms. Adaptive times were 1.628, 1.718, 1.724, 1.549 and 1.666 ms.
+All five pairs matched byte for byte. The earlier slowdown did not
+reproduce consistently.
+
+## Fingerprint throughput control
+
+The [before](kernel-framing-before.csv) and [after](kernel-framing-after.csv)
+runs compare hashing 20,003 rows of canonical reals with one BLAKE3 call
+on independently assembled bytes. Both include hex conversion. Only the
+streaming path pays the framing cost inside timing. The driver asserts
+digest equality before timing each shape. The first update now finishes
+the partial 8 KiB subtree. Each subsequent full update starts at a subtree
+boundary. A split word carries at most seven bytes into the next buffer.
+The update buffer reserves 8 KiB plus one word.
+
+| Columns | Streaming before CPU ms | Streaming after CPU ms | Preframed after CPU ms | Streaming share of preframed throughput |
+| ---: | ---: | ---: | ---: | ---: |
+| 8 | 1.69 | 1.12 | 0.94 | 84% |
+| 32 | 6.93 | 4.28 | 3.84 | 90% |
+| 64 | 13.71 | 8.69 | 7.63 | 88% |
+
+The framing test checks 25 prefix lengths at 12 sequence lengths against
+individual word writes. A separate oracle checks independent wire bytes
+at every sequence length from zero through 2,049.
