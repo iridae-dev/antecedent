@@ -51,3 +51,7 @@ The [graph probe](frontier_graph.rs) measures individual Meek rule passes and co
 | sparse-meek.r2 | 6 | 7 | 0.86× |
 | sink-meek.r2 | 475 | 48 | 9.90× |
 | clique-meek.r2 | 2 | 2 | 1.00× |
+| **8. stop Meek R1 scans once a node has no undirected neighbors** | | | |
+| mixed-meek.r1 | 672 | 667 | 1.01× |
+| directed-meek.r1 | 87 | 29 | 3.00× |
+| sink-meek.r1 | 549 | 64 | 8.58× |

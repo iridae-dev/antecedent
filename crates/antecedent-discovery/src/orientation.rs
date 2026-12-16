@@ -541,7 +541,12 @@ fn apply_meek_r1<G: CpdagOps>(
     let mut changed_nodes = Vec::new();
     for b in focus {
         for a in graph.parents(b) {
-            for c in graph.undirected_neighbors(b) {
+            let neighbors = graph.undirected_neighbors(b);
+            // R1 cannot add an undirected edge for any later parent.
+            if neighbors.is_empty() {
+                break;
+            }
+            for c in neighbors {
                 // Contemporaneous R1 requires `b` and `c` in the slice. The unrestricted
                 // rule passes a predicate that is always true, so this check does not fire.
                 if !in_scope(graph, b) || !in_scope(graph, c) {
