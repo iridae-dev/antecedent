@@ -39,3 +39,8 @@ The [graph probe](frontier_graph.rs) measures individual Meek rule passes and co
 | band-meek.r4 | 5049 | 153 | 33.00× |
 | sparse-meek.r4 | 616 | 91 | 6.77× |
 | clique-meek.r4 | 9648 | 150 | 64.32× |
+| **6. intersect parent sets with eligible Meek R3 mediators** | | | |
+| mixed-meek.r3 | 123 | 82 | 1.50× |
+| band-meek.r3 | 1485 | 154 | 9.64× |
+| sparse-meek.r3 | 149 | 90 | 1.66× |
+| clique-meek.r3 | 2372 | 150 | 15.81× |

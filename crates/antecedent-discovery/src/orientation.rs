@@ -688,15 +688,13 @@ fn apply_meek_r3<G: CpdagOps>(
         let und_a: Vec<DenseNodeId> =
             graph.undirected_neighbors(*a).into_iter().filter(|&n| in_scope(graph, n)).collect();
         for &b in &und_a {
-            let mut mediators = Vec::new();
-            for &c in &und_a {
-                if c == b {
-                    continue;
-                }
-                if graph.is_parent(c, b) {
-                    mediators.push(c);
-                }
+            // Only parents of b can mediate. Retain the same snapshot
+            // of a's in-scope neighbors throughout this focus iteration.
+            let mut mediators = graph.parents(b);
+            if mediators.len() < 2 {
+                continue;
             }
+            mediators.retain(|c| *c != b && und_a.contains(c));
             let orient = has_definite_noncollider_pair(graph, state, *a, &mediators);
             if orient {
                 let premise = format!("{label}: {}—{} via nonadjacent mediators", a.raw(), b.raw());
