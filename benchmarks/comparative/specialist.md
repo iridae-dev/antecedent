@@ -2,7 +2,7 @@
 
 [Comparative results](report.md#bayesian-sampling) · [Timings](specialist.json) · [Sampler diagnostics](sampling.json)
 
-Specialist comparisons were measured at `cf672574ab` on macOS arm64 with optimized development builds. The separate HMC and NUTS results remain from `b4f627743a`.
+Specialist comparisons were measured at `2a55b6ff81` on macOS arm64 with optimized development builds. The separate HMC and NUTS results remain from `b4f627743a`.
 These are separate from the 14 headline workloads. The results describe one
 fixture per configuration. An agreement check applies to the quantities
 listed below. It does not imply identical diagnostics, scientific support or
