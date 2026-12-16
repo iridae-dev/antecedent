@@ -121,3 +121,13 @@ The [ODE probe](frontier_ode.rs) times four complete adaptive integrations inclu
 | free-512 | 11332 | 10698 | 1.06× |
 | clamped-512 | 11999 | 10860 | 1.10× |
 | reject-512 | 16974 | 16050 | 1.06× |
+| **18. stream Dormand–Prince stage coefficients across coordinates** | | | |
+| free-8 | 4751 | 4311 | 1.10× |
+| clamped-8 | 4986 | 4646 | 1.07× |
+| reject-8 | 4982 | 4397 | 1.13× |
+| free-128 | 11404 | 6773 | 1.68× |
+| clamped-128 | 11648 | 6909 | 1.69× |
+| reject-128 | 12856 | 7549 | 1.70× |
+| free-512 | 10562 | 6065 | 1.74× |
+| clamped-512 | 10986 | 6262 | 1.75× |
+| reject-512 | 15925 | 9044 | 1.76× |

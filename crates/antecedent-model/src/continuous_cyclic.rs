@@ -360,10 +360,18 @@ where
     let mut k = Vec::with_capacity(7);
     k.push(k1);
     for coefficients in a {
-        stage.clear();
-        stage.extend((0..y.len()).map(|i| {
-            y[i] + h * coefficients.iter().enumerate().map(|(j, c)| c * k[j][i]).sum::<f64>()
-        }));
+        // Stream contiguous coordinates while preserving the original
+        // coefficient order and the floating sum's negative-zero identity.
+        stage.resize(y.len(), 0.0);
+        stage.fill(-0.0);
+        for (&c, slope) in coefficients.iter().zip(&k) {
+            for (sum, &d) in stage.iter_mut().zip(slope) {
+                *sum += c * d;
+            }
+        }
+        for (sum, &value) in stage.iter_mut().zip(y) {
+            *sum = value + h * *sum;
+        }
         k.push(eval(stage)?);
     }
     let next: Vec<f64> = (0..y.len())
