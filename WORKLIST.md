@@ -2424,6 +2424,7 @@ Status: `[x]` · Depends on: none · Blocks: W-36
 - Done when: the whole gate passes (needs W-36).
 - Notes: not attributed to a branch.
 - Progress: The complete Python lint gate passed Ruff checks, formatting for 1,195 files and mypy for 329 files. All 18 focused script regressions passed.
+- Progress: The engineering run also caught implicit text encodings in assurance fixtures. Repository TOML reads use the shared loader and fixture I/O declares UTF-8. All three encoding tests passed.
 
 ### W-32 Provenance records for the units of the three merged branches
 Status: `[x]` · Depends on: BR-6 · Blocks: AL-3

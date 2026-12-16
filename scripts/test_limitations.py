@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import _paths  # noqa: F401
 import limitations as limits
+from _repo import load_toml
 
 
 class LimitationsTest(unittest.TestCase):
@@ -22,7 +23,7 @@ class LimitationsTest(unittest.TestCase):
             row = {"file": file, "items": ["fn:check#0"], "reason": "validation only"}
 
             def scan(text):
-                path.write_text(text)
+                path.write_text(text, encoding="utf-8")
                 return list(limits.review_annotations(
                     "identity", {"non_sites": [row]}, {"identity": {}}, limits.sites.Index(root)
                 ))
@@ -41,9 +42,9 @@ class LimitationsTest(unittest.TestCase):
     def test_all_exclusion_annotations_resolve_to_production(self):
         base = limits.REPO_ROOT / "assurance/identity"
         index = limits.sites.Index(limits.REPO_ROOT)
-        decisions = limits.load_toml(base / "site_candidates.toml")
+        decisions = load_toml(base / "site_candidates.toml")
         for kind in limits.sites.INVENTORIES:
-            data = limits.load_toml(base / f"{kind}_sites.toml")
+            data = load_toml(base / f"{kind}_sites.toml")
             rows = list(limits.review_annotations(kind, data, decisions, index))
             self.assertEqual(len(rows), len({key for key, _, _ in rows}))
             for key, reason, token in rows:

@@ -107,15 +107,15 @@ class FormalReceiptsTest(unittest.TestCase):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(body, encoding="utf-8")
-            (root / "Cargo.toml").write_text("[workspace]\n")
-            (root / "crates/library/Cargo.toml").write_text('[package]\nname = "library"\n')
+            (root / "Cargo.toml").write_text("[workspace]\n", encoding="utf-8")
+            (root / "crates/library/Cargo.toml").write_text('[package]\nname = "library"\n', encoding="utf-8")
             package = root / replay.package
             package.mkdir(parents=True)
             (package / "Cargo.toml").write_text(
                 '[[test]]\nname = "ledger_machine_replay"\n'
                 'path = "../../adversarial/tests/ledger_machine_replay.rs"\n'
                 '[dependencies]\nlibrary = { path = "../../../crates/library" }\n'
-            )
+            , encoding="utf-8")
             check = {
                 "kind": "trace_replay",
                 "tool": "replay",
@@ -126,10 +126,10 @@ class FormalReceiptsTest(unittest.TestCase):
             record = {"id": rid, "checks": [check]}
             self.assertEqual(proofs._trace_replay_errors(root, rid, check), [])
             manifest = package / "Cargo.toml"
-            original = manifest.read_text()
-            manifest.write_text(original.replace("ledger_machine_replay.rs", "other.rs"))
+            original = manifest.read_text(encoding="utf-8")
+            manifest.write_text(original.replace("ledger_machine_replay.rs", "other.rs"), encoding="utf-8")
             self.assertIn("must compile", " ".join(proofs._trace_replay_errors(root, rid, check)))
-            manifest.write_text(original)
+            manifest.write_text(original, encoding="utf-8")
             proved = dict(check, theorems=["Antecedent.LedgerMachine.inv_empty"])
             self.assertIn("not a proof", " ".join(proofs._trace_replay_errors(root, rid, proved)))
             wrong = dict(check, replay_test="assurance/adversarial/tests/composition_replay.rs")

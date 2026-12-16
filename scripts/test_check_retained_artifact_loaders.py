@@ -134,7 +134,7 @@ class RetainedLoaderScanTest(unittest.TestCase):
         ]:
             with self.subTest(destination=destination, rel=rel):
                 rel = "crates/" + rel
-                forms = scan.bound_forms((scan.ROOT / rel).read_text())
+                forms = scan.bound_forms((scan.ROOT / rel).read_text(encoding="utf-8"))
                 main = forms[loader + "_expecting"]
                 self.assertIsNone(scan.form_problem(loader, main, forms, rel))
                 self.assertIn(before, forms[destination][0])

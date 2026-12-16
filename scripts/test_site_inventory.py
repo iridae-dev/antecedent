@@ -10,7 +10,7 @@ import _paths  # noqa: F401
 import site_coverage as coverage
 import site_inventory as sites
 import site_links
-from _repo import REPO_ROOT
+from _repo import REPO_ROOT, load_toml
 from formal_index import Index
 
 COMMON = [
@@ -50,7 +50,7 @@ class SiteInventoryTest(unittest.TestCase):
     def setUpClass(cls):
         cls.root = REPO_ROOT
         cls.index = Index(cls.root)
-        cls.snapshot = sites.load_toml(cls.root / site_links.BINDINGS)
+        cls.snapshot = load_toml(cls.root / site_links.BINDINGS)
 
     def test_the_committed_inventories_resolve(self):
         self.assertEqual(sites.errors(self.root), [])
@@ -97,7 +97,7 @@ class SiteInventoryTest(unittest.TestCase):
             root = Path(tmp)
             path = root / "crates/example/src/lib.rs"
             path.parent.mkdir(parents=True)
-            path.write_text("#[cfg(test)] fn identity() { }")
+            path.write_text("#[cfg(test)] fn identity() { }", encoding="utf-8")
             inventory = sites.INVENTORIES["identity"]
             row = copy.deepcopy(sites.load(self.root, inventory, self.snapshot)["sites"][0])
             row.update(file=str(path.relative_to(root)), item="fn:identity#0",
@@ -118,7 +118,7 @@ class SiteInventoryTest(unittest.TestCase):
             root = Path(tmp)
             path = root / "python/src/native.rs"
             path.parent.mkdir(parents=True)
-            path.write_text("fn change() -> ClaimKind { ClaimKind::Point }")
+            path.write_text("fn change() -> ClaimKind { ClaimKind::Point }", encoding="utf-8")
             found = coverage.discover(root, Index(root))
             self.assertEqual(found["standing"], {("python/src/native.rs", "fn:change#0"): "transformation"})
 
@@ -190,17 +190,17 @@ class SiteInventoryTest(unittest.TestCase):
             root = Path(tmp)
             rel = "crates/antecedent/src/lib.rs"
             (root / rel).parent.mkdir(parents=True)
-            (root / rel).write_text("fn compute() {} #[test] fn valid() { set_laws(); }")
+            (root / rel).write_text("fn compute() {} #[test] fn valid() { set_laws(); }", encoding="utf-8")
             (root / rel).with_name("identity_laws.rs").write_text(
                 "use antecedent_core::identity_collection_laws::compare_variants;"
-            )
+            , encoding="utf-8")
             shared = root / "crates/antecedent-core/src/identity_collection_laws.rs"
             shared.parent.mkdir(parents=True)
-            shared.write_text("fn compare_variants(a: bool, b: bool) { assert_eq!(a,b); }")
+            shared.write_text("fn compare_variants(a: bool, b: bool) { assert_eq!(a,b); }", encoding="utf-8")
             row = dict(id="mock", file=rel, item="fn:compute#0",
                        collections=[], checks=[f"unit:{rel}::valid"])
             binding, _ = coverage.evidence(row, Index(root))
-            shared.write_text("fn compare_variants(a: bool, b: bool) { assert_eq!(a,a); }")
+            shared.write_text("fn compare_variants(a: bool, b: bool) { assert_eq!(a,a); }", encoding="utf-8")
             errors = coverage.evidence_errors([row], {"mock": binding}, Index(root))
             self.assertIn("evidence changed", errors[0])
 
@@ -213,13 +213,13 @@ class SiteInventoryTest(unittest.TestCase):
             adapter = (root / lib).with_name("identity_laws.rs")
             for path in (root / lib, root / suite, shared):
                 path.parent.mkdir(parents=True, exist_ok=True)
-            (root / lib).write_text("fn compute() {}")
+            (root / lib).write_text("fn compute() {}", encoding="utf-8")
             (root / suite).write_text(
                 "#[test] fn adapted() { antecedent_design::identity_laws::set_laws(); }"
                 "#[test] fn direct() { antecedent_core::identity_collection_laws::compare_variants(); }"
-            )
-            adapter.write_text("fn set_laws() { identity_collection_laws::compare_variants(); }")
-            shared.write_text("fn compare_variants(a: bool, b: bool) { assert_eq!(a,b); }")
+            , encoding="utf-8")
+            adapter.write_text("fn set_laws() { identity_collection_laws::compare_variants(); }", encoding="utf-8")
+            shared.write_text("fn compare_variants(a: bool, b: bool) { assert_eq!(a,b); }", encoding="utf-8")
 
             def bindings():
                 index = Index(root)
@@ -228,11 +228,11 @@ class SiteInventoryTest(unittest.TestCase):
                     checks=[f"unit:{suite}::{name}"]), index)[0] for name in ("adapted", "direct")]
 
             adapted, direct = bindings()
-            shared.write_text("fn compare_variants(a: bool, b: bool) { assert_eq!(a,a); }")
+            shared.write_text("fn compare_variants(a: bool, b: bool) { assert_eq!(a,a); }", encoding="utf-8")
             changed, changed_direct = bindings()
             self.assertNotEqual(adapted, changed)
             self.assertNotEqual(direct, changed_direct)
-            adapter.write_text("fn set_laws() {}")
+            adapter.write_text("fn set_laws() {}", encoding="utf-8")
             self.assertNotEqual(changed, bindings()[0])
 
     def test_a_duplicate_id_is_rejected(self):

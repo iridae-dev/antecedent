@@ -220,12 +220,12 @@ class BindingScopeTest(unittest.TestCase):
             root = checker.path("assurance/proofs/Antecedent")
             root.mkdir(parents=True)
             main = root / "Main.lean"
-            main.write_text("/- import Missing /- nested -/ -/\npublic import Antecedent.Helper\n")
+            main.write_text("/- import Missing /- nested -/ -/\npublic import Antecedent.Helper\n", encoding="utf-8")
             with self.assertRaises(FileNotFoundError):
                 formal_receipts.lean_closure(checker, {"Antecedent.Main"})
-            (root / "Helper.lean").write_text("import Std.Tactic\n")
+            (root / "Helper.lean").write_text("import Std.Tactic\n", encoding="utf-8")
             self.assertEqual(len(formal_receipts.lean_closure(checker, {"Antecedent.Main"})), 2)
-            main.write_text("import\n  Antecedent.Helper\n")
+            main.write_text("import\n  Antecedent.Helper\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "unsupported Lean import"):
                 formal_receipts.lean_closure(checker, {"Antecedent.Main"})
 

@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 import _paths  # noqa: F401
 import site_execution as execution
 import site_links
-from _repo import REPO_ROOT
+from _repo import REPO_ROOT, load_toml
 from rust_items import File
 
 
@@ -55,7 +55,7 @@ class ExecutionTest(unittest.TestCase):
             root = Path(tmp)
             path = root / "crates/example/src/lib.rs"
             path.parent.mkdir(parents=True)
-            path.write_text("fn hit() {}\n#[ test ] fn checks() { hit(); }")
+            path.write_text("fn hit() {}\n#[ test ] fn checks() { hit(); }", encoding="utf-8")
             index = execution.Index(root)
             ref, = execution.test_sources(root, "example", index)
             src, fn = execution.site_coverage.unit_items(index, ref)[0]
@@ -68,7 +68,7 @@ class ExecutionTest(unittest.TestCase):
             capture.key.return_value = "helper changed"
             with self.assertRaisesRegex(ValueError, "build inputs"):
                 site_links.validate_observation(index, row, capture)
-            path.write_text("fn hit() {}\n#[ test ] fn checks() {}")
+            path.write_text("fn hit() {}\n#[ test ] fn checks() {}", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "test changed"):
                 site_links.validate_observation(execution.Index(root), row, capture)
 
@@ -77,7 +77,7 @@ class ExecutionTest(unittest.TestCase):
             root = Path(tmp)
             path = root / "crates/example/src/lib.rs"
             path.parent.mkdir(parents=True)
-            path.write_text("fn hit() {}\n#[test] fn checks() { hit(); }")
+            path.write_text("fn hit() {}\n#[test] fn checks() { hit(); }", encoding="utf-8")
             ref = "unit:crates/example/src/lib.rs::checks"
             snapshot = dict(identity={}, attribution="current", targets={"example/lib": "build"},
                             execution={ref: [["crates/example/src/lib.rs", "fn:hit#0"]]})
