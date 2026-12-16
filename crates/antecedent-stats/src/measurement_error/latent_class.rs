@@ -262,10 +262,13 @@ fn e_step(data: &LatentClassData<'_>, layout: &Layout, params: &Params, resp: &m
             weights[level] = w;
         }
         let top = weights.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-        let sum: f64 = weights.iter().map(|w| (w - top).exp()).sum();
+        for w in &mut weights {
+            *w = (*w - top).exp();
+        }
+        let sum: f64 = weights.iter().sum();
         loglik += top + sum.ln();
         for level in 0..j {
-            resp[i * j + level] = (weights[level] - top).exp() / sum;
+            resp[i * j + level] = weights[level] / sum;
         }
     }
     loglik

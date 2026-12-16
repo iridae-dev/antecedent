@@ -89,3 +89,8 @@ The [repeated-coding probe](frontier_latent.rs) runs two starts per fit with see
 | ordinal-maximize | 9045 | 1523 | 5.94× |
 | shared-maximize | 17562 | 7392 | 2.38× |
 | pinned-maximize | 1021 | 1016 | 1.00× |
+| **14. normalize latent responsibilities with the saved shifted exponentials** | | | |
+| binary-expect | 2779 | 2077 | 1.34× |
+| ordinal-expect | 2673 | 2444 | 1.09× |
+| shared-expect | 7063 | 6625 | 1.07× |
+| pinned-expect | 2707 | 2270 | 1.19× |
