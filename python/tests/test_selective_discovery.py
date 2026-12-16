@@ -764,3 +764,49 @@ def test_revalidating_after_discovery_refuses_an_invalid_graph_and_a_foreign_obj
         assert info.value.detail == reason_details.composition_verification.GRAPH_INVALID
     with pytest.raises(CausalTypeError):
         sd.revalidate_after_discovery(graph, {"nodes": []})  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("kind", ["static", "temporal"])
+def test_prepared_session_uses_current_statistics_and_keeps_source(kind: str) -> None:
+    data = sample(6000, 11) if kind == "static" else series(500, 21, missing=(40, 41, 120, 200))
+    request = contract() if kind == "static" else temporal()
+    adapter = sd.SelectiveDiscovery(kind)
+    baseline = sd.SelectiveDiscovery(kind)
+    first = baseline.run(request, data)
+    plan = adapter.prepare(request, data)
+    changed = replace(request, alpha=0.0001)
+    other = adapter.prepare(changed, data)
+    assert adapter.outcome is None and adapter.retained_statistics == 0
+    assert plan.run() == first
+    expected = baseline.outcome
+    assert expected is not None
+    original = adapter.outcome
+    assert original is not None and bits(original) == bits(expected)
+    assert original == expected
+    assert plan.run() == baseline.run(request, data)
+    token = CancellationToken()
+    token.cancel()
+    with pytest.raises(CausalDiscoveryError, match="cancelled"):
+        other.run(execution=Execution(cancel=token))
+    assert adapter.outcome == original
+    assert other.run() == baseline.run(changed, data)
+    assert adapter.outcome == baseline.outcome
+    restored = baseline.run(request, data)
+    for column in data.values():
+        column[:] = 0.0
+    assert plan.run() == restored
+    assert adapter.outcome == expected
+    assert plan.run().pure_reuse
+
+
+def test_planning_a_renamed_table_does_not_relabel_the_previous_outcome() -> None:
+    adapter = sd.SelectiveDiscovery("static")
+    adapter.run(contract(), DATA)
+    before = adapter.outcome
+    names = tuple(f"next_{name}" for name in NAMES)
+    data = {new: DATA[old] for old, new in zip(NAMES, names, strict=True)}
+    request = contract(variables=names)
+    adapter.plan(request, data)
+    assert adapter.outcome == before
+    adapter.prepare(request, data)
+    assert adapter.outcome == before

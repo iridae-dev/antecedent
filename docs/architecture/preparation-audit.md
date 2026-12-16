@@ -166,3 +166,19 @@ At 2fb46166e2 the focused suite covered all 47 registered query classes in
 attribution refusal cases and deselected one test under the standard settings.
 The registry omits specialized inline paths. The lifecycle counts above
 cover additional queries that do not use this dispatch table.
+
+### Selective discovery and population comparisons
+
+Use `session.prepare(contract, data)` on a `SelectiveDiscovery` session.
+Rust has `prepare_static` and `prepare_temporal`. Each execution borrows
+the running session's current adapter. A compiled request can be used after
+another request changes the retained statistics. Preparing or previewing a
+different schema cannot change the labels of the previous result. Discovery
+acceptance, completion and downstream review remain separate.
+
+For population comparisons call `driver.prepare(contract, populations)` on
+`PerPopulationDiscovery`. The plan holds Rust's
+`CompiledPerPopulationDiscovery`. Its `run()` follows `compiled_run`,
+performing fresh searches and replacing the driver only after every search
+succeeds. The comparison remains descriptive and cannot establish selection
+targets. Scoped and sample-split operations have distinct declarations.

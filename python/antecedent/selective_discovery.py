@@ -109,6 +109,8 @@ __all__ = [
     "DiscoveryRevalidation",
     "PerPopulationClaims",
     "PerPopulationDiscovery",
+    "PreparedPopulationSearch",
+    "PreparedSelectiveSearch",
     "PerPopulationReport",
     "PopulationEdge",
     "PopulationResult",
@@ -573,6 +575,27 @@ def _kind_of(contract: object) -> str:
 # --------------------------------------------------------------------------- the adapter
 
 
+@dataclass(frozen=True, slots=True, eq=False)
+class PreparedSelectiveSearch:
+    """A fixed request over the session's current statistics, including subsequent updates."""
+
+    _session: SelectiveDiscovery
+    _handle: Any
+    _names: tuple[str, ...]
+    _policy: Execution
+
+    def run(self, *, execution: Execution | None = None) -> RunReport:
+        """Run under the live reuse policy. Commit the labels only on success."""
+        policy = self._policy if execution is None else _policy(execution)
+        text, refusal = policy._call(
+            self._session._handle.run_prepared, self._handle, **_controls(policy)
+        )
+        _raise(refusal)
+        assert text is not None
+        self._session._names = self._names
+        return _report(str(text))
+
+
 class SelectiveDiscovery(ScientificResult):
     """A selective-discovery adapter: retains the last successful run and reuses its statistics.
 
@@ -625,9 +648,33 @@ class SelectiveDiscovery(ScientificResult):
             **_controls(policy),
         )
         _raise(refusal)
-        self._names = tuple(contract.variables)
+        if which == "run":
+            self._names = tuple(contract.variables)
         assert text is not None
         return str(text)
+
+    def prepare(
+        self,
+        contract: StaticContract | TemporalContract,
+        data: Mapping[str, Any],
+        *,
+        execution: Execution | None = None,
+    ) -> PreparedSelectiveSearch:
+        """Prepare a study without searching or changing this session's retained outcome."""
+        if _kind_of(contract) != self._kind:
+            raise CausalTypeError(f"a {self._kind} adapter needs a {self._kind} contract")
+        policy = _policy(execution)
+        names = tuple(contract.variables)
+        plan, refusal = policy._call(
+            self._handle.prepare,
+            json.dumps(contract.to_wire(), sort_keys=True),
+            list(names),
+            _columns(contract, data),
+            **_controls(policy),
+        )
+        _raise(refusal)
+        assert plan is not None
+        return PreparedSelectiveSearch(self, plan, names, policy)
 
     def run(
         self,
@@ -1020,6 +1067,27 @@ def _per_population_report(text: str, names: Sequence[str]) -> PerPopulationRepo
     return PerPopulationReport(populations, edges, str(wire["identity"]))
 
 
+@dataclass(frozen=True, slots=True, eq=False)
+class PreparedPopulationSearch:
+    """A compiled multi-population request bound to its destination driver."""
+
+    _driver: PerPopulationDiscovery
+    _handle: Any
+    _names: tuple[str, ...]
+    _policy: Execution
+
+    def run(self, *, execution: Execution | None = None) -> PerPopulationReport:
+        """Search each population afresh. Replace the driver only if all succeed."""
+        policy = self._policy if execution is None else _policy(execution)
+        text, refusal, _program = policy._call(
+            self._driver._handle.run_prepared, self._handle, **_controls(policy)
+        )
+        _raise(refusal)
+        assert text is not None
+        self._driver._names = self._names
+        return _per_population_report(str(text), self._names)
+
+
 class PerPopulationDiscovery(ScientificResult):
     """Discovery run separately on each population's rows, with one retained store per population.
 
@@ -1081,6 +1149,31 @@ class PerPopulationDiscovery(ScientificResult):
         assert text is not None
         return _per_population_report(str(text), self._names)
 
+    def prepare(
+        self,
+        contract: StaticContract,
+        populations: Mapping[str, Mapping[str, Any]],
+        *,
+        execution: Execution | None = None,
+    ) -> PreparedPopulationSearch:
+        """Bind each population separately before any search or driver update."""
+        if not isinstance(contract, StaticContract):
+            raise CausalTypeError("contract must be a StaticContract")
+        if not isinstance(populations, Mapping):
+            raise CausalTypeError("populations must map a label to a column mapping")
+        labels = [_name(label, "population") for label in populations]
+        columns = [_columns(contract, populations[label]) for label in labels]
+        policy = _policy(execution)
+        plan = policy._call(
+            self._handle.prepare,
+            json.dumps(contract.to_wire(), sort_keys=True),
+            labels,
+            list(contract.variables),
+            columns,
+            **_controls(policy),
+        )
+        return PreparedPopulationSearch(self, plan, tuple(contract.variables), policy)
+
     def compiled_run(
         self,
         contract: StaticContract,
@@ -1101,25 +1194,7 @@ class PerPopulationDiscovery(ScientificResult):
             SelectiveDiscoveryRefusal: as :meth:`run`; this driver is then left as it was.
             CausalDiscoveryError: the algorithm failed or was cancelled.
         """
-        if not isinstance(contract, StaticContract):
-            raise CausalTypeError("contract must be a StaticContract")
-        if not isinstance(populations, Mapping):
-            raise CausalTypeError("populations must map a label to a column mapping")
-        labels = [_name(label, "population") for label in populations]
-        columns = [_columns(contract, populations[label]) for label in labels]
-        policy = _policy(execution)
-        text, refusal, _program = policy._call(
-            self._handle.compiled_run,
-            json.dumps(contract.to_wire(), sort_keys=True),
-            labels,
-            list(contract.variables),
-            columns,
-            **_controls(policy),
-        )
-        _raise(refusal)
-        self._names = tuple(contract.variables)
-        assert text is not None
-        return _per_population_report(str(text), self._names)
+        return self.prepare(contract, populations, execution=execution).run()
 
     @property
     def report(self) -> PerPopulationReport | None:

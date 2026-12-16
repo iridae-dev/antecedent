@@ -215,3 +215,39 @@ fn compiled_observed_marginals_agree_with_an_independent_integration() {
         assert!((found.edge_marginals[2] - 0.281_894_05).abs() < 0.03, "{found:?}");
     });
 }
+
+#[test]
+fn prepared_selective_search_borrows_only_the_running_sessions_statistics() {
+    use antecedent::analysis::selective_discovery::SelectiveDiscoverySession;
+
+    on_large_stack(|| {
+        let data = collider_table(300, 7);
+        let contract = StaticDiscoveryContract::new(
+            StaticAlgorithm::Pc,
+            vars(4),
+            CiTestSpec::named("parcorr"),
+            SEED,
+        );
+        let mut reference = SelectiveDiscoverySession::static_search();
+        let fresh = reference.run_static(&contract, data.clone(), &ctx()).unwrap();
+        let reused = reference.run_static(&contract, data.clone(), &ctx()).unwrap();
+        let mut first = SelectiveDiscoverySession::static_search();
+        let mut second = SelectiveDiscoverySession::static_search();
+        let mut plan = first.prepare_static(&contract, data, &ctx()).unwrap();
+        assert_eq!(first.retained_statistics(), 0);
+        assert!(first.outcome().is_none());
+        let mut other = SelectiveDiscoverySession::temporal_search();
+        assert!(plan.run(&mut other, &ctx()).is_err());
+        assert!(other.outcome().is_none());
+        for session in [&mut first, &mut second] {
+            let actual = plan.run(session, &ctx()).unwrap();
+            assert_eq!(format!("{actual:?}"), format!("{fresh:?}"));
+            assert_eq!(
+                session.outcome().unwrap().result_identity,
+                reference.outcome().unwrap().result_identity
+            );
+        }
+        let repeated = plan.run(&mut first, &ctx()).unwrap();
+        assert_eq!(format!("{repeated:?}"), format!("{reused:?}"));
+    });
+}

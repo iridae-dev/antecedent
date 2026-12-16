@@ -31,6 +31,50 @@ pub struct SelectiveDiscoverySession {
     adapter: SessionAdapter,
 }
 
+/// A selective study prepared without consuming a session's current statistics.
+/// It borrows the current adapter only during execution. A different contract
+/// can run on that session between two uses of this study.
+pub struct PreparedSelectiveSearch {
+    study: Arc<crate::PreparedStudy>,
+    slot: SessionSlot,
+}
+
+impl PreparedSelectiveSearch {
+    /// Run under the current session's reuse rules, without accepting the graph.
+    ///
+    /// # Errors
+    /// Refuses a different adapter kind or any failure of the compiled search.
+    pub fn run(
+        &mut self,
+        session: &mut SelectiveDiscoverySession,
+        ctx: &ExecutionContext,
+    ) -> Result<SelectiveRunReport, CausalError> {
+        let mut slot = self.slot.lock().unwrap_or_else(PoisonError::into_inner);
+        if std::mem::discriminant(&*slot) != std::mem::discriminant(&session.adapter) {
+            return Err(wrong_adapter());
+        }
+        // Never hold the slot lock while the discovery engine borrows it.
+        std::mem::swap(&mut *slot, &mut session.adapter);
+        drop(slot);
+        let loan = AdapterLoan { session, slot: &self.slot };
+        let result = CompiledExecution::run_prepared(Arc::clone(&self.study), ctx);
+        drop(loan);
+        selective_report(&result?)
+    }
+}
+
+struct AdapterLoan<'a> {
+    session: &'a mut SelectiveDiscoverySession,
+    slot: &'a SessionSlot,
+}
+
+impl Drop for AdapterLoan<'_> {
+    fn drop(&mut self) {
+        let mut slot = self.slot.lock().unwrap_or_else(PoisonError::into_inner);
+        std::mem::swap(&mut *slot, &mut self.session.adapter);
+    }
+}
+
 fn fresh_like(adapter: &SessionAdapter) -> SessionAdapter {
     match adapter {
         SessionAdapter::Static(_) => SessionAdapter::Static(StaticSelectiveDiscovery::new()),
@@ -105,6 +149,53 @@ impl SelectiveDiscoverySession {
                 crate::Study::series(data).discovery(spec.on_session(slot), variables).build()?;
             selective_report(&CompiledExecution::run(&study, ctx)?)
         })
+    }
+
+    /// Bind a temporal search to an immutable data snapshot without running it.
+    ///
+    /// # Errors
+    /// Refuses an incompatible adapter or an invalid study declaration.
+    pub fn prepare_temporal(
+        &self,
+        contract: &TemporalDiscoveryContract,
+        data: TimeSeriesData,
+        ctx: &ExecutionContext,
+    ) -> Result<PreparedSelectiveSearch, CausalError> {
+        if !matches!(&self.adapter, SessionAdapter::Temporal(_)) {
+            return Err(wrong_adapter());
+        }
+        let slot = Arc::new(Mutex::new(fresh_like(&self.adapter)));
+        let spec =
+            DiscoverySpec::selective_temporal(contract.clone())?.on_session(Arc::clone(&slot));
+        let variables: Arc<[antecedent_core::VariableId]> =
+            Arc::from(contract.variables.as_slice());
+        let study = crate::Study::series(data).discovery(spec, variables).build()?;
+        let prepared =
+            study.prepare(ctx).map_err(|error| CompiledExecution::stage_error(error, true))?;
+        Ok(PreparedSelectiveSearch { study: Arc::new(prepared), slot })
+    }
+
+    /// Bind a static search to an immutable data snapshot without running it.
+    ///
+    /// # Errors
+    /// Refuses an incompatible adapter or an invalid study declaration.
+    pub fn prepare_static(
+        &self,
+        contract: &StaticDiscoveryContract,
+        data: TabularData,
+        ctx: &ExecutionContext,
+    ) -> Result<PreparedSelectiveSearch, CausalError> {
+        if !matches!(&self.adapter, SessionAdapter::Static(_)) {
+            return Err(wrong_adapter());
+        }
+        let slot = Arc::new(Mutex::new(fresh_like(&self.adapter)));
+        let spec = DiscoverySpec::selective_static(contract.clone())?.on_session(Arc::clone(&slot));
+        let variables: Arc<[antecedent_core::VariableId]> =
+            Arc::from(contract.variables.as_slice());
+        let study = crate::Study::tabular(data).discovery(spec, variables).build()?;
+        let prepared =
+            study.prepare(ctx).map_err(|error| CompiledExecution::stage_error(error, true))?;
+        Ok(PreparedSelectiveSearch { study: Arc::new(prepared), slot })
     }
 
     /// Discover on `data` under `contract` through the compiled `DiscoverStatic` route,

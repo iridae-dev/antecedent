@@ -1430,7 +1430,7 @@ mod selective_route;
 mod selective_session;
 
 pub use selective_route::{SelectiveSearchResult, check_scope_independence, scoped_static_search};
-pub use selective_session::SelectiveDiscoverySession;
+pub use selective_session::{PreparedSelectiveSearch, SelectiveDiscoverySession};
 
 pub use discovery_route::panel_of_units;
 pub(crate) use discovery_route::{admit, run_discovery};

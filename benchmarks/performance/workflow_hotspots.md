@@ -849,3 +849,25 @@ Treat 500 rows as neutral. The integrated Rust test counted one builder call
 per completed table per run, checked per-table points and all three variance
 components by bits, and compared the stack to independent per-table fits.
 These development measurements do not grant interval or release support.
+
+### Selective discovery sessions
+
+Run `python benchmarks/performance/workflow_hotspots/python_selective.py` with
+`python/tests` on PYTHONPATH. Median µs for ten preparations and twenty
+balanced timed pairs after a cold comparison. One thread with fixed contract
+seeds. The two sides use separate sessions and identical request sequences.
+Reports and outcomes including work, evidence and identities matched outside
+timing. The ten `--signatures` digests also matched the prior binding.
+
+| Request | Prepare | Fresh binding | Retained run | Fresh / run |
+| --- | ---: | ---: | ---: | ---: |
+| PC repeated | 927.6 | 1547.7 | 624.4 | 2.48× |
+| FCI varying alpha | 926.9 | 6344.6 | 5465.3 | 1.16× |
+| PCMCI varying alpha | 428.1 | 1876.4 | 1469.2 | 1.28× |
+| Two populations | 271.8 | 2481.9 | 2164.8 | 1.15× |
+
+PC and FCI use 10,000 rows, PCMCI uses 2,000 observations, and each
+population has 4,000 rows. PC can reuse all statistics on both sides.
+FCI and PCMCI alternate two alpha values. Population searches start with a
+fresh driver on both sides. Focused optimized build with cached dependencies
+during compilation.

@@ -624,6 +624,12 @@ pub(crate) fn parse_json(text: &str) -> PyResult<Json> {
 /// What a run or plan returns inside the detached closure.
 type Ran = (SelectiveDiscoverySession, Result<String, CausalError>);
 
+#[pyclass(skip_from_py_object)]
+struct PreparedSelectiveSearch {
+    program: antecedent::analysis::selective_discovery::PreparedSelectiveSearch,
+    seed: u64,
+}
+
 #[pymethods]
 impl SelectiveDiscoveryHandle {
     #[new]
@@ -634,6 +640,66 @@ impl SelectiveDiscoveryHandle {
             _ => SelectiveDiscoverySession::temporal_search(),
         };
         Ok(Self { inner: Some(inner), kind })
+    }
+
+    #[pyo3(signature = (contract_json, names, columns, *, threads=None, cancel=None))]
+    fn prepare(
+        &self,
+        py: Python<'_>,
+        contract_json: &str,
+        names: Vec<String>,
+        columns: Vec<NumericColumn<'_>>,
+        threads: Option<u32>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<(Option<PreparedSelectiveSearch>, Option<String>)> {
+        let parsed = parse_json(contract_json)?;
+        let map = contract_map(&parsed, self.kind)?;
+        let seed = get_u64(map, "seed")?;
+        let batch = crate::numeric_columns_to_batch(&names, &columns)?;
+        let ctx =
+            crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
+        let session = self.inner.as_ref().ok_or_else(|| input_err("handle is unavailable"))?;
+        let result = if self.kind == "static" {
+            let contract = static_contract(map, names.len())?;
+            crate::detach_catch(py, move || {
+                let (data, _): (TabularData, _) = crate::discovery_api::tabular_from_batch(&batch)?;
+                Ok(session.prepare_static(&contract, data, &ctx))
+            })?
+        } else {
+            let contract = temporal_contract(map, names.len())?;
+            crate::detach_catch(py, move || {
+                let (data, _): (TimeSeriesData, _) =
+                    crate::discovery_api::series_from_batch(&batch)?;
+                Ok(session.prepare_temporal(&contract, data, &ctx))
+            })?
+        };
+        match result {
+            Ok(program) => Ok((Some(PreparedSelectiveSearch { program, seed }), None)),
+            Err(error) => match causal_refusal_json(&error) {
+                Some(refusal) => Ok((None, Some(refusal))),
+                None => Err(causal_failure(error)),
+            },
+        }
+    }
+
+    #[pyo3(signature = (plan, *, threads=None, cancel=None))]
+    fn run_prepared(
+        &mut self,
+        py: Python<'_>,
+        plan: &mut PreparedSelectiveSearch,
+        threads: Option<u32>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> Reply {
+        let ctx = crate::py_execution_context_cancel(
+            plan.seed,
+            crate::resolve_user_threads(threads),
+            cancel,
+        );
+        let session = self.inner.as_mut().ok_or_else(|| input_err("handle is unavailable"))?;
+        let result = crate::detach_catch(py, move || {
+            Ok(plan.program.run(session, &ctx).map(|r| report_json(&r)))
+        })?;
+        causal_reply(result)
     }
 
     /// Discover, reusing retained statistics where the plan allows. Returns the run report
@@ -1316,6 +1382,7 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(selective_discovery_data_source, module)?)?;
     module.add_function(wrap_pyfunction!(selective_discovery_rows_source, module)?)?;
     module.add_function(wrap_pyfunction!(selective_discovery_graph_source, module)?)?;
+    module.add_class::<PreparedSelectiveSearch>()?;
     module.add_class::<SelectiveDiscoveryHandle>()?;
     module.add_function(wrap_pyfunction!(selective_discovery_scoped, module)?)?;
     module.add_function(wrap_pyfunction!(selective_discovery_resume, module)?)?;

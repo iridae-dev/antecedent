@@ -12728,8 +12728,26 @@ def sequential_resolve_policy(spec_json: str) -> tuple[str | None, str | None]: 
 def sequential_request_interval() -> str: ...
 def sequential_stream_uniform(seed: int, rollout: int, time: int, role: str) -> float: ...
 
+class PreparedSelectiveSearch: ...
+
 class SelectiveDiscoveryHandle:
     def __init__(self, kind: str) -> None: ...
+    def prepare(
+        self,
+        contract_json: str,
+        names: list[str],
+        columns: list[Any],
+        *,
+        threads: int | None = None,
+        cancel: Any = None,
+    ) -> tuple[PreparedSelectiveSearch | None, str | None]: ...
+    def run_prepared(
+        self,
+        plan: PreparedSelectiveSearch,
+        *,
+        threads: int | None = None,
+        cancel: Any = None,
+    ) -> tuple[str | None, str | None]: ...
     def run(
         self,
         contract_json: str,
@@ -12788,8 +12806,27 @@ class SelectiveDiscoveryHandle:
         cancel: CancellationToken | None = None,
     ) -> tuple[str | None, str | None]: ...
 
+class PreparedPopulationSearch: ...
+
 class PerPopulationDiscoveryHandle:
     def __init__(self) -> None: ...
+    def prepare(
+        self,
+        contract_json: str,
+        populations: list[str],
+        names: list[str],
+        columns: list[list[Any]],
+        *,
+        threads: int | None = None,
+        cancel: Any = None,
+    ) -> PreparedPopulationSearch: ...
+    def run_prepared(
+        self,
+        plan: PreparedPopulationSearch,
+        *,
+        threads: int | None = None,
+        cancel: Any = None,
+    ) -> tuple[str | None, str | None, str | None]: ...
     def run(
         self,
         contract_json: str,

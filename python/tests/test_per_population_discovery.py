@@ -168,3 +168,29 @@ def test_every_population_adds_its_own_discovery_stages_to_a_composition_graph()
         driver.add_claims(claims.graph, "pp")
     assert_registered_refusal(info.value)
     assert info.value.detail == reason_details.composition_verification.GRAPH_INVALID
+
+
+def test_prepared_population_search_commits_only_successful_fresh_reports() -> None:
+    from antecedent import Execution
+    from antecedent.state import CancellationToken
+
+    groups = {"north": chain(1), "south": collider(2)}
+    reference = sd.PerPopulationDiscovery()
+    expected = reference.compiled_run(CONTRACT, groups)
+    driver = sd.PerPopulationDiscovery()
+    plan = driver.prepare(CONTRACT, groups)
+    assert driver.report is None
+    groups["north"]["x"][:] = 0.0
+    for _ in range(2):
+        assert plan.run() == expected
+        assert driver.report == expected
+        for label in groups:
+            assert driver.outcome(label) == reference.outcome(label)
+    token = CancellationToken()
+    token.cancel()
+    from antecedent.errors import CausalError
+
+    with pytest.raises(CausalError, match="cancelled"):
+        plan.run(execution=Execution(cancel=token))
+    assert driver.report == expected
+    assert plan.run() == expected

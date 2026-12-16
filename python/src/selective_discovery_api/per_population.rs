@@ -81,6 +81,13 @@ pub(crate) struct PerPopulationDiscoveryHandle {
     inner: Option<PerPopulationDiscovery>,
 }
 
+#[pyclass(frozen, skip_from_py_object)]
+struct PreparedPopulationSearch {
+    program:
+        antecedent::analysis::compiled_per_population_discovery::CompiledPerPopulationDiscovery,
+    seed: u64,
+}
+
 #[pymethods]
 impl PerPopulationDiscoveryHandle {
     #[new]
@@ -174,6 +181,23 @@ impl PerPopulationDiscoveryHandle {
         threads: Option<u32>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(Option<String>, Option<String>, Option<String>)> {
+        let prepared =
+            self.prepare(py, contract_json, populations, names, columns, threads, cancel.clone())?;
+        self.run_prepared(py, &prepared, threads, cancel)
+    }
+
+    #[pyo3(signature = (contract_json, populations, names, columns, *, threads=None, cancel=None))]
+    #[allow(clippy::too_many_arguments, reason = "one request: contract, labels, data")]
+    fn prepare(
+        &self,
+        py: Python<'_>,
+        contract_json: &str,
+        populations: Vec<String>,
+        names: Vec<String>,
+        columns: Vec<Vec<NumericColumn<'_>>>,
+        threads: Option<u32>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<PreparedPopulationSearch> {
         let parsed = parse_json(contract_json)?;
         let map = contract_map(&parsed, "static")?;
         let seed = get_u64(map, "seed")?;
@@ -187,7 +211,7 @@ impl PerPopulationDiscoveryHandle {
             .collect::<PyResult<Vec<_>>>()?;
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
-        let (result, program) = crate::detach_catch(py, move || {
+        crate::detach_catch(py, move || {
             let mut declared: Vec<(String, TabularData)> = Vec::with_capacity(batches.len());
             for (population, batch) in populations.into_iter().zip(&batches) {
                 let (data, _): (TabularData, _) = crate::discovery_api::tabular_from_batch(batch)?;
@@ -196,9 +220,25 @@ impl PerPopulationDiscoveryHandle {
             let request = PerPopulationSearchRequest::new(contract, declared);
             let compiled =
                 Study::compile_per_population_discovery(request, &ctx).map_err(crate::py_err)?;
-            let program = compiled.lowered().identity().to_hex();
-            Ok((compiled.execute(&ctx), program))
-        })?;
+            Ok(PreparedPopulationSearch { program: compiled, seed })
+        })
+    }
+
+    #[pyo3(signature = (plan, *, threads=None, cancel=None))]
+    fn run_prepared(
+        &mut self,
+        py: Python<'_>,
+        plan: &PreparedPopulationSearch,
+        threads: Option<u32>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<(Option<String>, Option<String>, Option<String>)> {
+        let ctx = crate::py_execution_context_cancel(
+            plan.seed,
+            crate::resolve_user_threads(threads),
+            cancel,
+        );
+        let program = plan.program.lowered().identity().to_hex();
+        let result = crate::detach_catch(py, move || Ok(plan.program.execute(&ctx)))?;
         match result {
             Ok(run) => {
                 let text = run.report().map(per_population_report_json);
@@ -276,5 +316,6 @@ impl PerPopulationDiscoveryHandle {
 }
 
 pub(super) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PreparedPopulationSearch>()?;
     module.add_class::<PerPopulationDiscoveryHandle>()
 }

@@ -61,8 +61,8 @@ pub use antecedent_discovery::selective::{
 /// What a compiled selective search returns ([`crate::DiscoverySpec::selective_static`],
 /// [`crate::DiscoverySpec::selective_temporal`]).
 pub use crate::analysis::structure_route::{
-    SelectiveDiscoverySession, SelectiveSearchResult, check_scope_independence,
-    scoped_static_search,
+    PreparedSelectiveSearch, SelectiveDiscoverySession, SelectiveSearchResult,
+    check_scope_independence, scoped_static_search,
 };
 
 const ACCEPTED_GRAPH_LABEL: &str = "discovery_accepted_graph";
