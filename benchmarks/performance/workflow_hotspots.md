@@ -589,3 +589,27 @@ The focused discovery suite passed 83 tests. Single-table comparisons include
 two execution seeds, bitwise posterior weights, marginal and chain diagnostics,
 claims, contracts, mutation of source columns and a separate diagnostics refusal.
 Pooled imputation searches are outside this measurement.
+
+### Retained searches over multiple imputations
+
+The extended `workflow_hotspots/python_posterior.py` uses the same sampling
+protocol as above with 400 rows per completed table. Medians in µs include
+repeating all searches and computing the pooled distribution. The single-table
+measurements were repeated alongside the pooled workloads. A focused native
+build was running concurrently.
+
+| Tables | Search | Prepare | Fresh | Retained run | Speedup |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | ExactDagPosterior-3 | 228.0 | 328.0 | 190.2 | 1.72× |
+| 1 | ExactPagPosterior-3 | 198.4 | 488.1 | 353.3 | 1.38× |
+| 1 | ExactDagPosterior-7 | 282.6 | 1258.8 | 1001.1 | 1.26× |
+| 1 | DbnPosterior-3 | 212.0 | 1549.5 | 1223.3 | 1.27× |
+| 3 | ExactDagPosterior-3 | 606.4 | 938.2 | 464.0 | 2.02× |
+| 3 | ExactDagPosterior-7 | 644.9 | 3652.6 | 2874.2 | 1.27× |
+| 3 | DbnPosterior-3 | 480.0 | 7904.8 | 7163.7 | 1.10× |
+| 3 | OrderMcmc-2 | 402.2 | 12250.2 | 11751.4 | 1.04× |
+
+111 focused tests passed. The pooled checks cover all five methods with two seeds,
+source mutation, bitwise weights, marginals and diagnostics, the absence of a
+single-route contract, and refusals for incompatible declarations. Seven-column
+exact marginal pooling also checks log evidence and imputation count.

@@ -17,6 +17,7 @@ pub(crate) enum SearchOutput {
     Screened((Vec<String>, Vec<f64>, f64, String)),
     Regimes(RpcmciDiscoverySummary),
     Prepared(PreparedDiscovery),
+    Pooled(PreparedPool),
 }
 
 type Render = dyn Fn(DiscoveredStructure, RouteRecord) -> PyResult<SearchOutput> + Send + Sync;
@@ -79,4 +80,90 @@ where
         render(result, record)
     });
     Ok(SearchOutput::Prepared(PreparedDiscovery { study, render }))
+}
+
+type PoolRunner = dyn Fn(&ExecutionContext) -> PyResult<SearchOutput> + Send + Sync;
+
+#[pyclass(frozen, module = "antecedent._native")]
+pub(crate) struct PreparedPool {
+    execute: Box<PoolRunner>,
+}
+
+#[pymethods]
+impl PreparedPool {
+    #[pyo3(signature = (*, seed=1, threads=None, cancel=None))]
+    fn run(
+        &self,
+        py: Python<'_>,
+        seed: u64,
+        threads: Option<u32>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<SearchOutput> {
+        crate::detach_catch(py, || {
+            let ctx = crate::py_execution_context_cancel(
+                seed,
+                crate::resolve_user_threads(threads),
+                cancel,
+            );
+            (self.execute)(&ctx)
+        })
+    }
+}
+
+/// Keep native structures through pooling. A round trip through Python loses
+/// per-chain diagnostics and the binding to the completed observations.
+pub(crate) struct Pool<T> {
+    studies: Vec<Arc<PreparedStudy>>,
+    results: Vec<T>,
+}
+
+impl<T: 'static> Pool<T> {
+    pub(crate) fn new() -> Self {
+        Self { studies: Vec::new(), results: Vec::new() }
+    }
+
+    pub(crate) fn push(
+        &mut self,
+        prepare_only: bool,
+        spec: DiscoverySpec,
+        input: DiscoverInput,
+        variables: &[VariableId],
+        ctx: &ExecutionContext,
+        pick: fn(DiscoveredStructure) -> Option<T>,
+    ) -> PyResult<()> {
+        if prepare_only {
+            let study = discovery_study(spec, input, variables).map_err(discovery_err)?;
+            self.studies.push(Arc::new(study.prepare(ctx).map_err(discovery_err)?));
+        } else {
+            self.results.push(super::compiled_search(spec, input, variables, ctx, pick)?.0);
+        }
+        Ok(())
+    }
+
+    pub(crate) fn finish(
+        self,
+        pick: fn(DiscoveredStructure) -> Option<T>,
+        combine: impl Fn(&[T]) -> PyResult<SearchOutput> + Send + Sync + 'static,
+    ) -> PyResult<SearchOutput> {
+        if self.studies.is_empty() {
+            return combine(&self.results);
+        }
+        let studies = self.studies;
+        let execute = Box::new(move |ctx: &ExecutionContext| {
+            let mut results = Vec::with_capacity(studies.len());
+            for study in &studies {
+                let execution = CompiledExecution::run_prepared(Arc::clone(study), ctx)
+                    .map_err(discovery_err)?;
+                let (structure, _route) =
+                    discovery_record(execution, ctx).map_err(discovery_err)?;
+                results.push(pick(structure).ok_or_else(|| {
+                    crate::value_err(
+                        "the compiled search returned a structure class its method does not state",
+                    )
+                })?);
+            }
+            combine(&results)
+        });
+        Ok(SearchOutput::Pooled(PreparedPool { execute }))
+    }
 }

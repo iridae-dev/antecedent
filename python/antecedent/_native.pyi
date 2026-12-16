@@ -4443,12 +4443,18 @@ def discover_rpcmci(
 def two_regime_half_split(series_len: int) -> list[int]:
     """Return the two-regime half-split regime ids for a series of the given length (opt-in for RPCMCI)."""
 
+class PreparedPool:
+    def run(
+        self, *, seed: int = 1, threads: int | None = None, cancel: CancellationToken | None = None
+    ) -> GraphPosterior | tuple[list[float], float]: ...
+
 def discover_pooled_posterior(
     algorithm: str,
     names: list[str],
     tables: Sequence[Sequence[NDArray[np.float64]]],
     settings: Mapping[str, Any],
     *,
+    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
     unit_lengths: list[int] | None = None,
@@ -4456,7 +4462,7 @@ def discover_pooled_posterior(
     edge_prior_default: float | None = None,
     soft_tiers: list[list[str]] | None = None,
     soft_tier_penalty: float | None = None,
-) -> GraphPosterior: ...
+) -> GraphPosterior | PreparedPool: ...
 def discover_pooled_exact_dag_posterior(
     names: list[str],
     tables: Sequence[Sequence[NDArray[np.float64]]],
@@ -4472,13 +4478,14 @@ def discover_pooled_exact_dag_marginals(
     names: list[str],
     tables: Sequence[Sequence[NDArray[np.float64]]],
     *,
+    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
     edge_priors: list[list[Any]] | None = None,
     edge_prior_default: float | None = None,
     soft_tiers: list[list[str]] | None = None,
     soft_tier_penalty: float | None = None,
-) -> tuple[list[float], float]: ...
+) -> tuple[list[float], float] | PreparedPool: ...
 def discover_exact_dag_posterior(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],

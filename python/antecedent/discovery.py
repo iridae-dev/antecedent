@@ -1696,7 +1696,9 @@ def _run_pooled_search(
     execution: Execution | None,
     *,
     temporal: bool = False,
-) -> GraphPosterior:
+    prepare_only: bool = False,
+    checked_tables: Any = None,
+) -> Any:
     """Run ``search`` on every completed table in the engine and pool the posteriors.
 
     The pooled posterior is the equal-weight mixture of the per-imputation draw sets; the engine
@@ -1706,20 +1708,28 @@ def _run_pooled_search(
         raise CausalValueError("give data or imputations, not both")
     if imputations is None:
         raise CausalValueError("run needs data, or imputations= (a sequence of completed tables)")
-    tables = _imputed_tables(imputations, temporal=temporal)
+    tables = (
+        checked_tables
+        if checked_tables is not None
+        else _imputed_tables(imputations, temporal=temporal)
+    )
     extra: dict[str, Any] = {}
     if tables[0][2] is not None:
         extra["unit_lengths"] = tables[0][2]
-    return _run_native(
+    result = _run_native(
         execution,
         _discover_pooled_posterior,
         algorithm,
         tables[0][0],
         [cols for _, cols, _ in tables],
         {key: value for key, value in settings.items() if value is not None},
+        prepare_only=prepare_only,
         **extra,
         **_prior_kwargs(search.prior),
     )
+    if prepare_only:
+        return PreparedDiscovery(result, execution or Execution(), tuple(tables[0][0]), False, None)
+    return result
 
 
 def pool_search_over_imputations(
@@ -1887,8 +1897,13 @@ class ExactDagPosterior:
         )
 
     def _run_pooled(
-        self, data: Any, imputations: Any, execution: Execution | None
-    ) -> GraphPosterior | ExactDagMarginals:
+        self,
+        data: Any,
+        imputations: Any,
+        execution: Execution | None,
+        *,
+        prepare_only: bool = False,
+    ) -> Any:
         """The posterior pooled across imputations, computed by the engine."""
         if data is not None:
             raise CausalValueError("give data or imputations, not both")
@@ -1907,18 +1922,36 @@ class ExactDagPosterior:
         if len(names) <= EXACT_ENUMERATION_MAX_VARIABLES:
             # The shared pooled route: the engine runs the compiled search on every table and
             # returns the pooled posterior with its accepted provenance (search, prior, pooling).
-            return _run_pooled_search(self, "exact_dag_posterior", {}, None, imputations, execution)
-        flat, log_evidence = _run_native(
+            return _run_pooled_search(
+                self,
+                "exact_dag_posterior",
+                {},
+                None,
+                imputations,
+                execution,
+                prepare_only=prepare_only,
+                checked_tables=tables,
+            )
+
+        count = len(columns)
+        labels = tuple(names)
+
+        def convert(raw: tuple[list[float], float]) -> ExactDagMarginals:
+            flat, log_evidence = raw
+            n = len(labels)
+            matrix = tuple(tuple(flat[i * n : (i + 1) * n]) for i in range(n))
+            return ExactDagMarginals(
+                list(labels), n, log_evidence, matrix, pooled_over_imputations=count
+            )
+
+        return _search_native(
+            prepare_only,
             execution,
             _discover_pooled_exact_dag_marginals,
             names,
             columns,
+            convert=convert,
             **_prior_kwargs(self.prior),
-        )
-        n = len(names)
-        matrix = tuple(tuple(flat[i * n : (i + 1) * n]) for i in range(n))
-        return ExactDagMarginals(
-            list(names), n, log_evidence, matrix, pooled_over_imputations=len(columns)
         )
 
 
@@ -2077,23 +2110,34 @@ class OrderMcmc:
         are kept in the pooled posterior's diagnostics.
         """
         if imputations is not None or data is None:
-            return _run_pooled_search(
-                self,
-                "order_mcmc",
-                {
-                    "n_chains": self.n_chains,
-                    "n_warmup": self.n_warmup,
-                    "n_draws": self.n_draws,
-                    "thin": self.thin,
-                    "require_diagnostics_gate": self.require_diagnostics_gate,
-                    "max_parents": self.max_parents,
-                    "noise": self.noise,
-                },
-                data,
-                imputations,
-                execution,
-            )
+            return self._run_pooled(data, imputations, execution)
         return self._search(data, execution=execution, prepare_only=False)
+
+    def _run_pooled(
+        self,
+        data: Any,
+        imputations: Any,
+        execution: Execution | None,
+        *,
+        prepare_only: bool = False,
+    ) -> Any:
+        return _run_pooled_search(
+            self,
+            "order_mcmc",
+            {
+                "n_chains": self.n_chains,
+                "n_warmup": self.n_warmup,
+                "n_draws": self.n_draws,
+                "thin": self.thin,
+                "require_diagnostics_gate": self.require_diagnostics_gate,
+                "max_parents": self.max_parents,
+                "noise": self.noise,
+            },
+            data,
+            imputations,
+            execution,
+            prepare_only=prepare_only,
+        )
 
     def _search(self, data: Any, *, execution: Execution | None, prepare_only: bool) -> Any:
         names, cols = coerce_data(data)
@@ -2166,21 +2210,32 @@ class StructureMcmc:
         are kept in the pooled posterior's diagnostics.
         """
         if imputations is not None or data is None:
-            return _run_pooled_search(
-                self,
-                "structure_mcmc",
-                {
-                    "n_chains": self.n_chains,
-                    "n_warmup": self.n_warmup,
-                    "n_draws": self.n_draws,
-                    "thin": self.thin,
-                    "max_parents": self.max_parents,
-                },
-                data,
-                imputations,
-                execution,
-            )
+            return self._run_pooled(data, imputations, execution)
         return self._search(data, execution=execution, prepare_only=False)
+
+    def _run_pooled(
+        self,
+        data: Any,
+        imputations: Any,
+        execution: Execution | None,
+        *,
+        prepare_only: bool = False,
+    ) -> Any:
+        return _run_pooled_search(
+            self,
+            "structure_mcmc",
+            {
+                "n_chains": self.n_chains,
+                "n_warmup": self.n_warmup,
+                "n_draws": self.n_draws,
+                "thin": self.thin,
+                "max_parents": self.max_parents,
+            },
+            data,
+            imputations,
+            execution,
+            prepare_only=prepare_only,
+        )
 
     def _search(self, data: Any, *, execution: Execution | None, prepare_only: bool) -> Any:
         names, cols = coerce_data(data)
@@ -2273,25 +2328,36 @@ class CiScreenedPosterior:
         are kept in the pooled posterior's diagnostics.
         """
         if imputations is not None or data is None:
-            return _run_pooled_search(
-                self,
-                "ci_screened_posterior",
-                {
-                    "alpha": self.alpha,
-                    "fdr": self.fdr,
-                    "ci": self.ci,
-                    "max_cond_size": self.max_cond_size,
-                    "soft_weight": self.soft_weight,
-                    "n_chains": self.n_chains,
-                    "n_warmup": self.n_warmup,
-                    "n_draws": self.n_draws,
-                    "thin": self.thin,
-                },
-                data,
-                imputations,
-                execution,
-            )
+            return self._run_pooled(data, imputations, execution)
         return self._search(data, execution=execution, prepare_only=False)
+
+    def _run_pooled(
+        self,
+        data: Any,
+        imputations: Any,
+        execution: Execution | None,
+        *,
+        prepare_only: bool = False,
+    ) -> Any:
+        return _run_pooled_search(
+            self,
+            "ci_screened_posterior",
+            {
+                "alpha": self.alpha,
+                "fdr": self.fdr,
+                "ci": self.ci,
+                "max_cond_size": self.max_cond_size,
+                "soft_weight": self.soft_weight,
+                "n_chains": self.n_chains,
+                "n_warmup": self.n_warmup,
+                "n_draws": self.n_draws,
+                "thin": self.thin,
+            },
+            data,
+            imputations,
+            execution,
+            prepare_only=prepare_only,
+        )
 
     def _search(self, data: Any, *, execution: Execution | None, prepare_only: bool) -> Any:
         names, cols = coerce_data(data)
@@ -2370,22 +2436,33 @@ class DbnPosterior:
         result is the equal-weight mixture of the per-imputation template posteriors.
         """
         if imputations is not None or data is None:
-            return _run_pooled_search(
-                self,
-                "dbn_posterior",
-                {
-                    "max_lag": self.max_lag,
-                    "force_mcmc": self.force_mcmc,
-                    "n_chains": self.n_chains,
-                    "n_warmup": self.n_warmup,
-                    "n_draws": self.n_draws,
-                },
-                data,
-                imputations,
-                execution,
-                temporal=True,
-            )
+            return self._run_pooled(data, imputations, execution)
         return self._search(data, execution=execution, prepare_only=False)
+
+    def _run_pooled(
+        self,
+        data: Any,
+        imputations: Any,
+        execution: Execution | None,
+        *,
+        prepare_only: bool = False,
+    ) -> Any:
+        return _run_pooled_search(
+            self,
+            "dbn_posterior",
+            {
+                "max_lag": self.max_lag,
+                "force_mcmc": self.force_mcmc,
+                "n_chains": self.n_chains,
+                "n_warmup": self.n_warmup,
+                "n_draws": self.n_draws,
+            },
+            data,
+            imputations,
+            execution,
+            prepare_only=prepare_only,
+            temporal=True,
+        )
 
     def _search(self, data: Any, *, execution: Execution | None, prepare_only: bool) -> Any:
         names, cols, unit_lengths = coerce_temporal_data(data)
@@ -2936,8 +3013,9 @@ def _search_native(
 
 
 def prepare(
-    data: Any,
+    data: Any = None,
     *,
+    imputations: Sequence[Any] | None = None,
     method: ReviewedDiscovery | PosteriorDiscovery,
     execution: Execution | None = None,
     weights: list[float] | None = None,
@@ -2965,12 +3043,16 @@ def prepare(
         raise CausalUnsupportedError(
             "regimes labels RPCMCI discovery only", reason_code="option_not_applicable"
         )
+    if imputations is not None and not isinstance(method, _POOLING_SEARCHES):
+        raise CausalTypeError("imputations require a posterior method supporting pooling")
     if isinstance(method, _POSTERIOR_TYPES):
         if weights is not None:
             raise CausalUnsupportedError(
                 "posterior searches do not take observation weights",
                 reason_code="option_not_applicable",
             )
+        if isinstance(method, _POOLING_SEARCHES) and (imputations is not None or data is None):
+            return method._run_pooled(data, imputations, execution, prepare_only=True)
         return method._search(data, execution=execution, prepare_only=True)
     if isinstance(method, _STATIC_DISCOVERY_TYPES):
         if weights is not None:

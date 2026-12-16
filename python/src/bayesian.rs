@@ -21,7 +21,7 @@ use pyo3::types::{PyBytes, PyDict, PyList, PyModule};
 
 use crate::compiled_route_api::{DiscoverInput, RouteRecord};
 use crate::discovery_api::compiled_search;
-use crate::discovery_api::prepared::{SearchOutput, dispatch_search};
+use crate::discovery_api::prepared::{Pool, SearchOutput, dispatch_search};
 use crate::{
     detach_catch, numeric_columns_to_batch, py_err, py_execution_context, py_msg,
     series_from_batch, tabular_from_batch,
@@ -1127,6 +1127,7 @@ fn discover_pooled_exact_dag_posterior(
     *,
     seed=1,
     threads=None,
+    prepare_only=false,
     edge_priors=None,
     edge_prior_default=None,
     soft_tiers=None,
@@ -1138,11 +1139,12 @@ fn discover_pooled_exact_dag_marginals(
     tables: Vec<Vec<NumericColumn<'_>>>,
     seed: u64,
     threads: Option<u32>,
+    prepare_only: bool,
     edge_priors: Option<Vec<(String, String, f64)>>,
     edge_prior_default: Option<f64>,
     soft_tiers: Option<Vec<Vec<String>>>,
     soft_tier_penalty: Option<f64>,
-) -> PyResult<(Vec<f64>, f64)> {
+) -> PyResult<SearchOutput> {
     let batches = imputed_tables(&names, tables)?;
     detach_catch(py, move || {
         let loaded = batches.iter().map(tabular_from_batch).collect::<PyResult<Vec<_>>>()?;
@@ -1155,23 +1157,27 @@ fn discover_pooled_exact_dag_marginals(
             &names,
             &variables,
         )?;
-        let mut parts = Vec::with_capacity(data.len());
+
+        let pick = |structure| match structure {
+            DiscoveredStructure::EdgeMarginals(marginals) => Some(marginals),
+            _ => None,
+        };
+        let mut parts = Pool::new();
         for table in data {
-            let (marginals, _route) = compiled_search(
+            parts.push(
+                prepare_only,
                 DiscoverySpec::exact_dag_marginals(params.clone()),
                 DiscoverInput::Tabular(table),
                 &variables,
                 &ctx,
-                |structure| match structure {
-                    DiscoveredStructure::EdgeMarginals(marginals) => Some(marginals),
-                    _ => None,
-                },
+                pick,
             )?;
-            parts.push(marginals);
         }
-        let pooled = antecedent::discovery::ExactDagMarginals::pooled_over_imputations(&parts)
-            .map_err(py_msg)?;
-        Ok((pooled.edge_marginals.to_vec(), pooled.log_evidence))
+        parts.finish(pick, |parts| {
+            let pooled = antecedent::discovery::ExactDagMarginals::pooled_over_imputations(parts)
+                .map_err(py_msg)?;
+            Ok(SearchOutput::Marginals((pooled.edge_marginals.to_vec(), pooled.log_evidence)))
+        })
     })
 }
 
@@ -1204,6 +1210,7 @@ type SearchBuilder =
     *,
     seed=1,
     threads=None,
+    prepare_only=false,
     unit_lengths=None,
     edge_priors=None,
     edge_prior_default=None,
@@ -1218,12 +1225,13 @@ fn discover_pooled_posterior(
     settings: &Bound<'_, PyDict>,
     seed: u64,
     threads: Option<u32>,
+    prepare_only: bool,
     unit_lengths: Option<Vec<usize>>,
     edge_priors: Option<Vec<(String, String, f64)>>,
     edge_prior_default: Option<f64>,
     soft_tiers: Option<Vec<Vec<String>>>,
     soft_tier_penalty: Option<f64>,
-) -> PyResult<PyGraphPosterior> {
+) -> PyResult<SearchOutput> {
     if tables.is_empty() {
         return Err(crate::value_err("imputations needs at least one completed table"));
     }
@@ -1379,7 +1387,7 @@ fn discover_pooled_posterior(
                 }
             });
         }
-        let mut posteriors = Vec::with_capacity(inputs.len());
+        let mut posteriors = Pool::new();
         let mut searched: Option<(DiscoverySpec, Vec<antecedent::prelude::VariableId>)> = None;
         let mut completed_tables = Vec::new();
         for (input, variables) in inputs {
@@ -1390,28 +1398,31 @@ fn discover_pooled_posterior(
             if searched.is_none() {
                 searched = Some((spec.clone(), variables.clone()));
             }
-            let (post, _route) = compiled_search(spec, input, &variables, &ctx, posterior_of)?;
-            posteriors.push(post);
+            posteriors.push(prepare_only, spec, input, &variables, &ctx, posterior_of)?;
         }
-        let pooled = RustGraphPosterior::pooled_over_imputations(&posteriors).map_err(py_msg)?;
-        // The pooled tabular search is accepted with its provenance: the search and its
-        // declared structure prior, the pooling and the tables it ran on.
-        let accepted = match searched {
-            Some((spec, variables)) if completed_tables.len() == posteriors.len() => {
-                let query = spec
-                    .query(variables)
-                    .map_err(|error| py_err(antecedent::CausalError::from(error)))?;
-                antecedent::analysis::structure_route::AcceptedPosterior::pooled(
-                    &query,
-                    pooled.clone(),
-                    &completed_tables,
-                    None,
-                )
-                .ok()
-            }
-            _ => None,
-        };
-        Ok(PyGraphPosterior::from_rust(names, pooled).with_accepted(accepted))
+        posteriors.finish(posterior_of, move |posteriors| {
+            let pooled = RustGraphPosterior::pooled_over_imputations(posteriors).map_err(py_msg)?;
+            // The pooled tabular search is accepted with its provenance: the search and its
+            // declared structure prior, the pooling and the tables it ran on.
+            let accepted = match searched.clone() {
+                Some((spec, variables)) if completed_tables.len() == posteriors.len() => {
+                    let query = spec
+                        .query(variables)
+                        .map_err(|error| py_err(antecedent::CausalError::from(error)))?;
+                    antecedent::analysis::structure_route::AcceptedPosterior::pooled(
+                        &query,
+                        pooled.clone(),
+                        &completed_tables,
+                        None,
+                    )
+                    .ok()
+                }
+                _ => None,
+            };
+            Ok(SearchOutput::Posterior(
+                PyGraphPosterior::from_rust(names.clone(), pooled).with_accepted(accepted),
+            ))
+        })
     })
 }
 

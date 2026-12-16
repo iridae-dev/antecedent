@@ -180,4 +180,18 @@ For a single table, use the same entry point with a Bayesian method such as
 requested execution seed and applies the method's convergence checks. Exact DAG,
 PAG, dynamic Bayesian network, equivalence-class and edge-marginal searches
 retain their usual output types. Preparing a search never grants acceptance
-of its posterior. Use the existing pooled search entry for multiple imputations.
+of its posterior. For multiple imputations, supply the completed tables together.
+
+```python
+pooled = ant.discovery.prepare(
+    method=ant.discovery.ExactDagPosterior(), imputations=completed_tables
+)
+posterior = pooled.run()
+```
+
+Preparation checks column order and panel boundaries and retains one plan per
+completed table. Each run repeats every search and pools the results in input
+order. Exact DAG, order MCMC, structure MCMC, CI-screened and DBN posteriors
+support pooling. Exact DAG pooling retains the uncapped Gaussian BIC restriction.
+The pooled result has no single search contract. Its existing provenance and
+acceptance rules still apply.
