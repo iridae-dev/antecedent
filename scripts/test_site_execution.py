@@ -1,5 +1,6 @@
 """Regression controls for exact-test coverage attribution."""
 
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -13,6 +14,34 @@ from rust_items import File
 
 
 class ExecutionTest(unittest.TestCase):
+    def test_changed_tests_tracks_bodies_renames_removals_and_untracked(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = "crates/example/tests/"
+            old = '#[test] fn kept() { assert!(true); }\n#[test] fn removed() {}\n'
+            renamed = '#[test] fn moved() {}\n'
+            for name, text in [("changed.rs", '#[test] fn kept() { assert!(false); }\n#[test] fn added() {}'),
+                               ("renamed.rs", renamed), ("new.rs", '#[test] fn fresh() {}\n#[test] #[ignore = "timing"] fn bench() {}')]:
+                path = root / base / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+            diff = (f"M\0{base}changed.rs\0R100\0{base}old.rs\0{base}renamed.rs\0"
+                    f"D\0{base}deleted.rs\0").encode()
+            def git(command, cwd):
+                if command[1] == "diff":
+                    return diff
+                if command[1] == "ls-files":
+                    return f"{base}new.rs\0".encode()
+                return {f"base:{base}changed.rs": old, f"base:{base}old.rs": renamed,
+                        f"base:{base}deleted.rs": '#[test] fn gone() {}'}[command[2]].encode()
+            with patch.object(execution.subprocess, "check_output", side_effect=git):
+                changed, removed, ignored = execution.changed_tests(root, "base")
+            self.assertEqual(ignored, {f"unit:{base}new.rs::bench"})
+            self.assertEqual(changed, {f"unit:{base}changed.rs::kept", f"unit:{base}changed.rs::added",
+                                       f"unit:{base}renamed.rs::moved", f"unit:{base}new.rs::fresh"})
+            self.assertEqual(removed, {f"unit:{base}changed.rs::removed", f"unit:{base}old.rs::moved",
+                                       f"unit:{base}deleted.rs::gone"})
+
     def test_workspace_features_leave_optional_backend_disabled(self):
         features = execution.evidence_links.workspace_features
         self.assertIn("development", features("antecedent-learn"))
@@ -61,16 +90,35 @@ class ExecutionTest(unittest.TestCase):
             src, fn = execution.site_coverage.unit_items(index, ref)[0]
             row = dict(selector=ref, entered=True, test="checks", test_source=src.digest(fn.locator, "full"),
                        target_key="build", file="crates/example/src/lib.rs", item="fn:hit#0",
-                       source=src.digest("fn:hit#0", "full"))
+                       source=src.digest("fn:hit#0", "full"), attribution_key="current")
             capture = Mock()
             capture.key.return_value = "build"
-            site_links.validate_observation(index, row, capture)
-            capture.key.return_value = "helper changed"
-            with self.assertRaisesRegex(ValueError, "build inputs"):
+            with patch.object(site_links, "attribution_key", return_value="current"):
                 site_links.validate_observation(index, row, capture)
-            path.write_text("fn hit() {}\n#[ test ] fn checks() {}", encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "test changed"):
-                site_links.validate_observation(execution.Index(root), row, capture)
+                for key in (None, "stale"):
+                    changed = dict(row)
+                    if key is None:
+                        del changed["attribution_key"]
+                    else:
+                        changed["attribution_key"] = key
+                    with self.assertRaisesRegex(ValueError, "attribution"):
+                        site_links.validate_observation(index, changed, capture)
+                with patch.object(execution, "target", return_value=("example", "suite", "module::", "checks")):
+                    with self.assertRaisesRegex(ValueError, "suite prefix"):
+                        site_links.validate_observation(index, row, capture)
+                    site_links.validate_observation(index, dict(row, test="module::checks"), capture)
+                shard = root / "trace.jsonl"
+                for field in ("attribution_key", "test_source", "target_key", "test", "entered"):
+                    stale = {**row, field: "stale"}
+                    shard.write_text(json.dumps(row) + "\n" + json.dumps(stale))
+                    with self.subTest(field=field), self.assertRaisesRegex(ValueError, "inconsistent"):
+                        site_links.observations(index, [shard], set(), capture)
+                capture.key.return_value = "helper changed"
+                with self.assertRaisesRegex(ValueError, "build inputs"):
+                    site_links.validate_observation(index, row, capture)
+                path.write_text("fn hit() {}\n#[ test ] fn checks() {}", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "test changed"):
+                    site_links.validate_observation(execution.Index(root), row, capture)
 
     def test_intermediate_caller_and_profiler_drift_reject_snapshot(self):
         with TemporaryDirectory() as tmp:

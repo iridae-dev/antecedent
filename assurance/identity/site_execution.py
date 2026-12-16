@@ -6,23 +6,31 @@ execution evidence only. It never credits verification or creates units.
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
-import re
+import hashlib
 import json
 import os
-from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
+from collections import defaultdict
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import _paths  # noqa: E402,F401
-from _repo import REPO_ROOT, test_target
 import evidence_links
+import site_coverage
+import site_inventory
+from _repo import REPO_ROOT, test_target
 from evidence_capture import instrumented_run
 from formal_index import Index
-import site_inventory
-import site_coverage
+
+
+def attribution_key(root):
+    files = ("assurance/identity/site_execution.py", "assurance/identity/site_coverage.py",
+             "scripts/evidence_capture.py", "scripts/coverage_mapping.py", "assurance/formal_index.py", "scripts/rust_items.py")
+    return hashlib.sha256(b"".join(hashlib.sha256((root / p).read_bytes()).digest()
+                                   for p in files)).hexdigest()
 
 
 def target(ref):
@@ -124,6 +132,13 @@ def observe(binary, cwd, ref, sites, index, env, tools, names):
                    entered=hit(site["file"], site["item"]))
 
 
+def _source_tests(src, path):
+    for node in src.by_locator.values():
+        if node.kind == "fn" and any(re.fullmatch(r"#\s*\[\s*test\s*\]", src.skel[a:b])
+                                     for a, b in node.attrs):
+            yield f"unit:{path}::{node.name}", node.locator
+
+
 def test_sources(root, crate, index):
     """Discover unique source tests. Exact libtest and source hits are still required."""
     base = root / "crates" / crate
@@ -132,11 +147,63 @@ def test_sources(root, crate, index):
             rel = str(path.relative_to(root))
             if not re.search(r"#\s*\[\s*test\s*\]", path.read_text(encoding="utf-8")):
                 continue
-            src = index.parsed(rel)
-            for node in src.by_locator.values():
-                if node.kind == "fn" and any(re.fullmatch(r"#\s*\[\s*test\s*\]", src.skel[a:b])
-                                             for a, b in node.attrs):
-                    yield f"unit:{rel}::{node.name}"
+            for ref, _ in _source_tests(index.parsed(rel), rel):
+                yield ref
+
+
+def changed_tests(root, baseline):
+    """Return changed, removed and changed-but-ignored selectors since a Git commit.
+
+    Includes untracked Rust files. A rename changes the selector even when its body is unchanged.
+    This identifies candidates only; exact execution still establishes coverage.
+    """
+    from rust_items import File
+
+    def tests(text, path):
+        src = File(text)
+        found = {}
+        for ref, locator in _source_tests(src, path):
+            if ref in found:
+                raise ValueError(f"{ref}: ambiguous test selector")
+            ignored = any(re.match(r"#\s*\[\s*ignore\b", src.skel[a:b])
+                          for a, b in src.by_locator[locator].attrs)
+            found[ref] = (src.digest(locator, "full"), ignored)
+        return found
+
+    def eligible(path):
+        parts = Path(path).parts
+        return (len(parts) >= 4 and parts[0] == "crates" and parts[2] in {"src", "tests"}
+                and path.endswith(".rs"))
+
+    if baseline.startswith("-") or not baseline:
+        raise ValueError("expected a Git revision")
+    diff = subprocess.check_output(
+        ["git", "diff", "--name-status", "-z", "--find-renames", baseline, "--", "crates"], cwd=root)
+    fields = iter(diff.decode("utf-8").split("\0")[:-1])
+    pairs = []
+    for status in fields:
+        old = next(fields)
+        if status[0] in "RC":
+            pairs.append((old, next(fields)))
+        elif status[0] == "A":
+            pairs.append((None, old))
+        elif status[0] == "D":
+            pairs.append((old, None))
+        else:
+            pairs.append((old, old))
+    untracked = subprocess.check_output(
+        ["git", "ls-files", "--others", "--exclude-standard", "-z", "--", "crates"], cwd=root)
+    pairs.extend((None, path) for path in untracked.decode("utf-8").split("\0") if path)
+    before, after = {}, {}
+    for old, new in pairs:
+        if old and eligible(old):
+            text = subprocess.check_output(["git", "show", f"{baseline}:{old}"], cwd=root).decode("utf-8")
+            before.update(tests(text, old))
+        if new and eligible(new) and (root / new).is_file():
+            after.update(tests((root / new).read_text(encoding="utf-8"), new))
+    changed = {ref for ref, signature in after.items() if before.get(ref) != signature}
+    ignored = {ref for ref in changed if after[ref][1]}
+    return changed - ignored, before.keys() - after.keys(), ignored
 
 
 def main():
@@ -176,6 +243,7 @@ def main():
     failed = False
     with args.output.open("w") as stream:
         capture = Capture(REPO_ROOT) if args.discover else None
+        attribution = attribution_key(REPO_ROOT) if capture else None
         for group, members in evidence_links.batches(sorted(tasks), 12):
             cwd = REPO_ROOT / "crates" / group[0]
             if capture:
@@ -206,10 +274,13 @@ def main():
                         for row in rows:
                             if capture:
                                 row["target_key"] = capture.key(member)
+                                row["attribution_key"] = attribution
                             print(json.dumps(row, sort_keys=True), file=stream)
                         stream.flush()
         if capture:
             capture.inputs.check_unchanged()
+            if attribution_key(REPO_ROOT) != attribution:
+                raise ValueError("execution attribution code changed during capture")
     return int(failed)
 
 

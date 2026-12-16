@@ -106,13 +106,22 @@ limitation report validate target fingerprints and the attribution code before
 using the snapshot. A change to an intermediate caller can require re-running
 a whole test target. This freshness check does not issue formal receipts.
 
-For an existing snapshot, run `python3 assurance/identity/site_links.py --refresh`.
-This replays every previously linked test whose build inputs changed. A change
-to the attribution tools requires replaying all targets. An unsuccessful run
-leaves the old snapshot intact. Pass additional discovery shards on the same
-command line to include new tests. The refresh alone does not discover new
-tests. Inspect dropped links, newly missed locations and changes in scientific
-scope before updating the limitation checkpoint.
+For an existing snapshot, `python3 assurance/identity/site_links.py --refresh`
+replays previously linked tests whose build inputs changed. A change to the
+attribution tools requires replaying all targets. An unsuccessful refresh
+leaves the old snapshot intact. Imported discovery shards must match the
+attribution tools, selected tests and build inputs used for capture.
+
+Use `python3 assurance/identity/site_links.py --preview --since REV` to inspect
+new, changed, removed and ignored Rust tests without a build. Choose the
+revision of the previous profile capture. The comparison includes working
+changes and untracked Rust sources. Run with `--refresh --since REV` to batch
+the new and changed tests with the required replays. Newly ignored tests such
+as timing benchmarks require explicit discovery shards. Previously observed
+selectors still require replay if their target changes. A removed test loses
+its links. Review dropped links, missed locations and scientific scope changes
+before updating the limitation checkpoint. Source discovery alone establishes
+no execution or assertion coverage.
 
 A passing inventory check is a consistency check. It conveys no
 scientific verdict. No generated binding should be copied by hand.
