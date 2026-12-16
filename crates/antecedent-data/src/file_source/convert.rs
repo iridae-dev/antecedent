@@ -142,54 +142,59 @@ impl ColumnState {
                 unsigned(id, array.as_primitive::<UInt64Type>(), &mut self.hasher, &name, start)?
             }
             DataType::Boolean => booleans(id, array, &mut self.hasher)?,
-            DataType::Timestamp(unit, _) => {
-                let scale = match unit {
-                    TimeUnit::Nanosecond => 1,
-                    TimeUnit::Microsecond => 1_000,
-                    TimeUnit::Millisecond => 1_000_000,
-                    TimeUnit::Second => 1_000_000_000,
-                };
-                let raw: Vec<Option<i64>> = match unit {
-                    TimeUnit::Nanosecond => {
-                        raw_values(array.as_primitive::<TimestampNanosecondType>())
-                    }
-                    TimeUnit::Microsecond => {
-                        raw_values(array.as_primitive::<TimestampMicrosecondType>())
-                    }
-                    TimeUnit::Millisecond => {
-                        raw_values(array.as_primitive::<TimestampMillisecondType>())
-                    }
-                    TimeUnit::Second => raw_values(array.as_primitive::<TimestampSecondType>()),
-                };
-                timestamps(id, array, &raw, scale, &mut self.hasher, &name, start)?
-            }
-            DataType::Date32 => {
-                let raw: Vec<Option<i64>> = array
-                    .as_primitive::<Date32Type>()
-                    .iter()
-                    .map(|value| value.map(i64::from))
-                    .collect();
-                timestamps(id, array, &raw, NANOS_PER_DAY, &mut self.hasher, &name, start)?
-            }
-            DataType::Date64 => {
-                let raw = raw_values(array.as_primitive::<Date64Type>());
-                timestamps(id, array, &raw, 1_000_000, &mut self.hasher, &name, start)?
-            }
-            DataType::Utf8 => {
-                let text = array.as_string::<i32>();
-                let labels: Vec<Option<&str>> = text.iter().collect();
-                self.text_column(array, &labels)?
-            }
-            DataType::LargeUtf8 => {
-                let text = array.as_string::<i64>();
-                let labels: Vec<Option<&str>> = text.iter().collect();
-                self.text_column(array, &labels)?
-            }
-            DataType::Utf8View => {
-                let text = array.as_string_view();
-                let labels: Vec<Option<&str>> = text.iter().collect();
-                self.text_column(array, &labels)?
-            }
+            DataType::Timestamp(unit, _) => match unit {
+                TimeUnit::Nanosecond => timestamps(
+                    id,
+                    array.as_primitive::<TimestampNanosecondType>(),
+                    1,
+                    &mut self.hasher,
+                    &name,
+                    start,
+                )?,
+                TimeUnit::Microsecond => timestamps(
+                    id,
+                    array.as_primitive::<TimestampMicrosecondType>(),
+                    1_000,
+                    &mut self.hasher,
+                    &name,
+                    start,
+                )?,
+                TimeUnit::Millisecond => timestamps(
+                    id,
+                    array.as_primitive::<TimestampMillisecondType>(),
+                    1_000_000,
+                    &mut self.hasher,
+                    &name,
+                    start,
+                )?,
+                TimeUnit::Second => timestamps(
+                    id,
+                    array.as_primitive::<TimestampSecondType>(),
+                    1_000_000_000,
+                    &mut self.hasher,
+                    &name,
+                    start,
+                )?,
+            },
+            DataType::Date32 => timestamps(
+                id,
+                array.as_primitive::<Date32Type>(),
+                NANOS_PER_DAY,
+                &mut self.hasher,
+                &name,
+                start,
+            )?,
+            DataType::Date64 => timestamps(
+                id,
+                array.as_primitive::<Date64Type>(),
+                1_000_000,
+                &mut self.hasher,
+                &name,
+                start,
+            )?,
+            DataType::Utf8 => self.text_column(array, array.as_string::<i32>().iter())?,
+            DataType::LargeUtf8 => self.text_column(array, array.as_string::<i64>().iter())?,
+            DataType::Utf8View => self.text_column(array, array.as_string_view().iter())?,
             DataType::Dictionary(key, _) => match key.as_ref() {
                 DataType::Int8 => self.dictionary(array.as_dictionary::<Int8Type>(), start)?,
                 DataType::Int16 => self.dictionary(array.as_dictionary::<Int16Type>(), start)?,
@@ -205,10 +210,10 @@ impl ColumnState {
         Ok(column)
     }
 
-    fn text_column(
+    fn text_column<'a>(
         &mut self,
         array: &dyn Array,
-        labels: &[Option<&str>],
+        labels: impl ExactSizeIterator<Item = Option<&'a str>>,
     ) -> Result<OwnedColumn, FileSourceError> {
         let state = self.categories.as_mut().ok_or_else(|| not_categorical(&self.column))?;
         let mut codes = Vec::with_capacity(labels.len());
@@ -330,13 +335,6 @@ impl CategoryState {
     }
 }
 
-fn raw_values<T>(array: &arrow_array::PrimitiveArray<T>) -> Vec<Option<i64>>
-where
-    T: ArrowPrimitiveType<Native = i64>,
-{
-    array.iter().collect()
-}
-
 fn floats<T>(
     id: VariableId,
     array: &arrow_array::PrimitiveArray<T>,
@@ -451,23 +449,23 @@ fn booleans(
     Ok(OwnedColumn::Boolean(BooleanColumn::new(id, values, validity)?))
 }
 
-fn timestamps(
+fn timestamps<T: ArrowPrimitiveType<Native: Into<i64>>>(
     id: VariableId,
-    array: &dyn Array,
-    raw: &[Option<i64>],
+    array: &arrow_array::PrimitiveArray<T>,
     scale: i64,
     hasher: &mut ColumnHasher,
     column: &str,
     start: GlobalId,
 ) -> Result<OwnedColumn, FileSourceError> {
-    let mut values = Vec::with_capacity(raw.len());
-    for (row, value) in raw.iter().enumerate() {
+    let mut values = Vec::with_capacity(array.len());
+    for (row, value) in array.iter().enumerate() {
         match value {
             None => {
                 hasher.null();
                 values.push(0);
             }
             Some(raw) => {
+                let raw: i64 = raw.into();
                 let nanos =
                     raw.checked_mul(scale).ok_or_else(|| FileSourceError::UnsupportedValue {
                         column: column.to_owned(),

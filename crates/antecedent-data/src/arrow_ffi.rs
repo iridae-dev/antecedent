@@ -350,9 +350,20 @@ pub(crate) fn validity_from_array(array: &dyn Array) -> Result<(ValidityBitmap, 
         return Ok((ValidityBitmap::all_valid(n), 0));
     }
     let mut validity_bytes = vec![0u8; n.div_ceil(8)];
-    for row in 0..n {
-        if !array.is_null(row) {
-            validity_bytes[row / 8] |= 1 << (row % 8);
+    if let Some(nulls) = array.nulls() {
+        arrow_buffer::bit_mask::set_bits(
+            &mut validity_bytes,
+            nulls.validity(),
+            0,
+            nulls.offset(),
+            n,
+        );
+    } else {
+        // Preserve the row semantics of custom arrays without a physical mask.
+        for row in 0..n {
+            if !array.is_null(row) {
+                validity_bytes[row / 8] |= 1 << (row % 8);
+            }
         }
     }
     let copied = u64::try_from(validity_bytes.len())

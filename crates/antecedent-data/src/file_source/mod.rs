@@ -506,3 +506,6 @@ mod shared_admission_tests {
         ));
     }
 }
+
+#[cfg(test)]
+pub(crate) use convert::ColumnState as BenchmarkColumnState;

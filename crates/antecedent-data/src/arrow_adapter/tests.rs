@@ -473,3 +473,56 @@ fn an_estimator_that_cannot_stream_materializes_or_refuses() {
     assert!(!scan.receipt().is_bounded_end_to_end_route());
     assert!(!scan.receipt().missing().unwrap().population_bound);
 }
+
+#[cfg(any(feature = "ipc", feature = "parquet"))]
+#[path = "loading_benchmark.rs"]
+mod loading_benchmark;
+
+#[test]
+fn packed_validity_matches_row_copy_at_every_bit_offset() {
+    let source =
+        Float64Array::from((0..160).map(|i| (i % 5 != 1).then_some(1.0)).collect::<Vec<_>>());
+    for offset in 0..16 {
+        for len in 0..=133 {
+            let slice = source.slice(offset, len);
+            let (mask, copied) = crate::arrow_ffi::validity_from_array(&slice).unwrap();
+            assert_eq!(copied, if slice.null_count() == 0 { 0 } else { len.div_ceil(8) as u64 });
+            for row in 0..len {
+                assert_eq!(mask.is_valid(row), slice.is_valid(row));
+            }
+            if copied != 0 && len % 8 != 0 {
+                assert_eq!(mask.raw_bytes()[len / 8] >> (len % 8), 0);
+            }
+            for prefix in 0usize..8 {
+                let mut actual = vec![(1u8 << prefix) - 1; prefix.div_ceil(8)];
+                let mut expected = actual.clone();
+                expected.resize((prefix + len).div_ceil(8), 0);
+                for row in 0..len {
+                    if slice.is_valid(row) {
+                        let bit = prefix + row;
+                        expected[bit / 8] |= 1 << (bit % 8);
+                    }
+                }
+                assert_eq!(append_validity(&mut actual, prefix, &mask).unwrap(), prefix + len);
+                assert_eq!(actual, expected);
+            }
+        }
+    }
+}
+
+#[test]
+fn timestamp_scaling_preserves_limits_and_rejects_overflow() {
+    use arrow_array::TimestampSecondArray;
+    let id = VariableId::from_raw(0);
+    let load = |a: &TimestampSecondArray| super::convert::timestamp_column(id, a, TimeUnit::Second);
+    let scale = 1_000_000_000;
+    let lo = i64::MIN / scale;
+    let hi = i64::MAX / scale;
+    let times = TimestampSecondArray::from(vec![Some(i64::MAX), Some(lo), None, Some(hi)]);
+    let OwnedColumn::Timestamp(col) = load(&times.slice(1, 3)).unwrap() else { panic!() };
+    assert_eq!(&*col.values_ns, &[lo * scale, 0, hi * scale]);
+    assert!(!col.validity.is_valid(1));
+    for raw in [lo - 1, hi + 1] {
+        assert!(load(&TimestampSecondArray::from(vec![raw])).is_err());
+    }
+}

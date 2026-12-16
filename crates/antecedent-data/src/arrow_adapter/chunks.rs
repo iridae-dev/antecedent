@@ -145,8 +145,9 @@ pub(super) fn concat_chunks(chunks: &[OwnedColumn]) -> Result<OwnedColumn, DataE
 }
 
 pub(super) fn concat_float(chunks: &[OwnedColumn]) -> Result<OwnedColumn, DataError> {
-    let mut values = Vec::new();
-    let mut validity = Vec::new();
+    let rows = checked_row_total(chunks.iter().map(OwnedColumn::len))?;
+    let mut values = Vec::with_capacity(rows);
+    let mut validity = Vec::with_capacity(rows.div_ceil(8));
     let mut len = 0usize;
     let mut id = None;
     for chunk in chunks {
@@ -166,8 +167,9 @@ pub(super) fn concat_float(chunks: &[OwnedColumn]) -> Result<OwnedColumn, DataEr
 }
 
 pub(super) fn concat_int(chunks: &[OwnedColumn]) -> Result<OwnedColumn, DataError> {
-    let mut values = Vec::new();
-    let mut validity = Vec::new();
+    let rows = checked_row_total(chunks.iter().map(OwnedColumn::len))?;
+    let mut values = Vec::with_capacity(rows);
+    let mut validity = Vec::with_capacity(rows.div_ceil(8));
     let mut len = 0usize;
     let mut id = None;
     for chunk in chunks {
@@ -187,8 +189,9 @@ pub(super) fn concat_int(chunks: &[OwnedColumn]) -> Result<OwnedColumn, DataErro
 }
 
 pub(super) fn concat_timestamp(chunks: &[OwnedColumn]) -> Result<OwnedColumn, DataError> {
-    let mut values = Vec::new();
-    let mut validity = Vec::new();
+    let rows = checked_row_total(chunks.iter().map(OwnedColumn::len))?;
+    let mut values = Vec::with_capacity(rows);
+    let mut validity = Vec::with_capacity(rows.div_ceil(8));
     let mut len = 0usize;
     let mut id = None;
     for chunk in chunks {
@@ -208,8 +211,9 @@ pub(super) fn concat_timestamp(chunks: &[OwnedColumn]) -> Result<OwnedColumn, Da
 }
 
 pub(super) fn concat_categorical(chunks: &[OwnedColumn]) -> Result<OwnedColumn, DataError> {
-    let mut codes = Vec::new();
-    let mut validity = Vec::new();
+    let rows = checked_row_total(chunks.iter().map(OwnedColumn::len))?;
+    let mut codes = Vec::with_capacity(rows);
+    let mut validity = Vec::with_capacity(rows.div_ceil(8));
     let mut len = 0usize;
     let OwnedColumn::Categorical(first) = &chunks[0] else {
         return Err(DataError::TypeMismatch { id: chunks[0].id(), expected: "dictionary" });
@@ -237,8 +241,11 @@ pub(super) fn concat_vectors(chunks: &[OwnedColumn]) -> Result<OwnedColumn, Data
     let OwnedColumn::FixedVector(first) = &chunks[0] else {
         return Err(DataError::TypeMismatch { id: chunks[0].id(), expected: "fixed vector" });
     };
-    let mut values = Vec::new();
-    let mut validity = Vec::new();
+    let rows = checked_row_total(chunks.iter().map(OwnedColumn::len))?;
+    let mut values = Vec::with_capacity(
+        rows.checked_mul(first.dim).ok_or_else(|| DataError::overflow("fixed vector shape"))?,
+    );
+    let mut validity = Vec::with_capacity(rows.div_ceil(8));
     let mut len = 0usize;
     for chunk in chunks {
         let OwnedColumn::FixedVector(column) = chunk else {
@@ -264,11 +271,6 @@ pub(super) fn append_validity(
         .checked_add(source.len())
         .ok_or_else(|| DataError::overflow("Arrow chunk row counts"))?;
     bytes.resize(new_len.div_ceil(8), 0);
-    for row in 0..source.len() {
-        if source.is_valid(row) {
-            let bit = len + row;
-            bytes[bit / 8] |= 1 << (bit % 8);
-        }
-    }
+    arrow_buffer::bit_mask::set_bits(bytes, source.raw_bytes(), len, 0, source.len());
     Ok(new_len)
 }

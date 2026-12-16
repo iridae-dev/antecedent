@@ -399,34 +399,43 @@ pub(super) fn timestamp_column(
     unit: TimeUnit,
 ) -> Result<OwnedColumn, DataError> {
     let (validity, _) = validity_from_array(array)?;
-    let scale: i64 = match unit {
-        TimeUnit::Nanosecond => 1,
-        TimeUnit::Microsecond => 1_000,
-        TimeUnit::Millisecond => 1_000_000,
-        TimeUnit::Second => 1_000_000_000,
-    };
-    let mut values = Vec::with_capacity(array.len());
-    for row in 0..array.len() {
-        if array.is_null(row) {
-            values.push(0);
-            continue;
+    match unit {
+        TimeUnit::Nanosecond => {
+            timestamp_values(id, array.as_primitive::<TimestampNanosecondType>(), validity, 1)
         }
-        let raw = timestamp_raw(array, unit, row);
-        let nanos = raw
+        TimeUnit::Microsecond => {
+            timestamp_values(id, array.as_primitive::<TimestampMicrosecondType>(), validity, 1_000)
+        }
+        TimeUnit::Millisecond => timestamp_values(
+            id,
+            array.as_primitive::<TimestampMillisecondType>(),
+            validity,
+            1_000_000,
+        ),
+        TimeUnit::Second => timestamp_values(
+            id,
+            array.as_primitive::<TimestampSecondType>(),
+            validity,
+            1_000_000_000,
+        ),
+    }
+}
+
+fn timestamp_values<T: arrow_array::types::ArrowPrimitiveType<Native = i64>>(
+    id: VariableId,
+    array: &PrimitiveArray<T>,
+    validity: ValidityBitmap,
+    scale: i64,
+) -> Result<OwnedColumn, DataError> {
+    let mut values = Vec::with_capacity(array.len());
+    for value in array {
+        let nanos = value
+            .unwrap_or(0)
             .checked_mul(scale)
             .ok_or_else(|| DataError::overflow("timestamp (exact nanoseconds)"))?;
         values.push(nanos);
     }
     Ok(OwnedColumn::Timestamp(TimestampColumn::new(id, values, validity)?))
-}
-
-pub(super) fn timestamp_raw(array: &dyn Array, unit: TimeUnit, row: usize) -> i64 {
-    match unit {
-        TimeUnit::Nanosecond => array.as_primitive::<TimestampNanosecondType>().value(row),
-        TimeUnit::Microsecond => array.as_primitive::<TimestampMicrosecondType>().value(row),
-        TimeUnit::Millisecond => array.as_primitive::<TimestampMillisecondType>().value(row),
-        TimeUnit::Second => array.as_primitive::<TimestampSecondType>().value(row),
-    }
 }
 
 pub(super) fn categorical_column(
