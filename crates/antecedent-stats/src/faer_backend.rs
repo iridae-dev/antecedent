@@ -729,11 +729,16 @@ fn solve_full_rank_in(
     let mut scales = Vec::with_capacity(ncols);
     let mut finite = true;
     for column in 0..ncols {
-        let mut scale = 0.0_f64;
-        for &value in &x[column * nrows..(column + 1) * nrows] {
-            finite &= value.is_finite();
-            scale = scale.max(value.abs());
-        }
+        // Absolute binary64 bit patterns sort by magnitude. Both infinities
+        // and every NaN sort above all finite magnitudes, so this one maximum
+        // also checks the entire column, including non-pivot rows.
+        let magnitude = x[column * nrows..(column + 1) * nrows]
+            .iter()
+            .map(|value| value.abs().to_bits())
+            .max()
+            .unwrap_or(0);
+        let scale = f64::from_bits(magnitude);
+        finite &= scale.is_finite();
         scales.push(if scale == 0.0 { 1.0 } else { scale });
     }
     if !finite || y.iter().any(|value| !value.is_finite()) {
