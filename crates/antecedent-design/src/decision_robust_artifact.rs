@@ -1618,6 +1618,87 @@ mod identity_site_tests {
         assert_eq!(reversed.status_of("a", 0), conflicting.status_of("a", 0));
         assert_eq!(AtomSupport::unassessed().status_of("a", 0), SupportStatus::MissingEvidence);
     }
+
+    #[test]
+    fn profile_wire_preserves_nested_associations_and_multiplicity() {
+        use antecedent_io_core::convert::from_cbor;
+        use std::collections::BTreeMap;
+
+        // Count complete rows and atoms, independently of their wire labels and sort order.
+        // Tied atom IDs exercise wire framing only. Decision admission rejects repeated IDs.
+        type Rows = BTreeMap<(String, usize, u8), usize>;
+        type Atoms = BTreeMap<(String, u8, Rows), usize>;
+        fn key(profile: &ClaimProfile) -> (u8, Atoms) {
+            let mut atoms = Atoms::new();
+            for (id, atom) in &profile.support {
+                let mut rows = Rows::new();
+                for row in &atom.per_input {
+                    *rows
+                        .entry((row.action_id.clone(), row.input, row.status as u8))
+                        .or_default() += 1;
+                }
+                *atoms.entry((id.clone(), atom.overall as u8, rows)).or_default() += 1;
+            }
+            (profile.uncertainty as u8, atoms)
+        }
+        let statuses = [
+            SupportStatus::Supported,
+            SupportStatus::WeakOverlap,
+            SupportStatus::Extrapolative,
+            SupportStatus::OutsideEmpiricalSupport,
+            SupportStatus::MissingEvidence,
+        ];
+        let mut by_key = BTreeMap::new();
+        let mut by_wire = BTreeMap::new();
+        let mut check = |profile: ClaimProfile| {
+            let expected = key(&profile);
+            let bytes = to_cbor(&profile_to_wire(&profile)).unwrap();
+            let restored = profile_from_wire(from_cbor(&bytes).unwrap()).unwrap();
+            assert_eq!(key(&restored), expected, "profile restoration: lost association");
+            if let Some(previous) = by_key.insert(expected.clone(), bytes.clone()) {
+                assert_eq!(bytes, previous, "profile ordering: equivalent inputs diverged");
+            }
+            if let Some(previous) = by_wire.insert(bytes, expected.clone()) {
+                assert_eq!(expected, previous, "profile identity: distinct inputs merged");
+            }
+        };
+        for uncertainty in
+            [UncertaintyKind::Point, UncertaintyKind::StructuralEnvelope, UncertaintyKind::Credible]
+        {
+            check(ClaimProfile { uncertainty, support: Vec::new() });
+            for first in statuses {
+                for second in statuses {
+                    for mask in 0..32 {
+                        let row = |action: &str, input, status| InputSupport {
+                            action_id: action.into(),
+                            input,
+                            status,
+                        };
+                        let mut rows =
+                            vec![row("a", 0, first), row("a", 0, second), row("b", 1, second)];
+                        if mask & 1 != 0 {
+                            rows.push(rows[0].clone());
+                        }
+                        if mask & 2 != 0 {
+                            rows.reverse();
+                        }
+                        let id = if mask & 4 == 0 { "g1" } else { "g2" };
+                        let mut support = vec![
+                            ("g1".into(), AtomSupport { overall: first, per_input: rows }),
+                            (id.into(), AtomSupport::uniform(second)),
+                        ];
+                        if mask & 8 != 0 {
+                            support.push(support[1].clone());
+                        }
+                        if mask & 16 != 0 {
+                            support.reverse();
+                        }
+                        check(ClaimProfile { uncertainty, support });
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[cfg(test)]
