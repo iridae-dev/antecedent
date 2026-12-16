@@ -847,12 +847,16 @@ pub(crate) fn evaluate_linear_with_noise(
     noise: &[f64],
     output: &mut [f64],
 ) {
-    for (row, value) in output.iter_mut().enumerate() {
-        let mut eta = intercept + noise[row];
-        for (coeff, col) in coeffs.iter().zip(parents) {
-            eta += coeff * col[row];
+    // Stream independent rows while keeping intercept + noise first and
+    // accumulating each row's parents in their original order.
+    let n = output.len();
+    for (value, &epsilon) in output.iter_mut().zip(&noise[..n]) {
+        *value = intercept + epsilon;
+    }
+    for (coeff, col) in coeffs.iter().zip(parents) {
+        for (value, parent) in output.iter_mut().zip(&col[..n]) {
+            *value += coeff * parent;
         }
-        *value = eta;
     }
 }
 

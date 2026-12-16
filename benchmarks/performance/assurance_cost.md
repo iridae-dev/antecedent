@@ -58,3 +58,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | topo-1x1 | 2786 | 793 | 3.51× |
 | topo-1x4 | 3236 | 1205 | 2.69× |
 | topo-1x9 | 6981 | 1622 | 4.30× |
+| **12. stream noisy linear replay across rows in parent order** | | | |
+| noise-256x1 | 1124 | 232 | 4.84× |
+| noise-256x4 | 2687 | 623 | 4.31× |
+| noise-256x9 | 6794 | 2109 | 3.22× |
