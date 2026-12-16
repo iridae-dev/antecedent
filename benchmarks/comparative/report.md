@@ -1,8 +1,10 @@
 # External baseline vs fresh and prepared Antecedent execution
 
+[Bayesian ESS/s](#bayesian-sampling) · [Specialist comparisons](#specialist-comparisons)
+
 [Fresh graph searches](#fresh-graph-searches) · [Kalman filtering and smoothing](#kalman-filtering-and-smoothing)
 
-Each cell shows median milliseconds (speed relative to baseline). Lower times and higher multiples are faster. Each factor is the median of the paired baseline time divided by the implementation time. ✅ marks the lowest median time in each row. A dash means no separate prepared path was measured.
+The two headline tables show median milliseconds (speed relative to baseline). Lower times and higher multiples are faster. Each factor is the median of the paired baseline time divided by the implementation time. ✅ marks the lowest median time in each row. A dash means no separate prepared path was measured.
 
 ## 10,000 rows
 
@@ -41,6 +43,57 @@ Each cell shows median milliseconds (speed relative to baseline). Lower times an
 | posterior (scipy) | 0.135 ms (1.00×) | 0.058 ms (2.31×) | **0.055 ms (2.44×)** ✅ | — | — |
 | lingam (lingam) | 4.525 ms (1.00×) | 1.141 ms (3.98×) | 0.974 ms (4.65×) | 0.917 ms (4.95×) | **0.803 ms (5.69×)** ✅ |
 | forecast (hierarchicalforecast) | 0.104 ms (1.00×) | 0.181 ms (0.57×) | 0.102 ms (1.02×) | 0.118 ms (0.88×) | **0.042 ms (2.42×)** ✅ |
+
+## Bayesian sampling
+
+Higher effective samples per second (ESS/s) is better. Each cell gives the median of four independent runs using the lower ESS of the two logistic regression coefficients. Timings include 500 warmup and 1,000 retained steps per chain across four sequential chains. NumPyro uses a precompiled JAX loop. Antecedent uses the Rust sampler directly.
+
+| Sampler | Antecedent bulk ESS/s | NumPyro bulk ESS/s | Antecedent tail ESS/s | NumPyro tail ESS/s | Maximum split R̂ across both |
+|---|---:|---:|---:|---:|---:|
+| NUTS | 619,213 | 51,818 | 475,763 | 37,446 | 1.0019 |
+| HMC | 236,975 | 287,241 | 351,798 | 106,255 | 1.0050 |
+
+The two samplers target the same binomial logistic posterior. NUTS reports divergences and tree depth. Antecedent’s fixed-step HMC API does not expose divergence counts. [Diagnostic gates](specialist.md) · [Raw chain diagnostics](sampling.json)
+
+## Specialist comparisons
+
+Medians in milliseconds over 12 calls after a warmup. Speed factors here are ratios of medians. These comparisons cover the stated outputs on individual fixtures. They do not enter the headline counts. Rust rows time numerical kernels. Python rows include library-specific result construction. The sequential DR reference implements the same score with fewer checks. [Methods and limitations](specialist.md) · [Raw timings](specialist.json)
+
+| Workload | Path | Reference | Antecedent (ms) | Reference (ms) | Antecedent speed |
+|---|---|---|---:|---:|---|
+| ODE · 2 states · 1:1 | Python | SciPy RK45 | 0.1235 | 0.4118 | 3.33× faster |
+| ODE · 2 states · 100:1 | Python | SciPy RK45 | 0.2335 | 2.5205 | 10.80× faster |
+| ODE · 2 states · 1000:1 | Python | SciPy RK45 | 0.5286 | 8.6910 | 16.44× faster |
+| ODE · 8 states · 1:1 | Python | SciPy RK45 | 0.1569 | 0.4045 | 2.58× faster |
+| ODE · 8 states · 100:1 | Python | SciPy RK45 | 0.6943 | 3.2629 | 4.70× faster |
+| ODE · 8 states · 1000:1 | Python | SciPy RK45 | 1.5569 | 8.9104 | 5.72× faster |
+| ODE · 32 states · 1:1 | Python | SciPy RK45 | 0.5758 | 0.4157 | 1.38× slower |
+| ODE · 32 states · 100:1 | Python | SciPy RK45 | 4.2242 | 3.2386 | 1.30× slower |
+| ODE · 32 states · 1000:1 | Python | SciPy RK45 | 9.5961 | 8.7566 | 1.10× slower |
+| Weighted refit · 1000 × 8 · full rank | Rust | SciPy GELSY | 0.0899 | 0.2455 | 2.73× faster |
+| Weighted refit · 1000 × 8 · rank deficient | Rust | SciPy GELSY | 0.1324 | 0.2522 | 1.91× faster |
+| Sharp RD · 1000 rows | Python | rdrobust | 5.6120 | 0.8801 | 6.38× slower |
+| Two-period fixed effects · 1000 subjects | Python | PyFixest | 8.5274 | 7.6034 | 1.12× slower |
+| Matching · 1000 rows | Python | SciPy cKDTree + OLS | 2.7550 | 0.6100 | 4.52× slower |
+| Weighted refit · 10000 × 8 · full rank | Rust | SciPy GELSY | 0.4760 | 0.9165 | 1.93× faster |
+| Weighted refit · 10000 × 8 · rank deficient | Rust | SciPy GELSY | 0.6195 | 0.8993 | 1.45× faster |
+| Sharp RD · 10000 rows | Python | rdrobust | 32.6551 | 2.9763 | 10.97× slower |
+| Two-period fixed effects · 10000 subjects | Python | PyFixest | 67.0450 | 12.8373 | 5.22× slower |
+| Matching · 10000 rows | Python | SciPy cKDTree + OLS | 7.3518 | 5.3274 | 1.38× slower |
+| Matching · 100000 rows | Python | SciPy cKDTree + OLS | 61.5392 | 67.1051 | 1.09× faster |
+| Synthetic control · 4 donors | Python | SciPy SLSQP | 2.2817 | 1.2428 | 1.84× slower |
+| Synthetic control · 8 donors | Python | SciPy SLSQP | 4.2684 | 3.9890 | 1.07× slower |
+| Cross-fitted sequential DR · 2 decisions | Python | SciPy OLS + NumPy scores | 24.2429 | 0.3331 | 72.79× slower |
+| Cross-fitted sequential DR · 8 decisions | Python | SciPy OLS + NumPy scores | 49.2936 | 0.5901 | 83.54× slower |
+| Cross-fitted sequential DR · 16 decisions | Python | SciPy OLS + NumPy scores | 83.9772 | 1.1077 | 75.81× slower |
+| Front-door ID · 1 mediator | Python | y0 | 0.3822 | 0.3514 | 1.09× slower |
+| Front-door ID · 3 mediators | Python | y0 | 0.3776 | 0.6660 | 1.76× faster |
+| Front-door ID · 6 mediators | Python | y0 | 0.4483 | 1.4990 | 3.34× faster |
+| Exact Shapley · 6 players | Rust | SHAP Exact | 0.0011 | 0.1685 | 152.61× faster |
+| Exact Shapley · 10 players | Rust | SHAP Exact | 0.0410 | 0.5187 | 12.66× faster |
+| Exact Shapley · 12 players | Rust | SHAP Exact | 0.1972 | 1.7427 | 8.84× faster |
+| Preference bounds · box | Python | SciPy HiGHS | 0.3732 | 2.2166 | 5.94× faster |
+| Preference bounds · coupled | Python | SciPy HiGHS | 0.3239 | 2.2535 | 6.96× faster |
 
 ## Discovery scaling and Kalman results
 

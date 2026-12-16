@@ -88,7 +88,7 @@ def identification(length):
         return "matched"
 
     return timed(
-        f"Front-door ID · {length} mediators",
+        f"Front-door ID · {length} mediator" + ("s" if length != 1 else ""),
         lambda: ant.identify(graph=g, query=query),
         lambda: identify_outcomes(graph, treatment, outcome),
         check,

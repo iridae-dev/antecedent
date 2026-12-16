@@ -15,7 +15,15 @@ class RunnerTests(unittest.TestCase):
 
         root = Path(__file__).parent
         rows = json.loads((root / "scaling.json").read_text())
-        table = render(json.loads((root / "report.json").read_text()), rows)
+        specialists = json.loads((root / "specialist.json").read_text())
+        sampling = json.loads((root / "sampling.json").read_text())
+        table = render(
+            json.loads((root / "report.json").read_text()), rows, specialists, sampling
+        )
+        for case in specialists:
+            self.assertIn(f"| {case['case']} |", table)
+        self.assertIn("| NUTS |", table)
+        self.assertIn("| HMC |", table)
         self.assertEqual(table, (root / "report.md").read_text())
         section = table.split("## Discovery scaling and Kalman results")[1].split(
             "## Timing boundaries"
@@ -34,6 +42,23 @@ class RunnerTests(unittest.TestCase):
         )
         self.assertNotIn("Prepared discovery", table)
         self.assertNotIn("Untimed setup observations", table)
+
+    def test_no_unpaired_or_failed_specialist_timings(self):
+        from report import specialist_tables
+
+        rows = [
+            {"check": "matched", "case": "unpaired", "ns": {"antecedent": [2]}},
+            {
+                "check": "different",
+                "case": "mismatch",
+                "ns": {"antecedent": [2], "external": [1]},
+            },
+        ]
+        lines = specialist_tables(rows, [{"matched": False, "method": "rejected"}])
+        for name in ("unpaired", "mismatch", "REJECTED"):
+            self.assertNotIn(name, "\n".join(lines))
+        with self.assertRaisesRegex(ValueError, "four validated pairs"):
+            specialist_tables([], [{"matched": True, "runs": []}])
 
     def test_paired_timing(self):
         order = []

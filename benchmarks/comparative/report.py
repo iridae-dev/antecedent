@@ -1,4 +1,4 @@
-"""Render five-column results from run.py using the recorded times only."""
+"""Render the headline results and validated external comparisons."""
 
 import json
 import sys
@@ -91,7 +91,70 @@ def scaling_tables(rows):
     return lines
 
 
-def render(report, scaling=None):
+def specialist_tables(specialists, sampling):
+    lines = [
+        "",
+        "## Bayesian sampling",
+        "",
+        "Higher effective samples per second (ESS/s) is better. Each cell gives the median of four independent runs using the lower ESS of the two logistic regression coefficients. Timings include 500 warmup and 1,000 retained steps per chain across four sequential chains. NumPyro uses a precompiled JAX loop. Antecedent uses the Rust sampler directly.",
+        "",
+        "| Sampler | Antecedent bulk ESS/s | NumPyro bulk ESS/s | Antecedent tail ESS/s | NumPyro tail ESS/s | Maximum split R̂ across both |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for row in sampling:
+        if not row["matched"]:
+            continue
+        runs = row["runs"]
+        if len(runs) != 4 or not all(
+            run[k]["passed"] for run in runs for k in ("antecedent", "numpyro")
+        ):
+            raise ValueError("Sampling requires four validated pairs")
+        cells = [row["method"].upper()]
+        for metric in ("bulk", "tail"):
+            for key in ("antecedent", "numpyro"):
+                results = [run[key] for run in runs]
+                rate = median(min(r[metric]) * 1e9 / r["ns"] for r in results)
+                cells.append(f"{rate:,.0f}")
+        worst = max(max(r["rhat"]) for run in runs for r in run.values())
+        lines.append("| " + " | ".join(cells) + f" | {worst:.4f} |")
+    lines.extend(
+        [
+            "",
+            "The two samplers target the same binomial logistic posterior. NUTS reports divergences and tree depth. Antecedent’s fixed-step HMC API does not expose divergence counts. [Diagnostic gates](specialist.md) · [Raw chain diagnostics](sampling.json)",
+            "",
+            "## Specialist comparisons",
+            "",
+            "Medians in milliseconds over 12 calls after a warmup. Speed factors here are ratios of medians. These comparisons cover the stated outputs on individual fixtures. They do not enter the headline counts. Rust rows time numerical kernels. Python rows include library-specific result construction. The sequential DR reference implements the same score with fewer checks. [Methods and limitations](specialist.md) · [Raw timings](specialist.json)",
+            "",
+            "| Workload | Path | Reference | Antecedent (ms) | Reference (ms) | Antecedent speed |",
+            "|---|---|---|---:|---:|---|",
+        ]
+    )
+    for row in specialists:
+        if row["check"] != "matched" or "external" not in row["ns"]:
+            continue
+        ours, other = row["ns"]["antecedent"], row["ns"]["external"]
+        if len(ours) != 12 or len(other) != 12:
+            raise ValueError("Incomplete specialist comparison")
+        ratio = median(other) / median(ours)
+        speed = (
+            "tie"
+            if ratio == 1
+            else (f"{ratio:.2f}× faster" if ratio > 1 else f"{1 / ratio:.2f}× slower")
+        )
+        path = (
+            "Rust"
+            if row["case"].startswith(("Weighted refit", "Exact Shapley"))
+            else "Python"
+        )
+        label = row["case"]
+        lines.append(
+            f"| {label} | {path} | {row['external']} | {median(ours) / 1e6:,.4f} | {median(other) / 1e6:,.4f} | {speed} |"
+        )
+    return lines
+
+
+def render(report, scaling=None, specialists=None, sampling=None):
     if any(
         "error" in row or "rust" not in row["median_ms"] for row in report["results"]
     ):
@@ -101,11 +164,16 @@ def render(report, scaling=None):
     lines = [
         "# External baseline vs fresh and prepared Antecedent execution",
         "",
-        "Each cell shows median milliseconds (speed relative to baseline). Lower times and higher multiples are faster. Each factor is the median of the paired baseline time divided by the implementation time. ✅ marks the lowest median time in each row. A dash means no separate prepared path was measured.",
+        "The two headline tables show median milliseconds (speed relative to baseline). Lower times and higher multiples are faster. Each factor is the median of the paired baseline time divided by the implementation time. ✅ marks the lowest median time in each row. A dash means no separate prepared path was measured.",
     ]
     if scaling:
         lines[2:2] = [
             "[Fresh graph searches](#fresh-graph-searches) · [Kalman filtering and smoothing](#kalman-filtering-and-smoothing)",
+            "",
+        ]
+    if specialists and sampling:
+        lines[2:2] = [
+            "[Bayesian ESS/s](#bayesian-sampling) · [Specialist comparisons](#specialist-comparisons)",
             "",
         ]
     versions = {k.lower(): v for k, v in report["versions"].items()}
@@ -137,6 +205,8 @@ def render(report, scaling=None):
             lines.append(
                 f"| {row['case']} ({row['external']}) | " + " | ".join(cells) + " |"
             )
+    if specialists and sampling:
+        lines.extend(specialist_tables(specialists, sampling))
     if scaling:
         lines.extend(scaling_tables(scaling))
     lines.extend(
@@ -174,10 +244,11 @@ def render(report, scaling=None):
 
 if __name__ == "__main__":
     source = Path(sys.argv[1])
-    supplement = Path(__file__).with_name("scaling.json")
-    scaling = (
-        json.loads(supplement.read_text())
-        if source.resolve() == supplement.with_name("report.json").resolve()
-        else None
-    )
-    print(render(json.loads(source.read_text()), scaling), end="")
+    root = Path(__file__).resolve().parent
+    supplements = []
+    if source.resolve() == root / "report.json":
+        supplements = [
+            json.loads((root / name).read_text())
+            for name in ("scaling.json", "specialist.json", "sampling.json")
+        ]
+    print(render(json.loads(source.read_text()), *supplements), end="")

@@ -13,6 +13,8 @@ The 3.2.0 comparison covers 14 workloads at 1,000 and 10,000 rows. The table cou
 
 Prepared runs reuse the same inputs and can reuse intermediate results. Conformal prediction and posterior inference were timed only as standalone calls. The NumPy mediation and statsmodels adjustment references perform narrower regression calculations. These timings come from optimized development builds on macOS arm64.
 
+The same report includes [HMC and NUTS effective samples per second](report.md#bayesian-sampling) and [33 specialist comparisons](report.md#specialist-comparisons) covering dynamics, regression, quasi-experiments, longitudinal regimes, identification, matching, attribution and decisions. See the [matched outputs and limitations](specialist.md).
+
 The [discovery scaling and Kalman report](scaling.md) covers graphs with 10–100 variables, conditioning depth, latent confounding, temporal lags and missing observations. These exploratory runs are separate from the counts above.
 
 Each headline cell shows median milliseconds followed by speed relative to the
@@ -152,7 +154,7 @@ independence test. The regression references cover fewer scientific outputs.
 These measurements answer a same-data repeat question, not the cost of a new
 dataset, and cannot measure interpreter overhead by subtraction.
 
-The setup observations are single wall readings for each retained path. They exclude fixture generation, GCM fitting and external setup.
+The setup observations retained in the raw JSON are single wall readings for each retained path. They exclude fixture generation, GCM fitting and external setup.
 Use the separate repeated execution medians for performance comparisons.
 
 ## Reading the report

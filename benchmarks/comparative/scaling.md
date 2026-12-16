@@ -91,18 +91,6 @@ series on this fixture.
 | kalman n=10000 missing=True smooth=False | — | 8.391 | 16.767 |
 | kalman n=10000 missing=True smooth=True | — | 13.790 | 23.300 |
 
-## Scope of inference comparisons
-
-The SciPy Beta-Binomial case measures conjugacy only. No matched general
-HMC or NUTS comparison was established in this environment. A comparison
-requires the same likelihood, priors, transforms, parameterization and target
-quantities, plus chain-indexed draws. Report bulk and tail effective samples
-per second per common estimand, including the minimum across estimands,
-alongside split R-hat, divergences and depth saturation. Separate compilation,
-warmup, sampling and total time. Withhold speed rankings for failed convergence
-or incompatible posterior summaries. Panel retry telemetry alone cannot supply
-these measurements. Other specialist candidates remain unmeasured.
-
 ## Reproduction
 
 Use the [comparative setup](README.md) with one thread for BLAS, OpenMP and
