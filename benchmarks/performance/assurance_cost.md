@@ -1,0 +1,14 @@
+# Bounded measurements guided by historical assurance costs
+
+The December 7 checkpoints at 22af0b19d8 and 4a93516793 contained 266 completed task timings. The largest were temporal ADMG counterfactual inference (11,649.7 s), DAG change attribution bootstrap (7,046.5 and 6,114.3 s) and temporal DAG anomaly attribution (4,997.1 s). Those times guide selection only. The following measurements isolate repeated operations on current source, starting at 006c874d4c, without running calibration tests.
+
+## Incremental measurements
+
+Each row reports median batch wall microseconds from seven alternating pairs on arm64 macOS. Each step compares the immediately preceding implementation of that probe with the candidate. A separate complete output comparison checks the candidate against the initial implementation. Ratios overlap and do not multiply.
+
+| Batch | Before µs | After µs | Ratio |
+| --- | ---: | ---: | ---: |
+| **1. read complete empirical support assignments directly** | | | |
+| observed-full-16 | 5091 | 197 | 25.84× |
+| observed-full-64 | 7004 | 234 | 29.93× |
+| observed-full-65536 | 9564 | 294 | 32.53× |

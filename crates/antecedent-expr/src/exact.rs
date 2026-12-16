@@ -796,6 +796,10 @@ impl ExactDiscreteLaw {
     /// lookup is then one read instead of a walk from the first cell.
     fn observed(&self, constraints: &[(usize, usize)]) -> Option<bool> {
         let counts = self.empirical_counts.as_deref()?;
+        // A complete assignment selects exactly one count, even in permuted order.
+        if let Some(index) = self.full_joint_index(constraints) {
+            return Some(counts[index] > 0);
+        }
         let mut by_axis = constraints.to_vec();
         by_axis.sort_unstable();
         by_axis.dedup();
