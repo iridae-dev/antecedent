@@ -878,6 +878,45 @@ def test_claim_freshness_is_withdrawal_supersession_or_a_moved_snapshot_and_offl
     assert moved.classify("report").klass == "recompute"
 
 
+def test_claim_contract_preserves_optional_identity_layers_in_both_directions():
+    from dataclasses import replace
+    from itertools import product
+
+    q, SourceClaim = _claim_pair()
+    claim = SourceClaim.declared("trial", 0.5, q, data_snapshot="s1")
+    layers = ("identification_product", "program")
+    variants = [
+        replace(claim, identities={**claim.identities, **dict(zip(layers, values, strict=True))})
+        for values in product(
+            (None, D("product"), D("other product")), (None, D("program"), D("other program"))
+        )
+    ]
+    for before, after in product(variants, repeat=2):
+        changed = [key for key in layers if before.identities[key] != after.identities[key]]
+        expected = (
+            (cv.Effect.recomputed("model", "claim.contract_changed:" + ",".join(changed)),)
+            if changed
+            else ()
+        )
+        assert cv.contract_effects([cv.ClaimBinding("model", before, current=after)]) == expected
+
+    with pytest.raises(CausalValueError, match="unknown_layer"):
+        replace(claim, identities={**claim.identities, "unknown_layer": D("ignored")})
+
+    for layer in layers:
+        malformed = replace(claim, identities={**claim.identities, layer: "not a digest"})
+        for source, current in [(claim, malformed), (malformed, claim)]:
+            with pytest.raises(CausalValueError, match=layer):
+                cv.contract_effects([cv.ClaimBinding("model", source, current=current)])
+
+
+def test_matching_contract_cannot_override_a_newer_snapshot():
+    q, SourceClaim = _claim_pair()
+    claim = SourceClaim.declared("trial", 0.5, q, data_snapshot="s1")
+    binding = cv.ClaimBinding("model", claim, current=claim, current_snapshot=D("changed"))
+    assert cv.contract_effects([binding]) == (cv.Effect.recomputed("model", "claim.snapshot_changed"),)
+
+
 def test_contract_identities_name_the_layers_that_changed_even_at_an_unchanged_snapshot():
     q, SourceClaim = _claim_pair()
     claim = SourceClaim.declared("trial", 0.5, q, data_snapshot="s1")

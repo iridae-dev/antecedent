@@ -23,15 +23,15 @@ use antecedent::io::recalc_receipt_artifact::{
     CapabilitiesWire, DeclaredStageWire, plan_from_wire, stage_from_label,
 };
 use antecedent::schema::{ModelId, QueryId, StateVersion};
-use antecedent::scientific::SemanticDigest;
 use antecedent::state::{ChangedInput, InvalidationLog, InvalidationTarget};
 use pyo3::prelude::*;
 use serde_json::{Map, Value as Json, json};
 
 use crate::composition_verification_api::{
-    claim_json, digest, effects_wire, graph_refusal, node_wire, parse_calibration, parse_graph,
+    claim_json, effects_wire, graph_refusal, node_wire, parse_calibration, parse_graph,
     refusal_json,
 };
+use crate::digest::{identities_of, opt_digest};
 use crate::evidence_ledger_api::EvidenceLedgerHandle;
 use crate::measurement_model_api::{member, object, opt_text, parse, present, text};
 use crate::scientific_bridge_api::parse_claim;
@@ -50,10 +50,6 @@ fn flag(map: &Map<String, Json>, key: &str) -> PyResult<bool> {
             .as_bool()
             .ok_or_else(|| crate::value_err(format!("field `{key}` must be a boolean"))),
     }
-}
-
-fn opt_digest(map: &Map<String, Json>, key: &str) -> PyResult<Option<SemanticDigest>> {
-    opt_text(map, key)?.map(|t| digest(&t, key)).transpose()
 }
 
 fn count(map: &Map<String, Json>, key: &str) -> PyResult<u64> {
@@ -198,20 +194,6 @@ fn composition_ledger_effects(
 // ---------------------------------------------------------------------------
 // Claim freshness and contract identities.
 // ---------------------------------------------------------------------------
-
-fn identities_of(value: &Json) -> PyResult<ContractIdentities> {
-    let map = object(value, "contract identities")?;
-    let hex = |key: &str| digest(&text(map, key)?, &format!("identity `{key}`"));
-    Ok(ContractIdentities::new(
-        hex("target")?,
-        hex("identification")?,
-        opt_digest(map, "identification_product")?,
-        opt_digest(map, "program")?,
-        hex("inference_binding")?,
-        hex("observation")?,
-        hex("data_snapshot")?,
-    ))
-}
 
 struct ClaimBinding {
     key: String,

@@ -27,7 +27,6 @@ use antecedent::contract::bridge::{
 use antecedent::contract::{
     ClaimDomains, ClaimEnvelope, ClaimKind, DomainStatus, ReasoningView, SlotAvailability,
 };
-use antecedent::identity::ContractIdentities;
 use antecedent::io::quantity_wire::ScientificQuantityWire;
 use antecedent::scientific::{ScientificQuantity, SemanticDigest};
 use antecedent::{
@@ -40,7 +39,7 @@ use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use serde_json::{Map, Value as Json, json};
 
-use crate::digest::digest;
+use crate::digest::{digest, identities_of};
 use crate::distribution_api::PyJointDistributionArtifact;
 use crate::measurement_model_api::{
     list, member, model_json, object, opt_text, parse, parse_model, present, real,
@@ -456,23 +455,7 @@ pub(crate) fn parse_claim(value: &Json) -> PyResult<ClaimEnvelope> {
     let kind_name = text(map, "kind")?;
     let kind = ClaimKind::from_name(&kind_name)
         .ok_or_else(|| crate::value_err(format!("unknown claim kind `{kind_name}`")))?;
-    let identities = object(member(map, "identities")?, "claim identities")?;
-    let hex = |key: &str| -> PyResult<SemanticDigest> {
-        digest(&text(identities, key)?, &format!("identity `{key}`"))
-    };
-    let product = match opt_text(identities, "identification_product")? {
-        Some(text) => Some(digest(&text, "identity `identification_product`")?),
-        None => None,
-    };
-    let identities = ContractIdentities::new(
-        hex("target")?,
-        hex("identification")?,
-        product,
-        None,
-        hex("inference_binding")?,
-        hex("observation")?,
-        hex("data_snapshot")?,
-    );
+    let identities = identities_of(member(map, "identities")?)?;
     let status = text(map, "evaluated")?;
     let evaluated = DomainStatus::from_name(&status)
         .ok_or_else(|| crate::value_err(format!("unknown domain status `{status}`")))?;

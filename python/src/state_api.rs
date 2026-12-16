@@ -3,19 +3,18 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use crate::NumericColumn;
+use crate::digest::{IdentityMap, identities_from_map};
 use std::collections::HashMap;
 use std::sync::Arc;
 
 use antecedent::analysis::composition_verification::ObservedEffect;
 use antecedent::execution::CacheBudget;
-use antecedent::identity::ContractIdentities;
 use antecedent::prelude::VariableId;
 use antecedent::query::{AverageEffectQuery, CausalQuery};
 use antecedent::schema::{
     Assumption, AssumptionRecord, AssumptionScope, AssumptionSource, AssumptionStatus, ModelId,
     QueryId, StateVersion,
 };
-use antecedent::scientific::SemanticDigest;
 use antecedent::state::{
     CausalState, ConstraintId, DataBatchRef, GraphConstraintRecord, GraphEvidenceRecord,
     InterventionRecord, InvalidationTarget, LgssmParams, LinearOlsSuffStats, ParticleFilterState,
@@ -27,46 +26,6 @@ use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyModule};
 
 use crate::{catch_ffi, ingest::ColumnBatch, numeric_columns_to_batch, py_err};
-
-type IdentityMap = HashMap<String, Option<String>>;
-
-/// The seven identity layers of a contract from their hex spellings (`None` for the two
-/// layers a cheap inspection leaves absent).
-fn identities_of(map: &IdentityMap) -> PyResult<ContractIdentities> {
-    const LAYERS: [&str; 7] = [
-        "target",
-        "identification",
-        "identification_product",
-        "program",
-        "inference_binding",
-        "observation",
-        "data_snapshot",
-    ];
-    if let Some(unknown) = map.keys().find(|k| !LAYERS.contains(&k.as_str())) {
-        return Err(crate::value_err(format!("unknown identity layer `{unknown}`")));
-    }
-    let layer = |name: &str, required: bool| -> PyResult<Option<SemanticDigest>> {
-        match map.get(name).and_then(Option::as_deref) {
-            Some(hex) => antecedent::identity::parse_digest(hex).map(Some).ok_or_else(|| {
-                crate::value_err(format!("identity `{name}` must be 64 hexadecimal characters"))
-            }),
-            None if required => Err(crate::value_err(format!("identity `{name}` is required"))),
-            None => Ok(None),
-        }
-    };
-    let required = |name: &str| -> PyResult<SemanticDigest> {
-        layer(name, true).map(|digest| digest.expect("required layer present"))
-    };
-    Ok(ContractIdentities::new(
-        required("target")?,
-        required("identification")?,
-        layer("identification_product", false)?,
-        layer("program", false)?,
-        required("inference_binding")?,
-        required("observation")?,
-        required("data_snapshot")?,
-    ))
-}
 
 fn query_id_of(raw: u64) -> PyResult<QueryId> {
     u32::try_from(raw)
@@ -448,7 +407,7 @@ impl PyCausalState {
     ) -> PyResult<()> {
         let bound = updates
             .into_iter()
-            .map(|(q, map, bytes)| Ok((query_id_of(q)?, identities_of(&map)?, bytes)))
+            .map(|(q, map, bytes)| Ok((query_id_of(q)?, identities_from_map(&map)?, bytes)))
             .collect::<PyResult<Vec<_>>>()?;
         let refs: Vec<_> = bound.iter().map(|(q, ids, bytes)| (*q, ids, *bytes)).collect();
         publish_recomputed_results(&mut self.inner, StateVersion::from_raw(expected_version), &refs)
@@ -681,7 +640,7 @@ pub(crate) fn antecedent_state_append(n_appends: u64, cache_bytes: u64) -> PyRes
 /// two priors or two bootstrap budgets never share a lineage key.
 #[pyfunction(name = "state_result_lineage_fingerprint")]
 fn state_result_lineage_fingerprint(identities: IdentityMap) -> PyResult<String> {
-    Ok(result_lineage_fingerprint(&identities_of(&identities)?).to_hex())
+    Ok(result_lineage_fingerprint(&identities_from_map(&identities)?).to_hex())
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {

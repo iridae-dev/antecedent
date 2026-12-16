@@ -1403,7 +1403,10 @@ class SourceClaim:
 
     Use :meth:`declared` for a value the caller states (its identities are content digests of the
     label, value and quantity, labelled as declared). A claim from an executed analysis supplies
-    its own ``claim_id`` and identity layers.
+    its own ``claim_id`` and identity layers. The identity mapping contains target,
+    identification, inference_binding, observation and data_snapshot. Optional
+    identification_product and program digests are retained independently. Unknown
+    identity keys are rejected. Keep application metadata outside this mapping.
     """
 
     claim_id: str
@@ -1431,14 +1434,13 @@ class SourceClaim:
         if self.value is not None:
             _number(self.value, "value")
         _quantity_wire(self.quantity, "quantity")
-        for key in (
-            "target",
-            "identification",
-            "inference_binding",
-            "observation",
-            "data_snapshot",
-        ):
-            if key not in self.identities:
+        from .state import _LAYERS, _OPTIONAL_LAYERS
+
+        for key in self.identities:
+            if key not in _LAYERS:
+                raise CausalValueError(f"unknown identity layer `{key}`")
+        for key in _LAYERS:
+            if key not in _OPTIONAL_LAYERS and key not in self.identities:
                 raise CausalValueError(f"identities must carry `{key}`")
 
     @classmethod
