@@ -183,15 +183,26 @@ fn sorted_order(x: &[f64]) -> Vec<usize> {
     order
 }
 
-/// Squared distance covariance (V-statistic) of two equal-length series.
-fn distance_covariance_sq(x: &[f64], y: &[f64], order_x: &[usize], order_y: &[usize]) -> f64 {
-    let nf = x.len() as f64;
-    let ax = abs_diff_row_sums(x, order_x);
-    let ay = abs_diff_row_sums(y, order_y);
-    let s1 = cross_abs_diff_sum(x, y, order_x, &Ranks::new(y, order_y)) / (nf * nf);
-    let s2 = (ax.iter().sum::<f64>() / (nf * nf)) * (ay.iter().sum::<f64>() / (nf * nf));
-    let s3 = ax.iter().zip(&ay).map(|(a, b)| a * b).sum::<f64>() / (nf * nf * nf);
-    s1 + s2 - 2.0 * s3
+struct Rows {
+    values: Vec<f64>,
+    total: f64,
+}
+
+impl Rows {
+    fn new(x: &[f64], order: &[usize]) -> Self {
+        let values = abs_diff_row_sums(x, order);
+        let total = values.iter().sum();
+        Self { values, total }
+    }
+
+    fn covariance(&self, other: &Self, cross: f64) -> f64 {
+        let nf = self.values.len() as f64;
+        let s1 = cross / (nf * nf);
+        let s2 = (self.total / (nf * nf)) * (other.total / (nf * nf));
+        let s3 =
+            self.values.iter().zip(&other.values).map(|(a, b)| a * b).sum::<f64>() / (nf * nf * nf);
+        s1 + s2 - 2.0 * s3
+    }
 }
 
 /// Székely distance correlation `sqrt(dCov²(x,y) / sqrt(dVar²(x) dVar²(y)))` in
@@ -208,13 +219,7 @@ pub fn distance_correlation(x: &[f64], y: &[f64]) -> f64 {
     if x.iter().chain(y).any(|v| !v.is_finite()) || has_no_spread(x) || has_no_spread(y) {
         return f64::NAN;
     }
-    let (x, y) = (centred(x), centred(y));
-    let order_x = sorted_order(&x);
-    let order_y = sorted_order(&y);
-    let dxx = distance_covariance_sq(&x, &x, &order_x, &order_x);
-    let dyy = distance_covariance_sq(&y, &y, &order_y, &order_y);
-    let dxy = distance_covariance_sq(&x, &y, &order_x, &order_y);
-    normalize_distance_covariance(dxy, dxx, dyy)
+    DistanceY::new(y).correlate(x)
 }
 
 fn normalize_distance_covariance(dxy: f64, dxx: f64, dyy: f64) -> f64 {
@@ -226,13 +231,12 @@ fn normalize_distance_covariance(dxy: f64, dxx: f64, dyy: f64) -> f64 {
 
 /// Sort order, absolute-difference row sums, and row-sum total of one regressand.
 ///
-/// `S₁` still depends on both series. Only `y`'s sort, row sums, and their total are reused.
+/// `S₁` still depends on both series. The ranks, row sums, total and variance of `y` are reused.
 pub struct DistanceY {
     /// The regressand shifted to its mean.
     y: Vec<f64>,
     ranks: Ranks,
-    row_sums: Vec<f64>,
-    row_sum_total: f64,
+    rows: Rows,
     dyy: f64,
     defined: bool,
     finite: bool,
@@ -248,8 +252,7 @@ impl DistanceY {
             return Self {
                 y: y.to_vec(),
                 ranks: Ranks::default(),
-                row_sums: Vec::new(),
-                row_sum_total: 0.0,
+                rows: Rows { values: Vec::new(), total: 0.0 },
                 dyy: 0.0,
                 defined: false,
                 finite,
@@ -257,18 +260,10 @@ impl DistanceY {
         }
         let y = centred(y);
         let order = sorted_order(&y);
-        let row_sums = abs_diff_row_sums(&y, &order);
-        let row_sum_total = row_sums.iter().sum();
-        let dyy = distance_covariance_sq(&y, &y, &order, &order);
-        Self {
-            ranks: Ranks::new(&y, &order),
-            y,
-            row_sums,
-            row_sum_total,
-            dyy,
-            defined: true,
-            finite,
-        }
+        let rows = Rows::new(&y, &order);
+        let ranks = Ranks::new(&y, &order);
+        let dyy = rows.covariance(&rows, cross_abs_diff_sum(&y, &y, &order, &ranks));
+        Self { y, ranks, rows, dyy, defined: true, finite }
     }
 
     /// Whether the prepared series has a distance correlation with anything: at least two
@@ -310,36 +305,57 @@ impl DistanceY {
         if x.iter().any(|v| !v.is_finite()) || has_no_spread(x) {
             return f64::NAN;
         }
-        let x = centred(x);
-        let order_x = sorted_order(&x);
-        let dxx = distance_covariance_sq(&x, &x, &order_x, &order_x);
-        let dxy = distance_covariance_sq_with_y_rows(
-            &x,
-            y,
-            &order_x,
-            &self.row_sums,
-            self.row_sum_total,
-            &self.ranks,
-        );
-        normalize_distance_covariance(dxy, dxx, self.dyy)
+        DistanceX::from_valid(x).against(self)
     }
 }
 
-/// `dCov²(x, y)` using `y`'s already computed row sums and their total.
-fn distance_covariance_sq_with_y_rows(
-    x: &[f64],
-    y: &[f64],
-    order_x: &[usize],
-    ay: &[f64],
-    ay_sum: f64,
-    ranks: &Ranks,
-) -> f64 {
-    let nf = x.len() as f64;
-    let ax = abs_diff_row_sums(x, order_x);
-    let s1 = cross_abs_diff_sum(x, y, order_x, ranks) / (nf * nf);
-    let s2 = (ax.iter().sum::<f64>() / (nf * nf)) * (ay_sum / (nf * nf));
-    let s3 = ax.iter().zip(ay).map(|(a, b)| a * b).sum::<f64>() / (nf * nf * nf);
-    s1 + s2 - 2.0 * s3
+// GPDC shuffles only the right residual. Keep the left ordering: exchanging
+// operands changes the accumulation order of the Fenwick scan.
+pub(crate) struct DistanceX {
+    x: Vec<f64>,
+    order: Vec<usize>,
+    rows: Rows,
+    dxx: f64,
+}
+
+impl DistanceX {
+    pub(crate) fn new(x: &[f64]) -> Self {
+        if x.len() < 2 || x.iter().any(|v| !v.is_finite()) || has_no_spread(x) {
+            return Self {
+                x: Vec::new(),
+                order: Vec::new(),
+                rows: Rows { values: Vec::new(), total: 0.0 },
+                dxx: f64::NAN,
+            };
+        }
+        Self::from_valid(x)
+    }
+
+    fn from_valid(x: &[f64]) -> Self {
+        let x = centred(x);
+        let order = sorted_order(&x);
+        let rows = Rows::new(&x, &order);
+        let dxx =
+            rows.covariance(&rows, cross_abs_diff_sum(&x, &x, &order, &Ranks::new(&x, &order)));
+        Self { x, order, rows, dxx }
+    }
+
+    fn against(&self, y: &DistanceY) -> f64 {
+        let dxy =
+            self.rows.covariance(&y.rows, cross_abs_diff_sum(&self.x, &y.y, &self.order, &y.ranks));
+        normalize_distance_covariance(dxy, self.dxx, y.dyy)
+    }
+
+    pub(crate) fn correlate(&self, y: &[f64]) -> f64 {
+        if self.x.len() != y.len() || y.len() < 2 {
+            return f64::NAN;
+        }
+        let right = DistanceY::new(y);
+        if !right.is_defined() {
+            return f64::NAN;
+        }
+        self.against(&right)
+    }
 }
 
 #[cfg(test)]

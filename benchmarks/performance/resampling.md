@@ -55,3 +55,6 @@ python3 benchmarks/performance/pair_resampling.py /tmp/baseline /tmp/candidate '
 | dcor-65536-false-prepared | 30705 | 7352 | 4.18× |
 | dcor-65536-true | 46893 | 12201 | 3.84× |
 | dcor-65536-true-prepared | 30003 | 7540 | 3.98× |
+| **8. prepare the fixed GPDC residual across permutations** | | | |
+| null-1024 | 12241 | 7909 | 1.55× |
+| null-8192 | 113552 | 72405 | 1.57× |

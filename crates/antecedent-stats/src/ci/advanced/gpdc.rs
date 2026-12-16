@@ -8,7 +8,7 @@ use crate::ci::types::{
     CiBatchRequest, CiBatchResult, CiQuery, CiResult, CiWorkspace, ConditionalIndependenceTest,
     PreparedCiTest, nonparametric_permutation_count, requested_block_size,
 };
-use crate::dcor::distance_correlation;
+use crate::dcor::DistanceX;
 use crate::error::StatsError;
 use antecedent_core::search_budget::GpdcKernel;
 use antecedent_core::{ExecutionContext, StreamDomain};
@@ -360,7 +360,8 @@ pub(super) fn residual_dcor_permutation_result(
     null: ResidualNull,
     ctx: &ExecutionContext,
 ) -> CiResult {
-    let dcor = distance_correlation(rx, ry);
+    let fixed = DistanceX::new(rx);
+    let dcor = fixed.correlate(ry);
     let mut ry_perm = ry.to_vec();
     let mut rng = ctx.rng.stream_for(StreamDomain::StatsCi, null.salt);
     // One stratum holding every row: the exchangeable shuffle.
@@ -373,7 +374,7 @@ pub(super) fn residual_dcor_permutation_result(
         &mut rng,
         |permuted| {
             Ok::<_, std::convert::Infallible>(dcor_reaches_observed(
-                distance_correlation(rx, permuted),
+                fixed.correlate(permuted),
                 dcor,
             ))
         },
