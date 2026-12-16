@@ -261,6 +261,9 @@ impl RowMask {
     /// One flag per row (`true` = set).
     #[must_use]
     pub fn to_bools(&self) -> Vec<bool> {
+        if self.is_all_set() {
+            return vec![true; self.len];
+        }
         let mut flags = vec![false; self.len];
         for row in self.iter_set() {
             flags[row] = true;
@@ -382,6 +385,7 @@ mod tests {
     fn padding_bits_are_ignored() {
         let mask = RowMask::from_bytes(vec![0b1111_0111_u8], 3).unwrap();
         assert!(mask.is_all_set());
+        assert_eq!(mask.to_bools(), [true; 3]);
         assert_eq!(mask.count_set(), 3);
         assert_eq!(mask.iter_unset().count(), 0);
         assert!(RowMask::all_set(0).is_all_set());

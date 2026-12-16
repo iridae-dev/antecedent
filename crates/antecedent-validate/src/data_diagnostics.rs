@@ -1123,36 +1123,55 @@ pub fn bind_context_unsealed(
                 continue;
             }
             let mut counts: Vec<(f64, usize)> = levels.iter().map(|v| (*v, 0)).collect();
-            for row in 0..data.row_count() {
-                if row % 1024 == 0 && ctx.cancellation.is_cancelled() {
-                    return Err(DataDiagnosticsError::Cancelled);
+            if let ColumnView::Float64(column) = view
+                && view.validity().is_all_valid()
+                && let [(a, na), (b, nb)] = counts.as_mut_slice()
+            {
+                // Both levels are finite, so nonfinite cells cannot match.
+                for block in column.values.chunks(1024) {
+                    if ctx.cancellation.is_cancelled() {
+                        return Err(DataDiagnosticsError::Cancelled);
+                    }
+                    let (left, right) = block.iter().fold((0_usize, 0_usize), |(l, r), x| {
+                        let matches =
+                            |level: &f64| x.partial_cmp(level) == Some(std::cmp::Ordering::Equal);
+                        (l + usize::from(matches(a)), r + usize::from(matches(b)))
+                    });
+                    *na += left;
+                    *nb += right;
                 }
-                if !observed(view, row) {
-                    continue;
-                }
-                for (level, count) in &mut counts {
-                    #[allow(
-                        clippy::cast_possible_truncation,
-                        reason = "Integer conversion follows range and integrality checks."
-                    )]
-                    let matches = match view {
-                        ColumnView::Int64(c) => {
-                            // A declared f64 level must round-trip to the exact stored integer.
-                            let value = c.values[row];
-                            *level >= i64::MIN as f64
-                                && *level < -(i64::MIN as f64)
-                                && level.fract() == 0.0
-                                && (*level as i64) == value
-                        }
-                        ColumnView::Boolean(c) => {
-                            f64::from(c.values[row]).partial_cmp(&*level)
-                                == Some(std::cmp::Ordering::Equal)
-                        }
-                        _ => numeric(view, row).is_some_and(|value| {
-                            value.partial_cmp(&*level) == Some(std::cmp::Ordering::Equal)
-                        }),
-                    };
-                    *count += usize::from(matches);
+            } else {
+                for row in 0..data.row_count() {
+                    if row % 1024 == 0 && ctx.cancellation.is_cancelled() {
+                        return Err(DataDiagnosticsError::Cancelled);
+                    }
+                    if !observed(view, row) {
+                        continue;
+                    }
+                    for (level, count) in &mut counts {
+                        #[allow(
+                            clippy::cast_possible_truncation,
+                            reason = "Integer conversion follows range and integrality checks."
+                        )]
+                        let matches = match view {
+                            ColumnView::Int64(c) => {
+                                // A declared f64 level must round-trip to the exact stored integer.
+                                let value = c.values[row];
+                                *level >= i64::MIN as f64
+                                    && *level < -(i64::MIN as f64)
+                                    && level.fract() == 0.0
+                                    && (*level as i64) == value
+                            }
+                            ColumnView::Boolean(c) => {
+                                f64::from(c.values[row]).partial_cmp(&*level)
+                                    == Some(std::cmp::Ordering::Equal)
+                            }
+                            _ => numeric(view, row).is_some_and(|value| {
+                                value.partial_cmp(&*level) == Some(std::cmp::Ordering::Equal)
+                            }),
+                        };
+                        *count += usize::from(matches);
+                    }
                 }
             }
             let total: usize = counts.iter().map(|(_, count)| count).sum();
@@ -1223,6 +1242,25 @@ mod tests {
             &ExecutionContext::for_tests(1),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn binary_support_counts_only_exact_observed_levels() {
+        let mut x = vec![-0.0; 1024];
+        x.extend([2.0, f64::NAN, f64::INFINITY, f64::EPSILON, 2.0]);
+        let data = TabularData::from_f64_columns([("x", x.as_slice())]).unwrap();
+        let context = DataDiagnosticContext {
+            contrasts: BTreeMap::from([("x".into(), vec![2.0, 0.0])]),
+            ..DataDiagnosticContext::default()
+        };
+        let report = diagnose_data(
+            &data,
+            &DataDiagnostics::default(),
+            &context,
+            &ExecutionContext::for_tests(1),
+        )
+        .unwrap();
+        assert_eq!(report.treatment_arms["x"], [(2.0, 2), (0.0, 1024)]);
     }
 
     #[test]

@@ -252,6 +252,15 @@ pub(crate) fn restrict_to_contrast_levels(
         });
     }
     let values = data.float64_selected(treatment, row_mask).map_err(EstimationError::from)?;
+    // Two populated arms exhaust the column iff their disjoint counts sum
+    // to its length. Keep the general classifier for absent or extra levels.
+    if only_contrast_arms(&values, active, control) {
+        return Ok(ClassifiedContrast {
+            levels: None,
+            classification: matches!(declaration, TreatmentDeclaration::Levels)
+                .then_some(TreatmentClassification::Levels),
+        });
+    }
     require_contrast_arms_populated(&values, active, control, declaration)?;
     if !is_discrete_with_other_levels(&values, active, control, declaration) {
         let classification = if matches!(declaration, TreatmentDeclaration::Levels) {
@@ -277,6 +286,27 @@ pub(crate) fn restrict_to_contrast_levels(
         levels: Some(levels),
         classification: Some(TreatmentClassification::Levels),
     })
+}
+
+fn only_contrast_arms(values: &[f64], active: f64, control: f64) -> bool {
+    if same_level(active, control) {
+        return false;
+    }
+    let mut treated = 0;
+    let mut untreated = 0;
+    // Bound speculative work for continuous treatments. Independent counts
+    // let the compiler vectorize comparisons within each block.
+    for block in values.chunks(256) {
+        let (a, b) = block.iter().fold((0_usize, 0_usize), |(a, b), &x| {
+            (a + usize::from(same_level(x, active)), b + usize::from(same_level(x, control)))
+        });
+        if a + b != block.len() {
+            return false;
+        }
+        treated += a;
+        untreated += b;
+    }
+    treated != 0 && untreated != 0
 }
 
 /// Refuse a contrast to a level that no complete-case row of a discrete treatment carries.
@@ -914,6 +944,20 @@ mod contrast_arm_tests {
             OtherLevels::Refuse,
             TreatmentDeclaration::Undeclared,
         )
+    }
+
+    #[test]
+    fn binary_shortcut_requires_both_exact_levels_across_blocks() {
+        let mut values = vec![-0.0; 257];
+        assert!(!only_contrast_arms(&values, 2.0, 0.0));
+        values[256] = 2.0;
+        assert!(only_contrast_arms(&values, 2.0, 0.0));
+        assert!(!only_contrast_arms(&values, -0.0, 0.0));
+        values[0] = 2.0;
+        for other in [f64::NAN, f64::EPSILON, 3.0] {
+            values[256] = other;
+            assert!(!only_contrast_arms(&values, 2.0, 0.0));
+        }
     }
 
     #[test]

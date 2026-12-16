@@ -178,6 +178,77 @@ pub(super) fn temporal_nested_fit_wire(
     })
 }
 
+fn linear_products(matrix: &[f64], y: &[f64], p: usize) -> (Vec<f64>, Vec<f64>, f64) {
+    match p {
+        2 => return narrow_products::<2>(matrix, y),
+        3 => return narrow_products::<3>(matrix, y),
+        4 => return narrow_products::<4>(matrix, y),
+        _ => {}
+    }
+    let mut gram = vec![0.0; p * p];
+    let mut outcome_cross = vec![0.0; p];
+    // Walk contiguous columns. Each accumulator still visits rows in source
+    // order, with the same multiply and add. Finite products are symmetric.
+    let dot = |x: &[f64], y: &[f64]| x.iter().zip(y).fold(0.0, |sum, (&a, &b)| sum + a * b);
+    let outcome_square = dot(y, y);
+    let columns = matrix.chunks_exact(y.len());
+    for (left, x) in columns.clone().enumerate() {
+        outcome_cross[left] = dot(x, y);
+        for (right, z) in columns.clone().take(left + 1).enumerate() {
+            let value = dot(x, z);
+            gram[left * p + right] = value;
+            gram[right * p + left] = value;
+        }
+    }
+    (gram, outcome_cross, outcome_square)
+}
+
+// For narrow designs, keep independent sums in registers and load each
+// row once. Each dot still starts at +0 and adds products in row order.
+fn narrow_products<const P: usize>(matrix: &[f64], y: &[f64]) -> (Vec<f64>, Vec<f64>, f64) {
+    let n = y.len();
+    let columns: [&[f64]; P] = std::array::from_fn(|j| &matrix[j * n..(j + 1) * n]);
+    let mut gram = [[0.0; P]; P];
+    let mut cross = [0.0; P];
+    let mut square = 0.0;
+    for (i, &outcome) in y.iter().enumerate() {
+        let row = columns.map(|column| column[i]);
+        square += outcome * outcome;
+        for (j, &x) in row.iter().enumerate() {
+            cross[j] += x * outcome;
+            for (sum, &z) in gram[j].iter_mut().zip(&row[..=j]) {
+                *sum += x * z;
+            }
+        }
+    }
+    for j in 0..P {
+        for k in 0..j {
+            gram[k][j] = gram[j][k];
+        }
+    }
+    (gram.as_flattened().to_vec(), cross.to_vec(), square)
+}
+
+#[test]
+fn linear_products_match_ordered_dots_bit_for_bit() {
+    let y = [1.0, -0.0, 1.0e100, 1.0, -1.0e100, f64::MIN_POSITIVE, -2.0];
+    let n = y.len();
+    let dot =
+        |x: &[f64], z: &[f64]| x.iter().zip(z).fold(0.0, |sum, (&a, &b)| sum + a * b).to_bits();
+    for p in 2..=5 {
+        let matrix: Vec<_> =
+            (0..n * p).map(|i| if i < n { 1.0 } else { y[(i + i / n) % n] }).collect();
+        let (gram, cross, square) = linear_products(&matrix, &y, p);
+        assert_eq!(square.to_bits(), dot(&y, &y));
+        for (j, x) in matrix.chunks_exact(n).enumerate() {
+            assert_eq!(cross[j].to_bits(), dot(x, &y));
+            for (k, z) in matrix.chunks_exact(n).enumerate() {
+                assert_eq!(gram[j * p + k].to_bits(), dot(x, z));
+            }
+        }
+    }
+}
+
 /// Retain only the moments needed to replay a point estimate and classical
 /// homoskedastic standard error. Other fit/uncertainty procedures keep their
 /// explicit dependency refusal in the independent consumer.
@@ -214,22 +285,8 @@ pub(super) fn linear_fit_moments_wire(
         return Ok(None);
     }
     let p = design.ncols;
-    let mut gram = vec![0.0; p * p];
-    let mut outcome_cross = vec![0.0; p];
-    // Walk contiguous columns. Each accumulator still visits rows in source
-    // order, with the same multiply and add. Finite products are symmetric.
-    let dot = |x: &[f64], y: &[f64]| x.iter().zip(y).fold(0.0, |sum, (&a, &b)| sum + a * b);
-    let y = &design.outcome[..design.nrows];
-    let outcome_square = dot(y, y);
-    let columns = design.matrix.chunks_exact(design.nrows);
-    for (left, x) in columns.clone().enumerate() {
-        outcome_cross[left] = dot(x, y);
-        for (right, z) in columns.clone().take(left + 1).enumerate() {
-            let value = dot(x, z);
-            gram[left * p + right] = value;
-            gram[right * p + left] = value;
-        }
-    }
+    let (gram, outcome_cross, outcome_square) =
+        linear_products(&design.matrix, &design.outcome[..design.nrows], p);
     // A nonfinite cell necessarily makes its own diagonal nonfinite.
     if gram.iter().chain(&outcome_cross).any(|value| !value.is_finite())
         || !outcome_square.is_finite()

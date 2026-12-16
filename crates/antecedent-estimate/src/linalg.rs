@@ -161,7 +161,7 @@ fn xtx_inverse_qr_ordered<const PAIRED: bool>(
         return None;
     }
     let mut a = x_colmajor[..cells].to_vec();
-    if a.iter().any(|v| !v.is_finite()) {
+    if !a.iter().fold(true, |valid, v| valid & v.is_finite()) {
         return None;
     }
     // Equilibrate: unit-length columns, so the rank test does not depend on the units.
@@ -186,8 +186,16 @@ fn xtx_inverse_qr_ordered<const PAIRED: bool>(
         }
         let alpha = if a[k * nrows + k] > 0.0 { -norm } else { norm };
         a[k * nrows + k] -= alpha;
-        let v_norm_sq: f64 = a[k * nrows + k..(k + 1) * nrows].iter().map(|v| v * v).sum();
         r_diag[k] = alpha;
+        if PAIRED && ncols - k <= 3 {
+            let (head, trailing) = a.split_at_mut((k + 1) * nrows);
+            let reflection = &head[k * nrows + k..];
+            if !trailing.is_empty() {
+                apply_final_reflection(reflection, trailing, nrows);
+            }
+            continue;
+        }
+        let v_norm_sq: f64 = a[k * nrows + k..(k + 1) * nrows].iter().map(|v| v * v).sum();
         if v_norm_sq > 0.0 && PAIRED {
             let (head, trailing) = a.split_at_mut((k + 1) * nrows);
             let reflection = &head[k * nrows + k..(k + 1) * nrows];
@@ -273,6 +281,35 @@ fn xtx_inverse_qr_ordered<const PAIRED: bool>(
     inverse.iter().all(|v| v.is_finite()).then_some(inverse)
 }
 
+// With one or two trailing columns, compute all dots in the norm pass.
+// Preserve the -0.0 identity of f64 iterator sums and each dot's row order.
+#[inline]
+fn apply_final_reflection(v: &[f64], trailing: &mut [f64], n: usize) {
+    let k = n - v.len();
+    let (left, right) = trailing.split_at_mut(n);
+    let left = &mut left[k..];
+    let (mut norm, mut a, mut b) = (-0.0, -0.0, -0.0);
+    for (i, (&x, &y)) in v.iter().zip(left.iter()).enumerate() {
+        norm += x * x;
+        a += x * y;
+        if !right.is_empty() {
+            b += x * right[k + i];
+        }
+    }
+    if norm > 0.0 {
+        let scale = 2.0 * a / norm;
+        for (y, x) in left.iter_mut().zip(v) {
+            *y -= scale * x;
+        }
+        if !right.is_empty() {
+            let scale = 2.0 * b / norm;
+            for (y, x) in right[k..].iter_mut().zip(v) {
+                *y -= scale * x;
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -285,7 +322,8 @@ mod tests {
 
     #[test]
     fn paired_information_qr_matches_single_column_updates() {
-        for (nrows, ncols) in [(12, 4), (47, 8), (95, 9), (200, 17)] {
+        for (nrows, ncols) in [(1, 1), (101, 2), (10_000, 3), (12, 4), (47, 8), (95, 9), (200, 17)]
+        {
             let x: Vec<_> = (0..nrows * ncols)
                 .map(|i| {
                     let col = i / nrows;
