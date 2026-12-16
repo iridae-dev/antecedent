@@ -55,8 +55,11 @@ def test_a_coordinate_an_operation_passed_on_has_its_digest_alone():
     assert obligation.to_dict()["coordinate"] == {"digest": DIGEST, "components": None}
 
 
-@pytest.mark.parametrize("scope", ["program", "factor", "atom", "horizon"])
+@pytest.mark.parametrize(
+    "scope", ["program", "factor", "atom", "horizon", "horizon:0", "horizon:37"]
+)
 def test_other_scopes_carry_no_coordinate(scope):
     obligation = EvidenceObligation._from_native(native(scope, None))
     assert obligation.scope == scope and obligation.coordinate is None
+    assert obligation.to_dict()["scope"] == scope
     assert obligation.to_dict()["coordinate"] is None

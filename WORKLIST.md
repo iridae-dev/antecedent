@@ -496,7 +496,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 84 | 16 | 0 | 42 | 8 | 11 | 12 | 115 | 4 | 3 |
+| Items | 83 | 16 | 0 | 42 | 8 | 11 | 12 | 116 | 4 | 3 |
 
 Items: 265 in total. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18.
 
@@ -2551,13 +2551,14 @@ Status: `[x]` · Depends on: none · Blocks: none
 - Progress: `joint_law_propagation.CoverageRecord` is passed to `check_composed_interval`. With no record, the shipped registry still decides.
 
 ### Y-7 Obligation scope text in Python
-Status: `[ ]` · Depends on: W-19 · Blocks: none
+Status: `[x]` · Depends on: W-19 · Blocks: none
 - What: the obligation scope text writes `horizon:N` where the prior release wrote `horizon`; no producer builds a horizon-scoped obligation, so no identity moves today. Python tests assert the text.
 - Why: text parity.
 - Extends: `python/tests/test_obligation_scope.py`.
 - Where: as listed.
 - Done when: the Python reads and writes both spellings.
 - Notes: see W-19.
+- Progress: All eight obligation scope tests passed. Native input and dictionary output preserve horizon, horizon:0 and horizon:37 without introducing a bound coordinate.
 
 ### Y-8 Python reads and passes a declared law
 Status: `[x]` · Depends on: C-7, C-9 · Blocks: Y-11, Y-12, Y-14
