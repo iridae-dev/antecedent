@@ -1218,11 +1218,21 @@ pub fn evaluate_batch_topo(
         debug_assert_eq!(gather.child, node);
         ws.prepare(n_rows, gather.n_parents().max(1));
         gather.gather(values.values, n_rows, &mut ws.parents);
-        let parent_owned = ws.parents[..gather.n_parents().saturating_mul(n_rows)].to_vec();
-        let parents = ParentBatch { n_rows, n_parents: gather.n_parents(), values: &parent_owned };
         let noise_slice = noise.column(node.as_usize())?;
         let out = values.column_mut(node.as_usize())?;
-        evaluate_column(&slots[node.as_usize()], parents, noise_slice, out, ws)?;
+        let slot = &slots[node.as_usize()];
+        let n_parents = gather.n_parents();
+        let gathered = &ws.parents[..n_parents.saturating_mul(n_rows)];
+        if matches!(slot, MechanismSlot::Dynamic { .. }) {
+            // Dynamic mechanisms may use the entire caller workspace as scratch.
+            let owned = gathered.to_vec();
+            let parents = ParentBatch { n_rows, n_parents, values: &owned };
+            evaluate_column(slot, parents, noise_slice, out, ws)?;
+        } else {
+            // Built-in column evaluators need no scratch and can borrow the gather.
+            let parents = ParentBatch { n_rows, n_parents, values: gathered };
+            evaluate_column(slot, parents, noise_slice, out, &mut MechanismWorkspace::default())?;
+        }
     }
     Ok(())
 }

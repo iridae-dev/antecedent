@@ -27,6 +27,7 @@ mod compile {
     include!("plan.rs");
     pub enum MechanismSlot {
         Vacant,
+        Dynamic {},
         Pending {},
         Constant { value: f64 },
         LinearGaussian { intercept: f64, coeffs: Arc<[f64]>, sigma: f64 },

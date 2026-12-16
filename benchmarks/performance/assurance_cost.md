@@ -50,3 +50,7 @@ Each row reports median batch wall microseconds from seven alternating pairs on 
 | topo-1x1 | 6669 | 3920 | 1.70× |
 | topo-1x4 | 6731 | 4896 | 1.37× |
 | topo-1x9 | 11839 | 8229 | 1.44× |
+| **10. borrow gathered parents for built-in topological evaluation** | | | |
+| topo-1x1 | 4196 | 2558 | 1.64× |
+| topo-1x4 | 4928 | 3484 | 1.41× |
+| topo-1x9 | 9217 | 8704 | 1.06× |

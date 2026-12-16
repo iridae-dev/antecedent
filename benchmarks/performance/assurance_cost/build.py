@@ -71,7 +71,7 @@ with tempfile.TemporaryDirectory() as d:
 
         body = (
             section("pub fn evaluate_column(", "        MechanismSlot::LinearBasis")
-            + "}}\n"
+            + "MechanismSlot::Dynamic{..} => unreachable!(),}}\n"
         )
         body += section(
             "pub(crate) fn evaluate_linear_with_noise", "/// Gaussian log-density"
