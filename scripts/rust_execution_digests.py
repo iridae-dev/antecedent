@@ -70,6 +70,27 @@ def check_problems(root: Path = ROOT) -> list[str]:
     return problems
 
 
+def _visit_overlapping_readers(root: Path) -> None:
+    """Visit independent reader checks even if another classifier wins dispatch."""
+    from gate_compiled_path import Snapshots
+    from rust_execution_audit import _method_body
+    from rust_execution_shared_readers import _BY_SIGNATURE, classify_shared_reader
+    from rust_execution_sources import RustExecutionSources
+    from rust_execution_typed_transport import _FACADE, classify_typed_transport
+
+    index = RustExecutionSources.from_checkout(root)
+    for fn in Snapshots(root).fns:
+        definitions = index.resolve(fn.audit_key)
+        if len(definitions) != 1:
+            continue
+        definition = definitions[0]
+        if definition.source != _FACADE and fn.audit_key not in _BY_SIGNATURE:
+            continue
+        body = _method_body(definition.text(root), fn.name)
+        classify_shared_reader(root, fn, definition, body)
+        classify_typed_transport(root, fn, definition, body)
+
+
 def write_table(audits: list[str], root: Path = ROOT) -> int:
     from gate_compiled_path import compiled_path_problems
 
@@ -83,6 +104,8 @@ def write_table(audits: list[str], root: Path = ROOT) -> int:
     _rust_digest.adopting(prefixes)
     try:
         compiled_path_problems(root)
+        if {"shared_readers", "typed_transport"} & known & (set(audits) or known):
+            _visit_overlapping_readers(root)
         adopted = _rust_digest.adopted()
         visited = _rust_digest.visited()
     finally:

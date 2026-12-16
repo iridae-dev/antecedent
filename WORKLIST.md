@@ -2177,6 +2177,7 @@ Status: `[b]` · Depends on: none · Blocks: none
 - Done when: done at the recorded state; rerun after each change.
 - Notes: none.
 - Progress: Regenerated surface descriptors and their standing from compiler discovery. The generation check, facade surface, API pages, test registry, engineering filter, formatting and compiled-path gate passed. No verification or measurement was earned.
+- Progress: Regenerated compiler source locations. Digest generation now visits overlapping reader and transport checks on uniquely resolved compiler definitions. All nine generator tests passed, including absent and ambiguous definitions. Digest adoption is separate.
 
 ### W-5 Five provenance records re-pointed and owed a rebind
 Status: `[ ]` · Depends on: none · Blocks: AL-3

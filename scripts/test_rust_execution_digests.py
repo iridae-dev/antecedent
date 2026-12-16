@@ -5,7 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import _paths  # noqa: F401
 import _rust_digest
@@ -17,6 +17,27 @@ ROOT = Path(__file__).resolve().parents[1]
 class PinnedDigestTests(unittest.TestCase):
     def test_table_matches_the_pins_the_audits_name(self):
         self.assertEqual(rust_execution_digests.check_problems(ROOT), [])
+
+    def test_overlapping_readers_visit_only_a_unique_compiler_definition(self):
+        import rust_execution_typed_transport as transport
+
+        fn = Mock(audit_key="reader")
+        fn.name = "reader"
+        definition = Mock(source=transport._FACADE)
+        definition.text.return_value = "pub fn reader() { checked() }"
+        with (
+            patch("gate_compiled_path.Snapshots") as snapshots,
+            patch("rust_execution_sources.RustExecutionSources.from_checkout") as index,
+            patch("rust_execution_shared_readers.classify_shared_reader") as shared,
+            patch("rust_execution_typed_transport.classify_typed_transport") as typed,
+        ):
+            snapshots.return_value.fns = [fn, fn, fn]
+            index.return_value.resolve.side_effect = [[], [definition, definition], [definition]]
+            rust_execution_digests._visit_overlapping_readers(ROOT)
+            definition.text.assert_called_once_with(ROOT)
+            shared.assert_called_once()
+            typed.assert_called_once_with(*shared.call_args.args)
+            self.assertIn("checked()", shared.call_args.args[-1])
 
     def test_pin_compares_as_its_digest(self):
         pinned = _rust_digest.Pin("audit.name", _rust_digest.sha_hex("x"))
