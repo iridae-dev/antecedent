@@ -178,6 +178,11 @@ def test_scalar_effect_evaluates_only_its_original_contrast_coordinate() -> None
     assert decided.actions[0].expected_utility == pytest.approx(slope, abs=1e-9)
     assert decided.actions[1].expected_utility == pytest.approx(0.0, abs=1e-12)
     assert decided.original_execution is scalar._raw
+    plan = contract.prepare(scalar)
+    for _ in range(2):
+        replayed = require_success(plan.run())
+        assert replayed.original_execution is scalar._raw
+        assert replayed._body == decided._body
     assert decided.original_execution.estimate.se_analytic == scalar.estimate.se_analytic
     assert decided.evpi is None
     with pytest.raises(CausalUnsupportedError):
@@ -772,3 +777,24 @@ def test_external_provider_attested_coordinates_are_checked() -> None:
         require_success(
             dr.rank_designs([replace(candidate, provider=bad)], decision=declared, signal=_signal())
         )
+
+
+def test_prepared_response_decision_retains_evidence_and_mean_only_restrictions():
+    import json
+
+    response = _curve_result()
+    contract = _mean_contract(response)
+    options = dict(outcome_units="mmHg", dose_units="mg")
+    fresh = require_success(contract.evaluate(response, **options))
+    plan = contract.prepare_evaluation(response, **options)
+    for _ in range(2):
+        actual = require_success(plan.run())
+        assert json.dumps(actual._body, sort_keys=True, allow_nan=False) == json.dumps(
+            fresh._body, sort_keys=True, allow_nan=False
+        )
+        assert len(actual.source_evidence) == len(fresh.source_evidence) == 1
+        for left, right in zip(actual.source_evidence, fresh.source_evidence, strict=True):
+            assert bytes(left.export()) == bytes(right.export())
+            assert left.diagnostics == right.diagnostics
+        with pytest.raises(CausalUnsupportedError):
+            bytes(actual.export())

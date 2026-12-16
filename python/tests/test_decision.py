@@ -372,3 +372,33 @@ def test_decision_names_the_stages_and_identities_behind_it():
         decision.replay(bytes(result.export()), contract=_contract(), source=_source())
     )
     assert replayed.lineage == links
+
+
+def test_prepare_joint_decision_repeats_scoring_and_preserves_export():
+    from antecedent import Execution, ResourceLimits
+    from antecedent.errors import CausalCancelledError, CausalResourceError
+    from antecedent.state import CancellationToken
+
+    contract, law = _contract(), _source()
+    fresh = require_success(contract.evaluate(law))
+    plan = contract.prepare(law)
+    token = CancellationToken()
+    token.cancel()
+    with pytest.raises(CausalCancelledError, match="before the decision was evaluated"):
+        require_success(plan.run(execution=Execution(cancel=token)))
+    with pytest.raises(CausalResourceError):
+        require_success(plan.run(execution=Execution(limits=ResourceLimits(memory_bytes=1))))
+    first = require_success(plan.run())
+    second = require_success(plan.run())
+    assert first is not second
+    for result in (first, second):
+        assert bytes(result.export()) == bytes(fresh.export())
+        assert json.dumps(result._body, sort_keys=True, allow_nan=False) == json.dumps(
+            fresh._body, sort_keys=True, allow_nan=False
+        )
+
+
+def test_prepare_joint_decision_refuses_unused_design_controls():
+    with pytest.raises(CausalValueError) as refused:
+        _contract().prepare(_source(), draws=200)
+    assert refused.value.reason_code == "option_not_applicable"

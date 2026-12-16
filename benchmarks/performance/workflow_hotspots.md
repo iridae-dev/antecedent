@@ -1082,3 +1082,27 @@ Fresh two-graph and interval timings rose 0.5% and 1.3% respectively.
 280 focused tests passed with one measurement-only case deselected by
 the standard configuration. Replay retained the external receipts after
 the caller cleared its original input collections and support mapping.
+
+### Ordinary decisions on supplied evidence
+
+Run `workflow_hotspots/python_contract_sources.py` with python/tests and
+the optimized binding on PYTHONPATH. Median µs for 9 preparations and
+31 alternating pairs. Previous fresh timings came from 883dac7564 in a
+separate process. The focused optimized builds used cached dependencies.
+
+| Supplied source | Previous fresh | Prepare | Fresh | Retained | Fresh / retained |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 4 joint draws | 128.2 | 63.5 | 128.4 | 73.8 | 1.74× |
+| 4,000 joint draws | 383.1 | 122.4 | 385.3 | 265.8 | 1.45× |
+| Response curve | 1527.2 | 1414.5 | 1539.1 | 169.1 | 9.10× |
+| Scalar effect | 207.5 | 133.6 | 225.5 | 121.7 | 1.85× |
+| Two structures | 202.7 | 73.1 | 198.5 | 141.6 | 1.40× |
+
+All five previous signatures matched. The checks include full decision
+bodies, exported artifacts where available, and source evidence bytes for
+mean decisions. Source projection for the curve is paid at preparation.
+Scoring and validation of the original evidence repeat. Fresh scalar
+effects took 8.7% longer, and the other fresh increases were below 1%.
+338 focused Python tests passed with one measurement-only case deselected.
+The tests include changed cohort means, extrapolation acceptance, cancelled
+and memory-limited runs, retry, and the original source execution identity.

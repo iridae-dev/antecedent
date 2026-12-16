@@ -129,6 +129,9 @@ def test_producer_to_cohort_to_affine_contract_matches_the_hand_calculation(mode
         Outcome(value=source.mean_source),
     ):
         evaluated = require_success(contract.evaluate(declared_source))
+        plan = contract.prepare(declared_source)
+        for _ in range(2):
+            assert require_success(plan.run())._body == evaluated._body
         by_id = {a.id: a for a in evaluated.actions}
         assert by_id["treat"].expected_utility == pytest.approx(5.0 * expected_mean - 2.0, abs=1e-8)
         assert by_id["wait"].expected_utility == pytest.approx(0.0, abs=1e-12)
@@ -148,6 +151,8 @@ def test_producer_to_cohort_to_affine_contract_matches_the_hand_calculation(mode
     )
     with pytest.raises(CausalValueError):
         require_success(contract.evaluate(tampered))
+    with pytest.raises(CausalValueError):
+        contract.prepare(tampered)
 
 
 def test_probability_quantile_nonlinear_and_joint_law_requests_are_refused(model) -> None:
@@ -412,7 +417,12 @@ def test_a_declared_shift_is_extrapolative_and_must_be_accepted(model) -> None:
     with pytest.raises(cd.CohortDecisionRefusal) as unaccepted:
         require_success(contract.evaluate(source))
     assert unaccepted.value.detail == reason_details.cohort_decision.EXTRAPOLATIVE_NOT_ACCEPTED
+    with pytest.raises(cd.CohortDecisionRefusal) as refused:
+        contract.prepare(source)
+    assert refused.value.detail == unaccepted.value.detail
     accepted = require_success(contract.evaluate(source.accept_extrapolative()))
+    plan = contract.prepare(source.accept_extrapolative())
+    assert require_success(plan.run())._body == accepted._body
     assert accepted.selected == ("treat",)
     # The shifted cohort must still lie inside the fitted support.
     with pytest.raises(cd.CohortDecisionRefusal) as beyond:

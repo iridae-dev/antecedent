@@ -5225,7 +5225,7 @@ reason = "Deprecated direct facade path, kept for Rust callers until its removal
 rust = "antecedent::analysis::claim_decision_programs::compile_contract_decision"
 kind = "fn"
 status = "bound"
-python = "native:python/src/decision_api.rs"
+python = "antecedent.decision.Contract.prepare_evaluation"
 
 [[entry]]
 rust = "antecedent::analysis::claim_decision_programs::compile_declared_law_decision"

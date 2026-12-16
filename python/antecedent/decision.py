@@ -65,7 +65,7 @@ from typing import TYPE_CHECKING, Any, Literal, get_args
 
 from antecedent import _reason_details
 
-from . import _retained
+from . import _native, _retained
 from ._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
@@ -125,7 +125,14 @@ from .errors import (
 )
 from .external import BoundExternalClaim, LineageLink
 from .joint_distribution import JointDistributionArtifact, ScientificQuantity
-from .outcomes import Answer, outcome_operation, require_success
+from .outcomes import (
+    Answer,
+    Outcome,
+    as_outcome,
+    outcome_from_error,
+    outcome_operation,
+    require_success,
+)
 from .results.sources import MeanSource
 
 if TYPE_CHECKING:
@@ -1040,17 +1047,8 @@ class Contract:
         binding: Mapping[str, Any],
         execution: Any,
     ) -> Decision | RobustDecision:
-        from ._decision_sources import resolve_source
-
-        contract = self._ordinary()
+        contract, source = self._resolve_ordinary(source, binding, execution)
         declared = None if contract is self else self
-        source = resolve_source(
-            source,
-            quantities=tuple(q for action in self.actions for q in action.quantities),
-            decision_source=lambda claim: claim.as_decision_source(contract),
-            execution=execution,
-            **binding,
-        )
         _refuse_if_cancelled(execution, "before the decision was evaluated")
         if isinstance(source, Structures):
             from .decision_robust import AdmissibilityRules, AdmissibleContract, robust
@@ -1064,45 +1062,26 @@ class Contract:
             )
             decision._declared = self
             return decision
+        self._check_ordinary_source(source, admissibility)
+        wire = json.dumps(contract._wire())
+        if isinstance(source, (BoundExternalClaim, MeanSource)):
+            result, refusal = _evaluate_means(wire, *_mean_arguments(source))
+        else:
+            result, refusal = _evaluate(wire, source._native)
+        raise_refusal(refusal, DecisionRefusal)
+        assert result is not None
+        return Decision(contract, source, json.loads(result), declared=declared)
+
+    @staticmethod
+    def _check_ordinary_source(source: Any, admissibility: AdmissibilityRules | None) -> None:
         if admissibility is not None:
             raise _not_applicable(
                 "admissibility= applies to a decision across Structures; pass "
                 "decision.Structures(...) as the source"
             )
-        wire = json.dumps(contract._wire())
-        if isinstance(source, BoundExternalClaim):
-            identity = source.identity_fields
-            result, refusal = _evaluate_means(
-                wire,
-                json.dumps([q._wire() for q in source.quantities]),
-                [float(v) for v in source.values],
-                str(identity["provider_id"]),
-                str(identity["snapshot_id"]),
-                str(identity["causal_contract_id"]),
-            )
-            raise_refusal(refusal, DecisionRefusal)
-            assert result is not None
-            return Decision(contract, source, json.loads(result), declared=declared)
-        if isinstance(source, MeanSource):
-            original = source._validated_original()
-            effect = None
-            if source._original_effect is not None:
-                _, value, units, population = source._original_effect
-                effect = (original, value, units, population)
-            result, refusal = _evaluate_means(
-                wire,
-                json.dumps([q._wire() for q in source.coordinates]),
-                list(source.means),
-                source.provider_id,
-                source.snapshot_id,
-                source.causal_contract_id,
-                effect,
-                getattr(source._original_native, "_native", None),
-            )
-            raise_refusal(refusal, DecisionRefusal)
-            assert result is not None
-            return Decision(contract, source, json.loads(result), declared=declared)
-        if not isinstance(source, JointDistributionArtifact):
+        if not isinstance(
+            source, (JointDistributionArtifact, BoundExternalClaim, MeanSource, Structures)
+        ):
             hint = (
                 "; a NativeClaim is not a source itself: pass "
                 "claim.as_decision_source(contract).source"
@@ -1114,10 +1093,65 @@ class Contract:
                 "BoundExternalClaim or MeanSource (means), or a supported response/effect analysis "
                 f"result (antecedent.analyze(...)), not {type(source).__name__}{hint}"
             )
-        result, refusal = _evaluate(wire, source._native)
+
+    def _resolve_ordinary(
+        self, source: Any, binding: Mapping[str, Any], execution: Any
+    ) -> tuple[Contract, Any]:
+        from ._decision_sources import resolve_source
+
+        contract = self._ordinary()
+        source = resolve_source(
+            source,
+            quantities=tuple(q for action in self.actions for q in action.quantities),
+            decision_source=lambda claim: claim.as_decision_source(contract),
+            execution=execution,
+            **binding,
+        )
+        return contract, source
+
+    def prepare_evaluation(
+        self,
+        source: Any,
+        *,
+        admissibility: AdmissibilityRules | None = None,
+        program: ProgramBinding | None = None,
+        outcome_units: str | None = None,
+        dose_units: str | None = None,
+        population: str = "target",
+        execution: Any = None,
+    ) -> PreparedEvaluation:
+        """Bind supplied evidence to an ordinary contract before scoring actions."""
+        if self._engine() == "tradeoff":
+            raise _not_applicable("prepare_evaluation requires an ordinary decision contract")
+        binding = dict(
+            program=program,
+            outcome_units=outcome_units,
+            dose_units=dose_units,
+            population=population,
+        )
+        contract, source = self._resolve_ordinary(source, binding, execution)
+        _refuse_if_cancelled(execution, "before the decision was evaluated")
+        if isinstance(source, Structures):
+            from . import decision_robust as dr
+
+            structural = dr.prepare(
+                dr.robust,
+                dr.AdmissibleContract(contract, admissibility or dr.AdmissibilityRules()),
+                source.claims,
+                kind=source.kind,
+            )
+            return PreparedEvaluation(contract, source, self, execution, None, structural)
+        self._check_ordinary_source(source, admissibility)
+        wire = json.dumps(contract._wire())
+        if isinstance(source, JointDistributionArtifact):
+            native, refusal = _native.prepare_decision_law(wire, source._native)
+        else:
+            native, refusal = _native.prepare_decision_means(wire, *_mean_arguments(source))
         raise_refusal(refusal, DecisionRefusal)
-        assert result is not None
-        return Decision(contract, source, json.loads(result), declared=declared)
+        assert native is not None
+        return PreparedEvaluation(
+            contract, source, None if contract is self else self, execution, native, None
+        )
 
     def prepare(
         self,
@@ -1129,12 +1163,32 @@ class Contract:
         refits: int | None = None,
         sampling: str | None = None,
         execution: Any = None,
-    ) -> CompiledDecision:
-        """Bind a prepared study or design before fitting and return a reusable plan.
+    ) -> CompiledDecision | PreparedEvaluation:
+        """Bind a study, design or supplied evidence before fitting or scoring.
+
+        For supplied evidence with explicit quantity bindings or admissibility
+        rules use ``prepare_evaluation``.
 
         Raise the original refusal if binding fails. Use compile to inspect the
         outcome directly. Each plan.run() executes the checked plans afresh.
         """
+        from ._preference_design import is_compiled_design
+        from .prepared import PreparedAnalysis
+
+        source = require_success(source)
+        studies = isinstance(source, (list, tuple)) and (
+            not source or isinstance(require_success(source[0]), PreparedAnalysis)
+        )
+        if (
+            not studies
+            and not isinstance(source, PreparedAnalysis)
+            and not is_compiled_design(source)
+        ):
+            if any(value is not None for value in (draws, seed, shared, refits, sampling)):
+                raise _not_applicable(
+                    "study and design sampling options do not apply to supplied evidence"
+                )
+            return self.prepare_evaluation(source, execution=execution)
         return require_success(
             self.compile(
                 source,
@@ -1290,6 +1344,72 @@ class Contract:
             ),
             structural_policy=wire["structural_policy"],
         )
+
+
+def _mean_arguments(source: BoundExternalClaim | MeanSource) -> tuple[Any, ...]:
+    if isinstance(source, BoundExternalClaim):
+        identity = source.identity_fields
+        return (
+            json.dumps([q._wire() for q in source.quantities]),
+            [float(v) for v in source.values],
+            str(identity["provider_id"]),
+            str(identity["snapshot_id"]),
+            str(identity["causal_contract_id"]),
+        )
+    if isinstance(source, MeanSource):
+        original = source._validated_original()
+        effect = None
+        if source._original_effect is not None:
+            _, value, units, population = source._original_effect
+            effect = (original, value, units, population)
+        return (
+            json.dumps([q._wire() for q in source.coordinates]),
+            list(source.means),
+            source.provider_id,
+            source.snapshot_id,
+            source.causal_contract_id,
+            effect,
+            getattr(source._original_native, "_native", None),
+        )
+    raise CausalTypeError("expected an external claim or a mean source")
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedEvaluation:
+    """A supplied law, means or structural claims bound to an ordinary decision."""
+
+    _contract: Contract
+    _source: Any
+    _declared: Contract | None
+    _execution: Any
+    _program: _native.PreparedContractDecision | None
+    _structural: Any
+
+    def run(self, *, execution: Any = None) -> Outcome[Decision | RobustDecision]:
+        """Recheck producer evidence and score the actions under the current policy."""
+        policy = self._execution if execution is None else execution
+        try:
+            _refuse_if_cancelled(policy, "before the decision was evaluated")
+            if self._structural is not None:
+                robust = require_success(self._structural.run(execution=policy))
+                robust._declared = self._declared
+                return as_outcome(robust)
+            if isinstance(self._source, MeanSource):
+                self._source._validated_original()
+            assert self._program is not None
+            if policy is None:
+                result, refusal = self._program.run()
+            else:
+                from .execution import resolve_execution
+
+                result, refusal = resolve_execution(policy)._call(self._program.run)
+            raise_refusal(refusal, DecisionRefusal)
+            assert result is not None
+            return as_outcome(
+                Decision(self._contract, self._source, json.loads(result), declared=self._declared)
+            )
+        except Exception as error:
+            return outcome_from_error(error, operation="evaluate")
 
 
 class Decision(DecisionResult):
@@ -1773,6 +1893,7 @@ __all__ = [
     "Attribute",
     "ClassSampling",
     "CompiledDecision",
+    "PreparedEvaluation",
     "CompiledQuantity",
     "CompiledReceipt",
     "Constraint",

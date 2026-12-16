@@ -152,8 +152,18 @@ requires the same evidence. The separate study-bound carrier path remains
 under the structural policy, and checks support. Robust decisions reseal the
 receipt-bearing artifact. External inputs keep their original trust level.
 
-Ordinary law and mean sources passed directly to `Contract.evaluate`,
-trade-offs and interval construction require separate lifecycle checks.
+For ordinary decisions on supplied evidence, use `contract.prepare(source)`.
+`contract.prepare_evaluation(source, ...)` also accepts explicit quantity
+bindings and structural admissibility rules. The retained program uses
+Rust's `compile_contract_decision` on a joint law or means. Structures
+use the supplied-claim compiler above. Each run checks cancellation and
+revalidates linked means against their original producers before scoring.
+For an accepted cohort the source still has to replay. Projection from
+a response or effect preserves its original execution and target units.
+Mean-only results still cannot export joint decisions. The supplied source
+is fixed at preparation. Bind again for new data or changed declarations.
+
+Trade-offs and interval construction require separate lifecycle checks.
 
 ### Graph imputation with declared support
 

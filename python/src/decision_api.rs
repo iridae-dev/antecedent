@@ -6,9 +6,9 @@
 
 use crate::bridge::{check_declared_size, external_refusal_json, serialization};
 use antecedent::analysis::claim_decision_programs::{
-    CompiledIdentifiedSetDecision, CompiledSuppliedClaimDecision, ContractSource, IdentifiedAction,
-    IdentifiedSetCarrier, SuppliedClaimSet, TerminalError, compile_contract_decision,
-    compile_identified_set_decision, compile_supplied_claim_decision,
+    CompiledContractDecision, CompiledIdentifiedSetDecision, CompiledSuppliedClaimDecision,
+    ContractSource, IdentifiedAction, IdentifiedSetCarrier, SuppliedClaimSet, TerminalError,
+    compile_contract_decision, compile_identified_set_decision, compile_supplied_claim_decision,
 };
 use antecedent::analysis::inverse_query::MeanSource;
 use antecedent::analysis::preference_decision::DecisionOutcome;
@@ -151,21 +151,60 @@ fn evaluate_decision(
     })
 }
 
-/// Evaluate a contract on a mean-only source (one mean per coordinate, such as an
-/// external response grid); returns the result JSON or a refusal. The result's
-/// `lineage` is empty: the caller supplies the derivation of the means.
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedContractDecision {
+    program: CompiledContractDecision,
+    declaration_len: usize,
+    coordinates_len: Option<usize>,
+    original_effect: Option<(Py<crate::AteAnalysisResult>, f64, String, String)>,
+    original_response: Option<Py<crate::program_claims_api::PyNativeResponseClaim>>,
+}
+
+#[pyfunction]
+fn prepare_decision_law(
+    contract_json: &str,
+    source: &PyJointDistributionArtifact,
+) -> PyResult<(Option<PreparedContractDecision>, Option<String>)> {
+    crate::catch_ffi(|| {
+        check_size(contract_json)?;
+        let contract = match contract_from_json_refusal_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
+            Ok(contract) => contract,
+            Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
+        };
+        let program = compile_contract_decision(
+            contract,
+            ContractSource::Law(source.inner().clone()),
+            &decision_context(),
+        )
+        .map_err(crate::py_err)?;
+        Ok((
+            Some(PreparedContractDecision {
+                program,
+                declaration_len: contract_json.len(),
+                coordinates_len: None,
+                original_effect: None,
+                original_response: None,
+            }),
+            None,
+        ))
+    })
+}
+
 #[pyfunction]
 #[pyo3(signature = (contract_json, coordinates_json, means, provider_id, snapshot_id, causal_contract_id, original_effect=None, original_response=None))]
-fn evaluate_decision_means(
+fn prepare_decision_means(
     contract_json: &str,
     coordinates_json: &str,
     means: Vec<f64>,
     provider_id: &str,
     snapshot_id: &str,
     causal_contract_id: &str,
-    original_effect: Option<(PyRef<'_, crate::AteAnalysisResult>, f64, String, String)>,
-    original_response: Option<PyRef<'_, crate::program_claims_api::PyNativeResponseClaim>>,
-) -> PyResult<(Option<String>, Option<String>)> {
+    original_effect: Option<(Py<crate::AteAnalysisResult>, f64, String, String)>,
+    original_response: Option<Py<crate::program_claims_api::PyNativeResponseClaim>>,
+) -> PyResult<(Option<PreparedContractDecision>, Option<String>)> {
     crate::catch_ffi(|| {
         check_size(contract_json)?;
         check_size(coordinates_json)?;
@@ -193,67 +232,138 @@ fn evaluate_decision_means(
             rng_id: "none:mean_grid".to_owned(),
             estimate: MeanEstimate::Frequentist,
         };
-        let evidence = if let Some((result, value, units, population)) = &original_effect {
-            use antecedent::analysis::decision_result::DecisionProjectionError;
-
-            let projected = match result.project_effect(units, population, *value) {
-                Ok(projected) => projected,
-                Err(DecisionProjectionError::Refusal(refusal)) => {
-                    return Ok((None, Some(external_refusal_json(&refusal))));
-                }
-                Err(DecisionProjectionError::Declaration(message)) => {
-                    return Err(crate::value_err(message));
-                }
-                Err(DecisionProjectionError::Compiler(error)) => {
-                    return Err(crate::py_err(error));
-                }
-            };
-            if projected.source != source {
-                return Err(crate::value_err("mean source differs from its retained effect"));
-            }
-            Some(result.performance.method_provenance.clone())
-        } else if let Some(response) = original_response {
-            use antecedent::analysis::native_claims::NativeDecisionSource;
-            use antecedent::design::decision_contract::{SourceRepresentation, SourceRequirement};
-
-            let requirement = SourceRequirement {
-                any_of: vec![SourceRepresentation::Mean],
-                sampled_needs_error_receipt: false,
-            };
-            let input = match response
-                .claim
-                .decision_source_in(&requirement, &crate::execution_api::context(0))
-            {
-                Ok(input) => input,
-                Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
-            };
-            let NativeDecisionSource::Mean(expected) = input.source else {
-                return Err(crate::value_err("native response supplied no mean"));
-            };
-            if expected.coordinates != source.coordinates
-                || expected.means != source.means
-                || expected.provider_id != source.provider_id
-                || expected.snapshot_id != source.snapshot_id
-                || expected.causal_contract_id != source.causal_contract_id
-            {
-                return Err(crate::value_err("mean source differs from its retained response"));
-            }
-            Some(response.authority.result.method_records())
-        } else {
-            None
-        };
-        match evaluate_compiled_contract(
-            contract,
-            ContractSource::Means(source.clone()),
-            evidence.as_ref(),
-        )? {
-            Ok(result) => {
-                let json = mean_result_to_json(&result, &source).map_err(serialization)?;
-                Ok((Some(with_outcome(&json, &result)?), None))
-            }
-            Err(error) => Ok((None, Some(eval_refusal(&error)))),
-        }
+        let program =
+            compile_contract_decision(contract, ContractSource::Means(source), &decision_context())
+                .map_err(crate::py_err)?;
+        Ok((
+            Some(PreparedContractDecision {
+                program,
+                declaration_len: contract_json.len(),
+                coordinates_len: Some(coordinates_json.len()),
+                original_effect,
+                original_response,
+            }),
+            None,
+        ))
     })
+}
+
+#[pymethods]
+impl PreparedContractDecision {
+    fn run(&self, py: Python<'_>) -> PyResult<DecisionPayload> {
+        crate::catch_ffi(|| {
+            check_decision_len(self.declaration_len)?;
+            if let Some(size) = self.coordinates_len {
+                check_decision_len(size)?;
+            }
+            let source = match self.program.source() {
+                ContractSource::Law(law) => {
+                    let result = match self.program.execute(&decision_context()) {
+                        Ok(result) => result,
+                        Err(TerminalError::Kernel(error)) => {
+                            return Ok((None, Some(eval_refusal(&error))));
+                        }
+                        Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
+                    };
+                    let json = result_to_json(&result, law).map_err(serialization)?;
+                    return Ok((Some(with_outcome(&json, &result)?), None));
+                }
+                ContractSource::Means(source) => source,
+            };
+            let evidence = if let Some((result, value, units, population)) = &self.original_effect {
+                use antecedent::analysis::decision_result::DecisionProjectionError;
+
+                let result = result.try_borrow(py)?;
+                let projected = match result.project_effect(units, population, *value) {
+                    Ok(projected) => projected,
+                    Err(DecisionProjectionError::Refusal(refusal)) => {
+                        return Ok((None, Some(external_refusal_json(&refusal))));
+                    }
+                    Err(DecisionProjectionError::Declaration(message)) => {
+                        return Err(crate::value_err(message));
+                    }
+                    Err(DecisionProjectionError::Compiler(error)) => {
+                        return Err(crate::py_err(error));
+                    }
+                };
+                if &projected.source != source {
+                    return Err(crate::value_err("mean source differs from its retained effect"));
+                }
+                Some(result.performance.method_provenance.clone())
+            } else if let Some(response) = &self.original_response {
+                let response = response.try_borrow(py)?;
+                use antecedent::analysis::native_claims::NativeDecisionSource;
+                use antecedent::design::decision_contract::{
+                    SourceRepresentation, SourceRequirement,
+                };
+
+                let requirement = SourceRequirement {
+                    any_of: vec![SourceRepresentation::Mean],
+                    sampled_needs_error_receipt: false,
+                };
+                let input = match response
+                    .claim
+                    .decision_source_in(&requirement, &crate::execution_api::context(0))
+                {
+                    Ok(input) => input,
+                    Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
+                };
+                let NativeDecisionSource::Mean(expected) = input.source else {
+                    return Err(crate::value_err("native response supplied no mean"));
+                };
+                if expected.coordinates != source.coordinates
+                    || expected.means != source.means
+                    || expected.provider_id != source.provider_id
+                    || expected.snapshot_id != source.snapshot_id
+                    || expected.causal_contract_id != source.causal_contract_id
+                {
+                    return Err(crate::value_err("mean source differs from its retained response"));
+                }
+                Some(response.authority.result.method_records())
+            } else {
+                None
+            };
+            match self.program.execute_with_evidence(&decision_context(), evidence.as_ref()) {
+                Ok(result) => {
+                    let json = mean_result_to_json(&result, source).map_err(serialization)?;
+                    Ok((Some(with_outcome(&json, &result)?), None))
+                }
+                Err(TerminalError::Kernel(error)) => Ok((None, Some(eval_refusal(&error)))),
+                Err(TerminalError::Refused(error)) => Err(crate::py_err(error)),
+            }
+        })
+    }
+}
+
+/// Evaluate a contract on a mean-only source (one mean per coordinate, such as an
+/// external response grid); returns the result JSON or a refusal. The result's
+/// `lineage` is empty: the caller supplies the derivation of the means.
+#[pyfunction]
+#[pyo3(signature = (contract_json, coordinates_json, means, provider_id, snapshot_id, causal_contract_id, original_effect=None, original_response=None))]
+fn evaluate_decision_means(
+    py: Python<'_>,
+    contract_json: &str,
+    coordinates_json: &str,
+    means: Vec<f64>,
+    provider_id: &str,
+    snapshot_id: &str,
+    causal_contract_id: &str,
+    original_effect: Option<(Py<crate::AteAnalysisResult>, f64, String, String)>,
+    original_response: Option<Py<crate::program_claims_api::PyNativeResponseClaim>>,
+) -> PyResult<(Option<String>, Option<String>)> {
+    match prepare_decision_means(
+        contract_json,
+        coordinates_json,
+        means,
+        provider_id,
+        snapshot_id,
+        causal_contract_id,
+        original_effect,
+        original_response,
+    )? {
+        (Some(program), _) => program.run(py),
+        (None, refusal) => Ok((None, refusal)),
+    }
 }
 
 /// Export a contract artifact.
@@ -1062,6 +1172,9 @@ fn identified_utility_interval(
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     compiled_scenarios::register(m)?;
+    m.add_class::<PreparedContractDecision>()?;
+    m.add_function(wrap_pyfunction!(prepare_decision_law, m)?)?;
+    m.add_function(wrap_pyfunction!(prepare_decision_means, m)?)?;
     m.add_class::<PreparedClaims>()?;
     m.add_class::<PreparedIdentifiedSets>()?;
     m.add_function(wrap_pyfunction!(prepare_claim_decision, m)?)?;

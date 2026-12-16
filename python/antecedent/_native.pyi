@@ -8749,6 +8749,22 @@ def estimate_with_rank_drop_json(
     threads: int | None = None,
 ) -> str: ...
 def decision_contract_normalize(contract_json: str) -> tuple[str | None, str | None]: ...
+class PreparedContractDecision:
+    def run(self) -> tuple[str | None, str | None]: ...
+
+def prepare_decision_law(
+    contract_json: str, source: JointDistributionArtifact
+) -> tuple[PreparedContractDecision | None, str | None]: ...
+def prepare_decision_means(
+    contract_json: str,
+    coordinates_json: str,
+    means: list[float],
+    provider_id: str,
+    snapshot_id: str,
+    causal_contract_id: str,
+    original_effect: tuple[AteAnalysisResult, float, str, str] | None = None,
+    original_response: NativeResponseClaim | None = None,
+) -> tuple[PreparedContractDecision | None, str | None]: ...
 def evaluate_decision(
     contract_json: str, source: JointDistributionArtifact
 ) -> tuple[str | None, str | None]:
