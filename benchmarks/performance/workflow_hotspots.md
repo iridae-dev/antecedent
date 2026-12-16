@@ -1167,3 +1167,23 @@ The smallest acceptance case was 1.8% slower with retention. The largest
 fresh increase was 4.4% for range learning. Tests exercised contradictory
 records, decider selection, cancellation, budget refusal, review items and
 the clearing of acknowledgements on a new version.
+
+### Accepted preferences in prepared trade-off decisions
+
+`workflow_hotspots/python_accepted_tradeoff.py` compares the original
+general compiler at 027db0f83a with the reviewed native handle. Median µs
+in separate blocks of nine preparations and 31 executions per path.
+Decision JSON and exported artifacts matched both baseline signatures.
+
+| Case | Previous fresh | Previous retained | Fresh | Prepare | Retained | Fresh / retained |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Reviewed | 324.7 | 151.9 | 319.9 | 165.0 | 155.3 | 2.06× |
+| Weighted | 542.0 | 152.3 | 563.9 | 416.3 | 177.9 | 3.17× |
+
+The first weighted retained run took 16.8% longer. Two repeats reversing
+process order measured 173.7 and 179.6 µs previously versus 173.5 and
+179.1 µs now. Reviewed retained runs measured 126.1 and 133.1 µs previously
+versus 133.1 and 147.8 µs now. The change binds the reviewed identity.
+There is no demonstrated speedup over the former retained path.
+The combined focused suite passed 479 tests with one measurement test
+deselected, including explicit measures and structural sources.

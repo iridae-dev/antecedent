@@ -753,7 +753,7 @@ fn estimate_preference_choice_model(
 /// Reviewed, versioned preferences: an immutable native handle.
 #[pyclass(name = "_AcceptedPreferences", frozen, skip_from_py_object)]
 pub(crate) struct PyAcceptedPreferences {
-    inner: AcceptedPreferences,
+    pub(super) inner: AcceptedPreferences,
 }
 
 fn handle(outcome: Result<AcceptedPreferences, ExternalRefusal>) -> HandleReply {

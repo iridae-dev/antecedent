@@ -1289,11 +1289,12 @@ impl PreparedTradeoff {
 
 /// Compile the exact or certified route without evaluating any action.
 #[pyfunction]
-#[pyo3(signature = (contract_json, measure_json, options_json, *, law=None, means=None, structures=None))]
+#[pyo3(signature = (contract_json, measure_json, options_json, *, accepted=None, law=None, means=None, structures=None))]
 fn prepare_preferences(
     contract_json: &str,
     measure_json: Option<&str>,
     options_json: &str,
+    accepted: Option<&learning::PyAcceptedPreferences>,
     law: Option<&PyJointDistributionArtifact>,
     means: Option<&str>,
     structures: Option<(&str, &str, Vec<Option<PyRef<'_, PyJointDistributionArtifact>>>)>,
@@ -1302,6 +1303,15 @@ fn prepare_preferences(
         let contract = contract_from(contract_json)?;
         let measure = measure_opt(measure_json)?;
         let options = options_from(options_json)?;
+        if let Some(handle) = accepted {
+            if handle.inner.model() != &contract.model
+                || (handle.inner.measure().is_some() && handle.inner.measure() != measure.as_ref())
+            {
+                return Err(crate::value_err(
+                    "decision declaration differs from the accepted preferences",
+                ));
+            }
+        }
         let mut declarations = vec![("preference contract", contract_json.len())];
         if let Some(text) = measure_json {
             declarations.push(("measure", text.len()));
@@ -1334,7 +1344,25 @@ fn prepare_preferences(
                     }
                     _ => return Err(crate::value_err("expected one trade-off source")),
                 };
-                match compile_tradeoff_decision(contract, measure, options, source, &ctx) {
+                let compiled = match accepted {
+                    Some(handle) if handle.inner.measure().is_some() || measure.is_none() => {
+                        let parts =
+                            antecedent::analysis::preference_decision::PreferenceContractParts {
+                                actions: contract.actions,
+                                criterion: contract.criterion,
+                                constraints: contract.constraints,
+                                target_population: contract.target_population,
+                                horizon: contract.horizon,
+                                structural_policy: contract.structural_policy,
+                                preference_policy: contract.preference_policy,
+                            };
+                        antecedent::analysis::tradeoff_decision_programs::compile_tradeoff_decision_with_accepted(
+                            &handle.inner, parts, options, source, &ctx)
+                    }
+                    // An additional declared measure is outside the accepted model.
+                    _ => compile_tradeoff_decision(contract, measure, options, source, &ctx),
+                };
+                match compiled {
                     Ok(plan) => TradeoffProgram::Single(plan),
                     Err(TerminalError::Kernel(error)) => {
                         return Ok((None, Some(refusal(&error.to_refusal()))));

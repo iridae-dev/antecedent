@@ -215,6 +215,7 @@ class PreparedTradeoff:
     _measure: dict[str, Any] | None
     _options: dict[str, Any]
     _execution: Execution
+    accepted_identity: str | None
 
     def run(self, *, execution: Execution | None = None) -> Outcome[TradeoffDecision]:
         """Recheck the source and score all admissible values under the current policy."""
@@ -275,12 +276,28 @@ def prepare_tradeoff(
         inputs = {"law": resolved._native}
     else:
         inputs = {"means": json.dumps(_mean_wire(resolved))}
+    accepted = getattr(contract.value, "_native", None)
+    if not isinstance(accepted, _native._AcceptedPreferences):
+        accepted = None
     plan, refusal = execution._call(
-        _native.prepare_preferences, contract_json, measure_json, options_json, **inputs
+        _native.prepare_preferences,
+        contract_json,
+        measure_json,
+        options_json,
+        accepted=accepted,
+        **inputs,
     )
     _raise(refusal)
     assert plan is not None
-    return PreparedTradeoff(contract, resolved, plan, measure_wire, options, execution)
+    return PreparedTradeoff(
+        contract,
+        resolved,
+        plan,
+        measure_wire,
+        options,
+        execution,
+        None if accepted is None else accepted.identity,
+    )
 
 
 def replay_tradeoff(

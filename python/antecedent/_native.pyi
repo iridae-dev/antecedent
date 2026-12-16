@@ -8832,6 +8832,7 @@ def prepare_preferences(
     measure_json: str | None,
     options_json: str,
     *,
+    accepted: _AcceptedPreferences | None = None,
     law: JointDistributionArtifact | None = None,
     means: str | None = None,
     structures: tuple[str, str, list[JointDistributionArtifact | None]] | None = None,

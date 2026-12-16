@@ -5648,8 +5648,9 @@ python = "antecedent.decision.Contract.prepare_evaluation"
 [[entry]]
 rust = "antecedent::analysis::tradeoff_decision_programs::compile_tradeoff_decision_with_accepted"
 kind = "fn"
-status = "missing"
-reason = "A compiled-program entry with no Python entry of its own yet; it computes nothing outside the compiler, and the program family it compiles is reached from Python only through the entries bound to that family."
+status = "bound"
+python = "antecedent.decision.Contract.prepare_evaluation"
+reason = "Single-source decisions on accepted preferences use the accepted compiler for the original measure or no measure. Additional declared measures and structures use their own checked programs."
 
 [[entry]]
 rust = "antecedent::analysis::tradeoff_decision_programs::compile_tradeoff_structural_decision"

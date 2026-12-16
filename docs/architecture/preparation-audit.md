@@ -169,8 +169,12 @@ for explicit viewpoints, search limits, tolerance or coordinate bindings.
 Joint laws, supplied structural claims and eligible mean sources use the
 same route rules as `evaluate`. `run(execution=...)` repeats valuation
 and rechecks the declaration budget, source-backed means and cancellation.
-Only aligned joint draws can export a decision artifact. The distinct
-Rust compiler for accepted preferences still needs a Python parity audit.
+Only aligned joint draws can export a decision artifact. For accepted
+preferences, a single source with the original measure or no measure uses
+the Rust accepted-preference compiler. It checks the declared model and
+carried measure against the reviewed handle. Structural sources and a new
+measure for a previously unmeasured set use the general checked programs.
+All three paths expose the original identity as `plan.accepted_identity`.
 
 For interval inputs, `decision_robust.IdentifiedUtility.prepare(contract,
 action_id, inputs)` binds the same action and coordinate-checked intervals
