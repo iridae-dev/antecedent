@@ -176,6 +176,7 @@ impl ResampledLeastSquares {
         r.copy_from_triangular_upper(factor.matrix.as_ref().get(..p, ..p));
         // Keep the original QR-basis admission threshold. The compact layout must not
         // promote an input that formerly used the numerically distinct pivoted-QR fallback.
+        let permutation = factor.perm_forward.into_vec();
         let actual_bytes = usize::try_from(basis.col_stride())
             .ok()?
             .checked_mul(p)?
@@ -183,7 +184,7 @@ impl ResampledLeastSquares {
             .checked_add(residuals.capacity())?
             .checked_add(anchor.capacity())?
             .checked_add(scales.capacity())?
-            .checked_add(factor.perm_forward.capacity())?
+            .checked_add(permutation.capacity())?
             .checked_mul(size_of::<f64>())?
             .checked_add(size_of::<Self>())?;
         if ctx.cache_policy.max_bytes.is_some_and(|cap| actual_bytes as u64 > cap) {
@@ -198,7 +199,7 @@ impl ResampledLeastSquares {
         } else {
             ResamplingBasis::Columns(basis)
         };
-        Some(Self { basis, residuals, anchor, r, permutation: factor.perm_forward, scales })
+        Some(Self { basis, residuals, anchor, r, permutation, scales })
     }
 
     /// Solve a row map with its exact integer multiplicities.

@@ -22,6 +22,10 @@ with tempfile.TemporaryDirectory() as tmp:
                 ["git", "show", f"{rev}:{base}/src/faer_backend.rs"]
             )
         )
+        resampling = Path("src/faer_backend/resampling.rs")
+        (root / "faer_backend/resampling.rs").write_bytes(
+            subprocess.check_output(["git", "show", f"{rev}:{base}/{resampling}"])
+        )
     with file.open("a") as h:
         h.write("\n" + (here / "probe.rs").read_text())
     # Use the same refit harness on both sides, linked to the backend under test.

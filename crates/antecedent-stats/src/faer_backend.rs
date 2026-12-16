@@ -876,8 +876,8 @@ fn checked_design_shape(
 pub(crate) struct ScopedQr {
     matrix: Mat<f64>,
     q_coeff: Mat<f64>,
-    perm_forward: Vec<usize>,
-    perm_inverse: Vec<usize>,
+    perm_forward: PivotIndices,
+    perm_inverse: PivotIndices,
 }
 
 impl ScopedQr {
@@ -1343,7 +1343,47 @@ fn column_pivoted_qr(
     Ok(ScopedQr { matrix: qr, q_coeff, perm_forward, perm_inverse })
 }
 
-type PivotedQrFactors = (Mat<f64>, Vec<usize>, Vec<usize>);
+// Keep short pivot lists inside the factor. The row-scaled solve also
+// consumes them directly, without allocating a pair of temporary vectors.
+enum PivotIndices {
+    Inline { entries: [usize; 4], len: usize },
+    Owned(Vec<usize>),
+}
+
+impl PivotIndices {
+    fn new(len: usize) -> Self {
+        if len <= 4 { Self::Inline { entries: [0; 4], len } } else { Self::Owned(vec![0; len]) }
+    }
+
+    fn into_vec(self) -> Vec<usize> {
+        match self {
+            Self::Inline { entries, len } => entries[..len].to_vec(),
+            Self::Owned(entries) => entries,
+        }
+    }
+}
+
+impl std::ops::Deref for PivotIndices {
+    type Target = [usize];
+
+    fn deref(&self) -> &[usize] {
+        match self {
+            Self::Inline { entries, len } => &entries[..*len],
+            Self::Owned(entries) => entries,
+        }
+    }
+}
+
+impl std::ops::DerefMut for PivotIndices {
+    fn deref_mut(&mut self) -> &mut [usize] {
+        match self {
+            Self::Inline { entries, len } => &mut entries[..*len],
+            Self::Owned(entries) => entries,
+        }
+    }
+}
+
+type PivotedQrFactors = (Mat<f64>, PivotIndices, PivotIndices);
 
 fn pivoted_qr_in_place(
     mut qr: MatMut<'_, f64>,
@@ -1361,8 +1401,8 @@ fn pivoted_qr_in_place(
     let buffer = scratch.buffer_mut()?;
     let size = nrows.min(ncols);
     let mut q_coeff = Mat::<f64>::zeros(block_size, size);
-    let mut perm_forward = vec![0usize; ncols];
-    let mut perm_inverse = vec![0usize; ncols];
+    let mut perm_forward = PivotIndices::new(ncols);
+    let mut perm_inverse = PivotIndices::new(ncols);
     #[cfg(antecedent_numerical_integrity)]
     let input = numerical_integrity::admit("pivoted_qr", nrows, ncols, size.saturating_mul(2))
         .then(|| Mat::from_fn(nrows, ncols, |row, col| qr[(row, col)]));

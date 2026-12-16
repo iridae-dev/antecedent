@@ -4,7 +4,7 @@ Baseline 94ea32a9e5 on arm64 macOS. Each candidate runs against the original fac
 
 ## Incremental measurements
 
-Each step compares against the previous retained implementation. Step 1 uses 51 pairs following a noisy 13-pair pilot. Steps 2 and 3 use 13 pairs each.
+Each step compares against the previous retained implementation. Step 1 uses 51 pairs following a noisy 13-pair pilot. Steps 2–4 use 13 pairs each. Step 4 lists the eligible widths.
 
 | Batch | Before µs | After µs | Ratio |
 | --- | ---: | ---: | ---: |
@@ -69,3 +69,13 @@ Each step compares against the previous retained implementation. Step 1 uses 51 
 | weighted-8192x5 | 7514 | 8201 | 0.92× |
 | weighted-16384x16 | 8491 | 9339 | 0.91× |
 | weighted-2049x24 | 7831 | 8075 | 0.97× |
+| **4. store short QR pivot permutations inline** | | | |
+| pivot-32x1 | 970 | 671 | 1.45× |
+| pivot-128x1 | 1691 | 1499 | 1.13× |
+| pivot-1024x1 | 933 | 889 | 1.05× |
+| pivot-32x2 | 1772 | 1517 | 1.17× |
+| pivot-128x2 | 1673 | 1575 | 1.06× |
+| pivot-129x2 | 2557 | 2442 | 1.05× |
+| pivot-1024x2 | 3044 | 3005 | 1.01× |
+| pivot-4096x2 | 2921 | 2940 | 0.99× |
+| pivot-2048x4 | 2894 | 2884 | 1.00× |

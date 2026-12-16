@@ -23,8 +23,8 @@ pub(crate) fn probe() {
         let (rank, rc) = qr.rank_and_rcond(n);
         println!(
             "{n} {p} {:?} {:?} {rank} {:?} {out:?}",
-            qr.perm_forward,
-            qr.perm_inverse,
+            &qr.perm_forward[..],
+            &qr.perm_inverse[..],
             rc.map(f64::to_bits)
         );
     };
@@ -66,6 +66,60 @@ pub(crate) fn probe() {
         let mut scales = vec![];
         write_column_scales(&x, n, p, &mut scales);
         let gather = || Mat::<f64>::from_fn(n, p, |i, j| x[j * n + i] / scales[j]);
+        if filter == "overhead" {
+            let block = recommended_block_size::<f64>(n, p);
+            let par = scope.parallelism();
+            let req = qr_in_place_scratch::<usize, f64>(n, p, block, par, Spec::default());
+            let mut work = MemBuffer::new(req);
+            let mut q = Mat::<f64>::zeros(block, p);
+            let mut forward = vec![0usize; p];
+            let mut inverse = vec![0usize; p];
+            let mut production = vec![];
+            let mut bare = vec![];
+            for pair in 0..13 {
+                for direct in [pair % 2 == 0, pair % 2 != 0] {
+                    let mut elapsed = std::time::Duration::ZERO;
+                    let batch = reps.min(16);
+                    for _ in 0..reps / batch {
+                        let mut matrices: Vec<_> = (0..batch).map(|_| gather()).collect();
+                        let start = std::time::Instant::now();
+                        for matrix in &mut matrices {
+                            if direct {
+                                let _ = qr_in_place(
+                                    bb(matrix.as_mut()),
+                                    q.as_mut(),
+                                    &mut forward,
+                                    &mut inverse,
+                                    par,
+                                    MemStack::new(&mut work),
+                                    Spec::default(),
+                                );
+                                bb((&q, &forward, &inverse));
+                            } else {
+                                bb(pivoted_qr_in_place(bb(matrix.as_mut()), scope, &mut scratch)
+                                    .unwrap());
+                            }
+                        }
+                        elapsed += start.elapsed();
+                        bb(matrices);
+                    }
+                    if direct {
+                        bare.push(elapsed.as_micros());
+                    } else {
+                        production.push(elapsed.as_micros());
+                    }
+                }
+            }
+            bare.sort_unstable();
+            production.sort_unstable();
+            eprintln!(
+                "| {n} × {p} | {} | {} | {:.2}× |",
+                bare[6],
+                production[6],
+                production[6] as f64 / bare[6] as f64
+            );
+            continue;
+        }
         macro_rules! bench {
             ($kind:expr,$body:expr) => {{
                 let label = format!("{}-{n}x{p}", $kind);
