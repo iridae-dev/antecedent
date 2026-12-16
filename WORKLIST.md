@@ -3844,6 +3844,7 @@ Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 - Progress: Added 16 further mutation definitions. Scene trust elevation is injected after canonical validation so a decoder rejection cannot masquerade as detection. Static validation and schema planning accepted the current 675 cases and 467 mutations, with actual detection still outstanding.
 - Progress: The comparator control requires the specific inconsistency diagnostic for equal keys and divergent identities. Added a self-comparison mutant, provider evidence bypass and nested units substitution. Static campaign validation and schema planning accepted all 32 newly targeted mutations. Baselines and detection still await execution.
 - Progress: Added six controls for malformed assumptions, distribution weights, projected and structural masses, unknown bridge domains and law member assignment. All 38 recent mutations resolve. The build-free token equivalence regression passed for the campaign with 684 cases and 476 mutations. Runtime detection remains pending.
+- Progress: The decoder must refuse an unknown trust declaration for exactly that reason. Added a default-to-held mutant alongside post-validation corruption and a retained block label omission. All 40 new mutations resolve statically. Detection is still pending.
 
 #### FA-13 Composition declaration and admission correspondence
 Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-14, FA-17, FA-18, FC-8 and FC-12 assurance

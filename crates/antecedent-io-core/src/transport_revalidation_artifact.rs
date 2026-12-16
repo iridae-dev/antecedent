@@ -946,7 +946,11 @@ mod identity_site_tests {
         assert!(matches!(unsupported.target.support, SupportStanding::Unsupported { .. }));
         let mut verified = wire.clone();
         verified.claims[0].trust = "verified".into();
-        assert!(scene_from_wire(&verified).is_err());
+        assert_eq!(
+            scene_from_wire(&verified).err(),
+            Some(Failure::UnsupportedSemantics("trust standing")),
+            "scene trust refusal: unknown declaration"
+        );
         let mut calibrated = wire;
         calibrated.claims[0].calibration.kind = "calibrated".into();
         assert!(scene_from_wire(&calibrated).is_err());

@@ -7735,3 +7735,32 @@ file = "crates/antecedent-stats/src/result_law/law_set.rs"
 old = "writer.bytes(key.as_bytes()).bytes(member.identity().as_bytes());"
 new = "let _ = member; writer.bytes(key.as_bytes()).bytes(key.as_bytes());"
 caught_by = ["controls.law_set_member_assignment"]
+
+[[cases]]
+id = "controls.scene_unknown_trust"
+kind = "invalid"
+runner = "kernel"
+test = "scene_from_wire_keeps_support_and_trust_and_refuses_an_upgrade"
+assertion = "scene trust refusal:"
+
+[[mutations]]
+id = "controls.scene_defaults_unknown_trust"
+file = "crates/antecedent-io-core/src/transport_revalidation_artifact.rs"
+old = """let trust = TrustStanding::from_name(&claim.trust)
+            .ok_or(Failure::UnsupportedSemantics("trust standing"))?;"""
+new = "let trust = TrustStanding::from_name(&claim.trust).unwrap_or(TrustStanding::Held);"
+caught_by = ["controls.scene_unknown_trust"]
+
+[[cases]]
+id = "controls.retained_block_label"
+kind = "changing"
+runner = "kernel"
+test = "reconstructed_block_identity_binds_prior_and_labelled_rows"
+assertion = "retained block reconstruction:"
+
+[[mutations]]
+id = "controls.retained_block_drops_label"
+file = "crates/antecedent-state/src/conjugate_block_refresh.rs"
+old = "writer.text(label).text(&block.snapshot().source_digest);"
+new = "let _ = label; writer.text(&block.snapshot().source_digest);"
+caught_by = ["controls.retained_block_label"]
