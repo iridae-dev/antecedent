@@ -1600,3 +1600,43 @@ run, 16-decision DR preparation fell from 8.022 to 5.941 ms, execution outside
 wrapping from 5.264 to 3.228 ms and live evidence including Python conversion
 from 11.640 to 9.485 ms. JSON conversion and Python report construction remain
 substantial even after reducing native digest work.
+
+## Direct Rust to Python execution records
+
+At c7b0cefab8 the ordinary and quantity-labelled result paths transfer the
+projected record directly into Python containers. They still use the same
+native value tree as the compatibility JSON method. This removes formatting,
+UTF-8 text transfer and parsing. It retains the full contract and leaves
+claim generation, scientific diagnostics, sealing and artifact export intact.
+
+Run the [stage probe](workflow_hotspots/python_regime_rd.py) with `--bridge`
+in the specialist environment on macOS arm64 with the optimized development
+extension. For each frozen result, compare the direct method with the same
+build's compatibility JSON method plus Python decoding. Both return Python
+objects. Check the ordered scalar representation at warmup and equality
+after each timed call. Alternate order within 24 pairs per mode. Each cell
+is the median of three process medians in ms. Live uses the reasoning
+projection. Full includes the identification query. Sizes denote decisions
+for regime, subjects for panel and rows otherwise.
+
+| Case | Live JSON | Live direct | Speedup | Full JSON | Full direct | Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| regime · 2 | 1.8412 | 0.9486 | 1.94× | 2.8414 | 1.1217 | 2.53× |
+| regime · 8 | 5.1877 | 2.3299 | 2.23× | 8.7964 | 2.9693 | 2.96× |
+| regime · 16 | 9.7893 | 4.1058 | 2.38× | 16.0596 | 4.9120 | 3.27× |
+| rd · 1000 | 0.2514 | 0.1824 | 1.38× | 0.2655 | 0.1913 | 1.39× |
+| panel · 1000 | 1.3332 | 1.1364 | 1.17× | 1.7084 | 1.3294 | 1.29× |
+| matching · 1000 | 0.2216 | 0.1599 | 1.39× | 0.2319 | 0.1617 | 1.43× |
+| adjustment · 1000 | 0.3073 | 0.2251 | 1.37× | 0.3285 | 0.2400 | 1.37× |
+| rd · 10000 | 0.2534 | 0.1854 | 1.37× | 0.2570 | 0.1793 | 1.43× |
+| panel · 10000 | 11.2166 | 9.7241 | 1.15× | 14.3538 | 11.4310 | 1.26× |
+| matching · 10000 | 0.2389 | 0.1726 | 1.38× | 0.2398 | 0.1750 | 1.37× |
+| adjustment · 10000 | 0.6097 | 0.5337 | 1.14× | 0.6370 | 0.5443 | 1.17× |
+| matching · 100000 | 0.2318 | 0.1686 | 1.37× | 0.2358 | 0.1636 | 1.44× |
+
+Against 5e499f45a6, all 16 stage fingerprints and all 12 sets of result,
+live and full record, and exported artifact fingerprints matched. In the
+separate stage probe, reasoning including Python slot construction fell
+from 9.966 to 4.410 ms for 16 decisions and 15.562 to 13.989 ms for 10k
+panel subjects. The bridge benchmark isolates transfer cost. Preparation,
+estimation and freezing the final report remain outside its timer.

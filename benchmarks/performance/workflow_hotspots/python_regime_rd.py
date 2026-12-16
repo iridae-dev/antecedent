@@ -5,6 +5,8 @@ Output columns are fixture, size, bootstrap override, preparation, execution out
 the wrapper, reasoning slots, other wrapping (all ms), and result fingerprint.
 With --records, time only native live and full record generation in ms, followed
 by SHA-256 fingerprints of the result, live record and exported artifact.
+With --bridge, compare JSON plus decoding against direct Python containers
+for live and full records, in that order. Times are median milliseconds.
 The comparison itself uses the original runners and default scientific options.
 """
 
@@ -81,6 +83,34 @@ def measure_records(label, size, data, options):
     )
 
 
+def measure_bridge(label, size, data, options):
+    """Time both handoffs on one immutable execution with alternating order."""
+    result = require_success(ant.analyze(data, **options))
+    native = result._execution
+    medians = []
+    for mode in (True, False):
+        samples = {False: [], True: []}
+        expected = json.loads(native.execution_record_json(slots_only=mode))
+        direct = native.execution_record(slots_only=mode)
+        # Compare ordered scalar representations including signed zero and integer width.
+        if json.dumps(direct, allow_nan=False) != json.dumps(expected, allow_nan=False):
+            raise ValueError(f"{label} changed its record representation")
+        for i in range(24):
+            for use_direct in (True, False) if i % 2 else (False, True):
+                start = perf_counter_ns()
+                if use_direct:
+                    record = native.execution_record(slots_only=mode)
+                else:
+                    record = json.loads(native.execution_record_json(slots_only=mode))
+                elapsed = perf_counter_ns() - start
+                if record != expected:
+                    raise ValueError(f"{label} changed its record")
+                samples[use_direct].append(elapsed)
+                del record
+        medians.extend(median(values) / 1e6 for values in samples.values())
+    print(label, size, *(f"{value:.4f}" for value in medians), fingerprint(result))
+
+
 def measure(label, size, data, options, bootstrap=None):
     if bootstrap is not None:
         options["inference"] = ant.Frequentist(bootstrap=bootstrap)
@@ -124,9 +154,13 @@ def measure(label, size, data, options, bootstrap=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--records", action="store_true")
-    records = parser.parse_args().records
-    run = measure_records if records else measure
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--records", action="store_true")
+    group.add_argument("--bridge", action="store_true")
+    args = parser.parse_args()
+    run = (
+        measure_bridge if args.bridge else measure_records if args.records else measure
+    )
     for periods in (2, 8, 16):
         run("regime", periods, *fixture(specialist.regime, periods))
     for n in (1000, 10000):
@@ -135,7 +169,7 @@ if __name__ == "__main__":
         adjustment = domains.effects(n, specialist.SEED, False)[0]
         run("adjustment", n, adjustment.data, adjustment.kwargs)
     run("matching", 100000, *fixture(specialist.matching, 100000))
-    if not records:
+    if run is measure:
         # Isolate resampling cost without changing the published default case.
         for count in (0, 50, 100, 200):
             measure("rd", 10000, *fixture(specialist.rd, 10000), bootstrap=count)
