@@ -84,6 +84,31 @@ class BridgeChildrenExecutionTests(unittest.TestCase):
             "let chain = chain.within_lowered", "chain.execute(ctx)?; let chain = chain.within_lowered",
         )
 
+    def test_action_outcome_predicate_is_bound(self):
+        self._change(
+            _API + "compile_chain_decision", bridge._DECISION, "require_bound_action_outcomes",
+            "predictive_carrier: true", "predictive_carrier: false",
+        )
+
+    def test_an_outcome_guard_cannot_be_redirected_to_a_different_functional(self):
+        original = bridge._item_contents
+        for helper in ("require_bound_action_outcomes", "prepare_chain_decision"):
+            def changed(root, source, owner, name, target=helper):
+                body = original(root, source, owner, name)
+                if name == target:
+                    self.assertIn('"outcome"', body)
+                    return body.replace('"outcome"', '"mean"')
+                return body
+
+            with self.subTest(helper=helper), patch.object(bridge, "_item_contents", changed):
+                self._check(_API + "compile_chain_decision", None)
+
+    def test_preparation_binds_outcome_port(self):
+        self._change(
+            _API + "compile_chain_decision", bridge._DECISION, "prepare_chain_decision",
+            "OutcomeWorld::Interventional(None)", "OutcomeWorld::Interventional(Some(other))",
+        )
+
     def test_chain_archive_checks_the_result_without_live_publication(self):
         for name, source, helper in (
             ("consume_chain_decision", bridge._DECISION, "replay_chain_decision"),

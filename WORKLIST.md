@@ -3099,6 +3099,7 @@ Status: [b] · Depends on: none · Blocks: none
 - **Done when.** Fresh, composed, and retained cases agree, and the existing law-plan
   recalculation walk invalidates affected current decisions after withdrawal or supersession.
   Include the declared-law consumers added on the 3.2.0 feature branch.
+- Progress: The Python preference regression now requires refusal for unbound action outcomes and retains the successful joint mean calculation. All 68 preference tests passed. Nine bridge audit tests passed, including mutations of the outcome literal, evidence and world.
 
 #### CC-3 Execute the resolved and sealed choices
 

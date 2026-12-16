@@ -564,9 +564,12 @@ def test_separately_sampled_laws_do_not_pair():
     assert unpaired.value.reason_code == "joint_law_required"
 
 
-def test_a_propagation_chain_joins_its_outputs_under_the_declared_dependence():
-    # A predictive chain is the outcome law under each action, so it answers `outcome` inputs.
-    T_BEN, T_HARM, W_BEN, W_HARM = COLUMNS
+@pytest.mark.parametrize("functional", ["outcome", "mean"])
+def test_a_propagation_chain_joins_its_outputs_under_the_declared_dependence(functional):
+    # A regime label on a stored predictive chain cannot establish an action world.
+    T_BEN, T_HARM, W_BEN, W_HARM = (
+        _quantity(q.variable_id, q.units, q.regime_id, functional) for q in COLUMNS
+    )
     from antecedent import propagation_chain as pc
 
     shared = [("disturbance", "trial-shock")]
@@ -604,6 +607,11 @@ def test_a_propagation_chain_joins_its_outputs_under_the_declared_dependence():
         decision.Action("wait", inputs={"benefit": W_BEN, "harm": W_HARM}),
     )
     contract = decision.Contract(value=model, actions=actions, target_population="target")
+    if functional == "outcome":
+        with pytest.raises(decision.PreferenceRefusal) as refused:
+            require_success(contract.evaluate(chain))
+        assert refused.value.reason_code == "distribution_meaning_mismatch"
+        return
     result = require_success(contract.evaluate(chain))
     assert result.kind == "preference_dependent"
     (switch,) = result.switches
