@@ -46,3 +46,7 @@ Baseline 54636c66f3. Wall microseconds on arm64 macOS. Each change compares seve
 | world-replay-128 | 1019 | 1018 | 1.00× |
 | world-validation-1024 | 1678 | 638 | 2.63× |
 | world-replay-1024 | 1093 | 1757 | 0.62× |
+| **7. interleave four ordered Bartlett autocovariances for temporal inference** | | | |
+| bartlett-short | 2501 | 1353 | 1.85× |
+| bartlett-long | 4169 | 1227 | 3.40× |
+| bartlett-wide | 17280 | 4338 | 3.98× |

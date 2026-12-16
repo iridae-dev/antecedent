@@ -252,8 +252,32 @@ pub(crate) fn block_effective_rows(scores: &[f64], block_length: usize) -> f64 {
         return nf;
     }
     let b = block_length.clamp(1, n);
-    let long_run =
-        gamma0 + 2.0 * (1..b).map(|k| (1.0 - k as f64 / b as f64) * autocov(k)).sum::<f64>();
+    // Independent lags share the left score. Each lane still adds in
+    // time order, and the Bartlett sum consumes lanes in lag order.
+    let mut weighted = -0.0;
+    let mut k = 1;
+    while k + 3 < b {
+        let mut sums = [-0.0; 4];
+        let common = n - k - 3;
+        for (x, window) in scores.iter().zip(scores[k..].windows(4)) {
+            let left = x - mean;
+            for (sum, y) in sums.iter_mut().zip(window) {
+                *sum += left * (y - mean);
+            }
+        }
+        for (offset, mut sum) in sums.into_iter().enumerate() {
+            let lag = k + offset;
+            for i in common..n - lag {
+                sum += (scores[i] - mean) * (scores[i + lag] - mean);
+            }
+            weighted += (1.0 - lag as f64 / b as f64) * (sum / nf);
+        }
+        k += 4;
+    }
+    for lag in k..b {
+        weighted += (1.0 - lag as f64 / b as f64) * autocov(lag);
+    }
+    let long_run = gamma0 + 2.0 * weighted;
     if long_run <= 0.0 {
         return nf;
     }

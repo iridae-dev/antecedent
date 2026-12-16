@@ -28,6 +28,9 @@ def build(case,rev,root):
         s=read("crates/antecedent-counterfactual/src/temporal_cross_world/general.rs")
         body=section("pub const fn node_count","/// One unit's factual")+section("fn node_value","pub(super) fn digest_fit")+section("pub(super) fn replay","/// Abduce each unit")
         body=body.replace("pub(super) ","").replace("antecedent_core::reason_details::temporal_counterfactual::FIT_MISMATCH","()")
+    if case=="temporal":
+        s=read("crates/antecedent-estimate/src/temporal_block.rs")
+        body=section("pub(crate) fn block_effective_rows","/// The short-series statistic")
     main=root/(case+".rs")
     main.write_text((HERE/main.name).read_text().replace('include!("body.rs");',body))
     exe=root/case
