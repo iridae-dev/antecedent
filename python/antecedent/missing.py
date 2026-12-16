@@ -638,6 +638,8 @@ class PreparedGraphImputation:
             _compiled_refusal(error)
             raise
 
+    run = execute
+
     def export(self) -> CompiledGraphImputationArtifact:
         """Export after execution; retain identities separately from the encoded source."""
         try:
@@ -646,6 +648,43 @@ class PreparedGraphImputation:
             _compiled_refusal(error)
             raise
         return CompiledGraphImputationArtifact(*map(bytes, (data, program, source, receipt)))
+
+
+def prepare(
+    data: Mapping[str, Any],
+    *,
+    treatment: str,
+    outcome: str,
+    graph_support: Literal[
+        "treatment_root_direct_effect",
+        "treatment_direct_effect",
+        "pre_treatment_covariates",
+        "treatment_root_pre_treatment_covariates",
+    ],
+    domains: Mapping[str, str],
+    imputations: int = 8,
+    iterations: int = 10,
+    n_draws: int = 500,
+    prior_scale: float = 1.0,
+    execution: Execution | None = None,
+) -> PreparedGraphImputation:
+    """Bind the bounded graph-imputation program without fitting or selecting graphs.
+
+    A run repeats imputation and estimation under the declared support.
+    Only a successful execution supplies an exportable receipt.
+    """
+    return PreparedGraphImputation(
+        data,
+        treatment=treatment,
+        outcome=outcome,
+        graph_support=graph_support,
+        domains=domains,
+        imputations=imputations,
+        iterations=iterations,
+        n_draws=n_draws,
+        prior_scale=prior_scale,
+        execution=execution,
+    )
 
 
 def consume_compiled_graph_imputation(
@@ -684,5 +723,6 @@ __all__ += [
     "CompiledGraphImputationArtifact",
     "CompiledGraphImputationResult",
     "PreparedGraphImputation",
+    "prepare",
     "consume_compiled_graph_imputation",
 ]

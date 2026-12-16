@@ -185,3 +185,35 @@ def test_support_must_be_explicit_and_must_match_the_native_cell():
             graph_support="arbitrary",
             domains={"t": "binary", "y": "continuous"},
         )
+
+
+def test_family_prepare_retains_the_original_source_and_all_diagnostics():
+    from antecedent import missing
+
+    data = {"t": [0, 1] * 6, "y": [0.2, 1.3, -0.1, 0.8, 0.3, 1.0, None, 1.4, -0.3, 0.9, 0.1, 1.1]}
+    plan = missing.prepare(
+        data,
+        treatment="t",
+        outcome="y",
+        graph_support="treatment_root_direct_effect",
+        domains={"t": "binary", "y": "continuous"},
+        imputations=2,
+        iterations=2,
+        n_draws=100,
+        execution=Execution(seed=14),
+    )
+    reference = _prepared(Execution(seed=14))
+    expected = reference.execute()
+    data["y"].clear()
+    with pytest.raises(GraphSelectionImputationRefusal):
+        plan.export()
+    for _ in range(2):
+        actual = plan.run()
+        assert actual.mean.hex() == expected.mean.hex()
+        assert actual.diagnostic_sd.hex() == expected.diagnostic_sd.hex()
+        assert tuple(v.hex() for v in actual.unidentified_by_table) == tuple(
+            v.hex() for v in expected.unidentified_by_table
+        )
+        assert actual.receipt == expected.receipt
+        assert plan.export() == reference.export()
+        assert _consume(plan.export()).receipt == expected.receipt

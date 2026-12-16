@@ -801,3 +801,16 @@ source still refuses export. The two retained methods share one implementation.
 These are the repeat after linking. During linking the respective triples
 were 3034/2029/1113 and 3728/2938/2310 µs. The large spread between identical
 methods makes the concurrent figures unreliable for estimating gains.
+
+### Bounded graph imputation
+
+Run `python benchmarks/performance/workflow_hotspots/python_graph_imputation.py`.
+Medians of 16 alternating pairs on two variables, two imputations, two
+iterations and 100 draws with seed 14 on one thread. All receipts, results and
+exports matched the retained-class reference. The savings come from reusing
+the program, also possible through the explicit constructor.
+
+| Rows | Fresh µs | Retained µs | Fresh / run | During linking |
+| --- | ---: | ---: | ---: | ---: |
+| 12 | 452.1 | 113.1 | 4.00× | 4.03× |
+| 120 | 528.2 | 144.9 | 3.64× | 3.76× |

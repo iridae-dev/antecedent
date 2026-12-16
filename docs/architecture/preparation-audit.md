@@ -120,3 +120,13 @@ several prepared studies or a joint design. Use `plan.run()` to execute under
 the original outcome rules. Mean-grid decisions still refuse joint-draw export.
 Supplying replacement results still requires `execute_supplied` and its identity
 checks. Direct evaluation of already supplied claims is a separate path.
+
+### Graph imputation with declared support
+
+`missing.prepare(data, treatment=..., outcome=..., graph_support=..., domains=...)`
+retains the existing bounded `PreparedGraphImputation`. The compiler seals the
+source, candidate graph support and graph-specific operations. Each `run()`
+checks the source and publication gate and repeats imputation, scoring and
+estimation. Export requires execution. The separate
+`multiple_imputation_with_graph_selection` entry has a different scientific
+contract and is outside this binding.
