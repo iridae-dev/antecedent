@@ -747,12 +747,13 @@ fn apply_meek_r4<G: CpdagOps>(
             continue;
         }
         for b in graph.undirected_neighbors(*a) {
-            if !in_scope(graph, b) {
+            // The final directed leg d → b must already exist.
+            if !in_scope(graph, b) || graph.parents(b).is_empty() {
                 continue;
             }
             let mut orient = false;
             for c in graph.undirected_neighbors(*a) {
-                if c == b || !in_scope(graph, c) {
+                if c == b || !in_scope(graph, c) || graph.has_edge(c, b) {
                     continue;
                 }
                 for d in graph.children(c) {
@@ -763,9 +764,6 @@ fn apply_meek_r4<G: CpdagOps>(
                         continue;
                     }
                     if !graph.has_edge(*a, d) {
-                        continue;
-                    }
-                    if graph.has_edge(c, b) {
                         continue;
                     }
                     orient = true;

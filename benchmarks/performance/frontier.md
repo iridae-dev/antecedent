@@ -27,3 +27,15 @@ The [native Hawkes measurements](route-stage-results.md#hawkes-event-processes) 
 | offspring-mixed-2 | 1108 | 214 | 5.18× |
 | offspring-mixed-8 | 2707 | 1357 | 1.99× |
 | offspring-mixed-17 | 8588 | 5474 | 1.57× |
+
+## Graph orientation and equivalence classes
+
+The [graph probe](frontier_graph.rs) measures individual Meek rule passes and complete DAG to CPDAG construction. Band, sparse and clique have 160, 800 and 64 vertices with forward neighborhoods of 18, 3 and 63 respectively. Sink connects 64 sources to all 196 sinks. Directed uses 150 vertices with width 20 and mixed uses 90 with width 9. Individual passes start undirected except for sink and directed (all directed) and mixed (every third endpoint sum directed). Conversion starts from the original DAG in each case. Outputs include ordered marked edges and rule deltas with premises. A rule with no applicable premises can still perform costly searches. Large ratios for those scans do not describe the whole conversion. Selective-work counters are stubbed outside the engine.
+
+| Workload | Before µs | After µs | Ratio |
+| --- | ---: | ---: | ---: |
+| **5. reject impossible Meek R4 paths before expanding children** | | | |
+| mixed-meek.r4 | 861 | 568 | 1.52× |
+| band-meek.r4 | 5049 | 153 | 33.00× |
+| sparse-meek.r4 | 616 | 91 | 6.77× |
+| clique-meek.r4 | 9648 | 150 | 64.32× |

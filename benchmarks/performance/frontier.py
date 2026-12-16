@@ -12,6 +12,23 @@ def read(path):
         return Path(path).read_text()
     return subprocess.check_output(["git", "show", f"{rev}:{path}"], text=True)
 
+extra = []
+core = "target/release/libantecedent_core.rlib"
+if family == "graph":
+    base = "crates/antecedent-discovery/src/"
+    for name in ["orientation.rs", "ges_conversion.rs"]:
+        (dest / name).write_text(read(base + name))
+    ges = read(base + "ges.rs")
+    start = ges.index("trait DagEdgeHelpers")
+    (dest / "dag_helpers.rs").write_text(ges[start:ges.index("#[cfg(test)]", start)])
+
+    for dep in ["antecedent_graph", "thiserror"]:
+        lib = max(Path("target/release/deps").glob(f"lib{dep}-*.rlib"), key=lambda f: f.stat().st_mtime)
+        if dep == "antecedent_graph":
+            candidates = Path("target/release/deps").glob("libantecedent_core-*.rlib")
+            core = min(candidates,
+                       key=lambda c: abs(c.stat().st_mtime - lib.stat().st_mtime))
+        extra.extend(["--extern", f"{dep}={lib}"])
 if family == "events":
     s = read("crates/antecedent/src/analysis/events/hawkes.rs")
     s = s[:s.index("pub(super) const FORECAST")] + s[s.index("pub(super) fn horizon_factor"):s.index("/// Piecewise-constant")]
@@ -21,5 +38,5 @@ if family == "events":
 main = dest / (family + ".rs")
 main.write_bytes((here / ("frontier_" + family + ".rs")).read_bytes())
 subprocess.run(["rustc", "--edition", "2024", "-O", "-C", "lto=thin", "-Adead_code", "-Aunused_imports", main,
-                "--extern", "antecedent_core=target/release/libantecedent_core.rlib",
-                "-L", "dependency=target/release/deps", "-o", output], check=True)
+                "--extern", f"antecedent_core={core}",
+                "-L", "dependency=target/release/deps", *extra, "-o", output], check=True)
