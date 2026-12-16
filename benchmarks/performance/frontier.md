@@ -62,3 +62,13 @@ The [graph probe](frontier_graph.rs) measures individual Meek rule passes and co
 | sparse-essential | 551 | 549 | 1.00× |
 | sink-essential | 151381 | 5053 | 29.96× |
 | clique-essential | 1027 | 1035 | 0.99× |
+
+## Predictive assessment
+
+The [scoring probe](frontier_predict.rs) uses 8,192 draws with ties, in a modular permutation or sorted order. Timers include 64 finite-law or empirical CRPS evaluations, 256 fair sorted scores, or eight multivariate energy scores with 512 points. The probe compares binary64 bits including out-of-support observations and extreme coordinate scales. The empirical branch includes cloning and sorting. Standalone sorted calls exclude input preparation.
+
+| Workload | Before µs | After µs | Ratio |
+| --- | ---: | ---: | ---: |
+| **10. merge sorted finite-law CRPS breakpoints without copying** | | | |
+| random-atoms | 8842 | 8692 | 1.02× |
+| ordered-atoms | 2573 | 1024 | 2.51× |

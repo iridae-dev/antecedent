@@ -146,19 +146,34 @@ pub fn brier_categorical(probabilities: &[f64], outcome: usize) -> f64 {
 /// non-negative terms between consecutive breakpoints.
 #[must_use]
 pub fn crps_weighted_atoms(atoms: &[(f64, f64)], y: f64) -> f64 {
-    let mut points: Vec<(f64, f64)> = Vec::with_capacity(atoms.len() + 1);
+    if atoms.is_sorted_by(|a, b| a.0.total_cmp(&b.0).is_le()) {
+        // The original stable sort placed the zero-mass observation
+        // after every tied atom, including exact signed-zero ties.
+        let k = atoms.partition_point(|a| a.0.total_cmp(&y).is_le());
+        return integrate_crps(
+            atoms[..k].iter().copied().chain([(y, 0.0)]).chain(atoms[k..].iter().copied()),
+            y,
+        );
+    }
+    let mut points = Vec::with_capacity(atoms.len() + 1);
     points.extend_from_slice(atoms);
     points.push((y, 0.0));
     points.sort_by(|a, b| a.0.total_cmp(&b.0));
+    integrate_crps(points.into_iter(), y)
+}
+
+fn integrate_crps(mut points: impl Iterator<Item = (f64, f64)>, y: f64) -> f64 {
+    let Some(mut point) = points.next() else {
+        return 0.0;
+    };
     let mut cumulative = 0.0;
     let mut total = 0.0;
-    for (k, point) in points.iter().enumerate() {
+    for next in points {
         cumulative += point.1;
-        if let Some(next) = points.get(k + 1) {
-            let width = next.0 - point.0;
-            let indicator = if point.0 >= y { 1.0 } else { 0.0 };
-            total += width * (cumulative - indicator).powi(2);
-        }
+        let width = next.0 - point.0;
+        let indicator = if point.0 >= y { 1.0 } else { 0.0 };
+        total += width * (cumulative - indicator).powi(2);
+        point = next;
     }
     total
 }
