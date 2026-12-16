@@ -262,3 +262,16 @@ Against 99e760be23 with the wire selector. Fifteen alternating pairs, ten calls 
 | first-10000 | 2545 | 2524 | 1.01× |
 | fixed-10000 | 297 | 202 | 1.47× |
 | changed-10000 | 234 | 197 | 1.19× |
+
+## Encode full-width outcomes directly
+
+Against a90832de7a. Finite outcomes that cannot round-trip through binary32 require binary64 in canonical CBOR. Shorter encodings and exceptional values still use ciborium. Same wire batches and 15 pairs. All 23 tests passed, including special values, signed zeros and independent serialization of questions and seals.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| first-1000 | 311 | 311 | 1.00× |
+| fixed-1000 | 418 | 383 | 1.09× |
+| changed-1000 | 383 | 336 | 1.14× |
+| first-10000 | 2483 | 2465 | 1.01× |
+| fixed-10000 | 200 | 160 | 1.25× |
+| changed-10000 | 195 | 156 | 1.25× |

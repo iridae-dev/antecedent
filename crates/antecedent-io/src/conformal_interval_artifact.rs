@@ -195,12 +195,34 @@ impl InputCbor {
         Ok(())
     }
 
-    fn digest_header(&mut self, count: usize) -> Result<(), IoError> {
+    // CBOR uses the shortest exact floating representation. A finite value
+    // that cannot round-trip through f32 must be written as binary64.
+    #[allow(clippy::cast_possible_truncation, reason = "exact representability test")]
+    fn outcomes(&mut self, values: &[f64]) -> Result<(), IoError> {
+        self.array_header(values.len())?;
+        self.0.reserve(values.len().saturating_mul(9));
+        for &value in values {
+            if value.is_finite() && f64::from(value as f32).to_bits() != value.to_bits() {
+                self.0.push(0xfb);
+                self.0.extend_from_slice(&value.to_be_bytes());
+            } else {
+                self.field(value)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn array_header(&mut self, count: usize) -> Result<(), IoError> {
         // A definite array length and an unsigned integer share the same
         // argument encoding. Only the major type differs.
         let header = self.0.len();
         self.field(count)?;
         self.0[header] |= 0x80;
+        Ok(())
+    }
+
+    fn digest_header(&mut self, count: usize) -> Result<(), IoError> {
+        self.array_header(count)?;
         self.0.reserve(count.saturating_mul(66));
         Ok(())
     }
@@ -376,7 +398,7 @@ impl ConformalIntervalRecord {
         )?;
         out.0.push(0x80 | 7);
         out.field(target_to_wire(&self.target))?;
-        out.field(&self.outcomes)?;
+        out.outcomes(&self.outcomes)?;
         let key = match fixed {
             Some(digest) => (self.outcomes.len() >= 256).then_some(SuffixKey {
                 rows: self.outcomes.len(),
@@ -972,7 +994,7 @@ impl ConformalIntervalArtifactWire {
         out.0.push(0x80 | 9);
         out.field(&self.target)?;
         out.field(&self.calibration)?;
-        out.field(&self.outcomes)?;
+        out.outcomes(&self.outcomes)?;
         out.digests(self.calibration_keys.iter())?;
         out.field(&self.fit)?;
         out.field(&self.test)?;
@@ -1341,6 +1363,30 @@ mod input_encoding_tests {
                     .is_err()
             );
         }
+    }
+
+    #[test]
+    fn outcome_widths_match_ciborium() {
+        let values = [
+            0.0,
+            -0.0,
+            1.0,
+            65504.0,
+            f64::from(f32::MIN_POSITIVE),
+            f64::from(f32::from_bits(1)),
+            f64::MIN_POSITIVE,
+            f64::from_bits(1),
+            f64::MAX,
+            f64::NEG_INFINITY,
+            f64::INFINITY,
+            f64::NAN,
+            f64::from_bits(0xfff8_0000_0000_0001),
+        ];
+        let mut reference = InputCbor::new();
+        reference.field(&values[..]).unwrap();
+        let mut fast = InputCbor::new();
+        fast.outcomes(&values).unwrap();
+        assert_eq!(fast.0, reference.0);
     }
 
     #[test]
