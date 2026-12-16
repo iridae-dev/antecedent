@@ -408,4 +408,36 @@ mod identity_collection_review {
         assert_ne!(encoded(&raw_repeated), encoded(&cases[0]));
         assert!(Coordinates::per_column(vec![]).is_err());
     }
+
+    #[test]
+    fn quantity_and_column_coordinates_preserve_nested_roles() {
+        let mut cases = Vec::new();
+        for mask in 0_u8..64 {
+            let q = QuantityCoordinates {
+                population: digest(if mask & 1 == 0 { 1 } else { 2 }),
+                regime: if mask & 2 == 0 {
+                    Regime::observed()
+                } else {
+                    Regime::with_schedule(digest(7))
+                },
+                horizon: digest(if mask & 4 == 0 { 1 } else { 2 }),
+                functional: digest(if mask & 8 == 0 { 1 } else { 2 }),
+                units: digest(if mask & 16 == 0 { 1 } else { 2 }),
+            };
+            let first = ColumnCoordinate::new(q).with_variable("a");
+            let second = ColumnCoordinate::new(quantity()).with_variable("b");
+            let columns = if mask & 32 == 0 { vec![first, second] } else { vec![second, first] };
+            let coordinates = Coordinates::per_column(columns).unwrap();
+            cases.push((mask, encoded(&coordinates)));
+        }
+        for (left_key, left_identity) in &cases {
+            for (right_key, right_identity) in &cases {
+                assert_eq!(
+                    left_identity == right_identity,
+                    left_key == right_key,
+                    "nested coordinates: {left_key} {right_key}"
+                );
+            }
+        }
+    }
 }
