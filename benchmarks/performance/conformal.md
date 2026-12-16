@@ -275,3 +275,13 @@ Against a90832de7a. Finite outcomes that cannot round-trip through binary32 requ
 | first-10000 | 2483 | 2465 | 1.01× |
 | fixed-10000 | 200 | 160 | 1.25× |
 | changed-10000 | 195 | 156 | 1.25× |
+
+## Python outcome conversion
+
+Median of 61 calls on the same updated extension, using the comparative Gaussian law, seed 73 and alpha 0.1. Compare the explicit Python float list comprehension with passing the original list. Each returned dictionary matched. The binding also accepts aligned native float64 vectors in logical order and preserves Python float conversions for other iterables. Tests cover reversed, strided and byte-swapped arrays, strings, errors and a conversion that extends its own list. All 87 declared-law and result tests passed.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| 1000 | 67.38 | 48.92 | 1.38× |
+| 10000 | 327.04 | 179.50 | 1.82× |
+| 50000 | 1443.92 | 713.62 | 2.02× |

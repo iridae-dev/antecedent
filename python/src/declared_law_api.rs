@@ -8,7 +8,7 @@ use antecedent::analysis::declared_law::{
 };
 use antecedent::io::distribution_artifact::DistributionIdentity;
 use pyo3::prelude::*;
-use pyo3::types::PyBytes;
+use pyo3::types::{PyBytes, PyFloat, PyList};
 use serde_json::Value as Json;
 
 use crate::measurement_model_api::parse;
@@ -102,16 +102,55 @@ fn declared_law_decide(
     run(decide_gaussian(wire_json, contract, contract_identity, draws, seed, &ctx))
 }
 
-#[pyfunction]
-fn declared_law_conformal(wire_json: &str, outcomes: Vec<f64>, alpha: f64) -> Refused<String> {
-    let ctx = execution_context(0, None, None);
-    run(conformal_gaussian(wire_json, &outcomes, alpha, &ctx))
+// The public API applies Python float() to every element, including
+// strings and scalar subclasses. Avoid the intermediate list for common
+// numeric inputs without invoking a user conversion twice.
+fn outcome_values(obj: &Bound<'_, PyAny>) -> PyResult<Vec<f64>> {
+    if let Ok(array) = obj.cast_exact::<numpy::PyArray1<f64>>() {
+        use numpy::{PyArrayMethods, PyUntypedArrayMethods};
+        if array.is_aligned()
+            && let Ok(read) = array.try_readonly()
+        {
+            return Ok(crate::float_buffers::logical(&read).into_owned());
+        }
+    }
+    let float = obj.py().get_type::<PyFloat>();
+    let convert = |item: Bound<'_, PyAny>| {
+        if let Ok(value) = item.cast_exact::<PyFloat>() {
+            Ok(value.value())
+        } else {
+            float.call1((item,))?.extract::<f64>()
+        }
+    };
+    // PyList's Rust iterator caps its length at entry. Only use it when
+    // conversion cannot call back into Python and extend the source list.
+    if let Ok(list) = obj.cast_exact::<PyList>()
+        && let Some(values) = list
+            .iter()
+            .map(|item| item.cast_exact::<PyFloat>().ok().map(|x| x.value()))
+            .collect::<Option<Vec<_>>>()
+    {
+        return Ok(values);
+    }
+    obj.try_iter()?.map(|item| convert(item?)).collect()
 }
 
 #[pyfunction]
-fn declared_law_assess(wire_json: &str, outcomes: Vec<f64>) -> Refused<String> {
+fn declared_law_conformal(
+    wire_json: &str,
+    outcomes: &Bound<'_, PyAny>,
+    alpha: f64,
+) -> PyResult<Refused<String>> {
+    let outcomes = outcome_values(outcomes)?;
     let ctx = execution_context(0, None, None);
-    run(assess_gaussian(wire_json, &outcomes, &ctx))
+    Ok(run(conformal_gaussian(wire_json, &outcomes, alpha, &ctx)))
+}
+
+#[pyfunction]
+fn declared_law_assess(wire_json: &str, outcomes: &Bound<'_, PyAny>) -> PyResult<Refused<String>> {
+    let outcomes = outcome_values(outcomes)?;
+    let ctx = execution_context(0, None, None);
+    Ok(run(assess_gaussian(wire_json, &outcomes, &ctx)))
 }
 
 #[pyfunction]

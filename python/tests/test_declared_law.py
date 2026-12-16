@@ -81,3 +81,37 @@ def test_a_declared_law_is_read_stored_and_passed_to_each_consumer() -> None:
     )
     assert reconciled["unit"] == "capability:propagation_chain.law_reconciliation"
     assert reconciled["dimension"] == 3
+
+
+def test_outcome_conversion_preserves_python_float_semantics() -> None:
+    import numpy as np
+
+    declared = law()
+    expected = declared.conformal(OUTCOMES, alpha=0.2), declared.assess(OUTCOMES)
+    calls = []
+
+    class Converted(float):
+        def __float__(self) -> float:
+            calls.append(self)
+            return -super().__float__()
+
+    for values in (
+        np.asarray(OUTCOMES),
+        np.asarray(OUTCOMES, dtype=">f8"),
+        np.repeat(OUTCOMES, 2)[::2],
+        np.asarray(OUTCOMES[::-1])[::-1],
+        tuple(map(str, OUTCOMES)),
+        [Converted(-v) for v in OUTCOMES],
+    ):
+        assert (declared.conformal(values, alpha=0.2), declared.assess(values)) == expected
+    assert len(calls) == 2 * len(OUTCOMES)
+    with pytest.raises(ValueError, match="bad"):
+        declared.assess(["bad"])
+
+    class Extending(float):
+        def __float__(self) -> float:
+            growing.append(OUTCOMES[-1])
+            return super().__float__()
+
+    growing = [Extending(OUTCOMES[0]), *OUTCOMES[1:-1]]
+    assert declared.assess(growing) == expected[1]

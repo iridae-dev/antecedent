@@ -91,15 +91,11 @@ class DeclaredLaw:
 
     def conformal(self, outcomes: Sequence[float], *, alpha: float = 0.2) -> dict:
         """A split conformal interval calibrated on ``outcomes``."""
-        return _ok(
-            *_native.declared_law_conformal(
-                self._json(), [float(value) for value in outcomes], alpha
-            )
-        )
+        return _ok(*_native.declared_law_conformal(self._json(), outcomes, alpha))
 
     def assess(self, outcomes: Sequence[float]) -> dict:
         """The mean CRPS of this law on ``outcomes``."""
-        return _ok(*_native.declared_law_assess(self._json(), [float(value) for value in outcomes]))
+        return _ok(*_native.declared_law_assess(self._json(), outcomes))
 
     def as_set(self) -> dict:
         """The law as one member-class of a two-member set."""
