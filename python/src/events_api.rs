@@ -2,17 +2,18 @@
 
 use antecedent::Study;
 use antecedent::analysis::events::{
-    AcceptedExcitation, BaselineFeature, BridgeContract, DeclaredQuantity, EventBelief, EventError,
-    EventForecastRequest, EventHistory, EventLaw, EventObservation, EventStudyRequest, EventWindow,
-    EventWorldRequest, ExcitationChallenge, ExcludedShock, ForecastAssessmentRequest,
-    HawkesParameters, MarkPrototype, MarkedExcitationChallenge, MarkedFitSpec, MarkedHistory,
-    MarkedParameters, MarkedReleaseComparisonRequest, PreparedEventForecast,
-    PreparedEventLikelihood, PreparedEventStudy, PreparedEventUpdate, PreparedEventWorlds,
-    PreparedExcitationChallenge, PreparedExcitationOffspring, PreparedForecastAssessment,
-    PreparedMarkedChallenge, PreparedMarkedFit, PreparedMarkedLikelihood, PreparedMarkedOffspring,
-    PreparedMemberReleaseStudy, PreparedReleaseComparison, PreparedReleaseQuestion, PreparedShock,
-    QuestionChallenge, ReleaseAction, ReleaseComparisonRequest, ReleaseDraw, ReleaseQuestion,
-    parameter_bridge,
+    AcceptedExcitation, BaselineFeature, BridgeContract, Continuation, DeclaredQuantity,
+    EventBelief, EventError, EventForecastRequest, EventHistory, EventLaw, EventObservation,
+    EventStudyRequest, EventWindow, EventWorldRequest, ExcitationChallenge, ExcitationReading,
+    ExcitationSubject, ExcludedShock, ForecastAssessmentRequest, HawkesParameters, MarkPrototype,
+    MarkedArrival, MarkedExcitationChallenge, MarkedFitSpec, MarkedHistory, MarkedParameters,
+    MarkedReleaseComparisonRequest, PreparedEventForecast, PreparedEventLikelihood,
+    PreparedEventStudy, PreparedEventUpdate, PreparedEventWorlds, PreparedExcitationChallenge,
+    PreparedExcitationOffspring, PreparedExcitationQuestion, PreparedForecastAssessment,
+    PreparedMarkedChallenge, PreparedMarkedDraw, PreparedMarkedFit, PreparedMarkedLikelihood,
+    PreparedMarkedOffspring, PreparedMemberReleaseStudy, PreparedReleaseComparison,
+    PreparedReleaseLaw, PreparedReleaseQuestion, PreparedShock, QuestionChallenge, ReleaseAction,
+    ReleaseComparisonRequest, ReleaseDraw, ReleaseQuestion, parameter_bridge,
 };
 use antecedent::analysis::structure_members::{DeclaredStructure, StructureMembers};
 use antecedent::design::decision_artifact::{contract_from_json_within, result_to_json};
@@ -60,14 +61,17 @@ enum Prepared {
     Assessment(PreparedForecastAssessment),
     Update(PreparedEventUpdate),
     Study(PreparedEventStudy),
-    Challenge(PreparedExcitationChallenge),
+    Challenge(PreparedExcitationChallenge, bool),
     MarkedLikelihood(PreparedMarkedLikelihood),
     MarkedFit(PreparedMarkedFit),
-    MarkedChallenge(PreparedMarkedChallenge),
+    MarkedChallenge(PreparedMarkedChallenge, bool),
     Offspring(PreparedExcitationOffspring),
     MarkedOffspring(PreparedMarkedOffspring),
     Release(PreparedReleaseComparison),
     Question(Box<PreparedReleaseQuestion>),
+    Bridge(Box<PreparedExcitationQuestion>),
+    Draw(PreparedMarkedDraw),
+    Law(PreparedReleaseLaw),
     Shock(PreparedShock),
     MemberStudy(PreparedMemberReleaseStudy),
 }
@@ -80,14 +84,17 @@ fn plan_view_of(prepared: &Prepared) -> antecedent::planner::PlanView {
         Prepared::Assessment(p) => p.plan_view(),
         Prepared::Update(p) => p.plan_view(),
         Prepared::Study(p) => p.plan_view(),
-        Prepared::Challenge(p) => p.plan_view(),
+        Prepared::Challenge(p, _) => p.plan_view(),
         Prepared::MarkedLikelihood(p) => p.plan_view(),
         Prepared::MarkedFit(p) => p.plan_view(),
-        Prepared::MarkedChallenge(p) => p.plan_view(),
+        Prepared::MarkedChallenge(p, _) => p.plan_view(),
         Prepared::Offspring(p) => p.plan_view(),
         Prepared::MarkedOffspring(p) => p.plan_view(),
         Prepared::Release(p) => p.plan_view(),
         Prepared::Question(p) => p.plan_view(),
+        Prepared::Bridge(p) => p.plan_view(),
+        Prepared::Draw(p) => p.plan_view(),
+        Prepared::Law(p) => p.plan_view(),
         Prepared::Shock(p) => p.plan_view(),
         Prepared::MemberStudy(p) => p.plan_view(),
     }
@@ -112,6 +119,11 @@ impl NativePreparedEventProgram {
         match &self.inner {
             // The question's structural evidence is the provenance digest or the identity of the
             // declared structure it cites, with the structure's members, beside the compiled plan.
+            Prepared::Bridge(plan) => json!({
+                "operation": "excitation_bridge", "evidence": plan.evidence(),
+                "structure": members_json(plan.members()), "plan": view,
+            })
+            .to_string(),
             Prepared::Question(plan) => json!({
                 "operation": "excitation_question",
                 "evidence": plan.evidence(),
@@ -132,6 +144,8 @@ impl NativePreparedEventProgram {
     ) -> PyResult<NativeEventResult> {
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(0, memory_bytes, cancel);
+        let mut fitted = None;
+        let mut marked_paths = None;
         let (law, report, artifact, accepted) = detach_catch(py, || -> PyResult<_> {
             match &self.inner {
                 Prepared::Forecast(p) => {
@@ -187,7 +201,13 @@ impl NativePreparedEventProgram {
                     }
                     Ok((None, value, None, None))
                 }
-                Prepared::Challenge(p) => {
+                Prepared::Challenge(p, true) => {
+                    let pair = p.execute_with_subject(&ctx).map_err(error)?;
+                    let report = json!(pair.0);
+                    fitted = Some(Arc::new(pair));
+                    Ok((None, report, None, None))
+                }
+                Prepared::Challenge(p, false) => {
                     Ok((None, json!(p.execute(&ctx).map_err(error)?), None, None))
                 }
                 Prepared::MarkedLikelihood(p) => {
@@ -197,7 +217,13 @@ impl NativePreparedEventProgram {
                 Prepared::MarkedFit(p) => {
                     Ok((None, json!(p.execute(&ctx).map_err(error)?), None, None))
                 }
-                Prepared::MarkedChallenge(p) => {
+                Prepared::MarkedChallenge(p, true) => {
+                    let pair = p.execute_with_subject(&ctx).map_err(error)?;
+                    let report = json!(pair.0);
+                    fitted = Some(Arc::new(pair));
+                    Ok((None, report, None, None))
+                }
+                Prepared::MarkedChallenge(p, false) => {
                     Ok((None, json!(p.execute(&ctx).map_err(error)?), None, None))
                 }
                 Prepared::Offspring(p) => {
@@ -220,9 +246,23 @@ impl NativePreparedEventProgram {
                     Ok((None, json!(plan.execute(&ctx).map_err(error)?), None, None))
                 }
                 Prepared::Question(plan) => execute_question(plan, &ctx),
+                Prepared::Bridge(plan) => {
+                    let accepted = plan.execute(&ctx).map_err(error)?;
+                    let report = accepted_report(&accepted);
+                    Ok((None, report, None, Some(Arc::new(accepted))))
+                }
+                Prepared::Draw(plan) => {
+                    let paths = plan.execute(&ctx).map_err(error)?;
+                    let report = json!({"operation":"marked_draw", "path_count":paths.len()});
+                    marked_paths = Some(paths);
+                    Ok((None, report, None, None))
+                }
+                Prepared::Law(plan) => {
+                    Ok((Some(plan.execute(&ctx).map_err(error)?), Value::Null, None, None))
+                }
             }
         })?;
-        Ok(NativeEventResult { law, report, artifact, accepted })
+        Ok(NativeEventResult { law, report, artifact, accepted, fitted, marked_paths })
     }
 
     #[pyo3(signature = (kind, memory_bytes=None, cancel=None))]
@@ -245,6 +285,8 @@ impl NativePreparedEventProgram {
 
 #[pyclass(name = "NativeEventResult")]
 struct NativeEventResult {
+    fitted: Option<Arc<(ExcitationReading, ExcitationSubject)>>,
+    marked_paths: Option<Vec<Vec<MarkedArrival>>>,
     law: Option<EventLaw>,
     report: Value,
     artifact: Option<Vec<u8>>,
@@ -267,6 +309,9 @@ impl NativeEventResult {
     }
 
     fn paths(&self) -> PyResult<String> {
+        if let Some(paths) = &self.marked_paths {
+            return encode(paths);
+        }
         let law = self
             .law
             .as_ref()
@@ -325,6 +370,8 @@ enum Request {
     },
     Challenge {
         request: ExcitationChallenge,
+        #[serde(default)]
+        retain_kernel: bool,
     },
     Release {
         parameters: HawkesParameters,
@@ -336,6 +383,27 @@ enum Request {
     MarkedLikelihood {
         history: MarkedHistory,
         parameters: MarkedParameters,
+    },
+    MarkedDraw {
+        history: MarkedHistory,
+        parameters: MarkedParameters,
+        window: EventWindow,
+        paths: usize,
+        max_events: usize,
+        seed: u64,
+    },
+    ExcitationBridge {
+        bridge: BridgeWire,
+    },
+    ReleaseLaw {
+        history: EventHistory,
+        action: Option<ActionWire>,
+        draw: DrawWire,
+    },
+    MarkedReleaseLaw {
+        history: MarkedHistory,
+        action: Option<ActionWire>,
+        draw: DrawWire,
     },
     MarkedFit {
         history: MarkedHistory,
@@ -349,6 +417,8 @@ enum Request {
     },
     MarkedChallenge {
         request: MarkedExcitationChallenge,
+        #[serde(default)]
+        retain_kernel: bool,
     },
     MarkedRelease {
         parameters: MarkedParameters,
@@ -421,7 +491,8 @@ fn events_prepare(
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let law = source.as_ref().and_then(|item| item.law.clone());
     let accepted = source.as_ref().and_then(|item| item.accepted.clone());
-    if source.is_some() && law.is_none() && accepted.is_none() {
+    let fitted = source.as_ref().and_then(|item| item.fitted.clone());
+    if source.is_some() && law.is_none() && accepted.is_none() && fitted.is_none() {
         return Err(crate::errors::value_err("source result does not retain an event law"));
     }
     let receipt = receipt.as_ref().map(|r| r.inner.clone());
@@ -433,7 +504,25 @@ fn events_prepare(
     let ctx = execution_context(0, memory_bytes, cancel);
     let inner = detach_catch(py, || -> PyResult<_> {
         let request: Request = parse(request)?;
+        let drawing =
+            matches!(&request, Request::ReleaseLaw { .. } | Request::MarkedReleaseLaw { .. });
+        if fitted.is_some() && !matches!(&request, Request::ExcitationBridge { .. }) {
+            return Err(crate::errors::value_err(
+                "a fitted challenge is only a source for an excitation bridge",
+            ));
+        }
+        if accepted.is_some()
+            && law.is_none()
+            && !drawing
+            && !matches!(
+                &request,
+                Request::ReleaseStudy { .. } | Request::MemberReleaseStudy { .. }
+            )
+        {
+            return Err(crate::errors::value_err("accepted excitation requires a release request"));
+        }
         if law.is_some()
+            && !drawing
             && !matches!(&request, Request::Worlds { .. } | Request::ReleaseStudy { .. })
         {
             return Err(crate::errors::value_err(
@@ -519,8 +608,9 @@ fn events_prepare(
                 Study::prepare_excitation_offspring(parameters, source, horizon, &ctx)
                     .map_err(error)?,
             ),
-            Request::Challenge { request } => Prepared::Challenge(
+            Request::Challenge { request, retain_kernel } => Prepared::Challenge(
                 Study::prepare_excitation_challenge(request, &ctx).map_err(error)?,
+                retain_kernel,
             ),
             Request::Release { parameters, challenge, earlier, later, window_end } => {
                 Prepared::Release(
@@ -540,6 +630,47 @@ fn events_prepare(
             Request::MarkedLikelihood { history, parameters } => Prepared::MarkedLikelihood(
                 Study::prepare_marked_likelihood(history, parameters, &ctx).map_err(error)?,
             ),
+            Request::MarkedDraw { history, parameters, window, paths, max_events, seed } => {
+                Prepared::Draw(
+                    Study::prepare_marked_draw(
+                        history, parameters, window, paths, max_events, seed, &ctx,
+                    )
+                    .map_err(error)?,
+                )
+            }
+            Request::ExcitationBridge { bridge } => {
+                let (reading, subject) = fitted.as_deref().ok_or_else(|| {
+                    crate::errors::value_err(
+                        "excitation bridge requires a challenge run with retain_kernel",
+                    )
+                })?;
+                let structure =
+                    discovery.clone().ok_or_else(|| crate::errors::value_err(NEEDS_STRUCTURE))?;
+                Prepared::Bridge(Box::new(
+                    Study::prepare_excitation_question(
+                        reading.clone(),
+                        subject.clone(),
+                        bridge_contract(bridge)?,
+                        structure,
+                        &ctx,
+                    )
+                    .map_err(error)?,
+                ))
+            }
+            Request::ReleaseLaw { history, action, draw } => prepare_law(
+                accepted.as_deref(),
+                Continuation::Catalog(&history),
+                action,
+                draw,
+                &ctx,
+            )?,
+            Request::MarkedReleaseLaw { history, action, draw } => prepare_law(
+                accepted.as_deref(),
+                Continuation::Marked(&history),
+                action,
+                draw,
+                &ctx,
+            )?,
             Request::MarkedFit { history, fit } => {
                 Prepared::MarkedFit(Study::prepare_marked_fit(history, fit, &ctx).map_err(error)?)
             }
@@ -551,8 +682,9 @@ fn events_prepare(
                     .map_err(error)?,
                 )
             }
-            Request::MarkedChallenge { request } => Prepared::MarkedChallenge(
+            Request::MarkedChallenge { request, retain_kernel } => Prepared::MarkedChallenge(
                 Study::prepare_marked_challenge(request, &ctx).map_err(error)?,
+                retain_kernel,
             ),
             Request::MarkedRelease {
                 parameters,
@@ -772,8 +904,13 @@ fn execute_question(
     let (Some(accepted), Some(law)) = (outcome.accepted, outcome.law) else {
         return Ok((None, json!({"reading": reading, "accepted": false}), None, None));
     };
-    let report = json!({
-        "reading": reading,
+    let mut report = accepted_report(&accepted);
+    report["reading"] = json!(reading);
+    Ok((Some(law), report, None, Some(Arc::new(accepted))))
+}
+
+fn accepted_report(accepted: &AcceptedExcitation) -> Value {
+    json!({
         "accepted": true,
         "bridged_direct": accepted.bridged_direct,
         "conditional_direct": accepted.conditional_direct,
@@ -781,8 +918,27 @@ fn execute_question(
         "lifetime_descendants": accepted.lifetime_descendants,
         "transported": accepted.transported,
         "structure": accepted.structure,
-    });
-    Ok((Some(law), report, None, Some(Arc::new(accepted))))
+    })
+}
+
+fn prepare_law(
+    accepted: Option<&AcceptedExcitation>,
+    continuation: Continuation<'_>,
+    action: Option<ActionWire>,
+    draw: DrawWire,
+    ctx: &antecedent::prelude::ExecutionContext,
+) -> PyResult<Prepared> {
+    let source = accepted.ok_or_else(|| {
+        crate::errors::value_err("a release law requires a bridge-accepted excitation")
+    })?;
+    let draw = release_draw(draw);
+    let law = match action {
+        Some(action) => {
+            Study::prepare_release_law(source, continuation, release_action(action), draw, ctx)
+        }
+        None => Study::prepare_intervened_law(source, continuation, draw, ctx),
+    };
+    Ok(Prepared::Law(law.map_err(error)?))
 }
 
 const NEEDS_STRUCTURE: &str = "an excitation question needs a declared structure: the discovered \

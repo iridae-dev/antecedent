@@ -11107,6 +11107,8 @@ routes = [
   { route = "antecedent.Study.prepare_excitation_offspring", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent.Study.prepare_marked_offspring", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent.Study.prepare_excitation_challenge", stage = "prepare", status = "supported", claim = "point_only" },
+  { route = "antecedent.analysis.events.PreparedExcitationChallenge.execute_with_subject", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.analysis.events.PreparedMarkedChallenge.execute_with_subject", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.Study.prepare_marked_challenge", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent.Study.prepare_release_comparison", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent.Study.prepare_marked_release_comparison", stage = "prepare", status = "supported", claim = "point_only" },

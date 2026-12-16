@@ -871,3 +871,24 @@ population has 4,000 rows. PC can reuse all statistics on both sides.
 FCI and PCMCI alternate two alpha values. Population searches start with a
 fresh driver on both sides. Focused optimized build with cached dependencies
 during compilation.
+
+### Event draws from a fixed, accepted excitation
+
+Run `workflow_hotspots/python_events.py` with the optimized binding and
+`python/tests` on PYTHONPATH. Single thread, median µs, five staged setups
+and twelve alternating pairs. Setup includes fitting, diagnostic assessment,
+bridge acceptance and law preparation. The combined program was already
+compiled and repeats the fit and bridge on every run.
+
+| History | Staged setup | Combined run | Retained law run | Repeat speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Catalog | 2899.8 | 2182.4 | 120.1 | 18.17× |
+| Marked | 30513.8 | 29584.9 | 172.3 | 171.69× |
+
+These gains require a fixed accepted fit. They measure avoided work on
+repeat simulations and say nothing about the speed of a fresh fit.
+The benchmark compares readings, acceptance reports and serialized paths.
+Staged programs have distinct identities. Eight catalog and four marked
+combined signatures matched the previous binding byte for byte. Four
+Rust and 108 Python tests passed, including withholding and parameter bits.
+Focused optimized build with cached dependencies as above.

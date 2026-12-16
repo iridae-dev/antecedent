@@ -698,6 +698,7 @@ impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::Compiled
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::FlagshipError [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::FlagshipWorkflow [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::PreparedComponentFeedback [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::PreparedGraphSelectionPerImputation [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::PreparedProviderComposition [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::ProviderCompositionRequest [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::ProviderLawInput [auto]
@@ -726,6 +727,7 @@ impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::cyclic_e
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::cyclic_evidence::CyclicEvidence [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::cyclic_evidence::CyclicSystemFamilyBridge [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::declared_learners::LearnerFactories [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::discovery_validation::PreparedDiscoveryValidation [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::file_table::FileTableError [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::graph_imputation::CompiledGraphImputation [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::graph_imputation::GraphImputationPoint [auto]
@@ -765,6 +767,7 @@ impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::recalc_r
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::recalc_static::MzRecalcSession [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::recalc_static::StaticResponseSession [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::sample_split_analysis::SplitDiscovery [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::selective_discovery::PreparedSelectiveSearch [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::temporal_linear_prediction::CompiledTemporalPrediction [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::temporal_linear_prediction::TemporalPredictionRequest [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::transport_response_grid::TransportResponseGridRequest [auto]
@@ -794,6 +797,7 @@ impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::CompiledEvs
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::FlagshipError [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::FlagshipWorkflow [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::PreparedComponentFeedback [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::PreparedGraphSelectionPerImputation [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::PreparedProviderComposition [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::ProviderCompositionRequest [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::ProviderLawInput [auto]
@@ -822,6 +826,7 @@ impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::cyclic_evid
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::cyclic_evidence::CyclicEvidence [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::cyclic_evidence::CyclicSystemFamilyBridge [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::declared_learners::LearnerFactories [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::discovery_validation::PreparedDiscoveryValidation [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::file_table::FileTableError [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::graph_imputation::CompiledGraphImputation [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::graph_imputation::GraphImputationPoint [auto]
@@ -861,6 +866,7 @@ impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::recalc_rece
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::recalc_static::MzRecalcSession [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::recalc_static::StaticResponseSession [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::sample_split_analysis::SplitDiscovery [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::selective_discovery::PreparedSelectiveSearch [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::temporal_linear_prediction::CompiledTemporalPrediction [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::temporal_linear_prediction::TemporalPredictionRequest [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::transport_response_grid::TransportResponseGridRequest [auto]
@@ -1299,6 +1305,7 @@ impl core::clone::Clone for antecedent::analysis::ParticipantSimulationReport
 impl core::clone::Clone for antecedent::analysis::PeriodReplay
 impl core::clone::Clone for antecedent::analysis::PooledInterval
 impl core::clone::Clone for antecedent::analysis::PreparedDecisionReliability
+impl core::clone::Clone for antecedent::analysis::PreparedGraphSelectionPerImputation
 impl core::clone::Clone for antecedent::analysis::PreparedInspection
 impl core::clone::Clone for antecedent::analysis::PreparedProviderComposition
 impl core::clone::Clone for antecedent::analysis::PriorReplay
@@ -1594,6 +1601,7 @@ impl core::clone::Clone for antecedent::analysis::discovered_transport_trial::Tr
 impl core::clone::Clone for antecedent::analysis::discovery_validation::DiscoveryCheck
 impl core::clone::Clone for antecedent::analysis::discovery_validation::DiscoveryCheckReport
 impl core::clone::Clone for antecedent::analysis::discovery_validation::DiscoveryValidation
+impl core::clone::Clone for antecedent::analysis::discovery_validation::PreparedDiscoveryValidation
 impl core::clone::Clone for antecedent::analysis::discretized_composition::DiscretizationRefusal
 impl core::clone::Clone for antecedent::analysis::discretized_composition::DiscretizedCompositionInspection
 impl core::clone::Clone for antecedent::analysis::discretized_composition::PreparedDiscretizedComposition
@@ -4405,6 +4413,7 @@ impl core::fmt::Debug for antecedent::analysis::ParticipantSimulationReport
 impl core::fmt::Debug for antecedent::analysis::PeriodReplay
 impl core::fmt::Debug for antecedent::analysis::PooledInterval
 impl core::fmt::Debug for antecedent::analysis::PreparedDecisionReliability
+impl core::fmt::Debug for antecedent::analysis::PreparedGraphSelectionPerImputation
 impl core::fmt::Debug for antecedent::analysis::PreparedInspection
 impl core::fmt::Debug for antecedent::analysis::PreparedProviderComposition
 impl core::fmt::Debug for antecedent::analysis::PriorReplay
@@ -6443,6 +6452,7 @@ impl core::marker::Freeze for antecedent::analysis::PeriodReplay [auto]
 impl core::marker::Freeze for antecedent::analysis::PooledInterval [auto]
 impl core::marker::Freeze for antecedent::analysis::PreparedComponentFeedback [auto]
 impl core::marker::Freeze for antecedent::analysis::PreparedDecisionReliability [auto]
+impl core::marker::Freeze for antecedent::analysis::PreparedGraphSelectionPerImputation [auto]
 impl core::marker::Freeze for antecedent::analysis::PreparedInspection [auto]
 impl core::marker::Freeze for antecedent::analysis::PreparedProviderComposition [auto]
 impl core::marker::Freeze for antecedent::analysis::PriorReplay [auto]
@@ -6775,6 +6785,7 @@ impl core::marker::Freeze for antecedent::analysis::discovered_transport_trial::
 impl core::marker::Freeze for antecedent::analysis::discovery_validation::DiscoveryCheck [auto]
 impl core::marker::Freeze for antecedent::analysis::discovery_validation::DiscoveryCheckReport [auto]
 impl core::marker::Freeze for antecedent::analysis::discovery_validation::DiscoveryValidation [auto]
+impl core::marker::Freeze for antecedent::analysis::discovery_validation::PreparedDiscoveryValidation [auto]
 impl core::marker::Freeze for antecedent::analysis::discretized_composition::DiscretizationRefusal [auto]
 impl core::marker::Freeze for antecedent::analysis::discretized_composition::DiscretizedCompositionInspection [auto]
 impl core::marker::Freeze for antecedent::analysis::discretized_composition::PreparedDiscretizedComposition [auto]
@@ -7377,6 +7388,7 @@ impl core::marker::Freeze for antecedent::analysis::scope_refusals::ScopeRefusal
 impl core::marker::Freeze for antecedent::analysis::selective_discovery::DeclaredCompletion [auto]
 impl core::marker::Freeze for antecedent::analysis::selective_discovery::DiscoveryClaimKeys [auto]
 impl core::marker::Freeze for antecedent::analysis::selective_discovery::GraphAcceptance [auto]
+impl core::marker::Freeze for antecedent::analysis::selective_discovery::PreparedSelectiveSearch [auto]
 impl core::marker::Freeze for antecedent::analysis::sensitivity_range::LocalPriorSensitivity [auto]
 impl core::marker::Freeze for antecedent::analysis::sensitivity_range::MediationReferencePosterior [auto]
 impl core::marker::Freeze for antecedent::analysis::sensitivity_range::MsmParameterPosterior [auto]
@@ -8096,6 +8108,7 @@ impl core::marker::Send for antecedent::analysis::PeriodReplay [auto]
 impl core::marker::Send for antecedent::analysis::PooledInterval [auto]
 impl core::marker::Send for antecedent::analysis::PreparedComponentFeedback [auto]
 impl core::marker::Send for antecedent::analysis::PreparedDecisionReliability [auto]
+impl core::marker::Send for antecedent::analysis::PreparedGraphSelectionPerImputation [auto]
 impl core::marker::Send for antecedent::analysis::PreparedInspection [auto]
 impl core::marker::Send for antecedent::analysis::PreparedProviderComposition [auto]
 impl core::marker::Send for antecedent::analysis::PriorReplay [auto]
@@ -8432,6 +8445,7 @@ impl core::marker::Send for antecedent::analysis::discovered_transport_trial::Tr
 impl core::marker::Send for antecedent::analysis::discovery_validation::DiscoveryCheck [auto]
 impl core::marker::Send for antecedent::analysis::discovery_validation::DiscoveryCheckReport [auto]
 impl core::marker::Send for antecedent::analysis::discovery_validation::DiscoveryValidation [auto]
+impl core::marker::Send for antecedent::analysis::discovery_validation::PreparedDiscoveryValidation [auto]
 impl core::marker::Send for antecedent::analysis::discretized_composition::DiscretizationRefusal [auto]
 impl core::marker::Send for antecedent::analysis::discretized_composition::DiscretizedCompositionInspection [auto]
 impl core::marker::Send for antecedent::analysis::discretized_composition::PreparedDiscretizedComposition [auto]
@@ -9079,6 +9093,7 @@ impl core::marker::Send for antecedent::analysis::scope_refusals::ScopeRefusal [
 impl core::marker::Send for antecedent::analysis::selective_discovery::DeclaredCompletion [auto]
 impl core::marker::Send for antecedent::analysis::selective_discovery::DiscoveryClaimKeys [auto]
 impl core::marker::Send for antecedent::analysis::selective_discovery::GraphAcceptance [auto]
+impl core::marker::Send for antecedent::analysis::selective_discovery::PreparedSelectiveSearch [auto]
 impl core::marker::Send for antecedent::analysis::selective_discovery::SelectiveDiscoverySession [auto]
 impl core::marker::Send for antecedent::analysis::selective_discovery::SelectiveSearchResult [auto]
 impl core::marker::Send for antecedent::analysis::sensitivity_range::LocalPriorSensitivity [auto]
@@ -10603,6 +10618,7 @@ impl core::marker::Sync for antecedent::analysis::PeriodReplay [auto]
 impl core::marker::Sync for antecedent::analysis::PooledInterval [auto]
 impl core::marker::Sync for antecedent::analysis::PreparedComponentFeedback [auto]
 impl core::marker::Sync for antecedent::analysis::PreparedDecisionReliability [auto]
+impl core::marker::Sync for antecedent::analysis::PreparedGraphSelectionPerImputation [auto]
 impl core::marker::Sync for antecedent::analysis::PreparedInspection [auto]
 impl core::marker::Sync for antecedent::analysis::PreparedProviderComposition [auto]
 impl core::marker::Sync for antecedent::analysis::PriorReplay [auto]
@@ -10939,6 +10955,7 @@ impl core::marker::Sync for antecedent::analysis::discovered_transport_trial::Tr
 impl core::marker::Sync for antecedent::analysis::discovery_validation::DiscoveryCheck [auto]
 impl core::marker::Sync for antecedent::analysis::discovery_validation::DiscoveryCheckReport [auto]
 impl core::marker::Sync for antecedent::analysis::discovery_validation::DiscoveryValidation [auto]
+impl core::marker::Sync for antecedent::analysis::discovery_validation::PreparedDiscoveryValidation [auto]
 impl core::marker::Sync for antecedent::analysis::discretized_composition::DiscretizationRefusal [auto]
 impl core::marker::Sync for antecedent::analysis::discretized_composition::DiscretizedCompositionInspection [auto]
 impl core::marker::Sync for antecedent::analysis::discretized_composition::PreparedDiscretizedComposition [auto]
@@ -11586,6 +11603,7 @@ impl core::marker::Sync for antecedent::analysis::scope_refusals::ScopeRefusal [
 impl core::marker::Sync for antecedent::analysis::selective_discovery::DeclaredCompletion [auto]
 impl core::marker::Sync for antecedent::analysis::selective_discovery::DiscoveryClaimKeys [auto]
 impl core::marker::Sync for antecedent::analysis::selective_discovery::GraphAcceptance [auto]
+impl core::marker::Sync for antecedent::analysis::selective_discovery::PreparedSelectiveSearch [auto]
 impl core::marker::Sync for antecedent::analysis::selective_discovery::SelectiveDiscoverySession [auto]
 impl core::marker::Sync for antecedent::analysis::selective_discovery::SelectiveSearchResult [auto]
 impl core::marker::Sync for antecedent::analysis::sensitivity_range::LocalPriorSensitivity [auto]
@@ -12310,6 +12328,7 @@ impl core::marker::Unpin for antecedent::analysis::PeriodReplay [auto]
 impl core::marker::Unpin for antecedent::analysis::PooledInterval [auto]
 impl core::marker::Unpin for antecedent::analysis::PreparedComponentFeedback [auto]
 impl core::marker::Unpin for antecedent::analysis::PreparedDecisionReliability [auto]
+impl core::marker::Unpin for antecedent::analysis::PreparedGraphSelectionPerImputation [auto]
 impl core::marker::Unpin for antecedent::analysis::PreparedInspection [auto]
 impl core::marker::Unpin for antecedent::analysis::PreparedProviderComposition [auto]
 impl core::marker::Unpin for antecedent::analysis::PriorReplay [auto]
@@ -12646,6 +12665,7 @@ impl core::marker::Unpin for antecedent::analysis::discovered_transport_trial::T
 impl core::marker::Unpin for antecedent::analysis::discovery_validation::DiscoveryCheck [auto]
 impl core::marker::Unpin for antecedent::analysis::discovery_validation::DiscoveryCheckReport [auto]
 impl core::marker::Unpin for antecedent::analysis::discovery_validation::DiscoveryValidation [auto]
+impl core::marker::Unpin for antecedent::analysis::discovery_validation::PreparedDiscoveryValidation [auto]
 impl core::marker::Unpin for antecedent::analysis::discretized_composition::DiscretizationRefusal [auto]
 impl core::marker::Unpin for antecedent::analysis::discretized_composition::DiscretizedCompositionInspection [auto]
 impl core::marker::Unpin for antecedent::analysis::discretized_composition::PreparedDiscretizedComposition [auto]
@@ -13293,6 +13313,7 @@ impl core::marker::Unpin for antecedent::analysis::scope_refusals::ScopeRefusal 
 impl core::marker::Unpin for antecedent::analysis::selective_discovery::DeclaredCompletion [auto]
 impl core::marker::Unpin for antecedent::analysis::selective_discovery::DiscoveryClaimKeys [auto]
 impl core::marker::Unpin for antecedent::analysis::selective_discovery::GraphAcceptance [auto]
+impl core::marker::Unpin for antecedent::analysis::selective_discovery::PreparedSelectiveSearch [auto]
 impl core::marker::Unpin for antecedent::analysis::selective_discovery::SelectiveDiscoverySession [auto]
 impl core::marker::Unpin for antecedent::analysis::selective_discovery::SelectiveSearchResult [auto]
 impl core::marker::Unpin for antecedent::analysis::sensitivity_range::LocalPriorSensitivity [auto]
@@ -22888,6 +22909,7 @@ pub fn <antecedent::CompiledExecution>::fn lowered_identity(&self) -> core::opti
 pub fn <antecedent::CompiledExecution>::fn prepared(&self) -> &antecedent::PreparedStudy
 pub fn <antecedent::CompiledExecution>::fn result(&self) -> &antecedent::StudyResult
 pub fn <antecedent::CompiledExecution>::fn run(study: &antecedent::Study, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::CausalError>
+pub fn <antecedent::CompiledExecution>::fn run_prepared(prepared: alloc::sync::Arc<antecedent::PreparedStudy>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::CausalError>
 pub fn <antecedent::CompiledRobustDecision>::const fn standing(&self) -> &'static str
 pub fn <antecedent::CompiledRobustDecision>::fn consume(&self, bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::decision_robust_artifact::scenario_carrier::ScenarioDecision, antecedent::CausalError>
 pub fn <antecedent::CompiledRobustDecision>::fn decision_contract(&self) -> &antecedent::BoundDecisionContract
@@ -23069,6 +23091,7 @@ pub fn <antecedent::GraphRef<'_>>::const fn class(&self) -> antecedent::GraphCla
 pub fn <antecedent::GraphRef<'_>>::fn projected_admg(&self) -> core::result::Result<core::option::Option<antecedent_graph::admg::Admg>, antecedent::CausalError>
 pub fn <antecedent::GraphSelectionPerImputation>::fn interval() -> core::result::Result<core::convert::Infallible, antecedent::CausalError>
 pub fn <antecedent::GraphSelectionPerImputation>::fn new(params: antecedent::discovery::BayesianDiscoverParams, variables: impl core::convert::Into<alloc::sync::Arc<[antecedent_core::ids::VariableId]>>) -> Self
+pub fn <antecedent::GraphSelectionPerImputation>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, spec: antecedent_data::sample_policy::ImputationSpec, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedGraphSelectionPerImputation, antecedent::CausalError>
 pub fn <antecedent::GraphSelectionPerImputation>::fn variables(&self) -> &[antecedent_core::ids::VariableId]
 pub fn <antecedent::GraphSelectionPerImputation>::fn with_domains(self, domains: impl core::convert::Into<alloc::sync::Arc<[(alloc::sync::Arc<str>, antecedent_data::sample_policy::ImputationDomain)]>>) -> Self
 pub fn <antecedent::Identification>::fn completion_keys(&self) -> alloc::vec::Vec<u64>
@@ -23931,6 +23954,7 @@ pub fn <antecedent::Study>::fn prepare(&self, ctx: &antecedent_core::execution::
 pub fn <antecedent::Study>::fn prepare_cyclic(request: antecedent_io::cyclic_system_artifact::CyclicExecutionRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::PreparedStudy<antecedent::analysis::cyclic::CyclicPreparedState>, antecedent_io::cyclic_system_artifact::CyclicArtifactError>
 pub fn <antecedent::Study>::fn prepare_cyclic_family(request: &antecedent_io::cyclic_family_artifact::request::CyclicFamilyRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::PreparedStudy<antecedent::analysis::cyclic::CyclicFamilyPreparedState>, antecedent_io::cyclic_system_artifact::CyclicArtifactError>
 pub fn <antecedent::Study>::fn prepare_deferred(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::PreparedStudy, antecedent::CausalError>
+pub fn <antecedent::Study>::fn prepare_discovery_validation(&self, check: antecedent::analysis::discovery_validation::DiscoveryCheck, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::discovery_validation::PreparedDiscoveryValidation, antecedent::CausalError>
 pub fn <antecedent::Study>::fn prepare_event_assessment(request: antecedent::analysis::events::ForecastAssessmentRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::events::PreparedForecastAssessment, antecedent::analysis::events::EventError>
 pub fn <antecedent::Study>::fn prepare_event_forecast(request: antecedent::analysis::events::EventForecastRequest, receipt: core::option::Option<&antecedent_contract::provider_verification::ProviderVerificationReceipt>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::events::PreparedEventForecast, antecedent::analysis::events::EventError>
 pub fn <antecedent::Study>::fn prepare_event_likelihood(history: antecedent::analysis::events::EventHistory, parameters: antecedent::analysis::events::HawkesParameters, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::events::PreparedEventLikelihood, antecedent::analysis::events::EventError>
@@ -24403,6 +24427,7 @@ pub fn <antecedent::analysis::PreparedDecisionReliability>::fn export(&self, art
 pub fn <antecedent::analysis::PreparedDecisionReliability>::fn inspect(&self) -> antecedent::analysis::DecisionReliabilityInspection
 pub fn <antecedent::analysis::PreparedDecisionReliability>::fn publish(&self, route: antecedent_design::decision_reliability::calibration::PublishedRoute) -> core::result::Result<antecedent_io_core::contract_section::CalibrationSlotWire, antecedent::analysis::DecisionReliabilityRefusal>
 pub fn <antecedent::analysis::PreparedDecisionReliability>::fn verify_derived(&self, derived: &antecedent_design::decision_reliability::interval::DerivedUncertainty, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(), antecedent::analysis::DecisionReliabilityRefusal>
+pub fn <antecedent::analysis::PreparedGraphSelectionPerImputation>::fn run<F>(&self, ctx: &antecedent_core::execution::context::ExecutionContext, effect_study: F) -> core::result::Result<antecedent::StudyResult, antecedent::CausalError> where F: core::ops::function::Fn(&antecedent_data::dataset::TabularData, antecedent_discovery::graph_posterior::GraphPosterior) -> antecedent::StudyBuilder
 pub fn <antecedent::analysis::PreparedIdentificationView<'_>>::fn materialize_admitted(&self, context: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::admitted_json::AdmittedJson, antecedent::CausalError>
 pub fn <antecedent::analysis::PreparedIdentificationView<'a>>::fn adjustment_page(&self, estimand: core::option::Option<usize>, offset: usize, limit: usize) -> core::result::Result<serde_json::value::Value, antecedent::CausalError>
 pub fn <antecedent::analysis::PreparedIdentificationView<'a>>::fn assumptions_page(&self, estimand: core::option::Option<usize>, offset: usize, limit: usize) -> core::result::Result<serde_json::value::Value, antecedent::CausalError>
@@ -25180,6 +25205,8 @@ pub fn <antecedent::analysis::discovery_validation::DiscoveryValidation>::const 
 pub fn <antecedent::analysis::discovery_validation::DiscoveryValidation>::const fn report(&self) -> &antecedent::analysis::discovery_validation::DiscoveryCheckReport
 pub fn <antecedent::analysis::discovery_validation::DiscoveryValidation>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::discovery_validation::DiscoveryValidation>::fn lowered_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::discovery_validation::PreparedDiscoveryValidation>::fn lowered_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::discovery_validation::PreparedDiscoveryValidation>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::discovery_validation::DiscoveryValidation, antecedent::CausalError>
 pub fn <antecedent::analysis::discretized_composition::DiscretizationRefusal>::fn code(&self) -> &'static str
 pub fn <antecedent::analysis::discretized_composition::DiscretizationRefusal>::fn detail(&self) -> alloc::string::String
 pub fn <antecedent::analysis::discretized_composition::DiscretizationRefusal>::fn remedy(&self) -> core::option::Option<&'static str>
@@ -25253,6 +25280,7 @@ pub fn <antecedent::analysis::events::PreparedEventWorlds>::fn execute(&self, ct
 pub fn <antecedent::analysis::events::PreparedEventWorlds>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::events::PreparedEventWorlds>::fn program_identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::events::PreparedExcitationChallenge>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::events::ExcitationReading, antecedent::analysis::events::EventError>
+pub fn <antecedent::analysis::events::PreparedExcitationChallenge>::fn execute_with_subject(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent::analysis::events::ExcitationReading, antecedent::analysis::events::ExcitationSubject), antecedent::analysis::events::EventError>
 pub fn <antecedent::analysis::events::PreparedExcitationChallenge>::fn kernel(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::events::ExcitationSubject, antecedent::analysis::events::EventError>
 pub fn <antecedent::analysis::events::PreparedExcitationChallenge>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::events::PreparedExcitationOffspring>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::events::ExcitationOffspring, antecedent::analysis::events::EventError>
@@ -25264,6 +25292,7 @@ pub fn <antecedent::analysis::events::PreparedExcitationQuestion>::fn plan_view(
 pub fn <antecedent::analysis::events::PreparedForecastAssessment>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::events::ForecastAssessment, antecedent::analysis::events::EventError>
 pub fn <antecedent::analysis::events::PreparedForecastAssessment>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::events::PreparedMarkedChallenge>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::events::ExcitationReading, antecedent::analysis::events::EventError>
+pub fn <antecedent::analysis::events::PreparedMarkedChallenge>::fn execute_with_subject(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent::analysis::events::ExcitationReading, antecedent::analysis::events::ExcitationSubject), antecedent::analysis::events::EventError>
 pub fn <antecedent::analysis::events::PreparedMarkedChallenge>::fn kernel(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::events::ExcitationSubject, antecedent::analysis::events::EventError>
 pub fn <antecedent::analysis::events::PreparedMarkedChallenge>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::events::PreparedMarkedDraw>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<alloc::vec::Vec<antecedent::analysis::events::MarkedArrival>>, antecedent::analysis::events::EventError>
@@ -26105,6 +26134,7 @@ pub fn <antecedent::analysis::observational_policy::CrossFittedPolicyValueCandid
 pub fn <antecedent::analysis::observational_policy::CrossFittedPolicyValueCandidate>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent::analysis::observational_policy::ObservationalPolicyValue>::fn evaluate(request: &antecedent::analysis::observational_policy::ObservationalPolicyRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observational_policy::ObservationalPolicyReportWire, antecedent::CausalError>
 pub fn <antecedent::analysis::observational_policy::ObservationalPolicyValue>::fn evaluate_many(requests: &[antecedent::analysis::observational_policy::ObservationalPolicyRequest], ctx: &antecedent_core::execution::context::ExecutionContext, retention: antecedent_state::retention::RetentionMode) -> alloc::vec::Vec<core::result::Result<antecedent::analysis::observational_policy::ObservationalPolicyReportWire, antecedent::CausalError>>
+pub fn <antecedent::analysis::observational_policy::ObservationalPolicyValue>::fn prepare(request: &antecedent::analysis::observational_policy::ObservationalPolicyRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observational_policy::CompiledObservationalPolicy, antecedent::CausalError>
 pub fn <antecedent::analysis::observational_survival::ObservationalSurvivalEffect>::fn evaluate(request: &antecedent::analysis::observational_survival::ObservationalSurvivalRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observational_survival::ObservationalSurvivalReportWire, antecedent::CausalError>
 pub fn <antecedent::analysis::observational_survival::ObservationalSurvivalEffect>::fn measurement() -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent::analysis::pag_identification::CompiledPagIdentification>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::pag_identification::PagIdentificationArtifact, antecedent_io_core::pag_identification::PagReplayError>
@@ -26511,12 +26541,15 @@ pub fn <antecedent::analysis::sampling_assumption_union::CompiledStratifiedMovin
 pub fn <antecedent::analysis::sampling_assumption_union::CompiledStratifiedMovingBlockSamplingAssumptionUnion>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::scope_refusals::ScopeRefusal>::fn text(&self) -> alloc::string::String
 pub fn <antecedent::analysis::selective_discovery::DiscoveryClaimKeys>::fn downstream_anchor(&self) -> &str
+pub fn <antecedent::analysis::selective_discovery::PreparedSelectiveSearch>::fn run(&mut self, session: &mut antecedent::analysis::selective_discovery::SelectiveDiscoverySession, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::selective::adapter::SelectiveRunReport, antecedent::CausalError>
 pub fn <antecedent::analysis::selective_discovery::SelectiveDiscoverySession>::fn data_identity(&self) -> core::option::Option<&antecedent_discovery::selective::identity::DataIdentity>
 pub fn <antecedent::analysis::selective_discovery::SelectiveDiscoverySession>::fn export_state(&self) -> core::result::Result<antecedent_discovery::selective::portable::PortableDiscoveryState, antecedent::CausalError>
 pub fn <antecedent::analysis::selective_discovery::SelectiveDiscoverySession>::fn inputs(&self) -> core::option::Option<&antecedent_discovery::selective::stages::StageInputs>
 pub fn <antecedent::analysis::selective_discovery::SelectiveDiscoverySession>::fn outcome(&self) -> core::option::Option<&antecedent_discovery::selective::outcome::DiscoveryOutcome>
 pub fn <antecedent::analysis::selective_discovery::SelectiveDiscoverySession>::fn plan_static(&self, contract: &antecedent_discovery::selective::contract::StaticDiscoveryContract, data: &antecedent_data::dataset::TabularData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::selective::stages::DiscoveryPlan, antecedent::CausalError>
 pub fn <antecedent::analysis::selective_discovery::SelectiveDiscoverySession>::fn plan_temporal(&self, contract: &antecedent_discovery::selective::contract::TemporalDiscoveryContract, data: &antecedent_data::dataset::TimeSeriesData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::selective::stages::DiscoveryPlan, antecedent::CausalError>
+pub fn <antecedent::analysis::selective_discovery::SelectiveDiscoverySession>::fn prepare_static(&self, contract: &antecedent_discovery::selective::contract::StaticDiscoveryContract, data: antecedent_data::dataset::TabularData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::selective_discovery::PreparedSelectiveSearch, antecedent::CausalError>
+pub fn <antecedent::analysis::selective_discovery::SelectiveDiscoverySession>::fn prepare_temporal(&self, contract: &antecedent_discovery::selective::contract::TemporalDiscoveryContract, data: antecedent_data::dataset::TimeSeriesData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::selective_discovery::PreparedSelectiveSearch, antecedent::CausalError>
 pub fn <antecedent::analysis::selective_discovery::SelectiveDiscoverySession>::fn resume_static(contract: &antecedent_discovery::selective::contract::StaticDiscoveryContract, data: core::option::Option<antecedent_data::dataset::TabularData>, state: &antecedent_discovery::selective::portable::PortableDiscoveryState, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_discovery::selective::adapter::SelectiveRunReport), antecedent::CausalError>
 pub fn <antecedent::analysis::selective_discovery::SelectiveDiscoverySession>::fn resume_temporal(contract: &antecedent_discovery::selective::contract::TemporalDiscoveryContract, data: core::option::Option<antecedent_data::dataset::TimeSeriesData>, state: &antecedent_discovery::selective::portable::PortableDiscoveryState, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_discovery::selective::adapter::SelectiveRunReport), antecedent::CausalError>
 pub fn <antecedent::analysis::selective_discovery::SelectiveDiscoverySession>::fn retained_statistics(&self) -> usize
@@ -29165,6 +29198,8 @@ pub struct antecedent::analysis::PreparedComponentFeedback
 pub struct antecedent::analysis::PreparedComponentFeedback has private fields
 pub struct antecedent::analysis::PreparedDecisionReliability
 pub struct antecedent::analysis::PreparedDecisionReliability has private fields
+pub struct antecedent::analysis::PreparedGraphSelectionPerImputation
+pub struct antecedent::analysis::PreparedGraphSelectionPerImputation has private fields
 pub struct antecedent::analysis::PreparedIdentificationView has private fields
 pub struct antecedent::analysis::PreparedIdentificationView<'a>
 pub struct antecedent::analysis::PreparedInspection
@@ -29548,6 +29583,8 @@ pub struct antecedent::analysis::discovered_transport_trial::TrialCompatibleTran
 pub struct antecedent::analysis::discovered_transport_trial::TrialMemberCompatibility
 pub struct antecedent::analysis::discovery_validation::DiscoveryValidation
 pub struct antecedent::analysis::discovery_validation::DiscoveryValidation has private fields
+pub struct antecedent::analysis::discovery_validation::PreparedDiscoveryValidation
+pub struct antecedent::analysis::discovery_validation::PreparedDiscoveryValidation has private fields
 pub struct antecedent::analysis::discretized_composition::DiscretizedCompositionInspection
 pub struct antecedent::analysis::discretized_composition::PreparedDiscretizedComposition
 pub struct antecedent::analysis::discretized_composition::PreparedDiscretizedComposition has private fields
@@ -30307,6 +30344,8 @@ pub struct antecedent::analysis::selective_discovery::DeclaredCompletion
 pub struct antecedent::analysis::selective_discovery::DiscoveryClaimKeys
 pub struct antecedent::analysis::selective_discovery::DiscoverySnapshot<'a>
 pub struct antecedent::analysis::selective_discovery::GraphAcceptance
+pub struct antecedent::analysis::selective_discovery::PreparedSelectiveSearch
+pub struct antecedent::analysis::selective_discovery::PreparedSelectiveSearch has private fields
 pub struct antecedent::analysis::selective_discovery::SelectiveDiscoverySession
 pub struct antecedent::analysis::selective_discovery::SelectiveDiscoverySession has private fields
 pub struct antecedent::analysis::sensitivity_range::LocalPriorSensitivity
@@ -33297,6 +33336,7 @@ pub use antecedent::analysis::structure_route::DiscoveredStructure = antecedent:
 pub use antecedent::analysis::structure_route::DiscoveryPayload = antecedent::DiscoveryPayload
 pub use antecedent::analysis::structure_route::DiscoverySpec = antecedent::DiscoverySpec
 pub use antecedent::analysis::structure_route::MechanismProgram = antecedent::MechanismProgram
+pub use antecedent::analysis::structure_route::PreparedSelectiveSearch = antecedent::analysis::selective_discovery::PreparedSelectiveSearch
 pub use antecedent::analysis::structure_route::SelectiveDiscoverySession = antecedent::analysis::selective_discovery::SelectiveDiscoverySession
 pub use antecedent::analysis::structure_route::SelectiveSearchResult = antecedent::analysis::selective_discovery::SelectiveSearchResult
 pub use antecedent::analysis::structure_route::SimulationOutcome = antecedent::SimulationOutcome

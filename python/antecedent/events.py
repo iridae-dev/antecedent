@@ -71,6 +71,8 @@ class PreparedEventProgram:
         """Run the plan under ``execution``'s memory limit and cancellation."""
         return EventResult(_call(self._native.execute, **_controls(execution)))
 
+    run = execute
+
     def count_interval(self, kind: int, *, execution: Execution | None = None) -> dict[str, Any]:
         """Publish a count interval of a compiled forecast under ``execution``."""
         return json.loads(_call(self._native.count_interval, kind, **_controls(execution)))
@@ -109,6 +111,14 @@ def prepare(
     The request is a forecast, likelihood, worlds, assessment, update, future study, offspring
     functional, excitation challenge, marked fit, excitation question, excluded shock, or
     release study.
+
+    For a staged excitation analysis use ``retain_kernel=True`` on a
+    ``challenge`` or ``marked_challenge`` request. Supply that result as
+    ``source`` for ``excitation_bridge`` with a bridge and a declared graph.
+    Only a bridge-accepted result can supply ``release_law`` or
+    ``marked_release_law`` with history, draw and optional action.
+    ``marked_draw`` samples from a declared history, parameters, window,
+    paths, max_events and seed. Its paths contain prototype indices.
 
     For world composition, pass a retained event result as `source`. An
     excitation question takes a declared structure as `graph`: one compiled graph

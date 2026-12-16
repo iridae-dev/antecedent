@@ -27105,7 +27105,7 @@ provider = "antecedent::analysis::events marked programs (route MarkedEventProce
 inference_claim = "point_only"
 owners = ["antecedent", "antecedent-py"]
 identity_inputs = ["marked history and prototypes", "declared coefficients or the fit scope (decays, reproduction cap, iterations)", "draw window, path count, event cap and seed"]
-wire_changes = ["Additive compiled route MarkedEventProcess; Python events.prepare accepts marked_likelihood and marked_fit operations."]
+wire_changes = ["Additive compiled route MarkedEventProcess; Python events.prepare accepts marked_likelihood, marked_fit and marked_draw operations."]
 compatibility = "Additive. The catalog event routes, their program identities and their results are unchanged."
 search = false
 bounds = { cancellation = true, operation_limit = "250 million event operations per invocation; rank and basis at most the dense catalog cap; prototypes at most the spectral-witness allowance", memory_limit = "execution admission limits" }
@@ -27149,6 +27149,8 @@ routes = [
   { name = "antecedent.Study.prepare_excitation_offspring", stage = "prepare" },
   { name = "antecedent.Study.prepare_marked_offspring", stage = "prepare" },
   { name = "antecedent.Study.prepare_excitation_challenge", stage = "prepare" },
+  { name = "antecedent.analysis.events.PreparedExcitationChallenge.execute_with_subject", stage = "evaluate" },
+  { name = "antecedent.analysis.events.PreparedMarkedChallenge.execute_with_subject", stage = "evaluate" },
   { name = "antecedent.Study.prepare_marked_challenge", stage = "prepare" },
   { name = "antecedent.Study.prepare_release_comparison", stage = "prepare" },
   { name = "antecedent.Study.prepare_marked_release_comparison", stage = "prepare" },
@@ -27179,7 +27181,7 @@ provider = "antecedent::analysis::events bridge programs (route HawkesParameterB
 inference_claim = "point_only"
 owners = ["antecedent", "antecedent-contract", "antecedent-py"]
 identity_inputs = ["reading, kernel and the history its Gram is checked on", "bridge contract identity", "structure provenance digest", "for a structure other than one accepted DAG: the declared structure's canonical identity (form, canonical graph identities with node labels, names, weights, cyclic premises) and the reading mode (functional and lagged cyclic reading)", "release action, draw window, path count, event cap and seed", "the accepted program a continuation or release study composes on"]
-wire_changes = ["Additive compiled route HawkesParameterBridge; Python events.prepare accepts excitation_question, marked_excitation_question, shock, release_study and member_release_study operations, and a graph, a class, a list of graphs with weights, a graph posterior or a cyclic declaration as the structure."]
+wire_changes = ["Additive compiled route HawkesParameterBridge; Python events.prepare accepts excitation_question, marked_excitation_question, excitation_bridge, release_law, marked_release_law, shock, release_study and member_release_study operations, and a graph, a class, a list of graphs with weights, a graph posterior or a cyclic declaration as the structure."]
 compatibility = "Additive. The catalog event routes, their program identities and their results are unchanged; an event-study report gains release_information only for a release study."
 prerequisite_records = ["structural.hawkes_excitation", "structural.event_process"]
 search = false

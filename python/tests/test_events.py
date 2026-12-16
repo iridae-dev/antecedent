@@ -332,3 +332,134 @@ def test_excitation_question_reads_every_structure_form():
         events.prepare(question, graph=cpdag, provenance=_provenance(), weights=[1.0])
     # The fixture's reading is withheld, so no member reading is produced.
     assert events.prepare(question, graph=cyclic).execute().report()["accepted"] is False
+
+
+def event_question(seed=0):
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    q = _question()
+    challenge = q["challenge"]
+    h = challenge["history"]
+    h["window"]["end"] = 200.0
+    roots = rng.uniform(0, 200, rng.poisson(80))
+    responses = rng.uniform(0, 200, rng.poisson(60)).tolist()
+    for t in roots:
+        responses.extend(t + rng.exponential(size=rng.poisson(0.5)))
+    rows = [(float(t), 0) for t in roots] + [(float(t), 1) for t in responses if t < 200]
+    h["events"] = [{"time": t, "kind": k} for t, k in sorted(rows)]
+    challenge["fit"].update(decay=[1.0] * 4, iterations=2000)
+    challenge["alternative"]["knots"] = [0.0, 100.0]
+    challenge["tolerance"] = 1.0
+    q["draw"].update(release=200.0, window_end=202.0, paths=32, max_events=500)
+    return q
+
+
+@pytest.mark.parametrize("marked", [False, True])
+def test_staged_bridge_retains_the_fitted_kernel_and_repeats_release_draws(marked):
+    import json
+
+    from antecedent import Dag
+
+    q = marked_question() if marked else event_question()
+    names = ["prototype-0", "prototype-1"] if marked else ["release", "activity"]
+    graph = Dag.from_edges(names, [tuple(names)])
+    declared = {"graph": graph, "provenance": _provenance()}
+    original = events.prepare(q, **declared).execute()
+    expected = original.report()["operation"]
+    assert expected["accepted"]
+    retained = events.prepare(
+        {
+            "operation": "marked_challenge" if marked else "challenge",
+            "request": q["challenge"],
+            "retain_kernel": True,
+        }
+    ).run()
+    assert retained.report() == expected["reading"]
+    plan = events.prepare(
+        {"operation": "excitation_bridge", "bridge": q["bridge"]}, source=retained, **declared
+    )
+    assert plan.inspect()["evidence"] == events.prepare(q, **declared).inspect()["evidence"]
+    accepted = plan.run()
+    assert accepted.report() == {k: v for k, v in expected.items() if k != "reading"}
+    declaration = {
+        "operation": "marked_release_law" if marked else "release_law",
+        "history": q["challenge"]["history"],
+        "draw": q["draw"],
+        "action": q["action"],
+    }
+    law = events.prepare(declaration, source=accepted)
+    q["challenge"]["history"]["events"].clear()
+    first = law.run()
+    second = law.run()
+    assert first.report() == second.report()
+    assert json.dumps(first.paths(), sort_keys=True) == json.dumps(original.paths(), sort_keys=True)
+    assert first.paths() == second.paths()
+
+
+def test_a_withheld_challenge_cannot_supply_a_release_law():
+    from antecedent import Dag
+
+    q = _question()
+    graph = Dag.from_edges(["release", "activity"], [("release", "activity")])
+    retained = events.prepare(
+        {"operation": "challenge", "request": q["challenge"], "retain_kernel": True}
+    ).run()
+    assert retained.report()["status"] == "withheld"
+    plan = events.prepare(
+        {"operation": "excitation_bridge", "bridge": q["bridge"]},
+        source=retained,
+        graph=graph,
+        provenance=_provenance(),
+    )
+    with pytest.raises(events.EventRefusal):
+        plan.run()
+    with pytest.raises(ValueError, match="only a source for an excitation bridge"):
+        events.prepare(
+            {"operation": "release_law", "history": q["challenge"]["history"], "draw": q["draw"]},
+            source=retained,
+        )
+
+
+def test_marked_draw_does_not_publish_a_catalog_law():
+    declaration = {
+        "operation": "marked_draw",
+        "history": {
+            "time_unit": "hour",
+            "origin": "origin",
+            "source": "log",
+            "empty_origin": 0.0,
+            "window": {"start": 0.0, "end": 1.0},
+            "left": [],
+            "events": [{"time": 0.5, "prototype": 0}],
+            "prototypes": [{"source": [1.0], "target": [1.0], "mass": 1.0}],
+        },
+        "parameters": {"baseline": [1.0], "excitation": [0.2], "decay": [1.0]},
+        "window": {"start": 1.0, "end": 3.0},
+        "paths": 20,
+        "max_events": 100,
+        "seed": 91,
+    }
+    plan = events.prepare(declaration)
+    assert plan.unit_support()["unit"] == "structural.marked_event_process"
+    first = plan.run()
+    assert first.paths() == plan.run().paths()
+    assert len(first.paths()) == 20 and any(first.paths())
+    assert all(e["prototype"] == 0 and 1 <= e["time"] < 3 for path in first.paths() for e in path)
+    with pytest.raises(ValueError, match="does not retain an event law"):
+        events.prepare(request(), source=first)
+
+
+def marked_question(seed=0):
+    q = event_question(seed)
+    q["operation"] = "marked_excitation_question"
+    history = q["challenge"]["history"]
+    del history["catalog"]
+    history["prototypes"] = [
+        {"source": coordinate, "target": coordinate, "mass": 1.0}
+        for coordinate in ([1.0, 0.0], [0.0, 1.0])
+    ]
+    for arrival in history["events"]:
+        arrival["prototype"] = arrival.pop("kind")
+    q["challenge"]["fit"] = {"decay": [1.0, 1.0], "reproduction_cap": 0.9, "iterations": 2000}
+    return q

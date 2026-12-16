@@ -30,7 +30,7 @@ operations. A new prepared handle must preserve existing refusals.
 | --- | --- | --- |
 | 24 matrix and 7 construction families | Rust Study and PreparedStudy, Python prepared.py and _prepare_route.py. Mechanism operations also use _prepared_model_operation.py. | Trace each public route through retained execution. Check whether mechanism fitting and scientific preparation are separated. |
 | 15 graphless families | The study sealers include dedicated survival, policy, randomized, panel, longitudinal, bounds and temporal design operations. | The dispatch suite observed all registered query types. Check individual estimator variants and refusal precedence separately. |
-| Discovery | Both layers retain the 11 reviewed searches, their bootstrap stability analyses, Bayesian graph and edge searches, pooled imputations and temporal validation programs. Raw results remain subject to review. | Check selective inference, graph selection during imputation and population-specific searches separately. |
+| Discovery | Both layers retain the 11 reviewed searches, their bootstrap stability analyses, Bayesian graph and edge searches, pooled imputations and temporal validation programs. Raw results remain subject to review. | Retained selective searches, per-imputation graph selection and population searches are covered below. Check sample splitting separately. |
 | Temporal | Study routes cover temporal effects and mediation. The nowcast compiler retains a checked state-space plan. Prepared forecasts retain a verified law and recheck reconciliation evidence. | Check separate time-series and recurrent paths. |
 | Propagation chain | Rust has compiled law plans and specialized decision programs. Python exposes compiled chain decisions. | The multi-node law graph retains its compiled plan. Trace supplied decisions and remaining standalone programs. |
 | Associational, static effect and static response | Association and response variants appear in the sealed registry. | Supplied sensitivity and matched-design programs have retained bindings. Check standalone supplied summaries and priors. |
@@ -182,3 +182,14 @@ For population comparisons call `driver.prepare(contract, populations)` on
 performing fresh searches and replacing the driver only after every search
 succeeds. The comparison remains descriptive and cannot establish selection
 targets. Scoped and sample-split operations have distinct declarations.
+
+### Event simulations
+
+For a fixed challenge, run a prepared challenge with `retain_kernel=True`
+in the request. Pass its result as the source for `excitation_bridge`
+with the structure and provenance. A withheld reading still blocks the
+bridge. Only an accepted excitation can supply a prepared `release_law`
+or `marked_release_law`. Each run simulates again. Rebind the affected
+stages if the history, challenge, structure or draw declaration changes.
+Use the combined question when each run should refit. The separate
+`marked_draw` program produces prototype paths without claiming a catalog law.

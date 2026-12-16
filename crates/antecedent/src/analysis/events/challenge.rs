@@ -272,6 +272,21 @@ impl PreparedExcitationChallenge {
         publication.finish(Ok(self.request.run(&scoped)?.0))
     }
 
+    /// Return the diagnostic and its own fitted kernel for a later bridge question.
+    /// This does not accept a reading or authorize a continuation.
+    ///
+    /// # Errors
+    /// The same fit, stability and publication refusals as [`Self::execute`].
+    pub fn execute_with_subject(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<(ExcitationReading, super::ExcitationSubject), EventError> {
+        let (scoped, publication) = super::scoped_execution(ctx, &self.plan)?;
+        let (reading, fit) = self.request.run(&scoped)?;
+        let reading = publication.finish(Ok::<_, EventError>(reading))?;
+        Ok((reading, self.request.subject(fit)))
+    }
+
     /// Fit the constant-baseline kernel the diagnostic compares.
     ///
     /// # Errors
@@ -476,6 +491,21 @@ impl PreparedMarkedChallenge {
     pub fn execute(&self, ctx: &ExecutionContext) -> Result<ExcitationReading, EventError> {
         let (scoped, publication) = super::scoped_execution(ctx, &self.plan)?;
         publication.finish(Ok(self.request.run(&scoped)?.0))
+    }
+
+    /// Return the diagnostic and its own fitted kernel for a later bridge question.
+    /// This does not accept a reading or authorize a continuation.
+    ///
+    /// # Errors
+    /// The same fit, stability and publication refusals as [`Self::execute`].
+    pub fn execute_with_subject(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<(ExcitationReading, super::ExcitationSubject), EventError> {
+        let (scoped, publication) = super::scoped_execution(ctx, &self.plan)?;
+        let (reading, fit) = self.request.run(&scoped)?;
+        let reading = publication.finish(Ok::<_, EventError>(reading))?;
+        Ok((reading, self.request.subject(fit)))
     }
 
     /// Fit the constant-baseline marked kernel the diagnostic compares.

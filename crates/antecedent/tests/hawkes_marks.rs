@@ -249,6 +249,19 @@ mod compiled_programs {
         let ExcitationSubject::Catalog { parameters, .. } = prepared.kernel(&ctx).unwrap() else {
             panic!("a catalog challenge offers a catalog kernel");
         };
+        let (again, subject) = prepared.execute_with_subject(&ctx).unwrap();
+        assert_eq!(again, reading);
+        let ExcitationSubject::Catalog { parameters: retained, .. } = subject else {
+            panic!("the paired kernel must retain the fitted catalog");
+        };
+        for (lhs, rhs) in [
+            (&parameters.baseline, &retained.baseline),
+            (&parameters.branching, &retained.branching),
+            (&parameters.decay, &retained.decay),
+        ] {
+            assert_eq!(lhs.len(), rhs.len());
+            assert!(lhs.iter().zip(rhs).all(|(a, b)| a.to_bits() == b.to_bits()));
+        }
         let alpha = parameters.branching[0];
         assert!(alpha > 0.05 && alpha < 0.9, "constant-baseline excitation {alpha}");
         assert!((reading.conditional_direct - alpha * (1.0 - (-0.5_f64).exp())).abs() < 1e-12);

@@ -586,8 +586,16 @@ reason = "The Python consumer binds the retained byte identity through _retained
 [[entry]]
 rust = "antecedent::analysis::nowcast::PreparedNowcast"
 kind = "type"
-status = "internal"
-reason = "The compiled plan is not held between calls in Python: antecedent.nowcast.nowcast compiles the declaration and runs it, and antecedent.nowcast.consume_nowcast_artifact recompiles and replays a stored result."
+status = "bound"
+python = "antecedent.nowcast.PreparedNowcast"
+reason = "nowcast.prepare retains the checked state-space declaration. run executes the filter under the declared policy."
+
+[[entry]]
+rust = "antecedent::analysis::discovery_validation::PreparedDiscoveryValidation"
+kind = "type"
+status = "bound"
+python = "antecedent.discovery_validation.PreparedDiscoveryCheck"
+reason = "discovery_validation.prepare retains the checked validation program and run rechecks admission."
 
 [[entry]]
 rust = "antecedent::analysis::declared_law::assess_gaussian"
@@ -5301,8 +5309,9 @@ python = "native:python/src/events_api.rs"
 [[entry]]
 rust = "antecedent::analysis::events::PreparedExcitationQuestion"
 kind = "type"
-status = "missing"
-reason = "A prepared event program the compiler builds for the Rust event workflow; the Python event entries do not hold it yet."
+status = "bound"
+python = "antecedent.events.PreparedEventProgram"
+reason = "events.prepare with excitation_bridge requires a retained diagnostic and its fitted subject plus declared structure."
 
 [[entry]]
 rust = "antecedent::analysis::events::PreparedMarkedChallenge"
@@ -5313,8 +5322,9 @@ python = "native:python/src/events_api.rs"
 [[entry]]
 rust = "antecedent::analysis::events::PreparedMarkedDraw"
 kind = "type"
-status = "missing"
-reason = "A prepared event program the compiler builds for the Rust event workflow; the Python event entries do not hold it yet."
+status = "bound"
+python = "antecedent.events.PreparedEventProgram"
+reason = "events.prepare with marked_draw binds the history, marked parameters and deterministic draw controls."
 
 [[entry]]
 rust = "antecedent::analysis::events::PreparedMarkedFit"
@@ -5349,8 +5359,9 @@ python = "native:python/src/events_api.rs"
 [[entry]]
 rust = "antecedent::analysis::events::PreparedReleaseLaw"
 kind = "type"
-status = "missing"
-reason = "A prepared event program the compiler builds for the Rust event workflow; the Python event entries do not hold it yet."
+status = "bound"
+python = "antecedent.events.PreparedEventProgram"
+reason = "events.prepare with release_law and marked_release_law require bridge acceptance and bind the continuation history."
 
 [[entry]]
 rust = "antecedent::analysis::events::PreparedReleaseQuestion"
@@ -7518,3 +7529,18 @@ rust = "antecedent::analysis::conformal_interval::PreparedConformalInterval::cal
 kind = "method"
 status = "bound"
 python = "antecedent.conformal_interval.conformal_interval"
+
+
+[[entry]]
+rust = "antecedent::analysis::PreparedGraphSelectionPerImputation"
+kind = "type"
+status = "bound"
+python = "antecedent.missing.PreparedGraphSelection"
+reason = "Each run repeats graph selection for every imputation under the existing publication gate."
+
+[[entry]]
+rust = "antecedent::analysis::selective_discovery::PreparedSelectiveSearch"
+kind = "type"
+status = "bound"
+python = "antecedent.selective_discovery.PreparedSelectiveSearch"
+reason = "The session lends its current statistics to the prepared static or temporal request during execution."
