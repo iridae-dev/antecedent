@@ -4,8 +4,10 @@
 
 use std::sync::Arc;
 
+use pyo3::IntoPyObjectExt;
 use pyo3::prelude::*;
-use pyo3::types::{PyAny, PyDict};
+use pyo3::types::{PyAny, PyDict, PyList};
+use serde_json::Value;
 
 use super::{
     ClickControls, FrameInput, PyPreparedAnalysis, contract_to_map, insert_reuse_identities,
@@ -173,69 +175,22 @@ impl PyPreparedAnalysis {
         transform: &str,
         slots_only: bool,
     ) -> PyResult<String> {
-        let result = self
-            .last
-            .as_ref()
-            .ok_or_else(|| crate::value_err("estimate before capturing an execution record"))?;
-        let inner = self.last_study.as_ref().unwrap_or(&self.inner);
-        let ctx = py_execution_context_ext(
-            self.last_seed,
-            self.last_threads,
-            None,
-            None,
-            Some(crate::PY_DEFAULT_CACHE_MAX_BYTES),
-        );
-        let labels =
-            outcome_units.map(|outcome_units| antecedent::contract::ResponseCoordinateLabels {
-                outcome_units,
-                population_id: population,
-                transform_id: transform,
-            });
-        let (section, body) = crate::detach_catch(py, || {
-            inner
-                .execution_record_with_quantity_labels(result, &ctx, labels.as_ref())
-                .map_err(py_err)
-        })?;
-        let response = body.response.as_ref().map(|response| {
-            serde_json::json!({
-                "uncertainty": response.uncertainty,
-                "support": response.support,
-            })
-        });
-        let structural = body.structural_response.as_ref().map(|response| {
-            serde_json::json!({
-                "identified_set_interval": response.identified_set_interval,
-            })
-        });
-        let mut record = serde_json::json!({
-            "contract": section,
-            "evidence": {
-                "lowered_program_id": result.lowered_program_identity().map(|id| id.to_hex()),
-                "identification": null,
-                "identification_variables": body.identification_variables,
-                "assumptions": body.assumptions,
-                "refutations": body.refutations,
-                "diagnostics": body.diagnostics,
-                "standard_error": body.standard_error,
-                "unit_effects": body.unit_effects,
-                "response": response,
-                "structural_response": structural,
-            },
-        });
-        // Live reasoning reads exactly these three identification fields in
-        // portable_evidence. The full query already lives in contract.target.
-        // Leave the complete record and artifact export paths unchanged.
-        let id = &body.identification;
-        record["evidence"]["identification"] = if slots_only {
-            serde_json::json!({
-                "estimands": id.estimands,
-                "required_assumptions": id.required_assumptions,
-                "derivation": id.derivation,
-            })
-        } else {
-            serde_json::to_value(id).map_err(|error| crate::value_err(error.to_string()))?
-        };
+        let record = self.record_value(py, outcome_units, population, transform, slots_only)?;
         serde_json::to_string(&record).map_err(|error| crate::value_err(error.to_string()))
+    }
+
+    /// Hand off the same record as ordinary Python containers, without a text round trip.
+    #[pyo3(signature = (*, outcome_units=None, population="target", transform="identity", slots_only=false))]
+    fn execution_record<'py>(
+        &self,
+        py: Python<'py>,
+        outcome_units: Option<&str>,
+        population: &str,
+        transform: &str,
+        slots_only: bool,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let record = self.record_value(py, outcome_units, population, transform, slots_only)?;
+        RecordValue(&record).into_pyobject(py)
     }
 
     /// Inspection of the frozen execution, using the executed reasoning slots.
@@ -529,5 +484,120 @@ impl PyPreparedAnalysis {
     /// Attested custom-validator names frozen at prepare, in order.
     fn validator_names(&self) -> Vec<String> {
         self.inner.custom_validator_names().iter().map(|name| (*name).to_string()).collect()
+    }
+}
+
+impl PyPreparedAnalysis {
+    // One projection for the live bridge and the compatibility JSON method.
+    fn record_value(
+        &self,
+        py: Python<'_>,
+        outcome_units: Option<&str>,
+        population: &str,
+        transform: &str,
+        slots_only: bool,
+    ) -> PyResult<Value> {
+        let result = self
+            .last
+            .as_ref()
+            .ok_or_else(|| crate::value_err("estimate before capturing an execution record"))?;
+        let inner = self.last_study.as_ref().unwrap_or(&self.inner);
+        let ctx = py_execution_context_ext(
+            self.last_seed,
+            self.last_threads,
+            None,
+            None,
+            Some(crate::PY_DEFAULT_CACHE_MAX_BYTES),
+        );
+        let labels =
+            outcome_units.map(|outcome_units| antecedent::contract::ResponseCoordinateLabels {
+                outcome_units,
+                population_id: population,
+                transform_id: transform,
+            });
+        let (section, body) = crate::detach_catch(py, || {
+            inner
+                .execution_record_with_quantity_labels(result, &ctx, labels.as_ref())
+                .map_err(py_err)
+        })?;
+        let response = body.response.as_ref().map(|response| {
+            serde_json::json!({
+                "uncertainty": response.uncertainty,
+                "support": response.support,
+            })
+        });
+        let structural = body.structural_response.as_ref().map(|response| {
+            serde_json::json!({
+                "identified_set_interval": response.identified_set_interval,
+            })
+        });
+        let mut record = serde_json::json!({
+            "contract": section,
+            "evidence": {
+                "lowered_program_id": result.lowered_program_identity().map(|id| id.to_hex()),
+                "identification": null,
+                "identification_variables": body.identification_variables,
+                "assumptions": body.assumptions,
+                "refutations": body.refutations,
+                "diagnostics": body.diagnostics,
+                "standard_error": body.standard_error,
+                "unit_effects": body.unit_effects,
+                "response": response,
+                "structural_response": structural,
+            },
+        });
+        // Live reasoning reads exactly these three identification fields in
+        // portable_evidence. The full query already lives in contract.target.
+        // Leave the complete record and artifact export paths unchanged.
+        let id = &body.identification;
+        record["evidence"]["identification"] = if slots_only {
+            serde_json::json!({
+                "estimands": id.estimands,
+                "required_assumptions": id.required_assumptions,
+                "derivation": id.derivation,
+            })
+        } else {
+            serde_json::to_value(id).map_err(|error| crate::value_err(error.to_string()))?
+        };
+        Ok(record)
+    }
+}
+
+/// Preserve wire key order and scalar kinds. In particular, identities may
+/// contain unsigned 64-bit words and floats may carry a negative zero.
+/// PyList::new uses the exact iterator length to allocate each array once.
+struct RecordValue<'a>(&'a Value);
+
+impl<'py> IntoPyObject<'py> for RecordValue<'_> {
+    type Target = PyAny;
+    type Output = Bound<'py, PyAny>;
+    type Error = PyErr;
+
+    fn into_pyobject(self, py: Python<'py>) -> PyResult<Self::Output> {
+        match self.0 {
+            Value::Null => Ok(py.None().into_bound(py)),
+            Value::Bool(value) => (*value).into_bound_py_any(py),
+            Value::Number(number) => {
+                if let Some(value) = number.as_u64() {
+                    value.into_bound_py_any(py)
+                } else if let Some(value) = number.as_i64() {
+                    value.into_bound_py_any(py)
+                } else {
+                    number
+                        .as_f64()
+                        .ok_or_else(|| crate::value_err("invalid record number"))?
+                        .into_bound_py_any(py)
+                }
+            }
+            Value::String(value) => value.as_str().into_bound_py_any(py),
+            Value::Array(values) => Ok(PyList::new(py, values.iter().map(RecordValue))?.into_any()),
+            Value::Object(fields) => {
+                let dict = PyDict::new(py);
+                for (key, value) in fields {
+                    dict.set_item(key.as_str(), RecordValue(value))?;
+                }
+                Ok(dict.into_any())
+            }
+        }
     }
 }

@@ -673,6 +673,9 @@ def test_execution_inspection_uses_metadata_captured_before_display(monkeypatch,
     )
 
     class NoNativeReads:
+        def execution_record(self, **kwargs):
+            pytest.fail("inspection materialized native execution metadata")
+
         def execution_record_json(self):
             pytest.fail("inspection materialized native execution metadata")
 
@@ -707,6 +710,7 @@ def test_live_reasoning_retains_the_complete_contract_without_duplicate_history(
     result = require_success(ant.analyze(data, query=query))
     full = json.loads(result._execution.execution_record_json())
     live = json.loads(result._execution.execution_record_json(slots_only=True))
+    assert result._execution.execution_record(slots_only=True) == live
     assert live["contract"] == full["contract"]
     assert "query" not in live["evidence"]["identification"]
     assert full["evidence"]["identification"]["query"] == full["contract"]["target"]["query"]
@@ -716,3 +720,29 @@ def test_live_reasoning_retains_the_complete_contract_without_duplicate_history(
         == full["evidence"]["identification"]["estimands"]
     )
     assert result.reasoning.to_dict() == expected.to_dict()
+
+
+@pytest.mark.parametrize("slots_only", [True, False])
+def test_native_record_preserves_wire_types_order_and_ownership(slots_only):
+    result = require_success(
+        ant.analyze(
+            _static(22, 200),
+            graph=GRAPH,
+            query=ant.Counterfactual("treatment", "outcome"),
+            inference=ant.Bayesian(n_draws=64),
+            execution=ant.Execution(seed=2**63 + 13, threads=1),
+            refute="none",
+        )
+    )
+    native = result._execution
+    wire = native.execution_record_json(slots_only=slots_only)
+    expected = json.loads(wire)
+    record = native.execution_record(slots_only=slots_only)
+    # Re-encoding both sides distinguishes bool/int, float/int, signed zero
+    # and insertion order, which Python container equality does not.
+    assert json.dumps(record, allow_nan=False) == json.dumps(expected, allow_nan=False)
+    assert record["contract"]["execution"]["seed"] == 2**63 + 13
+    record["contract"]["target"].clear()
+    record["evidence"]["unit_effects"]["effects"].clear()
+    assert native.execution_record(slots_only=slots_only) == expected
+    assert native.execution_record_json(slots_only=slots_only) == wire

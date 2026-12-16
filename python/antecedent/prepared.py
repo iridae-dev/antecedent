@@ -1482,15 +1482,11 @@ def _finish_outcome(study: PreparedAnalysis[T], outcome: Outcome[T]) -> Outcome[
             population=population,
             transform=transform,
         )
-        import json
-
-        record = json.loads(
-            study.execution._call(
-                study._engine._native.execution_record_json,
-                outcome_units=units,
-                population=population,
-                transform=transform,
-            )
+        record = study.execution._call(
+            study._engine._native.execution_record,
+            outcome_units=units,
+            population=population,
+            transform=transform,
         )
         # Labels change the canonical claim, but never trigger artifact encoding.
         from .results._slots import ReasoningSlots

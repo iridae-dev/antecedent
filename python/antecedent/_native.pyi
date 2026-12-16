@@ -2028,6 +2028,14 @@ class PreparedAnalysis:
     ) -> ResponseAnalysisResult: ...
     def has_execution_contract(self) -> bool: ...
     def response_checks_are_scoped(self) -> bool: ...
+    def execution_record(
+        self,
+        *,
+        outcome_units: str | None = None,
+        population: str = "target",
+        transform: str = "identity",
+        slots_only: bool = False,
+    ) -> dict[str, Any]: ...
     def execution_record_json(
         self,
         *,
