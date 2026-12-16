@@ -144,8 +144,48 @@ class AdversarialCheckTest(unittest.TestCase):
             with self.subTest(output=output):
                 self.assertEqual(adversarial._outcomes("rust", output, code, ["target"]),
                                  {"target": "not run"})
-        self.assertEqual(adversarial._outcomes("rust", "test suite::target ... FAILED", 101, ["target"]),
-                         {"target": "failed"})
+    def test_rust_detection_requires_the_failing_cases_own_assertion(self):
+        report = "test suite::target ... FAILED\n"
+        header = "---- suite::target stdout ----\n"
+        panic = "thread 'suite::target' (431) panicked at src/lib.rs:1:1:\n"
+        for runner in ("rust", "facade"):
+            def classify(output):
+                return adversarial._outcomes(runner, output, 101, ["target"])["target"]
+
+            for message in ("assertion failed: valid", "assertion `left != right` failed",
+                            "Test failed: assertion failed: preserve at tests/law.rs:9."):
+                self.assertEqual(classify(report + header + panic + message), "failed")
+            failed = panic + "assertion failed: valid\n"
+            for diagnostic in ("", panic + "called unwrap", "assertion failed: valid\n" + panic + "setup",
+                               failed.replace("suite::", "other::"), failed + failed, failed + header + failed):
+                self.assertEqual(classify(report + header + diagnostic), "not run")
+            self.assertEqual(classify(report + header.replace("suite::", "other::") + failed), "not run")
+
+    def test_kernel_runner_requires_unique_package_and_property_diagnostic(self):
+        spec = {"command": ["cargo", "test"], "directory": ".", "case_args": ["--", "{test}"]}
+        case = {"id": "test", "test": "target", "assertion": "ordered mismatch:"}
+        report = ("test child::target ... FAILED\n---- child::target stdout ----\n"
+                  "thread 'child::target' panicked at src/lib.rs:3:4:\n"
+                  "assertion `left == right` failed: ordered mismatch: rows")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            package = root / "crates" / "folder"
+            package.mkdir(parents=True)
+            (package / "Cargo.toml").write_text('[package]\nname = "real-package"\n')
+            source = package / "src/lib.rs"
+            process = mock.Mock(returncode=101)
+            with mock.patch.object(adversarial.subprocess, "Popen", return_value=process) as run, \
+                 mock.patch.object(adversarial, "_case_files", return_value=(source,)) as resolve:
+                process.communicate.return_value = (report, "")
+                self.assertEqual(adversarial._run_group(root, "kernel", spec, [case]), {"test": "failed"})
+                self.assertEqual(run.call_args.args[0],
+                                 ["cargo", "test", "-p", "real-package", "--lib", "--", "target"])
+                process.communicate.return_value = (report.replace("ordered", "other"), "")
+                self.assertEqual(adversarial._run_group(root, "kernel", spec, [case]), {"test": "not run"})
+                resolve.return_value = (source, source)
+                run.reset_mock()
+                self.assertEqual(adversarial._run_group(root, "kernel", spec, [case]), {"test": "not run"})
+                run.assert_not_called()
 
     def test_timeout_cannot_count_as_detection(self):
         proc = mock.Mock(pid=123)

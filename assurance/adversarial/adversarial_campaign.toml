@@ -7051,3 +7051,59 @@ new = """                pairs.sort_unstable();
                 for (pair, mass) in pairs.iter_mut().zip(masses) { pair.1 = mass; }
                 Wire::Pairs(pairs)"""
 caught_by = ["identity_sites.class_prior_associations"]
+
+# Private Rust unit comparators. Resolve each package from the test source.
+[runners.kernel]
+directory = "."
+command = ["cargo", "test", "--locked"]
+case_args = ["--", "{test}"]
+timeout = 3600
+
+[[cases]]
+id = "identity.selective_search_associations"
+kind = "changing"
+runner = "kernel"
+test = "search_identity_separates_ordered_inputs_from_changed_column_content"
+assertion = "search identity mismatch:"
+
+[[cases]]
+id = "standing.revision_renewal_and_support"
+kind = "invalid"
+runner = "kernel"
+test = "revision_needs_fresh_identification_and_current_support"
+assertion = "revision standing mismatch:"
+
+[[mutations]]
+id = "identity.search_omits_column_name"
+file = "crates/antecedent-discovery/src/selective/identity.rs"
+old = ".text(&spec.name)"
+new = '.text("")'
+caught_by = ["identity.selective_search_associations"]
+
+[[mutations]]
+id = "identity.search_ignores_sampling_interval"
+file = "crates/antecedent-discovery/src/selective/identity.rs"
+old = ".word(kind).word(interval).word(length)"
+new = ".word(kind).word(interval & 0).word(length)"
+caught_by = ["identity.selective_search_associations"]
+
+[[mutations]]
+id = "identity.search_compares_digest_to_itself"
+file = "crates/antecedent-discovery/src/selective/identity.rs"
+old = "a.digest == b.digest"
+new = "a.digest == a.digest"
+caught_by = ["identity.selective_search_associations"]
+
+[[mutations]]
+id = "standing.revision_removal_counts_as_renewal"
+file = "crates/antecedent-contract/src/mechanism_revision/revalidation.rs"
+old = "(claim.derivation.is_some() && claim.derivation != before.derivation)"
+new = "claim.derivation != before.derivation"
+caught_by = ["standing.revision_renewal_and_support"]
+
+[[mutations]]
+id = "standing.revision_drops_claim_dependencies"
+file = "crates/antecedent-contract/src/mechanism_revision/revalidation.rs"
+old = "for upstream in &claim.rests_on {"
+new = "for upstream in claim.rests_on.iter().skip(1) {"
+caught_by = ["standing.revision_renewal_and_support"]

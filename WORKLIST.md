@@ -3611,6 +3611,7 @@ Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 - Rejected ambiguous Rust case names, concurrent unrelated failures, abnormal exits and timed-out binaries in combined runs. All 21 adversarial runner tests passed with isolated fixture repositories.
 - Corrected the claim-domain oracle after the zero-total-mass counterexample. Default and 2,000-case baselines passed and removing incomplete-search refusal failed the intended assertion. Six additional executed controls detected identity spelling, ordering, repeated assumptions, double adjustment, lost bridge obligations and removal misread as recomputation. Graph-label control still needs its required Kani catcher.
 - The direct and schemata mutation paths require all declared catchers to execute. Incomplete runs and Lean compilation failures cannot earn detection credit. All 21 adversarial runner tests passed. Production controls remain in progress.
+- Progress: The kernel runner resolves Cargo packages from unique test sources and shares one compiled schema across both libraries. Reject setup panics, mismatched test diagnostics and wrong property markers. Both original comparisons passed. Five switches detected lost names, lost sampling intervals, digest self-comparison, removal counted as renewal and dropped claim dependencies. All 32 combined script tests passed. This is diagnostic evidence only.
 
 #### FA-13 Composition declaration and admission correspondence
 Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Blocks: FA-14, FA-18, FC-8 and FC-12 assurance

@@ -69,6 +69,7 @@ CAMPAIGN = Path("assurance/adversarial/adversarial_campaign.toml")
 KINDS = {"preserving", "changing", "invalid", "bound"}
 # Where each runner's case names are declared, for the static check.
 SOURCES = {
+    "kernel": ("crates", "*/src/**/*.rs", r"#\[test\][^{{]*?fn\s+{name}\b"),
     "rust": ("assurance/adversarial/tests", "*.rs", r"fn\s+{name}\b"),
     "python": ("python/tests", "test_adversarial_*.py", r"def\s+{name}\b"),
     "kani": ("assurance/proofs/kani/src", "*.rs", r"#\[kani::proof\][^{{]*?fn\s+{name}\b"),
@@ -132,6 +133,11 @@ def validate(root: Path, campaign: dict) -> list[str]:
             errors.append(f"{case['id']}: unknown runner {case.get('runner')!r}")
         elif not _case_files(root, case["runner"], case["test"]):
             errors.append(f"{case['id']}: test {case['test']} is not declared for runner {case['runner']}")
+        elif case["runner"] == "kernel":
+            paths = _case_files(root, "kernel", case["test"])
+            marker = case.get("assertion")
+            if len(paths) != 1 or not isinstance(marker, str) or not marker.strip():
+                errors.append(f"{case['id']}: kernel case needs one test source and an assertion marker")
     if (root / "assurance/proof_records.toml").is_file():
         errors.extend(_replay_errors(cases, runners))
     for kind in ("preserving", "changing", "invalid"):
@@ -163,11 +169,29 @@ def check(root: Path = REPO_ROOT) -> int:
     return 1 if errors else 0
 
 
-def _outcomes(runner: str, output: str, returncode: int, names: list[str]) -> dict[str, str]:
+def _rust_assertion(output: str, full: str, marker: str = "") -> bool:
+    """Require a captured assertion from the exact failing libtest case."""
+    sections = re.findall(
+        r"^---- (\S+) stdout ----\n(.*?)(?=^---- \S+ stdout ----|^failures:$|\Z)",
+        output, re.M | re.S,
+    )
+    bodies = [body for name, body in sections if name == full]
+    if len(bodies) != 1:
+        return False
+    # Match the diagnostic immediately following the panic location. A line
+    # printed by the test before an unrelated unwrap panic cannot stand in.
+    panics = re.findall(r"^thread '([^']+)'(?: \(\d+\))? panicked at [^\n]+:\n([^\n]*)",
+                        bodies[0], re.M)
+    return (len(panics) == 1 and panics[0][0] == full and marker in panics[0][1]
+            and re.match(r"(?:Test failed: )?assertion (?:`left [!=]= right` )?failed(?::|$)",
+                         panics[0][1]) is not None)
+
+
+def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, marker: str = "") -> dict[str, str]:
     """passed / failed / not run, per required case name, from one runner's output."""
     if returncode < 0:
         return dict.fromkeys(names, "not run")
-    if runner in {"rust", "facade"}:
+    if runner in {"rust", "facade", "kernel"}:
         # A filter may run similarly named tests, and multiple binaries can
         # report the same leaf. Never attribute those failures by substring.
         reports = re.findall(r"^test (\S+) \.\.\. (ok|FAILED|ignored)\b", output, re.M)
@@ -175,6 +199,9 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str]) -> di
             return dict.fromkeys(names, "not run")
         if any(outcome == "FAILED" and (not returncode or full.split("::")[-1] not in names)
                for full, outcome in reports):
+            return dict.fromkeys(names, "not run")
+        if any(status == "FAILED" and not _rust_assertion(output, full, marker)
+               for full, status in reports):
             return dict.fromkeys(names, "not run")
         result = {}
         for name in names:
@@ -333,9 +360,29 @@ def setup(command: list[str], directory: Path, env: dict[str, str] | None = None
         return False
 
 
+def _kernel_package(root: Path, case: dict) -> str:
+    paths = _case_files(root, "kernel", case["test"])
+    if len(paths) != 1 or not case.get("assertion", "").strip():
+        raise ValueError(f"{case['id']}: cannot resolve kernel assertion")
+    crate = paths[0].relative_to(root).parts[1]
+    return load_toml(root / "crates" / crate / "Cargo.toml")["package"]["name"]
+
+
 def _run_group(root: Path, runner: str, spec: dict, cases: list[dict],
                env: dict[str, str] | None = None) -> dict[str, str]:
     command = list(spec["command"])
+    marker = ""
+    if runner == "kernel":
+        # Derive the package from the unique Rust test source. The selector
+        # and a property-specific assertion must both survive the substitution.
+        if len(cases) != 1:
+            return {case["id"]: "not run" for case in cases}
+        try:
+            package = _kernel_package(root, cases[0])
+        except (ValueError, KeyError, OSError):
+            return {cases[0]["id"]: "not run"}
+        marker = cases[0]["assertion"]
+        command += ["-p", package, "--lib"]
     if "case_args" in spec:
         test = cases[0]["test"]
         command += [arg.format(test=test, module=test.replace(".", "/") + ".lean")
@@ -359,7 +406,7 @@ def _run_group(root: Path, runner: str, spec: dict, cases: list[dict],
         print(f"adversarial: runner {runner} exceeded {spec['timeout']} s on {names}", file=sys.stderr)
         return {c["id"]: "not run" for c in cases}
     output = stdout + stderr
-    names = _outcomes(runner, output, proc.returncode, [c["test"] for c in cases])
+    names = _outcomes(runner, output, proc.returncode, [c["test"] for c in cases], marker=marker)
     if proc.returncode != 0 and not any(outcome == "failed" for outcome in names.values()):
         names = dict.fromkeys(names, "not run")
         print(f"adversarial: runner {runner} failed before running its cases:\n{output[-3000:]}", file=sys.stderr)
@@ -535,6 +582,8 @@ def _binaries(root: Path, case: dict) -> tuple[str, ...]:
     runner (one build serves every case of the other runners)."""
     if case["runner"] == "rust":
         return tuple(sorted(path.stem for path in _case_files(root, "rust", case["test"]))) or ("rust",)
+    if case["runner"] == "kernel":
+        return (_kernel_package(root, case),)
     return (case["runner"],)
 
 
@@ -570,8 +619,8 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
                  schemata: bool = True) -> tuple[dict[str, str], dict[str, tuple[str, list[str]]]]:
     """Run each case in `cases` and each mutation in `mutations` once.
 
-    Nothing runs in the source checkout. A mutation whose catching cases all run in the `rust` or
-    `facade` runner runs as a mutant schema (see "Mutant schemata" below): one copy of the commit
+    Nothing runs in the source checkout. A mutation whose catching cases all run in a compiled Rust
+    runner runs as a mutant schema (see "Mutant schemata" below): one copy of the commit
     (`<base>/<repository>-schemata`, its own persistent CARGO_TARGET_DIR inside) holds every such
     mutation behind a runtime switch, its test binaries are built once, the cases of those runners
     run there once unmutated, and then each mutation runs only its catching cases with its switch
@@ -696,7 +745,7 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
     return outcomes, results
 
 
-# Mutant schemata. Every Rust mutation whose catching cases run in the `rust` or `facade` runner is
+# Mutant schemata. Every Rust mutation whose catchers use compiled Rust runners is
 # compiled into one copy of the commit, guarded by a runtime switch: the body of the function the
 # mutation edits becomes `if crate::__antecedent_mutant(ID) { MUTANT BODY } else { ORIGINAL BODY }`
 # (one guard per mutation of that function), and each affected crate gains the switch, which reads
@@ -708,7 +757,7 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
 # edit outside a function body (a signature, a field, an attribute, a constant), in a `const fn`
 # or a macro, or one the combined build does not compile, runs the textual way instead.
 
-SCHEMATA_RUNNERS = frozenset({"rust", "facade"})
+SCHEMATA_RUNNERS = frozenset({"rust", "facade", "kernel"})
 SCHEMATA_SWITCH = "ANTECEDENT_MUTANT"
 _SWITCH_FN = "__antecedent_mutant"
 SCHEMATA_HELPER = (
@@ -1260,6 +1309,13 @@ class SchemataBuild:
             spec = runners["facade"]
             out.append(("facade", spec["command"] + ["--no-run", "--message-format=json"],
                         self.copy / spec["directory"]))
+        packages = sorted({_kernel_package(self.root, case) for case in self.cases.values()
+                           if case["runner"] == "kernel"})
+        if packages:
+            spec = runners["kernel"]
+            select = [arg for package in packages for arg in ("-p", package)]
+            out.append(("kernel", spec["command"] + select + ["--lib", "--no-run", "--message-format=json"],
+                        self.copy / spec["directory"]))
         return out
 
     def build(self) -> list[tuple[list[tuple[str, int, int]], str]]:
@@ -1283,6 +1339,8 @@ class SchemataBuild:
                 if message.get("reason") == "compiler-artifact" and message.get("executable"):
                     package = Path(message["manifest_path"]).parent
                     key = runner if runner == "facade" else f"rust:{message['target']['name']}"
+                    if runner == "kernel":
+                        key = "kernel:" + load_toml(package / "Cargo.toml")["package"]["name"]
                     self.executables.setdefault(key, []).append((package, Path(message["executable"])))
                 elif (message.get("reason") == "compiler-message"
                       and message["message"].get("level") == "error"):
@@ -1351,6 +1409,11 @@ class SchemataBuild:
         facade = [self.cases[cid] for cid in case_ids if self.cases[cid]["runner"] == "facade"]
         if facade:
             groups.append((self.executables.get("facade", []), "facade", facade))
+        for cid in case_ids:
+            case = self.cases[cid]
+            if case["runner"] == "kernel":
+                key = "kernel:" + _kernel_package(self.root, case)
+                groups.append((self.executables.get(key, []), "kernel", [case]))
         for executables, runner, cases in groups:
             names = sorted({case["test"] for case in cases})
             if not executables:
@@ -1364,7 +1427,8 @@ class SchemataBuild:
                     code = returncode
                     break
                 code = code or returncode
-            found = _outcomes(runner, output, code, names)
+            marker = cases[0]["assertion"] if runner == "kernel" else ""
+            found = _outcomes(runner, output, code, names, marker=marker)
             if code != 0 and not any(v == "failed" for v in found.values()):
                 found = dict.fromkeys(found, "not run")
             outcomes.update((case["id"], found[case["test"]]) for case in cases)
