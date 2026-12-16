@@ -27,3 +27,9 @@ Wall microseconds, median over seven alternating pairs on this Mac unless noted.
 | single-z3 | 3457 | 2835 | 1.22× |
 | single-z6 | 5984 | 4551 | 1.31× |
 | single-z12 | 12549 | 9542 | 1.32× |
+| **4. reuse identical ordered partial queries within a bounded batch window** | | | |
+| repeat-z0 | 1945 | 122 | 15.94× |
+| repeat-z1 | 2950 | 966 | 3.05× |
+| repeat-z3 | 3516 | 1188 | 2.96× |
+| repeat-z6 | 4358 | 1449 | 3.01× |
+| repeat-z12 | 6059 | 1789 | 3.39× |

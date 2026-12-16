@@ -976,6 +976,22 @@ fn partial_correlation_batch_impl(
         if mode.is_portable() { pearson_fused_floored } else { pearson_floored };
     let mut z_bufs: Vec<&[f64]> = Vec::new();
     for (qi, q) in queries.iter().enumerate() {
+        // A short lookback bounds misses independently of batch size.
+        // Match ordered column indices, including the full conditioning
+        // slice. Neither permuting Z nor exchanging X/Y is bit-neutral.
+        if rows >= 64
+            && let Some(previous) = (qi.saturating_sub(16)..qi).rev().find(|&j| {
+                let p = &queries[j];
+                p.x == q.x
+                    && p.y == q.y
+                    && p.z_len == q.z_len
+                    && z_flat[p.z_start..p.z_start + p.z_len]
+                        == z_flat[q.z_start..q.z_start + q.z_len]
+            })
+        {
+            out[qi] = out[previous];
+            continue;
+        }
         // Unconditioned batches never use the conditioning pool or its pair tables.
         if q.z_len > 0 && rows >= 3 && queries.len() > 1 {
             let design =
