@@ -603,7 +603,12 @@ fn apply_meek_r2<G: CpdagOps>(
     let focus = focus_nodes(graph.node_count(), queue);
     let mut changed = Vec::new();
     for a in &focus {
-        for b in graph.children(*a) {
+        // This iteration can only consume undirected edges at a.
+        let children = graph.children(*a);
+        if children.is_empty() || graph.undirected_neighbors(*a).is_empty() {
+            continue;
+        }
+        for b in children {
             for c in graph.children(b) {
                 // Contemporaneous R2 requires `a` and `c` in the slice. Unrestricted R2
                 // passes a predicate that is always true.

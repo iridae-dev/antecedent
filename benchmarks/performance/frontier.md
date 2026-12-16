@@ -44,3 +44,10 @@ The [graph probe](frontier_graph.rs) measures individual Meek rule passes and co
 | band-meek.r3 | 1485 | 154 | 9.64× |
 | sparse-meek.r3 | 149 | 90 | 1.66× |
 | clique-meek.r3 | 2372 | 150 | 15.81× |
+| **7. skip Meek R2 chains without an undirected target** | | | |
+| mixed-meek.r2 | 280 | 294 | 0.95× |
+| directed-meek.r2 | 1062 | 30 | 35.40× |
+| band-meek.r2 | 4 | 4 | 1.00× |
+| sparse-meek.r2 | 6 | 7 | 0.86× |
+| sink-meek.r2 | 475 | 48 | 9.90× |
+| clique-meek.r2 | 2 | 2 | 1.00× |
