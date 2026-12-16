@@ -178,20 +178,6 @@ fn integrate_crps(mut points: impl Iterator<Item = (f64, f64)>, y: f64) -> f64 {
     total
 }
 
-/// Sum over ordered pairs `sum_ij |x_i - x_j|` of an ascending-sorted slice.
-fn pairwise_abs_sum_sorted(sorted: &[f64]) -> f64 {
-    let m = sorted.len();
-    // The weights 2k - m + 1 sum to zero, so measuring from the smallest draw changes nothing in
-    // exact arithmetic; it keeps a tight ensemble far from the origin from losing its spread to
-    // the rounding of the products.
-    let origin = sorted.first().copied().unwrap_or(0.0);
-    let mut total = 0.0;
-    for (k, x) in sorted.iter().enumerate() {
-        total += (x - origin) * (2.0 * k as f64 - m as f64 + 1.0);
-    }
-    2.0 * total
-}
-
 /// Energy-form CRPS of an ascending-sorted sample at `y`.
 ///
 /// `fair = false` is `(1/m) sum |x_i - y| - (1/(2 m^2)) sum_ij |x_i - x_j|`, the
@@ -200,8 +186,17 @@ fn pairwise_abs_sum_sorted(sorted: &[f64]) -> f64 {
 #[must_use]
 pub fn crps_ensemble_energy_sorted(sorted: &[f64], y: f64, fair: bool) -> f64 {
     let m = sorted.len() as f64;
-    let first: f64 = sorted.iter().map(|x| (x - y).abs()).sum::<f64>() / m;
-    let pairs = pairwise_abs_sum_sorted(sorted);
+    // Center at the minimum before multiplying by the zero-sum
+    // coefficients so a large offset cannot obscure a small spread.
+    let origin = sorted.first().copied().unwrap_or(0.0);
+    let mut absolute = -0.0;
+    let mut total = 0.0;
+    for (k, &x) in sorted.iter().enumerate() {
+        absolute += (x - y).abs();
+        total += (x - origin) * (2.0 * k as f64 - m + 1.0);
+    }
+    let first = absolute / m;
+    let pairs = 2.0 * total;
     let divisor = if fair { 2.0 * m * (m - 1.0) } else { 2.0 * m * m };
     first - pairs / divisor
 }

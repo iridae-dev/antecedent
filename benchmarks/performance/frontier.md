@@ -75,3 +75,5 @@ The [scoring probe](frontier_predict.rs) uses 8,192 draws with ties, in a modula
 | **11. stream equal-weight empirical CRPS directly from sorted draws** | | | |
 | random-empirical | 7176 | 6285 | 1.14× |
 | ordered-empirical | 1671 | 1115 | 1.50× |
+| **12. interleave centered pair and absolute deviations for ensemble scores** | | | |
+| fair | 4048 | 2030 | 1.99× |
