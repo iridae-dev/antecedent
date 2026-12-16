@@ -134,6 +134,27 @@ fn assert_each_choice_refuses(refusal: impl Fn(&str) -> String) {
 }
 
 #[test]
+fn validator_rebinding_transfers_only_the_previous_live_owner() {
+    use std::sync::Arc;
+
+    let study = linear_study();
+    let plan = study.compile(&ExecutionContext::for_tests(3)).unwrap();
+    let mut binding = plan.execution_binding.as_deref().unwrap().clone();
+    let previous = Arc::new(());
+    let next = Arc::new(());
+    binding.live_owner = Some(super::LiveStudyOwner(Arc::clone(&previous)));
+    let original = binding.clone();
+    binding.rebind_live_owner(&Arc::new(()), Arc::clone(&next));
+    assert_eq!(binding.differing_choice(&original), None);
+    binding.rebind_live_owner(&previous, Arc::clone(&next));
+    assert_eq!(binding.differing_choice(&original), Some("validation"));
+    let mut expected = original;
+    expected.live_owner = Some(super::LiveStudyOwner(next));
+    assert_eq!(binding.differing_choice(&expected), None);
+    assert_eq!(binding.differing_choice(&expected.substitute("inference")), Some("inference"));
+}
+
+#[test]
 fn explicit_and_default_choices_agree_fresh_and_prepared() {
     let ctx = ExecutionContext::for_tests(3);
     let default_study = linear_study();
@@ -153,16 +174,25 @@ fn explicit_and_default_choices_agree_fresh_and_prepared() {
     let explicit_plan = explicit_study.compile(&ctx).unwrap();
     let default_binding = default_plan.execution_binding.as_deref().unwrap();
     let explicit_binding = explicit_plan.execution_binding.as_deref().unwrap();
-    assert!(default_binding.differing_choice(explicit_binding).is_none());
+    assert_eq!(default_binding, explicit_binding);
+    let mut altered = explicit_study.clone();
+    std::sync::Arc::make_mut(&mut altered.config).estimator_spec_identity =
+        Some(antecedent_io::EstimatorSpecWire::Default("aipw".to_owned()));
+    let mismatched =
+        super::StudyExecutionBinding::of(&altered, false, &explicit_plan.logical.record);
+    assert_eq!(default_binding.differing_choice(&mismatched), Some("inference"));
+    let changed = default_binding.for_refutation(RefuteSuite::None, RefuteSuite::Cheap).unwrap();
+    assert_eq!(default_binding.differing_choice(&changed), Some("validation"));
+    assert!(changed.for_refutation(RefuteSuite::None, RefuteSuite::Full).is_err());
     let fresh_default = default_study.execute(&default_plan, &ctx).unwrap().effect();
     let fresh_explicit = explicit_study.execute(&explicit_plan, &ctx).unwrap().effect();
-    assert_eq!(fresh_default, fresh_explicit);
+    assert_eq!(fresh_default.to_bits(), fresh_explicit.to_bits());
     let prepared_default =
         default_study.prepare(&ctx).unwrap().estimate_retained(&ctx).unwrap().effect();
     let prepared_explicit =
         explicit_study.prepare(&ctx).unwrap().estimate_retained(&ctx).unwrap().effect();
-    assert_eq!(prepared_default, fresh_default);
-    assert_eq!(prepared_explicit, fresh_explicit);
+    assert_eq!(prepared_default.to_bits(), fresh_default.to_bits());
+    assert_eq!(prepared_explicit.to_bits(), fresh_explicit.to_bits());
 }
 
 #[test]

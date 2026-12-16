@@ -164,7 +164,11 @@ fn checked_linear_click_uses_retained_default_uncertainty_after_study_changes() 
     assert!((first.effect() - 2.0).abs() < 0.2);
     assert!(first.estimate.as_effect().unwrap().se_bootstrap().is_none());
 
+    // A changed execution budget must be refused before the retained fitter runs.
     prepared.analysis.settings.bootstrap_replicates = 9;
+    let err = prepared.estimate(&data, &context).unwrap_err();
+    assert!(err.to_string().contains("the sealed resampling differs"), "{err}");
+    prepared.analysis.settings.bootstrap_replicates = 0;
     prepared.analysis.declared.estimator_spec =
         Some(Arc::new(EstimatorSpec::Aipw(Box::new(AipwAte::new()))));
     let second = prepared.estimate(&data, &context).unwrap();

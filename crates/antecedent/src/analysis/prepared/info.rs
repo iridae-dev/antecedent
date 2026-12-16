@@ -735,7 +735,11 @@ impl PreparedStudy {
         }
         self.execution.set_custom_validators(&validators);
         self.analysis.declared.custom_validators = validators;
-        self.analysis.live_binding = Arc::new(());
+        let next = Arc::new(());
+        let previous = std::mem::replace(&mut self.analysis.live_binding, Arc::clone(&next));
+        if let Some(binding) = Arc::make_mut(&mut self.plan).execution_binding.as_mut() {
+            Arc::make_mut(binding).rebind_live_owner(&previous, next);
+        }
         Ok(())
     }
 

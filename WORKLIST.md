@@ -3129,6 +3129,7 @@ Status: [b][p] · Depends on: CC-1 · Blocks: CC-6 and CC-8
   the route permits.
 - **Done when.** Each applicable route demonstrates default and explicit equivalence, fresh
   and prepared parity, and a mismatched plan refused before dispatch.
+- Progress: Checked validator rebinding keeps unrelated execution fields sealed. Implicit and explicit defaults agree only for the resolved estimator. Added controls for mismatched strategies and stale resampling, and retained the artifact representation.
 
 #### CC-4 Preserve executable expression semantics through lowering
 

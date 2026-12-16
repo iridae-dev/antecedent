@@ -898,9 +898,14 @@ impl PreparedStudy {
         let started = Instant::now();
         let mut analysis = self.analysis.clone();
         analysis.settings.refute = suite;
+        let mut plan = Arc::clone(&self.plan);
+        if let Some(binding) = &self.plan.execution_binding {
+            let next = binding.for_refutation(self.analysis.settings.refute, suite)?;
+            Arc::make_mut(&mut plan).execution_binding = Some(Arc::new(next));
+        }
         let validated = analysis.execute_on(
             &DataInput::Tabular(data.clone()),
-            &self.plan,
+            &plan,
             Some(&self.execution),
             None,
             ctx,

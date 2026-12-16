@@ -317,6 +317,33 @@ impl PartialEq for LiveStudyOwner {
 }
 
 impl StudyExecutionBinding {
+    /// Transfer the live callback identity after an explicitly checked validator rebind.
+    pub(crate) fn rebind_live_owner(&mut self, previous: &Arc<()>, next: Arc<()>) {
+        if let Some(owner) = &mut self.live_owner
+            && Arc::ptr_eq(&owner.0, previous)
+        {
+            *owner = LiveStudyOwner(next);
+        }
+    }
+
+    /// Transfer only the suite on an admitted second click. An already mismatched
+    /// seal cannot be repaired by asking for validation again.
+    pub(crate) fn for_refutation(
+        &self,
+        original: crate::RefuteSuite,
+        requested: crate::RefuteSuite,
+    ) -> Result<Self, CausalError> {
+        if self.inference.validation_suite.as_deref() != original.validation_suite_id() {
+            return Err(crate::compile_reason!(
+                "route_not_lowered",
+                "the sealed validation differs from the original study"
+            ));
+        }
+        let mut next = self.clone();
+        next.inference.validation_suite = requested.validation_suite_id().map(str::to_owned);
+        Ok(next)
+    }
+
     pub(crate) fn of(
         study: &Study,
         live_only: bool,
@@ -327,11 +354,20 @@ impl StudyExecutionBinding {
         };
 
         let (modality, schema) = query_digest::data_schema(&study.data);
+        let mut inference = inference_binding_wire(study, declared_inference(study).into());
+        // The sealed estimator already names the resolved strategy. An explicit
+        // request for that same default adds no settings. Keep mismatched names
+        // and configured estimators distinct, and leave the artifact wire intact.
+        if let Some(antecedent_io::EstimatorSpecWire::Default(name)) = &inference.estimator_spec
+            && record.estimator.as_deref() == Some(name.as_str())
+        {
+            inference.estimator_spec = None;
+        }
         Self {
             plan: Arc::clone(&record.plan_id),
             identifier: record.identifier.clone(),
             estimator: record.estimator.clone(),
-            inference: inference_binding_wire(study, declared_inference(study).into()),
+            inference,
             modality,
             schema: antecedent_data::source::schema_digest(schema),
             missing: study.declared.missing.clone(),
@@ -400,6 +436,7 @@ impl StudyExecutionBinding {
     }
 
     /// A binding that differs from `self` in exactly `choice`.
+    #[cfg(test)]
     pub(crate) fn substitute(&self, choice: &str) -> Self {
         let mut substituted = self.clone();
         match choice {
@@ -419,7 +456,7 @@ impl StudyExecutionBinding {
             }
             "folds" => substituted.sampling = Some("substituted-folds".to_owned()),
             "resampling" => {
-                substituted.curve_replicates = substituted.curve_replicates.saturating_add(1)
+                substituted.curve_replicates = substituted.curve_replicates.saturating_add(1);
             }
             _ => {}
         }
