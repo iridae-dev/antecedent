@@ -1465,3 +1465,38 @@ matched at both sizes. These isolated timings exclude the external reference.
 |---:|---:|---:|---:|---:|
 | 1,000 | 2.427 | 2.197 | 1.274 | 1.141 |
 | 10,000 | 3.839 | 3.357 | 1.621 | 1.448 |
+
+## Sequential DR and sharp regression discontinuity
+
+On macOS arm64, run [the stage probe](workflow_hotspots/python_regime_rd.py)
+in the specialist environment with benchmarks/comparative on PYTHONPATH.
+Each cell gives median preparation / estimation milliseconds over 12 calls
+after two warmups. The probe constructs the query outside the timer. The
+[external comparison](../comparative/report.md#specialist-comparisons)
+includes query construction. Stage medians do not sum to those fresh calls.
+
+| Fixture | 2286dbc1e4 | Python retention only | 096479df33 |
+| --- | ---: | ---: | ---: |
+| DR, 2 decisions | 10.826 / 6.198 | 2.338 / 5.521 | 2.389 / 4.712 |
+| DR, 8 decisions | 22.130 / 15.028 | 4.766 / 14.203 | 4.768 / 10.972 |
+| DR, 16 decisions | 37.427 / 27.563 | 7.955 / 25.796 | 8.033 / 19.428 |
+| RD, 1,000 rows | 0.843 / 4.538 | 0.783 / 4.461 | 0.791 / 3.711 |
+| RD, 10,000 rows | 1.145 / 30.954 | 1.258 / 31.549 | 1.302 / 24.634 |
+
+Six profiled 16-decision calls made 5.68 million Python calls, dominated by
+retaining, freezing and replaying declarations. Sharing detached immutable
+scalar rows removes repeated walks. Live reasoning now reads a projection of
+identification evidence without duplicating the query. Full records remain available.
+
+In six profiled 10,000-row RD calls the native estimator took 180 of 204 ms.
+With 0, 50, 100 and 200 bootstrap refits, estimation took 2.662, 9.814, 17.464
+and 31.900 ms before and 2.946, 8.468, 13.983 and 24.682 ms after. These
+controls isolate the cost of resampling. The default retains 199 refits,
+the same seeded draws, row order, pivoted QR, rank checks and residual sum
+of squares. Dense four-column gathers reuse buffers and refits omit the
+unused residual vector.
+
+All nine result fingerprints matched across revisions, including the complete
+execution record bytes and excluding only clock fields. A separate exact
+comparison covered the five default fixtures and 12 seeded RD cases with
+large offsets, varying sample sizes, two workers and four variance estimators.
