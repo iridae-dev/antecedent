@@ -555,10 +555,7 @@ impl ExternalClaimArtifact {
     /// Invalid content refuses; the byte size has no fixed ceiling.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, IoError> {
         validate(&self.metadata, &self.values)?;
-        let mut value_bytes = Vec::with_capacity(self.values.len() * 8);
-        for value in &self.values {
-            value_bytes.extend_from_slice(&value.to_le_bytes());
-        }
+        let value_bytes = crate::artifact_codec::f64s_to_le_bytes(&self.values);
         crate::artifact_codec::encode_sectioned_io(
             &crate::ArtifactContainer {
                 kind: ARTIFACT_KIND,

@@ -519,19 +519,14 @@ fn identity_diff(
 }
 
 fn numbers_of(request: &MechanismDiscrepancyRequestWire) -> Vec<u8> {
-    let mut bytes = Vec::new();
-    for population in [&request.source, &request.target] {
-        let reals = population
-            .xtx
-            .iter()
-            .chain(&population.xty)
-            .copied()
-            .chain(std::iter::once(population.yty));
-        for value in reals {
-            bytes.extend_from_slice(&value.to_le_bytes());
-        }
-    }
-    bytes
+    let columns = [&request.source, &request.target].into_iter().flat_map(|population| {
+        [
+            population.xtx.as_slice(),
+            population.xty.as_slice(),
+            std::slice::from_ref(&population.yty),
+        ]
+    });
+    crate::width::columns_to_le(columns)
 }
 
 struct Computed {

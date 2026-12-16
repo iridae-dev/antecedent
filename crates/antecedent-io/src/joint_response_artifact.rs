@@ -276,10 +276,8 @@ pub fn encode_joint_response(
         (logical as u64).checked_mul(4).ok_or_else(|| invalid("serialization quote overflow"))?,
     )?;
     let bytes = serde_json::to_vec(&record).map_err(invalid)?;
-    let mut draws = Vec::with_capacity(draw_bytes);
-    for value in posterior_coordinates(evaluation).into_iter().flatten().flatten() {
-        draws.extend_from_slice(&value.to_le_bytes());
-    }
+    let draws =
+        crate::width::columns_to_le(posterior_coordinates(evaluation).into_iter().flatten());
     cancelled(ctx)?;
     crate::encode_container(
         &crate::ArtifactContainer {

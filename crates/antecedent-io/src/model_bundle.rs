@@ -229,10 +229,7 @@ fn push_posterior_bundle_sections(
         descs,
         sections,
     );
-    let mut draw_bytes = Vec::with_capacity(draws.len() * 8);
-    for &v in draws {
-        draw_bytes.extend_from_slice(&v.to_le_bytes());
-    }
+    let draw_bytes = crate::width::f64s_to_le_bytes(draws);
     let (desc, sec) = pack_section(
         "posterior.draws",
         "application/octet-stream",

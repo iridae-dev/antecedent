@@ -327,14 +327,8 @@ impl DataReader<'_> {
             .and_then(|size| self.at.checked_add(size))
             .filter(|end| *end <= self.bytes.len())
             .ok_or_else(|| wrong_contract("data section is shorter than the declared claims"))?;
-        let values = self.bytes[self.at..end]
-            .chunks_exact(8)
-            .map(|chunk| {
-                let mut word = [0_u8; 8];
-                word.copy_from_slice(chunk);
-                f64::from_le_bytes(word)
-            })
-            .collect();
+        let values =
+            antecedent_io_core::artifact_codec::f64s_from_le_bytes(&self.bytes[self.at..end]);
         self.at = end;
         Ok(values)
     }

@@ -328,15 +328,25 @@ pub fn encode_weighted_row_file(
     }
     let ncols_u = u32::try_from(ncols).map_err(|_| WeightedCapacityError::Overflow)?;
     let nrows = u64::try_from(y.len()).map_err(|_| WeightedCapacityError::Overflow)?;
-    let mut bytes = Vec::new();
+    let body = usize::try_from(batch_byte_len(y.len(), ncols)?)
+        .map_err(|_| WeightedCapacityError::Overflow)?;
+    let len = HEADER_LEN.checked_add(body).ok_or(WeightedCapacityError::Overflow)?;
+    let mut bytes = Vec::with_capacity(len);
     bytes.extend_from_slice(MAGIC);
     bytes.extend_from_slice(&VERSION.to_le_bytes());
     bytes.extend_from_slice(&ncols_u.to_le_bytes());
     bytes.extend_from_slice(&nrows.to_le_bytes());
-    for ((x_row, response), weight) in x_rowmajor.chunks_exact(ncols).zip(y).zip(weights) {
-        for value in x_row.iter().chain([response, weight]) {
-            bytes.extend_from_slice(&value.to_le_bytes());
+    bytes.resize(len, 0);
+    let records = bytes[HEADER_LEN..].as_chunks_mut::<8>().0.chunks_exact_mut(ncols + 2);
+    for (((record, x_row), response), weight) in
+        records.zip(x_rowmajor.chunks_exact(ncols)).zip(y).zip(weights)
+    {
+        let (cells, tail) = record.split_at_mut(ncols);
+        for (word, &value) in cells.iter_mut().zip(x_row) {
+            *word = value.to_le_bytes();
         }
+        tail[0] = response.to_le_bytes();
+        tail[1] = weight.to_le_bytes();
     }
     Ok(bytes)
 }

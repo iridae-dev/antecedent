@@ -1494,12 +1494,13 @@ fn parse_records(
         .zip(weights.iter_mut())
         .take(take);
     for (((record, x_row), y_slot), weight_slot) in records {
-        let mut cells = record.chunks_exact(8).map(decode_f64);
-        for slot in x_row {
-            *slot = cells.next().ok_or_else(short_record)??;
+        // batch_byte_len includes exactly two scalar words after the design row.
+        let (cells, tail) = record.as_chunks::<8>().0.split_at(ncols);
+        for (slot, &word) in x_row.iter_mut().zip(cells) {
+            *slot = f64::from_le_bytes(word);
         }
-        *y_slot = cells.next().ok_or_else(short_record)??;
-        *weight_slot = cells.next().ok_or_else(short_record)??;
+        *y_slot = f64::from_le_bytes(tail[0]);
+        *weight_slot = f64::from_le_bytes(tail[1]);
     }
     Ok(())
 }

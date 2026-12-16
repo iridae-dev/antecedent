@@ -495,15 +495,9 @@ fn estimate_of(
 }
 
 fn data_bytes(data: &MediationDataWire) -> Vec<u8> {
-    let mut bytes = Vec::new();
     let columns =
         [&data.treatment, &data.mediator, &data.outcome].into_iter().chain(data.covariates.iter());
-    for column in columns {
-        for value in column {
-            bytes.extend_from_slice(&value.to_le_bytes());
-        }
-    }
-    bytes
+    crate::width::columns_to_le(columns.map(Vec::as_slice))
 }
 
 fn request_of(

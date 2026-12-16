@@ -519,17 +519,13 @@ fn identity_diff(
 }
 
 fn numbers_of(request: &EffectConstancyRequestWire) -> Vec<u8> {
-    let mut bytes = Vec::new();
     let reals = request
         .partitions
         .iter()
         .map(|p| p.effect)
         .chain(request.partitions.iter().map(|p| p.standard_error))
         .chain(request.dependence.covariance.iter().copied());
-    for value in reals {
-        bytes.extend_from_slice(&value.to_le_bytes());
-    }
-    bytes
+    reals.map(f64::to_le_bytes).collect::<Vec<_>>().into_flattened()
 }
 
 struct Computed {

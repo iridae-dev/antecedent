@@ -715,15 +715,17 @@ fn values_of(
     request: &TemporalCounterfactualRequestWire,
     result: &TemporalCounterfactualResult,
 ) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(request.factual.len() * REALS_PER_UNIT * 8);
-    for (factual, outcome) in request.factual.iter().zip(&result.units) {
-        for v in factual.values {
-            bytes.extend_from_slice(&v.to_le_bytes());
-        }
-        bytes.extend_from_slice(&outcome.plus_outcome.to_le_bytes());
-        bytes.extend_from_slice(&outcome.minus_outcome.to_le_bytes());
-    }
-    bytes
+    request
+        .factual
+        .iter()
+        .zip(&result.units)
+        .map(|(factual, outcome)| {
+            let [a, b, c, d, e] = factual.values;
+            [a, b, c, d, e, outcome.plus_outcome, outcome.minus_outcome].map(f64::to_le_bytes)
+        })
+        .collect::<Vec<_>>()
+        .into_flattened()
+        .into_flattened()
 }
 
 fn reals_of(bytes: &[u8]) -> Vec<f64> {

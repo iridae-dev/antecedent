@@ -17,6 +17,16 @@ pub(crate) fn take_blocks(values: &mut &[f64], width: usize, count: usize) -> Ve
     (0..count).map(|_| split_reals(values, width).to_vec()).collect()
 }
 
+/// Pack whole columns into one buffer, keeping the input order and float bits.
+pub(crate) fn columns_to_le<'a>(columns: impl Iterator<Item = &'a [f64]> + Clone) -> Vec<u8> {
+    let count = columns.clone().map(<[f64]>::len).sum();
+    let mut words = Vec::with_capacity(count);
+    for column in columns {
+        words.extend(column.iter().copied().map(f64::to_le_bytes));
+    }
+    words.into_flattened()
+}
+
 /// Column-major little-endian words as `column_count` blocks of `rows`.
 ///
 /// `None` when `rows * column_count * 8` is not the byte length, including
@@ -30,14 +40,15 @@ pub(crate) fn columns_from_le(
     if expected != numbers.len() {
         return None;
     }
-    let values = f64s_from_le_bytes(numbers);
-    let mut rest = values.as_slice();
-    Some(take_blocks(&mut rest, rows, column_count))
+    if column_count == 0 || rows == 0 {
+        return Some(vec![Vec::new(); column_count]);
+    }
+    Some(numbers.chunks_exact(expected / column_count).map(f64s_from_le_bytes).collect())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{columns_from_le, f64s_to_le_bytes};
+    use super::{columns_from_le, columns_to_le, f64s_to_le_bytes};
 
     #[test]
     fn blocks_round_trip_keeps_signed_zero_and_nan() {
@@ -47,6 +58,11 @@ mod tests {
         let bytes = f64s_to_le_bytes(&flat);
         let direct: Vec<u8> = flat.iter().flat_map(|value| value.to_le_bytes()).collect();
         assert_eq!(bytes, direct);
+        assert_eq!(columns_to_le(columns.iter().map(Vec::as_slice)), direct);
+        assert_eq!(columns_from_le(&[], usize::MAX, 0), Some(vec![]));
+        assert!(columns_from_le(&[], usize::MAX, 1).is_none());
+        let uneven = [&flat[..1], &flat[1..1], &flat[1..]];
+        assert_eq!(columns_to_le(uneven.into_iter()), direct);
         let blocks = columns_from_le(&bytes, 2, 3).unwrap();
         let again: Vec<f64> = blocks.into_iter().flatten().collect();
         let bits = |sample: &[f64]| sample.iter().map(|value| value.to_bits()).collect::<Vec<_>>();

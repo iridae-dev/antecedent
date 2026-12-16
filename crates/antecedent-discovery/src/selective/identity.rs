@@ -30,10 +30,7 @@ pub type Digest = [u8; 32];
 /// Digest of one column's values as bit patterns, in row order.
 #[must_use]
 pub fn column_digest(values: &[f64]) -> Digest {
-    let mut bytes = Vec::with_capacity(values.len().saturating_mul(8));
-    for value in values {
-        bytes.extend_from_slice(&value.to_bits().to_le_bytes());
-    }
+    let bytes = values.iter().copied().map(f64::to_le_bytes).collect::<Vec<_>>().into_flattened();
     CanonicalWriter::digest_bytes(COLUMN_TAG, &bytes)
 }
 

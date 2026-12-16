@@ -674,10 +674,8 @@ fn validate(parts: &SensitivityParts, limits: &SensitivityLimits) -> Result<(), 
     Ok(())
 }
 
-fn push_f64s(out: &mut Vec<u8>, values: &[f64]) {
-    for value in values {
-        out.extend_from_slice(&value.to_le_bytes());
-    }
+fn push_f64s(out: &mut Vec<[u8; 8]>, values: &[f64]) {
+    out.extend(values.iter().copied().map(f64::to_le_bytes));
 }
 
 fn numbers_of(parts: &SensitivityParts) -> Vec<u8> {
@@ -691,7 +689,7 @@ fn numbers_of(parts: &SensitivityParts) -> Vec<u8> {
         push_f64s(&mut out, &interval.lower);
         push_f64s(&mut out, &interval.upper);
     }
-    out
+    out.into_flattened()
 }
 
 #[derive(Serialize)]
