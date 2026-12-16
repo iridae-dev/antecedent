@@ -1917,3 +1917,70 @@ impl EvidenceLedger {
         Ok(applied.effect.created_result.expect("an applied combine records the result it created"))
     }
 }
+
+#[cfg(test)]
+mod standing_chain_tests {
+    use super::*;
+
+    #[test]
+    fn pending_replacement_and_withdrawal_propagate_only_to_dependents() {
+        for depth in 1..=4 {
+            let mut ledger = EvidenceLedger::new();
+            let source = |label: &str, start: u32| {
+                SourceDeclaration::new(label, SourceKind::ObservationSet).with_observations(
+                    (start..start + 5).map(|i| ObservationId::from_key("rows", &i.to_le_bytes())),
+                )
+            };
+            let a = ledger.add_source(source("a", 0)).unwrap();
+            let b = ledger.add_source(source("b", 10)).unwrap();
+            let c = ledger.add_source(source("c", 20)).unwrap();
+            let d = ledger.add_source(source("d", 30)).unwrap();
+            let pool = |label: &str, left, right, replaces| CombinationRequest {
+                label: label.into(),
+                operation: SynthesisOperation::StatisticalPooling {
+                    sources: vec![left, right],
+                    dependence: PoolingDependence::Independent,
+                },
+                replaces,
+            };
+            let root = ledger.combine(pool("root", a, b, None)).unwrap();
+            let sibling = ledger.combine(pool("sibling", c, d, None)).unwrap();
+            let mut chain = Vec::new();
+            let mut parent = root;
+            for i in 0..depth {
+                parent = ledger
+                    .combine(CombinationRequest {
+                        label: format!("reuse-{i}"),
+                        operation: SynthesisOperation::EvidenceReuse { of: parent },
+                        replaces: None,
+                    })
+                    .unwrap();
+                chain.push(parent);
+            }
+            let replacement = ledger.combine(pool("replacement", a, b, Some(root))).unwrap();
+            for _ in 0..2 {
+                assert_eq!(ledger.standing(root), Some(Revalidation::Withdrawn));
+                for id in &chain {
+                    assert_eq!(
+                        ledger.standing(*id),
+                        Some(Revalidation::Recompute),
+                        "ledger reuse: depth {depth}"
+                    );
+                }
+                assert_eq!(ledger.standing(replacement), Some(Revalidation::StillValid));
+                assert_eq!(ledger.standing(sibling), Some(Revalidation::StillValid));
+                ledger.revalidate_downstream().unwrap();
+            }
+            ledger.withdraw_source(c, "withdrawn").unwrap();
+            assert_eq!(ledger.standing(sibling), Some(Revalidation::Withdrawn));
+            assert_eq!(ledger.standing(replacement), Some(Revalidation::StillValid));
+            for id in &chain {
+                assert_eq!(
+                    ledger.standing(*id),
+                    Some(Revalidation::Recompute),
+                    "ledger reuse: depth {depth}"
+                );
+            }
+        }
+    }
+}
