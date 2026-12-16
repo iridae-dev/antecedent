@@ -31,6 +31,32 @@ pub(super) fn nw_loo_predict_pair(
     let n = y1.len();
     let h2 = bandwidth * bandwidth;
     let rows = if dim == 1 && n > 1 && cov_rowmajor.iter().all(|value| value.is_finite()) {
+        if cov_rowmajor.iter().all(|&x| x == cov_rowmajor[0]) {
+            // With no adjustment every weight is one. Resume each ordered
+            // sum just before its omitted row, avoiding total-minus-self.
+            let mut prefix = Vec::with_capacity(n);
+            let mut sums = (0.0, 0.0);
+            for (&a, &b) in y1.iter().zip(y2) {
+                prefix.push(sums);
+                sums.0 += a;
+                sums.1 += b;
+            }
+            // The input row cap keeps this exact.
+            #[allow(clippy::cast_precision_loss)]
+            let den = (n - 1) as f64;
+            let predictions = ctx.map_indexed(n, |i, inner| {
+                if inner.cancellation.is_cancelled() {
+                    return Err(ValidationError::Cancelled);
+                }
+                let (mut a, mut b) = prefix[i];
+                for (&u, &v) in y1[i + 1..].iter().zip(&y2[i + 1..]) {
+                    a += u;
+                    b += v;
+                }
+                Ok((a / den, b / den))
+            })?;
+            return Ok(predictions.into_iter().unzip());
+        }
         // In one dimension a closest observation is adjacent in sorted order. The
         // weight pass still visits every other row in the original order.
         let mut order: Vec<_> = (0..n).collect();

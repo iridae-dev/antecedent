@@ -57,3 +57,5 @@ Wall microseconds, median over seven alternating pairs on this Mac unless noted.
 | **9. skip upper CDF evaluations that round to one in boundary searches** | | | |
 | three-obrien_fleming_type-boundary | 935 | 614 | 1.52× |
 | three-pocock_type-boundary | 914 | 539 | 1.70× |
+| **10. reuse ordered prefixes for constant-covariate kernel predictions** | | | |
+| constant | 14624 | 1920 | 7.62× |
