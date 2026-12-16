@@ -3782,6 +3782,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: The OLS spill fixture checks restored row fields before exchanging two valid equal-sized frames. Both must fail at the registry digest comparison. This covers retained frame binding only. Execution pending.
 - Progress: Added checks over empty DAGs with zero through four nodes, eight labelled ADMGs with mixed edge roles and isolated labels, and repeated atoms after execution keys are cleared. The latter is a wire projection check only. Execution pending.
 - Progress: Edge-order and weight comparisons now pass through full exact DAG query validation and encoding, with the specific structure-prior error required for duplicates. Rust execution pending.
+- Progress: Generated 32 balanced panel variants and length refusals through staggered adoption construction, validation and encoding. Adoption position affects per-unit output and Bayesian seed selection. Estimator execution is outside this comparator.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

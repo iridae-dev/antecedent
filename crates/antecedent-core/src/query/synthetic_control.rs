@@ -356,3 +356,78 @@ impl SyntheticControlQuery {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod identity_admission_tests {
+    use super::*;
+
+    #[test]
+    fn panel_identity_keeps_row_and_adoption_associations() {
+        let mut cases = Vec::new();
+        for swap_units in [false, true] {
+            for swap_periods in [false, true] {
+                for adoption_period in [3_i64, 4] {
+                    for reverse_adoptions in [false, true] {
+                        for malformed in [false, true] {
+                            // Six units, four periods: two adopters and four never-treated
+                            // donors. Each adopter has at least two pre-periods and a post.
+                            let mut units: Vec<Arc<str>> = ["a", "b", "c", "d", "e", "f"]
+                                .into_iter()
+                                .flat_map(|unit| (0..4).map(move |_| Arc::from(unit)))
+                                .collect();
+                            let mut periods: Vec<i64> = (0..6).flat_map(|_| [1, 2, 3, 4]).collect();
+                            if swap_units {
+                                for unit in &mut units {
+                                    if unit.as_ref() == "a" {
+                                        *unit = Arc::from("b");
+                                    } else if unit.as_ref() == "b" {
+                                        *unit = Arc::from("a");
+                                    }
+                                }
+                            }
+                            if swap_periods {
+                                for period in &mut periods {
+                                    if *period == 1 {
+                                        *period = 2;
+                                    } else if *period == 2 {
+                                        *period = 1;
+                                    }
+                                }
+                            }
+                            if malformed {
+                                periods.pop();
+                            }
+                            let mut adoptions =
+                                vec![(Arc::from("a"), 3), (Arc::from("b"), adoption_period)];
+                            if reverse_adoptions {
+                                adoptions.reverse();
+                            }
+                            let query = SyntheticControlQuery::new(
+                                VariableId::from_raw(0),
+                                units,
+                                periods,
+                                "a",
+                                3,
+                            )
+                            .with_staggered_adoptions(adoptions, 2);
+                            let expected = if malformed {
+                                Err(QueryError::InvalidRandomizedEffect(
+                                    PanelDesignFault::SyntheticControlPanel,
+                                ))
+                            } else {
+                                Ok((swap_units, swap_periods, adoption_period, reverse_adoptions))
+                            };
+                            cases.push((query, expected));
+                        }
+                    }
+                }
+            }
+        }
+        crate::identity_collection_laws::compare_admission_cases(&cases, |query| {
+            query.validate()?;
+            let mut writer = CanonicalWriter::new("synthetic.panel.associations");
+            query.encode(&mut writer);
+            Ok(writer.finish())
+        });
+    }
+}
