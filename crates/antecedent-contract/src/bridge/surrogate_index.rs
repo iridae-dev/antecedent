@@ -287,7 +287,7 @@ pub fn fit_surrogate_index(
         return Err(SurrogateIndexError::Shape);
     }
     let validation_rows = u32::try_from(rows).map_err(|_| SurrogateIndexError::Shape)?;
-    let mut normal = vec![0.0; width * width];
+    let mut triangular = vec![0.0; width.checked_mul(width).ok_or(SurrogateIndexError::Shape)?];
     let mut right = vec![0.0; width];
     let mut surrogate_min = Vec::with_capacity(columns);
     let mut surrogate_max = Vec::with_capacity(columns);
@@ -309,18 +309,13 @@ pub fn fit_surrogate_index(
     }
     let mut point = vec![1.0; width];
     for row in 0..rows {
+        point[0] = 1.0;
         for (column, values) in surrogates.iter().enumerate() {
             point[column + 1] = (values[row] - centers[column]) / scales[column];
         }
-        let response = outcome[row];
-        for i in 0..width {
-            right[i] += point[i] * response;
-            for j in 0..width {
-                normal[i * width + j] += point[i] * point[j];
-            }
-        }
+        append_observation(&mut triangular, &mut right, &mut point, outcome[row]);
     }
-    solve(&mut normal, &mut right, width)?;
+    back_substitute(&triangular, &mut right, rows)?;
     let mut intercept = right[0];
     let mut slopes = right.split_off(1);
     for ((slope, scale), center) in slopes.iter_mut().zip(scales).zip(centers) {
@@ -399,42 +394,36 @@ impl<'a> Cursor<'a> {
     }
 }
 
-fn solve(normal: &mut [f64], right: &mut [f64], width: usize) -> Result<(), SurrogateIndexError> {
-    for column in 0..width {
-        let mut pivot = column;
-        let mut best = normal[column * width + column].abs();
-        for row in column + 1..width {
-            let magnitude = normal[row * width + column].abs();
-            if magnitude > best {
-                best = magnitude;
-                pivot = row;
-            }
+// Update the thin QR factorization with one row using Givens rotations.
+// Only R and Q' y survive each update. Forming X' X would square the
+// condition number and can erase independent variation near collinearity.
+fn append_observation(r: &mut [f64], qty: &mut [f64], row: &mut [f64], mut y: f64) {
+    let width = row.len();
+    for (i, (upper, rhs)) in r.chunks_exact_mut(width).zip(qty).enumerate() {
+        let below = row[i];
+        if below == 0.0 {
+            continue;
         }
-        if best <= f64::EPSILON {
+        let norm = upper[i].hypot(below);
+        let (cos, sin) = (upper[i] / norm, below / norm);
+        upper[i] = norm;
+        for (a, b) in upper[i + 1..].iter_mut().zip(&mut row[i + 1..]) {
+            (*a, *b) = (cos * *a + sin * *b, cos * *b - sin * *a);
+        }
+        (*rhs, y) = (cos * *rhs + sin * y, cos * y - sin * *rhs);
+    }
+}
+
+fn back_substitute(r: &[f64], rhs: &mut [f64], rows: usize) -> Result<(), SurrogateIndexError> {
+    let width = rhs.len();
+    // With scaled predictors, the intercept has the largest column norm.
+    let cutoff = f64::EPSILON * rows as f64 * r[0].abs();
+    for (i, row) in r.chunks_exact(width).enumerate().rev() {
+        if row[i].abs() <= cutoff {
             return Err(SurrogateIndexError::Singular);
         }
-        if pivot != column {
-            for entry in 0..width {
-                normal.swap(column * width + entry, pivot * width + entry);
-            }
-            right.swap(column, pivot);
-        }
-        let scale = normal[column * width + column];
-        for entry in column..width {
-            normal[column * width + entry] /= scale;
-        }
-        right[column] /= scale;
-        for row in 0..width {
-            if row == column {
-                continue;
-            }
-            let factor = normal[row * width + column];
-            for entry in column..width {
-                let reduced = normal[row * width + entry] - factor * normal[column * width + entry];
-                normal[row * width + entry] = reduced;
-            }
-            right[row] -= factor * right[column];
-        }
+        let contribution = row[i + 1..].iter().zip(&rhs[i + 1..]).map(|(x, b)| x * b).sum::<f64>();
+        rhs[i] = (rhs[i] - contribution) / row[i];
     }
     Ok(())
 }
@@ -496,6 +485,31 @@ mod tests {
         assert!(fit_surrogate_index(&[&x[..3]], &outcome[..3], &ledger, fit, validation).is_err());
         ledger.withdraw_source(validation, "retired").unwrap();
         assert!(fit_surrogate_index(&[&x], &outcome, &ledger, fit, validation).is_err());
+    }
+
+    #[test]
+    fn thin_qr_resolves_small_independent_variation_and_refuses_aliases() {
+        let mut ledger = EvidenceLedger::new();
+        let fit = source(&mut ledger, "fit", 0..6);
+        let validation = source(&mut ledger, "validation", 6..12);
+        let x = [-2.0, -1.0, 0.0, 1.0, 2.0, 3.0];
+        let mut z = x;
+        for (i, value) in z.iter_mut().enumerate() {
+            *value += if i % 2 == 0 { 1e-10 } else { -1e-10 };
+        }
+        let y: [f64; 6] = std::array::from_fn(|i| 2.0 + 3.0 * x[i] - 4.0 * z[i]);
+        for (columns, slopes) in [([&x[..], &z[..]], [3.0, -4.0]), ([&z[..], &x[..]], [-4.0, 3.0])]
+        {
+            let index = fit_surrogate_index(&columns, &y, &ledger, fit, validation).unwrap();
+            for (actual, expected) in index.slopes.iter().zip(slopes) {
+                assert!((actual - expected).abs() < 1e-4);
+            }
+        }
+        let alias = x.map(|v| 5.0 - 2.0 * v);
+        assert_eq!(
+            fit_surrogate_index(&[&x, &alias], &y, &ledger, fit, validation),
+            Err(SurrogateIndexError::Singular)
+        );
     }
 
     #[test]

@@ -1171,7 +1171,7 @@ Status: `[x]` · Depends on: none · Blocks: P-21
 - Where: `antecedent-contract/src/bridge/surrogate_index.rs` and its unit tests.
 - Done when: an index takes its standing from validation evidence disjoint from the fit (the ledger's overlap check).
 - Done: `fit_surrogate_index` fits ordinary least squares of the long-term outcome on one or more continuous surrogates. Standing is `DisjointValidation` only when `EvidenceLedger::overlap` of the fit and validation sources is `Independent`. A shared observation withholds standing and keeps the coefficients. A value outside the validation range is refused. Python for this route is Y-11.
-- Notes: The fit now checks usable sources and known validation size, rescales translated predictors, reuses row scratch and refuses non-finite results. The ledger checks membership overlap, while row values remain caller-supplied. Follow up on moving the local normal-equation solver to shared rank-revealing least squares for nearly collinear designs.
+- Notes: The fit now checks usable sources and known validation size, rescales translated predictors, reuses row scratch and refuses non-finite results. The ledger checks membership overlap, while row values remain caller-supplied. Streaming Givens QR updates the triangular factor and transformed response without forming normal equations. Five focused tests pass, including near-collinear predictors in either order and refusal of exact affine dependence. The contract crate depends only on core and thiserror, so this path keeps a bounded local QR update.
 
 ### P-21 Surrogate-index decision record home
 Status: `[x]` · Depends on: P-20 · Blocks: none
