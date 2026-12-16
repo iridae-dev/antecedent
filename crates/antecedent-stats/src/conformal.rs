@@ -403,8 +403,7 @@ struct OrderStatistic {
     distinct: bool,
 }
 
-/// The `k`-th smallest of `work` (`+infinity` when `k > n`) and whether all values differ.
-fn order_statistic(mut work: Vec<f64>, alpha: f64) -> OrderStatistic {
+fn select_width(work: &mut [f64], alpha: f64) -> (ConformalRank, f64) {
     let rank = rank_for(work.len(), alpha);
     let value = if rank.is_vacuous() {
         f64::INFINITY
@@ -412,6 +411,12 @@ fn order_statistic(mut work: Vec<f64>, alpha: f64) -> OrderStatistic {
         let (_, kth, _) = work.select_nth_unstable_by(rank.k() - 1, f64::total_cmp);
         *kth
     };
+    (rank, value)
+}
+
+/// The `k`-th smallest of `work` (`+infinity` when `k > n`) and whether all values differ.
+fn order_statistic(mut work: Vec<f64>, alpha: f64) -> OrderStatistic {
+    let (rank, value) = select_width(&mut work, alpha);
     work.sort_unstable_by(f64::total_cmp);
     let distinct = work.windows(2).all(|pair| pair[0].total_cmp(&pair[1]) != Ordering::Equal);
     OrderStatistic { rank, value, distinct }
@@ -518,15 +523,40 @@ pub fn split_conformal(
     alpha: f64,
     ctx: &ExecutionContext,
 ) -> Result<SplitConformal, ConformalError> {
+    with_split_scores(scores, alpha, ctx, |work| {
+        let OrderStatistic { rank, value, distinct } = order_statistic(work, alpha);
+        let (lower_coverage, upper_coverage) = exchangeable_bounds(&rank, distinct);
+        SplitConformal { half_width: value, rank, distinct, lower_coverage, upper_coverage }
+    })
+}
+
+/// The same split rank and half-width for callers that publish no
+/// distinctness-dependent upper coverage bound.
+///
+/// # Errors
+/// As for [`split_conformal`].
+#[doc(hidden)]
+pub fn split_rank_and_width(
+    scores: &[f64],
+    alpha: f64,
+    ctx: &ExecutionContext,
+) -> Result<(ConformalRank, f64), ConformalError> {
+    with_split_scores(scores, alpha, ctx, |mut work| select_width(&mut work, alpha))
+}
+
+fn with_split_scores<T>(
+    scores: &[f64],
+    alpha: f64,
+    ctx: &ExecutionContext,
+    compute: impl FnOnce(Vec<f64>) -> T,
+) -> Result<T, ConformalError> {
     validate_alpha(alpha)?;
     if scores.is_empty() {
         return Err(ConformalError::EmptyCalibration { what: "calibration scores" });
     }
     let _lease = admit(ctx, bytes_of(scores.len(), size_of::<f64>()))?;
     let work = checked_copy(ctx, scores, "calibration score", true)?;
-    let OrderStatistic { rank, value, distinct } = order_statistic(work, alpha);
-    let (lower_coverage, upper_coverage) = exchangeable_bounds(&rank, distinct);
-    Ok(SplitConformal { half_width: value, rank, distinct, lower_coverage, upper_coverage })
+    Ok(compute(work))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1673,6 +1703,21 @@ mod tests {
             let m = conformal_rank(1, alpha).unwrap().minimum_calibration_size();
             assert!(!conformal_rank(m, alpha).unwrap().is_vacuous(), "alpha {alpha} n {m}");
             assert!(conformal_rank(m - 1, alpha).unwrap().is_vacuous(), "alpha {alpha}");
+        }
+    }
+
+    #[test]
+    fn lower_bound_only_matches_the_full_split_bits_and_errors() {
+        for scores in
+            [&[][..], &[0.0, -0.0, 1.0, 1.0], &[1e-300, 5.0, f64::MAX], &[-1.0], &[f64::NAN]]
+        {
+            for alpha in [0.0, 0.1, 0.2, 0.5, 0.95, 1.0] {
+                let full = split_conformal(scores, alpha, &ctx())
+                    .map(|s| (*s.rank(), s.half_width().to_bits()));
+                let lower = split_rank_and_width(scores, alpha, &ctx())
+                    .map(|(rank, width)| (rank, width.to_bits()));
+                assert_eq!(lower, full);
+            }
         }
     }
 

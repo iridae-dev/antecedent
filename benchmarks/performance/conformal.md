@@ -123,3 +123,14 @@ Against 50b652f2e5. The first 16,384 deterministic observation keys are populate
 | fixed-1000 | 2592 | 1493 | 1.74× |
 | first-10000 | 2604 | 2622 | 0.99× |
 | fixed-10000 | 2498 | 1339 | 1.87× |
+
+## Select the split width without a distinctness sort
+
+Against d79378d0b2. The interval outcome publishes the lower bound alone. It uses the same checked scores, lease, finite-sample rank and selection kernel. The full statistical API still computes distinctness and the upper bound. All fixed cases matched, including the vacuous rank. The 16 release module tests and 24 standalone stats tests (debug test-support core) passed.
+
+| Stage | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| first-1000 | 315 | 289 | 1.09× |
+| fixed-1000 | 1504 | 1400 | 1.07× |
+| first-10000 | 2598 | 2472 | 1.05× |
+| fixed-10000 | 1335 | 1206 | 1.11× |

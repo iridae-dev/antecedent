@@ -44,6 +44,16 @@ with tempfile.TemporaryDirectory() as tmp:
             "antecedent_validate::conformal_interval::", "conformal_interval::"
         )
     )
+    # Stats unit tests require a test-support core. Run them separately.
+    stats = read("crates/antecedent-stats/src/conformal.rs")
+    (root / "conformal.rs").write_text(stats.split("#[cfg(test)]\nmod tests {")[0])
+    for name in ("conformal_admission", "conformal_interval", "artifact", "main"):
+        file = root / f"{name}.rs"
+        file.write_text(
+            file.read_text().replace(
+                "antecedent_stats::conformal::", "crate::conformal::"
+            )
+        )
     args = [
         "rustc",
         "--edition=2024",

@@ -30,8 +30,8 @@ use antecedent_core::execution::AdmissionError;
 use antecedent_core::{ExecutionContext, reason_code};
 use antecedent_stats::conformal::{
     AdaptiveConformalState, AdaptiveLevel, ConformalError, ConformalPremise, CoverageBound,
-    adaptive_conformal_run, conformal_rank, conformalized_quantile_correction, split_conformal,
-    weighted_conformal, window_weights,
+    adaptive_conformal_run, conformal_rank, conformalized_quantile_correction,
+    split_rank_and_width, weighted_conformal, window_weights,
 };
 use antecedent_stats::result_law::{DeclaredLaw, DrawsLaw, LinearFunctional, Operation};
 
@@ -768,21 +768,23 @@ fn calibrate_means(
     let n = scores.len();
     match method {
         ConformalMethod::Split => {
-            let split = split_conformal(&scores, alpha, ctx)?;
+            // Only the lower bound is part of this outcome. The upper bound
+            // would require a full sort to establish distinctness.
+            let (rank, width) = split_rank_and_width(&scores, alpha, ctx)?;
             Ok(ConformalOutcome {
                 variant: ConformalVariant::Split,
                 alpha,
-                premise: split.premise(),
-                calibration_count: split.n(),
-                effective_rows: split.n(),
-                rank: Some(split.k()),
-                width: split.half_width(),
-                coverage_lower_bound: CoverageBound::Computed(split.coverage_lower_bound()),
+                premise: ConformalPremise::ExchangeableFixedPredictor,
+                calibration_count: rank.n(),
+                effective_rows: rank.n(),
+                rank: Some(rank.k()),
+                width,
+                coverage_lower_bound: CoverageBound::Computed(1.0 - rank.alpha()),
                 coverage_gap: CoverageBound::NotComputed,
                 adaptive: None,
                 intervals: test_means
                     .iter()
-                    .map(|mean| IntervalBounds::around(*mean, split.half_width()))
+                    .map(|mean| IntervalBounds::around(*mean, width))
                     .collect(),
             })
         }
