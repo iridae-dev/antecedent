@@ -2644,6 +2644,97 @@ Status: `[x]` · Depends on: BR-6 · Blocks: none
 - Progress: retained-artifact replay is `consume_nowcast_artifact`. `reconcile_law` reconciles the predictive law stored in a nowcast artifact. A law-plan `DecideNode` runs the declared-law decision.
 - Notes: the declared-law decision has no Python call today (P-14).
 
+### Y-16 One Python preparation and execution lifecycle over the composition graph
+Status: `[~]` · Depends on: C-31, C-35, Y-8 · Blocks: none
+
+- What: let users write scientific operations inline, pass an operation's output to
+  the next operation, prepare the requested output with `ant.prepare(output)` and
+  execute the retained plan with `plan.run()`. A single operation uses the same
+  lifecycle as a graph. The operation name says what is being prepared.
+- Why: the user chooses the science and the dependency order. Antecedent chooses
+  the compiler. Adding a producer should make it available to every compatible
+  consumer through the existing operation specifications (C-38, ADR 0049).
+- Extends: `python/antecedent/_preparation.py`, `prepared.py`, `law_plan.py`,
+  the existing family compilers and Rust plan graph. Keep the inventory and
+  migration evidence in `docs/architecture/preparation-audit.md`.
+- Where: root exports, Python declarations, native bindings, type hints, examples,
+  facade checks and the corresponding Rust and Python engineering tests.
+
+**1. Make every operation preparable first.** Audit each Rust execution route and
+its Python binding separately. Expose a retained checked program for every
+executable operation. Reuse an existing compiler where available. Record what
+binds at preparation, what must wait for execution and why. Preparation snapshots
+inputs and performs reusable validation, diagnostics, identification and work
+quotes. It never fits, samples, accepts a discovery result or publishes a result.
+Each run rechecks live evidence, budgets, cancellation, review and any premise
+that depends on realized values. Record a missing binding as an engineering gap.
+Track retained execution, root API availability and graph participation separately.
+
+**2. Present one public lifecycle.** These examples show the intended Python idiom.
+
+```python
+search = ant.prepare(ant.Discover(data, method=method))
+proposed = search.run()  # review remains explicit
+
+response = ant.Estimate(data, graph=reviewed_graph, query=curve)
+estimate = ant.prepare(response).run()
+decision = ant.prepare(ant.Decide(response, contract=contract))
+description = decision.inspect()
+result = decision.run()
+```
+
+A declaration describes work. It does not execute its inputs. Expose a common
+typed `PreparedPlan[ResultT]` interface while preserving the concrete result,
+refusal and inspection contracts. Keep decision quantities, representation,
+trade-offs, identities and cost information inspectable before execution.
+Existing `PreparedAnalysis.estimate()`, `ant.estimate(...)`, `Contract.compile(...)`,
+`CompiledDecision.execute()` and family-specific preparation paths remain
+compatible during migration. Use their checked implementations behind the root
+API. Follow the compatibility policy for any later deprecation. Callers need
+neither a family-specific prepare method nor a module, callable or bound method
+as a selector.
+
+**3. Compose through declared laws.** Python references express dependencies,
+including repeated operations, branching and joins. For example, the following
+target syntax shares one model across two transports. Each target specification
+includes its selection assumptions and required evidence.
+
+```python
+north = ant.Transport(model, target=north_spec)
+south = ant.Transport(model, target=south_spec)
+choice = ant.Decide([north, south], contract=regional_contract)
+plan = ant.prepare(choice)
+result = plan.run()
+```
+
+Lower the reachable graph once, preserve ordered inputs and evaluate a shared
+producer once per run. Distinct declarations remain distinct. Generate stable
+references internally and preserve existing named graph identities. No manual
+node IDs, intermediary execution or separate workflow language should be needed.
+Use the native admission rules for coordinates, reading, subject, basis,
+capabilities, dependence, obligations and evidence. Preserve point, enclosure,
+structure and terminal statement types. Never promote an observational forecast
+to an action outcome, turn an interval into a law or assume independence.
+A missing graph connection must not silently execute a sequence of separate
+programs. Preserve native refusals and require explicit review where applicable.
+
+**Done when** the preparation inventory has a verified disposition for every
+route in both languages, public examples use one lifecycle and the following pass.
+
+- Compare fresh and repeated runs for numerical bits, random streams, diagnostics,
+  scientific refusals, evidence, identities and existing artifact bytes. Exercise
+  changed inputs, cancellation, review, shared evidence and unsupported connections.
+- Test single operations, a shared producer with multiple transports, and a join
+  in declared input order. Run and replay the P-27 study from one artifact in
+  Python and Rust (Y-14). Check measurement standing at the actual output.
+- Verify signatures, stubs, namespace and facade coverage. Benchmark preparation,
+  fresh execution and repeated execution separately with diagnostics enabled.
+
+**Progress.** Root discovery, estimation, estimation-backed decisions and a subset
+of predictive graphs are available. The retained-program audit is ongoing.
+The common interface, complete graph coverage and examples above are targets.
+Completing step 1 alone does not close Y-16.
+
 ### 5.8 Documentation (DOC)
 
 ### DOC-1 Pages that describe only the earlier shape

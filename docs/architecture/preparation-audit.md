@@ -15,9 +15,26 @@ can be followed immediately by execution. It does not establish that Python reta
    prepared plan usable for another execution. Changed scientific inputs require a new
    binding or an explicitly supported rebind.
 
-Use `ant.prepare` and `ant.estimate` for estimation. A distinct family can expose
-`family.prepare(...)` and `prepared.run()` for an operation that does not estimate an effect.
-Keep existing explicit compile and execute methods available.
+Use `plan = ant.prepare(declaration)` and `plan.run()` for new public examples.
+An operation can support repeated execution before its output can participate
+in a declared-law graph. Track these milestones separately.
+
+- **Retained** means a checked binding can run again. Existing family APIs
+  remain available for compatibility during migration.
+- **Root preparation** means a scientific declaration reaches that binding
+  through `ant.prepare`. No callable selector or module needs to be passed.
+- **Composition** requires a native compiler that admits the specific inputs
+  and binds their evidence and identities. For predictive operations use the
+  declared-law graph. Preserve existing specialized compilers for their
+  supported requests, including decisions over estimated response curves.
+  A completed run of one plan followed by an independent plan is two runs.
+  Do not advertise one artifact, one replay or joint evidence for that case.
+
+Keep discovery review explicit. Never manufacture a law from a point or an
+interval, infer an action regime from a forecast, or assume two sources are
+independent to connect operations. A missing binding is an implementation
+gap. A refused scientific premise retains its existing typed reason.
+The family-specific calls below document the underlying audit probes.
 
 ## Audit scope
 
