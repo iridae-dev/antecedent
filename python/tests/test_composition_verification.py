@@ -914,7 +914,9 @@ def test_matching_contract_cannot_override_a_newer_snapshot():
     q, SourceClaim = _claim_pair()
     claim = SourceClaim.declared("trial", 0.5, q, data_snapshot="s1")
     binding = cv.ClaimBinding("model", claim, current=claim, current_snapshot=D("changed"))
-    assert cv.contract_effects([binding]) == (cv.Effect.recomputed("model", "claim.snapshot_changed"),)
+    assert cv.contract_effects([binding]) == (
+        cv.Effect.recomputed("model", "claim.snapshot_changed"),
+    )
 
 
 def test_contract_identities_name_the_layers_that_changed_even_at_an_unchanged_snapshot():

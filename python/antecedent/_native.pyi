@@ -11684,9 +11684,7 @@ class PredictiveAssessmentHandle:
     def bind_scope(
         self, retained_digest: str
     ) -> tuple[PredictiveAssessmentHandle | None, str | None]: ...
-    def export_scope_record(
-        self, artifact_id: str
-    ) -> tuple[bytes | None, str | None]: ...
+    def export_scope_record(self, artifact_id: str) -> tuple[bytes | None, str | None]: ...
     def bind_scope_record(
         self,
         record: bytes,

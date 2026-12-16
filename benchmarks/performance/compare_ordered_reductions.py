@@ -1,8 +1,8 @@
 """Run from the repo root with compatible release dependencies already built."""
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KERNELS = "crates/antecedent-kernels/src"

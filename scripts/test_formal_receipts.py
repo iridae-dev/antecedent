@@ -158,45 +158,45 @@ class FormalReceiptsTest(unittest.TestCase):
     def test_replays_require_regeneration_and_every_selected_rust_test(self):
         for rid, replay in formal_receipts.REPLAYS.items():
             with self.subTest(rid=rid), tempfile.TemporaryDirectory() as directory:
-                root = Path(directory)
-                fixture = root / replay.fixture
-                fixture.parent.mkdir(parents=True, exist_ok=True)
-                fixture.write_text("current", encoding="utf-8")
+                self._check_replay(rid, replay, Path(directory))
 
-                def invoke(cmd, cwd):
-                    if cmd[:2] in (["lake", "exe"], ["lake", "env"]) and "--version" not in cmd:
-                        Path(cmd[-1]).write_text("current", encoding="utf-8")
-                    if cmd[:2] == ["cargo", "test"]:
-                        self.assertIn("--exact", cmd)
-                        self.assertEqual(tuple(cmd[-len(replay.tests):]), replay.tests)
-                        if replay.facade:
-                            self.assertEqual(cwd, root)
-                            self.assertIn("--lib", cmd)
-                            self.assertEqual(cmd[cmd.index("--features") + 1], "development")
-                        else:
-                            self.assertEqual(cwd, root / replay.package)
-                            self.assertEqual(cmd[cmd.index("--test") + 1], Path(replay.runner).stem)
-                        return output
-                    return "tool version"
-
-                with patch.object(proofs, "_invoke", side_effect=invoke):
-                    lines = "".join(f"test {test} ... ok\n" for test in replay.tests)
-                    summary = f"test result: ok. {len(replay.tests)} passed; 0 failed; 0 ignored;"
-                    output = lines + summary
-                    run = proofs._replay_phase(root, rid)
-                    self.assertTrue(formal_receipts.replay_matches(rid, run))
-                    for output in ("test result: ok. 0 passed; 0 failed; 0 ignored;",
-                                   lines.replace(replay.tests[0], "other") + summary,
-                                   lines.replace("... ok", "... ignored", 1) + summary,
-                                   lines + summary.replace("0 ignored", "1 ignored")):
-                        with self.assertRaisesRegex(ValueError, "observed"):
-                            proofs._replay_phase(root, rid)
-                    fixture.write_text("stale", encoding="utf-8")
-                    with self.assertRaisesRegex(ValueError, "stale generated fixture"):
-                        proofs._replay_phase(root, rid)
-                record = {"id": rid, "checks": [{"kind": "trace_replay"}]}
-                self.assertEqual(proofs._record_failures(record, {"lean": "proved"}, {}), [f"replay:{rid}"])
-
+    def _check_replay(self, rid, replay, root):
+        fixture = root / replay.fixture
+        fixture.parent.mkdir(parents=True, exist_ok=True)
+        fixture.write_text("current", encoding="utf-8")
+        def invoke(cmd, cwd):
+            if cmd[:2] in (["lake", "exe"], ["lake", "env"]) and "--version" not in cmd:
+                Path(cmd[-1]).write_text("current", encoding="utf-8")
+            if cmd[:2] == ["cargo", "test"]:
+                self.assertIn("--exact", cmd)
+                self.assertEqual(tuple(cmd[-len(replay.tests):]), replay.tests)
+                if replay.facade:
+                    self.assertEqual(cwd, root)
+                    self.assertIn("--lib", cmd)
+                    self.assertEqual(cmd[cmd.index("--features") + 1], "development")
+                else:
+                    self.assertEqual(cwd, root / replay.package)
+                    self.assertEqual(cmd[cmd.index("--test") + 1], Path(replay.runner).stem)
+                return output
+            return "tool version"
+        with patch.object(proofs, "_invoke", side_effect=invoke):
+            lines = "".join(f"test {test} ... ok\n" for test in replay.tests)
+            summary = f"test result: ok. {len(replay.tests)} passed; 0 failed; 0 ignored;"
+            output = lines + summary
+            run = proofs._replay_phase(root, rid)
+            self.assertTrue(formal_receipts.replay_matches(rid, run))
+            for invalid_output in ("test result: ok. 0 passed; 0 failed; 0 ignored;",
+                           lines.replace(replay.tests[0], "other") + summary,
+                           lines.replace("... ok", "... ignored", 1) + summary,
+                           lines + summary.replace("0 ignored", "1 ignored")):
+                output = invalid_output
+                with self.assertRaisesRegex(ValueError, "observed"):
+                    proofs._replay_phase(root, rid)
+            fixture.write_text("stale", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "stale generated fixture"):
+                proofs._replay_phase(root, rid)
+        record = {"id": rid, "checks": [{"kind": "trace_replay"}]}
+        self.assertEqual(proofs._record_failures(record, {"lean": "proved"}, {}), [f"replay:{rid}"])
     def test_lean_lint_handles_nested_comments_and_strings(self):
         source = '''/- /- sorry -/ still comment -/
 def message := "-- a string /-"

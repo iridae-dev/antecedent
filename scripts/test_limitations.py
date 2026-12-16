@@ -52,9 +52,11 @@ class LimitationsTest(unittest.TestCase):
 
     def test_assignment_lifecycle(self):
         self.assertEqual(limits.validate(self.live, self.checked), [])
-        with patch.object(limits, "OPEN_WORK", set()):
-            with self.assertRaisesRegex(ValueError, "no open assignment"):
-                limits.validate(self.live, self.checked)
+        with (
+            patch.object(limits, "OPEN_WORK", set()),
+            self.assertRaisesRegex(ValueError, "no open assignment"),
+        ):
+            limits.validate(self.live, self.checked)
 
     def test_source_drift(self):
         self.live["identity/writer"] = limits.Obligation("source", "property", "different")
@@ -86,9 +88,11 @@ class LimitationsTest(unittest.TestCase):
             list(limits.reviews(text, ids))
 
     def test_discovery_rejects_an_unchecked_execution_snapshot(self):
-        with patch.object(limits.sites, "checked_snapshot", side_effect=ValueError("stale execution")):
-            with self.assertRaisesRegex(ValueError, "stale execution"):
-                limits.discover(limits.REPO_ROOT)
+        with (
+            patch.object(limits.sites, "checked_snapshot", side_effect=ValueError("stale execution")),
+            self.assertRaisesRegex(ValueError, "stale execution"),
+        ):
+            limits.discover(limits.REPO_ROOT)
 
     def test_discovery_reports_current_bindings(self):
         rows = limits.discover(limits.REPO_ROOT)

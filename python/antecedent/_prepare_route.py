@@ -54,6 +54,7 @@ from .inference import (
 from .interference import (
     ClusterRandomization,
     CompleteRandomization,
+    ExposureContrast,
     InterferenceQuery,
 )
 from .policy import (
@@ -2483,7 +2484,7 @@ class _PrepareRoute:
                 "cluster interference requires partial_interference=PartialInterference(clusters)"
             )
         design = _assignment_args(query.assignment)
-        contrast = query.functional
+        contrast = cast(ExposureContrast, query.functional)
         native = _NativePreparedAnalysis.prepare_interference(
             self.names,
             self.columns,

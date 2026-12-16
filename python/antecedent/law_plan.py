@@ -13,9 +13,9 @@ from . import _native, _retained
 from ._artifact_protocol import ExportedArtifact, artifact_consumer, container_bytes
 from ._scientific import ScientificResult
 from ._validate import name
+from .decision import Contract
 from .errors import CausalTypeError
 from .execution import Execution
-from .decision import Contract
 from .joint_distribution import ScientificQuantity
 from .nowcast import NowcastDeclaration, ReconciliationPlan, _dumps, _run
 
@@ -92,6 +92,7 @@ class LawPlan:
     def run(self, *, execution: Execution | None = None) -> LawPlanResult:
         """Compile and execute all nodes as one study."""
         nodes = []
+        operation: dict[str, Any]
         for node in self.nodes:
             if isinstance(node, NowcastNode) and isinstance(node.declaration, NowcastDeclaration):
                 operation = {"operation": "nowcast"}
@@ -100,7 +101,10 @@ class LawPlan:
             ):
                 operation = {"operation": "reconcile", "input": name(node.input, "input node")}
             elif isinstance(node, DecideNode) and isinstance(node.contract, Contract):
-                operation = {"operation": "decide", "inputs": [name(item, "input node") for item in node.inputs]}
+                operation = {
+                    "operation": "decide",
+                    "inputs": [name(item, "input node") for item in node.inputs],
+                }
                 declaration = _decision_declaration(node)
             else:
                 raise CausalTypeError("each node must have a supported operation and declaration")

@@ -593,7 +593,9 @@ def test_self_contained_posterior_exports_replay_in_fresh_process_and_bind_exact
                     candidate["posterior"] += " "
                 if change_identity:
                     candidate["identity"] = "0" * 64
-                with pytest.raises(CausalSerializationError, match="posterior bundle identity mismatch"):
+                with pytest.raises(
+                    CausalSerializationError, match="posterior bundle identity mismatch"
+                ):
                     ai.consume_repeated_measures_posterior_artifact(
                         json.dumps(candidate).encode(), expected
                     )

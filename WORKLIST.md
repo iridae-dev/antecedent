@@ -496,7 +496,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 84 | 16 | 0 | 60 | 8 | 11 | 12 | 97 | 4 | 3 |
+| Items | 84 | 16 | 0 | 59 | 8 | 11 | 12 | 98 | 4 | 3 |
 
 Items: 265 in total. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18.
 
@@ -2414,13 +2414,14 @@ Status: `[!]` · Depends on: none · Blocks: none
 - Notes: the first lead is the production consume path, not the test.
 
 ### W-31 Python lint errors at the tip
-Status: `[b]` · Depends on: none · Blocks: W-36
+Status: `[x]` · Depends on: none · Blocks: W-36
 - What: `ruff check` is clean over `antecedent`, `tests`, `examples/python`, `scripts`, `benchmarks` and `assurance/verification/conformance` (`fa89dd5046` cleared the 20 errors; 19 more in the reference scripts of the merged verification fixtures were cleared after the merge). `mypy` is part of the same gate. `ruff format --check` passes (W-36).
 - Why: CI runs the Python lint.
 - Extends: `scripts/gate_python_lint.sh`.
 - Where: as listed.
 - Done when: the whole gate passes (needs W-36).
 - Notes: not attributed to a branch.
+- Progress: The complete Python lint gate passed Ruff checks, formatting for 1,195 files and mypy for 329 files. All 18 focused script regressions passed.
 
 ### W-32 Provenance records for the units of the three merged branches
 Status: `[x]` · Depends on: BR-6 · Blocks: AL-3

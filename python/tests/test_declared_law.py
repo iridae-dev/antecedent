@@ -57,7 +57,9 @@ def test_a_declared_law_is_read_stored_and_passed_to_each_consumer() -> None:
     contract = decision.Contract(
         actions=(
             decision.Action("keep", inputs=(quantity("y"),), utility=decision.x(0)),
-            decision.Action("drop", inputs=(quantity("y"),), utility=decision.x(0) - decision.const(1.0)),
+            decision.Action(
+                "drop", inputs=(quantity("y"),), utility=decision.x(0) - decision.const(1.0)
+            ),
         ),
         utility_units="units",
         criterion=decision.Criterion.expected_utility(),

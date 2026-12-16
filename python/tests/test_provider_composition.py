@@ -316,9 +316,7 @@ def test_what_an_executed_law_cannot_honour_is_refused_not_ignored():
 
 def test_a_composition_reads_the_closed_form_the_law_was_verified_against():
     # Y | x ~ Normal(0.5 + 2 x, 0.5^2). The composition reports the residual standard deviation.
-    form = pl.ClosedForm.linear_gaussian(
-        intercept=0.5, coefficients=[2.0], residual_variance=0.25
-    )
+    form = pl.ClosedForm.linear_gaussian(intercept=0.5, coefficients=[2.0], residual_variance=0.25)
     named = provider_declaration(closed_form_digest=form.digest())
     law = pl.verify_provider_law(
         named,

@@ -1,8 +1,8 @@
 """Compare two revisions using the same release dependencies and probe sources."""
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]

@@ -201,9 +201,7 @@ def _closed_form(wire: Mapping[str, Any]) -> LinearGaussianForm | TabularForm:
         return LinearGaussianForm(
             intercept=float(wire["intercept"]),
             sigma=float(wire["sigma"]),
-            coefficients=tuple(
-                (str(name), float(value)) for name, value in wire["coefficients"]
-            ),
+            coefficients=tuple((str(name), float(value)) for name, value in wire["coefficients"]),
         )
     if kind == "tabular":
         return TabularForm(

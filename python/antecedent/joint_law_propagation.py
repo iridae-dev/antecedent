@@ -497,13 +497,19 @@ class PropagationClaim(ScientificResult):
         if record is not None and not isinstance(record, CoverageRecord):
             raise CausalTypeError("record must be a CoverageRecord")
         rows = evidence_rows
-        record_json = None if record is None else json.dumps({
-            "record_id": record.record_id,
-            "coordinate_id": record.coordinate_id,
-            "construction": record.construction,
-            "nominal_level": record.nominal_level,
-            "measured": record.measured,
-        })
+        record_json = (
+            None
+            if record is None
+            else json.dumps(
+                {
+                    "record_id": record.record_id,
+                    "coordinate_id": record.coordinate_id,
+                    "construction": record.construction,
+                    "nominal_level": record.nominal_level,
+                    "measured": record.measured,
+                }
+            )
+        )
         support, refusal = _native.joint_law_check_composed_interval(
             self._bytes,
             _text(construction, "construction"),

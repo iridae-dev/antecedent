@@ -1,16 +1,15 @@
 """Regression controls for exact-test coverage attribution."""
 
 import unittest
-from tempfile import TemporaryDirectory
 from pathlib import Path
-from unittest.mock import Mock
-from unittest.mock import patch
+from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
 
 import _paths  # noqa: F401
-from _repo import REPO_ROOT
-from rust_items import File
 import site_execution as execution
 import site_links
+from _repo import REPO_ROOT
+from rust_items import File
 
 
 class ExecutionTest(unittest.TestCase):
@@ -42,10 +41,12 @@ class ExecutionTest(unittest.TestCase):
         ref = f"unit:{path}::checks"
         regions = {str((REPO_ROOT / path).resolve()): {(1, 1), (3, 9)}}
         result = (0, "test checks ... ok\n1 passed; 0 failed", regions, None)
-        with patch.object(execution, "instrumented_run", return_value=result):
-            with patch.object(execution.Index, "parsed", return_value=src):
-                rows = list(execution.observe("binary", REPO_ROOT, ref, None,
-                                              execution.Index(REPO_ROOT), {}, {}, ["checks"]))
+        with (
+            patch.object(execution, "instrumented_run", return_value=result),
+            patch.object(execution.Index, "parsed", return_value=src),
+        ):
+            rows = list(execution.observe("binary", REPO_ROOT, ref, None,
+                                          execution.Index(REPO_ROOT), {}, {}, ["checks"]))
         self.assertEqual([row["item"] for row in rows], ["fn:hit#0"])
         self.assertNotIn("unit", rows[0])
 
@@ -113,9 +114,11 @@ class ExecutionTest(unittest.TestCase):
         ref = "unit:crates/example/src/lib.rs::checks"
         for result in [(0, "0 passed; 0 failed", {}, None),
                        (0, "test checks ... ok\n1 passed; 0 failed", None, "profile missing")]:
-            with patch.object(execution, "instrumented_run", return_value=result):
-                with self.assertRaises(ValueError):
-                    list(execution.observe("binary", REPO_ROOT, ref, [], None, {}, {}, ["checks"]))
+            with (
+                patch.object(execution, "instrumented_run", return_value=result),
+                self.assertRaises(ValueError),
+            ):
+                list(execution.observe("binary", REPO_ROOT, ref, [], None, {}, {}, ["checks"]))
 
 
 if __name__ == "__main__":

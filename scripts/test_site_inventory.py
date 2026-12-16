@@ -7,9 +7,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import _paths  # noqa: F401
+import site_coverage as coverage
 import site_inventory as sites
 import site_links
-import site_coverage as coverage
 from _repo import REPO_ROOT
 from formal_index import Index
 
