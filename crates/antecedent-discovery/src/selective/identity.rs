@@ -242,6 +242,94 @@ mod tests {
     }
 
     #[test]
+    fn search_identity_separates_ordered_inputs_from_changed_column_content() {
+        let ids = [0, 1, 2].map(VariableId::from_raw);
+        let mut selections = vec![vec![]];
+        for _ in 0..3 {
+            let previous = std::mem::take(&mut selections);
+            selections.push(vec![]);
+            for prefix in previous {
+                for variable in ids {
+                    let mut next = prefix.clone();
+                    next.push(variable);
+                    selections.push(next);
+                }
+            }
+        }
+        let x = [0.0_f64, 1.0];
+        let y = [2.0_f64, 3.0];
+        let z = [4.0_f64, 5.0];
+        let mut observed = Vec::new();
+        // Keep the scientific inputs, before encoding, as the equality oracle.
+        for (names, data) in [
+            (["x", "y", "z"], [x, y, z]),
+            (["y", "x", "z"], [x, y, z]),
+            (["x", "y", "z"], [y, x, z]),
+            (["y", "x", "z"], [y, x, z]),
+            (["x", "y", "z"], [x, x, z]),
+            (["x", "y", "z"], [[-0.0, 1.0], y, z]),
+            (["x", "y", "z"], [x, y, [5.0, 4.0]]),
+        ] {
+            let columns = std::array::from_fn::<_, 3, _>(|i| (names[i], data[i].as_slice()));
+            let table = TabularData::from_f64_columns(columns).unwrap();
+            let [fast, slow] =
+                [1, 2].map(|step| TimeSeriesData::from_f64_columns(columns, step).unwrap());
+            let irregular = TimeSeriesData::try_new(
+                table.storage().clone(),
+                antecedent_data::TimeIndex { regularity: SamplingRegularity::Irregular, length: 2 },
+            )
+            .unwrap();
+            let series = [fast, slow, irregular];
+            let missing = [ids[1], VariableId::from_raw(3)];
+            assert!(static_data_identity(&table, &missing).is_err());
+            for ts in &series {
+                assert!(temporal_data_identity(ts, &missing).is_err());
+            }
+            for selection in &selections {
+                let key: Vec<_> = selection
+                    .iter()
+                    .map(|&id| {
+                        let i = id.raw() as usize;
+                        (id, names[i], data[i].map(f64::to_bits))
+                    })
+                    .collect();
+                let plain = static_data_identity(&table, selection).unwrap();
+                assert_eq!(plain.columns.iter().map(|c| c.0).collect::<Vec<_>>(), *selection);
+                observed.push((key.clone(), None, plain));
+                for (i, ts) in series.iter().enumerate() {
+                    observed.push((
+                        key.clone(),
+                        Some(i),
+                        temporal_data_identity(ts, selection).unwrap(),
+                    ));
+                }
+            }
+        }
+        for (i, (left, sampling, a)) in observed.iter().enumerate() {
+            for (right, other_sampling, b) in &observed[..=i] {
+                assert_eq!(
+                    a.digest == b.digest,
+                    left == right && sampling == other_sampling,
+                    "search identity mismatch: {left:?} at {sampling:?} versus {right:?} at {other_sampling:?}"
+                );
+                // Membership or bitwise content changes affect the per-variable
+                // report. Names, search order, repetitions and sampling do not.
+                let changed: Vec<_> = ids
+                    .iter()
+                    .copied()
+                    .filter(|id| {
+                        let first = left.iter().find(|row| row.0 == *id).map(|row| row.2);
+                        let second = right.iter().find(|row| row.0 == *id).map(|row| row.2);
+                        first != second
+                    })
+                    .collect();
+                assert_eq!(a.changed_variables(b), changed);
+                assert_eq!(b.changed_variables(a), changed);
+            }
+        }
+    }
+
+    #[test]
     fn column_digest_is_bit_exact_and_order_sensitive() {
         let a = column_digest(&[1.0, 2.0, 3.0]);
         assert_eq!(a, column_digest(&[1.0, 2.0, 3.0]));

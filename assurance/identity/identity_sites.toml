@@ -12897,7 +12897,7 @@ file = "crates/antecedent-discovery/src/selective/identity.rs"
 item = "fn:identity_of#0"
 feeds = "Selective input identity binds variable IDs to columns, validity masks, weights and intervention data. Jointly permute variable/column roles and row/mask/weight positions, then misalign one component."
 released = true
-note = "Five two-row valid tables and search-order swap; no temporal sampling fixture. Digest collision resistance assumed."
+note = "Two-row fixtures cover masks and weights. Ordered selections up to length three over three variables include duplicates and empty input, column reassignment, signed zero, static tables, irregular sampling and two regular intervals. Out-of-schema selections must fail. Digest collision resistance assumed."
 [[sites.collections]]
 name = "Variable/column, mask and weights"
 class = "ordered"
