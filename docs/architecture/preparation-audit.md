@@ -29,7 +29,7 @@ operations. A new prepared handle must preserve existing refusals.
 | Scope | Current source evidence | Checks still needed |
 | --- | --- | --- |
 | 24 matrix and 7 construction families | Rust Study and PreparedStudy, Python prepared.py and _prepare_route.py. Mechanism operations also use _prepared_model_operation.py. | Trace each public route through retained execution. Check whether mechanism fitting and scientific preparation are separated. |
-| 15 graphless families | The study sealers include dedicated survival, policy, randomized, panel, longitudinal, bounds and temporal design operations. | Check every graphless preparation and refusal, including specialized dispatch. |
+| 15 graphless families | The study sealers include dedicated survival, policy, randomized, panel, longitudinal, bounds and temporal design operations. | The dispatch suite observed all registered query types. Check individual estimator variants and refusal precedence separately. |
 | Discovery | Both layers retain the 11 reviewed searches, their bootstrap stability analyses, Bayesian graph and edge searches, pooled imputations and temporal validation programs. Raw results remain subject to review. | Check selective inference, graph selection during imputation and population-specific searches separately. |
 | Temporal | Study routes cover temporal effects and mediation. The nowcast compiler retains a checked state-space plan. Prepared forecasts retain a verified law and recheck reconciliation evidence. | Check separate time-series and recurrent paths. |
 | Propagation chain | Rust has compiled law plans and specialized decision programs. Python exposes compiled chain decisions. | The multi-node law graph retains its compiled plan. Trace supplied decisions and remaining standalone programs. |
@@ -150,3 +150,19 @@ each table, rediscovers its graph posterior, fits the child study and pools
 the results. The first table's draws cannot stand for this mixture. The
 composite still withholds intervals and is subject to the existing release
 refusal pending scientific evidence.
+
+### Dispatch coverage check
+
+Run `python scripts/trace_preparation.py /tmp/dispatch.json --dispatch-suite`
+from the repository root with the tested package and `python/tests` on
+PYTHONPATH. This mode fails if a declared query class lacks any of three
+observations in the suite. Its registered method must return a binding, a
+study with that exact query type must prepare successfully, and an estimate
+for that type must succeed. It records counts separately for each observation.
+A single successful call cannot establish coverage of all estimator choices.
+
+At 2fb46166e2 the focused suite covered all 47 registered query classes in
+24 dispatch methods. It passed 709 tests, skipped two development-mode
+attribution refusal cases and deselected one test under the standard settings.
+The registry omits specialized inline paths. The lifecycle counts above
+cover additional queries that do not use this dispatch table.
