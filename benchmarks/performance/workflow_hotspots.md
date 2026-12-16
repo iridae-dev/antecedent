@@ -555,3 +555,17 @@ The graph rows of `workflow_hotspots/python_nowcast.py` run a forecast and a dep
 | graph-1-1000 | 280.6 | 1508.2 | 1241.1 | 1.22× |
 | graph-1-10000 | 311.8 | 10919.5 | 10649.0 | 1.03× |
 | graph-100-10000 | 763.4 | 11458.0 | 10583.5 | 1.08× |
+
+## Python supplied sensitivity programs
+
+Run `workflow_hotspots/python_sensitivity.py` against the optimized extension. Setup is the median of 11 preparations. Execution uses 31 alternating pairs per operation. The same checked Rust program type executes in both paths and each run publishes its own report. The twin tests compare exact floating-point bytes, measurements and program identifiers for scalar, vector, posterior and matched-design forms. The 100-pair signed-rank calculation dominates preparation, whereas retaining 1,000-row inputs saves conversion and preparation for the marginal structural model and predictive checks. Another extension was compiling during these timings.
+
+| Operation | Setup µs | Fresh µs | Retained µs | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| matched_design_sensitivity | 81.5 | 5714.8 | 5686.4 | 1.00× |
+| supplied_evalue | 68.8 | 111.5 | 83.5 | 1.34× |
+| supplied_omitted_variable_bias | 70.4 | 138.5 | 131.1 | 1.06× |
+| supplied_mediation_sensitivity_vector | 68.0 | 123.6 | 111.3 | 1.11× |
+| supplied_msm_parameter_sensitivity | 228.2 | 372.0 | 180.5 | 2.06× |
+| supplied_prior_sensitivity_target | 543.6 | 563.1 | 110.8 | 5.08× |
+| supplied_posterior_predictive_target | 547.7 | 847.3 | 348.9 | 2.43× |

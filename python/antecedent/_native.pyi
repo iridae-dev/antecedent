@@ -6729,6 +6729,15 @@ def sensitivity_matched_sets(
     gammas: _FloatInput | None = None,
     alpha: float = 0.05,
 ) -> str: ...
+class PreparedSensitivity:
+    def run(
+        self,
+        *,
+        seed: int = 1,
+        threads: int | None = None,
+        cancel: CancellationToken | None = None,
+    ) -> str: ...
+
 def sensitivity_matched_pairs_compiled(
     differences: _FloatInput,
     *,
@@ -6737,7 +6746,8 @@ def sensitivity_matched_pairs_compiled(
     target_source: str | None = None,
     seed: int = 1,
     threads: int | None = None,
-) -> str: ...
+    prepare_only: bool = False,
+) -> str | PreparedSensitivity: ...
 def sensitivity_matched_pair_vector_compiled(
     differences: Sequence[_FloatInput],
     labels: list[str],
@@ -6749,7 +6759,8 @@ def sensitivity_matched_pair_vector_compiled(
     target_source: str | None = None,
     seed: int = 1,
     threads: int | None = None,
-) -> str: ...
+    prepare_only: bool = False,
+) -> str | PreparedSensitivity: ...
 def sensitivity_matched_sets_compiled(
     sets: list[tuple[list[float], int]],
     *,
@@ -6758,7 +6769,8 @@ def sensitivity_matched_sets_compiled(
     alpha: float = 0.05,
     seed: int = 1,
     threads: int | None = None,
-) -> str: ...
+    prepare_only: bool = False,
+) -> str | PreparedSensitivity: ...
 def sensitivity_supplied_evalue_compiled(
     estimate: float,
     *,
@@ -6769,7 +6781,8 @@ def sensitivity_supplied_evalue_compiled(
     target_source: str | None = None,
     seed: int = 1,
     threads: int | None = None,
-) -> str: ...
+    prepare_only: bool = False,
+) -> str | PreparedSensitivity: ...
 def sensitivity_supplied_evalue_vector_compiled(
     estimates: _FloatInput,
     labels: list[str],
@@ -6784,7 +6797,8 @@ def sensitivity_supplied_evalue_vector_compiled(
     model: str | None = None,
     seed: int = 1,
     threads: int | None = None,
-) -> str: ...
+    prepare_only: bool = False,
+) -> str | PreparedSensitivity: ...
 def sensitivity_supplied_evalue_posterior_compiled(
     draws: Sequence[_FloatInput],
     labels: list[str],
@@ -6797,7 +6811,8 @@ def sensitivity_supplied_evalue_posterior_compiled(
     model: str | None = None,
     seed: int = 1,
     threads: int | None = None,
-) -> str: ...
+    prepare_only: bool = False,
+) -> str | PreparedSensitivity: ...
 def sensitivity_supplied_omitted_variable_bias_compiled(
     estimate: float,
     standard_error: float,
@@ -6812,7 +6827,8 @@ def sensitivity_supplied_omitted_variable_bias_compiled(
     target_source: str | None = None,
     seed: int = 1,
     threads: int | None = None,
-) -> str: ...
+    prepare_only: bool = False,
+) -> str | PreparedSensitivity: ...
 def sensitivity_supplied_msm_parameters_compiled(
     outcome: _FloatInput,
     exposures: Sequence[_FloatInput],
@@ -6826,7 +6842,8 @@ def sensitivity_supplied_msm_parameters_compiled(
     target_source: str | None = None,
     seed: int = 1,
     threads: int | None = None,
-) -> str: ...
+    prepare_only: bool = False,
+) -> str | PreparedSensitivity: ...
 def sensitivity_supplied_omitted_variable_bias_vector_compiled(
     estimates: _FloatInput,
     standard_errors: _FloatInput,
@@ -6842,7 +6859,8 @@ def sensitivity_supplied_omitted_variable_bias_vector_compiled(
     model: str | None = None,
     seed: int = 1,
     threads: int | None = None,
-) -> str: ...
+    prepare_only: bool = False,
+) -> str | PreparedSensitivity: ...
 def sensitivity_supplied_omitted_variable_bias_posterior_compiled(
     coefficients: Sequence[_FloatInput],
     bias_scale: Sequence[_FloatInput],
@@ -6856,7 +6874,8 @@ def sensitivity_supplied_omitted_variable_bias_posterior_compiled(
     model: str | None = None,
     seed: int = 1,
     threads: int | None = None,
-) -> str: ...
+    prepare_only: bool = False,
+) -> str | PreparedSensitivity: ...
 def sensitivity_supplied_mediation_posterior_compiled(
     beta_mediator: Sequence[_FloatInput],
     sigma_total: Sequence[_FloatInput],
@@ -6871,7 +6890,8 @@ def sensitivity_supplied_mediation_posterior_compiled(
     target_source: str | None = None,
     seed: int = 1,
     threads: int | None = None,
-) -> str: ...
+    prepare_only: bool = False,
+) -> str | PreparedSensitivity: ...
 def sensitivity_supplied_mediation_vector_compiled(
     beta_mediator: _FloatInput,
     sigma_total: _FloatInput,
@@ -6885,7 +6905,8 @@ def sensitivity_supplied_mediation_vector_compiled(
     target_source: str | None = None,
     seed: int = 1,
     threads: int | None = None,
-) -> str: ...
+    prepare_only: bool = False,
+) -> str | PreparedSensitivity: ...
 def sensitivity_supplied_mediation_paths_compiled(
     treatment_mediator: list[tuple[float, float, float]],
     mediator_outcome: list[tuple[float, float, float]],
@@ -6900,7 +6921,8 @@ def sensitivity_supplied_mediation_paths_compiled(
     target_source: str | None = None,
     seed: int = 1,
     threads: int | None = None,
-) -> str: ...
+    prepare_only: bool = False,
+) -> str | PreparedSensitivity: ...
 def target_supplied_prior_sensitivity_compiled(
     labels: list[str],
     baseline: _DrawRows,
@@ -6912,7 +6934,8 @@ def target_supplied_prior_sensitivity_compiled(
     target_source: str | None = None,
     seed: int = 1,
     threads: int | None = None,
-) -> str: ...
+    prepare_only: bool = False,
+) -> str | PreparedSensitivity: ...
 def target_supplied_posterior_predictive_compiled(
     labels: list[str],
     observed: _FloatInput,
@@ -6925,7 +6948,8 @@ def target_supplied_posterior_predictive_compiled(
     target_source: str | None = None,
     seed: int = 1,
     threads: int | None = None,
-) -> str: ...
+    prepare_only: bool = False,
+) -> str | PreparedSensitivity: ...
 def sensitivity_amplify(gamma: float, lam: float) -> float | None: ...
 def sensitivity_mediation(
     treatment: _FloatInput,

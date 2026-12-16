@@ -14,6 +14,8 @@ import pytest
 from antecedent import validation as v
 from antecedent._deprecation import AntecedentDeprecationWarning
 
+from _prepared_sensitivity import checked
+
 
 def _rows():
     n = 400
@@ -42,7 +44,7 @@ def test_the_supplied_rows_entry_warns_and_the_compiled_program_reproduces_it():
         ["dose", "trend"],
     )
     for kwargs in ({}, {"q": 0.75, "alpha": 0.1, "r2yz_extreme": 0.5}, {"temporal": True}):
-        compiled = v.supplied_msm_parameter_sensitivity(*args, **kwargs)
+        compiled = checked(v.supplied_msm_parameter_sensitivity, *args, **kwargs)
         with pytest.warns(AntecedentDeprecationWarning, match="supplied_msm_parameter_sensitivity"):
             direct = v.msm_parameter_sensitivity(*args, **kwargs)
         _same(compiled, direct)

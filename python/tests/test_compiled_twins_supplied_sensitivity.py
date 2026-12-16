@@ -19,6 +19,8 @@ from antecedent import regimes
 from antecedent import validation as v
 from antecedent._deprecation import AntecedentDeprecationWarning
 
+from _prepared_sensitivity import checked
+
 PAIRS = [1.5, -0.5, 2.0, 2.0, 0.0, 3.1, -1.5, 0.7, 4.2, 2.6, -2.6, 0.9, 1.1]
 SETS = [([5.0, 1.0, 2.0], 0), ([3.0, 4.0, 0.0, 1.5], 1), ([2.0, 2.5], 1), ([6.0, 0.5, 1.0], 0)]
 
@@ -32,7 +34,7 @@ def _same(compiled, direct):
 
 
 def test_the_matched_design_entries_warn_and_the_compiled_program_reproduces_them():
-    compiled = v.matched_design_sensitivity(PAIRS, gammas=[1.0, 1.5, 2.0])
+    compiled = checked(v.matched_design_sensitivity, PAIRS, gammas=[1.0, 1.5, 2.0])
     with pytest.warns(AntecedentDeprecationWarning, match="rosenbaum_bounds"):
         direct = v.rosenbaum_bounds(PAIRS, gammas=[1.0, 1.5, 2.0])
     _same(compiled, direct)
@@ -42,13 +44,13 @@ def test_the_matched_design_entries_warn_and_the_compiled_program_reproduces_the
     assert compiled.summary["grid"][0]["p_value"] == pytest.approx(153 / 4096, rel=1e-12)
 
     columns = [PAIRS, [1.0, 2.0, 3.0, -0.25, 4.0, 5.0, 6.0, 0.5]]
-    compiled = v.matched_design_sensitivity(columns, labels=["young", "old"])
+    compiled = checked(v.matched_design_sensitivity, columns, labels=["young", "old"])
     with pytest.warns(AntecedentDeprecationWarning, match="rosenbaum_bounds_vector"):
         direct = v.rosenbaum_bounds_vector(columns, ["young", "old"])
     _same(compiled, direct)
 
     for score in ("aligned_ranks", "outcomes"):
-        compiled = v.matched_design_sensitivity(sets=SETS, score=score, alpha=0.1)
+        compiled = checked(v.matched_design_sensitivity, sets=SETS, score=score, alpha=0.1)
         with pytest.warns(AntecedentDeprecationWarning, match="matched_sets_sensitivity"):
             direct = v.matched_sets_sensitivity(SETS, score=score, alpha=0.1)
         _same(compiled, direct)
@@ -69,17 +71,22 @@ def test_the_supplied_estimate_entries_warn_and_the_compiled_program_reproduces_
         {"lower": 2.25, "upper": 9.0, "scale": "odds_ratio_common"},
         {"scale": "hazard_ratio_common"},
     ):
-        compiled = v.supplied_evalue(4.0, **kwargs)
+        compiled = checked(v.supplied_evalue, 4.0, **kwargs)
         with pytest.warns(AntecedentDeprecationWarning, match="supplied_evalue"):
             direct = v.evalue(4.0, **kwargs)
         _same(compiled, direct)
     rr = 3.9
-    compiled = v.supplied_evalue(rr, lower=1.8, upper=8.7)
+    compiled = checked(v.supplied_evalue, rr, lower=1.8, upper=8.7)
     assert compiled.summary["evalue"] == pytest.approx(rr + math.sqrt(rr * (rr - 1.0)), rel=1e-12)
 
     for model in (None, "mediation", "marginal_structural"):
-        compiled = v.supplied_evalue_vector(
-            [3.9, 2.0], ["a", "b"], lowers=[1.8, 1.2], uppers=[8.7, 3.3], model=model
+        compiled = checked(
+            v.supplied_evalue_vector,
+            [3.9, 2.0],
+            ["a", "b"],
+            lowers=[1.8, 1.2],
+            uppers=[8.7, 3.3],
+            model=model,
         )
         with pytest.warns(AntecedentDeprecationWarning, match="supplied_evalue_vector"):
             direct = v.evalue_vector(
@@ -89,7 +96,9 @@ def test_the_supplied_estimate_entries_warn_and_the_compiled_program_reproduces_
 
     draws = [[math.exp(0.3 + 0.002 * i) for i in range(400)]]
     for model in (None, "marginal_structural"):
-        compiled = v.supplied_evalue_posterior(draws, ["a"], scale="odds_ratio_rare", model=model)
+        compiled = checked(
+            v.supplied_evalue_posterior, draws, ["a"], scale="odds_ratio_rare", model=model
+        )
         with pytest.warns(AntecedentDeprecationWarning, match="supplied_evalue_posterior"):
             direct = v.evalue_posterior(draws, ["a"], scale="odds_ratio_rare", model=model)
         _same(compiled, direct)
@@ -179,3 +188,21 @@ def test_the_msm_posterior_entries_warn_and_the_compiled_regime_posterior_reprod
     for t in range(2):
         mean = sum(compiled.summary["coefficients"][t]) / 500
         assert mean == pytest.approx(fit.summary["estimate"][t], abs=0.25)
+
+
+def test_preparation_binds_a_snapshot_and_rejects_unregistered_callables():
+    pairs = list(PAIRS)
+    expected = v.matched_design_sensitivity(pairs)
+    plan = v.prepare(v.matched_design_sensitivity, pairs)
+    pairs.clear()
+    assert plan.run() == expected
+    with pytest.raises(TypeError, match="matched-design"):
+        v.prepare(lambda: expected)
+
+
+def test_prepared_evalue_preserves_the_refusal():
+    with pytest.raises(ant.CausalError, match="positive") as direct:
+        v.supplied_evalue(-1.0, lower=-2.0, upper=0.5)
+    with pytest.raises(type(direct.value)) as retained:
+        v.prepare(v.supplied_evalue, -1.0, lower=-2.0, upper=0.5).run()
+    assert str(retained.value) == str(direct.value)

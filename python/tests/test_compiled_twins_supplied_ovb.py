@@ -17,6 +17,8 @@ from antecedent import validation as v
 from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.outcomes import require_success
 
+from _prepared_sensitivity import checked
+
 
 def _same(compiled, direct):
     summary = dict(compiled.summary)
@@ -34,7 +36,7 @@ def test_the_supplied_summary_entry_warns_and_the_compiled_program_reproduces_it
         {"benchmarks": benchmarks, "kd": 2.0},
         {"benchmarks": benchmarks, "kd": 2.0, "ky": 3.0, "r2yz_extreme": 0.4},
     ):
-        compiled = v.supplied_omitted_variable_bias(0.8, 0.2, 120.0, **kwargs)
+        compiled = checked(v.supplied_omitted_variable_bias, 0.8, 0.2, 120.0, **kwargs)
         with pytest.warns(AntecedentDeprecationWarning, match="supplied_omitted_variable_bias"):
             direct = v.omitted_variable_bias(0.8, 0.2, 120.0, **kwargs)
         _same(compiled, direct)
@@ -46,8 +48,14 @@ def test_the_supplied_summary_entry_warns_and_the_compiled_program_reproduces_it
 
 def test_the_supplied_summary_vector_and_posterior_entries_warn_and_reproduce_the_direct_ones():
     for model in (None, "mediation", "marginal_structural"):
-        compiled = v.supplied_omitted_variable_bias_vector(
-            [0.8, -0.5], [0.2, 0.15], [120.0, 90.0], ["a", "b"], q=0.75, model=model
+        compiled = checked(
+            v.supplied_omitted_variable_bias_vector,
+            [0.8, -0.5],
+            [0.2, 0.15],
+            [120.0, 90.0],
+            ["a", "b"],
+            q=0.75,
+            model=model,
         )
         with pytest.warns(
             AntecedentDeprecationWarning, match="supplied_omitted_variable_bias_vector"
@@ -60,8 +68,14 @@ def test_the_supplied_summary_vector_and_posterior_entries_warn_and_reproduce_th
     coefficients = [[0.8 + 0.001 * i for i in range(400)], [0.5 + 0.0005 * i for i in range(400)]]
     bias_scale = [[1.4] * 400, [0.9] * 400]
     for model in (None, "marginal_structural"):
-        compiled = v.supplied_omitted_variable_bias_posterior(
-            coefficients, bias_scale, ["a", "b"], level=0.9, r2yz_extreme=0.5, model=model
+        compiled = checked(
+            v.supplied_omitted_variable_bias_posterior,
+            coefficients,
+            bias_scale,
+            ["a", "b"],
+            level=0.9,
+            r2yz_extreme=0.5,
+            model=model,
         )
         with pytest.warns(
             AntecedentDeprecationWarning, match="supplied_omitted_variable_bias_posterior"

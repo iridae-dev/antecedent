@@ -32,7 +32,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Generic, Literal, ParamSpec, TypeVar
 
 import numpy as np
 from numpy.typing import NDArray
@@ -53,7 +53,7 @@ from ._ovb_profile import (
 from ._scientific import ScientificResult
 from ._validate import name as _name
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
-from .execution import Execution, native_controls
+from .execution import Execution, native_controls, resolve_execution
 from .outcomes import Answer, Outcome, outcome_operation, require_success
 
 if TYPE_CHECKING:
@@ -1946,6 +1946,47 @@ def matched_sets_sensitivity(
     )
 
 
+_Args = ParamSpec("_Args")
+_Report = TypeVar("_Report", SensitivityResult, TargetCheck)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedSensitivity(Generic[_Report]):
+    """A checked supplied-evidence program retaining a snapshot of its inputs."""
+
+    _handle: _native.PreparedSensitivity
+    _execution: Execution
+    _method: str | None
+
+    def run(self, *, execution: Execution | None = None) -> _Report:
+        """Execute the native program and publish a fresh report."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        raw = policy._call(
+            self._handle.run,
+            **native_controls(policy, seed="seed", threads="threads", cancel="cancel"),
+        )
+        return _decode_sensitivity(self._method, raw)
+
+
+def _decode_sensitivity(method: str | None, raw: str) -> Any:
+    if method is not None:
+        return _sensitivity(method, raw)
+    wire = json.loads(raw)
+    return replace(
+        TargetCheck._from_wire(wire["report"]),
+        _program=str(wire["program"]),
+        _measurement=wire.get("measurement"),
+    )
+
+
+def _sensitivity_output(
+    execution: Execution | None, method: str | None, output: str | _native.PreparedSensitivity
+) -> Any:
+    if isinstance(output, str):
+        return _decode_sensitivity(method, output)
+    return PreparedSensitivity(output, resolve_execution(execution), method)
+
+
 def matched_design_sensitivity(
     differences: Sequence[float] | Sequence[Sequence[float]] | None = None,
     *,
@@ -1976,6 +2017,36 @@ def matched_design_sensitivity(
     :func:`matched_sets_sensitivity`, with the same numbers, and ``program``, the identity of the
     compiled program. Calibration is not measured.
     """
+    return _matched_design_sensitivity(
+        False,
+        differences,
+        sets=sets,
+        labels=labels,
+        score=score,
+        gammas=gammas,
+        alpha=alpha,
+        family=family,
+        temporal=temporal,
+        target_source=target_source,
+        execution=execution,
+    )
+
+
+def _matched_design_sensitivity(
+    prepare_only: bool,
+    /,
+    differences: Sequence[float] | Sequence[Sequence[float]] | None = None,
+    *,
+    sets: Sequence[tuple[Sequence[float], int]] | None = None,
+    labels: Sequence[str] | None = None,
+    score: str = "aligned_ranks",
+    gammas: Sequence[float] | None = None,
+    alpha: float = 0.05,
+    family: str = "conditional_effect",
+    temporal: bool = False,
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> Any:
     if (differences is None) == (sets is None):
         raise CausalTypeError("give exactly one of differences and sets")
     gamma_grid = None if gammas is None else _float_input(gammas)
@@ -1983,30 +2054,35 @@ def matched_design_sensitivity(
     if sets is not None:
         if labels is not None:
             raise CausalTypeError("labels name the coordinates of matched-pair differences")
-        return _sensitivity(
+        return _sensitivity_output(
+            execution,
             "matched_sets",
             _sensitivity_matched_sets_compiled(
                 [([float(y) for y in outcomes], int(treated)) for outcomes, treated in sets],
                 score=score,
                 gammas=gamma_grid,
                 alpha=alpha,
+                prepare_only=prepare_only,
                 **controls,
             ),
         )
     if labels is None:
         pairs: Sequence[Any] = differences if differences is not None else ()
-        return _sensitivity(
+        return _sensitivity_output(
+            execution,
             "rosenbaum",
             _sensitivity_matched_pairs_compiled(
                 _float_input(pairs),
                 gammas=gamma_grid,
                 alpha=alpha,
                 target_source=target_source,
+                prepare_only=prepare_only,
                 **controls,
             ),
         )
     columns: Sequence[Any] = differences if differences is not None else ()
-    return _sensitivity(
+    return _sensitivity_output(
+        execution,
         "rosenbaum_vector",
         _sensitivity_matched_pair_vector_compiled(
             [_float_input(column) for column in columns],
@@ -2016,6 +2092,7 @@ def matched_design_sensitivity(
             family=family,
             temporal=temporal,
             target_source=target_source,
+            prepare_only=prepare_only,
             **controls,
         ),
     )
@@ -2037,7 +2114,32 @@ def supplied_evalue(
     the same numbers, and ``program``, the identity of the compiled program. For a study the
     library estimated, :func:`sensitivity_range` reads the estimate from the study instead.
     """
-    return _sensitivity(
+    return _supplied_evalue(
+        False,
+        estimate,
+        lower=lower,
+        upper=upper,
+        standard_error=standard_error,
+        scale=scale,
+        target_source=target_source,
+        execution=execution,
+    )
+
+
+def _supplied_evalue(
+    prepare_only: bool,
+    /,
+    estimate: float,
+    *,
+    lower: float | None = None,
+    upper: float | None = None,
+    standard_error: float | None = None,
+    scale: str = "risk_ratio",
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> Any:
+    return _sensitivity_output(
+        execution,
         "evalue",
         _sensitivity_supplied_evalue_compiled(
             float(estimate),
@@ -2046,6 +2148,7 @@ def supplied_evalue(
             standard_error=None if standard_error is None else float(standard_error),
             scale=scale,
             target_source=target_source,
+            prepare_only=prepare_only,
             **native_controls(execution, seed="seed", threads="threads"),
         ),
     )
@@ -2072,11 +2175,44 @@ def supplied_evalue_vector(
     The arguments and the summary are those of :func:`evalue_vector`, with the same numbers, and
     ``program``, the identity of the compiled program.
     """
+    return _supplied_evalue_vector(
+        False,
+        estimates,
+        labels,
+        lowers=lowers,
+        uppers=uppers,
+        standard_errors=standard_errors,
+        scale=scale,
+        family=family,
+        temporal=temporal,
+        target_source=target_source,
+        model=model,
+        execution=execution,
+    )
+
+
+def _supplied_evalue_vector(
+    prepare_only: bool,
+    /,
+    estimates: Sequence[float],
+    labels: Sequence[str],
+    *,
+    lowers: Sequence[float] | None = None,
+    uppers: Sequence[float] | None = None,
+    standard_errors: Sequence[float] | None = None,
+    scale: str = "risk_ratio",
+    family: str = "conditional_effect",
+    temporal: bool = False,
+    target_source: str | None = None,
+    model: str | None = None,
+    execution: Execution | None = None,
+) -> Any:
 
     def floats(values: Sequence[float] | None) -> _FloatInput | None:
         return None if values is None else _float_input(values)
 
-    return _sensitivity(
+    return _sensitivity_output(
+        execution,
         "evalue_vector",
         _sensitivity_supplied_evalue_vector_compiled(
             _float_input(estimates),
@@ -2089,6 +2225,7 @@ def supplied_evalue_vector(
             temporal=temporal,
             target_source=target_source,
             model=model,
+            prepare_only=prepare_only,
             **native_controls(execution, seed="seed", threads="threads"),
         ),
     )
@@ -2111,7 +2248,36 @@ def supplied_evalue_posterior(
     The arguments and the summary are those of :func:`evalue_posterior`, with the same numbers,
     and ``program``, the identity of the compiled program.
     """
-    return _sensitivity(
+    return _supplied_evalue_posterior(
+        False,
+        draws,
+        labels,
+        scale=scale,
+        level=level,
+        family=family,
+        temporal=temporal,
+        target_source=target_source,
+        model=model,
+        execution=execution,
+    )
+
+
+def _supplied_evalue_posterior(
+    prepare_only: bool,
+    /,
+    draws: Sequence[Sequence[float]],
+    labels: Sequence[str],
+    *,
+    scale: str = "risk_ratio",
+    level: float = 0.95,
+    family: str = "conditional_effect",
+    temporal: bool = False,
+    target_source: str | None = None,
+    model: str | None = None,
+    execution: Execution | None = None,
+) -> Any:
+    return _sensitivity_output(
+        execution,
         "evalue_posterior",
         _sensitivity_supplied_evalue_posterior_compiled(
             [_float_input(column) for column in draws],
@@ -2122,6 +2288,7 @@ def supplied_evalue_posterior(
             temporal=temporal,
             target_source=target_source,
             model=model,
+            prepare_only=prepare_only,
             **native_controls(execution, seed="seed", threads="threads"),
         ),
     )
@@ -2151,7 +2318,40 @@ def supplied_omitted_variable_bias(
     library estimated, :func:`sensitivity_range` fits the adjustment and benchmarks from the
     study instead.
     """
-    return _sensitivity(
+    return _supplied_omitted_variable_bias(
+        False,
+        estimate,
+        standard_error,
+        dof,
+        q=q,
+        alpha=alpha,
+        r2yz_extreme=r2yz_extreme,
+        benchmarks=benchmarks,
+        kd=kd,
+        ky=ky,
+        target_source=target_source,
+        execution=execution,
+    )
+
+
+def _supplied_omitted_variable_bias(
+    prepare_only: bool,
+    /,
+    estimate: float,
+    standard_error: float,
+    dof: float,
+    *,
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    benchmarks: Sequence[tuple[str, float, float]] | None = None,
+    kd: float = 1.0,
+    ky: float | None = None,
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> Any:
+    return _sensitivity_output(
+        execution,
         "omitted_variable_bias",
         _sensitivity_supplied_ovb_compiled(
             float(estimate),
@@ -2166,6 +2366,7 @@ def supplied_omitted_variable_bias(
             kd=float(kd),
             ky=None if ky is None else float(ky),
             target_source=target_source,
+            prepare_only=prepare_only,
             **native_controls(execution, seed="seed", threads="threads"),
         ),
     )
@@ -2193,7 +2394,42 @@ def supplied_omitted_variable_bias_vector(
     The arguments and the summary are those of :func:`omitted_variable_bias_vector`, with the
     same numbers, and ``program``, the identity of the compiled program.
     """
-    return _sensitivity(
+    return _supplied_omitted_variable_bias_vector(
+        False,
+        estimates,
+        standard_errors,
+        dofs,
+        labels,
+        q=q,
+        alpha=alpha,
+        r2yz_extreme=r2yz_extreme,
+        family=family,
+        temporal=temporal,
+        target_source=target_source,
+        model=model,
+        execution=execution,
+    )
+
+
+def _supplied_omitted_variable_bias_vector(
+    prepare_only: bool,
+    /,
+    estimates: Sequence[float],
+    standard_errors: Sequence[float],
+    dofs: Sequence[float],
+    labels: Sequence[str],
+    *,
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    family: str = "conditional_effect",
+    temporal: bool = False,
+    target_source: str | None = None,
+    model: str | None = None,
+    execution: Execution | None = None,
+) -> Any:
+    return _sensitivity_output(
+        execution,
         "omitted_variable_bias_vector",
         _sensitivity_supplied_ovb_vector_compiled(
             _float_input(estimates),
@@ -2207,6 +2443,7 @@ def supplied_omitted_variable_bias_vector(
             temporal=temporal,
             target_source=target_source,
             model=model,
+            prepare_only=prepare_only,
             **native_controls(execution, seed="seed", threads="threads"),
         ),
     )
@@ -2232,7 +2469,38 @@ def supplied_omitted_variable_bias_posterior(
     The arguments and the summary are those of :func:`omitted_variable_bias_posterior`, with the
     same numbers, and ``program``, the identity of the compiled program.
     """
-    return _sensitivity(
+    return _supplied_omitted_variable_bias_posterior(
+        False,
+        coefficients,
+        bias_scale,
+        labels,
+        level=level,
+        r2yz_extreme=r2yz_extreme,
+        family=family,
+        temporal=temporal,
+        target_source=target_source,
+        model=model,
+        execution=execution,
+    )
+
+
+def _supplied_omitted_variable_bias_posterior(
+    prepare_only: bool,
+    /,
+    coefficients: Sequence[Sequence[float]],
+    bias_scale: Sequence[Sequence[float]],
+    labels: Sequence[str],
+    *,
+    level: float = 0.95,
+    r2yz_extreme: float = 1.0,
+    family: str = "conditional_effect",
+    temporal: bool = False,
+    target_source: str | None = None,
+    model: str | None = None,
+    execution: Execution | None = None,
+) -> Any:
+    return _sensitivity_output(
+        execution,
         "omitted_variable_bias_posterior",
         _sensitivity_supplied_ovb_posterior_compiled(
             [_float_input(column) for column in coefficients],
@@ -2244,6 +2512,7 @@ def supplied_omitted_variable_bias_posterior(
             temporal=temporal,
             target_source=target_source,
             model=model,
+            prepare_only=prepare_only,
             **native_controls(execution, seed="seed", threads="threads"),
         ),
     )
@@ -2272,7 +2541,38 @@ def supplied_msm_parameter_sensitivity(
     so the standard error does not carry the cost of estimating them. For a longitudinal regime
     study the library fitted, :func:`sensitivity_range` reads the study's own design and weights.
     """
-    return _sensitivity(
+    return _supplied_msm_parameter_sensitivity(
+        False,
+        outcome,
+        exposures,
+        weights,
+        labels,
+        q=q,
+        alpha=alpha,
+        r2yz_extreme=r2yz_extreme,
+        temporal=temporal,
+        target_source=target_source,
+        execution=execution,
+    )
+
+
+def _supplied_msm_parameter_sensitivity(
+    prepare_only: bool,
+    /,
+    outcome: Sequence[float],
+    exposures: Sequence[Sequence[float]],
+    weights: Sequence[float],
+    labels: Sequence[str],
+    *,
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    temporal: bool = False,
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> Any:
+    return _sensitivity_output(
+        execution,
         "msm_parameters",
         _sensitivity_supplied_msm_parameters_compiled(
             _float_input(outcome),
@@ -2284,6 +2584,7 @@ def supplied_msm_parameter_sensitivity(
             r2yz_extreme=float(r2yz_extreme),
             temporal=temporal,
             target_source=target_source,
+            prepare_only=prepare_only,
             **native_controls(execution, seed="seed", threads="threads"),
         ),
     )
@@ -2311,7 +2612,40 @@ def supplied_mediation_sensitivity_posterior(
     same numbers, and ``program``, the identity of the compiled program. For a mediation study
     the library estimated, :func:`sensitivity_range` draws the summaries from the study instead.
     """
-    return _sensitivity(
+    return _supplied_mediation_sensitivity_posterior(
+        False,
+        beta_mediator,
+        sigma_total,
+        sigma_mediator,
+        rho_tilde,
+        total_effect,
+        labels,
+        component=component,
+        level=level,
+        temporal=temporal,
+        target_source=target_source,
+        execution=execution,
+    )
+
+
+def _supplied_mediation_sensitivity_posterior(
+    prepare_only: bool,
+    /,
+    beta_mediator: Sequence[Sequence[float]],
+    sigma_total: Sequence[Sequence[float]],
+    sigma_mediator: Sequence[Sequence[float]],
+    rho_tilde: Sequence[Sequence[float]],
+    total_effect: Sequence[Sequence[float]],
+    labels: Sequence[str],
+    *,
+    component: str = "indirect",
+    level: float = 0.95,
+    temporal: bool = False,
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> Any:
+    return _sensitivity_output(
+        execution,
         "mediation_posterior",
         _sensitivity_supplied_mediation_posterior_compiled(
             [_float_input(column) for column in beta_mediator],
@@ -2324,6 +2658,7 @@ def supplied_mediation_sensitivity_posterior(
             level=float(level),
             temporal=temporal,
             target_source=target_source,
+            prepare_only=prepare_only,
             **native_controls(execution, seed="seed", threads="threads"),
         ),
     )
@@ -2351,7 +2686,38 @@ def supplied_mediation_sensitivity_vector(
     summaries it fitted from columns (Imai, Keele and Yamamoto 2010), and the summary carries
     ``coordinates`` and ``program``, the identity of the compiled program.
     """
-    return _sensitivity(
+    return _supplied_mediation_sensitivity_vector(
+        False,
+        beta_mediator,
+        sigma_total,
+        sigma_mediator,
+        rho_tilde,
+        total_effect,
+        labels,
+        component=component,
+        temporal=temporal,
+        target_source=target_source,
+        execution=execution,
+    )
+
+
+def _supplied_mediation_sensitivity_vector(
+    prepare_only: bool,
+    /,
+    beta_mediator: Sequence[float],
+    sigma_total: Sequence[float],
+    sigma_mediator: Sequence[float],
+    rho_tilde: Sequence[float],
+    total_effect: Sequence[float],
+    labels: Sequence[str],
+    *,
+    component: str = "indirect",
+    temporal: bool = False,
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> Any:
+    return _sensitivity_output(
+        execution,
         "mediation_vector",
         _sensitivity_supplied_mediation_vector_compiled(
             _float_input(beta_mediator),
@@ -2363,6 +2729,7 @@ def supplied_mediation_sensitivity_vector(
             component=component,
             temporal=temporal,
             target_source=target_source,
+            prepare_only=prepare_only,
             **native_controls(execution, seed="seed", threads="threads"),
         ),
     )
@@ -2392,7 +2759,40 @@ def supplied_mediation_sensitivity_paths(
     Hazlett 2020), and the summary carries ``coordinates`` and ``program``, the identity of the
     compiled program. A non-positive standard error or fewer than two ``dof`` is refused.
     """
-    return _sensitivity(
+    return _supplied_mediation_sensitivity_paths(
+        False,
+        treatment_mediator,
+        mediator_outcome,
+        treatment_outcome,
+        labels,
+        path=path,
+        q=q,
+        alpha=alpha,
+        r2yz_extreme=r2yz_extreme,
+        temporal=temporal,
+        target_source=target_source,
+        execution=execution,
+    )
+
+
+def _supplied_mediation_sensitivity_paths(
+    prepare_only: bool,
+    /,
+    treatment_mediator: Sequence[tuple[float, float, float]],
+    mediator_outcome: Sequence[tuple[float, float, float]],
+    treatment_outcome: Sequence[tuple[float, float, float]],
+    labels: Sequence[str],
+    *,
+    path: str = "indirect",
+    q: float = 1.0,
+    alpha: float = 0.05,
+    r2yz_extreme: float = 1.0,
+    temporal: bool = False,
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> Any:
+    return _sensitivity_output(
+        execution,
         "mediation_paths",
         _sensitivity_supplied_mediation_paths_compiled(
             [(float(e), float(s), float(d)) for e, s, d in treatment_mediator],
@@ -2405,6 +2805,7 @@ def supplied_mediation_sensitivity_paths(
             r2yz_extreme=float(r2yz_extreme),
             temporal=temporal,
             target_source=target_source,
+            prepare_only=prepare_only,
             **native_controls(execution, seed="seed", threads="threads"),
         ),
     )
@@ -2612,7 +3013,35 @@ def supplied_prior_sensitivity_target(
     program and ``measurement`` what the measurement records say about its unit. For a Bayesian
     study the library fits, :func:`refute_target` refits it under each prior instead.
     """
-    wire = json.loads(
+    return _supplied_prior_sensitivity_target(
+        False,
+        labels,
+        baseline,
+        alternatives,
+        tolerance=tolerance,
+        family=family,
+        temporal=temporal,
+        target_source=target_source,
+        execution=execution,
+    )
+
+
+def _supplied_prior_sensitivity_target(
+    prepare_only: bool,
+    /,
+    labels: Sequence[str],
+    baseline: Any,
+    alternatives: Mapping[str, Any],
+    *,
+    tolerance: float = 0.5,
+    family: str = "world_valued",
+    temporal: bool = False,
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> Any:
+    return _sensitivity_output(
+        execution,
+        None,
         _target_supplied_prior_sensitivity_compiled(
             [str(label) for label in labels],
             _rows(baseline),
@@ -2621,13 +3050,9 @@ def supplied_prior_sensitivity_target(
             family=family,
             temporal=temporal,
             target_source=target_source,
+            prepare_only=prepare_only,
             **native_controls(execution, seed="seed", threads="threads"),
-        )
-    )
-    return replace(
-        TargetCheck._from_wire(wire["report"]),
-        _program=str(wire["program"]),
-        _measurement=wire.get("measurement"),
+        ),
     )
 
 
@@ -2651,7 +3076,37 @@ def supplied_posterior_predictive_target(
     compiled program and ``measurement`` what the measurement records say about its unit. For a
     Bayesian study the library fits, :func:`refute_target` recomputes the replicates instead.
     """
-    wire = json.loads(
+    return _supplied_posterior_predictive_target(
+        False,
+        labels,
+        observed,
+        draws,
+        replicated,
+        alpha=alpha,
+        family=family,
+        temporal=temporal,
+        target_source=target_source,
+        execution=execution,
+    )
+
+
+def _supplied_posterior_predictive_target(
+    prepare_only: bool,
+    /,
+    labels: Sequence[str],
+    observed: Sequence[float],
+    draws: Any,
+    replicated: Any,
+    *,
+    alpha: float = 0.05,
+    family: str = "world_valued",
+    temporal: bool = False,
+    target_source: str | None = None,
+    execution: Execution | None = None,
+) -> Any:
+    return _sensitivity_output(
+        execution,
+        None,
         _target_supplied_posterior_predictive_compiled(
             [str(label) for label in labels],
             _float_input(observed),
@@ -2661,17 +3116,54 @@ def supplied_posterior_predictive_target(
             family=family,
             temporal=temporal,
             target_source=target_source,
+            prepare_only=prepare_only,
             **native_controls(execution, seed="seed", threads="threads"),
-        )
+        ),
     )
-    return replace(
-        TargetCheck._from_wire(wire["report"]),
-        _program=str(wire["program"]),
-        _measurement=wire.get("measurement"),
+
+
+_PREPARABLE: dict[Callable[..., Any], Callable[..., PreparedSensitivity[Any]]] = {
+    matched_design_sensitivity: _matched_design_sensitivity,
+    supplied_evalue: _supplied_evalue,
+    supplied_evalue_vector: _supplied_evalue_vector,
+    supplied_evalue_posterior: _supplied_evalue_posterior,
+    supplied_omitted_variable_bias: _supplied_omitted_variable_bias,
+    supplied_omitted_variable_bias_vector: _supplied_omitted_variable_bias_vector,
+    supplied_omitted_variable_bias_posterior: _supplied_omitted_variable_bias_posterior,
+    supplied_msm_parameter_sensitivity: _supplied_msm_parameter_sensitivity,
+    supplied_mediation_sensitivity_posterior: _supplied_mediation_sensitivity_posterior,
+    supplied_mediation_sensitivity_vector: _supplied_mediation_sensitivity_vector,
+    supplied_mediation_sensitivity_paths: _supplied_mediation_sensitivity_paths,
+    supplied_prior_sensitivity_target: _supplied_prior_sensitivity_target,
+    supplied_posterior_predictive_target: _supplied_posterior_predictive_target,
+}
+
+
+def prepare(
+    operation: Callable[_Args, _Report], /, *args: _Args.args, **kwargs: _Args.kwargs
+) -> PreparedSensitivity[_Report]:
+    """Compile matched-design or supplied-evidence sensitivity without evaluating it.
+
+    Pass the function and its usual arguments, for example
+    ``validation.prepare(validation.supplied_evalue, 2.0)``. Call ``run()`` on the
+    returned handle. The operation must be ``matched_design_sensitivity`` or a
+    ``supplied_*`` function from this module.
+    """
+    for supported, builder in _PREPARABLE.items():
+        if operation is supported:
+            execution = kwargs.get("execution")
+            if execution is not None and not isinstance(execution, Execution):
+                raise CausalTypeError("execution must be an antecedent.Execution")
+            policy = resolve_execution(execution)
+            return policy._call(builder, True, *args, **kwargs)
+    raise CausalTypeError(
+        "prepare requires a matched-design or supplied-evidence sensitivity operation"
     )
 
 
 __all__ = [
+    "PreparedSensitivity",
+    "prepare",
     "AssumptionRange",
     "OvbBenchmark",
     "OvbContour",

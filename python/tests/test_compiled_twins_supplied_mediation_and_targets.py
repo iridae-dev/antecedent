@@ -18,6 +18,8 @@ import pytest
 from antecedent import validation as v
 from antecedent._deprecation import AntecedentDeprecationWarning
 
+from _prepared_sensitivity import checked
+
 
 def _same(compiled, direct):
     summary = dict(compiled.summary)
@@ -48,7 +50,8 @@ def test_the_supplied_mediation_vector_reproduces_the_direct_range():
                 t, m, outcomes, covariates, ["a", "b"], component=component
             )
         rows = direct.summary["coordinates"]
-        compiled = v.supplied_mediation_sensitivity_vector(
+        compiled = checked(
+            v.supplied_mediation_sensitivity_vector,
             [r["beta_mediator"] for r in rows],
             [r["sigma_total"] for r in rows],
             [r["sigma_mediator"] for r in rows],
@@ -74,7 +77,8 @@ def test_the_supplied_mediation_paths_reproduce_the_direct_range():
         def triple(name, rows=rows):
             return [(r[name]["estimate"], r[name]["standard_error"], r[name]["dof"]) for r in rows]
 
-        compiled = v.supplied_mediation_sensitivity_paths(
+        compiled = checked(
+            v.supplied_mediation_sensitivity_paths,
             triple("treatment_mediator"),
             triple("mediator_outcome"),
             triple("treatment_outcome"),
@@ -98,8 +102,12 @@ def test_the_supplied_mediation_posterior_reproduces_the_direct_range():
         [column(0.85, 0.0004), column(0.65, 0.0004)],
     )
     for component in ("indirect", "direct"):
-        compiled = v.supplied_mediation_sensitivity_posterior(
-            *arrays, ["a", "b"], component=component, level=0.9
+        compiled = checked(
+            v.supplied_mediation_sensitivity_posterior,
+            *arrays,
+            ["a", "b"],
+            component=component,
+            level=0.9,
         )
         with pytest.warns(
             AntecedentDeprecationWarning, match="supplied_mediation_sensitivity_posterior"
@@ -134,7 +142,7 @@ def _draws(shift, count=200):
 def test_the_supplied_target_checks_reproduce_the_direct_checks():
     baseline = _draws(0.0)
     alternatives = {"wide": _draws(0.1, 150), "narrow": _draws(-0.05, 180)}
-    compiled = v.supplied_prior_sensitivity_target(["a", "b"], baseline, alternatives)
+    compiled = checked(v.supplied_prior_sensitivity_target, ["a", "b"], baseline, alternatives)
     with pytest.warns(AntecedentDeprecationWarning, match="supplied_prior_sensitivity_target"):
         direct = v.prior_sensitivity_target(["a", "b"], baseline, alternatives)
     assert compiled == direct
@@ -142,8 +150,13 @@ def test_the_supplied_target_checks_reproduce_the_direct_checks():
     assert direct.program is None
 
     draws, replicated = _draws(0.0), _draws(0.02)
-    compiled = v.supplied_posterior_predictive_target(
-        ["a", "b"], [0.1, 1.05], draws, replicated, alpha=0.1
+    compiled = checked(
+        v.supplied_posterior_predictive_target,
+        ["a", "b"],
+        [0.1, 1.05],
+        draws,
+        replicated,
+        alpha=0.1,
     )
     with pytest.warns(AntecedentDeprecationWarning, match="supplied_posterior_predictive_target"):
         direct = v.posterior_predictive_target(
@@ -176,8 +189,14 @@ def test_a_supplied_target_check_refusal_is_the_direct_refusal():
 
 
 def test_results_carry_the_measurement_of_their_unit():
-    compiled = v.supplied_mediation_sensitivity_vector(
-        [0.5, 0.4], [1.0, 1.0], [1.0, 1.0], [0.1, 0.05], [0.9, 0.7], ["a", "b"]
+    compiled = checked(
+        v.supplied_mediation_sensitivity_vector,
+        [0.5, 0.4],
+        [1.0, 1.0],
+        [1.0, 1.0],
+        [0.1, 0.05],
+        [0.9, 0.7],
+        ["a", "b"],
     )
     assert compiled.range.measurement.unit.endswith("design_based.supplied_mediation_sensitivity")
     assert compiled.measurement.unit == compiled.range.measurement.unit
