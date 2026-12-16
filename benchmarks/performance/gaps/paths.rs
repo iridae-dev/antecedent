@@ -67,4 +67,44 @@ fn main() {
             );
         }
     }
+
+    let mut bytes = Vec::new();
+    for mask in 0..1024 {
+        let mut dag = Dag::empty();
+        let ids: Vec<_> = (0..5)
+            .map(|i| dag.add_node(NodeRef::Static(VariableId::from_raw(i))).unwrap())
+            .collect();
+        let mut bit = 1;
+        for i in 0..5 {
+            for j in i + 1..5 {
+                if mask & bit != 0 {
+                    dag.insert_directed(ids[i], ids[j]).unwrap();
+                }
+                bit <<= 1;
+            }
+        }
+        let mut ws = GraphWorkspace::default();
+        for subset in 0..16 {
+            let nodes: Vec<_> =
+                (1..5).rev().filter(|i| subset & (1 << (i - 1)) != 0).map(|i| ids[i]).collect();
+            for q in [
+                PathQuestion::Through(nodes.clone()),
+                PathQuestion::Avoiding(nodes.clone()),
+                PathQuestion::AllRequired(nodes),
+            ] {
+                let h = classify_first_hops(&dag, ids[0], ids[4], q, &mut ws).hops();
+                use std::io::Write;
+                writeln!(
+                    bytes,
+                    "{:?} {:?} {} {:?}",
+                    h.selected,
+                    h.complement,
+                    h.children_reaching_outcome,
+                    recanting_witness(&h.selected, &h.complement)
+                )
+                .unwrap();
+            }
+        }
+    }
+    std::io::Write::write_all(&mut std::io::stdout(), &bytes).unwrap();
 }

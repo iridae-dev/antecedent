@@ -56,4 +56,17 @@ fn main() {
         }
         std::io::Write::write_all(&mut std::io::stdout(), &bytes).unwrap();
     }
+
+    let small = ExactDistribution {
+        outcomes: vars.clone(),
+        atoms: joint.atoms[..2].into(),
+        probabilities: Arc::from([0., 1.]),
+        support: joint.support.clone(),
+    };
+    for level in [0., 1., 2.] {
+        println!(
+            "{:?}",
+            condition(&small, &Arc::from([vars[2], vars[1]]), &[(vars[0], Value::Float64(level))])
+        );
+    }
 }

@@ -40,4 +40,14 @@ fn main() {
                 .unwrap_err()
         );
     }
+
+    for i in [0, 7, 15] {
+        let mut c = [0.5; 16];
+        c[i] = 0.;
+        println!(
+            "{:?}",
+            evaluate_g_formula_value(&[f64::MAX; 16], &[true; 16], &[0.5; 16], &c, 2, 8, 0.01)
+                .unwrap_err()
+        );
+    }
 }
