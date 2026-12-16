@@ -351,6 +351,14 @@ pub(crate) struct AnalysisResult {
     pub(crate) structural_identified_set_interval_truncated: Option<bool>,
 }
 
+#[pymethods]
+impl AnalysisResult {
+    #[getter]
+    fn posterior_unevaluable_mass(&self) -> Option<f64> {
+        self.posterior.unevaluable_mass
+    }
+}
+
 /// A supplied temporal structure that is not a `TemporalDag`: an equivalence class, or a
 /// temporal ADMG whose pulse, sustained and conditional contrasts are identified on its unrolled
 /// window.

@@ -216,6 +216,7 @@ def test_posterior_section_mirrors_flat_fields_when_bayesian(path, seed):
     assert raw.posterior.p_below_zero == raw.posterior_p_below_zero
     assert raw.posterior.backend == raw.posterior_backend
     assert raw.posterior.unidentified_mass == raw.posterior_unidentified_mass
+    assert raw.posterior.unevaluable_mass == raw.posterior_unevaluable_mass
     assert raw.posterior.n_draws is not None
     assert raw.posterior.n_draws > 0
     if path == "temporal":

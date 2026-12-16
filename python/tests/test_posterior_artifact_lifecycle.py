@@ -280,6 +280,26 @@ def _construct_moments(**change):
     return _native.PosteriorArtifact.from_moments(**kwargs)
 
 
+def test_unevaluable_mass_survives_moments_and_public_view_serialization():
+    from antecedent.results._views import EffectEnvelope, PosteriorView
+
+    native = _construct_moments(unevaluable_mass=0.25)
+    assert native.unevaluable_mass == 0.25
+    assert _construct_moments().unevaluable_mass == 0.0
+    assert _construct_moments(unevaluable_mass=None).unevaluable_mass is None
+    envelope = EffectEnvelope(effect_mean=2.0, effect_sd=1.0, q025=1.0, q975=3.0,
+                              unidentified_mass=0.0, unevaluable_mass=0.25, n_draws=3)
+    view = PosteriorView(effect_mean=2.0, effect_sd=1.0, q025=1.0, q975=3.0,
+                         n_draws=3, p_below_zero=None, backend="conjugate",
+                         unevaluable_mass=0.25, envelope=envelope)
+    restored = PosteriorView.model_validate(view.model_dump())
+    assert restored.unevaluable_mass == 0.25
+    assert restored.envelope is not None
+    assert restored.envelope.unevaluable_mass == 0.25
+    assert "unevaluable_mass=" in repr(restored)
+    assert "unevaluable_mass=" in repr(restored.envelope)
+
+
 def _construct_draws(**change):
     kwargs = dict(
         n_draws=3,

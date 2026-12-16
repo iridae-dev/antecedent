@@ -511,6 +511,8 @@ class PosteriorView(ResultModel):
     interval_type: str | None = None
     artifact: bytes | Sequence[int] | None = Field(default=None, exclude=True)
     unidentified_mass: float | None = None
+    #: Graph mass whose requested posterior could not be evaluated.
+    unevaluable_mass: float | None = None
     envelope: EffectEnvelope | None = None
     conflict: ConflictSummaryView | None = None
     #: Identified graph mass the Interactive latency tier left out of the
@@ -533,6 +535,8 @@ class PosteriorView(ResultModel):
             parts.append(f"backend={self.backend!r}")
             if self.unidentified_mass is not None and self.unidentified_mass > 0:
                 parts.append(f"unidentified_mass={fmt_pct(self.unidentified_mass)}")
+            if self.unevaluable_mass is not None and self.unevaluable_mass > 0:
+                parts.append(f"unevaluable_mass={fmt_pct(self.unevaluable_mass)}")
             if self.subsampled_out_mass > 0:
                 parts.append(f"subsampled_out_mass={fmt_pct(self.subsampled_out_mass)}")
             return f"<PosteriorView {' '.join(parts)}>"
@@ -554,6 +558,8 @@ class PosteriorView(ResultModel):
             parts.append(f"interval={self.interval_type!r}")
         if self.unidentified_mass is not None and self.unidentified_mass > 0:
             parts.append(f"unidentified_mass={fmt_pct(self.unidentified_mass)}")
+        if self.unevaluable_mass is not None and self.unevaluable_mass > 0:
+            parts.append(f"unevaluable_mass={fmt_pct(self.unevaluable_mass)}")
         if self.subsampled_out_mass > 0:
             parts.append(f"subsampled_out_mass={fmt_pct(self.subsampled_out_mass)}")
         return f"<PosteriorView {' '.join(parts)}>"
@@ -609,6 +615,7 @@ class EffectEnvelope(ResultModel):
     q025: float | None
     q975: float | None
     unidentified_mass: float
+    unevaluable_mass: float | None = None
     n_draws: int | None
     backend: str | None = None
     #: Identified graph mass the Interactive latency tier left out of the
@@ -616,6 +623,11 @@ class EffectEnvelope(ResultModel):
     subsampled_out_mass: float = 0.0
 
     def __repr__(self) -> str:
+        failed = (
+            f" unevaluable_mass={fmt_pct(self.unevaluable_mass)}"
+            if self.unevaluable_mass is not None and self.unevaluable_mass > 0
+            else ""
+        )
         skipped = (
             f" subsampled_out_mass={fmt_pct(self.subsampled_out_mass)}"
             if self.subsampled_out_mass > 0
@@ -624,7 +636,7 @@ class EffectEnvelope(ResultModel):
         return (
             f"<EffectEnvelope mean={fmt_float(self.effect_mean)} sd={fmt_float(self.effect_sd)} "
             f"ci95=[{fmt_float(self.q025)}, {fmt_float(self.q975)}] "
-            f"unidentified_mass={fmt_pct(self.unidentified_mass)}{skipped} "
+            f"unidentified_mass={fmt_pct(self.unidentified_mass)}{failed}{skipped} "
             f"n_draws={self.n_draws}>"
         )
 

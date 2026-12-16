@@ -1562,15 +1562,17 @@ def _wrap_ate(
     posterior = None
     if sec_posterior.n_draws is not None:
         mass = sec_posterior.unidentified_mass
+        failed = getattr(sec_posterior, "unevaluable_mass", None)
         skipped = float(getattr(sec_posterior, "subsampled_out_mass", None) or 0.0)
         envelope = None
-        if (mass is not None and float(mass) > 0.0) or skipped > 0.0:
+        if (mass is not None and float(mass) > 0.0) or (failed is not None and float(failed) > 0.0) or skipped > 0.0:
             envelope = EffectEnvelope(
                 effect_mean=sec_posterior.effect_mean,
                 effect_sd=sec_posterior.effect_sd,
                 q025=sec_posterior.q025,
                 q975=sec_posterior.q975,
                 unidentified_mass=float(mass or 0.0),
+                unevaluable_mass=None if failed is None else float(failed),
                 n_draws=sec_posterior.n_draws,
                 backend=sec_posterior.backend,
                 subsampled_out_mass=skipped,
@@ -1592,6 +1594,7 @@ def _wrap_ate(
             interval_type=posterior_interval_type,
             artifact=sec_posterior.artifact,
             unidentified_mass=None if mass is None else float(mass),
+            unevaluable_mass=None if failed is None else float(failed),
             envelope=envelope,
             conflict=_conflict_from_raw(raw),
             subsampled_out_mass=skipped,

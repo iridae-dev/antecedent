@@ -699,6 +699,8 @@ pub(crate) struct AteAnalysisResult {
     #[pyo3(get)]
     posterior_unidentified_mass: Option<f64>,
     #[pyo3(get)]
+    posterior_unevaluable_mass: Option<f64>,
+    #[pyo3(get)]
     posterior_subsampled_out_mass: Option<f64>,
     #[pyo3(get)]
     latency_mode: Option<String>,
@@ -1373,6 +1375,7 @@ fn shared_posterior_section(result: &antecedent::StudyResult) -> PyResult<Poster
         backend: posterior_backend,
         artifact: None,
         unidentified_mass: result.posterior.as_ref().map(|p| p.unidentified_mass),
+        unevaluable_mass: result.posterior.as_ref().map(|p| p.unevaluable_mass),
         subsampled_out_mass: result.posterior.as_ref().map(|p| p.subsampled_out_mass),
     };
     Ok(posterior)
@@ -1810,6 +1813,8 @@ pub(crate) struct PosteriorSection {
     pub(crate) artifact: Option<Vec<u8>>,
     #[pyo3(get)]
     pub(crate) unidentified_mass: Option<f64>,
+    #[pyo3(get)]
+    pub(crate) unevaluable_mass: Option<f64>,
     /// Identified graph mass the Interactive tier left out of the envelope
     /// subsample (not evaluated; not unidentified).
     #[pyo3(get)]
