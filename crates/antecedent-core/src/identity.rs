@@ -189,7 +189,22 @@ impl CanonicalWriter {
     }
 
     /// A count-prefixed sequence of reals: the length as a word, then each `to_bits` word.
+    #[track_caller]
     pub fn reals(&mut self, values: &[f64]) -> &mut Self {
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(operator) = crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Ordered,
+            "reals",
+            values.len(),
+            core::panic::Location::caller(),
+        ) {
+            let words: Vec<u64> = crate::canonical_probe::ordered_positions(operator, values.len())
+                .into_iter()
+                .map(|at| values[at].to_bits())
+                .collect();
+            framing::frame_words(&mut self.hasher, &words);
+            return self;
+        }
         self.mapped_words(values, f64::to_bits)
     }
 
@@ -211,19 +226,67 @@ impl CanonicalWriter {
     }
 
     /// A count-prefixed sequence of `u32` values, each widened to one word.
+    #[track_caller]
     pub fn u32s(&mut self, values: &[u32]) -> &mut Self {
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(operator) = crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Ordered,
+            "u32s",
+            values.len(),
+            core::panic::Location::caller(),
+        ) {
+            let values: Vec<u32> =
+                crate::canonical_probe::ordered_positions(operator, values.len())
+                    .into_iter()
+                    .map(|at| values[at])
+                    .collect();
+            framing::frame_u32s(&mut self.hasher, &values);
+            return self;
+        }
         framing::frame_u32s(&mut self.hasher, values);
         self
     }
 
     /// A count-prefixed sequence of `u64` words.
+    #[track_caller]
     pub fn words(&mut self, values: &[u64]) -> &mut Self {
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(operator) = crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Ordered,
+            "words",
+            values.len(),
+            core::panic::Location::caller(),
+        ) {
+            let values: Vec<u64> =
+                crate::canonical_probe::ordered_positions(operator, values.len())
+                    .into_iter()
+                    .map(|at| values[at])
+                    .collect();
+            framing::frame_words(&mut self.hasher, &values);
+            return self;
+        }
         framing::frame_words(&mut self.hasher, values);
         self
     }
 
     /// A count-prefixed sequence of 32-byte digests in the order given, each as [`Self::bytes`].
+    #[track_caller]
     pub fn digests(&mut self, digests: &[[u8; 32]]) -> &mut Self {
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(operator) = crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Ordered,
+            "digests",
+            digests.len(),
+            core::panic::Location::caller(),
+        ) {
+            let digests: Vec<[u8; 32]> =
+                crate::canonical_probe::ordered_positions(operator, digests.len())
+                    .into_iter()
+                    .map(|at| digests[at])
+                    .collect();
+            framing::frame_digests(&mut self.hasher, &digests);
+            return self;
+        }
         framing::frame_digests(&mut self.hasher, digests);
         self
     }
@@ -231,60 +294,180 @@ impl CanonicalWriter {
     /// A set of 32-byte digests: sorted ascending with repeats removed, then written as
     /// [`Self::digests`]. Neither the order of `digests` nor a repeated digest changes the
     /// stream.
+    #[track_caller]
     pub fn digest_set(&mut self, digests: Vec<[u8; 32]>) -> &mut Self {
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(operator) = crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Set,
+            "digest_set",
+            digests.len(),
+            core::panic::Location::caller(),
+        ) {
+            let digests = crate::canonical_probe::apply(
+                operator,
+                crate::canonical_probe::Class::Set,
+                digests,
+            );
+            framing::frame_digests(&mut self.hasher, &digests);
+            return self;
+        }
         framing::frame_digest_set(&mut self.hasher, digests);
         self
     }
 
     /// A multiset of 32-byte digests: sorted ascending with repeats kept, then written as
     /// [`Self::digests`]. The order of `digests` does not change the stream; a repeat does.
+    #[track_caller]
     pub fn digest_multiset(&mut self, digests: Vec<[u8; 32]>) -> &mut Self {
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(operator) = crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Multiset,
+            "digest_multiset",
+            digests.len(),
+            core::panic::Location::caller(),
+        ) {
+            let digests = crate::canonical_probe::apply(
+                operator,
+                crate::canonical_probe::Class::Multiset,
+                digests,
+            );
+            framing::frame_digests(&mut self.hasher, &digests);
+            return self;
+        }
         framing::frame_digest_multiset(&mut self.hasher, digests);
         self
     }
 
     /// A multiset of `u32` values: sorted ascending with repeats kept, then written as
     /// [`Self::u32s`].
+    #[track_caller]
     pub fn u32_multiset(&mut self, values: Vec<u32>) -> &mut Self {
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(operator) = crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Multiset,
+            "u32_multiset",
+            values.len(),
+            core::panic::Location::caller(),
+        ) {
+            let values = crate::canonical_probe::apply(
+                operator,
+                crate::canonical_probe::Class::Multiset,
+                values,
+            );
+            framing::frame_u32s(&mut self.hasher, &values);
+            return self;
+        }
         framing::frame_u32_multiset(&mut self.hasher, values);
         self
     }
 
     /// A set of words: sorted ascending with repeats removed, then written as [`Self::words`].
+    #[track_caller]
     pub fn word_set(&mut self, values: Vec<u64>) -> &mut Self {
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(operator) = crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Set,
+            "word_set",
+            values.len(),
+            core::panic::Location::caller(),
+        ) {
+            let values =
+                crate::canonical_probe::apply(operator, crate::canonical_probe::Class::Set, values);
+            framing::frame_words(&mut self.hasher, &values);
+            return self;
+        }
         framing::frame_word_set(&mut self.hasher, values);
         self
     }
 
     /// A multiset of words: sorted ascending with repeats kept, then written as [`Self::words`].
+    #[track_caller]
     pub fn word_multiset(&mut self, values: Vec<u64>) -> &mut Self {
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(operator) = crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Multiset,
+            "word_multiset",
+            values.len(),
+            core::panic::Location::caller(),
+        ) {
+            let values = crate::canonical_probe::apply(
+                operator,
+                crate::canonical_probe::Class::Multiset,
+                values,
+            );
+            framing::frame_words(&mut self.hasher, &values);
+            return self;
+        }
         framing::frame_word_multiset(&mut self.hasher, values);
         self
     }
 
     /// A set of `u32` values: sorted ascending with repeats removed, then written as
     /// [`Self::u32s`].
+    #[track_caller]
     pub fn u32_set(&mut self, values: Vec<u32>) -> &mut Self {
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(operator) = crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Set,
+            "u32_set",
+            values.len(),
+            core::panic::Location::caller(),
+        ) {
+            let values =
+                crate::canonical_probe::apply(operator, crate::canonical_probe::Class::Set, values);
+            framing::frame_u32s(&mut self.hasher, &values);
+            return self;
+        }
         framing::frame_u32_set(&mut self.hasher, values);
         self
     }
 
     /// A set of reals: ordered by [`f64::total_cmp`] with bit-identical repeats removed, then
     /// written as [`Self::reals`].
+    #[track_caller]
     pub fn real_set(&mut self, values: &[f64]) -> &mut Self {
-        let ordered = crate::canonical_order::set(
-            values.iter().copied().map(crate::canonical_order::TotalReal).collect(),
-        );
-        self.sorted_items_as_reals(&ordered)
+        let reals: Vec<crate::canonical_order::TotalReal> =
+            values.iter().copied().map(crate::canonical_order::TotalReal).collect();
+        #[cfg(any(test, feature = "test-support"))]
+        let reals = match crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Set,
+            "real_set",
+            values.len(),
+            core::panic::Location::caller(),
+        ) {
+            Some(operator) => {
+                crate::canonical_probe::apply(operator, crate::canonical_probe::Class::Set, reals)
+            }
+            None => crate::canonical_order::plain_set(reals),
+        };
+        #[cfg(not(any(test, feature = "test-support")))]
+        let reals = crate::canonical_order::plain_set(reals);
+        self.sorted_items_as_reals(&reals)
     }
 
     /// A multiset of reals: ordered by [`f64::total_cmp`] with repeats kept, then written as
     /// [`Self::reals`].
+    #[track_caller]
     pub fn real_multiset(&mut self, values: &[f64]) -> &mut Self {
-        let ordered = crate::canonical_order::multiset(
-            values.iter().copied().map(crate::canonical_order::TotalReal).collect(),
-        );
-        self.sorted_items_as_reals(&ordered)
+        let reals: Vec<crate::canonical_order::TotalReal> =
+            values.iter().copied().map(crate::canonical_order::TotalReal).collect();
+        #[cfg(any(test, feature = "test-support"))]
+        let reals = match crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Multiset,
+            "real_multiset",
+            values.len(),
+            core::panic::Location::caller(),
+        ) {
+            Some(operator) => crate::canonical_probe::apply(
+                operator,
+                crate::canonical_probe::Class::Multiset,
+                reals,
+            ),
+            None => crate::canonical_order::plain_multiset(reals),
+        };
+        #[cfg(not(any(test, feature = "test-support")))]
+        let reals = crate::canonical_order::plain_multiset(reals);
+        self.sorted_items_as_reals(&reals)
     }
 
     fn sorted_items_as_reals(
@@ -296,16 +479,50 @@ impl CanonicalWriter {
 
     /// A set of texts: sorted by their UTF-8 bytes with repeats removed, then written as
     /// [`Self::texts`].
+    #[track_caller]
     pub fn text_set<S: AsRef<str>>(&mut self, values: &[S]) -> &mut Self {
-        self.sorted_set(values.iter().map(AsRef::as_ref).collect(), |writer, text| {
+        let texts: Vec<&str> = values.iter().map(AsRef::as_ref).collect();
+        #[cfg(any(test, feature = "test-support"))]
+        let texts = match crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Set,
+            "text_set",
+            values.len(),
+            core::panic::Location::caller(),
+        ) {
+            Some(operator) => {
+                crate::canonical_probe::apply(operator, crate::canonical_probe::Class::Set, texts)
+            }
+            None => crate::canonical_order::plain_set(texts),
+        };
+        #[cfg(not(any(test, feature = "test-support")))]
+        let texts = crate::canonical_order::plain_set(texts);
+        self.write_items(&texts, |writer, text| {
             writer.text(text);
         })
     }
 
     /// A multiset of texts: sorted by their UTF-8 bytes with repeats kept, then written as
     /// [`Self::texts`].
+    #[track_caller]
     pub fn text_multiset<S: AsRef<str>>(&mut self, values: &[S]) -> &mut Self {
-        self.sorted_multiset(values.iter().map(AsRef::as_ref).collect(), |writer, text| {
+        let texts: Vec<&str> = values.iter().map(AsRef::as_ref).collect();
+        #[cfg(any(test, feature = "test-support"))]
+        let texts = match crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Multiset,
+            "text_multiset",
+            values.len(),
+            core::panic::Location::caller(),
+        ) {
+            Some(operator) => crate::canonical_probe::apply(
+                operator,
+                crate::canonical_probe::Class::Multiset,
+                texts,
+            ),
+            None => crate::canonical_order::plain_multiset(texts),
+        };
+        #[cfg(not(any(test, feature = "test-support")))]
+        let texts = crate::canonical_order::plain_multiset(texts);
+        self.write_items(&texts, |writer, text| {
             writer.text(text);
         })
     }
@@ -317,44 +534,116 @@ impl CanonicalWriter {
     /// equal must write the same frame, and two that differ must write different frames.
     /// Order by a key that ignores written content, and the caller's input order can reach
     /// the bytes through ties; use [`Self::encoded_set`] when no such `T` is at hand.
+    #[track_caller]
     pub fn sorted_set<T: Ord>(
         &mut self,
         items: Vec<T>,
         write: impl FnMut(&mut Self, &T),
     ) -> &mut Self {
-        self.ordered_items(&crate::canonical_order::set(items), write)
+        #[cfg(any(test, feature = "test-support"))]
+        let items = match crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Set,
+            "sorted_set",
+            items.len(),
+            core::panic::Location::caller(),
+        ) {
+            Some(operator) => {
+                crate::canonical_probe::apply(operator, crate::canonical_probe::Class::Set, items)
+            }
+            None => crate::canonical_order::plain_set(items),
+        };
+        #[cfg(not(any(test, feature = "test-support")))]
+        let items = crate::canonical_order::plain_set(items);
+        self.write_items(&items, write)
     }
 
     /// A multiset ordered by content: as [`Self::sorted_set`] with equal items kept.
+    #[track_caller]
     pub fn sorted_multiset<T: Ord>(
         &mut self,
         items: Vec<T>,
         write: impl FnMut(&mut Self, &T),
     ) -> &mut Self {
-        self.ordered_items(&crate::canonical_order::multiset(items), write)
+        #[cfg(any(test, feature = "test-support"))]
+        let items = match crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Multiset,
+            "sorted_multiset",
+            items.len(),
+            core::panic::Location::caller(),
+        ) {
+            Some(operator) => crate::canonical_probe::apply(
+                operator,
+                crate::canonical_probe::Class::Multiset,
+                items,
+            ),
+            None => crate::canonical_order::plain_multiset(items),
+        };
+        #[cfg(not(any(test, feature = "test-support")))]
+        let items = crate::canonical_order::plain_multiset(items);
+        self.write_items(&items, write)
     }
 
     /// A set of structured items: each item framed by `write` on its own writer under a
     /// fixed item tag and digested, then the digests written as [`Self::digest_set`]. Order
     /// and repeats come only from the framed content, never from a caller's key.
+    #[track_caller]
     pub fn encoded_set<T>(
         &mut self,
         items: &[T],
         mut write: impl FnMut(&mut Self, &T),
     ) -> &mut Self {
-        let digests = items.iter().map(|item| Self::item_digest(item, &mut write)).collect();
-        self.digest_set(digests)
+        #[cfg(any(test, feature = "test-support"))]
+        let operator = crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Set,
+            "encoded_set",
+            items.len(),
+            core::panic::Location::caller(),
+        );
+        let digests: Vec<[u8; 32]> =
+            items.iter().map(|item| Self::item_digest(item, &mut write)).collect();
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(operator) = operator {
+            let digests = crate::canonical_probe::apply(
+                operator,
+                crate::canonical_probe::Class::Set,
+                digests,
+            );
+            framing::frame_digests(&mut self.hasher, &digests);
+            return self;
+        }
+        framing::frame_digest_set(&mut self.hasher, digests);
+        self
     }
 
     /// A multiset of structured items: as [`Self::encoded_set`] with repeats kept, written as
     /// [`Self::digest_multiset`].
+    #[track_caller]
     pub fn encoded_multiset<T>(
         &mut self,
         items: &[T],
         mut write: impl FnMut(&mut Self, &T),
     ) -> &mut Self {
-        let digests = items.iter().map(|item| Self::item_digest(item, &mut write)).collect();
-        self.digest_multiset(digests)
+        #[cfg(any(test, feature = "test-support"))]
+        let operator = crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Multiset,
+            "encoded_multiset",
+            items.len(),
+            core::panic::Location::caller(),
+        );
+        let digests: Vec<[u8; 32]> =
+            items.iter().map(|item| Self::item_digest(item, &mut write)).collect();
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(operator) = operator {
+            let digests = crate::canonical_probe::apply(
+                operator,
+                crate::canonical_probe::Class::Multiset,
+                digests,
+            );
+            framing::frame_digests(&mut self.hasher, &digests);
+            return self;
+        }
+        framing::frame_digest_multiset(&mut self.hasher, digests);
+        self
     }
 
     fn item_digest<T>(item: &T, write: &mut impl FnMut(&mut Self, &T)) -> [u8; 32] {
@@ -364,11 +653,32 @@ impl CanonicalWriter {
     }
 
     /// The count of `items`, then each in the order given, written by `write`.
+    #[track_caller]
     pub fn ordered_items<T>(
         &mut self,
         items: &[T],
         mut write: impl FnMut(&mut Self, &T),
     ) -> &mut Self {
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(operator) = crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Ordered,
+            "ordered_items",
+            items.len(),
+            core::panic::Location::caller(),
+        ) {
+            let positions = crate::canonical_probe::ordered_positions(operator, items.len());
+            framing::frame_count(&mut self.hasher, positions.len());
+            for at in positions {
+                write(self, &items[at]);
+            }
+            return self;
+        }
+        self.write_items(items, write)
+    }
+
+    /// The count of `items`, then each in the order given: the body every collection
+    /// primitive that frames items shares, without a declaration of its own.
+    fn write_items<T>(&mut self, items: &[T], mut write: impl FnMut(&mut Self, &T)) -> &mut Self {
         framing::frame_count(&mut self.hasher, items.len());
         for item in items {
             write(self, item);
@@ -377,7 +687,22 @@ impl CanonicalWriter {
     }
 
     /// A count-prefixed sequence of texts: the length as a word, then each as [`Self::text`].
+    #[track_caller]
     pub fn texts<S: AsRef<str>>(&mut self, values: &[S]) -> &mut Self {
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(operator) = crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Ordered,
+            "texts",
+            values.len(),
+            core::panic::Location::caller(),
+        ) {
+            let positions = crate::canonical_probe::ordered_positions(operator, values.len());
+            framing::frame_count(&mut self.hasher, positions.len());
+            for at in positions {
+                self.text(values[at].as_ref());
+            }
+            return self;
+        }
         framing::frame_count(&mut self.hasher, values.len());
         for value in values {
             self.text(value.as_ref());

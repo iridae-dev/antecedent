@@ -32,6 +32,9 @@ antecedent-core = { workspace = true }
 blake3 = { workspace = true }
 burn = { workspace = true }
 
+[dev-dependencies]
+antecedent-core = { workspace = true, features = ["test-support"] }
+
 [[test]]
 name = "suite_engineering_01"
 path = "tests/suite_engineering_01.rs"

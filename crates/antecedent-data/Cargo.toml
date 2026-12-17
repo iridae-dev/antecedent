@@ -56,6 +56,7 @@ blake3 = { workspace = true }
 libc = { workspace = true }
 
 [dev-dependencies]
+antecedent-core = { workspace = true, features = ["test-support"] }
 serde_json = { workspace = true }
 toml_edit = "0.25"
 
