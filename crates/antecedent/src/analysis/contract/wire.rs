@@ -561,7 +561,14 @@ pub(super) fn slot_from_graph_samples(
     let normalized = graphs.normalized();
     let (identified_mass, unidentified_mass, incomplete_mass) =
         normalized.as_ref().map_or((0.0, 0.0, 1.0), |samples| {
-            (samples.identified_mass(), samples.unidentified_mass(), 0.0)
+            // Normalized weights add up to one only within rounding, so a share is taken of
+            // their own total and capped: a probability mass never exceeds one.
+            let total = samples.total_weight();
+            (
+                (samples.identified_mass() / total).min(1.0),
+                (samples.unidentified_mass() / total).min(1.0),
+                0.0,
+            )
         });
     IdentificationSlot::new(
         status,
@@ -1410,5 +1417,38 @@ mod calibration_gate_tests {
         let closed = antecedent_io::calibration::calibration_slots(&[]);
         assert_eq!(closed.status, antecedent_io::CalibrationStatus::NotMeasured);
         assert_eq!(closed.record_id, None);
+    }
+}
+
+#[cfg(test)]
+mod graph_sample_slot_tests {
+    use super::slot_from_graph_samples;
+    use antecedent_core::IdentificationStatus;
+    use antecedent_prob::{GraphIdentFlag, WeightedGraphSamples};
+
+    /// Normalized weights can add up to one plus a rounding error; a mass is still a
+    /// probability and the slot stays valid.
+    #[test]
+    fn an_all_identified_ensemble_reports_a_unit_mass() {
+        let weights = vec![
+            0.4389616300445631,
+            0.5084264882499818,
+            0.7784426150001458,
+            0.5209384176131452,
+            0.39325509496422606,
+        ];
+        let keys = (0..weights.len() as u64).collect::<Vec<_>>();
+        let flags = vec![GraphIdentFlag::Identified; weights.len()];
+        let graphs = WeightedGraphSamples::new(weights, flags, keys).unwrap();
+        let slot = slot_from_graph_samples(IdentificationStatus::GraphDependent, &graphs, false);
+        assert!(slot.identified_mass <= 1.0 && slot.identified_mass > 1.0 - 1e-12);
+        assert_eq!(slot.unidentified_mass, 0.0);
+        antecedent_io::validate_mixture_masses(
+            slot.identified_mass,
+            slot.unidentified_mass,
+            slot.unevaluable_mass,
+            slot.incomplete_search_mass,
+        )
+        .unwrap();
     }
 }
