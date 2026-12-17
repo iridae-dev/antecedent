@@ -15221,3 +15221,16 @@ name = "required features"
 class = "ordered"
 canonical = "The wire format frames the vector in order. Only the empty vector is admitted. Every nonempty sequence refuses before identity acceptance."
 concern = ""
+
+[[sites]]
+id = "analysis.trial_ipw.calibration_construction"
+file = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
+item = "fn:calibration_construction#0"
+feeds = "prospective trial IPW calibration basis"
+released = false
+note = "Effect and predictive questions share the construction. Released v1 replay preserves supplied order. Current v2 needs independently matching measurement evidence."
+[[sites.collections]]
+name = "selection targets"
+class = "set"
+canonical = "The diagram enforces uniqueness. Current questions and prospective calibration sort variable identifiers before encoding, retaining graph and query roles."
+concern = ""

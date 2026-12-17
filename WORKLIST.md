@@ -3834,6 +3834,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Use the study candidate distinctness rule for repeated measurement or intervention handles and repeated likelihood rows. Model distinction also refuses missing draws and fewer than two requested models. Test row and objective reordering against the pairwise score and compare 36 declared question variants across contract and repair rankings. Development checkpoint pending.
 - Progress: Added pooled validation count variants and empty margin refusal, an arm reassignment preserving probability mass, and eight panel mapping and weighted-period variants compared at lowering. Panel lowering does not establish admission of changed moments for numerical update. Pending targeted development run.
 - Progress: Hand-inferred mass gains distinguish joint graph reordering from weight reassignment. Log-risk transformation checks three independent delta variances, missing covariance and an indefinite matrix. Pending development run.
+- Progress: Shared the selection encoder across effect and predictive calibration. Current v2 construction needs fresh matching evidence. Historical v1 replay retains supplied order. Added compiled permutations and historical-key comparisons for the next development checkpoint. Static review reconciliation passes (659 identity, 192 standing).
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

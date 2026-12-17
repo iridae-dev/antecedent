@@ -9,6 +9,7 @@
 //! distributions, and positivity. The checked mean-query certificate alone
 //! does not certify these distributional premises. Neither predictive coverage
 //! nor action-choice reliability is earned.
+use super::trial_ipw_transport_decision::{Question, calibration_construction, selection_words};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -124,6 +125,7 @@ pub struct CompiledTrialIpwPredictiveDecision {
     identification: TransportIdentification,
     graph: AdmgWire,
     query: TransportQueryWire,
+    question_version: Question,
     lowered: Arc<LoweredProgram>,
 }
 
@@ -192,26 +194,6 @@ pub fn compile_trial_ipw_predictive_decision(
     request: TrialIpwPredictiveDecisionRequest,
 ) -> Result<CompiledTrialIpwPredictiveDecision, Error> {
     compile_trial_ipw_predictive_decision_as(request, Question::Current)
-}
-
-/// Which question digest a program binds: the current one, or the released one (selection
-/// targets in declared order) a retained artifact was compiled under.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Question {
-    Current,
-    V1,
-}
-
-/// The selection targets as the question writes them. They are a set: identification reads
-/// them by membership and the diagram refuses a repeated target, so the current question
-/// writes them sorted; the released one kept the declared order.
-fn selection_words(diagram: &SelectionDiagram, version: Question) -> Vec<u64> {
-    let mut words: Vec<u64> =
-        diagram.selection_targets().iter().map(|v| u64::from(v.raw())).collect();
-    if version == Question::Current {
-        words.sort_unstable();
-    }
-    words
 }
 
 #[allow(
@@ -439,7 +421,14 @@ fn compile_trial_ipw_predictive_decision_as(
         }
         .finish(),
     );
-    Ok(CompiledTrialIpwPredictiveDecision { request, identification, graph, query, lowered })
+    Ok(CompiledTrialIpwPredictiveDecision {
+        request,
+        identification,
+        graph,
+        query,
+        question_version: version,
+        lowered,
+    })
 }
 
 fn predictive_chain(
@@ -648,23 +637,12 @@ impl CompiledTrialIpwPredictiveDecision {
         let rank = |numerator: usize| (ordered.len() * numerator).div_ceil(1000).saturating_sub(1);
         let interval = (ordered[rank(25)], ordered[rank(975)]);
         let rows = &self.request.rows;
-        // The construction is the graph, selection diagram and query; the rows,
-        // their known probabilities and their count belong to the record's scope.
-        let mut construction =
-            CanonicalWriter::new("antecedent.trial_ipw_transport.calibration_construction.v1");
-        construction
-            .bytes(&antecedent_io::to_cbor(&self.graph)?)
-            .words(
-                &self
-                    .request
-                    .diagram
-                    .selection_targets()
-                    .iter()
-                    .map(|v| u64::from(v.raw()))
-                    .collect::<Vec<_>>(),
-            )
-            .bytes(&antecedent_io::to_cbor(&self.query)?);
-        let construction = SemanticDigest::from_bytes(construction.finish()).to_hex();
+        let construction = calibration_construction(
+            &self.graph,
+            &self.request.diagram,
+            &self.query,
+            self.question_version,
+        )?;
         let functional = format!(
             "target_treated_outcome:conditional_independent_potential_outcomes:normalized_ipw:construction={construction}:draws={}:known_probabilities:fixed_target_frame",
             rows.draws,
@@ -1100,5 +1078,52 @@ mod tests {
             consume_trial_ipw_predictive_decision(&bytes, result.lowered_program_identity, &ctx)
                 .expect("an artifact retained under the released question still verifies");
         assert_eq!(replay.predictive_draws, result.predictive_draws);
+    }
+    #[test]
+    fn predictive_calibration_basis_uses_selection_membership() {
+        let diagram = |targets: [u32; 2]| {
+            let mut graph = antecedent_graph::Admg::with_variables(4);
+            let treatment = graph.dense_of_static(VariableId::from_raw(0)).unwrap();
+            let outcome = graph.dense_of_static(VariableId::from_raw(2)).unwrap();
+            graph.insert_directed(treatment, outcome).unwrap();
+            SelectionDiagram::try_new(graph, targets.map(VariableId::from_raw)).unwrap()
+        };
+        let mut first = predictive_request();
+        first.diagram = diagram([1, 3]);
+        let mut reversed = first.clone();
+        reversed.diagram = diagram([3, 1]);
+        let first = compile_trial_ipw_predictive_decision(first).unwrap();
+        let reversed = compile_trial_ipw_predictive_decision(reversed).unwrap();
+        assert_eq!(
+            first.lowered().identity(),
+            reversed.lowered().identity(),
+            "calibration_selection_program_identity"
+        );
+        let ctx = ExecutionContext::for_tests(31);
+        let a = first.calibration_candidate(&ctx).unwrap();
+        let b = reversed.calibration_candidate(&ctx).unwrap();
+        assert_eq!(a.interval_basis, b.interval_basis, "calibration_selection_basis");
+        assert_eq!(
+            a.action_choice_basis, b.action_choice_basis,
+            "calibration_selection_action_basis"
+        );
+        assert_eq!(a.result.calibration, "not_measured", "calibration_selection_no_forged_record");
+        let released =
+            compile_trial_ipw_predictive_decision_as(reversed.request.clone(), Question::V1)
+                .unwrap();
+        let old = released.calibration_candidate(&ctx).unwrap();
+        let mut historical =
+            CanonicalWriter::new("antecedent.trial_ipw_transport.calibration_construction.v1");
+        historical
+            .bytes(&antecedent_io::to_cbor(&released.graph).unwrap())
+            .words(&[3, 1])
+            .bytes(&antecedent_io::to_cbor(&released.query).unwrap());
+        let historical = SemanticDigest::from_bytes(historical.finish()).to_hex();
+        assert!(old.interval_basis.functional.contains(&historical), "calibration_released_key");
+        assert_ne!(old.interval_basis, a.interval_basis, "calibration_versioned_basis");
+        assert_ne!(
+            old.action_choice_basis, a.action_choice_basis,
+            "calibration_versioned_action_basis"
+        );
     }
 }
