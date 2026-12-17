@@ -97,33 +97,40 @@ fn chain(reports: &[TransformationReport]) -> TransformationReport {
 proptest! {
     #![proptest_config(config())]
 
-    /// Every unresolved obligation of every step is in the composed chain.
+    /// All generated records have the same scope and description. No conflict or
+    /// evidence-bearing discharge can add or remove a distinct record in this domain.
     #[test]
     fn chain_keeps_unresolved_obligations(reports in prop::collection::vec(report(), 1..5)) {
         let composed = chain(&reports);
-        for report in &reports {
-            for obligation in report.obligations.iter().filter(|o| o.is_unresolved()) {
-                prop_assert!(
-                    composed.obligations.contains(obligation),
-                    "unresolved {} ({:?}, {:?}) dropped",
-                    obligation.id, obligation.kind, obligation.status
-                );
+        let mut expected = Vec::new();
+        for record in reports.iter().flat_map(|report| report.obligations.iter()) {
+            if !expected.contains(&record) {
+                expected.push(record);
             }
+        }
+        let missing: Vec<_> = expected.iter().filter(|record| !composed.obligations.contains(record)).collect();
+        prop_assert_eq!(missing.len(), 0, "missing obligation records: {:?}", missing);
+        // A single report is returned as supplied. Composition deduplicates exact repeats.
+        if reports.len() > 1 {
+            prop_assert_eq!(composed.obligations.len(), expected.len());
         }
     }
 
-    /// Every effect a step recorded on a layer is recorded by the chain, so a later
-    /// `Preserves` never erases an earlier `Invalidates` or `Refused`.
+    /// The generated reports carry no handle refusals or conflicting scopes.
+    /// Each layer must contain exactly the union of the effects of the steps.
     #[test]
     fn chain_keeps_layer_effects(reports in prop::collection::vec(report(), 1..5)) {
         let composed = chain(&reports);
-        for report in &reports {
-            for layer in report.layer_effects.iter() {
-                let kept = composed.layer(layer.layer).expect("layer kept");
-                for effect in layer.effects.iter() {
-                    prop_assert!(kept.effects.contains(effect), "{:?} lost on {:?}", effect, layer.layer);
-                }
-            }
+        for layer in LAYERS {
+            let mut expected: Vec<_> = reports.iter()
+                .flat_map(|report| report.layer_effects.iter())
+                .filter(|entry| entry.layer == layer)
+                .flat_map(|entry| entry.effects.iter().copied())
+                .collect();
+            expected.sort_unstable();
+            expected.dedup();
+            let observed = composed.layer(layer).map(|entry| entry.effects.as_ref());
+            prop_assert_eq!(observed, (!expected.is_empty()).then_some(expected.as_slice()), "layer {:?}", layer);
         }
     }
 

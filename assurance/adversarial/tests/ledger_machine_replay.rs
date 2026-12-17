@@ -650,8 +650,9 @@ fn the_production_ledger_follows_every_enumerated_sequence() {
             let mut replay = held.as_ref().expect("a replay is held").1.clone();
             let refusal = replay.apply(scope.step_of(index));
             let actual = replay.outcome(refusal);
-            assert!(
-                actual == scope.records[index].outcome,
+            assert_eq!(
+                actual,
+                scope.records[index].outcome,
                 "scope {}: the ledger departs from the specification on record {index}, a sequence of {} operation(s)\n{}",
                 scope.name,
                 chain(scope, index).len(),
