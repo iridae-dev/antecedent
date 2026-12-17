@@ -215,6 +215,12 @@ fn power_prior_selection_refuses_invalid_options_and_sources_and_returns_its_sta
             AlphaSelectionOptions { level: f64::NAN, ..empirical_bayes() },
             "credible level must be finite and in (0, 1)",
         ),
+        // NaN is a distinct invalid bound. Check it first so disabling the guard does not
+        // reach clamp with an inverted interval before this finite-domain comparison.
+        (
+            AlphaSelectionOptions { discrepancy_bound: Some(f64::NAN), ..empirical_bayes() },
+            "discrepancy bound must be finite and >= 0",
+        ),
         (
             AlphaSelectionOptions { discrepancy_bound: Some(-0.1), ..empirical_bayes() },
             "discrepancy bound must be finite and >= 0",
@@ -1459,6 +1465,15 @@ fn cross_fitted_aipw_nuisances_refuse_misaligned_or_unsupported_inputs() {
                 _ => None,
             })
         };
+    // An extra valid treatment is still misaligned, but cannot make row-indexed fitting
+    // access past its treatment slice if the length check is omitted.
+    let mut extra_treatment = t.clone();
+    extra_treatment.push(0.0);
+    assert_eq!(
+        learner_error(run(&regressor, &classifier, &y, &extra_treatment, 2, folds.clone(), None)),
+        Some(LearnError::Shape { message: "misaligned AIPW cross-fit inputs" }),
+        "an extra treatment"
+    );
     assert_eq!(
         learner_error(run(&regressor, &classifier, &y, &t[..n - 1], 2, folds.clone(), None)),
         Some(LearnError::Shape { message: "misaligned AIPW cross-fit inputs" }),
