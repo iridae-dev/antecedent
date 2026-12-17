@@ -261,28 +261,42 @@ proptest! {
     ) {
         // A missing partition (including the all-zero counterexample) never
         // establishes identification. Keep valid partitions as positive controls.
-        for (identified, unidentified, unevaluable, incomplete, expected) in [
-            (0.0, 0.0, 0.0, 0.0, DomainStatus::Unknown),
-            (0.75, 0.25, 0.0, 0.0, DomainStatus::Unknown),
-            (0.75, 0.0, 0.25, 0.0, DomainStatus::Unknown),
-            (0.75, 0.0, 0.0, 0.25, DomainStatus::Unknown),
-            (1.0, 0.0, 0.0, 0.0, DomainStatus::Identified),
-        ] {
-            let slot = IdentificationSlotWire {
-                status: "nonparametrically_identified".to_owned(),
-                identified_mass: identified,
-                unidentified_mass: unidentified,
-                unevaluable_mass: unevaluable,
-                incomplete_search_mass: incomplete,
-                full_mass_scope: true,
-                search_capped: incomplete > 0.0,
-                weight_basis: None,
-            };
-            let section = SlotSectionWire { value: Some(slot), unavailable: None };
-            prop_assert_eq!(
-                claim_domain_statuses_of_section(support.as_ref(), &section).identification,
-                expected
-            );
+        let identifies = |status: &str| matches!(
+            status,
+            "nonparametrically_identified" | "identified_under_parametric_restrictions"
+        );
+        for status in STATUSES {
+            for (identified, unidentified, unevaluable, incomplete, complete) in [
+                (0.0, 0.0, 0.0, 0.0, false),
+                (0.75, 0.25, 0.0, 0.0, false),
+                (0.75, 0.0, 0.25, 0.0, false),
+                (0.75, 0.0, 0.0, 0.25, false),
+                (1.0, 0.0, 0.0, 0.0, true),
+            ] {
+                let slot = IdentificationSlotWire {
+                    status: status.to_owned(),
+                    identified_mass: identified,
+                    unidentified_mass: unidentified,
+                    unevaluable_mass: unevaluable,
+                    incomplete_search_mass: incomplete,
+                    full_mass_scope: true,
+                    search_capped: incomplete > 0.0,
+                    weight_basis: None,
+                };
+                let section = SlotSectionWire { value: Some(slot), unavailable: None };
+                let observed = claim_domain_statuses_of_section(support.as_ref(), &section);
+                let established = complete && identifies(status);
+                prop_assert_eq!(
+                    observed.identification,
+                    if established { DomainStatus::Identified } else { DomainStatus::Unknown },
+                    "complete_identification_status_domain: {} {:?}", status, identified
+                );
+                prop_assert_eq!(
+                    observed.evaluated,
+                    if established { DomainStatus::Evaluated } else { DomainStatus::Unknown },
+                    "complete_evaluation_status_domain: {} {:?}", status, identified
+                );
+            }
         }
         let domains = claim_domain_statuses_of_section(support.as_ref(), &identification);
         let not_claimed = identification.value.is_none()
@@ -290,10 +304,7 @@ proptest! {
         let established = identification.value.as_ref().is_some_and(|slot| {
             // The generator uses exact quarters. With zero outside mass,
             // only 1.0 can be within tolerance of a complete partition.
-            matches!(
-                slot.status.as_str(),
-                "nonparametrically_identified" | "identified_under_parametric_restrictions"
-            ) && slot.identified_mass == 1.0
+            identifies(&slot.status) && slot.identified_mass == 1.0
                 && slot.unidentified_mass == 0.0
                 && slot.unevaluable_mass == 0.0
                 && slot.incomplete_search_mass == 0.0
