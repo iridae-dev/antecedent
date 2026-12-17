@@ -25,6 +25,147 @@ fn ids(items: &[VariableId]) -> Arc<[VariableId]> {
     Arc::from(items)
 }
 
+/// Framing only. Shortened vectors need not describe an admissible query.
+#[test]
+fn aligned_query_sequences_keep_their_declared_positions() {
+    let rows = [Arc::<str>::from("a"), Arc::<str>::from("b")];
+    ordered_law(&rows, |items| {
+        let mut query = continuous_dose();
+        query.baseline_groups = Arc::from(items);
+        Some(digest(&query))
+    });
+    ordered_law(&rows, |items| {
+        let mut query = panel_did();
+        query.subjects = Arc::from(items);
+        Some(digest(&query))
+    });
+    ordered_law(&rows, |items| {
+        let mut query = synthetic_control();
+        query.units = Arc::from(items);
+        Some(digest(&query))
+    });
+    ordered_law(&rows, |items| {
+        let mut query = longitudinal();
+        query.subject_ids = Arc::from(items);
+        Some(digest(&query))
+    });
+    ordered_law(&rows, |items| {
+        let mut query = policy_value();
+        query.evaluation_subject_ids = Arc::from(items);
+        Some(digest(&query))
+    });
+    ordered_law(&rows, |items| {
+        let mut query = multi_action();
+        query.action_labels = Arc::from(items);
+        Some(digest(&query))
+    });
+    ordered_law(&[0.125, 0.375, 0.75], |items| {
+        let mut query = continuous_dose();
+        query.target_doses = Arc::from(items);
+        Some(digest(&query))
+    });
+    ordered_law(&[0.2, 0.3, 0.4], |items| {
+        Some(digest(&AssignmentDesign::Bernoulli { probabilities: Arc::from(items) }))
+    });
+    let units = [Arc::<str>::from("a"), Arc::<str>::from("b"), Arc::<str>::from("c")];
+    ordered_law(&units, |items| {
+        let mut query = temporal_design();
+        query.units = Arc::from(items);
+        Some(digest(&query))
+    });
+}
+
+#[test]
+fn admitted_longitudinal_cells_keep_subject_period_associations() {
+    let cases: Vec<_> = (0u8..8).collect();
+    injective(
+        &cases,
+        |mask| *mask,
+        |mask| {
+            let mut query = longitudinal();
+            query.periods = 2;
+            query.treatment_history = Arc::from([true, false, false, true]);
+            query.regime_actions = Arc::from([true, true, true, true]);
+            let mut treatment = [0.2, 0.3, 0.4, 0.6];
+            let mut censor = [0.7, 0.8, 0.9, 1.0];
+            let mut subjects = [Arc::<str>::from("a"), Arc::<str>::from("b")];
+            if mask & 1 != 0 {
+                treatment.swap(0, 3);
+            }
+            if mask & 2 != 0 {
+                censor.swap(0, 3);
+            }
+            if mask & 4 != 0 {
+                subjects.swap(0, 1);
+            }
+            query.treatment_probabilities = Arc::from(treatment);
+            query.censoring_probabilities = Arc::from(censor);
+            query.subject_ids = Arc::from(subjects);
+            query.validate().expect("admitted longitudinal fixture");
+            Some(digest(&query))
+        },
+    );
+}
+
+#[test]
+fn admitted_multi_action_probabilities_and_costs_keep_their_axes() {
+    let cases: Vec<_> = (0u8..8).collect();
+    injective(
+        &cases,
+        |mask| *mask,
+        |mask| {
+            let mut query = multi_action();
+            let mut propensity = [0.2, 0.8, 0.7, 0.3];
+            let mut costs = [1.0, 2.0];
+            let mut labels = [Arc::<str>::from("a"), Arc::<str>::from("b")];
+            if mask & 1 != 0 {
+                propensity.swap(0, 1);
+            }
+            if mask & 2 != 0 {
+                costs.swap(0, 1);
+            }
+            if mask & 4 != 0 {
+                labels.swap(0, 1);
+            }
+            query.propensities = Arc::from(propensity);
+            query.costs = Arc::from(costs);
+            query.action_labels = Arc::from(labels);
+            query.validate().expect("admitted multi-action fixture");
+            Some(digest(&query))
+        },
+    );
+}
+
+#[test]
+fn admitted_binary_policy_costs_and_probabilities_keep_row_associations() {
+    let cases: Vec<_> = (0u8..8).collect();
+    injective(
+        &cases,
+        |mask| *mask,
+        |mask| {
+            let mut query = policy_value();
+            query.disjoint_training_subjects = false;
+            let mut propensity = [0.2, 0.7];
+            let mut costs = [1.0, 2.0];
+            let mut subjects = [Arc::<str>::from("a"), Arc::<str>::from("b")];
+            if mask & 1 != 0 {
+                propensity.swap(0, 1);
+            }
+            if mask & 2 != 0 {
+                costs.swap(0, 1);
+            }
+            if mask & 4 != 0 {
+                subjects.swap(0, 1);
+            }
+            query.propensity = Arc::from(propensity);
+            query.costs = Arc::from(costs);
+            query.evaluation_subject_ids = Arc::from(subjects);
+            query.validate().expect("admitted binary policy fixture");
+            Some(digest(&query))
+        },
+    );
+}
+
 #[test]
 fn site_average_effect_modifiers() {
     multiset_law(&trio(), |items| Some(digest(&average().with_effect_modifiers(items.to_vec()))));

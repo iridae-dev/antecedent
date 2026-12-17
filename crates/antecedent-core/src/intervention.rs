@@ -1199,6 +1199,49 @@ mod tests {
     use super::*;
 
     #[test]
+    fn categorical_policy_identity_keeps_category_probability_order() {
+        crate::identity_site_laws::ordered_law(&[0.125, 0.25, 0.625], |values| {
+            let policy = StochasticPolicy::categorical(values.to_vec());
+            Some(crate::identity_site_laws::digest(&policy))
+        });
+    }
+
+    #[test]
+    fn categorical_declaration_preserves_raw_weights_and_refuses_invalid_entries() {
+        use StochasticPolicyFault::{CategoricalEmpty, CategoricalEntries, CategoricalTotal};
+        let mut cases = Vec::new();
+        // These are declared weights. Normalization belongs to the consumer.
+        for weights in [
+            [0.0_f64, 1.0],
+            [-0.0, 1.0],
+            [1.0, 1.0],
+            [2.0, 2.0],
+            [f64::MAX, f64::MAX],
+            [f64::from_bits(1), f64::from_bits(1)],
+        ] {
+            cases.push((weights.to_vec(), Ok(weights.map(f64::to_bits))));
+        }
+        cases.push(cases[0].clone());
+        for (values, fault) in [
+            (vec![], CategoricalEmpty),
+            (vec![0.0, -0.0], CategoricalTotal),
+            (vec![1.0, -0.1], CategoricalEntries),
+            (vec![1.0, f64::NAN], CategoricalEntries),
+            (vec![f64::INFINITY, 1.0], CategoricalEntries),
+        ] {
+            cases.push((values, Err(fault)));
+        }
+        crate::identity_collection_laws::compare_admission_cases(&cases, |values| {
+            let policy = StochasticPolicy::categorical(values.clone());
+            match policy.validate() {
+                Ok(()) => Ok(crate::identity_site_laws::digest(&policy)),
+                Err(InterventionError::InvalidStochasticPolicy(fault)) => Err(fault),
+                Err(other) => panic!("unexpected categorical refusal: {other:?}"),
+            }
+        });
+    }
+
+    #[test]
     fn hard_set_primary_variable() {
         let v = VariableId::from_raw(3);
         let i = Intervention::set(v, Value::f64(1.0));

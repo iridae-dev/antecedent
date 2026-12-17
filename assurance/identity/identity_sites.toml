@@ -14069,3 +14069,120 @@ name = "prior means and variances"
 class = "ordered"
 canonical = "Parallel entries describe the normal prior on coefficient j. Position is a model coordinate and equal pairs can occupy separate positions."
 concern = ""
+
+[[sites]]
+id = "core.intervention.StochasticPolicy.encode"
+file = "crates/antecedent-core/src/intervention.rs"
+item = "impl:CanonicalEncode for StochasticPolicy#0/fn:encode#0"
+feeds = "Stochastic intervention declaration"
+released = true
+note = "Proportional inputs may induce the same distribution. Identity preserves declared bits, including signed zero. Empty, nonfinite, negative and all-zero declarations are refused."
+[[sites.collections]]
+name = "categorical weights"
+class = "ordered"
+canonical = "The category index names the outcome. The raw floating-point weight at that position is retained before normalization."
+concern = ""
+
+[[sites]]
+id = "core.continuous_dose.ContinuousDoseResponseQuery.encode"
+file = "crates/antecedent-core/src/query/continuous_dose.rs"
+item = "impl:CanonicalEncode for ContinuousDoseResponseQuery#0/fn:encode#0"
+feeds = "ContinuousDoseResponseQuery declaration identity"
+released = true
+note = "The ordered writer comparison checks the declared representation. Admission and estimator equivalence require separate checks."
+[[sites.collections]]
+name = "baseline groups and target dose grid"
+class = "ordered"
+canonical = "Group labels align with observation rows. Dose order defines the result grid and retains exact floating-point bits."
+concern = ""
+
+[[sites]]
+id = "core.did.PanelDidQuery.encode"
+file = "crates/antecedent-core/src/query/did.rs"
+item = "impl:CanonicalEncode for PanelDidQuery#0/fn:encode#0"
+feeds = "PanelDidQuery declaration identity"
+released = true
+note = "The ordered writer comparison checks the declared representation. Admission and estimator equivalence require separate checks."
+[[sites.collections]]
+name = "subject and cluster labels, periods, treatment and post indicators"
+class = "ordered"
+canonical = "Each row carries a subject, time, cluster and design flags. Reordering a column alone changes the panel association."
+concern = ""
+
+[[sites]]
+id = "core.interference.AssignmentDesign.encode"
+file = "crates/antecedent-core/src/query/interference.rs"
+item = "impl:CanonicalEncode for AssignmentDesign#0/fn:encode#0"
+feeds = "AssignmentDesign declaration identity"
+released = true
+note = "The ordered writer comparison checks the declared representation. Admission and estimator equivalence require separate checks."
+[[sites.collections]]
+name = "Bernoulli assignment probabilities"
+class = "ordered"
+canonical = "Unit position selects the assignment probability. No sorting or deduplication is admissible."
+concern = ""
+
+[[sites]]
+id = "core.longitudinal_regime.LongitudinalRegimeQuery.encode"
+file = "crates/antecedent-core/src/query/longitudinal_regime.rs"
+item = "impl:CanonicalEncode for LongitudinalRegimeQuery#0/fn:encode#0"
+feeds = "LongitudinalRegimeQuery declaration identity"
+released = true
+note = "The admitted two-row comparison varies three axes independently. Shortened vectors exercise framing only."
+[[sites.collections]]
+name = "subject identifiers, histories and treatment and censoring probabilities"
+class = "ordered"
+canonical = "Subject and period index the history cells. Keep treatment and censoring channels distinct."
+concern = ""
+
+[[sites]]
+id = "core.policy_value.MultiActionPolicyInputs.encode"
+file = "crates/antecedent-core/src/query/policy_value.rs"
+item = "impl:CanonicalEncode for MultiActionPolicyInputs#0/fn:encode#0"
+feeds = "MultiActionPolicyInputs declaration identity"
+released = true
+note = "The admitted two-row comparison varies three axes independently. Shortened vectors exercise framing only."
+[[sites.collections]]
+name = "action labels, action costs and propensity table"
+class = "ordered"
+canonical = "Action position indexes labels and costs and selects the corresponding column of each probability row."
+concern = ""
+
+[[sites]]
+id = "core.policy_value.PolicyValueQuery.encode"
+file = "crates/antecedent-core/src/query/policy_value.rs"
+item = "impl:CanonicalEncode for PolicyValueQuery#0/fn:encode#0"
+feeds = "PolicyValueQuery declaration identity"
+released = true
+note = "The admitted two-row comparison varies three axes independently. Shortened vectors exercise framing only."
+[[sites.collections]]
+name = "evaluation subjects, assignments, costs and propensities"
+class = "ordered"
+canonical = "Row index binds actions and evaluation subjects. Preserve the declared scalar versus row representation of costs and probabilities."
+concern = ""
+
+[[sites]]
+id = "core.synthetic_control.SyntheticControlQuery.encode"
+file = "crates/antecedent-core/src/query/synthetic_control.rs"
+item = "impl:CanonicalEncode for SyntheticControlQuery#0/fn:encode#0"
+feeds = "SyntheticControlQuery declaration identity"
+released = true
+note = "The ordered writer comparison checks the declared representation. Admission and estimator equivalence require separate checks."
+[[sites.collections]]
+name = "unit labels and periods"
+class = "ordered"
+canonical = "Unit and time arrays address the corresponding panel observations."
+concern = ""
+
+[[sites]]
+id = "core.temporal_design.TemporalDesignQuery.encode"
+file = "crates/antecedent-core/src/query/temporal_design.rs"
+item = "impl:CanonicalEncode for TemporalDesignQuery#0/fn:encode#0"
+feeds = "TemporalDesignQuery declaration identity"
+released = true
+note = "The ordered writer comparison checks the declared representation. Admission and estimator equivalence require separate checks."
+[[sites.collections]]
+name = "unit labels and period coordinates"
+class = "ordered"
+canonical = "Each row has a unit-period coordinate. Retain the declared row sequence."
+concern = ""

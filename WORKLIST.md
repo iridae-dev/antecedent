@@ -3792,6 +3792,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: The broader Clippy survey caught a nested caller missed in the private lookup signature change. Updated the transport assignment path to pass the same variable by value. Lookup and arithmetic are unchanged.
 - Progress: Attach the orphaned supplied-calculation module to prepared_analysis under development. Four parity and refusal tests and an ignored local benchmark were previously outside every Cargo test target. Source preflight now resolves 2,184 top-level test files to 750 targets. Compilation and execution still required.
 - Progress: Hierarchical tau supports and GLM coefficient priors now use the shared admission comparator against independent ordered keys. Compare independent and joint swaps, equal inputs and repeated pairs, plus typed refusals for invalid dimensions and numerical inputs. Reviewed annotations only. Execution and profile refresh pending.
+- Progress: Added nine scientific annotations and shared ordered comparisons. Three admitted eight-case matrices independently change longitudinal cells, multi-action axes and binary-policy rows. Categorical admission distinguishes signed zeros and raw weights at both numerical extremes while refusing invalid inputs. Shortened vectors only check framing. Execution pending.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
