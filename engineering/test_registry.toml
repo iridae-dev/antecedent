@@ -29228,6 +29228,13 @@ path = "scripts/test_operation_records.py"
 gates = ["inventory"]
 
 [[test]]
+id = "scripts-test-build-bench"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_build_bench.py"
+gates = ["inventory"]
+
+[[test]]
 id = "scripts-test-adversarial"
 crate = "scripts"
 cargo_target = "script"
