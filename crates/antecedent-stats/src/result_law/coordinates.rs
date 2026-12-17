@@ -314,12 +314,13 @@ impl CanonicalEncode for Coordinates {
     /// Tags are append-only: `1` shared by every column, `2` one per column.
     fn encode(&self, writer: &mut CanonicalWriter) {
         if self.shared {
+            // One coordinate stands for every column, so no count is written.
             writer.word(1);
+            if let Some(column) = self.columns.first() {
+                column.encode(writer);
+            }
         } else {
-            writer.word(2).word(u64::try_from(self.columns.len()).unwrap_or(u64::MAX));
-        }
-        for column in &self.columns {
-            column.encode(writer);
+            writer.word(2).ordered_items(&self.columns, |w, column| column.encode(w));
         }
     }
 }

@@ -746,31 +746,25 @@ impl ObservationDesign {
             .word(self.n_base as u64)
             .word(self.n_aug as u64)
             .word(self.horizon as u64)
-            .word(self.n_lag_states as u64)
-            .word(self.rows.len() as u64);
-        for row in &self.rows {
-            writer.text(&row.name).word(row.source as u64).word(row.period as u64);
-            writer.word(row.z.len() as u64);
-            for &(index, weight) in &row.z {
-                writer.word(index as u64).reals(&[weight]);
-            }
-            writer.reals(&[row.offset, row.variance]);
-        }
-        writer.word(self.transition_extra.len() as u64);
-        for &(row, column, weight) in &self.transition_extra {
-            writer.word(row as u64).word(column as u64).reals(&[weight]);
-        }
-        writer.word(self.accumulators.len() as u64);
-        for accumulator in &self.accumulators {
-            writer.word(accumulator.state as u64).reals(&accumulator.keep);
-            writer.word(accumulator.drive.len() as u64);
-            for period in &accumulator.drive {
-                writer.word(period.len() as u64);
-                for &(index, weight) in period {
-                    writer.word(index as u64).reals(&[weight]);
-                }
-            }
-        }
+            .word(self.n_lag_states as u64);
+        writer.ordered_items(&self.rows, |w, row| {
+            w.text(&row.name).word(row.source as u64).word(row.period as u64);
+            w.ordered_items(&row.z, |w, &(index, weight)| {
+                w.word(index as u64).reals(&[weight]);
+            });
+            w.reals(&[row.offset, row.variance]);
+        });
+        writer.ordered_items(&self.transition_extra, |w, &(row, column, weight)| {
+            w.word(row as u64).word(column as u64).reals(&[weight]);
+        });
+        writer.ordered_items(&self.accumulators, |w, accumulator| {
+            w.word(accumulator.state as u64).reals(&accumulator.keep);
+            w.ordered_items(&accumulator.drive, |w, period| {
+                w.ordered_items(period, |w, &(index, weight)| {
+                    w.word(index as u64).reals(&[weight]);
+                });
+            });
+        });
         SemanticDigest::from_bytes(writer.finish())
     }
 }
@@ -882,13 +876,12 @@ impl Observations {
     #[must_use]
     pub fn identity(&self) -> SemanticDigest {
         let mut writer = CanonicalWriter::new(TAG_DATA);
-        writer.word(self.values.len() as u64);
-        for value in &self.values {
+        writer.ordered_items(&self.values, |w, value| {
             match value {
-                Some(v) => writer.presence(true).reals(&[*v]),
-                None => writer.presence(false),
+                Some(v) => w.presence(true).reals(&[*v]),
+                None => w.presence(false),
             };
-        }
+        });
         SemanticDigest::from_bytes(writer.finish())
     }
 
