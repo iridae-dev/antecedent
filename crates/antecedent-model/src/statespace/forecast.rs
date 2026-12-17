@@ -211,6 +211,7 @@ impl PredictiveLaw {
         seed: u64,
         ctx: &ExecutionContext,
     ) -> Result<DrawsLaw, ModelError> {
+        const LANES: usize = 8;
         let m = self.dim();
         let cells = (n_draws as u128).saturating_mul(m as u128);
         let work = cells.saturating_mul(m as u128).saturating_add(cells);
@@ -220,7 +221,6 @@ impl PredictiveLaw {
         let mean = self.mean();
         // Each lane owns its original stream. Vectorize across independent
         // draws, never across the ordered terms of a single triangular dot.
-        const LANES: usize = 8;
         let mixed = mix64(seed);
         let stream =
             |draw: usize| CausalRng::from_seed(mix64(mixed ^ (draw as u64).wrapping_add(1)));
@@ -378,7 +378,7 @@ fn fill_draw_blocks(
             let result = ctx.map_indexed_with_scratch_if_free(
                 chunks.len(),
                 || (),
-                |i, _, _| {
+                |i, _, ()| {
                     let mut out =
                         chunks[i].lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                     fill(i * stride, &mut out);

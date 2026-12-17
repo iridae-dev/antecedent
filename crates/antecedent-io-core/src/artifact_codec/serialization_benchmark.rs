@@ -19,7 +19,7 @@ fn measure<T>(name: &str, mut run: impl FnMut() -> T, bytes: impl FnOnce(T) -> V
 #[ignore = "native serialization microbenchmarks"]
 fn serialization_benchmark() {
     let mut state = 42u64;
-    let words: Vec<_> = (0..131072)
+    let words: Vec<_> = (0..131_072)
         .map(|_| {
             state ^= state << 13;
             state ^= state >> 7;
@@ -27,7 +27,8 @@ fn serialization_benchmark() {
             state
         })
         .collect();
-    let small: Vec<_> = words.iter().map(|x| *x as u32).collect();
+    let small: Vec<_> =
+        words.iter().map(|x| u32::try_from(x & u64::from(u32::MAX)).unwrap()).collect();
     let floats: Vec<_> = words.iter().copied().map(f64::from_bits).collect();
     let raw = f64s_to_le_bytes(&floats);
     measure("save-f64", || f64s_to_le_bytes(black_box(&floats)), std::convert::identity);

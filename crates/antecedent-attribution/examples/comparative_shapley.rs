@@ -18,7 +18,7 @@ fn main() {
     let count = std::env::args().nth(1).unwrap().parse::<u32>().unwrap();
     assert!((1..=16).contains(&count));
     let players: Vec<_> = (0..count).map(ComponentId::from_raw).collect();
-    let ctx = ExecutionContext::production(9766501, 1);
+    let ctx = ExecutionContext::production(9_766_501, 1);
     let config = ShapleyConfig::exact();
     for _ in 0..13 {
         let start = Instant::now();

@@ -3785,6 +3785,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Edge-order and weight comparisons now pass through full exact DAG query validation and encoding, with the specific structure-prior error required for duplicates. Rust execution pending.
 - Progress: Generated 32 balanced panel variants and length refusals through staggered adoption construction, validation and encoding. Adoption position affects per-unit output and Bayesian seed selection. Estimator execution is outside this comparator.
 - Progress: Crossed four permutation and repetition choices with source, target, diagram and assumption changes in 256 declarations. Compare ledger, offer and generic handoff equality independently and check missing premises and overlapping populations. Provider-specific binding and execution remain separate.
+- Progress: All 243 contract suite tests passed, including transport associations. The first workspace library run passed 10,509 of 10,510 with one historical posterior mismatch tracked under FA-11. Addressed lint findings in the execution context, comparison test, exact lookup, eager probability checks, model dispatch, forecast and benchmark inputs. Strict lint rerun pending.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

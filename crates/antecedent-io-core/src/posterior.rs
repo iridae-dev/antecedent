@@ -647,7 +647,7 @@ mod tests {
     #[ignore = "native posterior serialization microbenchmark"]
     fn serialization_benchmark_posterior() {
         let mut meta = valid_meta();
-        meta.n_draws = 131072;
+        meta.n_draws = 131_072;
         meta.sd[0] = 0.0;
         meta.q025[0] = 1.0;
         meta.q975[0] = 1.0;

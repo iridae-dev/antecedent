@@ -765,6 +765,7 @@ impl core::fmt::Debug for ExecutionContext {
             .field("memory_limit_bytes", &self.memory_limit_bytes())
             .field("cancellation_cancelled", &self.cancellation.is_cancelled())
             .field("progress_is_some", &self.progress.is_some())
+            .field("forecast_stream_initialized", &self.forecast_stream.get().is_some())
             .field("kernel_policy", &self.kernel_policy)
             .field("cache_policy", &self.cache_policy)
             .field("adaptive_bootstrap", &self.adaptive_bootstrap)

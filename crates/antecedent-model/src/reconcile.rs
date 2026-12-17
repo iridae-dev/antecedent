@@ -799,6 +799,19 @@ pub fn reconcile(
     covariance: &ErrorCovariance,
     ctx: &ExecutionContext,
 ) -> Result<ReconciledDraws, ReconcileError> {
+    type TotalKernel =
+        fn(&[f64], &[f64], &mut [f64], &mut [f64], &ExecutionContext) -> Result<(), ReconcileError>;
+    const SMALL_TOTALS: [TotalKernel; 8] = [
+        project_total::<1>,
+        project_total::<2>,
+        project_total::<3>,
+        project_total::<4>,
+        project_total::<5>,
+        project_total::<6>,
+        project_total::<7>,
+        project_total::<8>,
+    ];
+
     let Some(base_draws) = base.as_draws() else {
         return Err(ReconcileError::NotDraws { form: base.form() });
     };
@@ -933,18 +946,6 @@ pub fn reconcile(
         && matches!(weighting, Weighting::Diagonal(None))
         && column_of_row.iter().copied().eq(0..n)
         && operator.row(0).eq((0..m).map(|j| (j, 1.0)));
-    type TotalKernel =
-        fn(&[f64], &[f64], &mut [f64], &mut [f64], &ExecutionContext) -> Result<(), ReconcileError>;
-    const SMALL_TOTALS: [TotalKernel; 8] = [
-        project_total::<1>,
-        project_total::<2>,
-        project_total::<3>,
-        project_total::<4>,
-        project_total::<5>,
-        project_total::<6>,
-        project_total::<7>,
-        project_total::<8>,
-    ];
     if total && let Some(kernel) = SMALL_TOTALS.get(m - 1) {
         kernel(base_draws.values(), &gram_factor, &mut all, &mut bottom, ctx)?;
     } else {
@@ -1127,7 +1128,7 @@ fn check_coherence(
         // On any mismatch run the full ordered check, including tolerance
         // and the original error location.
         let checked = if identity_tail
-            && draw[n - m..].iter().zip(b).all(|(&x, &y)| x.is_finite() && x == y)
+            && draw[n - m..].iter().zip(b).all(|(&x, &y)| x.is_finite() && x.eq(&y))
         {
             n - m
         } else {
@@ -1282,8 +1283,11 @@ mod tests {
         let structure = total_of_two();
         let verify =
             |x| check_coherence(&structure, &[3.0, x, 2.0], &[1.0, 2.0], 1, 0.0, 0.0, &ctx());
-        assert_eq!(verify(1.0).unwrap().max_violation(), 0.0);
-        assert_eq!(verify(1.0 + f64::EPSILON).unwrap().max_violation(), f64::EPSILON);
+        assert_eq!(verify(1.0).unwrap().max_violation().to_bits(), 0.0_f64.to_bits());
+        assert_eq!(
+            verify(1.0 + f64::EPSILON).unwrap().max_violation().to_bits(),
+            f64::EPSILON.to_bits()
+        );
         for value in [1.01, f64::INFINITY, f64::NAN] {
             assert!(
                 matches!(verify(value), Err(ReconcileError::Incoherent {draw:0,row,..}) if row=="b1")

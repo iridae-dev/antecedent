@@ -490,10 +490,11 @@ pub fn evaluate_g_formula_value(
         for j in 0..cells {
             let p = treatment_probability[j];
             let c = censoring_probability[j];
-            valid &= (p >= minimum_probability)
-                & (p <= 1.0 - minimum_probability)
-                & (c >= minimum_probability)
-                & (c <= 1.0);
+            // Keep the four comparisons eager in the hot loop.
+            valid &= p >= minimum_probability;
+            valid &= p <= 1.0 - minimum_probability;
+            valid &= c >= minimum_probability;
+            valid &= c <= 1.0;
             minimum_action_probability =
                 minimum_action_probability.min(if actions[j] { p } else { 1.0 - p });
             minimum_censoring_probability = minimum_censoring_probability.min(c);

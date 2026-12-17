@@ -17,7 +17,7 @@ fn explicit_cases_detect_vacuity_bad_identities_and_refusals() {
     fails(&|| compare_admission_cases(&repeated, |x| if *x == 2 { Err("invalid") } else { Ok(0) }));
     let equivalent = [(0, Ok(0)), (1, Ok(0)), (2, Err("invalid")), (3, Ok(3))];
     fails(&|| {
-        compare_admission_cases(&equivalent, |x| if *x == 2 { Err("invalid") } else { Ok(*x) })
+        compare_admission_cases(&equivalent, |x| if *x == 2 { Err("invalid") } else { Ok(*x) });
     });
 }
 

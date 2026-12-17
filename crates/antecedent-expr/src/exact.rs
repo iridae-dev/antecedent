@@ -693,16 +693,16 @@ impl ExactDiscreteLaw {
         vars: &[VariableId],
         values: &Assignment,
     ) -> Result<Vec<(usize, usize)>, ExactLawError> {
-        vars.iter().map(|v| self.position(v, values)).collect()
+        vars.iter().map(|&v| self.position(v, values)).collect()
     }
 
     fn position(
         &self,
-        v: &VariableId,
+        v: VariableId,
         values: &Assignment,
     ) -> Result<(usize, usize), ExactLawError> {
-        let axis = *self.axis_index.get(v).ok_or_else(|| self.error("missing_law_axis"))?;
-        let value = values.get(*v).ok_or_else(|| self.error("missing_assignment"))?;
+        let axis = *self.axis_index.get(&v).ok_or_else(|| self.error("missing_law_axis"))?;
+        let value = values.get(v).ok_or_else(|| self.error("missing_assignment"))?;
         // Short discrete domains fit in a few comparisons. Keep the same
         // integral-float equivalence as the indexed lookup.
         let levels = &self.axes[axis].values;
