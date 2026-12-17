@@ -66,6 +66,48 @@ family. Adding another producer does not require a publication row. This structu
 check cannot establish equality with executed or restored claims. Independent
 semantic checks remain in the inventory.
 
+## Collection primitives and class correspondence
+
+Every collection a registered identity writer writes goes through a collection
+primitive: an ordered one (`ordered_items`, `ordered_items_uncounted`,
+`ordered_stream`, `words`, `u32s`, `reals`, `digests`, `texts`, or the data-level
+`canonical_order::ordered` for a list normalized before another encoding), a set one
+or a multiset one. The call site is then the instrumented, mutable unit. The check
+(`site_coverage.correspondence_errors`) derives from the code which classes a site
+reaches, through its own body and the production functions it calls, and requires:
+
+* each declared collection class is reached by a primitive of that class, ordered
+  included;
+* a set or multiset primitive reached directly has a declared collection of that class;
+* the site does not sort, deduplicate or build a local ordered or hashed collection to
+  choose a class itself;
+* no loop in the body writes elements through the writer. A loop over an array literal
+  or a literal range is a fixed-arity record, a call without arguments is a getter, and
+  a writer a loop creates and finishes inside each iteration is a per-element digest or
+  key derivation, so none of these counts.
+
+An ordered primitive without a count, `ordered_items_uncounted`, is used only when the
+count is framed earlier in the stream, the length is fixed by a framed field or the
+type, or the list ends the stream; the call site says which.
+
+A writer that writes only fixed fields declares no collection and is not a site: the
+inventory requires a registered site to declare at least one.
+
+A collection realized by an additive or otherwise commutative accumulator, which no
+writer primitive can express, names the function that realizes it and the reason it is
+commutative:
+
+```toml
+combiner = { file = "crates/.../frame.rs", item = "impl:Lanes#0/fn:add#0", reason = "..." }
+```
+
+The field is allowed only on a set or multiset collection, and the item must exist.
+The checker accepts the class only when every collection of that class names a
+combiner and that function is called by the site or by another method of the site's
+own type (the recording methods that accumulate what the site reads). A combiner that
+is never called, or one reachable only from an unrelated type, is a problem like a
+missing primitive. A combiner is a reviewed statement, not a proof of commutativity.
+
 ## Reviewing the evidence
 
 The [FA-7 and FA-8 review](fixed_assertion_review.md) records the bounds,

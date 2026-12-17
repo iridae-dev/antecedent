@@ -962,6 +962,7 @@ name = "rows (Lanes: selected, folds, dependence, uncertainty)"
 class = "multiset"
 canonical = "additive 512-bit lane sum of framed per-row BLAKE3 digests (two domain-separated halves), for both text and numeric paths; order-free, a repeated row counts twice. This is a bounded cryptographic fingerprint, not mathematical injectivity."
 concern = ""
+combiner = { file = "crates/antecedent-contract/src/rewrite_legality/frame.rs", item = "impl:Lanes#0/fn:add#0", reason = "each lane is a wrapping sum of the row digest's words, and wrapping addition on u64 is commutative and associative, so the fingerprint is the same for every recording order and counts a repeated row twice" }
 
 [[sites]]
 id = "contract.transport_revalidation.TransportRevalidation.identity"
