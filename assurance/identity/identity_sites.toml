@@ -7126,12 +7126,12 @@ note = "Versioned: sampled question.v2 writes the spec through spec_bytes (activ
 [[sites.collections]]
 name = "count tables"
 class = "set"
-canonical = "SampledPathRequestWire::from_request sorts by SampledRegimeCounts::key; the sampled estimator refuses a repeated key when the program runs (not at this site, so a repeated table compiles to its own refused-at-run identity)"
+canonical = "canonical_order::multiset of the wire tables by their key and then their remaining fields; the sampled estimator refuses a repeated key when the program runs, and tables of one key no longer take the request's listed order"
 concern = ""
 [[sites.collections]]
 name = "spec active edges"
 class = "set"
-canonical = "spec_bytes: the spec CBOR with active_edges sorted; queries() refuses a repeated edge"
+canonical = "spec_bytes: the spec CBOR with active_edges ordered by canonical_order::set; queries() refuses a repeated edge"
 concern = ""
 
 [[sites]]
