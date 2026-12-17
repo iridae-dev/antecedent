@@ -286,6 +286,27 @@ mod question_tests {
     }
 
     #[test]
+    fn resolve_question_keeps_grid_level_and_outcome_roles() {
+        let mut cases = Vec::new();
+        for middle in [0.25_f64, 0.5] {
+            for level in [0.9_f64, 0.95] {
+                for outcome in [1_u32, 2] {
+                    cases.push((middle, level, outcome));
+                }
+            }
+        }
+        crate::identity_laws::injective(
+            &cases,
+            |(grid, level, outcome)| (grid.to_bits(), level.to_bits(), *outcome),
+            |&(grid, level, outcome)| {
+                let mut selected = selection(0.5, None, level);
+                selected.options.grid = vec![0.0, grid, 1.0];
+                Some(selected.resolve_question(VariableId::from_raw(outcome)))
+            },
+        );
+    }
+
+    #[test]
     fn the_resolve_question_binds_sources_options_and_outcome() {
         let outcome = VariableId::from_raw(1);
         let base = selection(0.5, None, 0.95).resolve_question(outcome);

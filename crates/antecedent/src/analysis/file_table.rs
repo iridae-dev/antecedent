@@ -852,6 +852,33 @@ mod question_tests {
     }
 
     #[test]
+    fn summary_spec_keeps_covariate_response_and_weight_roles() {
+        let mut cases = Vec::new();
+        for reverse in [false, true] {
+            for response in ["y", "z"] {
+                for weight in [None, Some("w")] {
+                    cases.push((reverse, response, weight));
+                }
+            }
+        }
+        crate::identity_laws::injective(
+            &cases,
+            |case| *case,
+            |&(reverse, response, weight)| {
+                let mut columns = vec!["a".to_owned(), "b".to_owned()];
+                if reverse {
+                    columns.reverse();
+                }
+                let mut spec = GaussianSummarySpec::new(columns, response);
+                spec.weight = weight.map(str::to_owned);
+                Some(digest(|declaration| {
+                    declaration.field("spec", &SummarySpecIdentity(&spec));
+                }))
+            },
+        );
+    }
+
+    #[test]
     fn the_summary_spec_question_binds_columns_and_policy() {
         let of = |spec: &GaussianSummarySpec| {
             digest(|d| {

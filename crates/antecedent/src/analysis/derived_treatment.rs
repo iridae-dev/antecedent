@@ -752,6 +752,32 @@ mod question_tests {
     }
 
     #[test]
+    fn joint_tuning_normalizes_grid_before_question_identity() {
+        let cases = [
+            ((vec![0.1, 0.5], 2_usize), Ok((0_u8, 2_usize))),
+            ((vec![0.5, 0.1, 0.1], 2), Ok((0, 2))),
+            ((vec![0.1, 1.0], 2), Ok((1, 2))),
+            ((vec![0.1, 0.5], 3), Ok((0, 3))),
+            ((vec![0.0], 2), Err("invalid tuning")),
+        ];
+        antecedent_core::identity_collection_laws::compare_admission_cases(
+            &cases,
+            |(grid, folds)| {
+                let tuning = RidgeTuning::new(grid, *folds).map_err(|_| "invalid tuning")?;
+                let config = FactorizedJointConfig::new(tuning);
+                Ok(joint_cells_question(
+                    [1; 32],
+                    &declaration("t"),
+                    "y",
+                    &["z".to_owned()],
+                    &[vec![0, 1]],
+                    &config,
+                ))
+            },
+        );
+    }
+
+    #[test]
     fn the_joint_cells_question_binds_every_input() {
         let config = FactorizedJointConfig::new(RidgeTuning::default());
         let base = |data: [u8; 32], name: &str, outcome: &str, config: &FactorizedJointConfig| {

@@ -917,6 +917,47 @@ mod question_tests {
     }
 
     #[test]
+    fn hierarchical_question_keeps_values_and_candidate_positions() {
+        let request = ChoiceRequest::Hierarchical {
+            look: 1,
+            shapes: vec![1.0, 1.0],
+            log_concentration_mean: 0.0,
+            log_concentration_sd: 1.0,
+        };
+        let request = RequestIdentity(&request);
+        let cases: Vec<_> = (0_u8..8).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |mask| *mask,
+            |mask| {
+                let mut values = vec![1.0, 2.0];
+                let mut candidates = vec![
+                    StudyCandidate { label: "a".into(), observations: 10, cost: 1.0 },
+                    StudyCandidate { label: "b".into(), observations: 20, cost: 2.0 },
+                ];
+                if mask & 1 != 0 {
+                    values.reverse();
+                }
+                if mask & 2 != 0 {
+                    candidates.reverse();
+                }
+                if mask & 4 != 0 {
+                    candidates[0].cost += 1.0;
+                }
+                Some(result_question(
+                    "c",
+                    ProgramCell::ChoiceHierarchicalStudyRanking,
+                    &HierarchicalRankingIdentity {
+                        request: &request,
+                        values: &values,
+                        candidates: &candidates,
+                    },
+                ))
+            },
+        );
+    }
+
+    #[test]
     fn the_result_question_binds_request_kernel_and_ranking_inputs() {
         let cell = ProgramCell::ChoicePooledPosterior;
         let question = |inputs: &dyn Canonical| result_question("c", cell, inputs);

@@ -14484,3 +14484,135 @@ name = "all-level and bottom draws"
 class = "ordered"
 canonical = "all-level draws then bottom draws, each in retained row-major order"
 concern = ""
+
+[[sites]]
+id = "antecedent.prior_composition.adjustment_rows"
+file = "crates/antecedent/src/analysis/kernel_programs/prior_composition.rs"
+item = "impl:Canonical for Adjustment<'_>#0/fn:encode#0"
+feeds = "tag transport question identity"
+released = false
+[[sites.collections]]
+name = "unit effects and target weights"
+class = "ordered"
+canonical = "parallel row-indexed vectors, framed separately in declared order"
+concern = "Finite two-row comparisons; digest collision resistance assumed."
+
+[[sites]]
+id = "antecedent.prior_composition.weighted_target_rows"
+file = "crates/antecedent/src/analysis/kernel_programs/prior_composition.rs"
+item = "impl:Canonical for WeightedTargetTransportInput#0/fn:encode#0"
+feeds = "compiled weighted-target prior transport identity"
+released = false
+[[sites.collections]]
+name = "target effects and weights"
+class = "ordered"
+canonical = "parallel row-indexed vectors with kernel, floor and coefficient role"
+concern = "Finite two-row comparisons; kernel and floor remain fixed."
+
+[[sites]]
+id = "antecedent.transport_revalidation.claim_node_diagrams"
+file = "crates/antecedent/src/analysis/transport_revalidation.rs"
+item = "fn:transported_claim_node#0"
+feeds = "transported claim node structure"
+released = true
+[[sites.collections]]
+name = "receipt diagram identities"
+class = "set"
+canonical = "sorted and deduplicated before framing"
+concern = "Finite declared-response fixtures; receipt constructor already canonicalizes diagrams."
+
+[[sites]]
+id = "antecedent.transport_revalidation.scene_claim_diagrams"
+file = "crates/antecedent/src/analysis/transport_revalidation.rs"
+item = "impl:TransportSceneBuilder#0/fn:transported#0"
+feeds = "scene claim structure and builder diagram union"
+released = true
+[[sites.collections]]
+name = "receipt diagram identities"
+class = "set"
+canonical = "sorted and deduplicated before framing and union"
+concern = "Finite repeated-claim fixtures; receipt constructor already canonicalizes diagrams."
+
+[[sites]]
+id = "antecedent.transport_revalidation.scene_diagram_union"
+file = "crates/antecedent/src/analysis/transport_revalidation.rs"
+item = "impl:TransportSceneBuilder#0/fn:build#0"
+feeds = "transport scene selection diagram identity"
+released = true
+[[sites.collections]]
+name = "diagram identity union"
+class = "set"
+canonical = "BTreeSet iteration before framing"
+concern = "Finite two-claim fixtures cover disjoint and overlapping sets; digest collision resistance assumed."
+
+[[sites]]
+id = "antecedent.choice.hierarchical_ranking_values"
+file = "crates/antecedent/src/analysis/choice_inference.rs"
+item = "impl:Canonical for HierarchicalRankingIdentity<'_>#0/fn:encode#0"
+feeds = "hierarchical ranking question"
+released = false
+[[sites.collections]]
+name = "values and candidate records"
+class = "ordered"
+canonical = "values and candidate records framed in declared order"
+concern = "Finite two-value question-encoder comparison; no ranking admission or execution."
+
+[[sites]]
+id = "antecedent.claim_decision.mean_coordinates"
+file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
+item = "impl:Canonical for ContractSource#0/fn:encode#0"
+feeds = "compiled contract decision question"
+released = false
+[[sites.collections]]
+name = "mean coordinates and values"
+class = "ordered"
+canonical = "parallel coordinate and mean vectors stay positional; estimate kind and source fields are separately framed"
+concern = "Finite compiled two-coordinate declarations; evaluation and malformed length refusals remain open."
+
+[[sites]]
+id = "antecedent.derived_treatment.joint_tuning"
+file = "crates/antecedent/src/analysis/derived_treatment.rs"
+item = "impl:Canonical for JointConfigIdentity<'_>#0/fn:encode#0"
+feeds = "derived joint-cell question"
+released = false
+[[sites.collections]]
+name = "ridge penalty grid"
+class = "set"
+canonical = "RidgeTuning constructor sorts and deduplicates positive finite penalties before framing"
+concern = "Finite constructor and question comparisons; actual joint-cell execution remains open."
+
+[[sites]]
+id = "antecedent.adaptive_report.request_truth"
+file = "crates/antecedent/src/analysis/adaptive_procedure_report.rs"
+item = "impl:Canonical for ReportRequestIdentity<'_>#0/fn:encode#0"
+feeds = "adaptive procedure report question"
+released = false
+[[sites.collections]]
+name = "truth and grid coordinates"
+class = "ordered"
+canonical = "each request variant frames its declared coordinate vectors in order"
+concern = "Finite group-sequential two-coordinate identity comparisons only; report admission and other variants remain open."
+
+[[sites]]
+id = "antecedent.alpha_selection.resolve_grid"
+file = "crates/antecedent/src/analysis/alpha_selection.rs"
+item = "impl:OutcomePriorSelection#0/fn:resolve_question#0"
+feeds = "outcome prior selection question"
+released = false
+[[sites.collections]]
+name = "alpha selection grid"
+class = "ordered"
+canonical = "grid values enter in declared order beside criterion, level, seed and outcome"
+concern = "Finite valid-grid identity comparisons only; downstream option validation and resolve execution remain open."
+
+[[sites]]
+id = "antecedent.file_table.summary_spec_columns"
+file = "crates/antecedent/src/analysis/file_table.rs"
+item = "impl:Canonical for SummarySpecIdentity<'_>#0/fn:encode#0"
+feeds = "file-table Gaussian summary question"
+released = false
+[[sites.collections]]
+name = "design covariate names"
+class = "ordered"
+canonical = "covariate declaration order followed by response and optional weight roles"
+concern = "Finite two-covariate identity comparisons only; real-file compilation and validation remain open."

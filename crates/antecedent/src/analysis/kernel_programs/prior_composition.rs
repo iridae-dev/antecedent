@@ -1036,6 +1036,66 @@ mod identity_tests {
     }
 
     #[test]
+    fn adjustment_and_compiled_weighted_target_bind_row_associations() {
+        use antecedent_prob::TransportAdjustment;
+        let mut cases = Vec::new();
+        for swap_effects in [false, true] {
+            for swap_weights in [false, true] {
+                for invalid in [false, true] {
+                    let mut effects = vec![1.0_f64, 2.0];
+                    let mut weights = vec![1.0_f64, 3.0];
+                    if swap_effects {
+                        effects.reverse();
+                    }
+                    if swap_weights {
+                        weights.reverse();
+                    }
+                    if invalid {
+                        weights.pop();
+                    }
+                    let key = if invalid {
+                        Err("unit_effects and target_weights length mismatch")
+                    } else {
+                        Ok((swap_effects, swap_weights))
+                    };
+                    cases.push(((effects, weights), key));
+                }
+            }
+        }
+        let refusal = |error| match error {
+            antecedent_prob::TransportError::InvalidWeights { message } => message,
+            other => panic!("unexpected transport refusal: {other:?}"),
+        };
+        antecedent_core::identity_collection_laws::compare_admission_cases(
+            &cases,
+            |(effects, weights)| {
+                let adjustment =
+                    TransportAdjustment::new(effects.clone(), weights.clone()).map_err(refusal)?;
+                assert_eq!(adjustment.unit_effects.as_ref(), effects.as_slice());
+                Ok(canonical_identity(TAG, &super::Adjustment(&adjustment)))
+            },
+        );
+        antecedent_core::identity_collection_laws::compare_admission_cases(
+            &cases,
+            |(effects, weights)| {
+                let target = WeightedTarget::from_row_weights(effects.clone(), weights.clone())
+                    .map_err(refusal)?;
+                assert_eq!(target.weights(), weights.as_slice());
+                let compiled = crate::Study::compile_prior_weighted_target_transport(
+                    vec![source("a", 0.5, 0.5)],
+                    prior(0.0),
+                    TransportPolicy::InvariantConditionalOutcome,
+                    target,
+                    None,
+                    &antecedent_core::ExecutionContext::for_tests(1),
+                )
+                .expect("valid weighted target compiles");
+                Ok(compiled.lowered().identity())
+            },
+        );
+    }
+
+    #[test]
     fn the_weighted_target_enters_by_its_effects_weights_and_floor() {
         let identity = |effects: [f64; 2], floor: Option<f64>| {
             let mut target = WeightedTarget::from_row_weights(effects, [1.0, 2.0]).unwrap();

@@ -264,6 +264,40 @@ fn source_identity(source: ContractSource) -> Option<SemanticDigest> {
 }
 
 #[test]
+fn compiled_mean_source_keeps_coordinates_values_and_estimate_role() {
+    let mut cases = Vec::new();
+    for reverse_coordinates in [false, true] {
+        for reverse_means in [false, true] {
+            for posterior in [false, true] {
+                cases.push((reverse_coordinates, reverse_means, posterior));
+            }
+        }
+    }
+    injective(
+        &cases,
+        |case| *case,
+        |&(reverse_coordinates, reverse_means, posterior)| {
+            let mut coordinates = columns();
+            let mut values = [1.0, 3.0];
+            if reverse_coordinates {
+                coordinates.reverse();
+            }
+            if reverse_means {
+                values.reverse();
+            }
+            let pairs =
+                vec![(coordinates[0].clone(), values[0]), (coordinates[1].clone(), values[1])];
+            source_identity(means_source(
+                &pairs,
+                if posterior { MeanEstimate::Posterior } else { MeanEstimate::Frequentist },
+                "lab",
+                "snap",
+            ))
+        },
+    );
+}
+
+#[test]
 fn site_claim_decision_programs_means_are_ordered_pairs_and_the_source_tagged() {
     let coordinate = |regime: &str| quantity("y", regime);
     let pairs =

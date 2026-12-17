@@ -176,3 +176,97 @@ fn a_changed_source_recomputes_only_the_claims_that_count_it() {
         CalibrationState::NotApplicable
     );
 }
+
+#[test]
+fn transported_diagram_sets_survive_node_and_scene_construction() {
+    use antecedent::analysis::transport_revalidation::{
+        DETAIL_TARGET_MISMATCH, transported_claim_node,
+    };
+    let make = |mask: u8, reverse: bool, repeated: bool, variable: &str| {
+        let mut diagrams: Vec<String> =
+            (0..2).filter(|i| mask & (1 << i) != 0).map(|i| format!("diagram-{i}")).collect();
+        if reverse {
+            diagrams.reverse();
+        }
+        if repeated {
+            diagrams.push(diagrams[0].clone());
+        }
+        let declaration = TransportDeclaration {
+            route: TransportedRoute::Declared,
+            source_identity: format!("source-{variable}"),
+            source_populations: vec!["trial".into()],
+            target_population: "clinic_b".into(),
+            transport_identities: diagrams,
+            assumptions: vec!["invariance".into()],
+            support: SupportStatus::Extrapolative,
+            uncalibrated_standard_error: None,
+            provider_id: "provider".into(),
+            snapshot_id: "snapshot".into(),
+            causal_contract_id: "contract".into(),
+        };
+        TransportedResponse::declared_point(
+            vec![quantity(variable, "clinic_b")],
+            vec![2.0],
+            &declaration,
+        )
+        .unwrap()
+    };
+    let mut cases = Vec::new();
+    for first in 1_u8..4 {
+        for second in 1_u8..4 {
+            for reverse in [false, true] {
+                for repeated in [false, true] {
+                    for wrong_target in [false, true] {
+                        let a = make(first, reverse, repeated, "a");
+                        let b = make(second, !reverse, repeated, "b");
+                        let expected = if wrong_target {
+                            Err(DETAIL_TARGET_MISMATCH.to_owned())
+                        } else {
+                            Ok((first, second))
+                        };
+                        cases.push(((a, b, reverse, wrong_target, first | second), expected));
+                    }
+                }
+            }
+        }
+    }
+    let unions = std::cell::RefCell::new(Vec::new());
+    antecedent_core::identity_collection_laws::compare_admission_cases(
+        &cases,
+        |(a, b, reverse, wrong_target, union_key)| {
+            let node_a =
+                transported_claim_node("a", a, CalibrationDeclaration::PointOnly, None).unwrap();
+            let node_b =
+                transported_claim_node("b", b, CalibrationDeclaration::PointOnly, None).unwrap();
+            let target = if *wrong_target { "elsewhere" } else { "clinic_b" };
+            let builder = TransportSceneBuilder::new(target, digest(1)).source("trial", digest(2));
+            let add = |builder: TransportSceneBuilder, key, response: &TransportedResponse| {
+                builder.transported(
+                    key,
+                    response,
+                    SceneCalibration::PointOnly,
+                    TrustStanding::NotApplicable,
+                )
+            };
+            let builder = if *reverse {
+                add(add(builder, "b", b), "a", a)
+            } else {
+                add(add(builder, "a", a), "b", b)
+            };
+            let scene = builder.build().map_err(|error| error.detail)?;
+            let claim = |key: &str| scene.claims.iter().find(|claim| claim.key == key).unwrap();
+            assert_eq!(claim("a").structure, node_a.structure);
+            assert_eq!(claim("b").structure, node_b.structure);
+            assert_eq!(claim("a").sources, vec!["trial".to_owned()]);
+            assert_eq!(claim("b").sources, vec!["trial".to_owned()]);
+            unions.borrow_mut().push((*union_key, scene.selection_diagram));
+            Ok((node_a.structure, node_b.structure, scene.selection_diagram))
+        },
+    );
+    let unions = unions.into_inner();
+    for (key, actual) in &unions {
+        for (other_key, other) in &unions {
+            assert_eq!(actual == other, key == other_key);
+        }
+    }
+}

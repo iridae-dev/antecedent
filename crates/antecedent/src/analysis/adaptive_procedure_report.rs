@@ -1189,6 +1189,32 @@ mod question_tests {
     use super::*;
 
     #[test]
+    fn report_question_keeps_truth_coordinates_and_level() {
+        let mut cases = Vec::new();
+        for first in [0.2_f64, 0.4] {
+            for second in [0.3_f64, 0.5] {
+                for level in [0.9_f64, 0.95] {
+                    cases.push((first, second, level));
+                }
+            }
+        }
+        crate::identity_laws::injective(
+            &cases,
+            |(a, b, level)| (a.to_bits(), b.to_bits(), level.to_bits()),
+            |&(a, b, level)| {
+                Some(report_question(
+                    "p",
+                    &ProcedureReportRequest::GroupSequential {
+                        truth: vec![a, b],
+                        level,
+                        observed: None,
+                    },
+                ))
+            },
+        );
+    }
+
+    #[test]
     fn a_law_question_binds_the_procedure_and_every_truth_probability() {
         assert_eq!(law_question("p", &[0.2, 0.4]), law_question("p", &[0.2, 0.4]));
         assert_ne!(law_question("p", &[0.2, 0.4]), law_question("p", &[0.2, 0.5]));
