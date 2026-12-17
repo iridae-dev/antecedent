@@ -723,8 +723,12 @@ impl EvidencePlan {
                 writer.texts(&option.resolves).texts(&option.unresolved);
             } else {
                 // The earlier scheme wrote both lists with no counts between them.
-                let both: Vec<&String> =
-                    option.resolves.iter().chain(option.unresolved.iter()).collect();
+                let both: Vec<&str> = option
+                    .resolves
+                    .iter()
+                    .chain(option.unresolved.iter())
+                    .map(AsRef::as_ref)
+                    .collect();
                 writer.ordered_items_uncounted(&both, |writer, id| {
                     writer.text(id);
                 });

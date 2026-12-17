@@ -876,13 +876,14 @@ impl<'a, T> KernelOrdered<'a, T> {
                 let mut writer =
                     CanonicalWriter::new("antecedent.design_planning.kernel_ordered_item");
                 encode(item, &mut writer);
-                crate::analysis::kernel_programs::ByKey { key: (key(item), writer.finish()), item }
+                ((key(item), writer.finish()), item)
             })
             .collect();
-        let items = antecedent_core::canonical_order::multiset(keyed)
-            .into_iter()
-            .map(|keyed| keyed.item)
-            .collect();
+        let items =
+            antecedent_core::canonical_order::multiset_by_key(keyed, |(key, _)| key.clone())
+                .into_iter()
+                .map(|(_, item)| item)
+                .collect();
         Self { items, encode }
     }
 }
