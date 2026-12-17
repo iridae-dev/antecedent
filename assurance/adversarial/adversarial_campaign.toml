@@ -7916,3 +7916,32 @@ file = "crates/antecedent-io-core/src/analysis_result_artifact/graphless.rs"
 old = "if meta.draws_encoding != \"f64_le_colmajor\" {"
 new = "if false {"
 caught_by = ["controls.sequential_replay_posterior_guard"]
+
+
+[[cases]]
+id = "identity.transport_offer_ledger_handoff_matrix"
+kind = "changing"
+runner = "kernel"
+test = "transport_sets_keep_offer_ledger_and_handoff_associations"
+assertion = "transport identity matrix:"
+
+[[mutations]]
+id = "identity.transport_ledger_keeps_repeated_assumption"
+file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
+old = "            transport.assumptions.dedup();"
+new = "            let _ = &transport.assumptions;"
+caught_by = ["identity.transport_offer_ledger_handoff_matrix"]
+
+[[mutations]]
+id = "identity.transport_offer_omits_sets"
+file = "crates/antecedent-contract/src/provider_transport.rs"
+old = "        writer.text(&self.transport.set_digest().to_hex());"
+new = '        writer.text("");'
+caught_by = ["identity.transport_offer_ledger_handoff_matrix"]
+
+[[mutations]]
+id = "identity.transport_handoff_retains_repeats"
+file = "crates/antecedent-contract/src/provider_transport.rs"
+old = ".text(&offer.transport.set_digest().to_hex())"
+new = ".text(&offer.transport.digest().to_hex())"
+caught_by = ["identity.transport_offer_ledger_handoff_matrix"]
