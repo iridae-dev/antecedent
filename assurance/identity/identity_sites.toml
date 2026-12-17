@@ -15559,3 +15559,107 @@ name = "paired rows and bandwidths"
 class = "ordered"
 canonical = "Distances and unit effects retain their row associations. Each bandwidth identifies its corresponding sensitivity result."
 concern = ""
+
+[[sites]]
+id = "core.response.explicit_grid"
+file = "crates/antecedent-core/src/query/response.rs"
+item = "impl:CanonicalEncode for GridSpec#0/fn:encode#0"
+feeds = "response query"
+released = true
+note = "Admission requires increasing explicit values. Signed zero can distinguish otherwise numerically equal requests."
+[[sites.collections]]
+name = "grid values"
+class = "ordered"
+canonical = "Explicit grid points retain bit representations and output positions. Linspace is a separate declaration with endpoints and count."
+concern = ""
+
+[[sites]]
+id = "core.temporal.dose_target"
+file = "crates/antecedent-core/src/query/temporal_design.rs"
+item = "impl:CanonicalEncode for TemporalDoseTarget#0/fn:encode#0"
+feeds = "temporal design question"
+released = true
+note = "The grid comparison addresses declared coordinates, not numerical accuracy of the curve estimator."
+[[sites.collections]]
+name = "dose grid"
+class = "ordered"
+canonical = "Positions identify response coordinates. Curve, contrast and local quadratic forms have separate tags and the latter retains derivative and curvature choices."
+concern = ""
+
+[[sites]]
+id = "design.bundle.provider_fields"
+file = "crates/antecedent-design/src/composition_bundle/vocabulary.rs"
+item = "impl:ProviderOrData#0/fn:write_v2#0"
+feeds = "bundle node digest"
+released = true
+note = "Historical delimiter encoding can alias different field boundaries. V2 distinguishes those declarations."
+[[sites.collections]]
+name = "provider or data fields"
+class = "ordered"
+canonical = "A branch tag and individually framed fields retain provider, snapshot and request or data digest roles."
+concern = ""
+
+[[sites]]
+id = "model.aggregate.named_evidence"
+file = "crates/antecedent-model/src/observation_query.rs"
+item = "fn:condition_law_on_aggregates#0"
+feeds = "conditioned law"
+released = true
+note = "The hand conditional means cover noisy values on independent Gaussian inputs."
+[[sites.collections]]
+name = "aggregate evidence rows"
+class = "set"
+canonical = "Admission requires unique evidence names. Value and interval rows are sorted separately by name while retaining row terms, observation and noise."
+concern = ""
+
+[[sites]]
+id = "analysis.participant.policy_history"
+file = "crates/antecedent/src/analysis/adaptive_participant_procedure.rs"
+item = "impl:ParticipantProcedure#0/fn:retained_declaration#0"
+feeds = "adaptive history replay"
+released = true
+note = "Swapping assignment probabilities can invalidate replay even when the outcome sequence is unchanged."
+[[sites.collections]]
+name = "look and arm assignments"
+class = "ordered"
+canonical = "Look index fixes the history available to policy evaluation. Arm labels and probabilities share positions within each look."
+concern = ""
+
+[[sites]]
+id = "analysis.measurement.validation_counts"
+file = "crates/antecedent/src/analysis/compiled_measurement_transport.rs"
+item = "fn:write_counts#0"
+feeds = "pooled measurement input"
+released = true
+note = "The target and requested draw count also identify the question separately from the evidence."
+[[sites.collections]]
+name = "validation cells"
+class = "ordered"
+canonical = "A population names four fixed count roles in order TP, FN, TN, FP. Exchanging cells changes the validation evidence."
+concern = ""
+
+[[sites]]
+id = "analysis.descriptive.paired_means"
+file = "crates/antecedent/src/analysis/descriptive_programs.rs"
+item = "fn:encode_pair#0"
+feeds = "descriptive request"
+released = true
+note = "The log-risk comparison uses independent delta-method calculations for these coordinates."
+[[sites.collections]]
+name = "mean covariance"
+class = "ordered"
+canonical = "The active and control roles index covariance entries. Unavailability carries a reason instead of a numeric matrix."
+concern = ""
+
+[[sites]]
+id = "analysis.planning.graph_samples"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "impl:Canonical for GraphSamplesField<'_>#0/fn:encode#0"
+feeds = "design ranking program"
+released = true
+note = "Reindexing the entire table can preserve the unlocked mass while changing the retained input order."
+[[sites.collections]]
+name = "graphs and weights"
+class = "ordered"
+canonical = "A sample position indexes both its graph and weight. Identification flags must refer to the same graph positions."
+concern = ""
