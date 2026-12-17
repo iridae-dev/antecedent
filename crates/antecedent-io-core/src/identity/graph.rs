@@ -1102,6 +1102,108 @@ mod graph_identity_negative_controls {
     }
 
     #[test]
+    fn three_node_static_graph_identities_match_labeled_edge_sets() {
+        use antecedent_graph::DenseNodeId;
+        use std::collections::BTreeSet;
+
+        let orders = [[0_u32, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+        let pairs = [(0_usize, 1_usize), (0, 2), (1, 2)];
+        // Each DAG admits a topological order. Deduplicate orders before testing storage layouts.
+        let mut directed_sets = BTreeSet::new();
+        for topological in orders {
+            for directed_mask in 0_u8..8 {
+                let mut directed = Vec::new();
+                for (bit, (a, b)) in pairs.iter().copied().enumerate() {
+                    if directed_mask & (1 << bit) != 0 {
+                        directed.push((topological[a], topological[b]));
+                    }
+                }
+                directed.sort_unstable();
+                directed_sets.insert(directed);
+            }
+        }
+        assert_eq!(directed_sets.len(), 25, "all three-node DAGs");
+        for labels in [[0_u32, 1, 2], [3, 5, 9]] {
+            for directed in &directed_sets {
+                for bidirected_mask in 0_u8..8 {
+                    let bidirected: Vec<(u32, u32)> = pairs
+                        .iter()
+                        .copied()
+                        .enumerate()
+                        .filter(|(bit, _)| bidirected_mask & (1 << *bit) != 0)
+                        .map(|(_, (a, b))| (u32::try_from(a).unwrap(), u32::try_from(b).unwrap()))
+                        .collect();
+                    for storage in orders {
+                        let mut dag = Dag::empty();
+                        let mut admg = Admg::empty();
+                        for i in storage {
+                            let node = NodeRef::Static(VariableId::from_raw(labels[i as usize]));
+                            dag.add_node(node).unwrap();
+                            admg.add_node(node).unwrap();
+                        }
+                        let dense = |variable_index: u32| {
+                            DenseNodeId::from_raw(
+                                u32::try_from(
+                                    storage.iter().position(|&i| i == variable_index).unwrap(),
+                                )
+                                .unwrap(),
+                            )
+                        };
+                        for &(from, to) in directed {
+                            dag.insert_directed(dense(from), dense(to)).unwrap();
+                            admg.insert_directed(dense(from), dense(to)).unwrap();
+                        }
+                        for &(a, b) in &bidirected {
+                            admg.insert_bidirected(dense(a), dense(b)).unwrap();
+                        }
+                        let node_wires = || {
+                            labels
+                                .into_iter()
+                                .map(|variable| IdentityNodeWire::Static { variable })
+                                .collect()
+                        };
+                        let expected_dag = if labels[0] == 0 {
+                            GraphIdentityWire::Dag(DagWire {
+                                node_count: 3,
+                                edges: directed.clone(),
+                            })
+                        } else {
+                            GraphIdentityWire::LabeledDag(LabeledStaticGraphIdentityWire {
+                                nodes: node_wires(),
+                                directed: directed.clone(),
+                                bidirected: vec![],
+                            })
+                        };
+                        let expected_admg = if labels[0] == 0 {
+                            GraphIdentityWire::Admg(AdmgWire {
+                                node_count: 3,
+                                directed: directed.clone(),
+                                bidirected: bidirected.clone(),
+                            })
+                        } else {
+                            GraphIdentityWire::LabeledAdmg(LabeledStaticGraphIdentityWire {
+                                nodes: node_wires(),
+                                directed: directed.clone(),
+                                bidirected: bidirected.clone(),
+                            })
+                        };
+                        assert_eq!(
+                            dag_identity(&dag).unwrap(),
+                            expected_dag,
+                            "static dag wire: {storage:?}"
+                        );
+                        assert_eq!(
+                            admg_identity(&admg).unwrap(),
+                            expected_admg,
+                            "static admg wire: {storage:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn posterior_premises_preserve_repeated_atoms() {
         let atom = PosteriorAtomIdentityWire {
             format: IDENTITY_FORMAT,
