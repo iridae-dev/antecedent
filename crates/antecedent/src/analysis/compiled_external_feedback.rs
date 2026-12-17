@@ -129,12 +129,13 @@ fn source_digest(rows: &[RegimeRow]) -> [u8; 32] {
     let mut writer = CanonicalWriter::new("antecedent.external_feedback_fit.rows.v2");
     writer.word(rows.len() as u64);
     for row in rows {
-        writer.reals(&row.values).word(row.clamps.len() as u64);
-        let mut clamps: Vec<_> = row.clamps.iter().collect();
-        clamps.sort_by_key(|clamp| clamp.variable);
-        for clamp in clamps {
-            writer.word(clamp.variable as u64).real(clamp.value);
-        }
+        writer.reals(&row.values);
+        writer.sorted_set(
+            row.clamps.iter().map(|clamp| (clamp.variable, clamp.value.to_bits())).collect(),
+            |writer, &(variable, value)| {
+                writer.word(variable as u64).real(f64::from_bits(value));
+            },
+        );
     }
     writer.finish()
 }
@@ -279,6 +280,15 @@ mod identity_tests {
             source_digest(&[row(&[1.0, 2.0], &[(0, 1.0)])]),
             source_digest(&[row(&[1.0, 2.0], &[(1, 1.0)])]),
         ]);
+    }
+
+    #[test]
+    fn site_compiled_external_feedback_source_does_not_order_conflicting_clamps() {
+        // A repeated variable is refused by the kernel when the program runs, but the identity of
+        // the refused program must not depend on the order the clamps were listed in.
+        let listed = source_digest(&[row(&[1.0, 2.0], &[(0, 1.0), (0, 2.0)])]);
+        assert_eq!(listed, source_digest(&[row(&[1.0, 2.0], &[(0, 2.0), (0, 1.0)])]));
+        assert_ne!(listed, source_digest(&[row(&[1.0, 2.0], &[(0, 1.0)])]));
     }
 
     fn request(

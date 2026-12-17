@@ -5069,7 +5069,7 @@ concern = ""
 [[sites.collections]]
 name = "row clamps (variable, value)"
 class = "set"
-canonical = "sort_by_key(variable), count-prefixed; a repeated variable is refused by the kernel when the program runs"
+canonical = "sorted_set of (variable, value bits), count-prefixed; a repeated variable is refused by the kernel when the program runs, and its clamps no longer depend on the listed order"
 concern = ""
 
 [[sites]]
