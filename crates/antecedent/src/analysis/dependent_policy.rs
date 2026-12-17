@@ -439,9 +439,7 @@ fn validate(request: &Request, ctx: &ExecutionContext) -> Result<Frame, Refusal>
     let canonical_neighborhood = match neighborhood {
         Neighborhood::WithinCluster => Neighborhood::WithinCluster,
         Neighborhood::Edges(edges) => {
-            let mut sorted = edges.clone();
-            sorted.sort_unstable();
-            Neighborhood::Edges(sorted)
+            Neighborhood::Edges(antecedent_core::canonical_order::set(edges.clone()))
         }
     };
     let structure = Structure {

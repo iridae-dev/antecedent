@@ -814,28 +814,37 @@ trait EncodeSelectionOptions {
 impl EncodeSelectionOptions for antecedent_model::SelectionOptions {
     fn encode_canonical(&self, writer: &mut CanonicalWriter) {
         use antecedent_core::CanonicalEncode;
-        let mut constraints: Vec<_> = self.constraints.iter().collect();
-        constraints.sort_by_key(|(variable, _)| *variable);
-        writer.word(constraints.len() as u64);
-        for (variable, constraint) in constraints {
+        let constraints: Vec<_> = self
+            .constraints
+            .iter()
+            .map(|(variable, constraint)| {
+                (
+                    *variable,
+                    constraint.allowed.as_ref().map(|allowed| {
+                        antecedent_core::canonical_order::set(
+                            allowed.iter().map(|family| family.id()).collect::<Vec<&str>>(),
+                        )
+                    }),
+                    antecedent_core::canonical_order::set(
+                        constraint.excluded.iter().map(|family| family.id()).collect::<Vec<&str>>(),
+                    ),
+                    constraint.required.map(antecedent_model::MechanismFamily::id),
+                )
+            })
+            .collect();
+        writer.sorted_set(constraints, |writer, (variable, allowed, excluded, required)| {
             variable.encode(writer);
-            match &constraint.allowed {
+            match allowed {
                 Some(allowed) => {
-                    let mut ids: Vec<&str> = allowed.iter().map(|f| f.id()).collect();
-                    ids.sort_unstable();
-                    ids.dedup();
-                    writer.word(1).texts(&ids);
+                    writer.word(1).text_set(allowed);
                 }
                 None => {
                     writer.word(0);
                 }
             }
-            let mut excluded: Vec<&str> = constraint.excluded.iter().map(|f| f.id()).collect();
-            excluded.sort_unstable();
-            excluded.dedup();
-            writer.texts(&excluded);
-            writer.opt_text(constraint.required.map(antecedent_model::MechanismFamily::id));
-        }
+            writer.text_set(excluded);
+            writer.opt_text(*required);
+        });
         writer.text(self.splits.id());
         if let antecedent_model::ValidationSplits::TimeOrdered { purge } = self.splits {
             writer.word(purge as u64);
@@ -902,9 +911,9 @@ impl MechanismProgram {
         rows: &TabularData,
         wrapped: &[&str],
     ) -> Self {
-        let mut names: Vec<Arc<str>> = wrapped.iter().map(|name| Arc::from(*name)).collect();
-        names.sort_unstable();
-        names.dedup();
+        let names: Vec<Arc<str>> = antecedent_core::canonical_order::set(
+            wrapped.iter().map(|name| Arc::from(*name)).collect(),
+        );
         self.prefit = Some((fitted, rows.storage().content_digest()));
         self.wrapped = Some(Arc::from(names));
         self

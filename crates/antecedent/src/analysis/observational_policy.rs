@@ -774,7 +774,7 @@ fn opt_real(writer: &mut CanonicalWriter, value: Option<f64>) {
 /// Every field of the spec in declaration order, each option with a presence word and each
 /// real by its bits. Support, policy actions and known propensities are ordered (actions are
 /// indexed in support order; policy actions and probability columns are per row); the
-/// graph's node, edge and information sets are written sorted and deduplicated.
+/// graph's node, edge and information sets are written as sets.
 fn write_policy_spec(writer: &mut CanonicalWriter, spec: &ObservationalPolicySpecWire) {
     opt_reals(writer, spec.support.as_deref());
     writer.opt_text(spec.objective.as_deref()).opt_text(spec.evaluation.as_deref());
@@ -798,23 +798,14 @@ fn write_policy_spec(writer: &mut CanonicalWriter, spec: &ObservationalPolicySpe
     }
     match &spec.causal_graph {
         Some(graph) => {
-            let nodes: BTreeSet<&str> = graph.nodes.iter().map(String::as_str).collect();
-            let edges: BTreeSet<(&str, &str)> =
-                graph.edges.iter().map(|(from, to)| (from.as_str(), to.as_str())).collect();
-            let information: BTreeSet<&str> =
-                graph.information_set.iter().map(String::as_str).collect();
-            writer.word(1).word(nodes.len() as u64);
-            for node in nodes {
-                writer.text(node);
-            }
-            writer.word(edges.len() as u64);
-            for (from, to) in edges {
-                writer.text(from).text(to);
-            }
-            writer.text(&graph.treatment).text(&graph.outcome).word(information.len() as u64);
-            for name in information {
-                writer.text(name);
-            }
+            writer.word(1).text_set(&graph.nodes);
+            writer.sorted_set(
+                graph.edges.iter().map(|(from, to)| (from.as_str(), to.as_str())).collect(),
+                |writer, &(from, to)| {
+                    writer.text(from).text(to);
+                },
+            );
+            writer.text(&graph.treatment).text(&graph.outcome).text_set(&graph.information_set);
         }
         None => {
             writer.word(0);

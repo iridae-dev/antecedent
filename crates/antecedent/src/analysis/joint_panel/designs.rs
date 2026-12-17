@@ -177,6 +177,35 @@ pub(crate) enum DesignEncoding {
     Released,
 }
 /// The proof as its dependency identity reads it: the same CBOR field layout as
+/// An arm ordered by its code and then by its levels' bits.
+struct OrderedArm<'a>(&'a JointDesignArm);
+
+impl OrderedArm<'_> {
+    fn levels(&self) -> impl Iterator<Item = (u32, u64)> + '_ {
+        self.0.levels.iter().map(|&(variable, level)| (variable, level.to_bits()))
+    }
+}
+
+impl PartialEq for OrderedArm<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other).is_eq()
+    }
+}
+
+impl Eq for OrderedArm<'_> {}
+
+impl PartialOrd for OrderedArm<'_> {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for OrderedArm<'_> {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.0.arm.cmp(&other.0.arm).then_with(|| self.levels().cmp(other.levels()))
+    }
+}
+
 /// [`JointDesignProof`], with the arm dictionary in the order the encoding chooses.
 #[derive(Serialize)]
 struct ProofIdentityView<'a> {
@@ -202,8 +231,12 @@ fn identity_as(
 ) -> Result<SemanticDigest, JointPanelError> {
     let (tag, encoded) = match encoding {
         DesignEncoding::Current => {
-            let mut arms: Vec<&JointDesignArm> = proof.longitudinal_arms.iter().collect();
-            arms.sort_by_key(|arm| arm.arm);
+            let arms: Vec<&JointDesignArm> = antecedent_core::canonical_order::set(
+                proof.longitudinal_arms.iter().map(OrderedArm).collect(),
+            )
+            .into_iter()
+            .map(|arm| arm.0)
+            .collect();
             let view = ProofIdentityView {
                 version: proof.version,
                 recipe: &proof.recipe,

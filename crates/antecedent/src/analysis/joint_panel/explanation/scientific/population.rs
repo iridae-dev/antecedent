@@ -478,16 +478,14 @@ fn transport_identity(
     let graph =
         antecedent_io::admg_identity(diagram.causal_graph()).map_err(JointPanelError::compile)?;
     let bytes = antecedent_io::convert::to_cbor(&graph).map_err(JointPanelError::compile)?;
-    let mut targets: Vec<u64> =
+    let targets: Vec<u64> =
         diagram.selection_targets().iter().map(|v| u64::from(v.raw())).collect();
-    targets.sort_unstable();
-    targets.dedup();
     let mut writer =
         antecedent_core::CanonicalWriter::new("antecedent.reference.population.root_transport.v2");
     writer
         .bytes(question.as_bytes())
         .bytes(&bytes)
-        .words(&targets)
+        .word_set(targets)
         .word(u64::from(bindings.baseline.raw()))
         .word(bindings.strata.len() as u64);
     for (j, stratum) in bindings.strata.iter().enumerate() {

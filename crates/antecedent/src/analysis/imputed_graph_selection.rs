@@ -150,7 +150,9 @@ impl GraphSelectionPerImputation {
         domains: impl Into<Arc<[(Arc<str>, antecedent_data::ImputationDomain)]>>,
     ) -> Self {
         let mut domains = domains.into().to_vec();
-        domains.sort_by(|a, b| a.0.cmp(&b.0));
+        // A repeated name is refused when the imputer is built; entries of one name order by the
+        // domain they write, so the listed order never reaches the identity through a tie.
+        domains.sort_by_key(|(name, domain)| (Arc::clone(name), domain.name()));
         self.domains = domains.into();
         self
     }
@@ -492,6 +494,23 @@ mod question_tests {
         };
         assert_ne!(base, selection_question([1; 32], &spec, &selection(params)));
     }
+    #[test]
+    fn domains_of_one_name_do_not_take_the_listed_order() {
+        use antecedent_data::ImputationDomain::{Binary, Continuous};
+        let question = |domains: Vec<(Arc<str>, antecedent_data::ImputationDomain)>| {
+            selection_question(
+                [1; 32],
+                &ImputationSpec::new(),
+                &selection(BayesianDiscoverParams::default()).with_domains(domains),
+            )
+        };
+        let (a, b) = ((Arc::<str>::from("x"), Binary), (Arc::<str>::from("x"), Continuous));
+        // The imputer refuses the repeat when it is built; the declared identity must not depend
+        // on which duplicate was listed first.
+        assert_eq!(question(vec![a.clone(), b.clone()]), question(vec![b.clone(), a.clone()]));
+        assert_ne!(question(vec![a.clone(), b]), question(vec![a]));
+    }
+
     #[test]
     fn fa7_prior_edges_and_tier_members_keep_scientific_associations() {
         type Case = (Vec<(u32, u32, f64)>, Vec<Vec<u32>>);

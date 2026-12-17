@@ -214,9 +214,7 @@ pub fn fit_declaration_from_ledger(
             }
         }
     }
-    keys.sort_unstable();
-    keys.dedup();
-    Ok(FitDeclaration::FittedOn(keys))
+    Ok(FitDeclaration::FittedOn(antecedent_core::canonical_order::set(keys)))
 }
 
 /// The assessed observations' identities from one ledger observation source.

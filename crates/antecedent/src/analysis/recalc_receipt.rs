@@ -951,9 +951,7 @@ impl RecalcRequest {
     /// Declared own-input identity of every stage of this request under `ctx`.
     #[must_use]
     pub fn identities(&self, ctx: &ExecutionContext) -> StageIdentities {
-        let mut edges = self.edges.clone();
-        edges.sort_unstable();
-        edges.dedup();
+        let edges = antecedent_core::canonical_order::set(self.edges.clone());
         let edge_bytes: Vec<u8> =
             edges.iter().flat_map(|(a, b)| [a.to_le_bytes(), b.to_le_bytes()]).flatten().collect();
         let mut data_parts = Vec::new();

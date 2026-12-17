@@ -2452,15 +2452,18 @@ impl StackedMechanismComposition {
         for (candidate, weight) in self.candidates.iter().zip(self.weights_of().weights()) {
             writer.text(&candidate.label).real(*weight);
             writer.text(&candidate.composition.plan_identity_hex());
-            let mut composed: Vec<MechanismVersionId> =
-                candidate.composition.composed_versions().to_vec();
-            composed.extend(candidate.version);
-            composed.sort();
-            composed.dedup();
-            writer.word(composed.len() as u64);
-            for version in &composed {
+            let composed: Vec<MechanismVersionId> = antecedent_core::canonical_order::set(
+                candidate
+                    .composition
+                    .composed_versions()
+                    .iter()
+                    .copied()
+                    .chain(candidate.version)
+                    .collect(),
+            );
+            writer.sorted_set(composed.clone(), |writer, version| {
                 writer.bytes(version.as_bytes());
-            }
+            });
             versions.extend(composed);
         }
         versions.sort();

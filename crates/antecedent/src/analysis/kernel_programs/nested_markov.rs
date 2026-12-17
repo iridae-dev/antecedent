@@ -70,13 +70,10 @@ const POSTERIOR: KernelProgramShape = KernelProgramShape {
 /// edges as unordered pairs (lower endpoint first), sorted and each once. The kernel compares
 /// and fits that canonical form, so two spellings of one graph are one declaration.
 fn canonical_graph(graph: &AdmgDeclaration) -> NestedGraphWire {
-    let mut directed = graph.directed.clone();
-    directed.sort_unstable();
-    directed.dedup();
-    let mut bidirected: Vec<(usize, usize)> =
-        graph.bidirected.iter().map(|&(a, b)| (a.min(b), a.max(b))).collect();
-    bidirected.sort_unstable();
-    bidirected.dedup();
+    let directed = antecedent_core::canonical_order::set(graph.directed.clone());
+    let bidirected: Vec<(usize, usize)> = antecedent_core::canonical_order::set(
+        graph.bidirected.iter().map(|&(a, b)| (a.min(b), a.max(b))).collect(),
+    );
     NestedGraphWire { variables: graph.variables.clone(), directed, bidirected }
 }
 

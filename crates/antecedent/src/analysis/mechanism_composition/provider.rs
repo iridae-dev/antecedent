@@ -1068,12 +1068,16 @@ fn build(
         writer.text(name);
         match node {
             Node::Linear { intercept, sigma, coefficients } => {
-                let mut sorted = coefficients.clone();
-                sorted.sort_by(|a, b| a.0.cmp(&b.0));
-                writer.word(1).real(*intercept).real(*sigma).word(word(sorted.len()));
-                for (parent, coefficient) in &sorted {
-                    writer.text(parent).real(*coefficient);
-                }
+                writer.word(1).real(*intercept).real(*sigma);
+                writer.sorted_set(
+                    coefficients
+                        .iter()
+                        .map(|(parent, coefficient)| (parent.as_str(), coefficient.to_bits()))
+                        .collect(),
+                    |writer, &(parent, coefficient)| {
+                        writer.text(parent).real(f64::from_bits(coefficient));
+                    },
+                );
             }
             Node::Provider { law, .. } => {
                 writer.word(2).text(law.declaration_digest()).text(law.receipt_digest());

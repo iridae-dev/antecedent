@@ -191,15 +191,15 @@ fn retention_key_from(study: &Study, (digest, callback): ([u8; 32], bool)) -> Op
             // of the variables of its graph, by structural identity. A refit of numbers, a
             // version of another variable and a spare alternative leave the key as it was.
             let names = study.graph.variable_names();
-            let mut used: Vec<&crate::analysis::execute::LiveMechanismStructure> = structure
+            let used: Vec<(&str, antecedent_core::SemanticDigest)> = structure
                 .iter()
                 .filter(|m| names.is_none_or(|names| names.iter().any(|n| **n == *m.variable)))
+                .map(|m| (m.variable.as_str(), m.identity))
                 .collect();
-            used.sort_by(|a, b| a.variable.cmp(&b.variable));
-            writer.text(MECHANISM_STRUCTURE_TAG).word(used.len() as u64);
-            for mechanism in used {
-                writer.text(&mechanism.variable).bytes(mechanism.identity.as_bytes());
-            }
+            writer.text(MECHANISM_STRUCTURE_TAG);
+            writer.sorted_multiset(used, |writer, &(variable, identity)| {
+                writer.text(variable).bytes(identity.as_bytes());
+            });
         } else if let Some(lineage) = study.config.mechanism_lineage.as_ref()
             && let Some(binding) = lineage.lineage_binding(
                 antecedent_contract::mechanism_revision::RevisionRoute::ModelConditional,
@@ -270,12 +270,7 @@ pub(super) fn data_schema(data: &DataInput) -> (&'static str, &antecedent_core::
 }
 
 fn variable_set(writer: &mut CanonicalWriter, variables: &[VariableId]) {
-    let mut sorted = variables.to_vec();
-    sorted.sort_unstable();
-    writer.word(sorted.len() as u64);
-    for variable in &sorted {
-        variable.encode(writer);
-    }
+    writer.sorted_set(variables.to_vec(), |writer, variable| variable.encode(writer));
 }
 
 /// The audit of what identification reads.

@@ -22,7 +22,7 @@ use antecedent_core::{
 };
 use antecedent_estimate::EstimationError;
 use antecedent_estimate::counterfactual_transport_sampled::{
-    SampledRegimeCounts, SampledTransportContrastEstimate, SampledTransportRequest,
+    SampledTransportContrastEstimate, SampledTransportRequest,
     estimate_sampled_counterfactual_transport_contrast,
 };
 use antecedent_expr::{ExactEvaluationLimits, ExactTransportData};
@@ -326,7 +326,7 @@ fn spec_bytes(spec: &TemporalPathSpec, version: Question) -> Result<Vec<u8>, IoE
     match version {
         Question::Current => {
             let mut canonical = spec.clone();
-            canonical.active_edges.sort_unstable();
+            canonical.active_edges = antecedent_core::canonical_order::set(canonical.active_edges);
             antecedent_io::to_cbor(&canonical)
         }
         Question::V1 => antecedent_io::to_cbor(spec),
@@ -345,18 +345,17 @@ fn lower(
     options: &TemporalPathOptionsWire,
     version: Question,
 ) -> Result<Arc<LoweredProgram>, TemporalPathTransportError> {
-    let mut law_bytes: Vec<Vec<u8>> = data
+    let law_bytes: Vec<Vec<u8>> = data
         .laws()
         .iter()
         .map(|law| antecedent_io::to_cbor(&ExactLawWire::from_law(law)))
         .collect::<Result<_, _>>()?;
-    law_bytes.sort();
+    let law_byte_count: u64 = law_bytes.iter().map(|bytes| bytes.len() as u64).sum();
     let mut source_writer =
         CanonicalWriter::new("antecedent.temporal_path_transport.exact_laws.v1");
-    source_writer.word(law_bytes.len() as u64);
-    for bytes in &law_bytes {
-        source_writer.bytes(bytes);
-    }
+    source_writer.sorted_set(law_bytes, |writer, bytes| {
+        writer.bytes(bytes);
+    });
     let source_digest = source_writer.finish();
     let catalog_bytes = antecedent_io::to_cbor(&EvidenceCatalogWire::from_catalog(catalog))?;
     let spec_bytes = spec_bytes(spec, version)?;
@@ -422,10 +421,7 @@ fn lower(
     let physical = PhysicalLayer {
         operators: Arc::from([
             PhysicalOperator::declare(PhysicalEffect::Read)
-                .estimates(
-                    ByteEstimates::absent()
-                        .with_output(law_bytes.iter().map(|bytes| bytes.len() as u64).sum()),
-                )
+                .estimates(ByteEstimates::absent().with_output(law_byte_count))
                 .build()
                 .map_err(|_| {
                     TemporalPathTransportError::Invalid("exact law read cannot be lowered")
@@ -704,12 +700,63 @@ struct SampledPathRequestWire {
     limits: SampledLimitsWire,
 }
 
+/// A count table on the wire, ordered by every field it carries, the table's key first.
+struct OrderedTable(SampledCountTableWire);
+
+impl OrderedTable {
+    #[allow(clippy::type_complexity, reason = "the fields of the wire table, in key order")]
+    fn content(
+        &self,
+    ) -> (&str, u32, &[(u32, u64)], &[(u32, Vec<u64>)], &[u64], &str, &Option<Vec<u32>>, &[u64])
+    {
+        let table = &self.0;
+        (
+            &table.population,
+            table.regime,
+            &table.interventions,
+            &table.axes,
+            &table.counts,
+            &table.snapshot_identity,
+            &table.stratified_on,
+            &table.structural_zeros,
+        )
+    }
+}
+
+impl PartialEq for OrderedTable {
+    fn eq(&self, other: &Self) -> bool {
+        self.content() == other.content()
+    }
+}
+
+impl Eq for OrderedTable {}
+
+impl PartialOrd for OrderedTable {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for OrderedTable {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.content().cmp(&other.content())
+    }
+}
+
 impl SampledPathRequestWire {
     fn from_request(request: &SampledTransportRequest) -> Self {
-        let mut tables = request.tables.clone();
-        tables.sort_by_key(SampledRegimeCounts::key);
+        // Tables are ordered by their key (population, regime, world) and then by the rest of
+        // their content, so tables that share a key (refused when the sampled estimator runs)
+        // never take their order from the request's listing.
+        let tables = antecedent_core::canonical_order::multiset(
+            request
+                .tables
+                .iter()
+                .map(|table| OrderedTable(SampledCountTableWire::from_table(table)))
+                .collect(),
+        );
         Self {
-            tables: tables.iter().map(SampledCountTableWire::from_table).collect(),
+            tables: tables.into_iter().map(|table| table.0).collect(),
             overlap: SampledOverlapWire::from_declaration(&request.overlap),
             unseen_rule: SampledUnseenRuleWire::from_rule(request.unseen_rule),
             limits: SampledLimitsWire::from_limits(&request.limits),
@@ -2036,8 +2083,8 @@ mod site_tests {
     use crate::identity_laws::{all_distinct, bit_exact, set_laws};
     use antecedent_core::{RegimeId, Value};
     use antecedent_estimate::counterfactual_transport_sampled::{
-        OverlapDeclaration, SampledAxis, SampledRegimeCountsParts, SampledTransportLimits,
-        SamplingDesign, UnseenCellRule,
+        OverlapDeclaration, SampledAxis, SampledRegimeCounts, SampledRegimeCountsParts,
+        SampledTransportLimits, SamplingDesign, UnseenCellRule,
     };
     use antecedent_expr::{DiscreteAxis, ExactDiscreteLaw, LawTolerance};
 
@@ -2207,6 +2254,42 @@ mod site_tests {
             identity(&[("target", 60), ("source-a", 55)]),
             identity(&[("target", 61), ("source-a", 55), ("source-b", 50)]),
         ]);
+    }
+
+    #[test]
+    fn site_sampled_temporal_path_transport_tables_of_one_key_do_not_take_the_listed_order() {
+        let spec = path_spec(vec![(0, 2)]);
+        let (active, baseline) = worlds(&spec);
+        let options = TemporalPathOptionsWire::from(&CounterfactualTransportOptions::default());
+        let catalog = EvidenceCatalog::empty();
+        let identity = |tables: &[(&str, u64)]| {
+            let request = SampledTransportRequest {
+                tables: tables.iter().map(|(name, treated)| table(name, *treated)).collect(),
+                overlap: OverlapDeclaration::all_independent(),
+                unseen_rule: UnseenCellRule::Refuse,
+                limits: SampledTransportLimits::default(),
+            };
+            let wire = SampledPathRequestWire::from_request(&request);
+            lower_sampled(
+                &problem(),
+                &active,
+                &baseline,
+                &catalog,
+                &wire,
+                &spec,
+                &options,
+                Question::Current,
+            )
+            .ok()
+            .map(|lowered| query_of(&lowered))
+        };
+        // Two tables of one population, regime and world differ in their counts. The estimator
+        // refuses them when it runs, but the refused program's identity is the same whichever
+        // table was listed first.
+        let listed = identity(&[("source-a", 55), ("source-a", 60)]);
+        assert!(listed.is_some());
+        assert_eq!(listed, identity(&[("source-a", 60), ("source-a", 55)]));
+        assert_ne!(listed, identity(&[("source-a", 55)]));
     }
 
     fn chain_request() -> ContinuousChainTransportRequest {

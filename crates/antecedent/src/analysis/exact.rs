@@ -210,14 +210,22 @@ fn shape(data: &ExactTransportData, legacy: bool) -> Result<String, IoError> {
         law.origin.clear();
         law.absolute_tolerance = 0.0;
         law.relative_tolerance = 0.0;
-        law.axes.sort_by_key(|(v, _)| *v);
+        // Construction refuses a repeated axis variable, so the key is unique.
+        law.axes = antecedent_core::canonical_order::by_unique_key(
+            std::mem::take(&mut law.axes),
+            |(variable, _)| *variable,
+        )
+        .map_err(|_| err("a law repeats an axis variable"))?;
         for (_, values) in &mut law.axes {
             let mut keyed = values
                 .iter()
                 .cloned()
                 .map(|value| Ok((antecedent_io::to_cbor(&value)?, value)))
                 .collect::<Result<Vec<_>, IoError>>()?;
-            keyed.sort_by(|a, b| a.0.cmp(&b.0));
+            // Levels are distinct, and equal bytes are the same level.
+            let keyed =
+                antecedent_core::canonical_order::by_unique_key(keyed, |(bytes, _)| bytes.clone())
+                    .map_err(|_| err("an axis repeats a level"))?;
             *values = keyed.into_iter().map(|(_, value)| value).collect();
         }
     }

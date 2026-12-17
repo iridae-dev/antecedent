@@ -16,7 +16,7 @@ note = "The bare Ordered and Pairs encodings are released and unchanged; the Ann
 [[sites.collections]]
 name = "keyed masses (fingerprint, mass bits)"
 class = "set"
-canonical = "sort_unstable by (key, mass bits); from_pairs refuses a repeated key, so sorting is the whole canonicalization; the same inside Annotated"
+canonical = "canonical_order::set of (key, mass bits); from_pairs refuses a repeated key, so the set is every key once; the same inside Annotated"
 concern = ""
 [[sites.collections]]
 name = "ordered masses"
@@ -93,7 +93,7 @@ concern = ""
 [[sites.collections]]
 name = "declared cross-study blocks"
 class = "set"
-canonical = "sorted by (first, second); the deferred table refuses a repeated pair; terms in row-major order by bits"
+canonical = "sorted_set of (first, second, term bits) written first, second, then the terms; the chain takes the blocks in canonical_order::multiset order so a repeated pair stays for the deferred table to refuse"
 concern = ""
 
 [[sites]]
@@ -116,7 +116,7 @@ concern = ""
 [[sites.collections]]
 name = "unresolved parameter indices"
 class = "set"
-canonical = "sort_unstable; PreferenceMeasure::validate refuses a repeated index"
+canonical = "word_set; PreferenceMeasure::validate refuses a repeated index"
 concern = ""
 
 [[sites]]
@@ -4703,7 +4703,7 @@ note = "Fixed: the evidence was written in declared order although the posterior
 [[sites.collections]]
 name = "evidence (variable, level)"
 class = "set"
-canonical = "sort_unstable + dedup of (variable, level) pairs, count-prefixed, each text framed; two levels of one variable have probability zero and are refused when the program runs"
+canonical = "sorted_set of (variable, level) pairs, each text framed; two levels of one variable have probability zero and are refused when the program runs"
 concern = ""
 [[sites.collections]]
 name = "nodes"
@@ -4851,7 +4851,7 @@ concern = ""
 [[sites.collections]]
 name = "intervention world of a sample"
 class = "set"
-canonical = "sort_by_key(variable), count-prefixed; a repeated variable disagrees with its regime and is refused when the program runs"
+canonical = "sorted_set of (variable, value identity), count-prefixed, each framed as variable then value; a repeated variable disagrees with its regime and is refused when the program runs, and its assignments no longer depend on the listed order"
 concern = ""
 [[sites.collections]]
 name = "sample columns"
@@ -5074,7 +5074,7 @@ concern = ""
 [[sites.collections]]
 name = "row clamps (variable, value)"
 class = "set"
-canonical = "sort_by_key(variable), count-prefixed; a repeated variable is refused by the kernel when the program runs"
+canonical = "sorted_set of (variable, value bits), count-prefixed; a repeated variable is refused by the kernel when the program runs, and its clamps no longer depend on the listed order"
 concern = ""
 
 [[sites]]
@@ -5117,7 +5117,7 @@ note = "Extracted from lower (bytes unchanged). Each population writes its label
 [[sites.collections]]
 name = "populations (label, rows, search contract)"
 class = "set"
-canonical = "entries() sorts by label (the order the driver reports them in), count-prefixed; a repeated label is refused by the driver when the program runs"
+canonical = "entries() orders by label (the order the driver reports them in) and then by row-set identity, so a repeated label (refused by the driver when the program runs) never takes the listed order; count-prefixed"
 concern = ""
 
 [[sites]]
@@ -5142,7 +5142,7 @@ released = true
 [[sites.collections]]
 name = "evidence sources (one per population)"
 class = "set"
-canonical = "in entries() label order; each digest frames the label before the row set"
+canonical = "in entries() order (label, then row-set identity); each digest frames the label before the row set"
 concern = ""
 
 [[sites]]
@@ -5464,7 +5464,7 @@ note = "Fixed: Declaration::of wrote the declared edge lists as given; the kerne
 [[sites.collections]]
 name = "directed and bidirected edges"
 class = "set"
-canonical = "canonical_graph: directed sorted + dedup; bidirected normalized to (low, high), sorted + dedup, the form the kernel compares and fits"
+canonical = "canonical_graph: canonical_order::set of the directed edges; bidirected normalized to (low, high) then canonical_order::set, the form the kernel compares and fits"
 concern = ""
 [[sites.collections]]
 name = "variables, regimes and cells"
@@ -5541,7 +5541,7 @@ note = "Fixed: the spec was encoded as declared, so a reordered or repeated (col
 [[sites.collections]]
 name = "score-term cell patterns"
 class = "set"
-canonical = "canonical_spec: sort_unstable + dedup of (column, code) pairs; the kernel reads a pattern as a conjunction (every pair must hold)"
+canonical = "canonical_spec: canonical_order::set of (column, code) pairs; the kernel reads a pattern as a conjunction (every pair must hold)"
 concern = ""
 [[sites.collections]]
 name = "scenarios, terms and rows"
@@ -6225,7 +6225,7 @@ note = "The contract (impl Canonical for RepairContract) writes the family id an
 [[sites.collections]]
 name = "candidates"
 class = "multiset"
-canonical = "KernelOrdered: stable sort by DurableStudyCandidate::semantic_id (the order the search reads them in), each written as (semantic id, label), count-prefixed; a repeat is kept because the search refuses it as a duplicate"
+canonical = "KernelOrdered: sorted_multiset keyed by DurableStudyCandidate::semantic_id then encoding (the search orders by id and then label), each written as (semantic id, label), count-prefixed; a repeat is kept because the search refuses it as a duplicate"
 concern = ""
 [[sites.collections]]
 name = "unresolved obligations"
@@ -6242,7 +6242,7 @@ released = true
 [[sites.collections]]
 name = "items"
 class = "multiset"
-canonical = "stable sort by the kernel's own sort key, count-prefixed, repeats kept (the kernel refuses or reports a repeated id), never deduplicated"
+canonical = "sorted_multiset keyed by the kernel's sort key then the item's own encoding (no listed-order tie-break), count-prefixed, repeats kept (the kernel refuses or reports a repeated id), never deduplicated"
 concern = ""
 
 [[sites]]
@@ -6255,7 +6255,7 @@ note = "plan_studies sorts the candidates by id (stable) before compiling them; 
 [[sites.collections]]
 name = "candidates"
 class = "multiset"
-canonical = "KernelOrdered by candidate id (the planner's own stable sort), repeats kept"
+canonical = "KernelOrdered by candidate id then candidate encoding (the planner sorts by id and allocates regimes in that order), repeats kept"
 concern = ""
 [[sites.collections]]
 name = "candidate interventions, measured, levels, requires, conflicts, feasibility constraints"
@@ -6603,7 +6603,7 @@ concern = ""
 [[sites.collections]]
 name = "unresolved parameter indices"
 class = "set"
-canonical = "sorted and deduplicated, count-prefixed"
+canonical = "word_set, count-prefixed"
 concern = ""
 
 [[sites]]
@@ -7016,7 +7016,7 @@ note = "Versioned: question.v2 writes the selection targets sorted (selection_wo
 [[sites.collections]]
 name = "selection targets"
 class = "set"
-canonical = "selection_words: sorted words; SelectionDiagram::try_new refuses a repeat and identification reads them by membership (mechanism_may_differ)"
+canonical = "write_selection_words: word_set of the targets (the released question writes them as declared with words); SelectionDiagram::try_new refuses a repeat and identification reads them by membership (mechanism_may_differ)"
 concern = ""
 [[sites.collections]]
 name = "source and target rows (inside the joint input CBOR)"
@@ -7039,7 +7039,7 @@ note = "Versioned: question.v3 writes the selection targets sorted (selection_wo
 [[sites.collections]]
 name = "selection targets"
 class = "set"
-canonical = "selection_words: sorted words; SelectionDiagram::try_new refuses a repeat and identification reads them by membership"
+canonical = "write_selection_words: word_set of the targets (the released question writes them as declared with words); SelectionDiagram::try_new refuses a repeat and identification reads them by membership"
 concern = ""
 [[sites.collections]]
 name = "worlds (untreated, treated)"
@@ -7062,7 +7062,7 @@ note = "Versioned: question.v2 writes the selection targets sorted (selection_wo
 [[sites.collections]]
 name = "selection targets"
 class = "set"
-canonical = "selection_words: sorted words; SelectionDiagram::try_new refuses a repeat and identification reads them by membership"
+canonical = "write_selection_words: word_set of the targets (the released question writes them as declared with words); SelectionDiagram::try_new refuses a repeat and identification reads them by membership"
 concern = ""
 [[sites.collections]]
 name = "rows (unit id, outcome, treatment, trial, selection and treatment probabilities)"
@@ -7080,7 +7080,7 @@ note = "Versioned: question.v2 writes the selection targets sorted (selection_wo
 [[sites.collections]]
 name = "selection targets"
 class = "set"
-canonical = "selection_words: sorted words; SelectionDiagram::try_new refuses a repeat and identification reads them by membership"
+canonical = "write_selection_words: word_set of the targets (the released question writes them as declared with words); SelectionDiagram::try_new refuses a repeat and identification reads them by membership"
 concern = ""
 [[sites.collections]]
 name = "rows (unit id, outcome, treatment, trial, probabilities)"
@@ -7103,12 +7103,12 @@ note = "Versioned: question.v2 writes the spec with its active edges sorted (spe
 [[sites.collections]]
 name = "exact laws"
 class = "set"
-canonical = "each law's CBOR bytes, sorted, count-prefixed and length-framed; ExactTransportData::try_new refuses a repeated (population, regime, world) binding"
+canonical = "sorted_set of each law's CBOR bytes, count-prefixed and length-framed; ExactTransportData::try_new refuses a repeated (population, regime, world) binding"
 concern = ""
 [[sites.collections]]
 name = "spec active edges"
 class = "set"
-canonical = "spec_bytes: the spec CBOR with active_edges sorted; queries() refuses a repeated edge and the path contrast reads them by membership"
+canonical = "spec_bytes: the spec CBOR with active_edges ordered by canonical_order::set; queries() refuses a repeated edge and the path contrast reads them by membership"
 concern = ""
 [[sites.collections]]
 name = "spec times"
@@ -7131,12 +7131,12 @@ note = "Versioned: sampled question.v2 writes the spec through spec_bytes (activ
 [[sites.collections]]
 name = "count tables"
 class = "set"
-canonical = "SampledPathRequestWire::from_request sorts by SampledRegimeCounts::key; the sampled estimator refuses a repeated key when the program runs (not at this site, so a repeated table compiles to its own refused-at-run identity)"
+canonical = "canonical_order::multiset of the wire tables by their key and then their remaining fields; the sampled estimator refuses a repeated key when the program runs, and tables of one key no longer take the request's listed order"
 concern = ""
 [[sites.collections]]
 name = "spec active edges"
 class = "set"
-canonical = "spec_bytes: the spec CBOR with active_edges sorted; queries() refuses a repeated edge"
+canonical = "spec_bytes: the spec CBOR with active_edges ordered by canonical_order::set; queries() refuses a repeated edge"
 concern = ""
 
 [[sites]]
@@ -7188,7 +7188,7 @@ concern = ""
 [[sites.collections]]
 name = "off-policy log trajectories"
 class = "set"
-canonical = "declaration_bytes: the log sorted by trajectory id in the declaration CBOR; the compiler refuses a repeated id, and the evaluator and bootstrap read the log sorted by id"
+canonical = "declaration_bytes: the log ordered by canonical_order::set over every trajectory field, the id first, in the declaration CBOR; the compiler refuses a repeated id, and the evaluator and bootstrap read the log sorted by id"
 concern = ""
 
 [[sites]]
@@ -7509,12 +7509,12 @@ note = "Current tag antecedent.cyclic_component_composition.v2. Count-prefixed b
 [[sites.collections]]
 name = "components"
 class = "set"
-canonical = "sorted by component name; a repeated name is refused before encoding"
+canonical = "canonical_order::by_unique_key by component name; a repeated name is refused before encoding"
 concern = ""
 [[sites.collections]]
 name = "structural connections"
 class = "set"
-canonical = "sorted by (consumer, consumed port, producer, produced port); a repeated input port or coefficient slot is refused before encoding"
+canonical = "canonical_order::by_unique_key by (consumer, consumed port, producer, produced port); a repeated key is refused before encoding with the existing distinct-input refusal"
 concern = ""
 [[sites.collections]]
 name = "optional evidence ledger state digest"
@@ -7652,7 +7652,7 @@ note = "Clamps were written in declared order; they are now sorted by (variable,
 [[sites.collections]]
 name = "clamps (variable, value)"
 class = "set"
-canonical = "sorted by (variable, value bits), count-prefixed; the solve sets each clamped coordinate and refuses a variable clamped twice"
+canonical = "sorted_set of (variable, value bits), count-prefixed; the solve sets each clamped coordinate and refuses a variable clamped twice"
 concern = ""
 [[sites.collections]]
 name = "noise"
@@ -7924,7 +7924,7 @@ concern = ""
 [[sites.collections]]
 name = "variable domains (name, domain)"
 class = "set"
-canonical = "count-prefixed, sorted by name under imputation.v2; the imputer keys them by name and refuses a repeat before the program is built"
+canonical = "sorted_set of (name, domain name), count-prefixed, under imputation.v2; the imputer keys them by name and refuses a repeat before the program is built"
 concern = ""
 
 [[sites]]
@@ -7955,7 +7955,7 @@ concern = ""
 [[sites.collections]]
 name = "channel histories of one scenario (id, two lagged values)"
 class = "set"
-canonical = "count-prefixed, sorted by channel id under initial_history.v2 (the estimator resolves each by id and validation refuses a missing or repeated id); each id length-prefixed and the two values by bits"
+canonical = "sorted_set of (channel id, value bits) under initial_history.v2, count-prefixed, each id length-prefixed and the two values by bits (initial_history.v1 writes them in declared order with ordered_items); the estimator resolves each by id and validation refuses a missing or repeated id"
 concern = ""
 
 [[sites]]
@@ -8331,7 +8331,7 @@ note = "All 85 words through length three over positions 0 to 3 in a three-varia
 [[sites.collections]]
 name = "selection targets of an admitted diagram"
 class = "set"
-canonical = "The diagram refuses duplicate and unknown targets. The writer sorts by variable ID."
+canonical = "The diagram refuses duplicate and unknown targets. The writer uses sorted_set over the variable ids."
 concern = ""
 
 [[sites]]
@@ -8349,7 +8349,7 @@ concern = ""
 [[sites.collections]]
 name = "selection targets"
 class = "set"
-canonical = "variable_set sorts; SelectionDiagram::try_new refuses a repeated target, so sorting is the whole canonicalization"
+canonical = "variable_set writes them with sorted_set; SelectionDiagram::try_new refuses a repeated target"
 concern = ""
 [[sites.collections]]
 name = "inputs (query digest, data, graph, posterior, tiers, completion cap, class prior, selection diagram, transport trial, RD design, lag-0 effect, identifier, estimator, estimator spec, inference)"
@@ -8555,7 +8555,7 @@ concern = ""
 [[sites.collections]]
 name = "longitudinal arm dictionary"
 class = "set"
-canonical = "sorted by arm code (a borrowed view with the proof's CBOR field layout); validation refuses a repeated arm code, every schedule looks its arm up by code and every arm sets the same coordinate axis, so declared order is never read"
+canonical = "canonical_order::set of arms by code and then level bits (a borrowed view with the proof's CBOR field layout); validation refuses a repeated arm code, every schedule looks its arm up by code and every arm sets the same coordinate axis, so declared order is never read"
 concern = ""
 
 [[sites]]
@@ -8725,7 +8725,7 @@ concern = ""
 [[sites.collections]]
 name = "graph nodes, directed edges (from, to), information set"
 class = "set"
-canonical = "BTreeSet of names or name pairs, count-prefixed, each name framed as text; an edge is an ordered pair"
+canonical = "text_set of nodes, sorted_set of (from, to) edges and text_set of the information set, each count-prefixed with every name framed as text; an edge is an ordered pair"
 concern = ""
 
 [[sites]]
@@ -8905,7 +8905,7 @@ concern = ""
 [[sites.collections]]
 name = "selection targets"
 class = "set"
-canonical = "sorted and deduplicated raw variable ids (SelectionDiagram refuses a repeat; the theorem confines them to the baseline)"
+canonical = "word_set of the raw variable ids (SelectionDiagram refuses a repeat; the theorem confines them to the baseline)"
 concern = ""
 [[sites.collections]]
 name = "strata (value, before weight, after weight, world basis)"
@@ -9689,7 +9689,7 @@ released = true
 [[sites.collections]]
 name = "directed edges of the declared neighbourhood"
 class = "set"
-canonical = "sorted ascending as [source, target] pairs before encoding; a duplicate edge is refused, so sorting is the whole canonicalization"
+canonical = "canonical_order::set of [source, target] pairs before encoding; a duplicate edge is refused, so the set is every edge once"
 concern = ""
 [[sites.collections]]
 name = "cluster labels"
@@ -9959,12 +9959,12 @@ note = "Within three distinct one-dimensional points, an independent map of poin
 [[sites.collections]]
 name = "forward points paired with mean, support and interval"
 class = "set"
-canonical = "rows sorted by point key; duplicate points rejected by validation; payload remains paired"
+canonical = "sorted_set of rows (point key, mean, support, interval bounds); duplicate points rejected by validation; payload remains paired"
 concern = ""
 [[sites.collections]]
 name = "actions and their constraints"
 class = "set"
-canonical = "actions sorted by unique label; each action's constraints sorted by name"
+canonical = "sorted_set of actions by label, point, cost and constraints; each action's constraints are a canonical_order::set by name, written with ordered_items; validation refuses a repeated label or constraint name"
 concern = ""
 [[sites.collections]]
 name = "forward assumptions"
@@ -10124,7 +10124,7 @@ note = "Shared comparison with antecedent.design_planning_programs.KernelOrdered
 [[sites.collections]]
 name = "candidates"
 class = "multiset"
-canonical = "Write each item in the key order chosen by KernelOrdered::by. Search can refuse repeated IDs."
+canonical = "sorted_multiset of items keyed by the kernel's sort key then their encoding. Search can refuse repeated IDs."
 concern = ""
 
 [[sites]]
@@ -10708,7 +10708,7 @@ released = false
 note = "Sixty-four combinations of inner and outer reversals, repetitions, name changes and population swap. Independent nested counts include unvalidated diagrams."
 [[sites.collections]]
 name = "selection nodes with arrow targets"
-canonical = "Count each named node together with its multiset of targets."
+canonical = "sorted_multiset of (node name, targets), each node's arrow targets written with text_multiset: count each named node together with its multiset of targets."
 concern = ""
 class = "multiset"
 
@@ -10748,7 +10748,7 @@ note = "Five fixtures test duplicate and order normalization, outer order and mo
 [[sites.collections]]
 name = "query-position and unlocked variable sets"
 class = "set"
-canonical = "outer entries ordered; each inner variable set sorted and deduplicated"
+canonical = "outer entries ordered; each inner variable set written by word_set"
 concern = ""
 
 [[sites]]
@@ -10761,7 +10761,7 @@ note = "Five fixtures test duplicate and order normalization, outer order and mo
 [[sites.collections]]
 name = "query-position and unlocked environment sets"
 class = "set"
-canonical = "outer entries ordered; each inner environment set sorted and deduplicated"
+canonical = "outer entries ordered; each inner environment set written by word_set"
 concern = ""
 
 [[sites]]
@@ -11189,7 +11189,7 @@ released = true
 note = "Ordered regime laws and 32 raw selection variants including repeated entries and role changes."
 [[sites.collections]]
 name = "family constraints"
-canonical = "Allowed families normalize within node roles."
+canonical = "sorted_set of (variable, allowed set, excluded set, required family), the allowed and excluded families each a canonical_order::set written with text_set"
 concern = ""
 class = "set"
 
@@ -11320,7 +11320,7 @@ note = "Six fixed raw bridges compare digest equality with independent trial-pai
 [[sites.collections]]
 name = "trial surrogate and terminal pairs"
 class = "multiset"
-canonical = "sorted by paired float bits, preserving repeats"
+canonical = "sorted_multiset of paired float bits, preserving repeats"
 concern = ""
 [[sites.collections]]
 name = "selection targets"
@@ -11460,7 +11460,7 @@ note = "All 85 sequences of at most three rows from four mechanism/status combin
 [[sites.collections]]
 name = "mechanism and status pairs"
 class = "multiset"
-canonical = "sort pairs and retain repeats"
+canonical = "sorted_multiset of (mechanism, status) pairs, repeats retained"
 concern = ""
 
 [[sites]]
@@ -11478,7 +11478,7 @@ concern = ""
 [[sites.collections]]
 name = "selection diagram mechanism/status rows"
 class = "multiset"
-canonical = "sorted pairs with repeats retained"
+canonical = "sorted_multiset of (mechanism, status) pairs, repeats retained"
 concern = ""
 
 [[sites]]
@@ -13238,7 +13238,7 @@ note = "Enumerates lists up to length three over three paired name/count values 
 [[sites.collections]]
 name = "declarations"
 class = "multiset"
-canonical = "item-digest sorted, preserving multiplicity"
+canonical = "sorted_multiset keyed by each item's encoding digest, preserving multiplicity"
 concern = ""
 
 [[sites]]
@@ -13443,7 +13443,7 @@ note = "Four admitted weighted networks compare independent sorted endpoint/weig
 [[sites.collections]]
 name = "weighted network edges"
 class = "multiset"
-canonical = "sorted endpoint and weight-bit triples, preserving multiplicity"
+canonical = "canonical_order::multiset of endpoint and weight-bit triples, preserving multiplicity"
 concern = ""
 
 [[sites]]
@@ -13591,7 +13591,7 @@ note = "Six raw logs compare an independent ID-to-ordered-trajectory key includi
 [[sites.collections]]
 name = "trajectories and their steps"
 class = "ordered"
-canonical = "stable ID ordering with original order for duplicate IDs and ordered steps"
+canonical = "sorted_multiset of trajectories by id and then their encoding, so a repeated id (refused by the kernel) never takes the listed order; steps stay ordered"
 concern = ""
 
 [[sites]]
@@ -13604,7 +13604,7 @@ note = "Six raw boundaries compare state multiplicity and separately tagged uppe
 [[sites.collections]]
 name = "boundary states"
 class = "multiset"
-canonical = "sorted state indices preserving multiplicity"
+canonical = "word_multiset of the state indices, preserving multiplicity"
 concern = ""
 
 [[sites]]
@@ -13655,7 +13655,7 @@ released = true
 note = "32 variants of two real temporal DAG envelopes. The raw target set is varied at report finalization. No PAG completion claim."
 [[sites.collections]]
 name = "temporal report targets"
-canonical = "Finish normalizes target membership and binds the envelope and optional result."
+canonical = "Finish normalizes target membership with canonical_order::set and binds the envelope and optional result."
 concern = ""
 class = "set"
 
@@ -14512,7 +14512,7 @@ released = true
 [[sites.collections]]
 name = "receipt diagram identities"
 class = "set"
-canonical = "sorted and deduplicated before framing"
+canonical = "text_set before framing"
 concern = "Finite declared-response fixtures; receipt constructor already canonicalizes diagrams."
 
 [[sites]]
@@ -14524,7 +14524,7 @@ released = true
 [[sites.collections]]
 name = "receipt diagram identities"
 class = "set"
-canonical = "sorted and deduplicated before framing and union"
+canonical = "text_set before framing; the builder's diagram union is a BTreeSet field"
 concern = "Finite repeated-claim fixtures; receipt constructor already canonicalizes diagrams."
 
 [[sites]]
@@ -14857,7 +14857,7 @@ note = "A prepared batch compares permuted claims and named terms, their values 
 [[sites.collections]]
 name = "claims and named contrasts"
 class = "set"
-canonical = "sort by unique name; retain each claim's query and row-aligned weights and sort each contrast's unique named terms"
+canonical = "sorted_set of claims by name, query, weight bits and parent multiset, and of contrasts by name with each contrast's named terms a canonical_order::set written with ordered_items; validation refuses a repeated name or term"
 concern = "The fixture has three claims and two contrasts; it does not establish duplicate or permutation semantics for weight-parent dependencies."
 
 [[sites]]

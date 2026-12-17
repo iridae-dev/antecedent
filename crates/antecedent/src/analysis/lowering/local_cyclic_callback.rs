@@ -73,13 +73,12 @@ fn run_digest(system: [u8; 32], run: &LocalCyclicRun) -> [u8; 32] {
     let mut writer = CanonicalWriter::new(RUN_TAG);
     writer.bytes(&system);
     writer.reals(&run.noise);
-    let mut clamps: Vec<(usize, u64)> =
-        run.clamps.iter().map(|clamp| (clamp.variable, clamp.value.to_bits())).collect();
-    clamps.sort_unstable();
-    writer.word(clamps.len() as u64);
-    for (variable, value) in clamps {
-        writer.word(variable as u64).word(value);
-    }
+    writer.sorted_set(
+        run.clamps.iter().map(|clamp| (clamp.variable, clamp.value.to_bits())).collect(),
+        |writer, &(variable, value)| {
+            writer.word(variable as u64).word(value);
+        },
+    );
     writer.reals(&run.initial);
     match &run.factual {
         Some(factual) => {

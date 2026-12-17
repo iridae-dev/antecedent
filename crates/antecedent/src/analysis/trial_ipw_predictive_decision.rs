@@ -9,7 +9,9 @@
 //! distributions, and positivity. The checked mean-query certificate alone
 //! does not certify these distributional premises. Neither predictive coverage
 //! nor action-choice reliability is earned.
-use super::trial_ipw_transport_decision::{Question, calibration_construction, selection_words};
+use super::trial_ipw_transport_decision::{
+    Question, calibration_construction, write_selection_words,
+};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -305,14 +307,13 @@ fn compile_trial_ipw_predictive_decision_as(
         "antecedent.trial_ipw_predictive_decision.rows.v1",
         &row_bytes,
     );
-    let selections = selection_words(&request.diagram, version);
     let mut writer = CanonicalWriter::new(match version {
         Question::Current => "antecedent.trial_ipw_predictive_decision.question.v2",
         Question::V1 => "antecedent.trial_ipw_predictive_decision.question.v1",
     });
+    writer.bytes(&graph_bytes);
+    write_selection_words(&mut writer, &request.diagram, version);
     writer
-        .bytes(&graph_bytes)
-        .words(&selections)
         .bytes(&query_bytes)
         .bytes(&row_bytes)
         .bytes(&coordinate)
@@ -1041,6 +1042,12 @@ mod tests {
         ]);
     }
 
+    fn selection_digest(diagram: &SelectionDiagram, version: Question) -> [u8; 32] {
+        let mut writer = CanonicalWriter::new("selection targets");
+        write_selection_words(&mut writer, diagram, version);
+        writer.finish()
+    }
+
     fn selection_diagram(targets: &[u32]) -> Option<SelectionDiagram> {
         SelectionDiagram::try_new(
             antecedent_graph::Admg::with_variables(3),
@@ -1054,11 +1061,11 @@ mod tests {
         // Identification reads the selection targets by membership and the diagram refuses a
         // repeat (the repeated case is refused and skipped).
         crate::identity_laws::set_laws(&[2_u32, 0, 1], |targets: &[u32]| {
-            Some(selection_words(&selection_diagram(targets)?, Question::Current))
+            Some(selection_digest(&selection_diagram(targets)?, Question::Current))
         });
         // The released question wrote them in declared order.
         let released = |targets: &[u32]| {
-            selection_diagram(targets).map(|diagram| selection_words(&diagram, Question::V1))
+            selection_diagram(targets).map(|diagram| selection_digest(&diagram, Question::V1))
         };
         assert_ne!(released(&[2, 0, 1]), released(&[0, 1, 2]));
     }

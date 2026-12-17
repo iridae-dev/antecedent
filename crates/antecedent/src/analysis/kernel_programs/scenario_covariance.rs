@@ -81,8 +81,8 @@ fn canonical_spec(spec: &CovarianceSpec) -> CovarianceSpec {
     for scenario in &mut canonical.scenarios {
         if let FunctionalWire::LinearScore { terms } = &mut scenario.functional {
             for term in terms {
-                term.pattern.sort_unstable();
-                term.pattern.dedup();
+                term.pattern =
+                    antecedent_core::canonical_order::set(std::mem::take(&mut term.pattern));
             }
         }
     }

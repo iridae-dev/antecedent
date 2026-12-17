@@ -60,17 +60,17 @@ fn question_digest(source: &CountFittedIntervalArtifactWire, level: f64) -> [u8;
             None => writer.word(0),
         };
     }
-    let mut evidence: Vec<(&str, &str)> = source
-        .evidence
-        .iter()
-        .map(|(variable, value)| (variable.as_str(), value.as_str()))
-        .collect();
-    evidence.sort_unstable();
-    evidence.dedup();
-    writer.text(&source.target).text(&source.target_level).word(evidence.len() as u64);
-    for (variable, value) in evidence {
-        writer.text(variable).text(value);
-    }
+    writer.text(&source.target).text(&source.target_level);
+    writer.sorted_set(
+        source
+            .evidence
+            .iter()
+            .map(|(variable, value)| (variable.as_str(), value.as_str()))
+            .collect(),
+        |writer, &(variable, value)| {
+            writer.text(variable).text(value);
+        },
+    );
     writer
         .real(level)
         .word(source.prior_alpha_bits)

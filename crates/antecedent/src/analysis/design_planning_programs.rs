@@ -176,8 +176,9 @@ pub fn compile_identification_repair(
     let question = encoded("supplied.identification_repair.v1", || {
         Declaration::new("antecedent.identification_repair.v2")
             .field("contract", &contract)
-            // The search reads the candidates in semantic-id order (a stable sort; a repeated id
-            // is refused as a duplicate), so they are written in that order and never deduplicated.
+            // The search reads the candidates in semantic-id order and then label order (a repeated
+            // id is refused as a duplicate), so they are written in that order and never
+            // deduplicated.
             .field(
                 "candidates",
                 &KernelOrdered::by(
@@ -275,8 +276,8 @@ pub fn compile_study_addition_plan(
             .field("graph", &graph)
             .field("route", &RouteField(&route))
             .field("catalog", &CatalogField(&catalog))
-            // The planner reads the candidates sorted by id (a stable sort), so they are written in
-            // that order and never deduplicated.
+            // The planner reads the candidates sorted by id and allocates regimes in that order, so
+            // they are written in that order, equal ids by content, and never deduplicated.
             .field(
                 "candidates",
                 &KernelOrdered::by(
@@ -853,33 +854,44 @@ impl CompiledStructureIdentification {
 // length-prefixed, enum variants by tag. Where the kernel or io-core already defines a canonical
 // identity or wire for a value, the encoder writes that and says so.
 
-/// A list the kernel reads in the order of a key it sorts by (a stable sort): written in that
-/// order, so a declaration order the kernel ignores never reaches the identity, while items with
-/// equal keys keep their declared order and a repeated item is kept (the kernel refuses or
-/// reports it), never deduplicated.
+/// A list the kernel reads in the order of a key: written in that order, so a declaration order
+/// the kernel ignores never reaches the identity. Items with equal keys differ in what the kernel
+/// then reads (a repeated id is refused or allocates distinct regimes), so they are ordered by
+/// their own encoding and never by the listed order; a repeated item is kept, never
+/// deduplicated.
 struct KernelOrdered<'a, T> {
     items: Vec<&'a T>,
+    kernel_keys: Vec<Arc<str>>,
     encode: fn(&T, &mut CanonicalWriter),
 }
 
 impl<'a, T> KernelOrdered<'a, T> {
-    fn by<K: Ord>(
+    fn by(
         items: &'a [T],
-        key: impl Fn(&T) -> K,
+        key: impl Fn(&T) -> Arc<str>,
         encode: fn(&T, &mut CanonicalWriter),
     ) -> Self {
-        let mut items: Vec<&T> = items.iter().collect();
-        items.sort_by_key(|item| key(item));
-        Self { items, encode }
+        Self { items: items.iter().collect(), kernel_keys: items.iter().map(key).collect(), encode }
     }
 }
 
 impl<T> Canonical for KernelOrdered<'_, T> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.word(self.items.len() as u64);
-        for item in &self.items {
-            (self.encode)(item, out);
-        }
+        let keyed: Vec<_> = self
+            .items
+            .iter()
+            .zip(&self.kernel_keys)
+            .map(|(item, kernel_key)| {
+                let mut writer =
+                    CanonicalWriter::new("antecedent.design_planning.kernel_ordered_item");
+                (self.encode)(item, &mut writer);
+                crate::analysis::kernel_programs::ByKey {
+                    key: (Arc::clone(kernel_key), writer.finish()),
+                    item: *item,
+                }
+            })
+            .collect();
+        out.sorted_multiset(keyed, |out, keyed| (self.encode)(keyed.item, out));
     }
 }
 
@@ -1118,9 +1130,12 @@ impl Canonical for SnapshotField<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
         match self.0.to_wire() {
             Ok(mut wire) => {
-                wire.graph.directed.sort_unstable();
-                wire.graph.bidirected.sort_unstable();
-                wire.selection_targets.sort_unstable();
+                wire.graph.directed =
+                    antecedent_core::canonical_order::multiset(wire.graph.directed);
+                wire.graph.bidirected =
+                    antecedent_core::canonical_order::multiset(wire.graph.bidirected);
+                wire.selection_targets =
+                    antecedent_core::canonical_order::multiset(wire.selection_targets);
                 Wire(&wire).encode(out);
             }
             Err(_) => unencodable(out, "z-transport failure snapshot"),
@@ -1371,20 +1386,12 @@ type QueryUnlock = (antecedent_core::QueryId, Arc<[VariableId]>);
 /// it, so its order and a repetition never reach the identity.
 struct QueryUnlockField<'a>(&'a [QueryUnlock]);
 
-/// The raw ids of an unlock list, sorted and deduplicated.
-fn raw_set(raw: impl Iterator<Item = u32>) -> Vec<u64> {
-    let mut words: Vec<u64> = raw.map(u64::from).collect();
-    words.sort_unstable();
-    words.dedup();
-    words
-}
-
 impl Canonical for QueryUnlockField<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
         out.word(self.0.len() as u64);
         for (query, unlocked) in self.0 {
             out.word(u64::from(query.raw()));
-            out.words(&raw_set(unlocked.iter().map(|variable| variable.raw())));
+            out.word_set(unlocked.iter().map(|variable| u64::from(variable.raw())).collect());
         }
     }
 }
@@ -1398,7 +1405,9 @@ impl Canonical for EnvironmentUnlockField<'_> {
         out.word(self.0.len() as u64);
         for (query, environments) in self.0 {
             out.word(u64::from(query.raw()));
-            out.words(&raw_set(environments.iter().map(|environment| environment.raw())));
+            out.word_set(
+                environments.iter().map(|environment| u64::from(environment.raw())).collect(),
+            );
         }
     }
 }

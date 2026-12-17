@@ -195,9 +195,9 @@ impl SequenceIdentity {
         use antecedent_io::transport_scenario_artifact::ScenarioCoordinateWire;
         let decision = prepared.decision();
         let slots = decision.spec.slots();
-        let mut coordinates: Vec<_> =
-            decision.spec.schema().iter().map(ScenarioCoordinateWire::from_coordinate).collect();
-        coordinates.sort_by_key(|coordinate| coordinate.variable);
+        let coordinates = super::transport_common::ordered_coordinates(
+            decision.spec.schema().iter().map(ScenarioCoordinateWire::from_coordinate).collect(),
+        );
         let mut writer = antecedent_core::CanonicalWriter::new(
             "antecedent.transport.two_step_temporal.catalog.v1",
         );

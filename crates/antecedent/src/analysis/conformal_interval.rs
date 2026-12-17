@@ -729,8 +729,7 @@ fn declared_record(
         admission.assumed.iter().map(|o| (o.kind().to_owned(), *o.digest())).collect();
     let stated = premise_obligation(premise, &admission.calibration_identity);
     obligations.push((stated.kind().to_owned(), *stated.digest()));
-    obligations.sort();
-    obligations.dedup();
+    let obligations = antecedent_core::canonical_order::set(obligations);
     ConformalIntervalRecord {
         method: spec.method.clone(),
         alpha: spec.alpha,

@@ -510,13 +510,20 @@ fn prepare_component_feedback_inner(
             "at least one component and a global contraction certificate are required",
         ));
     }
-    request
-        .components
-        .sort_by(|left, right| left.interface.component.cmp(&right.interface.component));
+    // A repeated component name is refused before anything is encoded, so the listed order can
+    // never reach the identity through a tie.
+    request.components = antecedent_core::canonical_order::by_unique_key(
+        std::mem::take(&mut request.components),
+        |component| component.interface.component.clone(),
+    )
+    .map_err(|_| {
+        ComponentFeedbackError::Invalid(
+            "component identities, disturbance covariance, initial state or factual state have an invalid shape",
+        )
+    })?;
     let order: Vec<String> =
         request.components.iter().map(|component| component.interface.component.clone()).collect();
     if order.iter().any(|name| name.trim().is_empty())
-        || order.windows(2).any(|pair| pair[0] == pair[1])
         || request.initial.len() != order.len()
         || request.noise_covariance.len() != order.len().saturating_mul(order.len())
         || request.factual.as_ref().is_some_and(|factual| factual.len() != order.len())
@@ -570,20 +577,24 @@ fn prepare_component_feedback_inner(
             .word(component.equation.weights[0].to_bits())
             .word(activation_tag(component.equation.activation));
     }
-    request.connections.sort_by(|left, right| {
-        (
-            &left.ports.consumer,
-            &left.ports.consumed_port,
-            &left.ports.producer,
-            &left.ports.produced_port,
+    // A repeated input port or coefficient slot is refused, so the listed order of the
+    // connections can never reach the identity through a tie.
+    request.connections = antecedent_core::canonical_order::by_unique_key(
+        std::mem::take(&mut request.connections),
+        |connection| {
+            (
+                connection.ports.consumer.clone(),
+                connection.ports.consumed_port.clone(),
+                connection.ports.producer.clone(),
+                connection.ports.produced_port.clone(),
+            )
+        },
+    )
+    .map_err(|_| {
+        ComponentFeedbackError::Invalid(
+            "a cross-component input must be distinct, nonzero and occupy one structural coefficient",
         )
-            .cmp(&(
-                &right.ports.consumer,
-                &right.ports.consumed_port,
-                &right.ports.producer,
-                &right.ports.produced_port,
-            ))
-    });
+    })?;
     let mut fed = BTreeSet::new();
     let mut matrix_edges = BTreeSet::new();
     let mut couplings = Vec::with_capacity(request.connections.len());

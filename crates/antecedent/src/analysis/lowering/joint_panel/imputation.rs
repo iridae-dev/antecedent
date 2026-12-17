@@ -157,10 +157,8 @@ fn declaration_digest(
     source: SemanticDigest,
 ) -> Result<[u8; 32], CausalError> {
     // v2: the declared domains are a set keyed by variable name (the imputer reads them
-    // through a map and refuses a repeated name), so they are written sorted by name.
+    // through a map and refuses a repeated name).
     let mut writer = CanonicalWriter::new("antecedent.lowering.joint_panel.imputation.v2");
-    let mut domains: Vec<&(Arc<str>, ImputationDomain)> = domains.iter().collect();
-    domains.sort_by(|a, b| a.0.cmp(&b.0));
     writer
         .bytes(source.as_bytes())
         .text(spec.model.name())
@@ -168,11 +166,13 @@ fn declaration_digest(
         .word(u64::from(spec.iterations))
         .word(spec.seed)
         .text(spec.assumption.name())
-        .word(u64::from(spec.bootstrap_replicates))
-        .word(domains.len() as u64);
-    for (name, domain) in domains {
-        writer.text(name).text(domain.name());
-    }
+        .word(u64::from(spec.bootstrap_replicates));
+    writer.sorted_set(
+        domains.iter().map(|(name, domain)| (name.as_ref(), domain.name())).collect(),
+        |writer, &(name, domain)| {
+            writer.text(name).text(domain);
+        },
+    );
     let columns = &request.columns;
     writer.word(columns.channels.len() as u64);
     for channel in &columns.channels {

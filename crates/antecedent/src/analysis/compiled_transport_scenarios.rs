@@ -143,6 +143,60 @@ fn write_assignment(writer: &mut CanonicalWriter, assignment: &Assignment) {
     }
 }
 
+/// One assignment of an intervention world, ordered by its variable and then by the identity of
+/// its value (a value carries a real, so it has no order of its own), so two assignments to one
+/// variable keep a fixed order whatever order the world was listed in.
+struct WorldEntry<'a> {
+    variable: VariableId,
+    value_identity: [u8; 32],
+    value: &'a antecedent_core::Value,
+}
+
+impl<'a> WorldEntry<'a> {
+    fn new(variable: VariableId, value: &'a antecedent_core::Value) -> Self {
+        let mut identity = CanonicalWriter::new("antecedent.transport_scenario_set.world_value.v1");
+        CanonicalEncode::encode(value, &mut identity);
+        Self { variable, value_identity: identity.finish(), value }
+    }
+
+    fn key(&self) -> (VariableId, [u8; 32]) {
+        (self.variable, self.value_identity)
+    }
+}
+
+impl PartialEq for WorldEntry<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.key() == other.key()
+    }
+}
+
+impl Eq for WorldEntry<'_> {}
+
+impl PartialOrd for WorldEntry<'_> {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for WorldEntry<'_> {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.key().cmp(&other.key())
+    }
+}
+
+/// The concrete intervention world a sample was drawn under: a set of assignments, since the fit
+/// compares it to its regime's interventions by variable. A repeated variable disagrees with
+/// the regime and is refused when the program runs.
+fn write_world(writer: &mut CanonicalWriter, world: &[antecedent_expr::InterventionAssignment]) {
+    writer.sorted_set(
+        world.iter().map(|entry| WorldEntry::new(entry.variable, &entry.value)).collect(),
+        |writer, entry| {
+            CanonicalEncode::encode(&entry.variable, writer);
+            CanonicalEncode::encode(entry.value, writer);
+        },
+    );
+}
+
 /// The laws the plans evaluate, by their content identities in retained order, and the samples
 /// an empirical plug-in fitted them from: each sample's population, regime, snapshot,
 /// intervention world (a set of assignments, sorted by variable) and every column (sorted by
@@ -166,17 +220,8 @@ fn source_digest(
         writer
             .text(&sample.population)
             .word(u64::from(sample.regime.raw()))
-            .text(&sample.snapshot_identity)
-            .word(sample.interventions.len() as u64);
-        // A set: the fit compares the world to its regime's interventions by variable, so the
-        // order of the assignments does not enter (a repeated variable disagrees with the regime
-        // and is refused when the program runs).
-        let mut interventions: Vec<_> = sample.interventions.iter().collect();
-        interventions.sort_by_key(|intervention| intervention.variable);
-        for intervention in interventions {
-            CanonicalEncode::encode(&intervention.variable, &mut writer);
-            CanonicalEncode::encode(&intervention.value, &mut writer);
-        }
+            .text(&sample.snapshot_identity);
+        write_world(&mut writer, &sample.interventions);
         writer.word(sample.columns.len() as u64);
         for (variable, column) in &sample.columns {
             CanonicalEncode::encode(variable, &mut writer);
@@ -507,6 +552,16 @@ mod identity_tests {
             sampled(vec![sample("north", &[(0, 1.0)])]),
             sampled(vec![sample("north", &[(0, 2.0)])]),
         ]);
+    }
+
+    #[test]
+    fn site_compiled_transport_scenarios_source_does_not_order_conflicting_assignments() {
+        // Two assignments to one variable are refused when the program runs, but the identity
+        // of the refused program still must not depend on the order they were listed in.
+        let first = sampled(vec![sample("north", &[(0, 1.0), (0, 2.0)])]);
+        let second = sampled(vec![sample("north", &[(0, 2.0), (0, 1.0)])]);
+        assert_eq!(first, second);
+        assert_ne!(first, sampled(vec![sample("north", &[(0, 1.0)])]));
     }
 
     fn pair() -> Vec<TransportScenario> {

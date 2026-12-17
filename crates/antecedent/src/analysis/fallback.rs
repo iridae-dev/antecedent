@@ -404,10 +404,9 @@ pub fn failure_capability_parts(
     use antecedent_core::{AssumptionSource, AssumptionStatus};
 
     let next_actions = failure_next_actions(obligations, observed, names);
-    let mut families: Vec<&str> =
-        obligations.iter().map(|o| o.provenance.family.as_ref()).collect();
-    families.sort_unstable();
-    families.dedup();
+    let families: Vec<&str> = antecedent_core::canonical_order::set(
+        obligations.iter().map(|o| o.provenance.family.as_ref()).collect(),
+    );
     let neighbors = families
         .into_iter()
         .map(|family| {

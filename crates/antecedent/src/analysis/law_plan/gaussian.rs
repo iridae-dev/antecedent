@@ -67,8 +67,13 @@ pub(super) fn assignments(
     input_names: &[String],
     values: &[(String, f64)],
 ) -> Result<Vec<(String, f64)>, NowcastRefusal> {
-    let mut values = values.to_vec();
-    values.sort_by(|a, b| a.0.cmp(&b.0));
+    // Assignments are keyed by variable name; a repeated name is refused below.
+    let values: Vec<(String, f64)> = antecedent_core::canonical_order::multiset(
+        values.iter().map(|(name, value)| (name.clone(), value.to_bits())).collect(),
+    )
+    .into_iter()
+    .map(|(name, bits)| (name, f64::from_bits(bits)))
+    .collect();
     if values.is_empty()
         || values.windows(2).any(|pair| pair[0].0 == pair[1].0)
         || values.iter().any(|(name, value)| !input_names.contains(name) || !value.is_finite())
@@ -302,18 +307,21 @@ pub(super) fn transport(
 fn diagram_digest(diagram: &SelectionDiagramDeclaration) -> SemanticDigest {
     let mut writer = CanonicalWriter::new("antecedent.law_plan.selection_diagram.v1");
     writer.text(&diagram.source_population).text(&diagram.target_population);
-    let mut nodes = diagram.selection_nodes.clone();
-    for node in &mut nodes {
-        node.points_into.sort();
-    }
-    nodes.sort_by(|a, b| (&a.name, &a.points_into).cmp(&(&b.name, &b.points_into)));
-    writer.word(nodes.len() as u64);
-    for node in &nodes {
-        writer.text(&node.name).word(node.points_into.len() as u64);
-        for variable in &node.points_into {
-            writer.text(variable);
-        }
-    }
+    let nodes: Vec<(&str, Vec<&str>)> = diagram
+        .selection_nodes
+        .iter()
+        .map(|node| {
+            (
+                node.name.as_str(),
+                antecedent_core::canonical_order::multiset(
+                    node.points_into.iter().map(String::as_str).collect(),
+                ),
+            )
+        })
+        .collect();
+    writer.sorted_multiset(nodes, |writer, (name, targets)| {
+        writer.text(name).text_multiset(targets);
+    });
     SemanticDigest::from_bytes(writer.finish())
 }
 
