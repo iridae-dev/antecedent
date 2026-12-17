@@ -1,8 +1,6 @@
 //! Portable identification of a patient-level binary principal-surrogate target.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::BTreeSet;
-
 use antecedent_contract::bridge::IdentifiedSetSource;
 use antecedent_contract::{QuantityCondition, QuantityRole, ScientificQuantity};
 use antecedent_core::{CanonicalWriter, ExecutionContext, IdentifiedSet, SemanticDigest};
@@ -376,21 +374,25 @@ impl PatientSurrogateRequest {
                 key.word(1).text(evidence_id).u32s(control_cells).u32s(treatment_cells);
             }
             PatientSurrogateEvidence::CompletePatientSample { patients } => {
-                key.word(2).word(patients.len() as u64);
-                for patient in patients {
-                    if ctx.cancellation.is_cancelled() {
-                        return Err(PatientSurrogateError::Cancelled);
+                let mut checked = Ok(());
+                key.word(2).ordered_items(patients, |key, patient| {
+                    if checked.is_err() {
+                        return;
                     }
-                    if !valid_label(&patient.id) {
-                        return Err(PatientSurrogateError::Declaration(
+                    if ctx.cancellation.is_cancelled() {
+                        checked = Err(PatientSurrogateError::Cancelled);
+                    } else if !valid_label(&patient.id) {
+                        checked = Err(PatientSurrogateError::Declaration(
                             "each observed patient needs one valid stable id",
                         ));
+                    } else {
+                        key.text(&patient.id)
+                            .word(u64::from(patient.treated))
+                            .word(u64::from(patient.surrogate))
+                            .word(u64::from(patient.outcome));
                     }
-                    key.text(&patient.id)
-                        .word(u64::from(patient.treated))
-                        .word(u64::from(patient.surrogate))
-                        .word(u64::from(patient.outcome));
-                }
+                });
+                checked?;
             }
         }
         if ctx.cancellation.is_cancelled() {
@@ -435,16 +437,22 @@ impl PatientSurrogateRequest {
                         PatientSurrogateError::Resource
                     }
                 })?;
-                let mut ids = BTreeSet::new();
+                if ctx.cancellation.is_cancelled() {
+                    return Err(PatientSurrogateError::Cancelled);
+                }
+                antecedent_core::canonical_order::by_unique_key(
+                    patients.iter().collect::<Vec<_>>(),
+                    |patient| patient.id.as_str(),
+                )
+                .map_err(|_| {
+                    PatientSurrogateError::Declaration(
+                        "the patient sample contains a repeated patient id",
+                    )
+                })?;
                 let mut cells = [[0_u32; 4]; 2];
                 for patient in patients {
                     if ctx.cancellation.is_cancelled() {
                         return Err(PatientSurrogateError::Cancelled);
-                    }
-                    if !ids.insert(patient.id.as_str()) {
-                        return Err(PatientSurrogateError::Declaration(
-                            "the patient sample contains a repeated patient id",
-                        ));
                     }
                     let cell = 2 * usize::from(patient.surrogate) + usize::from(patient.outcome);
                     cells[usize::from(patient.treated)][cell] += 1;

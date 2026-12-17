@@ -289,11 +289,10 @@ fn receipt_identity(
                 .text(MEASUREMENT_INVARIANCE_ASSUMPTION)
                 .text(&declaration.source_population)
                 .text(&declaration.target_population)
-                .text(&declaration.declarer)
-                .word(declaration.invariant.len() as u64);
-            for parameter in &declaration.invariant {
-                canon.text(parameter.as_str());
-            }
+                .text(&declaration.declarer);
+            canon.sorted_set(declaration.invariant.iter().copied().collect(), |w, parameter| {
+                w.text(parameter.as_str());
+            });
         }
         TransportBasis::DifferentialEstablished { declarer } => {
             canon.word(3).text(declarer);

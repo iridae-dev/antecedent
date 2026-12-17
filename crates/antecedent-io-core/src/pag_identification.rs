@@ -171,8 +171,9 @@ pub struct PagIdentificationArtifact {
     identity: String,
 }
 
+/// The raw ids of a list of variables, in the order given.
 fn raw(ids: Vec<VariableId>) -> Vec<u32> {
-    ids.into_iter().map(VariableId::raw).collect()
+    canonical_order::ordered(ids.into_iter().map(VariableId::raw).collect())
 }
 
 fn admit_intake(bytes: u64, ctx: &ExecutionContext) -> Result<AdmissionLease, PagIdError> {
@@ -321,6 +322,23 @@ impl PagIdentificationArtifact {
         functional: Option<PagFunctional>,
         work: u64,
     ) -> Result<Self, PagReplayError> {
+        // Each obstruction's variable sets are sets: ascending, each variable once.
+        let proof = match proof {
+            PagIdentificationProof::MarginalObstruction { available, required } => {
+                PagIdentificationProof::MarginalObstruction {
+                    available: canonical_order::set(available),
+                    required: canonical_order::set(required),
+                }
+            }
+            PagIdentificationProof::ConditionalObstruction { bucket, actions, path } => {
+                PagIdentificationProof::ConditionalObstruction {
+                    bucket: canonical_order::set(bucket),
+                    actions: canonical_order::set(actions),
+                    path,
+                }
+            }
+            other => other,
+        };
         let mut canon = CanonicalWriter::new("antecedent.pag_identification.result.v1");
         canon.bytes(problem_identity.as_bytes()).bytes(&to_cbor(&proof)?).word(work);
         let identity = canon.finish_hex();

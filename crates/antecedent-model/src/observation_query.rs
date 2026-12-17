@@ -1515,6 +1515,10 @@ fn operator_error(error: &crate::error::ModelError) -> AggregateConditioningErro
     AggregateConditioningError::Operator(error.to_string())
 }
 
+fn variable_index(variables: &[String]) -> BTreeMap<&str, usize> {
+    variables.iter().enumerate().map(|(i, v)| (v.as_str(), i)).collect()
+}
+
 fn resolve_row(
     row: &AggregateRow,
     index: &BTreeMap<&str, usize>,
@@ -1627,43 +1631,52 @@ pub fn condition_law_on_aggregates(
             reason: format!("the law has {} coordinates for {n} variables", base.dimension()),
         });
     }
-    let index: BTreeMap<&str, usize> =
-        variables.iter().enumerate().map(|(i, v)| (v.as_str(), i)).collect();
+    let index = variable_index(variables);
 
-    // Value rows (single-variable exact values, then aggregate values) and interval rows.
-    let mut names = BTreeSet::new();
-    let mut value_rows: Vec<(EvidenceRow, f64, Option<f64>)> = Vec::new();
-    let mut interval_rows: Vec<(EvidenceRow, f64, f64)> = Vec::new();
+    // Every evidence row, single-variable exact values first, then aggregates. Names are the
+    // address of a row, so evidence is ordered by name and a repeated name is refused.
+    enum Evidence {
+        Value(EvidenceRow, f64, Option<f64>),
+        Interval(EvidenceRow, f64, f64),
+    }
+    let name_of = |evidence: &Evidence| match evidence {
+        Evidence::Value(row, ..) | Evidence::Interval(row, ..) => row.name.clone(),
+    };
+    let mut evidence: Vec<Evidence> = Vec::new();
     for (variable, value) in exact_values {
         let row = resolve_row(
             &AggregateRow { name: variable.clone(), terms: vec![(variable.clone(), 1.0)] },
             &index,
         )?;
-        if !names.insert(row.name.clone()) {
-            return Err(AggregateConditioningError::RepeatedEvidence(row.name));
-        }
-        value_rows.push((row, *value, None));
+        evidence.push(Evidence::Value(row, *value, None));
     }
     for constraint in aggregates {
         match constraint {
             AggregateConstraint::Value { row, value, noise_variance } => {
-                let resolved = resolve_row(row, &index)?;
-                if !names.insert(resolved.name.clone()) {
-                    return Err(AggregateConditioningError::RepeatedEvidence(resolved.name));
-                }
-                value_rows.push((resolved, *value, *noise_variance));
+                evidence.push(Evidence::Value(resolve_row(row, &index)?, *value, *noise_variance));
             }
             AggregateConstraint::Interval { row, lower, upper } => {
-                let resolved = resolve_row(row, &index)?;
-                if !names.insert(resolved.name.clone()) {
-                    return Err(AggregateConditioningError::RepeatedEvidence(resolved.name));
-                }
-                interval_rows.push((resolved, *lower, *upper));
+                evidence.push(Evidence::Interval(resolve_row(row, &index)?, *lower, *upper));
             }
         }
     }
-    value_rows.sort_by(|a, b| a.0.name.cmp(&b.0.name));
-    interval_rows.sort_by(|a, b| a.0.name.cmp(&b.0.name));
+    let names: Vec<String> = evidence.iter().map(name_of).collect();
+    let evidence =
+        antecedent_core::canonical_order::by_unique_key(evidence, name_of).map_err(|_| {
+            // The first name already seen earlier in the listing.
+            let repeated = names.iter().enumerate().find(|&(at, name)| names[..at].contains(name));
+            AggregateConditioningError::RepeatedEvidence(
+                repeated.map_or_else(String::new, |(_, name)| name.clone()),
+            )
+        })?;
+    let mut value_rows: Vec<(EvidenceRow, f64, Option<f64>)> = Vec::new();
+    let mut interval_rows: Vec<(EvidenceRow, f64, f64)> = Vec::new();
+    for item in evidence {
+        match item {
+            Evidence::Value(row, value, noise) => value_rows.push((row, value, noise)),
+            Evidence::Interval(row, lower, upper) => interval_rows.push((row, lower, upper)),
+        }
+    }
     let value_operands: Vec<&EvidenceRow> = value_rows.iter().map(|(row, _, _)| row).collect();
     let interval_operands: Vec<&EvidenceRow> =
         interval_rows.iter().map(|(row, _, _)| row).collect();

@@ -280,17 +280,14 @@ impl CohortBinding {
         let mut canon = CanonicalWriter::new(COHORT_TAG);
         canon.text(&self.snapshot_id).text(&self.population_id);
         canon.texts(&self.row_ids).texts(&self.features);
-        canon.word(self.columns.len() as u64);
-        for column in &self.columns {
-            match column {
-                CohortColumn::Numeric(values) => {
-                    canon.text("numeric").reals(values);
-                }
-                CohortColumn::Categorical(values) => {
-                    canon.text("categorical").texts(values);
-                }
+        canon.ordered_items(&self.columns, |canon, column| match column {
+            CohortColumn::Numeric(values) => {
+                canon.text("numeric").reals(values);
             }
-        }
+            CohortColumn::Categorical(values) => {
+                canon.text("categorical").texts(values);
+            }
+        });
         canon.reals(&self.weights);
         canon.finish_hex()
     }

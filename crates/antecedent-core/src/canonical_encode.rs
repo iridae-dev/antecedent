@@ -48,10 +48,7 @@ pub(crate) fn flag(value: bool) -> u64 {
 
 /// A length-prefixed list of variables in the order given.
 pub(crate) fn encode_variables(writer: &mut CanonicalWriter, variables: &[VariableId]) {
-    writer.word(count(variables.len()));
-    for variable in variables {
-        variable.encode(writer);
-    }
+    writer.ordered_items(variables, |writer, variable| variable.encode(writer));
 }
 
 /// A length-prefixed variable set: the variables in ascending id order, so the
@@ -63,10 +60,7 @@ pub(crate) fn encode_variable_set(writer: &mut CanonicalWriter, variables: &[Var
 
 /// A length-prefixed list of encodable items in the order given.
 pub(crate) fn encode_list<T: CanonicalEncode>(writer: &mut CanonicalWriter, items: &[T]) {
-    writer.word(count(items.len()));
-    for item in items {
-        item.encode(writer);
-    }
+    writer.ordered_items(items, |writer, item| item.encode(writer));
 }
 
 /// A length-prefixed unordered collection: each item is digested on its own,

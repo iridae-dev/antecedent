@@ -801,23 +801,15 @@ fn compute_identity(meta: &MonitoringContractMeta) -> String {
     match &meta.boundaries {
         Some(b) => {
             writer.word(1);
-            for list in [&b.critical_bits, &b.spend_increment_bits] {
-                writer.word(list.len() as u64);
-                for value in list {
-                    writer.word(*value);
-                }
-            }
+            writer.words(&b.critical_bits).words(&b.spend_increment_bits);
         }
         None => {
             writer.word(0);
         }
     }
     let evidence = &meta.evidence;
-    writer.word(evidence.look_sizes.len() as u64);
-    for size in &evidence.look_sizes {
-        writer.word(*size);
-    }
     writer
+        .words(&evidence.look_sizes)
         .word(evidence.declared_slots)
         .word(evidence.distinct_observations)
         .word(evidence.repeated_slots)
@@ -825,18 +817,15 @@ fn compute_identity(meta: &MonitoringContractMeta) -> String {
         .text(&evidence.reuse_result)
         .opt_text(evidence.independent_pooling_detail.as_deref());
     if let Some(procedure) = &meta.participant_procedure {
-        writer
-            .word(1)
-            .text(&procedure.kind)
-            .text(&procedure.procedure_identity)
-            .word(procedure.looks.len() as u64);
-        for look in &procedure.looks {
-            writer.word(look.numbers_bits.len() as u64);
-            for value in &look.numbers_bits {
-                writer.word(*value);
-            }
-            writer.text(&look.decision).opt_word(look.arm.map(u64::from));
-        }
+        writer.word(1).text(&procedure.kind).text(&procedure.procedure_identity).ordered_items(
+            &procedure.looks,
+            |writer, look| {
+                writer
+                    .words(&look.numbers_bits)
+                    .text(&look.decision)
+                    .opt_word(look.arm.map(u64::from));
+            },
+        );
     }
     if let Some(source) = &meta.participant_source {
         writer.text("participant_source_v1").text(&source.identity);

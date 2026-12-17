@@ -179,29 +179,28 @@ impl ScopeReceipt {
     fn digest(affected: &[VariableId], fixed: &[FixedStatement]) -> Digest {
         let mut writer = CanonicalWriter::new(SCOPE_TAG);
         writer.u32_set(affected.iter().map(|v| v.raw()).collect());
-        writer.word(fixed.len() as u64);
-        for s in fixed {
-            writer.word(u64::from(s.a.raw())).word(u64::from(s.b.raw()));
+        writer.ordered_items(fixed, |w, s| {
+            w.word(u64::from(s.a.raw())).word(u64::from(s.b.raw()));
             match &s.kind {
                 FixedKind::Present => {
-                    writer.word(0);
+                    w.word(0);
                 }
                 FixedKind::Absent { separating_set } => {
-                    writer.word(1).presence(separating_set.is_some());
+                    w.word(1).presence(separating_set.is_some());
                     if let Some(set) = separating_set {
-                        writer.u32_set(set.iter().map(|v| v.raw()).collect());
+                        w.u32_set(set.iter().map(|v| v.raw()).collect());
                     }
                 }
             }
             match &s.justification {
                 ScopeJustification::LedgerSource(id) => {
-                    writer.word(0).bytes(id);
+                    w.word(0).bytes(id);
                 }
                 ScopeJustification::Assumption(text) => {
-                    writer.word(1).text(text);
+                    w.word(1).text(text);
                 }
             }
-        }
+        });
         writer.finish()
     }
 

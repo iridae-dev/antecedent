@@ -31,10 +31,10 @@ impl CanonicalEncode for PredicateExpr {
                 writer.word(1).text(name);
             }
             Self::Rows(rows) => {
-                writer.word(2).word(count(rows.len()));
-                for row in rows.as_ref() {
+                writer.word(2);
+                writer.ordered_items(rows, |writer, row| {
                     writer.word(count(*row));
-                }
+                });
             }
         }
     }

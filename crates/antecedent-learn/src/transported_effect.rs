@@ -682,11 +682,10 @@ pub fn transport_cohort_effect(
              cannot be checked without it",
         ));
     };
-    let expected: BTreeSet<&String> = feature_names.iter().collect();
-    let supplied: BTreeSet<&String> = cohort.features.iter().collect();
-    if expected != supplied {
-        let difference: Vec<String> =
-            expected.symmetric_difference(&supplied).map(|s| (*s).clone()).collect();
+    let missing = feature_names.iter().filter(|name| !cohort.features.contains(name));
+    let extra = cohort.features.iter().filter(|name| !feature_names.contains(name));
+    let difference: Vec<String> = missing.chain(extra).cloned().collect();
+    if !difference.is_empty() {
         return Err(schema_mismatch(
             antecedent_core::reason_details::transported_effect::FEATURE_SCHEMA_MISMATCH,
             difference.join(","),

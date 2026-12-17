@@ -336,7 +336,7 @@ impl PayloadDigestWire {
 
 mod graph;
 #[doc(hidden)]
-pub use graph::{canonical_label_order, canonical_pair, schema_aligned, sort_identity_pairs};
+pub use graph::{canonical_pair, schema_aligned};
 
 use graph::selection_graph_wire;
 pub use graph::{
@@ -417,27 +417,6 @@ impl ClassPriorIdentityWire {
             }
         }
     }
-}
-
-/// `items` as a multiset ordered by the bytes of their canonical encoding, repeats kept.
-///
-/// For a collection whose items cannot compare by their whole content (a wire type without
-/// `Ord`, or one holding a float): the order is the order of the full encodings, so two
-/// items tie only when they are the same item and the caller's listing order cannot reach
-/// the result.
-///
-/// # Errors
-/// The encoding error of an item that cannot be serialized or read back.
-#[doc(hidden)]
-pub fn multiset_by_encoding<T>(items: &[T]) -> Result<Vec<T>, IoError>
-where
-    T: Serialize + serde::de::DeserializeOwned,
-{
-    let encoded = items.iter().map(crate::convert::to_cbor).collect::<Result<Vec<_>, IoError>>()?;
-    antecedent_core::canonical_order::multiset(encoded)
-        .iter()
-        .map(|bytes| crate::convert::from_cbor(bytes))
-        .collect()
 }
 
 /// Transport selection diagram and trial column bindings.

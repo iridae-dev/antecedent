@@ -308,29 +308,24 @@ impl crate::analysis::supplied_identity::Canonical for AttributionIdentity<'_> {
         let result = self.0;
         out.word(u64::from(result.outcome.raw())).real(result.total_change);
         result.observed_change.encode(out);
-        out.word(result.contributions.len() as u64);
-        for contribution in result.contributions.iter() {
+        out.ordered_items(&result.contributions, |out, contribution| {
             out.word(u64::from(contribution.component.raw())).real(contribution.contribution);
             contribution.stderr.encode(out);
             contribution.ci_low.encode(out);
             contribution.ci_high.encode(out);
-        }
-        out.word(result.interactions.len() as u64);
-        for term in result.interactions.iter() {
+        });
+        out.ordered_items(&result.interactions, |out, term| {
             out.word(u64::from(term.a.raw())).word(u64::from(term.b.raw())).real(term.value);
-        }
-        out.word(result.path_breakdown.len() as u64);
-        for path in result.path_breakdown.iter() {
-            out.word(path.path.len() as u64);
-            for node in path.path.iter() {
+        });
+        out.ordered_items(&result.path_breakdown, |out, path| {
+            out.ordered_items(&path.path, |out, node| {
                 out.word(u64::from(node.raw()));
-            }
+            });
             out.real(path.contribution);
-        }
-        out.word(result.unidentified.len() as u64);
-        for component in result.unidentified.iter() {
+        });
+        out.ordered_items(&result.unidentified, |out, component| {
             out.word(u64::from(component.raw()));
-        }
+        });
         result.graph_sensitivity.as_deref().encode(out);
         out.word(result.budget.evaluations)
             .word(result.budget.samples)

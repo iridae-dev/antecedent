@@ -2242,8 +2242,8 @@ caught_by = ["identity_sites.dag_labels_bound"]
 id = "graph_identity_keeps_dense_order"
 property = "order"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
-old = "    sort_by_order(order, |a, b| labels[a].cmp(&labels[b]).then(a.cmp(&b)).is_lt());"
-new = "    let _ = labels;"
+old = "|&i| {\n                &labels[i]\n            })"
+new = "|&i| {\n                i\n            })"
 caught_by = ["identity_sites.graph_dense_order_keeps_identity", "identity_sites.graph_exhaustive_three_nodes_dag", "identity_sites.dag_dense_order_bound"]
 
 [[mutations]]
@@ -2298,8 +2298,8 @@ caught_by = ["identity_sites.io_graph.write_factors"]
 id = "posterior_premises_keep_atom_order"
 property = "order"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
-old = """                    atoms: super::multiset_by_encoding(&atoms)?,"""
-new = """                    atoms,"""
+old = """                let atoms = canonical_order::multiset(encoded)"""
+new = """                let atoms = encoded"""
 caught_by = ["identity_sites.io_graph.graph_posterior_premises"]
 
 [[mutations]]
@@ -3679,24 +3679,18 @@ caught_by = ["identity_sites.facade.planner.builder_cells"]
 id = "planner_query_variables_sorted"
 property = "order"
 file = "crates/antecedent/src/planner/lowered.rs"
-old = "        for variable in &*self.query_variables {"
-new = "        for variable in self.query_variables.iter().collect::<std::collections::BTreeSet<_>>() {"
+old = """            .ordered_items(&self.query_variables, |writer, variable| {"""
+new = """            .ordered_items(&self.query_variables.iter().collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>(), |writer, variable| {"""
 caught_by = ["identity_sites.facade.planner.query_variable_order"]
 
 [[mutations]]
 id = "planner_retained_caches_sorted"
 property = "order"
 file = "crates/antecedent/src/planner/lowered.rs"
-old = """
-            for cache in caches.iter() {
-                writer.text(cache.kind());
-            }"""
-new = """
-            let mut kinds: Vec<_> = caches.iter().map(IdentificationCache::kind).collect();
-            kinds.sort_unstable();
-            for kind in kinds {
-                writer.text(kind);
-            }"""
+old = """            writer.ordered_items(caches, |writer, cache| {"""
+new = """            let mut sorted: Vec<_> = caches.iter().collect();
+            sorted.sort_unstable_by_key(|cache| cache.kind());
+            writer.ordered_items(&sorted, |writer, cache| {"""
 caught_by = ["identity_sites.facade.planner.retained_cache_order"]
 
 [[mutations]]
@@ -3721,32 +3715,34 @@ caught_by = ["identity_sites.facade.planner.posterior_atom_order"]
 id = "planner_model_inputs_sorted"
 property = "order"
 file = "crates/antecedent/src/planner/statistical.rs"
-old = "            for input in &*model.inputs {"
-new = "            for input in model.inputs.iter().collect::<std::collections::BTreeSet<_>>() {"
+old = """                &model.inputs,
+"""
+new = """                &model.inputs.iter().collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>(),
+"""
 caught_by = ["identity_sites.facade.planner.model_slot_order"]
 
 [[mutations]]
 id = "planner_evsi_prior_ids_unframed"
 property = "framing"
 file = "crates/antecedent/src/planner/lowered/decision.rs"
-old = "            .texts(&self.prior_observation_ids[..])"
-new = "            .text(&self.prior_observation_ids.concat())"
+old = """            .text_set(&self.prior_observation_ids[..])"""
+new = """            .text(&self.prior_observation_ids.concat())"""
 caught_by = ["identity_sites.facade.planner.evsi_framing"]
 
 [[mutations]]
 id = "planner2_operator_content_dropped"
 property = "omission"
 file = "crates/antecedent/src/planner/statistical.rs"
-old = "                write_operator(&mut writer, operator);"
-new = "                let _ = operator;"
+old = """            writer.ordered_items(&self.operators, write_operator);"""
+new = """            writer.ordered_items(&self.operators, |_, _| {});"""
 caught_by = ["identity_sites.facade.planner2.operator_content"]
 
 [[mutations]]
 id = "planner2_operator_inputs_sorted_by_name"
 property = "order"
 file = "crates/antecedent/src/planner/statistical.rs"
-old = "    for role in operator.inputs() {"
-new = "    let mut inputs = operator.inputs().to_vec();\n    inputs.sort_by_key(|role| role.as_str());\n    for role in &inputs {"
+old = """        .ordered_items(operator.inputs(), |writer, role| {"""
+new = """        .ordered_items(&{ let mut inputs = operator.inputs().to_vec(); inputs.sort_by_key(|role| role.as_str()); inputs }, |writer, role| {"""
 caught_by = ["identity_sites.facade.planner2.operator_content"]
 
 [[mutations]]
@@ -7296,7 +7292,7 @@ assertion = "revision standing mismatch:"
 id = "identity.search_omits_column_name"
 property = "omission"
 file = "crates/antecedent-discovery/src/selective/identity.rs"
-old = ".text(&spec.name)"
+old = ".text(name)"
 new = '.text("")'
 caught_by = ["identity.selective_search_associations"]
 
@@ -7740,12 +7736,10 @@ caught_by = ["controls.measurement_model_sequence"]
 id = "controls.operator_omits_input_roles"
 property = "omission"
 file = "crates/antecedent/src/planner/statistical.rs"
-old = """    for role in operator.inputs() {
-        writer.text(role.as_str());
-    }"""
-new = """    for _role in operator.inputs() {
-        writer.text(\"omitted\");
-    }"""
+old = """        .ordered_items(operator.inputs(), |writer, role| {
+            writer.text(role.as_str());"""
+new = """        .ordered_items(operator.inputs(), |writer, _role| {
+            writer.text("omitted");"""
 caught_by = ["controls.operator_port_sequence"]
 
 [[cases]]
@@ -8025,8 +8019,8 @@ assertion = "independent keys "
 id = "controls.law_set_repeats_key_for_member"
 property = "association"
 file = "crates/antecedent-stats/src/result_law/law_set.rs"
-old = "writer.bytes(key.as_bytes()).bytes(member.identity().as_bytes());"
-new = "let _ = member; writer.bytes(key.as_bytes()).bytes(key.as_bytes());"
+old = "w.bytes(key.as_bytes()).bytes(identity.as_bytes());"
+new = "let _ = identity; w.bytes(key.as_bytes()).bytes(key.as_bytes());"
 caught_by = ["controls.law_set_member_assignment"]
 
 [[cases]]
@@ -8056,8 +8050,8 @@ assertion = "retained block reconstruction:"
 id = "controls.retained_block_drops_label"
 property = "omission"
 file = "crates/antecedent-state/src/conjugate_block_refresh.rs"
-old = "writer.text(label).text(&block.snapshot().source_digest);"
-new = "let _ = label; writer.text(&block.snapshot().source_digest);"
+old = "w.text(label).text(digest);\n        });\n        writer.finish_hex()"
+new = "let _ = label; w.text(digest);\n        });\n        writer.finish_hex()"
 caught_by = ["controls.retained_block_label"]
 
 [[cases]]
@@ -8090,12 +8084,8 @@ caught_by = ["controls.dag_isolated_nodes"]
 id = "controls.posterior_drops_repeated_atoms"
 property = "multiplicity"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
-old = """                    atoms: super::multiset_by_encoding(&atoms)?,"""
-new = """                    atoms: {
-                        let mut kept = super::multiset_by_encoding(&atoms)?;
-                        kept.dedup();
-                        kept
-                    },"""
+old = """                let atoms = canonical_order::multiset(encoded)"""
+new = """                let atoms = canonical_order::set(encoded)"""
 caught_by = ["controls.posterior_duplicate_atoms"]
 
 [[cases]]
@@ -8889,8 +8879,8 @@ caught_by = ["controls.patient_sample_replay"]
 id = "controls.patient_sample_accepts_duplicate_ids"
 property = "admission"
 file = "crates/antecedent-io-core/src/patient_surrogate.rs"
-old = "if !ids.insert(patient.id.as_str()) {"
-new = "if false && !ids.insert(patient.id.as_str()) {"
+old = """                    |patient| patient.id.as_str(),"""
+new = """                    |patient| std::ptr::from_ref(*patient) as usize,"""
 caught_by = ["controls.patient_sample_duplicate"]
 
 [[mutations]]
@@ -8905,8 +8895,8 @@ caught_by = ["controls.nuisance_target_parameters"]
 id = "controls.ridge_identity_omits_inner_folds"
 property = "omission"
 file = "crates/antecedent-estimate/src/propensity/penalized.rs"
-old = "stream.word(self.inner_folds as u64).reals(&self.lambdas);"
-new = "stream.word(0).reals(&self.lambdas);"
+old = "stream.word(self.inner_folds as u64).real_set(&self.lambdas);"
+new = "stream.word(0).real_set(&self.lambdas);"
 caught_by = ["controls.ridge_inner_fold_identity"]
 
 [[cases]]
@@ -8980,7 +8970,7 @@ assertion = "static dag wire:"
 id = "controls.static_dag_uses_dense_endpoints"
 property = "graph"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
-old = "order.remap_sorted(&wire.edges, false)?"
+old = "canonical_order::set(order.remap(&wire.edges)?)"
 new = "wire.edges.clone()"
 caught_by = ["controls.static_dag_storage"]
 
@@ -8995,7 +8985,7 @@ assertion = "static admg wire:"
 id = "controls.static_admg_uses_dense_endpoints"
 property = "graph"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
-old = "order.remap_sorted(&wire.directed, false)?"
+old = "canonical_order::set(order.remap(&wire.directed)?)"
 new = "wire.directed.clone()"
 caught_by = ["controls.static_admg_storage"]
 

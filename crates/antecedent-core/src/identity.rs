@@ -676,6 +676,85 @@ impl CanonicalWriter {
         self.write_items(items, write)
     }
 
+    /// The items in the order given, with no count word.
+    ///
+    /// The contract is that the length is determined without it. Use it only when one of these
+    /// holds, and say which at the call site:
+    /// 1. the caller has already framed the count earlier in the same stream;
+    /// 2. the length is fixed by a field that is itself framed (for example one record per
+    ///    group, with the group count written);
+    /// 3. the list ends the stream, so nothing after it can be confused with another item.
+    ///
+    /// Otherwise use [`Self::ordered_items`], which frames the count.
+    #[track_caller]
+    pub fn ordered_items_uncounted<T>(
+        &mut self,
+        items: &[T],
+        mut write: impl FnMut(&mut Self, &T),
+    ) -> &mut Self {
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(operator) = crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Ordered,
+            "ordered_items_uncounted",
+            items.len(),
+            core::panic::Location::caller(),
+        ) {
+            for at in crate::canonical_probe::ordered_positions(operator, items.len()) {
+                write(self, &items[at]);
+            }
+            return self;
+        }
+        for item in items {
+            write(self, item);
+        }
+        self
+    }
+
+    /// `count` as a word, then each item of `items` in the order produced, written by `write`.
+    ///
+    /// The streaming form of [`Self::ordered_items`], for a list that is produced lazily rather
+    /// than held as a slice. The number of items produced must equal `count`; this is
+    /// debug-asserted. The reverse operator does not apply to a stream, which can only be
+    /// consumed in order; the omit-last operator skips the final item while the count stays as
+    /// declared.
+    #[track_caller]
+    pub fn ordered_stream<T>(
+        &mut self,
+        count: usize,
+        items: impl IntoIterator<Item = T>,
+        mut write: impl FnMut(&mut Self, T),
+    ) -> &mut Self {
+        #[cfg(any(test, feature = "test-support"))]
+        if let Some(operator) = crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Ordered,
+            "ordered_stream",
+            count,
+            core::panic::Location::caller(),
+        ) {
+            framing::frame_count(&mut self.hasher, count);
+            let mut items = items.into_iter().peekable();
+            while let Some(item) = items.next() {
+                if operator == crate::canonical_probe::Operator::DropLast && items.peek().is_none()
+                {
+                    break;
+                }
+                write(self, item);
+            }
+            return self;
+        }
+        framing::frame_count(&mut self.hasher, count);
+        let mut written = 0usize;
+        for item in items {
+            write(self, item);
+            written += 1;
+        }
+        debug_assert_eq!(
+            written, count,
+            "ordered_stream wrote a different number of items than its count"
+        );
+        self
+    }
+
     /// The count of `items`, then each in the order given: the body every collection
     /// primitive that frames items shares, without a declaration of its own.
     fn write_items<T>(&mut self, items: &[T], mut write: impl FnMut(&mut Self, &T)) -> &mut Self {

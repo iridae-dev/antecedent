@@ -432,12 +432,11 @@ fn identity_of(
     .map_err(|_| invalid_request("partition labels must be distinct"))?;
 
     let mut partitions = CanonicalWriter::new("effect_constancy_v1.partitions");
-    partitions.word(k as u64);
-    for &i in &order {
+    partitions.ordered_items(&order, |partitions, &i| {
         partitions.text(&estimates[i].label);
         partitions.text(&estimates[i].coordinate);
         partitions.text(support_tag(estimates[i].support));
-    }
+    });
 
     let mut estimand = CanonicalWriter::new("effect_constancy_v1.estimand");
     let shared = &estimates[0].estimand;
@@ -453,10 +452,12 @@ fn identity_of(
         }
         PartitionDependence::Covariance(matrix) => {
             covariance.text(DEPENDENCE_COVARIANCE);
-            for &i in &order {
-                for &j in &order {
-                    covariance.real(matrix[i * k + j]);
-                }
+            // The matrix is the whole tail of this stream and its size is the partition count
+            // bound by the partition digest, so its entries carry no count of their own.
+            let entries: Vec<f64> =
+                order.iter().flat_map(|&i| order.iter().map(move |&j| matrix[i * k + j])).collect();
+            for entry in canonical_order::ordered(entries) {
+                covariance.real(entry);
             }
         }
     }
@@ -474,7 +475,9 @@ fn identity_of(
     family_id.real(alpha);
 
     let mut evidence = CanonicalWriter::new("effect_constancy_v1.evidence");
-    for &i in &order {
+    // The pairs are the whole tail of this stream, one per partition bound by the partition
+    // digest, so they carry no count of their own.
+    for &i in &canonical_order::ordered(order) {
         evidence.real(estimates[i].effect);
         evidence.real(estimates[i].standard_error);
     }

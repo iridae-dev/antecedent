@@ -333,8 +333,7 @@ impl ExternalClaimIdentity {
             .text(&self.request_id)
             .text(&self.provider_meaning);
         hasher.text_multiset(&self.capabilities);
-        hasher.word(self.quantities.len() as u64);
-        for quantity in &self.quantities {
+        hasher.ordered_items(&self.quantities, |hasher, quantity| {
             hasher
                 .word(u64::from(quantity.version))
                 .text(&quantity.variable_id)
@@ -345,12 +344,11 @@ impl ExternalClaimIdentity {
                 .text(&quantity.regime_id)
                 .word(u64::from(quantity.horizon))
                 .text(&quantity.functional_id)
-                .word(quantity.conditioning.len() as u64);
-            for condition in &quantity.conditioning {
-                hasher.text(&condition.variable_id).text(&condition.value_id);
-            }
+                .ordered_items(&quantity.conditioning, |hasher, condition| {
+                    hasher.text(&condition.variable_id).text(&condition.value_id);
+                });
             hasher.text(&quantity.transform_id);
-        }
+        });
         hasher.finish_hex()
     }
 

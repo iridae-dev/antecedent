@@ -316,10 +316,9 @@ impl ScientificProblem {
                 writer.text("target").bytes(target.identity().as_bytes());
             }
             ProblemTarget::Targets(targets) => {
-                writer.text("targets").word(targets.len() as u64);
-                for target in targets.iter() {
+                writer.text("targets").ordered_items(targets, |writer, target| {
                     writer.bytes(target.identity().as_bytes());
-                }
+                });
             }
             ProblemTarget::QueryFunctional { kind, outcome, query } => {
                 writer
@@ -333,11 +332,9 @@ impl ScientificProblem {
             .text(&self.plan_id)
             .text(data_classification_name(self.data))
             .text(self.graph_class)
-            .word(self.query_variables.len() as u64);
-        for variable in &*self.query_variables {
-            writer.word(u64::from(variable.raw()));
-        }
-        writer
+            .ordered_items(&self.query_variables, |writer, variable| {
+                writer.word(u64::from(variable.raw()));
+            })
             .opt_text(self.source_digest.as_ref().map(hex).as_deref())
             .opt_text(self.support_coordinate.as_deref())
             .word(u64::from(self.supported));
@@ -444,13 +441,17 @@ impl NonGraphicalIdentification {
                 writer.bytes(model);
             }
             Self::ExperimentalRecovery { design, unresolved } => {
-                writer.bytes(design).word(unresolved.len() as u64);
-                for (target, missing) in unresolved.iter() {
-                    writer.word(u64::from(target.raw())).word(missing.len() as u64);
-                    for source in missing.iter() {
-                        writer.word(u64::from(source.raw()));
-                    }
-                }
+                writer.bytes(design).sorted_set(
+                    unresolved.to_vec(),
+                    |writer, (target, missing)| {
+                        writer.word(u64::from(target.raw())).sorted_set(
+                            missing.to_vec(),
+                            |writer, source| {
+                                writer.word(u64::from(source.raw()));
+                            },
+                        );
+                    },
+                );
             }
             Self::CyclicIoScm { source } => {
                 writer.bytes(source);
@@ -873,10 +874,9 @@ fn encode_identification(writer: &mut CanonicalWriter, identification: &Identifi
                 Some(product) => writer.word(1).bytes(product.identity().as_bytes()),
                 None => writer.word(0),
             };
-            writer.word(caches.len() as u64);
-            for cache in caches.iter() {
+            writer.ordered_items(caches, |writer, cache| {
                 writer.text(cache.kind());
-            }
+            });
         }
         IdentificationLayer::PerExecution { reason } => {
             writer.text("per_execution").text(reason);

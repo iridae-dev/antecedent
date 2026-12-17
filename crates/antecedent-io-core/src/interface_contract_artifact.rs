@@ -278,7 +278,11 @@ fn uncertainty_to_wire(uncertainty: Option<UncertaintyMeaning>) -> Option<Uncert
 }
 
 fn operations_to_wire(operations: &BTreeSet<ContractOperation>) -> Vec<String> {
-    operations.iter().map(|op| op.as_str().to_owned()).collect()
+    // The enumeration's own order, not the names' order: the wire keeps the order it has always
+    // had.
+    antecedent_core::canonical_order::ordered(
+        operations.iter().map(|op| op.as_str().to_owned()).collect(),
+    )
 }
 
 fn calibration_to_wire(status: &CalibrationStatus) -> CalibrationWire {
@@ -306,15 +310,21 @@ pub fn contract_to_wire(contract: &InterfaceContract) -> ContractWire {
             operations: operations_to_wire(&port.operations),
             uncertainty: uncertainty_to_wire(port.uncertainty),
             calibration: calibration_to_wire(&port.calibration),
-            measurement_models: port.measurement_models.iter().cloned().collect(),
+            measurement_models: antecedent_core::canonical_order::set(
+                port.measurement_models.iter().cloned().collect(),
+            ),
             evidence: match &port.evidence {
                 EvidenceBasis::Undeclared => EvidenceWire { declared: false, sources: Vec::new() },
                 EvidenceBasis::Declared(sources) => EvidenceWire {
                     declared: true,
-                    sources: sources.iter().map(SourceId::to_hex).collect(),
+                    sources: antecedent_core::canonical_order::set(
+                        sources.iter().map(SourceId::to_hex).collect(),
+                    ),
                 },
             },
-            provenance: port.provenance.iter().cloned().collect(),
+            provenance: antecedent_core::canonical_order::set(
+                port.provenance.iter().cloned().collect(),
+            ),
         })
         .collect();
     // Ordered by the whole port, name first, so a repeated name cannot be ordered by position.
@@ -330,9 +340,13 @@ pub fn contract_to_wire(contract: &InterfaceContract) -> ContractWire {
             operations: operations_to_wire(&port.operations),
             uncertainty: uncertainty_to_wire(port.uncertainty),
             calibration: port.calibration.as_str().to_owned(),
-            measurement_models: port.measurement_models.iter().cloned().collect(),
+            measurement_models: antecedent_core::canonical_order::set(
+                port.measurement_models.iter().cloned().collect(),
+            ),
             dependence: port.dependence.as_str().to_owned(),
-            provenance: port.provenance.iter().cloned().collect(),
+            provenance: antecedent_core::canonical_order::set(
+                port.provenance.iter().cloned().collect(),
+            ),
         })
         .collect();
     let consumes = antecedent_core::canonical_order::multiset(consumes);

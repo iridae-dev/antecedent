@@ -425,10 +425,10 @@ impl CanonicalEncode for AllocationMethod {
     fn encode(&self, writer: &mut CanonicalWriter) {
         match self {
             Self::Sequential { order } => {
-                writer.word(1).word(count(order.len()));
-                for component in order.iter() {
+                writer.word(1);
+                writer.ordered_items(order, |writer, component| {
                     writer.word(u64::from(component.raw()));
-                }
+                });
             }
             Self::Shapley { approximation } => {
                 writer.word(2);

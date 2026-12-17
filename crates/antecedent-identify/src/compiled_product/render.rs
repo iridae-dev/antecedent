@@ -6,13 +6,11 @@ use super::{
     AssumptionRecord, AssumptionScope, AssumptionSet, AssumptionSource, AssumptionStatus,
     CanonicalEncode, CanonicalWriter, CausalExprArena, ContrastOp, DomainRef, ExprId, ExprListId,
     ExprNode, IdentificationObligation, IdentifiedEstimand, InterventionSetId, PopulationKeyId,
-    RequiredFactor, UnresolvedObligation, VarSetId, VariableId, claim_code, count, nth_raw,
-    outcome_code,
+    RequiredFactor, UnresolvedObligation, VarSetId, VariableId, claim_code, nth_raw, outcome_code,
 };
 
 pub(super) fn write_estimands(writer: &mut CanonicalWriter, estimands: &[IdentifiedEstimand]) {
-    writer.word(count(estimands.len()));
-    for estimand in estimands {
+    writer.ordered_items(estimands, |writer, estimand| {
         writer.text(&estimand.method);
         write_vars(writer, &estimand.adjustment_set);
         write_vars(writer, &estimand.instruments);
@@ -29,47 +27,40 @@ pub(super) fn write_estimands(writer: &mut CanonicalWriter, estimands: &[Identif
                 writer.word(design.bandwidth.to_bits());
             }
         }
-    }
+    });
 }
 
 pub(super) fn write_vars(writer: &mut CanonicalWriter, variables: &[VariableId]) {
-    writer.word(count(variables.len()));
-    for variable in variables {
+    writer.ordered_items(variables, |writer, variable| {
         writer.word(u64::from(variable.raw()));
-    }
+    });
 }
 
 pub(super) fn write_arena(writer: &mut CanonicalWriter, arena: &CausalExprArena) {
-    writer.word(count(arena.len()));
-    for index in 0..arena.len() {
+    let positions = |len: usize| (0..len).collect::<Vec<usize>>();
+    writer.ordered_items(&positions(arena.len()), |writer, &index| {
         write_node(writer, arena.node(ExprId::from_raw(nth_raw(index))));
-    }
-    writer.word(count(arena.var_set_count()));
-    for index in 0..arena.var_set_count() {
+    });
+    writer.ordered_items(&positions(arena.var_set_count()), |writer, &index| {
         write_vars(writer, arena.var_set(VarSetId::from_raw(nth_raw(index))));
-    }
-    writer.word(count(arena.intervention_set_count()));
-    for index in 0..arena.intervention_set_count() {
+    });
+    writer.ordered_items(&positions(arena.intervention_set_count()), |writer, &index| {
         let assignments =
             arena.intervention_assignments(InterventionSetId::from_raw(nth_raw(index)));
-        writer.word(count(assignments.len()));
-        for assignment in assignments {
+        writer.ordered_items(assignments, |writer, assignment| {
             writer.word(u64::from(assignment.variable.raw()));
             assignment.value.encode(writer);
-        }
-    }
-    writer.word(count(arena.list_count()));
-    for index in 0..arena.list_count() {
+        });
+    });
+    writer.ordered_items(&positions(arena.list_count()), |writer, &index| {
         let list = arena.list(ExprListId::from_raw(nth_raw(index)));
-        writer.word(count(list.len()));
-        for expr in list {
+        writer.ordered_items(list, |writer, expr| {
             writer.word(u64::from(expr.raw()));
-        }
-    }
-    writer.word(count(arena.population_count()));
-    for index in 0..arena.population_count() {
+        });
+    });
+    writer.ordered_items(&positions(arena.population_count()), |writer, &index| {
         writer.text(arena.population(PopulationKeyId::from_raw(nth_raw(index))));
-    }
+    });
 }
 
 pub(super) fn write_node(writer: &mut CanonicalWriter, node: &ExprNode) {
@@ -153,18 +144,14 @@ pub(super) fn write_derivation(
     writer: &mut CanonicalWriter,
     derivation: &crate::result::DerivationTrace,
 ) {
-    writer.word(count(derivation.steps.len()));
-    for step in &derivation.steps {
+    writer.ordered_items(&derivation.steps, |writer, step| {
         writer.text(&step.rule);
         writer.text(&step.detail);
-    }
+    });
 }
 
 pub(super) fn write_assumptions(writer: &mut CanonicalWriter, assumptions: &AssumptionSet) {
-    writer.word(count(assumptions.len()));
-    for record in &assumptions.entries {
-        write_assumption_record(writer, record);
-    }
+    writer.ordered_items(&assumptions.entries, write_assumption_record);
 }
 
 pub(super) fn write_assumption_record(writer: &mut CanonicalWriter, record: &AssumptionRecord) {
@@ -224,33 +211,30 @@ pub(super) const fn assumption_status_code(status: AssumptionStatus) -> u64 {
 }
 
 pub(super) fn write_factors(writer: &mut CanonicalWriter, factors: &[RequiredFactor]) {
-    writer.word(count(factors.len()));
-    for factor in factors {
+    writer.ordered_items(factors, |writer, factor| {
         writer.text(&factor.name);
         write_vars(writer, &factor.variables);
-    }
+    });
 }
 
 pub(super) fn write_obligations(
     writer: &mut CanonicalWriter,
     obligations: &[UnresolvedObligation],
 ) {
-    writer.word(count(obligations.len()));
-    for obligation in obligations {
+    writer.ordered_items(obligations, |writer, obligation| {
         writer.text(&obligation.code);
         writer.text(&obligation.detail);
-    }
+    });
 }
 
 pub(super) fn write_worlds(writer: &mut CanonicalWriter, worlds: &[IdentificationObligation]) {
-    writer.word(count(worlds.len()));
-    for world in worlds {
+    writer.ordered_items(worlds, |writer, world| {
         let raw = world.world.map_or(0, |id| u64::from(id.raw()));
         writer.word(raw);
         writer.word(outcome_code(world.outcome));
         writer.word(claim_code(world.claim_class));
         write_obligations(writer, &world.unresolved);
-    }
+    });
 }
 
 pub(super) fn write_assembled(

@@ -4,8 +4,6 @@
 //! proves no independence or causal claim, and constructs no measured authority. The caller
 //! explicitly declares independent subjects and supplies one distinct subject ID per row, the
 //! declared treatment levels (the first is the reference) and a label for every row.
-use std::collections::BTreeSet;
-
 use crate::identity::{CanonicalWriter, SemanticDigest};
 use crate::sampling_design::SamplingDesign;
 
@@ -81,7 +79,10 @@ impl CategoricalCandidateSource {
         if declared_levels.len() < MIN_LEVELS
             || declared_levels.len() > usize::from(u16::MAX)
             || !declared_levels.iter().all(valid_text)
-            || declared_levels.iter().collect::<BTreeSet<_>>().len() != declared_levels.len()
+            || crate::canonical_order::by_unique_key(declared_levels.iter().collect(), |level| {
+                *level
+            })
+            .is_err()
         {
             return Err("categorical candidate declared levels are invalid");
         }
@@ -96,7 +97,8 @@ impl CategoricalCandidateSource {
             return Err("categorical candidate declared level has too few rows");
         }
         if !subject_ids.iter().all(valid_text)
-            || subject_ids.iter().collect::<BTreeSet<_>>().len() != rows
+            || crate::canonical_order::by_unique_key(subject_ids.iter().collect(), |id| *id)
+                .is_err()
         {
             return Err("categorical candidate subject identities are invalid or repeated");
         }
@@ -373,6 +375,7 @@ fn program_identity(source: &[u8; 32], query: &[u8; 32], columns: u64) -> Semant
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeSet;
 
     fn labels(counts: &[usize]) -> (Vec<String>, Vec<String>) {
         let declared: Vec<String> = (0..counts.len()).map(|i| format!("level-{i}")).collect();

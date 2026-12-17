@@ -439,19 +439,21 @@ fn measurement_digest(canon: &mut CanonicalWriter, m: &MechanismMeasurement) {
     canon.text(&m.node);
     canon.text(&m.node_unit);
     canon.text(&m.protocol_id);
-    canon.word(m.parents.len() as u64);
-    for parent in &m.parents {
+    canon.ordered_items(&m.parents, |canon, parent| {
         canon.text(&parent.name);
         canon.text(&parent.unit);
-    }
+    });
 }
 
 fn evidence_digest(tag: &str, s: &MechanismSummary) -> String {
     let mut canon = CanonicalWriter::new(tag);
     canon.text(&s.label);
     canon.word(s.n as u64);
-    for v in s.xtx.iter().chain(&s.xty) {
-        canon.real(*v);
+    // The matrix and the vector end the stream with the response term: their sizes are fixed
+    // by one another, so neither carries a count.
+    let moments: Vec<f64> = s.xtx.iter().chain(&s.xty).copied().collect();
+    for v in antecedent_core::canonical_order::ordered(moments) {
+        canon.real(v);
     }
     canon.real(s.yty);
     canon.finish_hex()
@@ -475,8 +477,9 @@ fn identity_of(
     design.text(dependence_kind);
     design.text(result.alignment);
     design.text(result.dependence_assumption);
-    for node in &result.informs_selection_on {
-        design.text(node);
+    // The nodes end this stream, so the list needs no count to be unambiguous.
+    for node in antecedent_core::canonical_order::ordered(result.informs_selection_on.clone()) {
+        design.text(&node);
     }
 
     let measurement_id = measurement.finish_hex();

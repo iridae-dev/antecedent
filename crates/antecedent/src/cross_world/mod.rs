@@ -346,10 +346,9 @@ fn question_identity(
         GraphRef::Dag(dag) if source == StructureSource::Explicit => {
             writer.text("explicit_dag").word(dag.node_count() as u64);
             let edges = dag.directed_edge_pairs_sorted();
-            writer.word(edges.len() as u64);
-            for (from, to) in edges {
+            writer.ordered_items(&edges, |writer, &(from, to)| {
                 writer.word(u64::from(from)).word(u64::from(to));
-            }
+            });
             Canonical::encode(dag.nodes(), &mut writer);
         }
         _ => {

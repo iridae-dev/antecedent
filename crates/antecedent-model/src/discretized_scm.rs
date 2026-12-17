@@ -1046,10 +1046,9 @@ fn identity_of(
         DiscretizationMethod::EqualProbabilityQuantile => 1,
     });
     w.bytes(&premises);
-    w.word(nodes.len() as u64);
-    for node in nodes {
+    w.ordered_items(nodes, |w, node| {
         w.text(&node.variable).word(node.values.len() as u64);
-    }
+    });
     Ok(w.finish())
 }
 

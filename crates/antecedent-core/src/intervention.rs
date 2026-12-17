@@ -951,11 +951,11 @@ impl CanonicalEncode for Intervention {
                 reads.encode(writer);
             }
             Self::Sequence(sequence) => {
-                writer.word(7).word(count(sequence.steps.len()));
-                for step in sequence.steps.as_ref() {
+                writer.word(7);
+                writer.ordered_items(sequence.steps.as_ref(), |writer, step| {
                     step.intervention.encode(writer);
                     step.temporal.encode(writer);
-                }
+                });
             }
         }
     }

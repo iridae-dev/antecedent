@@ -793,61 +793,48 @@ impl CanonEncode for CanonicalWriter {
 
     fn affine(&mut self, affine: &AffineWire) {
         self.real(affine.constant);
-        self.word(affine.covariate_slopes.len() as u64);
-        for (name, slope) in &affine.covariate_slopes {
-            self.text(name);
-            self.real(*slope);
-        }
+        self.ordered_items(&affine.covariate_slopes, |w, (name, slope)| {
+            w.text(name);
+            w.real(*slope);
+        });
     }
 
     fn model(&mut self, model: &ModelWire) {
         self.text(&model.treatment);
-        self.word(model.covariates.len() as u64);
-        for covariate in &model.covariates {
-            self.text(covariate);
-        }
-        self.word(model.mechanisms.len() as u64);
-        for mechanism in &model.mechanisms {
-            self.text(&mechanism.node);
-            self.affine(&mechanism.intercept);
-            self.word(mechanism.parents.len() as u64);
-            for (parent, coefficient) in &mechanism.parents {
-                self.text(parent);
-                self.affine(coefficient);
-            }
-        }
+        self.texts(&model.covariates);
+        self.ordered_items(&model.mechanisms, |w, mechanism| {
+            w.text(&mechanism.node);
+            w.affine(&mechanism.intercept);
+            w.ordered_items(&mechanism.parents, |w, (parent, coefficient)| {
+                w.text(parent);
+                w.affine(coefficient);
+            });
+        });
     }
 
     fn law(&mut self, law: &LawWire) {
-        self.word(law.points.len() as u64);
-        for point in &law.points {
-            self.word(point.values.len() as u64);
-            for (name, value) in &point.values {
-                self.text(name);
-                self.real(*value);
-            }
-            self.real(point.weight);
-        }
+        self.ordered_items(&law.points, |w, point| {
+            w.ordered_items(&point.values, |w, (name, value)| {
+                w.text(name);
+                w.real(*value);
+            });
+            w.real(point.weight);
+        });
     }
 
     fn selections(&mut self, selections: &[SelectionWire]) {
-        self.word(selections.len() as u64);
-        for selection in selections {
-            self.text(&selection.label);
-            self.text(&selection.target);
-        }
+        self.ordered_items(selections, |w, selection| {
+            w.text(&selection.label);
+            w.text(&selection.target);
+        });
     }
 
     fn assignment(&mut self, assignment: &AssignmentWire) {
         self.text(&assignment.outcome);
         self.real(assignment.treated_value);
         self.real(assignment.control_value);
-        for children in [&assignment.plus, &assignment.minus] {
-            self.word(children.len() as u64);
-            for child in children {
-                self.text(child);
-            }
-        }
+        self.texts(&assignment.plus);
+        self.texts(&assignment.minus);
     }
 
     fn premises(&mut self, premises: PremisesWire) {
@@ -857,19 +844,11 @@ impl CanonEncode for CanonicalWriter {
     }
 
     fn evidence(&mut self, evidence: &[EvidenceWire]) {
-        self.word(evidence.len() as u64);
-        for item in evidence {
-            self.text(&item.role);
-            self.text(&item.regime);
-            self.text(&item.label);
-        }
-    }
-}
-
-fn strings(canon: &mut CanonicalWriter, items: &[String]) {
-    canon.word(items.len() as u64);
-    for item in items {
-        canon.text(item);
+        self.ordered_items(evidence, |w, item| {
+            w.text(&item.role);
+            w.text(&item.regime);
+            w.text(&item.label);
+        });
     }
 }
 
@@ -877,19 +856,17 @@ fn result_digest(result: &TransportedCounterfactualResultWire) -> String {
     let mut c = CanonicalWriter::new("transported_counterfactual_v1.result");
     c.real(result.target_contrast);
     c.real(result.source_contrast);
-    c.word(result.unit_contrasts.len() as u64);
-    for unit in &result.unit_contrasts {
-        c.word(unit.point.len() as u64);
-        for (name, value) in &unit.point {
+    c.ordered_items(&result.unit_contrasts, |c, unit| {
+        c.ordered_items(&unit.point, |c, (name, value)| {
             c.text(name);
             c.real(*value);
-        }
+        });
         c.real(unit.target_weight);
         c.real(unit.contrast);
-    }
+    });
     c.text(&result.derivation.theorem);
-    strings(&mut c, &result.derivation.checked);
-    strings(&mut c, &result.derivation.declared);
+    c.texts(&result.derivation.checked);
+    c.texts(&result.derivation.declared);
     c.text(&result.derivation.claim);
     c.finish_hex()
 }

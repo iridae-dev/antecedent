@@ -621,10 +621,8 @@ fn seed_digest(
     digest.text(tag);
     digest.text(&identity.snapshot);
     digest.text(&identity.row_digest);
-    digest.word(widen(scenarios.len()));
-    for s in scenarios {
-        digest.text(s.id());
-    }
+    let ids: Vec<&str> = scenarios.iter().map(ScenarioRowEstimator::id).collect();
+    digest.texts(&ids);
     digest
 }
 

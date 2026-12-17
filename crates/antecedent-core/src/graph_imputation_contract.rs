@@ -313,13 +313,10 @@ impl GraphImputationParts {
     #[must_use]
     pub fn source_digest(&self) -> [u8; 32] {
         let mut writer = CanonicalWriter::new("antecedent.graph_candidate.source.v1");
-        writer.word(self.names.len() as u64);
-        for ((name, domain), column) in self.names.iter().zip(&self.domains).zip(&self.columns) {
-            writer.text(name).word(u64::from(*domain)).word(column.len() as u64);
-            for value in column {
-                writer.word(value.to_bits());
-            }
-        }
+        let table: Vec<_> = self.names.iter().zip(&self.domains).zip(&self.columns).collect();
+        writer.ordered_items(&table, |writer, &((name, domain), column)| {
+            writer.text(name).word(u64::from(*domain)).reals(column);
+        });
         writer.finish()
     }
 
@@ -342,22 +339,17 @@ impl GraphImputationParts {
             .word(self.imputation_seed)
             .word(u64::from(self.posterior_draws))
             .word(self.prior_scale.to_bits())
-            .word(self.execution_seed)
-            .word(self.atoms.len() as u64);
-        for atom in &self.atoms {
-            write_mask(&mut writer, &atom.mask, self.names.len());
-            writer
-                .word(u64::from(status_tag(atom.status).unwrap_or(u8::MAX)))
-                .word(atom.adjustment.len() as u64);
-            for &variable in &atom.adjustment {
-                writer.word(u64::from(variable));
-            }
-        }
+            .word(self.execution_seed);
+        writer.ordered_items(&self.atoms, |writer, atom| {
+            write_mask(writer, &atom.mask, self.names.len());
+            writer.word(u64::from(status_tag(atom.status).unwrap_or(u8::MAX)));
+            writer.u32s(&atom.adjustment);
+        });
         if let Some(candidates) = &self.candidates {
-            writer.text("declared_candidates").word(candidates.len() as u64);
-            for mask in candidates {
-                write_mask(&mut writer, mask, self.names.len());
-            }
+            writer.text("declared_candidates");
+            writer.ordered_items(candidates, |writer, mask| {
+                write_mask(writer, mask, self.names.len());
+            });
         }
         writer.finish()
     }
@@ -368,10 +360,10 @@ impl GraphImputationParts {
     pub fn declared_candidate_identity(&self) -> Option<SemanticDigest> {
         let candidates = self.candidates.as_ref()?;
         let mut writer = CanonicalWriter::new("antecedent.graph_imputation.candidate_set.v1");
-        writer.word(self.names.len() as u64).word(candidates.len() as u64);
-        for mask in candidates {
-            write_mask(&mut writer, mask, self.names.len());
-        }
+        writer.word(self.names.len() as u64);
+        writer.ordered_items(candidates, |writer, mask| {
+            write_mask(writer, mask, self.names.len());
+        });
         Some(SemanticDigest::from_bytes(writer.finish()))
     }
 

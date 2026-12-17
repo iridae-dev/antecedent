@@ -289,10 +289,6 @@ pub(super) fn is_bounded_search(diagnostic: &Diagnostic) -> bool {
         || code == crate::temporal_mag::HISTORY_CAPPED
 }
 
-pub(super) fn count(len: usize) -> u64 {
-    u64::try_from(len).unwrap_or(u64::MAX)
-}
-
 pub(super) fn nth_raw(index: usize) -> u32 {
     u32::try_from(index).unwrap_or(u32::MAX)
 }

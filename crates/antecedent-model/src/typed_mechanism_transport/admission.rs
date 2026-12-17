@@ -439,10 +439,9 @@ fn write_mechanism(w: &mut CanonicalWriter, m: &FittedMechanism) {
             w.reals(start);
         }
     }
-    w.word(m.scaling.len() as u64);
-    for (c, s) in &m.scaling {
+    w.ordered_items(&m.scaling, |w, (c, s)| {
         w.real(*c).real(*s);
-    }
+    });
     w.word(m.n_obs as u64).reals(&m.theta).reals(&m.covariance);
     w.text(&m.context.population).text(&m.context.regime);
     w.text(&m.provenance.artifact_id).text(&m.provenance.evidence_id);
@@ -458,25 +457,26 @@ fn identity_of(
     w.word(u64::from(TYPED_TRANSPORT_VERSION));
     w.text(&request.target.population).text(&request.target.regime);
     w.real(request.invariance_level);
-    w.word(mechanisms.len() as u64);
-    for (variable, mechanism) in mechanisms {
+    // Mechanisms are keyed by variable; the map's key order is the written order.
+    let entries: Vec<(&String, &FittedMechanism)> = mechanisms.iter().collect();
+    w.ordered_items(&entries, |w, &(variable, mechanism)| {
         let disposition = &dispositions[variable];
         w.word(match disposition.role {
             MechanismRole::Transported => 1,
             MechanismRole::NativeInTarget => 2,
         });
-        write_mechanism(&mut w, mechanism);
+        write_mechanism(w, mechanism);
         w.presence(disposition.consistency.is_some());
         if let Some(check) = disposition.consistency {
             // Admission computes a consistency check only when a comparator fit exists.
-            write_mechanism(&mut w, target_mechanisms[variable.as_str()]);
+            write_mechanism(w, target_mechanisms[variable.as_str()]);
             w.real(check.statistic)
                 .word(check.degrees_of_freedom as u64)
                 .real(check.p_value)
                 .real(check.level)
                 .presence(check.rejected);
         }
-    }
+    });
     w.sorted_multiset(request.invariances.iter().collect(), |w, i: &&InvarianceDeclaration| {
         w.text(&i.variable).word(i.coordinate as u64).text(&i.source).text(&i.target);
         w.text(&i.assumption_id);
@@ -504,10 +504,10 @@ fn identity_of(
             w.word(2).texts(variables).reals(covariance);
         }
         ParameterDependence::CrossCovariance { blocks } => {
-            w.word(3).word(blocks.len() as u64);
-            for b in blocks {
+            w.word(3);
+            w.ordered_items(blocks, |w, b| {
                 w.text(&b.first).text(&b.second).reals(&b.values);
-            }
+            });
         }
     }
     w.finish()

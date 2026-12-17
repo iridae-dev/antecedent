@@ -749,32 +749,17 @@ fn identity_of(
     scale.text(spec.scale.as_str());
     scale.text(&spec.reference);
     let levels = canonical_levels(spec);
-    scale.size(levels.len());
-    for level in &levels {
-        scale.text(level);
-    }
+    scale.texts(&levels);
 
     let mut design = CanonicalWriter::new("categorical_treatment_v1.design");
     design.text(replay.tag());
-    design.size(decl.adjustment.len());
-    for name in &decl.adjustment {
-        design.text(name);
-    }
-    let counts = replay.counts();
-    design.size(counts.len());
-    for count in &counts {
+    design.texts(&decl.adjustment);
+    design.ordered_items(&replay.counts(), |design, count| {
         design.text(&count.level);
         design.word(count.rows);
-    }
-    let labels = replay.row_levels();
-    design.size(labels.len());
-    for label in &labels {
-        design.text(label);
-    }
-    design.size(numbers.len());
-    for value in numbers {
-        design.real(*value);
-    }
+    });
+    design.texts(&replay.row_levels());
+    design.reals(numbers);
     if let Some(digest) = data_digest {
         design.text(digest);
     }
@@ -795,11 +780,10 @@ fn identity_of(
 
     let mut family = CanonicalWriter::new("categorical_treatment_v1.family");
     family.word(spec.min_level_rows);
-    family.size(spec.pairwise.len());
-    for (from, to) in &spec.pairwise {
+    family.ordered_items(&spec.pairwise, |family, (from, to)| {
         family.text(from);
         family.text(to);
-    }
+    });
     family.text(spec.monotonicity.map_or("", MonotonicityDirectionWire::as_str));
 
     let outcome = result_canon(result);
@@ -1140,11 +1124,10 @@ pub struct CategoricalTreatmentArtifact {
 fn data_digest(request: &CategoricalTreatmentRequest, rows: &CategoricalRowsRequest) -> String {
     let mut writer = CanonicalWriter::new("categorical_treatment_v1.data");
     writer.reals(&request.outcome);
-    writer.size(request.adjustment.len());
-    for column in &request.adjustment {
+    writer.ordered_items(&request.adjustment, |writer, column| {
         writer.text(&column.name);
         writer.reals(&column.values);
-    }
+    });
     writer.texts(&request.levels);
     // Declarations extend the digest only when made, so plain rows keep their digests.
     if let Some(weights) = &rows.sampling_weights {
@@ -1153,10 +1136,7 @@ fn data_digest(request: &CategoricalTreatmentRequest, rows: &CategoricalRowsRequ
     }
     if let Some(cluster) = &rows.cluster {
         writer.text("cluster");
-        writer.size(cluster.len());
-        for id in cluster {
-            writer.word(u64::from(*id));
-        }
+        writer.u32s(cluster);
     }
     writer.finish_hex()
 }

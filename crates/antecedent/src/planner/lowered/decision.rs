@@ -589,10 +589,9 @@ impl UtilityForm {
     pub fn write<S: CanonPut>(&self, writer: &mut S) {
         match self {
             Self::Affine(coefficients) => {
-                writer.text("affine").word(coefficients.len() as u64);
-                for &(intercept, slope) in &**coefficients {
+                writer.text("affine").ordered_items(coefficients, |writer, &(intercept, slope)| {
                     writer.real(intercept).real(slope);
-                }
+                });
             }
             Self::Opaque => {
                 writer.text("opaque");
@@ -900,8 +899,8 @@ impl EvsiProgram {
 
     fn write<S: CanonPut>(&self, writer: &mut S) {
         writer
-            .texts(&self.candidates[..])
-            .texts(&self.prior_observation_ids[..])
+            .text_set(&self.candidates[..])
+            .text_set(&self.prior_observation_ids[..])
             .word(self.rng_seed)
             .real(self.mc_error_tolerance)
             .word(u64::from(self.require_net_value))

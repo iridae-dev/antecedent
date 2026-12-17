@@ -2,7 +2,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::canonical_encode::{CanonicalEncode, count};
+use crate::canonical_encode::CanonicalEncode;
 use crate::identity::CanonicalWriter;
 use crate::ids::VariableId;
 use crate::intervention::{Intervention, TemporalPolicy};
@@ -646,39 +646,29 @@ impl CanonicalEncode for InterventionContrast {
         };
         writer.word(form);
         let terms = self.terms();
-        writer.word(count(terms.len()));
-        for term in terms {
+        writer.ordered_items(&terms, |writer, term| {
             // Keep previous fixed-form identities byte-for-byte compatible.
             writer.word(if term.coefficient.is_sign_negative() { u64::MAX } else { 1 });
             if let Some(world) = self.worlds.get(term.world) {
                 world.encode(writer);
             }
-        }
+        });
     }
 }
 
 impl CanonicalEncode for DoseTimeSurface {
     fn encode(&self, writer: &mut CanonicalWriter) {
         self.dose.encode(writer);
-        writer.word(count(self.level_bits.len()));
-        for bits in self.level_bits.as_ref() {
-            writer.word(*bits);
-        }
-        writer.word(count(self.horizons.len()));
-        for horizon in self.horizons.as_ref() {
-            writer.word(u64::from(*horizon));
-        }
-        writer.word(count(self.cells.len()));
-        for id in self.cells.as_ref() {
-            match self.worlds.get(*id) {
-                Some(world) => {
-                    writer.word(1);
-                    world.encode(writer);
-                }
-                None => {
-                    writer.word(0);
-                }
+        writer.words(&self.level_bits);
+        writer.u32s(&self.horizons);
+        writer.ordered_items(&self.cells, |writer, id| match self.worlds.get(*id) {
+            Some(world) => {
+                writer.word(1);
+                world.encode(writer);
             }
-        }
+            None => {
+                writer.word(0);
+            }
+        });
     }
 }

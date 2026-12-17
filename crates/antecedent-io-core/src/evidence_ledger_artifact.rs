@@ -1195,33 +1195,23 @@ fn compute_identity(meta: &EvidenceLedgerMeta) -> String {
     writer.text(&meta.feature);
     writer.text(&meta.head);
     writer.text(&meta.state_digest);
-    writer.word(meta.operations.len() as u64);
-    for operation in &meta.operations {
+    writer.ordered_items(&meta.operations, |writer, operation| {
         writer.text(&operation.kind);
         writer.text(&operation.id);
-    }
-    writer.word(meta.syntheses.len() as u64);
-    for synthesis in &meta.syntheses {
-        write_synthesis(&mut writer, synthesis);
-    }
+    });
+    writer.ordered_items(&meta.syntheses, write_synthesis);
     writer.finish_hex()
 }
 
 fn write_synthesis(writer: &mut CanonicalWriter, synthesis: &SynthesisWire) {
     writer.text(&synthesis.result).text(&synthesis.method).texts(&synthesis.sources);
-    for list in [
-        &synthesis.estimates,
-        &synthesis.variances,
-        &synthesis.covariance,
-        &synthesis.tau_support,
-        &synthesis.tau_probabilities,
-        &synthesis.values,
-    ] {
-        writer.word(list.len() as u64);
-        for value in list {
-            writer.word(*value);
-        }
-    }
+    writer
+        .words(&synthesis.estimates)
+        .words(&synthesis.variances)
+        .words(&synthesis.covariance)
+        .words(&synthesis.tau_support)
+        .words(&synthesis.tau_probabilities)
+        .words(&synthesis.values);
     writer.opt_word(synthesis.rho_lo);
     writer.opt_word(synthesis.rho_hi);
     writer.opt_word(synthesis.prior_mean);

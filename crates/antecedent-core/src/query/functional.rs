@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 
-use crate::canonical_encode::{CanonicalEncode, count};
+use crate::canonical_encode::CanonicalEncode;
 use crate::identity::CanonicalWriter;
 
 use super::QueryError;
@@ -44,10 +44,10 @@ impl CanonicalEncode for OutcomeFunctional {
                 writer.word(2).real(threshold.to_f64());
             }
             Self::ExceedanceGrid(grid) => {
-                writer.word(3).word(count(grid.len()));
-                for threshold in grid.as_ref() {
+                writer.word(3);
+                writer.ordered_items(grid, |writer, threshold| {
                     writer.real(threshold.to_f64());
-                }
+                });
             }
             Self::Quantile(tau) => {
                 writer.word(4).real(tau.to_f64());

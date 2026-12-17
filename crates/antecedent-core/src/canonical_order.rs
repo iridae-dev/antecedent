@@ -82,16 +82,33 @@ pub fn ordered<T>(items: Vec<T>) -> Vec<T> {
     items
 }
 
+/// The ascending sort every canonical order uses.
+///
+/// One function, so a bounded proof can take the sort as given (it is the standard
+/// library's) and check the order and multiplicity policy built on it.
+#[doc(hidden)]
+#[inline]
+pub fn sort_ascending<T: Ord>(items: &mut [T]) {
+    items.sort_unstable();
+}
+
+/// [`sort_ascending`] by a key; equal keys keep their relative order.
+#[doc(hidden)]
+#[inline]
+pub fn sort_ascending_by_key<T, K: Ord, F: FnMut(&T) -> K>(items: &mut [T], key: F) {
+    items.sort_by_key(key);
+}
+
 /// [`set`] without the declaration, for the primitives that already carry their own.
 pub(crate) fn plain_set<T: Ord>(mut items: Vec<T>) -> Vec<T> {
-    items.sort_unstable();
+    sort_ascending(&mut items);
     items.dedup();
     items
 }
 
 /// [`multiset`] without the declaration, for the primitives that already carry their own.
 pub(crate) fn plain_multiset<T: Ord>(mut items: Vec<T>) -> Vec<T> {
-    items.sort_unstable();
+    sort_ascending(&mut items);
     items
 }
 
@@ -163,7 +180,7 @@ pub fn by_unique_key<T, K: Ord>(
     if operator == Some(crate::canonical_probe::Operator::AsOrdered) {
         return Ok(items);
     }
-    items.sort_by_key(&key);
+    sort_ascending_by_key(&mut items, &key);
     if items.windows(2).any(|pair| key(&pair[0]) == key(&pair[1])) {
         return Err(DuplicateKey);
     }
