@@ -1542,6 +1542,82 @@ mod tests {
     }
 
     #[test]
+    fn restored_calibration_never_unmasks_distribution_coordinates() {
+        let source = fixture(DrawAlignment::Joint);
+        let masks = [
+            None,
+            Some(vec![true, true]),
+            Some(vec![true, false]),
+            Some(vec![false, true]),
+            Some(vec![false, false]),
+        ];
+        // Calibration is a declared label here, not a verified calibration record.
+        for calibration in [
+            DistributionCalibration::Exact,
+            DistributionCalibration::PointOnly,
+            DistributionCalibration::Measured,
+            DistributionCalibration::NotMeasured,
+        ] {
+            for mask in &masks {
+                let mut metadata = source.metadata.clone();
+                metadata.calibration = calibration;
+                metadata.supported = mask.clone();
+                let input = DistributionArtifact::new(metadata, source.draws.clone()).unwrap();
+                let loaded = DistributionArtifact::from_bytes(
+                    &input.to_bytes("calibration-support").unwrap(),
+                    &input.metadata.identity,
+                )
+                .unwrap();
+                assert_eq!(
+                    loaded.metadata().calibration,
+                    calibration,
+                    "restored_distribution_calibration"
+                );
+                assert_eq!(
+                    &loaded.metadata().supported,
+                    mask,
+                    "restored_distribution_support_mask"
+                );
+                for (coordinate, expected_mean) in [(0, 0.5), (1, 1.0)] {
+                    let supported = mask.as_ref().is_none_or(|values| values[coordinate]);
+                    if supported {
+                        assert_eq!(
+                            loaded.mean(coordinate).unwrap(),
+                            expected_mean,
+                            "restored_supported_coordinate_mean"
+                        );
+                    } else {
+                        assert!(
+                            matches!(loaded.mean(coordinate), Err(IoError::Convert(message))
+                            if message == "distribution coordinate unsupported"),
+                            "restored_unsupported_coordinate_refusal"
+                        );
+                        assert!(
+                            matches!(loaded.posterior_equal_tailed_interval(coordinate, 0.95),
+                            Err(IoError::Convert(message))
+                                if message == "distribution coordinate unsupported"),
+                            "restored_support_precedes_interval_meaning"
+                        );
+                    }
+                }
+                if mask.as_ref().is_none_or(|values| values[0] && values[1]) {
+                    assert_eq!(
+                        loaded.covariance(0, 1).unwrap(),
+                        0.5,
+                        "restored_supported_joint_covariance"
+                    );
+                } else {
+                    assert!(
+                        matches!(loaded.covariance(0, 1), Err(IoError::Convert(message))
+                        if message == "distribution coordinate unsupported"),
+                        "restored_unsupported_joint_refusal"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn weights_mask_and_reordered_draws_are_preserved() {
         let original = fixture(DrawAlignment::Joint);
         let mut meta = original.metadata.clone();

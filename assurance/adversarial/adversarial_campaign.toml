@@ -8956,3 +8956,17 @@ file = "crates/antecedent-prob/src/power_prior_alpha.rs"
 old = '|| a <= previous {'
 new = '|| a < previous {'
 caught_by = ["controls.alpha_grid"]
+
+[[cases]]
+id = "controls.restored_distribution_support"
+kind = "invalid"
+runner = "kernel"
+test = "restored_calibration_never_unmasks_distribution_coordinates"
+assertion = "restored_unsupported_coordinate_refusal"
+
+[[mutations]]
+id = "controls.restored_distribution_support_unchecked"
+file = "crates/antecedent-io-core/src/distribution_artifact.rs"
+old = 'if self.metadata.supported.as_ref().is_some_and(|mask| !mask[coordinate]) {'
+new = 'if false {'
+caught_by = ["controls.restored_distribution_support"]
