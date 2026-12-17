@@ -188,18 +188,14 @@ fn randomized_effect_rows_that_cannot_be_analysed_are_refused() {
     for bad in [0.0, 1.0, -0.1, 1.5, f64::NAN] {
         let mut p = half.clone();
         p[2] = bad;
-        assert!(
-            refused_with(
-                estimate::factorial_bernoulli::estimate_factorial_2x2(&y, &a, &b, &p, &half),
-                "strictly between zero and one"
-            ),
+        assert_eq!(
+            estimate::factorial_bernoulli::estimate_factorial_2x2(&y, &a, &b, &p, &half).err(),
+            Some("both factor assignment probabilities must be strictly between zero and one"),
             "factor A probability {bad}"
         );
-        assert!(
-            refused_with(
-                estimate::factorial_bernoulli::estimate_factorial_2x2(&y, &a, &b, &half, &p),
-                "strictly between zero and one"
-            ),
+        assert_eq!(
+            estimate::factorial_bernoulli::estimate_factorial_2x2(&y, &a, &b, &half, &p).err(),
+            Some("both factor assignment probabilities must be strictly between zero and one"),
             "factor B probability {bad}"
         );
     }
@@ -255,11 +251,9 @@ fn randomized_effect_rows_that_cannot_be_analysed_are_refused() {
         "non-zero variance"
     ));
     for bad in [0.0, 1.0, f64::NAN] {
-        assert!(
-            refused_with(
-                estimate::randomized_scores::cuped_ht_effect(&y8, &cov, &asg, &[bad]),
-                "strictly between zero and one"
-            ),
+        assert_eq!(
+            estimate::randomized_scores::cuped_ht_effect(&y8, &cov, &asg, &[bad]).err(),
+            Some("assignment propensities must be strictly between zero and one"),
             "propensity {bad}"
         );
     }
@@ -324,8 +318,9 @@ fn randomized_effect_rows_that_cannot_be_analysed_are_refused() {
         estimate::switchback::switchback_itt(&sy, &sa, &sp, &["s0"; 8]).is_none(),
         "one sequence"
     );
-    assert!(
-        estimate::switchback::switchback_itt(&sy, &[true; 8], &sp, &ids).is_none(),
+    assert_eq!(
+        estimate::switchback::switchback_itt(&sy, &[true; 8], &sp, &ids),
+        None,
         "no control period anywhere"
     );
 }
@@ -354,8 +349,9 @@ fn cluster_and_quantile_inputs_that_cannot_be_analysed_are_refused() {
     assert!(
         decision_evidence::centered_fixed_cuped_totals(&outcome, &pre[..2], &sizes, 0.5).is_none()
     );
-    assert!(
-        decision_evidence::centered_fixed_cuped_totals(&outcome, &pre, &[1, 0, 3], 0.5).is_none(),
+    assert_eq!(
+        decision_evidence::centered_fixed_cuped_totals(&outcome, &pre, &[1, 0, 3], 0.5),
+        None,
         "a cluster with no rows"
     );
     assert!(
@@ -398,8 +394,13 @@ fn cluster_and_quantile_inputs_that_cannot_be_analysed_are_refused() {
         &[two_each],
         &[true, true, false, false],
         8,
-    )
-    .expect("two clusters in each arm");
+    );
+    assert_eq!(
+        smallest.as_ref().map(|result| (result.treated_clusters, result.control_clusters)),
+        Some((2, 2)),
+        "two clusters in each arm are sufficient"
+    );
+    let smallest = smallest.expect("two clusters in each arm");
     // Arm means 1.5 and 5, scaled by clusters / rows = 1/2.
     assert!(close(smallest.effects[0], -1.75), "{}", smallest.effects[0]);
     assert!(
@@ -442,17 +443,20 @@ fn cluster_and_quantile_inputs_that_cannot_be_analysed_are_refused() {
         "a non-finite outcome"
     );
     let few_treated: Vec<bool> = (0..n).map(|i| i < 5).collect();
-    assert!(
-        refused_with(
-            analysis::published_randomized_quantile_on_grid(
-                &rows,
-                &few_treated,
-                &grid,
-                0.5,
-                &ctx()
-            ),
-            "at least ten rows in each arm"
-        ),
+    let error =
+        analysis::published_randomized_quantile_on_grid(&rows, &few_treated, &grid, 0.5, &ctx())
+            .err();
+    let refusal = error.and_then(|error| match error {
+        antecedent::CausalError::Estimate(error) => Some(error),
+        _ => None,
+    });
+    assert_eq!(
+        refusal,
+        Some(antecedent_estimate::EstimationError::refused_detail(
+            "positivity_violated",
+            antecedent_core::reason_details::randomized_quantile_effect::ARM_TOO_SMALL,
+            "the randomized quantile needs at least ten rows in each arm",
+        )),
         "an arm with fewer than ten rows"
     );
 
@@ -675,20 +679,20 @@ fn uplift_bin_and_g_formula_inputs_that_cannot_be_analysed_are_refused() {
         estimate::policy_value::uplift_by_score_bin(&y, &assignment[..3], &bins, &[0.5], 2),
         "must align"
     ));
-    assert!(refused_with(
-        estimate::policy_value::uplift_by_score_bin(&y, &assignment, &[0, 0, 2, 1], &[0.5], 2),
-        "outside bin_count"
-    ));
+    assert_eq!(
+        estimate::policy_value::uplift_by_score_bin(&y, &assignment, &[0, 0, 2, 1], &[0.5], 2)
+            .err(),
+        Some("score bin index is outside bin_count"),
+        "a score bin outside the declared range"
+    );
     assert!(refused_with(
         estimate::policy_value::uplift_by_score_bin(&y, &assignment, &[0, 0, 0, 0], &[0.5], 2),
         "every score bin must contain evaluation rows"
     ));
     for bad in [0.0, 1.0, f64::NAN] {
-        assert!(
-            refused_with(
-                estimate::policy_value::uplift_by_score_bin(&y, &assignment, &bins, &[bad], 2),
-                "propensities in (0, 1)"
-            ),
+        assert_eq!(
+            estimate::policy_value::uplift_by_score_bin(&y, &assignment, &bins, &[bad], 2).err(),
+            Some("outcomes must be finite and propensities in (0, 1)"),
             "propensity {bad}"
         );
     }
@@ -945,38 +949,40 @@ fn proper_scores_follow_their_definitions() {
     let ctx = ctx();
     let hit = predictive_assessment::proper_score_brier(0.3, true, &ctx).expect("a probability");
     let miss = predictive_assessment::proper_score_brier(0.3, false, &ctx).expect("a probability");
-    assert!(close(hit, 0.49) && close(miss, 0.09), "{hit} {miss}");
+    assert!(close(hit, 0.49));
+    assert!(close(miss, 0.09));
 
     let sd = 2.0;
     let at_mean = 1.5;
     let log_at_mean = predictive_assessment::proper_score_log_gaussian(at_mean, sd, at_mean, &ctx)
         .expect("a Gaussian law");
     let expected_log = f64::ln(sd) + 0.5 * f64::ln(2.0 * std::f64::consts::PI);
-    assert!(close(log_at_mean, expected_log), "{log_at_mean} vs {expected_log}");
+    assert!(close(log_at_mean, expected_log));
     let log_away = predictive_assessment::proper_score_log_gaussian(at_mean, sd, 4.5, &ctx)
         .expect("a Gaussian law");
-    assert!(close(log_away, expected_log + 0.5 * (3.0_f64 / sd).powi(2)));
+    let expected_log_away = expected_log + 0.5 * (3.0_f64 / sd).powi(2);
+    assert!(close(log_away, expected_log_away));
 
     // At z = 0 the CRPS is sd * (sqrt(2) - 1) / sqrt(pi).
     let crps_at_mean =
         predictive_assessment::proper_score_crps_gaussian(at_mean, sd, at_mean, &ctx)
             .expect("a Gaussian law");
     let expected_crps = sd * (2.0_f64.sqrt() - 1.0) / std::f64::consts::PI.sqrt();
-    assert!(close(crps_at_mean, expected_crps), "{crps_at_mean} vs {expected_crps}");
+    assert!(close(crps_at_mean, expected_crps));
     let crps_away = predictive_assessment::proper_score_crps_gaussian(at_mean, sd, 9.5, &ctx)
         .expect("a Gaussian law");
-    assert!(crps_away > crps_at_mean, "an outcome far from the law scores worse");
+    assert!(crps_away > crps_at_mean);
 
     // Two equally weighted points 5 apart, scored at the first: 0.5 * 5 - 0.25 * 5 = 1.25.
     let atoms = [0.0, 0.0, 3.0, 4.0];
     let weights = [0.5, 0.5];
     let energy = predictive_assessment::proper_score_energy(&atoms, &weights, 2, &[0.0, 0.0], &ctx)
         .expect("two atoms in two dimensions");
-    assert!(close(energy, 1.25), "{energy}");
+    assert!(close(energy, 1.25));
     let single =
         predictive_assessment::proper_score_energy(&[3.0, 4.0], &[1.0], 2, &[0.0, 0.0], &ctx)
             .expect("one atom");
-    assert!(close(single, 5.0), "a point mass scores its distance");
+    assert!(close(single, 5.0));
 
     // What is not a law, or not a realized value, has no score: each is refused with the
     // invalid-law or invalid-observation detail, and the control above differs in that value only.
@@ -1032,68 +1038,49 @@ fn distribution_drift_inputs_that_cannot_be_compared_are_refused() {
     let ctx = ctx();
     let reference = [0.1, 0.5, 0.9];
     let comparison = [0.2, 0.6, 0.8];
-    assert!(
-        predictive_assessment::distribution_drift_diagnostic(&reference, &comparison, 10, &ctx)
-            .is_ok()
-    );
-    assert!(refused_with(
-        predictive_assessment::distribution_drift_diagnostic(&[], &comparison, 10, &ctx),
-        "needs observations in both windows"
-    ));
-    assert!(refused_with(
-        predictive_assessment::distribution_drift_diagnostic(&reference, &[], 10, &ctx),
-        "needs observations in both windows"
-    ));
-    assert!(
-        predictive_assessment::distribution_drift_diagnostic(&reference, &comparison, 2, &ctx)
-            .is_ok(),
-        "the minimum bin count is admitted"
-    );
+    let check = |left: &[f64], right: &[f64], bins, expected: Option<&str>| {
+        let result = predictive_assessment::distribution_drift_diagnostic(left, right, bins, &ctx);
+        let error = result.err();
+        assert_eq!(
+            error.as_ref().map(|e| (e.code, e.detail, e.message.as_str())),
+            expected.map(|message| (
+                "invalid_argument",
+                antecedent_validate::predictive_assessment::detail::DIAGNOSTIC_NOT_DEFINED,
+                message
+            )),
+            "drift_domain left={left:?} right={right:?} bins={bins}"
+        );
+    };
+    check(&reference, &comparison, 10, None);
+    let empty = Some("a drift comparison needs observations in both windows");
+    check(&[], &comparison, 10, empty);
+    check(&reference, &[], 10, empty);
+    check(&[0.0, 1.0], &[1.0, 0.0], 2, None);
     for bins in [0, 1] {
-        let error = predictive_assessment::distribution_drift_diagnostic(
+        check(
             &reference,
             &comparison,
             bins,
-            &ctx,
-        )
-        .expect_err("fewer than two bins is undefined");
-        assert_eq!(error.code, "invalid_argument", "bins {bins}");
-        assert_eq!(
-            error.detail,
-            antecedent_validate::predictive_assessment::detail::DIAGNOSTIC_NOT_DEFINED,
-            "bins {bins}"
+            Some(&format!("drift bins must be at least 2; got {bins}")),
         );
-        assert_eq!(error.message, format!("drift bins must be at least 2; got {bins}"));
     }
-    for bad in [-0.1, 1.1, f64::NAN, f64::INFINITY] {
-        assert!(
-            refused_with(
-                predictive_assessment::distribution_drift_diagnostic(
-                    &[0.1, bad, 0.9],
-                    &comparison,
-                    10,
-                    &ctx
-                ),
-                "finite and inside [0, 1]"
-            ),
-            "reference value {bad}"
-        );
-        assert!(
-            refused_with(
-                predictive_assessment::distribution_drift_diagnostic(
-                    &reference,
-                    &[bad, 0.6, 0.8],
-                    10,
-                    &ctx
-                ),
-                "finite and inside [0, 1]"
-            ),
-            "comparison value {bad}"
-        );
+    let invalid_pit = Some("PIT values must be finite and inside [0, 1]");
+    for bad in [-0.1, 1.1, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        check(&[0.1, bad, 0.9], &comparison, 10, invalid_pit);
+        check(&reference, &[bad, 0.6, 0.8], 10, invalid_pit);
     }
 }
 
 // -- retained sources ---------------------------------------------------------------------------
+
+fn measured_refusal<T>(
+    result: Result<T, antecedent_io_core::IoError>,
+) -> Option<(&'static str, String)> {
+    match result {
+        Err(antecedent_io_core::IoError::Refused { code, message }) => Some((code, message)),
+        _ => None,
+    }
+}
 
 fn two_column_names() -> Vec<String> {
     vec!["t".to_owned(), "y".to_owned()]
@@ -1187,8 +1174,10 @@ fn measured_interval_sources_that_are_not_canonical_are_refused_by_measure() {
         level: 0.95,
     };
     let bytes = antecedent_io_core::to_cbor(&wire).expect("a wire encodes");
-    assert!(
-        refused_with(CohortIntervalArtifactWire::measure(&bytes, &ctx), "not canonical version 1"),
+    assert_eq!(
+        measured_refusal(CohortIntervalArtifactWire::measure(&bytes, &ctx)),
+        Some((antecedent_core::reason_code!("invalid_argument"),
+              "measured_inference.artifact_mismatch: cohort interval source is not canonical version 1".to_owned())),
         "another format version"
     );
     assert!(CohortIntervalArtifactWire::measure(&[], &ctx).is_err(), "no bytes");
@@ -1206,32 +1195,37 @@ fn measured_interval_sources_that_are_not_canonical_are_refused_by_measure() {
         seed: 1,
     };
     let canonical = antecedent_io_core::to_cbor(&counts).expect("a wire encodes");
-    assert!(
-        refused_with(
-            CountFittedIntervalArtifactWire::measure(&with_padded_map_length(&canonical)),
-            "not canonical"
-        ),
+    assert_eq!(
+        measured_refusal(CountFittedIntervalArtifactWire::measure(&with_padded_map_length(
+            &canonical
+        ))),
+        Some((
+            antecedent_core::reason_code!("invalid_argument"),
+            "measured_inference.artifact_mismatch: count-fitted source is not canonical".to_owned()
+        )),
         "the same item in a longer encoding"
     );
     assert!(CountFittedIntervalArtifactWire::measure(&[]).is_err(), "no bytes");
 
     for bytes in [Vec::new(), vec![0_u8; 16], vec![0xff_u8; 3]] {
-        assert!(
-            refused_with(
-                AdaptiveInferenceResultArtifact::measure_interval(&bytes, &ctx),
-                "adaptive_inference.input_invalid"
-            ),
-            "{} bytes that are no adaptive result",
-            bytes.len()
-        );
-        assert!(
-            refused_with(
-                ChoiceInferenceResultArtifact::measure_interval(&bytes, &ctx),
-                "choice_inference.input_invalid"
-            ),
-            "{} bytes that are no choice result",
-            bytes.len()
-        );
+        let adaptive =
+            measured_refusal(AdaptiveInferenceResultArtifact::measure_interval(&bytes, &ctx));
+        let choice =
+            measured_refusal(ChoiceInferenceResultArtifact::measure_interval(&bytes, &ctx));
+        for (refusal, detail) in [
+            (adaptive, "adaptive_inference.input_invalid"),
+            (choice, "choice_inference.input_invalid"),
+        ] {
+            let observed = refusal
+                .as_ref()
+                .map(|(code, message)| (*code, message.split_once(':').map(|(prefix, _)| prefix)));
+            assert_eq!(
+                observed,
+                Some((antecedent_core::reason_code!("invalid_argument"), Some(detail))),
+                "{} invalid bytes: {refusal:?}",
+                bytes.len()
+            );
+        }
     }
 }
 
@@ -1517,19 +1511,40 @@ fn network_data_refuses_invalid_edges_and_ignores_their_listing_order() {
     assert_eq!(forward.incoming(1).expect("unit 1").len(), 2);
     assert!(forward.incoming(4).is_err(), "a unit outside the table");
 
-    let refuse = |extra: NetworkEdge| {
+    let check = |extra: NetworkEdge| {
         let mut with_extra = edges.clone();
         with_extra.push(extra);
-        NetworkData::try_new(units(), with_extra).is_err()
+        NetworkData::try_new(units(), with_extra).map(|_| ())
     };
-    assert!(refuse(NetworkEdge::new(1, 1, 1.0)), "a self-edge");
-    assert!(refuse(NetworkEdge::new(1, 3, -0.5)), "a negative weight");
-    assert!(refuse(NetworkEdge::new(1, 3, f64::NAN)), "a non-finite weight");
-    assert!(refuse(NetworkEdge::new(1, 3, f64::INFINITY)), "an infinite weight");
-    assert!(refuse(NetworkEdge::new(0, 1, 2.0)), "a repeated edge");
-    assert!(refuse(NetworkEdge::new(0, 4, 1.0)), "a target outside the table");
-    assert!(refuse(NetworkEdge::new(4, 0, 1.0)), "a source outside the table");
-    assert!(!refuse(NetworkEdge::new(1, 3, 0.0)), "a zero weight is non-negative");
+    use antecedent_data::DataError;
+    assert_eq!(
+        check(NetworkEdge::new(1, 1, 1.0)),
+        Err(DataError::InvalidValue {
+            what: "network edge",
+            requirement: "must not be a self-edge"
+        })
+    );
+    for weight in [-0.5, f64::NAN, f64::INFINITY] {
+        assert_eq!(
+            check(NetworkEdge::new(1, 3, weight)),
+            Err(DataError::InvalidValue {
+                what: "network weights",
+                requirement: "must be finite and non-negative"
+            }),
+            "weight {weight}"
+        );
+    }
+    assert_eq!(
+        check(NetworkEdge::new(0, 1, 2.0)),
+        Err(DataError::Duplicate { what: "network edge" })
+    );
+    for edge in [NetworkEdge::new(0, 4, 1.0), NetworkEdge::new(4, 0, 1.0)] {
+        assert_eq!(
+            check(edge),
+            Err(DataError::OutOfRange { what: "network edge row index", index: 4, bound: 4 })
+        );
+    }
+    assert_eq!(check(NetworkEdge::new(1, 3, 0.0)), Ok(()), "zero weight is non-negative");
 }
 
 fn matched_sets(shifted_first_set_by: f64) -> Vec<MatchedSet> {
