@@ -22,7 +22,7 @@ mutations name run once on the unmutated source: a mutation whose case does not 
 restored; the verdict (detected, undetected or unexecuted) and its seconds are appended to
 `shard-I-of-N/results.jsonl` as each finishes. A rerun resumes after the last finished
 mutation. Before each mutation the original text is saved beside the results, so a run killed
-mid-mutation restores the file on its next start. Mutations of one file run together, so the
+mid-mutation is restored only if the checkout still contains the exact expected mutant. Mutations of one file run together, so the
 build caches serve consecutive runs.
 
 `report` merges the shards into `survivors.md` and `summary.json`: the undetected mutations
@@ -34,7 +34,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import signal
+import subprocess
 import sys
 import time
 from collections import Counter
@@ -94,16 +96,28 @@ def order(mutations: list[dict]) -> list[dict]:
     return sorted(mutations, key=lambda m: (m["file"], m["id"]))
 
 
-def read_results(path: Path) -> dict[str, dict]:
-    out: dict[str, dict] = {}
-    if path.is_file():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            try:
-                row = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            out[row["id"]] = row
-    return out
+def verified_results(path: Path, head: str, campaign: dict) -> dict[str, dict]:
+    """Reject stale, orphaned or malformed history, including superseded rows."""
+    mutations = {m["id"]: m for m in campaign["mutations"]}
+    found = {}
+    if not path.is_file():
+        return found
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        try:
+            row = json.loads(line)
+            mutation = mutations[row["id"]]
+            if (row.get("head") != head or row.get("file") != mutation["file"]
+                    or row.get("caught_by") != mutation["caught_by"]
+                    or row.get("verdict") not in {DETECTED, UNDETECTED, UNEXECUTED}
+                    or not isinstance(row.get("detected_by"), list)
+                    or row["detected_by"] != sorted(set(row["detected_by"]))
+                    or not set(row["detected_by"]) <= set(mutation["caught_by"])
+                    or (row["verdict"] == DETECTED) != bool(row["detected_by"])):
+                raise ValueError("stale or invalid result")
+            found[row["id"]] = row
+        except (ValueError, KeyError, TypeError) as error:
+            raise ValueError(f"{path}:{number}: stale, orphaned or malformed result") from error
+    return found
 
 
 def append(path: Path, row: dict) -> None:
@@ -117,16 +131,59 @@ def baseline_problems(outcomes: dict[str, str], mutation: dict) -> list[str]:
             for case in mutation["caught_by"] if outcomes.get(case) != "passed"]
 
 
-def restore_in_flight(checkout: Path, directory: Path) -> None:
-    """Put back a file a killed run left mutated (its original text was saved first)."""
+def restore_in_flight(root: Path, checkout: Path, directory: Path, head: str, campaign: dict) -> None:
+    """Restore only the exact expected interrupted mutation in its original checkout."""
     marker = directory / "in_flight.json"
     if not marker.is_file():
         return
     state = json.loads(marker.read_text(encoding="utf-8"))
+    import adversarial
+    matches = [m for m in campaign["mutations"] if m["id"] == state.get("id")]
+    if (checkout.resolve() == root.resolve()
+            or adversarial._git_text(root, "rev-parse", "HEAD") != head
+            or adversarial._git_text(root, "status", "--porcelain", "--untracked-files=all")
+            or len(matches) != 1 or state.get("head") != head
+            or state.get("checkout") != str(checkout.resolve())
+            or state.get("file") != matches[0]["file"]
+            or adversarial._git_text(checkout, "rev-parse", "HEAD") != head):
+        raise ValueError("in-flight recovery does not match this checkout and commit")
+    mutation = matches[0]
     original = (directory / "in_flight.orig").read_text(encoding="utf-8")
     path = checkout / state["file"]
-    if path.read_text(encoding="utf-8") != original:
-        path.write_text(original, encoding="utf-8")
+    if not path.resolve().is_relative_to(checkout.resolve()):
+        raise ValueError("in-flight path escapes the checkout")
+    committed = adversarial.formal_receipts.git(root, "show", f"{head}:{state['file']}").decode("utf-8")
+    if original != committed or original.count(mutation["old"]) != 1:
+        raise ValueError("in-flight original does not match the committed mutation source")
+    changed = original.replace(mutation["old"], mutation["new"], 1)
+    current = path.read_text(encoding="utf-8")
+    status = adversarial.formal_receipts.git(checkout, "status", "--porcelain", "-z", "--untracked-files=all")
+    allowed = f" M {state['file']}\0".encode()
+    if current not in (original, changed) or status not in (b"", allowed):
+        raise ValueError("in-flight checkout contains unexpected changes")
+    if current == changed:
+        import fcntl
+
+        fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW)
+        with os.fdopen(fd, "r+b") as stream:
+            try:
+                fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as error:
+                raise ValueError("in-flight source is locked by another writer") from error
+            opened = os.fstat(stream.fileno())
+            live = os.stat(path, follow_symlinks=False)
+            if ((opened.st_dev, opened.st_ino) != (live.st_dev, live.st_ino)
+                    or stream.read() != changed.encode("utf-8")
+                    or adversarial.formal_receipts.git(checkout, "status", "--porcelain", "-z",
+                                                       "--untracked-files=all") != allowed):
+                raise ValueError("in-flight checkout changed during recovery")
+            stream.seek(0)
+            stream.write(original.encode("utf-8"))
+            stream.truncate()
+            stream.flush()
+            os.fsync(stream.fileno())
+        if adversarial._git_text(checkout, "status", "--porcelain", "--untracked-files=all"):
+            raise ValueError("in-flight checkout changed during recovery")
         print(f"mutation-prerun: restored {state['file']} left mutated by {state['id']}")
     marker.unlink()
 
@@ -172,9 +229,20 @@ def cmd_run(root: Path, args: argparse.Namespace) -> int:
     directory.mkdir(parents=True, exist_ok=True)
     results = directory / "results.jsonl"
     checkout = Path(args.checkout).resolve()
-    restore_in_flight(checkout, directory)
-    mutations = [m for m in chosen(root, args) if in_shard(m["id"], args.shard)]
-    done = read_results(results)
+    try:
+        head = adversarial._git_text(root, "rev-parse", "HEAD")
+        if adversarial._git_text(root, "status", "--porcelain", "--untracked-files=all"):
+            raise ValueError("source checkout is not clean")
+        campaign = adversarial.load(root)
+        done = verified_results(results, head, campaign)
+        restore_in_flight(root, checkout, directory, head, campaign)
+        if (checkout == root.resolve() or adversarial._git_text(checkout, "rev-parse", "HEAD") != head
+                or adversarial._git_text(checkout, "status", "--porcelain", "--untracked-files=all")):
+            raise ValueError("disposable checkout is not clean at the source commit")
+        mutations = [m for m in chosen(root, args) if in_shard(m["id"], args.shard)]
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
+        print(f"mutation-prerun: {error}", file=sys.stderr)
+        return 1
     finished = {DETECTED, UNDETECTED} if args.retry else {DETECTED, UNDETECTED, UNEXECUTED}
     todo = [m for m in mutations if done.get(m["id"], {}).get("verdict") not in finished]
     print(f"mutation-prerun: shard {args.shard[0]}/{args.shard[1]}: {len(todo)} of {len(mutations)} "
@@ -213,7 +281,8 @@ def cmd_run(root: Path, args: argparse.Namespace) -> int:
                     path = snapshot / mutation["file"]
                     (directory / "in_flight.orig").write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
                     (directory / "in_flight.json").write_text(json.dumps(
-                        {"id": mutation["id"], "file": mutation["file"]}), encoding="utf-8")
+                        {"id": mutation["id"], "file": mutation["file"], "head": head,
+                         "checkout": str(checkout)}), encoding="utf-8")
                     verdict, detected = adversarial._mutate(snapshot, campaign, mutation)
                     (directory / "in_flight.json").unlink()
                     reason = ("the mutated text did not apply or a named case did not run"
@@ -257,10 +326,18 @@ def summarize(rows: list[dict]) -> tuple[dict, str]:
 
 
 def cmd_report(root: Path, args: argparse.Namespace) -> int:
+    import adversarial
     out = root / args.out
+    head = adversarial._git_text(root, "rev-parse", "HEAD")
+    if adversarial._git_text(root, "status", "--porcelain", "--untracked-files=all"):
+        raise ValueError("source checkout is not clean")
+    campaign = adversarial.load(root)
     merged: dict[str, dict] = {}
     for path in sorted(out.glob("shard-*-of-*/results.jsonl")):
-        merged.update(read_results(path))
+        rows = verified_results(path, head, campaign)
+        if merged.keys() & rows.keys():
+            raise ValueError(f"{path}: duplicate mutation across shards")
+        merged.update(rows)
     if not merged:
         raise SystemExit(f"mutation-prerun: no results under {out}")
     summary, text = summarize(list(merged.values()))
@@ -286,7 +363,11 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("report")
     p.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args(argv)
-    return {"list": cmd_list, "run": cmd_run, "report": cmd_report}[args.command](REPO_ROOT, args)
+    try:
+        return {"list": cmd_list, "run": cmd_run, "report": cmd_report}[args.command](REPO_ROOT, args)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f"mutation-prerun: {error}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
