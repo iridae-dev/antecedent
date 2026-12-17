@@ -1467,6 +1467,134 @@ fn check_aggregate_and_interval_matrix_cases(acceptance: &mut CompiledAcceptance
     assert_eq!(reused.export().unwrap(), bytes);
 }
 
+#[test]
+fn model_interval_column_level_and_tolerance_reach_compiled_report() {
+    let context = ctx();
+    let mut cases = Vec::new();
+    for (column, mean, sd) in [("x", 4.0_f64, 1.0_f64), ("y", 14.0, 10.0_f64.sqrt())] {
+        for (level, z) in [(0.5_f64, 0.674_489_750_196_081_7_f64), (0.9, 1.644_853_626_951_472_2)] {
+            for tolerance in [1e-4_f64, 1e-8] {
+                let mut plan = fitted_transport_plan();
+                plan.nodes.push(LawPlanNode {
+                    id: "band".into(),
+                    operation: LawPlanOperation::ModelInterval {
+                        input: "target".into(),
+                        declaration: ModelIntervalDeclaration {
+                            column: column.into(),
+                            level,
+                            tolerance,
+                        },
+                    },
+                });
+                plan.output = "band".into();
+                let result = plan.compile(&context).unwrap().execute(&context).unwrap();
+                let bounds = result.model_interval().unwrap().bounds();
+                assert_eq!(bounds.column(), column);
+                assert_eq!(bounds.level().to_bits(), level.to_bits());
+                for (quantile, expected) in
+                    [(bounds.lower(), mean - z * sd), (bounds.upper(), mean + z * sd)]
+                {
+                    assert!((quantile.midpoint() - expected).abs() < 1e-7);
+                    // A Gaussian quantile is closed-form; the declared numerical
+                    // tolerance does not widen its exact bracket.
+                    assert_eq!(quantile.lower().to_bits(), quantile.upper().to_bits());
+                    assert_eq!(quantile.tolerance().to_bits(), 0.0_f64.to_bits());
+                }
+                let bytes = result.export().unwrap();
+                let restored =
+                    consume_law_plan_artifact(&bytes, Some(result.identity()), &context).unwrap();
+                assert_eq!(restored.model_interval().unwrap().bounds(), bounds);
+                cases.push(((column, level.to_bits(), tolerance.to_bits()), result.identity()));
+            }
+        }
+    }
+    for (key, identity) in &cases {
+        for (other_key, other_identity) in &cases {
+            assert_eq!(key == other_key, identity == other_identity);
+        }
+    }
+    for (column, level, tolerance) in [("missing", 0.5, 1e-8), ("x", 1.0, 1e-8), ("x", 0.5, 0.0)] {
+        let mut plan = fitted_transport_plan();
+        plan.nodes.push(LawPlanNode {
+            id: "bad".into(),
+            operation: LawPlanOperation::ModelInterval {
+                input: "target".into(),
+                declaration: ModelIntervalDeclaration { column: column.into(), level, tolerance },
+            },
+        });
+        plan.output = "bad".into();
+        assert!(plan.compile(&context).is_err());
+    }
+}
+
+#[test]
+fn mixture_model_interval_brackets_are_certified_at_requested_tolerance() {
+    let context = ctx();
+    let mut cases = Vec::new();
+    for (column, index) in [("x", 0_usize), ("y", 1_usize)] {
+        for level in [0.5_f64, 0.9] {
+            for tolerance in [1e-3_f64, 1e-6] {
+                let mut plan = stacking_plan(&context, true, ValidationRelation::Disjoint);
+                plan.nodes.push(LawPlanNode {
+                    id: "band".into(),
+                    operation: LawPlanOperation::ModelInterval {
+                        input: "stack".into(),
+                        declaration: ModelIntervalDeclaration {
+                            column: column.into(),
+                            level,
+                            tolerance,
+                        },
+                    },
+                });
+                plan.output = "band".into();
+                let result = plan.compile(&context).unwrap().execute(&context).unwrap();
+                let bounds = result.model_interval().unwrap().bounds();
+                let ResultLaw::Mixture(law) = result.output().law().law() else {
+                    panic!("expected Gaussian mixture")
+                };
+                assert_eq!(law.components().len(), 2);
+                // Independent mixture CDF from the component means and diagonal
+                // variances, rather than the mixture quantile routine.
+                let cdf = |value: f64| {
+                    law.weights()
+                        .iter()
+                        .zip(law.components())
+                        .map(|(weight, component)| {
+                            let mean = component.mean()[index];
+                            let sd = component.covariance()[index * 2 + index].sqrt();
+                            weight * antecedent_kernels::norm_cdf((value - mean) / sd)
+                        })
+                        .sum::<f64>()
+                };
+                let tail = (1.0 - level) / 2.0;
+                assert_eq!(bounds.column(), column);
+                assert_eq!(bounds.level().to_bits(), level.to_bits());
+                for (bracket, p) in [(bounds.lower(), tail), (bounds.upper(), 1.0 - tail)] {
+                    assert_eq!(bracket.tolerance().to_bits(), tolerance.to_bits());
+                    assert!(bracket.width() > 0.0 && bracket.width() <= tolerance);
+                    assert!(cdf(bracket.lower()) <= p + 1e-12);
+                    assert!(cdf(bracket.upper()) >= p - 1e-12);
+                }
+                let bytes = result.export().unwrap();
+                let replay =
+                    consume_law_plan_artifact(&bytes, Some(result.identity()), &context).unwrap();
+                assert_eq!(replay.model_interval().unwrap().bounds(), bounds);
+                cases.push((
+                    (column, level.to_bits(), tolerance.to_bits()),
+                    result.identity(),
+                    bytes,
+                ));
+            }
+        }
+    }
+    for (key, identity, bytes) in &cases {
+        for (other_key, other_identity, other_bytes) in &cases {
+            assert_eq!(key == other_key, identity == other_identity);
+            assert_eq!(key == other_key, bytes == other_bytes);
+        }
+    }
+}
+
 fn decision_request() -> LawDecisionDeclaration {
     use antecedent_contract::{QuantityRole, ScientificQuantity};
     use antecedent_design::decision_artifact::DecisionContractArtifact;

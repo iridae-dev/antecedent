@@ -15663,3 +15663,16 @@ name = "graphs and weights"
 class = "ordered"
 canonical = "A sample position indexes both its graph and weight. Identification flags must refer to the same graph positions."
 concern = ""
+
+[[sites]]
+id = "analysis.interval.quantile_roles"
+file = "crates/antecedent/src/analysis/law_plan/interval.rs"
+item = "impl:ModelIntervalBounds#0/fn:content#0"
+feeds = "model interval report"
+released = true
+note = "Closed-form Gaussian brackets have zero width. Mixture brackets report their numerical tolerance. Neither establishes empirical coverage."
+[[sites.collections]]
+name = "level and quantile bracket fields"
+class = "ordered"
+canonical = "The column labels seven fixed roles: level, lower quantile endpoints and tolerance, then upper quantile endpoints and tolerance."
+concern = ""
