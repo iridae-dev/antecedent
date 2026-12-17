@@ -698,6 +698,63 @@ fn local_chain_fixture() -> (
     )
 }
 
+fn check_period_weights(
+    update: impl Fn(&[f64], super::super::super::JointPanelResponseFunctional) -> PanelExperimentUpdate,
+) {
+    use super::super::super::JointPanelResponseFunctional;
+    // One coefficient per period; the experiment identity must preserve the
+    // same indexing as the independently computed response functional.
+    let mut cases = Vec::new();
+    let period_values = [2.0_f64, 5.0, 9.0];
+    for coefficients in [vec![1.0, 2.0, 0.0], vec![2.0, 1.0, 0.0], vec![1.0, 2.0, 0.0]] {
+        let functional =
+            JointPanelResponseFunctional::WeightedSum { coefficients: coefficients.clone() };
+        let weights = super::super::super::ports::functional_weights(3, &functional).unwrap();
+        let actual: f64 = weights.iter().zip(period_values).map(|(w, x)| w * x).sum();
+        let expected = coefficients[0] * 2.0 + coefficients[1] * 5.0 + coefficients[2] * 9.0;
+        assert_eq!(
+            actual.to_bits(),
+            expected.to_bits(),
+            "experiment_period_coefficient_association"
+        );
+        let key = coefficients.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        cases.push((key, update(&[0.0], functional).evidence_identity()));
+    }
+    for (key, identity) in &cases {
+        for (other_key, other_identity) in &cases {
+            assert_eq!(
+                key == other_key,
+                identity == other_identity,
+                "experiment_period_weight_identity"
+            );
+        }
+    }
+    let change = JointPanelResponseFunctional::WindowChange { before: (0, 0), after: (1, 2) };
+    assert_eq!(
+        super::super::super::ports::functional_weights(3, &change).unwrap(),
+        vec![-1.0, 0.5, 0.5]
+    );
+    assert_ne!(
+        update(&[0.0], change).evidence_identity(),
+        update(&[0.0], JointPanelResponseFunctional::WindowAverage { from: 1, until: 2 })
+            .evidence_identity()
+    );
+    assert!(
+        super::super::super::ports::functional_weights(
+            3,
+            &JointPanelResponseFunctional::WeightedSum { coefficients: vec![1.0, 2.0] }
+        )
+        .is_err()
+    );
+    assert!(
+        super::super::super::ports::functional_weights(
+            3,
+            &JointPanelResponseFunctional::WindowChange { before: (0, 1), after: (1, 2) }
+        )
+        .is_err()
+    );
+}
+
 #[test]
 fn site_joint_panel_experiment_origins_and_evidence_are_ordered_and_exact() {
     use super::super::super::JointPanelResponseFunctional;
@@ -769,58 +826,7 @@ fn site_joint_panel_experiment_origins_and_evidence_are_ordered_and_exact() {
         other_origins.evidence_identity(),
         larger.evidence_identity(),
     ]);
-    // One coefficient per period; the experiment identity must preserve the
-    // same indexing as the independently computed response functional.
-    let mut cases = Vec::new();
-    let period_values = [2.0_f64, 5.0, 9.0];
-    for coefficients in [vec![1.0, 2.0, 0.0], vec![2.0, 1.0, 0.0], vec![1.0, 2.0, 0.0]] {
-        let functional =
-            JointPanelResponseFunctional::WeightedSum { coefficients: coefficients.clone() };
-        let weights = super::super::super::ports::functional_weights(3, &functional).unwrap();
-        let actual: f64 = weights.iter().zip(period_values).map(|(w, x)| w * x).sum();
-        let expected = coefficients[0] * 2.0 + coefficients[1] * 5.0 + coefficients[2] * 9.0;
-        assert_eq!(
-            actual.to_bits(),
-            expected.to_bits(),
-            "experiment_period_coefficient_association"
-        );
-        let key = coefficients.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
-        cases.push((key, update(&[0.0], functional).evidence_identity()));
-    }
-    for (key, identity) in &cases {
-        for (other_key, other_identity) in &cases {
-            assert_eq!(
-                key == other_key,
-                identity == other_identity,
-                "experiment_period_weight_identity"
-            );
-        }
-    }
-    let change = JointPanelResponseFunctional::WindowChange { before: (0, 0), after: (1, 2) };
-    assert_eq!(
-        super::super::super::ports::functional_weights(3, &change).unwrap(),
-        vec![-1.0, 0.5, 0.5]
-    );
-    assert_ne!(
-        update(&[0.0], change).evidence_identity(),
-        update(&[0.0], JointPanelResponseFunctional::WindowAverage { from: 1, until: 2 })
-            .evidence_identity()
-    );
-    assert!(
-        super::super::super::ports::functional_weights(
-            3,
-            &JointPanelResponseFunctional::WeightedSum { coefficients: vec![1.0, 2.0] }
-        )
-        .is_err()
-    );
-    assert!(
-        super::super::super::ports::functional_weights(
-            3,
-            &JointPanelResponseFunctional::WindowChange { before: (0, 1), after: (1, 2) }
-        )
-        .is_err()
-    );
-
+    check_period_weights(update);
     // A joint update's components are ordered: the observed means and the sampling covariance
     // are indexed by component position.
     let component = |slope: f64| super::super::PanelJointExperimentComponent {

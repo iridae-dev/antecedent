@@ -251,7 +251,7 @@ fn preposterior_noise_stays_paired_with_its_parameter_rows() {
         writer.finish()
     };
     let base = run(&theta, &study);
-    let hand = ((-0.5_f64).tanh().max(0.0) + 0.75_f64.tanh().max(0.0)) / 2.0;
+    let hand = (-0.5_f64).tanh().max(0.0).midpoint(0.75_f64.tanh().max(0.0));
     near(base.expected_value_with_study, hand, 1e-12);
     let mut permuted_theta = theta.clone();
     permuted_theta.reverse();
@@ -261,7 +261,7 @@ fn preposterior_noise_stays_paired_with_its_parameter_rows() {
     near(base.expected_value_with_study, same.expected_value_with_study, 1e-12);
     assert_ne!(digest(&study), digest(&paired));
     let reassigned = run(&theta, &paired);
-    let reassigned_hand = ((-1.25_f64).tanh().max(0.0) + 1.5_f64.tanh().max(0.0)) / 2.0;
+    let reassigned_hand = (-1.25_f64).tanh().max(0.0).midpoint(1.5_f64.tanh().max(0.0));
     near(reassigned.expected_value_with_study, reassigned_hand, 1e-12);
     assert!((base.expected_value_with_study - reassigned.expected_value_with_study).abs() > 0.05);
     let mut malformed = study.clone();

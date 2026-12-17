@@ -332,13 +332,6 @@ fn site_design_planning_programs_evaluation_unlocks_are_sets_and_entries_ordered
 
 #[test]
 fn compiled_ranking_binds_graph_weight_flag_associations() {
-    let build = |weights, flags, keys| WeightedGraphSamples::new(weights, flags, keys).unwrap();
-    let id = GraphIdentFlag::Identified;
-    let un = GraphIdentFlag::Unidentified;
-    let base = build(vec![1.0, 3.0], vec![id, un], vec![1, 2]);
-    let paired = build(vec![3.0, 1.0], vec![un, id], vec![2, 1]);
-    let reassigned = build(vec![3.0, 1.0], vec![id, un], vec![1, 2]);
-    let flags = [id, id];
     fn eval<'a>(
         graphs: &'a WeightedGraphSamples,
         flags: &'a [GraphIdentFlag],
@@ -354,6 +347,13 @@ fn compiled_ranking_binds_graph_weight_flag_associations() {
             graph_features: None,
         }
     }
+    let build = |weights, flags, keys| WeightedGraphSamples::new(weights, flags, keys).unwrap();
+    let id = GraphIdentFlag::Identified;
+    let un = GraphIdentFlag::Unidentified;
+    let base = build(vec![1.0, 3.0], vec![id, un], vec![1, 2]);
+    let paired = build(vec![3.0, 1.0], vec![un, id], vec![2, 1]);
+    let reassigned = build(vec![3.0, 1.0], vec![id, un], vec![1, 2]);
+    let flags = [id, id];
     let candidate = CandidateDesign::Intervene(ExperimentPlan {
         targets: Arc::from([v(T)]),
         cost: DesignCost::zero(),

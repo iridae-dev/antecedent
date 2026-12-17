@@ -456,8 +456,21 @@ impl std::fmt::Display for TransportSensitivityRefusal {
 
 impl std::error::Error for TransportSensitivityRefusal {}
 
-fn blank(value: &str) -> bool {
-    value.trim().is_empty()
+fn validate_identity_fields(
+    spec: &TransportSensitivitySpec,
+) -> Result<(), TransportSensitivityRefusal> {
+    for (name, value) in [
+        ("source_population", &spec.source_population),
+        ("target_population", &spec.target_population),
+        ("query_binding", &spec.query_binding),
+        ("provider_snapshot", &spec.provider_snapshot),
+        ("causal_contract_id", &spec.causal_contract_id),
+    ] {
+        if value.trim().is_empty() {
+            return Err(TransportSensitivityRefusal::BlankIdentity(name));
+        }
+    }
+    Ok(())
 }
 
 /// The assumption range of one route's point value over the shift grid.
@@ -499,17 +512,7 @@ pub fn transport_assumption_range(
     if !spec.route.has_scalar_family() {
         return Err(R::NoScalarFamily { route: spec.route });
     }
-    for (name, value) in [
-        ("source_population", &spec.source_population),
-        ("target_population", &spec.target_population),
-        ("query_binding", &spec.query_binding),
-        ("provider_snapshot", &spec.provider_snapshot),
-        ("causal_contract_id", &spec.causal_contract_id),
-    ] {
-        if blank(value) {
-            return Err(R::BlankIdentity(name));
-        }
-    }
+    validate_identity_fields(spec)?;
     if !spec.point_value.is_finite() {
         return Err(R::NonFinitePoint);
     }

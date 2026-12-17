@@ -251,29 +251,7 @@ fn reports_are_deterministic_and_independent_of_the_thread_count() {
 }
 
 #[test]
-fn target_coordinates_and_quadrants_bind_reports_and_refits() {
-    struct Reordered {
-        inner: AdjustmentRefit,
-        target: RefutationTarget,
-        values: Vec<f64>,
-    }
-    impl TargetRefit for Reordered {
-        fn target(&self) -> &RefutationTarget {
-            &self.target
-        }
-        fn original(&self) -> &[f64] {
-            &self.values
-        }
-        fn refit(
-            &self,
-            perturbation: TargetPerturbation,
-            rng: &mut CausalRng,
-            ctx: &ExecutionContext,
-        ) -> Result<Vec<f64>, TargetRefitError> {
-            let values = self.inner.refit(perturbation, rng, ctx)?;
-            Ok(vec![values[2], values[0], values[1]])
-        }
-    }
+fn target_quadrants_bind_labels_and_source() {
     let quadrants = [
         TargetQuadrant::STATIC_FREQUENTIST,
         TargetQuadrant::STATIC_BAYESIAN,
@@ -305,7 +283,7 @@ fn target_coordinates_and_quadrants_bind_reports_and_refits() {
                     plan.refuters().contains(&TargetRefuterKind::PreTrend),
                     quadrant.temporal
                 );
-                assert_eq!(target.labels().iter().map(|s| s.as_ref()).collect::<Vec<_>>(), labels);
+                assert_eq!(target.labels().iter().map(AsRef::as_ref).collect::<Vec<_>>(), labels);
                 assert_eq!(*target.source(), [source; 32]);
                 cases.push(((q, reverse, source), *target.identity()));
             }
@@ -314,6 +292,59 @@ fn target_coordinates_and_quadrants_bind_reports_and_refits() {
     for (key, identity) in &cases {
         for (other_key, other_identity) in &cases {
             assert_eq!(key == other_key, identity == other_identity);
+        }
+    }
+    assert!(
+        RefutationTarget::new(
+            TargetFamily::WorldValued,
+            TargetQuadrant::STATIC_FREQUENTIST,
+            Vec::<&str>::new(),
+            [3; 32]
+        )
+        .is_err()
+    );
+    assert!(
+        RefutationTarget::new(
+            TargetFamily::ScalarAverageEffect,
+            TargetQuadrant::STATIC_FREQUENTIST,
+            ["a", "b"],
+            [3; 32]
+        )
+        .is_err()
+    );
+    assert!(
+        RefutationTarget::new(
+            TargetFamily::WorldValued,
+            TargetQuadrant::STATIC_FREQUENTIST,
+            ["a", ""],
+            [3; 32]
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn target_coordinates_bind_reports_and_refits() {
+    struct Reordered {
+        inner: AdjustmentRefit,
+        target: RefutationTarget,
+        values: Vec<f64>,
+    }
+    impl TargetRefit for Reordered {
+        fn target(&self) -> &RefutationTarget {
+            &self.target
+        }
+        fn original(&self) -> &[f64] {
+            &self.values
+        }
+        fn refit(
+            &self,
+            perturbation: TargetPerturbation,
+            rng: &mut CausalRng,
+            ctx: &ExecutionContext,
+        ) -> Result<Vec<f64>, TargetRefitError> {
+            let values = self.inner.refit(perturbation, rng, ctx)?;
+            Ok(vec![values[2], values[0], values[1]])
         }
     }
     let base = AdjustmentRefit::new(simulate(300, 21), 0.0);
@@ -350,33 +381,6 @@ fn target_coordinates_and_quadrants_bind_reports_and_refits() {
             assert!((right.refuted[i] - left.refuted[source]).abs() < 1e-12);
         }
     }
-    assert!(
-        RefutationTarget::new(
-            TargetFamily::WorldValued,
-            TargetQuadrant::STATIC_FREQUENTIST,
-            Vec::<&str>::new(),
-            [3; 32]
-        )
-        .is_err()
-    );
-    assert!(
-        RefutationTarget::new(
-            TargetFamily::ScalarAverageEffect,
-            TargetQuadrant::STATIC_FREQUENTIST,
-            ["a", "b"],
-            [3; 32]
-        )
-        .is_err()
-    );
-    assert!(
-        RefutationTarget::new(
-            TargetFamily::WorldValued,
-            TargetQuadrant::STATIC_FREQUENTIST,
-            ["a", ""],
-            [3; 32]
-        )
-        .is_err()
-    );
 }
 
 #[test]
