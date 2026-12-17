@@ -751,8 +751,7 @@ pub(super) fn derive_uncalibrated(
             assumption_ids.push(assumption_id.clone());
         }
     }
-    assumption_ids.sort();
-    assumption_ids.dedup();
+    let assumption_ids = antecedent_core::canonical_order::set(assumption_ids);
     // The vertex set is `2^n`, indexed by a `usize` bit mask, so `n` must fit the mask width
     // (representation bound). Within that, the context's work limit and memory authority
     // decide how many unknowns one evaluation enumerates.

@@ -247,21 +247,14 @@ impl PreferenceContract {
     pub fn identity(&self) -> Result<String, PreferenceContractError> {
         self.validate()?;
         let model = self.model.identity().map_err(PreferenceContractError::Model)?;
-        let mut actions: Vec<[u8; 32]> = self.actions.iter().map(encode_action).collect();
-        actions.sort_unstable();
-        let mut constraints: Vec<[u8; 32]> =
-            self.constraints.iter().map(encode_constraint).collect();
-        constraints.sort_unstable();
+        let actions: Vec<[u8; 32]> = self.actions.iter().map(encode_action).collect();
+        let constraints: Vec<[u8; 32]> = self.constraints.iter().map(encode_constraint).collect();
         let mut out = CanonicalWriter::new("antecedent.preference_contract.v1");
         out.text(&model).text(&self.target_population).word(u64::from(self.horizon));
         self.criterion.encode(&mut out);
         out.word(u64::from(self.structural_policy.tag())).word(self.preference_policy.tag());
-        for list in [&actions, &constraints] {
-            out.word(list.len() as u64);
-            for item in list {
-                out.bytes(item);
-            }
-        }
+        out.digest_multiset(actions);
+        out.digest_multiset(constraints);
         let action_ids: Vec<&str> = self.actions.iter().map(|action| action.id.as_str()).collect();
         let constraint_ids: Vec<&str> =
             self.constraints.iter().map(|constraint| constraint.id.as_str()).collect();

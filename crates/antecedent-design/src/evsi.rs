@@ -1152,8 +1152,13 @@ fn evaluate_in_context<A: Clone + Sync>(
     } else {
         None
     };
-    let mut ordered: Vec<&EvsiCandidate> = request.candidates.iter().collect();
-    ordered.sort_by(|a, b| a.semantic_id.cmp(&b.semantic_id));
+    // Candidates are keyed by semantic id (validated unique), so the id, not the caller's
+    // order, decides which candidates a `max_candidates` cut evaluates.
+    let mut ordered: Vec<&EvsiCandidate> = antecedent_core::canonical_order::by_unique_key(
+        request.candidates.iter().collect::<Vec<&EvsiCandidate>>(),
+        |candidate| candidate.semantic_id.clone(),
+    )
+    .map_err(|_| EvsiError::InvalidRequest("duplicate candidate id"))?;
     let supplied = ordered.len();
     let unevaluated_ids: Vec<String> =
         ordered.iter().skip(request.max_candidates).map(|c| c.semantic_id.clone()).collect();

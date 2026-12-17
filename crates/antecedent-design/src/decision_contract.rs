@@ -855,29 +855,19 @@ impl DecisionContract {
     /// The identity; `applies_as_set` selects the current reading of each constraint's
     /// `applies_to` (a set: each action id once) over the multiset of earlier releases.
     fn identity_with(&self, applies_as_set: bool) -> String {
-        let mut actions: Vec<[u8; 32]> = self.actions.iter().map(encode_action).collect();
-        actions.sort_unstable();
-        let mut constraints: Vec<[u8; 32]> = self
+        let actions: Vec<[u8; 32]> = self.actions.iter().map(encode_action).collect();
+        let constraints: Vec<[u8; 32]> = self
             .constraints
             .iter()
             .map(|constraint| encode_constraint(constraint, applies_as_set))
             .collect();
-        constraints.sort_unstable();
         let mut out = CanonicalWriter::new("antecedent.decision_contract.v1");
         out.text(&self.utility_units).text(&self.target_population).word(u64::from(self.horizon));
         self.criterion.encode(&mut out);
         out.word(u64::from(self.structural_policy.tag()));
-        put_list(&mut out, &actions);
-        put_list(&mut out, &constraints);
+        out.digest_multiset(actions);
+        out.digest_multiset(constraints);
         out.finish_hex()
-    }
-}
-
-/// A count-prefixed set of item digests (already sorted by the caller so order is canonical).
-fn put_list(out: &mut CanonicalWriter, items: &[[u8; 32]]) {
-    out.word(items.len() as u64);
-    for item in items {
-        out.bytes(item);
     }
 }
 
@@ -910,12 +900,11 @@ pub(crate) fn constraint_digest(
     out.text(&constraint.id);
     constraint.expr.encode(&mut out);
     out.real(constraint.bound).real(constraint.min_probability).text(&constraint.units);
-    let mut applies: Vec<&String> = constraint.applies_to.iter().collect();
-    applies.sort();
     if applies_as_set {
-        applies.dedup();
+        out.text_set(&constraint.applies_to);
+    } else {
+        out.text_multiset(&constraint.applies_to);
     }
-    out.texts(&applies);
     out.finish()
 }
 

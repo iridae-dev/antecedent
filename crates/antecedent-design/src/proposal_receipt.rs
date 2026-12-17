@@ -117,10 +117,8 @@ type Result<T> = std::result::Result<T, ProposalReceiptError>;
 // ----------------------------------------------------------------- hashing
 
 fn list_digest(label: &str, values: &[String]) -> String {
-    let mut sorted = values.to_vec();
-    sorted.sort();
     let mut hasher = CanonicalWriter::new("antecedent.proposal_receipt.list.v1");
-    hasher.text(label).texts(&sorted);
+    hasher.text(label).text_multiset(values);
     hasher.finish_hex()
 }
 
@@ -339,9 +337,7 @@ const fn amount_of(units: u64) -> f64 {
 #[doc(hidden)]
 #[must_use]
 pub fn sorted(values: &[String]) -> Vec<String> {
-    let mut out = values.to_vec();
-    out.sort();
-    out
+    antecedent_core::canonical_order::multiset(values.to_vec())
 }
 
 fn singleton_outcome<'a>(
@@ -448,8 +444,7 @@ pub fn snapshots_of(scored: &EvsiCandidateWire) -> Vec<String> {
             provider_snapshot_label(&provider.provider_id, &provider.snapshot_id, &snapshots);
         snapshots.push(label);
     }
-    snapshots.sort();
-    snapshots
+    antecedent_core::canonical_order::multiset(snapshots)
 }
 
 /// The proposal rank of `id`: verified-sufficient studies come first, then the ranking's own
@@ -525,9 +520,9 @@ pub fn derive_receipt(
     let (units, unit_label, sample_budget) = declared.map_or((0, String::new(), 0), |c| {
         (c.cost_units, c.cost_unit_label.clone(), c.sample_budget)
     });
-    let mut obligation_ids: Vec<String> =
-        repair.report.obligations.iter().map(|o| o.id.clone()).collect();
-    obligation_ids.sort();
+    let obligation_ids = antecedent_core::canonical_order::multiset(
+        repair.report.obligations.iter().map(|o| o.id.clone()).collect(),
+    );
     let receipt = ProposalReceipt {
         candidate_id: id.to_owned(),
         base_failure: BaseFailureBinding {
@@ -662,8 +657,16 @@ impl ProposalBundle {
     /// `proposal_receipt.duplicate_candidate` for a repeated candidate and
     /// `proposal_receipt.bundle_inconsistent` for receipts read from different
     /// artifacts or decision contracts.
-    pub fn from_receipts(mut receipts: Vec<ProposalReceipt>) -> Result<Self> {
-        receipts.sort_by(|a, b| a.candidate_id.cmp(&b.candidate_id));
+    pub fn from_receipts(receipts: Vec<ProposalReceipt>) -> Result<Self> {
+        let receipts = antecedent_core::canonical_order::by_unique_key(receipts, |receipt| {
+            receipt.candidate_id.clone()
+        })
+        .map_err(|_| {
+            ProposalReceiptError::invalid(
+                antecedent_core::reason_details::proposal_receipt::DUPLICATE_CANDIDATE,
+                "a candidate has two receipts",
+            )
+        })?;
         let Some(first) = receipts.first() else {
             return Err(ProposalReceiptError::invalid(
                 antecedent_core::reason_details::proposal_receipt::EMPTY_BUNDLE,
@@ -705,21 +708,19 @@ impl ProposalBundle {
     /// identities, taken in candidate order whatever the stored order.
     #[must_use]
     pub fn compute_identity(&self) -> String {
-        let mut identities: Vec<(&str, String)> = self
+        let identities: Vec<(&str, String)> = self
             .proposals
             .iter()
             .map(|p| (p.candidate_id.as_str(), p.compute_identity()))
             .collect();
-        identities.sort();
         let mut hasher = CanonicalWriter::new(BUNDLE_DOMAIN);
         hasher.text(&self.repair_report_digest);
         hasher.text(&self.ranking_digest);
         hasher.text(&self.decision_contract_identity);
-        hasher.word(identities.len() as u64);
-        for (candidate, identity) in &identities {
+        hasher.sorted_multiset(identities, |hasher, (candidate, identity)| {
             hasher.text(candidate);
             hasher.text(identity);
-        }
+        });
         hasher.finish_hex()
     }
 
@@ -1051,9 +1052,9 @@ fn check_receipt_matches(
             "the family or contract is not the frozen base failure of the receipt",
         ));
     }
-    let mut obligation_ids: Vec<String> =
-        failed.unresolved_obligations().iter().map(|o| o.id.to_string()).collect();
-    obligation_ids.sort();
+    let obligation_ids = antecedent_core::canonical_order::multiset(
+        failed.unresolved_obligations().iter().map(|o| o.id.to_string()).collect(),
+    );
     if obligation_ids != receipt.base_failure.obligation_ids {
         return Err(ProposalReceiptError::mismatch(
             antecedent_core::reason_details::proposal_receipt::OBLIGATION_MISMATCH,

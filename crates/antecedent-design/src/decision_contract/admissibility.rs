@@ -1,6 +1,6 @@
 //! Decision admissibility rules, uncertainty and support contracts.
 
-use super::{DecisionContract, DecisionContractError, put_list};
+use super::{DecisionContract, DecisionContractError};
 use crate::signal::RefusalBuilder;
 use antecedent_contract::ExternalRefusal;
 use antecedent_core::{CanonicalWriter, SupportStatus, is_blank};
@@ -284,10 +284,9 @@ impl AdmissibleDecisionContract {
 
     /// The identity over a base contract identity `base` and every rule.
     fn identity_over(&self, base: &str) -> String {
-        let mut support: Vec<[u8; 32]> =
+        let support: Vec<[u8; 32]> =
             self.rules.support_rules.iter().map(encode_support_rule).collect();
-        support.sort_unstable();
-        let mut exclusions: Vec<[u8; 32]> = self
+        let exclusions: Vec<[u8; 32]> = self
             .rules
             .declared_exclusions
             .iter()
@@ -298,12 +297,11 @@ impl AdmissibleDecisionContract {
                 item.finish()
             })
             .collect();
-        exclusions.sort_unstable();
         let mut out = CanonicalWriter::new("antecedent.decision_contract.admissibility.v1");
         out.text(base);
         out.opt_word(self.rules.default_weakest_support.map(|s| u64::from(s.severity())));
-        put_list(&mut out, &support);
-        put_list(&mut out, &exclusions);
+        out.digest_multiset(support);
+        out.digest_multiset(exclusions);
         out.word(u64::from(self.rules.uncertainty.tag()));
         out.finish_hex()
     }

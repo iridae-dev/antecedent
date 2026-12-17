@@ -275,24 +275,27 @@ impl DecisionDraws {
     /// result is invariant to the order the producer listed the candidates.
     #[must_use]
     pub fn canonical_order(&self) -> Vec<usize> {
-        let mut order: Vec<usize> = (0..self.candidates.len()).collect();
         // Ids are unique in a valid carrier, so the id decides the order. A carrier that has not
         // been validated may repeat one; the full content then breaks the tie, so the digests
-        // never depend on the order candidates were listed in.
-        order.sort_by(|&a, &b| {
-            let (left, right) = (&self.candidates[a], &self.candidates[b]);
-            left.id.cmp(&right.id).then_with(|| {
+        // never depend on the order candidates were listed in. The index comes last and only
+        // separates candidates whose whole content is equal.
+        let keyed: Vec<_> = self
+            .candidates
+            .iter()
+            .enumerate()
+            .map(|(index, candidate)| {
                 (
-                    left.segment.digest_hex(),
-                    left.utilities.iter().map(|u| u.to_bits()).collect::<Vec<_>>(),
+                    candidate.id.as_str(),
+                    candidate.segment.digest_hex(),
+                    candidate.utilities.iter().map(|u| u.to_bits()).collect::<Vec<_>>(),
+                    index,
                 )
-                    .cmp(&(
-                        right.segment.digest_hex(),
-                        right.utilities.iter().map(|u| u.to_bits()).collect::<Vec<_>>(),
-                    ))
             })
-        });
-        order
+            .collect();
+        antecedent_core::canonical_order::multiset(keyed)
+            .into_iter()
+            .map(|(_, _, _, index)| index)
+            .collect()
     }
 
     /// The candidate with identity `id`.

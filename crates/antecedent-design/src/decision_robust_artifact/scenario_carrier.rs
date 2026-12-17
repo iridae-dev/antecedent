@@ -351,7 +351,7 @@ impl JointScenarioCarrier {
     /// receipt, or admission/cancellation failure.
     pub fn with_receipts(
         self,
-        mut receipts: Vec<ExternalCallbackReceipt>,
+        receipts: Vec<ExternalCallbackReceipt>,
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
         cancelled(ctx)?;
@@ -359,7 +359,9 @@ impl JointScenarioCarrier {
             return Ok(self);
         }
         check_receipts(&self.wire.atoms, &receipts)?;
-        receipts.sort_by(|a, b| a.atom_id.cmp(&b.atom_id));
+        let receipts =
+            antecedent_core::canonical_order::by_unique_key(receipts, |r| r.atom_id.clone())
+                .map_err(|_| super::refused("receipt_duplicate", "a structure has one receipt"))?;
         let mut wire = (*self.wire).clone();
         wire.receipts = receipts.iter().map(receipt_to_wire).collect();
         let ceiling = carrier_ceiling(ctx);

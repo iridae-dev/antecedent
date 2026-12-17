@@ -25,7 +25,7 @@ use antecedent_core::{
     reason_code,
 };
 
-use crate::plan_common::id_list;
+use crate::plan_common::{Carried, id_list};
 use crate::{CandidateDesign, DesignCost, ExperimentPlan, MeasurementPlan, SamplingPlan};
 
 /// What the study does.
@@ -210,7 +210,7 @@ fn v1_plain(text: &str) -> bool {
 
 /// A variable set: ascending, each variable once.
 fn variable_set(variables: &[VariableId]) -> Vec<VariableId> {
-    set(variables).into_iter().collect()
+    antecedent_core::canonical_order::set(variables.to_vec())
 }
 
 /// A variable set as the v1 comma-joined id list.
@@ -219,11 +219,9 @@ fn set_list(variables: &[VariableId]) -> String {
 }
 
 fn write_variable_set(writer: &mut CanonicalWriter, variables: &[VariableId]) {
-    let variables = variable_set(variables);
-    writer.word(variables.len() as u64);
-    for variable in variables {
+    writer.sorted_set(variables.to_vec(), |writer, variable| {
         variable.encode(writer);
-    }
+    });
 }
 
 /// Whether a level's v1 rendering (`{:?}`) is unambiguous: no separator in a label and no NaN,
@@ -250,15 +248,16 @@ impl ExpectedEvidence {
         let list = |variables: &[VariableId]| {
             if as_sets { set_list(variables) } else { id_list(variables) }
         };
-        let mut levels: Vec<String> = self
+        let levels: Vec<String> = self
             .intervention_values
             .iter()
             .map(|a| format!("{}={:?}", a.variable.raw(), a.value))
             .collect();
-        levels.sort_unstable();
-        if as_sets {
-            levels.dedup();
-        }
+        let levels = if as_sets {
+            antecedent_core::canonical_order::set(levels)
+        } else {
+            antecedent_core::canonical_order::multiset(levels)
+        };
         let distribution = match &self.distribution {
             DistributionAvailability::Joint => "joint".to_owned(),
             DistributionAvailability::SeparateMarginals { variables } => {
@@ -288,14 +287,22 @@ impl ExpectedEvidence {
         let mut writer = CanonicalWriter::new(EXPECTED_EVIDENCE_V2_TAG);
         writer.text(&self.population);
         write_variable_set(&mut writer, &self.interventions);
-        let mut levels: Vec<&InterventionAssignment> = self.intervention_values.iter().collect();
-        levels.sort_by_key(|a| a.variable);
-        levels.dedup();
-        writer.word(levels.len() as u64);
-        for level in levels {
-            level.variable.encode(&mut writer);
-            level.value.encode(&mut writer);
-        }
+        // A level is keyed by its variable and the digest of its encoded value, which together
+        // hold everything written for it, so no listing order reaches the bytes even when one
+        // variable is assigned twice.
+        let levels: Vec<(VariableId, [u8; 32], Carried<&Value>)> = self
+            .intervention_values
+            .iter()
+            .map(|level| {
+                let mut value = CanonicalWriter::new(EXPECTED_EVIDENCE_V2_TAG);
+                level.value.encode(&mut value);
+                (level.variable, value.finish(), Carried(&level.value))
+            })
+            .collect();
+        writer.sorted_set(levels, |writer, (variable, _, value)| {
+            variable.encode(writer);
+            value.0.encode(writer);
+        });
         write_variable_set(&mut writer, &self.conditioned_on);
         write_variable_set(&mut writer, &self.measured);
         match &self.distribution {
@@ -571,15 +578,20 @@ impl DurableStudyCandidate {
         let list = |variables: &[VariableId]| {
             if as_sets { set_list(variables) } else { id_list(variables) }
         };
-        let mut notes: Vec<&str> = self.feasibility_notes.iter().map(AsRef::as_ref).collect();
-        notes.sort_unstable();
-        let mut evidence: Vec<String> =
+        let notes: Vec<&str> = self.feasibility_notes.iter().map(AsRef::as_ref).collect();
+        let evidence: Vec<String> =
             self.expected_evidence.iter().map(|e| e.v1_content(as_sets)).collect();
-        evidence.sort_unstable();
-        if as_sets {
-            notes.dedup();
-            evidence.dedup();
-        }
+        let (notes, evidence) = if as_sets {
+            (
+                antecedent_core::canonical_order::set(notes),
+                antecedent_core::canonical_order::set(evidence),
+            )
+        } else {
+            (
+                antecedent_core::canonical_order::multiset(notes),
+                antecedent_core::canonical_order::multiset(evidence),
+            )
+        };
         format!(
             "kind={};pop={};do=[{}];measured=[{}];joint={};n={};recruit={};timing={};unit={};\
              cluster={};whole={};cost={}/{}/{};feasible={};notes=[{}];provider={};evidence=[{}]",
@@ -622,18 +634,10 @@ impl DurableStudyCandidate {
             .text(&self.cost.unit_label)
             .word(self.cost.sample_budget)
             .word(u64::from(self.feasible));
-        let mut notes: Vec<&str> = self.feasibility_notes.iter().map(AsRef::as_ref).collect();
-        notes.sort_unstable();
-        notes.dedup();
-        writer.texts(&notes).opt_text(self.external_provider.as_deref());
-        let mut evidence: Vec<[u8; 32]> =
+        writer.text_set(&self.feasibility_notes[..]).opt_text(self.external_provider.as_deref());
+        let evidence: Vec<[u8; 32]> =
             self.expected_evidence.iter().map(ExpectedEvidence::v2_digest).collect();
-        evidence.sort_unstable();
-        evidence.dedup();
-        writer.word(evidence.len() as u64);
-        for digest in &evidence {
-            writer.bytes(digest);
-        }
+        writer.digest_set(evidence);
         Arc::from(format!("sc2:{}", &writer.finish_hex()[..32]))
     }
 
@@ -928,6 +932,29 @@ mod semantic_id_tests {
         duplicate.intervention_values =
             Arc::from([base.intervention_values[0].clone(), base.intervention_values[0].clone()]);
         assert!(duplicate.check_against(&study).is_err());
+    }
+
+    /// Two levels for one variable (refused by `check_against`, but a public field can carry
+    /// them) give one digest in either listing order: levels are ordered by variable and then
+    /// by their encoded value, not by the variable alone.
+    #[test]
+    fn expected_evidence_v2_orders_two_levels_of_one_variable() {
+        let level = |value: i64| InterventionAssignment {
+            variable: variable(0),
+            value: Value::Int64(value),
+        };
+        let law = |levels: &[InterventionAssignment]| ExpectedEvidence {
+            population: Arc::from("target"),
+            interventions: Arc::from([variable(0)]),
+            intervention_values: Arc::from(levels),
+            conditioned_on: Arc::from([]),
+            measured: Arc::from([variable(0)]),
+            distribution: DistributionAvailability::Joint,
+        };
+        let forward = law(&[level(10), level(20)]).v2_digest();
+        assert_eq!(forward, law(&[level(20), level(10)]).v2_digest());
+        assert_ne!(forward, law(&[level(10)]).v2_digest());
+        assert_ne!(forward, law(&[level(20)]).v2_digest());
     }
 
     #[test]

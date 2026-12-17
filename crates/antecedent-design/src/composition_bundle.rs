@@ -351,8 +351,12 @@ const DIGEST_UNSORTED: DigestMode = DigestMode { legacy_requires: false, sort_in
 const DIGEST_LEGACY: DigestMode = DigestMode { legacy_requires: true, sort_inspected: false };
 
 fn canonicalize_inspected<K: Ord>(pairs: &mut Vec<(K, f64)>) {
-    pairs.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.to_bits().cmp(&b.1.to_bits())));
-    pairs.dedup_by(|a, b| a.0 == b.0 && a.1.to_bits() == b.1.to_bits());
+    // A pair is its key and the bit pattern of its value, ordered by both, each pair once.
+    let keyed = std::mem::take(pairs).into_iter().map(|(key, value)| (key, value.to_bits()));
+    *pairs = antecedent_core::canonical_order::set(keyed.collect())
+        .into_iter()
+        .map(|(key, bits)| (key, f64::from_bits(bits)))
+        .collect();
 }
 
 /// Digest of one node's own content (not of its upstream nodes).

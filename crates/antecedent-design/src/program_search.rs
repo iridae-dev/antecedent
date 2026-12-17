@@ -15,6 +15,7 @@ use crate::decision_eval::{
     ActionLaw, DecisionResult, MeanSource, evaluate_contract_for_program_search,
     evaluate_contract_on_means_for_program_search,
 };
+use crate::plan_common::Carried;
 use antecedent_contract::ScientificQuantity;
 use antecedent_core::execution_attempt::{Operation, OperationGuard};
 use antecedent_core::{CanonicalWriter, ExecutionContext, VariableId};
@@ -611,8 +612,33 @@ fn candidate_set_identity(
     domain: &FiniteProgramDomain,
     candidates: &[ProgramCandidate],
 ) -> [u8; 32] {
-    let mut canonical: Vec<_> = candidates.iter().collect();
-    canonical.sort_by(|a, b| a.id.cmp(&b.id));
+    // A candidate is ordered by exactly what is written for it: id, controls, then the digest
+    // of its encoded inputs. Validation refuses a repeated id, so the id decides the order of
+    // every validated set.
+    let canonical: Vec<&ProgramCandidate> = antecedent_core::canonical_order::multiset(
+        candidates
+            .iter()
+            .map(|candidate| {
+                let mut inputs = CanonicalWriter::new("antecedent.finite_program_set.inputs.v1");
+                for input in &candidate.inputs {
+                    input.write_canonical(&mut inputs);
+                }
+                (
+                    candidate.id.clone(),
+                    candidate
+                        .controls
+                        .iter()
+                        .map(|&value| antecedent_core::canonical_order::TotalReal(value))
+                        .collect::<Vec<_>>(),
+                    inputs.finish(),
+                    Carried(candidate),
+                )
+            })
+            .collect(),
+    )
+    .into_iter()
+    .map(|(_, _, _, candidate)| candidate.0)
+    .collect();
     let mut writer = CanonicalWriter::new("antecedent.finite_program_set.v1");
     writer.text(&contract.space.id).word(domain.controls.len() as u64);
     for control in &domain.controls {
@@ -637,16 +663,15 @@ fn candidate_set_identity(
             writer.real(*coefficient);
         }
     }
-    writer.word(canonical.len() as u64);
-    for candidate in canonical {
+    writer.ordered_items(&canonical, |writer, candidate| {
         writer.text(&candidate.id);
         for value in &candidate.controls {
             writer.real(*value);
         }
         for input in &candidate.inputs {
-            input.write_canonical(&mut writer);
+            input.write_canonical(writer);
         }
-    }
+    });
     writer.finish()
 }
 fn source_identity(source: &ProgramSearchSource<'_>) -> String {
@@ -897,6 +922,22 @@ mod tests {
     }
     /// Candidates are a set keyed by their unique id (compile refuses a repeated id): every
     /// listing order gives one identity; dropping a candidate or changing its controls changes it.
+    #[test]
+    fn candidates_sharing_an_id_have_one_set_identity_in_either_order() {
+        let (search, _) = fixture();
+        let first = search.candidates[1].clone();
+        let mut second = first.clone();
+        second.controls = vec![3., 0.];
+        let identity = |candidates: &[ProgramCandidate]| {
+            candidate_set_identity(&search.contract, &search.domain, candidates)
+        };
+        assert_eq!(
+            identity(&[first.clone(), second.clone()]),
+            identity(&[second.clone(), first.clone()])
+        );
+        assert_ne!(identity(&[first.clone(), second]), identity(&[first]));
+    }
+
     #[test]
     fn site_candidate_set_identity() {
         let (search, _) = fixture();

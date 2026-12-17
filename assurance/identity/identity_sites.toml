@@ -1904,7 +1904,7 @@ note = "Decided multiset encoding: the kernel refuses repeats, so a deduplicatin
 [[sites.collections]]
 name = "mechanisms"
 class = "multiset"
-canonical = "(mechanism, status) rows sorted, count-prefixed, repeats kept; check_diagram refuses a repeated mechanism before the diagram is used, so a valid diagram's rows are a set"
+canonical = "(mechanism, status) rows through sorted_multiset (sorted, count-prefixed, repeats kept); check_diagram refuses a repeated mechanism before the diagram is used, so a valid diagram's rows are a set"
 concern = ""
 
 [[sites]]
@@ -1921,7 +1921,7 @@ concern = ""
 [[sites.collections]]
 name = "records"
 class = "set"
-canonical = "sorted by record id; validate refuses a repeated id"
+canonical = "sorted_set over (record id, record digest), each digest framed as bytes; validate refuses a repeated id"
 concern = ""
 
 [[sites]]
@@ -1938,7 +1938,7 @@ concern = ""
 [[sites.collections]]
 name = "observation rows"
 class = "set"
-canonical = "trimmed, sort_unstable; validate refuses a repeat after trimming and a row counted by two records; Rows are opaque evidence-ledger ids compared exactly after trimming. The a / a#0 merge of the adaptive choice contract (canonical_source_rows) belongs to its respondent#look spelling and is not applied here."
+canonical = "trimmed, text_set; validate refuses a repeat after trimming and a row counted by two records; Rows are opaque evidence-ledger ids compared exactly after trimming. The a / a#0 merge of the adaptive choice contract (canonical_source_rows) belongs to its respondent#look spelling and is not applied here."
 concern = ""
 [[sites.collections]]
 name = "draws (rows, weights) of an option belief"
@@ -1996,7 +1996,7 @@ note = "Fixed: the evidence digest fact (evidence_digest, part tag evidence.v2) 
 [[sites.collections]]
 name = "evidence_ids, assumption_ids, equivalence_ids"
 class = "set"
-canonical = "BTreeSet per list, count part then each id as its own framed part"
+canonical = "canonical_order::set per list, count part then each id as its own framed part"
 concern = ""
 
 [[sites]]
@@ -2009,7 +2009,7 @@ note = "Version 2 uses the complete 256-bit digest instead of the released 64-bi
 [[sites.collections]]
 name = "coordinate ids"
 class = "set"
-canonical = "per-quantity full 64-hex digest, sort() + dedup() (explicit); published comma-joined and as digest_parts"
+canonical = "per-quantity full 64-hex digest, canonical_order::set; published comma-joined and as digest_parts"
 concern = ""
 
 [[sites]]
@@ -2021,7 +2021,7 @@ released = true
 [[sites.collections]]
 name = "digests (artifact identity, prior identity)"
 class = "multiset"
-canonical = "two strings sort(); the downstream constructor sort+dedups"
+canonical = "two strings through canonical_order::multiset; the downstream constructor takes them as a set"
 concern = ""
 
 [[sites]]
@@ -2033,12 +2033,12 @@ released = true
 [[sites.collections]]
 name = "actions"
 class = "multiset"
-canonical = "per-action digest, sorted; validate refuses a repeated action id, so for a valid contract this is a set; declaration_identity of an invalid declaration keeps the repeat (a different declaration)"
+canonical = "per-action digest through digest_multiset (sorted, count-prefixed); validate refuses a repeated action id, so for a valid contract this is a set; declaration_identity of an invalid declaration keeps the repeat (a different declaration)"
 concern = ""
 [[sites.collections]]
 name = "constraints"
 class = "multiset"
-canonical = "per-constraint digest, sorted; validate refuses a repeated constraint id"
+canonical = "per-constraint digest through digest_multiset (sorted, count-prefixed); validate refuses a repeated constraint id"
 concern = ""
 
 [[sites]]
@@ -2068,7 +2068,7 @@ note = "Fixed: applies_to is read with contains (a set), so the identity sorts a
 [[sites.collections]]
 name = "applies_to"
 class = "set"
-canonical = "sort + dedup"
+canonical = "text_set (text_multiset for the earlier release spelling)"
 concern = ""
 
 [[sites]]
@@ -2081,7 +2081,7 @@ note = "Constraints are a set: validate refuses a repeated constraint id before 
 [[sites.collections]]
 name = "constraints"
 class = "multiset"
-canonical = "per-constraint digest (encode_constraint), sort_unstable, count-prefixed; duplicates impossible after validate() (ConstraintIds unique)"
+canonical = "per-constraint digest (encode_constraint) through digest_multiset (sorted, count-prefixed); duplicates impossible after validate() (ConstraintIds unique)"
 concern = ""
 
 [[sites]]
@@ -2093,7 +2093,7 @@ released = true
 [[sites.collections]]
 name = "adjustments"
 class = "set"
-canonical = "sort_by(component) then each written; no count prefix. Duplicates impossible by construction: new() rejects repeated or unknown components"
+canonical = "entries keyed by their whole content (component first) through canonical_order::set, then each written; no count prefix. Duplicates impossible by construction: new() rejects repeated or unknown components"
 concern = ""
 
 [[sites]]
@@ -2106,7 +2106,7 @@ note = "Fixed: compile refused nothing for a repeated component, so tied adjustm
 [[sites.collections]]
 name = "spec.adjustments"
 class = "set"
-canonical = "sort_by(component); a second adjustment of one component is refused (as JointExperimentEvidence::new does), so the component key is unique and no caller order reaches the bytes"
+canonical = "the shared adjustment identity (canonical_order::set over whole entries, component first); a second adjustment of one component is refused (as JointExperimentEvidence::new does), so the component key is unique and no caller order reaches the bytes"
 concern = ""
 [[sites.collections]]
 name = "spec.outcomes"
@@ -2123,7 +2123,7 @@ released = true
 [[sites.collections]]
 name = "assumption_ids"
 class = "set"
-canonical = "sort() + dedup() (explicit)"
+canonical = "canonical_order::set"
 concern = ""
 
 [[sites]]
@@ -2135,8 +2135,8 @@ released = true
 note = "Fixed: the tie-break keeps a carrier that repeats an id from depending on listing order; ids are unique in a valid carrier, so no valid digest changes."
 [[sites.collections]]
 name = "candidates (index order)"
-class = "set"
-canonical = "sorted by id, ties (only in an unvalidated carrier) broken by segment digest and utility bits"
+class = "multiset"
+canonical = "canonical_order::multiset over (id, segment digest, utility bits, index): ties (only in an unvalidated carrier) are broken by segment digest and utility bits, and the index only separates candidates whose whole content is equal"
 concern = ""
 
 [[sites]]
@@ -2166,7 +2166,7 @@ note = "Structures stay ordered by design: the consumer's retained digest list i
 [[sites.collections]]
 name = "receipts"
 class = "set"
-canonical = "sort_by(atom_id); check_receipts refuses a second receipt per structure"
+canonical = "by_unique_key over atom_id (a repeat is refused); check_receipts refuses a second receipt per structure"
 concern = ""
 [[sites.collections]]
 name = "atoms (structures)"
@@ -2183,13 +2183,13 @@ released = true
 note = "Fixed: whole-entry tie-breaks. Replay compares both sides through profile_to_wire, so stored artifacts still replay."
 [[sites.collections]]
 name = "support (atom entries)"
-class = "set"
-canonical = "sorted by atom id, ties broken by the whole entry (overall, per-input rows)"
+class = "multiset"
+canonical = "canonical_order::multiset over whole entries (atom id, overall, per-input rows), every occurrence kept"
 concern = ""
 [[sites.collections]]
 name = "per_input"
-class = "set"
-canonical = "sorted by (action, input, status)"
+class = "multiset"
+canonical = "canonical_order::multiset over (action, input, status), every occurrence kept"
 concern = ""
 
 [[sites]]
@@ -2201,23 +2201,23 @@ released = true
 note = "Fixed: atom-id lists written as sets and shortfalls ordered by the whole entry. Replay re-encodes the stored and the recomputed result through result_wire, so stored artifacts still replay; the container bytes of new artifacts differ only where a list was unsorted, repeated or tied."
 [[sites.collections]]
 name = "actions"
-class = "set"
-canonical = "sorted by id; ids unique by contract validation"
+class = "multiset"
+canonical = "canonical_order::multiset over the whole entry (id first); ids unique by contract validation"
 concern = ""
 [[sites.collections]]
 name = "actions[].unsupported_in"
 class = "set"
-canonical = "sorted and deduplicated"
+canonical = "canonical_order::set"
 concern = ""
 [[sites.collections]]
 name = "shortfalls"
-class = "set"
-canonical = "sorted by (atom, action, input, status, weakest_allowed)"
+class = "multiset"
+canonical = "canonical_order::multiset over the whole entry (atom, action, input, status, weakest_allowed)"
 concern = ""
 [[sites.collections]]
 name = "unsupported_atoms"
 class = "set"
-canonical = "sorted and deduplicated"
+canonical = "canonical_order::set"
 concern = ""
 
 [[sites]]
@@ -2230,12 +2230,12 @@ note = "Fixed: Tied ids were written in producer order and structure pairs in ve
 [[sites.collections]]
 name = "GraphDependentChoice leaders"
 class = "set"
-canonical = "per-structure leader ids sorted and deduplicated; (structure, leaders) pairs sorted and deduplicated"
+canonical = "per-structure leader ids and (structure, leaders) pairs through canonical_order::set"
 concern = ""
 [[sites.collections]]
 name = "Tied ids"
 class = "set"
-canonical = "sorted and deduplicated, as the result wire documents"
+canonical = "canonical_order::set, as the result wire documents"
 concern = ""
 
 [[sites]]
@@ -2247,17 +2247,17 @@ released = true
 [[sites.collections]]
 name = "source_populations"
 class = "set"
-canonical = "sort_unstable + dedup (explicit), texts count-prefixed"
+canonical = "text_set"
 concern = ""
 [[sites.collections]]
 name = "transport_identities"
 class = "set"
-canonical = "sort_unstable + dedup (explicit)"
+canonical = "text_set"
 concern = ""
 [[sites.collections]]
 name = "assumptions"
 class = "set"
-canonical = "sort_unstable + dedup (explicit)"
+canonical = "text_set"
 concern = ""
 
 [[sites]]
@@ -2270,7 +2270,7 @@ note = "Fixed (identity v2): v1 bound only the member identities, so two merges 
 [[sites.collections]]
 name = "members (identity, coordinates, means)"
 class = "multiset"
-canonical = "per member (source identity, coordinate identities, mean bits), sorted, count-prefixed (tag antecedent.transported_response.merge.v2)"
+canonical = "per member (source identity, coordinate identities, mean bits), through sorted_multiset (sorted, count-prefixed) (tag antecedent.transported_response.merge.v2)"
 concern = ""
 
 [[sites]]
@@ -2282,7 +2282,7 @@ released = true
 [[sites.collections]]
 name = "source_populations, transport_identities, assumptions"
 class = "set"
-canonical = "collected into a BTreeSet (implicit dedup) then into a Vec"
+canonical = "canonical_order::set"
 concern = ""
 
 [[sites]]
@@ -2294,38 +2294,38 @@ released = true
 note = "The artifact canonical form is a faithful multiset of what the producer stored (it never drops a stored entry); set meaning is applied where the identity is computed (rebuild_ranking and RankingRecord deduplicate source digests). Sealing refuses a repeated candidate id, so the semantic-id sort has no ties."
 [[sites.collections]]
 name = "candidates"
-class = "set"
-canonical = "sort_by(semantic_id); duplicates rejected by verify_search on consumption but not by compute_digest; stable sort on semantic_id alone: a producer-built wire with a repeated id would hash in input order"
+class = "multiset"
+canonical = "canonical_order::multiset over (semantic_id, the candidate canonical encoding) so a producer-built wire with a repeated id hashes the same in any listing order; duplicates are rejected by verify_search on consumption but not by compute_digest"
 concern = ""
 [[sites.collections]]
 name = "candidates[].request.evidence_lineage"
 class = "multiset"
-canonical = "sort(), no dedup; lineage ids have set meaning (SignalReceipt and the ledger treat them as sources) but a repeated id changes the artifact digest"
+canonical = "canonical_order::multiset, no dedup; lineage ids have set meaning (SignalReceipt and the ledger treat them as sources) but a repeated id changes the artifact digest"
 concern = ""
 [[sites.collections]]
 name = "candidates[].reused_observation_ids / overlapping"
 class = "multiset"
-canonical = "sort(), no dedup: the artifact retains each supplied occurrence even though overlap accounting reads a set"
+canonical = "canonical_order::multiset, no dedup: the artifact retains each supplied occurrence even though overlap accounting reads a set"
 concern = ""
 [[sites.collections]]
 name = "prior_observation_ids"
 class = "multiset"
-canonical = "sort(), no dedup: the artifact retains each supplied occurrence even though overlap accounting reads a set"
+canonical = "canonical_order::multiset, no dedup: the artifact retains each supplied occurrence even though overlap accounting reads a set"
 concern = ""
 [[sites.collections]]
 name = "source_digests"
 class = "multiset"
-canonical = "sort(), no dedup: artifact identity retains the source declaration as stored, whereas the nested ranking identity treats sources as a set"
+canonical = "canonical_order::multiset, no dedup: artifact identity retains the source declaration as stored, whereas the nested ranking identity treats sources as a set"
 concern = ""
 [[sites.collections]]
 name = "ties"
 class = "multiset"
-canonical = "sort(), no dedup"
+canonical = "canonical_order::multiset, no dedup"
 concern = ""
 [[sites.collections]]
 name = "search.unevaluated_ids"
 class = "multiset"
-canonical = "sort(), no dedup; verify_search refuses repeated IDs and IDs overlapping evaluated candidates before accepting an artifact"
+canonical = "canonical_order::multiset, no dedup; verify_search refuses repeated IDs and IDs overlapping evaluated candidates before accepting an artifact"
 concern = ""
 
 [[sites]]
@@ -2337,12 +2337,12 @@ released = true
 [[sites.collections]]
 name = "source_digests"
 class = "set"
-canonical = "BTreeSet<&String> (implicit dedup)"
+canonical = "canonical_order::set"
 concern = ""
 [[sites.collections]]
 name = "candidates"
 class = "set"
-canonical = "sort_by(semantic_id), stable; ids unique after verify_search"
+canonical = "canonical_order::multiset over (semantic_id, signal_identity, provider link); ids unique after verify_search"
 concern = ""
 
 [[sites]]
@@ -2354,7 +2354,7 @@ released = true
 [[sites.collections]]
 name = "candidates"
 class = "ordered"
-canonical = "sort_by((rank, semantic_id)); stored order is rank order by design"
+canonical = "canonical_order::multiset over (rank, semantic_id, candidate encoding); stored order is rank order by design"
 concern = ""
 
 [[sites]]
@@ -2367,7 +2367,7 @@ note = "evidence_lineage is a multiset by the exact-request rule of SignalReques
 [[sites.collections]]
 name = "evidence_lineage"
 class = "multiset"
-canonical = "sort(), no dedup (mirrors the producer in signal.rs)"
+canonical = "canonical_order::multiset, no dedup (mirrors the producer in signal.rs)"
 concern = ""
 
 [[sites]]
@@ -2379,12 +2379,12 @@ released = true
 [[sites.collections]]
 name = "entries"
 class = "set"
-canonical = "sort_by((rank, semantic_id))"
+canonical = "by_unique_key over (rank, semantic_id)"
 concern = ""
 [[sites.collections]]
 name = "source_digests"
 class = "set"
-canonical = "sort() + dedup() (explicit)"
+canonical = "canonical_order::set"
 concern = ""
 
 [[sites]]
@@ -2397,7 +2397,7 @@ note = "evidence_lineage: multiset by the exact-request rule."
 [[sites.collections]]
 name = "evidence_lineage"
 class = "multiset"
-canonical = "sort(), no dedup"
+canonical = "canonical_order::multiset, no dedup"
 concern = ""
 
 [[sites]]
@@ -2455,7 +2455,7 @@ released = true
 [[sites.collections]]
 name = "candidates / unevaluated_ids"
 class = "set"
-canonical = "sort_by(semantic_id); ids unique by construction (validate_request rejects repeats); max_candidates truncates after the sort; which candidates are evaluated when truncated is decided by semantic-id order, so ids, not the caller's order, choose the evaluated prefix (deterministic, but a scientific choice)"
+canonical = "by_unique_key over semantic_id; ids unique by construction (validate_request rejects repeats); max_candidates truncates after the sort; which candidates are evaluated when truncated is decided by semantic-id order, so ids, not the caller's order, choose the evaluated prefix (deterministic, but a scientific choice)"
 concern = ""
 
 [[sites]]
@@ -2467,7 +2467,7 @@ released = true
 [[sites.collections]]
 name = "unmeasured"
 class = "set"
-canonical = "explicit membership check on insert (dedup) then sort_unstable_by_key(raw id), whole-element key"
+canonical = "unobserved variables collected, then canonical_order::set (ascending raw id, each once)"
 concern = ""
 
 [[sites]]
@@ -2479,7 +2479,7 @@ released = true
 [[sites.collections]]
 name = "assumed_mechanisms"
 class = "set"
-canonical = "sort_unstable + dedup (explicit)"
+canonical = "text_set"
 concern = ""
 
 [[sites]]
@@ -2491,7 +2491,7 @@ released = true
 [[sites.collections]]
 name = "actions (action id, premises digest)"
 class = "multiset"
-canonical = "(&str,&str) tuples sort_unstable, count-prefixed; action ids are distinct by validation (actions and coordinates are distinct)"
+canonical = "(&str,&str) tuples through sorted_multiset (sorted, count-prefixed); action ids are distinct by validation (actions and coordinates are distinct)"
 concern = ""
 
 [[sites]]
@@ -2503,7 +2503,7 @@ released = true
 [[sites.collections]]
 name = "per-action claims"
 class = "set"
-canonical = "sort_by(action id), stable; ids distinct by validation, count-prefixed"
+canonical = "sorted_set over (action id, claim digest), count-prefixed; ids distinct by validation"
 concern = ""
 
 [[sites]]
@@ -2515,7 +2515,7 @@ released = true
 [[sites.collections]]
 name = "unmeasured"
 class = "set"
-canonical = "deduplicated on insert, sort_unstable_by_key(raw id), whole-element key"
+canonical = "unobserved variables collected, then canonical_order::set (ascending raw id, each once)"
 concern = ""
 
 [[sites]]
@@ -2527,7 +2527,7 @@ released = true
 [[sites.collections]]
 name = "variables"
 class = "multiset"
-canonical = "raw ids sort_unstable, no dedup, comma-joined; decimal IDs and commas frame the list. Current DurableStudyCandidate semantic IDs use set_list, while id_list retains the released v1 spelling for legacy verification. Panel callers collect distinct variables, and mediator and hedge witnesses are generated from graph sets; direct invalid lists retain repeats."
+canonical = "raw ids through canonical_order::multiset (no dedup), comma-joined; decimal IDs and commas frame the list. Current DurableStudyCandidate semantic IDs use set_list, while id_list retains the released v1 spelling for legacy verification. Panel callers collect distinct variables, and mediator and hedge witnesses are generated from graph sets; direct invalid lists retain repeats."
 concern = ""
 
 [[sites]]
@@ -2565,12 +2565,12 @@ note = "Results are reported in action order, so after the sorted per-action and
 [[sites.collections]]
 name = "actions"
 class = "ordered"
-canonical = "per-action digest sorted and count-prefixed, then the action ids in declaration order; validate refuses a repeated id"
+canonical = "per-action digest through digest_multiset (sorted, count-prefixed), then the action ids in declaration order; validate refuses a repeated id"
 concern = ""
 [[sites.collections]]
 name = "constraints"
 class = "ordered"
-canonical = "per-constraint digest (constraint_digest) sorted and count-prefixed, then the constraint ids in declaration order; validate refuses a repeated id"
+canonical = "per-constraint digest (constraint_digest) through digest_multiset (sorted, count-prefixed), then the constraint ids in declaration order; validate refuses a repeated id"
 concern = ""
 
 [[sites]]
@@ -2599,12 +2599,12 @@ concern = ""
 [[sites.collections]]
 name = "linear relations"
 class = "set"
-canonical = "per-relation digest (encode_relation), sort_unstable, count-prefixed; validate refuses a repeated relation id"
+canonical = "per-relation digest (encode_relation) through digest_set (sorted, count-prefixed); validate refuses a repeated relation id"
 concern = ""
 [[sites.collections]]
 name = "value relations"
 class = "set"
-canonical = "per-relation digest (encode_value_relation), sort_unstable, always count-prefixed (an empty list is written, never left out); validate refuses an id repeated across both relation lists"
+canonical = "per-relation digest (encode_value_relation) through digest_set (sorted), always count-prefixed (an empty list is written, never left out); validate refuses an id repeated across both relation lists"
 concern = ""
 
 [[sites]]
@@ -2616,7 +2616,7 @@ released = true
 [[sites.collections]]
 name = "terms (parameter index, coefficient)"
 class = "set"
-canonical = "sorted by (index, coefficient total order), count-prefixed; validate refuses a repeated parameter index, so sorting by index is the whole canonicalization"
+canonical = "sorted_set over (parameter index, coefficient by total order), count-prefixed; validate refuses a repeated parameter index, so the index is the whole order"
 concern = ""
 
 [[sites]]
@@ -2640,7 +2640,7 @@ released = true
 [[sites.collections]]
 name = "sources"
 class = "set"
-canonical = "sort_by(artifact_id), stable; repeated ids refused (DuplicateSource) right after"
+canonical = "by_unique_key over artifact_id; repeated ids refused (DuplicateSource) right after"
 concern = ""
 
 [[sites]]
@@ -2658,7 +2658,7 @@ concern = ""
 [[sites.collections]]
 name = "lineage"
 class = "set"
-canonical = "BTreeSet<String> into diagnostics.lineage; source_digest describes the resulting prior and combination, while lineage is reported separately. No production consumer reads this diagnostic digest as a provenance binding."
+canonical = "canonical_order::set into diagnostics.lineage; source_digest describes the resulting prior and combination, while lineage is reported separately. No production consumer reads this diagnostic digest as a provenance binding."
 concern = ""
 
 [[sites]]
@@ -2671,7 +2671,7 @@ note = "Candidates are a set keyed by their id, which validate_programs refuses 
 [[sites.collections]]
 name = "candidates"
 class = "set"
-canonical = "sort_by(id), stable, count-prefixed; ids unique (validation rejects duplicate candidate ids)"
+canonical = "canonical_order::multiset over (id, controls, inputs digest), then ordered_items (count-prefixed); ids unique (validation rejects duplicate candidate ids)"
 concern = ""
 [[sites.collections]]
 name = "domain.controls, domain.restrictions"
@@ -2688,7 +2688,7 @@ released = true
 [[sites.collections]]
 name = "proposals"
 class = "multiset"
-canonical = "(candidate_id, per-receipt identity) tuples sorted, count-prefixed; from_receipts and check_coverage refuse duplicate candidates. Directly constructed invalid bundles retain repeats."
+canonical = "(candidate_id, per-receipt identity) tuples through sorted_multiset (sorted, count-prefixed); from_receipts and check_coverage refuse duplicate candidates. Directly constructed invalid bundles retain repeats."
 concern = ""
 
 [[sites]]
@@ -2700,7 +2700,7 @@ released = true
 [[sites.collections]]
 name = "receipts"
 class = "set"
-canonical = "sort_by(candidate_id); duplicates rejected right after (duplicate_candidate)"
+canonical = "by_unique_key over candidate_id; duplicates rejected right after (duplicate_candidate)"
 concern = ""
 
 [[sites]]
@@ -2724,7 +2724,7 @@ released = true
 [[sites.collections]]
 name = "obligation_ids"
 class = "multiset"
-canonical = "sort(), no dedup: the receipt retains every obligation occurrence in the repair report, whose digest it also binds; check_receipt recomputes the list from that report"
+canonical = "canonical_order::multiset, no dedup: the receipt retains every obligation occurrence in the repair report, whose digest it also binds; check_receipt recomputes the list from that report"
 concern = ""
 
 [[sites]]
@@ -2736,7 +2736,7 @@ released = true
 [[sites.collections]]
 name = "values (source digests / action ids)"
 class = "multiset"
-canonical = "sort(), no dedup, label + texts count-prefixed. The receipt binds the source list as retained in the ranking artifact, whose own digest is also bound; the nested RankingRecord treats source digests as a set. Action IDs are validated unique."
+canonical = "text_multiset (sorted, no dedup), label + texts count-prefixed. The receipt binds the source list as retained in the ranking artifact, whose own digest is also bound; the nested RankingRecord treats source digests as a set. Action IDs are validated unique."
 concern = ""
 
 [[sites]]
@@ -2748,7 +2748,7 @@ released = true
 [[sites.collections]]
 name = "snapshots (evidence_lineage + provider snapshot)"
 class = "multiset"
-canonical = "sort(), no dedup; provider entry is a 'provider:{id}/{snapshot}' string appended before the sort. This display list is not the sole provider binding: receipt identity also includes the ranking artifact digest, and check_receipt derives and compares the exact list from that artifact."
+canonical = "canonical_order::multiset, no dedup; provider entry is a 'provider:{id}/{snapshot}' string appended before the sort. This display list is not the sole provider binding: receipt identity also includes the ranking artifact digest, and check_receipt derives and compares the exact list from that artifact."
 concern = ""
 
 [[sites]]
@@ -2760,7 +2760,7 @@ released = true
 [[sites.collections]]
 name = "addressed, unmet obligation ids"
 class = "multiset"
-canonical = "sort(), no dedup: the receipt retains the repair outcome's addressed and unmet occurrences, and check_receipt compares them with the retained report"
+canonical = "canonical_order::multiset, no dedup: the receipt retains the repair outcome's addressed and unmet occurrences, and check_receipt compares them with the retained report"
 concern = ""
 
 [[sites]]
@@ -2772,12 +2772,12 @@ released = true
 [[sites.collections]]
 name = "entries"
 class = "set"
-canonical = "sort_by((rank, semantic_id))"
+canonical = "by_unique_key over (rank, semantic_id)"
 concern = ""
 [[sites.collections]]
 name = "source_digests"
 class = "set"
-canonical = "sort() + dedup() (explicit)"
+canonical = "canonical_order::set"
 concern = ""
 
 [[sites]]
@@ -2789,22 +2789,22 @@ released = true
 [[sites.collections]]
 name = "source_digests"
 class = "set"
-canonical = "sort and dedup before texts(); constructor-produced records retain their released bytes"
+canonical = "text_set; constructor-produced records retain their released bytes"
 concern = ""
 [[sites.collections]]
 name = "entries"
-class = "set"
-canonical = "sort_by(semantic_id), count-prefixed; producer and artifact replay reject repeated IDs. Directly constructed invalid records can retain order-dependent ties."
+class = "multiset"
+canonical = "sorted_multiset over the whole written entry (semantic id first), count-prefixed; producer and artifact replay reject repeated IDs, and a directly constructed record that repeats one hashes the same in any listing order."
 concern = ""
 [[sites.collections]]
 name = "structural"
-class = "set"
-canonical = "sort_by(semantic_id); from_structural rejects repeated ids"
+class = "multiset"
+canonical = "sorted_multiset over the whole written entry (semantic id first); from_structural rejects repeated ids"
 concern = ""
 [[sites.collections]]
 name = "search.unevaluated_ids"
 class = "multiset"
-canonical = "sort(), no dedup, texts count-prefixed; producer input and artifact replay reject duplicate candidate IDs, while directly constructed invalid records retain repeats"
+canonical = "text_multiset (sorted, no dedup), texts count-prefixed; producer input and artifact replay reject duplicate candidate IDs, while directly constructed invalid records retain repeats"
 concern = ""
 
 [[sites]]
@@ -2816,12 +2816,12 @@ released = true
 [[sites.collections]]
 name = "valid candidates"
 class = "set"
-canonical = "sort by semantic_id then label; repeated semantic ids are moved to invalid outcomes. Differently labeled duplicates now select the lexicographically first label independently of caller order."
+canonical = "canonical_order::multiset over (semantic_id, label); repeated semantic ids are moved to invalid outcomes. Differently labeled duplicates now select the lexicographically first label independently of caller order."
 concern = ""
 [[sites.collections]]
 name = "invalid outcomes"
 class = "set"
-canonical = "sort_by((candidates, reasons))"
+canonical = "canonical_order::multiset over (candidates, reasons)"
 concern = ""
 
 [[sites]]
@@ -2833,7 +2833,7 @@ released = true
 [[sites.collections]]
 name = "declared candidates"
 class = "multiset"
-canonical = "sort_by((semantic_id, label)), stable; kept entries are all declared candidates, by_id (BTreeMap) is lookup only; two declared candidates with equal semantic id and label but differing in a field not in semantic_id (none today) would tie in input order"
+canonical = "canonical_order::multiset over (semantic_id, label); kept entries are all declared candidates, by_id (BTreeMap) is lookup only; two declared candidates with equal semantic id and label but differing in a field not in semantic_id (none today) would tie in input order"
 concern = ""
 
 [[sites]]
@@ -2868,7 +2868,7 @@ released = true
 [[sites.collections]]
 name = "log trajectories"
 class = "set"
-canonical = "sort_by(id); ids unique by construction (evaluate_off_policy, called first, refuses a repeated trajectory id)"
+canonical = "by_unique_key over id, then ordered_items; ids unique by construction (evaluate_off_policy, called first, refuses a repeated trajectory id)"
 concern = ""
 
 [[sites]]
@@ -2880,7 +2880,7 @@ released = true
 [[sites.collections]]
 name = "distribution entries"
 class = "set"
-canonical = "zero-probability entries filtered, sort_by_key(action); repeated action refused after the sort; decisions themselves live in a BTreeMap keyed by history"
+canonical = "zero-probability entries filtered, by_unique_key over action; repeated action refused after the sort; decisions themselves live in a BTreeMap keyed by history"
 concern = ""
 
 [[sites]]
@@ -2893,7 +2893,7 @@ note = "evidence_lineage: multiset by the exact-request rule."
 [[sites.collections]]
 name = "evidence_lineage"
 class = "multiset"
-canonical = "sort(), no dedup"
+canonical = "canonical_order::multiset, no dedup"
 concern = ""
 
 [[sites]]
@@ -2906,7 +2906,7 @@ note = "evidence_lineage is a multiset by the documented exact-request rule: reo
 [[sites.collections]]
 name = "evidence_lineage"
 class = "multiset"
-canonical = "sorted, repeats kept (exact request)"
+canonical = "text_multiset (sorted, repeats kept; exact request)"
 concern = ""
 
 [[sites]]
@@ -2919,7 +2919,7 @@ note = "evidence_lineage: multiset by the exact-request rule."
 [[sites.collections]]
 name = "evidence_lineage"
 class = "multiset"
-canonical = "sort(), no dedup"
+canonical = "canonical_order::multiset, no dedup"
 concern = ""
 
 [[sites]]
@@ -2978,7 +2978,7 @@ note = "Decided multiset encoding, as for the selection diagrams."
 [[sites.collections]]
 name = "mechanisms"
 class = "multiset"
-canonical = "(mechanism, status) rows sorted, count-prefixed, repeats kept; declared_shifts refuses a repeated mechanism before use"
+canonical = "(mechanism, status) rows through sorted_multiset (sorted, count-prefixed, repeats kept); declared_shifts refuses a repeated mechanism before use"
 concern = ""
 
 [[sites]]
@@ -2990,7 +2990,7 @@ released = true
 [[sites.collections]]
 name = "selection_targets"
 class = "set"
-canonical = "sort() + dedup() (explicit), texts count-prefixed"
+canonical = "text_set"
 concern = ""
 
 [[sites]]
@@ -3003,7 +3003,7 @@ note = "Decided multiset encoding, as for the selection diagrams."
 [[sites.collections]]
 name = "mechanisms"
 class = "multiset"
-canonical = "(mechanism, status) rows sorted, count-prefixed, repeats kept; declared_shifts refuses a repeated mechanism before use"
+canonical = "(mechanism, status) rows through sorted_multiset (sorted, count-prefixed, repeats kept); declared_shifts refuses a repeated mechanism before use"
 concern = ""
 
 [[sites]]
@@ -3015,7 +3015,7 @@ released = true
 [[sites.collections]]
 name = "contributions"
 class = "set"
-canonical = "sort_by_key(source id); a repeated source is refused (SOURCE_LISTED_TWICE) before the sort"
+canonical = "by_unique_key over source id; a repeated source is refused (SOURCE_LISTED_TWICE) before the sort"
 concern = ""
 
 [[sites]]
@@ -3027,7 +3027,7 @@ released = true
 [[sites.collections]]
 name = "transport_identities, source_populations"
 class = "set"
-canonical = "BTreeSet (implicit dedup)"
+canonical = "canonical_order::set"
 concern = ""
 
 [[sites]]
@@ -3040,12 +3040,12 @@ note = "A self-digest of a stored wire: sorting without dedup is injective on li
 [[sites.collections]]
 name = "graph.directed / graph.bidirected"
 class = "multiset"
-canonical = "sort_unstable over the stored wire; the producer (admg_to_wire) emits unique, oriented edges and the digest binds the stored bytes"
+canonical = "canonical_order::multiset over the stored wire; the producer (admg_to_wire) emits unique, oriented edges and the digest binds the stored bytes"
 concern = ""
 [[sites.collections]]
 name = "selection_targets"
 class = "multiset"
-canonical = "sort_unstable; unique by SelectionDiagram construction"
+canonical = "canonical_order::multiset; unique by SelectionDiagram construction"
 concern = ""
 [[sites.collections]]
 name = "catalog, obligations"
@@ -3063,12 +3063,12 @@ note = "Fixed: a diagram whose node i is not Static(i) is refused (its dense-ind
 [[sites.collections]]
 name = "directed, bidirected edge lists"
 class = "set"
-canonical = "sort_unstable on (u32,u32) pairs; admg_to_wire emits unique edges"
+canonical = "canonical_order::set on (u32,u32) pairs; admg_to_wire emits unique edges"
 concern = ""
 [[sites.collections]]
 name = "selection_targets"
 class = "set"
-canonical = "sorted; SelectionDiagram::try_new refuses a repeated target"
+canonical = "canonical_order::set; SelectionDiagram::try_new refuses a repeated target"
 concern = ""
 
 [[sites]]
@@ -10026,12 +10026,12 @@ note = "Five fixtures compare digest equality with independent role-specific set
 [[sites.collections]]
 name = "interventions, conditioning, measured and separate marginal variables"
 class = "set"
-canonical = "sorted and deduplicated separately for each role"
+canonical = "sorted_set separately for each role"
 concern = ""
 [[sites.collections]]
 name = "intervention variable and level pairs"
 class = "set"
-canonical = "sorted by variable and deduplicated; validated evidence refuses repeated assignment variables"
+canonical = "sorted_set over (variable, encoded-value digest), each level written under its variable; validated evidence refuses repeated assignment variables, and two levels of one variable hash the same in any order"
 concern = ""
 
 [[sites]]
@@ -12245,7 +12245,7 @@ note = "Eighty-one direct cases over two support and two exclusion counts with r
 [[sites.collections]]
 name = "support rule and exclusion multiplicities"
 class = "multiset"
-canonical = "Count rules and exclusions separately, including repetitions."
+canonical = "Count rules and exclusions separately, including repetitions (digest_multiset)."
 concern = "Finite fixtures assume digest collision resistance."
 
 [[sites]]
@@ -12257,8 +12257,8 @@ released = true
 note = "Current identity sorts boundary states, legacy preserves order; repeated state rejected, terminal utility position changes identity."
 [[sites.collections]]
 name = "monitored boundary states"
-class = "set"
-canonical = "Current boundary identity normalizes order while legacy identity retains it."
+class = "multiset"
+canonical = "Current boundary identity normalizes order (word_multiset, repeats kept) while legacy identity retains it (words)."
 concern = "Finite fixtures assume digest collision resistance."
 
 [[sites]]
@@ -14378,12 +14378,12 @@ note = "Admitted fixtures compare note sets, duplicate and reordered notes, meas
 [[sites.collections]]
 name = "feasibility notes"
 class = "set"
-canonical = "sorted unique notes"
+canonical = "text_set (sorted, unique notes)"
 concern = ""
 [[sites.collections]]
 name = "measured variables"
 class = "set"
-canonical = "sorted unique measured variables"
+canonical = "sorted_set (sorted, unique measured variables)"
 concern = ""
 
 [[sites]]

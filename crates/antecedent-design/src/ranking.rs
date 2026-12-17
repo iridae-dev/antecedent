@@ -219,6 +219,51 @@ impl RankingError {
     }
 }
 
+/// One probabilistic entry as `RankingRecord::identity` writes it, so an ordering of entries
+/// compares exactly the content that reaches the identity.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+struct EntryKey<'a> {
+    semantic_id: &'a str,
+    rank: usize,
+    evsi: u64,
+    mc_stderr: u64,
+    replicates: u64,
+    integration: &'a str,
+    evpi: u64,
+    sample_size: u64,
+    study_cost_amount: u64,
+    study_cost_unit: &'a str,
+    net_value: Option<u64>,
+    rank_uncertain: bool,
+    signal_identity: &'a str,
+    request_fingerprint: &'a str,
+    update_mode: &'a str,
+    provider_trust: &'a str,
+}
+
+impl<'a> From<&'a EvsiRankRow> for EntryKey<'a> {
+    fn from(e: &'a EvsiRankRow) -> Self {
+        Self {
+            semantic_id: &e.semantic_id,
+            rank: e.rank,
+            evsi: e.evsi.to_bits(),
+            mc_stderr: e.mc_stderr.to_bits(),
+            replicates: e.replicates,
+            integration: e.integration.as_str(),
+            evpi: e.evpi.to_bits(),
+            sample_size: e.sample_size,
+            study_cost_amount: e.study_cost_amount.to_bits(),
+            study_cost_unit: &e.study_cost_unit,
+            net_value: e.net_value.map(f64::to_bits),
+            rank_uncertain: e.rank_uncertain,
+            signal_identity: &e.signal_identity,
+            request_fingerprint: &e.request_fingerprint,
+            update_mode: e.update_mode.as_str(),
+            provider_trust: e.provider_trust.as_str(),
+        }
+    }
+}
+
 impl RankingRecord {
     /// Build the probabilistic ranking from an EVSI report and the digests of the
     /// source distributions (prior sources and external laws) it was computed from.
@@ -230,12 +275,17 @@ impl RankingRecord {
         if report.candidates.is_empty() {
             return Err(RankingError::Empty);
         }
-        let mut entries: Vec<EvsiRankRow> =
-            report.candidates.iter().map(EvsiRankRow::from).collect();
-        entries.sort_by(|a, b| a.rank.cmp(&b.rank).then_with(|| a.semantic_id.cmp(&b.semantic_id)));
-        let mut digests = source_digests.to_vec();
-        digests.sort();
-        digests.dedup();
+        let entries: Vec<EvsiRankRow> = report.candidates.iter().map(EvsiRankRow::from).collect();
+        let entries = antecedent_core::canonical_order::by_unique_key(entries, |row| {
+            (row.rank, row.semantic_id.clone())
+        })
+        .map_err(|_| {
+            let repeated = crate::plan_common::first_repeat(
+                report.candidates.iter().map(|row| (row.rank, &row.semantic_id)),
+            );
+            RankingError::DuplicateCandidate(repeated.map(|(_, id)| id.clone()).unwrap_or_default())
+        })?;
+        let digests = antecedent_core::canonical_order::set(source_digests.to_vec());
         Ok(Self {
             basis: match report.basis {
                 crate::evsi::RankingBasis::Evsi => DesignRankingBasis::Evsi,
@@ -339,47 +389,55 @@ impl RankingRecord {
                 hasher.word(0);
             }
         }
-        let mut source_digests = self.source_digests.clone();
-        source_digests.sort();
-        source_digests.dedup();
-        hasher.opt_word(self.rng_seed).texts(&source_digests);
-        let mut entries: Vec<&EvsiRankRow> = self.entries.iter().collect();
-        entries.sort_by(|a, b| a.semantic_id.cmp(&b.semantic_id));
-        hasher.word(entries.len() as u64);
-        for e in entries {
+        hasher.opt_word(self.rng_seed).text_set(&self.source_digests);
+        // Each entry is ordered by exactly the content written for it (the semantic id
+        // first), so two entries that share an id never leave the caller's order in the bytes.
+        let entries: Vec<EntryKey<'_>> = self.entries.iter().map(EntryKey::from).collect();
+        hasher.sorted_multiset(entries, |hasher, e| {
             hasher
-                .text(&e.semantic_id)
+                .text(e.semantic_id)
                 .word(e.rank as u64)
-                .real(e.evsi)
-                .real(e.mc_stderr)
+                .real(f64::from_bits(e.evsi))
+                .real(f64::from_bits(e.mc_stderr))
                 .word(e.replicates)
-                .text(e.integration.as_str())
-                .real(e.evpi)
+                .text(e.integration)
+                .real(f64::from_bits(e.evpi))
                 .word(e.sample_size)
-                .real(e.study_cost_amount)
-                .text(&e.study_cost_unit)
-                .opt_real(e.net_value)
+                .real(f64::from_bits(e.study_cost_amount))
+                .text(e.study_cost_unit)
+                .opt_real(e.net_value.map(f64::from_bits))
                 .word(u64::from(e.rank_uncertain))
-                .text(&e.signal_identity)
-                .text(&e.request_fingerprint)
-                .text(e.update_mode.as_str())
-                .text(e.provider_trust.as_str());
-        }
-        let mut structural: Vec<&StructuralEntry> = self.structural.iter().collect();
-        structural.sort_by(|a, b| a.semantic_id.cmp(&b.semantic_id));
-        hasher.word(structural.len() as u64);
-        for s in structural {
-            hasher
-                .text(&s.semantic_id)
-                .word(s.rank as u64)
-                .word(u64::from(s.verified_sufficient))
-                .word(s.cost.units)
-                .word(s.cost.sample_budget);
-        }
+                .text(e.signal_identity)
+                .text(e.request_fingerprint)
+                .text(e.update_mode)
+                .text(e.provider_trust);
+        });
+        let structural: Vec<(&str, usize, bool, u64, u64)> = self
+            .structural
+            .iter()
+            .map(|s| {
+                (
+                    s.semantic_id.as_str(),
+                    s.rank,
+                    s.verified_sufficient,
+                    s.cost.units,
+                    s.cost.sample_budget,
+                )
+            })
+            .collect();
+        hasher.sorted_multiset(
+            structural,
+            |hasher, &(id, rank, verified, units, sample_budget)| {
+                hasher
+                    .text(id)
+                    .word(rank as u64)
+                    .word(u64::from(verified))
+                    .word(units)
+                    .word(sample_budget);
+            },
+        );
         hasher.word(u64::from(self.search.truncated));
-        let mut unevaluated = self.search.unevaluated_ids.clone();
-        unevaluated.sort();
-        hasher.texts(&unevaluated);
+        hasher.text_multiset(&self.search.unevaluated_ids);
         hasher.finish_hex()
     }
 
@@ -405,9 +463,7 @@ impl RankingRecord {
                 return Err(RankingError::SignalMismatch(entry.semantic_id.clone()));
             }
         }
-        let mut digests = source_digests.to_vec();
-        digests.sort();
-        digests.dedup();
+        let digests = antecedent_core::canonical_order::set(source_digests.to_vec());
         if digests != self.source_digests {
             return Err(RankingError::SourceDigestMismatch);
         }

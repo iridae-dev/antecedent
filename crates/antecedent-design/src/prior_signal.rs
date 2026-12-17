@@ -530,11 +530,15 @@ pub fn adapt_prior_to_signal(
     if request.sources.is_empty() {
         return Err(PriorSignalError::NoSources);
     }
-    let mut sources: Vec<&PriorSourceInput> = request.sources.iter().collect();
-    sources.sort_by(|a, b| a.artifact_id.cmp(&b.artifact_id));
-    if let Some(pair) = sources.windows(2).find(|w| w[0].artifact_id == w[1].artifact_id) {
-        return Err(PriorSignalError::DuplicateSource(pair[0].artifact_id.clone()));
-    }
+    let sources = antecedent_core::canonical_order::by_unique_key(
+        request.sources.iter().collect::<Vec<&PriorSourceInput>>(),
+        |source| source.artifact_id.clone(),
+    )
+    .map_err(|_| {
+        let repeated =
+            crate::plan_common::first_repeat(request.sources.iter().map(|s| &s.artifact_id));
+        PriorSignalError::DuplicateSource(repeated.cloned().unwrap_or_default())
+    })?;
     check_catalog(catalog, target, &sources)?;
     for source in &sources {
         check_source(source, request)?;
@@ -580,10 +584,9 @@ pub fn combine(
             draws.push(shrunk[index]);
         }
     }
-    let mut lineage: BTreeSet<String> = BTreeSet::new();
-    for source in sources {
-        lineage.extend(source.lineage.iter().cloned());
-    }
+    let lineage = antecedent_core::canonical_order::set(
+        sources.iter().flat_map(|source| source.lineage.iter().cloned()).collect(),
+    );
     let mut hasher = antecedent_core::CanonicalWriter::new("antecedent.prior_signal.v1");
     hasher.word(sources.len() as u64);
     for (source, weight) in sources.iter().zip(&weights) {
@@ -595,7 +598,7 @@ pub fn combine(
         effective_weights: weights,
         draws_allocated: counts,
         pooled_mean: pooled,
-        lineage: lineage.into_iter().collect(),
+        lineage,
         observations_checked,
         overlapping_observations: Vec::new(),
         transport_policy_id: request.transport.as_ref().map(|t| t.policy_id.clone()),

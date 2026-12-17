@@ -677,7 +677,7 @@ fn check_receipts(atoms: &[AtomWire], receipts: &[ExternalCallbackReceipt]) -> R
     Ok(())
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct InputSupportWire {
     action_id: String,
@@ -685,7 +685,7 @@ struct InputSupportWire {
     status: String,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SupportEntryWire {
     atom_id: String,
@@ -701,11 +701,14 @@ struct ProfileWire {
 }
 
 fn profile_to_wire(profile: &ClaimProfile) -> ProfileWire {
-    let mut support: Vec<SupportEntryWire> = profile
+    // Each row is ordered by its whole content and each entry by its atom id and then the rest of
+    // the entry, with every occurrence kept: two statuses for one input, or one atom listed
+    // twice, are both retained.
+    let support: Vec<SupportEntryWire> = profile
         .support
         .iter()
         .map(|(id, s)| {
-            let mut per_input: Vec<InputSupportWire> = s
+            let per_input: Vec<InputSupportWire> = s
                 .per_input
                 .iter()
                 .map(|p| InputSupportWire {
@@ -714,10 +717,7 @@ fn profile_to_wire(profile: &ClaimProfile) -> ProfileWire {
                     status: p.status.as_str().to_owned(),
                 })
                 .collect();
-            // The status breaks a tie, so a repeated (action, input) never keeps caller order.
-            per_input.sort_by(|a, b| {
-                (&a.action_id, a.input, &a.status).cmp(&(&b.action_id, b.input, &b.status))
-            });
+            let per_input = antecedent_core::canonical_order::multiset(per_input);
             SupportEntryWire {
                 atom_id: id.clone(),
                 overall: s.overall.as_str().to_owned(),
@@ -725,20 +725,7 @@ fn profile_to_wire(profile: &ClaimProfile) -> ProfileWire {
             }
         })
         .collect();
-    // Atom ids identify a support entry; the rest of the entry breaks a tie, so a repeated id
-    // never keeps caller order.
-    support.sort_by(|a, b| {
-        a.atom_id.cmp(&b.atom_id).then_with(|| a.overall.cmp(&b.overall)).then_with(|| {
-            let key = |entry: &SupportEntryWire| {
-                entry
-                    .per_input
-                    .iter()
-                    .map(|p| (p.action_id.clone(), p.input, p.status.clone()))
-                    .collect::<Vec<_>>()
-            };
-            key(a).cmp(&key(b))
-        })
-    });
+    let support = antecedent_core::canonical_order::multiset(support);
     ProfileWire { uncertainty: profile.uncertainty.name().to_owned(), support }
 }
 
@@ -797,11 +784,9 @@ fn verdict_to_wire(verdict: &RobustVerdict) -> VerdictWire {
         // Leaders per structure are a set of action ids, and the structures a set keyed by id:
         // both are written sorted and deduplicated.
         RobustVerdict::GraphDependentChoice(leaders) => {
-            let mut leaders: Vec<(String, Vec<String>)> =
+            let leaders: Vec<(String, Vec<String>)> =
                 leaders.iter().map(|(atom, ids)| (atom.clone(), sorted_distinct(ids))).collect();
-            leaders.sort();
-            leaders.dedup();
-            VerdictWire::GraphDependentChoice(leaders)
+            VerdictWire::GraphDependentChoice(antecedent_core::canonical_order::set(leaders))
         }
         RobustVerdict::UnsupportedExtrapolation => VerdictWire::UnsupportedExtrapolation,
         RobustVerdict::InsufficientClaims(why) => VerdictWire::InsufficientClaims(why.clone()),
@@ -846,7 +831,7 @@ struct ActionRobustWire {
     unsupported_in: Vec<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ShortfallWire {
     atom: String,
@@ -877,10 +862,7 @@ pub struct ResultWire {
 
 /// Ids of a set (structures, actions) in ascending order, each once.
 fn sorted_distinct(ids: &[String]) -> Vec<String> {
-    let mut ids = ids.to_vec();
-    ids.sort();
-    ids.dedup();
-    ids
+    antecedent_core::canonical_order::set(ids.to_vec())
 }
 
 /// Canonical wire of a result: actions, shortfalls and tied leaders are ordered
@@ -888,22 +870,35 @@ fn sorted_distinct(ids: &[String]) -> Vec<String> {
 #[doc(hidden)]
 #[must_use]
 pub fn result_wire(result: &RobustDecisionResult) -> ResultWire {
-    let mut actions: Vec<ActionRobustWire> = result
+    // Actions are keyed by id; the rest of the entry (ranges by bit pattern) follows, so a
+    // repeated id never keeps caller order.
+    type Range = Option<(u64, u64)>;
+    let bits = |range: Option<(f64, f64)>| range.map(|(lo, hi)| (lo.to_bits(), hi.to_bits()));
+    let real = |range: Range| range.map(|(lo, hi)| (f64::from_bits(lo), f64::from_bits(hi)));
+    let actions: Vec<(String, Option<String>, Range, Range, Vec<String>)> = result
         .actions
         .iter()
         .map(|a| {
-            let unsupported_in = sorted_distinct(&a.unsupported_in);
-            ActionRobustWire {
-                id: a.id.clone(),
-                declared_exclusion: a.declared_exclusion.clone(),
-                range: a.range,
-                supported_range: a.supported_range,
-                unsupported_in,
-            }
+            (
+                a.id.clone(),
+                a.declared_exclusion.clone(),
+                bits(a.range),
+                bits(a.supported_range),
+                sorted_distinct(&a.unsupported_in),
+            )
         })
         .collect();
-    actions.sort_by(|a, b| a.id.cmp(&b.id));
-    let mut shortfalls: Vec<ShortfallWire> = result
+    let actions: Vec<ActionRobustWire> = antecedent_core::canonical_order::multiset(actions)
+        .into_iter()
+        .map(|(id, declared_exclusion, range, supported_range, unsupported_in)| ActionRobustWire {
+            id,
+            declared_exclusion,
+            range: real(range),
+            supported_range: real(supported_range),
+            unsupported_in,
+        })
+        .collect();
+    let shortfalls: Vec<ShortfallWire> = result
         .shortfalls
         .iter()
         .map(|s| ShortfallWire {
@@ -914,15 +909,7 @@ pub fn result_wire(result: &RobustDecisionResult) -> ResultWire {
             weakest_allowed: s.weakest_allowed.as_str().to_owned(),
         })
         .collect();
-    shortfalls.sort_by(|a, b| {
-        (&a.atom, &a.action, a.input, &a.status, &a.weakest_allowed).cmp(&(
-            &b.atom,
-            &b.action,
-            b.input,
-            &b.status,
-            &b.weakest_allowed,
-        ))
-    });
+    let shortfalls = antecedent_core::canonical_order::multiset(shortfalls);
     let unsupported_atoms = sorted_distinct(&result.unsupported_atoms);
     ResultWire {
         contract_identity: result.contract_identity.clone(),
@@ -1158,7 +1145,7 @@ impl RobustResultArtifact {
         result: RobustDecisionResult,
         profile: &ClaimProfile,
         atoms: &[StructuralAtom],
-        mut receipts: Vec<ExternalCallbackReceipt>,
+        receipts: Vec<ExternalCallbackReceipt>,
     ) -> Result<Self, IoError> {
         let identity = contract.identity().map_err(debug_error)?;
         if identity != result.contract_identity {
@@ -1167,7 +1154,10 @@ impl RobustResultArtifact {
         let atoms = atom_wires(atoms);
         check_atom_wires(&atoms)?;
         check_receipts(&atoms, &receipts)?;
-        receipts.sort_by(|a, b| a.atom_id.cmp(&b.atom_id));
+        // Receipts are keyed by structure id; a second one per structure is refused.
+        let receipts =
+            antecedent_core::canonical_order::by_unique_key(receipts, |r| r.atom_id.clone())
+                .map_err(|_| refused("receipt_duplicate", "a structure has one receipt"))?;
         Ok(Self { result, profile: profile.clone(), atoms, receipts, method_provenance: None })
     }
 

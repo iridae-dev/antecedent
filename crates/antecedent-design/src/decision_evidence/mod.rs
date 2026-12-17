@@ -321,6 +321,43 @@ pub enum AdjustmentKind {
     },
 }
 
+/// Identity of a set of component adjustments: each adjustment is one entry keyed by its whole
+/// content (component first), so the order the adjustments are listed in never reaches the
+/// bytes. Each entry is self-delimiting, so the entries follow one another with no count.
+pub(super) fn adjustment_identity_of(adjustments: &[ComponentAdjustment]) -> String {
+    let entries = antecedent_core::canonical_order::set(
+        adjustments
+            .iter()
+            .map(|a| match &a.kind {
+                AdjustmentKind::None => (a.component.as_str(), 0u64, "", 0u64),
+                AdjustmentKind::FixedCuped { covariate, coefficient } => {
+                    (a.component.as_str(), 1, covariate.as_str(), coefficient.to_bits())
+                }
+                AdjustmentKind::CenteredFixedCuped { covariate, coefficient } => {
+                    (a.component.as_str(), 2, covariate.as_str(), coefficient.to_bits())
+                }
+                AdjustmentKind::ClusterTotalSlope { covariate } => {
+                    (a.component.as_str(), 3, covariate.as_str(), 0)
+                }
+            })
+            .collect(),
+    );
+    let mut w = CanonicalWriter::new("antecedent.decision_evidence.adjustment.v1");
+    for (component, tag, covariate, bits) in entries {
+        w.text(component).word(tag);
+        match tag {
+            0 => {}
+            1 | 2 => {
+                w.text(covariate).real(f64::from_bits(bits));
+            }
+            _ => {
+                w.text(covariate);
+            }
+        }
+    }
+    w.finish_hex()
+}
+
 /// The adjustment of one component.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ComponentAdjustment {
@@ -1167,27 +1204,7 @@ impl JointExperimentEvidence {
     /// Identity of the adjustment specification.
     #[must_use]
     pub fn adjustment_identity(&self) -> String {
-        let mut w = CanonicalWriter::new("antecedent.decision_evidence.adjustment.v1");
-        let mut sorted = self.adjustments.clone();
-        sorted.sort_by(|a, b| a.component.cmp(&b.component));
-        for a in &sorted {
-            w.text(&a.component);
-            match &a.kind {
-                AdjustmentKind::None => {
-                    w.word(0);
-                }
-                AdjustmentKind::FixedCuped { covariate, coefficient } => {
-                    w.word(1).text(covariate).real(*coefficient);
-                }
-                AdjustmentKind::CenteredFixedCuped { covariate, coefficient } => {
-                    w.word(2).text(covariate).real(*coefficient);
-                }
-                AdjustmentKind::ClusterTotalSlope { covariate } => {
-                    w.word(3).text(covariate);
-                }
-            }
-        }
-        w.finish_hex()
+        adjustment_identity_of(&self.adjustments)
     }
 
     /// Identity of the fitted joint estimate: the observations, the premise and the adjustment.
@@ -1524,6 +1541,24 @@ mod tests {
         let mut twice = listed;
         twice.push(adjust("value", 0.75));
         assert!(compiled(twice).is_err());
+    }
+
+    /// Two adjustments naming one component (refused by `new` and by compilation, but a public
+    /// field can carry them) have one adjustment identity in either listing order: the entries
+    /// are ordered by their whole content, not by the component alone.
+    #[test]
+    fn adjustments_sharing_a_component_have_one_identity_in_either_order() {
+        let adjust = |coefficient: f64| ComponentAdjustment {
+            component: "value".into(),
+            kind: AdjustmentKind::FixedCuped { covariate: "pre_value".into(), coefficient },
+        };
+        let mut ev = evidence(1.0, no_interference());
+        ev.adjustments = vec![adjust(0.25), adjust(0.75)];
+        let forward = ev.adjustment_identity();
+        ev.adjustments = vec![adjust(0.75), adjust(0.25)];
+        assert_eq!(forward, ev.adjustment_identity());
+        ev.adjustments = vec![adjust(0.25)];
+        assert_ne!(forward, ev.adjustment_identity());
     }
 }
 

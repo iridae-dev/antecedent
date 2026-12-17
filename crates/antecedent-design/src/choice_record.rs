@@ -630,12 +630,11 @@ impl ChoiceRecordSet {
             Pooling::PerDecider => out.word(1),
             Pooling::Pooled { assumption_id } => out.word(2).text(assumption_id),
         };
-        let mut records: Vec<&ChoiceRecord> = self.records.iter().collect();
-        records.sort_by(|a, b| a.id.cmp(&b.id));
-        out.word(records.len() as u64);
-        for record in records {
-            out.bytes(&encode_record(record));
-        }
+        let records: Vec<(&str, [u8; 32])> =
+            self.records.iter().map(|record| (record.id.as_str(), encode_record(record))).collect();
+        out.sorted_set(records, |out, (_, digest)| {
+            out.bytes(digest);
+        });
         Ok(out.finish_hex())
     }
 
@@ -881,10 +880,9 @@ fn encode_record(record: &ChoiceRecord) -> [u8; 32] {
             out.word(4).text(elicitation_id).text(assumption_id)
         }
     };
-    let mut rows: Vec<&str> =
+    let rows: Vec<&str> =
         record.observation_rows.iter().map(String::as_str).map(str::trim).collect();
-    rows.sort_unstable();
-    out.texts(&rows);
+    out.text_set(&rows);
     out.finish()
 }
 

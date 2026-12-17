@@ -21,9 +21,43 @@ use antecedent_core::{
 /// Raw ids of `variables`, ascending and comma-joined: the order-independent text of a variable
 /// list in labels, contract ids and receipts (repeats are kept).
 pub(crate) fn id_list(variables: &[VariableId]) -> String {
-    let mut ids: Vec<u32> = variables.iter().map(|v| v.raw()).collect();
-    ids.sort_unstable();
+    let ids =
+        antecedent_core::canonical_order::multiset(variables.iter().map(|v| v.raw()).collect());
     ids.iter().map(ToString::to_string).collect::<Vec<_>>().join(",")
+}
+
+/// An item carried through an ordering without taking part in it: every two carried items
+/// compare equal, so the key it travels with must hold everything that distinguishes it. Two
+/// items with equal keys are then interchangeable, and no listing order can reach the result.
+pub(crate) struct Carried<T>(pub T);
+
+impl<T> PartialEq for Carried<T> {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl<T> Eq for Carried<T> {}
+
+impl<T> PartialOrd for Carried<T> {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl<T> Ord for Carried<T> {
+    fn cmp(&self, _: &Self) -> std::cmp::Ordering {
+        std::cmp::Ordering::Equal
+    }
+}
+
+/// The first value that occurs twice in `values`, for naming the repeat a keyed ordering refused.
+pub(crate) fn first_repeat<K: Ord>(values: impl IntoIterator<Item = K>) -> Option<K>
+where
+    K: Clone,
+{
+    let mut seen = BTreeSet::new();
+    values.into_iter().find(|value| !seen.insert(value.clone()))
 }
 
 /// A refusal of an artifact under the registered reason `code`: the message is `detail: message`.

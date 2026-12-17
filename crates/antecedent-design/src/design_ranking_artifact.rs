@@ -62,6 +62,7 @@ use crate::evsi::{
     CostToUtilityMap, DeclaredObservations, EvsiCandidate, EvsiCandidateRow, IntegrationMethod,
     ObservationOverlap, SearchReceipt, declared_overlap,
 };
+use crate::plan_common::Carried;
 use crate::rank_rows::{AdjacentRank, evsi_bound_ok, rank_rows};
 use crate::ranking::{DesignRankingBasis, EvsiRankRow, RankingError, RankingRecord};
 use crate::signal::{
@@ -989,16 +990,35 @@ impl DesignRankingArtifactWire {
     pub fn canonical(&self) -> Self {
         let mut body = self.clone();
         body.digest = String::new();
-        body.candidates.sort_by(|a, b| a.semantic_id.cmp(&b.semantic_id));
-        for candidate in &mut body.candidates {
-            candidate.request.evidence_lineage.sort();
-            candidate.reused_observation_ids.sort();
-            candidate.overlapping.sort();
+        fn multiset_of<T: Ord>(items: &mut Vec<T>) {
+            *items = antecedent_core::canonical_order::multiset(std::mem::take(items));
         }
-        body.prior_observation_ids.sort();
-        body.source_digests.sort();
-        body.ties.sort();
-        body.search.unevaluated_ids.sort();
+        for candidate in &mut body.candidates {
+            multiset_of(&mut candidate.request.evidence_lineage);
+            multiset_of(&mut candidate.reused_observation_ids);
+            multiset_of(&mut candidate.overlapping);
+        }
+        // Candidates are keyed by semantic id; the candidate's own canonical encoding follows,
+        // so a producer-built wire that repeats an id never keeps listing order.
+        body.candidates = antecedent_core::canonical_order::multiset(
+            std::mem::take(&mut body.candidates)
+                .into_iter()
+                .map(|candidate| {
+                    (
+                        candidate.semantic_id.clone(),
+                        to_cbor(&candidate).unwrap_or_default(),
+                        Carried(candidate),
+                    )
+                })
+                .collect(),
+        )
+        .into_iter()
+        .map(|(_, _, candidate)| candidate.0)
+        .collect();
+        multiset_of(&mut body.prior_observation_ids);
+        multiset_of(&mut body.source_digests);
+        multiset_of(&mut body.ties);
+        multiset_of(&mut body.search.unevaluated_ids);
         body
     }
 
@@ -1029,14 +1049,32 @@ impl DesignRankingArtifactWire {
         let decision = decision_link_id(&self.decision.contract_identity);
         let mut links = vec![link(decision.clone(), CompositionStage::DecisionContract, vec![])];
         let mut result_parents = vec![decision.clone()];
-        let sources: BTreeSet<&String> = self.source_digests.iter().collect();
+        let sources = antecedent_core::canonical_order::set(
+            self.source_digests.iter().collect::<Vec<&String>>(),
+        );
         for digest in sources {
             let id = format!("distribution:{digest}");
             links.push(link(id.clone(), CompositionStage::DistributionArtifact, vec![]));
             result_parents.push(id);
         }
-        let mut candidates: Vec<&EvsiCandidateWire> = self.candidates.iter().collect();
-        candidates.sort_by(|a, b| a.semantic_id.cmp(&b.semantic_id));
+        // The chain reads a candidate's id, signal identity and provider link, so those three
+        // are the key and equal keys give equal links.
+        let candidates: Vec<&EvsiCandidateWire> = antecedent_core::canonical_order::multiset(
+            self.candidates
+                .iter()
+                .map(|candidate| {
+                    (
+                        candidate.semantic_id.clone(),
+                        candidate.signal_identity.clone(),
+                        candidate.provider.as_ref().map(provider_link_id),
+                        Carried(candidate),
+                    )
+                })
+                .collect(),
+        )
+        .into_iter()
+        .map(|(_, _, _, candidate)| candidate.0)
+        .collect();
         let mut seen_providers = BTreeSet::new();
         for candidate in candidates {
             let mut parents = vec![decision.clone()];
@@ -1103,9 +1141,24 @@ impl DesignRankingArtifactWire {
             return Err(IoError::Convert("missing artifact id".into()));
         }
         let mut ordered = self.clone();
-        ordered
-            .candidates
-            .sort_by(|a, b| a.rank.cmp(&b.rank).then_with(|| a.semantic_id.cmp(&b.semantic_id)));
+        // Ranked by (rank, id); the candidate's encoding follows, so two candidates that share
+        // both keep no listing order in the container.
+        ordered.candidates = antecedent_core::canonical_order::multiset(
+            std::mem::take(&mut ordered.candidates)
+                .into_iter()
+                .map(|candidate| {
+                    (
+                        candidate.rank,
+                        candidate.semantic_id.clone(),
+                        to_cbor(&candidate).unwrap_or_default(),
+                        Carried(candidate),
+                    )
+                })
+                .collect(),
+        )
+        .into_iter()
+        .map(|(_, _, _, candidate)| candidate.0)
+        .collect();
         let body = to_cbor(&ordered)?;
         antecedent_io_core::encode_container(
             &antecedent_io_core::ArtifactContainer {

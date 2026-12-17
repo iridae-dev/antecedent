@@ -128,7 +128,7 @@ impl ContingentPolicy {
         history: HistoryKey,
         distribution: Vec<(usize, f64)>,
     ) -> SequentialResult<Self> {
-        let mut entries: Vec<(usize, f64)> =
+        let entries: Vec<(usize, f64)> =
             distribution.into_iter().filter(|(_, p)| *p != 0.0).collect();
         if entries.is_empty() {
             return Err(refusal!(
@@ -140,15 +140,16 @@ impl ContingentPolicy {
                 "give the history at least one action with positive probability",
             ));
         }
-        entries.sort_by_key(|(action, _)| *action);
-        if entries.windows(2).any(|pair| pair[0].0 == pair[1].0) {
-            return Err(refusal!(
-                "invalid_argument",
-                "sequential_evaluation.policy_distribution",
-                format!("the decision for history {history} names an action twice"),
-                "list each action once",
-            ));
-        }
+        let entries =
+            antecedent_core::canonical_order::by_unique_key(entries, |&(action, _)| action)
+                .map_err(|_| {
+                    refusal!(
+                        "invalid_argument",
+                        "sequential_evaluation.policy_distribution",
+                        format!("the decision for history {history} names an action twice"),
+                        "list each action once",
+                    )
+                })?;
         if entries.iter().any(|(_, p)| !(p.is_finite() && *p > 0.0 && *p <= 1.0)) {
             return Err(refusal!(
                 "invalid_argument",

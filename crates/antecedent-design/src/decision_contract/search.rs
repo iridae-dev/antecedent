@@ -6,7 +6,7 @@ use antecedent_core::{CanonicalWriter, is_blank};
 
 use super::{
     DecisionContractError, DecisionFunctional, HardConstraint, MAX_DEPTH, SourceRequirement, Tail,
-    UtilityExpr, declared_fits_memory, encode_constraint, joint_draws, put_list, tighten,
+    UtilityExpr, declared_fits_memory, encode_constraint, joint_draws, tighten,
 };
 
 /// Controllable variables a search ranges over.
@@ -150,10 +150,9 @@ impl ProgramSearchContract {
                 writer.word(7);
             }
         }
-        let mut constraints: Vec<_> =
+        let constraints: Vec<[u8; 32]> =
             self.constraints.iter().map(|constraint| encode_constraint(constraint, true)).collect();
-        constraints.sort_unstable();
-        put_list(&mut writer, &constraints);
+        writer.digest_multiset(constraints);
         Ok(writer.finish())
     }
 

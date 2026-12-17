@@ -851,9 +851,8 @@ impl ValueModel {
     /// An invalid model has no identity.
     pub fn identity(&self) -> Result<String, PreferenceModelError> {
         self.validate()?;
-        let mut relations: Vec<[u8; 32]> =
+        let relations: Vec<[u8; 32]> =
             self.preferences.relations.iter().map(encode_relation).collect();
-        relations.sort_unstable();
         let mut out = CanonicalWriter::new("antecedent.value_model.v1");
         out.word(self.attributes.len() as u64);
         for attribute in &self.attributes {
@@ -867,21 +866,14 @@ impl ValueModel {
                 .real(parameter.upper)
                 .text(&parameter.assumption_id);
         }
-        out.word(relations.len() as u64);
-        for relation in &relations {
-            out.bytes(relation);
-        }
+        out.digest_set(relations);
         self.value.encode(&mut out);
         out.text(&self.utility_units);
         // The value relations are always written, count first, so a model without them is
         // never read as one whose trailing field was left out.
-        let mut value_relations: Vec<[u8; 32]> =
+        let value_relations: Vec<[u8; 32]> =
             self.preferences.value_relations.iter().map(encode_value_relation).collect();
-        value_relations.sort_unstable();
-        out.word(value_relations.len() as u64);
-        for relation in &value_relations {
-            out.bytes(relation);
-        }
+        out.digest_set(value_relations);
         Ok(out.finish_hex())
     }
 
@@ -1180,12 +1172,17 @@ fn decompose_in(expr: &PreferenceExpr, dimension: usize, linear: &[bool]) -> Opt
 fn encode_relation(relation: &LinearRelation) -> [u8; 32] {
     let mut out = CanonicalWriter::new("antecedent.value_model.relation.v1");
     out.text(&relation.id);
-    let mut terms = relation.terms.clone();
-    terms.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
-    out.word(terms.len() as u64);
-    for (index, coefficient) in terms {
-        out.word(index as u64).real(coefficient);
-    }
+    // A relation names each parameter once (validated), so the order is by parameter index.
+    let terms: Vec<(usize, antecedent_core::canonical_order::TotalReal)> = relation
+        .terms
+        .iter()
+        .map(|&(index, coefficient)| {
+            (index, antecedent_core::canonical_order::TotalReal(coefficient))
+        })
+        .collect();
+    out.sorted_set(terms, |out, &(index, coefficient)| {
+        out.word(index as u64).real(coefficient.0);
+    });
     out.word(relation.sense.tag()).real(relation.bound);
     match &relation.origin {
         RelationOrigin::Declared => {

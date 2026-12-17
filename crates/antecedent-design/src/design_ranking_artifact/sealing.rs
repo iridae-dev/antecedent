@@ -146,8 +146,7 @@ fn likelihood_law(
 #[doc(hidden)]
 #[must_use]
 pub fn request_wire(request: &SignalRequest) -> SignalRequestWire {
-    let mut lineage = request.evidence_lineage.clone();
-    lineage.sort();
+    let lineage = antecedent_core::canonical_order::multiset(request.evidence_lineage.clone());
     SignalRequestWire {
         candidate_id: request.candidate_id.clone(),
         prior_id: request.prior_id.clone(),
