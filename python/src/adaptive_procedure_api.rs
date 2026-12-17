@@ -1049,10 +1049,33 @@ struct PosteriorBundle {
     identity: String,
 }
 
+/// The declaration with every object's members as a set keyed by name, so no member order
+/// reaches the identity whatever the map implementation, and every array in its declared order.
+fn declared_json(value: &Json) -> PyResult<Json> {
+    Ok(match value {
+        Json::Object(map) => {
+            let members = map
+                .iter()
+                .map(|(name, member)| declared_json(member).map(|member| (name.clone(), member)))
+                .collect::<PyResult<Vec<_>>>()?;
+            let members =
+                antecedent_core::canonical_order::by_unique_key(members, |(name, _)| name.clone())
+                    .map_err(|_| {
+                        crate::serialization_err("a declaration object repeats a member name")
+                    })?;
+            Json::Object(members.into_iter().collect())
+        }
+        Json::Array(items) => Json::Array(antecedent_core::canonical_order::ordered(
+            items.iter().map(declared_json).collect::<PyResult<Vec<_>>>()?,
+        )),
+        other => other.clone(),
+    })
+}
+
 fn posterior_bundle_identity(declaration: &Json, posterior: &str) -> PyResult<String> {
     let mut hasher = blake3::Hasher::new();
     hasher.update(b"antecedent.repeated_measures_posterior_bundle.v1\0");
-    let premises = serde_json::to_vec(declaration)
+    let premises = serde_json::to_vec(&declared_json(declaration)?)
         .map_err(|error| crate::serialization_err(error.to_string()))?;
     hasher.update(
         &u64::try_from(premises.len())
@@ -1145,6 +1168,11 @@ mod site_tests {
         assert_eq!(
             identity(&parsed(r#"{"a":1,"b":[1,2]}"#), "p"),
             identity(&parsed(r#"{"b":[1,2],"a":1}"#), "p")
+        );
+        // Members of nested objects are a set too.
+        assert_eq!(
+            identity(&parsed(r#"{"a":[{"x":1,"y":2}],"b":{"p":1,"q":2}}"#), "p"),
+            identity(&parsed(r#"{"b":{"q":2,"p":1},"a":[{"y":2,"x":1}]}"#), "p")
         );
         // Arrays keep their order.
         assert_ne!(
