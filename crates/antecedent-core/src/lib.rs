@@ -289,6 +289,8 @@ pub mod identity_collection_laws;
 #[cfg(test)]
 mod identity_collection_laws_tests;
 #[cfg(test)]
+mod canonical_primitive_laws;
+#[cfg(test)]
 pub(crate) mod identity_site_laws;
 #[cfg(test)]
 mod identity_site_tests;
