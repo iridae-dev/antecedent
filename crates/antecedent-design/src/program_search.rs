@@ -664,7 +664,8 @@ fn candidate_set_identity(
         writer.ordered_items_uncounted(&candidate.controls, |writer, value| {
             writer.real(*value);
         });
-        writer.ordered_items(&candidate.inputs, |writer, input| {
+        // One input per space variable: validation fixes the length, so it carries no count.
+        writer.ordered_items_uncounted(&candidate.inputs, |writer, input| {
             input.write_canonical(writer);
         });
     });

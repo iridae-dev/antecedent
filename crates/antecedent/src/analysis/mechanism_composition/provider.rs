@@ -1069,7 +1069,8 @@ fn build(
         match node {
             Node::Linear { intercept, sigma, coefficients } => {
                 writer.word(1).real(*intercept).real(*sigma);
-                writer.sorted_set(
+                // A parent may be named twice, and each named coefficient counts.
+                writer.sorted_multiset(
                     coefficients
                         .iter()
                         .map(|(parent, coefficient)| (parent.as_str(), coefficient.to_bits()))

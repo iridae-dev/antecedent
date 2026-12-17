@@ -63,13 +63,13 @@ fn system_digest(mechanisms: &[DeclaredCyclicMechanism]) -> [u8; 32] {
     writer.finish()
 }
 
-/// Digest of the run. The clamps are keyed by the variable they fix (the solve sets each
-/// clamped coordinate and refuses a variable clamped twice), so they are written sorted.
+/// Digest of the run. The clamps are keyed by the variable they fix and written sorted; a
+/// variable clamped twice keeps both clamps here, and the solve refuses it.
 fn run_digest(system: [u8; 32], run: &LocalCyclicRun) -> [u8; 32] {
     let mut writer = CanonicalWriter::new(RUN_TAG);
     writer.bytes(&system);
     writer.reals(&run.noise);
-    writer.sorted_set(
+    writer.sorted_multiset(
         run.clamps.iter().map(|clamp| (clamp.variable, clamp.value.to_bits())).collect(),
         |writer, &(variable, value)| {
             writer.word(variable as u64).word(value);

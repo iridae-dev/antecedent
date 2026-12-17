@@ -88,7 +88,7 @@ impl ChainProgram {
                     writer
                         .word(1)
                         .text(dependence.status.identity_word())
-                        .text_set(&dependence.shared);
+                        .texts(&dependence.shared);
                 }
                 None => {
                     writer.word(0);

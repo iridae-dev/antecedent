@@ -832,7 +832,8 @@ impl EncodeSelectionOptions for antecedent_model::SelectionOptions {
                 )
             })
             .collect();
-        writer.sorted_set(constraints, |writer, (variable, allowed, excluded, required)| {
+        // A variable constrained twice keeps both constraints; the selection refuses it.
+        writer.sorted_multiset(constraints, |writer, (variable, allowed, excluded, required)| {
             variable.encode(writer);
             match allowed {
                 Some(allowed) => {

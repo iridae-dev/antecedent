@@ -684,7 +684,8 @@ pub fn transport_cohort_effect(
     };
     let missing = feature_names.iter().filter(|name| !cohort.features.contains(name));
     let extra = cohort.features.iter().filter(|name| !feature_names.contains(name));
-    let difference: Vec<String> = missing.chain(extra).cloned().collect();
+    let difference: Vec<String> =
+        antecedent_core::canonical_order::set(missing.chain(extra).cloned().collect());
     if !difference.is_empty() {
         return Err(schema_mismatch(
             antecedent_core::reason_details::transported_effect::FEATURE_SCHEMA_MISMATCH,
