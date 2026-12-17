@@ -151,6 +151,7 @@ retained declarations. Rehashing an old digest cannot recover omitted data.
 | Attribution of a structure change | The comparison edges are written in ascending order. A list already ascending keeps its identity. An unsorted list changes it, so rebuild it from the declared comparison structure. |
 | Temporal counterfactual fit | The fit digest counts each mechanism's coefficients and is a new version. Recompute it from the retained mechanisms; the old digest cannot be rebound. |
 | Discovery result | Evidence entries, scored links and separating sets that share a link are ordered by their content. A result with distinct links keeps its identity. A result with two entries for one link may change it. |
+| Graph-ensemble weight masses | Total, identified and unidentified mass, the subsample leftover, the envelope's per-graph weights and the mixture normalizer add their weights in ascending order. Published masses, envelope draws and the values derived from them can differ from an earlier run in their last bits when the weights were not already listed in ascending order. The earlier values were valid for one listing order only; recompute them rather than comparing bits. |
 | Numeric frame | Recompute both sides of the comparison from rows under the same ledger implementation. The former numeric mixer admitted a concrete collision. The additive fingerprint remains a bounded comparison. |
 
 Set normalization also affects duplicated or noncanonical inputs in the

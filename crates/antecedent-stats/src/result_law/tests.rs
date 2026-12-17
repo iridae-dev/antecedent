@@ -2480,3 +2480,15 @@ fn draw_mixture_preserves_keyed_priors_and_within_member_weights() {
         }
     }
 }
+
+/// The canonical weight sum adds in ascending order: every listing order gives the same bits,
+/// and an empty sum is positive zero. Ascending, 1 + 1 + 1 is exactly 3 and 3 + 1e16 is the
+/// one rounded result of that addition.
+#[test]
+fn canonical_weight_sum_ignores_listing_order() {
+    let expected = 3.0_f64 + 1e16;
+    for weights in [[1e16, 1.0, 1.0, 1.0], [1.0, 1.0, 1.0, 1e16], [1.0, 1e16, 1.0, 1.0]] {
+        assert_eq!(canonical_weight_sum(weights).to_bits(), expected.to_bits());
+    }
+    assert_eq!(canonical_weight_sum([]).to_bits(), 0.0_f64.to_bits());
+}

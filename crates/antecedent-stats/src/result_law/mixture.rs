@@ -15,6 +15,17 @@ use super::support::{
     check_tolerance, normal_cdf, normal_density,
 };
 
+/// The sum of weights, added in ascending [`f64::total_cmp`] order from `+0.0`, so the result
+/// does not depend on the order the weights were listed in. An empty sum is `+0.0`.
+#[must_use]
+pub fn canonical_weight_sum(weights: impl IntoIterator<Item = f64>) -> f64 {
+    antecedent_core::canonical_order::multiset(
+        weights.into_iter().map(antecedent_core::canonical_order::TotalReal).collect::<Vec<_>>(),
+    )
+    .into_iter()
+    .fold(0.0, |sum, weight| sum + weight.0)
+}
+
 /// What the weights of a mixture are. The label is published with every result built on it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 #[non_exhaustive]
@@ -147,14 +158,7 @@ impl MixtureLaw {
         }
         // Accumulation order must not depend on the caller's permutation of weighted
         // components: otherwise rounding changes the normalized values and their identity.
-        let summands = antecedent_core::canonical_order::multiset(
-            weights
-                .iter()
-                .copied()
-                .map(antecedent_core::canonical_order::TotalReal)
-                .collect::<Vec<_>>(),
-        );
-        let total: f64 = summands.iter().map(|weight| weight.0).sum();
+        let total = canonical_weight_sum(weights.iter().copied());
         if (total - 1.0).abs() > PROBABILITY_SUM_TOLERANCE {
             return Err(invalid(LawForm::Mixture, "the weights must sum to one"));
         }
