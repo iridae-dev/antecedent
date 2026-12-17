@@ -1325,7 +1325,8 @@ fn host_artifact() -> EncodedArtifact {
         identification: "NonparametricallyIdentified".into(),
         unidentified_mass: 0.0,
         subsampled_out_mass: 0.0,
-        unevaluable_mass: Some(0.0),
+        // The frozen host predates reporting of unevaluable mass.
+        unevaluable_mass: None,
         backend_id: "laplace".into(),
         converged: true,
         hessian_condition: 1.0,
@@ -1368,7 +1369,10 @@ fn an_attached_record_round_trips_as_an_optional_section_of_its_host() {
     assert_eq!(back.export().unwrap(), record.export().unwrap());
     back.consume(Some(identity), &ctx()).expect("replay attached baseline");
     // The host's own reader is unaffected by the extra section.
-    assert_eq!(decode_posterior_artifact(&reread).unwrap(), before);
+    let restored = decode_posterior_artifact(&reread).unwrap();
+    assert_eq!(restored.0.unevaluable_mass, None);
+    assert!(!restored.0.has_complete_mass());
+    assert_eq!(restored, before);
 
     // A present section that does not decode is an error, never an absent record.
     let mut damaged = reread;
