@@ -145,12 +145,14 @@ proptest! {
             advertised.map(|advertised| SelfDescribedDigest { advertised })
         };
         let outcome = bind(presented.slot, &presented, None);
-        prop_assert!(!matches!(outcome, Ok(BoundMatch::Bound { .. })), "bound without expectation");
+        let bound_without_expectation = matches!(outcome, Ok(BoundMatch::Bound { .. }));
+        prop_assert!(!bound_without_expectation);
         if honest || presented.self_description.is_none() {
             prop_assert_eq!(outcome, Ok(BoundMatch::NotRequired { slot: presented.slot }));
         }
         let other = bind(wrong_slot, &presented, None);
-        prop_assert!(!matches!(other, Ok(BoundMatch::Bound { .. })), "bound without expectation");
+        let bound_without_expectation = matches!(other, Ok(BoundMatch::Bound { .. }));
+        prop_assert!(!bound_without_expectation);
     }
 
     /// A self-description advertising any digest other than the recomputed facet digest is a

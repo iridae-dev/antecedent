@@ -4049,6 +4049,7 @@ Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 - Progress: A failing legacy case cannot hide a surviving marked property. Enforce all required markers in live and resumed runs, recorded selections and surface standing, including carries. Before the merge the stricter check left all 341 in-scope surface states unchanged. All 78 post-merge runner, standing and digest tests passed.
 - Progress: Only an ordinary proof failure can count as a Lean detection. The targeted diagnostic regression rejects exit codes 2, 124, 137 and termination by signal even with an apparent proof failure.
 - Progress: Replaying 24 passing baselines and their edited diagnostics found matching failures for all 22 textual edits. Four controls previously rejected custom scanner labels. Require the source assertion literal and reject interpolation-only or unrelated messages. All 67 runner tests passed. Textual edits lack switch-hit proof.
+- Progress: Replaced an implicit panic and custom property messages with direct checks of retained expectation presence and the forbidden Bound outcome. Rust and Kani baselines passed. Both checks rejected missing-expectation trust and skipped payload comparison in the private development rerun.
 
 #### FA-13 Composition declaration and admission correspondence
 Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-14, FA-17, FA-18, FC-8 and FC-12 assurance

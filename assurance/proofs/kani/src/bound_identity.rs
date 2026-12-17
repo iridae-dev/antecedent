@@ -74,10 +74,10 @@ fn bound_only_against_the_retained_expectation() {
     let expected = if kani::any() { Some(any_expected()) } else { None };
     if let Ok(BoundMatch::Bound { slot }) = bind(required, &bound, expected.as_ref()) {
         assert!(slot == required && bound.slot == required);
-        let Some(expected) = expected else {
-            panic!("bound without a retained expectation");
-        };
-        assert!(facets_equal(&bound, &expected));
+        assert!(expected.is_some());
+        if let Some(expected) = expected {
+            assert!(facets_equal(&bound, &expected));
+        }
     }
 }
 
