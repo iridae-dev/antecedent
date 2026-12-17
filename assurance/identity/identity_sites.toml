@@ -14779,3 +14779,289 @@ name = "candidate tokens"
 class = "ordered"
 canonical = "declaration order and repetitions beside split options"
 concern = "The 64-bit label is truncated. Wrapped programs, prefit restoration and candidate registry normalization remain open."
+
+[[sites]]
+id = "state.covariance_refresh.digest_row"
+file = "crates/antecedent-state/src/covariance_refresh.rs"
+item = "fn:digest_row#0"
+feeds = "covariance refresh source digest"
+released = true
+[[sites.collections]]
+name = "observation coordinates and mask"
+class = "ordered"
+canonical = "source and dimension frame retained ordered rows; row id, coordinate positions and mask bind distinct observation roles even when masked"
+concern = "Finite direct digest comparisons use two coordinates, values 1 and 2, two ids and both masks; one public row is masked, restored and evicted and duplicate or foreign source is refused. No multirow reorder, persistence replay or numerical scatter assertion in the new checks. Digest collision resistance assumed."
+
+[[sites]]
+id = "state.ols_refresh.digest_row"
+file = "crates/antecedent-state/src/ols_refresh.rs"
+item = "fn:digest_row#0"
+feeds = "OLS refresh source digest"
+released = true
+[[sites.collections]]
+name = "design coordinates, response, count and mask"
+class = "ordered"
+canonical = "retained row id and ordered design coordinates are paired with the row response, integer count and mask; zero count or masked rows remain source history"
+concern = "Finite direct comparisons cover two coordinates, two responses, counts 0 and 1, two ids and both masks; public lifecycle uses one unit-count row. It does not show multiple-row order, persistence replay or numerical regression behavior. Digest collision resistance assumed."
+
+[[sites]]
+id = "state.weighted_refresh.digest_row"
+file = "crates/antecedent-state/src/weighted_refresh.rs"
+item = "fn:digest_row#0"
+feeds = "weighted OLS refresh source digest"
+released = true
+[[sites.collections]]
+name = "design coordinates, response, precision weight and mask"
+class = "ordered"
+canonical = "row id, ordered design coordinates, response, nonnegative weight and mask remain associated; retained zero-weight and masked rows still enter the source digest"
+concern = "Direct comparisons cover two design coordinates, two responses, weights 0 and 1, two ids and both masks; public lifecycle uses one row of weight 2. Multiple rows, replacement of weights, persistence replay and numerical coefficients remain open. Digest collision resistance assumed."
+
+[[sites]]
+id = "model.gaussian_linear.condition_gaussian_linear"
+file = "crates/antecedent-model/src/compose/gaussian_linear.rs"
+item = "fn:condition_gaussian_linear#0"
+feeds = "declared Gaussian conditioned law"
+released = false
+[[sites.collections]]
+name = "linear evidence values and optional noise"
+class = "ordered"
+canonical = "align observations and noise to the declared linear functionals, preserving absence of noise independently of a supplied vector"
+concern = "New analytic fixture conditions independent zero-mean coordinates with variances 1 and 4 on their sum being 5, checks mean (1,4), covariance [[.8,-.8],[-.8,.8]], scalar evidence density and wrong evidence width. It does not establish full covariance, multiple evidence rows or axis permutations."
+
+[[sites]]
+id = "prob.backend.hash_design_contents"
+file = "crates/antecedent-prob/src/backend.rs"
+item = "fn:hash_design_contents#0"
+feeds = "conjugate Gram cache design key"
+released = true
+[[sites.collections]]
+name = "column-major design and observation weights"
+class = "ordered"
+canonical = "shape, column-major entries and optional weights preserve exact positions; response and offsets are outside this Gram-only key"
+concern = "Finite direct key comparison covers three 2x2 matrices and two positive weight vectors, including independent and joint row/weight permutations. It does not execute a fit or cache reuse, verify malformed admission or establish general permutation invariance. Existing neighboring checks cover shape and absence of weights. Digest collision resistance assumed."
+
+[[sites]]
+id = "facade.adaptive_procedure_report.RepeatedMeasuresRequestIdentity.encode"
+file = "crates/antecedent/src/analysis/adaptive_procedure_report.rs"
+item = "impl:Canonical for RepeatedMeasuresRequestIdentity<'_>#0/fn:encode#0"
+feeds = "repeated-measures report question identity"
+released = false
+note = "The live closed-form report test crosses four pairs of arm means, checks second minus first and refuses a single mean. It does not compare the question identity or test the simulated and paradigm variants."
+[[sites.collections]]
+name = "arm means"
+class = "ordered"
+canonical = "binary64 entries in declared arm order"
+concern = "The fixture has two arms and one contrast; other request variants and identity distinctions remain open."
+
+[[sites]]
+id = "facade.batch_retarget.family_id"
+file = "crates/antecedent/src/analysis/batch_retarget.rs"
+item = "fn:family_id#0"
+feeds = "retarget family identity in the admitted batch report"
+released = true
+note = "A prepared batch compares permuted claims and named terms, their values and covariance, then independently computes p minus q and q minus p after coefficient reassignment; repeated contrast terms refuse. Consumer arithmetic sums in declared order, so numeric equality is checked with tolerance."
+[[sites.collections]]
+name = "claims and named contrasts"
+class = "set"
+canonical = "sort by unique name; retain each claim's query and row-aligned weights and sort each contrast's unique named terms"
+concern = "The fixture has three claims and two contrasts; it does not establish duplicate or permutation semantics for weight-parent dependencies."
+
+[[sites]]
+id = "facade.categorical_posterior_candidate.calibration_candidate"
+file = "crates/antecedent/src/analysis/categorical_posterior_candidate.rs"
+item = "impl:PreparedCategoricalPosteriorCandidate#1/fn:calibration_candidate#0"
+feeds = "calibration candidate execution receipt and replay"
+released = true
+note = "The measurement-internal fixture runs three balanced levels, jointly swaps one pair of outcome, level and subject rows, then swaps levels alone; each accepted candidate has its own receipt and cross-replay refuses. The joint swap retains the same calibration basis."
+[[sites.collections]]
+name = "level-labelled calibration intervals"
+class = "ordered"
+canonical = "encode every emitted level and its interval in returned order beside the source and program receipts"
+concern = "The fixture does not independently derive interval values or establish general row-permutation equivalence."
+
+[[sites]]
+id = "facade.choice_inference.KernelIdentity.encode"
+file = "crates/antecedent/src/analysis/choice_inference.rs"
+item = "impl:Canonical for KernelIdentity<'_>#0/fn:encode#0"
+feeds = "operating-characteristics result question"
+released = false
+note = "A four-case question comparison crosses kernel kind and coordinate reversal. A separate live session admits those four kernels, checks total probability and refuses an invalid fixed law; the comparisons do not inspect the published program identity."
+[[sites.collections]]
+name = "fixed probabilities or prior shapes"
+class = "ordered"
+canonical = "variant tag followed by option-indexed binary64 values"
+concern = "Two options and four declarations only; no direct published identity comparison."
+
+[[sites]]
+id = "facade.choice_inference.PooledRankingIdentity.encode"
+file = "crates/antecedent/src/analysis/choice_inference.rs"
+item = "impl:Canonical for PooledRankingIdentity<'_>#0/fn:encode#0"
+feeds = "pooled study-ranking result question"
+released = false
+note = "A four-case question comparison crosses value order and candidate order. A separate admitted ranking checks value reversals and each returned net value against EVSI minus its labelled cost."
+[[sites.collections]]
+name = "option values and candidate records"
+class = "ordered"
+canonical = "option-indexed values and declared candidate order, each candidate paired with its label, count and cost"
+concern = "The test does not compare published identity or establish permutation invariance of the numerical ranking."
+
+[[sites]]
+id = "facade.choice_inference.RequestIdentity.encode"
+file = "crates/antecedent/src/analysis/choice_inference.rs"
+item = "impl:Canonical for RequestIdentity<'_>#0/fn:encode#0"
+feeds = "posterior and stopping result questions"
+released = false
+note = "The live repeated-choice session admits a hierarchical request with its declared two-option prior and refuses a mismatched prior with the specific prior-mismatch detail. This is an admission check, not a comparison of the request question identities."
+[[sites.collections]]
+name = "hierarchical prior shapes"
+class = "ordered"
+canonical = "variant tag and binary64 shape per declared option"
+concern = "Only a two-option posterior variant is exercised; stopping and changed valid prior coordinates remain open."
+
+[[sites]]
+id = "facade.graph_imputation_effect_decision.predictive_calibration_basis"
+file = "crates/antecedent/src/analysis/graph_imputation_effect_decision.rs"
+item = "impl:CompiledGraphImputationWorldDecision#0/fn:predictive_calibration_basis#0"
+feeds = "target-predictive calibration construction coordinate"
+released = true
+note = "A live binary target fixture checks fixed-frame and cluster-bootstrap bases, row counts, dependence labels and distinct world functionals; mean-world reliability refuses the predictive route."
+[[sites.collections]]
+name = "domains and target selection and column identifiers"
+class = "ordered"
+canonical = "source domains and target identifiers in retained declared order"
+concern = "Only one target column is present; target coordinate permutations, reassignment and general domain changes remain untested."
+
+[[sites]]
+id = "facade.graph_imputation_effect_decision.reliability_candidate"
+file = "crates/antecedent/src/analysis/graph_imputation_effect_decision.rs"
+item = "impl:CompiledGraphImputationWorldDecision#0/fn:reliability_candidate#0"
+feeds = "mean-world action-choice study and coverage construction coordinates"
+released = true
+note = "Executed source, target and target-bootstrap plans have distinct action-choice coordinates; source and target row counts and world-specific coverage functionals are checked. Predictive basis refuses the mean-world route."
+[[sites.collections]]
+name = "world quantities and target identifiers"
+class = "ordered"
+canonical = "world quantities and target fields in their retained order, bound to decision and source"
+concern = "The fixture compares route variants but does not independently reassign world quantities or permute multiple target coordinates."
+
+[[sites]]
+id = "facade.prior_composition.GaussianCompositionInput.encode"
+file = "crates/antecedent/src/analysis/kernel_programs/prior_composition.rs"
+item = "impl:Canonical for GaussianCompositionInput#0/fn:encode#0"
+feeds = "compiled external Gaussian prior composition question"
+released = false
+note = "The compiler and composition execute four requested/applied alpha reversals against two fixed sources and compare the resulting program identities. A short alpha vector reaches a typed shape refusal."
+[[sites.collections]]
+name = "sources and requested and applied alpha vectors"
+class = "ordered"
+canonical = "source order and both alpha vectors aligned by source position"
+concern = "Two sources and one baseline only; the comparison does not independently calculate the composed numerical distribution."
+
+[[sites]]
+id = "contract.query.answers"
+file = "crates/antecedent-contract/src/callback_protocol/query.rs"
+item = "impl:CallbackOutput#0/fn:write_canonical#0"
+feeds = "callback answer digest"
+released = true
+note = "Actual output admission and encoding: sample, CDF and quantile with nine two-value cases, a reversed sample, duplicate sample and decreasing-CDF refusal."
+[[sites.collections]]
+name = "answers"
+class = "ordered"
+canonical = "Operation and ordered answer values form distinct encodings."
+concern = "Posterior-update mean/draw association, other lengths and operation/shape refusals are outside this bound."
+
+[[sites]]
+id = "core.callback.levels"
+file = "crates/antecedent-core/src/callback.rs"
+item = "impl:CanonicalEncode for CallbackOutput#0/fn:encode#0"
+feeds = "callback level declaration"
+released = true
+note = "Fourteen duplicate-containing spellings of seven nonempty subsets of three levels, empty refusal, signed-zero equivalence and one released-zero distinction."
+[[sites.collections]]
+name = "levels"
+class = "set"
+canonical = "Current categorical levels are numeric membership sets; released level spellings retain their separate compatibility encoding."
+concern = "ReleasedLevels itself was absent in v3.0.0; other historical level spellings and nonfinite declarations are outside this bound."
+[[sites.collections]]
+name = "released levels"
+class = "ordered"
+canonical = "retain exact released numeric spelling and order"
+concern = "Only one released zero spelling compared with the current format."
+
+[[sites]]
+id = "estimate.nuisance_cache.design"
+file = "crates/antecedent-estimate/src/nuisance_cache.rs"
+item = "impl:DesignDependency#0/fn:from_matrix#0"
+feeds = "nuisance design cache"
+released = true
+note = "Eight combinations of column swaps, row swaps within the first column and weight swaps in a 12-row key fixture. Compared the matrix and column constructors for a 2x2 design, its shape and typed length refusal."
+[[sites.collections]]
+name = "design"
+class = "ordered"
+canonical = "Column-major dimensions and entries bind the design; row weights are separately positioned inputs to the full nuisance key."
+concern = "No cache restore, other matrix shapes or coordinated data/row/fold permutations are established."
+
+[[sites]]
+id = "io_core.evidence_ledger_artifact.covariance"
+file = "crates/antecedent-io-core/src/evidence_ledger_artifact.rs"
+item = "fn:covariance_digest#0"
+feeds = "ledger covariance binding"
+released = true
+note = "Eight admitted 2x2 positive-definite matrices with nonzero cross-terms, duplicate, an indefinite refusal and cross-term controls; direct dimension-framing check uses one deliberately shape-inconsistent input."
+[[sites.collections]]
+name = "covariance"
+class = "ordered"
+canonical = "The digest frames study count and row-major covariance entries; study associations are determined by the containing ledger declaration."
+concern = "Direct digest checks do not prove ledger admission, replay, or source-axis permutation semantics."
+
+[[sites]]
+id = "io_core.callback_result_artifact.answer_features"
+file = "crates/antecedent-io-core/src/callback_result_artifact.rs"
+item = "fn:compute_identity#0"
+feeds = "callback artifact identity"
+released = true
+note = "Two three-draw sample orderings and duplicate through seal and byte restoration; independently resealed decreasing CDF and unknown required feature refuse."
+[[sites.collections]]
+name = "answer features"
+class = "ordered"
+canonical = "output digest binds ordered answers and feature identifiers retain wire order"
+concern = "This does not compare multiple accepted required-feature orders: this format rejects every nonempty required-feature list."
+
+[[sites]]
+id = "model.design.loadings"
+file = "crates/antecedent-model/src/statespace/design.rs"
+item = "impl:LatentLoading#0/fn:identity#0"
+feeds = "latent observation identity"
+released = false
+note = "Four admitted 2x2 axis permutations and duplicate, shape/nonfinite refusals, row access and selection-constructor equivalence."
+[[sites.collections]]
+name = "loadings"
+class = "ordered"
+canonical = "Loading matrix entries retain row-major latent-series and state positions."
+concern = "Larger shapes and downstream observation-design associations remain outside this bound. The file is absent at v3.0.0."
+
+[[sites]]
+id = "core.response.row_weights"
+file = "crates/antecedent-core/src/query/response.rs"
+item = "impl:CanonicalEncode for DerivativeWeighting#0/fn:encode#0"
+feeds = "average derivative query"
+released = true
+note = "Eight admitted two-row weight orderings, duplicate, zero and negative refusal; a separate Riesz consumer check admits two asymmetric row vectors but refuses both as unsupported."
+[[sites.collections]]
+name = "row weights"
+class = "ordered"
+canonical = "Custom weights are ordered by observation row, not by a dose grid."
+concern = "The Riesz path does not estimate custom-weighted effects; no numerical weighted-row reassociation is established."
+
+[[sites]]
+id = "design.transported_synthesis.sampling_covariance"
+file = "crates/antecedent-design/src/transported_synthesis.rs"
+item = "fn:covariance_digest#0"
+feeds = "transported synthesis binding"
+released = true
+note = "A real three-source pooling holds covariance fixed under contribution reversal, checks a changed covariance-axis association and rejects a mismatched diagonal."
+[[sites.collections]]
+name = "sampling covariance"
+class = "ordered"
+canonical = "Sampling covariance axes are indexed by sorted source identity, independently of the caller's contribution-list order."
+concern = "One nonzero covariance and one reversal do not exhaust source or covariance permutations; no independent numerical GLS oracle is asserted."
