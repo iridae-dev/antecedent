@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 from antecedent import CancellationToken, Execution, ResourceLimits
+from antecedent import _reason_details as reason_details
 from antecedent import mechanism_discrepancy as md
 from antecedent import rpcmci_portable as portable
 from antecedent import selective_discovery as sd
@@ -26,7 +27,7 @@ def test_discrepancy_checks_unit_separation_and_reproduces_the_entire_test() -> 
     overlap = _one_parent("target", YT_BOTH, unit_ids=["e", "b", "g", "h"])
     with pytest.raises(md.MechanismDiscrepancyRefusal) as failure:
         md.prepare(source=source, target=overlap, protocol=_protocol())
-    assert failure.value.detail == "mechanism_discrepancy.dependence_unknown"
+    assert failure.value.detail == reason_details.mechanism_discrepancy.DEPENDENCE_UNKNOWN
 
     target = _one_parent("target", YT_BOTH, unit_ids=["e", "f", "g", "h"])
     fresh = md.diagnose_mechanism_discrepancy(source=source, target=target, protocol=_protocol())

@@ -7,7 +7,6 @@ crates/antecedent-design/src/sequential_evaluation/belief.rs	9
 crates/antecedent-design/src/sequential_evaluation/comparison.rs	11
 crates/antecedent-design/src/sequential_evaluation/gformula.rs	8
 crates/antecedent-design/src/sequential_evaluation/model.rs	24
-crates/antecedent-design/src/sequential_evaluation/offpolicy.rs	14
 crates/antecedent-design/src/sequential_evaluation/policy.rs	7
 crates/antecedent-discovery/src/selective/store.rs	1
 crates/antecedent-estimate/src/counterfactual_transport_sampled.rs	19
