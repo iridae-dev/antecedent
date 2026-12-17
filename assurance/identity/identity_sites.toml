@@ -7504,12 +7504,12 @@ note = "Current tag antecedent.cyclic_component_composition.v2. Count-prefixed b
 [[sites.collections]]
 name = "components"
 class = "set"
-canonical = "sorted by component name; a repeated name is refused before encoding"
+canonical = "canonical_order::by_unique_key by component name; a repeated name is refused before encoding"
 concern = ""
 [[sites.collections]]
 name = "structural connections"
 class = "set"
-canonical = "sorted by (consumer, consumed port, producer, produced port); a repeated input port or coefficient slot is refused before encoding"
+canonical = "canonical_order::by_unique_key by (consumer, consumed port, producer, produced port); a repeated key is refused before encoding with the existing distinct-input refusal"
 concern = ""
 [[sites.collections]]
 name = "optional evidence ledger state digest"
