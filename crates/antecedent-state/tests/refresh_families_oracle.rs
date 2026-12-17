@@ -71,6 +71,168 @@ fn scratch(name: &str) -> PathBuf {
     path
 }
 
+fn generated_scatter_expectation(active: &[(f64, f64)]) -> ([f64; 2], [f64; 4]) {
+    assert_eq!(active.len(), 2);
+    let mean = [(active[0].0 + active[1].0) / 2.0, (active[0].1 + active[1].1) / 2.0];
+    let dx = [active[0].0 - mean[0], active[1].0 - mean[0]];
+    let dy = [active[0].1 - mean[1], active[1].1 - mean[1]];
+    let xy = dx[0] * dy[0] + dx[1] * dy[1];
+    (mean, [dx[0] * dx[0] + dx[1] * dx[1], xy, xy, dy[0] * dy[0] + dy[1] * dy[1]])
+}
+
+#[test]
+fn generated_multifamily_rows_keep_associations_across_spill_and_reload() {
+    struct Case {
+        order: [usize; 3],
+        masked: usize,
+        weights: [u32; 3],
+        count: String,
+        weighted: String,
+        covariance: String,
+    }
+    struct Cleanup(PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    let directory = scratch("generated_associations");
+    let _cleanup = Cleanup(directory.clone());
+    let registry = SpillRegistry::new(&directory, 1 << 22).unwrap();
+    let mut identities: Vec<Case> = Vec::new();
+    let orders = [[0_usize, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+    for (order_index, order) in orders.into_iter().enumerate() {
+        for masked in 0..3 {
+            for weights in [[1_u32, 2, 3], [3, 1, 2]] {
+                let mut count = OlsRefresh::new("shared", 2).unwrap();
+                let mut weighted = WeightedOlsRefresh::new("shared", 2).unwrap();
+                let mut scatter = CovarianceRefresh::new("shared", 2).unwrap();
+                let mut gram = [0.0; 4];
+                let mut cross = [0.0; 2];
+                let mut yy = 0.0;
+                let mut active = Vec::new();
+                for id in order {
+                    let row_id = u64::try_from(id).expect("three row ids fit in u64");
+                    let x = X[id];
+                    let y = Y[id];
+                    let weight = weights[id];
+                    let hidden = id == masked;
+                    let row = RefreshRow {
+                        id: row_id,
+                        x: vec![1.0, x],
+                        y,
+                        count: weight,
+                        masked: hidden,
+                    };
+                    count.append_row("shared", &row).unwrap();
+                    weighted
+                        .append_row(
+                            "shared",
+                            &WeightedRow::weighted(row_id, vec![1.0, x], y, f64::from(weight))
+                                .with_masked(hidden),
+                        )
+                        .unwrap();
+                    let row = CovarianceRow { id: row_id, z: vec![x, y], masked: hidden };
+                    scatter.append_row("shared", &row).unwrap();
+                    if !hidden {
+                        let w = f64::from(weight);
+                        gram[0] += w;
+                        gram[1] += w * x;
+                        gram[2] += w * x;
+                        gram[3] += w * x * x;
+                        cross[0] += w * y;
+                        cross[1] += w * x * y;
+                        yy += w * y * y;
+                        active.push((x, y));
+                    }
+                }
+                let key = format!("{order_index}-{masked}-{}", weights[0]);
+                let c: OlsRefresh =
+                    count.spill(&registry, &format!("c-{key}")).unwrap().reload().unwrap();
+                let w: WeightedOlsRefresh =
+                    weighted.spill(&registry, &format!("w-{key}")).unwrap().reload().unwrap();
+                let v: CovarianceRefresh =
+                    scatter.spill(&registry, &format!("v-{key}")).unwrap().reload().unwrap();
+                let count_snapshot = c.snapshot();
+                let weighted_snapshot = w.snapshot();
+                let scatter_snapshot = v.snapshot();
+                assert_eq!(count_snapshot.source_digest, count.snapshot().source_digest);
+                assert_eq!(weighted_snapshot.source_digest, weighted.snapshot().source_digest);
+                assert_eq!(scatter_snapshot.source_digest, scatter.snapshot().source_digest);
+                assert_eq!((count_snapshot.ledger.rows, count_snapshot.ledger.live_rows), (3, 2));
+                assert_eq!(
+                    (weighted_snapshot.ledger.rows, weighted_snapshot.ledger.live_rows),
+                    (3, 2)
+                );
+                assert_eq!(
+                    (scatter_snapshot.ledger.rows, scatter_snapshot.ledger.live_rows),
+                    (3, 2)
+                );
+                assert_eq!(
+                    count_snapshot.n,
+                    u64::from(weights.iter().sum::<u32>() - weights[masked])
+                );
+                close(weighted_snapshot.total_weight, gram[0], "live precision weight");
+                assert_eq!(scatter_snapshot.n, 2);
+                for prior in &identities {
+                    let same_rows = prior.order == order && prior.masked == masked;
+                    let same_weighted_rows = same_rows && prior.weights == weights;
+                    assert_eq!(
+                        count_snapshot.source_digest == prior.count,
+                        same_weighted_rows,
+                        "count row, mask and weight association"
+                    );
+                    assert_eq!(
+                        weighted_snapshot.source_digest == prior.weighted,
+                        same_weighted_rows,
+                        "precision row, mask and weight association"
+                    );
+                    assert_eq!(
+                        scatter_snapshot.source_digest == prior.covariance,
+                        same_rows,
+                        "scatter row and mask association"
+                    );
+                }
+                identities.push(Case {
+                    order,
+                    masked,
+                    weights,
+                    count: count_snapshot.source_digest.clone(),
+                    weighted: weighted_snapshot.source_digest.clone(),
+                    covariance: scatter_snapshot.source_digest.clone(),
+                });
+                for (xtx, xty, yty) in [
+                    (&count_snapshot.xtx, &count_snapshot.xty, count_snapshot.yty),
+                    (&weighted_snapshot.xtx, &weighted_snapshot.xty, weighted_snapshot.yty),
+                ] {
+                    assert_eq!(xtx.len(), gram.len());
+                    assert_eq!(xty.len(), cross.len());
+                    for (got, want) in xtx.iter().zip(gram) {
+                        close(*got, want, "Gram association");
+                    }
+                    for (got, want) in xty.iter().zip(cross) {
+                        close(*got, want, "response association");
+                    }
+                    close(yty, yy, "response square");
+                }
+                let (mean, expected) = generated_scatter_expectation(&active);
+                assert_eq!(scatter_snapshot.mean.len(), mean.len());
+                assert_eq!(scatter_snapshot.m2.len(), expected.len());
+                for (got, want) in scatter_snapshot.mean.iter().zip(mean) {
+                    close(*got, want, "scatter mean");
+                }
+                for (got, want) in scatter_snapshot.m2.iter().zip(expected) {
+                    close(*got, want, "scatter associations");
+                }
+                c.check_against_fresh().unwrap();
+                w.check_against_fresh().unwrap();
+                v.check_against_fresh().unwrap();
+            }
+        }
+    }
+    drop(registry);
+}
+
 #[test]
 fn fractional_weights_append_and_window_equal_the_closed_form_without_a_rebuild() {
     let mut fit = WeightedOlsRefresh::new("series_a", 2).unwrap();

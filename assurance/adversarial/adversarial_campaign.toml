@@ -8024,7 +8024,7 @@ old = """fn digest_row(writer: &mut CanonicalWriter, row: &CovarianceRow) {
 new = """fn digest_row(writer: &mut CanonicalWriter, row: &CovarianceRow) {
     writer.word(row.id).reals(&row.z).word(0);
 }"""
-caught_by = ["controls.covariance_row_mask"]
+caught_by = ["controls.covariance_row_mask", "controls.spill_covariance_mask"]
 
 [[cases]]
 id = "controls.covariance_row_coordinates"
@@ -8070,7 +8070,7 @@ new = """fn digest_row(writer: &mut CanonicalWriter, row: &RefreshRow) {
         .word(u64::from(row.count))
         .word(0);
 }"""
-caught_by = ["controls.ols_row_mask"]
+caught_by = ["controls.ols_row_mask", "controls.spill_ols_mask"]
 
 [[cases]]
 id = "controls.ols_row_coordinates"
@@ -8116,7 +8116,7 @@ old = """fn digest_row(writer: &mut CanonicalWriter, row: &WeightedRow) {
 new = """fn digest_row(writer: &mut CanonicalWriter, row: &WeightedRow) {
     writer.word(row.id).reals(&row.x).real(row.y).real(row.weight).word(0);
 }"""
-caught_by = ["controls.weighted_row_mask"]
+caught_by = ["controls.weighted_row_mask", "controls.spill_weighted_mask"]
 
 [[cases]]
 id = "controls.weighted_row_coordinates"
@@ -8744,3 +8744,24 @@ kind = "invalid"
 runner = "kernel"
 test = "beta_source_rejects_excess_successes_before_discount_and_computes_failures"
 assertion = "beta prior counts: excess successes"
+
+[[cases]]
+id = "controls.spill_ols_mask"
+kind = "changing"
+runner = "kernel"
+test = "generated_multifamily_rows_keep_associations_across_spill_and_reload"
+assertion = "count row, mask and weight association"
+
+[[cases]]
+id = "controls.spill_weighted_mask"
+kind = "changing"
+runner = "kernel"
+test = "generated_multifamily_rows_keep_associations_across_spill_and_reload"
+assertion = "precision row, mask and weight association"
+
+[[cases]]
+id = "controls.spill_covariance_mask"
+kind = "changing"
+runner = "kernel"
+test = "generated_multifamily_rows_keep_associations_across_spill_and_reload"
+assertion = "scatter row and mask association"
