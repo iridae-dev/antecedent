@@ -3829,6 +3829,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Added 16 valid Gaussian axis and basis combinations, product permutation checks and four multidimensional state loading matrices with hand means and covariances. Checked preposterior noise reassignment against a two-point posterior and malformed inputs. Development rerun pending.
 - Progress: Checked bitwise target-parameter order, length, signed zero and cache mismatch. Compared tuning grids against explicit penalty sets and exercised real fold selection under equivalent spellings. Development rerun pending.
 - Progress: Fit a two-variable index under coordinate swaps and validation overlap, check hand predictions, decision replay and reassigned coefficients. Added catalog schema, weight and snapshot admission comparisons and numeric support versus categorical refusal through mechanism transport. Development run pending.
+- Progress: Hand calculations distinguish paired perturbation permutations from noise reassignment and named forecast reordering from error variance reassignment. Includes malformed inputs and derived identity checks. Pending development run.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

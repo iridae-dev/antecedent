@@ -1277,6 +1277,54 @@ mod tests {
     }
 
     #[test]
+    fn declared_error_variances_follow_structure_rows_not_forecast_columns() {
+        let structure = total_of_two();
+        let rows = names(&["total", "b1", "b2"]);
+        let covariance = ErrorCovariance::VarianceScaling(vec![1.0, 2.0, 3.0]);
+        let a = run(&structure, &[10.0, 3.0, 4.0], &rows, &covariance).unwrap();
+        let reordered =
+            run(&structure, &[4.0, 10.0, 3.0], &names(&["b2", "total", "b1"]), &covariance)
+                .unwrap();
+        // Correction of gap 10 - 3 - 4 = 3 is proportional to the error
+        // variances (1,2,3); total loses 0.5 and bottoms gain 1 and 1.5.
+        for (got, expected) in a.all_levels().iter().zip([9.5, 4.0, 5.5]) {
+            close(*got, expected, 1e-12);
+        }
+        for (got, expected) in reordered.all_levels().iter().zip([9.5, 4.0, 5.5]) {
+            close(*got, expected, 1e-12);
+        }
+        let reassigned = run(
+            &structure,
+            &[10.0, 3.0, 4.0],
+            &rows,
+            &ErrorCovariance::VarianceScaling(vec![1.0, 3.0, 2.0]),
+        )
+        .unwrap();
+        for (got, expected) in reassigned.all_levels().iter().zip([9.5, 4.5, 5.0]) {
+            close(*got, expected, 1e-12);
+        }
+        assert_ne!(a.law_identity(), reassigned.law_identity());
+        assert!(matches!(
+            run(
+                &structure,
+                &[10.0, 3.0, 4.0],
+                &rows,
+                &ErrorCovariance::VarianceScaling(vec![1.0, 2.0])
+            ),
+            Err(ReconcileError::Shape(_))
+        ));
+        assert!(matches!(
+            run(
+                &structure,
+                &[10.0, 3.0, 4.0],
+                &rows,
+                &ErrorCovariance::VarianceScaling(vec![1.0, 0.0, 3.0])
+            ),
+            Err(ReconcileError::InvalidVariance { .. })
+        ));
+    }
+
+    #[test]
     fn small_totals_match_generic_unit_variance_projection_bits() {
         for m in 1..=9 {
             let names: Vec<_> = (0..m).map(|i| format!("b{i}")).collect();

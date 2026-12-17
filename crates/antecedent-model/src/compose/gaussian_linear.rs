@@ -2069,6 +2069,81 @@ mod tests {
         );
     }
 
+    #[test]
+    fn noisy_linear_update_binds_perturbations_to_draw_slots() {
+        let a = [-1.0, 1.0, -1.0, 1.0];
+        let b = [0.5, 1.5, -1.5, -0.5];
+        let noise = [-0.5, 0.25, 0.5, -0.25];
+        let law = aligned((0..4).flat_map(|i| [a[i], b[i]]).collect(), 2);
+        let evidence = functionals(2, &[("a", &[(0, 1.0)])]);
+        let targets = functionals(2, &[("a", &[(0, 1.0)]), ("b", &[(1, 1.0)])]);
+        // Var(a)=4/3, Cov(b,a)=2/3, and R=2/3 give gains 2/3 and 1/3.
+        let update = gaussian_linear_update(
+            &law,
+            &evidence,
+            &[2.0],
+            Some(&[2.0 / 3.0]),
+            Some(&noise),
+            &targets,
+            &ctx(),
+        )
+        .unwrap();
+        for i in 0..4 {
+            let innovation = 2.0 - a[i] - noise[i];
+            close(update.law().values()[2 * i], a[i] + 2.0 * innovation / 3.0, 1e-12);
+            close(update.law().values()[2 * i + 1], b[i] + innovation / 3.0, 1e-12);
+        }
+        let order = [2, 0, 3, 1];
+        let permuted = aligned(order.iter().flat_map(|&i| [a[i], b[i]]).collect(), 2);
+        let paired_noise: Vec<_> = order.iter().map(|&i| noise[i]).collect();
+        let paired = gaussian_linear_update(
+            &permuted,
+            &evidence,
+            &[2.0],
+            Some(&[2.0 / 3.0]),
+            Some(&paired_noise),
+            &targets,
+            &ctx(),
+        )
+        .unwrap();
+        for (row, &original) in order.iter().enumerate() {
+            for col in 0..2 {
+                close(
+                    paired.law().values()[2 * row + col],
+                    update.law().values()[2 * original + col],
+                    1e-12,
+                );
+            }
+        }
+        let reassigned = gaussian_linear_update(
+            &law,
+            &evidence,
+            &[2.0],
+            Some(&[2.0 / 3.0]),
+            Some(&paired_noise),
+            &targets,
+            &ctx(),
+        )
+        .unwrap();
+        assert_ne!(update.law().alignment(), reassigned.law().alignment());
+        for i in 0..4 {
+            let innovation = 2.0 - a[i] - paired_noise[i];
+            close(reassigned.law().values()[2 * i + 1], b[i] + innovation / 3.0, 1e-12);
+        }
+        assert!(matches!(
+            gaussian_linear_update(
+                &law,
+                &evidence,
+                &[2.0],
+                Some(&[2.0 / 3.0]),
+                Some(&noise[..3]),
+                &targets,
+                &ctx()
+            ),
+            Err(LinearConditioningError::Shape(_))
+        ));
+    }
+
     // Catches exact value evidence slipping through as a likelihood.
     #[test]
     fn zero_noise_value_evidence_on_draws_is_refused() {
