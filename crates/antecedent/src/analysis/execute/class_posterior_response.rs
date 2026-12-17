@@ -1169,6 +1169,29 @@ fn representative_response(
         })
 }
 
+/// The structural mass shares of a class mix and, beside them, the share whose estimation
+/// failed: failed estimation is reported next to the four structural masses, not among them.
+fn class_response_shares(
+    identified_weight: f64,
+    unidentified_mass: f64,
+    unevaluable_weight: f64,
+    failed_mass: f64,
+    total: f64,
+) -> (crate::result::StructuralMasses, f64) {
+    let shares = crate::result::StructuralMasses::shares(
+        identified_weight,
+        unidentified_mass,
+        unevaluable_weight,
+        0.0,
+        total,
+    )
+    .unwrap_or(crate::result::StructuralMasses::NONE);
+    let failed = crate::result::StructuralMasses::shares(failed_mass, 0.0, 0.0, 0.0, total)
+        .unwrap_or(crate::result::StructuralMasses::NONE)
+        .identified;
+    (shares, failed)
+}
+
 fn mix_class_posterior_responses(
     identified: &CachedGraphPosteriorIdentification,
     evals: &[ClassAtomResponseEval],
@@ -1192,19 +1215,13 @@ fn mix_class_posterior_responses(
     } = collect_class_response_atoms(identified, evals)?;
     bind_structural_atom_weights(&mut atoms, &identified.graphs);
 
-    let total = identified.graphs.total_weight();
-    let shares = crate::result::StructuralMasses::shares(
+    let (shares, failed_mass) = class_response_shares(
         identified_weight,
         unidentified_mass,
         unevaluable_weight,
-        0.0,
-        total,
-    )
-    .unwrap_or(crate::result::StructuralMasses::NONE);
-    // Failed estimation is reported beside the four structural masses, not among them.
-    let failed_mass = crate::result::StructuralMasses::shares(failed_mass, 0.0, 0.0, 0.0, total)
-        .unwrap_or(crate::result::StructuralMasses::NONE)
-        .identified;
+        failed_mass,
+        identified.graphs.total_weight(),
+    );
     let (identified_mass, unidentified_mass, unevaluable_mass) =
         (shares.identified, shares.unidentified, shares.unevaluable);
     let policy = class_response_policy(&contributing, any_partial);
