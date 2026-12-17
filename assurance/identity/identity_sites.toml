@@ -6598,7 +6598,7 @@ concern = ""
 [[sites.collections]]
 name = "unresolved parameter indices"
 class = "set"
-canonical = "sorted and deduplicated, count-prefixed"
+canonical = "word_set, count-prefixed"
 concern = ""
 
 [[sites]]
@@ -7011,7 +7011,7 @@ note = "Versioned: question.v2 writes the selection targets sorted (selection_wo
 [[sites.collections]]
 name = "selection targets"
 class = "set"
-canonical = "selection_words: sorted words; SelectionDiagram::try_new refuses a repeat and identification reads them by membership (mechanism_may_differ)"
+canonical = "write_selection_words: word_set of the targets (the released question writes them as declared with words); SelectionDiagram::try_new refuses a repeat and identification reads them by membership (mechanism_may_differ)"
 concern = ""
 [[sites.collections]]
 name = "source and target rows (inside the joint input CBOR)"
@@ -7034,7 +7034,7 @@ note = "Versioned: question.v3 writes the selection targets sorted (selection_wo
 [[sites.collections]]
 name = "selection targets"
 class = "set"
-canonical = "selection_words: sorted words; SelectionDiagram::try_new refuses a repeat and identification reads them by membership"
+canonical = "write_selection_words: word_set of the targets (the released question writes them as declared with words); SelectionDiagram::try_new refuses a repeat and identification reads them by membership"
 concern = ""
 [[sites.collections]]
 name = "worlds (untreated, treated)"
@@ -7057,7 +7057,7 @@ note = "Versioned: question.v2 writes the selection targets sorted (selection_wo
 [[sites.collections]]
 name = "selection targets"
 class = "set"
-canonical = "selection_words: sorted words; SelectionDiagram::try_new refuses a repeat and identification reads them by membership"
+canonical = "write_selection_words: word_set of the targets (the released question writes them as declared with words); SelectionDiagram::try_new refuses a repeat and identification reads them by membership"
 concern = ""
 [[sites.collections]]
 name = "rows (unit id, outcome, treatment, trial, selection and treatment probabilities)"
@@ -7075,7 +7075,7 @@ note = "Versioned: question.v2 writes the selection targets sorted (selection_wo
 [[sites.collections]]
 name = "selection targets"
 class = "set"
-canonical = "selection_words: sorted words; SelectionDiagram::try_new refuses a repeat and identification reads them by membership"
+canonical = "write_selection_words: word_set of the targets (the released question writes them as declared with words); SelectionDiagram::try_new refuses a repeat and identification reads them by membership"
 concern = ""
 [[sites.collections]]
 name = "rows (unit id, outcome, treatment, trial, probabilities)"

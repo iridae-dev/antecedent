@@ -8391,8 +8391,8 @@ caught_by = ["controls.ranker_duplicate_candidate_targets"]
 [[mutations]]
 id = "controls.ipw_calibration_selection_unsorted"
 file = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
-old = ".words(&selection_words(diagram, version))"
-new = ".words(&selection_words(diagram, Question::V1))"
+old = "write_selection_words(&mut construction, diagram, version);"
+new = "write_selection_words(&mut construction, diagram, Question::V1);"
 caught_by = ["controls.ipw_transport_calibration_selection", "controls.ipw_predictive_calibration_selection"]
 
 [[cases]]

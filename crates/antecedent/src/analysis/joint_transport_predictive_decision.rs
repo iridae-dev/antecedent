@@ -257,14 +257,17 @@ enum Question {
 
 /// The selection targets as the question writes them. They are a set: identification reads
 /// them by membership and the diagram refuses a repeated target, so the current question
-/// writes them sorted; the released one kept the declared order.
-fn selection_words(diagram: &SelectionDiagram, version: Question) -> Vec<u64> {
-    let mut words: Vec<u64> =
-        diagram.selection_targets().iter().map(|v| u64::from(v.raw())).collect();
-    if version == Question::Current {
-        words.sort_unstable();
-    }
-    words
+/// writes them as a word set; the released one kept the declared order.
+fn write_selection_words(
+    writer: &mut CanonicalWriter,
+    diagram: &SelectionDiagram,
+    version: Question,
+) {
+    let words: Vec<u64> = diagram.selection_targets().iter().map(|v| u64::from(v.raw())).collect();
+    match version {
+        Question::Current => writer.word_set(words),
+        Question::Released => writer.words(&words),
+    };
 }
 
 #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
@@ -286,7 +289,6 @@ fn compile_joint_transport_predictive_decision_as(
         .identify(&request.diagram, &request.query)
         .map_err(|error| JointTransportPredictiveDecisionError::Identify(error.to_string()))?;
     let contract_identity = request.decision.identity()?;
-    let selections = selection_words(&request.diagram, version);
     let input_bytes = antecedent_io::to_cbor(&input)?;
     let graph_bytes = antecedent_io::to_cbor(&graph)?;
     let query_bytes = antecedent_io::to_cbor(&query)?;
@@ -300,9 +302,9 @@ fn compile_joint_transport_predictive_decision_as(
         Question::Current => "antecedent.joint_transport_predictive_decision.question.v3",
         Question::Released => "antecedent.joint_transport_predictive_decision.question.v2",
     });
+    writer.bytes(&graph_bytes);
+    write_selection_words(&mut writer, &request.diagram, version);
     writer
-        .bytes(&graph_bytes)
-        .words(&selections)
         .bytes(&query_bytes)
         .bytes(&input_bytes)
         .bytes(&worlds_bytes)
@@ -1207,6 +1209,12 @@ mod tests {
         });
     }
 
+    fn selection_digest(diagram: &SelectionDiagram, version: Question) -> [u8; 32] {
+        let mut writer = CanonicalWriter::new("selection targets");
+        write_selection_words(&mut writer, diagram, version);
+        writer.finish()
+    }
+
     fn selection_diagram(targets: &[u32]) -> Option<SelectionDiagram> {
         SelectionDiagram::try_new(
             antecedent_graph::Admg::with_variables(3),
@@ -1220,11 +1228,11 @@ mod tests {
         // Identification reads the selection targets by membership and the diagram refuses a
         // repeat (the repeated case is refused and skipped).
         crate::identity_laws::set_laws(&[2_u32, 0, 1], |targets: &[u32]| {
-            Some(selection_words(&selection_diagram(targets)?, Question::Current))
+            Some(selection_digest(&selection_diagram(targets)?, Question::Current))
         });
         // The released question wrote them in declared order.
         let released = |targets: &[u32]| {
-            selection_diagram(targets).map(|diagram| selection_words(&diagram, Question::Released))
+            selection_diagram(targets).map(|diagram| selection_digest(&diagram, Question::Released))
         };
         assert_ne!(released(&[2, 0, 1]), released(&[0, 1, 2]));
     }

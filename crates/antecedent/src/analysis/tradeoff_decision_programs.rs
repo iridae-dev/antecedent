@@ -165,13 +165,9 @@ impl Canonical for Measure<'_> {
                 variant(out, "choice_estimate").text(estimate_identity);
             }
         }
-        // The unresolved parameters are a set of indices (the kernel reads them by membership
-        // and refuses a repeat): written sorted and each once, so the order a caller listed
-        // them in does not reach the identity.
-        let mut unresolved = unresolved.clone();
-        unresolved.sort_unstable();
-        unresolved.dedup();
-        unresolved.encode(out);
+        // The unresolved parameters are a set of indices: the kernel reads them by membership
+        // and refuses a repeat.
+        out.word_set(unresolved.iter().map(|&index| index as u64).collect());
     }
 }
 
