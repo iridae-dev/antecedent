@@ -30,8 +30,8 @@ use std::{
 };
 
 use crate::{ObligationRecord, ObligationScope, ScientificQuantity};
-use antecedent_core::named_variants;
 use antecedent_core::{EvidenceCatalog, FactorNeed, VariableId};
+use antecedent_core::{canonical_order, named_variants};
 
 /// Default bound on the variable coordinates of one obligation that a producer of obligations
 /// from untrusted input applies. Validation is linear in the coordinates, so the obligation
@@ -230,9 +230,7 @@ pub struct EvidenceObligation {
 }
 
 fn sorted_ids(variables: &[VariableId]) -> Vec<u32> {
-    let mut ids: Vec<u32> = variables.iter().map(|v| v.raw()).collect();
-    ids.sort_unstable();
-    ids
+    canonical_order::multiset(variables.iter().map(|v| v.raw()).collect())
 }
 
 fn id_list(variables: &[VariableId]) -> String {
@@ -240,11 +238,11 @@ fn id_list(variables: &[VariableId]) -> String {
 }
 
 fn distinct(variables: &[VariableId]) -> bool {
-    variables.iter().collect::<BTreeSet<_>>().len() == variables.len()
+    canonical_order::is_set(&canonical_order::multiset(variables.to_vec()))
 }
 
 fn same_set(a: &[VariableId], b: &[VariableId]) -> bool {
-    a.iter().collect::<BTreeSet<_>>() == b.iter().collect::<BTreeSet<_>>()
+    canonical_order::set(a.to_vec()) == canonical_order::set(b.to_vec())
 }
 
 /// Human-readable scope text for messages: a bound coordinate is shortened to
@@ -389,8 +387,9 @@ impl EvidenceObligation {
         {
             return false;
         }
-        let needed: BTreeSet<VariableId> =
-            self.variables.iter().chain(self.regime.conditioned_on.iter()).copied().collect();
+        let needed: Vec<VariableId> = canonical_order::set(
+            self.variables.iter().chain(self.regime.conditioned_on.iter()).copied().collect(),
+        );
         let measured_or_set =
             |v: &VariableId| offer.measured.contains(v) || offer.interventions.contains(v);
         let conditioning_ok = offer
@@ -520,8 +519,9 @@ fn validate_spec(spec: &EvidenceObligationSpec) -> Result<(), EvidenceObligation
     if spec.required_slots.iter().any(|slot| slot.trim().is_empty()) {
         return Err(invalid("a required contract slot is empty"));
     }
-    let mut seen_slots = BTreeSet::new();
-    if !spec.required_slots.iter().all(|slot| seen_slots.insert(&**slot)) {
+    if !canonical_order::is_set(&canonical_order::multiset(
+        spec.required_slots.iter().map(|slot| &**slot).collect::<Vec<&str>>(),
+    )) {
         return Err(invalid("a required contract slot is listed twice"));
     }
     let slots_text = spec.required_slots.iter().map(AsRef::as_ref);
@@ -634,8 +634,8 @@ const KEY_SOURCE: usize = 10;
 const KEY_STEP: usize = 11;
 
 fn canonical_content(spec: &EvidenceObligationSpec) -> String {
-    let mut slots: Vec<&str> = spec.required_slots.iter().map(AsRef::as_ref).collect();
-    slots.sort_unstable();
+    let slots: Vec<&str> =
+        canonical_order::multiset(spec.required_slots.iter().map(AsRef::as_ref).collect());
     let mut content = format!(
         "kind={};scope={};pop={};vars=[{}];do=[{}];cond=[{}];joint={};n={};slots=[{}];\
          family={};source={};step={}",

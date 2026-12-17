@@ -941,34 +941,34 @@ impl InterfaceContract {
     pub fn canonical_identity(&self) -> SemanticDigest {
         let mut writer = CanonicalWriter::new(TAG_CONTRACT);
         writer.word(INTERFACE_CONTRACT_VERSION).text(&self.component);
-        let mut produced: Vec<(&str, [u8; 32], &ProducedPort)> = self
+        // Each key spans every written field (the digest of the port's own encoding), so the
+        // position only separates ports that are byte-identical.
+        let produced: Vec<(&str, [u8; 32], usize)> = self
             .produces
             .iter()
-            .map(|port| {
+            .enumerate()
+            .map(|(index, port)| {
                 let mut own = CanonicalWriter::new(TAG_CONTRACT);
                 write_produced(&mut own, port);
-                (port.name.as_str(), own.finish(), port)
+                (port.name.as_str(), own.finish(), index)
             })
             .collect();
-        produced.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
-        writer.word(produced.len() as u64);
-        for (_, _, port) in produced {
-            write_produced(&mut writer, port);
-        }
-        let mut consumed: Vec<(&str, [u8; 32], &ConsumedPort)> = self
+        writer.sorted_multiset(produced, |writer, &(_, _, index)| {
+            write_produced(writer, &self.produces[index]);
+        });
+        let consumed: Vec<(&str, [u8; 32], usize)> = self
             .consumes
             .iter()
-            .map(|port| {
+            .enumerate()
+            .map(|(index, port)| {
                 let mut own = CanonicalWriter::new(TAG_CONTRACT);
                 write_consumed(&mut own, port);
-                (port.name.as_str(), own.finish(), port)
+                (port.name.as_str(), own.finish(), index)
             })
             .collect();
-        consumed.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
-        writer.word(consumed.len() as u64);
-        for (_, _, port) in consumed {
-            write_consumed(&mut writer, port);
-        }
+        writer.sorted_multiset(consumed, |writer, &(_, _, index)| {
+            write_consumed(writer, &self.consumes[index]);
+        });
         SemanticDigest::from_bytes(writer.finish())
     }
 }

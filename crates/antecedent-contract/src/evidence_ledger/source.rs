@@ -164,12 +164,7 @@ impl Lineage {
                 digest_word(writer, likelihood.digest());
             }
             Self::DerivedFromUsedData { inputs } => {
-                let mut sorted: Vec<_> = inputs.iter().map(SourceId::digest).collect();
-                sorted.sort_unstable();
-                writer.word(sorted.len() as u64);
-                for digest in sorted {
-                    digest_word(writer, digest);
-                }
+                writer.digest_multiset(inputs.iter().map(|id| *id.digest().as_bytes()).collect());
             }
             Self::RollingErrors { origins, content } => {
                 digest_word(writer, *content);
@@ -218,12 +213,14 @@ impl TransportIdentity {
     /// this form; it equals [`Self::digest`] for every value without a repeated entry.
     #[must_use]
     pub fn as_sets(&self) -> Self {
-        let mut out = self.clone();
-        out.source_populations.sort_unstable();
-        out.source_populations.dedup();
-        out.assumptions.sort_unstable();
-        out.assumptions.dedup();
-        out
+        Self {
+            source_populations: antecedent_core::canonical_order::set(
+                self.source_populations.clone(),
+            ),
+            target_population: self.target_population.clone(),
+            selection_diagram: self.selection_diagram,
+            assumptions: antecedent_core::canonical_order::set(self.assumptions.clone()),
+        }
     }
 
     /// Digest of [`Self::as_sets`]: a repeated population or assumption is the same declaration.
@@ -234,14 +231,10 @@ impl TransportIdentity {
     }
 
     pub(crate) fn encode(&self, writer: &mut CanonicalWriter) {
-        let mut populations = self.source_populations.clone();
-        populations.sort_unstable();
-        writer.texts(&populations);
+        writer.text_multiset(&self.source_populations);
         writer.text(&self.target_population);
         digest_word(writer, self.selection_diagram);
-        let mut assumptions = self.assumptions.clone();
-        assumptions.sort_unstable();
-        writer.texts(&assumptions);
+        writer.text_multiset(&self.assumptions);
     }
 }
 
@@ -315,13 +308,7 @@ impl SourceDeclaration {
         match &self.observations {
             ObservationBasis::Declared(rows) => {
                 writer.word(1);
-                let mut canonical = rows.clone();
-                canonical.sort_unstable();
-                canonical.dedup();
-                writer.word(canonical.len() as u64);
-                for row in &canonical {
-                    digest_word(&mut writer, row.digest());
-                }
+                writer.digest_set(rows.iter().map(|row| *row.digest().as_bytes()).collect());
             }
             ObservationBasis::Undeclared => {
                 writer.word(0);

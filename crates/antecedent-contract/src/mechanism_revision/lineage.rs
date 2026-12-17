@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use antecedent_core::{CanonicalWriter, SemanticDigest};
+use antecedent_core::{CanonicalWriter, SemanticDigest, canonical_order};
 
 use super::{MechanismRevisionRefusal, Refusals};
 use crate::mechanism_composition::{
@@ -256,14 +256,11 @@ pub(super) fn write_quantity(w: &mut CanonicalWriter, q: &ScientificQuantity) {
         .word(u64::from(q.horizon))
         .text(&q.functional_id)
         .text(&q.transform_id);
-    let mut conditions: Vec<(&str, &str)> =
+    let conditions: Vec<(&str, &str)> =
         q.conditioning.iter().map(|c| (c.variable_id.as_str(), c.value_id.as_str())).collect();
-    conditions.sort_unstable();
-    conditions.dedup();
-    w.word(conditions.len() as u64);
-    for (variable, value) in conditions {
+    w.sorted_set(conditions, |w, &(variable, value)| {
         w.text(variable).text(value);
-    }
+    });
 }
 
 fn quantity_digest(q: &ScientificQuantity) -> [u8; 32] {
@@ -279,11 +276,8 @@ pub(super) fn coordinate_digest(q: &ScientificQuantity) -> SemanticDigest {
 }
 
 fn latent_digest(latent: &LatentCauseDeclaration) -> [u8; 32] {
-    let mut peers = latent.shared_with_variable_ids.clone();
-    peers.sort();
-    peers.dedup();
     let mut w = CanonicalWriter::new("antecedent.mechanism_revision.latent");
-    w.text(&latent.latent_id).texts(&peers);
+    w.text(&latent.latent_id).text_set(&latent.shared_with_variable_ids);
     w.finish()
 }
 
@@ -297,10 +291,7 @@ pub fn mechanism_structure_identity(declaration: &MechanismDeclaration) -> Seman
     w.word(MECHANISM_REVISION_VERSION);
     write_quantity(&mut w, &declaration.output);
     w.digest_set(declaration.parents.iter().map(quantity_digest).collect());
-    let mut conditioning = declaration.conditioning_variable_ids.clone();
-    conditioning.sort();
-    conditioning.dedup();
-    w.texts(&conditioning);
+    w.text_set(&declaration.conditioning_variable_ids);
     w.digest_set(declaration.latent_causes.iter().map(latent_digest).collect());
     SemanticDigest::from_bytes(w.finish())
 }
@@ -321,10 +312,7 @@ pub fn mechanism_version_id(
     w.word(MECHANISM_REVISION_VERSION);
     write_quantity(&mut w, &declaration.output);
     w.digest_set(declaration.parents.iter().map(quantity_digest).collect());
-    let mut conditioning = declaration.conditioning_variable_ids.clone();
-    conditioning.sort();
-    conditioning.dedup();
-    w.texts(&conditioning);
+    w.text_set(&declaration.conditioning_variable_ids);
     w.word(match declaration.origin {
         MechanismOriginKind::Fitted => 1,
         MechanismOriginKind::ExternalBinding => 2,
@@ -655,9 +643,7 @@ impl MechanismLineage {
         parents: Vec<MechanismVersionId>,
         operation: RevisionOperation,
     ) -> Result<MechanismVersionId, MechanismRevisionRefusal> {
-        let mut parents = parents;
-        parents.sort();
-        parents.dedup();
+        let parents = canonical_order::set(parents);
         let id = mechanism_version_id(&declaration, &parents, &operation);
         check_declaration(&declaration, &id.to_hex())?;
         if self.versions.contains_key(&id) {
@@ -747,9 +733,7 @@ impl MechanismLineage {
                 self.create(declaration, vec![base], operation)
             }
             (RevisionOperation::Merge { parents }, None, Some(declaration)) => {
-                let mut parents = parents;
-                parents.sort();
-                parents.dedup();
+                let parents = canonical_order::set(parents);
                 if parents.len() < 2 {
                     return Err(refuse!(
                         "invalid_argument",
@@ -872,10 +856,7 @@ impl MechanismLineage {
             refusals.push(refusal);
             return;
         }
-        let mut sorted = version.parents.clone();
-        sorted.sort();
-        sorted.dedup();
-        if sorted != version.parents
+        if !canonical_order::is_set(&version.parents)
             || mechanism_version_id(&version.declaration, &version.parents, &version.operation)
                 != version.id
         {

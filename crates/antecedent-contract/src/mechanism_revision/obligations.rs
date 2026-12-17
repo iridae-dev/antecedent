@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use antecedent_core::{CanonicalWriter, SemanticDigest};
+use antecedent_core::{CanonicalWriter, SemanticDigest, canonical_order};
 
 use super::MechanismRevisionRefusal;
 use super::classify::{RevisionClass, RevisionClassification, classify_revision};
@@ -56,10 +56,7 @@ fn admission_digest(admission: &TransportAdmission) -> [u8; 32] {
         .text(&admission.target_id);
     match &admission.basis {
         AdmissionBasis::SelectionDiagram { targets } => {
-            let mut targets = targets.clone();
-            targets.sort();
-            targets.dedup();
-            w.word(1).texts(&targets);
+            w.word(1).text_set(targets);
         }
         AdmissionBasis::DeclaredInvariance { assumption_id } => {
             w.word(2).text(assumption_id);
@@ -415,9 +412,8 @@ impl IdentificationReuse {
         if self.is_reusable() { Ok(()) } else { Err(self.refusals()) }
     }
 
-    fn from_obligations(mut obligations: Vec<IdentificationObligation>) -> Self {
-        obligations.sort();
-        obligations.dedup();
+    fn from_obligations(obligations: Vec<IdentificationObligation>) -> Self {
+        let obligations = canonical_order::set(obligations);
         if obligations.is_empty() {
             Self::Reusable
         } else {
@@ -614,8 +610,7 @@ impl RevisionOutcome {
     #[must_use]
     pub fn with_issue(mut self, issue: UnresolvedRevisionIssue) -> Self {
         self.unresolved.push(issue);
-        self.unresolved.sort();
-        self.unresolved.dedup();
+        self.unresolved = canonical_order::set(std::mem::take(&mut self.unresolved));
         self
     }
 
@@ -659,8 +654,7 @@ pub fn assess_revision(
     if let Some(report) = &memberships {
         unresolved.extend(report.unresolved().iter().cloned());
     }
-    unresolved.sort();
-    unresolved.dedup();
+    let unresolved = canonical_order::set(unresolved);
     RevisionOutcome { version, classification, reuse, memberships, unresolved }
 }
 

@@ -27,7 +27,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use antecedent_core::{CanonicalWriter, SemanticDigest};
+use antecedent_core::{CanonicalWriter, SemanticDigest, canonical_order};
 
 use super::classify::{RevisionClassification, classify_revision};
 use super::lineage::{MECHANISM_REVISION_VERSION, MechanismVersionId, RevisionContext, refuse};
@@ -203,11 +203,16 @@ pub struct ProposedMechanism {
     pub latent_causes: Vec<LatentCauseDeclaration>,
 }
 
-fn latent_set(latents: &[LatentCauseDeclaration]) -> BTreeSet<(String, BTreeSet<String>)> {
-    latents
-        .iter()
-        .map(|l| (l.latent_id.clone(), l.shared_with_variable_ids.iter().cloned().collect()))
-        .collect()
+/// The shared latent causes as a set of (latent, set of peers).
+fn latent_set(latents: &[LatentCauseDeclaration]) -> Vec<(String, Vec<String>)> {
+    canonical_order::set(
+        latents
+            .iter()
+            .map(|l| {
+                (l.latent_id.clone(), canonical_order::set(l.shared_with_variable_ids.clone()))
+            })
+            .collect(),
+    )
 }
 
 impl ProposedMechanism {
@@ -215,10 +220,12 @@ impl ProposedMechanism {
     /// causes as sets; the display label of a quantity is not compared).
     #[must_use]
     pub fn matches(&self, declaration: &MechanismDeclaration) -> bool {
-        let identities = |quantities: &[ScientificQuantity]| -> BTreeSet<String> {
-            quantities.iter().map(ScientificQuantity::canonical_identity).collect()
+        let identities = |quantities: &[ScientificQuantity]| -> Vec<String> {
+            canonical_order::set(
+                quantities.iter().map(ScientificQuantity::canonical_identity).collect(),
+            )
         };
-        let conditioning = |ids: &[String]| -> BTreeSet<String> { ids.iter().cloned().collect() };
+        let conditioning = |ids: &[String]| -> Vec<String> { canonical_order::set(ids.to_vec()) };
         self.output.canonical_identity() == declaration.output.canonical_identity()
             && identities(&self.parents) == identities(&declaration.parents)
             && conditioning(&self.conditioning_variable_ids)
@@ -240,23 +247,13 @@ impl ProposedMechanism {
 
     fn write(&self, writer: &mut CanonicalWriter) {
         writer.text(&self.output.canonical_identity());
-        let parents: BTreeSet<String> =
+        let parents: Vec<String> =
             self.parents.iter().map(ScientificQuantity::canonical_identity).collect();
-        let parents: Vec<String> = parents.into_iter().collect();
-        writer.texts(&parents);
-        let conditioning: BTreeSet<&String> = self.conditioning_variable_ids.iter().collect();
-        writer.word(conditioning.len() as u64);
-        for variable in conditioning {
-            writer.text(variable);
-        }
-        let latents = latent_set(&self.latent_causes);
-        writer.word(latents.len() as u64);
-        for (latent, peers) in &latents {
-            writer.text(latent).word(peers.len() as u64);
-            for peer in peers {
-                writer.text(peer);
-            }
-        }
+        writer.text_set(&parents);
+        writer.text_set(&self.conditioning_variable_ids);
+        writer.sorted_set(latent_set(&self.latent_causes), |writer, (latent, peers)| {
+            writer.text(latent).text_set(peers);
+        });
     }
 }
 
@@ -870,9 +867,7 @@ fn propose(
         }
     }
 
-    let mut sources: Vec<SourceId> = input.sources.to_vec();
-    sources.sort_unstable();
-    sources.dedup();
+    let sources: Vec<SourceId> = canonical_order::set(input.sources.to_vec());
     // The live orientation of every edge the discovery leaves undirected, by pair.
     let mut live_undirected: Vec<((String, String), (String, String))> = Vec::new();
     for (&(p, q), edges) in &by_pair {
@@ -945,12 +940,25 @@ fn propose(
             draft.class_key,
         ));
     }
-    built.sort_by(|(a, _), (b, _)| {
-        let key = |p: &RevisionProposal| {
-            (p.kind, p.changes.iter().map(|c| c.variable_id.clone()).collect::<Vec<_>>(), p.id)
-        };
-        key(a).cmp(&key(b))
-    });
+    // Ordered by kind, changed variables and id; the id is a digest of the proposal, so two
+    // proposals with one id are one proposal and the position never decides an order.
+    let keyed: Vec<_> = built
+        .iter()
+        .enumerate()
+        .map(|(position, (p, _))| {
+            (
+                p.kind,
+                p.changes.iter().map(|c| c.variable_id.clone()).collect::<Vec<_>>(),
+                p.id,
+                position,
+            )
+        })
+        .collect();
+    let mut slots: Vec<Option<_>> = built.into_iter().map(Some).collect();
+    let mut built: Vec<_> = canonical_order::multiset(keyed)
+        .into_iter()
+        .filter_map(|(_, _, _, position)| slots[position].take())
+        .collect();
     built.dedup_by(|(a, _), (b, _)| a.id == b.id);
     let groups: BTreeMap<(String, String), Vec<RevisionProposalId>> =
         built.iter().fold(BTreeMap::new(), |mut acc, (proposal, key)| {

@@ -492,16 +492,13 @@ fn quantity_error(mismatch: QuantityMismatch) -> EvidenceEnvelopeError {
 
 fn premises_not_canonical(premises: &[Arc<str>]) -> bool {
     premises.iter().any(|premise| is_blank(premise))
-        || premises.windows(2).any(|pair| pair[0].as_ref() >= pair[1].as_ref())
+        || !antecedent_core::canonical_order::is_set(premises)
 }
 
 fn write_binding(writer: &mut CanonicalWriter, binding: &EvidenceBinding) {
     binding.quantity.write_canonical(writer);
     writer.text(&binding.world.world_id).text(&binding.world.time_id);
-    let mut premises: Vec<&str> = binding.premises.iter().map(AsRef::as_ref).collect();
-    premises.sort_unstable();
-    premises.dedup();
-    writer.texts(&premises);
+    writer.text_set(&binding.premises);
     writer
         .opt_text(binding.origins.source.as_deref())
         .opt_text(binding.origins.selection.as_deref())

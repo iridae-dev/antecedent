@@ -419,20 +419,16 @@ impl BridgeMapping {
                 out.word(2).real(*intercept).real(*slope);
             }
             Self::TrialLevelLinear(validation) => {
-                out.word(3)
-                    .word(u64::from(validation.min_trials))
-                    .real(validation.min_r_squared)
-                    .word(validation.trials.len() as u64);
-                // Trial order carries no meaning: write the pairs sorted by bits.
-                let mut pairs: Vec<(u64, u64)> = validation
+                out.word(3).word(u64::from(validation.min_trials)).real(validation.min_r_squared);
+                // Trial order carries no meaning: the pairs are a multiset by bits.
+                let pairs: Vec<(u64, u64)> = validation
                     .trials
                     .iter()
                     .map(|t| (t.surrogate_effect.to_bits(), t.terminal_effect.to_bits()))
                     .collect();
-                pairs.sort_unstable();
-                for (surrogate, terminal) in pairs {
+                out.sorted_multiset(pairs, |out, &(surrogate, terminal)| {
                     out.word(surrogate).word(terminal);
-                }
+                });
             }
             Self::MeasurementCorrection(model) => {
                 out.word(4).bytes(model.identities().model.as_bytes());

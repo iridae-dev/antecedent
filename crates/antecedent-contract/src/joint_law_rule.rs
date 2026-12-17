@@ -442,13 +442,13 @@ fn shared_evidence(inputs: &[PropagationInput]) -> Vec<String> {
             })
             .or_insert((label, false));
     }
-    let mut shared: Vec<_> = groups
-        .into_values()
-        .filter(|(_, duplicate)| *duplicate)
-        .map(|(label, _)| label.to_owned())
-        .collect();
-    shared.sort();
-    shared
+    antecedent_core::canonical_order::multiset(
+        groups
+            .into_values()
+            .filter(|(_, duplicate)| *duplicate)
+            .map(|(label, _)| label.to_owned())
+            .collect(),
+    )
 }
 
 /// The alignment identity every input shares, or the refusal that says why
@@ -731,8 +731,9 @@ fn ledger_shared_evidence(
             }
         }
     }
-    let mut labels: Vec<_> = shared.into_values().map(str::to_owned).collect();
-    labels.sort();
+    let labels = antecedent_core::canonical_order::multiset(
+        shared.into_values().map(str::to_owned).collect::<Vec<String>>(),
+    );
     (labels, unresolved)
 }
 

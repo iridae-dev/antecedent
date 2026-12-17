@@ -562,10 +562,9 @@ pub struct ContinuousEvidenceRequest<'a> {
 
 /// The terms of an aggregate as a sorted, comparable signature.
 fn aggregate_signature(terms: &[(String, f64)]) -> Vec<(&str, u64)> {
-    let mut signature: Vec<(&str, u64)> =
-        terms.iter().map(|(v, w)| (v.as_str(), w.to_bits())).collect();
-    signature.sort_unstable();
-    signature
+    antecedent_core::canonical_order::multiset(
+        terms.iter().map(|(v, w)| (v.as_str(), w.to_bits())).collect(),
+    )
 }
 
 /// Check the aggregate evidence of a request together with its single-variable values.

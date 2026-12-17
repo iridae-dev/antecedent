@@ -26,6 +26,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use antecedent_core::canonical_order;
 use antecedent_core::identity::{CanonicalWriter, SemanticDigest};
 
 use super::connection::{Connection, check_ports};
@@ -374,11 +375,17 @@ fn decide_connections(
     effective: &BTreeMap<(&str, &str), CalibrationStatus>,
     refusals: &mut Vec<InterfaceRefusal>,
 ) -> Vec<Connection> {
-    let mut ordered: Vec<&ComponentConnection> = connections.iter().collect();
-    ordered.sort_by(|a, b| {
-        (a.consumer.as_str(), a.consumed_port.as_str())
-            .cmp(&(b.consumer.as_str(), b.consumed_port.as_str()))
-    });
+    // A consumed port fed twice is refused before this runs, so no two connections tie on
+    // (consumer, consumed port) and the position never decides an order.
+    let keyed: Vec<(&str, &str, usize)> = connections
+        .iter()
+        .enumerate()
+        .map(|(position, c)| (c.consumer.as_str(), c.consumed_port.as_str(), position))
+        .collect();
+    let ordered: Vec<&ComponentConnection> = canonical_order::multiset(keyed)
+        .into_iter()
+        .map(|(_, _, position)| &connections[position])
+        .collect();
     let mut accepted = Vec::with_capacity(ordered.len());
     for connection in &ordered {
         let (Some(producer), Some(consumer)) =
@@ -483,16 +490,16 @@ pub fn check_composition_with_cyclic_components(
     if cyclic.is_empty() {
         return Ok(composed);
     }
-    let mut ordered: Vec<&CyclicComponentDeclaration> = cyclic.iter().collect();
-    ordered.sort_by(|left, right| left.component.cmp(&right.component));
     let mut writer = CanonicalWriter::new(TAG_CYCLIC_COMPOSITION);
-    writer.text(&composed.identity.to_hex()).word(ordered.len() as u64);
-    for product in ordered {
-        writer
-            .text(&product.component)
-            .text(&product.program.to_hex())
-            .text(&product.cyclic_solution.to_hex());
-    }
+    writer.text(&composed.identity.to_hex());
+    // A repeated component is refused above, so the set is keyed by component alone.
+    let products: Vec<(&str, SemanticDigest, SemanticDigest)> = cyclic
+        .iter()
+        .map(|product| (product.component.as_str(), product.program, product.cyclic_solution))
+        .collect();
+    writer.sorted_set(products, |writer, &(component, program, solution)| {
+        writer.text(component).text(&program.to_hex()).text(&solution.to_hex());
+    });
     Ok(ComposedInterfaces { identity: SemanticDigest::from_bytes(writer.finish()), ..composed })
 }
 

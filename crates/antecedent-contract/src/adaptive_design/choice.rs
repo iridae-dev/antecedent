@@ -449,10 +449,9 @@ fn account(d: &ChoiceDesignDeclaration) -> Result<ChoiceEvidence, ExternalRefusa
             .with_remedy("reduce the number of respondents, choices or sources so the evidence ledger can account for them")
     };
     let mut ledger = EvidenceLedger::new();
-    let mut rows: Vec<ObservationId> =
-        d.respondents.iter().flat_map(respondent_rows).map(|r| row_id(&r)).collect();
-    rows.sort_unstable();
-    rows.dedup();
+    let rows: Vec<ObservationId> = antecedent_core::canonical_order::set(
+        d.respondents.iter().flat_map(respondent_rows).map(|r| row_id(&r)).collect(),
+    );
     let respondents = ledger
         .add_source(
             SourceDeclaration::new("respondents", SourceKind::ObservationSet)
@@ -461,7 +460,7 @@ fn account(d: &ChoiceDesignDeclaration) -> Result<ChoiceEvidence, ExternalRefusa
         .map_err(|_| limit("choice_inference.ledger_limit"))?;
     let mut sources = Vec::with_capacity(d.retained_sources.len());
     for s in &d.retained_sources {
-        let mut ids: Vec<ObservationId> = s
+        let ids: Vec<ObservationId> = s
             .observation_ids
             .iter()
             .map(|r| {
@@ -470,8 +469,7 @@ fn account(d: &ChoiceDesignDeclaration) -> Result<ChoiceEvidence, ExternalRefusa
                 })
             })
             .collect::<Result<_, _>>()?;
-        ids.sort_unstable();
-        ids.dedup();
+        let ids = antecedent_core::canonical_order::set(ids);
         sources.push(
             ledger
                 .add_source(
@@ -918,14 +916,10 @@ fn identity_of(d: &ChoiceDesignDeclaration) -> SemanticDigest {
 }
 
 /// The rows of a retained source as the ledger reads them: each id in its row spelling
-/// (`a` and `a#0` are one observation), sorted, a repeat kept once. An id the checks refuse
-/// keeps its own spelling behind a `!`, so it can never alias an accepted row.
-fn canonical_source_rows(ids: &[String]) -> Vec<String> {
-    let mut rows: Vec<String> =
-        ids.iter().map(|id| source_row(id).unwrap_or_else(|| format!("!{id}"))).collect();
-    rows.sort_unstable();
-    rows.dedup();
-    rows
+/// (`a` and `a#0` are one observation). An id the checks refuse keeps its own spelling behind
+/// a `!`, so it can never alias an accepted row. The identity writes them as a set.
+fn source_row_spellings(ids: &[String]) -> Vec<String> {
+    ids.iter().map(|id| source_row(id).unwrap_or_else(|| format!("!{id}"))).collect()
 }
 
 fn identity_with(d: &ChoiceDesignDeclaration, version: u64) -> SemanticDigest {
@@ -949,7 +943,7 @@ fn identity_with(d: &ChoiceDesignDeclaration, version: u64) -> SemanticDigest {
         if version == CHOICE_DESIGN_VERSION_V1 {
             w.reals(&s.counts).texts(&s.observation_ids).real(s.discount);
         } else {
-            w.reals(&s.counts).texts(&canonical_source_rows(&s.observation_ids)).real(s.discount);
+            w.reals(&s.counts).text_set(&source_row_spellings(&s.observation_ids)).real(s.discount);
         }
         match &s.transfer_rationale {
             Some(t) => w.word(1).text(t),

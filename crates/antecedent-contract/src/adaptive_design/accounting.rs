@@ -90,12 +90,11 @@ impl AdaptiveDesignContract {
         // Registered from the last look backwards so that each look is a
         // declared subset of the one after it.
         for look in (0..looks).rev() {
-            let mut rows: Vec<ObservationId> = self
+            let rows: Vec<ObservationId> = self
                 .analysis_units(look)?
                 .into_iter()
                 .map(|u| self.observation_id(u))
                 .collect::<Result<_, _>>()?;
-            rows.sort_unstable();
             let lineage = match look_sources.get(look + 1).copied().flatten() {
                 Some(of) => Lineage::Subset { of },
                 None => Lineage::Original,

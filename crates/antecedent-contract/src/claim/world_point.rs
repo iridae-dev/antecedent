@@ -621,8 +621,8 @@ pub fn compose_checked_world_points(
         }
     }
     let witnessed: Vec<_> = parents.iter().map(|p| p.target.identity()).collect();
-    let mut ordered_terms = Vec::with_capacity(terms.len());
-    for term in terms {
+    let mut keyed_terms = Vec::with_capacity(terms.len());
+    for (position, term) in terms.iter().enumerate() {
         let world =
             contrast.worlds().get(term.world).ok_or(CheckedWorldPointError::WorldNotFound)?;
         let expected = ScientificTarget::new(
@@ -631,9 +631,14 @@ pub fn compose_checked_world_points(
             target.inference(),
         )
         .identity();
-        ordered_terms.push((expected, term));
+        keyed_terms.push((expected, position));
     }
-    ordered_terms.sort_by_key(|(identity, _)| *identity);
+    // Terms are taken in the order of their target identity. Two terms of one world share an
+    // identity and the second finds no unused parent below, so a tie never reaches the bytes.
+    let ordered_terms: Vec<_> = antecedent_core::canonical_order::multiset(keyed_terms)
+        .into_iter()
+        .map(|(expected, position)| (expected, &terms[position]))
+        .collect();
     let mut used = vec![false; parents.len()];
     let mut ids = Vec::with_capacity(ordered_terms.len());
     let mut evidence = std::collections::BTreeSet::new();
@@ -676,14 +681,9 @@ pub fn compose_checked_world_points(
         }
         // A parent's evidence references are a set: the order and repetition a claim lists
         // them in never reach the proof identity (the result's evidence is their union).
-        let mut items: Vec<&Arc<str>> = parent.claim.evidence.iter().collect();
-        items.sort_unstable();
-        items.dedup();
-        writer.word(items.len() as u64);
-        for item in items {
-            writer.text(item);
-            evidence.insert(Arc::clone(item));
-        }
+        let items: Vec<&Arc<str>> = parent.claim.evidence.iter().collect();
+        writer.text_set(&items);
+        evidence.extend(items.into_iter().map(Arc::clone));
     }
     if ctx.cancellation.is_cancelled() {
         return Err(CheckedWorldPointError::Cancelled);
