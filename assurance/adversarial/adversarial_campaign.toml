@@ -8542,3 +8542,24 @@ file = "crates/antecedent-estimate/src/propensity/penalized.rs"
 old = "stream.word(self.inner_folds as u64).reals(&self.lambdas);"
 new = "stream.word(0).reals(&self.lambdas);"
 caught_by = ["controls.ridge_inner_fold_identity"]
+
+[[cases]]
+id = "controls.ipw_transport_calibration_domain"
+kind = "changing"
+runner = "kernel"
+test = "transport_calibration_basis_uses_selection_membership"
+assertion = "calibration_versioned_basis"
+
+[[cases]]
+id = "controls.ipw_predictive_calibration_domain"
+kind = "changing"
+runner = "kernel"
+test = "predictive_calibration_basis_uses_selection_membership"
+assertion = "calibration_versioned_basis"
+
+[[mutations]]
+id = "controls.ipw_calibration_reuses_legacy_domain"
+file = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
+old = "Question::Current => \"antecedent.trial_ipw_transport.calibration_construction.v2\","
+new = "Question::Current => \"antecedent.trial_ipw_transport.calibration_construction.v1\","
+caught_by = ["controls.ipw_transport_calibration_domain", "controls.ipw_predictive_calibration_domain"]

@@ -1101,9 +1101,15 @@ mod tests {
             .bytes(&antecedent_io::to_cbor(&released.query).unwrap());
         let historical = SemanticDigest::from_bytes(historical.finish()).to_hex();
         assert!(old.interval_basis.functional.contains(&historical), "calibration_released_key");
-        assert_ne!(old.interval_basis, a.interval_basis, "calibration_versioned_basis");
+        // A different input order would hide accidental reuse of the v1 domain.
+        let legacy = compile_trial_ipw_transport_decision_as(first.request.clone(), Question::V1)
+            .unwrap()
+            .calibration_candidate(&ctx)
+            .unwrap();
+        assert_ne!(old.interval_basis, legacy.interval_basis, "calibration_legacy_order");
+        assert_ne!(legacy.interval_basis, a.interval_basis, "calibration_versioned_basis");
         assert_ne!(
-            old.action_choice_basis, a.action_choice_basis,
+            legacy.action_choice_basis, a.action_choice_basis,
             "calibration_versioned_action_basis"
         );
     }
