@@ -1228,6 +1228,62 @@ mod tests {
     }
 
     #[test]
+    fn equivalent_penalty_sets_replay_selection_and_changed_grids_bind_identity() {
+        let declarations: &[(&[f64], usize)] = &[
+            (&[0.1, 1.0, 10.0], 4),
+            (&[10.0, 0.1, 1.0, 0.1], 4),
+            (&[0.1, 1.0], 4),
+            (&[0.1, 1.0, 10.0], 3),
+        ];
+        let mut keys = Vec::new();
+        let mut identities = Vec::new();
+        let full = &[0.1_f64, 1.0, 10.0][..];
+        for ((values, folds), expected) in declarations.iter().zip([full, full, &full[..2], full]) {
+            let tuning = RidgeTuning::new(values, *folds).unwrap();
+            assert_eq!(tuning.lambdas(), expected);
+            keys.push((expected.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), *folds));
+            identities.push(PropensityNuisance::ridge_logistic(tuning).identity_digest());
+        }
+        for (i, key) in keys.iter().enumerate() {
+            for (j, other) in keys.iter().enumerate() {
+                assert_eq!(
+                    key == other,
+                    identities[i] == identities[j],
+                    "ridge_grid_fold_identity"
+                );
+            }
+        }
+        let d = duplicated();
+        let input = RidgeFoldInput {
+            design_train: &d.train,
+            n_train: 80,
+            design_valid: &d.valid,
+            n_valid: 20,
+            ncols: 4,
+            t_train: &d.t,
+            units: &d.units,
+            fold: 0,
+            seed: 5,
+            weights: None,
+        };
+        let first = RidgeTuning::new(declarations[0].0, 4).unwrap();
+        let duplicate = RidgeTuning::new(declarations[1].0, 4).unwrap();
+        let (prediction, selection) =
+            fit_ridge_fold(&first, &input, &ExecutionContext::for_tests(5)).unwrap();
+        let (again, repeated) =
+            fit_ridge_fold(&duplicate, &input, &ExecutionContext::for_tests(5)).unwrap();
+        assert_eq!(
+            prediction.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+            again.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+            "ridge_equivalent_grid_predictions"
+        );
+        assert_eq!(selection, repeated, "ridge_equivalent_grid_selection");
+        assert!(first.lambdas().contains(&selection.lambda));
+        assert!(RidgeTuning::new(&[1.0, f64::NAN], 4).is_err());
+        assert!(RidgeTuning::new(&[1.0], 1).is_err());
+    }
+
+    #[test]
     fn a_ridge_fold_refuses_a_cancelled_selection_and_a_design_without_a_leading_intercept() {
         let d = duplicated();
         let shifted: Vec<f64> = d.train.iter().map(|v| v + 3.0).collect();

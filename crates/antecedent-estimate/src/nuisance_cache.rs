@@ -1387,6 +1387,40 @@ mod tests {
     use super::*;
 
     #[test]
+    fn functional_target_parameters_keep_name_length_and_bitwise_positions() {
+        let cases: &[(&str, &[f64])] = &[
+            ("threshold", &[0.0, 1.0]),
+            ("threshold", &[1.0, 0.0]),
+            ("threshold", &[-0.0, 1.0]),
+            ("threshold", &[0.0]),
+            ("other", &[0.0, 1.0]),
+            ("threshold", &[0.0, 1.0]),
+        ];
+        let keys: Vec<_> = cases
+            .iter()
+            .map(|(name, values)| (*name, values.iter().map(|v| v.to_bits()).collect::<Vec<_>>()))
+            .collect();
+        let identities: Vec<_> = cases
+            .iter()
+            .map(|(name, values)| TargetDependency::of_functional(name, values))
+            .collect();
+        for (i, key) in keys.iter().enumerate() {
+            for (j, other) in keys.iter().enumerate() {
+                assert_eq!(
+                    key == other,
+                    identities[i] == identities[j],
+                    "nuisance_target_parameter_roles"
+                );
+            }
+        }
+        let base = Problem::base().key(ReusableProduct::OutcomeFit);
+        let mut changed = Problem::base();
+        changed.threshold = 0.25;
+        let other = changed.key(ReusableProduct::OutcomeFit);
+        assert_eq!(base.mismatch(&other), Some(KeyField::Target), "nuisance_target_cache_miss");
+    }
+
+    #[test]
     fn treatment_dependency_keeps_column_and_row_positions() {
         use antecedent_core::identity_collection_laws::compare_admission_cases;
         let mut cases = Vec::new();
