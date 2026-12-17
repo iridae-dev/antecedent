@@ -49,7 +49,8 @@ use super::{
     provider_callbacks_api, provider_law_api, quasi_api, recalc_adjusted_api, recalc_api,
     recalc_bayesian_api, recalc_cell_api, recalc_composite_api, recalc_design_api, recalc_dr_api,
     recalc_external_api, recalc_standing_api, recalc_static_api, recalc_temporal_api, recovery_api,
-    recovery_chain_api, recurrent_api, regimes_api, repair_api, response_api,
+    recovery_chain_api, recurrent_api, regimes_api, relational_learner_api, repair_api,
+    response_api,
     scenario_invariance_api, scientific_bridge_api, scope_refusal_api, selective_discovery_api,
     sensitivity_decision_api, sensitivity_source_api, set_not_identified_error_class,
     set_review_error_class, set_strategy_incompatible_error_class, set_unsupported_error_class,
@@ -147,6 +148,7 @@ pub(super) fn register_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     cross_world_api::register(m)?;
     counterfactual_id_api::register(m)?;
     learned_trial_api::register(m)?;
+    relational_learner_api::register(m)?;
     learned_continuous_api::register(m)?;
     smoothed_dose_api::register(m)?;
     derived_treatment_api::register(m)?;

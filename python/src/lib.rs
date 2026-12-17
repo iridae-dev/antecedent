@@ -161,6 +161,7 @@ mod latent_soft_intervention_api;
 mod learned_continuous_api;
 mod learned_joint_api;
 mod learned_trial_api;
+mod relational_learner_api;
 mod longitudinal_joint_sensitivity_api;
 mod matched_case_control_api;
 mod measured_exposure_api;

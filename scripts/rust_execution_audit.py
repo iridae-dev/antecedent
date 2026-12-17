@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 
+import _rust_digest
 import _rust_source
 from rust_execution_sources import RustExecutionSources
 
@@ -313,6 +314,20 @@ def _forward(body: str) -> str | None:
     return None
 
 
+def _first_witness(checks):
+    """The first classification. While digests are being rewritten, still run every check
+    so each pin is compared with the unedited text, not only the classifier that wins."""
+    chosen = None
+    see_all = _rust_digest.recording()
+    for check in checks:
+        result = check()
+        if chosen is None and result is not None:
+            chosen = result
+            if not see_all:
+                break
+    return chosen
+
+
 def classify_execution(root: Path, functions: list, classified: dict) -> dict:
     from rust_execution_artifact_families import classify_artifact_family
     from rust_execution_bridge_children import classify_bridge_children
@@ -382,103 +397,52 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
             continue
         if body is None:
             continue
-        if shared := (
-            classify_artifact_family(root, fn, definition, body)
-            or classify_diagnostic_families(root, fn, definition, body)
-            or classify_flagship(root, fn, definition, body)
-            or classify_latent_soft_intervention(root, fn, definition, body)
-            or classify_recovery_arrival(root, fn, definition, body)
-            or classify_claim_products(root, fn, definition, body)
-            or classify_posterior_boundaries(root, fn, definition, body)
-            or classify_exact_recalculation(root, fn, definition, body)
-            or classify_prior_resolution(root, fn, definition, body)
-            or classify_sensitivity_ranges(root, fn, definition, body)
-            or classify_composition_families(root, fn, definition, body)
-            or classify_transport_family(root, fn, definition, body)
-            or classify_shared_reader(root, fn, definition, body)
-            or classify_shared_preparations(root, fn, definition, body)
-            or classify_shared_publisher(root, fn, definition, body)
-            or classify_shared_declaration(root, fn, definition, body)
-        ):
+        shared = _first_witness((
+            partial(classify_artifact_family, root, fn, definition, body),
+            partial(classify_diagnostic_families, root, fn, definition, body),
+            partial(classify_flagship, root, fn, definition, body),
+            partial(classify_latent_soft_intervention, root, fn, definition, body),
+            partial(classify_recovery_arrival, root, fn, definition, body),
+            partial(classify_claim_products, root, fn, definition, body),
+            partial(classify_posterior_boundaries, root, fn, definition, body),
+            partial(classify_exact_recalculation, root, fn, definition, body),
+            partial(classify_prior_resolution, root, fn, definition, body),
+            partial(classify_sensitivity_ranges, root, fn, definition, body),
+            partial(classify_composition_families, root, fn, definition, body),
+            partial(classify_transport_family, root, fn, definition, body),
+            partial(classify_shared_reader, root, fn, definition, body),
+            partial(classify_shared_preparations, root, fn, definition, body),
+            partial(classify_shared_publisher, root, fn, definition, body),
+            partial(classify_shared_declaration, root, fn, definition, body),
+            partial(classify_joint_panel, root, fn, definition, body),
+            partial(classify_prepared_families, root, fn, definition, body),
+            partial(classify_bridge_transport, root, fn, definition, body),
+            partial(classify_typed_transport, root, fn, definition, body),
+            partial(classify_bridge_children, root, fn, definition, body),
+            partial(classify_choice_lifecycle, root, fn, definition, body),
+            partial(classify_temporal_transport, root, fn, definition, body),
+            partial(classify_transport_preparation, root, index, fn, definition, body),
+            partial(classify_kernel_artifact, root, index, fn, definition, body),
+            partial(classify_mz_transport, root, fn, definition, body),
+            partial(classify_counterfactual_transport, root, fn, definition, body),
+            partial(classify_discovered_trial, root, fn, definition, body),
+            partial(classify_learned_transport, root, fn, definition, body),
+            partial(classify_observational_policy, root, fn, definition, body),
+            partial(classify_kernel_preparation, root, index, fn, definition, body),
+            partial(classify_sampling, root, fn, definition, body),
+            partial(classify_smoothed_dose, root, fn, definition, body),
+            partial(classify_structure_route, root, fn, definition, body),
+            partial(classify_event, root, fn, definition, body),
+            partial(classify_exact, root, fn, definition, body),
+            partial(classify_handle_gate, root, index, fn, definition, body),
+            partial(classify_declared_query, root, index, fn, definition, body),
+            partial(classify_tradeoff, root, index, fn, definition, body),
+            partial(classify_cyclic, root, index, fn, definition, body),
+            partial(classify_recalculation, root, fn, definition, body),
+            partial(classify_composition, root, fn, definition, body),
+        ))
+        if shared:
             found[key] = shared
-            continue
-        if panel := classify_joint_panel(root, fn, definition, body):
-            found[key] = panel
-            continue
-        if prepared := classify_prepared_families(root, fn, definition, body):
-            found[key] = prepared
-            continue
-        if bridge := classify_bridge_transport(root, fn, definition, body):
-            found[key] = bridge
-            continue
-        if typed := classify_typed_transport(root, fn, definition, body):
-            found[key] = typed
-            continue
-        if bridge_children := classify_bridge_children(root, fn, definition, body):
-            found[key] = bridge_children
-            continue
-        if choice := classify_choice_lifecycle(root, fn, definition, body):
-            found[key] = choice
-            continue
-        if transport := classify_temporal_transport(root, fn, definition, body):
-            found[key] = transport
-            continue
-        if transport := classify_transport_preparation(root, index, fn, definition, body):
-            found[key] = transport
-            continue
-        if kernel := classify_kernel_artifact(root, index, fn, definition, body):
-            found[key] = kernel
-            continue
-        if mz := classify_mz_transport(root, fn, definition, body):
-            found[key] = mz
-            continue
-        if counterfactual := classify_counterfactual_transport(root, fn, definition, body):
-            found[key] = counterfactual
-            continue
-        if discovered := classify_discovered_trial(root, fn, definition, body):
-            found[key] = discovered
-            continue
-        if learned := classify_learned_transport(root, fn, definition, body):
-            found[key] = learned
-            continue
-        if policy := classify_observational_policy(root, fn, definition, body):
-            found[key] = policy
-            continue
-        if preparation := classify_kernel_preparation(root, index, fn, definition, body):
-            found[key] = preparation
-            continue
-        if sampling := classify_sampling(root, fn, definition, body):
-            found[key] = sampling
-            continue
-        if smoothed := classify_smoothed_dose(root, fn, definition, body):
-            found[key] = smoothed
-            continue
-        if structure := classify_structure_route(root, fn, definition, body):
-            found[key] = structure
-            continue
-        if event := classify_event(root, fn, definition, body):
-            found[key] = event
-            continue
-        if exact := classify_exact(root, fn, definition, body):
-            found[key] = exact
-            continue
-        if handle_gate := classify_handle_gate(root, index, fn, definition, body):
-            found[key] = handle_gate
-            continue
-        if declared := classify_declared_query(root, index, fn, definition, body):
-            found[key] = declared
-            continue
-        if tradeoff := classify_tradeoff(root, index, fn, definition, body):
-            found[key] = tradeoff
-            continue
-        if cyclic := classify_cyclic(root, index, fn, definition, body):
-            found[key] = cyclic
-            continue
-        if recalc := classify_recalculation(root, fn, definition, body):
-            found[key] = recalc
-            continue
-        if composition := classify_composition(root, fn, definition, body):
-            found[key] = composition
             continue
         witness = classify_consumer(body, fn.params, fn.ret)
         disposition = "consumer"

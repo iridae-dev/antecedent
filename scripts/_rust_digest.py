@@ -23,6 +23,8 @@ TABLE = Path(__file__).resolve().parents[1] / "engineering" / "rust_execution_di
 _ADOPT: tuple[str, ...] | None = None
 _ADOPTED: dict[str, str] = {}
 _VISITED: set[str] = set()
+# Live digest -> the pins it was compared with, and the digest each pin held.
+_OFFERS: dict[str, list[tuple[str, str]]] = {}
 
 
 def compact(text: str) -> str:
@@ -59,6 +61,10 @@ class Pin(str):
         obj.key = key
         return obj
 
+    def record(self, other: str) -> bool:
+        """Compare with a live digest. A mismatch is remembered until :func:`commit_offers`."""
+        return self == other
+
     def __eq__(self, other: object) -> bool:
         _VISITED.add(self.key)
         if _ADOPT is not None and isinstance(other, str) and self.key.startswith(_ADOPT):
@@ -70,8 +76,12 @@ class Pin(str):
             if other in _sibling_digests(self.key):
                 # The text is another reviewed text of this audit: it is not this pin's text.
                 return False
-            _ADOPTED[self.key] = str(other)
-            return True
+            # Record the unedited text. Adoption waits until every comparison is known,
+            # so one text checked against several pins cannot overwrite the first.
+            offers = _OFFERS.setdefault(other, [])
+            if not any(key == self.key for key, _stored in offers):
+                offers.append((self.key, str(self)))
+            return False
         return str.__eq__(self, other)
 
     def __ne__(self, other: object) -> bool:
@@ -111,6 +121,38 @@ def adopting(prefixes: tuple[str, ...] | None) -> None:
     _ADOPT = prefixes
     _ADOPTED.clear()
     _VISITED.clear()
+    _OFFERS.clear()
+
+
+def recording() -> bool:
+    """True while `--write` is collecting comparisons instead of deciding them one by one."""
+    return _ADOPT is not None
+
+
+def commit_offers() -> None:
+    """Adopt recorded texts. A text compared with several pins refreshes every pin that
+    held the same digest, and does not replace the first when the pins differ."""
+    by_pin: dict[str, set[str]] = {}
+    for live, pairs in _OFFERS.items():
+        for key, _stored in pairs:
+            by_pin.setdefault(key, set()).add(live)
+    for live, pairs in _OFFERS.items():
+        if any(len(by_pin[key]) != 1 for key, _stored in pairs):
+            continue
+        stored = {stored for _key, stored in pairs}
+        if len(stored) != 1 or live in stored:
+            continue
+        if any(live in _sibling_digests(key) for key, _stored in pairs):
+            continue
+        for key, _stored in pairs:
+            _ADOPTED[key] = live
+
+
+def offer_unedited(texts: dict[str, str]) -> None:
+    """Compare each pin with the digest of its unedited text, outside the audit's order."""
+    table = _TABLE or {}
+    for key, text in texts.items():
+        Pin(key, table.get(key, "")).record(digest(text))
 
 
 def adopted() -> dict[str, str]:

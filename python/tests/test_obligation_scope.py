@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 
 import pytest
+from antecedent import evidence_ledger as el
 from antecedent.repair import EvidenceObligation, ObligationCoordinate
 
 DIGEST = "ab" * 32
@@ -63,3 +64,40 @@ def test_other_scopes_carry_no_coordinate(scope):
     assert obligation.scope == scope and obligation.coordinate is None
     assert obligation.to_dict()["scope"] == scope
     assert obligation.to_dict()["coordinate"] is None
+
+
+def test_a_bound_coordinate_and_the_per_origin_sources_are_readable():
+    components = {
+        "population": "01" * 32,
+        "regime": "02" * 32,
+        "quantity": "03" * 32,
+        "units": "04" * 32,
+        "horizon": 4,
+        "step": "05" * 32,
+    }
+    obligation = EvidenceObligation._from_native(
+        native("bound", {"digest": DIGEST, "components": components})
+    )
+    assert obligation.coordinate == ObligationCoordinate(DIGEST, **components)
+    assert obligation.coordinate is not None
+    assert obligation.coordinate.horizon == 4
+
+    ledger = el.EvidenceLedger()
+
+    def source(name: str, rows: list[int]) -> str:
+        return ledger.add_source(
+            el.SourceDeclaration(name, "observation_set", el.rows("cohort", rows))
+        )
+
+    training = source("fit", [0])
+    held_out = source("score", [1])
+    declared = el.Lineage.rolling_errors(((training, held_out),), "61" * 32)
+    assert declared.origins() == (el.RollingErrorOrigin(training, held_out),)
+    rolling = ledger.add_source(
+        el.SourceDeclaration("validation", "observation_set", lineage=declared)
+    )
+    record = next(item for item in ledger.sources if item.id == rolling)
+    assert record.lineage == "rolling_errors"
+    assert record.origins == (el.RollingErrorOrigin(training, held_out),)
+    plain = next(item for item in ledger.sources if item.id == training)
+    assert plain.origins == ()

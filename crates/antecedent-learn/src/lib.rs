@@ -44,6 +44,7 @@ pub mod neural;
 pub mod posterior_prediction;
 pub mod prior_regression;
 pub mod recipes;
+pub mod relational;
 pub mod ridge;
 pub mod spec;
 mod streams;

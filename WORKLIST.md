@@ -497,7 +497,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 99 | 19 | 0 | 40 | 8 | 10 | 12 | 120 | 4 | 3 |
+| Items | 95 | 19 | 0 | 41 | 8 | 12 | 12 | 122 | 4 | 3 |
 
 Items: 286 in total, including separately tracked milestones. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 18, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18, BE 18.
 
@@ -814,12 +814,13 @@ X-8 -> X-9       X-12 <- X-2       X-4 -> X-13, X-14, X-15
 ```
 
 ### X-1 Relational learner
-Status: `[ ]` · Depends on: none · Blocks: X-10
+Status: `[b][p]` · Depends on: none · Blocks: X-10
 - What: a learner declares the tables, relationships, entity identities and a per-entity time cutoff; each fold reads only that view; the snapshot and information scope are in the fit receipt; a counterfactual request names the inputs it changes; a held-out label or a column past its cutoff is unreachable. Deterministic stand-ins in the tests; no foundation-model dependency.
 - Why: roadmap external models done 1; step 6.
 - Extends: `antecedent-learn` (prediction contract), `crates/antecedent/src/analysis/declared_learners.rs`, `portable_learner_fit.rs`, the fold and fit-receipt contracts, and the 3.1 tabular factory. New: a relational view type, because no table-relationship type exists.
 - Where: those files; the fold view where each fold is constructed (find with `git grep -n 'fold' crates/antecedent-learn/src` (unverified file)).
 - Done when: a test attempts to read a held-out label and a post-cutoff column through every fold path and each is refused with a typed reason; the receipt contains the scope; Python route in Python idiom.
+- Progress: `antecedent-learn` `relational::open_fold` is the one view. `cross_fit_fold`, `assigned_fold`, `weighted_fold` and `selected_fold` all open it. `every_fold_path_refuses_a_held_out_label_and_a_post_cutoff_column` reads the held-out label and the post-cutoff column on each path and gets `relational_learner.held_out_label` and `relational_learner.post_cutoff_column`. The receipt carries the snapshot and the information scope. A counterfactual applies only the named input changes. The stand-in is the sum of the readable inputs. Python `relational_learner.read_fold` is the same view; `test_relational_learner.py` passes on all four paths. No program cell and no unit: a relational learner is a nuisance view, as a tabular learner is. Neighboring fold refusals are `LearnError` values, so these reasons are `LearnError::Unsupported` codes rather than new registry rows.
 - Notes: independent of the rest of the release (step 6). Size: one new view type, one receipt field, per-fold enforcement.
 
 ### X-2 Provider laws: declaration and verification
@@ -2254,13 +2255,14 @@ Status: `[ ]` · Depends on: none · Required for completion: BE-14 · Blocks: B
 - Notes: none.
 
 ### W-10 The writer for pinned execution digests
-Status: `[ ]` · Depends on: none · Required for completion: BE-14 · Blocks: BE-17
+Status: `[~]` · Depends on: none · Required for completion: BE-14 · Blocks: BE-17
 - Integration: Implement the writer now. Recheck affected pins on the final source after BE-14, retaining W-12 review requirements.
 - What: `scripts/rust_execution_digests.py --write` cannot refresh pins that only the audit tests compare, and in adopting mode a text compared against several pins overwrites the first; give the writer a path over the unedited texts.
 - Why: pins are adopted from unedited texts only.
 - Extends: that script and `engineering/rust_execution_digests.json`.
 - Where: as listed.
 - Done when: the writer refreshes every pin without overwriting.
+- Progress: the writer records every comparison and adopts afterwards. A text compared with several pins refreshes each pin that already held that same digest, and does not replace the first when the pins differ. While rewriting, every classifier reads the unedited body, so a pin an earlier classifier used to hide is compared too. `write_table(..., unedited=)` refreshes a pin from its unedited text when the audit call does not compare it. Tested against a temporary table. No pin was adopted and `engineering/rust_execution_digests.json` is unchanged. BE-14 still requires a recheck of the affected pins on the final source (W-12).
 - Notes: none.
 
 ### W-11 Every artifact loader offers an expecting form
@@ -2604,12 +2606,13 @@ Status: `[x]` · Depends on: C-7, C-9 · Blocks: Y-11, Y-12, Y-14, Y-16a, Y-16
 - Notes: Python semantic parity, not the Rust type names.
 
 ### Y-9 Python obligations coordinate typed
-Status: `[ ]` · Depends on: S-14 · Blocks: none
+Status: `[p]` · Depends on: S-14 · Blocks: none
 - What: the typed obligation coordinate and per-origin sources are readable from Python (the earlier retroactive Python list named declared law, trail, per-origin sources, typed coordinate and set forms).
 - Why: roadmap Python.
 - Extends: `repair.py`.
 - Where: as listed.
 - Done when: a test reads each.
+- Progress: `test_a_bound_coordinate_and_the_per_origin_sources_are_readable` reads an `ObligationCoordinate` (including its horizon) from `repair.EvidenceObligation` and the training and test source of a rolling-error row from `evidence_ledger.SourceRecord.origins`. The coordinate was already on the repair surface. The per-origin pairs are the ledger lineage (C-33), so the read is on the source record rather than a second copy in `repair.py`. The obligation wire and identity are unchanged. 13 tests in `test_obligation_scope.py` passed.
 - Notes: none.
 
 ### Y-10 Python returns the measurement trail
@@ -2828,12 +2831,13 @@ Status: `[ ]` · Depends on: O3 · Blocks: none
 - Notes: gates never read prose.
 
 ### DOC-2 Provider-law page says Python has no composition route
-Status: `[ ]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: now false; the page states Python has the composition route.
 - Why: accuracy.
 - Extends: `docs/provider-laws.md`.
 - Where: as listed.
 - Done when: corrected.
+- Done: `docs/provider-laws.md` states that Python has the composition route (`provider_composition.compose_with_provider_laws`).
 - Notes: none.
 
 ### DOC-3 The one-sentence description

@@ -50,8 +50,11 @@ class PinnedDigestTests(unittest.TestCase):
         try:
             _rust_digest.adopting(("other.",))
             self.assertFalse(pinned == "1" * 64)
+            _rust_digest.commit_offers()
+            self.assertEqual(_rust_digest.adopted(), {})
             _rust_digest.adopting(("audit.",))
-            self.assertTrue(pinned == "1" * 64)
+            self.assertFalse(pinned == "1" * 64)
+            _rust_digest.commit_offers()
             self.assertEqual(_rust_digest.adopted(), {"audit.name": "1" * 64})
         finally:
             _rust_digest.adopting(None)
@@ -68,7 +71,8 @@ class PinnedDigestTests(unittest.TestCase):
                 _rust_digest.adopting(("audit.",))
                 pinned = _rust_digest.pin("audit.new")
                 self.assertNotEqual(pinned, _rust_digest.sha_hex(""))
-                self.assertEqual(pinned, _rust_digest.sha_hex("some source"))
+                self.assertFalse(pinned == _rust_digest.sha_hex("some source"))
+                _rust_digest.commit_offers()
                 self.assertEqual(_rust_digest.adopted(), {"audit.new": _rust_digest.sha_hex("some source")})
             finally:
                 _rust_digest.adopting(None)
@@ -129,6 +133,50 @@ class WriteAuditTests(unittest.TestCase):
         code, written = self._write(["gamma"], {})
         self.assertEqual(code, 2)
         self.assertEqual(written, self.table)
+
+    def test_one_text_compared_with_several_pins_does_not_overwrite_the_first(self):
+        code, written = self._write(["alpha"], {"alpha.one": "edited", "alpha.two": "edited"})
+        self.assertEqual(code, 0)
+        self.assertEqual(written, self.table)
+
+    def test_pins_of_one_unedited_text_all_refresh(self):
+        shared = _rust_digest.sha_hex("same")
+        self.table["alpha.one"] = shared
+        self.table["alpha.two"] = shared
+        (self.root / "engineering" / "rust_execution_digests.json").write_text(
+            _rust_digest.render_table(self.table), encoding="utf-8"
+        )
+        code, written = self._write(["alpha"], {"alpha.one": "same-edited", "alpha.two": "same-edited"})
+        self.assertEqual(code, 0)
+        self.assertEqual(written["alpha.one"], _rust_digest.sha_hex("same-edited"))
+        self.assertEqual(written["alpha.two"], _rust_digest.sha_hex("same-edited"))
+        self.assertEqual(written["beta.one"], _rust_digest.sha_hex("beta-one"))
+
+    def test_a_pin_only_an_unedited_text_refreshes_is_not_left_behind(self):
+        self.table["alpha.extra"] = _rust_digest.sha_hex("extra")
+        (self.root / "scripts" / "rust_execution_alpha.py").write_text(
+            'pin("alpha.one")\npin("alpha.two")\npin("alpha.extra")\n', encoding="utf-8"
+        )
+        (self.root / "engineering" / "rust_execution_digests.json").write_text(
+            _rust_digest.render_table(self.table), encoding="utf-8"
+        )
+
+        def audit(root):
+            return []
+
+        fake = type(sys)("gate_compiled_path")
+        fake.compiled_path_problems = audit
+        with patch.dict(sys.modules, {"gate_compiled_path": fake}), patch.object(
+            _rust_digest, "_TABLE", dict(self.table)
+        ):
+            code = rust_execution_digests.write_table(
+                ["alpha"], self.root, unedited={"alpha.extra": "extra-edited"}
+            )
+        written = json.loads((self.root / "engineering" / "rust_execution_digests.json").read_text(encoding="utf-8"))
+        self.assertEqual(code, 0)
+        self.assertEqual(written["alpha.extra"], _rust_digest.sha_hex("extra-edited"))
+        self.assertEqual(written["alpha.one"], self.table["alpha.one"])
+        self.assertEqual(written["alpha.two"], self.table["alpha.two"])
 
 
 if __name__ == "__main__":
