@@ -260,6 +260,51 @@ fn check(
 }
 
 #[test]
+fn categorical_support_admission_and_connections_follow_level_sets() {
+    let support = |mask: u8| SupportDomain::Categorical {
+        levels: ["a", "b", "c"]
+            .into_iter()
+            .enumerate()
+            .filter(|(index, _)| mask & (1_u8 << *index) != 0)
+            .map(|(_, label)| label.to_owned())
+            .collect(),
+    };
+    let mut identities = Vec::new();
+    for mask in 1_u8..8 {
+        let mut output = produced(&[ContractOperation::Point]);
+        output.support = support(mask);
+        let contract = producer_of(output);
+        contract.validate().unwrap();
+        identities.push((mask, contract.canonical_identity()));
+        for accepts in 1_u8..8 {
+            let mut input = consumed(&[ContractOperation::Point]);
+            input.support = support(accepts);
+            let consumer = consumer_of(input);
+            assert_eq!(
+                check(&contract, &consumer).is_ok(),
+                mask & !accepts == 0,
+                "produced={mask} accepted={accepts}"
+            );
+        }
+    }
+    for (mask, identity) in &identities {
+        for (other_mask, other_identity) in &identities {
+            assert_eq!(mask == other_mask, identity == other_identity);
+        }
+    }
+    for labels in [vec!["b", "a"], vec!["a", "a"], vec![""], vec![]] {
+        let mut port = produced(&[ContractOperation::Point]);
+        port.support =
+            SupportDomain::Categorical { levels: labels.into_iter().map(str::to_owned).collect() };
+        let refusal = producer_of(port).validate().unwrap_err();
+        assert_eq!(
+            refusal.detail,
+            antecedent_core::reason_details::interface_contract::INVALID_SUPPORT
+        );
+    }
+}
+
+#[test]
 fn compatible_pair_connects_and_carries_what_the_producer_holds() {
     let producer = producer_of(
         produced(&[

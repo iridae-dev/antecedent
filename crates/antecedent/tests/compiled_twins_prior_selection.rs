@@ -286,3 +286,55 @@ fn each_selection_names_its_route_and_its_supported_record() {
     assert!(gamma.select_prior(&ctx).is_ok());
     assert!(linear.select_power_prior(&ctx).is_ok());
 }
+
+#[test]
+fn compiled_beta_selection_binds_options_and_refuses_invalid_grids() {
+    let ctx = ctx();
+    let source = BetaSource {
+        base: BetaHyperparameters { alpha: 1.0, beta: 1.0 },
+        successes: 3,
+        trials: 10,
+    };
+    let outcomes = vec![true, false, true, false, false, true];
+    let compile = |grid: &[f64], criterion, seed| {
+        let mut options = AlphaSelectionOptions::new(criterion);
+        options.grid = grid.to_vec();
+        options.seed = seed;
+        Study::compile_beta_power_prior_selection(source, outcomes.clone(), options, &ctx).unwrap()
+    };
+    let base = compile(&[0.0, 0.5, 1.0], AlphaCriterion::EmpiricalBayes, 0);
+    let result = base.select_power_prior(&ctx).unwrap();
+    assert_eq!(
+        result.sensitivity.iter().map(|row| row.alpha.to_bits()).collect::<Vec<_>>(),
+        [0.0_f64, 0.5, 1.0].map(f64::to_bits),
+        "compiled_alpha_report_grid"
+    );
+    for other in [
+        compile(&[0.0, 0.25, 1.0], AlphaCriterion::EmpiricalBayes, 0),
+        compile(&[0.0, 0.5, 1.0], AlphaCriterion::EmpiricalBayes, 1),
+        compile(&[0.0, 0.5, 1.0], AlphaCriterion::CrossValidated { folds: 2 }, 0),
+    ] {
+        assert_ne!(
+            base.lowered().identity(),
+            other.lowered().identity(),
+            "compiled_alpha_options_identity"
+        );
+        assert!(other.select_power_prior(&ctx).is_ok(), "compiled_alpha_options_admitted");
+    }
+    for (grid, message) in [
+        (vec![], "alpha grid must hold 1..=1000 points"),
+        (vec![0.5, 1.0], "alpha grid must start at 0, the target-only fit"),
+        (vec![0.0, 1.0, 0.5], "alpha grid must be strictly increasing and inside [0, 1]"),
+        (vec![0.0, 0.5, 0.5], "alpha grid must be strictly increasing and inside [0, 1]"),
+        (vec![0.0, f64::NAN], "alpha grid must be strictly increasing and inside [0, 1]"),
+    ] {
+        let invalid = compile(&grid, AlphaCriterion::EmpiricalBayes, 0);
+        assert!(
+            matches!(
+                invalid.select_power_prior(&ctx),
+                Err(antecedent_prob::ProbError::InvalidPrior { message: actual }) if actual == message
+            ),
+            "compiled_alpha_grid_refusal: {grid:?}"
+        );
+    }
+}

@@ -988,6 +988,35 @@ mod tests {
     }
 
     #[test]
+    fn shifted_cohort_declared_order_and_modifier_admission_are_distinct() {
+        let c = cohort(vec![0.5], vec![1.0]);
+        let fit = model(true);
+        let canonical = SelectionShiftDeclaration::new(
+            "clinic_a",
+            "clinic_b",
+            "S",
+            &["z", "w", "z"],
+            &["z", "w", "w"],
+        );
+        let base = run(&fit, &c, Some(&canonical)).unwrap();
+        assert_eq!(base.assumptions()[1], "selection node S enters only w,z");
+        let mut children = canonical.clone();
+        children.selection_children.reverse();
+        let other = run(&fit, &c, Some(&children)).unwrap();
+        assert_eq!(other.assumptions()[1], "selection node S enters only z,w");
+        assert_eq!(base.row_contrasts, other.row_contrasts);
+        assert_ne!(base.identity(), other.identity(), "reported_child_order");
+        let mut modifiers = canonical;
+        modifiers.effect_modifiers.reverse();
+        let refusal = run(&fit, &c, Some(&modifiers)).unwrap_err();
+        assert_eq!(
+            refusal.detail,
+            antecedent_core::reason_details::transported_effect::MODIFIER_SET_MISMATCH,
+            "noncanonical_modifier_order"
+        );
+    }
+
+    #[test]
     fn transport_preserves_row_weight_associations_under_joint_reorder() {
         let mut original = cohort(vec![0.5, 1.0, 0.0], vec![1.0, 0.0, 2.0]);
         original.weights = vec![0.5, 0.25, 0.25];

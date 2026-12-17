@@ -15676,3 +15676,55 @@ name = "level and quantile bracket fields"
 class = "ordered"
 canonical = "The column labels seven fixed roles: level, lower quantile endpoints and tolerance, then upper quantile endpoints and tolerance."
 concern = ""
+
+[[sites]]
+id = "contract.interface.categorical_levels"
+file = "crates/antecedent-contract/src/interface_contract/declaration.rs"
+item = "fn:write_support#0"
+feeds = "interface support"
+released = true
+note = "All nonempty subsets of three labels are compared through connection admission."
+[[sites.collections]]
+name = "categorical levels"
+class = "set"
+canonical = "Nonempty levels must already be strictly sorted and unique. Admission rejects noncanonical spelling. The consumer must contain each produced level."
+concern = ""
+
+[[sites]]
+id = "learn.transport.cohort_rows"
+file = "crates/antecedent-learn/src/transported_effect.rs"
+item = "fn:transport_cohort_effect#0"
+feeds = "transported cohort effect"
+released = true
+note = "Moving only weights redistributes target mass. Duplicate row identities refuse."
+[[sites.collections]]
+name = "rows and weights"
+class = "ordered"
+canonical = "Row IDs, feature values, weights and predicted contrasts share row positions. Joint reordering preserves a weighted mean but changes cohort provenance."
+concern = ""
+
+[[sites]]
+id = "learn.transport.shift_fields"
+file = "crates/antecedent-learn/src/transported_effect.rs"
+item = "impl:SelectionShiftDeclaration#0/fn:write_canonical#0"
+feeds = "selection shift assumptions"
+released = true
+note = "Different reported assumptions change the retained answer even when predictions do not change."
+[[sites.collections]]
+name = "selection children and modifiers"
+class = "ordered"
+canonical = "Construction sorts and deduplicates both lists. Direct declarations report children in supplied order while modifiers must equal the sorted model features."
+concern = ""
+
+[[sites]]
+id = "analysis.power_prior.selection_options"
+file = "crates/antecedent/src/analysis/kernel_programs/power_prior_selection.rs"
+item = "fn:write_options#0"
+feeds = "compiled discount selection"
+released = true
+note = "The compiled Beta path checks the output sequence and invalid grids at execution."
+[[sites.collections]]
+name = "alpha grid"
+class = "ordered"
+canonical = "A valid grid starts at zero and increases strictly. Sensitivity rows follow the grid and the criterion and seed remain bound."
+concern = ""

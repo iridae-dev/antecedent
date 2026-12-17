@@ -3843,6 +3843,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Recorded eight further reviewed collection semantics, including ordered execution chains and separation of historical fingerprint validation from present calibration standing. Static reconciliation passes with 18 open reviews. Generated execution links remain pending.
 - Progress: Reconciled grid and bundle framing, named aggregate evidence, adaptive history, validation cells, paired means and graph sample associations. Ten collection reviews remain. These decisions document the identity relation separately from the execution checkpoint.
 - Progress: Added eight Gaussian and eight mixture cases across two columns, probability levels and requested tolerances. Compare Gaussian quantiles and bracket the mixture probability by evaluating its component CDFs at both endpoints. Included artifact restoration and malformed requests. Nine collection reviews remain. Execution pending.
+- Progress: Added all 49 nonempty support pairs over three labels, explicit shifted-cohort reporting versus modifier admission, and compiled discount sensitivity and malformed grid checks. Reviewed cohort weight associations. Five collection questions remain. Execution of these additions is pending.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
