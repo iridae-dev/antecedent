@@ -1974,6 +1974,97 @@ mod compact_refusal_caller_tests {
         });
     }
 
+    #[test]
+    fn source_claim_parser_preserves_optional_program_and_rejects_malformed_identities() {
+        use antecedent::contract::{ClaimKind, DomainStatus};
+        use antecedent::scientific::SemanticDigest;
+        use pyo3::prelude::*;
+
+        Python::initialize();
+        let mut claim = serde_json::json!({
+            "claim_id": "11".repeat(32),
+            "kind": "point",
+            "value": 0.25,
+            "units": "probability",
+            "identities": {
+                "target": "22".repeat(32),
+                "identification": "33".repeat(32),
+                "inference_binding": "44".repeat(32),
+                "observation": "55".repeat(32),
+                "data_snapshot": "66".repeat(32),
+                "program": "77".repeat(32)
+            },
+            "evaluated": "evaluated",
+            "evidence": ["trial-a"],
+            "execution": "88".repeat(32)
+        });
+        let parsed = super::parse_claim(&claim).unwrap();
+        assert_eq!(parsed.claim_id, SemanticDigest::from_bytes([0x11; 32]), "source_claim_id");
+        assert_eq!(
+            parsed.identities.program,
+            Some(SemanticDigest::from_bytes([0x77; 32])),
+            "source_claim_program"
+        );
+        assert_eq!(
+            parsed.identities.target,
+            SemanticDigest::from_bytes([0x22; 32]),
+            "source_claim_target"
+        );
+        assert_eq!(parsed.identities.identification, SemanticDigest::from_bytes([0x33; 32]));
+        assert_eq!(parsed.identities.identification_product, None);
+        assert_eq!(parsed.identities.inference_binding, SemanticDigest::from_bytes([0x44; 32]));
+        assert_eq!(parsed.identities.observation, SemanticDigest::from_bytes([0x55; 32]));
+        assert_eq!(parsed.identities.data_snapshot, SemanticDigest::from_bytes([0x66; 32]));
+        assert_eq!(parsed.outcome_units.as_deref(), Some("probability"));
+        assert_eq!(parsed.kind, ClaimKind::Point);
+        assert_eq!(parsed.value, Some(0.25));
+        assert_eq!(parsed.domains.evaluated, DomainStatus::Evaluated);
+        assert_eq!(parsed.execution, Some(SemanticDigest::from_bytes([0x88; 32])));
+        assert_eq!(parsed.evidence[0].as_ref(), "trial-a");
+
+        // The program layer is optional in SourceClaim; absence is carried as absence.
+        claim["identities"].as_object_mut().unwrap().remove("program");
+        assert_eq!(
+            super::parse_claim(&claim).unwrap().identities.program,
+            None,
+            "source_claim_missing_program"
+        );
+        claim["identities"]["program"] = serde_json::Value::Null;
+        assert_eq!(
+            super::parse_claim(&claim).unwrap().identities.program,
+            None,
+            "source_claim_null_program"
+        );
+        claim["identities"]["program"] = serde_json::json!("99".repeat(32));
+        claim["identities"]["identification_product"] = serde_json::json!("aa".repeat(32));
+        assert_eq!(
+            super::parse_claim(&claim).unwrap().identities.identification_product,
+            Some(SemanticDigest::from_bytes([0xaa; 32]))
+        );
+        assert_eq!(
+            super::parse_claim(&claim).unwrap().identities.program,
+            Some(SemanticDigest::from_bytes([0x99; 32])),
+            "source_claim_distinct_program"
+        );
+        Python::attach(|py| {
+            claim["identities"]["program"] = serde_json::json!("bad");
+            let error = super::parse_claim(&claim).unwrap_err();
+            assert_eq!(
+                error.value(py).to_string(),
+                "identity `program` must be 64 hexadecimal characters",
+                "source_claim_bad_program"
+            );
+            claim["identities"].as_object_mut().unwrap().remove("target");
+            claim["identities"]["program"] = serde_json::Value::Null;
+            let error = super::parse_claim(&claim).unwrap_err();
+            assert_eq!(
+                error.value(py).to_string(),
+                "identity `target` is required",
+                "source_claim_missing_target"
+            );
+        });
+    }
+
     use super::{ScientificBridgeRefusal, external_refusal_json, refusal_json};
     use antecedent::contract::ExternalRefusal;
 
