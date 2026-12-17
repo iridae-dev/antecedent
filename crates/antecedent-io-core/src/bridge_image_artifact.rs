@@ -7,12 +7,14 @@ use antecedent_contract::ScientificQuantity;
 use antecedent_contract::bridge::{
     BridgeContract, BridgedIdentifiedSet, FixedBridgeDomain, IdentifiedSetSource, ValueInterval,
 };
+use antecedent_core::canonical_order::{self, TotalReal};
 use antecedent_core::execution::{AdmissionError, AdmissionLease};
 use antecedent_core::{CanonicalWriter, ExecutionContext, IdentifiedSet, SemanticDigest};
 use serde::{Deserialize, Serialize};
 
 use crate::bridge_artifact::{
-    ContractWire, ScientificBridgeArtifactError, contract_from_wire, contract_to_wire,
+    AssumptionWire, ContractWire, ScientificBridgeArtifactError, contract_from_wire,
+    contract_to_wire,
 };
 pub use crate::bridge_interval_decision::BridgeIntervalDecision;
 use crate::bridge_joint_outcomes::{
@@ -217,6 +219,12 @@ impl BridgeImageError {
     }
 }
 
+/// The declared assumptions ordered by their whole content, identity first, so assumptions that
+/// share an identity are ordered by what they say and never by the order they were listed in.
+fn ordered_assumptions(assumptions: Vec<AssumptionWire>) -> Vec<AssumptionWire> {
+    canonical_order::multiset(assumptions)
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TermWire {
@@ -230,7 +238,7 @@ impl TermWire {
         domain: FixedBridgeDomain,
     ) -> Result<Self, ScientificBridgeArtifactError> {
         let mut wire = contract_to_wire(bridge)?;
-        wire.assumptions.sort_by(|a, b| a.id.cmp(&b.id));
+        wire.assumptions = ordered_assumptions(std::mem::take(&mut wire.assumptions));
         Ok(Self { bridge: wire, domain: [domain.0.low.to_bits(), domain.0.high.to_bits()] })
     }
     fn restore(&self) -> Result<JointOutcomeTerm, ScientificBridgeArtifactError> {
@@ -319,15 +327,16 @@ impl BridgeImageRequest {
             }
             Self::TrialConfidence(experiment) => {
                 let mut wire = contract_to_wire(&experiment.contract)?;
-                wire.assumptions.sort_by(|a, b| a.id.cmp(&b.id));
+                wire.assumptions = ordered_assumptions(std::mem::take(&mut wire.assumptions));
                 let (independent_study_id, data) = match &experiment.study {
                     TrialMeanStudy::Shared => (None, Vec::new()),
                     TrialMeanStudy::Independent { study_id, surrogate_effects } => {
-                        let mut ordered = surrogate_effects.clone();
-                        ordered.sort_by(f64::total_cmp);
+                        let ordered = canonical_order::multiset(
+                            surrogate_effects.iter().copied().map(TotalReal).collect::<Vec<_>>(),
+                        );
                         (
                             Some(study_id.clone()),
-                            ordered.iter().flat_map(|v| v.to_bits().to_le_bytes()).collect(),
+                            ordered.iter().flat_map(|v| v.0.to_bits().to_le_bytes()).collect(),
                         )
                     }
                 };
@@ -869,6 +878,31 @@ impl InputWire {
                 BridgeImageRequest::JointOutcomes { map: JointOutcomeMap { outputs }, source }
             }
         })
+    }
+}
+
+#[cfg(test)]
+mod assumption_order_tests {
+    use super::*;
+
+    fn assumption(id: &str, statement: &str) -> AssumptionWire {
+        AssumptionWire {
+            id: id.into(),
+            kind: "declared".into(),
+            statement: statement.into(),
+            evidence: None,
+        }
+    }
+
+    #[test]
+    fn assumptions_that_share_an_id_are_ordered_by_what_they_say() {
+        let a = assumption("shared", "first claim");
+        let b = assumption("shared", "second claim");
+        let c = assumption("alpha", "ordered before the shared id");
+        let forward = ordered_assumptions(vec![a.clone(), b.clone(), c.clone()]);
+        let backward = ordered_assumptions(vec![b.clone(), a.clone(), c.clone()]);
+        assert_eq!(forward, vec![c, a, b]);
+        assert_eq!(forward, backward);
     }
 }
 

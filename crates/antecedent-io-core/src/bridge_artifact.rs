@@ -197,7 +197,9 @@ pub struct EndpointWire {
 }
 
 /// One declared assumption on the wire.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+///
+/// The derived order is by identity first, then by everything else written.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AssumptionWire {
     /// Identity.
