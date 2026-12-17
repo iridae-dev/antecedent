@@ -484,6 +484,68 @@ fn kernel_bandwidth_sensitivity_rows_equal_hand_computed_kernel_weights() {
     close(moments(&moved[0].prior).0[0], rows[2].weighted_mean.unwrap(), "kernel target mean");
 }
 
+#[test]
+fn compiled_bandwidth_keeps_row_pairs_and_bandwidth_positions() {
+    let ctx = run_ctx();
+    let distances: Vec<f64> = (0..40).map(|i| f64::from(i) / 40.0).collect();
+    let effects: Vec<f64> = (0..40).map(|i| 1.0 + f64::from(i) / 10.0).collect();
+    let compile = |bandwidths: Vec<f64>, ds: Vec<f64>, ys: Vec<f64>| {
+        Study::compile_kernel_bandwidth_sensitivity(
+            KernelFamily::Gaussian,
+            bandwidths,
+            ds,
+            ys,
+            0.05,
+            &ctx,
+        )
+        .unwrap()
+    };
+    let base = compile(vec![0.05, 2.0], distances.clone(), effects.clone());
+    let rows = base.sensitivity(&ctx).unwrap();
+    assert!(!rows[0].overlap_ok && rows[0].refusal.is_some());
+    assert!(rows[1].overlap_ok && rows[1].refusal.is_none());
+    let mut reversed_distances = distances.clone();
+    let mut reversed_effects = effects.clone();
+    reversed_distances.reverse();
+    reversed_effects.reverse();
+    let reordered = compile(vec![2.0, 0.05], distances.clone(), effects.clone());
+    assert_ne!(base.lowered().identity(), reordered.lowered().identity());
+    let reversed_rows = reordered.sensitivity(&ctx).unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(reversed_rows.len(), 2);
+    for (a, b) in rows.iter().zip(reversed_rows.iter().rev()) {
+        assert_eq!(a.bandwidth.to_bits(), b.bandwidth.to_bits());
+        assert_eq!(a.weighted_mean.map(f64::to_bits), b.weighted_mean.map(f64::to_bits));
+        assert_eq!(a.overlap_ok, b.overlap_ok);
+    }
+    let paired = compile(vec![2.0, 0.05], reversed_distances, reversed_effects.clone());
+    let paired_rows = paired.sensitivity(&ctx).unwrap();
+    assert_eq!(paired_rows.len(), 2);
+    assert_ne!(paired.lowered().identity(), reordered.lowered().identity());
+    assert_ne!(base.lowered().identity(), paired.lowered().identity());
+    for (row, other) in rows.iter().zip(paired_rows.iter().rev()) {
+        close(row.weighted_mean.unwrap(), other.weighted_mean.unwrap(), "paired row permutation");
+    }
+    let reassigned = compile(vec![0.05, 2.0], distances.clone(), reversed_effects.clone());
+    let changed = reassigned.sensitivity(&ctx).unwrap();
+    assert_ne!(base.lowered().identity(), reassigned.lowered().identity());
+    for (row, h) in changed.iter().zip([0.05_f64, 2.0]) {
+        let weights: Vec<f64> = distances.iter().map(|d| (-0.5 * (d / h).powi(2)).exp()).collect();
+        let total: f64 = weights.iter().sum();
+        let expected =
+            weights.iter().zip(&reversed_effects).map(|(w, y)| w * y).sum::<f64>() / total;
+        close(row.weighted_mean.unwrap(), expected, "reassigned row association");
+    }
+    assert!((rows[0].weighted_mean.unwrap() - changed[0].weighted_mean.unwrap()).abs() > 1.0);
+    let bad = compile(vec![1.0], distances, effects[..39].to_vec());
+    assert!(matches!(
+        bad.sensitivity(&ctx),
+        Err(antecedent_prob::TransportError::InvalidWeights {
+            message: "unit_effects and distances length mismatch"
+        })
+    ));
+}
+
 /// The same closed forms through the compiled programs (`Study::compile_external_prior_composition`
 /// and `Study::compile_prior_tag_transport`): the one-source composition `N(0, 4) * N(2, 1)^(1/2)`
 /// has precision 3/4, mean 4/3 and effective sample size 20; the two-source composition of the

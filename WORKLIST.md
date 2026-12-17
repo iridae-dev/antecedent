@@ -3815,6 +3815,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Added analytic spatial and temporal policy values, mismatched initial-state replay refusals, sensitivity grid and bound comparisons and shifted cohort modifier repetition and disagreement controls. Execution pending in the checkpoint.
 - Progress: Added coefficient reassignment, arithmetic and duplicate-term checks to real batch retargeting. Compared source, target, bootstrap and predictive calibration constructions, row counts, dependence labels and wrong-reading refusals. Single-target cases leave multi-target ordering open. Development runtime validation pending.
 - Progress: Reviewed 22 newly discovered collection writers and recorded their individual equivalence rules and remaining concerns. The unreviewed collection queue drops from 79 to 57. Static reconciliation passes for 660 identity and 192 standing mechanisms. All 10,577 selected development library tests passed with 315 skipped. Integration execution and isolated profiling remain separate and pending. The sampling-law bridge and Gaussian conditioning fixtures do not cover the separate table digest and draw-evidence helpers.
+- Progress: Added compiled bandwidth and Beta prior comparisons, paired and independent permutations, and sampling-chain restoration and forgery checks. Development checkpoint pending for these additions.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

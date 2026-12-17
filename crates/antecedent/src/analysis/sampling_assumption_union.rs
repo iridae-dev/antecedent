@@ -4023,8 +4023,8 @@ mod tests {
             resampling_design_identity: "fixed-row-bootstrap-seed-11-v1".into(),
             level: 0.95,
         };
-        let plan =
-            compile_sampling_assumption_union(request, &ctx).expect("whole-chain union compiler");
+        let plan = compile_sampling_assumption_union(request.clone(), &ctx)
+            .expect("whole-chain union compiler");
         assert_eq!(plan.plan_view().route().as_str(), "SamplingAssumptionUnion");
         let result = plan.execute(&ctx).expect("endpoint bootstrap union");
         assert_eq!(result.calibration, "not_measured");
@@ -4042,6 +4042,37 @@ mod tests {
         let replay = consume_sampling_assumption_union(&artifact, plan.lowered().identity(), &ctx)
             .expect("independent whole-chain replay");
         assert_eq!(fingerprint(&replay), fingerprint(&result));
+        // Whole replicate/ID pairs may be permuted without changing quantiles,
+        // but the retained schedule and chain identities remain ordered.
+        let mut permuted = request;
+        permuted.bootstrap.swap(0, 1);
+        permuted.replicate_ids.swap(0, 1);
+        let reordered = compile_sampling_assumption_union(permuted, &ctx).unwrap();
+        let reordered_result = reordered.execute(&ctx).unwrap();
+        assert_eq!(result.union_lower.to_bits(), reordered_result.union_lower.to_bits());
+        assert_eq!(result.union_upper.to_bits(), reordered_result.union_upper.to_bits());
+        assert_ne!(plan.lowered().identity(), reordered.lowered().identity());
+        let mut expected_chains = result.chain_identities.clone();
+        // Entry zero is the original, followed by the declared replicates.
+        expected_chains.swap(1, 2);
+        assert_eq!(reordered_result.chain_identities, expected_chains);
+        assert!(plan.export(&reordered_result, &ctx).is_err());
+        assert!(
+            consume_sampling_assumption_union(&artifact, reordered.lowered().identity(), &ctx)
+                .is_err()
+        );
+        let reordered_bytes = reordered.export(&reordered_result, &ctx).unwrap();
+        let restored = consume_sampling_assumption_union(
+            &reordered_bytes,
+            reordered.lowered().identity(),
+            &ctx,
+        )
+        .unwrap();
+        assert_eq!(restored.chain_identities, expected_chains);
+        let mut forged = result.clone();
+        forged.chain_identities.swap(1, 2);
+        assert!(plan.export(&forged, &ctx).is_err());
+
         let mut historical: SamplingAssumptionUnionWire =
             antecedent_io::from_cbor(&artifact).unwrap();
         historical.result_fingerprint = fingerprint_with_status(&result, "calibrated");

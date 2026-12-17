@@ -268,6 +268,54 @@ fn the_compiled_beta_power_prior_selection_follows_the_hand_marginal_likelihood(
     }
 }
 
+#[test]
+fn compiled_beta_selection_binds_grid_criterion_and_seed() {
+    use antecedent_prob::{AlphaCriterion, AlphaSelectionOptions, BetaSource, ProbError};
+    let source = BetaSource {
+        base: BetaHyperparameters { alpha: 1.0, beta: 1.0 },
+        successes: 30,
+        trials: 100,
+    };
+    let outcomes: Vec<bool> = (0..30).map(|i| i < 12).collect();
+    let compile = |options| {
+        Study::compile_beta_power_prior_selection(source, outcomes.clone(), options, &ctx(1))
+            .unwrap()
+    };
+    let mut options = AlphaSelectionOptions::new(AlphaCriterion::EmpiricalBayes);
+    options.grid = vec![0.0, 0.5, 1.0];
+    let base = compile(options.clone());
+    let report = base.select_power_prior(&ctx(1)).unwrap();
+    for (row, alpha) in report.sensitivity.iter().zip(&options.grid) {
+        assert_eq!(row.alpha.to_bits(), alpha.to_bits());
+        let expected = (1.0 + 30.0 * alpha + 12.0) / (2.0 + 100.0 * alpha + 30.0);
+        assert!((row.estimate - expected).abs() < 1e-12);
+    }
+    assert_eq!(report.sensitivity.len(), options.grid.len());
+    let mut seeded = options.clone();
+    seeded.seed = 7;
+    let seeded = compile(seeded);
+    assert_ne!(base.lowered().identity(), seeded.lowered().identity());
+    assert!(seeded.select_power_prior(&ctx(1)).is_ok());
+    let mut cv = options.clone();
+    cv.criterion = AlphaCriterion::CrossValidated { folds: 3 };
+    let cv = compile(cv);
+    assert_ne!(base.lowered().identity(), cv.lowered().identity());
+    let cv_report = cv.select_power_prior(&ctx(1)).unwrap();
+    assert_eq!(cv_report.sensitivity.len(), options.grid.len());
+    for (row, alpha) in cv_report.sensitivity.iter().zip(&options.grid) {
+        let expected = (1.0 + 30.0 * alpha + 12.0) / (2.0 + 100.0 * alpha + 30.0);
+        assert!((row.estimate - expected).abs() < 1e-12);
+    }
+    let mut invalid = options;
+    invalid.grid = vec![0.0, 1.0, 0.5];
+    assert!(matches!(
+        compile(invalid).select_power_prior(&ctx(1)),
+        Err(ProbError::InvalidPrior {
+            message: "alpha grid must be strictly increasing and inside [0, 1]"
+        })
+    ));
+}
+
 /// hand-written beta-binomial/gamma-poisson log marginal likelihood over the alpha grid: selected
 /// index, estimate and score differences
 #[test]
