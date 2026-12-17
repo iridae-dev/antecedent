@@ -9,11 +9,30 @@ from unittest.mock import Mock, patch
 import _paths  # noqa: F401
 import site_execution as execution
 import site_links
-from _repo import REPO_ROOT
+from _repo import REPO_ROOT, test_target as resolve_target
 from rust_items import File
 
 
 class ExecutionTest(unittest.TestCase):
+    def test_target_uses_the_declared_module_alias_for_libtest(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            crate = root / "crates/example"
+            (crate / "tests").mkdir(parents=True)
+            (crate / "Cargo.toml").write_text(
+                '[package]\nautotests=false\n[[test]]\nname="engineering"\n')
+            target = crate / "tests/engineering.rs"
+            target.write_text('#[path = "source.rs"]\nmod renamed;')
+            self.assertEqual(resolve_target("example", "source", root), ("engineering", "renamed::"))
+            target.write_text('#[path = "source.rs"]\nmod shorter;')
+            self.assertEqual(resolve_target("example", "source", root), ("engineering", "shorter::"))
+
+    def test_missing_targets_are_reported_together_before_build(self):
+        with patch.object(execution.evidence_links, "crate_targets", return_value={"lib": "src"}):
+            execution.check_targets({"lib": ["valid"]})
+            with self.assertRaisesRegex(ValueError, r"first .*one.*second .*two"):
+                execution.check_targets({"second": ["two"], "first": ["one"], "lib": ["valid"]})
+
     def test_new_kernel_control_discovers_unchanged_catcher_source(self):
         before = b'''[[cases]]\nid="old"\nrunner="kernel"\ntest="same"\n'''
         current = {"cases": [{"id": "old", "runner": "kernel", "test": "same"}],

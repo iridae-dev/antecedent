@@ -291,12 +291,12 @@ def _stat_state(path: Path) -> tuple[int, int, int] | None:
     return info.st_mtime_ns, info.st_size, info.st_ino
 
 
-_INCLUDE = re.compile(r'#\[path\s*=\s*"([^"]+)\.rs"\]\s*mod\s+(\1)\s*;')
+_INCLUDE = re.compile(r'#\[path\s*=\s*"([^"]+)\.rs"\]\s*mod\s+([A-Za-z_]\w*)\s*;')
 
 
-def _includes(path: Path) -> list[str]:
-    """Stems of every `#[path = "X.rs"] mod X;` in a file."""
-    return [match.group(1) for match in _INCLUDE.finditer(read_text(path))]
+def _includes(path: Path) -> list[tuple[str, str]]:
+    """Source stem and runtime module name of each path-declared test module."""
+    return [(match[1], match[2]) for match in _INCLUDE.finditer(read_text(path))]
 
 
 def _test_target_index(
@@ -317,15 +317,15 @@ def _test_target_index(
         if Path(path).parent == Path("tests"):
             declared[crate_dir / path] = entry["name"]
     for suite in suites:
-        for stem in _includes(suite):
-            index.setdefault(stem, (suite.stem, f"{stem}::"))
+        for stem, module in _includes(suite):
+            index.setdefault(stem, (suite.stem, f"{module}::"))
     inspected: list[Path] = []
     if manifest.get("package", {}).get("autotests") is False:
         inspected = [path for path in declared if path not in suites]
         for path in inspected:
             if path.is_file():
-                for stem in _includes(path):
-                    index.setdefault(stem, (declared[path], f"{stem}::"))
+                for stem, module in _includes(path):
+                    index.setdefault(stem, (declared[path], f"{module}::"))
     return index, inspected
 
 

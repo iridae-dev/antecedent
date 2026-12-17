@@ -3743,6 +3743,7 @@ Status: [~] · Depends on: FA-2, FA-3, FA-7, FA-8 · Blocks: FA-10–18, FC-12
 - Progress: Removed unchecked snapshot injection from public discovery and validation. Cross-file attribution and stale input regressions pass with the other 15 focused tests. Live profile reconciliation awaits the consolidated checkpoint.
 - Progress: The standalone report and full gate now share candidate and evidence reconciliation. Reject unregistered production candidates, missing source digests and unexpected inventory sections before producing a review digest. Ruff and 19 focused tests passed. Current execution links still need refreshing.
 - Progress: Restore discovery for optimized flag and u32 sequence encoders without overriding sort classification. Reviewed the posterior measurement ParentSpec as covariate metadata. Independent static reconciliation returned no discrepancies across 488 identity and 192 standing candidates. The integrated inventory test rejected changing trace inputs during edits and needs a stable rerun.
+- Progress: Four facade modules use runtime names different from their source stems. Resolve these through the shared Cargo target index and report every unknown profile target before starting a build. All 13 site execution tests passed. The interrupted run produced no accepted snapshot.
 
 #### FA-10 Scientific identity verification depth
 Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 assurance

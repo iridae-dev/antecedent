@@ -243,6 +243,17 @@ def changed_kernel_campaign_tests(root, baseline):
     return refs
 
 
+def check_targets(tasks):
+    """Report every unresolved target before starting any instrumented build."""
+    missing = []
+    for member, refs in tasks.items():
+        targets = evidence_links.crate_targets(evidence_links.crate_of(member))
+        if member not in targets:
+            missing.append(f"{member} ({', '.join(sorted(refs))})")
+    if missing:
+        raise ValueError("unresolved Cargo test targets: " + "; ".join(sorted(missing)))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
@@ -273,6 +284,10 @@ def main():
                 tasks[test_member(crate, suite)][ref].append((group, site))
     if not tasks:
         parser.error("no matching Rust test selectors")
+    try:
+        check_targets(tasks)
+    except ValueError as error:
+        parser.error(str(error))
     env = dict(os.environ, RUSTFLAGS="-Cinstrument-coverage", LLVM_PROFILE_FILE=os.devnull,
                CARGO_TARGET_DIR=str(REPO_ROOT / "target/site-execution"))
     tools_dir = Path(subprocess.check_output(["rustc", "--print", "target-libdir"], text=True).strip()).parent / "bin"
