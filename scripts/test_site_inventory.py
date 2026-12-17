@@ -391,16 +391,73 @@ class SiteInventoryTest(unittest.TestCase):
         self.assertIn("declared set collection but no set primitive", problems["c"])
         self.assertIn("local normalization: .sort(", problems["d"])
 
-    def test_class_correspondence_delegates_to_a_registered_callee_only(self):
+    def test_class_correspondence_follows_unregistered_helpers_transitively(self):
         found = self.correspondence(
-            "fn inner(w: &mut CanonicalWriter, v: Vec<u64>) { w.word_set(v); }"
-            "fn outer(w: &mut CanonicalWriter, v: Vec<u64>) { inner(w, v); }"
-            "fn plain(w: &mut CanonicalWriter, v: Vec<u64>) { unregistered(w, v); }"
-            "fn unregistered(w: &mut CanonicalWriter, v: Vec<u64>) { w.word_set(v); }",
-            {"inner": ("set",), "outer": ("set",), "plain": ("set",)})
-        self.assertEqual(found["outer"], ({"set"}, []))
-        self.assertEqual(found["plain"][0], set())
-        self.assertTrue(found["plain"][1])
+            "fn outer(w: &mut CanonicalWriter, v: Vec<u64>) { first(w, v); }"
+            "fn first(w: &mut CanonicalWriter, v: Vec<u64>) { second(w, v); }"
+            "fn second(w: &mut CanonicalWriter, v: Vec<u64>) { w.word_set(v); }"
+            "fn lone(w: &mut CanonicalWriter, v: Vec<u64>) { w.words(&v); }",
+            {"outer": ("set",), "lone": ("set",)})
+        self.assertEqual(found["outer"], (set(), []))
+        self.assertEqual(found["lone"][0], {"ordered"})
+        self.assertTrue(found["lone"][1])
+
+    def test_a_helper_reaching_multiset_does_not_satisfy_set(self):
+        found = self.correspondence(
+            "fn outer(w: &mut CanonicalWriter, v: Vec<u64>) { helper(w, v); }"
+            "fn helper(w: &mut CanonicalWriter, v: Vec<u64>) { w.word_multiset(v); }",
+            {"outer": ("set",)})
+        self.assertTrue(any("declared set collection but no set primitive" in p for p in found["outer"][1]))
+
+    def test_a_call_cycle_terminates_and_still_reaches_the_primitive(self):
+        found = self.correspondence(
+            "fn outer(w: &mut CanonicalWriter, v: Vec<u64>) { ping(w, v); }"
+            "fn ping(w: &mut CanonicalWriter, v: Vec<u64>) { pong(w, v); }"
+            "fn pong(w: &mut CanonicalWriter, v: Vec<u64>) { if v.is_empty() { ping(w, v); } else { w.word_set(v); } }"
+            "fn loops(w: &mut CanonicalWriter, v: Vec<u64>) { loops(w, v); }",
+            {"outer": ("set",), "loops": ("set",)})
+        self.assertEqual(found["outer"][1], [])
+        self.assertTrue(found["loops"][1])
+
+    def test_a_callee_is_found_by_type_and_module_before_name(self):
+        found = self.correspondence(
+            "struct A; struct B;"
+            "impl A { fn put(&self, w: &mut CanonicalWriter, v: Vec<u64>) { w.word_set(v); } }"
+            "impl B { fn put(&self, w: &mut CanonicalWriter, v: Vec<u64>) { w.word_multiset(v); } }"
+            "fn via_type(w: &mut CanonicalWriter, a: &A, v: Vec<u64>) { a.put(w, v); }"
+            "fn via_path(w: &mut CanonicalWriter, v: Vec<u64>) { A::put(&A, w, v); }",
+            {"via_type": ("set",), "via_path": ("set",)})
+        self.assertEqual(found["via_type"][1], [])
+        self.assertEqual(found["via_path"][1], [])
+
+    def test_a_parameter_named_like_a_function_is_not_a_call(self):
+        found = self.correspondence(
+            "fn outer(w: &mut CanonicalWriter, helper: impl Fn()) { helper(); }"
+            "fn helper() { let w: CanonicalWriter; w.word_set(v); }",
+            {"outer": ("set",)})
+        self.assertTrue(found["outer"][1])
+
+    def test_ordered_primitives_reach_ordered_and_are_owed_only_behind_the_flag(self):
+        text = ("fn ord(w: &mut CanonicalWriter, v: &[u64]) { w.words(v); }"
+                "fn raw(w: &mut CanonicalWriter, v: &[u64]) { for x in v { w.word(*x); } }")
+        found = self.correspondence(text, {"ord": ("ordered",), "raw": ("ordered",)})
+        self.assertEqual(found["ord"], ({"ordered"}, []))
+        self.assertEqual(found["raw"], (set(), []))
+        original = coverage.REQUIRE_ORDERED_PRIMITIVE
+        coverage.REQUIRE_ORDERED_PRIMITIVE = True
+        try:
+            found = self.correspondence(text, {"ord": ("ordered",), "raw": ("ordered",)})
+        finally:
+            coverage.REQUIRE_ORDERED_PRIMITIVE = original
+        self.assertEqual(found["ord"][1], [])
+        self.assertTrue(any("declared ordered collection but no ordered primitive" in p for p in found["raw"][1]))
+
+    def test_sorting_then_refusing_repeats_is_a_set(self):
+        found = self.correspondence(
+            "fn a(w: &mut CanonicalWriter, v: Vec<u64>) -> Result<(), E> { let v = canonical_order::multiset(v);"
+            " if !canonical_order::is_set(&v) { return Err(E); } w.words(&v); Ok(()) }",
+            {"a": ("set",)})
+        self.assertEqual(found["a"][1], [])
 
     def test_an_ambiguous_callee_is_reported_not_guessed(self):
         index, file = self.writer_index(
