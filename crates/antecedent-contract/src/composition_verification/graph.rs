@@ -900,6 +900,11 @@ mod identity_collection_review {
                             matches!(trust, TrustStanding::Withdrawn | TrustStanding::Undeclared);
                         let bad_calibration = calibration == 2 && !matching_coordinate;
                         assert_eq!(
+                            claim.withdrawals.iter().any(|w| w.kind == WithdrawalKind::Support),
+                            unsupported,
+                            "facet withdrawal support:"
+                        );
+                        assert_eq!(
                             claim.class,
                             if unsupported || bad_trust || bad_calibration {
                                 Revalidation::Withdrawn
@@ -909,7 +914,6 @@ mod identity_collection_review {
                             "facet withdrawal: class {trust:?} {calibration}"
                         );
                         for (kind, expected) in [
-                            (WithdrawalKind::Support, unsupported),
                             (WithdrawalKind::ProviderTrust, bad_trust),
                             (WithdrawalKind::Calibration, bad_calibration),
                         ] {

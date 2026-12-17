@@ -7135,7 +7135,14 @@ id = "standing.inherited_calibration"
 kind = "invalid"
 runner = "kernel"
 test = "calibration_cross_product_preserves_record_authority"
-assertion = "calibration authority:"
+assertion = "calibration authority: lineage "
+
+[[cases]]
+id = "standing.calibration_blocked_holding"
+kind = "invalid"
+runner = "kernel"
+test = "calibration_cross_product_preserves_record_authority"
+assertion = "calibration authority: holding "
 
 [[mutations]]
 id = "standing.inherits_wrong_coordinate"
@@ -7156,7 +7163,7 @@ id = "standing.blocked_calibration_still_transferable"
 file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
 old = "(!blocked).then_some((*record, *coordinate)),"
 new = "Some((*record, *coordinate)),"
-caught_by = ["standing.inherited_calibration"]
+caught_by = ["standing.calibration_blocked_holding"]
 
 [[cases]]
 id = "identity.supplied_child_admission"
@@ -7212,7 +7219,14 @@ id = "controls.training_snapshot_associations"
 kind = "changing"
 runner = "kernel"
 test = "native_replay_binds_joint_row_and_modifier_changes"
-assertion = "training snapshot:"
+assertion = "training snapshot: mask "
+
+[[cases]]
+id = "controls.training_snapshot_replay_refusal"
+kind = "changing"
+runner = "kernel"
+test = "native_replay_binds_joint_row_and_modifier_changes"
+assertion = "training snapshot: replay mask "
 
 [[cases]]
 id = "controls.profile_wire_ordering"
@@ -7226,7 +7240,7 @@ id = "controls.bootstrap_outcome_associations"
 kind = "changing"
 runner = "kernel"
 test = "identity_site_bootstrap_reads_the_log_as_a_set"
-assertion = "bootstrap associations:"
+assertion = "bootstrap associations: changed outcome"
 
 [[mutations]]
 id = "controls.claim_ignores_observation"
@@ -7275,7 +7289,7 @@ id = "controls.replay_accepts_changed_training"
 file = "crates/antecedent-estimate/src/cohort_linear_effect.rs"
 old = "if training.is_some_and(|condition| condition.value_id != rows.training_identity()) {"
 new = "if false {"
-caught_by = ["controls.training_snapshot_associations"]
+caught_by = ["controls.training_snapshot_replay_refusal"]
 
 [[cases]]
 id = "controls.bridge_point_freshness"
@@ -7366,14 +7380,14 @@ id = "controls.bayesian_support_weakening"
 kind = "invalid"
 runner = "kernel"
 test = "weakening_preserves_each_status_and_handles_missing_grid_labels"
-assertion = "support weakening:"
+assertion = "support weakening: summary "
 
 [[cases]]
 id = "controls.composition_standing_facets"
 kind = "invalid"
 runner = "kernel"
 test = "standing_facets_do_not_mask_each_others_withdrawals"
-assertion = "facet withdrawal:"
+assertion = "facet withdrawal support:"
 
 [[cases]]
 id = "controls.ledger_pending_reuse"
@@ -7919,32 +7933,46 @@ caught_by = ["controls.sequential_replay_posterior_guard"]
 
 
 [[cases]]
-id = "identity.transport_offer_ledger_handoff_matrix"
+id = "identity.transport_ledger_matrix"
 kind = "changing"
 runner = "kernel"
 test = "transport_sets_keep_offer_ledger_and_handoff_associations"
-assertion = "transport identity matrix:"
+assertion = "transport ledger identity matrix:"
+
+[[cases]]
+id = "identity.transport_offer_matrix"
+kind = "changing"
+runner = "kernel"
+test = "transport_sets_keep_offer_ledger_and_handoff_associations"
+assertion = "transport offer identity matrix:"
+
+[[cases]]
+id = "identity.transport_handoff_matrix"
+kind = "changing"
+runner = "kernel"
+test = "transport_sets_keep_offer_ledger_and_handoff_associations"
+assertion = "transport handoff identity matrix:"
 
 [[mutations]]
 id = "identity.transport_ledger_keeps_repeated_assumption"
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
 old = "            transport.assumptions.dedup();"
 new = "            let _ = &transport.assumptions;"
-caught_by = ["identity.transport_offer_ledger_handoff_matrix"]
+caught_by = ["identity.transport_ledger_matrix"]
 
 [[mutations]]
 id = "identity.transport_offer_omits_sets"
 file = "crates/antecedent-contract/src/provider_transport.rs"
 old = "        writer.text(&self.transport.set_digest().to_hex());"
 new = '        writer.text("");'
-caught_by = ["identity.transport_offer_ledger_handoff_matrix"]
+caught_by = ["identity.transport_offer_matrix"]
 
 [[mutations]]
 id = "identity.transport_handoff_retains_repeats"
 file = "crates/antecedent-contract/src/provider_transport.rs"
 old = ".text(&offer.transport.set_digest().to_hex())"
 new = ".text(&offer.transport.digest().to_hex())"
-caught_by = ["identity.transport_offer_ledger_handoff_matrix"]
+caught_by = ["identity.transport_handoff_matrix"]
 
 [[cases]]
 id = "controls.calibration_interval_retention"
@@ -8563,3 +8591,59 @@ file = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
 old = "Question::Current => \"antecedent.trial_ipw_transport.calibration_construction.v2\","
 new = "Question::Current => \"antecedent.trial_ipw_transport.calibration_construction.v1\","
 caught_by = ["controls.ipw_transport_calibration_domain", "controls.ipw_predictive_calibration_domain"]
+
+[[cases]]
+id = "controls.result_law_record_standing"
+kind = "changing"
+runner = "kernel"
+test = "unit_trail_retains_every_occurrence_and_uses_declared_effects"
+assertion = "unit_trail_record_effect"
+
+[[mutations]]
+id = "controls.result_law_preserves_to_breaks"
+file = "crates/antecedent-stats/src/result_law/standing.rs"
+old = "let declared = operation.specification().groups.get(group)?.effect.standing;"
+new = "let declared = operation.specification().groups.get(group)?.effect.standing; let declared = if declared == StandingEffect::Preserves { StandingEffect::Breaks } else { declared };"
+caught_by = ["controls.result_law_record_standing"]
+
+[[mutations]]
+id = "controls.result_law_breaks_to_preserves"
+file = "crates/antecedent-stats/src/result_law/standing.rs"
+old = "let declared = operation.specification().groups.get(group)?.effect.standing;"
+new = "let declared = operation.specification().groups.get(group)?.effect.standing; let declared = if declared == StandingEffect::Breaks { StandingEffect::Preserves } else { declared };"
+caught_by = ["controls.result_law_record_standing"]
+
+[[mutations]]
+id = "controls.result_law_unmeasurable_to_preserves"
+file = "crates/antecedent-stats/src/result_law/standing.rs"
+old = "let declared = operation.specification().groups.get(group)?.effect.standing;"
+new = "let declared = operation.specification().groups.get(group)?.effect.standing; let declared = if declared == StandingEffect::Unmeasurable { StandingEffect::Preserves } else { declared };"
+caught_by = ["controls.result_law_record_standing"]
+
+[[cases]]
+id = "controls.static_dag_storage"
+kind = "preserving"
+runner = "kernel"
+test = "three_node_static_graph_identities_match_labeled_edge_sets"
+assertion = "static dag wire:"
+
+[[mutations]]
+id = "controls.static_dag_uses_dense_endpoints"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+old = "order.remap_sorted(&wire.edges, false)?"
+new = "wire.edges.clone()"
+caught_by = ["controls.static_dag_storage"]
+
+[[cases]]
+id = "controls.static_admg_storage"
+kind = "preserving"
+runner = "kernel"
+test = "three_node_static_graph_identities_match_labeled_edge_sets"
+assertion = "static admg wire:"
+
+[[mutations]]
+id = "controls.static_admg_uses_dense_endpoints"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+old = "order.remap_sorted(&wire.directed, false)?"
+new = "wire.directed.clone()"
+caught_by = ["controls.static_admg_storage"]

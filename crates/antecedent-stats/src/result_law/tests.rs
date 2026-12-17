@@ -1961,7 +1961,11 @@ fn unit_trail_retains_every_occurrence_and_uses_declared_effects() {
                     };
                     let unit = digest(u8::try_from(group).expect("group fits in u8"));
                     expected.push(TrailEntry { unit, operation: op, group, measurement, effect });
-                    assert_eq!(trail.record(unit, op, group, inputs, measurement), expected.last());
+                    assert_eq!(
+                        trail.record(unit, op, group, inputs, measurement),
+                        expected.last(),
+                        "unit_trail_record_effect: {op:?} group {group} inputs {inputs}"
+                    );
                     assert_eq!(trail.entries(), expected);
                 }
             }

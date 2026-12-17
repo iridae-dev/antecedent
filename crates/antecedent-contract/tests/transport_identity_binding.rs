@@ -280,9 +280,21 @@ fn transport_sets_keep_offer_ledger_and_handoff_associations() {
     }
     for (left_key, left) in &cases {
         for (right_key, right) in &cases {
-            assert_eq!(left.0 == right.0, left_key == right_key, "transport identity matrix:");
-            assert_eq!(left.1 == right.1, left_key == right_key, "transport identity matrix:");
-            assert_eq!(left.2 == right.2, left_key == right_key, "transport identity matrix:");
+            assert_eq!(
+                left.0 == right.0,
+                left_key == right_key,
+                "transport ledger identity matrix:"
+            );
+            assert_eq!(
+                left.1 == right.1,
+                left_key == right_key,
+                "transport offer identity matrix:"
+            );
+            assert_eq!(
+                left.2 == right.2,
+                left_key == right_key,
+                "transport handoff identity matrix:"
+            );
         }
     }
     for invalid in
