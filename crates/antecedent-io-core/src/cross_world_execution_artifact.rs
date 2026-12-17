@@ -27,6 +27,7 @@
 
 use antecedent_contract::RequestedReading;
 use antecedent_core::ExecutionContext;
+use antecedent_core::canonical_order;
 use antecedent_counterfactual::selective::finite_scm::MAX_JOINT_STATES;
 use antecedent_counterfactual::selective::{
     CrossWorldExecutionError, ExogenousInference, ExogenousVariable, FactualUnit,
@@ -178,7 +179,7 @@ pub struct ScmWire {
 }
 
 /// One unit's factual conditioning on the wire.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UnitWire {
     /// Unit id.
@@ -420,8 +421,6 @@ impl From<&FiniteExecutionRequest> for CrossWorldRequestWire {
 /// The declarations of a request as their wire form.
 #[must_use]
 pub fn request_wire(request: &FiniteExecutionRequest) -> CrossWorldRequestWire {
-    let mut units: Vec<&FactualUnit> = request.units.iter().collect();
-    units.sort_by(|a, b| a.unit.cmp(&b.unit));
     CrossWorldRequestWire {
         scm: ScmWire {
             population: request.scm.population.clone(),
@@ -446,15 +445,20 @@ pub fn request_wire(request: &FiniteExecutionRequest) -> CrossWorldRequestWire {
                 .collect(),
         },
         evidence_history: request.evidence_history.clone(),
-        units: units
-            .iter()
-            .map(|u| {
-                let mut observed: Vec<(u32, u8)> =
-                    u.observed.iter().map(|(v, l)| (u32_of(*v), *l)).collect();
-                observed.sort_unstable();
-                UnitWire { unit: u.unit.clone(), observed }
-            })
-            .collect(),
+        // A repeated unit id or observed variable is refused by `validate_units`, so the
+        // multiset order keeps the repeat visible to that refusal rather than collapsing it.
+        units: canonical_order::multiset(
+            request
+                .units
+                .iter()
+                .map(|u| UnitWire {
+                    unit: u.unit.clone(),
+                    observed: canonical_order::multiset(
+                        u.observed.iter().map(|(v, l)| (u32_of(*v), *l)).collect(),
+                    ),
+                })
+                .collect(),
+        ),
         worlds: request
             .worlds
             .iter()

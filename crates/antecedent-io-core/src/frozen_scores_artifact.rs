@@ -284,7 +284,7 @@ fn check_shape(
     {
         return Err(malformed("score table shape mismatch"));
     }
-    if table.row_index.windows(2).any(|w| w[0] >= w[1]) {
+    if !antecedent_core::canonical_order::is_set(&table.row_index) {
         return Err(malformed("row ids must be strictly increasing"));
     }
     let last = table.row_index.last().copied().unwrap_or(0);

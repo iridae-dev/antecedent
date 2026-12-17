@@ -32,10 +32,9 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
-use antecedent_core::CanonicalWriter;
+use antecedent_core::{CanonicalWriter, canonical_order};
 use antecedent_counterfactual::transported_gate::{PopulationRole, RegimeFactorKey};
 use antecedent_counterfactual::transported_path_specific::{
     AdditiveLinearScm, Affine, CovariateLaw, DeclaredAssumptions, EdgeAssignment, LinearMechanism,
@@ -44,6 +43,8 @@ use antecedent_counterfactual::transported_path_specific::{
     evaluate_transported_path_specific,
 };
 use serde::{Deserialize, Serialize};
+
+use crate::identity::{ordered_by_key, real_of_order_key, real_order_key};
 
 /// The artifact major version this reader writes and accepts.
 pub const TRANSPORTED_COUNTERFACTUAL_ARTIFACT_VERSION: u16 = 1;
@@ -271,7 +272,7 @@ pub struct LawWire {
 }
 
 /// A selection node on the wire.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SelectionWire {
     /// The selection node's label.
@@ -310,7 +311,7 @@ pub struct PremisesWire {
 }
 
 /// One supplied regime factor of the evidence.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EvidenceWire {
     /// `source` or `target`.
@@ -446,29 +447,38 @@ pub struct TransportedCounterfactualReportWire {
 // Canonical form
 // ---------------------------------------------------------------------------------------------
 
-fn pair_order(a: &(String, f64), b: &(String, f64)) -> Ordering {
-    a.0.cmp(&b.0).then_with(|| a.1.total_cmp(&b.1))
+/// Named reals as a multiset in the order of name, then the IEEE total order of the value, so
+/// every bit pattern is its own value and a repeat is kept.
+fn named_reals(pairs: Vec<(String, f64)>) -> Vec<(String, f64)> {
+    canonical_order::multiset(
+        pairs
+            .into_iter()
+            .map(|(name, value)| (name, real_order_key(value)))
+            .collect::<Vec<(String, u64)>>(),
+    )
+    .into_iter()
+    .map(|(name, key)| (name, real_of_order_key(key)))
+    .collect()
 }
 
 fn canonical_affine(affine: &mut AffineWire) {
-    affine.covariate_slopes.sort_by(pair_order);
+    affine.covariate_slopes = named_reals(std::mem::take(&mut affine.covariate_slopes));
 }
 
-fn point_order(a: &SupportPointWire, b: &SupportPointWire) -> Ordering {
-    for (x, y) in a.values.iter().zip(&b.values) {
-        let order = pair_order(x, y);
-        if order != Ordering::Equal {
-            return order;
-        }
-    }
-    a.values.len().cmp(&b.values.len()).then_with(|| a.weight.total_cmp(&b.weight))
+/// The content of a support point as an ordered key: its named values, then its weight.
+fn point_key(point: &SupportPointWire) -> (Vec<(String, u64)>, u64) {
+    (
+        point.values.iter().map(|(name, value)| (name.clone(), real_order_key(*value))).collect(),
+        real_order_key(point.weight),
+    )
 }
 
 fn canonical_law(law: &mut LawWire) {
     for point in &mut law.points {
-        point.values.sort_by(pair_order);
+        point.values = named_reals(std::mem::take(&mut point.values));
     }
-    law.points.sort_by(point_order);
+    // A repeated point is repeated mass: the multiset keeps it.
+    law.points = ordered_by_key(std::mem::take(&mut law.points), point_key);
 }
 
 /// The request in canonical order (canonical form v2): covariates, mechanisms, parents,
@@ -481,7 +491,7 @@ fn canonical(
     request: &TransportedCounterfactualRequestWire,
 ) -> TransportedCounterfactualRequestWire {
     let mut out = canonical_v1(request);
-    out.selections.dedup();
+    out.selections = canonical_order::set(std::mem::take(&mut out.selections));
     out
 }
 
@@ -490,24 +500,24 @@ fn canonical_v1(
     request: &TransportedCounterfactualRequestWire,
 ) -> TransportedCounterfactualRequestWire {
     let mut out = request.clone();
-    out.model.covariates.sort();
+    out.model.covariates = canonical_order::multiset(std::mem::take(&mut out.model.covariates));
     for mechanism in &mut out.model.mechanisms {
         canonical_affine(&mut mechanism.intercept);
         for (_, coefficient) in &mut mechanism.parents {
             canonical_affine(coefficient);
         }
-        mechanism.parents.sort_by(|a, b| a.0.cmp(&b.0));
+        mechanism.parents =
+            ordered_by_key(std::mem::take(&mut mechanism.parents), |(parent, _)| parent.clone());
     }
-    out.model.mechanisms.sort_by(|a, b| a.node.cmp(&b.node));
+    out.model.mechanisms = ordered_by_key(std::mem::take(&mut out.model.mechanisms), |mechanism| {
+        mechanism.node.clone()
+    });
     canonical_law(&mut out.source_law);
     canonical_law(&mut out.target_law);
-    out.selections.sort_by(|a, b| (&a.label, &a.target).cmp(&(&b.label, &b.target)));
-    out.assignment.plus.sort();
-    out.assignment.plus.dedup();
-    out.assignment.minus.sort();
-    out.assignment.minus.dedup();
-    out.evidence
-        .sort_by(|a, b| (&a.role, &a.regime, &a.label).cmp(&(&b.role, &b.regime, &b.label)));
+    out.selections = canonical_order::multiset(std::mem::take(&mut out.selections));
+    out.assignment.plus = canonical_order::set(std::mem::take(&mut out.assignment.plus));
+    out.assignment.minus = canonical_order::set(std::mem::take(&mut out.assignment.minus));
+    out.evidence = canonical_order::multiset(std::mem::take(&mut out.evidence));
     out
 }
 

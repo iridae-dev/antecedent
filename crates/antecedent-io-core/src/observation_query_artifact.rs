@@ -67,7 +67,7 @@ use antecedent_contract::{
     mixed_conditioning_refusal, zero_probability_evidence_refusal,
 };
 use antecedent_core::measurement_model::{MeasurementKind, RepresentationVersion};
-use antecedent_core::{CanonicalEncode, CanonicalWriter, SemanticDigest};
+use antecedent_core::{CanonicalEncode, CanonicalWriter, SemanticDigest, canonical_order};
 use antecedent_core::{ExecutionContext, IdentityDomain};
 use antecedent_model::compose::{
     ComposedFinite, ComposedLinearGaussian, ComposedModelSpec, FiniteLaw, MechanismOrigin,
@@ -324,7 +324,7 @@ pub fn check_query_bounds(
                 || error_law.population_id.trim().is_empty()
                 || error_law.regime_id.trim().is_empty()
                 || error_law.evidence_id.trim().is_empty()
-                || error_law.indicator_ids.windows(2).any(|pair| pair[0] >= pair[1])
+                || !canonical_order::is_set(&error_law.indicator_ids)
                 || error_law.indicator_ids.iter().any(|id| id.trim().is_empty())
                 || error_law.construct_levels.iter().any(|level| level.trim().is_empty())
                 || error_law
@@ -592,8 +592,7 @@ fn base_law_declaration(
     let premises = MechanismCompositionPremisesWire::from_spec(spec);
     let premises_digest = crate::digest_hex(IdentityDomain::Program, &premises)
         .map_err(|error| digest_error(&error))?;
-    let mut sorted = interventions.to_vec();
-    sorted.sort();
+    let sorted = canonical_order::multiset(interventions.to_vec());
     let intervention_digest = crate::digest_hex(IdentityDomain::Program, &sorted)
         .map_err(|error| digest_error(&error))?;
     let coordinate = |what: &str, value: &str| {
@@ -868,26 +867,26 @@ fn real_text(bits: u64) -> String {
 }
 
 /// The regime id of an intervention assignment `(variable, level text)` under `naming`.
-fn regime_id_of(mut pairs: Vec<(String, String)>, naming: RegimeNaming) -> String {
+fn regime_id_of(pairs: Vec<(String, String)>, naming: RegimeNaming) -> String {
     match naming {
         RegimeNaming::Framed => {
-            pairs.sort();
+            let pairs = canonical_order::multiset(pairs);
             let separator = |text: &str| text.contains(['=', ',', '(', ')']);
             if pairs.iter().any(|(v, level)| separator(v) || separator(level)) {
                 let framed = serde_json::to_string(&pairs).unwrap_or_default();
                 format!("do{framed}")
             } else {
                 // Sorted as text, exactly as v1, so these names keep their v1 regime id.
-                let mut joined: Vec<String> =
-                    pairs.iter().map(|(v, level)| format!("{v}={level}")).collect();
-                joined.sort();
+                let joined = canonical_order::multiset(
+                    pairs.iter().map(|(v, level)| format!("{v}={level}")).collect::<Vec<String>>(),
+                );
                 format!("do({})", joined.join(","))
             }
         }
         RegimeNaming::Joined => {
-            let mut set: Vec<String> =
-                pairs.iter().map(|(v, level)| format!("{v}={level}")).collect();
-            set.sort();
+            let set = canonical_order::multiset(
+                pairs.iter().map(|(v, level)| format!("{v}={level}")).collect::<Vec<String>>(),
+            );
             format!("do({})", set.join(","))
         }
     }
@@ -910,13 +909,12 @@ fn draw_quantities_named(
         .map(|m| m.output_units.clone())
         .filter(|u| !u.trim().is_empty())
         .unwrap_or_else(|| "dimensionless".to_owned());
-    let mut conditions: Vec<(String, String)> = match target {
+    let conditions: Vec<(String, String)> = canonical_order::multiset(match target {
         RedrawTargetWire::Gaussian { observed, .. } => {
             observed.iter().map(|(v, b)| (v.clone(), real_text(*b))).collect()
         }
         RedrawTargetWire::Finite { observed, .. } => observed.clone(),
-    };
-    conditions.sort();
+    });
     let regime = if target.has_interventions() {
         let pairs: Vec<(String, String)> = match target {
             RedrawTargetWire::Gaussian { interventions, .. } => {
@@ -1142,8 +1140,7 @@ fn evaluate_finite(
             {
                 return Err(refused(mixed_conditioning_refusal(&error_law.construct)));
             }
-            let mut regime = interventions.clone();
-            regime.sort();
+            let regime = canonical_order::multiset(interventions.clone());
             let expected_regime = if regime.is_empty() {
                 spec.target.regime.clone()
             } else {

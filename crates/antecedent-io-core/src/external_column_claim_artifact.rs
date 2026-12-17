@@ -138,7 +138,7 @@ impl ExternalColumnIdentity {
             .iter()
             .map(|count| LABELS.iter().position(|label| *label == count.status))
             .collect();
-        let ordered = positions.is_some_and(|at| at.windows(2).all(|pair| pair[0] < pair[1]));
+        let ordered = positions.is_some_and(|at| antecedent_core::canonical_order::is_set(&at));
         let total = column.support.iter().try_fold(0_u64, |sum, count| sum.checked_add(count.rows));
         if !ordered
             || column.support.is_empty()

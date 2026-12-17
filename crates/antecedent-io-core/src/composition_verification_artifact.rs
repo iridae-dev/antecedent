@@ -51,7 +51,7 @@ use antecedent_contract::composition_verification::{
 };
 use antecedent_contract::evidence_ledger::{EvidenceLedger, SourceId, parse_digest_hex};
 use antecedent_core::refusal::{changed_identity, replay_mismatch};
-use antecedent_core::{CancellationToken, CanonicalWriter, SemanticDigest};
+use antecedent_core::{CancellationToken, CanonicalWriter, SemanticDigest, canonical_order};
 use serde::{Deserialize, Serialize};
 
 use crate::convert::to_cbor;
@@ -216,7 +216,7 @@ pub struct EffectWire {
 }
 
 /// One shared-data relation on the wire.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SharedDataWire {
     /// First node key.
@@ -509,22 +509,11 @@ fn effects_from_wire(
 /// the identity. The v1 order of earlier releases ([`shared_to_wire_v1`]) sorted by the nodes
 /// and kind only and kept repeats; a stored wire in that form still reads.
 fn shared_to_wire(relations: &[SharedDataRelation]) -> Vec<SharedDataWire> {
-    let mut wire = shared_to_wire_v1(relations);
-    wire.sort_by(|a, b| {
-        (&a.first, &a.second, &a.relation, a.shared_observations).cmp(&(
-            &b.first,
-            &b.second,
-            &b.relation,
-            b.shared_observations,
-        ))
-    });
-    wire.dedup();
-    wire
+    canonical_order::set(shared_wire_items(relations))
 }
 
-/// The canonical order of earlier releases, kept to read wires written under it.
-fn shared_to_wire_v1(relations: &[SharedDataRelation]) -> Vec<SharedDataWire> {
-    let mut wire: Vec<SharedDataWire> = relations
+fn shared_wire_items(relations: &[SharedDataRelation]) -> Vec<SharedDataWire> {
+    relations
         .iter()
         .map(|r| SharedDataWire {
             first: r.first.clone(),
@@ -532,7 +521,12 @@ fn shared_to_wire_v1(relations: &[SharedDataRelation]) -> Vec<SharedDataWire> {
             relation: r.relation.to_owned(),
             shared_observations: r.shared_observations,
         })
-        .collect();
+        .collect()
+}
+
+/// The canonical order of earlier releases, kept to read wires written under it.
+fn shared_to_wire_v1(relations: &[SharedDataRelation]) -> Vec<SharedDataWire> {
+    let mut wire = shared_wire_items(relations);
     wire.sort_by(|a, b| {
         (&a.first, &a.second, &a.relation).cmp(&(&b.first, &b.second, &b.relation))
     });

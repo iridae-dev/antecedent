@@ -9,7 +9,7 @@
 use crate::IoError;
 use crate::expr_wire::ExprArenaWire;
 use crate::transport_point_wire::MzTransportPointWire;
-use antecedent_core::IdentityDomain;
+use antecedent_core::{IdentityDomain, canonical_order};
 use serde::{Deserialize, Serialize};
 
 /// Empirical history points, not supplied-exact laws or calibrated intervals.
@@ -313,16 +313,11 @@ impl TemporalRecalcArtifactWire {
     /// Encoding failure.
     pub fn expected_premises_digest(&self) -> Result<String, IoError> {
         let r = &self.request;
-        let mut edges = r.edges.clone();
-        edges.sort_unstable();
-        edges.dedup();
-        let mut bidirected: Vec<(u32, u32)> =
-            r.bidirected.iter().map(|&(a, b)| (a.min(b), a.max(b))).collect();
-        bidirected.sort_unstable();
-        bidirected.dedup();
-        let mut selection_targets = r.selection_targets.clone();
-        selection_targets.sort_unstable();
-        selection_targets.dedup();
+        let edges = canonical_order::set(r.edges.clone());
+        let bidirected = canonical_order::set(
+            r.bidirected.iter().map(|&(a, b)| (a.min(b), a.max(b))).collect::<Vec<(u32, u32)>>(),
+        );
+        let selection_targets = canonical_order::set(r.selection_targets.clone());
         crate::digest_hex(
             IdentityDomain::TransportCertificate,
             &(
@@ -347,12 +342,8 @@ impl TemporalRecalcArtifactWire {
     #[doc(hidden)]
     pub fn premises_digest_v1(&self) -> Result<String, IoError> {
         let r = &self.request;
-        let mut edges = r.edges.clone();
-        edges.sort_unstable();
-        edges.dedup();
-        let mut bidirected = r.bidirected.clone();
-        bidirected.sort_unstable();
-        bidirected.dedup();
+        let edges = canonical_order::set(r.edges.clone());
+        let bidirected = canonical_order::set(r.bidirected.clone());
         crate::digest_hex(
             IdentityDomain::TransportCertificate,
             &(

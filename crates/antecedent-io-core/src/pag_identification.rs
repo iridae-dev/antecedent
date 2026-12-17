@@ -4,7 +4,9 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use antecedent_core::execution::{AdmissionError, AdmissionLease};
-use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest, VariableId};
+use antecedent_core::{
+    CanonicalWriter, ExecutionContext, SemanticDigest, VariableId, canonical_order,
+};
 use antecedent_expr::{
     Assignment, ExactDiscreteLaw, ExactDistribution, ExactEvaluationLimits, ExactEvaluationPlan,
     ExactEvaluationSpec, ExactTransportData, LawTolerance,
@@ -15,6 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::convert::{from_cbor, pag_from_wire, pag_to_wire, to_cbor};
 use crate::expr_wire::{ExprArenaWire, expr_arena_to_wire};
+use crate::identity::ordered_by_key;
 use crate::{IoError, PagWire, RetainedArtifactIdentity, load_expecting};
 
 const MAGIC: &[u8] = b"ANTE-PAG-ID-1\0";
@@ -53,7 +56,7 @@ impl PagIdentificationProblem {
         }
         let mut variable_ids = BTreeSet::new();
         for ids in [&self.actions, &self.outcomes, &self.given] {
-            if !ids.windows(2).all(|pair| pair[0] < pair[1])
+            if !canonical_order::is_set(ids)
                 || !ids.iter().all(|id| *id < self.graph.node_count && variable_ids.insert(id))
             {
                 return Err(PagReplayError::Invalid("invalid, unsorted or overlapping query sets"));
@@ -70,7 +73,8 @@ impl PagIdentificationProblem {
         self.validate()?;
         let mut canonical = self.clone();
         canonical.graph = pag_to_wire(&pag_from_wire(&self.graph)?)?;
-        canonical.graph.edges.sort_unstable_by_key(|edge| (edge.a, edge.b));
+        canonical.graph.edges =
+            ordered_by_key(std::mem::take(&mut canonical.graph.edges), |edge| (edge.a, edge.b));
         Ok(SemanticDigest::from_bytes(CanonicalWriter::digest_bytes(
             "antecedent.pag_identification.problem.v1.oracle_no_selection_positive",
             &to_cbor(&canonical)?,

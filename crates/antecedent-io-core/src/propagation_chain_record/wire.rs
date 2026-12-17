@@ -245,7 +245,7 @@ pub struct ChainJointOutputWire {
 }
 
 /// A declared covariance block between two groups of a deferred family table.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ChainDeclaredBlockWire {
     /// Index of the first group in [`ChainDeferredTableWire::within_blocks`].

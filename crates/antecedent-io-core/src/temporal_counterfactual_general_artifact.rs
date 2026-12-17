@@ -32,6 +32,7 @@ use antecedent_counterfactual::temporal_cross_world::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::identity::{ordered_by_key, real_of_order_key, real_order_key};
 use crate::temporal_counterfactual_artifact::{
     RefusalWire, TemporalCounterfactualRefusalWire, UnitDrawWire, WitnessWire,
 };
@@ -417,19 +418,25 @@ fn spec_id(request: &GeneralTemporalRequestWire) -> String {
     c.word(u64::from(request.horizon));
     c.word(u64::from(request.latent_confounding));
     c.text(&request.fit.fit_id);
-    let mut mechanisms: Vec<&GeneralMechanismWire> = request.fit.mechanisms.iter().collect();
-    mechanisms.sort_by_key(|m| m.node);
-    c.word(mechanisms.len() as u64);
-    for m in mechanisms {
+    // Repeats stay visible in every list: compile_fit refuses a repeated node or parent and the
+    // evaluator a repeated unit, so none reaches a sealed identity.
+    let mechanisms = ordered_by_key(
+        request.fit.mechanisms.iter().collect::<Vec<&GeneralMechanismWire>>(),
+        |m| m.node,
+    );
+    c.ordered_items(&mechanisms, |c, m| {
         c.word(u64::from(m.node));
         c.real(m.intercept);
-        let mut coefs = m.parent_coefficients.clone();
-        coefs.sort_by_key(|&(p, _)| p);
-        c.word(coefs.len() as u64);
-        for (p, coef) in &coefs {
-            c.word(u64::from(*p));
-            c.real(*coef);
-        }
+        c.sorted_multiset(
+            m.parent_coefficients
+                .iter()
+                .map(|&(p, coef)| (p, real_order_key(coef)))
+                .collect::<Vec<(u32, u64)>>(),
+            |c, (p, key)| {
+                c.word(u64::from(*p));
+                c.real(real_of_order_key(*key));
+            },
+        );
         match m.noise_halfwidth {
             Some(h) => {
                 c.word(1);
@@ -439,11 +446,12 @@ fn spec_id(request: &GeneralTemporalRequestWire) -> String {
                 c.word(0);
             }
         }
-    }
-    let mut factual: Vec<&GeneralFactualUnitWire> = request.factual.iter().collect();
-    factual.sort_by(|a, b| a.unit.cmp(&b.unit));
-    c.word(factual.len() as u64);
-    for f in factual {
+    });
+    let factual =
+        ordered_by_key(request.factual.iter().collect::<Vec<&GeneralFactualUnitWire>>(), |f| {
+            f.unit.clone()
+        });
+    c.ordered_items(&factual, |c, f| {
         c.text(&f.unit);
         c.text(&f.history);
         c.word(f.times.len() as u64);
@@ -451,7 +459,7 @@ fn spec_id(request: &GeneralTemporalRequestWire) -> String {
             c.word(u64::from(t));
         }
         c.reals(&f.values);
-    }
+    });
     c.word(request.worlds.len() as u64);
     for w in &request.worlds {
         c.text(&w.name);
@@ -460,12 +468,7 @@ fn spec_id(request: &GeneralTemporalRequestWire) -> String {
             c.word(u64::from(t));
         }
         c.reals(&w.actions);
-        let mut units = w.units.clone();
-        units.sort();
-        c.word(units.len() as u64);
-        for u in &units {
-            c.text(u);
-        }
+        c.text_multiset(&w.units);
     }
     c.finish_hex()
 }
@@ -657,7 +660,7 @@ impl GeneralTemporalCounterfactualArtifact {
         ctx: &ExecutionContext,
     ) -> Result<Self, Error> {
         let mut request = request.clone();
-        request.factual.sort_by(|a, b| a.unit.cmp(&b.unit));
+        request.factual = ordered_by_key(request.factual, |f| f.unit.clone());
         let result =
             evaluate_general_temporal_counterfactual(&spec_of(&request), ctx).map_err(from_core)?;
         let meta = GeneralTemporalCounterfactualMeta {

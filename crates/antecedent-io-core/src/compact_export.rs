@@ -20,6 +20,7 @@ use std::collections::BTreeMap;
 
 use antecedent_contract::ScientificQuantity;
 use antecedent_core::CanonicalWriter;
+use antecedent_core::canonical_order;
 use serde::{Deserialize, Serialize};
 
 use crate::artifact_codec::CanonicalSize;
@@ -28,6 +29,7 @@ use crate::container::{
 };
 use crate::convert::{from_cbor, to_cbor};
 use crate::error::IoError;
+use crate::identity::{order_by_key, ordered_by_key};
 use crate::quantity_wire::ScientificQuantityWire;
 use crate::reader::ArtifactReader;
 use crate::wire::{ArtifactKind, ProvenanceWire, SemanticVersion};
@@ -550,11 +552,8 @@ fn check_inputs(
     limits: &ExportLimits,
 ) -> Result<BTreeMap<String, InputSupport>, ExportRefusal> {
     check_quantity(&body.response)?;
-    if body
-        .inputs
-        .windows(2)
-        .any(|pair| pair[0].quantity.variable_id >= pair[1].quantity.variable_id)
-    {
+    let input_ids: Vec<&String> = body.inputs.iter().map(|i| &i.quantity.variable_id).collect();
+    if !canonical_order::is_set(&input_ids) {
         return Err(invalid(
             antecedent_core::reason_details::compact_export::INPUTS_NOT_CANONICAL,
             "inputs",
@@ -574,7 +573,7 @@ fn check_terms(
     supports: &BTreeMap<String, InputSupport>,
     limits: &ExportLimits,
 ) -> Result<(), ExportRefusal> {
-    if body.terms.windows(2).any(|pair| pair[0] >= pair[1]) {
+    if !canonical_order::is_set(&body.terms) {
         return Err(invalid(
             antecedent_core::reason_details::compact_export::TERMS_NOT_CANONICAL,
             "terms",
@@ -742,7 +741,9 @@ fn check_region(
             region.id.clone(),
         ));
     }
-    if region.conditions.windows(2).any(|pair| pair[0].quantity >= pair[1].quantity) {
+    if !canonical_order::is_set(
+        &region.conditions.iter().map(|c| &c.quantity).collect::<Vec<&String>>(),
+    ) {
         return Err(invalid(
             antecedent_core::reason_details::compact_export::MASK_NOT_CANONICAL,
             region.id.clone(),
@@ -782,7 +783,7 @@ fn check_mask(
     supports: &BTreeMap<String, InputSupport>,
     limits: &ExportLimits,
 ) -> Result<(), ExportRefusal> {
-    if body.mask.windows(2).any(|pair| pair[0].id >= pair[1].id) {
+    if !canonical_order::is_set(&body.mask.iter().map(|r| &r.id).collect::<Vec<&String>>()) {
         return Err(invalid(
             antecedent_core::reason_details::compact_export::MASK_NOT_CANONICAL,
             "mask",
@@ -938,7 +939,7 @@ fn evaluate_body(
 
 fn canonical_support(support: &mut InputSupport) {
     if let InputSupport::Levels { levels } = support {
-        levels.sort();
+        *levels = canonical_order::multiset(std::mem::take(levels));
     }
 }
 
@@ -1006,8 +1007,7 @@ impl CompactExport {
                 "covariance",
             ));
         }
-        let mut order: Vec<usize> = (0..n).collect();
-        order.sort_by(|&a, &b| spec.terms[a].cmp(&spec.terms[b]));
+        let order = order_by_key(spec.terms.iter().collect());
         if order.windows(2).any(|pair| spec.terms[pair[0]] == spec.terms[pair[1]]) {
             return Err(invalid(
                 antecedent_core::reason_details::compact_export::DUPLICATE_TERM,
@@ -1017,17 +1017,17 @@ impl CompactExport {
         let source = &spec.covariance;
         let covariance: Vec<f64> =
             order.iter().flat_map(|&i| order.iter().map(move |&j| source[i * n + j])).collect();
-        let mut inputs = spec.inputs;
-        inputs.sort_by(|a, b| a.quantity.variable_id.cmp(&b.quantity.variable_id));
+        let mut inputs = ordered_by_key(spec.inputs, |input| input.quantity.variable_id.clone());
         for input in &mut inputs {
             canonical_support(&mut input.support);
         }
         let mut mask = spec.mask;
         for region in &mut mask {
             region.conditions.iter_mut().for_each(|c| canonical_support(&mut c.within));
-            region.conditions.sort_by(|a, b| a.quantity.cmp(&b.quantity));
+            region.conditions =
+                ordered_by_key(std::mem::take(&mut region.conditions), |c| c.quantity.clone());
         }
-        mask.sort_by(|a, b| a.id.cmp(&b.id));
+        let mask = ordered_by_key(mask, |region| region.id.clone());
         let mut body = CompactExportBody {
             version: COMPACT_EXPORT_VERSION,
             response: spec.response,

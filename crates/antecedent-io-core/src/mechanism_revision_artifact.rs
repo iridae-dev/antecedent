@@ -573,12 +573,10 @@ fn role_of(tag: &str) -> Result<EvidenceRole, Failure> {
 }
 
 fn memberships_to_wire(memberships: &[EvidenceMembership]) -> Vec<EvidenceMembershipWire> {
-    let mut wire: Vec<(EvidenceRole, EvidenceMembershipWire)> = memberships
+    let wire: Vec<(EvidenceRole, EvidenceMembershipWire)> = memberships
         .iter()
         .map(|m| {
-            let mut sources = m.sources.clone();
-            sources.sort();
-            sources.dedup();
+            let sources = antecedent_core::canonical_order::set(m.sources.clone());
             (
                 m.role,
                 EvidenceMembershipWire {
@@ -589,8 +587,8 @@ fn memberships_to_wire(memberships: &[EvidenceMembership]) -> Vec<EvidenceMember
             )
         })
         .collect();
-    wire.sort_by_key(|(role, _)| *role);
-    wire.into_iter().map(|(_, w)| w).collect()
+    let (roles, wire): (Vec<_>, Vec<_>) = wire.into_iter().unzip();
+    crate::identity::ordered_with_keys(roles, wire)
 }
 
 fn membership_refusal(slot: &'static str, subject: &str, remedy: &'static str) -> ExternalRefusal {
@@ -1817,10 +1815,10 @@ impl JointPoolingPremisesWire {
             ));
         }
         let sorted_hex = |ids: &[SourceId]| {
-            let mut ids = ids.to_vec();
-            ids.sort();
-            ids.dedup();
-            ids.iter().map(SourceId::to_hex).collect::<Vec<_>>()
+            antecedent_core::canonical_order::set(ids.to_vec())
+                .iter()
+                .map(SourceId::to_hex)
+                .collect::<Vec<_>>()
         };
         Ok(Self {
             coordinates: admission

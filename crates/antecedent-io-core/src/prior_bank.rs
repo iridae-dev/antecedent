@@ -90,9 +90,8 @@ impl TemporalCoordinates {
     /// Coordinates from treatment lags (sorted and deduplicated) and a horizon.
     #[must_use]
     pub fn new(treatment_lags: impl IntoIterator<Item = u32>, horizon: u32) -> Self {
-        let mut treatment_lags: Vec<u32> = treatment_lags.into_iter().collect();
-        treatment_lags.sort_unstable();
-        treatment_lags.dedup();
+        let treatment_lags: Vec<u32> =
+            antecedent_core::canonical_order::set(treatment_lags.into_iter().collect());
         Self { treatment_lags, horizon, coefficient_names: Vec::new() }
     }
 

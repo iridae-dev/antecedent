@@ -56,6 +56,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::convert::to_cbor;
 use crate::error::IoError;
+use crate::identity::{order_by_key, ordered_by_key, real_order_key};
 use crate::quantity_wire::ScientificQuantityWire;
 
 /// The artifact major version this reader writes and accepts.
@@ -473,8 +474,7 @@ fn canonicalize(
     if parts.grid.iter().any(|g| !g.is_finite()) {
         return Err(invalid_surface("grid points must be finite"));
     }
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|a, b| parts.grid[*a].total_cmp(&parts.grid[*b]));
+    let order = order_by_key(parts.grid.iter().map(|g| real_order_key(*g)).collect());
     let pick = |values: &[f64]| -> Vec<f64> { order.iter().map(|i| values[*i]).collect() };
     parts.grid = pick(&parts.grid);
     parts.support = order.iter().map(|i| parts.support[*i]).collect();
@@ -486,8 +486,9 @@ fn canonicalize(
         interval.lower = pick(&interval.lower);
         interval.upper = pick(&interval.upper);
     }
-    parts.quantities.sort_by(|a, b| a.quantity.variable_id.cmp(&b.quantity.variable_id));
-    parts.actions.sort_by(|a, b| a.id.cmp(&b.id));
+    parts.quantities =
+        ordered_by_key(parts.quantities, |surface| surface.quantity.variable_id.clone());
+    parts.actions = ordered_by_key(parts.actions, |action| action.id.clone());
     Ok(parts)
 }
 

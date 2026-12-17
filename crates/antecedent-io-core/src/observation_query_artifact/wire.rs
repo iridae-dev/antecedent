@@ -1,9 +1,11 @@
 //! Wire declarations and replay comparison for observation queries.
 
+use antecedent_core::canonical_order;
 use antecedent_model::observation_query::{AggregateConstraint, AggregateRow};
 use antecedent_model::observation_uncertainty::{RedrawPrior, RedrawTarget};
 use serde::{Deserialize, Serialize};
 
+use crate::identity::ordered_by_key;
 use crate::measurement_model_wire::MeasurementModelWire;
 use crate::replay_tolerance::{ReplayNonFinite, ReplayScale, ReplayTolerance};
 
@@ -580,97 +582,81 @@ impl ObservationQueryWire {
     /// carried a repeat and no stored identity changes.
     #[must_use]
     pub fn canonical(mut self) -> Self {
-        self = self.canonical_order();
         match &mut self {
-            Self::ConditionalOutcome { observed, .. } => observed.dedup(),
-            Self::InterventionalOutcome { interventions, .. } => interventions.dedup(),
-            Self::ConditioningVersusIntervention { assignment, .. } => assignment.dedup(),
-            Self::ThresholdCrossing { background, .. } => background.dedup(),
-            Self::GaussianOutcome { interventions, observed, .. }
-            | Self::GaussianAggregateOutcome { interventions, observed, .. } => {
-                interventions.dedup();
-                observed.dedup();
-            }
-            Self::ConditionalInterventionalOutcome { interventions, observed, .. }
-            | Self::JointMeasuredOutcome { interventions, observed, .. }
-            | Self::DependentMeasuredOutcome { interventions, observed, .. } => {
-                interventions.dedup();
-                observed.dedup();
-            }
-            Self::ParameterRedraw { target, .. } => match target {
-                RedrawTargetWire::Gaussian { interventions, observed, .. } => {
-                    interventions.dedup();
-                    observed.dedup();
-                }
-                RedrawTargetWire::Finite { interventions, observed, .. } => {
-                    interventions.dedup();
-                    observed.dedup();
-                }
-            },
-            _ => {}
-        }
-        self
-    }
-
-    /// The listing-order canonicalization shared by every version.
-    fn canonical_order(mut self) -> Self {
-        match &mut self {
-            Self::ConditionalOutcome { observed, .. } => observed.sort(),
-            Self::InterventionalOutcome { interventions, .. } => interventions.sort(),
-            Self::ConditioningVersusIntervention { assignment, .. } => assignment.sort(),
-            Self::ThresholdCrossing { background, .. } => background.sort(),
+            Self::ConditionalOutcome { observed, .. } => assignments(observed),
+            Self::InterventionalOutcome { interventions, .. } => assignments(interventions),
+            Self::ConditioningVersusIntervention { assignment, .. } => assignments(assignment),
+            Self::ThresholdCrossing { background, .. } => assignments(background),
             Self::GaussianOutcome { interventions, observed, .. } => {
-                interventions.sort();
-                observed.sort();
+                assignments(interventions);
+                assignments(observed);
             }
             Self::GaussianAggregateOutcome { interventions, observed, aggregates, .. } => {
-                interventions.sort();
-                observed.sort();
+                assignments(interventions);
+                assignments(observed);
                 for evidence in aggregates.iter_mut() {
-                    evidence.row_mut().terms.sort();
+                    multiset_in_place(&mut evidence.row_mut().terms);
                 }
-                aggregates.sort_by(|a, b| a.name().cmp(b.name()));
+                by_key_in_place(aggregates, |evidence| evidence.name().to_owned());
             }
             Self::ConditionalInterventionalOutcome { interventions, observed, .. } => {
-                interventions.sort();
-                observed.sort();
+                assignments(interventions);
+                assignments(observed);
             }
             Self::JointMeasuredOutcome { interventions, observed, measured, .. } => {
-                interventions.sort();
-                observed.sort();
-                measured.sort_by(|left, right| left.indicator_id.cmp(&right.indicator_id));
+                assignments(interventions);
+                assignments(observed);
+                by_key_in_place(measured, |outcome| outcome.indicator_id.clone());
             }
             Self::DependentMeasuredOutcome { interventions, observed, measured, .. } => {
-                interventions.sort();
-                observed.sort();
-                measured.sort();
+                assignments(interventions);
+                assignments(observed);
+                multiset_in_place(measured);
             }
             Self::ParameterRedraw { target, retained, .. } => {
                 match target {
                     RedrawTargetWire::Gaussian { interventions, observed, .. } => {
-                        interventions.sort();
-                        observed.sort();
+                        assignments(interventions);
+                        assignments(observed);
                     }
                     RedrawTargetWire::Finite { interventions, observed, .. } => {
-                        interventions.sort();
-                        observed.sort();
+                        assignments(interventions);
+                        assignments(observed);
                     }
                 }
                 for item in retained.iter_mut() {
                     if let RetainedMechanismWire::Table { rows, .. } = item {
                         for (configuration, counts) in rows.iter_mut() {
-                            configuration.sort();
-                            counts.sort();
+                            multiset_in_place(configuration);
+                            multiset_in_place(counts);
                         }
-                        rows.sort();
+                        multiset_in_place(rows);
                     }
                 }
-                retained.sort_by(|a, b| a.variable().cmp(b.variable()));
+                by_key_in_place(retained, |mechanism| mechanism.variable().to_owned());
             }
             _ => {}
         }
         self
     }
+}
+
+/// An assignment list is a set: listing order does not matter and an exact repeat is written
+/// once.
+fn assignments<T: Ord>(items: &mut Vec<T>) {
+    *items = canonical_order::set(std::mem::take(items));
+}
+
+/// A list whose repeats stay visible, so the evaluator's own refusal of a repeated item still
+/// sees them.
+fn multiset_in_place<T: Ord>(items: &mut Vec<T>) {
+    *items = canonical_order::multiset(std::mem::take(items));
+}
+
+/// A list ordered by one key that is unique in an admitted query; a tie keeps input order and
+/// is refused by the evaluator.
+fn by_key_in_place<T, K: Ord>(items: &mut Vec<T>, key: impl Fn(&T) -> K) {
+    *items = ordered_by_key(std::mem::take(items), key);
 }
 
 pub(super) fn level_bits(levels: &[(String, f64)]) -> Vec<(String, u64)> {
