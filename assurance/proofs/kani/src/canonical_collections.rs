@@ -4,10 +4,37 @@
 //! `canonical_order::set` and `canonical_order::multiset`, so the order and multiplicity
 //! policy of those four is the policy of these two functions. The harnesses check it over
 //! every symbolic input of the bounded sizes, without the hash.
+//!
+//! The sort itself is the standard library's and is trusted, as the hash is: each harness
+//! replaces `sort_ascending` and `sort_ascending_by_key` with an insertion sort, so the solver
+//! checks the order, repeat and refusal policy built on the sort instead of re-deriving the
+//! standard library's adaptive sort at every bounded size.
 
 use antecedent_core::canonical_order::{
     DuplicateKey, TotalReal, by_unique_key, is_multiset, is_set, multiset, set,
 };
+
+/// Ascending insertion sort: the trusted sort's contract, small enough to check exhaustively.
+fn insertion_sort<T: Ord>(items: &mut [T]) {
+    for i in 1..items.len() {
+        let mut j = i;
+        while j > 0 && items[j - 1] > items[j] {
+            items.swap(j - 1, j);
+            j -= 1;
+        }
+    }
+}
+
+/// [`insertion_sort`] by a key; equal keys keep their order, as the trusted stable sort does.
+fn insertion_sort_by_key<T, K: Ord, F: FnMut(&T) -> K>(items: &mut [T], mut key: F) {
+    for i in 1..items.len() {
+        let mut j = i;
+        while j > 0 && key(&items[j - 1]) > key(&items[j]) {
+            items.swap(j - 1, j);
+            j -= 1;
+        }
+    }
+}
 
 const BOUND: usize = 3;
 
@@ -28,14 +55,20 @@ fn swapped(values: [u8; BOUND], len: usize) -> Vec<u8> {
 }
 
 #[kani::proof]
-#[kani::unwind(6)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending, insertion_sort)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending_by_key, insertion_sort_by_key)]
+#[kani::unwind(5)]
+#[kani::solver(cadical)]
 fn sorted_set_ignores_input_order() {
     let (values, len) = any_values();
     assert_eq!(set(values[..len].to_vec()), set(swapped(values, len)));
 }
 
 #[kani::proof]
-#[kani::unwind(6)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending, insertion_sort)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending_by_key, insertion_sort_by_key)]
+#[kani::unwind(5)]
+#[kani::solver(cadical)]
 fn sorted_set_ignores_a_repeat() {
     let (values, len) = any_values();
     kani::assume(len >= 1);
@@ -47,7 +80,10 @@ fn sorted_set_ignores_a_repeat() {
 }
 
 #[kani::proof]
-#[kani::unwind(6)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending, insertion_sort)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending_by_key, insertion_sort_by_key)]
+#[kani::unwind(5)]
+#[kani::solver(cadical)]
 fn sorted_set_is_strictly_ascending_and_keeps_membership() {
     let (values, len) = any_values();
     let out = set(values[..len].to_vec());
@@ -61,14 +97,20 @@ fn sorted_set_is_strictly_ascending_and_keeps_membership() {
 }
 
 #[kani::proof]
-#[kani::unwind(6)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending, insertion_sort)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending_by_key, insertion_sort_by_key)]
+#[kani::unwind(5)]
+#[kani::solver(cadical)]
 fn sorted_multiset_ignores_input_order() {
     let (values, len) = any_values();
     assert_eq!(multiset(values[..len].to_vec()), multiset(swapped(values, len)));
 }
 
 #[kani::proof]
-#[kani::unwind(6)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending, insertion_sort)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending_by_key, insertion_sort_by_key)]
+#[kani::unwind(5)]
+#[kani::solver(cadical)]
 fn sorted_multiset_counts_a_repeat() {
     let (values, len) = any_values();
     kani::assume(len >= 1 && len < BOUND);
@@ -87,7 +129,10 @@ fn sorted_multiset_counts_a_repeat() {
 /// Two-byte texts: the canonical text order is the order of their UTF-8 bytes, ignoring
 /// the order the texts were listed in and any repeat.
 #[kani::proof]
-#[kani::unwind(6)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending, insertion_sort)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending_by_key, insertion_sort_by_key)]
+#[kani::unwind(5)]
+#[kani::solver(cadical)]
 fn text_set_orders_by_bytes_and_ignores_input_order_and_repeats() {
     let raw: [[u8; 2]; BOUND] = kani::any();
     let mut texts: Vec<&str> = Vec::new();
@@ -117,7 +162,10 @@ fn items_with_keys(keys: [u8; BOUND]) -> Vec<Item> {
 }
 
 #[kani::proof]
-#[kani::unwind(6)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending, insertion_sort)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending_by_key, insertion_sort_by_key)]
+#[kani::unwind(5)]
+#[kani::solver(cadical)]
 fn by_unique_key_orders_distinct_keys_whatever_the_arrangement() {
     let keys: [u8; BOUND] = kani::any();
     kani::assume(keys[0] != keys[1] && keys[0] != keys[2] && keys[1] != keys[2]);
@@ -133,7 +181,10 @@ fn by_unique_key_orders_distinct_keys_whatever_the_arrangement() {
 }
 
 #[kani::proof]
-#[kani::unwind(6)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending, insertion_sort)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending_by_key, insertion_sort_by_key)]
+#[kani::unwind(5)]
+#[kani::solver(cadical)]
 fn by_unique_key_refuses_a_repeated_key() {
     let keys: [u8; BOUND] = kani::any();
     kani::assume(keys[0] == keys[1] || keys[0] == keys[2] || keys[1] == keys[2]);
@@ -145,6 +196,8 @@ fn by_unique_key_refuses_a_repeated_key() {
 }
 
 #[kani::proof]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending, insertion_sort)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending_by_key, insertion_sort_by_key)]
 fn total_real_equality_is_bit_equality_and_order_is_consistent_with_it() {
     let (a, b): (u64, u64) = (kani::any(), kani::any());
     let (x, y) = (TotalReal(f64::from_bits(a)), TotalReal(f64::from_bits(b)));
