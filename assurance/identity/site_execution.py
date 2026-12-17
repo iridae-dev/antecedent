@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
@@ -51,6 +52,9 @@ def test_member(crate, suite):
     prefix = "" if crate == evidence_links.FACADE else f"{crate}/"
     return prefix + (suite or "lib")
 
+
+# Concurrent selector runs per test binary; bounded so a profile run leaves the machine usable.
+JOBS = max(1, int(os.environ.get("SITE_EXECUTION_JOBS", "6")))
 
 PROFILE = [arg for name in ("estimate", "stats", "kernels", "io-core", "io")
            for arg in ("--config", f"profile.test.package.antecedent-{name}.opt-level=0")]
@@ -322,10 +326,18 @@ def main():
                     refs = tasks[member]
                     listed = subprocess.check_output([binary, "--list"], cwd=cwd, env=env, text=True)
                     names = [s[:-6] for s in listed.splitlines() if s.endswith(": test")]
-                    for ref, sites in refs.items():
+                    # Each selector runs alone under its own profile file, so selectors of one
+                    # binary can run concurrently; rows are written in selector order.
+                    def run_one(item, binary=binary, cwd=cwd, names=names):
+                        ref, sites = item
                         try:
-                            rows = list(observe(binary, cwd, ref, sites, index, env, tools, names))
+                            return ref, list(observe(binary, cwd, ref, sites, index, env, tools, names)), None
                         except (ValueError, IndexError) as exc:
+                            return ref, None, exc
+                    with ThreadPoolExecutor(max_workers=JOBS) as pool:
+                        outcomes = list(pool.map(run_one, refs.items()))
+                    for ref, rows, exc in outcomes:
+                        if exc is not None:
                             print(exc, file=sys.stderr, flush=True)
                             failed = True
                             continue
