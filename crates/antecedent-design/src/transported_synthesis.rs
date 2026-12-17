@@ -657,6 +657,10 @@ mod identity_tests {
     }
 
     fn sources() -> (EvidenceLedger, [SourceId; 3]) {
+        sources_for(false)
+    }
+
+    fn sources_for(shared: bool) -> (EvidenceLedger, [SourceId; 3]) {
         let mut ledger = EvidenceLedger::new();
         let native = ledger
             .add_source(
@@ -677,7 +681,7 @@ mod identity_tests {
                 SourceDeclaration::new("claim two", SourceKind::ExternalClaim)
                     .with_observations(rows(20, 24))
                     .with_lineage(Lineage::Original)
-                    .with_transport(transport(2)),
+                    .with_transport(transport(if shared { 1 } else { 2 })),
             )
             .unwrap();
         (ledger, [native, first, second])
@@ -746,6 +750,103 @@ mod identity_tests {
             )
         });
     }
+    #[test]
+    fn generated_sorted_source_covariances_match_independent_gls() {
+        let orders = [[0_usize, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+        let correlations = [0.1_f64, 0.2, 0.3];
+        for shared in [false, true] {
+            let (ledger, ids) = sources_for(shared);
+            let mut listed = contributions(&ids);
+            if shared {
+                listed[2].transport_variance = Some(0.5);
+            }
+            let mut sorted = listed.clone();
+            sorted.sort_by_key(|row| row.source);
+            let mut result_ids = std::collections::BTreeSet::new();
+            for assignment in orders {
+                let [r01, r02, r12] = assignment.map(|i| correlations[i]);
+                let covariance = vec![1.0, r01, r02, r01, 1.0, r12, r02, r12, 1.0];
+                // The two transported sources share a 0.5 error only in the shared case.
+                let add_shared = |i: usize, j: usize| {
+                    if shared && sorted[i].source != ids[0] && sorted[j].source != ids[0] {
+                        0.5
+                    } else {
+                        0.0
+                    }
+                };
+                let a = 1.0 + sorted[0].transport_variance.unwrap_or(0.0);
+                let d = 1.0 + sorted[1].transport_variance.unwrap_or(0.0);
+                let f = 1.0 + sorted[2].transport_variance.unwrap_or(0.0);
+                let b = r01 + add_shared(0, 1);
+                let c = r02 + add_shared(0, 2);
+                let e = r12 + add_shared(1, 2);
+                // The adjugate gives inverse-covariance row sums without calling GLS.
+                let adj = [
+                    d * f - e * e,
+                    c * e - b * f,
+                    b * e - c * d,
+                    c * e - b * f,
+                    a * f - c * c,
+                    b * c - a * e,
+                    b * e - c * d,
+                    b * c - a * e,
+                    a * d - b * b,
+                ];
+                let sums =
+                    [adj[0] + adj[1] + adj[2], adj[3] + adj[4] + adj[5], adj[6] + adj[7] + adj[8]];
+                let denom = sums.iter().sum::<f64>();
+                let determinant = a * adj[0] + b * adj[1] + c * adj[2];
+                let expected_mean =
+                    sorted.iter().zip(sums).map(|(row, weight)| row.estimate * weight).sum::<f64>()
+                        / denom;
+                assert!(determinant > 0.0 && denom > 0.0, "positive definite GLS fixture");
+                let expected_variance = determinant / denom;
+                // The sampling-only correlation matrix has unit diagonal. Its adjugate
+                // provides an independent comparator for the transport variance added.
+                let base_adj = [
+                    1.0 - r12 * r12,
+                    r02 * r12 - r01,
+                    r01 * r12 - r02,
+                    r02 * r12 - r01,
+                    1.0 - r02 * r02,
+                    r01 * r02 - r12,
+                    r01 * r12 - r02,
+                    r01 * r02 - r12,
+                    1.0 - r01 * r01,
+                ];
+                let base_det = base_adj[0] + r01 * base_adj[1] + r02 * base_adj[2];
+                let base_denom = base_adj.iter().sum::<f64>();
+                assert!(base_det > 0.0 && base_denom > 0.0, "positive definite sampling fixture");
+                let expected_added = expected_variance - base_det / base_denom;
+                assert!(expected_added > 0.0);
+                let method =
+                    TransportedSynthesisMethod::Pool { sampling_covariance: Some(covariance) };
+                let mut first = None;
+                for order in orders {
+                    let mut trial = ledger.clone();
+                    let input: Vec<_> = order.map(|index| listed[index].clone()).into();
+                    let got =
+                        super::synthesize_transported(&mut trial, "pool", &input, &method).unwrap();
+                    assert!((got.estimate - expected_mean).abs() < 1e-10, "sorted covariance mean");
+                    assert!(
+                        (got.variance - expected_variance).abs() < 1e-10,
+                        "sorted covariance variance"
+                    );
+                    let added =
+                        got.transport_variance_added.expect("pool reports transport variance");
+                    assert!((added - expected_added).abs() < 1e-10, "transport variance increment");
+                    if let Some(result) = first {
+                        assert_eq!(got.result, result);
+                    } else {
+                        first = Some(got.result);
+                    }
+                }
+                assert!(result_ids.insert(first.unwrap()), "covariance_axis_binding");
+            }
+            assert_eq!(result_ids.len(), 6);
+        }
+    }
+
     #[test]
     fn sampling_covariance_uses_sorted_sources_not_caller_order() {
         let (ledger, ids) = sources();

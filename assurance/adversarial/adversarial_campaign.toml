@@ -8765,3 +8765,17 @@ kind = "changing"
 runner = "kernel"
 test = "generated_multifamily_rows_keep_associations_across_spill_and_reload"
 assertion = "scatter row and mask association"
+
+[[cases]]
+id = "controls.transport_covariance_axes"
+kind = "changing"
+runner = "kernel"
+test = "generated_sorted_source_covariances_match_independent_gls"
+assertion = "covariance_axis_binding"
+
+[[mutations]]
+id = "controls.transport_covariance_omits_entries"
+file = "crates/antecedent-design/src/transported_synthesis.rs"
+old = "w.word(covariance.len() as u64).reals(covariance);"
+new = "w.word(covariance.len() as u64).reals(&[]);"
+caught_by = ["controls.transport_covariance_axes"]

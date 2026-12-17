@@ -3862,6 +3862,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Checked both theorem versions against the actual fresh population decomposition and transport proof, including point, draw slots, weights, covariance, failure slots and identified-causal scope. The historical digest rejection and released context rejection were detected. Retained the current-diagram relabelling refusal.
 - Progress: Replayed observational, sequential and trial-IPW policy results under released bindings and checked public compilation diagnostics for failed encodings. Each of the four targeted controls was detected in the combined development run. Historical compatibility remains bounded to these fixtures.
 - Progress: Across 36 generated inputs per family, compare restored OLS, weighted OLS and covariance state against independent row statistics, ledger expectations and retained identities. Both the original and spill comparisons caught each of the three mask omissions in development.
+- Progress: Checked 72 syntheses against analytic three-coordinate pooling and variance expectations across input orders and shared versus distinct sources. The covariance identity assertion detected omitted entries in the development campaign.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
