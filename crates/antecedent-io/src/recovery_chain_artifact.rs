@@ -158,7 +158,7 @@ impl ChainGraphWire {
                 directed.push((variable(from)?, variable(*child)?));
             }
         }
-        directed.sort_unstable();
+        directed = antecedent_core::canonical_order::multiset(std::mem::take(&mut directed));
         Ok(Self { nodes, directed })
     }
 

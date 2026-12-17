@@ -54,6 +54,7 @@ use antecedent_contract::interface_contract::{
 };
 use antecedent_contract::{ExternalRefusal, ProviderObjectIdentity};
 use antecedent_core::CanonicalWriter;
+use antecedent_core::canonical_order;
 use antecedent_core::refusal::changed_identity;
 use serde::{Deserialize, Serialize};
 
@@ -197,7 +198,7 @@ pub struct DependencyWire {
 
 /// An input's execution facts on the wire (its quantity and support are in the
 /// contract's consumed port of the same name).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InputWire {
     /// Input name.
@@ -395,7 +396,7 @@ fn evidence_from_wire(declared: bool, sources: &[String]) -> Result<EvidenceBasi
         }
         return Err(malformed("undeclared evidence lists sources"));
     }
-    if sources.windows(2).any(|pair| pair[0] >= pair[1]) {
+    if !canonical_order::is_set(sources) {
         return Err(malformed("evidence sources are not sorted and distinct"));
     }
     let mut set = BTreeSet::new();
@@ -413,7 +414,7 @@ fn evidence_from_wire(declared: bool, sources: &[String]) -> Result<EvidenceBasi
 )]
 fn protocol_to_wire(declaration: &CallbackDeclaration) -> ProtocolWire {
     let (own_evidence_declared, own_evidence) = evidence_to_wire(&declaration.evidence);
-    let mut inputs: Vec<InputWire> = declaration
+    let inputs: Vec<InputWire> = declaration
         .inputs
         .iter()
         .map(|input| {
@@ -435,23 +436,21 @@ fn protocol_to_wire(declaration: &CallbackDeclaration) -> ProtocolWire {
             }
         })
         .collect();
-    inputs.sort_by(|a, b| a.name.cmp(&b.name));
+    // Repeats stay visible: validation refuses a repeated input name, and decoding refuses a
+    // wire whose names are not strictly ascending.
+    let inputs = canonical_order::multiset(inputs);
     let (dependencies_status, dependencies) = match &declaration.dependencies {
-        DependencyDeclaration::Complete(items) => {
-            let mut sorted: Vec<&CallbackDependency> = items.iter().collect();
-            sorted.sort();
-            (
-                "complete",
-                sorted
-                    .into_iter()
-                    .map(|d| DependencyWire {
-                        kind: d.kind.as_str().to_owned(),
-                        name: d.name.clone(),
-                        version: d.version.clone(),
-                    })
-                    .collect::<Vec<_>>(),
-            )
-        }
+        DependencyDeclaration::Complete(items) => (
+            "complete",
+            canonical_order::multiset(items.iter().collect::<Vec<&CallbackDependency>>())
+                .into_iter()
+                .map(|d| DependencyWire {
+                    kind: d.kind.as_str().to_owned(),
+                    name: d.name.clone(),
+                    version: d.version.clone(),
+                })
+                .collect::<Vec<_>>(),
+        ),
         DependencyDeclaration::Opaque => ("opaque", Vec::new()),
         DependencyDeclaration::Undeclared => ("undeclared", Vec::new()),
     };
@@ -516,12 +515,9 @@ fn protocol_to_wire(declaration: &CallbackDeclaration) -> ProtocolWire {
         snapshot_id: declaration.identity.snapshot_id.clone(),
         request_id: declaration.identity.request_id.clone(),
         meaning: UncertaintyMeaning::new(declaration.meaning).name().to_owned(),
-        operations: {
-            let mut names: Vec<String> =
-                declaration.operations.iter().map(|op| op.as_str().to_owned()).collect();
-            names.sort_unstable();
-            names
-        },
+        operations: canonical_order::set(
+            declaration.operations.iter().map(|op| op.as_str().to_owned()).collect(),
+        ),
         own_evidence_declared,
         own_evidence,
         update: declaration.update.as_ref().map(|update| UpdateWire {
@@ -538,7 +534,7 @@ fn protocol_to_wire(declaration: &CallbackDeclaration) -> ProtocolWire {
 }
 
 fn sorted_distinct(values: &[&str], what: &'static str) -> Result<(), Failure> {
-    if values.windows(2).any(|pair| pair[0] >= pair[1]) {
+    if !canonical_order::is_set(values) {
         Err(malformed(format!("{what} are not sorted and distinct")))
     } else {
         Ok(())
@@ -612,7 +608,7 @@ fn dependencies_from_wire(wire: &ProtocolWire) -> Result<DependencyDeclaration, 
                     dependency.version.clone(),
                 ));
             }
-            if items.windows(2).any(|pair| pair[0] >= pair[1]) {
+            if !canonical_order::is_set(&items) {
                 return Err(malformed("dependencies are not sorted and distinct"));
             }
             Ok(DependencyDeclaration::Complete(items))

@@ -925,8 +925,7 @@ fn outcome_family(outcomes: &[Outcome]) -> &'static str {
 fn encode_fit(fit: &FitDeclaration, keys: &mut Vec<u8>) -> FitWire {
     match fit {
         FitDeclaration::FittedOn(fit_keys) => {
-            let mut sorted = fit_keys.clone();
-            sorted.sort_unstable();
+            let sorted = antecedent_core::canonical_order::multiset(fit_keys.clone());
             let mut merged: Vec<ObservationKey> = Vec::with_capacity(sorted.len());
             for key in sorted {
                 if let Some(last) = merged.last_mut().filter(|last| **last == key) {

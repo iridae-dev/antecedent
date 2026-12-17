@@ -220,7 +220,7 @@ pub struct DagWire {
 }
 
 /// Endpoint mark on the wire (`tail` / `arrow` / `circle` / `conflict`).
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 #[serde(deny_unknown_fields)]
 pub enum EndpointWire {

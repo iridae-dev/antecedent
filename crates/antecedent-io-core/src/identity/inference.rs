@@ -99,10 +99,9 @@ impl PriorMappingIdentityWire {
                 Self::EffectFunctional { source_quantity: source_quantity.clone() }
             }
             crate::PriorMapping::NamedParameters { pairs } => {
-                let mut pairs: Vec<(String, String)> =
-                    pairs.iter().map(|(source, target)| (source.clone(), target.clone())).collect();
-                pairs.sort();
-                pairs.dedup();
+                let pairs: Vec<(String, String)> = antecedent_core::canonical_order::set(
+                    pairs.iter().map(|(source, target)| (source.clone(), target.clone())).collect(),
+                );
                 Self::NamedParameters { pairs }
             }
         }

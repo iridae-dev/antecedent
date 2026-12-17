@@ -346,15 +346,20 @@ pub fn temporal_sequence_identity(wire: &TemporalSequenceArtifactWire) -> Result
 
 fn temporal_sequence_identity_impl(wire: &TemporalSequenceArtifactWire) -> Result<String, IoError> {
     let mut graph = wire.graph.clone();
-    graph.directed.sort_unstable();
-    graph.bidirected.sort_unstable();
-    let mut selections = wire.selections.clone();
-    selections.sort_unstable();
-    let mut coordinates = wire.coordinates.clone();
-    coordinates.sort_by_key(|c| c.variable);
+    graph.directed =
+        antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.directed));
+    graph.bidirected =
+        antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.bidirected));
+    let selections = antecedent_core::canonical_order::multiset(wire.selections.clone());
+    let coordinates =
+        antecedent_io_core::identity::ordered_by_key(wire.coordinates.clone(), |c| c.variable);
     let mut slots = wire.slots.clone();
-    slots.baseline.sort_unstable();
-    slots.covariates.iter_mut().for_each(|c| c.sort_unstable());
+    slots.baseline =
+        antecedent_core::canonical_order::multiset(std::mem::take(&mut slots.baseline));
+    slots
+        .covariates
+        .iter_mut()
+        .for_each(|c| *c = antecedent_core::canonical_order::multiset(std::mem::take(c)));
     let budget = (
         (wire.search_operations, wire.search_depth, wire.search_memory_bytes),
         (wire.operation_limit, wire.depth_limit, wire.max_support_rows),

@@ -290,16 +290,13 @@ impl ExternalClaimIdentity {
                 })
                 .transpose()?
                 .ok_or_else(|| IoError::Convert("claim has no provider law meaning".into()))?,
-            capabilities: {
-                let mut names: Vec<String> = claim
+            capabilities: antecedent_core::canonical_order::set(
+                claim
                     .capabilities()
                     .iter()
                     .map(|c| antecedent_contract::capability_name(*c).to_owned())
-                    .collect();
-                names.sort();
-                names.dedup();
-                names
-            },
+                    .collect(),
+            ),
             provider_fingerprint: String::new(),
             verification: match claim.trust() {
                 BoundTrustLevel::ExactRequestVerified => Some(
@@ -335,9 +332,7 @@ impl ExternalClaimIdentity {
             .text(&self.snapshot_id)
             .text(&self.request_id)
             .text(&self.provider_meaning);
-        let mut capabilities = self.capabilities.clone();
-        capabilities.sort();
-        hasher.texts(&capabilities);
+        hasher.text_multiset(&self.capabilities);
         hasher.word(self.quantities.len() as u64);
         for quantity in &self.quantities {
             hasher
@@ -380,7 +375,7 @@ impl ExternalClaimIdentity {
         {
             return Err(IoError::TooLarge);
         }
-        if self.capabilities.windows(2).any(|pair| pair[0] >= pair[1]) {
+        if !antecedent_core::canonical_order::is_set(&self.capabilities) {
             return Err(IoError::Convert(
                 "external claim capabilities must be sorted and distinct".into(),
             ));

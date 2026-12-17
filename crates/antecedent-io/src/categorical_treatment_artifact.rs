@@ -77,7 +77,7 @@ pub use declaration::{
     MonotonicityDirectionWire,
 };
 
-use antecedent_core::{CanonicalWriter, ExecutionContext};
+use antecedent_core::{CanonicalWriter, ExecutionContext, canonical_order};
 use antecedent_estimate::categorical_treatment::{
     CATEGORICAL_INFERENCE_CLAIM, CATEGORICAL_OMNIBUS_NULL, CategoricalRobustSummary,
     CategoricalSummary, CategoricalTreatmentFit, CategoricalTreatmentInput,
@@ -684,9 +684,9 @@ impl Replay {
 }
 
 fn canonical_levels(spec: &CategoricalSpecWire) -> Vec<String> {
-    let mut levels = spec.declared_levels.clone();
+    let levels = spec.declared_levels.clone();
     if spec.scale == LevelScaleWire::Unordered {
-        levels.sort();
+        return canonical_order::multiset(levels);
     }
     levels
 }
@@ -742,12 +742,8 @@ fn identity_of(
     snapshot.size(decl.n_rows);
 
     let mut adjustment = CanonicalWriter::new("categorical_treatment_v1.adjustment_set");
-    let mut sorted: Vec<&str> = decl.adjustment.iter().map(String::as_str).collect();
-    sorted.sort_unstable();
-    adjustment.size(sorted.len());
-    for name in sorted {
-        adjustment.text(name);
-    }
+    // Repeats stay visible: sealing refuses a repeated adjustment column.
+    adjustment.text_multiset(&decl.adjustment);
 
     let mut scale = CanonicalWriter::new("categorical_treatment_v1.level_scale");
     scale.text(spec.scale.as_str());

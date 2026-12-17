@@ -484,15 +484,20 @@ pub(crate) fn scenario_set_identity(
 ) -> Result<String, IoError> {
     let mut scenarios = wire.scenarios.clone();
     for scenario in &mut scenarios {
-        scenario.graph.directed.sort_unstable();
-        scenario.graph.bidirected.sort_unstable();
-        scenario.selections.sort_unstable();
+        scenario.graph.directed = antecedent_core::canonical_order::multiset(std::mem::take(
+            &mut scenario.graph.directed,
+        ));
+        scenario.graph.bidirected = antecedent_core::canonical_order::multiset(std::mem::take(
+            &mut scenario.graph.bidirected,
+        ));
+        scenario.selections =
+            antecedent_core::canonical_order::multiset(std::mem::take(&mut scenario.selections));
     }
-    scenarios.sort_by(|a, b| a.name.cmp(&b.name));
-    let mut coordinates = wire.coordinates.clone();
-    coordinates.sort_by_key(|c| c.variable);
-    let mut request = wire.request.clone();
-    request.sort_by_key(|(v, _)| *v);
+    let scenarios =
+        antecedent_io_core::identity::ordered_by_key(scenarios, |scenario| scenario.name.clone());
+    let coordinates =
+        antecedent_io_core::identity::ordered_by_key(wire.coordinates.clone(), |c| c.variable);
+    let request = antecedent_io_core::identity::ordered_by_key(wire.request.clone(), |(v, _)| *v);
     let weights = scenarios.iter().map(|s| s.weight.map(f64::to_bits)).collect::<Vec<_>>();
     let shape = scenarios.iter().map(|s| (&s.name, &s.graph, &s.selections)).collect::<Vec<_>>();
     let budget = (

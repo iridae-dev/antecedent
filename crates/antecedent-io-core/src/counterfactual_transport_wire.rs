@@ -35,7 +35,7 @@
 
 use std::sync::Arc;
 
-use antecedent_core::{IdentityDomain, VariableId};
+use antecedent_core::{IdentityDomain, VariableId, canonical_order};
 use antecedent_expr::{ExactEvaluationLimits, ExactTransportData};
 use antecedent_identify::{
     COUNTERFACTUAL_TRANSPORT_CONTRACT, COUNTERFACTUAL_TRANSPORT_MASK_VARIABLES,
@@ -48,6 +48,7 @@ use serde::{Deserialize, Serialize};
 use crate::IoError;
 use crate::counterfactual_id_artifact::CounterfactualIdQueryWire;
 use crate::exact_law_wire::ExactLawWire;
+use crate::identity::ordered_with_keys;
 use crate::transport_catalog_wire::EvidenceCatalogWire;
 
 /// The artifact format this reader writes and accepts.
@@ -557,9 +558,8 @@ pub struct CounterfactualTransportArtifactWire {
 
 /// Every CBOR-encoded element of `items`, sorted: an order-independent view.
 fn sorted_cbor<T: Serialize>(items: &[T]) -> Result<Vec<Vec<u8>>, IoError> {
-    let mut out = items.iter().map(crate::to_cbor).collect::<Result<Vec<_>, _>>()?;
-    out.sort();
-    Ok(out)
+    let out = items.iter().map(crate::to_cbor).collect::<Result<Vec<_>, _>>()?;
+    Ok(canonical_order::multiset(out))
 }
 
 /// Digest of the evidence: the whole catalog (environments, regimes and
@@ -602,17 +602,13 @@ struct PremisesView<'a> {
 
 /// Laws in the canonical order: by CBOR of `(population, regime, interventions)`.
 fn canonical_laws(data: &ExactTransportData) -> Result<Vec<ExactLawWire>, IoError> {
-    let mut laws = data
-        .laws()
+    let wires: Vec<ExactLawWire> = data.laws().iter().map(ExactLawWire::from_law).collect();
+    let keys = wires
         .iter()
-        .map(|law| {
-            let wire = ExactLawWire::from_law(law);
-            crate::to_cbor(&(&wire.population, wire.regime, &wire.interventions))
-                .map(|key| (key, wire))
-        })
+        .map(|wire| crate::to_cbor(&(&wire.population, wire.regime, &wire.interventions)))
         .collect::<Result<Vec<_>, _>>()?;
-    laws.sort_by(|a, b| a.0.cmp(&b.0));
-    Ok(laws.into_iter().map(|(_, law)| law).collect())
+    // The key is unique per law (a repeated binding is refused when the data is built).
+    Ok(ordered_with_keys(keys, wires))
 }
 
 /// A stored decision input outside the contract's bounds or shape.

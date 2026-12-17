@@ -382,9 +382,9 @@ impl AdmgConditionalArtifactWire {
         }
         let derivation = input.functional.derivation();
         let laws = canonical_laws(input.data)?;
-        let mut selections =
-            input.diagram.selection_targets().iter().map(|v| v.raw()).collect::<Vec<_>>();
-        selections.sort_unstable();
+        let selections = antecedent_core::canonical_order::multiset(
+            input.diagram.selection_targets().iter().map(|v| v.raw()).collect::<Vec<_>>(),
+        );
         let mut wire = Self {
             version: ADMG_CONDITIONAL_ARTIFACT_VERSION,
             required_features: vec![ADMG_CONDITIONAL_ARTIFACT_FEATURE.into()],
@@ -431,8 +431,10 @@ impl AdmgConditionalArtifactWire {
 
     fn premises_view(&self) -> PremisesView<'_> {
         let mut graph = self.graph.clone();
-        graph.directed.sort_unstable();
-        graph.bidirected.sort_unstable();
+        graph.directed =
+            antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.directed));
+        graph.bidirected =
+            antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.bidirected));
         PremisesView {
             tag: "admg_conditional_point_v1",
             graph,
@@ -775,9 +777,9 @@ impl AdmgConditionalObstructionWire {
         proof
             .recheck(diagram, proof.query(), ctx)
             .map_err(AdmgConditionalArtifactError::ProofMismatch)?;
-        let mut selections =
-            diagram.selection_targets().iter().map(|v| v.raw()).collect::<Vec<_>>();
-        selections.sort_unstable();
+        let selections = antecedent_core::canonical_order::multiset(
+            diagram.selection_targets().iter().map(|v| v.raw()).collect::<Vec<_>>(),
+        );
         let mut wire = Self {
             version: ADMG_CONDITIONAL_OBSTRUCTION_VERSION,
             required_features: vec![ADMG_CONDITIONAL_OBSTRUCTION_FEATURE.into()],
@@ -800,8 +802,10 @@ impl AdmgConditionalObstructionWire {
     /// The premises do not encode.
     pub fn expected_premises_digest(&self) -> Result<String, IoError> {
         let mut graph = self.graph.clone();
-        graph.directed.sort_unstable();
-        graph.bidirected.sort_unstable();
+        graph.directed =
+            antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.directed));
+        graph.bidirected =
+            antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.bidirected));
         crate::digest_hex(
             IdentityDomain::TransportCertificate,
             &ObstructionPremisesView {

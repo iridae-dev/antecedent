@@ -43,6 +43,8 @@ use antecedent_core::CanonicalWriter;
 use antecedent_core::refusal::changed_identity;
 use serde::{Deserialize, Serialize};
 
+use crate::identity::ordered_by_key;
+
 use crate::quantity_wire::ScientificQuantityWire;
 
 /// The artifact major version this reader writes and accepts.
@@ -295,7 +297,7 @@ fn calibration_to_wire(status: &CalibrationStatus) -> CalibrationWire {
 /// The wire form of a contract: ports sorted by name.
 #[must_use]
 pub fn contract_to_wire(contract: &InterfaceContract) -> ContractWire {
-    let mut produces: Vec<ProducedPortWire> = contract
+    let produces: Vec<ProducedPortWire> = contract
         .produces
         .iter()
         .map(|port| ProducedPortWire {
@@ -317,8 +319,8 @@ pub fn contract_to_wire(contract: &InterfaceContract) -> ContractWire {
             provenance: port.provenance.iter().cloned().collect(),
         })
         .collect();
-    produces.sort_by(|a, b| a.name.cmp(&b.name));
-    let mut consumes: Vec<ConsumedPortWire> = contract
+    let produces = ordered_by_key(produces, |port| port.name.clone());
+    let consumes: Vec<ConsumedPortWire> = contract
         .consumes
         .iter()
         .map(|port| ConsumedPortWire {
@@ -334,7 +336,7 @@ pub fn contract_to_wire(contract: &InterfaceContract) -> ContractWire {
             provenance: port.provenance.iter().cloned().collect(),
         })
         .collect();
-    consumes.sort_by(|a, b| a.name.cmp(&b.name));
+    let consumes = ordered_by_key(consumes, |port| port.name.clone());
     ContractWire { component: contract.component.clone(), produces, consumes }
 }
 
@@ -348,7 +350,7 @@ fn unsupported(what: &'static str) -> Failure {
 
 /// Whether `values` is sorted and distinct (strictly increasing).
 pub(crate) fn is_strictly_increasing<T: Ord>(values: &[T]) -> bool {
-    values.windows(2).all(|pair| pair[0] < pair[1])
+    antecedent_core::canonical_order::is_set(values)
 }
 
 fn strictly_increasing(

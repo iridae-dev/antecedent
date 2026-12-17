@@ -165,10 +165,11 @@ fn premises_digest(
     variable_names: &[String],
 ) -> Result<String, IoError> {
     let mut graph = graph.clone();
-    graph.directed.sort_unstable();
-    graph.bidirected.sort_unstable();
-    let mut selections = selections.to_vec();
-    selections.sort_unstable();
+    graph.directed =
+        antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.directed));
+    graph.bidirected =
+        antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.bidirected));
+    let selections = antecedent_core::canonical_order::multiset(selections.to_vec());
     crate::digest_hex(
         IdentityDomain::TransportCertificate,
         &("z_transport_point_v3", graph, selections, query, proof, expression, variable_names),

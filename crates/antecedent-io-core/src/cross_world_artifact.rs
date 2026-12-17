@@ -34,6 +34,7 @@
 use std::sync::Arc;
 
 use antecedent_core::EdgeRoute;
+use antecedent_core::canonical_order;
 use antecedent_core::{
     CrossWorldQuery, ExogenousCoupling, IdentityDomain, VariableId, WorldId, WorldObservation,
     WorldSpec,
@@ -267,9 +268,7 @@ pub fn cross_world_identity(wire: &CrossWorldArtifactWire) -> Result<String, IoE
     // The edges are a set: the witness check reads them sorted and deduplicated, and the
     // replay refuses a repeated edge, so no accepted artifact carries one; a repeat is written
     // once rather than as a second identity of one graph.
-    let mut edges = wire.graph_edges.clone();
-    edges.sort_unstable();
-    edges.dedup();
+    let edges = canonical_order::set(wire.graph_edges.clone());
     crate::digest_hex(
         IdentityDomain::Program,
         &(

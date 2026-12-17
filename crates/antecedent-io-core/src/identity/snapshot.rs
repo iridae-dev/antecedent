@@ -27,9 +27,8 @@ pub fn observation_identity_wire(
     schema: &CausalSchema,
     observation: impl IntoIterator<Item = impl Into<String>>,
 ) -> ObservationIdentityWire {
-    let mut observation: Vec<String> = observation.into_iter().map(Into::into).collect();
-    observation.sort();
-    observation.dedup();
+    let observation: Vec<String> =
+        antecedent_core::canonical_order::set(observation.into_iter().map(Into::into).collect());
     ObservationIdentityWire { format: IDENTITY_FORMAT, schema: schema_to_wire(schema), observation }
 }
 

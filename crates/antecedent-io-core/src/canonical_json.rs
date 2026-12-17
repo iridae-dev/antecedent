@@ -8,6 +8,7 @@
 //! It is independent of whitespace, key order and the host's number formatting.
 
 use antecedent_core::CanonicalWriter;
+use antecedent_core::canonical_order;
 use serde_json::Value;
 
 use crate::error::IoError;
@@ -77,13 +78,16 @@ fn write(
             }
         }
         Value::Object(map) => {
-            let mut entries: Vec<_> = map.iter().collect();
-            entries.sort_unstable_by(|a, b| a.0.cmp(b.0));
-            stream.word(7).word(entries.len() as u64);
-            for (key, item) in entries {
-                stream.text(key);
-                write(stream, item, depth + 1, max_depth)?;
-            }
+            let keys = canonical_order::set(map.keys().collect::<Vec<&String>>());
+            stream.word(7);
+            let mut written = Ok(());
+            stream.ordered_items(&keys, |stream, key| {
+                if written.is_ok() {
+                    stream.text(key);
+                    written = write(stream, &map[key.as_str()], depth + 1, max_depth);
+                }
+            });
+            written?;
         }
     }
     Ok(())

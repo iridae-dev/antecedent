@@ -2,6 +2,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_core::canonical_order;
+
 use super::{
     AdjacencyMask, Admg, AdmgWire, Cpdag, CpdagWire, Dag, DagWire, Deserialize,
     DiscoveryTemporalGraphWire, EndpointWire, GraphPosterior, GraphPosteriorAtomKind,
@@ -12,6 +14,7 @@ use super::{
     temporal_cpdag_from_dbn_atoms, temporal_dag_from_dbn_atoms, temporal_dag_to_wire,
     temporal_pag_from_dbn_atoms, to_cbor,
 };
+use super::{is_strictly_ascending, order_by_key, ordered_by_key, ordered_with_keys};
 
 /// Temporal ADMG identity: lagged nodes plus directed and bidirected edges.
 ///
@@ -116,18 +119,16 @@ impl GraphIdentityWire {
     pub fn try_premises(&self) -> Result<Self, IoError> {
         Ok(match self {
             Self::GraphPosterior { graph_class, n_atoms, atoms } => {
-                let mut keyed: Vec<(Vec<u8>, PosteriorAtomIdentityWire)> = atoms
+                let atoms: Vec<PosteriorAtomIdentityWire> = atoms
                     .iter()
-                    .map(|atom| {
-                        let atom = PosteriorAtomIdentityWire { execution_key: 0, ..atom.clone() };
-                        Ok((to_cbor(&atom)?, atom))
-                    })
-                    .collect::<Result<_, IoError>>()?;
-                keyed.sort_by(|left, right| left.0.cmp(&right.0));
+                    .map(|atom| PosteriorAtomIdentityWire { execution_key: 0, ..atom.clone() })
+                    .collect();
+                let keys = atoms.iter().map(to_cbor).collect::<Result<Vec<_>, IoError>>()?;
+                // A repeated atom is repeated posterior mass: the multiset keeps it.
                 Self::GraphPosterior {
                     graph_class: graph_class.clone(),
                     n_atoms: *n_atoms,
-                    atoms: keyed.into_iter().map(|(_, atom)| atom).collect(),
+                    atoms: ordered_with_keys(keys, atoms),
                 }
             }
             other => other.clone(),
@@ -168,7 +169,7 @@ fn cpdag_wire_is_canonical(wire: &CpdagWire) -> bool {
 /// The form of [`pag_identity`]: each in-range pair once as `a < b`, strictly ascending by `(a, b)`.
 fn pag_wire_is_canonical(wire: &PagWire) -> bool {
     wire.edges.iter().all(|edge| edge.a < edge.b && edge.b < wire.node_count)
-        && wire.edges.windows(2).all(|pair| (pair[0].a, pair[0].b) < (pair[1].a, pair[1].b))
+        && is_strictly_ascending(&wire.edges.iter().map(|e| (e.a, e.b)).collect::<Vec<_>>())
 }
 
 /// The form of [`canonical_temporal_dag_wire`]: nodes sorted by `(variable, lag)`,
@@ -184,7 +185,7 @@ fn temporal_dag_wire_is_canonical(wire: &TemporalGraphWire) -> bool {
 
 /// Temporal DAG and ADMG identities require unique `(variable, lag)` keys.
 fn temporal_nodes_are_canonical(nodes: &[TemporalNodeKeyWire]) -> bool {
-    nodes.windows(2).all(|pair| (pair[0].variable, pair[0].lag) < (pair[1].variable, pair[1].lag))
+    is_strictly_ascending(&nodes.iter().map(|n| (n.variable, n.lag)).collect::<Vec<_>>())
 }
 
 impl TemporalAdmgIdentityWire {
@@ -216,7 +217,7 @@ impl TemporalClassIdentityWire {
     pub fn is_canonical(&self) -> bool {
         super::is_strictly_ascending(&self.nodes)
             && self.edges.iter().all(|edge| edge.a < edge.b && (edge.b as usize) < self.nodes.len())
-            && self.edges.windows(2).all(|pair| (pair[0].a, pair[0].b) < (pair[1].a, pair[1].b))
+            && is_strictly_ascending(&self.edges.iter().map(|e| (e.a, e.b)).collect::<Vec<_>>())
     }
 }
 
@@ -264,7 +265,7 @@ impl LabeledStaticGraphIdentityWire {
         let in_range = |&(a, b): &(u32, u32)| {
             (a as usize) < self.nodes.len() && (b as usize) < self.nodes.len()
         };
-        self.nodes.windows(2).all(|pair| pair[0] <= pair[1])
+        canonical_order::is_multiset(&self.nodes)
             && !schema_aligned(&self.nodes)
             && self.directed.iter().all(in_range)
             && self.bidirected.iter().all(in_range)
@@ -291,13 +292,12 @@ impl LabeledStaticGraphIdentityWire {
             .collect::<Option<Vec<u32>>>()?;
         let node_count = variables.iter().max().map_or(Some(0), |max| max.checked_add(1))?;
         let label = |index: u32| variables.get(index as usize).copied();
-        let mut edges = self
+        let edges = self
             .directed
             .iter()
             .map(|&(from, to)| Some((label(from)?, label(to)?)))
             .collect::<Option<Vec<_>>>()?;
-        edges.sort_unstable();
-        Some(DagWire { node_count, edges })
+        Some(DagWire { node_count, edges: canonical_order::multiset(edges) })
     }
 }
 
@@ -319,10 +319,10 @@ impl LabeledMarkedGraphIdentityWire {
     /// ascending by `(a, b)`.
     #[must_use]
     pub fn is_canonical(&self) -> bool {
-        self.nodes.windows(2).all(|pair| pair[0] <= pair[1])
+        canonical_order::is_multiset(&self.nodes)
             && !schema_aligned(&self.nodes)
             && self.edges.iter().all(|edge| edge.a < edge.b && (edge.b as usize) < self.nodes.len())
-            && self.edges.windows(2).all(|pair| (pair[0].a, pair[0].b) < (pair[1].a, pair[1].b))
+            && is_strictly_ascending(&self.edges.iter().map(|e| (e.a, e.b)).collect::<Vec<_>>())
     }
 }
 
@@ -332,7 +332,7 @@ fn remap_marked(
     edges: &[crate::wire::MarkedEdgeWire],
 ) -> Result<Vec<crate::wire::MarkedEdgeWire>, IoError> {
     let pairs: Vec<(u32, u32)> = edges.iter().map(|edge| (edge.a, edge.b)).collect();
-    let mut out: Vec<crate::wire::MarkedEdgeWire> = order
+    let out: Vec<crate::wire::MarkedEdgeWire> = order
         .remap(&pairs)?
         .into_iter()
         .zip(edges)
@@ -344,8 +344,7 @@ fn remap_marked(
             }
         })
         .collect();
-    out.sort_by_key(|edge| (edge.a, edge.b));
-    Ok(out)
+    Ok(ordered_by_key(out, |edge| (edge.a, edge.b)))
 }
 
 /// Whether the graph's dense nodes are exactly `Static(0), Static(1), ...` in that order, so
@@ -582,7 +581,7 @@ impl IdentityNodeWire {
 }
 
 /// Marked edge with middle mark (LPCMCI).
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 pub struct IdentityMarkedEdgeWire {
     /// Endpoint A.
     pub a: u32,
@@ -623,7 +622,7 @@ fn marked_identity_edge(edge: MarkedEdge) -> IdentityMarkedEdgeWire {
 /// Non-directed edges.
 pub fn canonical_dag_wire(dag: &Dag) -> Result<DagWire, IoError> {
     let mut wire = dag_to_wire(dag)?;
-    wire.edges.sort_unstable();
+    wire.edges = canonical_order::multiset(wire.edges);
     Ok(wire)
 }
 
@@ -635,9 +634,10 @@ pub fn canonical_dag_wire(dag: &Dag) -> Result<DagWire, IoError> {
 /// Non-lagged nodes or duplicate `(variable, lag)` keys.
 pub fn canonical_temporal_dag_wire(graph: &TemporalDag) -> Result<TemporalGraphWire, IoError> {
     let wire = temporal_dag_to_wire(graph)?;
-    let mut order: Vec<usize> = (0..wire.nodes.len()).collect();
-    order.sort_by_key(|&index| (wire.nodes[index].variable, wire.nodes[index].lag));
-    if !order.windows(2).all(|pair| wire.nodes[pair[0]] != wire.nodes[pair[1]]) {
+    let order = order_by_key(wire.nodes.iter().map(|node| (node.variable, node.lag)).collect());
+    if !temporal_nodes_are_canonical(
+        &order.iter().map(|&index| wire.nodes[index]).collect::<Vec<_>>(),
+    ) {
         return Err(IoError::Convert("temporal DAG identity requires unique node keys".into()));
     }
     let mut position = vec![0u32; wire.nodes.len()];
@@ -649,12 +649,12 @@ pub fn canonical_temporal_dag_wire(graph: &TemporalDag) -> Result<TemporalGraphW
             IoError::Convert("temporal edge references a node outside the graph".into())
         })
     };
-    let mut directed = wire
+    let directed = wire
         .directed
         .iter()
         .map(|&(from, to)| Ok((remap(from)?, remap(to)?)))
         .collect::<Result<Vec<_>, IoError>>()?;
-    directed.sort_unstable();
+    let directed = canonical_order::multiset(directed);
     Ok(DiscoveryTemporalGraphWire {
         kind: wire.kind,
         nodes: order.iter().map(|&index| wire.nodes[index]).collect(),
@@ -758,29 +758,24 @@ pub(super) fn selection_graph_wire(admg: &Admg) -> Result<AdmgWire, IoError> {
         };
         Ok((at(a)?, at(b)?))
     };
-    let mut directed =
-        wire.directed.iter().map(|&pair| label(pair)).collect::<Result<Vec<_>, _>>()?;
-    directed.sort_unstable();
-    let mut bidirected = wire
-        .bidirected
-        .iter()
-        .map(|&pair| label(pair).map(|(a, b)| (a.min(b), a.max(b))))
-        .collect::<Result<Vec<_>, _>>()?;
-    bidirected.sort_unstable();
-    bidirected.dedup();
+    let directed = canonical_order::multiset(
+        wire.directed.iter().map(|&pair| label(pair)).collect::<Result<Vec<_>, _>>()?,
+    );
+    let bidirected = canonical_order::set(
+        wire.bidirected
+            .iter()
+            .map(|&pair| label(pair).map(|(a, b)| (a.min(b), a.max(b))))
+            .collect::<Result<Vec<_>, _>>()?,
+    );
     Ok(AdmgWire { node_count, directed, bidirected })
 }
 
 pub(super) fn canonical_admg_wire(admg: &Admg) -> Result<AdmgWire, IoError> {
     let mut wire = admg_to_wire(admg)?;
-    wire.directed.sort_unstable();
-    for pair in &mut wire.bidirected {
-        if pair.0 > pair.1 {
-            *pair = (pair.1, pair.0);
-        }
-    }
-    wire.bidirected.sort_unstable();
-    wire.bidirected.dedup();
+    wire.directed = canonical_order::multiset(wire.directed);
+    wire.bidirected = canonical_order::set(
+        wire.bidirected.into_iter().map(|(a, b)| (a.min(b), a.max(b))).collect(),
+    );
     Ok(wire)
 }
 
@@ -797,15 +792,10 @@ pub fn cpdag_identity(cpdag: &Cpdag) -> Result<GraphIdentityWire, IoError> {
     let wire = cpdag_to_wire(cpdag)?;
     let order = LabelOrder::of(cpdag.nodes())?;
     if schema_aligned(&order.nodes) {
-        let mut directed = order.remap(&wire.directed)?;
-        directed.sort_unstable();
-        let mut undirected = order.remap(&wire.undirected)?;
-        for pair in &mut undirected {
-            if pair.0 > pair.1 {
-                *pair = (pair.1, pair.0);
-            }
-        }
-        undirected.sort_unstable();
+        let directed = canonical_order::multiset(order.remap(&wire.directed)?);
+        let undirected = canonical_order::multiset(
+            order.remap(&wire.undirected)?.into_iter().map(|(a, b)| (a.min(b), a.max(b))).collect(),
+        );
         return Ok(GraphIdentityWire::Cpdag(CpdagWire {
             node_count: wire.node_count,
             directed,
@@ -882,9 +872,8 @@ fn canonical_temporal_admg_wire(graph: &TemporalAdmg) -> Result<TemporalAdmgIden
             }
         }
     }
-    let mut order: Vec<usize> = (0..nodes.len()).collect();
-    order.sort_by_key(|&index| (nodes[index].variable, nodes[index].lag));
-    if !order.windows(2).all(|pair| nodes[pair[0]] != nodes[pair[1]]) {
+    let order = order_by_key(nodes.iter().map(|node| (node.variable, node.lag)).collect());
+    if !temporal_nodes_are_canonical(&order.iter().map(|&index| nodes[index]).collect::<Vec<_>>()) {
         return Err(IoError::Convert("temporal ADMG identity requires unique node keys".into()));
     }
     let mut position = vec![0u32; nodes.len()];
@@ -914,13 +903,10 @@ fn canonical_temporal_admg_wire(graph: &TemporalAdmg) -> Result<TemporalAdmgIden
             ));
         }
     }
-    directed.sort_unstable();
-    bidirected.sort_unstable();
-    bidirected.dedup();
     Ok(TemporalAdmgIdentityWire {
         nodes: order.into_iter().map(|index| nodes[index]).collect(),
-        directed,
-        bidirected,
+        directed: canonical_order::multiset(directed),
+        bidirected: canonical_order::set(bidirected),
     })
 }
 
@@ -962,9 +948,7 @@ fn temporal_class_identity(
 ) -> Result<GraphIdentityWire, IoError> {
     let keys: Vec<IdentityNodeWire> =
         nodes.iter().copied().map(IdentityNodeWire::from_node).collect();
-    let mut distinct = keys.clone();
-    distinct.sort();
-    distinct.dedup();
+    let distinct = canonical_order::set(keys.clone());
     let mut position = Vec::with_capacity(keys.len());
     for key in &keys {
         let index = distinct.binary_search(key).map_err(|_| {
@@ -993,9 +977,8 @@ fn temporal_class_identity(
         }
         marked.push(wire);
     }
-    marked.sort_by_key(|edge| (edge.a, edge.b));
-    marked.dedup();
-    if marked.windows(2).any(|pair| (pair[0].a, pair[0].b) == (pair[1].a, pair[1].b)) {
+    let marked = canonical_order::set(marked);
+    if !is_strictly_ascending(&marked.iter().map(|edge| (edge.a, edge.b)).collect::<Vec<_>>()) {
         return Err(IoError::Convert(
             "temporal class has different edges between one pair of nodes".into(),
         ));

@@ -44,10 +44,11 @@ use antecedent_contract::transport_revalidation::{
     TransportRevalidation, TransportScene, revalidate_transport,
 };
 use antecedent_core::refusal::{changed_identity, replay_mismatch};
-use antecedent_core::{IdentityDomain, SemanticDigest};
+use antecedent_core::{IdentityDomain, SemanticDigest, canonical_order};
 use serde::{Deserialize, Serialize};
 
 use crate::composition_verification_artifact::EffectWire;
+use crate::identity::ordered_by_key;
 
 /// The artifact major version this reader writes and accepts.
 pub const TRANSPORT_REVALIDATION_ARTIFACT_VERSION: u16 = 1;
@@ -263,10 +264,7 @@ fn kind_from_name(name: &str) -> Result<SceneClaimKind, Failure> {
 }
 
 fn sorted_distinct(values: &[String]) -> Vec<String> {
-    let mut out = values.to_vec();
-    out.sort_unstable();
-    out.dedup();
-    out
+    canonical_order::set(values.to_vec())
 }
 
 fn calibration_to_wire(calibration: &SceneCalibration) -> SceneCalibrationWire {
@@ -333,13 +331,13 @@ fn unsupported_of(support: &SupportStanding) -> Option<Vec<String>> {
 }
 
 fn scene_to_wire(scene: &TransportScene) -> SceneWire {
-    let mut sources: Vec<SceneSourceWire> = scene
+    let sources: Vec<SceneSourceWire> = scene
         .sources
         .iter()
         .map(|s| SceneSourceWire { key: s.key.clone(), identity: s.identity.to_hex() })
         .collect();
-    sources.sort_by(|a, b| a.key.cmp(&b.key));
-    let mut claims: Vec<SceneClaimWire> = scene
+    let sources = ordered_by_key(sources, |source| source.key.clone());
+    let claims: Vec<SceneClaimWire> = scene
         .claims
         .iter()
         .map(|c| SceneClaimWire {
@@ -355,7 +353,7 @@ fn scene_to_wire(scene: &TransportScene) -> SceneWire {
             calibration: calibration_to_wire(&c.calibration),
         })
         .collect();
-    claims.sort_by(|a, b| a.key.cmp(&b.key));
+    let claims = ordered_by_key(claims, |claim| claim.key.clone());
     SceneWire {
         target_identity: scene.target.identity.to_hex(),
         target_unsupported: unsupported_of(&scene.target.support),

@@ -211,7 +211,7 @@ impl StructuralTransportCertificateWire {
                 source.population.trim().is_empty()
                     || source.population == self.target
                     || !unique(&source.selections)
-                    || source.selections.windows(2).any(|w| w[0] >= w[1])
+                    || !antecedent_core::canonical_order::is_set(&source.selections)
                     || source.selections.iter().any(|v| !nodes.contains(v))
             })
         {

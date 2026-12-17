@@ -409,8 +409,8 @@ fn write_parts(
             names: body.names.clone(),
         });
     }
-    entries.sort_by(|left, right| left.role.cmp(&right.role));
-    inline.sort_by_key(|&(role, _)| role);
+    let entries = crate::identity::ordered_by_key(entries, |entry| entry.role.clone());
+    let inline = crate::identity::ordered_by_key(inline, |&(role, _)| role);
     let catalog = to_cbor(&CatalogWire { version: CATALOG_VERSION, entries, estimate_bits: None })?;
     let count = 2 + usize::from(parts.claim.is_some()) + inline.len();
     let mut descriptors = Vec::with_capacity(count);

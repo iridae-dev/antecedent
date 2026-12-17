@@ -25,7 +25,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_core::{CanonicalWriter, ExecutionContext};
+use antecedent_core::{CanonicalWriter, ExecutionContext, canonical_order};
 use antecedent_counterfactual::temporal_cross_world::staged::{
     TemporalExecution, TemporalExecutor,
 };
@@ -36,6 +36,8 @@ use antecedent_counterfactual::temporal_cross_world::{
     TemporalNode, UnitId, evaluate_temporal_counterfactual,
 };
 use serde::{Deserialize, Serialize};
+
+use crate::identity::{ordered_by_key, real_of_order_key, real_order_key};
 
 /// The artifact major version this reader writes and accepts.
 pub const TEMPORAL_COUNTERFACTUAL_ARTIFACT_VERSION: u16 = 1;
@@ -555,33 +557,36 @@ fn spec_id(request: &TemporalCounterfactualRequestWire) -> String {
     c.text(&request.snapshot);
     c.word(u64::from(request.graph.horizon));
     c.word(u64::from(request.graph.latent_confounding));
-    let mut edges = request.graph.edges.clone();
-    edges.sort();
-    c.word(edges.len() as u64);
-    for (p, ch) in &edges {
+    // Repeats stay visible in every list: the evaluator refuses a repeated edge, node, parent
+    // or unit, so none reaches a sealed identity.
+    c.sorted_multiset(request.graph.edges.clone(), |c, (p, ch)| {
         c.text(p);
         c.text(ch);
-    }
+    });
     c.text(&request.fit.fit_id);
-    let mut mechanisms: Vec<&MechanismWire> = request.fit.mechanisms.iter().collect();
-    mechanisms.sort_by(|a, b| a.node.cmp(&b.node));
-    c.word(mechanisms.len() as u64);
-    for m in mechanisms {
+    let mechanisms =
+        ordered_by_key(request.fit.mechanisms.iter().collect::<Vec<&MechanismWire>>(), |m| {
+            m.node.clone()
+        });
+    c.ordered_items(&mechanisms, |c, m| {
         c.text(&m.node);
         c.real(m.intercept);
-        let mut coefs = m.parent_coefficients.clone();
-        coefs.sort_by(|a, b| a.0.cmp(&b.0));
-        c.word(coefs.len() as u64);
-        for (p, coef) in &coefs {
-            c.text(p);
-            c.real(*coef);
-        }
+        c.sorted_multiset(
+            m.parent_coefficients
+                .iter()
+                .map(|(p, v)| (p.as_str(), real_order_key(*v)))
+                .collect::<Vec<(&str, u64)>>(),
+            |c, (p, key)| {
+                c.text(p);
+                c.real(real_of_order_key(*key));
+            },
+        );
         c.opt_real(m.noise_halfwidth);
-    }
-    let mut factual: Vec<&FactualUnitWire> = request.factual.iter().collect();
-    factual.sort_by(|a, b| a.unit.cmp(&b.unit));
-    c.word(factual.len() as u64);
-    for f in factual {
+    });
+    let factual = ordered_by_key(request.factual.iter().collect::<Vec<&FactualUnitWire>>(), |f| {
+        f.unit.clone()
+    });
+    c.ordered_items(&factual, |c, f| {
         c.text(&f.unit);
         c.text(&f.history);
         c.word(u64::from(f.times[0]));
@@ -589,16 +594,14 @@ fn spec_id(request: &TemporalCounterfactualRequestWire) -> String {
         for v in f.values {
             c.real(v);
         }
-    }
+    });
     for w in [&request.plus, &request.minus] {
         c.text(&w.name);
         c.word(u64::from(w.times[0]));
         c.word(u64::from(w.times[1]));
         c.real(w.actions[0]);
         c.real(w.actions[1]);
-        let mut units = w.units.clone();
-        units.sort();
-        c.texts(&units);
+        c.text_multiset(&w.units);
     }
     c.finish_hex()
 }
@@ -609,23 +612,24 @@ fn spec_id_v1(request: &TemporalCounterfactualRequestWire) -> String {
     c.text(&request.snapshot);
     c.word(u64::from(request.graph.horizon));
     c.word(u64::from(request.graph.latent_confounding));
-    let mut edges = request.graph.edges.clone();
-    edges.sort();
-    for (p, ch) in &edges {
+    for (p, ch) in &canonical_order::multiset(request.graph.edges.clone()) {
         c.text(p);
         c.text(ch);
     }
     c.text(&request.fit.fit_id);
-    let mut mechanisms: Vec<&MechanismWire> = request.fit.mechanisms.iter().collect();
-    mechanisms.sort_by(|a, b| a.node.cmp(&b.node));
+    let mechanisms =
+        ordered_by_key(request.fit.mechanisms.iter().collect::<Vec<&MechanismWire>>(), |m| {
+            m.node.clone()
+        });
     for m in mechanisms {
         c.text(&m.node);
         c.real(m.intercept);
-        let mut coefs = m.parent_coefficients.clone();
-        coefs.sort_by(|a, b| a.0.cmp(&b.0));
-        for (p, coef) in &coefs {
+        let coefs = canonical_order::multiset(
+            m.parent_coefficients.iter().map(|(p, v)| (p.as_str(), real_order_key(*v))).collect(),
+        );
+        for (p, key) in &coefs {
             c.text(p);
-            c.real(*coef);
+            c.real(real_of_order_key(*key));
         }
         match m.noise_halfwidth {
             Some(h) => {
@@ -637,10 +641,10 @@ fn spec_id_v1(request: &TemporalCounterfactualRequestWire) -> String {
             }
         }
     }
-    let mut factual: Vec<&FactualUnitWire> = request.factual.iter().collect();
-    factual.sort_by(|a, b| a.unit.cmp(&b.unit));
-    c.word(factual.len() as u64);
-    for f in factual {
+    let factual = ordered_by_key(request.factual.iter().collect::<Vec<&FactualUnitWire>>(), |f| {
+        f.unit.clone()
+    });
+    c.ordered_items(&factual, |c, f| {
         c.text(&f.unit);
         c.text(&f.history);
         c.word(u64::from(f.times[0]));
@@ -648,16 +652,14 @@ fn spec_id_v1(request: &TemporalCounterfactualRequestWire) -> String {
         for v in f.values {
             c.real(v);
         }
-    }
+    });
     for w in [&request.plus, &request.minus] {
         c.text(&w.name);
         c.word(u64::from(w.times[0]));
         c.word(u64::from(w.times[1]));
         c.real(w.actions[0]);
         c.real(w.actions[1]);
-        let mut units = w.units.clone();
-        units.sort();
-        for u in &units {
+        for u in &canonical_order::multiset(w.units.clone()) {
             c.text(u);
         }
     }
@@ -879,7 +881,7 @@ impl TemporalCounterfactualArtifact {
         ctx: &ExecutionContext,
     ) -> Result<Self, TemporalCounterfactualArtifactError> {
         let mut request = request.clone();
-        request.factual.sort_by(|a, b| a.unit.cmp(&b.unit));
+        request.factual = ordered_by_key(request.factual, |f| f.unit.clone());
         let spec = spec_of(&request)?;
         let result = evaluate_temporal_counterfactual(&spec, ctx).map_err(from_core)?;
         let meta = TemporalCounterfactualMeta {
@@ -1203,7 +1205,7 @@ pub fn execute_selective(
     ctx: &ExecutionContext,
 ) -> Result<SelectiveTemporalReport, TemporalCounterfactualArtifactError> {
     let mut request = request.clone();
-    request.factual.sort_by(|a, b| a.unit.cmp(&b.unit));
+    request.factual = ordered_by_key(request.factual, |f| f.unit.clone());
     let spec = spec_of(&request)?;
     let execution = executor.execute_kernel(&spec, ctx).map_err(from_core)?;
     let result = &execution.result;

@@ -328,7 +328,7 @@ pub fn expr_arena_from_wire_with_limits(
 fn decode_arena(w: &ExprArenaWire, max_depth: usize) -> Result<CausalExprArena, IoError> {
     let mut arena = CausalExprArena::new();
     for (index, vs) in w.var_sets.iter().enumerate() {
-        if vs.windows(2).any(|pair| pair[0] >= pair[1]) {
+        if !antecedent_core::canonical_order::is_set(vs) {
             return Err(IoError::Convert("noncanonical expression variable set".into()));
         }
         let id = arena.intern_var_set(vs.iter().copied().map(VariableId::from_raw));

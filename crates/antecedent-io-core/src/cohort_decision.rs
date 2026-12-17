@@ -60,7 +60,7 @@ use cohort_binding::compensated_sum;
 pub use cohort_binding::{CohortBinding, CohortColumn};
 
 use antecedent_contract::{ExternalRefusal, QuantityCondition, QuantityRole, ScientificQuantity};
-use antecedent_core::{CanonicalWriter, ExecutionContext, SupportStatus};
+use antecedent_core::{CanonicalWriter, ExecutionContext, SupportStatus, canonical_order};
 #[cfg(test)]
 use antecedent_learn::{FittedEffect, PredictionMap};
 use serde::{Deserialize, Serialize};
@@ -397,10 +397,8 @@ impl CovariateShiftDeclaration {
     /// model's distinct features refused it).
     #[must_use]
     pub fn new(source_population: &str, target_population: &str, modifiers: &[&str]) -> Self {
-        let mut invariant_modifiers: Vec<String> =
-            modifiers.iter().map(|m| (*m).to_owned()).collect();
-        invariant_modifiers.sort();
-        invariant_modifiers.dedup();
+        let invariant_modifiers =
+            canonical_order::set(modifiers.iter().map(|m| (*m).to_owned()).collect());
         Self {
             source_population: source_population.to_owned(),
             target_population: target_population.to_owned(),

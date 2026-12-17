@@ -6,10 +6,9 @@ use antecedent_contract::propagation_chain::{
     ChainReading, LawMeaning, Representation, StageKind, TableConstruction,
 };
 use antecedent_core::{CanonicalEncode, CanonicalWriter};
-use std::collections::BTreeSet;
 
 use super::{
-    ChainChangeWire, ChainDeferredTableWire, ChainFactorWire, Error,
+    ChainChangeWire, ChainDeclaredBlockWire, ChainDeferredTableWire, ChainFactorWire, Error,
     PROPAGATION_CHAIN_ASSUMPTION_TAG, PROPAGATION_CHAIN_ASSUMPTION_VERSION,
     PROPAGATION_CHAIN_DEFERRED_TAG, PROPAGATION_CHAIN_JOINT_LAW_TAG,
     PROPAGATION_CHAIN_JOINT_LAW_VERSION, PROPAGATION_CHAIN_LAW_TAG, PROPAGATION_CHAIN_LAW_VERSION,
@@ -18,18 +17,17 @@ use super::{
 };
 
 fn write_factors(writer: &mut CanonicalWriter, factors: &[ChainFactorWire]) -> Result<(), Error> {
-    let mut canonical: BTreeSet<(u64, String)> = BTreeSet::new();
+    let mut canonical: Vec<(u64, String)> = Vec::with_capacity(factors.len());
     for factor in factors {
         let kind = parse(SharedFactorKind::from_name(&factor.kind), "factor kind", &factor.kind)?;
         let tag = factor_kind_tag(kind).ok_or_else(|| {
             Error::Malformed(format!("factor kind {} has no canonical tag", factor.kind))
         })?;
-        canonical.insert((tag, factor.id.clone()));
+        canonical.push((tag, factor.id.clone()));
     }
-    writer.word(u64::try_from(canonical.len()).unwrap_or(u64::MAX));
-    for (tag, id) in &canonical {
+    writer.sorted_set(canonical, |writer, (tag, id)| {
         writer.word(*tag).text(id);
-    }
+    });
     Ok(())
 }
 
@@ -63,15 +61,16 @@ fn write_deferred(writer: &mut CanonicalWriter, deferred: &ChainDeferredTableWir
     for group in &deferred.within_blocks {
         writer.texts(group);
     }
-    let mut blocks: Vec<_> = deferred.declared_cross.iter().collect();
-    blocks.sort_by_key(|block| (block.first, block.second));
-    writer.word(word_of(blocks.len()));
-    for block in blocks {
-        writer.word(block.first).word(block.second).word(word_of(block.terms.len()));
-        for term in &block.terms {
-            writer.word(*term);
-        }
-    }
+    // Repeats stay visible: a repeated pair of groups is refused when the plan is built.
+    writer.sorted_multiset(
+        deferred.declared_cross.iter().collect::<Vec<&ChainDeclaredBlockWire>>(),
+        |writer, block| {
+            writer.word(block.first).word(block.second).word(word_of(block.terms.len()));
+            for term in &block.terms {
+                writer.word(*term);
+            }
+        },
+    );
 }
 
 /// Identity of everything the record rests on, excluding its results.

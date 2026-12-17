@@ -55,7 +55,7 @@ use antecedent_contract::provider_transport::{
 };
 use antecedent_contract::{ExternalRefusal, ProviderTrust};
 use antecedent_core::refusal::changed_identity;
-use antecedent_core::{CanonicalWriter, SemanticDigest};
+use antecedent_core::{CanonicalWriter, SemanticDigest, canonical_order};
 use serde::{Deserialize, Serialize};
 
 use crate::interface_contract_artifact::{
@@ -203,12 +203,8 @@ pub struct TransportHandoffMeta {
 }
 
 fn transport_to_wire(transport: &TransportIdentity) -> TransportIdentityWire {
-    let mut populations = transport.source_populations.clone();
-    populations.sort_unstable();
-    populations.dedup();
-    let mut assumptions = transport.assumptions.clone();
-    assumptions.sort_unstable();
-    assumptions.dedup();
+    let populations = canonical_order::set(transport.source_populations.clone());
+    let assumptions = canonical_order::set(transport.assumptions.clone());
     TransportIdentityWire {
         source_populations: populations,
         target_population: transport.target_population.clone(),
