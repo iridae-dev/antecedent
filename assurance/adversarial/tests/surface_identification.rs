@@ -85,7 +85,14 @@ fn an_impossible_plan_and_a_coordinate_that_does_not_denote_are_refused() {
             PlanningGoal::Evaluate { units },
         )
     };
-    assert!(plan_experiment(&plan(2.0, 40), &ctx).is_err(), "an intraclass correlation above one");
+    for icc in [-0.01, 1.0, 2.0, f64::NAN] {
+        let refusal = plan_experiment(&plan(icc, 40), &ctx).err();
+        assert_eq!(
+            refusal.as_ref().and_then(antecedent::CausalError::detail),
+            Some(antecedent_core::reason_details::planning::CLUSTER),
+            "ICC {icc}: {refusal:?}"
+        );
+    }
     assert!(plan_experiment(&plan(0.05, 0), &ctx).is_err(), "no units");
     assert!(plan_experiment(&plan(0.05, 40), &ctx).is_ok(), "the control plan is answered");
 

@@ -320,15 +320,13 @@ fn prior_resolution_refuses_a_non_positive_variance_multiplier() {
     let prior = antecedent_prob::PriorSet::weakly_informative(problem.design.ncols);
     let mut config = antecedent::inference::BayesianConfig::conjugate().prior(prior);
     config.prior_variance_multiplier = Some(-1.0);
-    let refused =
-        antecedent::inference::resolve_bayesian_prior_with_conflict(&config, &problem, None)
-            .err()
-            .expect("a negative multiplier");
-    assert!(
-        format!("{refused:?}")
-            .contains("the prior variance multiplier must be finite and positive"),
-        "{refused:?}"
-    );
+    let reason = match antecedent::inference::resolve_bayesian_prior_with_conflict(
+        &config, &problem, None,
+    ) {
+        Err(antecedent::CausalError::Unsupported { message }) => Some(message),
+        _ => None,
+    };
+    assert_eq!(reason, Some("the prior variance multiplier must be finite and positive"));
     config.prior_variance_multiplier = Some(2.0);
     assert!(
         antecedent::inference::resolve_bayesian_prior_with_conflict(&config, &problem, None)
@@ -383,12 +381,16 @@ fn staleness_refuses_a_policy_with_a_level_outside_the_unit_interval() {
         implications: None,
     };
     let bad = StalenessPolicy { alpha: 1.5, ..StalenessPolicy::default() };
-    let refused = StalenessBaseline::build(&data, &plan, &bad, &ctx()).err().expect("alpha 1.5");
-    assert!(matches!(refused, antecedent_validate::StalenessError::Policy(_)), "{refused:?}");
+    let policy = |error| match error {
+        Some(antecedent_validate::StalenessError::Policy(message)) => Some(message),
+        _ => None,
+    };
+    let refused = StalenessBaseline::build(&data, &plan, &bad, &ctx()).err();
+    assert_eq!(policy(refused), Some("alpha must lie in (0, 1)"));
     let baseline = StalenessBaseline::build(&data, &plan, &StalenessPolicy::default(), &ctx())
         .expect("the default policy builds");
-    let refused = baseline.assess(&data, &bad, &ctx()).err().expect("alpha 1.5");
-    assert!(matches!(refused, antecedent_validate::StalenessError::Policy(_)), "{refused:?}");
+    let refused = baseline.assess(&data, &bad, &ctx()).err();
+    assert_eq!(policy(refused), Some("alpha must lie in (0, 1)"));
     let refused = antecedent_validate::assess_exported_baseline(
         b"not a baseline",
         &data,

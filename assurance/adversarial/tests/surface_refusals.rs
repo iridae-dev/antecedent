@@ -169,13 +169,13 @@ fn empty_or_inconsistent_data_inputs_are_refused() {
 
     assert!(PanelData::try_new(Vec::<PanelUnit>::new()).is_err(), "no units");
     let unit = |unit_id, names: &[&str]| PanelUnit { unit_id, series: series(names, 20) };
-    assert!(
-        PanelData::try_new(vec![unit(3, &["t", "y"]), unit(3, &["t", "y"])]).is_err(),
-        "a repeated unit id"
+    assert_eq!(
+        PanelData::try_new(vec![unit(3, &["t", "y"]), unit(3, &["t", "y"])]).err(),
+        Some(antecedent_data::DataError::Duplicate { what: "panel unit id" })
     );
-    assert!(
-        PanelData::try_new(vec![unit(0, &["t", "y"]), unit(1, &["a", "b"])]).is_err(),
-        "units over different schemas"
+    assert_eq!(
+        PanelData::try_new(vec![unit(0, &["t", "y"]), unit(1, &["a", "b"])]).err(),
+        Some(antecedent_data::DataError::Mismatch { what: "panel unit schemas" })
     );
     assert!(PanelData::try_new(vec![unit(0, &["t", "y"]), unit(1, &["t", "y"])]).is_ok());
 }
@@ -194,13 +194,11 @@ fn a_refused_query_and_graph_class_pair_is_refused_not_run() {
         CausalQuery::TemporalEffect(TemporalEffectQuery::pulse(id(0), id(1), 1.0)),
         CausalQuery::TemporalEffect(TemporalEffectQuery::sustained(id(0), id(1), 2, 1.0)),
     ] {
-        let Err(error) = build(query) else {
-            panic!("a temporal contrast on a static graph was accepted");
+        let refusal = match build(query) {
+            Err(CausalError::Support { id, .. }) => Some(id),
+            _ => None,
         };
-        assert!(
-            matches!(&error, CausalError::Support { id: SupportRefusal::NotApplicable, .. }),
-            "{error}"
-        );
+        assert_eq!(refusal, Some(SupportRefusal::NotApplicable));
     }
 }
 
@@ -213,8 +211,18 @@ fn overlap_thresholds_outside_the_open_interval_are_refused() {
     for bad in [0.0, 0.5, 0.6, -0.1, f64::NAN, f64::INFINITY] {
         let clip = OverlapPolicy::RequireDiagnostics { clip: Some(bad), trim: None };
         let trim = OverlapPolicy::RequireDiagnostics { clip: None, trim: Some(bad) };
-        assert!(OverlapPolicy::validate(clip).is_err(), "clip {bad}");
-        assert!(OverlapPolicy::validate(trim).is_err(), "trim {bad}");
+        assert_eq!(
+            OverlapPolicy::validate(clip).err(),
+            Some(antecedent_estimate::EstimationError::data_msg(format!(
+                "overlap clip must lie in (0, 0.5), got {bad}"
+            )))
+        );
+        assert_eq!(
+            OverlapPolicy::validate(trim).err(),
+            Some(antecedent_estimate::EstimationError::data_msg(format!(
+                "overlap trim must lie in (0, 0.5), got {bad}"
+            )))
+        );
     }
     let good = OverlapPolicy::RequireDiagnostics { clip: Some(0.05), trim: Some(0.1) };
     assert!(OverlapPolicy::validate(good).is_ok());
@@ -239,12 +247,28 @@ fn a_refutation_target_is_refused_without_labelled_coordinates_and_binds_its_par
         RefutationTarget::new(family, quadrant, labels.iter().copied(), source)
     };
     let quad = TargetQuadrant::STATIC_FREQUENTIST;
-    assert!(new(TargetFamily::ScalarAverageEffect, quad, &[], source).is_err(), "no coordinate");
-    assert!(
-        new(TargetFamily::ScalarAverageEffect, quad, &["a", "b"], source).is_err(),
-        "a scalar target has one coordinate"
-    );
-    assert!(new(TargetFamily::ConditionalEffect, quad, &["a", ""], source).is_err(), "empty label");
+    for (family, labels, message) in [
+        (
+            TargetFamily::ScalarAverageEffect,
+            &[][..],
+            "a refutation target needs at least one coordinate",
+        ),
+        (
+            TargetFamily::ScalarAverageEffect,
+            &["a", "b"][..],
+            "a scalar average-effect target has exactly one coordinate",
+        ),
+        (
+            TargetFamily::ConditionalEffect,
+            &["a", ""][..],
+            "a refutation-target coordinate label is empty",
+        ),
+    ] {
+        assert_eq!(
+            new(family, quad, labels, source).err(),
+            Some(antecedent_validate::ValidationError::NotApplicable { message })
+        );
+    }
 
     let base = new(TargetFamily::ConditionalEffect, quad, &["a", "b"], source).expect("target");
     let same = new(TargetFamily::ConditionalEffect, quad, &["a", "b"], source).expect("target");
@@ -271,7 +295,15 @@ fn a_posterior_request_with_an_invalid_scale_or_an_unconstructed_kind_is_refused
     let variances = [0.01, 0.04, 0.09];
     let run = |request| covariance_entry_posterior(&entries, &variances, request);
     for bad in [0.0, -1.0, f64::NAN, f64::INFINITY] {
-        assert!(run(PosteriorRequest::IndependentNormal { scale: bad }).is_err(), "scale {bad}");
+        assert_eq!(
+            run(PosteriorRequest::IndependentNormal { scale: bad }).err(),
+            Some(antecedent_estimate::EstimationError::refused_detail(
+                antecedent_core::reason_code!("invalid_argument"),
+                antecedent_core::reason_details::scenario_covariance_posterior::NON_POSITIVE_SCALE,
+                "posterior mean only"
+            )),
+            "scale {bad}"
+        );
     }
     assert!(run(PosteriorRequest::MappedCoefficient).is_err());
     assert!(run(PosteriorRequest::ExternalPower).is_err());
@@ -311,11 +343,16 @@ fn invalid_fit_options_are_refused_before_the_fit() {
         fit_nested_markov(&counts, &large, &roomy).err().map(|refusal| refusal.error.to_string());
     assert!(!bounded(admitted, resource));
     for tolerance in [0.0, -1e-9, f64::NAN, f64::INFINITY] {
-        assert!(
-            bounded(
-                refusal(FitOptions { tolerance, ..default }),
-                antecedent_core::reason_details::nested_markov::INVALID_OPTIONS
-            ),
+        let error = fit_nested_markov(&counts, &FitOptions { tolerance, ..default }, &ctx)
+            .err()
+            .map(|refusal| refusal.error.clone());
+        assert_eq!(
+            error,
+            Some(antecedent_estimate::EstimationError::refused_detail(
+                antecedent_core::reason_code!("invalid_argument"),
+                antecedent_core::reason_details::nested_markov::INVALID_OPTIONS,
+                "tolerance must be finite and positive"
+            )),
             "tolerance {tolerance}"
         );
     }
@@ -373,17 +410,30 @@ fn decision_draws_keep_identity_under_reordering_and_refuse_invalid_carriers() {
     assert!(forward.validate().is_ok());
     let mut non_finite = forward.clone();
     non_finite.candidates[0].utilities[0] = f64::NAN;
-    assert!(non_finite.validate().is_err(), "a NaN utility");
-    non_finite.candidates[0].utilities[0] = f64::INFINITY;
-    assert!(non_finite.validate().is_err(), "an infinite utility");
-    // The repeated id is refused by the identity check itself, not by a later shape check.
-    assert!(
-        matches!(
-            draws(&["a", "a"]).validate(),
-            Err(ReliabilityError::InvalidInput { slot: "candidate_id", .. })
-        ),
-        "a repeated candidate id"
+    assert_eq!(
+        non_finite.validate().err(),
+        Some(ReliabilityError::InvalidInput {
+            slot: "non_finite_utility",
+            message: "utilities must be finite".into(),
+        })
     );
+    non_finite.candidates[0].utilities[0] = f64::INFINITY;
+    assert_eq!(
+        non_finite.validate().err(),
+        Some(ReliabilityError::InvalidInput {
+            slot: "non_finite_utility",
+            message: "utilities must be finite".into(),
+        })
+    );
+    for ids in [&["a", "a"][..], &["a", ""][..]] {
+        assert_eq!(
+            draws(ids).validate().err(),
+            Some(ReliabilityError::InvalidInput {
+                slot: "candidate_id",
+                message: "candidate ids must be non-blank and unique".into(),
+            })
+        );
+    }
     assert!(draws(&["a", "b"]).validate().is_ok(), "two distinct ids");
     let mut unknown = forward.clone();
     unknown.coupling = CandidateCoupling::Unknown;
@@ -486,7 +536,13 @@ fn a_distribution_artifact_refuses_invalid_draws_and_separates_pairing_identitie
 #[test]
 fn an_external_prior_source_refuses_invalid_weights_and_strengths() {
     for alpha in [-0.1, 1.5, f64::NAN, f64::INFINITY] {
-        assert!(ExternalPriorWeight::new(alpha, None).is_err(), "alpha {alpha}");
+        assert_eq!(
+            ExternalPriorWeight::new(alpha, None).err(),
+            Some(antecedent_prob::ProbError::InvalidPrior {
+                message: "external prior alpha must be finite and in [0, 1]",
+            }),
+            "alpha {alpha}"
+        );
     }
     assert!(ExternalPriorWeight::new(0.5, Some(-0.5)).is_err(), "a negative mixture weight");
     assert!(ExternalPriorWeight::new(0.5, Some(f64::NAN)).is_err(), "a NaN mixture weight");
@@ -498,7 +554,13 @@ fn an_external_prior_source_refuses_invalid_weights_and_strengths() {
         assert!(source(ess).validate().is_ok(), "ess {ess:?}");
     }
     for ess in [Some(-1.0), Some(f64::NAN), Some(f64::INFINITY)] {
-        assert!(source(ess).validate().is_err(), "ess {ess:?}");
+        assert_eq!(
+            source(ess).validate().err(),
+            Some(antecedent_prob::ProbError::InvalidPrior {
+                message: "external prior source ess must be finite and >= 0",
+            }),
+            "ess {ess:?}"
+        );
     }
 }
 
@@ -516,7 +578,7 @@ fn a_compiled_model_orders_nodes_after_their_parents() {
     for (position, &child) in model.node_order.iter().enumerate() {
         for parent in model.graph.parents(child) {
             let at = model.node_order.iter().position(|node| node == parent).expect("listed");
-            assert!(at < position, "a parent is ordered after its child");
+            assert_eq!(at.cmp(&position), std::cmp::Ordering::Less, "edge {parent:?} -> {child:?}");
         }
         let plan = model.gather_for(child).expect("every node has a gather plan");
         assert_eq!(plan.n_parents(), model.graph.parents(child).len());
