@@ -2648,10 +2648,19 @@ def _bindings(root: Path) -> dict:
     return load_toml(root / SITE_BINDINGS)
 
 
+@cache
+def _entered_index(root: Path) -> dict[tuple[str, str], list[str]]:
+    index: dict[tuple[str, str], list[str]] = {}
+    for selector, entered in _bindings(root).get("execution", {}).items():
+        if _kernel_selector(selector):
+            for file, item in entered:
+                index.setdefault((file, item), []).append(selector)
+    return {key: sorted(set(value)) for key, value in index.items()}
+
+
 def entering_selectors(root: Path, file: str, item: str) -> list[str]:
     """Selectors (`unit:<file>::<test>`) whose recorded execution entered the item, in order."""
-    return sorted(selector for selector, entered in _bindings(root).get("execution", {}).items()
-                  if [file, item] in [list(pair) for pair in entered] and _kernel_selector(selector))
+    return list(_entered_index(root).get((file, item), []))
 
 
 def _kernel_selector(selector: str) -> bool:
@@ -2706,7 +2715,28 @@ def omission_mutations(root: Path) -> list[dict]:
     return out
 
 
-GENERATED_OPERATORS: dict[str, Callable[[Path], list[dict]]] = {"omission": omission_mutations}
+def _entered_by_selectors(operator: Callable[[Path], list[dict]]) -> Callable[[Path], list[dict]]:
+    """A standing operator whose mutations name no catcher is caught by the selectors that
+    entered its site; a declared catcher (a constant no selector enters) is kept."""
+    def derive(root: Path) -> list[dict]:
+        sites = {f"{standing_operators.SITE_KIND}/{site['id']}": site
+                 for site in load_toml(root / standing_operators.SITES).get("sites", [])}
+        out = operator(root)
+        for mutation in out:
+            if not mutation["caught_by"]:
+                site = sites[mutation["site"]]
+                mutation["caught_by"] = [GENERATED_CASE + selector
+                                         for selector in entering_selectors(root, site["file"], site["item"])]
+        return out
+    return derive
+
+
+import standing_operators  # noqa: E402  (it imports this module lazily)
+
+GENERATED_OPERATORS: dict[str, Callable[[Path], list[dict]]] = {
+    "omission": omission_mutations,
+    **{name: _entered_by_selectors(operator) for name, operator in standing_operators.OPERATORS.items()},
+}
 
 
 def generated_mutations(root: Path = REPO_ROOT) -> list[dict]:
