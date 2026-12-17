@@ -503,13 +503,13 @@ impl TransportRevalidation {
     pub fn identity(&self) -> SemanticDigest {
         let mut w = CanonicalWriter::new("antecedent.transport_revalidation.result");
         w.word(TRANSPORT_REVALIDATION_VERSION).bytes(self.graph.identity().as_bytes());
-        w.word(self.claims.len() as u64);
-        for claim in self.claims.values() {
-            w.text(&claim.key).text(claim.class.as_str()).word(claim.reasons.len() as u64);
-            for reason in &claim.reasons {
+        let claims: Vec<_> = self.claims.values().collect();
+        w.ordered_items(&claims, |w, claim| {
+            w.text(&claim.key).text(claim.class.as_str());
+            w.sorted_set(claim.reasons.clone(), |w, reason| {
                 w.text(reason.as_str());
-            }
-        }
+            });
+        });
         SemanticDigest::from_bytes(w.finish())
     }
 }

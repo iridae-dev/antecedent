@@ -223,10 +223,7 @@ impl ColumnClaim {
 #[must_use]
 pub fn external_values_digest(values: &[f64]) -> String {
     let mut hasher = antecedent_core::CanonicalWriter::new("antecedent.external_claim.values");
-    hasher.word(values.len() as u64);
-    for value in values {
-        hasher.real(*value);
-    }
+    hasher.reals(values);
     hasher.finish_hex()
 }
 

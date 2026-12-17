@@ -375,17 +375,22 @@ fn decide_connections(
     effective: &BTreeMap<(&str, &str), CalibrationStatus>,
     refusals: &mut Vec<InterfaceRefusal>,
 ) -> Vec<Connection> {
-    // A consumed port fed twice is refused before this runs, so no two connections tie on
-    // (consumer, consumed port) and the position never decides an order.
-    let keyed: Vec<(&str, &str, usize)> = connections
-        .iter()
-        .enumerate()
-        .map(|(position, c)| (c.consumer.as_str(), c.consumed_port.as_str(), position))
-        .collect();
-    let ordered: Vec<&ComponentConnection> = canonical_order::multiset(keyed)
-        .into_iter()
-        .map(|(_, _, position)| &connections[position])
-        .collect();
+    // A consumed port fed twice is refused before this runs; a repeat that reached here anyway
+    // is refused again rather than ordered by position.
+    let Ok(ordered) = canonical_order::by_unique_key(
+        connections.iter().collect::<Vec<&ComponentConnection>>(),
+        |c| (c.consumer.as_str(), c.consumed_port.as_str()),
+    ) else {
+        for (position, connection) in connections.iter().enumerate() {
+            if connections[..position].iter().any(|earlier| {
+                earlier.consumer == connection.consumer
+                    && earlier.consumed_port == connection.consumed_port
+            }) {
+                refusals.push(port_multiply_fed(&connection.consumer, &connection.consumed_port));
+            }
+        }
+        return Vec::new();
+    };
     let mut accepted = Vec::with_capacity(ordered.len());
     for connection in &ordered {
         let (Some(producer), Some(consumer)) =
@@ -417,18 +422,22 @@ fn compose(
     accepted: Vec<Connection>,
 ) -> ComposedInterfaces {
     let mut writer = CanonicalWriter::new(TAG_COMPOSITION);
-    writer.word(INTERFACE_CONTRACT_VERSION).word(by_name.len() as u64);
-    for (name, contract) in by_name {
-        writer.text(name).text(&contract.canonical_identity().to_hex());
-    }
-    writer.word(accepted.len() as u64);
-    for connection in &accepted {
+    writer.word(INTERFACE_CONTRACT_VERSION);
+    // Component names are unique in `by_name`, so the name orders the set and the identity
+    // is written with it.
+    writer.sorted_set(
+        by_name
+            .iter()
+            .map(|(name, contract)| (*name, contract.canonical_identity().to_hex()))
+            .collect(),
+        |writer, (name, identity)| {
+            writer.text(name).text(identity);
+        },
+    );
+    writer.ordered_items(&accepted, |writer, connection| {
         writer.text(&connection.identity.to_hex());
-    }
-    writer.word(order.len() as u64);
-    for name in order {
-        writer.text(name);
-    }
+    });
+    writer.texts(order);
     ComposedInterfaces {
         order: order.iter().map(|name| (*name).to_owned()).collect(),
         connections: accepted,
@@ -472,14 +481,14 @@ pub fn check_composition_with_cyclic_components(
     cyclic: &[CyclicComponentDeclaration],
     ledger: Option<&EvidenceLedger>,
 ) -> Result<ComposedInterfaces, Vec<InterfaceRefusal>> {
-    let declared: BTreeSet<&str> =
-        components.iter().map(|contract| contract.component.as_str()).collect();
+    let declared = canonical_order::set(
+        components.iter().map(|contract| contract.component.as_str()).collect(),
+    );
     let mut refusals = Vec::new();
-    let mut seen = BTreeSet::new();
-    for product in cyclic {
-        if !declared.contains(product.component.as_str()) {
+    for (position, product) in cyclic.iter().enumerate() {
+        if declared.binary_search(&product.component.as_str()).is_err() {
             refusals.push(unknown_component(&product.component));
-        } else if !seen.insert(product.component.as_str()) {
+        } else if cyclic[..position].iter().any(|earlier| earlier.component == product.component) {
             refusals.push(duplicate_component(&product.component));
         }
     }

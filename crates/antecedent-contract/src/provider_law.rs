@@ -327,10 +327,9 @@ impl ProviderLawDeclaration {
         stream.text(VerifiedContractKind::ConditionalLaw.as_str());
         stream.text(&self.object().contract_digest());
         stream.texts(&self.parents);
-        stream.word(self.parent_domains.len() as u64);
-        for domain in &self.parent_domains {
-            write_support(&mut stream, domain);
-        }
+        stream.ordered_items(&self.parent_domains, |stream, domain| {
+            write_support(stream, domain);
+        });
         write_support(&mut stream, &self.output_support);
         stream.word(u64::from(self.integer_valued));
         stream.reals(&self.atoms);
@@ -340,8 +339,7 @@ impl ProviderLawDeclaration {
             None => stream.presence(false),
         };
         stream.opt_text(self.closed_form_digest.as_deref());
-        stream.word(self.invariance.len() as u64);
-        for admission in &self.invariance {
+        stream.ordered_items(&self.invariance, |stream, admission| {
             stream.text(&admission.variable_id).word(match admission.coordinate {
                 AdmissionCoordinate::Population => 1,
                 AdmissionCoordinate::Regime => 2,
@@ -355,7 +353,7 @@ impl ProviderLawDeclaration {
                     stream.word(2).text(assumption_id);
                 }
             }
-        }
+        });
         stream.finish_hex()
     }
 

@@ -718,14 +718,13 @@ impl CompositionGraph {
     #[must_use]
     pub fn identity(&self) -> SemanticDigest {
         let mut writer = CanonicalWriter::new("antecedent.composition_verification.graph");
-        writer.word(COMPOSITION_GRAPH_VERSION).word(self.nodes.len() as u64);
-        for node in self.nodes.values() {
-            encode_node(&mut writer, node);
-        }
-        writer.word(self.edges.len() as u64);
-        for edge in &self.edges {
+        writer.word(COMPOSITION_GRAPH_VERSION);
+        writer.ordered_items(&self.nodes.values().collect::<Vec<_>>(), |writer, node| {
+            encode_node(writer, node);
+        });
+        writer.sorted_set(self.edges.iter().cloned().collect::<Vec<_>>(), |writer, edge| {
             writer.text(&edge.downstream).text(&edge.upstream).text(edge.kind.as_str());
-        }
+        });
         digest(&writer)
     }
 }
@@ -761,16 +760,15 @@ fn encode_node(writer: &mut CanonicalWriter, node: &CompositionNode) {
     match &node.support {
         SupportStanding::Supported => writer.text("supported"),
         SupportStanding::Unsupported { coordinates } => {
-            writer.text("unsupported").texts(coordinates)
+            writer.text("unsupported").text_set(coordinates)
         }
     };
     writer.text(node.trust.as_str());
     encode_calibration(writer, &node.calibration);
-    writer.texts(&node.assumptions).opt_text(node.transformation.as_deref());
-    writer.word(node.evidence.len() as u64);
-    for source in &node.evidence {
+    writer.text_set(&node.assumptions).opt_text(node.transformation.as_deref());
+    writer.sorted_set(node.evidence.clone(), |writer, source| {
         writer.bytes(source.digest().as_bytes());
-    }
+    });
 }
 
 #[cfg(test)]

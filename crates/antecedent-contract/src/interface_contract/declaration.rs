@@ -994,10 +994,9 @@ fn write_support(writer: &mut CanonicalWriter, support: &SupportDomain) {
 }
 
 fn write_operations(writer: &mut CanonicalWriter, operations: &BTreeSet<ContractOperation>) {
-    writer.word(operations.len() as u64);
-    for operation in operations {
+    writer.sorted_set(operations.iter().copied().collect::<Vec<_>>(), |writer, operation| {
         writer.word(operation.tag());
-    }
+    });
 }
 
 fn write_uncertainty(writer: &mut CanonicalWriter, uncertainty: Option<UncertaintyMeaning>) {
@@ -1012,10 +1011,7 @@ fn write_uncertainty(writer: &mut CanonicalWriter, uncertainty: Option<Uncertain
 }
 
 fn write_set(writer: &mut CanonicalWriter, set: &BTreeSet<String>) {
-    writer.word(set.len() as u64);
-    for item in set {
-        writer.text(item);
-    }
+    writer.text_set(&set.iter().collect::<Vec<_>>());
 }
 
 fn write_produced(writer: &mut CanonicalWriter, port: &ProducedPort) {
@@ -1048,10 +1044,10 @@ fn write_produced(writer: &mut CanonicalWriter, port: &ProducedPort) {
             writer.word(0);
         }
         EvidenceBasis::Declared(sources) => {
-            writer.word(1).word(sources.len() as u64);
-            for source in sources {
+            writer.word(1);
+            writer.sorted_set(sources.iter().copied().collect::<Vec<_>>(), |writer, source| {
                 writer.text(&source.to_hex());
-            }
+            });
         }
     }
     write_set(writer, &port.provenance);

@@ -389,56 +389,54 @@ fn encode_parent_premises(writer: &mut CanonicalWriter, claim: &ClaimEnvelope) {
             writer.word(0).text(reason);
         }
         SlotAvailability::Available(slot) => {
-            writer.word(1).word(slot.obligations.len() as u64);
-            for obligation in slot.obligations.iter() {
-                writer.text(&obligation.id).text(obligation.scope.as_str());
+            writer.word(1).ordered_items(&slot.obligations, |w, obligation| {
+                w.text(&obligation.id).text(obligation.scope.as_str());
                 match obligation.scope {
                     crate::obligation::ObligationScope::Horizon { horizon } => {
-                        writer.word(u64::from(horizon));
+                        w.word(u64::from(horizon));
                     }
                     crate::obligation::ObligationScope::Bound { coordinate } => {
-                        writer.bytes(coordinate.as_bytes());
+                        w.bytes(coordinate.as_bytes());
                     }
                     _ => {}
                 }
-                writer
-                    .text(obligation.kind.as_str())
+                w.text(obligation.kind.as_str())
                     .text(obligation.status.as_str())
                     .text(&obligation.description);
                 match &obligation.source {
                     AssumptionSource::UserDeclared => {
-                        writer.word(1);
+                        w.word(1);
                     }
                     AssumptionSource::AlgorithmDefault { algorithm } => {
-                        writer.word(2).text(algorithm);
+                        w.word(2).text(algorithm);
                     }
                     AssumptionSource::Artifact => {
-                        writer.word(3);
+                        w.word(3);
                     }
                     AssumptionSource::Derived { from } => {
-                        writer.word(4).text(from);
+                        w.word(4).text(from);
                     }
                 }
                 for text in [&obligation.required_check, &obligation.evidence] {
                     match text {
                         Some(text) => {
-                            writer.word(1).text(text);
+                            w.word(1).text(text);
                         }
                         None => {
-                            writer.word(0);
+                            w.word(0);
                         }
                     }
                 }
                 match &obligation.assumption {
                     Some(assumption) => {
-                        writer.word(1);
-                        assumption.encode(writer);
+                        w.word(1);
+                        assumption.encode(w);
                     }
                     None => {
-                        writer.word(0);
+                        w.word(0);
                     }
                 }
-            }
+            });
         }
     }
 }
@@ -580,8 +578,12 @@ pub fn compose_checked_world_points(
         return Err(CheckedWorldPointError::ParentCount);
     }
     let first = parents.first().ok_or(CheckedWorldPointError::ParentCount)?.claim;
-    let mut distinct_ids = std::collections::BTreeSet::new();
-    if parents.iter().any(|p| !distinct_ids.insert(p.claim.claim_id)) {
+    if antecedent_core::canonical_order::by_unique_key(
+        parents.iter().map(|p| p.claim.claim_id).collect(),
+        |id| *id,
+    )
+    .is_err()
+    {
         return Err(CheckedWorldPointError::DuplicateParent);
     }
     if parents.iter().any(|p| {
@@ -622,7 +624,7 @@ pub fn compose_checked_world_points(
     }
     let witnessed: Vec<_> = parents.iter().map(|p| p.target.identity()).collect();
     let mut keyed_terms = Vec::with_capacity(terms.len());
-    for (position, term) in terms.iter().enumerate() {
+    for term in terms.iter() {
         let world =
             contrast.worlds().get(term.world).ok_or(CheckedWorldPointError::WorldNotFound)?;
         let expected = ScientificTarget::new(
@@ -631,26 +633,25 @@ pub fn compose_checked_world_points(
             target.inference(),
         )
         .identity();
-        keyed_terms.push((expected, position));
+        keyed_terms.push((expected, term));
     }
     // Terms are taken in the order of their target identity. Two terms of one world share an
-    // identity and the second finds no unused parent below, so a tie never reaches the bytes.
-    let ordered_terms: Vec<_> = antecedent_core::canonical_order::multiset(keyed_terms)
-        .into_iter()
-        .map(|(expected, position)| (expected, &terms[position]))
-        .collect();
+    // identity, and no listing order may decide between them, so they are refused.
+    let ordered_terms =
+        antecedent_core::canonical_order::by_unique_key(keyed_terms, |(expected, _)| *expected)
+            .map_err(|_| CheckedWorldPointError::WitnessMismatch)?;
     let mut used = vec![false; parents.len()];
     let mut ids = Vec::with_capacity(ordered_terms.len());
-    let mut evidence = std::collections::BTreeSet::new();
+    let mut selected = Vec::with_capacity(ordered_terms.len());
     let mut value = 0.0;
-    let mut writer = CanonicalWriter::new("antecedent.checked_world_point.v1");
-    writer.bytes(target.identity().as_bytes()).word(ordered_terms.len() as u64);
-    for (expected, term) in ordered_terms {
+    for (expected, term) in &ordered_terms {
         let candidates: Vec<_> = parents
             .iter()
             .enumerate()
             .filter(|(i, p)| {
-                !used[*i] && witnessed[*i] == expected && p.claim.identities.target == witnessed[*i]
+                !used[*i]
+                    && witnessed[*i] == *expected
+                    && p.claim.identities.target == witnessed[*i]
             })
             .collect();
         if candidates.len() != 1 {
@@ -668,23 +669,30 @@ pub fn compose_checked_world_points(
             return Err(CheckedWorldPointError::NonFiniteArithmetic);
         }
         ids.push(parent.claim.claim_id);
-        writer
-            .bytes(parent.claim.claim_id.as_bytes())
-            .bytes(witnessed[index].as_bytes())
-            .real(term.coefficient)
-            .real(operand);
-        encode_parent_premises(&mut writer, parent.claim);
-        let refs = parent.claim.identities.refs();
-        writer.word(refs.len() as u64);
-        for identity in refs.iter() {
-            writer.text(identity.domain.as_str()).bytes(identity.digest.as_bytes());
-        }
+        selected.push((parent, witnessed[index], term.coefficient, operand));
+    }
+    let mut writer = CanonicalWriter::new("antecedent.checked_world_point.v1");
+    writer.bytes(target.identity().as_bytes());
+    writer.ordered_items(&selected, |w, (parent, witness, coefficient, operand)| {
+        w.bytes(parent.claim.claim_id.as_bytes())
+            .bytes(witness.as_bytes())
+            .real(*coefficient)
+            .real(*operand);
+        encode_parent_premises(w, parent.claim);
+        w.ordered_items(&parent.claim.identities.refs(), |w, identity| {
+            w.text(identity.domain.as_str()).bytes(identity.digest.as_bytes());
+        });
         // A parent's evidence references are a set: the order and repetition a claim lists
         // them in never reach the proof identity (the result's evidence is their union).
         let items: Vec<&Arc<str>> = parent.claim.evidence.iter().collect();
-        writer.text_set(&items);
-        evidence.extend(items.into_iter().map(Arc::clone));
-    }
+        w.text_set(&items);
+    });
+    let evidence = antecedent_core::canonical_order::set(
+        selected
+            .iter()
+            .flat_map(|(parent, ..)| parent.claim.evidence.iter().map(Arc::clone))
+            .collect(),
+    );
     if ctx.cancellation.is_cancelled() {
         return Err(CheckedWorldPointError::Cancelled);
     }
@@ -692,7 +700,7 @@ pub fn compose_checked_world_points(
         target: Arc::new(target.clone()),
         value,
         parent_ids: ids.into(),
-        evidence: evidence.into_iter().collect::<Vec<_>>().into(),
+        evidence: evidence.into(),
         proof_identity: SemanticDigest::from_bytes(writer.finish()),
         _retained: lease,
     })

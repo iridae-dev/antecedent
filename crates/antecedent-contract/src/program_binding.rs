@@ -170,7 +170,7 @@ impl ProgramBinding {
         ] {
             hasher.text(field);
         }
-        hasher.word(u64::from(self.horizon)).reals(&self.dose_grid);
+        hasher.word(u64::from(self.horizon)).real_set(&self.dose_grid);
         hasher.finish_hex()
     }
 

@@ -736,10 +736,12 @@ impl CallbackDeclaration {
         self.quantity.write_canonical(&mut writer);
         writer.text(&self.semantic_identity).text(crate::quantity::meaning_tag(self.meaning));
         write_support(&mut writer, &self.support);
-        writer.word(self.operations.len() as u64);
-        for operation in &self.operations {
-            writer.word(operation.tag());
-        }
+        writer.sorted_set(
+            self.operations.iter().copied().collect::<Vec<_>>(),
+            |writer, operation| {
+                writer.word(operation.tag());
+            },
+        );
         match &self.update {
             Some(update) => {
                 writer.word(1).text(&update.candidate_id).text(&update.prior_id);
@@ -829,10 +831,10 @@ fn write_evidence(writer: &mut CanonicalWriter, evidence: &EvidenceBasis) {
             writer.word(0);
         }
         EvidenceBasis::Declared(sources) => {
-            writer.word(1).word(sources.len() as u64);
-            for source in sources {
+            writer.word(1);
+            writer.sorted_set(sources.iter().copied().collect::<Vec<_>>(), |writer, source| {
                 writer.text(&source.to_hex());
-            }
+            });
         }
     }
 }
@@ -852,10 +854,7 @@ fn write_support(writer: &mut CanonicalWriter, support: &SupportDomain) {
             writer.word(4).word(*lower_bits).word(*upper_bits);
         }
         SupportDomain::Categorical { levels } => {
-            writer.word(5).word(levels.len() as u64);
-            for level in levels {
-                writer.text(level);
-            }
+            writer.word(5).texts(levels);
         }
     }
 }

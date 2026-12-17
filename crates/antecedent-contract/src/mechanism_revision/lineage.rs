@@ -560,13 +560,13 @@ impl MechanismLineage {
     #[must_use]
     pub fn identity(&self) -> SemanticDigest {
         let mut w = CanonicalWriter::new("antecedent.mechanism_revision.lineage");
-        w.word(MECHANISM_REVISION_VERSION).word(self.versions.len() as u64);
-        for version in self.versions.values() {
+        w.word(MECHANISM_REVISION_VERSION);
+        w.ordered_items(&self.versions.values().collect::<Vec<_>>(), |w, version| {
             w.bytes(version.id.as_bytes()).text(version.status.as_str());
             if let VersionStatus::Superseded { by } = version.status {
                 w.bytes(by.as_bytes());
             }
-        }
+        });
         SemanticDigest::from_bytes(w.finish())
     }
 

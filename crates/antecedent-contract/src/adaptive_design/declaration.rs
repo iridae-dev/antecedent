@@ -555,14 +555,13 @@ impl ParticipantAggregateSource {
         let mut writer =
             CanonicalWriter::new("antecedent.adaptive.participant_aggregate_source.v1");
         writer.text(&self.namespace).text(&self.snapshot).word(u64::from(self.responses));
-        writer.word(self.rows.len() as u64);
-        for row in &self.rows {
+        writer.ordered_items(&self.rows, |writer, row| {
             writer
                 .text(&row.participant_id)
                 .word(u64::from(row.enrolment_index))
                 .word(u64::from(row.arm))
                 .opt_word(row.successes.map(u64::from));
-        }
+        });
         SemanticDigest::from_bytes(writer.finish())
     }
 }
@@ -895,17 +894,16 @@ fn identity_of(declaration: &AdaptiveDesignDeclaration) -> SemanticDigest {
         .text(cell.monitoring.as_str())
         .text(cell.stopping.as_str());
     writer.texts(&declaration.arm_labels);
-    writer.word(declaration.assigned_arm.len() as u64);
-    for &arm in &declaration.assigned_arm {
+    writer.ordered_items(&declaration.assigned_arm, |writer, &arm| {
         writer.word(u64::from(arm));
-    }
+    });
     writer.real(declaration.probability_floor);
     match &declaration.policy_history {
         Some(epochs) => {
-            writer.word(1).word(epochs.len() as u64);
-            for epoch in epochs {
+            writer.word(1);
+            writer.ordered_items(epochs, |writer, epoch| {
                 writer.word(u64::from(epoch.first_unit)).bytes(epoch.policy_identity.as_bytes());
-            }
+            });
         }
         None => {
             writer.word(0);
@@ -913,10 +911,10 @@ fn identity_of(declaration: &AdaptiveDesignDeclaration) -> SemanticDigest {
     }
     match &declaration.assignment_probabilities {
         Some(rows) => {
-            writer.word(1).word(rows.len() as u64);
-            for row in rows {
+            writer.word(1);
+            writer.ordered_items(rows, |writer, row| {
                 writer.reals(row);
-            }
+            });
         }
         None => {
             writer.word(0);
@@ -924,10 +922,10 @@ fn identity_of(declaration: &AdaptiveDesignDeclaration) -> SemanticDigest {
     }
     match &declaration.exposure {
         Some(exposure) => {
-            writer.word(1).word(exposure.len() as u64);
-            for &arm in exposure {
+            writer.word(1);
+            writer.ordered_items(exposure, |writer, &arm| {
                 writer.word(u64::from(arm));
-            }
+            });
         }
         None => {
             writer.word(0);
@@ -936,25 +934,23 @@ fn identity_of(declaration: &AdaptiveDesignDeclaration) -> SemanticDigest {
     match &declaration.availability {
         Some(availability) => {
             writer.word(1).text(availability.delay.as_str());
-            writer.word(availability.available_at_look.len() as u64);
-            for look in &availability.available_at_look {
+            writer.ordered_items(&availability.available_at_look, |writer, look| {
                 writer.opt_word(look.map(u64::from));
-            }
+            });
         }
         None => {
             writer.word(0);
         }
     }
-    writer.word(declaration.outcomes.len() as u64);
-    for measurements in &declaration.outcomes {
+    writer.ordered_items(&declaration.outcomes, |writer, measurements| {
         writer.reals(measurements);
-    }
+    });
     match &declaration.interim_analyses {
         Some(looks) => {
-            writer.word(1).word(looks.len() as u64);
-            for look in looks {
+            writer.word(1);
+            writer.ordered_items(looks, |writer, look| {
                 writer.word(u64::from(look.units_enrolled)).real(look.information_fraction);
-            }
+            });
         }
         None => {
             writer.word(0);

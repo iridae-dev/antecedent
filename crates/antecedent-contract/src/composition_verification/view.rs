@@ -9,7 +9,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::BTreeSet;
 use std::fmt;
 
 use antecedent_core::{CancellationToken, CanonicalWriter, SemanticDigest};
@@ -237,7 +236,7 @@ impl CompositionView {
     ) -> Result<Self, ViewError> {
         let unknown = || ViewError::Graph(GraphError::UnknownNode(key.to_owned()));
         let focus = graph.node(key).ok_or_else(unknown)?;
-        let mut members: BTreeSet<&str> = graph.ancestors_of(key);
+        let mut members = graph.ancestors_of(key);
         members.insert(key);
         let entry = |k: &str| -> Result<LineageEntry, ViewError> {
             let node = graph.node(k).ok_or_else(unknown)?;
@@ -331,8 +330,7 @@ impl CompositionView {
         let mut w = CanonicalWriter::new("antecedent.composition_verification.view");
         let entries: Vec<&LineageEntry> =
             self.upstream.iter().chain(std::iter::once(&self.claim)).collect();
-        w.word(entries.len() as u64);
-        for e in entries {
+        w.ordered_items(&entries, |w, e| {
             w.text(&e.key)
                 .text(e.kind.as_str())
                 .bytes(e.identity.as_bytes())
@@ -342,31 +340,25 @@ impl CompositionView {
                 .opt_text(e.calibration.from.as_deref())
                 .word(u64::from(e.calibration.newly_required))
                 .opt_text(e.calibration.detail);
-        }
-        w.word(self.edges.len() as u64);
-        for e in &self.edges {
+        });
+        w.ordered_items(&self.edges, |w, e| {
             w.text(&e.downstream).text(&e.upstream).text(e.kind.as_str());
-        }
-        w.word(self.evidence.len() as u64);
-        for s in &self.evidence {
+        });
+        w.ordered_items(&self.evidence, |w, s| {
             w.bytes(s.digest().as_bytes());
-        }
-        w.word(self.transformations.len() as u64);
-        for t in &self.transformations {
+        });
+        w.ordered_items(&self.transformations, |w, t| {
             w.text(&t.node).text(t.kind.as_str()).text(&t.name);
-        }
-        w.word(self.shared_data.len() as u64);
-        for r in &self.shared_data {
+        });
+        w.ordered_items(&self.shared_data, |w, r| {
             w.text(&r.first).text(&r.second).text(r.relation).word(r.shared_observations);
-        }
-        w.word(self.unsupported.len() as u64);
-        for u in &self.unsupported {
+        });
+        w.ordered_items(&self.unsupported, |w, u| {
             w.text(&u.node).text(&u.coordinate);
-        }
-        w.word(self.assumptions.len() as u64);
-        for a in &self.assumptions {
+        });
+        w.ordered_items(&self.assumptions, |w, a| {
             w.text(&a.node).text(&a.statement);
-        }
+        });
         SemanticDigest::from_bytes(w.finish())
     }
 }

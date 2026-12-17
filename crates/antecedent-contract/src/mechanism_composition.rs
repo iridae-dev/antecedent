@@ -187,12 +187,15 @@ pub struct PlannedParent {
 }
 
 /// One mechanism in plain coordinates, ready to be bound to its numbers.
-#[derive(Clone, Debug, Eq, PartialEq)]
+///
+/// Mechanisms order by output variable first, then by every other field, so two mechanisms
+/// of one variable never keep the order they were listed in.
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct PlannedMechanism {
-    /// Versioned complete output semantic coordinate, excluding the display label.
-    pub semantic_identity: String,
     /// Stable variable identity.
     pub variable_id: String,
+    /// Versioned complete output semantic coordinate, excluding the display label.
+    pub semantic_identity: String,
     /// Units produced.
     pub units: String,
     /// Scale or transform produced.
@@ -597,11 +600,10 @@ fn plan_quantity_identity(q: &ScientificQuantity) -> String {
         .text(&q.regime_id)
         .word(u64::from(q.horizon))
         .text(&q.functional_id)
-        .text(&q.transform_id)
-        .word(q.conditioning.len() as u64);
-    for condition in &q.conditioning {
+        .text(&q.transform_id);
+    w.ordered_items(&q.conditioning, |w, condition| {
         w.text(&condition.variable_id).text(&condition.value_id);
-    }
+    });
     w.finish_hex()
 }
 
@@ -887,18 +889,9 @@ fn check_declared_independence(decl: &MechanismCompositionDeclaration, c: &mut C
 /// The plan of a declaration that passed every check, in canonical order.
 fn canonical_plan(decl: &MechanismCompositionDeclaration) -> MechanismCompositionPlan {
     let planned: Vec<PlannedMechanism> = decl.mechanisms.iter().map(canonical_mechanism).collect();
-    // Each output variable is declared once (checked before this runs), so the variable alone
-    // orders the mechanisms and the position never decides an order.
-    let mut slots: Vec<Option<PlannedMechanism>> = planned.into_iter().map(Some).collect();
-    let keyed: Vec<(String, usize)> = slots
-        .iter()
-        .enumerate()
-        .filter_map(|(position, m)| m.as_ref().map(|m| (m.variable_id.clone(), position)))
-        .collect();
-    let mechanisms: Vec<PlannedMechanism> = canonical_order::multiset(keyed)
-        .into_iter()
-        .filter_map(|(_, position)| slots[position].take())
-        .collect();
+    // Each output variable is declared once (checked before this runs); mechanisms are ordered
+    // by variable and then by everything else, so no listing order reaches the plan.
+    let mechanisms = canonical_order::multiset(planned);
     let edges = canonical_order::set(decl.edges.clone());
     let mut admissions = decl.admissions.clone();
     for a in &mut admissions {
@@ -1206,9 +1199,8 @@ impl MechanismCompositionPlan {
         w.word(MECHANISM_PLAN_IDENTITY_VERSION)
             .text(&self.target_population_id)
             .text(&self.target_regime_id)
-            .word(u64::from(self.admit_declared_mechanisms))
-            .word(self.mechanisms.len() as u64);
-        for m in &self.mechanisms {
+            .word(u64::from(self.admit_declared_mechanisms));
+        w.sorted_multiset(self.mechanisms.clone(), |w, m| {
             w.text(&m.semantic_identity)
                 .text(&m.variable_id)
                 .text(&m.units)
@@ -1221,32 +1213,22 @@ impl MechanismCompositionPlan {
                     MechanismOriginKind::Declared => 3,
                 })
                 .text(&m.artifact_id)
-                .text(&m.evidence_id)
-                .word(m.parents.len() as u64);
-            for p in &m.parents {
+                .text(&m.evidence_id);
+            w.sorted_set(m.parents.clone(), |w, p| {
                 w.text(&p.semantic_identity)
                     .text(&p.variable_id)
                     .text(&p.units)
                     .text(&p.transform_id);
-            }
-            w.word(m.conditioning_variable_ids.len() as u64);
-            for c in &m.conditioning_variable_ids {
-                w.text(c);
-            }
-            w.word(m.latent_causes.len() as u64);
-            for l in &m.latent_causes {
-                w.text(&l.latent_id).word(l.shared_with_variable_ids.len() as u64);
-                for s in &l.shared_with_variable_ids {
-                    w.text(s);
-                }
-            }
-        }
-        w.word(self.edges.len() as u64);
-        for (p, c) in &self.edges {
+            });
+            w.text_set(&m.conditioning_variable_ids);
+            w.sorted_set(m.latent_causes.clone(), |w, l| {
+                w.text(&l.latent_id).text_set(&l.shared_with_variable_ids);
+            });
+        });
+        w.sorted_set(self.edges.clone(), |w, (p, c)| {
             w.text(p).text(c);
-        }
-        w.word(self.admissions.len() as u64);
-        for a in &self.admissions {
+        });
+        w.sorted_set(self.admissions.clone(), |w, a| {
             w.text(&a.variable_id)
                 .word(match a.coordinate {
                     AdmissionCoordinate::Population => 1,
@@ -1256,16 +1238,13 @@ impl MechanismCompositionPlan {
                 .text(&a.target_id);
             match &a.basis {
                 AdmissionBasis::SelectionDiagram { targets } => {
-                    w.word(1).word(targets.len() as u64);
-                    for t in targets {
-                        w.text(t);
-                    }
+                    w.word(1).text_set(targets);
                 }
                 AdmissionBasis::DeclaredInvariance { assumption_id } => {
                     w.word(2).text(assumption_id);
                 }
             }
-        }
+        });
         match &self.dependence {
             DependenceDeclaration::Unknown => {
                 w.word(0);

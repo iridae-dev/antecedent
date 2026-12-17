@@ -542,31 +542,29 @@ impl GraphRevalidation {
     pub fn identity(&self) -> SemanticDigest {
         let mut w = CanonicalWriter::new("antecedent.composition_verification.revalidation");
         w.bytes(self.previous.as_bytes()).bytes(self.current.as_bytes());
-        w.texts(&self.removed).word(self.claims.len() as u64);
-        for claim in self.claims.values() {
+        w.texts(&self.removed);
+        w.ordered_items(&self.claims.values().collect::<Vec<_>>(), |w, claim| {
             w.text(&claim.key).text(claim.class.as_str());
-            w.word(claim.numerical.len() as u64);
-            for r in &claim.numerical {
+            w.sorted_set(claim.numerical.clone(), |w, r| {
                 w.text(&r.origin).text(r.cause.as_str());
                 match &r.via {
                     Some((up, kind)) => w.word(1).text(up).text(kind.as_str()),
                     None => w.word(0),
                 };
-            }
-            w.word(claim.withdrawals.len() as u64);
-            for wd in &claim.withdrawals {
+            });
+            w.sorted_set(claim.withdrawals.clone(), |w, wd| {
                 w.text(wd.kind.as_str()).text(&wd.origin).text(&wd.detail);
                 match &wd.via {
                     Some((up, kind)) => w.word(1).text(up).text(kind.as_str()),
                     None => w.word(0),
                 };
-            }
+            });
             w.word(u64::from(claim.authority == PriorAuthority::Retained));
             w.text(claim.calibration.state.as_str())
                 .opt_text(claim.calibration.from.as_deref())
                 .word(u64::from(claim.calibration.newly_required))
                 .opt_text(claim.calibration.detail);
-        }
+        });
         SemanticDigest::from_bytes(w.finish())
     }
 }

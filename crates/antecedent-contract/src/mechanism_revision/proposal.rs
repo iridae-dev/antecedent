@@ -549,11 +549,11 @@ fn proposal_digest(
     sources: &[SourceId],
 ) -> SemanticDigest {
     let mut writer = CanonicalWriter::new(PROPOSAL_TAG);
-    writer.word(MECHANISM_REVISION_VERSION).word(kind.tag()).word(changes.len() as u64);
-    for change in changes {
+    writer.word(MECHANISM_REVISION_VERSION).word(kind.tag());
+    writer.ordered_items(changes, |writer, change| {
         writer.text(&change.variable_id).bytes(change.from.as_bytes());
-        change.proposed.write(&mut writer);
-    }
+        change.proposed.write(writer);
+    });
     match context {
         Some(context) => {
             writer.presence(true).text(&context.population_id).text(&context.regime_id);
@@ -1009,8 +1009,8 @@ fn report_identity(
     let mut writer = CanonicalWriter::new(REPORT_TAG);
     writer.word(MECHANISM_REVISION_VERSION);
     writer.digest_set(proposals.iter().map(|p| *p.id.digest().as_bytes()).collect());
-    writer.texts(unchanged).texts(not_searched).word(unresolved.len() as u64);
-    for item in unresolved {
+    writer.texts(unchanged).texts(not_searched);
+    writer.ordered_items(unresolved, |writer, item| {
         writer.text(item.as_str());
         match item {
             UnresolvedRevisionIssue::UnresolvedStructure { edges, reason } => {
@@ -1021,7 +1021,7 @@ fn report_identity(
             }
             _ => {}
         }
-    }
+    });
     SemanticDigest::from_bytes(writer.finish())
 }
 

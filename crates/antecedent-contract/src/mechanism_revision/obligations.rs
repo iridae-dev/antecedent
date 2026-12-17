@@ -32,7 +32,7 @@ pub struct MechanismPremises {
     mechanisms: BTreeMap<String, MechanismPremise>,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 struct MechanismPremise {
     population_id: String,
     regime_id: String,
@@ -114,31 +114,28 @@ impl MechanismPremises {
         let mut w = CanonicalWriter::new("antecedent.mechanism_revision.premises");
         w.word(MECHANISM_REVISION_VERSION)
             .text(&self.target_population_id)
-            .text(&self.target_regime_id)
-            .word(self.admissions.len() as u64);
-        for ((variable, coordinate), digests) in &self.admissions {
-            w.text(variable)
-                .word(u64::from(*coordinate))
-                .digest_set(digests.iter().copied().collect());
-        }
-        w.word(self.mechanisms.len() as u64);
-        for (variable, premise) in &self.mechanisms {
+            .text(&self.target_regime_id);
+        w.sorted_set(
+            self.admissions
+                .iter()
+                .map(|((variable, coordinate), digests)| (variable, *coordinate, digests))
+                .collect::<Vec<_>>(),
+            |w, (variable, coordinate, digests)| {
+                w.text(variable)
+                    .word(u64::from(*coordinate))
+                    .digest_set(digests.iter().copied().collect());
+            },
+        );
+        w.sorted_set(self.mechanisms.iter().collect::<Vec<_>>(), |w, (variable, premise)| {
             w.text(variable)
                 .text(&premise.population_id)
                 .text(&premise.regime_id)
                 .text(&premise.output)
-                .word(premise.parents.len() as u64);
-            for parent in &premise.parents {
-                w.text(parent);
-            }
-            w.word(premise.latents.len() as u64);
-            for (latent, peers) in &premise.latents {
-                w.text(latent).word(peers.len() as u64);
-                for peer in peers {
-                    w.text(peer);
-                }
-            }
-        }
+                .text_set(&premise.parents.iter().collect::<Vec<_>>());
+            w.sorted_set(premise.latents.iter().collect::<Vec<_>>(), |w, (latent, peers)| {
+                w.text(latent).text_set(&peers.iter().collect::<Vec<_>>());
+            });
+        });
         SemanticDigest::from_bytes(w.finish())
     }
 
