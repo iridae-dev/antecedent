@@ -1201,17 +1201,70 @@ mod tests {
                 )
                 .is_err()
         );
+        let expected = result
+            .decompose_population_reference(
+                &bindings,
+                &diagram,
+                ScientificConsumptionScope::IdentifiedCausal,
+                &ctx,
+            )
+            .expect("the original design supports this decomposition");
         for bytes in [&released, &current] {
-            replay_population_reference(bytes, &ctx).unwrap();
-            result
-                .consume_population_reference_current(
-                    bytes,
-                    &bindings,
-                    &diagram,
-                    ScientificConsumptionScope::IdentifiedCausal,
-                    &ctx,
-                )
-                .unwrap();
+            let replay = replay_population_reference(bytes, &ctx);
+            assert_eq!(
+                replay.as_ref().ok().map(|value| value.transport_identity),
+                Some(expected.transport.identity()),
+                "population_historical_transport: {:?}",
+                replay.as_ref().err()
+            );
+            let historical = replay.expect("the replayed transport identity matched");
+            assert_eq!(historical.decomposition.point, expected.decomposition.point);
+            assert_eq!(historical.decomposition.draws, expected.decomposition.draws);
+            assert_eq!(historical.decomposition.weights, expected.decomposition.weights);
+            assert_eq!(historical.covariance, expected.covariance);
+            assert_eq!(historical.procedure_failures, expected.procedure_failures);
+            let consumed = result.consume_population_reference_current(
+                bytes,
+                &bindings,
+                &diagram,
+                ScientificConsumptionScope::IdentifiedCausal,
+                &ctx,
+            );
+            assert_eq!(
+                consumed.as_ref().ok().map(|value| &value.procedure_failures),
+                Some(&historical.procedure_failures),
+                "population_replay_failure_slots: {consumed:?}"
+            );
+            assert_eq!(
+                consumed.as_ref().ok().map(|value| &value.decomposition.point),
+                Some(&historical.decomposition.point),
+                "population_replay_point: {consumed:?}"
+            );
+            assert_eq!(
+                consumed.as_ref().ok().map(|value| &value.decomposition.draws),
+                Some(&historical.decomposition.draws),
+                "population_replay_joint_draws: {consumed:?}"
+            );
+            assert_eq!(
+                consumed.as_ref().ok().map(|value| &value.decomposition.weights),
+                Some(&historical.decomposition.weights),
+                "population_replay_weights: {consumed:?}"
+            );
+            assert_eq!(
+                consumed.as_ref().ok().map(|value| &value.covariance),
+                Some(&historical.covariance),
+                "population_replay_covariance: {consumed:?}"
+            );
+            assert_eq!(
+                consumed.as_ref().ok().map(|value| value.transport.identity()),
+                Some(historical.transport_identity),
+                "population_replay_rederived_transport: {consumed:?}"
+            );
+            assert_eq!(
+                consumed.as_ref().ok().map(|value| value.scope),
+                Some(ScientificConsumptionScope::IdentifiedCausal),
+                "population_current_scope: {consumed:?}"
+            );
         }
     }
 }

@@ -1732,7 +1732,7 @@ fn site_joint_panel_contracts_released_context_law_still_validates() {
     contracts::validate_target(source.schema(), &request).unwrap();
     let mut old = request.clone();
     old.target = released;
-    contracts::validate_target(source.schema(), &old).unwrap();
+    assert_eq!(contracts::validate_target(source.schema(), &old).ok(), Some(()));
     // Its coordinates keep the context law the target carries.
     for world in &old.worlds {
         assert_eq!(
