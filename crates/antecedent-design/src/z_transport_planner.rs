@@ -605,6 +605,13 @@ fn failure_snapshot_digest(
     graph.bidirected =
         antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.bidirected));
     let selections = antecedent_core::canonical_order::multiset(wire.selection_targets.clone());
+    let catalog = antecedent_io_core::transport_catalog_wire::EvidenceCatalogWire {
+        environments: antecedent_core::canonical_order::ordered(wire.catalog.environments.clone()),
+        regimes: antecedent_core::canonical_order::ordered(wire.catalog.regimes.clone()),
+        bindings: antecedent_core::canonical_order::ordered(wire.catalog.bindings.clone()),
+        target_sampling: wire.catalog.target_sampling.clone(),
+    };
+    let obligations = antecedent_core::canonical_order::ordered(wire.obligations.clone());
     Ok(antecedent_io_core::digest_hex(
         IdentityDomain::Claim,
         &(
@@ -612,9 +619,9 @@ fn failure_snapshot_digest(
             &wire.query,
             &graph,
             &selections,
-            &wire.catalog,
+            &catalog,
             &wire.status,
-            &wire.obligations,
+            &obligations,
             &wire.catalog_digest,
             &wire.graph_digest,
         ),

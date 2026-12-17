@@ -640,9 +640,11 @@ pub struct IdentificationEnvelopeWire {
 fn estimand_wire(estimand: &IdentifiedEstimand) -> IdentifiedEstimandWire {
     IdentifiedEstimandWire {
         method: estimand.method.to_string(),
-        adjustment_set: vars_to_raw(&estimand.adjustment_set),
-        instruments: vars_to_raw(&estimand.instruments),
-        mediators: vars_to_raw(&estimand.mediators),
+        adjustment_set: antecedent_core::canonical_order::ordered(vars_to_raw(
+            &estimand.adjustment_set,
+        )),
+        instruments: antecedent_core::canonical_order::ordered(vars_to_raw(&estimand.instruments)),
+        mediators: antecedent_core::canonical_order::ordered(vars_to_raw(&estimand.mediators)),
         functional: estimand.functional.raw(),
         rd_design: estimand.rd_design.map(|design| RdDesignWire {
             running_variable: design.running_variable.raw(),
@@ -677,15 +679,16 @@ pub fn identification_product_wire(
         // `IdentificationStatus::as_str` is the one snake_case table contracts
         // and the artifact wire read; the digest reads the same one.
         status: result.status.as_str().into(),
-        estimands: result.estimands.iter().map(estimand_wire).collect(),
+        estimands: antecedent_core::canonical_order::ordered(
+            result.estimands.iter().map(estimand_wire).collect(),
+        ),
         arena: expr_arena_to_wire(&result.arena)?,
-        derivation_rules: result
-            .derivation
-            .steps
-            .iter()
-            .map(|step| step.rule.to_string())
-            .collect(),
-        required_assumptions: assumptions_to_wire(&result.required_assumptions),
+        derivation_rules: antecedent_core::canonical_order::ordered(
+            result.derivation.steps.iter().map(|step| step.rule.to_string()).collect(),
+        ),
+        required_assumptions: antecedent_core::canonical_order::ordered(assumptions_to_wire(
+            &result.required_assumptions,
+        )),
         hedge: result.hedge.is_some(),
         search_capped,
         envelope: None,

@@ -1248,7 +1248,7 @@ fn assemble(
     Ok(EvsiReport {
         decision_contract_identity: request.decision_contract_identity.clone(),
         utility_unit: request.utility_unit.clone(),
-        action_ids: request.action_ids.clone(),
+        action_ids: antecedent_core::canonical_order::ordered(request.action_ids.clone()),
         bayes_action: first.map_or(0, |e| e.bayes_action),
         prior_expected_utility: first.map_or(0.0, |e| e.prior_expected_utility),
         evpi: first.map_or(0.0, |e| e.evpi),

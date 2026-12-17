@@ -328,7 +328,7 @@ impl TemporalRecalcArtifactWire {
                 bidirected,
                 selection_targets,
                 r.horizon,
-                &r.lag_alignment,
+                &canonical_order::ordered(r.lag_alignment.clone()),
                 r.period,
                 &r.functional,
                 r.benefit_per_unit.to_bits(),

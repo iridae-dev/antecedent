@@ -303,13 +303,13 @@ impl CompositionView {
         let shared_data = antecedent_core::canonical_order::multiset(shared_data);
         Ok(Self {
             claim: entry(&focus.key)?,
-            upstream,
+            upstream: antecedent_core::canonical_order::ordered(upstream),
             edges,
             evidence: antecedent_core::canonical_order::set(evidence),
-            transformations,
+            transformations: antecedent_core::canonical_order::ordered(transformations),
             shared_data,
-            unsupported,
-            assumptions,
+            unsupported: antecedent_core::canonical_order::ordered(unsupported),
+            assumptions: antecedent_core::canonical_order::ordered(assumptions),
         })
     }
 

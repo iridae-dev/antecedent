@@ -273,7 +273,7 @@ pub fn cross_world_identity(wire: &CrossWorldArtifactWire) -> Result<String, IoE
         IdentityDomain::Program,
         &(
             "cross_world_edge_contrast_v1",
-            &wire.variable_names,
+            &canonical_order::ordered(wire.variable_names.clone()),
             edges,
             &wire.query,
             &wire.estimand,

@@ -403,7 +403,7 @@ impl Canonical for Admg {
         }
         // The identity wire indexes dense nodes and records only their count; the label of
         // each dense node, in dense order, says which variable the edges are about.
-        self.nodes().encode(out);
+        out.ordered_items(self.nodes(), |out, node| node.encode(out));
     }
 }
 
@@ -471,7 +471,7 @@ impl Canonical for AtomSupport {
     fn encode(&self, out: &mut CanonicalWriter) {
         self.overall.encode(out);
         // Ordered: a lookup reads the first entry for an input.
-        self.per_input.encode(out);
+        out.ordered_items(&self.per_input, |out, entry| entry.encode(out));
     }
 }
 
@@ -488,7 +488,7 @@ impl Canonical for IdentifiedUtility {
     fn encode(&self, out: &mut CanonicalWriter) {
         out.text(&self.action_id);
         self.utility.encode(out);
-        self.hard_exclusions.encode(out);
+        out.ordered_items(&self.hard_exclusions, |out, id| id.encode(out));
         self.support.encode(out);
     }
 }

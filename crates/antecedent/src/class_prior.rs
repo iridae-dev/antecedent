@@ -226,7 +226,9 @@ impl ClassPrior {
         use antecedent_io::ClassPriorIdentityWire as Wire;
         let base = match &self.inner {
             ClassPriorInner::Ordered(masses) => {
-                Wire::Ordered(masses.iter().map(|mass| mass.to_bits()).collect())
+                Wire::Ordered(antecedent_core::canonical_order::ordered(
+                    masses.iter().map(|mass| mass.to_bits()).collect(),
+                ))
             }
             ClassPriorInner::Pairs(pairs) => Wire::Pairs(antecedent_core::canonical_order::set(
                 pairs.iter().map(|&(key, mass)| (key, mass.to_bits())).collect(),

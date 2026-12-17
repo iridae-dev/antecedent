@@ -1157,7 +1157,7 @@ impl AcceptedIdentity {
 impl Canonical for AcceptedIdentity {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
         Wire(&self.wire).encode(out);
-        self.nodes.encode(out);
+        out.ordered_items(&self.nodes, |out, node| node.encode(out));
     }
 }
 
@@ -1172,7 +1172,7 @@ impl Canonical for CyclicIdentity<'_> {
         out.sorted_set(self.0.bidirected_edge_pairs_sorted(), |out, &(a, b)| {
             out.word(u64::from(a)).word(u64::from(b));
         });
-        self.0.nodes().encode(out);
+        out.ordered_items(self.0.nodes(), |out, node| node.encode(out));
     }
 }
 

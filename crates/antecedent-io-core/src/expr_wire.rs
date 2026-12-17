@@ -258,7 +258,14 @@ pub fn expr_arena_to_wire(arena: &CausalExprArena) -> Result<ExprArenaWire, IoEr
             ));
         }
     }
-    Ok(ExprArenaWire { derivations, var_sets, interventions, lists, nodes })
+    // Each table is written in id order; members of a var set or list stay in arena order.
+    Ok(ExprArenaWire {
+        derivations: antecedent_core::canonical_order::ordered(derivations),
+        var_sets: antecedent_core::canonical_order::ordered(var_sets),
+        interventions: antecedent_core::canonical_order::ordered(interventions),
+        lists: antecedent_core::canonical_order::ordered(lists),
+        nodes: antecedent_core::canonical_order::ordered(nodes),
+    })
 }
 
 // The arena-only ingress shares the checked functional program's existing count
