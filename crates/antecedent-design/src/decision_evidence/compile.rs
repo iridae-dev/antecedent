@@ -212,8 +212,7 @@ pub fn compile_joint_experiment(
         });
     }
     let unit_of_analysis = if design == "cluster" { "assignment cluster" } else { "assigned unit" };
-    let mut compiled_spec = spec;
-    compiled_spec.adjustments.sort_by(|a, b| a.component.cmp(&b.component));
+    let compiled_spec = spec;
     let mut writer = CanonicalWriter::new("antecedent.decision_evidence.scientific.v1");
     writer
         .text(&compiled_spec.population_id)
@@ -223,24 +222,6 @@ pub fn compile_joint_experiment(
         .text(&compiled_spec.assignment_design);
     for o in &compiled_spec.outcomes {
         writer.text(&o.name).text(&o.variable_id).text(&o.units);
-    }
-    let mut adj = CanonicalWriter::new("antecedent.decision_evidence.adjustment.v1");
-    for a in &compiled_spec.adjustments {
-        adj.text(&a.component);
-        match &a.kind {
-            AdjustmentKind::None => {
-                adj.word(0);
-            }
-            AdjustmentKind::FixedCuped { covariate, coefficient } => {
-                adj.word(1).text(covariate).real(*coefficient);
-            }
-            AdjustmentKind::CenteredFixedCuped { covariate, coefficient } => {
-                adj.word(2).text(covariate).real(*coefficient);
-            }
-            AdjustmentKind::ClusterTotalSlope { covariate } => {
-                adj.word(3).text(covariate);
-            }
-        }
     }
     Ok(CompiledJointExperiment {
         adjustment_verdicts: adjustment_verdicts(&design),
@@ -252,7 +233,7 @@ pub fn compile_joint_experiment(
         ],
         unit_of_analysis,
         scientific_identity: String::new(),
-        adjustment_identity: adj.finish_hex(),
+        adjustment_identity: super::adjustment_identity_of(&compiled_spec.adjustments),
         spec: compiled_spec,
     })
     .map(|mut c| {
