@@ -612,7 +612,7 @@ fn no_polars_crate_is_declared_or_locked_and_the_wheel_links_only_the_declared_f
         assert!(!linked, "{name} names a Polars crate or requirement");
     }
     // The direct route's file readers are the only table backends the data crate offers.
-    assert!(DATA.contains("parquet = [\"arrow\", \"dep:parquet\"]"));
+    assert!(DATA.contains("parquet = [\"arrow\", \"dep:parquet\", \"dep:bytes\"]"));
     assert!(DATA.contains(
         "ipc = [\"arrow\", \"dep:arrow-ipc\", \"dep:lz4\", \"dep:zstd\", \"arrow-ipc/zstd\"]"
     ));
