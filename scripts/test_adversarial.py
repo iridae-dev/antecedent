@@ -538,6 +538,30 @@ class AdversarialCheckTest(unittest.TestCase):
                 self.assertEqual(adversarial._outcomes("facade", panic, 101, ["target"],
                                                       kernel_root=root), {"target": expected})
 
+    def test_legacy_custom_assertion_requires_a_matching_literal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "crates/antecedent/tests/law.rs"
+            path.parent.mkdir(parents=True)
+            path.write_text(
+                '#[test] fn target() {\n'
+                '    assert!(items.is_empty(), "unexpected demands: {items:#?}");\n'
+                '    assert!(false, "{}", label);\n'
+                '    panic!("unexpected demands: {items:#?}");\n'
+                '    assert!(false, "fixed label");\n}\n')
+            def classify(line, message):
+                output = ("test target ... FAILED\n---- target stdout ----\n"
+                          f"thread 'target' panicked at tests/law.rs:{line}:5:\n{message}\n")
+                return adversarial._outcomes("facade", output, 101, ["target"],
+                                             kernel_root=root)["target"]
+            self.assertEqual(classify(2, "unexpected demands: ["), "failed")
+            self.assertEqual(classify(2, "other demands: ["), "not run")
+            self.assertEqual(classify(2, "assertion failed: unrelated"), "not run")
+            self.assertEqual(classify(3, "unexpected demands: ["), "not run")
+            self.assertEqual(classify(4, "unexpected demands: ["), "not run")
+            self.assertEqual(classify(5, "fixed label"), "failed")
+            self.assertEqual(classify(5, "fixed label suffix"), "not run")
+
     def test_legacy_proptest_assertion_uses_inner_location(self):
         for runner, directory in (("rust", "assurance/adversarial"),
                                   ("facade", "crates/antecedent")):

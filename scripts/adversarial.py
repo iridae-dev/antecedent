@@ -197,6 +197,20 @@ def _marked(message: str, marker: str) -> bool:
     return not suffix or marker.endswith((":", " ")) or suffix.startswith((" ", ":"))
 
 
+def _assertion_literal(tokens, start: int) -> str:
+    """Read the explicit format string after the assertion's positional arguments."""
+    macro = tokens[start].text
+    pairs = _pairs(tokens)
+    i, end = start + 3, pairs[start + 2]
+    for _ in range(1 if macro == "assert" else 2):
+        while i < end and tokens[i].text != ",":
+            i = pairs.get(i, i) + 1
+        i += 1
+    if i < end and tokens[i].text.startswith('"'):
+        return json.loads(tokens[i].text)
+    return ""
+
+
 def _marked_assertion(root: Path, full: str, location: str, marker: str, macro: str,
                       compiled: dict[str, str] | None = None) -> bool:
     """Bind the marker to the actual macro, including shared comparison helpers.
@@ -228,15 +242,7 @@ def _marked_assertion(root: Path, full: str, location: str, marker: str, macro: 
         start = next(i for i, t in enumerate(tokens) if t.start + node.start == offset)
         if [t.text for t in tokens[start:start + 3]] != [macro, "!", "("]:
             return False
-        pairs = _pairs(tokens)
-        i, end = start + 3, pairs[start + 2]
-        for _ in range(1 if macro == "assert" else 2):
-            while i < end and tokens[i].text != ",":
-                i = pairs.get(i, i) + 1
-            i += 1
-        # The format literal itself must carry the property, not an interpolated value.
-        return (i < end and tokens[i].text.startswith('"')
-                and _marked(json.loads(tokens[i].text), marker))
+        return _marked(_assertion_literal(tokens, start), marker)
     except (OSError, ValueError, IndexError, KeyError, StopIteration, rust_items.ParseError):
         return False
 
@@ -352,7 +358,17 @@ def _legacy_assertion(root: Path, runner: str, full: str, location: str, message
         else:
             prefix = {"assert": "assertion failed:", "assert_eq": "assertion `left == right` failed",
                       "assert_ne": "assertion `left != right` failed"}[token.text]
-            if not message.startswith(prefix):
+            if token.text == "assert":
+                # A custom assert! prints only its message. A payload supplied
+                # entirely by interpolation cannot identify a property.
+                literal = _assertion_literal(tokens, candidates[0])
+                if literal:
+                    label, brace, _ = literal.partition("{")
+                    if not label.strip() or not (message.startswith(label) if brace else message == label):
+                        return False
+                elif not message.startswith(prefix):
+                    return False
+            elif not message.startswith(prefix):
                 return False
         node = source.innermost(token.start)
         if node.kind == "fn" and any(re.fullmatch(r"#\s*\[\s*test\s*\]", source.skel[a:b]) for a, b in node.attrs):
