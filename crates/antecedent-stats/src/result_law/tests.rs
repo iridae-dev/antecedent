@@ -2445,7 +2445,19 @@ fn draw_mixture_preserves_keyed_priors_and_within_member_weights() {
                     );
                     let expected_mean =
                         expected[0] + 2.0 * expected[1] + 10.0 * expected[2] + 20.0 * expected[3];
-                    close(result.law().mean().unwrap()[0], expected_mean, 1e-12);
+                    assert!(
+                        matches!(
+                            result.law().mean(),
+                            Err(ResultLawError::UndeclaredOperation {
+                                form: LawForm::Draws,
+                                operation: Operation::Mean
+                            })
+                        ),
+                        "draw_mixture_no_exact_mean"
+                    );
+                    let estimate = draws.mean_statement(&coord(1, 0), &settings(), &ctx()).unwrap();
+                    close(estimate.estimate(), expected_mean, 1e-12);
+                    assert_eq!(EmpiricalStatement::from(estimate).label(), "empirical");
                     for invalid in [
                         &[][..],
                         &[1.0][..],

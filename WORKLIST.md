@@ -3909,6 +3909,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: The same caller-supplied class and prior could stand for different member keys. Both v2 obligations and derivation lineages now use the existing sorted LawSet identity. Recompute derived identities and obligations from the declared family. Member order and identical numerical content controls added, targeted run pending.
 - Progress: Development checkpoint passed 10,587 library tests (315 skipped) and 29 of 30 selected integrations, including both prior gated loaders. The remaining fixture used an unknown stage. Switched its positive case to CompositionStage::Evidence and retained the offending value as an exact refusal control. Rerun pending.
 - Progress: Checked ordinary versus interval readings across four representations and predictive refusal precedence. Added a mixed two-withdrawal replay and resealed each revalidation class substitution for independent refusal checks. These additions follow the current development build and await the next checkpoint.
+- Progress: The development run exposed a test requesting the unsupported exact mean of draws. Assert that typed refusal, then check the empirical label and independently weighted mean through DrawsLaw::mean_statement. Rerun pending.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
