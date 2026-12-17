@@ -73,6 +73,7 @@ dependencies = [
  "arrow-data",
  "arrow-schema",
  "blake3",
+ "libc",
  "realfft",
 ]
 
