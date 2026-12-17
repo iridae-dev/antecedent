@@ -103,9 +103,9 @@ inputs = [
 output = "the first identification-slot departure, or none"
 premises = [
     { premise = "a derivation keeps an identification slot some parent reported", refused_with = "derived_drops_identification_slot" },
-    { premise = "every slot's masses are valid", refused_with = "identification_masses_invalid" },
-    { premise = "the derived identified mass is at most each parent's, within the stated slack; a NaN mass fails", refused_with = "parents_not_retroactively_strengthened" },
-    { premise = "the derived identification status keeps or lowers each parent's", refused_with = "derived_strengthens_identification_status" },
+    { premise = "every slot's masses are valid", refused_with = "identification_masses_invalid", item = "fn:identification_elevated#0" },
+    { premise = "the derived identified mass is at most each parent's, within the stated slack; a NaN mass fails", refused_with = "parents_not_retroactively_strengthened", item = "fn:identification_elevated#0" },
+    { premise = "the derived identification status keeps or lowers each parent's", refused_with = "derived_strengthens_identification_status", item = "fn:identification_elevated#0" },
 ]
 transformation = "the slot rules in order: dropped slot, invalid masses, more identified mass, stronger status"
 justification = [

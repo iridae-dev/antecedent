@@ -2719,6 +2719,8 @@ def _entered_by_selectors(operator: Callable[[Path], list[dict]]) -> Callable[[P
     """A standing operator whose mutations name no catcher is caught by the selectors that
     entered its site; a declared catcher (a constant no selector enters) is kept."""
     def derive(root: Path) -> list[dict]:
+        if not (root / standing_operators.SITES).is_file():
+            return []
         sites = {f"{standing_operators.SITE_KIND}/{site['id']}": site
                  for site in load_toml(root / standing_operators.SITES).get("sites", [])}
         out = operator(root)
