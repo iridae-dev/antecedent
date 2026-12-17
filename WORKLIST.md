@@ -3997,6 +3997,7 @@ Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 - Progress: Fault the native aggregator by consulting only its first scalar and independently remove the consistency check on replay. The marked assertion now checks the exact refusal directly, so an unexpected success cannot be mistaken for an unrelated panic. All 114 kernel mutations instrument statically. Execution pending.
 - Progress: At 7b51d0e99b the isolated development campaign passed all 106 unmodified cases and detected all 114 kernel mutations across 77 files, with no fallbacks. Includes separate grid and summary weakening, both mixed calibration faults and both graph storage controls. The 54 runner regression tests passed. Other runner families and live profile reconciliation remain open.
 - Progress: The five Python adversarial baselines passed on the checkout's development extension. This diagnostic grants no mutation credit.
+- Progress: The transport fault correctly received no credit when the companion Rust baseline refused its stale lockfile. Both standalone locks now include the existing num-rational and num-traits facade edges without version changes. Locked offline metadata passed for the main, adversarial, fuzz, replay and Kani workspaces.
 
 #### FA-13 Composition declaration and admission correspondence
 Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-14, FA-17, FA-18, FC-8 and FC-12 assurance

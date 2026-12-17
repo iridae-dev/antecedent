@@ -72,6 +72,8 @@ dependencies = [
  "antecedent-validate",
  "blake3",
  "ciborium",
+ "num-rational",
+ "num-traits",
  "serde",
  "serde_json",
  "thiserror 2.0.20",
