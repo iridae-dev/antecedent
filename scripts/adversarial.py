@@ -474,7 +474,7 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, ma
         unloaded = any(re.match(r"unknown module prefix|object file .* does not exist", error)
                        for error in errors)
         result[name] = ("passed" if returncode == 0 and not diagnostics and not global_error
-                        else "failed" if returncode != 0 and errors and not unloaded
+                        else "failed" if returncode == 1 and errors and not unloaded
                         and not other_errors and not global_error and all(
                             re.search(r"unsolved goals|tactic .* failed|`[^`]+` made no progress", error, re.I)
                             for error in errors) else "not run")

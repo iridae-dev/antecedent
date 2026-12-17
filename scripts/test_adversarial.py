@@ -277,6 +277,10 @@ class AdversarialCheckTest(unittest.TestCase):
             self.assertEqual(adversarial._outcomes("aeneas", proof_failure + "\n" + extra, 1, [name]),
                              {name: "not run"})
         self.assertEqual(adversarial._outcomes("aeneas", proof_failure, 0, [name]), {name: "not run"})
+        # A diagnostic followed by an abnormal exit is not a completed proof check.
+        for code in (2, 124, 137, -9):
+            self.assertEqual(adversarial._outcomes("aeneas", proof_failure, code, [name]),
+                             {name: "not run"})
 
 
     def test_kernel_checkpoint_requires_every_selected_detection(self):
