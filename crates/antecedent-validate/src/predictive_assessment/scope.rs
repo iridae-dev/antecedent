@@ -398,8 +398,8 @@ impl ScopedAssessment {
     #[must_use]
     pub fn digest(&self) -> String {
         let mut writer = CanonicalWriter::new(RECORD_TAG);
-        writer.text(&self.assessment).presence(self.bound).word(self.predictors.len() as u64);
-        for scope in &self.predictors {
+        writer.text(&self.assessment).presence(self.bound);
+        writer.ordered_items(&self.predictors, |writer, scope| {
             writer.text(&scope.predictor);
             match &scope.law_identity {
                 Some(identity) => {
@@ -415,12 +415,11 @@ impl ScopedAssessment {
                 Horizon::Contemporaneous => writer.word(0),
                 Horizon::Steps(steps) => writer.word(1).word(u64::from(steps)),
             };
-            writer.word(scope.scores.len() as u64);
-            for score in &scope.scores {
+            writer.ordered_items(&scope.scores, |writer, score| {
                 writer.text(score.name());
-            }
+            });
             writer.text(&scope.dependence);
-        }
+        });
         writer.finish_hex()
     }
 

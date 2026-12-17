@@ -127,13 +127,12 @@ pub(crate) fn observations_digest(
     let mut writer = CanonicalWriter::new("antecedent.predictive_assessment.observations");
     writer.word(IDENTITY_VERSION);
     target(&mut writer, observed);
-    writer.word(order.len() as u64);
-    for &i in order {
+    writer.ordered_items(order, |writer, &i| {
         let (Some(key), Some(outcome)) = (keys.get(i), outcomes.get(i)) else {
             // A case without its identity or outcome is not a valid assessment; the marker
             // keeps the encoding total and distinct from every valid one.
             writer.word(u64::MAX);
-            continue;
+            return;
         };
         writer.bytes(key.as_bytes());
         match outcome {
@@ -147,12 +146,12 @@ pub(crate) fn observations_digest(
                 writer.word(2).reals(values);
             }
         }
-    }
+    });
     if bind_provenance && keys.iter().any(super::law::ObservationKey::is_caller_minted) {
-        writer.text("caller_minted_provenance_v2").word(order.len() as u64);
-        for &i in order {
+        writer.text("caller_minted_provenance_v2");
+        writer.ordered_items(order, |writer, &i| {
             writer.word(keys.get(i).map_or(u64::MAX, |key| u64::from(key.is_caller_minted())));
-        }
+        });
     }
     writer.finish_hex()
 }
@@ -189,49 +188,46 @@ pub(crate) fn predictor_digest(
             writer.word(3).text(reason);
         }
         FitDeclaration::PerCase(fits) => {
-            writer.word(4).word(order.len() as u64);
-            for &index in order {
-                match fits.get(index) {
-                    Some(FitDeclaration::FittedOn(keys)) => {
-                        let sorted = super::overlap::sorted_distinct(keys);
-                        writer.word(1).word(sorted.len() as u64);
-                        for key in sorted {
-                            writer.bytes(key.as_bytes());
-                            if bind_provenance {
-                                writer.word(u64::from(key.is_caller_minted()));
-                            }
+            writer.word(4);
+            writer.ordered_items(order, |writer, &index| match fits.get(index) {
+                Some(FitDeclaration::FittedOn(keys)) => {
+                    let sorted = super::overlap::sorted_distinct(keys);
+                    writer.word(1);
+                    writer.ordered_items(&sorted, |writer, key| {
+                        writer.bytes(key.as_bytes());
+                        if bind_provenance {
+                            writer.word(u64::from(key.is_caller_minted()));
                         }
-                    }
-                    Some(FitDeclaration::NotFitted) => {
-                        writer.word(2);
-                    }
-                    Some(FitDeclaration::Undeclared { reason }) => {
-                        writer.word(3).text(reason);
-                    }
-                    Some(FitDeclaration::PerCase(_)) | None => {
-                        writer.word(0);
-                    }
+                    });
                 }
-            }
+                Some(FitDeclaration::NotFitted) => {
+                    writer.word(2);
+                }
+                Some(FitDeclaration::Undeclared { reason }) => {
+                    writer.word(3).text(reason);
+                }
+                Some(FitDeclaration::PerCase(_)) | None => {
+                    writer.word(0);
+                }
+            });
         }
     }
-    writer.word(order.len() as u64);
-    for &i in order {
+    writer.ordered_items(order, |writer, &i| {
         match predictor.laws.get(i) {
-            Some(value) => law(&mut writer, value),
+            Some(value) => law(writer, value),
             // A missing law is not a valid assessment; the marker keeps the encoding total.
             None => {
                 writer.word(u64::MAX);
             }
         }
-    }
+    });
     if bind_provenance && let FitDeclaration::FittedOn(keys) = &predictor.fit {
         let sorted = super::overlap::sorted_distinct(keys);
         if sorted.iter().any(super::law::ObservationKey::is_caller_minted) {
-            writer.text("caller_minted_fit_provenance_v2").word(sorted.len() as u64);
-            for key in sorted {
+            writer.text("caller_minted_fit_provenance_v2");
+            writer.ordered_items(&sorted, |writer, key| {
                 writer.word(u64::from(key.is_caller_minted()));
-            }
+            });
         }
     }
     writer.finish_hex()
@@ -297,18 +293,16 @@ pub(crate) struct ConfigurationRef<'a> {
 pub(crate) fn configuration_digest(configuration: &ConfigurationRef<'_>) -> String {
     let mut writer = CanonicalWriter::new("antecedent.predictive_assessment.configuration");
     writer.word(IDENTITY_VERSION);
-    writer.word(configuration.scores.len() as u64);
-    for score in configuration.scores {
+    writer.ordered_items(configuration.scores, |writer, score| {
         writer.text(score.name());
-    }
+    });
     writer.text(configuration.ensemble_crps.name());
     writer.word(configuration.pit_bins as u64);
     writer.word(configuration.reliability_bins as u64);
     writer.reals(configuration.interval_levels);
-    writer.word(configuration.comparisons.len() as u64);
-    for (candidate, reference) in configuration.comparisons {
+    writer.ordered_items(configuration.comparisons, |writer, (candidate, reference)| {
         writer.text(candidate).text(reference);
-    }
+    });
     writer.text(match configuration.overlap_policy {
         OverlapPolicy::LabelOnly => "label_only",
         OverlapPolicy::RequireHeldOut => "require_held_out",
@@ -325,10 +319,9 @@ pub(crate) fn whole_digest(
 ) -> String {
     let mut writer = CanonicalWriter::new("antecedent.predictive_assessment.identity");
     writer.word(IDENTITY_VERSION).text(observations);
-    writer.word(predictors.len() as u64);
-    for (name, digest) in predictors {
+    writer.ordered_items(predictors, |writer, (name, digest)| {
         writer.text(name).text(digest);
-    }
+    });
     writer.text(design).text(configuration);
     writer.finish_hex()
 }
