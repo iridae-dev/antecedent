@@ -314,6 +314,7 @@ fn restored_handoff_retains_transport_sets_and_callback_binding() {
 
 #[test]
 fn restored_handoff_refuses_noncanonical_sets_and_unbound_callbacks() {
+    let declaration = callback(InputSupplier::External);
     let (_, mut meta) = sealed();
     meta.transport.source_populations.reverse();
     TransportHandoffArtifact::reseal_identity(&mut meta);
