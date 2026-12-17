@@ -624,6 +624,58 @@ fn ordered_items_frame_the_count_then_each_item_in_the_order_given() {
     );
 }
 
+#[test]
+fn uncounted_items_are_the_items_in_order_with_no_count_word() {
+    let uncounted = written(|w| {
+        w.ordered_items_uncounted(&[3_u64, 1, 2], |w, v| {
+            w.word(*v);
+        });
+    });
+    assert_eq!(
+        uncounted,
+        hashed(TAG, |buf| {
+            for word in [3, 1, 2] {
+                put_word(buf, word);
+            }
+        }),
+        "uncounted items stream: the items are not the bare words in the given order"
+    );
+}
+
+#[test]
+fn ordered_stream_writes_the_count_then_each_item_like_the_slice_primitive() {
+    let items = [3_u64, 1, 2];
+    let streamed = written(|w| {
+        w.ordered_stream(items.len(), items.iter().copied(), |w, v| {
+            w.word(v);
+        });
+    });
+    assert_eq!(streamed, hashed(TAG, |buf| word_list(buf, &[3, 1, 2])));
+    let sliced = written(|w| {
+        w.ordered_items(&items, |w, v| {
+            w.word(*v);
+        });
+    });
+    assert_eq!(streamed, sliced, "stream and slice forms write the same bytes");
+}
+
+#[test]
+fn an_ordered_stream_whose_length_differs_from_its_count_is_refused_in_debug() {
+    if !cfg!(debug_assertions) {
+        return;
+    }
+    for count in [2_usize, 4] {
+        let refused = catch_unwind(AssertUnwindSafe(|| {
+            written(|w| {
+                w.ordered_stream(count, [3_u64, 1, 2], |w, v| {
+                    w.word(v);
+                });
+            })
+        }));
+        assert!(refused.is_err(), "count {count} over three items must be refused");
+    }
+}
+
 // ---- the data-level order ---------------------------------------------------------------
 
 #[test]
@@ -914,6 +966,10 @@ mod probe {
         writer.digests(&digests);
         writer.texts(&["b", "a", "a", "c"]);
         writer.ordered_items(&[5u64, 3, 3, 9], put);
+        writer.ordered_items_uncounted(&[5u64, 3, 3, 9], put);
+        writer.ordered_stream(4, [5u64, 3, 3, 9], |w, v| {
+            w.word(v);
+        });
         writer.word_set(vec![5, 3, 3, 9]);
         writer.u32_set(vec![5, 3, 3, 9]);
         writer.digest_set(digests.to_vec());
@@ -935,13 +991,15 @@ mod probe {
     }
 
     /// `(primitive, class, length)` of `write_all`, in call order.
-    const WRITER_CALLS: [(&str, &str, usize); 20] = [
+    const WRITER_CALLS: [(&str, &str, usize); 22] = [
         ("words", "ordered", 4),
         ("u32s", "ordered", 4),
         ("reals", "ordered", 4),
         ("digests", "ordered", 4),
         ("texts", "ordered", 4),
         ("ordered_items", "ordered", 4),
+        ("ordered_items_uncounted", "ordered", 4),
+        ("ordered_stream", "ordered", 4),
         ("word_set", "set", 4),
         ("u32_set", "set", 4),
         ("digest_set", "set", 4),
@@ -1058,7 +1116,10 @@ mod probe {
             for operator in OPERATORS {
                 let mutant = format!("{}:{}", line.location, operator.name());
                 let (outcome, hit) = mutated(run, &mutant);
-                if applies(operator, &line.primitive, &line.class) {
+                if line.primitive == "ordered_stream" && operator == Operator::Reverse {
+                    // A stream is consumed in order: reversing it does not apply.
+                    assert_eq!(outcome, baseline, "{mutant} (stream) must not change anything");
+                } else if applies(operator, &line.primitive, &line.class) {
                     applied += 1;
                     assert_ne!(outcome, baseline, "{mutant} ({}) changed nothing", line.primitive);
                     assert_eq!(hit.as_deref(), Some(mutant.as_str()), "{mutant} hit record");

@@ -107,10 +107,11 @@ fn law(writer: &mut CanonicalWriter, value: &ForecastLaw) {
                 .map(|row| row.iter().copied().map(TotalReal).collect())
                 .collect();
             writer.word(*dimension as u64);
+            // Each row has the framed dimension, so a row carries no count.
             writer.sorted_multiset(rows, |writer, row| {
-                for value in row {
+                writer.ordered_items_uncounted(row, |writer, value| {
                     writer.real(value.0);
-                }
+                });
             });
         }
     }

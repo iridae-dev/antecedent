@@ -196,13 +196,13 @@ PRIMITIVE_CLASS = {
     "word_multiset": "multiset", "u32_multiset": "multiset", "text_multiset": "multiset",
     "digest_multiset": "multiset", "sorted_multiset": "multiset", "encoded_multiset": "multiset",
     "is_multiset": "multiset", "encode_set": "multiset", "encode_variable_set": "multiset",
-    "by_unique_key": "set",
+    "by_unique_key": "set", "ordered_items_uncounted": "ordered", "ordered_stream": "ordered",
 }
 ORDER_FUNCTIONS = {"set": "set", "multiset": "multiset", "is_set": "set", "is_multiset": "multiset",
                    "by_unique_key": "set", "ordered": "ordered"}
-ORDERED_METHODS = {"ordered_items", "words", "u32s", "texts", "digests", "reals", "mapped_words"}
+ORDERED_METHODS = {"ordered_items", "ordered_items_uncounted", "ordered_stream", "words", "u32s", "texts", "digests", "reals", "mapped_words"}
 ORDERED_WRITES = re.compile(
-    r"\.\s*(?:ordered_items|words|u32s|texts|digests|reals|mapped_words)\s*\(|"
+    r"\.\s*(?:ordered_items_uncounted|ordered_stream|ordered_items|words|u32s|texts|digests|reals|mapped_words)\s*\(|"
     r"\bcanonical_order\s*::\s*ordered\s*(?:::\s*<[^()]*?>)?\s*\(")
 # Every collection goes through a collection primitive once writers have migrated to them: an
 # ordered declaration owes an ordered primitive, and a registered site may not write elements in a loop.

@@ -571,8 +571,7 @@ impl ParticipantSpec {
             CorrelationModel::Estimated(prior) => writer.word(1).real(prior.alpha).real(prior.beta),
         };
         // The arm count is written with the header above, so the arms carry no count of their own.
-        let arms = antecedent_core::canonical_order::ordered(self.borrowing.arms.iter().collect());
-        for arm in arms {
+        writer.ordered_items_uncounted(&self.borrowing.arms, |writer, arm| {
             writer.real(arm.initial.alpha).real(arm.initial.beta);
             writer.ordered_items(&arm.historical, |w, source| {
                 w.text(&source.source)
@@ -580,7 +579,7 @@ impl ParticipantSpec {
                     .word(source.trials)
                     .real(source.discount);
             });
-        }
+        });
         writer.u32s(&self.enrolment);
         writer.word(self.declaration.lag_looks as u64).real(self.min_exploration);
         writer.real(self.decisions.loss_threshold);

@@ -693,7 +693,8 @@ impl PanelData {
         writer.ordered_items(&features, |w, (id, identity)| {
             w.text(id).word(0).bytes(identity);
         });
-        for group in &self.groups {
+        // The group count is framed in the header, so the groups carry no count of their own.
+        writer.ordered_items_uncounted(&self.groups, |writer, group| {
             writer.text(&group.id);
             for values in group
                 .history
@@ -716,13 +717,14 @@ impl PanelData {
             writer.ordered_items(&group.season, |w, season| {
                 w.word(*season as u64);
             });
-        }
+        });
         if self.groups.iter().any(|group| !is_unit_weight(&group.weight)) {
             // Appended only for a weighted panel, so every unweighted identity is unchanged.
             writer.word(0x5745_4947_4854);
-            for group in &self.groups {
-                writer.word(group.weight.to_bits());
-            }
+            // One weight per group, and the group count is framed in the header.
+            writer.ordered_items_uncounted(&self.groups, |w, group| {
+                w.word(group.weight.to_bits());
+            });
         }
         if !self.family.is_reviewed() {
             // Appended only for a broader family, so every reviewed-family identity is unchanged.
@@ -748,9 +750,10 @@ impl PanelData {
                 Some(spatial) => {
                     writer.word(1).word(spatial.kernel as u64);
                     writer.texts(&spatial.groups);
-                    for distance in &spatial.distances {
-                        writer.word(distance.to_bits());
-                    }
+                    // One distance per group pair, fixed by the framed group list above.
+                    writer.ordered_items_uncounted(&spatial.distances, |w, distance| {
+                        w.word(distance.to_bits());
+                    });
                 }
             }
         }
@@ -926,9 +929,12 @@ impl PanelFitOptions {
                     .word(prior.log_half_saturation_sd.to_bits())
                     .word(prior.innovation_scale.to_bits())
                     .word(prior.group_scale.to_bits());
-                for value in prior.lag.iter().flatten() {
-                    writer.word(value.to_bits());
-                }
+                // Empty, or one entry per channel (checked by `validate_fit_options`); the
+                // fields that follow are fixed-arity.
+                let lag: Vec<f64> = prior.lag.iter().flatten().copied().collect();
+                writer.ordered_items_uncounted(&lag, |w, value| {
+                    w.word(value.to_bits());
+                });
                 if !prior.family.is_default() {
                     let family = &prior.family;
                     writer
@@ -948,9 +954,11 @@ impl PanelFitOptions {
         }
         if let Some(initial) = &self.initial {
             writer.word(1);
-            for value in likelihood::encode(data, initial)? {
-                writer.word(value.to_bits());
-            }
+            // The encoded parameter vector ends the stream and its length is fixed by `data`.
+            let encoded = likelihood::encode(data, initial)?;
+            writer.ordered_items_uncounted(&encoded, |w, value| {
+                w.word(value.to_bits());
+            });
         } else {
             writer.word(0);
         }

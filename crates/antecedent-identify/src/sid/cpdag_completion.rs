@@ -345,9 +345,9 @@ impl Skeleton {
         for (k, (a, b)) in self.undirected.iter().enumerate() {
             edges.push(if mask.contains(node(k)) { (*a, *b) } else { (*b, *a) });
         }
-        let mut edges: Vec<(VariableId, VariableId)> =
+        let edges: Vec<(VariableId, VariableId)> =
             edges.into_iter().map(|(p, c)| (self.variables[p], self.variables[c])).collect();
-        edges.sort_unstable();
+        let edges = antecedent_core::canonical_order::multiset(edges);
         let mut stream = CanonicalWriter::new("antecedent.cpdag_completion.dag.v1");
         self.hash_variables(&mut stream);
         stream.ordered_items(&edges, |w, (parent, child)| {
