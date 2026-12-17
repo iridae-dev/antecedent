@@ -398,7 +398,7 @@ class SiteInventoryTest(unittest.TestCase):
             "fn second(w: &mut CanonicalWriter, v: Vec<u64>) { w.word_set(v); }"
             "fn lone(w: &mut CanonicalWriter, v: Vec<u64>) { w.words(&v); }",
             {"outer": ("set",), "lone": ("set",)})
-        self.assertEqual(found["outer"], (set(), []))
+        self.assertEqual(found["outer"], ({"set"}, []))
         self.assertEqual(found["lone"][0], {"ordered"})
         self.assertTrue(found["lone"][1])
 
