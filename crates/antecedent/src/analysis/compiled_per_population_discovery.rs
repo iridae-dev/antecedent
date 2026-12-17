@@ -37,7 +37,7 @@ use antecedent_discovery::selective::populations::{
 use antecedent_discovery::selective::{SelectiveDiscoveryError, StaticDiscoveryContract};
 
 use super::program_handle::{CompiledProgramHandle, gate_program};
-use super::supplied_identity::Canonical;
+use super::supplied_identity::{Canonical, Declaration};
 use crate::analysis::execute::Study;
 use crate::error::CausalError;
 use crate::planner::PlanView;
@@ -225,86 +225,43 @@ fn population_contract(contract: &StaticDiscoveryContract, label: &str) -> Stati
     search
 }
 
-/// Every population, as the request lists them.
+/// Every population, ordered by its label and then by the identity of its row set (its search
+/// contract follows from the label), so the listed order never reaches the identity. The driver
+/// refuses a repeated label when the program runs; until then two entries of one label keep
+/// their repeat and order by their row sets.
 fn entries(request: &PerPopulationSearchRequest) -> Vec<PopulationEntry<'_>> {
-    request
+    let listed: Vec<PopulationEntry<'_>> = request
         .populations
         .iter()
         .map(|(label, data)| PopulationEntry {
-            label: label.as_str(),
+            label,
             rows: RowSet::of(data, &request.contract.variables),
             search: population_contract(&request.contract, label),
         })
-        .collect()
-}
-
-/// A population ordered by its label and then by the identity of its row set (the search
-/// contract follows from the label), so the listed order never reaches the identity: the driver
-/// refuses a repeated label when the program runs, and two entries of one label order by their
-/// row sets.
-struct PopulationKey<'a, 'b> {
-    entry: &'b PopulationEntry<'a>,
-    rows_identity: [u8; 32],
-}
-
-impl<'a, 'b> PopulationKey<'a, 'b> {
-    fn of(entry: &'b PopulationEntry<'a>) -> Self {
+        .collect();
+    antecedent_core::canonical_order::multiset_by_key(listed, |entry| {
         let mut writer = CanonicalWriter::new("antecedent.per_population_discovery.rows");
         entry.rows.encode(&mut writer);
-        Self { entry, rows_identity: writer.finish() }
-    }
-
-    fn key(&self) -> (&str, [u8; 32]) {
-        (self.entry.label, self.rows_identity)
-    }
-}
-
-impl PartialEq for PopulationKey<'_, '_> {
-    fn eq(&self, other: &Self) -> bool {
-        self.key() == other.key()
-    }
-}
-
-impl Eq for PopulationKey<'_, '_> {}
-
-impl PartialOrd for PopulationKey<'_, '_> {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl Ord for PopulationKey<'_, '_> {
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        self.key().cmp(&other.key())
-    }
+        (entry.label, writer.finish())
+    })
 }
 
 /// The question: the declared contract's identity, then every population (label, row-set
-/// identity, own search contract) in label order. The populations are a set keyed by label: a
-/// repeated label is refused by the driver when the program runs.
+/// identity, own search contract) in the order of [`entries`].
 fn question_digest(
     contract: &StaticDiscoveryContract,
     populations: &[PopulationEntry<'_>],
 ) -> [u8; 32] {
-    let mut question = CanonicalWriter::new(QUESTION_TAG);
-    question.text("search");
-    ContractIdentity(contract).encode(&mut question);
-    question
-        .text("populations")
-        .sorted_set(populations.iter().map(PopulationKey::of).collect(), |writer, key| {
-            key.entry.encode(writer);
-        });
+    let mut question = Declaration::new(QUESTION_TAG);
+    question.field("search", &ContractIdentity(contract)).field("populations", populations);
     question.finish()
 }
 
-/// The source: every population's row-set identity, in the label order of the question.
+/// The source: every population's row-set identity, in the order of the question.
 fn source_digest(populations: &[PopulationEntry<'_>]) -> [u8; 32] {
-    let mut source = CanonicalWriter::new(SOURCE_TAG);
-    source
-        .text("rows")
-        .sorted_set(populations.iter().map(PopulationKey::of).collect(), |writer, key| {
-            key.entry.rows.encode(writer);
-        });
+    let mut source = Declaration::new(SOURCE_TAG);
+    let rows: Vec<&RowSet> = populations.iter().map(|entry| &entry.rows).collect();
+    source.field("rows", rows.as_slice());
     source.finish()
 }
 

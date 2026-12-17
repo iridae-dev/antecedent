@@ -5136,8 +5136,8 @@ released = true
 note = "Extracted from lower (bytes unchanged). Each population writes its label, its row-set identity and its own search contract's identity. A contract or table without an identity is written by the failure's stable kind and registered code through the shared DiscoveryError / SelectiveDiscoveryError encodings, never its message (the driver refuses that request when it runs)."
 [[sites.collections]]
 name = "populations (label, rows, search contract)"
-class = "set"
-canonical = "entries() orders by label (the order the driver reports them in) and then by row-set identity, so a repeated label (refused by the driver when the program runs) never takes the listed order; count-prefixed"
+class = "ordered"
+canonical = "written in the order entries() gives them (multiset_by_key on label then row-set identity, so a repeated label, refused by the driver when the program runs, never takes the listed order); count-prefixed"
 concern = ""
 
 [[sites]]
@@ -5149,8 +5149,8 @@ released = true
 note = "Extracted from lower (bytes unchanged)."
 [[sites.collections]]
 name = "population row sets"
-class = "set"
-canonical = "sorted_set of populations keyed by label then row-set identity, each written as its row-set encoding, count-prefixed"
+class = "ordered"
+canonical = "the row sets in the order entries() gives the populations, count-prefixed"
 concern = ""
 
 [[sites]]
@@ -5161,8 +5161,8 @@ feeds = "the per-population evidence source digests (label then row set, under S
 released = true
 [[sites.collections]]
 name = "evidence sources (one per population)"
-class = "set"
-canonical = "in entries() order (label, then row-set identity); each digest frames the label before the row set"
+class = "multiset"
+canonical = "entries() orders the populations with multiset_by_key on label then row-set identity (the key determines every byte written for a population); a repeated label is kept until the driver refuses it when the program runs; each digest frames the label before the row set"
 concern = ""
 
 [[sites]]
