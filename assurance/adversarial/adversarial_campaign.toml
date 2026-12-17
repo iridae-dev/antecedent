@@ -8653,3 +8653,31 @@ file = "crates/antecedent-io-core/src/identity/graph.rs"
 old = "order.remap_sorted(&wire.directed, false)?"
 new = "wire.directed.clone()"
 caught_by = ["controls.static_admg_storage"]
+
+[[cases]]
+id = "controls.mixed_calibration_severity"
+kind = "changing"
+runner = "kernel"
+test = "mixed_scalar_standing_is_conservative_and_replayed_before_authorization"
+assertion = "aggregate_mixed_severity"
+
+[[cases]]
+id = "controls.resealed_calibration_promotion"
+kind = "invalid"
+runner = "kernel"
+test = "mixed_scalar_standing_is_conservative_and_replayed_before_authorization"
+assertion = "aggregate_resealed_promotion_refusal"
+
+[[mutations]]
+id = "controls.mixed_calibration_ignores_later_scalars"
+file = "crates/antecedent-io/src/measured_inference.rs"
+old = "scalars.iter().any(|s| s.calibration.status == status)"
+new = "scalars.first().is_some_and(|s| s.calibration.status == status)"
+caught_by = ["controls.mixed_calibration_severity"]
+
+[[mutations]]
+id = "controls.replay_accepts_resealed_calibration"
+file = "crates/antecedent-io/src/measured_inference.rs"
+old = "actual.calibration == aggregate_status(&actual.scalars)"
+new = "!actual.calibration.is_empty()"
+caught_by = ["controls.resealed_calibration_promotion"]

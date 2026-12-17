@@ -915,9 +915,8 @@ mod tests {
                         forged.report.identity.seal = report_seal(&forged.report).unwrap();
                         let bytes = crate::to_cbor(&forged).unwrap();
                         let wire = decode(&bytes, &forged.report.identity).unwrap();
-                        let error = compare_replay(&wire, &measured).unwrap_err();
                         assert!(
-                            matches!(error, IoError::Refused { message, .. } if message.starts_with("measured_inference.artifact_mismatch:")),
+                            matches!(compare_replay(&wire, &measured), Err(IoError::Refused { message, .. }) if message.starts_with("measured_inference.artifact_mismatch:")),
                             "aggregate_resealed_promotion_refusal"
                         );
                     }
