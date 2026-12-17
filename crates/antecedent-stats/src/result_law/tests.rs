@@ -1947,7 +1947,10 @@ fn unit_trail_retains_every_occurrence_and_uses_declared_effects() {
                 | TableOperation::Counterfactual
                 | TableOperation::Decide => StandingEffect::Preserves,
             };
-            assert_eq!(spec.effect.standing, unary, "{op:?} group {group}");
+            assert_eq!(
+                spec.effect.standing, unary,
+                "declared_standing_effect: {op:?} group {group}"
+            );
             for inputs in [0, 1, 2, 3, usize::MAX] {
                 for measurement in [
                     UnitMeasurement::Missing,
