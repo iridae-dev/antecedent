@@ -301,15 +301,18 @@ fn closed_form_selection_on_a_known_variance_intercept() {
         weight: ExternalPriorWeight::power(1.0).unwrap(),
         ess: None,
     };
-    let resolved = OutcomePriorSelection::new(
-        vec![source],
-        baseline,
-        vec![Arc::from("intercept")],
-        AlphaSelectionOptions::new(AlphaCriterion::EmpiricalBayes),
-    )
-    .unwrap()
-    .resolve_in(&data, v(0), &ctx())
-    .unwrap();
+    let resolve = |options| {
+        OutcomePriorSelection::new(
+            vec![source.clone()],
+            baseline.clone(),
+            vec![Arc::from("intercept")],
+            options,
+        )
+        .unwrap()
+        .resolve_in(&data, v(0), &ctx())
+    };
+    let defaults = AlphaSelectionOptions::new(AlphaCriterion::EmpiricalBayes);
+    let resolved = resolve(defaults.clone()).unwrap();
 
     let n = N as f64;
     let composed = |alpha: f64| {
@@ -324,6 +327,30 @@ fn closed_form_selection_on_a_known_variance_intercept() {
         let total = variance + 1.0 / n;
         -0.5 * (2.0 * std::f64::consts::PI * total).ln() - (ybar - mean).powi(2) / (2.0 * total)
     };
+    // Keep the experiment fixed while changing the admissible choices.
+    for grid in [vec![0.0, 0.25, 1.0], vec![0.0, 0.5, 1.0], vec![0.0, 0.25, 0.5, 0.75, 1.0]] {
+        let expected = *grid.iter().max_by(|a, b| score(**a).total_cmp(&score(**b))).unwrap();
+        let actual = resolve(AlphaSelectionOptions { grid: grid.clone(), ..defaults.clone() })
+            .unwrap()
+            .report;
+        assert_eq!(actual.selected_alpha.to_bits(), expected.to_bits(), "alpha_grid_selection");
+        assert_eq!(
+            actual.sensitivity.iter().map(|row| row.alpha).collect::<Vec<_>>(),
+            grid,
+            "alpha_grid_positions"
+        );
+        assert_eq!(actual.sensitivity[actual.selected_index].alpha.to_bits(), expected.to_bits());
+    }
+    for grid in [vec![0.0, 0.5, 0.25, 1.0], vec![0.0, 0.5, 0.5, 1.0]] {
+        let error = resolve(AlphaSelectionOptions { grid, ..defaults.clone() });
+        assert!(
+            matches!(error, Err(antecedent::CausalError::Rejected(ref failure))
+            if matches!(failure.cause(), antecedent::error::CompileCause::Probability(
+                antecedent_prob::ProbError::InvalidPrior { message: "alpha grid must be strictly increasing and inside [0, 1]" }
+            ))),
+            "alpha_grid_admission: {error:?}"
+        );
+    }
     let mut scored: Vec<(f64, f64)> =
         (0..=20).map(|i| f64::from(i) / 20.0).map(|alpha| (score(alpha), alpha)).collect();
     scored.sort_by(|a, b| b.0.total_cmp(&a.0));

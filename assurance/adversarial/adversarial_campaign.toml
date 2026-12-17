@@ -8942,3 +8942,17 @@ file = "crates/antecedent-learn/src/relational.rs"
 old = 'if !tables.contains(&input.column.table) {'
 new = 'if false {'
 caught_by = ["controls.relational_table"]
+
+[[cases]]
+id = "controls.alpha_grid"
+kind = "invalid"
+runner = "kernel"
+test = "the_study_selection_equals_the_selection_run_by_hand_on_the_same_design"
+assertion = "alpha_grid_admission"
+
+[[mutations]]
+id = "controls.alpha_grid_unchecked"
+file = "crates/antecedent-prob/src/power_prior_alpha.rs"
+old = '|| a <= previous {'
+new = '|| a < previous {'
+caught_by = ["controls.alpha_grid"]
