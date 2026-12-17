@@ -23,7 +23,7 @@ pub use structural::{
     StructuralAggregationPolicy, StructuralResponseAtom, StructuralResponseMixture,
     StructuralWeightBasis,
 };
-pub(crate) use structural::{StructuralMasses, StructuralMassesError};
+pub(crate) use structural::StructuralMasses;
 pub(crate) use uncertainty::RESPONSE_BOOTSTRAP_SE;
 pub use uncertainty::{
     IntervalBinding, PERCENTILE_95_MIN_REPLICATES, PublishedScalarUncertainty,
