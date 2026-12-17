@@ -36,7 +36,7 @@ argv = ["bash", "scripts/test.sh", "dev", "-p", "antecedent", "--features", "ant
 cwd = "."
 env = {}
 env_unset = []
-profile = "test (opt-level 0 through the dev lane; numerical package overrides remain)"
+profile = "test (the engineering lane's recipe: opt-level 1, orchestration packages at 0, dependencies at 1)"
 features = "antecedent/development"
 clean_args = []
 artifacts = [{ name = "test_binaries", mode = "new_executables", globs = ["debug/deps/*"] }]
@@ -47,7 +47,7 @@ argv = ["bash", "scripts/test.sh", "rust"]
 cwd = "."
 env = { ANTECEDENT_RUST_NO_RUN = "1" }
 env_unset = []
-profile = "test (opt-level 1; orchestration packages at 0)"
+profile = "test (opt-level 1; orchestration packages at 0; dependencies at 1)"
 features = "workspace measurement and development features from scripts/test.sh"
 clean_args = []
 artifacts = [{ name = "test_binaries", mode = "new_executables", globs = ["debug/deps/*"] }]
@@ -58,7 +58,7 @@ argv = ["bash", "scripts/test.sh", "python-extension"]
 cwd = "."
 env = {}
 env_unset = []
-profile = "dev with the test profile's opt-level 1; orchestration packages at 0"
+profile = "dev with the test profile's opt-level 1; orchestration packages at 0; dependencies at 1"
 features = "workspace measurement and development features from scripts/test.sh"
 clean_args = []
 requires = "python/.venv synced (uv sync --project python --locked --group dev)"
