@@ -134,7 +134,15 @@ class LimitationsTest(unittest.TestCase):
         def obligation(records, checks):
             return limits.Obligation("source", dict(records=records, checks=checks), "one")
 
-        direct = [{"binds": "code"}]
+        direct = [{"record": "identity.combine", "binds": "code"}]
+        same_family = ["identity.combine", "identity.associations"]
+        model = {"record": "identity.associations", "binds": "model"}
+        split = obligation(same_family, direct + [model])
+        self.assertEqual(limits.disposition(key, split), ("assigned", ["FA-10", "FA-18"]))
+        with patch.object(limits, "OPEN_WORK", {"FA-10"}), self.assertRaisesRegex(ValueError, "FA-18"):
+            limits.checkpoint({key: split})
+        both = obligation(same_family, direct + [dict(model, binds="code")])
+        self.assertEqual(limits.disposition(key, both), ("assigned", ["FA-10"]))
         mixed = obligation(["identity.combine", "ledger.entry"], direct)
         self.assertEqual(limits.disposition(key, mixed), ("assigned", ["FA-10", "FA-15", "FA-18"]))
         with (

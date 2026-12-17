@@ -409,13 +409,15 @@ def disposition(key, row):
     elif category == "operation_scope":
         return "bounded", row.detail["reason"]
     elif category == "operation":
-        owners = {proof_owner(record) for record in row.detail["records"]}
+        records = set(row.detail["records"])
+        owners = {proof_owner(record) for record in records}
         if None in owners:
             raise ValueError(f"{key}: unclassified proof owner")
         checks = row.detail["checks"]
-        # A selector or a model alone leaves production correspondence open.
-        # Mixed families also need their joint correspondence reviewed.
-        if len(owners) != 1 or not any(c.get("binds") == "code" for c in checks):
+        # A translation cannot discharge another record's model-to-code gap,
+        # even when both records belong to the same scientific family.
+        direct = {c["record"] for c in checks if c.get("binds") == "code"}
+        if len(owners) != 1 or records - direct:
             owners.add("FA-18")
         if not owners <= OPEN_WORK:
             raise ValueError(f"{key}: no open assignment for {sorted(owners - OPEN_WORK)}")
