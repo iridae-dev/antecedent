@@ -123,3 +123,62 @@ fn the_trust_level_is_recoverable_from_the_artifact_and_part_of_its_identity() {
         TransportHandoffArtifact::from_bytes(&bytes, Some(verified.identity())).expect("consumes");
     assert_eq!(consumed.provider_trust(), Some(ProviderTrust::ExactRequestVerified));
 }
+
+#[test]
+fn retained_handoff_refuses_relabelled_trust_or_new_required_features() {
+    let (_, plain) = TransportHandoffArtifact::seal(
+        &offer(),
+        &consumer(),
+        "effect",
+        TransportedInputPolicy::AcceptsTransported,
+    )
+    .unwrap();
+    let cases = [
+        (None, plain),
+        (
+            Some(ProviderTrust::ExternallyAttested),
+            seal(ProviderTrust::ExternallyAttested).unwrap().1,
+        ),
+        (
+            Some(ProviderTrust::ExactRequestVerified),
+            seal(ProviderTrust::ExactRequestVerified).unwrap().1,
+        ),
+    ];
+    for (expected, meta) in &cases {
+        let bytes = TransportHandoffArtifact::meta_to_bytes(meta, "handoff").unwrap();
+        let restored = TransportHandoffArtifact::from_bytes(&bytes, Some(&meta.identity)).unwrap();
+        assert_eq!(restored.provider_trust(), *expected);
+        assert!(!restored.is_native_target_data());
+        for (replacement, other) in &cases {
+            if replacement == expected {
+                continue;
+            }
+            let mut changed = meta.clone();
+            changed.provider_trust.clone_from(&other.provider_trust);
+            TransportHandoffArtifact::reseal_identity(&mut changed);
+            let bytes = TransportHandoffArtifact::meta_to_bytes(&changed, "handoff").unwrap();
+            assert_eq!(
+                TransportHandoffArtifact::from_bytes(&bytes, Some(&meta.identity)).unwrap_err(),
+                TransportHandoffArtifactError::IdentityMismatch { field: "retained_identity" },
+                "handoff_relabelled_trust"
+            );
+        }
+        for names in [vec!["a"], vec!["a", "b"], vec!["b", "a"], vec!["a", "a"]] {
+            let mut changed = meta.clone();
+            changed.required_features = names.into_iter().map(str::to_owned).collect();
+            TransportHandoffArtifact::reseal_identity(&mut changed);
+            let bytes = TransportHandoffArtifact::meta_to_bytes(&changed, "handoff").unwrap();
+            assert_eq!(
+                TransportHandoffArtifact::from_bytes(&bytes, None).unwrap_err(),
+                TransportHandoffArtifactError::UnsupportedSemantics("required feature"),
+                "handoff_required_features"
+            );
+        }
+    }
+    for invalid in [ProviderTrust::NativeSupported, ProviderTrust::Unverified] {
+        assert_eq!(
+            seal(invalid).unwrap_err(),
+            TransportHandoffArtifactError::UnsupportedSemantics("provider trust label")
+        );
+    }
+}

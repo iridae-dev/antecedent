@@ -325,14 +325,16 @@ fn restored_contract_ports_keep_set_membership_and_feature_refusals() {
         ),
         "interface_duplicate_port_refusal"
     );
-    let mut feature = meta_of(&contract());
-    feature.required_features.push("future.feature".into());
-    InterfaceContractArtifact::reseal_identity(&mut feature);
-    assert_eq!(
-        InterfaceContractArtifact::from_bytes(&bytes_of(&feature), None).unwrap_err(),
-        InterfaceContractArtifactError::UnsupportedSemantics("required feature"),
-        "interface_feature_refusal_precedence"
-    );
+    for names in [vec!["future"], vec!["a", "b"], vec!["b", "a"], vec!["a", "a"]] {
+        let mut feature = meta_of(&contract());
+        feature.required_features = names.into_iter().map(str::to_owned).collect();
+        InterfaceContractArtifact::reseal_identity(&mut feature);
+        assert_eq!(
+            InterfaceContractArtifact::from_bytes(&bytes_of(&feature), None).unwrap_err(),
+            InterfaceContractArtifactError::UnsupportedSemantics("required feature"),
+            "interface_feature_refusal_precedence"
+        );
+    }
 }
 
 #[test]
