@@ -68,9 +68,8 @@ impl Class {
     pub const fn name(self) -> &'static str {
         match self {
             Self::Ordered => "ordered",
-            Self::Set => "set",
+            Self::Set | Self::Keyed => "set",
             Self::Multiset => "multiset",
-            Self::Keyed => "set",
         }
     }
 }
@@ -119,14 +118,14 @@ impl Operator {
     /// Whether the operator changes a collection of `class`; one that does not never matches.
     #[must_use]
     pub const fn applies_to(self, class: Class) -> bool {
-        match (self, class) {
+        matches!(
+            (self, class),
             (Self::AsOrdered, Class::Set | Class::Multiset | Class::Keyed)
-            | (Self::AsMultiset, Class::Set)
-            | (Self::AsSet, Class::Multiset)
-            | (Self::DropLast, _)
-            | (Self::Reverse, Class::Ordered) => true,
-            _ => false,
-        }
+                | (Self::AsMultiset, Class::Set)
+                | (Self::AsSet, Class::Multiset)
+                | (Self::DropLast, _)
+                | (Self::Reverse, Class::Ordered)
+        )
     }
 }
 
@@ -192,11 +191,11 @@ impl Probe {
         let location = format!("{}:{}:{}", at.file(), at.line(), at.column());
         if let Some(trace) = &self.trace {
             let line = format!("{location}\t{}\t{primitive}\t{len}\n", class.name());
-            if let Ok(mut trace) = trace.lock() {
-                if !trace.seen.contains(&line) {
-                    let _ = trace.file.write_all(line.as_bytes());
-                    trace.seen.insert(line);
-                }
+            if let Ok(mut trace) = trace.lock()
+                && !trace.seen.contains(&line)
+            {
+                let _ = trace.file.write_all(line.as_bytes());
+                trace.seen.insert(line);
             }
         }
         let mutant = self.mutant.as_ref()?;
@@ -204,10 +203,10 @@ impl Probe {
             return None;
         }
         mutant.hit.get_or_init(|| {
-            if let Some(path) = &self.hit_path {
-                if let Ok(mut file) = OpenOptions::new().create_new(true).write(true).open(path) {
-                    let _ = file.write_all(mutant.text.as_bytes());
-                }
+            if let Some(path) = &self.hit_path
+                && let Ok(mut file) = OpenOptions::new().create_new(true).write(true).open(path)
+            {
+                let _ = file.write_all(mutant.text.as_bytes());
             }
         });
         Some(mutant.operator)

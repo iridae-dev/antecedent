@@ -896,6 +896,10 @@ mod probe {
         path
     }
 
+    #[allow(
+        clippy::trivially_copy_pass_by_ref,
+        reason = "the item writer of a collection primitive borrows its item"
+    )]
     fn put(writer: &mut CanonicalWriter, value: &u64) {
         writer.word(*value);
     }
