@@ -3858,6 +3858,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Construct all 25 directed acyclic edge sets from topological orders. Compare DAG and ADMG wires against variable-index edges for both label layouts, eight bidirected subsets and six storage permutations (2,400 combinations). Includes isolated nodes, bows and reversed edge roles. Formatting passed. Execution and endpoint controls are pending.
 - Progress: Exercise duplicate canonicalization and a distinct selection node against the retained cohort identity. Restore ledger syntheses against a retained seal, checking hand-derived GLS means, variance and weights under joint and one-sided permutations. Unpaired inputs declare a different covariance association. Development execution pending.
 - Progress: Compare cached and fresh summaries with hand-derived count-weighted Gram matrices, cross-products and squared responses through masking and count changes. Distinguish reordering with unchanged statistics from reassigned responses. Development execution pending.
+- Progress: The development checkpoint exposed an oracle that treated every gap below the largest variable as a node. Compare explicit labeled membership and edges, retaining the minimized edgeless [0, 4] versus [4, 3] regression with equal wire extent and target. All 15 graph site tests and both exhaustive graph tests passed with switches off.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

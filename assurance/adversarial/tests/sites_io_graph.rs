@@ -157,7 +157,6 @@ fn graph_laws<W: PartialEq + std::fmt::Debug>(
     other: &Graph,
     symmetric: Option<u8>,
     directed_only: bool,
-    variable_space: bool,
     identity: impl Fn(&[u32], &[usize], &[(usize, usize, u8)]) -> Option<W>,
 ) -> Result<(), TestCaseError> {
     let restrict = |graph: &Graph| Graph {
@@ -175,14 +174,9 @@ fn graph_laws<W: PartialEq + std::fmt::Debug>(
         "insertion order changed it"
     );
     set_laws(&graph.edges, &shuffled, |edges| identity(&graph.labels, &natural(&graph), edges))?;
-    // In variable space a graph names every variable up to its largest; a smaller one it
-    // does not name is an isolated node.
-    let canonical = |g: &Graph| {
-        let (variables, edges) = key(g, symmetric);
-        let named = if variable_space { variables.last().map_or(0, |max| max + 1) } else { 0 };
-        (if variable_space { Vec::new() } else { variables }, named, edges)
-    };
-    injective(&graph, &other, canonical, |g| identity(&g.labels, &natural(g), &g.edges))
+    // Transport wires separately retain actual membership even though their graph edge
+    // coordinates use variable space; isolated gaps do not imply membership.
+    injective(&graph, &other, |g| key(g, symmetric), |g| identity(&g.labels, &natural(g), &g.edges))
 }
 
 // ---------------------------------------------------------------------------
@@ -256,6 +250,22 @@ fn chain(
     ))
 }
 
+#[test]
+fn transport_identity_distinguishes_isolated_node_membership_at_the_same_extent() {
+    let wire = |labels: &[u32]| {
+        let graph = admg(labels, &[0, 1], &[]).unwrap();
+        let diagram = SelectionDiagram::try_new(graph, [variable(4)]).unwrap();
+        transport_identity(Some(&diagram), None).unwrap()
+    };
+    let first = wire(&[0, 4]);
+    let second = wire(&[4, 3]);
+    assert_eq!(first.selection_graph, second.selection_graph);
+    assert_eq!(first.selection_targets, second.selection_targets);
+    assert_eq!(first.selection_nodes, Some(vec![0, 4]));
+    assert_eq!(second.selection_nodes, Some(vec![3, 4]));
+    assert_ne!(first, second);
+}
+
 proptest! {
     #![proptest_config(config())]
 
@@ -275,7 +285,7 @@ proptest! {
     /// `dag_identity`.
     #[test]
     fn site_dag_identity(parts in graph_with_orders(), other in graph()) {
-        graph_laws(&parts, &other, None, true, false, |labels, order, edges| {
+        graph_laws(&parts, &other, None, true, |labels, order, edges| {
             dag_identity(&dag(labels, order, edges)?).ok()
         })?;
     }
@@ -283,7 +293,7 @@ proptest! {
     /// `admg_identity`.
     #[test]
     fn site_admg_identity(parts in graph_with_orders(), other in graph()) {
-        graph_laws(&parts, &other, Some(2), false, false, |labels, order, edges| {
+        graph_laws(&parts, &other, Some(2), false, |labels, order, edges| {
             admg_identity(&admg(labels, order, edges)?).ok()
         })?;
     }
@@ -316,7 +326,7 @@ proptest! {
             let diagram = SelectionDiagram::try_new(graph, [target]).ok()?;
             transport_identity(Some(&diagram), None).ok()
         };
-        graph_laws(&parts, &other, Some(2), false, true, selection)?;
+        graph_laws(&parts, &other, Some(2), false, selection)?;
         let (graph, _, _) = &parts;
         let targets: Vec<VariableId> = graph.labels.iter().copied().map(variable).collect();
         let mut reversed = targets.clone();
@@ -331,7 +341,7 @@ proptest! {
     /// `cpdag_identity`.
     #[test]
     fn site_cpdag_identity(parts in graph_with_orders(), other in graph()) {
-        graph_laws(&parts, &other, Some(2), false, false, |labels, order, edges| {
+        graph_laws(&parts, &other, Some(2), false, |labels, order, edges| {
             cpdag_identity(&cpdag(labels, order, edges)?).ok()
         })?;
     }
@@ -339,7 +349,7 @@ proptest! {
     /// `pag_identity`.
     #[test]
     fn site_pag_identity(parts in graph_with_orders(), other in graph()) {
-        graph_laws(&parts, &other, None, false, false, |labels, order, edges| {
+        graph_laws(&parts, &other, None, false, |labels, order, edges| {
             pag_identity(&pag(labels, order, edges)?).ok()
         })?;
     }
@@ -347,7 +357,7 @@ proptest! {
     /// `canonical_temporal_dag_wire`.
     #[test]
     fn site_canonical_temporal_dag_wire(parts in graph_with_orders(), other in graph()) {
-        graph_laws(&parts, &other, None, true, false, |labels, order, edges| {
+        graph_laws(&parts, &other, None, true, |labels, order, edges| {
             canonical_temporal_dag_wire(&temporal_dag(labels, order, edges)?).ok()
         })?;
     }
@@ -355,7 +365,7 @@ proptest! {
     /// `canonical_temporal_admg_wire` (through `temporal_admg_identity`).
     #[test]
     fn site_canonical_temporal_admg_wire(parts in graph_with_orders(), other in graph()) {
-        graph_laws(&parts, &other, Some(2), false, false, |labels, order, edges| {
+        graph_laws(&parts, &other, Some(2), false, |labels, order, edges| {
             temporal_admg_identity(&temporal_admg(labels, order, edges)?).ok()
         })?;
     }
@@ -363,7 +373,7 @@ proptest! {
     /// `temporal_class_identity` (through `temporal_cpdag_identity`).
     #[test]
     fn site_temporal_class_identity(parts in graph_with_orders(), other in graph()) {
-        graph_laws(&parts, &other, Some(2), false, false, |labels, order, edges| {
+        graph_laws(&parts, &other, Some(2), false, |labels, order, edges| {
             temporal_cpdag_identity(&temporal_cpdag(labels, order, edges)?).ok()
         })?;
     }

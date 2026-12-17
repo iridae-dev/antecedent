@@ -155,7 +155,10 @@ fn graph_identity_exhaustive_three_nodes_admg() {
                 }
                 let graph = labelled(labels, directed, bidirected);
                 assert_eq!(matches!(reference, GraphIdentityWire::Admg(_)), aligned(labels));
-                assert_eq!(matches!(reference, GraphIdentityWire::LabeledAdmg(_)), !aligned(labels));
+                assert_eq!(
+                    matches!(reference, GraphIdentityWire::LabeledAdmg(_)),
+                    !aligned(labels)
+                );
                 if let GraphIdentityWire::Admg(wire) = &reference {
                     assert_eq!(wire.node_count, 3);
                     assert_eq!(wire.directed, graph.1);
