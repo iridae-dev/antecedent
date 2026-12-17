@@ -409,8 +409,11 @@ fn write_parts(
             names: body.names.clone(),
         });
     }
-    let entries = crate::identity::ordered_by_key(entries, |entry| entry.role.clone());
-    let inline = crate::identity::ordered_by_key(inline, |&(role, _)| role);
+    // Roles were admitted as distinct above, so a repeat here is a refusal, never a tie.
+    let entries =
+        antecedent_core::canonical_order::by_unique_key(entries, |entry| entry.role.clone())
+            .map_err(|_| refused("a catalog role is repeated"))?;
+    let inline = antecedent_core::canonical_order::multiset(inline);
     let catalog = to_cbor(&CatalogWire { version: CATALOG_VERSION, entries, estimate_bits: None })?;
     let count = 2 + usize::from(parts.claim.is_some()) + inline.len();
     let mut descriptors = Vec::with_capacity(count);

@@ -422,20 +422,14 @@ fn identity_of(
     dependence: &PartitionDependence,
     family: &ContrastFamily,
     alpha: f64,
-) -> EffectConstancyIdentity {
+) -> Result<EffectConstancyIdentity, EffectConstancyArtifactError> {
     let k = estimates.len();
-    // One permutation orders every partition-indexed block alike; the labels are distinct
-    // (a repeated label is refused before this runs), and position breaks any tie.
-    let order: Vec<usize> = canonical_order::multiset(
-        estimates
-            .iter()
-            .enumerate()
-            .map(|(position, estimate)| (estimate.label.as_str(), position))
-            .collect(),
-    )
-    .into_iter()
-    .map(|(_, position)| position)
-    .collect();
+    // One permutation orders every partition-indexed block alike. The order is by label, which
+    // is unique: a repeated label is refused rather than ordered by its position.
+    let order = canonical_order::by_unique_key((0..k).collect::<Vec<usize>>(), |&i| {
+        estimates[i].label.as_str()
+    })
+    .map_err(|_| invalid_request("partition labels must be distinct"))?;
 
     let mut partitions = CanonicalWriter::new("effect_constancy_v1.partitions");
     partitions.word(k as u64);
@@ -501,7 +495,7 @@ fn identity_of(
     ] {
         whole.text(part);
     }
-    EffectConstancyIdentity {
+    Ok(EffectConstancyIdentity {
         partition_id,
         estimand_id,
         covariance_id,
@@ -509,7 +503,7 @@ fn identity_of(
         family_id: family_digest,
         evidence_id,
         digest: whole.finish_hex(),
-    }
+    })
 }
 
 /// The first identity field that differs, in the order the contract names them.
@@ -552,7 +546,7 @@ fn compute(request: &EffectConstancyRequestWire) -> Result<Computed, EffectConst
     let dependence = dependence_of(&request.dependence)?;
     let family = family_of(&request.family)?;
     let result = test_effect_constancy(&estimates, &dependence, &family, request.alpha)?;
-    let identity = identity_of(&estimates, &dependence, &family, request.alpha);
+    let identity = identity_of(&estimates, &dependence, &family, request.alpha)?;
     Ok(Computed { result, identity })
 }
 
@@ -1042,13 +1036,15 @@ mod identity_coordinate_tests {
                     &PartitionDependence::Covariance(matrix.clone()),
                     &ContrastFamily::AllPairs,
                     0.05,
-                );
+                )
+                .ok();
                 let b = identity_of(
                     q,
                     &PartitionDependence::Covariance(other.clone()),
                     &ContrastFamily::AllPairs,
                     0.05,
-                );
+                )
+                .ok();
                 assert_eq!(a == b, partition_key(p, matrix) == partition_key(q, other));
             }
         }

@@ -110,7 +110,7 @@ impl Default for TransportScenarioConsumeLimits {
 }
 
 /// One stored coordinate of the shared schema.
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(deny_unknown_fields)]
 pub struct ScenarioCoordinateWire {
     /// Variable id.
@@ -493,11 +493,16 @@ pub(crate) fn scenario_set_identity(
         scenario.selections =
             antecedent_core::canonical_order::multiset(std::mem::take(&mut scenario.selections));
     }
-    let scenarios =
-        antecedent_io_core::identity::ordered_by_key(scenarios, |scenario| scenario.name.clone());
-    let coordinates =
-        antecedent_io_core::identity::ordered_by_key(wire.coordinates.clone(), |c| c.variable);
-    let request = antecedent_io_core::identity::ordered_by_key(wire.request.clone(), |(v, _)| *v);
+    // Scenario names and requested variables are unique in an admitted set; a repeat is refused
+    // rather than ordered by its listing position.
+    let scenarios = antecedent_core::canonical_order::by_unique_key(scenarios, |scenario| {
+        scenario.name.clone()
+    })
+    .map_err(|_| IoError::Convert("scenario names repeat".into()))?;
+    let coordinates = antecedent_core::canonical_order::multiset(wire.coordinates.clone());
+    let request =
+        antecedent_core::canonical_order::by_unique_key(wire.request.clone(), |(v, _)| *v)
+            .map_err(|_| IoError::Convert("the request binds a variable twice".into()))?;
     let weights = scenarios.iter().map(|s| s.weight.map(f64::to_bits)).collect::<Vec<_>>();
     let shape = scenarios.iter().map(|s| (&s.name, &s.graph, &s.selections)).collect::<Vec<_>>();
     let budget = (

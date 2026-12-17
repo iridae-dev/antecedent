@@ -43,8 +43,6 @@ use antecedent_core::CanonicalWriter;
 use antecedent_core::refusal::changed_identity;
 use serde::{Deserialize, Serialize};
 
-use crate::identity::ordered_by_key;
-
 use crate::quantity_wire::ScientificQuantityWire;
 
 /// The artifact major version this reader writes and accepts.
@@ -123,7 +121,7 @@ fn refused(refusal: antecedent_contract::ExternalRefusal) -> InterfaceContractAr
 // -- wire types ---------------------------------------------------------------------------
 
 /// A support domain on the wire. Fields that do not apply to `kind` are null.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SupportWire {
     /// `real`, `non_negative`, `binary`, `interval` or `categorical`.
@@ -137,7 +135,7 @@ pub struct SupportWire {
 }
 
 /// An uncertainty meaning on the wire.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UncertaintyWire {
     /// The distribution meaning name.
@@ -147,7 +145,7 @@ pub struct UncertaintyWire {
 }
 
 /// A calibration label on the wire.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CalibrationWire {
     /// `none`, `point_only`, `not_measured`, `measured` or `inherited`.
@@ -159,7 +157,7 @@ pub struct CalibrationWire {
 }
 
 /// Declared evidence on the wire.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EvidenceWire {
     /// Whether the evidence sources are declared.
@@ -169,7 +167,7 @@ pub struct EvidenceWire {
 }
 
 /// A produced port on the wire.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProducedPortWire {
     /// Port name.
@@ -195,7 +193,7 @@ pub struct ProducedPortWire {
 }
 
 /// A consumed port on the wire.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConsumedPortWire {
     /// Port name.
@@ -319,7 +317,8 @@ pub fn contract_to_wire(contract: &InterfaceContract) -> ContractWire {
             provenance: port.provenance.iter().cloned().collect(),
         })
         .collect();
-    let produces = ordered_by_key(produces, |port| port.name.clone());
+    // Ordered by the whole port, name first, so a repeated name cannot be ordered by position.
+    let produces = antecedent_core::canonical_order::multiset(produces);
     let consumes: Vec<ConsumedPortWire> = contract
         .consumes
         .iter()
@@ -336,7 +335,7 @@ pub fn contract_to_wire(contract: &InterfaceContract) -> ContractWire {
             provenance: port.provenance.iter().cloned().collect(),
         })
         .collect();
-    let consumes = ordered_by_key(consumes, |port| port.name.clone());
+    let consumes = antecedent_core::canonical_order::multiset(consumes);
     ContractWire { component: contract.component.clone(), produces, consumes }
 }
 
@@ -919,5 +918,55 @@ mod retained_tests {
             .err()
         );
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+}
+
+#[cfg(test)]
+mod tie_order_tests {
+    use super::*;
+    use crate::identity_site_laws::permutations;
+
+    fn port(name: &str, units: &str) -> ProducedPortWire {
+        ProducedPortWire {
+            name: name.into(),
+            quantity: ScientificQuantityWire {
+                version: 1,
+                variable_id: "v".into(),
+                variable_name: "v".into(),
+                role: "outcome".into(),
+                units: units.into(),
+                population_id: "p".into(),
+                regime_id: "r".into(),
+                horizon: 0,
+                functional_id: "f".into(),
+                conditioning: Vec::new(),
+                transform_id: "identity".into(),
+            },
+            semantic_identity: "s".into(),
+            support: SupportWire {
+                kind: "unbounded".into(),
+                lower_bits: None,
+                upper_bits: None,
+                levels: None,
+            },
+            operations: Vec::new(),
+            uncertainty: None,
+            calibration: CalibrationWire { status: "none".into(), record_id: None, input: None },
+            measurement_models: Vec::new(),
+            evidence: EvidenceWire { declared: false, sources: Vec::new() },
+            provenance: Vec::new(),
+        }
+    }
+
+    /// Ports that share a name (validation refuses them) are ordered by the whole port, so no
+    /// listing order of the tied ports reaches the wire.
+    #[test]
+    fn tied_ports_have_one_wire_order() {
+        let ports = vec![port("p", "kg"), port("p", "m"), port("p", "s"), port("a", "kg")];
+        let reference = antecedent_core::canonical_order::multiset(ports.clone());
+        assert_eq!(reference[0].name, "a");
+        for permuted in permutations(&ports) {
+            assert_eq!(antecedent_core::canonical_order::multiset(permuted), reference);
+        }
     }
 }

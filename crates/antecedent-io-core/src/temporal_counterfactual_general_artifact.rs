@@ -21,6 +21,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_core::canonical_order::{self, TotalReal};
 use antecedent_core::{CanonicalWriter, ExecutionContext};
 use antecedent_counterfactual::temporal_cross_world::general::{
     GeneralAbductionReceipt, GeneralActionHistory, GeneralFactualHistory, GeneralMechanismFit,
@@ -32,7 +33,6 @@ use antecedent_counterfactual::temporal_cross_world::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::identity::{ordered_by_key, real_of_order_key, real_order_key};
 use crate::temporal_counterfactual_artifact::{
     RefusalWire, TemporalCounterfactualRefusalWire, UnitDrawWire, WitnessWire,
 };
@@ -412,6 +412,51 @@ fn spec_of(request: &GeneralTemporalRequestWire) -> GeneralTemporalSpec {
     }
 }
 
+/// One mechanism as it is written: node, intercept, parent coefficients and noise half-width.
+type MechanismRow = (u32, TotalReal, Vec<(u32, TotalReal)>, Option<TotalReal>);
+
+/// The mechanisms as written rows, in the canonical multiset order of their whole content, so
+/// a repeated node is ordered by what is written and never by its position.
+fn mechanism_rows(mechanisms: &[GeneralMechanismWire]) -> Vec<MechanismRow> {
+    canonical_order::multiset(
+        mechanisms
+            .iter()
+            .map(|m| {
+                let coefficients = canonical_order::multiset(
+                    m.parent_coefficients.iter().map(|&(p, v)| (p, TotalReal(v))).collect(),
+                );
+                (m.node, TotalReal(m.intercept), coefficients, m.noise_halfwidth.map(TotalReal))
+            })
+            .collect(),
+    )
+}
+
+/// The factual units in the canonical multiset order of their whole content (unit first), so a
+/// unit listed twice is ordered by what is written and never by its position.
+fn ordered_factual(units: Vec<GeneralFactualUnitWire>) -> Vec<GeneralFactualUnitWire> {
+    canonical_order::multiset(
+        units
+            .into_iter()
+            .map(|f| {
+                (
+                    f.unit,
+                    f.history,
+                    f.times,
+                    f.values.into_iter().map(TotalReal).collect::<Vec<_>>(),
+                )
+            })
+            .collect::<Vec<_>>(),
+    )
+    .into_iter()
+    .map(|(unit, history, times, values)| GeneralFactualUnitWire {
+        unit,
+        history,
+        times,
+        values: values.into_iter().map(|v| v.0).collect(),
+    })
+    .collect()
+}
+
 fn spec_id(request: &GeneralTemporalRequestWire) -> String {
     let mut c = CanonicalWriter::new("temporal_counterfactual_general_v1.spec");
     c.text(&request.snapshot);
@@ -420,37 +465,27 @@ fn spec_id(request: &GeneralTemporalRequestWire) -> String {
     c.text(&request.fit.fit_id);
     // Repeats stay visible in every list: compile_fit refuses a repeated node or parent and the
     // evaluator a repeated unit, so none reaches a sealed identity.
-    let mechanisms = ordered_by_key(
-        request.fit.mechanisms.iter().collect::<Vec<&GeneralMechanismWire>>(),
-        |m| m.node,
+    c.sorted_multiset(
+        mechanism_rows(&request.fit.mechanisms),
+        |c, (node, intercept, coefficients, noise_halfwidth)| {
+            c.word(u64::from(*node));
+            c.real(intercept.0);
+            c.sorted_multiset(coefficients.clone(), |c, (parent, value)| {
+                c.word(u64::from(*parent));
+                c.real(value.0);
+            });
+            match noise_halfwidth {
+                Some(h) => {
+                    c.word(1);
+                    c.real(h.0);
+                }
+                None => {
+                    c.word(0);
+                }
+            }
+        },
     );
-    c.ordered_items(&mechanisms, |c, m| {
-        c.word(u64::from(m.node));
-        c.real(m.intercept);
-        c.sorted_multiset(
-            m.parent_coefficients
-                .iter()
-                .map(|&(p, coef)| (p, real_order_key(coef)))
-                .collect::<Vec<(u32, u64)>>(),
-            |c, (p, key)| {
-                c.word(u64::from(*p));
-                c.real(real_of_order_key(*key));
-            },
-        );
-        match m.noise_halfwidth {
-            Some(h) => {
-                c.word(1);
-                c.real(h);
-            }
-            None => {
-                c.word(0);
-            }
-        }
-    });
-    let factual =
-        ordered_by_key(request.factual.iter().collect::<Vec<&GeneralFactualUnitWire>>(), |f| {
-            f.unit.clone()
-        });
+    let factual = ordered_factual(request.factual.clone());
     c.ordered_items(&factual, |c, f| {
         c.text(&f.unit);
         c.text(&f.history);
@@ -660,7 +695,7 @@ impl GeneralTemporalCounterfactualArtifact {
         ctx: &ExecutionContext,
     ) -> Result<Self, Error> {
         let mut request = request.clone();
-        request.factual = ordered_by_key(request.factual, |f| f.unit.clone());
+        request.factual = ordered_factual(request.factual);
         let result =
             evaluate_general_temporal_counterfactual(&spec_of(&request), ctx).map_err(from_core)?;
         let meta = GeneralTemporalCounterfactualMeta {
@@ -1201,6 +1236,36 @@ mod identity_site_tests {
             request.worlds = items.to_vec();
             sealed(&request).map(|identity| identity.spec_id)
         });
+    }
+
+    /// A node or unit listed twice (the evaluator refuses both) is ordered by what is written,
+    /// so no listing order of tied items reaches the request identity.
+    #[test]
+    fn tied_mechanisms_and_units_have_one_request_identity() {
+        use crate::identity_site_laws::permutations;
+        let mut tied_mechanisms = mechanisms();
+        tied_mechanisms.push(GeneralMechanismWire {
+            node: 4,
+            intercept: -2.0,
+            parent_coefficients: vec![(0, 0.1)],
+            noise_halfwidth: None,
+        });
+        let mut other = factual(0);
+        other.history = "h-other".into();
+        let mut tied_units: Vec<_> = (0..3).map(factual).collect();
+        tied_units.push(other);
+        let identity = |mechanisms: &[GeneralMechanismWire], units: &[GeneralFactualUnitWire]| {
+            let mut tied = request();
+            tied.fit.mechanisms = mechanisms.to_vec();
+            tied.factual = units.to_vec();
+            spec_id(&tied)
+        };
+        let reference = identity(&tied_mechanisms, &tied_units);
+        for mechanisms in permutations(&tied_mechanisms) {
+            for units in permutations(&tied_units) {
+                assert_eq!(identity(&mechanisms, &units), reference);
+            }
+        }
     }
 }
 

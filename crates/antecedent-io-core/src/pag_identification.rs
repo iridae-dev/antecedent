@@ -17,7 +17,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::convert::{from_cbor, pag_from_wire, pag_to_wire, to_cbor};
 use crate::expr_wire::{ExprArenaWire, expr_arena_to_wire};
-use crate::identity::ordered_by_key;
 use crate::{IoError, PagWire, RetainedArtifactIdentity, load_expecting};
 
 const MAGIC: &[u8] = b"ANTE-PAG-ID-1\0";
@@ -74,7 +73,7 @@ impl PagIdentificationProblem {
         let mut canonical = self.clone();
         canonical.graph = pag_to_wire(&pag_from_wire(&self.graph)?)?;
         canonical.graph.edges =
-            ordered_by_key(std::mem::take(&mut canonical.graph.edges), |edge| (edge.a, edge.b));
+            antecedent_core::canonical_order::multiset(std::mem::take(&mut canonical.graph.edges));
         Ok(SemanticDigest::from_bytes(CanonicalWriter::digest_bytes(
             "antecedent.pag_identification.problem.v1.oracle_no_selection_positive",
             &to_cbor(&canonical)?,

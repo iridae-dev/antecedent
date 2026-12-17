@@ -235,7 +235,7 @@ pub enum EndpointWire {
 }
 
 /// Marked edge on the wire (PAG / shared marked interchange).
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(deny_unknown_fields)]
 pub struct MarkedEdgeWire {
     /// Endpoint A dense index.

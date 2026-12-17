@@ -573,22 +573,23 @@ fn role_of(tag: &str) -> Result<EvidenceRole, Failure> {
 }
 
 fn memberships_to_wire(memberships: &[EvidenceMembership]) -> Vec<EvidenceMembershipWire> {
-    let wire: Vec<(EvidenceRole, EvidenceMembershipWire)> = memberships
+    // Ordered by the whole written membership (role, then sources, then reuse), so a role
+    // listed twice cannot be ordered by its position.
+    let written: Vec<(EvidenceRole, Vec<String>, bool)> = memberships
         .iter()
         .map(|m| {
             let sources = antecedent_core::canonical_order::set(m.sources.clone());
-            (
-                m.role,
-                EvidenceMembershipWire {
-                    role: m.role.as_str().to_owned(),
-                    sources: sources.iter().map(SourceId::to_hex).collect(),
-                    declared_reuse: m.declared_reuse,
-                },
-            )
+            (m.role, sources.iter().map(SourceId::to_hex).collect(), m.declared_reuse)
         })
         .collect();
-    let (roles, wire): (Vec<_>, Vec<_>) = wire.into_iter().unzip();
-    crate::identity::ordered_with_keys(roles, wire)
+    antecedent_core::canonical_order::multiset(written)
+        .into_iter()
+        .map(|(role, sources, declared_reuse)| EvidenceMembershipWire {
+            role: role.as_str().to_owned(),
+            sources,
+            declared_reuse,
+        })
+        .collect()
 }
 
 fn membership_refusal(slot: &'static str, subject: &str, remedy: &'static str) -> ExternalRefusal {
@@ -2812,6 +2813,26 @@ mod tests {
             let refusals = error.refusals();
             assert_eq!(refusals.len(), 1);
             assert!(refusals[0].detail.starts_with("mechanism_revision."));
+        }
+    }
+
+    /// A role listed twice (decoding refuses it) is ordered by what is written, so no listing
+    /// order of the tied memberships reaches the wire.
+    #[test]
+    fn tied_memberships_have_one_wire_order() {
+        let membership = |sources: Vec<SourceId>, declared_reuse: bool| EvidenceMembership {
+            role: EvidenceRole::Fit,
+            sources,
+            declared_reuse,
+        };
+        let tied = vec![
+            membership(vec![source('1')], false),
+            membership(vec![source('2')], false),
+            membership(vec![source('1')], true),
+        ];
+        let reference = memberships_to_wire(&tied);
+        for permuted in crate::identity_site_laws::permutations(&tied) {
+            assert_eq!(memberships_to_wire(&permuted), reference);
         }
     }
 }

@@ -48,7 +48,6 @@ use serde::{Deserialize, Serialize};
 use crate::IoError;
 use crate::counterfactual_id_artifact::CounterfactualIdQueryWire;
 use crate::exact_law_wire::ExactLawWire;
-use crate::identity::ordered_with_keys;
 use crate::transport_catalog_wire::EvidenceCatalogWire;
 
 /// The artifact format this reader writes and accepts.
@@ -603,12 +602,17 @@ struct PremisesView<'a> {
 /// Laws in the canonical order: by CBOR of `(population, regime, interventions)`.
 fn canonical_laws(data: &ExactTransportData) -> Result<Vec<ExactLawWire>, IoError> {
     let wires: Vec<ExactLawWire> = data.laws().iter().map(ExactLawWire::from_law).collect();
-    let keys = wires
-        .iter()
-        .map(|wire| crate::to_cbor(&(&wire.population, wire.regime, &wire.interventions)))
+    let keyed = wires
+        .into_iter()
+        .map(|wire| {
+            crate::to_cbor(&(&wire.population, wire.regime, &wire.interventions))
+                .map(|key| (key, wire))
+        })
         .collect::<Result<Vec<_>, _>>()?;
     // The key is unique per law (a repeated binding is refused when the data is built).
-    Ok(ordered_with_keys(keys, wires))
+    let ordered = antecedent_core::canonical_order::by_unique_key(keyed, |(key, _)| key.clone())
+        .map_err(|_| IoError::Convert("exact transport laws repeat a binding".into()))?;
+    Ok(ordered.into_iter().map(|(_, wire)| wire).collect())
 }
 
 /// A stored decision input outside the contract's bounds or shape.

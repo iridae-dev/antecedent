@@ -85,7 +85,7 @@ impl PriorMappingIdentityWire {
     #[must_use]
     pub fn is_canonical(&self) -> bool {
         match self {
-            Self::NamedParameters { pairs } => super::is_strictly_ascending(pairs),
+            Self::NamedParameters { pairs } => antecedent_core::canonical_order::is_set(pairs),
             Self::IdenticalCoefficientSubspace | Self::EffectFunctional { .. } => true,
         }
     }
