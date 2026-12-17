@@ -14,8 +14,9 @@ A callback is a **runtime binding**: it runs in this process and is not portable
 with :meth:`InterventionCallback.from_source`. That declaration fixes its behaviour to the
 SHA-256 of the exact source text, an entry point and pinned dependency versions; the record that
 leaves the process carries those and never the code. A consumer supplies the source itself and
-:func:`recover_callback` re-verifies the digest, the entry point, the declared signature and
-every pinned version before replay (``policy_callback_unrecoverable`` on any difference).
+:func:`recover_callback` compares that digest before the module body runs, then re-verifies the
+entry point, the declared signature and every pinned version before replay
+(``policy_callback_unrecoverable`` on any difference).
 
 A program that applies recoverable callbacks has a portable encoding: :func:`encode_programs`
 writes each callback as its record under an encoding version only such programs use (a program
@@ -241,6 +242,15 @@ def _check_source(tree: ast.AST) -> None:
             raise CausalValueError("callback source may not rebind outer names")
 
 
+def _source_sha256(source: str) -> str:
+    """SHA-256 of ``source`` exactly as given.
+
+    ``str.encode`` is the builtin encoder, so a subclass cannot report different bytes than
+    the text that will be compiled.
+    """
+    return hashlib.sha256(str.encode(source, "utf-8")).hexdigest()
+
+
 def _compile_source(source: str, entry_point: str, modules: Sequence[str]) -> Callable[..., Any]:
     tree = ast.parse(source)
     _check_source(tree)
@@ -384,7 +394,7 @@ class InterventionCallback:
         _verify_installed(pins, unpinned, label)
         modules = [dependency for dependency, _ in pins] + list(unpinned)
         function = _compile_source(source, entry_point, modules)
-        digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
+        digest = _source_sha256(source)
         self = cls.__new__(cls)
         self._unpinned = unpinned
         self._handle = cls._build(
@@ -591,15 +601,40 @@ def callback_records(
     return tuple(c.recovery_record() for c in callbacks)
 
 
+def _recorded_source(source: str, record: CallbackRecord) -> str:
+    """Return ``source`` as a builtin ``str`` when it is the text ``record`` identifies.
+
+    The comparison happens before :func:`_compile_source`. A source that does not hash to the
+    recorded digest is refused with ``policy_callback_unrecoverable`` and is not compiled.
+    """
+    if not isinstance(source, str):
+        raise CausalValueError("source must be a string")
+    try:
+        encoded = str.encode(source, "utf-8")
+    except UnicodeEncodeError:
+        encoded = None
+    if encoded is None or hashlib.sha256(encoded).hexdigest() != record.source_sha256:
+        raise CausalUnsupportedError(
+            "policy_callback.recovery_mismatch: "
+            f"callback {record.name} does not match its recovery record: source_sha256 differs; "
+            "supply the implementation the record was made from, with the pinned dependency "
+            "versions installed",
+            reason_code=UNRECOVERABLE,
+        )
+    return encoded.decode("utf-8")
+
+
 def recover_callback(source: str, record: CallbackRecord) -> InterventionCallback:
     """Rebuild the callback ``record`` identifies from the ``source`` the consumer supplies.
 
-    The pinned dependency versions must be installed and the source must hash to the recorded
+    The SHA-256 of ``source`` is compared with the record before the module body runs. The
+    pinned dependency versions must be installed and the source must hash to the recorded
     digest; nothing runs otherwise.
 
     Raises:
         CausalUnsupportedError: ``policy_callback_unrecoverable`` naming the first mismatch.
     """
+    source = _recorded_source(source, record)
     kind, params = record.output_kind, list(record.output_params)
     callback = InterventionCallback.from_source(
         source,

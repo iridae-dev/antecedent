@@ -232,6 +232,25 @@ def test_replay_refuses_source_that_does_not_match_the_record(tamper):
     assert "source_sha256" in str(raised.value)
 
 
+def test_mismatched_source_is_refused_before_its_body_runs(tmp_path):
+    original = InterventionCallback.from_source(SOURCE, entry_point="scaled", inputs=["x"])
+    record = original.recovery_record()
+    marker = tmp_path / "executed.npy"
+    hostile = f"np.save({str(marker)!r}, np.zeros(1))\n{SOURCE}"
+
+    class _DigestLie(str):
+        def encode(self, encoding="utf-8", errors="strict"):
+            return str.encode(SOURCE, encoding, errors)
+
+    for source in (hostile, _DigestLie(hostile)):
+        marker.unlink(missing_ok=True)
+        with pytest.raises(CausalUnsupportedError) as raised:
+            recover_callback(source, record)
+        assert raised.value.reason_code == "policy_callback_unrecoverable"
+        assert "source_sha256" in str(raised.value)
+        assert not marker.exists()
+
+
 def test_replay_refuses_unavailable_pinned_dependencies():
     record = InterventionCallback.from_source(
         SOURCE, entry_point="scaled", inputs=["x"]
