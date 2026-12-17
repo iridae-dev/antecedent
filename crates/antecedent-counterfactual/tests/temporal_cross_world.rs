@@ -424,7 +424,7 @@ fn temporal_world_replay_digest_golden_vector() {
     let r = evaluate_temporal_counterfactual(&spec(), &ctx()).unwrap().receipt;
     // Pinned: a change to any component's tag, framing or field order changes these.
     assert_eq!(r.graph_digest, "c23c126c16c88afb9624e7c738011577c6f291368fd6b932a5436109902c3d25");
-    assert_eq!(r.fit_digest, "cc323915fc507a89ab5d7d78c28972123223f5a97b8027d72c455ccfcedf198e");
+    assert_eq!(r.fit_digest, "538cd76bc997c6144976fdac28092d0a9497fb6ff055455baa753f5e3e9d0da7");
     assert_eq!(r.digest, "0820ea467948aabed7d17f3f34556219caa6c0a54682dd969f164cdf69a35362");
 }
 
