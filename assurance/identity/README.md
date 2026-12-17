@@ -182,6 +182,7 @@ retained declarations. Rehashing an old digest cannot recover omitted data.
 | Bridge image request with assumptions that share an id | A contract's assumptions are ordered by their whole content, identity first, then kind, statement and evidence. Assumptions that shared an id used to keep the order they were listed in. A valid contract has unique ids and keeps its identity; recompile a request whose contract repeats an id from its declaration. |
 | Joint-panel experiment update identity | The aligned triples of intercepts, slopes and weights and the origins are now counted, under a new domain version, so the end of the triples can no longer be read as the start of the origins. Every update identity changes. Recompute it from the retained declarations; the old digest cannot be rebound. |
 | Conjugate block refresh identity | The label and source-digest pairs now carry a count after the prior digest. Identities taken before this change cannot be matched; recompute them from the retained blocks. |
+| Joint-panel source identity | The channel columns are now counted, under a new domain version, so the end of the channel list can no longer be read as the outcome, confounder or season column, or the start of the first unit record. Every source identity changes. Recompute it from the retained declarations; the old digest cannot be rebound. |
 
 Set normalization also affects duplicated or noncanonical inputs in the
 inventory. Membership alone does not determine every identity. For example,
