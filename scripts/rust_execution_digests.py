@@ -91,7 +91,7 @@ def _visit_overlapping_readers(root: Path) -> None:
         classify_typed_transport(root, fn, definition, body)
 
 
-def write_table(audits: list[str], root: Path = ROOT) -> int:
+def write_table(audits: list[str], root: Path = ROOT, unedited: dict[str, str] | None = None) -> int:
     from gate_compiled_path import compiled_path_problems
 
     named = pinned_keys(root)
@@ -106,6 +106,9 @@ def write_table(audits: list[str], root: Path = ROOT) -> int:
         compiled_path_problems(root)
         if {"shared_readers", "typed_transport"} & known & (set(audits) or known):
             _visit_overlapping_readers(root)
+        if unedited:
+            _rust_digest.offer_unedited(unedited)
+        _rust_digest.commit_offers()
         adopted = _rust_digest.adopted()
         visited = _rust_digest.visited()
     finally:

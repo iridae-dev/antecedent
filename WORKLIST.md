@@ -497,7 +497,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 98 | 19 | 0 | 40 | 8 | 10 | 12 | 121 | 4 | 3 |
+| Items | 97 | 20 | 0 | 40 | 8 | 10 | 12 | 121 | 4 | 3 |
 
 Items: 286 in total, including separately tracked milestones. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 18, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18, BE 18.
 
@@ -2254,13 +2254,14 @@ Status: `[ ]` · Depends on: none · Required for completion: BE-14 · Blocks: B
 - Notes: none.
 
 ### W-10 The writer for pinned execution digests
-Status: `[ ]` · Depends on: none · Required for completion: BE-14 · Blocks: BE-17
+Status: `[~]` · Depends on: none · Required for completion: BE-14 · Blocks: BE-17
 - Integration: Implement the writer now. Recheck affected pins on the final source after BE-14, retaining W-12 review requirements.
 - What: `scripts/rust_execution_digests.py --write` cannot refresh pins that only the audit tests compare, and in adopting mode a text compared against several pins overwrites the first; give the writer a path over the unedited texts.
 - Why: pins are adopted from unedited texts only.
 - Extends: that script and `engineering/rust_execution_digests.json`.
 - Where: as listed.
 - Done when: the writer refreshes every pin without overwriting.
+- Progress: the writer records every comparison and adopts afterwards. A text compared with several pins refreshes each pin that already held that same digest, and does not replace the first when the pins differ. While rewriting, every classifier reads the unedited body, so a pin an earlier classifier used to hide is compared too. `write_table(..., unedited=)` refreshes a pin from its unedited text when the audit call does not compare it. Tested against a temporary table. No pin was adopted and `engineering/rust_execution_digests.json` is unchanged. BE-14 still requires a recheck of the affected pins on the final source (W-12).
 - Notes: none.
 
 ### W-11 Every artifact loader offers an expecting form
