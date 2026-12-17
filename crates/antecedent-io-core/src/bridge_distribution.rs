@@ -354,6 +354,33 @@ impl BridgedDistribution {
         Err(chain_stage_not_affine(self.claim.mapping.as_str()))
     }
 
+    /// The source, slope and intercept carrying the shared factors of the contract's declared
+    /// source-mapping dependence.
+    fn with_declared_dependence(
+        &self,
+        mut source: ChainSourceWire,
+        mut slope: ChainSourceWire,
+        mut intercept: ChainSourceWire,
+    ) -> (ChainSourceWire, ChainSourceWire, ChainSourceWire) {
+        if let Some(SourceMappingDependence::SlopeCovariance { evidence, .. }) =
+            &self.claim.contract.source_dependence
+        {
+            // A declared covariance is a shared factor: the slope was drawn given the source draw.
+            let shared = format!("bridge_dependence:{evidence}");
+            source = source.with_factor(SharedFactorKind::Model, &shared);
+            slope = slope.with_factor(SharedFactorKind::Model, &shared);
+        }
+        if let Some(SourceMappingDependence::SharedTrialMean { evidence }) =
+            &self.claim.contract.source_dependence
+        {
+            let rows = format!("validation_trials:{evidence}");
+            source = source.with_factor(SharedFactorKind::Row, &rows);
+            slope = slope.with_factor(SharedFactorKind::Row, &rows);
+            intercept = intercept.with_factor(SharedFactorKind::Row, &rows);
+        }
+        (source, slope, intercept)
+    }
+
     fn affine_stage(
         &self,
         stage_id: &str,
@@ -367,7 +394,7 @@ impl BridgedDistribution {
         let residual_id = format!("{stage_id}.residual");
         let meaning = source_law_meaning(self.source.semantic());
         let mapping_factor = format!("bridge_mapping:{contract}");
-        let mut source = ChainSourceWire::draws(
+        let source = ChainSourceWire::draws(
             &source_id,
             meaning,
             &self.alignment,
@@ -400,36 +427,21 @@ impl BridgedDistribution {
         }
         let coefficient_meaning =
             if source_is_sampling { LawMeaning::Sampling } else { LawMeaning::Posterior };
-        let mut slope = ChainSourceWire::draws(
+        let slope = ChainSourceWire::draws(
             &slope_id,
             coefficient_meaning,
             &self.alignment,
             &select_rows(&affine.slopes, rows),
         )
         .with_factor(SharedFactorKind::Parameter, &mapping_factor);
-        let mut intercept = ChainSourceWire::draws(
+        let intercept = ChainSourceWire::draws(
             &intercept_id,
             coefficient_meaning,
             &self.alignment,
             &select_rows(&affine.intercepts, rows),
         )
         .with_factor(SharedFactorKind::Parameter, &mapping_factor);
-        if let Some(SourceMappingDependence::SlopeCovariance { evidence, .. }) =
-            &self.claim.contract.source_dependence
-        {
-            // A declared covariance is a shared factor: the slope was drawn given the source draw.
-            let shared = format!("bridge_dependence:{evidence}");
-            source = source.with_factor(SharedFactorKind::Model, &shared);
-            slope = slope.with_factor(SharedFactorKind::Model, &shared);
-        }
-        if let Some(SourceMappingDependence::SharedTrialMean { evidence }) =
-            &self.claim.contract.source_dependence
-        {
-            let rows = format!("validation_trials:{evidence}");
-            source = source.with_factor(SharedFactorKind::Row, &rows);
-            slope = slope.with_factor(SharedFactorKind::Row, &rows);
-            intercept = intercept.with_factor(SharedFactorKind::Row, &rows);
-        }
+        let (source, slope, intercept) = self.with_declared_dependence(source, slope, intercept);
         let mut sources = vec![source, slope, intercept];
         let mut inputs = vec![source_id.as_str(), slope_id.as_str(), intercept_id.as_str()];
         let op = if let Some(residuals) = &affine.residuals {
