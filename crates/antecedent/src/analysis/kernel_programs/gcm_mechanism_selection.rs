@@ -90,30 +90,43 @@ fn canonical(
     for families in [&registry.continuous, &registry.discrete] {
         encode_families(&mut writer, families);
     }
-    let mut constraints: Vec<_> = options.constraints.iter().collect();
-    constraints.sort_by_key(|(variable, _)| variable.raw());
-    writer.word(constraints.len() as u64);
-    for (variable, constraint) in constraints {
-        Canonical::encode(variable, &mut writer);
-        match &constraint.allowed {
+    // The constraints are keyed by variable (a repeat is refused when the selection runs); each
+    // keeps the listing order of its families.
+    let constraints = options
+        .constraints
+        .iter()
+        .map(|(variable, constraint)| {
+            (
+                *variable,
+                constraint
+                    .allowed
+                    .as_ref()
+                    .map(|allowed| allowed.iter().map(|family| family.id()).collect::<Vec<&str>>()),
+                constraint.excluded.iter().map(|family| family.id()).collect::<Vec<&str>>(),
+                constraint.required.map(MechanismFamily::id),
+            )
+        })
+        .collect();
+    writer.sorted_set(constraints, |writer, (variable, allowed, excluded, required)| {
+        Canonical::encode(variable, writer);
+        match allowed {
             Some(allowed) => {
-                writer.word(1);
-                encode_families(&mut writer, allowed);
+                writer.word(1).texts(allowed);
             }
             None => {
                 writer.word(0);
             }
         }
-        encode_families(&mut writer, &constraint.excluded);
-        match constraint.required {
+        writer.texts(excluded);
+        match required {
             Some(family) => {
-                writer.word(1).text(family.id());
+                writer.word(1).text(family);
             }
             None => {
                 writer.word(0);
             }
         }
-    }
+    });
     match options.splits {
         ValidationSplits::Shuffled | ValidationSplits::Clustered => {
             writer.text(options.splits.id());
@@ -250,5 +263,29 @@ mod fa7_tests {
             canonical(&graph, &data, &registry, &constraint(true), true),
             canonical(&graph, &data, &registry, &constraint(false), true)
         );
+    }
+
+    #[test]
+    fn constraints_of_one_variable_do_not_take_the_listed_order() {
+        // A repeated variable is refused when the selection runs, but the refused program's
+        // identity is the same whichever constraint was listed first.
+        let a = MechanismFamily::LinearGaussian;
+        let graph = Dag::with_variables(1);
+        let data = TabularData::from_f64_columns([("x", &[0.0, 1.0][..])]).unwrap();
+        let registry = MechanismRegistry::standard();
+        let variable = antecedent_core::VariableId::from_raw(0);
+        let required = |family| antecedent_model::NodeFamilyConstraint {
+            allowed: None,
+            excluded: Arc::<[MechanismFamily]>::from([]),
+            required: family,
+        };
+        let digest = |constraints: Vec<_>| {
+            let options = SelectionOptions { constraints, ..SelectionOptions::default() };
+            canonical(&graph, &data, &registry, &options, true)
+        };
+        let forward = digest(vec![(variable, required(Some(a))), (variable, required(None))]);
+        let backward = digest(vec![(variable, required(None)), (variable, required(Some(a)))]);
+        assert_eq!(forward, backward);
+        assert_ne!(forward, digest(vec![(variable, required(None))]));
     }
 }
