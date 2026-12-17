@@ -632,8 +632,13 @@ fn a_predictive_assessment_refuses_what_it_documents_and_ignores_case_order() {
     );
     let mut two = assessment(&forward);
     two.predictors.push(predictor("other", &forward));
-    let both = calibration_diagnostics(&two, &ctx).expect("two distinctly named predictors");
-    assert_eq!(both.predictors.len(), 2);
+    // A second duplicate check can still reject the negative case when
+    // the first predicate is inverted. Distinct names must also succeed.
+    assert_eq!(
+        calibration_diagnostics(&two, &ctx).map(|report| report.predictors.len()),
+        Ok(2),
+        "two distinctly named predictors"
+    );
 
     let mut unscored = assessment(&forward);
     unscored.scores.clear();
