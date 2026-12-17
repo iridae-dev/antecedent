@@ -21,10 +21,10 @@ use super::reading::Basis;
 use super::support::{LinearFunctional, PROBABILITY_SUM_TOLERANCE};
 
 const SET_TAG: &str = "antecedent.result_law.set.identity.v1";
-const CLASS_AGREEMENT_TAG: &str = "antecedent.result_law.set.class_agreement.v1";
-const COLLAPSE_TAG: &str = "antecedent.result_law.set.collapse.v1";
-const PRIOR_TAG: &str = "antecedent.result_law.set.prior.v1";
-const MIXTURE_TAG: &str = "antecedent.result_law.set.mixture.v1";
+const CLASS_AGREEMENT_TAG: &str = "antecedent.result_law.set.class_agreement.v2";
+const COLLAPSE_TAG: &str = "antecedent.result_law.set.collapse.v2";
+const PRIOR_TAG: &str = "antecedent.result_law.set.prior.v2";
+const MIXTURE_TAG: &str = "antecedent.result_law.set.mixture.v2";
 
 /// The kind tag of the obligation that the class contains the true member.
 pub const CLASS_AGREEMENT_KIND: &str = "class_contains_true_member";
@@ -179,9 +179,9 @@ impl LawSet {
         self.members.iter().skip(1).all(|(_, member)| agree(first, member))
     }
 
-    fn class_obligation(&self) -> ObligationRef {
+    fn class_obligation(set: &SemanticDigest) -> ObligationRef {
         let mut writer = CanonicalWriter::new(CLASS_AGREEMENT_TAG);
-        writer.bytes(self.class.as_bytes());
+        writer.bytes(set.as_bytes());
         ObligationRef::new(SemanticDigest::from_bytes(writer.finish()), CLASS_AGREEMENT_KIND)
     }
 
@@ -198,14 +198,15 @@ impl LawSet {
         if !self.members_agree() {
             return Ok(None);
         }
+        let set = self.identity();
         let mut lineage = CanonicalWriter::new(COLLAPSE_TAG);
-        lineage.bytes(self.class.as_bytes());
+        lineage.bytes(set.as_bytes());
         let first = &self.members[0].1;
         DeclaredLaw::derived(
             first.law().clone(),
             &self.parents(),
             &SemanticDigest::from_bytes(lineage.finish()),
-            &[self.class_obligation()],
+            &[Self::class_obligation(&set)],
             first.origin().clone(),
         )
         .map(Some)
@@ -240,14 +241,17 @@ impl LawSet {
             ResultLaw::Draws(_) => self.mix_draws(prior)?,
             other => return Err(DeclarationError::MixtureForm { form: other.form() }),
         };
+        // A caller can use one class label for distinct indexed families. Bind the
+        // sorted member keys and declarations that give the prior its coordinates.
+        let set = self.identity();
         let mut obligation = CanonicalWriter::new(PRIOR_TAG);
-        obligation.bytes(self.class.as_bytes()).reals(prior);
+        obligation.bytes(set.as_bytes()).reals(prior);
         let prior_obligation = ObligationRef::new(
             SemanticDigest::from_bytes(obligation.finish()),
             DECLARED_PRIOR_KIND,
         );
         let mut lineage = CanonicalWriter::new(MIXTURE_TAG);
-        lineage.bytes(self.class.as_bytes()).reals(prior);
+        lineage.bytes(set.as_bytes()).reals(prior);
         let parents = self.parents();
         let derived = DeclaredLaw::derived(
             law,

@@ -2247,3 +2247,53 @@ fn state_marginal_retains_both_premises_and_initial_state_authority() {
         }
     }
 }
+
+#[test]
+fn law_set_obligations_follow_the_keyed_family_even_when_members_agree() {
+    let mut cases = Vec::new();
+    for second in [2, 3] {
+        for reverse in [false, true] {
+            for prior in [[0.25, 0.75], [0.75, 0.25]] {
+                let mut members = vec![
+                    set_member(1, gauss_law(2.0, 1.0)),
+                    set_member(second, gauss_law(2.0, 1.0)),
+                ];
+                if reverse {
+                    members.reverse();
+                }
+                let set = LawSet::new(digest(90), members).unwrap();
+                let collapsed = set.collapse().unwrap().unwrap();
+                let mixed = set.mixture(&prior).unwrap();
+                close(mixed.law().mean().unwrap()[0], 2.0, 1e-12);
+                cases.push((second, prior[0].to_bits(), collapsed, mixed));
+            }
+        }
+    }
+    for (key, weight, collapsed, mixed) in &cases {
+        for (other_key, other_weight, other_collapsed, other_mixed) in &cases {
+            let same_family = key == other_key;
+            let same_prior = same_family && weight == other_weight;
+            assert_eq!(
+                same_family,
+                collapsed.declaration().obligations()
+                    == other_collapsed.declaration().obligations(),
+                "collapse_member_binding"
+            );
+            assert_eq!(
+                same_family,
+                collapsed.identity() == other_collapsed.identity(),
+                "collapse_family_lineage"
+            );
+            assert_eq!(
+                same_prior,
+                mixed.declaration().obligations() == other_mixed.declaration().obligations(),
+                "prior_member_binding"
+            );
+            assert_eq!(
+                same_prior,
+                mixed.identity() == other_mixed.identity(),
+                "mixture_family_lineage"
+            );
+        }
+    }
+}
