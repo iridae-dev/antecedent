@@ -14186,3 +14186,29 @@ name = "unit labels and period coordinates"
 class = "ordered"
 canonical = "Each row has a unit-period coordinate. Retain the declared row sequence."
 concern = ""
+
+[[sites]]
+id = "design.design_ranking_artifact.provider_link_id"
+file = "crates/antecedent-design/src/design_ranking_artifact.rs"
+item = "fn:provider_link_id#0"
+feeds = "Design ranking provider snapshot link"
+released = false
+note = "Request IDs do not change the provider snapshot. The comparison varies all four roles and request independently across both encodings."
+[[sites.collections]]
+name = "provider, object, version and snapshot"
+class = "ordered"
+canonical = "Four positional roles. Preserve the existing plain spelling for safe fields and frame each atom when any delimiter is present."
+concern = ""
+
+[[sites]]
+id = "design.proposal_receipt.derivation_digest"
+file = "crates/antecedent-design/src/proposal_receipt.rs"
+item = "fn:derivation_digest#0"
+feeds = "Hypothetical proposal receipt derivation"
+released = true
+note = "A derivation fingerprint binds checker, ordered facts and verification flag. It never grants evidence or verifies the theorem."
+[[sites.collections]]
+name = "checker steps"
+class = "ordered"
+canonical = "Preserve the proof step sequence with length framing, including repeated steps and empty strings."
+concern = ""

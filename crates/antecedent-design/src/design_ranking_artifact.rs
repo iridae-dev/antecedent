@@ -1310,6 +1310,38 @@ mod link_id_tests {
     }
 
     #[test]
+    fn provider_link_keeps_each_role_across_framing_boundaries() {
+        // The link identifies the provider snapshot. Requests against the same
+        // snapshot use that same link, even when a delimiter forces v2 framing.
+        let mut cases = Vec::new();
+        for id in ["a", "a/b", "a@b", "a#b"] {
+            for object in ["c", "b/c", "c@v"] {
+                for version in ["v", "v#s", "v/é"] {
+                    for snapshot in ["s", "s#s", "s@v"] {
+                        for request in ["r1", "r2"] {
+                            let mut value = provider(id, object, version, snapshot);
+                            value.request_id = request.into();
+                            cases.push(value);
+                        }
+                    }
+                }
+            }
+        }
+        crate::identity_laws::injective(
+            &cases,
+            |p| {
+                (
+                    p.provider_id.clone(),
+                    p.object_id.clone(),
+                    p.version_id.clone(),
+                    p.snapshot_id.clone(),
+                )
+            },
+            |p| Some(provider_link_id(p)),
+        );
+    }
+
+    #[test]
     fn plain_provider_and_signal_links_keep_their_released_spelling() {
         assert_eq!(
             provider_link_id(&provider("lab", "signal-cand-1", "v1", "snap")),

@@ -1534,6 +1534,48 @@ mod derive_receipt_tests {
     }
 
     #[test]
+    fn receipt_derivation_binds_ordered_steps_checker_and_verification() {
+        let report = artifact().report;
+        let mut outcome = report.outcomes.first().expect("evaluated subset").clone();
+        outcome.derivation = None;
+        assert_eq!(super::derivation_digest(&outcome), None);
+        let encode = |checker: &str, steps: &[String], verified| {
+            let mut item = outcome.clone();
+            item.derivation = Some(crate::repair_artifact::DerivationWire {
+                checker: checker.to_owned(),
+                steps: steps.to_vec(),
+                verified,
+            });
+            super::derivation_digest(&item)
+        };
+        // Framing only. A digest does not establish that the checker accepts a proof.
+        let steps = ["a", "bc", "d"].map(String::from);
+        crate::identity_laws::ordered_laws(&steps, |items| encode("proof", items, true));
+        let mut cases = Vec::new();
+        for checker in ["proof", "proofa"] {
+            for verified in [true, false] {
+                for facts in [
+                    vec![],
+                    vec![""],
+                    vec!["a", "bc"],
+                    vec!["ab", "c"],
+                    vec!["bc"],
+                    vec!["a", "a", "bc"],
+                ] {
+                    cases.push((
+                        checker,
+                        facts.into_iter().map(String::from).collect::<Vec<_>>(),
+                        verified,
+                    ));
+                }
+            }
+        }
+        crate::identity_laws::injective(&cases, Clone::clone, |(checker, facts, verified)| {
+            encode(checker, facts, *verified)
+        });
+    }
+
+    #[test]
     fn derive_receipt_refuses_a_candidate_the_ranking_does_not_score() {
         let error = derive_receipt(&artifact(), &ranking(), "not-scored").unwrap_err();
         assert_eq!(
