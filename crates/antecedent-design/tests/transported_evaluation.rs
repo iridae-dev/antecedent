@@ -1537,3 +1537,77 @@ fn an_invariant_stratum_law_must_equal_the_trials_empirical_law() {
     );
     assert!(err.remedy.contains("shifted"));
 }
+
+#[test]
+fn policy_target_state_coordinates_drive_spatial_and_temporal_values() {
+    let source = model([0.5, 0.5]);
+    let policy = policy();
+    let diagram = diagram(&source);
+    let invariance = invariance(&source);
+    let target = target(&source);
+    let mut spatial = Vec::new();
+    let mut temporal = Vec::new();
+    for faulty in [0.2_f64, 0.5, 0.8] {
+        let law = [1.0 - faulty, faulty];
+        let spatial_request = TransportedPolicyRequest {
+            source: &source,
+            policy: &policy,
+            target_population: "plant_b",
+            target_initial: Some(&law),
+            diagram: Some(&diagram),
+            target_utility: None,
+            limits: EvaluationLimits::default(),
+        };
+        let temporal_request = TemporalPolicyRequest {
+            source: &source,
+            policy: &policy,
+            target: &target,
+            target_initial: Some(&law),
+            invariance: Some(&invariance),
+            limits: EvaluationLimits::default(),
+        };
+        let a = evaluate_transported_policy(&spatial_request, &ctx()).unwrap();
+        let b = evaluate_temporal_policy(&temporal_request, &ctx()).unwrap();
+        let expected = 7.5 - 10.0 * faulty;
+        assert!((a.target_value - expected).abs() < 1e-12, "spatial_state_value");
+        assert!((b.target_value - expected).abs() < 1e-12, "temporal_state_value");
+        verify_transported_policy(&a, &spatial_request, &ctx()).unwrap();
+        verify_temporal_policy(&b, &temporal_request, &ctx()).unwrap();
+        spatial.push(a);
+        temporal.push(b);
+    }
+    for i in 0..spatial.len() {
+        for j in i + 1..spatial.len() {
+            assert_ne!(spatial[i].identity, spatial[j].identity, "spatial_state_identity");
+            assert_ne!(temporal[i].identity, temporal[j].identity, "temporal_state_identity");
+        }
+    }
+    let reversed = [0.2, 0.8];
+    let other = TransportedPolicyRequest {
+        source: &source,
+        policy: &policy,
+        target_population: "plant_b",
+        target_initial: Some(&reversed),
+        diagram: Some(&diagram),
+        target_utility: None,
+        limits: EvaluationLimits::default(),
+    };
+    assert_eq!(
+        verify_transported_policy(&spatial[0], &other, &ctx()).unwrap_err().detail,
+        antecedent_core::reason_details::transported_policy::VALUE_MISMATCH,
+        "spatial_state_replay_refusal"
+    );
+    let other = TemporalPolicyRequest {
+        source: &source,
+        policy: &policy,
+        target: &target,
+        target_initial: Some(&reversed),
+        invariance: Some(&invariance),
+        limits: EvaluationLimits::default(),
+    };
+    assert_eq!(
+        verify_temporal_policy(&temporal[0], &other, &ctx()).unwrap_err().detail,
+        antecedent_core::reason_details::temporal_policy_transport::VALUE_MISMATCH,
+        "temporal_state_replay_refusal"
+    );
+}

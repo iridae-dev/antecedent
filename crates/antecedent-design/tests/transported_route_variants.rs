@@ -838,3 +838,61 @@ fn the_range_identity_differs_by_route_at_unchanged_value_and_bound() {
     );
     assert_ne!(build(TransportRoute::AdaptiveTrialSource), build(TransportRoute::BridgeTransport));
 }
+
+#[test]
+fn sensitivity_grid_family_and_source_identity_keep_their_roles() {
+    let mut cases = Vec::new();
+    for proportional in [false, true] {
+        for bound in [1.0_f64, 2.0] {
+            for source in ["source-a", "source-b"] {
+                let spec = TransportSensitivitySpec {
+                    route: TransportRoute::CohortDecision,
+                    quantity: quantity("effect", "mmHg", "target"),
+                    point_value: 3.0,
+                    family: if proportional {
+                        ViolationFamily::ProportionalShift { bound }
+                    } else {
+                        ViolationFamily::AdditiveShift { bound }
+                    },
+                    grid_points: 3,
+                    source_population: source.into(),
+                    target_population: "target".into(),
+                    query_binding: "query".into(),
+                    provider_snapshot: "snapshot".into(),
+                    causal_contract_id: "contract".into(),
+                };
+                let range = transport_assumption_range(&spec).unwrap();
+                let scale = if proportional { 3.0 } else { 1.0 };
+                assert_eq!(range.grid(), &[0.0, bound / 2.0, bound], "range_grid_coordinates");
+                assert_eq!(
+                    range.range_at_bound(),
+                    (3.0 - bound * scale, 3.0 + bound * scale),
+                    "range_analytic_bounds"
+                );
+                cases.push(((proportional, bound.to_bits(), source), range.identity()));
+            }
+        }
+    }
+    for (a, left) in &cases {
+        for (b, right) in &cases {
+            assert_eq!(a == b, left == right, "range_family_bound_source_identity");
+        }
+    }
+    let bad = TransportSensitivitySpec {
+        route: TransportRoute::CohortDecision,
+        quantity: quantity("effect", "mmHg", "target"),
+        point_value: 0.0,
+        family: ViolationFamily::ProportionalShift { bound: 1.0 },
+        grid_points: 3,
+        source_population: "source".into(),
+        target_population: "target".into(),
+        query_binding: "query".into(),
+        provider_snapshot: "snapshot".into(),
+        causal_contract_id: "contract".into(),
+    };
+    assert_eq!(
+        transport_assumption_range(&bad).unwrap_err(),
+        antecedent_design::transport_sensitivity::TransportSensitivityRefusal::ProportionalAtZero,
+        "range_proportional_zero_refusal"
+    );
+}

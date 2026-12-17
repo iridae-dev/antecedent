@@ -854,3 +854,37 @@ fn identity_site_forward_origin_assumed_mechanisms_are_a_set() {
         Some(with(&labels))
     });
 }
+
+#[test]
+fn shifted_cohort_modifier_set_survives_transport_and_mismatch_refuses() {
+    let one = CovariateShiftDeclaration::new("target", "clinic_b", &["z"]);
+    let repeated = CovariateShiftDeclaration::new("target", "clinic_b", &["z", "z"]);
+    let left = cohort_source("clinic_b", Some(one));
+    let right = cohort_source("clinic_b", Some(repeated));
+    let a = TransportedResponse::from_shifted_cohort(&left).unwrap();
+    let b = TransportedResponse::from_shifted_cohort(&right).unwrap();
+    assert_eq!(
+        a.receipt().transport_identities,
+        b.receipt().transport_identities,
+        "modifier_repeat_identity"
+    );
+    assert_eq!(a.receipt().assumptions, b.receipt().assumptions, "modifier_repeat_assumptions");
+    assert!(
+        a.receipt().assumptions.iter().any(|a| a == "invariant_modifier:z"),
+        "modifier_assumption_retained"
+    );
+    let wrong = CovariateShiftDeclaration::new("target", "clinic_b", &["other"]);
+    let error = CohortDecisionSource::build_kernel(
+        &retained_model(),
+        &cohort("clinic_b"),
+        "mmHg",
+        &CohortOptions { shift: Some(wrong), expected_contrast_regime: None },
+        &ExecutionContext::for_tests(3),
+    )
+    .unwrap_err();
+    assert_eq!(
+        error.detail,
+        antecedent_core::reason_details::cohort_decision::SHIFT_DECLARATION_MISMATCH,
+        "modifier_mismatch_refusal"
+    );
+}
