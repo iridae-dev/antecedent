@@ -9,9 +9,313 @@ import limitations as limits
 from _repo import load_toml
 
 
+FILE = "crates/example/src/lib.rs"
+OTHER = "crates/example/src/other.rs"
+SWITCH = {"outcome": "detected", "strength": "switch_hit"}
+TEXTUAL = {"outcome": "detected", "strength": "textual"}
+PRIMITIVE = "crates/antecedent-core/src/identity.rs"
+FRAMING = "identity.canonical_framing_injective"
+
+
+def identity_site(sid, classes=("set",), **extra):
+    return dict(id=sid, file=FILE, item=f"fn:{sid}#0",
+                collections=[dict(name=f"c{n}", **{"class": c, "canonical": "", "concern": ""})
+                             for n, c in enumerate(classes)], **extra)
+
+
+def standing_site(sid, action="restore", facets=("trust",), **extra):
+    return dict(id=sid, file=FILE, item=f"fn:{sid}#0", action=action, facets=list(facets), **extra)
+
+
+def build(identity=(), standing=(), *, entered=(), files=(), generated=(), results=None, campaign=(),
+          records=(FRAMING,), reached=("set",), problems=(), decisions=None):
+    """An evidence fixture: `entered` lists the site ids an executed selector entered."""
+    execution = {f"unit:{FILE}::t_{sid}": sorted([[FILE, f"fn:{sid}#0"], *([f, "fn:x#0"] for f in files)])
+                 for sid in entered}
+    return limits.Evidence(
+        index=None, snapshot={"execution": execution},
+        inventories={"identity": {"sites": list(identity)}, "standing": {"sites": list(standing)}},
+        campaign={"mutations": list(campaign)}, generated=list(generated), results=dict(results or {}),
+        records=[{"id": r} for r in records], decisions=decisions,
+        correspondence=lambda site: (set(reached), list(problems)))
+
+
+def primitive_controls():
+    mutations = [dict(id=f"primitive.{p}", file=PRIMITIVE, property=p, caught_by=[])
+                 for p in ("order", "multiplicity")]
+    return mutations, {m["id"]: {"outcome": "detected", "strength": "formal"} for m in mutations}
+
+
+def omissions(sid, n=2):
+    return [dict(id=f"generated.omission.{sid}.{i}", file=FILE, generated="omission",
+                 site=f"identity/{sid}", property="omission") for i in range(n)]
+
+
+def row(detail="property", source=FILE):
+    return limits.Obligation(source, detail, "one")
+
+
+def failed(found):
+    return sorted(r["code"] for r in found.reasons)
+
+
+class DispositionTest(unittest.TestCase):
+    def identity(self, **changes):
+        campaign, results = primitive_controls()
+        generated = omissions("writer")
+        results = results | {m["id"]: SWITCH for m in generated}
+        args = dict(identity=[identity_site("writer")], entered=["writer"], generated=generated,
+                    results=results, campaign=campaign)
+        args.update(changes)
+        return build(**args)
+
+    def evaluate(self, ctx, key="identity/writer", detail="property"):
+        return limits.evaluate(key, row(detail), ctx)
+
+    def test_identity_resolves_only_when_all_four_criteria_hold(self):
+        found = self.evaluate(self.identity())
+        self.assertEqual((found.state, found.reasons), ("resolved", ()))
+
+    def test_identity_failures_name_exactly_the_failed_criteria(self):
+        campaign, results = primitive_controls()
+        generated = omissions("writer")
+        good = results | {m["id"]: SWITCH for m in generated}
+        cases = {
+            "a": dict(entered=[]),
+            "b": dict(problems=["declared set collection but no set primitive is reached"]),
+            "c": dict(results=good | {generated[0]["id"]: TEXTUAL}),
+            "c survivor": dict(results=good | {generated[0]["id"]: {"outcome": "undetected"}}),
+            "c absent": dict(results={k: v for k, v in good.items() if k != generated[1]["id"]}),
+            "d order undetected": dict(results=good | {"primitive.order": {"outcome": "undetected"}}),
+            "d multiplicity missing": dict(campaign=campaign[:1]),
+            "d record": dict(records=[]),
+        }
+        for name, change in cases.items():
+            with self.subTest(name):
+                found = self.evaluate(self.identity(**change))
+                self.assertEqual((found.state, found.owners), ("open", ("FA-10",)))
+                self.assertEqual(failed(found), [name[0]])
+        both = self.evaluate(self.identity(entered=[], records=[]))
+        self.assertEqual(failed(both), ["a", "d"])
+
+    def test_primitive_controls_are_owed_only_for_unordered_classes(self):
+        ordered = self.identity(reached=("ordered",), campaign=[], records=[])
+        self.assertEqual(self.evaluate(ordered).state, "resolved")
+        multiset = self.identity(reached=("multiset",), records=[])
+        self.assertEqual(failed(self.evaluate(multiset)), ["d"])
+
+    def test_a_site_bound_replaces_open_and_never_resolved(self):
+        bound = dict(kind="external", reason="trusted collaborator")
+        site = identity_site("writer", bound=bound)
+        found = self.evaluate(self.identity(identity=[site], entered=[]))
+        self.assertEqual((found.state, found.reason, failed(found)), ("external", bound["reason"], ["a"]))
+        assigned = dict(kind="assigned", reason="owed", owner="FA-13")
+        found = self.evaluate(self.identity(identity=[identity_site("writer", bound=assigned)], entered=[]))
+        self.assertEqual((found.state, found.owners), ("assigned", ("FA-13",)))
+        for owner in ("FA-10", "FA-99", None):
+            bad = dict(kind="assigned", reason="owed", owner=owner)
+            with self.subTest(owner), self.assertRaises(ValueError):
+                self.evaluate(self.identity(identity=[identity_site("writer", bound=bad)], entered=[]))
+
+    def standing(self, **changes):
+        campaign = [dict(id="restore.control", file=OTHER, property="restoration", caught_by=[]),
+                    dict(id="trust.control", file=OTHER, property="stale_authority", caught_by=[])]
+        generated = [dict(id="generated.standing.reader.1", file=OTHER, generated="restoration",
+                          site="standing/reader", property="premise")]
+        results = {"restore.control": TEXTUAL, "trust.control": TEXTUAL, generated[0]["id"]: SWITCH}
+        args = dict(standing=[standing_site("reader")], entered=["reader"], generated=generated,
+                    results=results, campaign=campaign, files=[OTHER])
+        args.update(changes)
+        return build(**args)
+
+    def test_standing_resolves_with_entry_mutations_and_matching_controls(self):
+        found = self.evaluate(self.standing(), "standing/reader")
+        self.assertEqual((found.state, found.reasons), ("resolved", ()))
+
+    def test_standing_failures(self):
+        generated = self.standing().generated["standing/reader"]
+        cases = {
+            "entered": dict(entered=[]),
+            "no mutations": dict(generated=[]),
+            "weak mutation": dict(results={"restore.control": TEXTUAL, "trust.control": TEXTUAL,
+                                           generated[0]["id"]: TEXTUAL}),
+            "no restoration control": dict(results={"trust.control": TEXTUAL, generated[0]["id"]: SWITCH}),
+            "no trust control": dict(results={"restore.control": TEXTUAL, generated[0]["id"]: SWITCH}),
+            "control outside executed code": dict(files=[]),
+        }
+        codes = {"entered": "entered", "no mutations": "mutations", "weak mutation": "mutations"}
+        for name, change in cases.items():
+            with self.subTest(name):
+                found = self.evaluate(self.standing(**change), "standing/reader")
+                self.assertEqual((found.state, found.owners), ("open", ("FA-11",)))
+                self.assertIn(codes.get(name, "controls"), failed(found))
+
+    def test_a_missing_standing_mutation_set_is_its_own_reason(self):
+        found = self.evaluate(self.standing(generated=[]), "standing/reader")
+        self.assertIn("no generated standing mutation", found.reasons[0]["detail"])
+
+    def test_source_rows_inherit_the_state_of_the_registered_site(self):
+        ctx = self.identity()
+        key = f"source/identity/{FILE}/fn:writer#0"
+        self.assertEqual(limits.evaluate(key, row({}), ctx).state, "resolved")
+        open_ctx = self.identity(entered=[])
+        found = limits.evaluate(key, row({}), open_ctx)
+        self.assertEqual((found.state, found.owners, failed(found)), ("open", ("FA-10",), ["a"]))
+        unregistered = f"source/identity/{FILE}/fn:other#0"
+        found = limits.evaluate(unregistered, row({}), ctx)
+        self.assertEqual((found.state, failed(found)), ("open", ["unregistered"]))
+        ctx.decisions = {"identity": {"excluded": {FILE: {"fn:other#0": "validation only"}}}}
+        self.assertEqual(limits.evaluate(unregistered, row({}), ctx).state, "inapplicable")
+
+    def test_review_is_bounded_by_its_limits_when_the_site_is_resolved(self):
+        lines = ["### `writer`", "- **Scope** s", "- **Control** c", "- **Limits** No third-field permutation."]
+        found = limits.evaluate("review/identity/writer", row(lines), self.identity())
+        self.assertEqual((found.state, found.reason), ("bounded", "No third-field permutation."))
+        lines[-1] = "- **Assumptions** Closed vocabulary."
+        found = limits.evaluate("review/identity/writer", row(lines), self.identity())
+        self.assertEqual(found.reason, "Closed vocabulary.")
+        found = limits.evaluate("review/identity/writer", row(lines), self.identity(entered=[]))
+        self.assertEqual((found.state, failed(found)), ("open", ["a"]))
+
+    def test_collection_concern_is_open_until_it_is_bounded(self):
+        key = "collection/writer/c0"
+        found = limits.evaluate(key, row("unsorted tail"), self.identity())
+        self.assertEqual((found.state, found.owners, failed(found)), ("open", ("FA-10",), ["concern"]))
+        for bound, state in ((dict(kind="bounded", reason="finite"), "bounded"),
+                             (dict(kind="assigned", reason="owed", owner="FA-14"), "assigned")):
+            site = identity_site("writer")
+            site["collections"][0]["bound"] = bound
+            found = limits.evaluate(key, row("unsorted tail"), self.identity(identity=[site]))
+            self.assertEqual(found.state, state)
+        site["collections"][0]["bound"] = dict(kind="assigned", reason="owed", owner="FA-12")
+        with self.assertRaisesRegex(ValueError, "FA-12"):
+            limits.evaluate(key, row("unsorted tail"), self.identity(identity=[site]))
+
+    def test_cases_and_mutations_follow_current_results(self):
+        results = {"base": {"outcome": "passed"}, "broken": {"outcome": "failed"},
+                   "caught": SWITCH, "weak": TEXTUAL, "survivor": {"outcome": "undetected"},
+                   "pending": {"outcome": "unexecuted"}}
+        ctx = build(results=results)
+
+        def got(key):
+            return limits.evaluate(key, row(), ctx)
+
+        self.assertEqual(got("case/base").state, "resolved")
+        self.assertEqual(failed(got("case/broken")), ["baseline"])
+        self.assertEqual(failed(got("case/absent")), ["stale"])
+        self.assertIn("not executed at current sources", got("case/absent").reasons[0]["detail"])
+        caught = got("mutation/caught")
+        self.assertEqual((caught.state, caught.strength), ("resolved", "switch_hit"))
+        self.assertEqual(got("mutation/weak").strength, "textual")
+        survivor = got("mutation/survivor")
+        self.assertEqual((survivor.state, survivor.owners, failed(survivor)), ("open", ("FA-12",), ["survivor"]))
+        self.assertEqual(failed(got("mutation/pending")), ["unexecuted"])
+        self.assertEqual(failed(got("mutation/absent")), ["stale"])
+
+    def test_the_checkpoint_binds_state_and_reasons(self):
+        live = limits.Live({"identity/writer": row(), "mutation/m": row()})
+        def context(entered, outcome):
+            ctx = self.identity(entered=entered)
+            ctx.results["m"] = outcome
+            return ctx
+
+        live.context = context(["writer"], SWITCH)
+        before = limits.checkpoint(live)
+        live.context = context(["writer"], TEXTUAL)
+        self.assertNotEqual(before["mutation"], limits.checkpoint(live)["mutation"])
+        self.assertEqual(before["identity"], limits.checkpoint(live)["identity"])
+        live.context = context([], SWITCH)
+        self.assertNotEqual(before["identity"], limits.checkpoint(live)["identity"])
+        self.assertEqual(before["mutation"], limits.checkpoint(live)["mutation"])
+
+    def test_summary_counts_owners_states_and_open_reasons(self):
+        live = limits.Live({"identity/writer": row(), "mutation/m": row(), "mutation/n": row()})
+        live.context = self.identity(entered=[])
+        live.context.results.update({"m": SWITCH, "n": {"outcome": "undetected"}})
+        report = limits.summary(live)
+        self.assertEqual(report["by_state"], {"open": 2, "resolved": 1})
+        self.assertEqual(report["by_owner"]["FA-10"], {"open": 1})
+        self.assertEqual(dict(report["top_open_reasons"]), {"identity/a": 1, "mutation/survivor": 1})
+
+
+class StructuredLimitationTest(unittest.TestCase):
+    def test_bounds_accept_each_kind_and_reject_the_rest(self):
+        entries = limits.limitation_entries
+        reserved = limits.EVIDENCE_OWNERS
+        for bound in (dict(kind="bounded", reason="r"), dict(kind="external", reason="r"),
+                      dict(kind="assigned", reason="r", owner="FA-14")):
+            self.assertEqual(entries.bound_problems(bound, limits.OPEN_WORK, reserved), [])
+        bad = [dict(kind="waived", reason="r"), dict(kind="bounded", reason=" "), dict(kind="bounded"),
+               dict(kind="assigned", reason="r"), dict(kind="assigned", reason="r", owner="FA-99"),
+               dict(kind="assigned", reason="r", owner="FA-10"), dict(kind="assigned", reason="r", owner="FA-12"),
+               dict(kind="bounded", reason="r", owner="FA-14"), dict(kind="bounded", reason="r", extra=1), "text"]
+        for bound in bad:
+            with self.subTest(bound):
+                self.assertTrue(entries.bound_problems(bound, limits.OPEN_WORK, reserved))
+        closed = {"FA-10"}
+        self.assertTrue(entries.bound_problems(dict(kind="assigned", reason="r", owner="FA-14"), closed))
+
+    def test_the_inventory_rejects_an_invalid_bound(self):
+        self.assertEqual(limits.sites.bound_errors("site", dict(kind="bounded", reason="finite")), [])
+        for bound in (dict(kind="waived", reason="r"), dict(kind="bounded", reason=""),
+                      dict(kind="assigned", reason="r", owner="FA-10")):
+            self.assertTrue(limits.sites.bound_errors("site", bound), bound)
+
+    def test_both_limitation_forms_have_one_text(self):
+        entries = limits.limitation_entries
+        structured = dict(text="finite fixtures", disposition="bounded")
+        self.assertEqual(entries.text(structured), entries.text("finite fixtures"))
+        self.assertEqual(entries.entry_problems(structured), [])
+        self.assertEqual(entries.entry_problems("finite fixtures"), [])
+        for bad in ("", " ", dict(text="x", disposition="waived"), dict(text="x", disposition="assigned"),
+                    dict(text="", disposition="bounded"), dict(text="x"),
+                    dict(text="x", disposition="bounded", owner="FA-14"), 3):
+            self.assertTrue(entries.entry_problems(bad), bad)
+        self.assertTrue(entries.entry_problems(dict(text="x", disposition="assigned", owner="FA-99"),
+                                               limits.OPEN_WORK))
+
+    def test_structured_proof_limitations_carry_their_disposition(self):
+        key = "proof/identity.combine/limitations/abc"
+        text = "finite fixtures"
+        self.assertEqual(limits.disposition(key, row(text)), ("assigned", ["FA-10"]))
+        self.assertEqual(limits.disposition(key, row(dict(text=text, disposition="bounded"))), ("bounded", text))
+        self.assertEqual(limits.disposition(key, row(dict(text=text, disposition="external"))), ("external", text))
+        self.assertEqual(limits.disposition(key, row(dict(text=text, disposition="assigned", owner="FA-14"))),
+                         ("assigned", ["FA-14"]))
+        with self.assertRaisesRegex(ValueError, "not open work"):
+            limits.disposition(key, row(dict(text=text, disposition="assigned", owner="FA-99")))
+
+    def test_structured_operation_limitations_keep_their_row_identifier(self):
+        import operation_records
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "impl.rs").write_text("fn combine() {}")
+            (root / "test.py").write_text("def selected(): assert 1 == 1")
+            record = {"id": "identity.combine", "operations": ["combine"], "checks": []}
+            index = limits.sites.Index(root, records={"records": [record]})
+            text = "finite fixtures"
+
+            def keys(entry):
+                op = dict(id="combine", file="impl.rs", item="fn:combine#0", implementation={},
+                          limitations=[entry], tests=["python:test.py::selected"])
+                op["justification"] = operation_records.record_justification(index.records, op)
+                [(key, detail, _)] = limits.operation_obligations(index, [op], {"identity.combine": "one"})
+                return key, detail
+
+            plain, detail = keys(text)
+            structured, found = keys(dict(text=text, disposition="external"))
+            self.assertEqual(plain, structured)
+            self.assertEqual(limits.disposition(plain, limits.Obligation("s", detail, "b"))[0], "assigned")
+            self.assertEqual(limits.disposition(structured, limits.Obligation("s", found, "b")), ("external", text))
+            with self.assertRaisesRegex(ValueError, "disposition"):
+                keys(dict(text=text, disposition="waived"))
+
+
 class LimitationsTest(unittest.TestCase):
     def setUp(self):
-        self.live = {"identity/writer": limits.Obligation("source", "property", "one")}
+        self.live = limits.Live({"identity/writer": limits.Obligation("source", "property", "one")})
+        self.live.context = build([identity_site("writer")], entered=["writer"])
         self.checked = limits.checkpoint(self.live)
 
     def test_rust_campaign_inputs_follow_shared_modules_and_embedded_fixtures(self):
@@ -403,7 +707,7 @@ class LimitationsTest(unittest.TestCase):
     def test_no_credit_for_relabelling(self):
         for key in ("bogus/writer", "proof/novel.rule/limitations/id", "source/unknown/item"):
             with self.assertRaisesRegex(ValueError, "no open assignment"):
-                limits.disposition(key, self.live["identity/writer"])
+                limits.disposition(key, self.live["identity/writer"], self.live.context)
         with self.assertRaisesRegex(ValueError, "exclusion needs"):
             limits.disposition("excluded/identity/item", limits.Obligation("source", " ", "one"))
 
