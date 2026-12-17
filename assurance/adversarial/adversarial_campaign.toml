@@ -7973,3 +7973,131 @@ file = "crates/antecedent-design/src/decision_eval.rs"
 old = '.text(kind)'
 new = '.text("")'
 caught_by = ["identity.mean_estimate_kind"]
+
+[[cases]]
+id = "controls.covariance_row_mask"
+kind = "changing"
+runner = "kernel"
+test = "covariance_retained_row_identity_tracks_mask_and_eviction"
+assertion = "covariance_row_mask_identity"
+
+[[mutations]]
+id = "controls.covariance_row_mask_omitted"
+file = "crates/antecedent-state/src/covariance_refresh.rs"
+old = """fn digest_row(writer: &mut CanonicalWriter, row: &CovarianceRow) {
+    writer.word(row.id).reals(&row.z).word(u64::from(row.masked));
+}"""
+new = """fn digest_row(writer: &mut CanonicalWriter, row: &CovarianceRow) {
+    writer.word(row.id).reals(&row.z).word(0);
+}"""
+caught_by = ["controls.covariance_row_mask"]
+
+[[cases]]
+id = "controls.covariance_row_coordinates"
+kind = "changing"
+runner = "kernel"
+test = "covariance_row_fields_keep_their_roles_and_order"
+assertion = "covariance_row_coordinate_identity"
+
+[[mutations]]
+id = "controls.covariance_row_coordinates_omitted"
+file = "crates/antecedent-state/src/covariance_refresh.rs"
+old = """fn digest_row(writer: &mut CanonicalWriter, row: &CovarianceRow) {
+    writer.word(row.id).reals(&row.z).word(u64::from(row.masked));
+}"""
+new = """fn digest_row(writer: &mut CanonicalWriter, row: &CovarianceRow) {
+    writer.word(row.id).reals(&[]).word(u64::from(row.masked));
+}"""
+caught_by = ["controls.covariance_row_coordinates"]
+
+[[cases]]
+id = "controls.ols_row_mask"
+kind = "changing"
+runner = "kernel"
+test = "ols_retained_row_identity_tracks_mask_and_eviction"
+assertion = "ols_row_mask_identity"
+
+[[mutations]]
+id = "controls.ols_row_mask_omitted"
+file = "crates/antecedent-state/src/ols_refresh.rs"
+old = """fn digest_row(writer: &mut CanonicalWriter, row: &RefreshRow) {
+    writer
+        .word(row.id)
+        .reals(&row.x)
+        .real(row.y)
+        .word(u64::from(row.count))
+        .word(u64::from(row.masked));
+}"""
+new = """fn digest_row(writer: &mut CanonicalWriter, row: &RefreshRow) {
+    writer
+        .word(row.id)
+        .reals(&row.x)
+        .real(row.y)
+        .word(u64::from(row.count))
+        .word(0);
+}"""
+caught_by = ["controls.ols_row_mask"]
+
+[[cases]]
+id = "controls.ols_row_coordinates"
+kind = "changing"
+runner = "kernel"
+test = "ols_row_fields_keep_their_roles_and_order"
+assertion = "ols_row_coordinate_identity"
+
+[[mutations]]
+id = "controls.ols_row_coordinates_omitted"
+file = "crates/antecedent-state/src/ols_refresh.rs"
+old = """fn digest_row(writer: &mut CanonicalWriter, row: &RefreshRow) {
+    writer
+        .word(row.id)
+        .reals(&row.x)
+        .real(row.y)
+        .word(u64::from(row.count))
+        .word(u64::from(row.masked));
+}"""
+new = """fn digest_row(writer: &mut CanonicalWriter, row: &RefreshRow) {
+    writer
+        .word(row.id)
+        .reals(&[])
+        .real(row.y)
+        .word(u64::from(row.count))
+        .word(u64::from(row.masked));
+}"""
+caught_by = ["controls.ols_row_coordinates"]
+
+[[cases]]
+id = "controls.weighted_row_mask"
+kind = "changing"
+runner = "kernel"
+test = "weighted_retained_row_identity_tracks_mask_and_eviction"
+assertion = "weighted_row_mask_identity"
+
+[[mutations]]
+id = "controls.weighted_row_mask_omitted"
+file = "crates/antecedent-state/src/weighted_refresh.rs"
+old = """fn digest_row(writer: &mut CanonicalWriter, row: &WeightedRow) {
+    writer.word(row.id).reals(&row.x).real(row.y).real(row.weight).word(u64::from(row.masked));
+}"""
+new = """fn digest_row(writer: &mut CanonicalWriter, row: &WeightedRow) {
+    writer.word(row.id).reals(&row.x).real(row.y).real(row.weight).word(0);
+}"""
+caught_by = ["controls.weighted_row_mask"]
+
+[[cases]]
+id = "controls.weighted_row_coordinates"
+kind = "changing"
+runner = "kernel"
+test = "weighted_row_fields_keep_their_roles_and_order"
+assertion = "weighted_row_coordinate_identity"
+
+[[mutations]]
+id = "controls.weighted_row_coordinates_omitted"
+file = "crates/antecedent-state/src/weighted_refresh.rs"
+old = """fn digest_row(writer: &mut CanonicalWriter, row: &WeightedRow) {
+    writer.word(row.id).reals(&row.x).real(row.y).real(row.weight).word(u64::from(row.masked));
+}"""
+new = """fn digest_row(writer: &mut CanonicalWriter, row: &WeightedRow) {
+    writer.word(row.id).reals(&[]).real(row.y).real(row.weight).word(u64::from(row.masked));
+}"""
+caught_by = ["controls.weighted_row_coordinates"]

@@ -676,7 +676,7 @@ mod sequence_row_identity_tests {
     use super::*;
 
     #[test]
-    fn finite_row_fields_keep_their_roles_and_order() {
+    fn ols_row_fields_keep_their_roles_and_order() {
         let mut cases = Vec::new();
         for id in 1..=2 {
             for (a, b) in [(1.0_f64, 2.0_f64), (2.0, 1.0), (1.0, 1.0), (2.0, 2.0)] {
@@ -697,16 +697,12 @@ mod sequence_row_identity_tests {
         }
         for (key, digest) in &cases {
             for (other_key, other_digest) in &cases {
-                assert_eq!(
-                    key == other_key,
-                    digest == other_digest,
-                    "distinct indexed row fields require distinct digests"
-                );
+                assert_eq!(key == other_key, digest == other_digest, "ols_row_coordinate_identity");
             }
         }
     }
     #[test]
-    fn retained_row_identity_tracks_mask_and_eviction_and_refuses_bad_sources() {
+    fn ols_retained_row_identity_tracks_mask_and_eviction() {
         let row = RefreshRow::new(1, vec![1.0, 2.0], 3.0);
         let mut summary = OlsRefresh::new("study", 2).unwrap();
         summary.append_row("study", &row).unwrap();
@@ -716,7 +712,7 @@ mod sequence_row_identity_tests {
         assert_eq!(summary.snapshot().source_digest, original);
         summary.set_mask(1, true).unwrap();
         let masked = summary.snapshot().source_digest;
-        assert_ne!(masked, original);
+        assert_ne!(masked, original, "ols_row_mask_identity");
         summary.set_mask(1, false).unwrap();
         assert_eq!(summary.snapshot().source_digest, original);
         summary.evict_row(1).unwrap();

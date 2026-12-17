@@ -3909,6 +3909,7 @@ Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 - Progress: Registered a mutation that stops at the first missing secondary basis. The production restoration test requires the original interval count and order. Campaign validation passed. Runtime detection remains pending the development checkpoint.
 - Progress: Added python-dev-mutation for a clean disposable checkout. Rebuild through the engineering wrapper in a private environment, verify native origin and development flavor, require all baseline cases to pass and require a named Python detection even with a Rust companion. All 25 adversarial check tests passed. The wrapper path was mocked in those tests, so runtime mutation execution is still required. No receipts.
 - Progress: Added a control that removes estimate kind from the shared full-claim writer. The intended detection is the inverse artifact test comparing two equal grids with opposite estimate kinds. The campaign validates and resolves the engineering suite selector. Execution pending.
+- Progress: Added six omission controls with unique test selectors and assertion markers for covariance, ordinary and weighted regression refresh. Campaign integrity passed for 705 cases and 500 mutations. Baseline and mutant execution still pending.
 
 #### FA-13 Composition declaration and admission correspondence
 Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-14, FA-17, FA-18, FC-8 and FC-12 assurance
