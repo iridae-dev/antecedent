@@ -11,6 +11,7 @@
 
 use antecedent_contract::evidence_ledger::EvidenceLedger;
 use antecedent_contract::{DataClassification, ExternalRefusal, ScientificQuantity};
+use antecedent_core::canonical_order::TotalReal;
 use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest};
 use antecedent_design::transported_synthesis::{
     TransportedContribution, TransportedSynthesis, TransportedSynthesisMethod,
@@ -143,7 +144,16 @@ impl Canonical for OwnedSynthesis {
         self.ledger_state.encode(out);
         self.label.encode(out);
         let mut contributions = self.contributions.clone();
-        contributions.sort_by_key(|row| row.source);
+        // The kernel refuses a repeated source; rows of one source order by what they write, so
+        // the listed order never reaches the identity through a tie.
+        contributions.sort_by_key(|row| {
+            (
+                row.source,
+                TotalReal(row.estimate),
+                TotalReal(row.sampling_variance),
+                row.transport_variance.map(TotalReal),
+            )
+        });
         contributions.encode(out);
         self.method.encode(out);
         self.native_population.encode(out);

@@ -225,7 +225,7 @@ fn population_contract(contract: &StaticDiscoveryContract, label: &str) -> Stati
     search
 }
 
-/// Every population, in label order (the order the driver reports them in).
+/// Every population, in label order (the order the driver reports them in), then row-set identity.
 fn entries(request: &PerPopulationSearchRequest) -> Vec<PopulationEntry<'_>> {
     let mut entries: Vec<PopulationEntry<'_>> = request
         .populations
@@ -236,7 +236,13 @@ fn entries(request: &PerPopulationSearchRequest) -> Vec<PopulationEntry<'_>> {
             search: population_contract(&request.contract, label),
         })
         .collect();
-    entries.sort_by(|a, b| a.label.cmp(b.label));
+    // The driver refuses a repeated label when the program runs; entries of one label order by
+    // their row-set identity, so the listed order never reaches the identity through a tie.
+    entries.sort_by_cached_key(|entry| {
+        let mut writer = CanonicalWriter::new("antecedent.per_population_discovery.rows");
+        entry.rows.encode(&mut writer);
+        (entry.label.to_owned(), writer.finish())
+    });
     entries
 }
 
@@ -517,5 +523,15 @@ mod site_tests {
             lowered(&[("north", 2.0), ("south", 1.0)]),
             lowered(&[("north", 1.0), ("west", 2.0)]),
         ]);
+    }
+
+    #[test]
+    fn populations_sharing_a_label_do_not_take_the_listed_order() {
+        // The driver refuses the repeat when the program runs; the compiled identity must not
+        // depend on which duplicate was listed first.
+        let (a, b) = (("north", 1.0), ("north", 2.0));
+        assert_eq!(digests(&[a, b], 0.01), digests(&[b, a], 0.01));
+        assert_ne!(digests(&[a, b], 0.01).0, digests(&[a, a], 0.01).0);
+        assert_eq!(lowered(&[a, b]), lowered(&[b, a]));
     }
 }

@@ -5112,7 +5112,7 @@ note = "Extracted from lower (bytes unchanged). Each population writes its label
 [[sites.collections]]
 name = "populations (label, rows, search contract)"
 class = "set"
-canonical = "entries() sorts by label (the order the driver reports them in), count-prefixed; a repeated label is refused by the driver when the program runs"
+canonical = "entries() orders by label (the order the driver reports them in) and then by row-set identity, so a repeated label (refused by the driver when the program runs) never takes the listed order; count-prefixed"
 concern = ""
 
 [[sites]]
@@ -5137,7 +5137,7 @@ released = true
 [[sites.collections]]
 name = "evidence sources (one per population)"
 class = "set"
-canonical = "in entries() label order; each digest frames the label before the row set"
+canonical = "in entries() order (label, then row-set identity); each digest frames the label before the row set"
 concern = ""
 
 [[sites]]

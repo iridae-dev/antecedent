@@ -214,7 +214,7 @@ fn unresolved_of(outcome: &DiscoveryOutcome) -> Vec<UnresolvedPair> {
             UnresolvedPair { a, b, reason: u.reason }
         })
         .collect();
-    pairs.sort_by_key(|pair| (pair.a.raw(), pair.b.raw()));
+    pairs.sort_by_key(|pair| (pair.a.raw(), pair.b.raw(), pair.reason));
     pairs
 }
 
