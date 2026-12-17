@@ -65,7 +65,10 @@ def main(argv: list[str]) -> int:
     if record is None:
         os.execvp(rustc, [rustc, *args])
     start = time.time()
-    status = subprocess.run([rustc, *args]).returncode
+    # Keep every inherited descriptor: Cargo passes its jobserver to rustc as open file
+    # descriptors named in CARGO_MAKEFLAGS. Closing them makes rustc and build scripts
+    # run outside the job limit, which would change the very timings being measured.
+    status = subprocess.run([rustc, *args], close_fds=False).returncode
     record.update(start=start, end=time.time(), status=status)
     line = (json.dumps(record) + "\n").encode()
     descriptor = os.open(log, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
