@@ -8826,3 +8826,35 @@ file = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"
 old = 'out.text(&spec.variable).texts(&spec.parents);'
 new = 'out.text(&spec.variable);'
 caught_by = ["controls.typed_fit_parent_question"]
+
+# The source is measured before the target in the new test, and the rebound
+# numerical model remains unchanged by editing only the displayed receipt.
+[[cases]]
+id = "controls.measurement_receipt_source"
+kind = "changing"
+runner = "kernel"
+test = "endpoint_pairs_and_invariant_parameters_survive_receipt_verification"
+assertion = "endpoint_source"
+
+[[mutations]]
+id = "controls.measurement_receipt_source_is_target"
+file = "crates/antecedent-estimate/src/measurement_transport.rs"
+old = 'source_population: source.binding.population_id.clone(),'
+new = 'source_population: declaration.target_population.clone(),'
+caught_by = ["controls.measurement_receipt_source"]
+
+# Source remains correct, so the target assertion is the first receipt-field
+# comparison to fail. The rebound model and numeric estimate are unchanged.
+[[cases]]
+id = "controls.measurement_receipt_target"
+kind = "changing"
+runner = "kernel"
+test = "endpoint_pairs_and_invariant_parameters_survive_receipt_verification"
+assertion = "endpoint_target"
+
+[[mutations]]
+id = "controls.measurement_receipt_target_is_source"
+file = "crates/antecedent-estimate/src/measurement_transport.rs"
+old = 'target_population: declaration.target_population.clone(),'
+new = 'target_population: source.binding.population_id.clone(),'
+caught_by = ["controls.measurement_receipt_target"]

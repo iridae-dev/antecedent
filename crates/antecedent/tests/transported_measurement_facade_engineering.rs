@@ -172,6 +172,144 @@ fn the_existing_artifact_replays_and_the_receipt_is_rederived() {
 }
 
 #[test]
+fn endpoint_pairs_and_invariant_parameters_survive_receipt_verification() {
+    let populations = ["clinic_a", "clinic_b", "clinic_c"];
+    let mut cases = Vec::new();
+    for source in populations {
+        for target in populations {
+            if source == target {
+                continue;
+            }
+            let models = [model(source, 0.9, 0.8)];
+            let binding = binding(target, "observational");
+            let structure = |parameters: &[ErrorParameter]| {
+                PopulationErrorStructure::Invariant(InvarianceDeclaration::new(
+                    source, target, "analyst", parameters,
+                ))
+            };
+            let original = structure(&BOTH);
+            let result = transport_measurement_estimate(
+                &models,
+                Some(&original),
+                binding.clone(),
+                data(),
+                None,
+                &ctx(),
+            )
+            .unwrap();
+            let (expected_point, expected_variance) = algebra(0.9, 0.8);
+            close(result.point(), expected_point, 1e-12);
+            close(result.standard_error().unwrap().powi(2), expected_variance, 1e-12);
+            assert_eq!(
+                result.inference(),
+                MeasurementInference::UncalibratedStandardError,
+                "endpoint_uncalibrated"
+            );
+            assert_eq!(result.receipt().source_population, source, "endpoint_source");
+            assert_eq!(result.receipt().target_population, target, "endpoint_target");
+            assert_eq!(
+                result.receipt().source_model,
+                models[0].identities().model,
+                "endpoint_model_authority"
+            );
+            assert_eq!(result.receipt().evidence, models[0].evidence, "endpoint_evidence");
+            assert_eq!(
+                result.receipt().basis,
+                TransportBasis::DeclaredInvariance(InvarianceDeclaration::new(
+                    source, target, "analyst", &BOTH
+                )),
+                "endpoint_declared_basis"
+            );
+            assert!(result.carried(), "endpoint_was_carried");
+            let identity = result.identity_hex();
+            let receipt =
+                verify_measurement_transport(&models, Some(&original), &binding, &identity)
+                    .unwrap();
+            assert_eq!(&receipt, result.receipt());
+            let equivalent = structure(&[
+                ErrorParameter::Specificity,
+                ErrorParameter::Sensitivity,
+                ErrorParameter::Specificity,
+            ]);
+            assert_eq!(
+                verify_measurement_transport(&models, Some(&equivalent), &binding, &identity)
+                    .unwrap(),
+                receipt
+            );
+            let bytes = result.export("endpoint-check").unwrap();
+            let consumed = consume_measurement_model_artifact(
+                &bytes,
+                &result.estimate().model_identity().to_hex(),
+            )
+            .unwrap();
+            assert_eq!(consumed.model().binding.population_id, target);
+            close(consumed.replayed().unwrap().point, expected_point, 1e-12);
+            for parameters in
+                [&[][..], &[ErrorParameter::Sensitivity][..], &[ErrorParameter::Specificity][..]]
+            {
+                let missing = structure(parameters);
+                let error =
+                    verify_measurement_transport(&models, Some(&missing), &binding, &identity)
+                        .unwrap_err();
+                assert_eq!(
+                    error.code, "transport_not_certified",
+                    "endpoint_missing_parameter_code"
+                );
+                assert_eq!(
+                    error.detail,
+                    antecedent_core::reason_details::measurement_model::INVARIANCE_NOT_DECLARED,
+                    "endpoint_missing_parameter_detail"
+                );
+            }
+            let swapped = PopulationErrorStructure::Invariant(InvarianceDeclaration::new(
+                target, source, "analyst", &BOTH,
+            ));
+            let error = verify_measurement_transport(&models, Some(&swapped), &binding, &identity)
+                .unwrap_err();
+            assert_eq!(error.code, "transport_not_certified", "endpoint_swapped_code");
+            assert_eq!(
+                error.detail,
+                antecedent_core::reason_details::measurement_model::INVARIANCE_TARGET_MISMATCH,
+                "endpoint_swapped_detail"
+            );
+            cases.push((source, target, identity));
+        }
+    }
+    assert_eq!(cases.len(), 6);
+    for (source, target, identity) in &cases {
+        for (other_source, other_target, other_identity) in &cases {
+            assert_eq!(
+                (source, target) == (other_source, other_target),
+                identity == other_identity,
+                "ordered source/target association"
+            );
+            if (source, target) != (other_source, other_target) {
+                let other_models = [model(other_source, 0.9, 0.8)];
+                let other_binding = binding(other_target, "observational");
+                let other_structure = PopulationErrorStructure::Invariant(
+                    InvarianceDeclaration::new(other_source, other_target, "analyst", &BOTH),
+                );
+                let error = verify_measurement_transport(
+                    &other_models,
+                    Some(&other_structure),
+                    &other_binding,
+                    identity,
+                )
+                .unwrap_err();
+                assert_eq!(
+                    error.code, "measurement_binding_mismatch",
+                    "endpoint_cross_identity_code"
+                );
+                assert_eq!(
+                    error.detail, DETAIL_TRANSPORT_RECEIPT_MISMATCH,
+                    "endpoint_cross_identity_detail"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn changed_numbers_and_declarations_move_the_identity() {
     let run = |se: f64, parameters: &[ErrorParameter]| {
         transport_measurement_estimate(
