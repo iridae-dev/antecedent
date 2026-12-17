@@ -332,7 +332,7 @@ impl ExactTransportData {
                 let joint = if self.factor_cache.is_none() && len <= stack.len() {
                     let vars = spec.conditioned_on.iter().chain(spec.variables);
                     for (dst, var) in stack.iter_mut().zip(vars) {
-                        *dst = law.position(var, assignment).map_err(locate)?;
+                        *dst = law.position(*var, assignment).map_err(locate)?;
                     }
                     &stack[..len]
                 } else {
