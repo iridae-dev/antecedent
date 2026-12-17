@@ -180,7 +180,12 @@ fn prior_hyperparameters_and_kernel_names_are_refused_outside_their_domain() {
     for (alpha, beta) in
         [(0.0, 1.0), (1.0, 0.0), (-1.0, 1.0), (f64::NAN, 1.0), (1.0, f64::INFINITY)]
     {
-        refused("beta shapes", BetaHyperparameters { alpha, beta }.validate());
+        assert_eq!(
+            BetaHyperparameters { alpha, beta }.validate().err(),
+            Some(antecedent_prob::ProbError::InvalidPrior {
+                message: "Beta shapes must be finite and > 0"
+            })
+        );
     }
 
     let gamma = admitted("gamma moments", GammaHyperparameters::from_moments(2.0, 4.0));
@@ -201,7 +206,12 @@ fn prior_hyperparameters_and_kernel_names_are_refused_outside_their_domain() {
         assert_eq!(admitted("a declared kernel", KernelFamily::parse(family.id())), family);
     }
     for name in ["boxcar", "Gaussian", "", "gaussian "] {
-        refused("an undeclared kernel", KernelFamily::parse(name));
+        assert_eq!(
+            KernelFamily::parse(name).err(),
+            Some(antecedent_prob::transport::TransportError::InvalidWeights {
+                message: "unknown kernel family; use gaussian, epanechnikov or tricube",
+            })
+        );
     }
 }
 
@@ -241,9 +251,14 @@ fn measurement_inputs_are_refused_when_shapes_or_rates_do_not_identify() {
     };
     admitted("detection control", run(&data, &FalsePositiveRate::NONE, 0.05));
     let short = DetectionData { detected: &detected, covariate: &covariate[..19] };
-    refused(
-        "detections and covariate of different lengths",
-        run(&short, &FalsePositiveRate::NONE, 0.05),
+    let refusal = run(&short, &FalsePositiveRate::NONE, 0.05).err();
+    assert_eq!(
+        refusal.map(|e| (e.code, e.detail, e.message)),
+        Some((
+            antecedent_core::reason_code!("invalid_argument"),
+            antecedent_core::reason_details::measurement_model::INPUT_INVALID,
+            "shape error: detections and covariate differ in length".to_owned(),
+        ))
     );
     let empty = DetectionData { detected: &[], covariate: &[] };
     refused("no detections", run(&empty, &FalsePositiveRate::NONE, 0.05));
@@ -252,7 +267,15 @@ fn measurement_inputs_are_refused_when_shapes_or_rates_do_not_identify() {
     let nan = DetectionData { detected: &detected, covariate: &with_nan };
     refused("a non-finite covariate", run(&nan, &FalsePositiveRate::NONE, 0.05));
     for floor in [0.0, 1.0, -0.1, f64::NAN] {
-        refused("a detection floor outside (0, 1)", run(&data, &FalsePositiveRate::NONE, floor));
+        let refusal = run(&data, &FalsePositiveRate::NONE, floor).err();
+        assert_eq!(
+            refusal.map(|e| (e.code, e.detail, e.message)),
+            Some((
+                antecedent_core::reason_code!("invalid_argument"),
+                antecedent_core::reason_details::measurement_model::INPUT_INVALID,
+                "invalid parameter: minimum net detection must lie in (0, 1)".to_owned(),
+            ))
+        );
     }
     for rate in [1.0, -0.1, 1.5] {
         let fp = FalsePositiveRate { rate, variance: 0.0 };
@@ -309,7 +332,15 @@ fn measurement_inputs_are_refused_when_shapes_or_rates_do_not_identify() {
         LatentClassSettings { min_separation: 1.0, ..base },
         LatentClassSettings { min_separation: -0.5, ..base },
     ] {
-        refused("invalid latent-class settings", fit(&settings));
+        let refusal = fit(&settings).err();
+        assert_eq!(
+            refusal.map(|e| (e.code, e.detail, e.message)),
+            Some((
+                antecedent_core::reason_code!("invalid_argument"),
+                antecedent_core::reason_details::measurement_model::INPUT_INVALID,
+                "invalid parameter: invalid latent-class settings".to_owned(),
+            ))
+        );
     }
 }
 
@@ -524,14 +555,17 @@ fn a_transport_sensitivity_spec_is_refused_outside_its_stated_domain() {
         }),
         TransportSensitivityRefusal::ProportionalAtZero
     ));
-    assert!(matches!(
-        err("a source equal to the target", &|s| s.source_population = "target".into()),
-        TransportSensitivityRefusal::NotTransported
-    ));
-    assert!(matches!(
-        err("a quantity outside the target", &|s| s.quantity.population_id = "source".into()),
-        TransportSensitivityRefusal::QuantityNotInTarget { .. }
-    ));
+    assert_eq!(
+        with(&|s| s.source_population = "target".into()).err(),
+        Some(TransportSensitivityRefusal::NotTransported)
+    );
+    assert_eq!(
+        with(&|s| s.quantity.population_id = "source".into()).err(),
+        Some(TransportSensitivityRefusal::QuantityNotInTarget {
+            quantity_population: "source".into(),
+            target_population: "target".into(),
+        })
+    );
     for blank in 0..5 {
         assert!(matches!(
             err("a blank identity", &|s| match blank {
@@ -629,10 +663,9 @@ fn an_undeclared_dependence_between_mechanisms_never_becomes_independence() {
     identities.dedup();
     assert_eq!(identities.len(), 4, "every declared dependence is another identity");
 
-    refused(
-        "independence with a blank justification",
-        plan_of(Dependence::IndependentByDesign { justification: "  ".into() }),
-    );
+    let missing = plan_of(Dependence::IndependentByDesign { justification: "  ".into() }).err();
+    assert_eq!(missing.map(|items| items.into_iter().map(|item| item.detail).collect::<Vec<_>>()),
+        Some(vec![antecedent_core::reason_details::mechanism_composition::POSTERIOR_DEPENDENCE_INDEPENDENCE_UNJUSTIFIED.to_owned()]));
     let mut shared =
         composition(Dependence::IndependentByDesign { justification: "disjoint".into() });
     shared.mechanisms[1].evidence_id = shared.mechanisms[0].evidence_id.clone();
@@ -728,14 +761,21 @@ fn a_propagation_request_is_refused_without_a_declared_dependence() {
             point,
         )),
     );
-    refused(
-        "two alignment identities",
-        check_propagation(&request(
-            PropagationOperation::Product,
-            joint("law", "other"),
-            PropagationDependence::AlignedJointLaw,
-            point,
-        )),
+    let mismatch = check_propagation(&request(
+        PropagationOperation::Product,
+        joint("law", "other"),
+        PropagationDependence::AlignedJointLaw,
+        point,
+    ))
+    .err();
+    assert_eq!(
+        mismatch.map(|error| (error.detail, error.offending, error.expected, error.supplied)),
+        Some((
+            "joint_law_propagation.alignment_mismatch".into(),
+            Some("b".into()),
+            Some("law".into()),
+            Some("other".into())
+        ))
     );
     refused(
         "index pairing of independent marginals",
@@ -759,14 +799,20 @@ fn a_propagation_request_is_refused_without_a_declared_dependence() {
     }
     let duplicate =
         vec![input("a", "evidence-1", aligned("law")), input("a", "evidence-2", aligned("law"))];
-    refused(
-        "one input listed twice",
-        check_propagation(&request(
-            PropagationOperation::Sum,
-            duplicate,
-            PropagationDependence::AlignedJointLaw,
-            point,
-        )),
+    let repeated = check_propagation(&request(
+        PropagationOperation::Sum,
+        duplicate,
+        PropagationDependence::AlignedJointLaw,
+        point,
+    ))
+    .err();
+    assert_eq!(
+        repeated.map(|error| (error.code, error.detail, error.offending)),
+        Some((
+            antecedent_core::reason_code!("invalid_argument"),
+            "joint_law_propagation.invalid_request".into(),
+            Some("a".into())
+        ))
     );
     refused(
         "one input for a combination",
@@ -816,10 +862,17 @@ fn a_mechanism_discrepancy_request_refuses_undeclared_dependence_and_invalid_lev
         "independent samples",
         MechanismDiscrepancyArtifact::seal(&discrepancy_request("independent", 0.05)),
     );
-    for dependence in ["unknown", "shared_units", "bogus", ""] {
+    for dependence in ["unknown", "shared_units"] {
         refused(
             "a dependence that does not run",
             MechanismDiscrepancyArtifact::seal(&discrepancy_request(dependence, 0.05)),
+        );
+    }
+    for dependence in ["bogus", ""] {
+        refused_with(
+            "an unspelled dependence",
+            MechanismDiscrepancyArtifact::seal(&discrepancy_request(dependence, 0.05)),
+            "unknown dependence kind",
         );
     }
     for alpha in [0.0, 1.0, 1.5, -0.1, f64::NAN] {
@@ -847,7 +900,12 @@ fn a_binary_iv_law_refuses_cells_that_are_not_a_law_within_each_arm() {
         [[-0.1, 0.4, 0.4, 0.3], [0.2, 0.3, 0.3, 0.2]],
         [[f64::NAN, 0.2, 0.2, 0.3], [0.2, 0.3, 0.3, 0.2]],
     ] {
-        refused("cells that are not a law", BinaryIvLaw { cells }.validate());
+        assert_eq!(
+            BinaryIvLaw { cells }.validate().err(),
+            Some(antecedent_identify::IdentificationError::UnsupportedQuery {
+                message: "binary-IV cells must be finite, non-negative, and sum to one by Z arm",
+            })
+        );
         refused("bounds of cells that are not a law", binary_iv_ate_bounds(BinaryIvLaw { cells }));
     }
     let normalized = BinaryIvLaw { cells: [[0.05, 0.8, 0.05, 0.1], [0.05, 0.1, 0.05, 0.8]] };
@@ -979,19 +1037,29 @@ fn a_dose_grid_request_is_refused_before_any_fit_and_its_wire_is_bounded() {
         DoseGridArtifactWire::consume_with_limits(&bytes, DoseGridConsumeLimits::default()),
     );
     let small = DoseGridConsumeLimits { max_rows: Some(10), max_grid: Some(1_024) };
-    refused(
-        "a table above the consumer's rows",
-        DoseGridArtifactWire::consume_with_limits(&bytes, small),
+    let limited = DoseGridArtifactWire::consume_with_limits(&bytes, small).err();
+    let observed = match &limited {
+        Some(antecedent_io_core::IoError::Refused { code, message }) => {
+            message.split_once(':').map(|(detail, _)| (*code, detail))
+        }
+        _ => None,
+    };
+    assert_eq!(
+        observed,
+        Some((
+            "invalid_argument",
+            antecedent_core::reason_details::dose_grid::CONSUMER_LIMIT_EXCEEDED
+        )),
+        "{limited:?}"
     );
     let few_doses = DoseGridConsumeLimits { max_rows: Some(100_000), max_grid: Some(1) };
     refused(
         "a grid above the consumer's doses",
         DoseGridArtifactWire::consume_with_limits(&bytes, few_doses),
     );
-    refused(
-        "an unspelled design",
-        DoseGridArtifactWire::seal(DoseGridRequestWire { design: "bogus".into(), ..wire() }),
-    );
+    assert_eq!(DoseGridArtifactWire::seal(DoseGridRequestWire { design: "bogus".into(), ..wire() })
+                   .err(),
+               Some(antecedent_io::dose_grid_functional_artifact::DoseGridArtifactError::UnsupportedSemantics("design spelling")));
     refused(
         "an observational design",
         DoseGridArtifactWire::seal(DoseGridRequestWire {
@@ -1025,13 +1093,19 @@ fn msm_weight_periods_are_refused_before_any_weight_model_is_fit() {
             7,
         )
     };
-    let few = fit(&[period(valid.clone())], 98).err().map(|error| format!("{error:?}"));
-    let few = few.expect("fewer than 99 replicates is refused");
-    assert!(few.contains("99"), "{few}");
+    assert_eq!(
+        fit(&[period(valid.clone())], 98).err(),
+        Some(antecedent_validate::ValidationError::NotApplicable {
+            message: "the weight-refit standard error needs at least 99 bootstrap replicates",
+        })
+    );
     let invalid_period = |period: MsmWeightPeriod| {
-        let error = fit(&[period], 200).err().map(|error| format!("{error:?}"));
-        let error = error.expect("an invalid weight period is refused");
-        assert!(error.contains("weight period"), "{error}");
+        assert_eq!(
+            fit(&[period], 200).err(),
+            Some(antecedent_validate::ValidationError::NotApplicable {
+                message: "every weight period needs a 0/1 treatment and finite covariates, one value per row",
+            })
+        );
     };
     let mut coded_two = valid.clone();
     coded_two[3] = 2.0;
@@ -1809,12 +1883,29 @@ fn a_causal_payload_naming_variables_beyond_its_header_or_of_another_kind_is_ref
     assert_eq!(header.variable_names, ["a", "y"]);
     assert_eq!(kind_of(&bytes), "causal_payload");
 
-    for variables in [&["a", "a"][..], &["a", " "], &["a"], &[]] {
-        refused(
-            "a header that does not cover the payload",
-            encode_causal_payload_artifact(&payload, names(variables), "payload"),
+    let convert_error = |error| match error {
+        antecedent_io_core::IoError::Convert(message) => Some(message),
+        _ => None,
+    };
+    for (variables, expected) in [
+        (&["a", "a"][..], "duplicate causal payload variable name `a`".to_owned()),
+        (&["a", " "][..], "causal payload variable names must be non-blank".to_owned()),
+        (
+            &["a"][..],
+            format!(
+                "{}: variable id 1 is outside causal payload header bounds (len=1)",
+                antecedent_core::reason_details::causal_artifact::VARIABLE_ID_OUT_OF_BOUNDS
+            ),
+        ),
+    ] {
+        assert_eq!(
+            encode_causal_payload_artifact(&payload, names(variables), "payload")
+                .err()
+                .and_then(convert_error),
+            Some(expected)
         );
     }
+    refused("empty header", encode_causal_payload_artifact(&payload, names(&[]), "payload"));
     let mut stale = admitted(
         "a causal payload",
         encode_causal_payload_artifact(&payload, names(&["a", "y"]), "payload"),
@@ -1840,7 +1931,10 @@ fn a_causal_payload_naming_variables_beyond_its_header_or_of_another_kind_is_ref
     foreign.manifest.artifact_kind = ArtifactKind::Other("foreign_artifact_kind".into());
     let mut swapped = Vec::new();
     admitted("written bytes", foreign.write_to(&mut swapped));
-    refused("a payload of another kind", decode_causal_payload_artifact(&swapped));
+    assert_eq!(
+        decode_causal_payload_artifact(&swapped).err().and_then(convert_error),
+        Some("expected a causal_payload artifact".to_owned())
+    );
 
     for (label, input) in [
         ("empty", Vec::new()),

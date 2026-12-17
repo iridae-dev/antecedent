@@ -4013,6 +4013,7 @@ Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 - Progress: The development integration run passed the weight baselines and detected both retained sampling mask faults and the disabled effective-overlap check. The sampling oracle requires the registered code and detail and retains the display-prefix check.
 - Progress: Compared actual support, planning, prior, staleness and data refusals and checked parent ordering. The Rust integration checkpoint detected the invalid ICC, prior multiplier and alpha controls. Removing the empty column guard causes an indexing panic before the expected refusal, which remains uncredited.
 - Progress: Used a three-column split source for the trailing-CBOR test so the minimum variable count cannot explain its rejection. Checked typed failures for score, survival, matching and sensitivity inputs. The uplift-bin and matched-treatment guard deletions reached indexing panics and remain unresolved.
+- Progress: Compared actual measurement and transport errors, causal header bounds, weight periods and consumer limits. The zero-start latent class mutant still panics inside production and earns no credit. Unsupported discrepancy spelling is checked via the diagnostic text.
 
 #### FA-13 Composition declaration and admission correspondence
 Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-14, FA-17, FA-18, FC-8 and FC-12 assurance
