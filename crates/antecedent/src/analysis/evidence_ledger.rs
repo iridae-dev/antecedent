@@ -1858,6 +1858,50 @@ mod question_tests {
     }
 
     #[test]
+    fn pooling_question_binds_covariance_axes_to_summary_order() {
+        let mut cases = Vec::new();
+        for reverse in [false, true] {
+            for covariance_reversed in [false, true] {
+                for cross in [0.25_f64, 0.5] {
+                    let mut request = pooling(1.0);
+                    request.summaries[1].variance = 4.0;
+                    if reverse {
+                        request.summaries.reverse();
+                    }
+                    let covariance = if covariance_reversed {
+                        vec![4.0, cross, cross, 1.0]
+                    } else {
+                        vec![1.0, cross, cross, 4.0]
+                    };
+                    let key = (reverse, covariance_reversed, cross.to_bits());
+                    let id = pooling_question(
+                        &request,
+                        &PoolingDeclaration::DeclaredCovariance { covariance },
+                    );
+                    cases.push((key, id));
+                }
+            }
+        }
+        for (key, identity) in &cases {
+            for (other_key, other_identity) in &cases {
+                assert_eq!(
+                    key == other_key,
+                    identity == other_identity,
+                    "ledger_covariance_summary_axes"
+                );
+            }
+        }
+        // Independent and a diagonal covariance have different declared dependence.
+        assert_ne!(
+            pooling_question(&pooling(1.0), &PoolingDeclaration::Independent),
+            pooling_question(
+                &pooling(1.0),
+                &PoolingDeclaration::DeclaredCovariance { covariance: vec![1.0, 0.0, 0.0, 1.0] }
+            )
+        );
+    }
+
+    #[test]
     fn the_borrowing_and_range_questions_bind_every_field() {
         let borrowing = |tau: f64, mean_prior: MeanPrior| BorrowingRequest {
             label: "b".to_owned(),

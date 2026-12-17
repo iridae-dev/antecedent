@@ -3844,6 +3844,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Reconciled grid and bundle framing, named aggregate evidence, adaptive history, validation cells, paired means and graph sample associations. Ten collection reviews remain. These decisions document the identity relation separately from the execution checkpoint.
 - Progress: Added eight Gaussian and eight mixture cases across two columns, probability levels and requested tolerances. Compare Gaussian quantiles and bracket the mixture probability by evaluating its component CDFs at both endpoints. Included artifact restoration and malformed requests. Nine collection reviews remain. Execution pending.
 - Progress: Added all 49 nonempty support pairs over three labels, explicit shifted-cohort reporting versus modifier admission, and compiled discount sensitivity and malformed grid checks. Reviewed cohort weight associations. Five collection questions remain. Execution of these additions is pending.
+- Progress: The development run at 3be6e369eb passed 8,197 of 8,198 selected tests (4,977 skipped). The sole failure was the exact draw mean request corrected in 36a604a15a. Added covariance declaration and period-weight checks. Static discovery reconciles 659 identity and 192 standing mechanisms with no open collection candidates. Fresh profiling, reruns and controls remain required.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

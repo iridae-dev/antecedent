@@ -8,9 +8,6 @@
 # Identify the collection entering the digest and test its ordering and duplicate policy.
 
 [identity.collection]
-"crates/antecedent/src/analysis/evidence_ledger.rs" = { "impl:Canonical for DeclarationIdentity<'_>#0/fn:encode#0" = "evidence_ledger::DeclarationIdentity — candidate: covariance entries bind sources in order; test jointly permuted axes vs reassignment through declaration admission." }
-"crates/antecedent/src/analysis/joint_panel/experiment.rs" = { "fn:write_functional#0" = "joint_panel/experiment::write_functional — candidate: weighted coefficients index periods; verify valid weighted functionals and size refusal through experiment compilation.", "impl:PanelExperimentMapping#0/fn:write#0" = "joint_panel/experiment::PanelExperimentMapping::write — candidate: intercept/slope draw slots align; compare actual admitted paired mappings and altered slots with retained expectation." }
-"crates/antecedent/src/design.rs" = { "impl:crate::analysis::supplied_identity::Canonical for CandidateIdentity<'_>#0/fn:encode#0" = "design::CandidateIdentity — candidate: measure/intervene variables, environment and costs have role-specific order; inspect public constructor normalization and refused duplicates.", "impl:crate::analysis::supplied_identity::Canonical for ObjectiveIdentity<'_>#0/fn:encode#0" = "design::ObjectiveIdentity — candidate: model IDs in DistinguishModels; trace whether caller uses set semantics and validate duplicates before choosing oracle." }
 
 # Check the wire under variable relabelling and graph edge permutations.
 

@@ -15728,3 +15728,68 @@ name = "alpha grid"
 class = "ordered"
 canonical = "A valid grid starts at zero and increases strictly. Sensitivity rows follow the grid and the criterion and seed remain bound."
 concern = ""
+
+[[sites]]
+id = "analysis.ledger.pooling_covariance"
+file = "crates/antecedent/src/analysis/evidence_ledger.rs"
+item = "impl:Canonical for DeclarationIdentity<'_>#0/fn:encode#0"
+feeds = "pooling question"
+released = true
+note = "A question may encode a request that later fails diagonal consistency. Identity does not grant admission."
+[[sites.collections]]
+name = "declared covariance"
+class = "ordered"
+canonical = "Both matrix axes index the ordered summaries. An independent declaration differs from an explicitly diagonal covariance."
+concern = ""
+
+[[sites]]
+id = "analysis.panel.experiment_functional"
+file = "crates/antecedent/src/analysis/joint_panel/experiment.rs"
+item = "fn:write_functional#0"
+feeds = "experiment evidence"
+released = true
+note = "The executable weight projection checks disjoint windows and coefficient length."
+[[sites.collections]]
+name = "period coefficients"
+class = "ordered"
+canonical = "Weighted sums pair coefficients with periods. Window change binds the before and after ranges to different signs."
+concern = ""
+
+[[sites]]
+id = "analysis.panel.experiment_mapping"
+file = "crates/antecedent/src/analysis/joint_panel/experiment.rs"
+item = "impl:PanelExperimentMapping#0/fn:write#0"
+feeds = "experiment mapping"
+released = true
+note = "Compiled mapping checks distinguish reassigned slots and reject inconsistent lengths."
+[[sites.collections]]
+name = "intercepts and slopes"
+class = "ordered"
+canonical = "Each realization pairs its intercept and slope under the retained dependency. Both sequences must follow the same sample indexing."
+concern = ""
+
+[[sites]]
+id = "analysis.design.candidate_roles"
+file = "crates/antecedent/src/design.rs"
+item = "impl:crate::analysis::supplied_identity::Canonical for CandidateIdentity<'_>#0/fn:encode#0"
+feeds = "ranking question"
+released = true
+note = "A joint reorder can preserve scores despite a different declared request."
+[[sites.collections]]
+name = "candidate identifiers"
+class = "ordered"
+canonical = "Kind distinguishes measurement from intervention. The question preserves target order, size, cost and stream tag. Repeated targets refuse at ranking."
+concern = ""
+
+[[sites]]
+id = "analysis.design.objective_models"
+file = "crates/antecedent/src/design.rs"
+item = "impl:crate::analysis::supplied_identity::Canonical for ObjectiveIdentity<'_>#0/fn:encode#0"
+feeds = "ranking question"
+released = true
+note = "Reindexing the table and likelihoods together preserves the score. Model-list order still identifies the question."
+[[sites.collections]]
+name = "model identifiers"
+class = "ordered"
+canonical = "The question names models in declared order. Ranking looks up each requested identifier in the likelihood table, whose keys must be unique."
+concern = ""
