@@ -7945,3 +7945,17 @@ file = "crates/antecedent-contract/src/provider_transport.rs"
 old = ".text(&offer.transport.set_digest().to_hex())"
 new = ".text(&offer.transport.digest().to_hex())"
 caught_by = ["identity.transport_offer_ledger_handoff_matrix"]
+
+[[cases]]
+id = "controls.calibration_interval_retention"
+kind = "invalid"
+runner = "kernel"
+test = "rederive_keeps_every_secondary_when_a_basis_is_missing"
+assertion = "rederive_retains_secondary_count:"
+
+[[mutations]]
+id = "controls.calibration_missing_basis_truncates_intervals"
+file = "crates/antecedent-io-core/src/calibration/ranges.rs"
+old = "        .secondary\n        .iter()\n        .map(|secondary| {"
+new = "        .secondary\n        .iter()\n        .take_while(|secondary| secondary.basis.is_some())\n        .map(|secondary| {"
+caught_by = ["controls.calibration_interval_retention"]
