@@ -7,37 +7,21 @@
 //! and unknown versions raise `CausalSerializationError`.
 
 use crate::NumericColumn;
-use crate::bridge::{artifact_refusal_json, check_declared_size};
+use crate::bridge::check_declared_size;
 use antecedent::analysis::latent_class_effects::{
-    LatentClassArtifactError, LatentClassConfigWire, LatentClassDataWire, LatentClassEffects,
-    LatentClassIdentity, LatentClassRequestWire,
+    LatentClassConfigWire, LatentClassDataWire, LatentClassEffects, LatentClassIdentity,
+    LatentClassRequestWire,
 };
 use numpy::PyReadonlyArray1;
 use pyo3::prelude::*;
 
+use crate::retained_program::{
+    ConsumePayload, EvaluatePayload, Failed, Fitted, consume_outcome, evaluate_run,
+    prepare_program, report_with_measurement,
+};
 use crate::{detach_catch, value_err, with_reason_code};
 
-type EvaluatePayload = (Option<String>, Option<Vec<u8>>, Option<String>);
-type ConsumePayload = (Option<String>, Option<String>);
-
-fn refusal_json(error: &LatentClassArtifactError, stage: &'static str) -> Option<String> {
-    let offending = match error {
-        LatentClassArtifactError::IdentityMismatch { field } => Some(*field),
-        _ => None,
-    };
-    Some(artifact_refusal_json(stage, error.refusal()?, offending))
-}
-
-/// A non-refusal failure: a bound is a value error, everything else is a serialization error.
-fn failure(error: &LatentClassArtifactError) -> PyErr {
-    match error {
-        LatentClassArtifactError::LimitsExceeded(what) => with_reason_code(
-            value_err(format!("latent_class.limits_exceeded: {what}")),
-            antecedent::reason::reason_code!("invalid_argument"),
-        ),
-        other => crate::serialization_err(other.to_string()),
-    }
-}
+const FAMILY: &str = "latent_class";
 
 fn parse<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
     check_declared_size(text, "latent class")?;
@@ -47,19 +31,6 @@ fn parse<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> PyResult<T> 
             antecedent::reason::reason_code!("invalid_argument"),
         )
     })
-}
-
-/// The report as JSON with the unit's measurement beside it; the artifact bytes are untouched.
-fn report_with_measurement(done: &LatentClassEffects) -> PyResult<String> {
-    let mut report =
-        serde_json::to_value(done.report()).map_err(|e| crate::serialization_err(e.to_string()))?;
-    if let Some(map) = report.as_object_mut() {
-        map.insert(
-            "measurement".to_owned(),
-            crate::measurement_api::measurement_value(&done.measurement()),
-        );
-    }
-    serde_json::to_string(&report).map_err(|e| crate::serialization_err(e.to_string()))
 }
 
 /// The dataset a digest-bound artifact is consumed against: outcome, treatment, covariate names
@@ -130,9 +101,8 @@ fn prepare_latent_class_effects(
     };
     let artifact_id = artifact_id.to_owned();
 
-    let ctx = crate::execution_api::context(0);
-    let program = detach_catch(py, move || {
-        LatentClassEffects::prepare(request, &ctx).map_err(crate::py_err)
+    let program = prepare_program(py, move |ctx| {
+        LatentClassEffects::prepare(request, ctx).map_err(crate::py_err)
     })?;
     Ok(PreparedLatentClassEffects { program, artifact_id, digest_bound })
 }
@@ -151,28 +121,16 @@ impl PreparedLatentClassEffects {
         let digest_bound = self.digest_bound;
 
         let ctx = crate::measured_inference_api::context(0, memory_limit_bytes, cancel);
-        detach_catch(py, move || match self.program.run(&ctx) {
-            Ok(done) => {
+        evaluate_run(py, ctx, FAMILY, "fit", &|ctx| {
+            self.program.run(ctx).map_err(Failed::from).map(|done| -> PyResult<Fitted> {
                 let report = report_with_measurement(&done)?;
-                // An export over its byte budget refuses on its own: the fit is complete and its
-                // report returns with the refusal in place of the artifact.
                 let exported = if digest_bound {
                     done.export_digest_bound(artifact_id)
                 } else {
                     done.export(artifact_id)
                 };
-                match exported {
-                    Ok(bytes) => Ok((Some(report), Some(bytes), None)),
-                    Err(error) => match refusal_json(&error, "export") {
-                        Some(json) => Ok((Some(report), None, Some(json))),
-                        None => Err(failure(&error)),
-                    },
-                }
-            }
-            Err(error) => match refusal_json(&error, "fit") {
-                Some(json) => Ok((None, None, Some(json))),
-                None => Err(failure(&error)),
-            },
+                Ok(Fitted { report, exported: exported.map_err(Failed::from) })
+            })
         })
     }
 }
@@ -211,16 +169,12 @@ fn consume_latent_class_artifact(
         .transpose()?;
     let ctx = crate::measured_inference_api::context(0, memory_limit_bytes, cancel);
     detach_catch(py, move || {
-        match LatentClassEffects::consume_with(artifact, expected.as_ref(), data.as_ref(), &ctx) {
-            Ok(done) => {
-                let report = report_with_measurement(&done)?;
-                Ok((Some(report), None))
-            }
-            Err(error) => match refusal_json(&error, "consume") {
-                Some(json) => Ok((None, Some(json))),
-                None => Err(failure(&error)),
-            },
-        }
+        consume_outcome(
+            FAMILY,
+            LatentClassEffects::consume_with(artifact, expected.as_ref(), data.as_ref(), &ctx)
+                .map(|done| report_with_measurement(&done))
+                .map_err(Failed::from),
+        )
     })
 }
 

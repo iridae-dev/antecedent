@@ -6,52 +6,22 @@
 //! structured JSON for the Python layer to raise as its own exception type; corruption and
 //! unknown versions raise `CausalSerializationError`.
 
-use crate::bridge::{artifact_refusal_json, check_declared_size};
+use crate::bridge::check_declared_size;
 use antecedent::analysis::effect_constancy::{
-    EffectConstancy, EffectConstancyArtifactError, EffectConstancyIdentity,
-    EffectConstancyRequestWire,
+    EffectConstancy, EffectConstancyIdentity, EffectConstancyRequestWire,
 };
 use pyo3::prelude::*;
 
-use crate::{detach_catch, value_err, with_reason_code};
+use crate::retained_program::{
+    ConsumePayload, EvaluatePayload, Failed, Fitted, consume_outcome, declared_identity,
+    evaluate_run, prepare_program, report_with_measurement,
+};
+use crate::value_err;
 
-type EvaluatePayload = (Option<String>, Option<Vec<u8>>, Option<String>);
-type ConsumePayload = (Option<String>, Option<String>);
-
-fn refusal_json(error: &EffectConstancyArtifactError, stage: &'static str) -> Option<String> {
-    let offending = match error {
-        EffectConstancyArtifactError::IdentityMismatch { field } => Some(*field),
-        _ => None,
-    };
-    Some(artifact_refusal_json(stage, error.refusal()?, offending))
-}
-
-/// A non-refusal failure: a bound is a value error, everything else is a serialization error.
-fn failure(error: &EffectConstancyArtifactError) -> PyErr {
-    match error {
-        EffectConstancyArtifactError::LimitsExceeded(what) => with_reason_code(
-            value_err(format!("effect_constancy.limits_exceeded: {what}")),
-            antecedent::reason::reason_code!("invalid_argument"),
-        ),
-        other => crate::serialization_err(other.to_string()),
-    }
-}
+const FAMILY: &str = "effect_constancy";
 
 fn check_size(text: &str) -> PyResult<()> {
     check_declared_size(text, "effect constancy")
-}
-
-/// The report as JSON with the measurement of the unit the result ran under, which Python reads.
-fn report_with_measurement(done: &EffectConstancy) -> PyResult<String> {
-    let mut report =
-        serde_json::to_value(done.report()).map_err(|e| crate::serialization_err(e.to_string()))?;
-    if let Some(object) = report.as_object_mut() {
-        object.insert(
-            "measurement".to_string(),
-            crate::measurement_api::measurement_value(&done.measurement()),
-        );
-    }
-    serde_json::to_string(&report).map_err(|e| crate::serialization_err(e.to_string()))
 }
 
 /// Run the test on a declared request: `(report json, artifact bytes, refusal json)`.
@@ -81,9 +51,9 @@ fn prepare_effect_constancy(
         .map_err(|e| value_err(format!("effect_constancy.invalid_request: {e}")))?;
     let artifact_id = artifact_id.to_owned();
 
-    let ctx = crate::execution_api::context(0);
-    let program =
-        detach_catch(py, move || EffectConstancy::prepare(request, &ctx).map_err(crate::py_err))?;
+    let program = prepare_program(py, move |ctx| {
+        EffectConstancy::prepare(request, ctx).map_err(crate::py_err)
+    })?;
     Ok(PreparedEffectConstancy { program, artifact_id })
 }
 
@@ -94,16 +64,14 @@ impl PreparedEffectConstancy {
 
         // The caller's execution policy is thread-local: build the context before detaching.
         let ctx = crate::execution_api::context(0);
-        detach_catch(py, move || match self.program.run(&ctx) {
-            Ok(done) => {
-                let bytes = done.export(artifact_id).map_err(|e| failure(&e))?;
+        evaluate_run(py, ctx, FAMILY, "test", &|ctx| {
+            self.program.run(ctx).map_err(Failed::from).map(|done| -> PyResult<Fitted> {
+                // An export that fails is raised, never returned as a refusal.
+                let bytes =
+                    done.export(artifact_id).map_err(|e| Failed::from(e).failure(FAMILY))?;
                 let report = report_with_measurement(&done)?;
-                Ok((Some(report), Some(bytes), None))
-            }
-            Err(error) => match refusal_json(&error, "test") {
-                Some(json) => Ok((None, None, Some(json))),
-                None => Err(failure(&error)),
-            },
+                Ok(Fitted { report, exported: Ok(bytes) })
+            })
         })
     }
 }
@@ -119,27 +87,15 @@ fn consume_effect_constancy_artifact(
     artifact: &[u8],
     expected_identity_json: Option<String>,
 ) -> PyResult<ConsumePayload> {
-    let expected: Option<EffectConstancyIdentity> = match expected_identity_json {
-        Some(text) => {
-            check_size(&text)?;
-            Some(serde_json::from_str(&text).map_err(|e| {
-                with_reason_code(
-                    value_err(format!("effect_constancy.invalid_identity: {e}")),
-                    antecedent::reason::reason_code!("invalid_argument"),
-                )
-            })?)
-        }
-        None => None,
-    };
-    detach_catch(py, move || match EffectConstancy::consume(artifact, expected.as_ref()) {
-        Ok(done) => {
-            let report = report_with_measurement(&done)?;
-            Ok((Some(report), None))
-        }
-        Err(error) => match refusal_json(&error, "consume") {
-            Some(json) => Ok((None, Some(json))),
-            None => Err(failure(&error)),
-        },
+    let expected: Option<EffectConstancyIdentity> =
+        declared_identity(expected_identity_json, FAMILY, "effect constancy")?;
+    crate::detach_catch(py, move || {
+        consume_outcome(
+            FAMILY,
+            EffectConstancy::consume(artifact, expected.as_ref())
+                .map(|done| report_with_measurement(&done))
+                .map_err(Failed::from),
+        )
     })
 }
 

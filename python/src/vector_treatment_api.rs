@@ -7,17 +7,20 @@
 //! as structured JSON for the Python layer to raise as its own exception type; corruption and
 //! unknown versions raise `CausalSerializationError`.
 
-use crate::bridge::{artifact_refusal_json, check_declared_size};
+use crate::bridge::check_declared_size;
 use antecedent::analysis::vector_treatment::{
     AdjustmentColumnRequest, ContrastWire, TreatmentRequest, VectorTreatment,
-    VectorTreatmentArtifactError, VectorTreatmentIdentity, VectorTreatmentRequest,
+    VectorTreatmentIdentity, VectorTreatmentRequest,
 };
 use pyo3::prelude::*;
 
+use crate::retained_program::{
+    ConsumePayload, EvaluatePayload, Failed, Fitted, consume_outcome, declared_identity,
+    evaluate_run, prepare_program, report_with_measurement,
+};
 use crate::{detach_catch, value_err, with_reason_code};
 
-type EvaluatePayload = (Option<String>, Option<Vec<u8>>, Option<String>);
-type ConsumePayload = (Option<String>, Option<String>);
+const FAMILY: &str = "vector_treatment";
 
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -35,38 +38,6 @@ struct Declaration {
     treatments: Vec<TreatmentDeclaration>,
     covariance: String,
     contrasts: Vec<ContrastWire>,
-}
-
-fn refusal_json(error: &VectorTreatmentArtifactError, stage: &'static str) -> Option<String> {
-    let offending = match error {
-        VectorTreatmentArtifactError::IdentityMismatch { field } => Some(*field),
-        _ => None,
-    };
-    Some(artifact_refusal_json(stage, error.refusal()?, offending))
-}
-
-/// The report as JSON with the unit's measurement beside it; the artifact bytes are untouched.
-fn report_with_measurement(done: &VectorTreatment) -> PyResult<String> {
-    let mut report =
-        serde_json::to_value(done.report()).map_err(|e| crate::serialization_err(e.to_string()))?;
-    if let Some(map) = report.as_object_mut() {
-        map.insert(
-            "measurement".to_owned(),
-            crate::measurement_api::measurement_value(&done.measurement()),
-        );
-    }
-    serde_json::to_string(&report).map_err(|e| crate::serialization_err(e.to_string()))
-}
-
-/// A non-refusal failure: a bound is a value error, everything else is a serialization error.
-fn failure(error: &VectorTreatmentArtifactError) -> PyErr {
-    match error {
-        VectorTreatmentArtifactError::LimitsExceeded(what) => with_reason_code(
-            value_err(format!("vector_treatment.limits_exceeded: {what}")),
-            antecedent::reason::reason_code!("invalid_argument"),
-        ),
-        other => crate::serialization_err(other.to_string()),
-    }
 }
 
 fn check_size(text: &str) -> PyResult<()> {
@@ -149,9 +120,9 @@ fn prepare_vector_treatment(
     };
     let artifact_id = artifact_id.to_owned();
 
-    let ctx = crate::execution_api::context(0);
-    let program =
-        detach_catch(py, move || VectorTreatment::prepare(request, &ctx).map_err(crate::py_err))?;
+    let program = prepare_program(py, move |ctx| {
+        VectorTreatment::prepare(request, ctx).map_err(crate::py_err)
+    })?;
     Ok(PreparedVectorTreatment { program, artifact_id })
 }
 
@@ -162,23 +133,13 @@ impl PreparedVectorTreatment {
 
         // Built on the calling thread: the Execution's policy is thread-local.
         let ctx = crate::execution_api::context(0);
-        detach_catch(py, move || match self.program.run(&ctx) {
-            Ok(done) => {
-                let report = report_with_measurement(&done)?;
-                // An export over its byte budget refuses on its own: the fit is complete and its
-                // report returns with the refusal in place of the artifact.
-                match done.export(artifact_id) {
-                    Ok(bytes) => Ok((Some(report), Some(bytes), None)),
-                    Err(error) => match refusal_json(&error, "export") {
-                        Some(json) => Ok((Some(report), None, Some(json))),
-                        None => Err(failure(&error)),
-                    },
-                }
-            }
-            Err(error) => match refusal_json(&error, "fit") {
-                Some(json) => Ok((None, None, Some(json))),
-                None => Err(failure(&error)),
-            },
+        evaluate_run(py, ctx, FAMILY, "fit", &|ctx| {
+            self.program.run(ctx).map_err(Failed::from).map(|done| -> PyResult<Fitted> {
+                Ok(Fitted {
+                    report: report_with_measurement(&done)?,
+                    exported: done.export(artifact_id).map_err(Failed::from),
+                })
+            })
         })
     }
 }
@@ -197,30 +158,16 @@ fn consume_vector_treatment_artifact(
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<ConsumePayload> {
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
-    let expected: Option<VectorTreatmentIdentity> = match expected_identity_json {
-        Some(text) => {
-            check_size(&text)?;
-            Some(serde_json::from_str(&text).map_err(|e| {
-                with_reason_code(
-                    value_err(format!("vector_treatment.invalid_identity: {e}")),
-                    antecedent::reason::reason_code!("invalid_argument"),
-                )
-            })?)
-        }
-        None => None,
-    };
+    let expected: Option<VectorTreatmentIdentity> =
+        declared_identity(expected_identity_json, FAMILY, "vector treatment")?;
     let ctx = crate::measured_inference_api::context(0, memory_limit_bytes, None);
     detach_catch(py, move || {
-        match VectorTreatment::consume_with(artifact, expected.as_ref(), &ctx) {
-            Ok(done) => {
-                let report = report_with_measurement(&done)?;
-                Ok((Some(report), None))
-            }
-            Err(error) => match refusal_json(&error, "consume") {
-                Some(json) => Ok((None, Some(json))),
-                None => Err(failure(&error)),
-            },
-        }
+        consume_outcome(
+            FAMILY,
+            VectorTreatment::consume_with(artifact, expected.as_ref(), &ctx)
+                .map(|done| report_with_measurement(&done))
+                .map_err(Failed::from),
+        )
     })
 }
 

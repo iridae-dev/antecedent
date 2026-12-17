@@ -24,8 +24,8 @@ use serde::Deserialize;
 
 use crate::{detach_catch, value_err, with_reason_code};
 
-type EvaluatePayload = (Option<String>, Option<Vec<u8>>, Option<String>);
-type ConsumePayload = (Option<String>, Option<String>);
+use crate::retained_program::{ConsumePayload, EvaluatePayload};
+
 /// `(artifact body, artifact bytes, lowered program identity, refusal)`.
 type StudyEvaluatePayload = (Option<String>, Option<Vec<u8>>, Option<String>, Option<String>);
 
