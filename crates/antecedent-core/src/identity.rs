@@ -92,6 +92,10 @@ pub fn fnv1a_u64(bytes: &[u8]) -> u64 {
     Fnv1a64::new().bytes(bytes).finish()
 }
 
+/// Domain tag of the per-item digests that [`CanonicalWriter::encoded_set`] and
+/// [`CanonicalWriter::encoded_multiset`] sort.
+pub(crate) const SET_ITEM_TAG: &str = "antecedent.canonical_set_item";
+
 /// Streaming length-prefixed canonical writer hashed with BLAKE3.
 ///
 /// Framing: every field is either a little-endian `u64` word or a `u64`
@@ -243,6 +247,107 @@ impl CanonicalWriter {
     /// [`Self::u32s`].
     pub fn u32_multiset(&mut self, values: Vec<u32>) -> &mut Self {
         framing::frame_u32_multiset(&mut self.hasher, values);
+        self
+    }
+
+    /// A set of words: sorted ascending with repeats removed, then written as [`Self::words`].
+    pub fn word_set(&mut self, values: Vec<u64>) -> &mut Self {
+        framing::frame_word_set(&mut self.hasher, values);
+        self
+    }
+
+    /// A multiset of words: sorted ascending with repeats kept, then written as [`Self::words`].
+    pub fn word_multiset(&mut self, values: Vec<u64>) -> &mut Self {
+        framing::frame_word_multiset(&mut self.hasher, values);
+        self
+    }
+
+    /// A set of `u32` values: sorted ascending with repeats removed, then written as
+    /// [`Self::u32s`].
+    pub fn u32_set(&mut self, values: Vec<u32>) -> &mut Self {
+        framing::frame_u32_set(&mut self.hasher, values);
+        self
+    }
+
+    /// A set of texts: sorted by their UTF-8 bytes with repeats removed, then written as
+    /// [`Self::texts`].
+    pub fn text_set<S: AsRef<str>>(&mut self, values: &[S]) -> &mut Self {
+        self.sorted_set(values.iter().map(AsRef::as_ref).collect(), |writer, text| {
+            writer.text(text);
+        })
+    }
+
+    /// A multiset of texts: sorted by their UTF-8 bytes with repeats kept, then written as
+    /// [`Self::texts`].
+    pub fn text_multiset<S: AsRef<str>>(&mut self, values: &[S]) -> &mut Self {
+        self.sorted_multiset(values.iter().map(AsRef::as_ref).collect(), |writer, text| {
+            writer.text(text);
+        })
+    }
+
+    /// A set ordered by content: `items` sorted ascending by `Ord` with equal items removed,
+    /// then the count and each item written by `write`.
+    ///
+    /// `T`'s ordering must compare exactly the content `write` frames: two items that compare
+    /// equal must write the same frame, and two that differ must write different frames.
+    /// Order by a key that ignores written content, and the caller's input order can reach
+    /// the bytes through ties; use [`Self::encoded_set`] when no such `T` is at hand.
+    pub fn sorted_set<T: Ord>(
+        &mut self,
+        items: Vec<T>,
+        write: impl FnMut(&mut Self, &T),
+    ) -> &mut Self {
+        self.ordered_items(&crate::canonical_order::set(items), write)
+    }
+
+    /// A multiset ordered by content: as [`Self::sorted_set`] with equal items kept.
+    pub fn sorted_multiset<T: Ord>(
+        &mut self,
+        items: Vec<T>,
+        write: impl FnMut(&mut Self, &T),
+    ) -> &mut Self {
+        self.ordered_items(&crate::canonical_order::multiset(items), write)
+    }
+
+    /// A set of structured items: each item framed by `write` on its own writer under a
+    /// fixed item tag and digested, then the digests written as [`Self::digest_set`]. Order
+    /// and repeats come only from the framed content, never from a caller's key.
+    pub fn encoded_set<T>(
+        &mut self,
+        items: &[T],
+        mut write: impl FnMut(&mut Self, &T),
+    ) -> &mut Self {
+        let digests = items.iter().map(|item| Self::item_digest(item, &mut write)).collect();
+        self.digest_set(digests)
+    }
+
+    /// A multiset of structured items: as [`Self::encoded_set`] with repeats kept, written as
+    /// [`Self::digest_multiset`].
+    pub fn encoded_multiset<T>(
+        &mut self,
+        items: &[T],
+        mut write: impl FnMut(&mut Self, &T),
+    ) -> &mut Self {
+        let digests = items.iter().map(|item| Self::item_digest(item, &mut write)).collect();
+        self.digest_multiset(digests)
+    }
+
+    fn item_digest<T>(item: &T, write: &mut impl FnMut(&mut Self, &T)) -> [u8; 32] {
+        let mut item_writer = Self::new(SET_ITEM_TAG);
+        write(&mut item_writer, item);
+        item_writer.finish()
+    }
+
+    /// The count of `items`, then each in the order given, written by `write`.
+    pub fn ordered_items<T>(
+        &mut self,
+        items: &[T],
+        mut write: impl FnMut(&mut Self, &T),
+    ) -> &mut Self {
+        framing::frame_count(&mut self.hasher, items.len());
+        for item in items {
+            write(self, item);
+        }
         self
     }
 

@@ -43,6 +43,8 @@ pub mod assumption;
 pub mod calibration_basis;
 pub mod callback;
 pub mod canonical_encode;
+#[doc(hidden)]
+pub mod canonical_order;
 /// Fixed, closed categorical candidate source/compiler contract.
 pub mod categorical_candidate_contract;
 pub mod device_reservation;

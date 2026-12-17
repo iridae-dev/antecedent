@@ -69,22 +69,11 @@ pub(crate) fn encode_list<T: CanonicalEncode>(writer: &mut CanonicalWriter, item
     }
 }
 
-/// Domain tag of the per-item digests [`encode_set`] sorts.
-const SET_ITEM_TAG: &str = "antecedent.canonical_set_item";
-
 /// A length-prefixed unordered collection: each item is digested on its own,
 /// and the digests are written in ascending order. Repeats are kept, so two
 /// collections encode alike only when one is a permutation of the other.
 pub(crate) fn encode_set<T: CanonicalEncode>(writer: &mut CanonicalWriter, items: &[T]) {
-    let digests = items
-        .iter()
-        .map(|item| {
-            let mut item_writer = CanonicalWriter::new(SET_ITEM_TAG);
-            item.encode(&mut item_writer);
-            item_writer.finish()
-        })
-        .collect::<Vec<[u8; 32]>>();
-    writer.digest_multiset(digests);
+    writer.encoded_multiset(items, |item_writer, item| item.encode(item_writer));
 }
 
 /// An optional encodable value: a presence word (`0` or `1`), then the value.

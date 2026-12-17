@@ -11,14 +11,14 @@
 //! | presence | the word `0` or `1` |
 //! | real | the word of its IEEE-754 bit pattern |
 //! | ordered list | the count as a word, then each item's frame in the order given |
-//! | set of digests | sorted ascending, repeats removed, then framed as an ordered list |
-//! | multiset of digests or `u32` values | sorted ascending, repeats kept, then framed as an ordered list |
+//! | set of digests, words or `u32` values | sorted ascending, repeats removed, then framed as an ordered list |
+//! | multiset of digests, words or `u32` values | sorted ascending, repeats kept, then framed as an ordered list |
 //!
 //! The kernels are pure functions over integers, byte arrays and slices so that Charon and
 //! Aeneas translate them (`assurance/proofs/rust/extract.sh`, extraction `Framing`); the Lean proofs in
 //! `assurance/proofs/rust/AntecedentRust/Framing.lean` show each frame is uniquely decodable, that set
 //! framing ignores order and repeats, multiset framing ignores order only, and ordered framing
-//! ignores neither. The two sorts are the standard library's `sort_unstable`, which the
+//! ignores neither. The sorts are the standard library's `sort_unstable`, which the
 //! translation treats as an ascending sort.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -128,6 +128,57 @@ pub(crate) fn frame_digest_multiset<S: FrameSink>(sink: &mut S, mut digests: Vec
 pub(crate) fn frame_u32_multiset<S: FrameSink>(sink: &mut S, mut values: Vec<u32>) {
     sort_u32s(&mut values);
     frame_u32s(sink, &values);
+}
+
+/// Sort words ascending.
+pub(crate) fn sort_words(values: &mut [u64]) {
+    values.sort_unstable();
+}
+
+/// The words of a sorted list with each repeat after its first occurrence removed.
+pub(crate) fn dedup_sorted_words(sorted: &[u64]) -> Vec<u64> {
+    let mut distinct: Vec<u64> = Vec::new();
+    let mut i = 0;
+    while i < sorted.len() {
+        if i == 0 || sorted[i - 1] != sorted[i] {
+            distinct.push(sorted[i]);
+        }
+        i += 1;
+    }
+    distinct
+}
+
+/// The `u32` values of a sorted list with each repeat after its first occurrence removed.
+pub(crate) fn dedup_sorted_u32s(sorted: &[u32]) -> Vec<u32> {
+    let mut distinct: Vec<u32> = Vec::new();
+    let mut i = 0;
+    while i < sorted.len() {
+        if i == 0 || sorted[i - 1] != sorted[i] {
+            distinct.push(sorted[i]);
+        }
+        i += 1;
+    }
+    distinct
+}
+
+/// A set of words: sorted, repeats removed, then framed as an ordered list.
+pub(crate) fn frame_word_set<S: FrameSink>(sink: &mut S, mut values: Vec<u64>) {
+    sort_words(&mut values);
+    let distinct = dedup_sorted_words(&values);
+    frame_words(sink, &distinct);
+}
+
+/// A multiset of words: sorted with repeats kept, then framed as an ordered list.
+pub(crate) fn frame_word_multiset<S: FrameSink>(sink: &mut S, mut values: Vec<u64>) {
+    sort_words(&mut values);
+    frame_words(sink, &values);
+}
+
+/// A set of `u32` values: sorted, repeats removed, then framed as an ordered list.
+pub(crate) fn frame_u32_set<S: FrameSink>(sink: &mut S, mut values: Vec<u32>) {
+    sort_u32s(&mut values);
+    let distinct = dedup_sorted_u32s(&values);
+    frame_u32s(sink, &distinct);
 }
 
 #[cfg(test)]
