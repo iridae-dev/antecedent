@@ -109,7 +109,10 @@ fn mix_graph_posterior_bayesian_envelope(
     if refused_mass > 0.0 {
         let total = identified_graphs.total_weight();
         if total.is_finite() && total > 0.0 {
-            posterior.unevaluable_mass = refused_mass / total;
+            posterior.unevaluable_mass =
+                crate::result::StructuralMasses::shares(0.0, 0.0, refused_mass, 0.0, total)
+                    .unwrap_or(crate::result::StructuralMasses::NONE)
+                    .unevaluable;
             if posterior.unevaluable_mass > antecedent_core::POSTERIOR_MASS_TOLERANCE {
                 posterior.identification = IdentificationStatus::GraphDependent;
             }

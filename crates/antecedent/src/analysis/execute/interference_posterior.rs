@@ -121,7 +121,10 @@ impl super::Study {
             // The contrast posterior is conditional on the declared design; the structure
             // posterior adds only the mass of atoms that are not members of the graph class.
             let total = identified.graphs.total_weight();
-            posterior.unidentified_mass = if total > 0.0 { unidentified_mass / total } else { 0.0 };
+            posterior.unidentified_mass =
+                crate::result::StructuralMasses::shares(0.0, unidentified_mass, 0.0, 0.0, total)
+                    .unwrap_or(crate::result::StructuralMasses::NONE)
+                    .unidentified;
             posterior.identification = result.view.identification.status;
         }
         self.annotate_interference_posterior(

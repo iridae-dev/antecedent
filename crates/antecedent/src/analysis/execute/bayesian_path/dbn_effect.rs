@@ -247,7 +247,10 @@ fn aggregate_dbn_bayesian_envelope(
     // (the envelope has no third state); split their mass back out so a
     // refusal to estimate is never published as non-identification.
     let total_weight = fitted_graphs.total_weight();
-    let unevaluable_mass = if total_weight > 0.0 { unevaluable_weight / total_weight } else { 0.0 };
+    let unevaluable_mass =
+        crate::result::StructuralMasses::shares(0.0, 0.0, unevaluable_weight, 0.0, total_weight)
+            .unwrap_or(crate::result::StructuralMasses::NONE)
+            .unevaluable;
     posterior.unevaluable_mass = unevaluable_mass;
     posterior.unidentified_mass = (posterior.unidentified_mass - unevaluable_mass).max(0.0);
     // Mass the mixture does not cover, of either kind, leaves it graph-dependent.

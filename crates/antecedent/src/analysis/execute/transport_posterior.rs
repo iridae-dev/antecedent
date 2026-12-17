@@ -633,7 +633,10 @@ fn envelope_posterior(
         })
         .map(|((_, weight), _)| *weight)
         .sum();
-    let unevaluable_mass = if total > 0.0 { unevaluable_weight / total } else { 0.0 };
+    let unevaluable_mass =
+        crate::result::StructuralMasses::shares(0.0, 0.0, unevaluable_weight, 0.0, total)
+            .unwrap_or(crate::result::StructuralMasses::NONE)
+            .unevaluable;
     posterior.unevaluable_mass = unevaluable_mass;
     posterior.unidentified_mass = (posterior.unidentified_mass - unevaluable_mass).max(0.0);
     posterior.assumptions.entries.extend(component.assumptions.entries.iter().cloned());

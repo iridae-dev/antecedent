@@ -334,8 +334,16 @@ pub(super) fn report_subsampled_out_mass(
     if !(total.is_finite() && total > 0.0) {
         return;
     }
-    posterior.unidentified_mass = pre_subsample.unidentified_mass() / total;
-    posterior.subsampled_out_mass = drop.mass / total;
+    let shares = crate::result::StructuralMasses::shares(
+        0.0,
+        pre_subsample.unidentified_mass(),
+        0.0,
+        drop.mass,
+        total,
+    )
+    .unwrap_or(crate::result::StructuralMasses::NONE);
+    posterior.unidentified_mass = shares.unidentified;
+    posterior.subsampled_out_mass = shares.subsampled_out;
     debug_assert!(
         (pre_subsample.identified_mass() - drop.mass) / total
             + posterior.unidentified_mass

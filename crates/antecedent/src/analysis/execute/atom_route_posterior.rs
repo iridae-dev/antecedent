@@ -1267,6 +1267,12 @@ impl super::Study {
                 _ => {}
             }
         }
+        // Sub-shares of the unevaluable mass, reported beside the structural masses.
+        let share_of = |weight: f64| {
+            crate::result::StructuralMasses::shares(weight, 0.0, 0.0, 0.0, total_weight)
+                .unwrap_or(crate::result::StructuralMasses::NONE)
+                .identified
+        };
         diagnostics.push(
             Diagnostic::new(
                 ATOM_ROUTE_POSTERIOR_CODE,
@@ -1287,8 +1293,8 @@ impl super::Study {
                 ("atoms", contributing.to_string()),
                 ("unidentified_mass", unidentified_reported.to_string()),
                 ("unevaluable_mass", unevaluable_mass.to_string()),
-                ("bounded_search_mass", (bounded_weight / total_weight).to_string()),
-                ("execution_failed_mass", (failed_weight / total_weight).to_string()),
+                ("bounded_search_mass", share_of(bounded_weight).to_string()),
+                ("execution_failed_mass", share_of(failed_weight).to_string()),
             ]),
         );
         super::push_graph_posterior_structural_aggregation_diagnostic(
