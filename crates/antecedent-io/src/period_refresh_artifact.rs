@@ -983,9 +983,12 @@ mod prior_precision_tests {
                 prior.precision[1] = -0.25;
                 prior.precision[2] = -0.25;
             }
-            cases.push((prior, Ok::<_, ()>(mask)));
+            cases.push((prior, Ok(mask)));
         }
         cases.push(cases[0].clone());
+        let mut invalid = cases[0].0.clone();
+        invalid.precision.swap(0, 1);
+        cases.push((invalid, Err("period_refresh_artifact.prior".to_owned())));
         let mut retained = artifact.clone();
         retained.prior = cases[0].0.clone();
         retained.prior_digest = retained.prior.digest();
@@ -993,7 +996,11 @@ mod prior_precision_tests {
             let mut candidate = retained.clone();
             candidate.prior = prior.clone();
             candidate.prior_digest = prior.digest();
-            assert_eq!(candidate.check_prior().unwrap(), 2);
+            let dimension = candidate.check_prior().map_err(|error| match error {
+                super::IoError::Convert(message) => message,
+                other => panic!("unexpected prior refusal: {other:?}"),
+            })?;
+            assert_eq!(dimension, 2);
             if prior == &retained.prior {
                 retained.require_prior(prior).unwrap();
             } else {

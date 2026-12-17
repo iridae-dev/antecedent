@@ -3795,6 +3795,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Added nine scientific annotations and shared ordered comparisons. Three admitted eight-case matrices independently change longitudinal cells, multi-action axes and binary-policy rows. Categorical admission distinguishes signed zeros and raw weights at both numerical extremes while refusing invalid inputs. Shortened vectors only check framing. Execution pending.
 - Progress: Check 216 provider and request combinations across plain and framed encodings. Exercise empty, repeated and concatenation-ambiguous step sequences and distinguish checker and verification changes on a repair outcome. These are identity comparisons only. Development execution pending.
 - Progress: Compare ordered callback output against scalar word framing at the batch threshold and block boundaries. Exercise 32 valid prior configurations and one repeated case through prior admission and require the specific changed-prior refusal on mismatches. No numerical implementation changes. Development execution pending.
+- Progress: The shared comparator requires an explicit refusal in its input matrix. Added a malformed row-major precision matrix and require the typed prior conversion error alongside the 32 accepted configurations. Execution pending.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
