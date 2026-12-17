@@ -1118,9 +1118,12 @@ impl Canonical for SnapshotField<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
         match self.0.to_wire() {
             Ok(mut wire) => {
-                wire.graph.directed.sort_unstable();
-                wire.graph.bidirected.sort_unstable();
-                wire.selection_targets.sort_unstable();
+                wire.graph.directed =
+                    antecedent_core::canonical_order::multiset(wire.graph.directed);
+                wire.graph.bidirected =
+                    antecedent_core::canonical_order::multiset(wire.graph.bidirected);
+                wire.selection_targets =
+                    antecedent_core::canonical_order::multiset(wire.selection_targets);
                 Wire(&wire).encode(out);
             }
             Err(_) => unencodable(out, "z-transport failure snapshot"),
@@ -1371,20 +1374,12 @@ type QueryUnlock = (antecedent_core::QueryId, Arc<[VariableId]>);
 /// it, so its order and a repetition never reach the identity.
 struct QueryUnlockField<'a>(&'a [QueryUnlock]);
 
-/// The raw ids of an unlock list, sorted and deduplicated.
-fn raw_set(raw: impl Iterator<Item = u32>) -> Vec<u64> {
-    let mut words: Vec<u64> = raw.map(u64::from).collect();
-    words.sort_unstable();
-    words.dedup();
-    words
-}
-
 impl Canonical for QueryUnlockField<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
         out.word(self.0.len() as u64);
         for (query, unlocked) in self.0 {
             out.word(u64::from(query.raw()));
-            out.words(&raw_set(unlocked.iter().map(|variable| variable.raw())));
+            out.word_set(unlocked.iter().map(|variable| u64::from(variable.raw())).collect());
         }
     }
 }
@@ -1398,7 +1393,9 @@ impl Canonical for EnvironmentUnlockField<'_> {
         out.word(self.0.len() as u64);
         for (query, environments) in self.0 {
             out.word(u64::from(query.raw()));
-            out.words(&raw_set(environments.iter().map(|environment| environment.raw())));
+            out.word_set(
+                environments.iter().map(|environment| u64::from(environment.raw())).collect(),
+            );
         }
     }
 }

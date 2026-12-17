@@ -10756,7 +10756,7 @@ note = "Five fixtures test duplicate and order normalization, outer order and mo
 [[sites.collections]]
 name = "query-position and unlocked variable sets"
 class = "set"
-canonical = "outer entries ordered; each inner variable set sorted and deduplicated"
+canonical = "outer entries ordered; each inner variable set written by word_set"
 concern = ""
 
 [[sites]]
@@ -10769,7 +10769,7 @@ note = "Five fixtures test duplicate and order normalization, outer order and mo
 [[sites.collections]]
 name = "query-position and unlocked environment sets"
 class = "set"
-canonical = "outer entries ordered; each inner environment set sorted and deduplicated"
+canonical = "outer entries ordered; each inner environment set written by word_set"
 concern = ""
 
 [[sites]]
