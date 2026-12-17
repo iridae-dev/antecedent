@@ -1584,6 +1584,134 @@ mod question_tests {
     }
 
     #[test]
+    fn compiled_fit_preserves_parent_order_and_column_associations() {
+        let ctx = ExecutionContext::for_tests(1);
+        // x and w are centered orthogonal ±1 columns; z=x+w. The residual is ±0.1,
+        // orthogonal to both, so y=2+3x-4z+residual and RSS=0.08 exactly in real arithmetic.
+        let x = [-1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0, 1.0];
+        let w = [-1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0];
+        let z: Vec<f64> = x.iter().zip(w).map(|(&a, b)| a + b).collect();
+        let y: Vec<f64> = x
+            .iter()
+            .zip(&z)
+            .enumerate()
+            .map(|(i, (&a, &b))| 2.0 + 3.0 * a - 4.0 * b + if i < 4 { 0.1 } else { -0.1 })
+            .collect();
+        let root_two = 2.0_f64.sqrt();
+        let sigma2: f64 = 0.08 / 5.0;
+        let mut identities = Vec::new();
+        let mut fitted_identities = Vec::new();
+        for reverse in [false, true] {
+            for reassigned in [false, true] {
+                let mut declaration = spec(1);
+                declaration.parents = if reverse {
+                    vec!["z".into(), "x".into()]
+                } else {
+                    vec!["x".into(), "z".into()]
+                };
+                let (x_data, z_data) =
+                    if reassigned { (z.clone(), x.to_vec()) } else { (x.to_vec(), z.clone()) };
+                let data = BTreeMap::from([
+                    ("x".into(), x_data),
+                    ("z".into(), z_data),
+                    ("y".into(), y.clone()),
+                ]);
+                let compiled = compile_typed_mechanism_fit(
+                    declaration.clone(),
+                    data,
+                    context("r"),
+                    provenance("e"),
+                    None,
+                    &ctx,
+                )
+                .unwrap();
+                let fitted = compiled.execute(&ctx).unwrap();
+                assert_eq!(fitted.spec().parents, declaration.parents, "typed_fit_parent_roles");
+                assert_eq!(fitted.mean_dimension(), 3);
+                assert_eq!(fitted.parameters().len(), 4);
+                let (x_slope, z_slope, x_scale, z_scale) = if reassigned {
+                    (-4.0 * root_two, 3.0, root_two, 1.0)
+                } else {
+                    (3.0, -4.0 * root_two, 1.0, root_two)
+                };
+                let (first_slope, second_slope, first_scale, second_scale) = if reverse {
+                    (z_slope, x_slope, z_scale, x_scale)
+                } else {
+                    (x_slope, z_slope, x_scale, z_scale)
+                };
+                for (actual, expected) in fitted.parameters().iter().zip([
+                    2.0,
+                    first_slope,
+                    second_slope,
+                    0.5 * sigma2.ln(),
+                ]) {
+                    assert!(
+                        (actual - expected).abs() < 1e-6,
+                        "typed_fit_parent_coefficient: {actual} vs {expected}"
+                    );
+                }
+                assert_eq!(fitted.scaling().len(), 2);
+                for ((center, scale), expected) in
+                    fitted.scaling().iter().zip([first_scale, second_scale])
+                {
+                    assert!(
+                        center.abs() < 1e-12 && (scale - expected).abs() < 1e-12,
+                        "typed_fit_parent_scaling"
+                    );
+                }
+                // The standardized parent correlation is 1/sqrt(2). The inverse information
+                // has slope diagonal 1/4 and slope off-diagonal -1/(4 sqrt(2)).
+                let expected = [
+                    sigma2 / 8.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    sigma2 / 4.0,
+                    -sigma2 / (4.0 * root_two),
+                    0.0,
+                    0.0,
+                    -sigma2 / (4.0 * root_two),
+                    sigma2 / 4.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.1,
+                ];
+                assert_eq!(fitted.covariance().len(), expected.len());
+                for (actual, expected) in fitted.covariance().iter().zip(expected) {
+                    assert!(
+                        (actual - expected).abs() < 1e-8,
+                        "typed_fit_parent_covariance: {actual} vs {expected}"
+                    );
+                }
+                // The same physical point x=1, z=2 has mean 2+3-8=-3 even if
+                // the parent order or named source-column association changes.
+                let (named_x, named_z) = if reassigned { (2.0, 1.0) } else { (1.0, 2.0) };
+                let parents = if reverse { [named_z, named_x] } else { [named_x, named_z] };
+                assert!(
+                    (fitted.conditional_mean(&parents).unwrap() + 3.0).abs() < 1e-6,
+                    "typed_fit_prediction_parent_roles"
+                );
+                let mut writer = CanonicalWriter::new("fitted_identity_review");
+                FittedIdentity(&fitted).encode(&mut writer);
+                fitted_identities.push(writer.finish());
+                identities.push(compiled.identity());
+            }
+        }
+        for i in 0..identities.len() {
+            for j in i + 1..identities.len() {
+                assert_ne!(identities[i], identities[j], "typed_fit_parent_question_identity");
+                assert_ne!(
+                    fitted_identities[i], fitted_identities[j],
+                    "typed_fitted_parent_identity"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn compiled_spec_preserves_parent_positions_and_family() {
         use antecedent_model::mechanism_expr::MechanismExpression;
         let mut cases = Vec::new();

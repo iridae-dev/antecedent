@@ -8793,3 +8793,36 @@ file = "crates/antecedent-learn/src/transported_effect.rs"
 old = "selection_children: canonical(selection_children),"
 new = "selection_children: canonical(effect_modifiers),"
 caught_by = ["controls.transport_child_membership"]
+
+# The first coefficient in the first admitted fit whose parent column is not
+# the intercept is the x coefficient; reversed data columns attach z there.
+[[cases]]
+id = "controls.typed_fit_parent_coefficient"
+kind = "changing"
+runner = "kernel"
+test = "compiled_fit_preserves_parent_order_and_column_associations"
+assertion = "typed_fit_parent_coefficient"
+
+[[mutations]]
+id = "controls.typed_fit_reverses_parent_columns"
+file = "crates/antecedent-model/src/typed_mechanism_transport/fitting.rs"
+old = 'spec.parents.iter().map(|p| column(columns, p)).collect::<Result<_, _>>()?'
+new = 'spec.parents.iter().rev().map(|p| column(columns, p)).collect::<Result<_, _>>()?'
+caught_by = ["controls.typed_fit_parent_coefficient"]
+
+# No fit values change; the two inputs that differ only by parent ordering
+# now have the same compiled question identity. The identity assertion is
+# reached after every numeric and parent-role assertion.
+[[cases]]
+id = "controls.typed_fit_parent_question"
+kind = "changing"
+runner = "kernel"
+test = "compiled_fit_preserves_parent_order_and_column_associations"
+assertion = "typed_fit_parent_question_identity"
+
+[[mutations]]
+id = "controls.typed_fit_omits_parent_question"
+file = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"
+old = 'out.text(&spec.variable).texts(&spec.parents);'
+new = 'out.text(&spec.variable);'
+caught_by = ["controls.typed_fit_parent_question"]
