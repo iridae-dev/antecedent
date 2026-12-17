@@ -289,6 +289,7 @@ fn replay_accepts_canonicalized_shift_sets_and_refuses_a_changed_selection_node(
 }
 
 #[test]
+#[allow(clippy::too_many_lines)]
 fn multi_feature_shift_sets_replay_and_bind_feature_associations() {
     // Balanced factorial source: E[Y(1)-Y(0) | z,w] = 2 + z/2 + w/4.
     let (mut treatment, mut outcome, mut z, mut w) =

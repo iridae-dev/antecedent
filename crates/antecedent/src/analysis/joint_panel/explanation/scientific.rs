@@ -1132,6 +1132,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines)]
     fn site_joint_panel_population_reference_released_digest_still_replays() {
         use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
         let ctx = ExecutionContext::for_tests(319);

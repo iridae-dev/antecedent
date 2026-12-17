@@ -585,6 +585,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines)]
     fn graphless_program_gate_preserves_assignment_and_interval_requirements() {
         let row = GraphlessSupportKey {
             family: "randomized_effect",

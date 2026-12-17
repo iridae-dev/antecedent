@@ -73,7 +73,7 @@ fn scratch(name: &str) -> PathBuf {
 
 fn generated_scatter_expectation(active: &[(f64, f64)]) -> ([f64; 2], [f64; 4]) {
     assert_eq!(active.len(), 2);
-    let mean = [(active[0].0 + active[1].0) / 2.0, (active[0].1 + active[1].1) / 2.0];
+    let mean = [f64::midpoint(active[0].0, active[1].0), f64::midpoint(active[0].1, active[1].1)];
     let dx = [active[0].0 - mean[0], active[1].0 - mean[0]];
     let dy = [active[0].1 - mean[1], active[1].1 - mean[1]];
     let xy = dx[0] * dy[0] + dx[1] * dy[1];
@@ -81,6 +81,7 @@ fn generated_scatter_expectation(active: &[(f64, f64)]) -> ([f64; 2], [f64; 4]) 
 }
 
 #[test]
+#[allow(clippy::too_many_lines)]
 fn generated_multifamily_rows_keep_associations_across_spill_and_reload() {
     struct Case {
         order: [usize; 3],

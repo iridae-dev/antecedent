@@ -928,6 +928,7 @@ impl CallbackSession {
         }
     }
 
+    #[allow(clippy::too_many_lines)]
     #[allow(
         clippy::result_large_err,
         reason = "a refusal is the cold path of a once-per-call check; boxing the error would change the public error type"

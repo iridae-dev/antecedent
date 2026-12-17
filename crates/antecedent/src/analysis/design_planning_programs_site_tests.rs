@@ -1086,14 +1086,14 @@ fn compiled_repair_does_not_promote_an_unresolved_assumption() {
             assert_eq!(outcome.classification, expected, "repair_search_assumption_gate");
         }
         assert_eq!(report.best().is_some(), names.is_empty(), "repair_search_best_gate");
-        if !names.is_empty() {
+        if names.is_empty() {
+            assert_eq!(report.status(), None, "repair_search_verified_status");
+        } else {
             assert_eq!(
                 report.status().map(|(_, detail)| detail),
                 Some(antecedent_core::reason_details::evidence_obligations::WRONG_CONTRACT),
                 "repair_search_missing_assumption_status"
             );
-        } else {
-            assert_eq!(report.status(), None, "repair_search_verified_status");
         }
     }
 }

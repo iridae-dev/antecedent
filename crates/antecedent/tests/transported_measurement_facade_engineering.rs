@@ -172,6 +172,7 @@ fn the_existing_artifact_replays_and_the_receipt_is_rederived() {
 }
 
 #[test]
+#[allow(clippy::too_many_lines)]
 fn endpoint_pairs_and_invariant_parameters_survive_receipt_verification() {
     let populations = ["clinic_a", "clinic_b", "clinic_c"];
     let mut cases = Vec::new();

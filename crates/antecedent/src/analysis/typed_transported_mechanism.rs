@@ -1584,6 +1584,7 @@ mod question_tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines)]
     fn compiled_fit_preserves_parent_order_and_column_associations() {
         let ctx = ExecutionContext::for_tests(1);
         // x and w are centered orthogonal ±1 columns; z=x+w. The residual is ±0.1,

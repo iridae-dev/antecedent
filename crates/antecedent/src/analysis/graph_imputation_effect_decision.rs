@@ -1921,6 +1921,7 @@ mod paired_world_tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines, clippy::result_large_err)]
     fn predictive_basis_binds_multiple_selection_coordinates() {
         let t: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 2 == 0))).collect();
         let x: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 4 < 2))).collect();

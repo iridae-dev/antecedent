@@ -178,7 +178,10 @@ mod tests {
                 Err(e) => panic!("neural_net should resolve: {e}"),
                 #[cfg(not(feature = "ml-neural"))]
                 Err(e) => {
-                    assert!(matches!(e, LearnError::ProviderUnavailable { spec: "neural_net", .. }))
+                    assert!(matches!(
+                        e,
+                        LearnError::ProviderUnavailable { spec: "neural_net", .. }
+                    ));
                 }
             }
             match resolve(LearnerSpec::GradientBoostedTrees(GbtSpec::default())) {

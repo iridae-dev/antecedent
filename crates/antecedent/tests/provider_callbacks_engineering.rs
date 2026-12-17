@@ -692,6 +692,7 @@ fn malformed_laws_are_refused_whole_and_are_not_computed_results() {
 }
 
 #[test]
+#[allow(clippy::too_many_lines)]
 fn failure_cancellation_and_limits_are_typed_and_counted() {
     let calls = Rc::new(Cell::new(0));
     let declaration = pure();
@@ -897,6 +898,7 @@ fn an_entered_invocation_is_recorded_when_it_does_not_produce_output() {
 }
 
 #[test]
+#[allow(clippy::too_many_lines)]
 fn execution_policy_refuses_before_a_provider_probe_or_call() {
     let request = CallbackRequest::new(CallbackQuery::Mean, 0);
     let stateful = mean_only(ReplayContract::Stateful { exposes_state_identity: true });
