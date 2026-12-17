@@ -92,6 +92,7 @@ __all__ = [
     "RandomEffects",
     "ResultRecord",
     "RevisionReport",
+    "RollingErrorOrigin",
     "SourceChange",
     "SourceDeclaration",
     "SourcePairRelation",
@@ -224,6 +225,30 @@ class Lineage:
     def derived_from_used_data(cls, inputs: Sequence[str]) -> Lineage:
         """A model or claim built from data (or results) already used elsewhere."""
         return cls({"kind": "derived_from_used_data", "inputs": list(inputs)})
+
+    @classmethod
+    def rolling_errors(cls, origins: Sequence[tuple[str, str]], content: str) -> Lineage:
+        """Rolling forecast errors: one training source and one test source per origin.
+
+        ``content`` is the 64-hex identity of the ordered error sample. ``origins`` is that
+        sample's row order. The pairs are the per-origin sources a later read returns.
+        """
+        pairs = [
+            {"training": _name(training, "training source"), "test": _name(test, "test source")}
+            for training, test in origins
+        ]
+        return cls(
+            {"kind": "rolling_errors", "origins": pairs, "content": _name(content, "content")}
+        )
+
+    def origins(self) -> tuple[RollingErrorOrigin, ...] | None:
+        """The training and test source of each rolling-error row, or ``None`` for other lineage."""
+        if self.wire.get("kind") != "rolling_errors":
+            return None
+        return tuple(
+            RollingErrorOrigin(str(origin["training"]), str(origin["test"]))
+            for origin in self.wire["origins"]
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -665,6 +690,14 @@ def _record(wire: dict[str, Any]) -> ResultRecord:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class RollingErrorOrigin:
+    """The ledger sources behind one rolling-origin error row."""
+
+    training: str
+    test: str
+
+
 @dataclass(repr=False, frozen=True, slots=True)
 class SourceRecord(ScientificResult):
     """One source of the ledger with its current standing.
@@ -683,9 +716,11 @@ class SourceRecord(ScientificResult):
     unknown_reason: str | None
     status: str
     transported: bool
+    origins: tuple[RollingErrorOrigin, ...] = ()
 
 
 def _source(wire: dict[str, Any]) -> SourceRecord:
+    raw_origins = wire.get("origins") or ()
     return SourceRecord(
         id=wire["id"],
         label=wire["label"],
@@ -697,6 +732,10 @@ def _source(wire: dict[str, Any]) -> SourceRecord:
         unknown_reason=wire["unknown_reason"],
         status=wire["status"]["kind"],
         transported=bool(wire["transported"]),
+        origins=tuple(
+            RollingErrorOrigin(str(origin["training"]), str(origin["test"]))
+            for origin in raw_origins
+        ),
     )
 
 

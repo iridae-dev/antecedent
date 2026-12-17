@@ -487,6 +487,20 @@ fn source_json(source: &EvidenceSource) -> Json {
         "status": status,
         "transported": source.declaration.transport.is_some(),
         "added_by": source.added_by.to_hex(),
+        "origins": match &source.declaration.lineage {
+            Lineage::RollingErrors { origins, .. } => Json::Array(
+                origins
+                    .iter()
+                    .map(|origin| {
+                        json!({
+                            "training": origin.training.to_hex(),
+                            "test": origin.test.to_hex(),
+                        })
+                    })
+                    .collect(),
+            ),
+            _ => Json::Null,
+        },
     })
 }
 

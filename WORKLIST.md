@@ -497,7 +497,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 97 | 20 | 0 | 40 | 8 | 10 | 12 | 121 | 4 | 3 |
+| Items | 96 | 20 | 0 | 40 | 8 | 11 | 12 | 121 | 4 | 3 |
 
 Items: 286 in total, including separately tracked milestones. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 18, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18, BE 18.
 
@@ -2605,12 +2605,13 @@ Status: `[x]` · Depends on: C-7, C-9 · Blocks: Y-11, Y-12, Y-14, Y-16a, Y-16
 - Notes: Python semantic parity, not the Rust type names.
 
 ### Y-9 Python obligations coordinate typed
-Status: `[ ]` · Depends on: S-14 · Blocks: none
+Status: `[p]` · Depends on: S-14 · Blocks: none
 - What: the typed obligation coordinate and per-origin sources are readable from Python (the earlier retroactive Python list named declared law, trail, per-origin sources, typed coordinate and set forms).
 - Why: roadmap Python.
 - Extends: `repair.py`.
 - Where: as listed.
 - Done when: a test reads each.
+- Progress: `test_a_bound_coordinate_and_the_per_origin_sources_are_readable` reads an `ObligationCoordinate` (including its horizon) from `repair.EvidenceObligation` and the training and test source of a rolling-error row from `evidence_ledger.SourceRecord.origins`. The coordinate was already on the repair surface. The per-origin pairs are the ledger lineage (C-33), so the read is on the source record rather than a second copy in `repair.py`. The obligation wire and identity are unchanged. 13 tests in `test_obligation_scope.py` passed.
 - Notes: none.
 
 ### Y-10 Python returns the measurement trail
