@@ -7383,6 +7383,13 @@ test = "weakening_preserves_each_status_and_handles_missing_grid_labels"
 assertion = "support weakening: summary "
 
 [[cases]]
+id = "controls.bayesian_grid_weakening"
+kind = "invalid"
+runner = "kernel"
+test = "weakening_preserves_each_status_and_handles_missing_grid_labels"
+assertion = "support weakening: grid "
+
+[[cases]]
 id = "controls.composition_standing_facets"
 kind = "invalid"
 runner = "kernel"
@@ -7427,17 +7434,16 @@ assertion = "operator ports:"
 [[mutations]]
 id = "controls.bayesian_weakening_promotes_unsupported"
 file = "crates/antecedent-estimate/src/response/bayes.rs"
-old = """        } else {
-            status
-        }
-    }
-    support.status = weaker(support.status);"""
-new = """        } else {
-            SupportStatus::Extrapolative
-        }
-    }
-    support.status = weaker(support.status);"""
+old = "support.status = weaker(support.status);"
+new = "support.status = SupportStatus::Extrapolative;"
 caught_by = ["controls.bayesian_support_weakening"]
+
+[[mutations]]
+id = "controls.bayesian_grid_promotes_unsupported"
+file = "crates/antecedent-estimate/src/response/bayes.rs"
+old = "labels.iter().copied().map(weaker).collect()"
+new = "vec![SupportStatus::Extrapolative; labels.len()]"
+caught_by = ["controls.bayesian_grid_weakening"]
 
 [[mutations]]
 id = "controls.composition_ignores_support_withdrawal"

@@ -1488,7 +1488,7 @@ mod support_site_tests {
                             assert_eq!(
                                 value.point_status.as_deref(),
                                 wanted.as_deref(),
-                                "support weakening: {summary:?} {first:?} {second:?} {per_grid} {label_mode}"
+                                "support weakening: grid {summary:?} {first:?} {second:?} {per_grid} {label_mode}"
                             );
                         }
                     }
