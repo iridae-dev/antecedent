@@ -92,7 +92,7 @@ pub(super) struct Multiset<'a, T>(pub(super) &'a [T]);
 
 impl<T: Canonical> Canonical for Multiset<'_, T> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        let keyed = self
+        let keyed: Vec<_> = self
             .0
             .iter()
             .map(|item| {

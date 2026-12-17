@@ -800,7 +800,7 @@ fn family_id(
     stream.text(snapshot.unwrap_or("")).text(source.as_str()).text(fingerprint);
     // Claims and contrasts are keyed by unique name and a contrast's terms by the unique claim
     // they name (validation refuses a repeat); each claim's parents are a sorted list.
-    let claims = request
+    let claims: Vec<_> = request
         .claims
         .iter()
         .map(|claim| {
@@ -817,7 +817,7 @@ fn family_id(
     stream.sorted_set(claims, |stream, (name, query_index, weights, parents)| {
         stream.text(name).word(*query_index as u64).words(weights).u32_multiset(parents.clone());
     });
-    let contrasts = request
+    let contrasts: Vec<_> = request
         .contrasts
         .iter()
         .map(|contrast| {

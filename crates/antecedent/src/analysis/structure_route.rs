@@ -814,7 +814,7 @@ trait EncodeSelectionOptions {
 impl EncodeSelectionOptions for antecedent_model::SelectionOptions {
     fn encode_canonical(&self, writer: &mut CanonicalWriter) {
         use antecedent_core::CanonicalEncode;
-        let constraints = self
+        let constraints: Vec<_> = self
             .constraints
             .iter()
             .map(|(variable, constraint)| {

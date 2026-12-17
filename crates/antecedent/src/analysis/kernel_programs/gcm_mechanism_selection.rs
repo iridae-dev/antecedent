@@ -92,7 +92,7 @@ fn canonical(
     }
     // The constraints are keyed by variable (a repeat is refused when the selection runs); each
     // keeps the listing order of its families.
-    let constraints = options
+    let constraints: Vec<_> = options
         .constraints
         .iter()
         .map(|(variable, constraint)| {

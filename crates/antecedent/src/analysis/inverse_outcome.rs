@@ -417,7 +417,7 @@ fn identity(
     canon.text(forward.support_basis.as_str());
     // Each point is paired with its mean, support and interval bounds; duplicate points are
     // refused by validation.
-    let rows = (0..forward.points.len())
+    let rows: Vec<_> = (0..forward.points.len())
         .map(|row| {
             (
                 point_key(&forward.points[row]),
@@ -460,7 +460,7 @@ fn identity(
     }
     // Actions are keyed by their unique label and each action's constraints by their unique
     // name; validation refuses a repeat of either.
-    let actions = actions
+    let actions: Vec<_> = actions
         .iter()
         .map(|action| {
             (
