@@ -83,28 +83,21 @@ fn resume() -> impl Strategy<Value = Option<ResumeContext>> {
 
 // -- composition graphs ---------------------------------------------------------------
 
-const TRUSTS: [TrustStanding; 4] = [
-    TrustStanding::NotApplicable,
-    TrustStanding::Held,
-    TrustStanding::Withdrawn,
-    TrustStanding::Undeclared,
-];
-
-const DEPENDENCIES: [DependencyKind; 6] = [
-    DependencyKind::Data,
-    DependencyKind::Evidence,
-    DependencyKind::ModelVersion,
-    DependencyKind::Support,
-    DependencyKind::ProviderTrust,
-    DependencyKind::StructuralDerivation,
-];
-
 /// Per node: identity byte and trust index before and now, and the kind of its
 /// dependency on the node before it.
 type NodeSpec = (u8, usize, u8, usize, usize);
 
 fn nodes() -> impl Strategy<Value = Vec<NodeSpec>> {
-    prop::collection::vec((1u8..3, 0usize..4, 1u8..3, 0usize..4, 0usize..6), 1..6)
+    prop::collection::vec(
+        (
+            1u8..3,
+            0usize..TrustStanding::ALL.len(),
+            1u8..3,
+            0usize..TrustStanding::ALL.len(),
+            0usize..DependencyKind::ALL.len(),
+        ),
+        1..6,
+    )
 }
 
 fn chain_graph(spec: &[NodeSpec], now: bool) -> CompositionGraph {
@@ -116,12 +109,12 @@ fn chain_graph(spec: &[NodeSpec], now: bool) -> CompositionGraph {
             NodeKind::Bridge,
             SemanticDigest::from_bytes([id; 32]),
         )
-        .with_trust(TRUSTS[trust]);
+        .with_trust(TrustStanding::ALL[trust]);
         graph.add_node(node).expect("a well-formed node");
     }
     for (index, &(.., kind)) in spec.iter().enumerate().skip(1) {
         graph
-            .add_edge(&format!("n{index}"), &format!("n{}", index - 1), DEPENDENCIES[kind])
+            .add_edge(&format!("n{index}"), &format!("n{}", index - 1), DependencyKind::ALL[kind])
             .expect("an acyclic edge");
     }
     graph
@@ -271,6 +264,24 @@ proptest! {
     /// keeps its earlier authority, and nothing asks for recomputation without a change.
     #[test]
     fn revalidation_raises_standing_only_by_recomputation(spec in nodes()) {
+        // Fix identity and isolate trust from every other cause of revalidation.
+        for (before, prior) in TrustStanding::ALL.iter().enumerate() {
+            for (now, trust) in TrustStanding::ALL.iter().enumerate() {
+                let single = [(1, before, 1, now, 0)];
+                let old = chain_graph(&single, false);
+                let new = chain_graph(&single, true);
+                let transition = revalidate(&old, &new, &BTreeMap::new()).unwrap();
+                let claim = transition.claim("n0").unwrap();
+                let expected = match trust {
+                    TrustStanding::Withdrawn | TrustStanding::Undeclared => Revalidation::Withdrawn,
+                    TrustStanding::Held | TrustStanding::NotApplicable if before == now => Revalidation::StillValid,
+                    TrustStanding::Held | TrustStanding::NotApplicable => Revalidation::Recompute,
+                    _ => panic!("unclassified trust standing {trust:?}"),
+                };
+                prop_assert_eq!(claim.class, expected, "trust transition {:?} to {:?}", prior, trust);
+                prop_assert_eq!(claim.authority == PriorAuthority::Retained, expected == Revalidation::StillValid);
+            }
+        }
         let previous = chain_graph(&spec, false);
         let current = chain_graph(&spec, true);
         let result = revalidate(&previous, &current, &BTreeMap::new()).expect("a valid graph");
@@ -287,12 +298,12 @@ proptest! {
                 prop_assert_ne!(claim.class, Revalidation::StillValid, "{}", key);
             }
             if claim.class == Revalidation::StillValid {
-                prop_assert!(id_before == id_now && trust_before == trust_now, "{}", key);
-                prop_assert!(upstream_valid, "{} still valid on a changed dependency", key);
+                prop_assert_eq!((id_before, trust_before), (id_now, trust_now), "{}", key);
+                prop_assert!(upstream_valid);
             }
             upstream_valid = claim.class == Revalidation::StillValid;
             let same = unchanged.claim(&key).expect("every node is classified");
-            prop_assert!(same.numerical.is_empty(), "{} recomputes without a change", key);
+            prop_assert!(same.numerical.is_empty());
         }
     }
 
@@ -301,6 +312,18 @@ proptest! {
     /// only when both hops are loss-free and describe one path back to it.
     #[test]
     fn handoff_chain_never_restores_a_loss(first in receipt(), next in receipt()) {
+        // A contiguous second hop cannot recover a field the first hop lost.
+        let link = SemanticDigest::from_bytes([1; 32]);
+        for field in FIELDS {
+            let omitted = HandoffReceipt::new(
+                link, Some(link), "consumer", "rule", vec![], vec![Arc::from(field)], vec![], vec![],
+            );
+            let retained = HandoffReceipt::new(
+                link, Some(link), "consumer", "rule", vec![Arc::from(field)], vec![], vec![], vec![],
+            );
+            let joined = omitted.chain(&retained);
+            prop_assert_eq!((has(&joined.omitted, field), has(&joined.retained, field)), (true, false), "{}", field);
+        }
         let chain = first.chain(&next);
         for field in FIELDS {
             prop_assert_eq!(
@@ -308,7 +331,7 @@ proptest! {
                 has(&first.omitted, field) || has(&next.omitted, field)
             );
             if has(&chain.retained, field) {
-                prop_assert!(!has(&chain.omitted, field), "{} retained and omitted", field);
+                prop_assert!(!has(&chain.omitted, field));
                 prop_assert!(has(&first.retained, field) || has(&next.retained, field));
             }
             if has(&first.unresolved, field) || has(&next.unresolved, field) {
