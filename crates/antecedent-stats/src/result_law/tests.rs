@@ -2104,3 +2104,146 @@ fn admitted_law_sets_keep_member_declaration_roles_bound_to_keys() {
         }
     });
 }
+
+#[test]
+fn mixture_retains_combined_premises_evidence_and_key_ordered_priors() {
+    let premises = [
+        ObligationRef::new(digest(70), "first_premise"),
+        ObligationRef::new(digest(71), "second_premise"),
+    ];
+    for mask in 0u8..4 {
+        for evidence_mask in 0u8..4 {
+            for reverse in [false, true] {
+                for prior in [[0.25, 0.75], [0.75, 0.25]] {
+                    let member = |index: usize| {
+                        let mut parts = parts_with(10);
+                        parts.evidence = if evidence_mask & (1 << index) != 0 {
+                            LawEvidence::declared(vec![digest([40, 41][index])])
+                        } else {
+                            LawEvidence::undeclared()
+                        };
+                        let mut declaration = LawDeclaration::new(parts).unwrap();
+                        if mask & (1 << index) != 0 {
+                            declaration = declaration.with_obligation(premises[index].clone());
+                        }
+                        DeclaredLaw::new(
+                            gauss_law(if index == 0 { 0.0 } else { 4.0 }, 1.0),
+                            declaration,
+                            OperationOrigin::Form,
+                        )
+                        .unwrap()
+                    };
+                    let mut members = vec![(digest(1), member(0)), (digest(2), member(1))];
+                    if reverse {
+                        members.reverse();
+                    }
+                    let set = LawSet::new(digest(90), members).unwrap();
+                    let result = set.mixture(&prior).unwrap();
+                    assert_eq!(
+                        result.declaration().basis(),
+                        Basis::WeightedBelief,
+                        "mixture_weighted_belief"
+                    );
+                    close(result.law().mean().unwrap()[0], prior[1] * 4.0, 1e-12);
+                    let obligations = result.declaration().obligations();
+                    for (i, premise) in premises.iter().enumerate() {
+                        assert_eq!(
+                            obligations.contains(premise),
+                            mask & (1 << i) != 0,
+                            "mixture_parent_obligation"
+                        );
+                    }
+                    assert_eq!(
+                        obligations.iter().filter(|o| o.kind() == DECLARED_PRIOR_KIND).count(),
+                        1,
+                        "mixture_prior_obligation"
+                    );
+                    assert_eq!(
+                        obligations.len(),
+                        mask.count_ones() as usize + 1,
+                        "mixture_obligation_count"
+                    );
+                    let expected = if evidence_mask == 3 {
+                        LawEvidence::declared(vec![digest(40), digest(41)])
+                    } else {
+                        LawEvidence::undeclared()
+                    };
+                    assert_eq!(
+                        result.declaration().evidence(),
+                        &expected,
+                        "mixture_evidence_completeness"
+                    );
+                    let ResultLaw::Mixture(law) = result.law() else {
+                        panic!("a Gaussian mixture")
+                    };
+                    assert_eq!(law.weights(), &prior, "mixture_weights_match_sorted_members");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn state_marginal_retains_both_premises_and_initial_state_authority() {
+    let premises = [
+        ObligationRef::new(digest(70), "family_premise"),
+        ObligationRef::new(digest(71), "state_premise"),
+    ];
+    for mask in 0u8..4 {
+        for evidence_mask in 0u8..4 {
+            for bind_template in [false, true] {
+                let make = |index: usize| {
+                    let mut parts = parts_with(30);
+                    parts.evidence = if evidence_mask & (1 << index) != 0 {
+                        LawEvidence::declared(vec![digest([40, 41][index])])
+                    } else {
+                        LawEvidence::undeclared()
+                    };
+                    let mut declaration = LawDeclaration::new(parts).unwrap();
+                    if mask & (1 << index) != 0 {
+                        declaration = declaration.with_obligation(premises[index].clone());
+                    }
+                    declaration
+                };
+                let state =
+                    DeclaredLaw::new(gauss_law(1.0, 4.0), make(1), OperationOrigin::Form).unwrap();
+                let mut family =
+                    StateIndexedLaw::new(make(0), gaussian(vec![3.0], &[1.0]), vec![2.0], 1)
+                        .unwrap();
+                if bind_template {
+                    family = family.with_initial_template(state.declaration()).unwrap();
+                }
+                let marginal = family.at(&state).unwrap();
+                close(marginal.law().mean().unwrap()[0], 5.0, 1e-12);
+                close(marginal.law().covariance().unwrap()[0], 17.0, 1e-12);
+                let obligations = marginal.declaration().obligations();
+                for (i, premise) in premises.iter().enumerate() {
+                    assert_eq!(
+                        obligations.contains(premise),
+                        mask & (1 << i) != 0,
+                        "state_parent_obligation"
+                    );
+                }
+                assert!(
+                    obligations.contains(&ObligationRef::new(state.identity(), INITIAL_STATE_KIND)),
+                    "state_initial_authority"
+                );
+                assert_eq!(
+                    obligations.len(),
+                    mask.count_ones() as usize + 1,
+                    "state_obligation_count"
+                );
+                let expected = if evidence_mask == 3 {
+                    LawEvidence::declared(vec![digest(40), digest(41)])
+                } else {
+                    LawEvidence::undeclared()
+                };
+                assert_eq!(
+                    marginal.declaration().evidence(),
+                    &expected,
+                    "state_evidence_completeness"
+                );
+            }
+        }
+    }
+}
