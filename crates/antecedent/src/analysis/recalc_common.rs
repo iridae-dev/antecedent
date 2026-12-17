@@ -144,6 +144,25 @@ impl Fields {
         this
     }
 
+    /// The items in the order given, each written by `write`, with no count of their own.
+    ///
+    /// The ordered counterpart of the `CanonicalWriter` list primitive of the same name: the
+    /// list is declared ordered at the call site (every call site is its own switch), and the
+    /// bytes are those of writing the items one after another. Use it only when the count is
+    /// already written earlier in the stream or the length is fixed by a field that is.
+    #[track_caller]
+    pub(super) fn ordered_items_uncounted<T>(
+        self,
+        items: Vec<T>,
+        mut write: impl FnMut(Self, T) -> Self,
+    ) -> Self {
+        let mut this = self;
+        for item in antecedent_core::canonical_order::ordered(items) {
+            this = write(this, item);
+        }
+        this
+    }
+
     /// Graph node references, each by kind and coordinates.
     pub(super) fn nodes(self, nodes: &[NodeRef]) -> Self {
         let mut this = self.len(nodes.len());

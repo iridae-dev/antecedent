@@ -541,12 +541,13 @@ fn derive(
 
 fn bundle_identity(nodes: &[BundleNode], derived: &Derived) -> String {
     let mut hasher = CanonicalWriter::new("antecedent.composition_bundle.v1");
-    hasher.word(nodes.len() as u64);
-    for ((node, node_digest), chain_digest) in
-        nodes.iter().zip(&derived.node_digests).zip(&derived.digests)
-    {
-        hasher.text(&node.id).text(node_digest).text(chain_digest);
-    }
+    hasher.ordered_stream(
+        nodes.len(),
+        nodes.iter().zip(&derived.node_digests).zip(&derived.digests),
+        |hasher, ((node, node_digest), chain_digest)| {
+            hasher.text(&node.id).text(node_digest).text(chain_digest);
+        },
+    );
     hasher.ordered_items(&derived.edges, |hasher, edge| {
         hasher.text(&edge.from).text(&edge.to).text(&edge.upstream_digest);
     });

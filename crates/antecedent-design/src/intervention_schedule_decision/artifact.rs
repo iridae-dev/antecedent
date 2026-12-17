@@ -85,19 +85,22 @@ impl CompiledScheduleEvidence {
                 if rows.is_empty() {
                     return Err(ScheduleDecisionError::MissingJointEvidence);
                 }
-                raw.text("source").word(rows.len() as u64);
-                for row in rows {
+                if rows.iter().any(|row| {
+                    row.endpoint
+                        .is_some_and(|value| !value.is_finite() || !(0.0..=1.0).contains(&value))
+                }) {
+                    return Err(ScheduleDecisionError::InvalidDeclaration);
+                }
+                raw.text("source");
+                raw.ordered_items(rows, |raw, row| {
                     raw.word(u64::from(row.baseline))
                         .word(u64::from(row.actions[0]))
                         .word(u64::from(row.actions[1]))
                         .word(u64::from(row.endpoint.is_some()));
                     if let Some(value) = row.endpoint {
-                        if !value.is_finite() || !(0.0..=1.0).contains(&value) {
-                            return Err(ScheduleDecisionError::InvalidDeclaration);
-                        }
                         raw.real(value);
                     }
-                }
+                });
                 (
                     "joint_assignment_observation_endpoint_cells",
                     "iid_source_trajectory;consistency;conditional_exchangeability_by_declared_structure;conditional_observation_exchangeability;positive_support",

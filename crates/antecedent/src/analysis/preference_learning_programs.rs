@@ -116,7 +116,7 @@ fn declare_inputs(
     declaration
         .field("model", model_identity.as_str())
         .field("records", records_digest.as_str())
-        .field("record_ids", &ids)
+        .field("record_ids", &antecedent_core::canonical_order::ordered(ids))
         .field("revises", &prior.map(AcceptedPreferences::identity));
     Ok(())
 }

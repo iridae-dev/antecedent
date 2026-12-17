@@ -481,10 +481,18 @@ impl Canonical for OwnedTrial {
         }
         self.trial_population.encode(out);
         // Enrollment order: index i is unit i.
-        self.unit_strata.encode(out);
+        out.ordered_items(&self.unit_strata, |out, stratum| stratum.encode(out));
         // Index i is stratum i.
-        self.stratum_labels.encode(out);
-        self.target_stratum_law.encode(out);
+        out.ordered_items(&self.stratum_labels, |out, label| label.encode(out));
+        match &self.target_stratum_law {
+            Some(law) => {
+                out.presence(true);
+                out.ordered_items(law, |out, mass| mass.encode(out));
+            }
+            None => {
+                out.presence(false);
+            }
+        }
         match &self.diagram {
             Some(diagram) => {
                 out.presence(true);

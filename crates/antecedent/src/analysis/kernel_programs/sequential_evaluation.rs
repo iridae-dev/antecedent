@@ -201,11 +201,11 @@ impl Canonical for StoppingBoundary {
 impl Canonical for ActionSupport {
     fn encode(&self, out: &mut CanonicalWriter) {
         // Default flags are positional in the action index.
-        self.default_allowed().encode(out);
+        out.ordered_items(self.default_allowed(), |out, flag| flag.encode(out));
         // Overrides are a set keyed by history.
         out.sorted_set(self.overrides().collect(), |out, &(history, flags)| {
             history.steps().encode(out);
-            flags.encode(out);
+            out.ordered_items(flags, |out, flag| flag.encode(out));
         });
     }
 }

@@ -454,12 +454,13 @@ class SiteInventoryTest(unittest.TestCase):
     def test_ordered_primitives_reach_ordered_and_are_owed_only_behind_the_flag(self):
         text = ("fn ord(w: &mut CanonicalWriter, v: &[u64]) { w.words(v); }"
                 "fn raw(w: &mut CanonicalWriter, v: &[u64]) { for x in v { w.word(*x); } }")
-        found = self.correspondence(text, {"ord": ("ordered",), "raw": ("ordered",)})
-        self.assertEqual(found["ord"], ({"ordered"}, []))
-        self.assertEqual(found["raw"], (set(), []))
         original = coverage.REQUIRE_COLLECTION_PRIMITIVES
-        coverage.REQUIRE_COLLECTION_PRIMITIVES = True
+        coverage.REQUIRE_COLLECTION_PRIMITIVES = False
         try:
+            found = self.correspondence(text, {"ord": ("ordered",), "raw": ("ordered",)})
+            self.assertEqual(found["ord"], ({"ordered"}, []))
+            self.assertEqual(found["raw"], (set(), []))
+            coverage.REQUIRE_COLLECTION_PRIMITIVES = True
             found = self.correspondence(text, {"ord": ("ordered",), "raw": ("ordered",)})
         finally:
             coverage.REQUIRE_COLLECTION_PRIMITIVES = original
@@ -491,6 +492,68 @@ class SiteInventoryTest(unittest.TestCase):
                     self.assertEqual(complaints[name], [], name)
         finally:
             coverage.REQUIRE_COLLECTION_PRIMITIVES = original
+
+    def test_a_getter_and_a_per_iteration_writer_are_not_collection_loops(self):
+        getter = ("fn s(w: &mut CanonicalWriter, v: &[Row]) { w.word(1); "
+                  "for r in v { let d = r.digest(); seen.push(d); } w.words(&seen); }")
+        local = ("fn s(w: &mut CanonicalWriter, n: u64) { w.word(n); "
+                 "for i in 0..n { let mut k = CanonicalWriter::new(\"key\"); k.word(i).word(n); "
+                 "let d = k.finish(); seen.push(d); } w.digests(&seen); }")
+        leaking = ("fn s(w: &mut CanonicalWriter, n: &[u64]) { "
+                   "for i in n { let mut k = CanonicalWriter::new(\"key\"); k.word(*i); w.word(*i); } }")
+        original = coverage.REQUIRE_COLLECTION_PRIMITIVES
+        coverage.REQUIRE_COLLECTION_PRIMITIVES = True
+        try:
+            found = {name: [p for p in self.correspondence(text, {"s": ("ordered",)})["s"][1] if "loop" in p]
+                     for name, text in dict(getter=getter, local=local, leaking=leaking).items()}
+        finally:
+            coverage.REQUIRE_COLLECTION_PRIMITIVES = original
+        self.assertEqual(found["getter"], [])
+        self.assertEqual(found["local"], [])
+        self.assertTrue(found["leaking"])
+
+    def combined(self, text, combiner, classes=("multiset",), item="impl:Ledger#0/fn:fingerprint#0"):
+        index, file = self.writer_index(text)
+        site = self.site(file, "site", classes) | dict(item=item)
+        site["collections"][0]["combiner"] = dict(
+            file=file, item=combiner, reason="a wrapping sum is commutative and associative")
+        registry = coverage.ClassMap(index, [site])
+        return coverage.class_correspondence(site, index, {"execution": {}}, registry)[1], index, site
+
+    def test_a_reviewed_commutative_combiner_realizes_a_multiset_only_when_reached(self):
+        mixer = ("struct Lanes([u64; 2]); impl Lanes { fn add(&mut self, d: [u64; 2]) { self.0[0] += d[0]; } }"
+                 "struct Ledger { rows: Lanes }"
+                 "impl Ledger { fn record(&mut self, d: [u64; 2]) { self.rows.add(d); }"
+                 " fn fingerprint(&self, w: &mut CanonicalWriter) { w.word(self.rows.0[0]); } }"
+                 "struct Other { x: u64 } impl Other { fn read(&self, w: &mut CanonicalWriter) { w.word(self.x); } }"
+                 "fn unrelated() { }")
+        # (the site below is Ledger::fingerprint, which records through a method of its own type)
+        problems, index, site = self.combined(mixer, "impl:Lanes#0/fn:add#0")
+        # Reached only through a method of the site's own type.
+        self.assertEqual(problems, [])
+        self.assertEqual(sites._combiner_errors(site, index), [])
+        # A site of another type does not reach the combiner.
+        site["item"] = "impl:Other#0/fn:read#0"
+        problems = coverage.class_correspondence(site, index, {"execution": {}}, coverage.ClassMap(index, [site]))[1]
+        self.assertTrue(any("no multiset primitive is reached" in p for p in problems))
+        # A combiner that is never called does not count.
+        problems, _, _ = self.combined(mixer, "fn:unrelated#0")
+        self.assertTrue(any("no multiset primitive is reached" in p for p in problems))
+
+    def test_a_combiner_is_checked_for_shape_class_and_target(self):
+        text = "impl Lanes { fn add(&mut self) { } } fn site(w: &mut CanonicalWriter) { }"
+        _, index, site = self.combined(text, "impl:Lanes#0/fn:add#0", item="fn:site#0")
+        self.assertEqual(sites._combiner_errors(site, index), [])
+        for name, change in {
+            "an unknown item": lambda c, s: c["combiner"].update(item="impl:Lanes#0/fn:missing#0"),
+            "a missing reason": lambda c, s: c["combiner"].update(reason=" "),
+            "an extra key": lambda c, s: c["combiner"].update(extra="x"),
+            "an ordered collection": lambda c, s: c.update({"class": "ordered"}),
+        }.items():
+            with self.subTest(name):
+                broken = copy.deepcopy(site)
+                change(broken["collections"][0], broken)
+                self.assertTrue(sites._combiner_errors(broken, index), name)
 
     def test_sorting_then_refusing_repeats_is_a_set(self):
         found = self.correspondence(

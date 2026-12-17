@@ -551,13 +551,23 @@ fn table_digest(
         .text(alignment)
         .text(value_kind_of(metadata.identity.semantic).1)
         .word(table.shape()[1] as u64);
-    for (column, wire) in metadata.identity.quantities.iter().enumerate() {
-        let quantity = ScientificQuantity::try_from(wire.clone()).map_err(|_| {
-            draws_unusable("quantities", "the draw table's quantities do not convert")
-        })?;
-        let supported = metadata.supported.as_ref().is_none_or(|mask| mask[column]);
-        writer.text(&quantity.canonical_identity()).word(u64::from(supported));
-    }
+    let columns = metadata
+        .identity
+        .quantities
+        .iter()
+        .enumerate()
+        .map(|(column, wire)| {
+            let quantity = ScientificQuantity::try_from(wire.clone()).map_err(|_| {
+                draws_unusable("quantities", "the draw table's quantities do not convert")
+            })?;
+            let supported = metadata.supported.as_ref().is_none_or(|mask| mask[column]);
+            Ok((quantity.canonical_identity(), supported))
+        })
+        .collect::<Result<Vec<_>, BridgeRefusal>>()?;
+    // One entry per column, and the column count is written above, so none carries a count.
+    writer.ordered_items_uncounted(&columns, |writer, (identity, supported)| {
+        writer.text(identity).word(u64::from(*supported));
+    });
     writer.reals(table.draws());
     writer.word(u64::from(metadata.weights.is_some()));
     if let Some(weights) = metadata.weights.as_deref() {

@@ -66,6 +66,48 @@ family. Adding another producer does not require a publication row. This structu
 check cannot establish equality with executed or restored claims. Independent
 semantic checks remain in the inventory.
 
+## Collection primitives and class correspondence
+
+Every collection a registered identity writer writes goes through a collection
+primitive: an ordered one (`ordered_items`, `ordered_items_uncounted`,
+`ordered_stream`, `words`, `u32s`, `reals`, `digests`, `texts`, or the data-level
+`canonical_order::ordered` for a list normalized before another encoding), a set one
+or a multiset one. The call site is then the instrumented, mutable unit. The check
+(`site_coverage.correspondence_errors`) derives from the code which classes a site
+reaches, through its own body and the production functions it calls, and requires:
+
+* each declared collection class is reached by a primitive of that class, ordered
+  included;
+* a set or multiset primitive reached directly has a declared collection of that class;
+* the site does not sort, deduplicate or build a local ordered or hashed collection to
+  choose a class itself;
+* no loop in the body writes elements through the writer. A loop over an array literal
+  or a literal range is a fixed-arity record, a call without arguments is a getter, and
+  a writer a loop creates and finishes inside each iteration is a per-element digest or
+  key derivation, so none of these counts.
+
+An ordered primitive without a count, `ordered_items_uncounted`, is used only when the
+count is framed earlier in the stream, the length is fixed by a framed field or the
+type, or the list ends the stream; the call site says which.
+
+A writer that writes only fixed fields declares no collection and is not a site: the
+inventory requires a registered site to declare at least one.
+
+A collection realized by an additive or otherwise commutative accumulator, which no
+writer primitive can express, names the function that realizes it and the reason it is
+commutative:
+
+```toml
+combiner = { file = "crates/.../frame.rs", item = "impl:Lanes#0/fn:add#0", reason = "..." }
+```
+
+The field is allowed only on a set or multiset collection, and the item must exist.
+The checker accepts the class only when every collection of that class names a
+combiner and that function is called by the site or by another method of the site's
+own type (the recording methods that accumulate what the site reads). A combiner that
+is never called, or one reachable only from an unrelated type, is a problem like a
+missing primitive. A combiner is a reviewed statement, not a proof of commutativity.
+
 ## Reviewing the evidence
 
 The [FA-7 and FA-8 review](fixed_assertion_review.md) records the bounds,
@@ -161,6 +203,7 @@ retained declarations. Rehashing an old digest cannot recover omitted data.
 | Temporal counterfactual fit | The fit digest counts each mechanism's coefficients and is a new version. Recompute it from the retained mechanisms; the old digest cannot be rebound. |
 | Discovery result | Evidence entries, scored links and separating sets that share a link are ordered by their content. A result with distinct links keeps its identity. A result with two entries for one link may change it. |
 | Graph-ensemble weight masses | Total, identified and unidentified mass, the subsample leftover, the envelope's per-graph weights and the mixture normalizer add their weights in ascending order. Published masses, envelope draws and the values derived from them can differ from an earlier run in their last bits when the weights were not already listed in ascending order. The earlier values were valid for one listing order only; recompute them rather than comparing bits. |
+| Composed model specification with items sharing a key | Parents, latents, coefficients, table rows and mechanisms that share a sort key are ordered by their canonical encoding, and selection nodes and diagrams that share a key by their full order, instead of by their `Debug` text. A specification with distinct keys keeps its order and identity. One whose entries repeat a key, which the coherence check refuses, may order those entries differently; recompute it from its declaration rather than reusing an earlier canonical form. |
 | Numeric frame | Recompute both sides of the comparison from rows under the same ledger implementation. The former numeric mixer admitted a concrete collision. The additive fingerprint remains a bounded comparison. |
 | Ranking record with a repeated semantic id | Entries and structural entries are ordered by the whole written entry, not by the semantic id alone. A record built directly that lists one id twice had an identity that followed its listing order. Records from an evaluation, whose ids are unique, keep their identity. Rebuild a record that repeats an id from its evaluation report. |
 | Design-ranking artifact with a repeated candidate id | The artifact digest orders candidates by semantic id and then by the candidate's encoding. A producer-built wire that listed one id twice hashed in listing order. Sealed artifacts, whose ids are unique, keep their digest. Reseal a wire that repeats an id. |

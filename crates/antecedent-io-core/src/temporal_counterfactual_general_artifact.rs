@@ -489,22 +489,15 @@ fn spec_id(request: &GeneralTemporalRequestWire) -> String {
     c.ordered_items(&factual, |c, f| {
         c.text(&f.unit);
         c.text(&f.history);
-        c.word(f.times.len() as u64);
-        for &t in &f.times {
-            c.word(u64::from(t));
-        }
+        c.u32s(&f.times);
         c.reals(&f.values);
     });
-    c.word(request.worlds.len() as u64);
-    for w in &request.worlds {
+    c.ordered_items(&request.worlds, |c, w| {
         c.text(&w.name);
-        c.word(w.times.len() as u64);
-        for &t in &w.times {
-            c.word(u64::from(t));
-        }
+        c.u32s(&w.times);
         c.reals(&w.actions);
         c.text_multiset(&w.units);
-    }
+    });
     c.finish_hex()
 }
 

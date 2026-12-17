@@ -144,41 +144,53 @@ impl UpdateObservations {
         match self {
             Self::Grouped { ids, groups, values } => {
                 let aligned = ids.len().min(groups.len()).min(values.len());
-                for ((id, group), value) in ids.iter().zip(groups).zip(values) {
-                    fields = fields.word(*id).text(group).real(*value);
-                }
+                // The observation count is the first field, so the triples carry none.
+                fields = fields.ordered_items_uncounted(
+                    ids.iter().zip(groups).zip(values).collect(),
+                    |fields, ((id, group), value)| fields.word(*id).text(group).real(*value),
+                );
                 // A well-formed update writes nothing further, so its bytes stay those of the
                 // aligned triples. An unequal tail is part of the identity: zipping it away
                 // would make a longer group or value list collide with the common prefix.
                 if !self.well_formed() {
                     fields = fields.word(groups.len() as u64).word(values.len() as u64);
-                    for group in groups.iter().skip(aligned) {
-                        fields = fields.text(group);
-                    }
-                    for value in values.iter().skip(aligned) {
-                        fields = fields.real(*value);
-                    }
-                    for id in ids.iter().skip(aligned) {
-                        fields = fields.word(*id);
-                    }
+                    // The tails follow from the counts just written and the observation count.
+                    fields = fields.ordered_items_uncounted(
+                        groups.iter().skip(aligned).collect(),
+                        |fields, group| fields.text(group),
+                    );
+                    fields = fields.ordered_items_uncounted(
+                        values.iter().skip(aligned).collect(),
+                        |fields, value| fields.real(*value),
+                    );
+                    fields = fields.ordered_items_uncounted(
+                        ids.iter().skip(aligned).collect(),
+                        |fields, id| fields.word(*id),
+                    );
                 }
             }
             Self::Glm { ids, design, outcomes } => {
                 let aligned = ids.len().min(design.len()).min(outcomes.len());
-                for ((id, row), outcome) in ids.iter().zip(design).zip(outcomes) {
-                    fields = fields.word(*id).reals(row).real(*outcome);
-                }
+                // The observation count is the first field, so the rows carry none.
+                fields = fields.ordered_items_uncounted(
+                    ids.iter().zip(design).zip(outcomes).collect(),
+                    |fields, ((id, row), outcome)| fields.word(*id).reals(row).real(*outcome),
+                );
                 if !self.well_formed() {
                     fields = fields.word(design.len() as u64).word(outcomes.len() as u64);
-                    for row in design.iter().skip(aligned) {
-                        fields = fields.reals(row);
-                    }
-                    for outcome in outcomes.iter().skip(aligned) {
-                        fields = fields.real(*outcome);
-                    }
-                    for id in ids.iter().skip(aligned) {
-                        fields = fields.word(*id);
-                    }
+                    // The tails follow from the counts just written and the observation count.
+                    fields = fields.ordered_items_uncounted(
+                        design.iter().skip(aligned).collect(),
+                        |fields, row| fields.reals(row),
+                    );
+                    fields = fields.ordered_items_uncounted(
+                        outcomes.iter().skip(aligned).collect(),
+                        |fields, outcome| fields.real(*outcome),
+                    );
+                    fields = fields.ordered_items_uncounted(
+                        ids.iter().skip(aligned).collect(),
+                        |fields, id| fields.word(*id),
+                    );
                 }
             }
         }

@@ -456,9 +456,9 @@ fn identity_of(
             // bound by the partition digest, so its entries carry no count of their own.
             let entries: Vec<f64> =
                 order.iter().flat_map(|&i| order.iter().map(move |&j| matrix[i * k + j])).collect();
-            for entry in canonical_order::ordered(entries) {
-                covariance.real(entry);
-            }
+            covariance.ordered_items_uncounted(&entries, |covariance, entry| {
+                covariance.real(*entry);
+            });
         }
     }
 
@@ -477,10 +477,10 @@ fn identity_of(
     let mut evidence = CanonicalWriter::new("effect_constancy_v1.evidence");
     // The pairs are the whole tail of this stream, one per partition bound by the partition
     // digest, so they carry no count of their own.
-    for &i in &canonical_order::ordered(order) {
+    evidence.ordered_items_uncounted(&order, |evidence, &i| {
         evidence.real(estimates[i].effect);
         evidence.real(estimates[i].standard_error);
-    }
+    });
 
     let partition_id = partitions.finish_hex();
     let estimand_id = estimand.finish_hex();

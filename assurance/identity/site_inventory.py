@@ -46,7 +46,8 @@ FACETS = {
 }
 ACTIONS = {"set", "transform", "compose", "carry", "restore", "check"}
 COLLECTION_KEYS = {"name", "class", "canonical", "concern"}
-COLLECTION_OPTIONAL = {"bound"}
+COLLECTION_OPTIONAL = {"bound", "combiner"}
+COMBINER_KEYS = {"file", "item", "reason"}
 
 
 def bound_errors(sid, bound):
@@ -108,6 +109,25 @@ def _kind_specific(inventory: Inventory, site: dict) -> list[str]:
     return errors
 
 
+def _combiner_errors(site: dict, index: Index) -> list[str]:
+    """Problems of the reviewed commutative combiners a site's collections name."""
+    errors = []
+    for collection in site["collections"]:
+        if "combiner" not in collection:
+            continue
+        where = f"{site['id']}/{collection['name']}"
+        combiner = collection["combiner"]
+        if not isinstance(combiner, dict) or set(combiner) != COMBINER_KEYS:
+            errors.append(f"{where}: a combiner names exactly {sorted(COMBINER_KEYS)}")
+        elif collection["class"] not in ("set", "multiset"):
+            errors.append(f"{where}: only a set or multiset is realized by a commutative combiner")
+        elif not str(combiner["reason"]).strip():
+            errors.append(f"{where}: a combiner states the reason it is commutative")
+        elif problem := index.item_problem(combiner["file"], combiner["item"]):
+            errors.append(f"{where}: combiner {problem}")
+    return errors
+
+
 def validate(root: Path, inventory: Inventory, data: dict, index: Index | None = None) -> list[str]:
     """Why `data` (the parsed inventory) does not hold against the tree at `root`."""
     index = index or Index(root)
@@ -139,6 +159,7 @@ def validate(root: Path, inventory: Inventory, data: dict, index: Index | None =
                     not coverage._production(src, src.by_locator[site["item"]])):
                 errors.append(f"{sid}: review annotation points to a test-only item")
         errors += _kind_specific(inventory, site)
+        errors += _combiner_errors(site, index) if inventory.name == "identity" else []
         if site["status"] not in STATUSES:
             errors.append(f"{sid}: status must be one of {sorted(STATUSES)}")
         if site["status"] == "observed" and not site["checks"]:

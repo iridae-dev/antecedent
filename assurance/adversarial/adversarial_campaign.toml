@@ -2875,7 +2875,7 @@ caught_by = ["identity_sites.facade.decisions.core_field_framing"]
 id = "decisions_core_per_input_as_a_set"
 property = "order"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
-old = "        self.per_input.encode(out);"
+old = "        out.ordered_items(&self.per_input, |out, entry| entry.encode(out));"
 new = "        SetOf(&self.per_input).encode(out);"
 caught_by = ["identity_sites.facade.decisions.core_atom_support_order", "identity_sites.facade.decisions.core_point_support_order"]
 
@@ -8713,7 +8713,7 @@ caught_by = ["controls.bridge_weighted_mean"]
 id = "controls.bridge_ignores_sibling_support"
 property = "omission"
 file = "crates/antecedent-io-core/src/bridge_distribution.rs"
-old = ".word(u64::from(supported))"
+old = ".word(u64::from(*supported))"
 new = ".word(1)"
 caught_by = ["controls.bridge_sibling_support"]
 

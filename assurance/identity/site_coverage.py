@@ -207,9 +207,10 @@ ORDERED_WRITES = re.compile(
     r"\bcanonical_order\s*::\s*ordered\s*(?:::\s*<[^()]*?>)?\s*\(")
 # Every collection goes through a collection primitive once writers have migrated to them: an
 # ordered declaration owes an ordered primitive, and a registered site may not write elements in a loop.
-REQUIRE_COLLECTION_PRIMITIVES = False
+REQUIRE_COLLECTION_PRIMITIVES = True
+# A writer method always takes the value it writes, so a call with no argument is a getter.
 ELEMENT_WRITE = re.compile(
-    r"\.\s*(?:word|text|real|bytes|byte|presence|encode|u32|u8|u16|u64|digest|bool|tag|str|string|float|int)\s*\(")
+    r"\.\s*(?:word|text|real|bytes|byte|presence|encode|u32|u8|u16|u64|digest|bool|tag|str|string|float|int)\s*\(\s*[^)\s]")
 _LOOP = re.compile(r"(?<![\w.])(?:for\b(?P<for>[^{;]*?)\bin\b(?P<iter>[^{;]*)|while\b[^{;]*)\{|\.\s*for_each\s*\(")
 _FIXED_ITER = re.compile(r"^\s*(?:&\s*)?(?:\[[^\]]*\]|\d+\s*\.\.=?\s*\d+)\s*$")
 
@@ -224,6 +225,20 @@ def _matching(text, start, open_char, close_char):
             if depth == 0:
                 return i
     return None
+
+
+_LOCAL_WRITER = re.compile(r"\blet\s+(?:mut\s+)?(\w+)\s*=\s*(?:\w+\s*::\s*)*CanonicalWriter\s*::\s*new\b")
+
+
+def _outer_writes(loop_body):
+    """`loop_body` without the statements that write to a writer the loop itself creates.
+
+    A writer made and finished inside each iteration is a per-element digest or key derivation,
+    not the identity stream. What it computes reaches the identity only through a primitive.
+    """
+    for name in {m.group(1) for m in _LOCAL_WRITER.finditer(loop_body)}:
+        loop_body = re.sub(rf"\b{re.escape(name)}\s*\.[^;]*;", ";", loop_body)
+    return loop_body
 
 
 def raw_collection_loops(body):
@@ -244,7 +259,7 @@ def raw_collection_loops(body):
             kind = "while" if m.group("iter") is None and not m.group("for") else "for"
             if m.group("iter") is not None and _FIXED_ITER.match(m.group("iter")):
                 continue
-        if end is not None and ELEMENT_WRITE.search(body[start:end]):
+        if end is not None and ELEMENT_WRITE.search(_outer_writes(body[start:end])):
             found.append(kind)
     return found
 _CALL = re.compile(r"(?<![\w])(?:(\w+)\s*::\s*)?(\w+)\s*(?:::\s*<[^()]*?>)?\s*\(")
@@ -724,11 +739,48 @@ class ClassMap:
         for _, candidates in self._edges(fn):
             if candidates:
                 delegated |= set.intersection(*(self.reached[c.id] for c in candidates))
-        missing = _owed(site) - (direct | delegated)
+        missing = _owed(site) - (direct | delegated) - self.combined(site)
         if not missing:
             return direct, delegated, []
         extra, problems = self._through_ambiguity(fn, missing)
         return direct, delegated | extra, problems if missing - extra else []
+
+    def _combiner_reached(self, site, combiner):
+        """Whether the reviewed combiner function is called by the site or by a method of its own type.
+
+        The recording methods of a type accumulate what the site reads, so a combiner they call
+        is the one that realizes the collection.
+        """
+        fn = self._fn(site)
+        target = (combiner["file"], combiner["item"])
+        if fn is None or target not in self.workspace.fns:
+            return False
+        self._solve()
+        starts = [fn]
+        if fn.impl:
+            starts += [f for f in self.workspace.fns.values() if f.file == fn.file and f.impl == fn.impl]
+        seen, stack = set(), list(starts)
+        while stack:
+            current = stack.pop()
+            if current.id in seen:
+                continue
+            seen.add(current.id)
+            if current.id == target:
+                return True
+            for _, candidates in self._edges(current):
+                stack.extend(candidates)
+        return False
+
+    def combined(self, site):
+        """Set and multiset classes the site realizes through a reviewed commutative combiner.
+
+        A class counts only when every collection of that class names a combiner the site reaches.
+        """
+        by_class = {}
+        for collection in site["collections"]:
+            by_class.setdefault(collection["class"], []).append(collection)
+        return {cls for cls, group in by_class.items() if cls in _UNORDERED and all(
+            "combiner" in c and self._combiner_reached(site, c["combiner"]) for c in group)}
 
     def _mentions(self, fn):
         key = "mentions", fn.id
@@ -820,7 +872,7 @@ def class_correspondence(site, index, snapshot=None, registry=None):
     src = index.parsed(site["file"])
     problems = list(problems)
     declared = {c["class"] for c in site["collections"]}
-    reached = (direct | delegated)
+    reached = direct | delegated | registry.combined(site)
     for cls in ("set", "multiset", "ordered"):
         if cls in declared and cls not in reached and (cls != "ordered" or REQUIRE_COLLECTION_PRIMITIVES):
             problems.append(f"declared {cls} collection but no {cls} primitive is reached")

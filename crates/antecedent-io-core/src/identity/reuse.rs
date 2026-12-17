@@ -139,7 +139,13 @@ impl ScoreReuseIdentityWire {
 ///
 /// CBOR encode failure.
 pub fn score_reuse_digest(wire: &ScoreReuseIdentityWire) -> Result<SemanticDigest, IoError> {
-    digest_wire(IdentityDomain::ScoreReuse, wire)
+    // Both coordinate lists are ordered: the position of a variable is part of the key.
+    let declared = ScoreReuseIdentityWire {
+        adjustment_set: antecedent_core::canonical_order::ordered(wire.adjustment_set.clone()),
+        intervened: antecedent_core::canonical_order::ordered(wire.intervened.clone()),
+        ..wire.clone()
+    };
+    digest_wire(IdentityDomain::ScoreReuse, &declared)
 }
 
 /// Reuse identity of an immutable fitted adjustment model. It is not a score table.

@@ -962,6 +962,7 @@ name = "rows (Lanes: selected, folds, dependence, uncertainty)"
 class = "multiset"
 canonical = "additive 512-bit lane sum of framed per-row BLAKE3 digests (two domain-separated halves), for both text and numeric paths; order-free, a repeated row counts twice. This is a bounded cryptographic fingerprint, not mathematical injectivity."
 concern = ""
+combiner = { file = "crates/antecedent-contract/src/rewrite_legality/frame.rs", item = "impl:Lanes#0/fn:add#0", reason = "each lane is a wrapping sum of the row digest's words, and wrapping addition on u64 is commutative and associative, so the fingerprint is the same for every recording order and counts a repeated row twice" }
 
 [[sites]]
 id = "contract.transport_revalidation.TransportRevalidation.identity"
@@ -4619,19 +4620,6 @@ canonical = "fixed field order under the family's versioned tag; the artifact id
 concern = ""
 
 [[sites]]
-id = "antecedent.compiled_adaptive_interval.write_request"
-file = "crates/antecedent/src/analysis/compiled_adaptive_interval.rs"
-item = "fn:write_request#0"
-feeds = "the request part of the AdaptiveResultInterval question digest"
-released = true
-note = "Every variant writes its own tag text; the non-exhaustive request enum has no shared fallback arm (a later variant refuses to compile with route_not_supported). Reals by bits, the optional minus arm and contrast after presence words."
-[[sites.collections]]
-name = "contrast arms (plus, minus) of AdaptiveWeighting, ConfidenceSequence and GroupSequential"
-class = "ordered"
-canonical = "as declared: the contrast is plus minus minus (control then treatment for a group-sequential look), so swapping the arms negates it"
-concern = ""
-
-[[sites]]
 id = "antecedent.compiled_adaptive_interval.source_digest"
 file = "crates/antecedent/src/analysis/compiled_adaptive_interval.rs"
 item = "fn:source_digest#0"
@@ -4890,19 +4878,6 @@ note = "Extracted from compile_measurement_transport (bytes unchanged). write_de
 name = "parts (receipt identity, model identity, declaration)"
 class = "ordered"
 canonical = "fixed field order under the family's versioned tag, each identity length-prefixed"
-concern = ""
-
-[[sites]]
-id = "antecedent.compiled_measurement_transport.write_binding"
-file = "crates/antecedent/src/analysis/compiled_measurement_transport.rs"
-item = "fn:write_binding#0"
-feeds = "the analysis binding part of the MeasurementModelTransport question digest"
-released = true
-note = "Mapping semantics and error structure are non-exhaustive enums: each known variant writes its own tag, a later variant refuses to compile (route_not_supported)."
-[[sites.collections]]
-name = "binding fields (construct, population, regime, arm, representation, mapping, structure)"
-class = "ordered"
-canonical = "fixed field order, texts length-prefixed, the arm and mapping after presence words"
 concern = ""
 
 [[sites]]
@@ -5851,18 +5826,6 @@ canonical = "series_digest: the storage content digest framed, regularity tagged
 concern = ""
 
 [[sites]]
-id = "antecedent.supplied_identity.Declaration.field"
-file = "crates/antecedent/src/analysis/supplied_identity.rs"
-item = "impl:Declaration#0/fn:field#0"
-feeds = "every Declaration of the supplied program families (supplied claims, identified sets, contract laws, functionals, supported inputs, planning, tradeoff, preference learning, attached decisions): the question digest, source digest and shared-evidence identification of each lowered program"
-released = true
-[[sites.collections]]
-name = "declared fields (name, value)"
-class = "ordered"
-canonical = "in the family's fixed declaration order under its versioned tag; each name length-prefixed before its value's own framed encoding"
-concern = ""
-
-[[sites]]
 id = "antecedent.supplied_identity.SetOf.encode"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 item = "impl:<T:Canonical>Canonical for SetOf<'_,T>#0/fn:encode#0"
@@ -5872,19 +5835,6 @@ released = true
 name = "items"
 class = "set"
 canonical = "each item's encoding hashed under its own tag into a sub-digest; the sub-digests framed by CanonicalWriter::digest_set (framing kernel frame_digest_set: sorted ascending, deduplicated, count-prefixed)"
-concern = ""
-
-[[sites]]
-id = "antecedent.supplied_identity.Wire.encode"
-file = "crates/antecedent/src/analysis/supplied_identity.rs"
-item = "impl:<T:serde::Serialize>Canonical for Wire<'_,T>#0/fn:encode#0"
-feeds = "serde wire inputs of the supplied families (functionals, ranking requests, quantities, trust levels, the admg identity wire)"
-released = true
-note = "Used only for wire types of scalar fields, ordered lists and no hash-ordered maps. CBOR into a Vec of a derived Serialize type has no failure path; were one reached, the value is recorded as unencodable (a fixed marker, never the error text) and every declaration wrapped in `encoded` refuses its compile."
-[[sites.collections]]
-name = "serde sequences of the wire value"
-class = "ordered"
-canonical = "CBOR wire in declaration order, length-prefixed as one byte string; floats in the shortest exact width"
 concern = ""
 
 [[sites]]
@@ -5959,18 +5909,6 @@ released = true
 name = "hard_exclusions"
 class = "ordered"
 canonical = "count-prefixed framed texts in declared order: evaluate_identified_sets reads emptiness and reports the list with the action as supplied; interval endpoints by bit pattern"
-concern = ""
-
-[[sites]]
-id = "antecedent.supplied_identity.NodeRef.encode"
-file = "crates/antecedent/src/analysis/supplied_identity.rs"
-item = "impl:Canonical for NodeRef#0/fn:encode#0"
-feeds = "dense node labels of every Admg declaration of the supplied families"
-released = true
-[[sites.collections]]
-name = "variant fields"
-class = "ordered"
-canonical = "variant tag text, then fixed fields; an unfolded offset as a sign word and its magnitude, a context environment with a presence word; the match is exhaustive"
 concern = ""
 
 [[sites]]
@@ -7966,12 +7904,6 @@ name = "ExperimentalRecovery unresolved (target, missing clamps)"
 class = "set"
 canonical = "sorted_set over (target, missing clamps), each missing-clamp list a sorted_set of variable ids; ascending and distinct, count-prefixed rows and lists"
 concern = ""
-[[sites.collections]]
-name = "variant (tag, digest)"
-class = "ordered"
-canonical = "the variant's stable name as a tag text, then its digest or rows"
-concern = ""
-
 [[sites]]
 id = "antecedent.planner.lowered.IdentificationLayer.write"
 file = "crates/antecedent/src/planner/lowered.rs"
@@ -8205,19 +8137,6 @@ canonical = "fixed order under antecedent.lowered_program.evidence; composition 
 concern = ""
 
 [[sites]]
-id = "antecedent.planner.lowered.decision.DecisionProgram.write"
-file = "crates/antecedent/src/planner/lowered/decision.rs"
-item = "impl:DecisionProgram#0/fn:write#0"
-feeds = "EvidenceDecisionProgram::identity -> layer four of a lowered decision program"
-released = true
-note = "The joint-scenario source is written without a presence word to keep older identities; its tag text's length word (18) cannot be mistaken for the information-value presence word (0 or 1) that follows otherwise."
-[[sites.collections]]
-name = "fields (carrier, utility, actions, constraints, chance threshold, utility unit, contract identity, scenario source, information value)"
-class = "ordered"
-canonical = "fixed field order; reals by bits, optional texts after presence words"
-concern = ""
-
-[[sites]]
 id = "antecedent.planner.lowered.decision.EvsiProgram.write"
 file = "crates/antecedent/src/planner/lowered/decision.rs"
 item = "impl:EvsiProgram#0/fn:write#0"
@@ -8354,19 +8273,6 @@ canonical = "as declared"
 concern = ""
 
 [[sites]]
-id = "antecedent.planner.statistical.isotropic_prior_name"
-file = "crates/antecedent/src/planner/statistical.rs"
-item = "fn:isotropic_prior_name#0"
-feeds = "the declared prior name of an isotropic Bayesian study: the posterior plan's prior and the realization's OrdinaryBayesianLikelihood prior, hence layer three and the lowered program identity"
-released = true
-note = "Display of an f64 is the shortest round-trip decimal: injective on every finite value, -0 and 0 differ, infinities are inf and -inf; only NaN payloads collapsed to `NaN`. A NaN other than f64::NAN is now named by its bits (isotropic_normal(scale_bits=0x...)); every released name, the canonical NaN included, is unchanged, so no released identity moves except a non-canonical NaN scale's, which no backend fits (a NaN prior variance), so no stored result carries it."
-[[sites.collections]]
-name = "scale (one real)"
-class = "ordered"
-canonical = "released decimal rendering, injective on all bit patterns but NaN; a non-canonical NaN by its 64 bits in hexadecimal"
-concern = ""
-
-[[sites]]
 id = "antecedent.planner.lowered.chain.ChainProgram.write"
 file = "crates/antecedent/src/planner/lowered/chain.rs"
 item = "impl:ChainProgram#0/fn:write#0"
@@ -8387,19 +8293,6 @@ concern = ""
 name = "shared dependence factors (kind:id)"
 class = "set"
 canonical = "text_set: ascending with repeats removed, written count-prefixed after the status word"
-concern = ""
-
-[[sites]]
-id = "antecedent.cyclic_component_composition.write_ledger"
-file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
-item = "fn:write_ledger#0"
-feeds = "the ledger field of the composition identity (prepare_component_feedback_inner)"
-released = true
-note = "Extracted from the released composition writer; the V1 arms are byte-identical to the released encoding."
-[[sites.collections]]
-name = "optional ledger digest"
-class = "ordered"
-canonical = "presence word, then the length-prefixed digest when present (Current); digest alone (V1, released)"
 concern = ""
 
 [[sites]]
@@ -8748,19 +8641,6 @@ canonical = "each count-prefixed by their bits, row-major over components; the b
 concern = ""
 
 [[sites]]
-id = "antecedent.joint_panel.experiment.joint.component_law_digest"
-file = "crates/antecedent/src/analysis/joint_panel/experiment/joint.rs"
-item = "fn:component_law_digest#0"
-feeds = "the ConditionedLaw identity a joint update's decision or ranking program reads for one component"
-released = true
-note = "Extracted byte-identically from PanelJointExperimentResult::conditioned."
-[[sites.collections]]
-name = "parts (joint dependency, component index)"
-class = "ordered"
-canonical = "fixed order under the component-law tag"
-concern = ""
-
-[[sites]]
 id = "antecedent.joint_panel.experiment.future_regime.future_regime_digest"
 file = "crates/antecedent/src/analysis/joint_panel/experiment/future_regime.rs"
 item = "fn:future_regime_digest#0"
@@ -8814,19 +8694,6 @@ note = "Extracted byte-identically from PreparedNativeJointDesign::compile. The 
 name = "the recipe's lists (units, episodes, schedules, rows, worlds, targets)"
 class = "ordered"
 canonical = "the recipe's CBOR wire as declared: units, episodes and rows are read positionally by the native estimators and their seeded resampling, worlds and targets are reported in declared order; reals keep their exact bits"
-concern = ""
-
-[[sites]]
-id = "antecedent.joint_panel.static_source.source_graph"
-file = "crates/antecedent/src/analysis/joint_panel/static_source.rs"
-item = "fn:source_graph#0"
-feeds = "the graph part of the static empirical source binding of a joint panel bound to a static proof"
-released = true
-note = "Versioned with static_binding: the released binding hashed dag_to_wire / admg_to_wire (dense ids, each node's children in insertion order, no labels), so the same proof graph built in another insertion order bound another source. It now hashes the canonical identity wire (dag_identity / admg_identity)."
-[[sites.collections]]
-name = "identity wire of the proof's graph"
-class = "ordered"
-canonical = "the graph's identity wire as io-core builds it (nodes by label, edge lists sorted there), written as its CBOR bytes"
 concern = ""
 
 [[sites]]
@@ -9691,12 +9558,6 @@ name = "completion fingerprints with masses"
 class = "set"
 canonical = "Strictly ascending keyed masses with unique fingerprints"
 concern = ""
-[[sites.collections]]
-name = "ordered masses"
-class = "ordered"
-canonical = "Written in the enumeration order. Repeated mass values are valid."
-concern = ""
-
 [[sites]]
 id = "io_core.identity.ObservationIdentityWire.is_canonical"
 file = "crates/antecedent-io-core/src/identity/snapshot.rs"

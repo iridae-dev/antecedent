@@ -459,23 +459,25 @@ pub fn request_wire(request: &FiniteExecutionRequest) -> CrossWorldRequestWire {
                 })
                 .collect(),
         ),
-        worlds: request
-            .worlds
-            .iter()
-            .map(|w| WorldWire {
-                name: w.name.clone(),
-                interventions: w.interventions.iter().map(|(v, l)| (u32_of(*v), *l)).collect(),
-                routes: w
-                    .routes
-                    .iter()
-                    .map(|r| RouteWire {
-                        parent: u32_of(r.parent),
-                        child: u32_of(r.child),
-                        source: u32_of(r.source),
-                    })
-                    .collect(),
-            })
-            .collect(),
+        worlds: canonical_order::ordered(
+            request
+                .worlds
+                .iter()
+                .map(|w| WorldWire {
+                    name: w.name.clone(),
+                    interventions: w.interventions.iter().map(|(v, l)| (u32_of(*v), *l)).collect(),
+                    routes: w
+                        .routes
+                        .iter()
+                        .map(|r| RouteWire {
+                            parent: u32_of(r.parent),
+                            child: u32_of(r.child),
+                            source: u32_of(r.source),
+                        })
+                        .collect(),
+                })
+                .collect(),
+        ),
         quantity: quantity_wire(&request.quantity),
         coupling: coupling_name(request.coupling).to_owned(),
         exogenous: exogenous_name(request.exogenous).to_owned(),
