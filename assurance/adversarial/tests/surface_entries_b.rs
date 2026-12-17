@@ -111,11 +111,16 @@ fn uncertified_identification() -> TransportIdentification {
 }
 
 fn not_certified_text<T>(what: &str, result: Result<T, EstimationError>) -> String {
-    match result {
-        Err(EstimationError::NotCertified { message }) => message,
-        Err(_) => panic!("{what}: refused, but not as an uncertified identification"),
-        Ok(_) => panic!("{what}: an uncertified identification was admitted"),
-    }
+    let error = result.err();
+    assert_eq!(
+        error.as_ref().map(std::mem::discriminant),
+        Some(std::mem::discriminant(&EstimationError::NotCertified { message: String::new() })),
+        "{what}: expected an uncertified identification refusal; got {error:?}"
+    );
+    let Some(EstimationError::NotCertified { message }) = error else {
+        unreachable!("the refusal variant was checked")
+    };
+    message
 }
 
 /// A transported estimate is meaningful only once a sound formula was certified for the query:
@@ -171,12 +176,18 @@ fn a_transported_estimate_is_refused_without_a_certified_identification() {
     };
     assert!(response(&certified, &grid, &selection, &trial).is_ok(), "the grid control");
     not_certified_text("the response grid", response(&uncertified, &grid, &selection, &trial));
-    assert!(
-        response(&certified, &non_finite_grid, &selection, &trial).is_err(),
+    assert_eq!(
+        response(&certified, &non_finite_grid, &selection, &trial).err(),
+        Some(EstimationError::data_msg("transport response grid must be finite")),
         "a non-finite grid level"
     );
-    assert!(
-        response(&certified, &grid, &[0.5, 1.0, 0.5, 0.5], &trial).is_err(),
+    assert_eq!(
+        response(&certified, &grid, &[0.5, 1.0, 0.5, 0.5], &trial).err(),
+        Some(EstimationError::refused_detail(
+            "invalid_argument",
+            antecedent_core::reason_details::transport_design::PROBABILITY_OUTSIDE_UNIT,
+            "selection probabilities must lie strictly inside (0,1)",
+        )),
         "a selection probability of one"
     );
     assert!(
@@ -352,10 +363,22 @@ fn a_study_ranking_refuses_values_and_candidates_outside_their_domain() {
     assert_eq!(ranked.len(), candidates.len(), "one rank per candidate");
     assert!(rank_studies_with_context(&alpha, &values, &candidates, 3, &ctx).is_ok());
 
-    assert!(rank_studies(&[2.0], &[1.0], &candidates, 3).is_err(), "one option");
+    assert_eq!(
+        rank_studies(&[2.0], &[1.0], &candidates, 3).err(),
+        Some(antecedent_design::choice_evsi::ChoiceEvsiError::Invalid(
+            "at least two finite positive posterior shapes are required".into(),
+        )),
+        "one option"
+    );
     assert!(rank_studies(&[2.0, 0.0], &values, &candidates, 3).is_err(), "a zero shape");
     assert!(rank_studies(&[2.0, f64::NAN], &values, &candidates, 3).is_err(), "a NaN shape");
-    assert!(rank_studies(&alpha, &[1.0], &candidates, 3).is_err(), "one value for two options");
+    assert_eq!(
+        rank_studies(&alpha, &[1.0], &candidates, 3).err(),
+        Some(antecedent_design::choice_evsi::ChoiceEvsiError::Invalid(
+            "one finite value per option is required".into(),
+        )),
+        "one value for two options"
+    );
     assert!(rank_studies(&alpha, &[1.0, f64::INFINITY], &candidates, 3).is_err());
     assert!(rank_studies_with_context(&alpha, &[1.0], &candidates, 3, &ctx).is_err());
 
@@ -582,20 +605,35 @@ fn a_predictive_assessment_refuses_what_it_documents_and_ignores_case_order() {
     let mut interval = assessment(&forward);
     interval.score_interval =
         Some(ScoreIntervalRequest { level: 0.95, method: "bootstrap".into() });
-    assert!(calibration_diagnostics(&interval, &ctx).is_err(), "a score interval is refused");
+    assert_eq!(
+        calibration_diagnostics(&interval, &ctx).err().map(|error| (error.code, error.detail)),
+        Some((
+            "quantity_semantics_mismatch",
+            antecedent_validate::predictive_assessment::detail::INTERVAL_NOT_SUPPORTED
+        )),
+        "a score interval is refused"
+    );
 
     // Two predictors of distinct names are assessed together; the same name twice is refused.
+    let mut repeated = assessment(&forward);
+    repeated.predictors.push(predictor("model", &forward));
+    assert_eq!(
+        calibration_diagnostics(&repeated, &ctx).err().map(|error| (
+            error.code,
+            error.detail,
+            error.message
+        )),
+        Some((
+            "invalid_argument",
+            antecedent_validate::predictive_assessment::detail::INVALID_LAW,
+            "predictor names must be distinct".to_owned()
+        )),
+        "a repeated predictor name"
+    );
     let mut two = assessment(&forward);
     two.predictors.push(predictor("other", &forward));
     let both = calibration_diagnostics(&two, &ctx).expect("two distinctly named predictors");
     assert_eq!(both.predictors.len(), 2);
-    let mut repeated = assessment(&forward);
-    repeated.predictors.push(predictor("model", &forward));
-    let refusal = format!("{:?}", calibration_diagnostics(&repeated, &ctx).err());
-    assert!(
-        refusal.contains("predictor names must be distinct"),
-        "a repeated predictor name: {refusal}"
-    );
 
     let mut unscored = assessment(&forward);
     unscored.scores.clear();
@@ -646,7 +684,13 @@ fn prior_sensitivity_refuses_missing_alternatives_and_compares_the_shift_with_th
     assert!(check(&baseline, &near, 0.5).expect("a near prior").passed);
     assert!(!check(&baseline, &far, 0.5).expect("a far prior").passed);
 
-    assert!(check(&baseline, &[], 0.5).is_err(), "no alternative prior");
+    assert_eq!(
+        check(&baseline, &[], 0.5).err(),
+        Some(antecedent_validate::ValidationError::NotApplicable {
+            message: "prior sensitivity needs at least one alternative prior and a positive tolerance",
+        }),
+        "no alternative prior"
+    );
     for tolerance in [0.0, -1.0, f64::NAN, f64::INFINITY] {
         assert!(check(&baseline, &near, tolerance).is_err(), "tolerance {tolerance}");
     }
@@ -678,7 +722,13 @@ fn a_posterior_predictive_check_refuses_inputs_outside_its_stated_domain() {
     };
     assert!(check(&[1.0], &draws, &replicated, 0.5).is_ok(), "the control");
     for alpha in [0.0, 1.0, -0.1, 1.5, f64::NAN] {
-        assert!(check(&[1.0], &draws, &replicated, alpha).is_err(), "alpha {alpha}");
+        assert_eq!(
+            check(&[1.0], &draws, &replicated, alpha).err(),
+            Some(antecedent_validate::ValidationError::NotApplicable {
+                message: "posterior-predictive target check: draws, replicates and the observed target must share the target dimension, and alpha must lie in (0, 1)",
+            }),
+            "alpha {alpha}"
+        );
     }
     assert!(check(&[1.0, 2.0], &draws, &replicated, 0.5).is_err(), "observed of the wrong width");
     assert!(check(&[1.0], &draws, &replicated[..3], 0.5).is_err(), "unequal draws and replicates");

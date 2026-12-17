@@ -187,30 +187,64 @@ fn power_prior_selection_refuses_invalid_options_and_sources_and_returns_its_sta
 
     // Options every selection refuses, each with the rule it breaks.
     let invalid: Vec<(AlphaSelectionOptions, &str)> = vec![
-        (AlphaSelectionOptions { grid: vec![0.1, 0.5, 1.0], ..empirical_bayes() }, "start at 0"),
+        (
+            AlphaSelectionOptions { grid: vec![0.1, 0.5, 1.0], ..empirical_bayes() },
+            "alpha grid must start at 0, the target-only fit",
+        ),
         (
             AlphaSelectionOptions { grid: vec![0.0, 0.5, 0.5, 1.0], ..empirical_bayes() },
-            "strictly increasing",
+            "alpha grid must be strictly increasing and inside [0, 1]",
         ),
-        (AlphaSelectionOptions { grid: vec![0.0, 0.5, 1.5], ..empirical_bayes() }, "inside [0, 1]"),
-        (AlphaSelectionOptions { grid: Vec::new(), ..empirical_bayes() }, "1..=1000"),
-        (AlphaSelectionOptions { level: 0.0, ..empirical_bayes() }, "credible level"),
-        (AlphaSelectionOptions { level: 1.0, ..empirical_bayes() }, "credible level"),
-        (AlphaSelectionOptions { level: f64::NAN, ..empirical_bayes() }, "credible level"),
+        (
+            AlphaSelectionOptions { grid: vec![0.0, 0.5, 1.5], ..empirical_bayes() },
+            "alpha grid must be strictly increasing and inside [0, 1]",
+        ),
+        (
+            AlphaSelectionOptions { grid: Vec::new(), ..empirical_bayes() },
+            "alpha grid must hold 1..=1000 points",
+        ),
+        (
+            AlphaSelectionOptions { level: 0.0, ..empirical_bayes() },
+            "credible level must be finite and in (0, 1)",
+        ),
+        (
+            AlphaSelectionOptions { level: 1.0, ..empirical_bayes() },
+            "credible level must be finite and in (0, 1)",
+        ),
+        (
+            AlphaSelectionOptions { level: f64::NAN, ..empirical_bayes() },
+            "credible level must be finite and in (0, 1)",
+        ),
         (
             AlphaSelectionOptions { discrepancy_bound: Some(-0.1), ..empirical_bayes() },
-            "discrepancy bound",
+            "discrepancy bound must be finite and >= 0",
         ),
         (
             AlphaSelectionOptions::new(AlphaCriterion::CrossValidated { folds: 1 }),
-            "cross-validation folds",
+            "cross-validation folds must be in 2..=rows",
         ),
     ];
     for (options, rule) in &invalid {
-        assert!(refused_with(select_beta_power_prior(beta, &outcomes, options), rule), "{rule}");
-        assert!(refused_with(select_beta_prior(beta, &outcomes, options), rule), "{rule}");
-        assert!(refused_with(select_gamma_power_prior(gamma, &observed, options), rule), "{rule}");
-        assert!(refused_with(select_gamma_prior(gamma, &observed, options), rule), "{rule}");
+        assert_eq!(
+            select_beta_power_prior(beta, &outcomes, options).err(),
+            Some(antecedent_prob::ProbError::InvalidPrior { message: *rule }),
+            "{rule}"
+        );
+        assert_eq!(
+            select_beta_prior(beta, &outcomes, options).err(),
+            Some(antecedent_prob::ProbError::InvalidPrior { message: *rule }),
+            "{rule}"
+        );
+        assert_eq!(
+            select_gamma_power_prior(gamma, &observed, options).err(),
+            Some(antecedent_prob::ProbError::InvalidPrior { message: *rule }),
+            "{rule}"
+        );
+        assert_eq!(
+            select_gamma_prior(gamma, &observed, options).err(),
+            Some(antecedent_prob::ProbError::InvalidPrior { message: *rule }),
+            "{rule}"
+        );
     }
     // Folds up to the number of target rows are admitted.
     let folds = AlphaSelectionOptions::new(AlphaCriterion::CrossValidated { folds: 5 });
@@ -275,8 +309,11 @@ fn a_derivative_check_flags_a_wrong_derivative_and_refuses_unusable_inputs() {
     assert!(flagged.max_standardized() > 1.0);
 
     for step in [0.0, -1e-2, f64::NAN, f64::INFINITY] {
-        assert!(
-            finite_difference_consistency(|x| Ok(x.sin()), &correct, step, 1e-6).is_err(),
+        assert_eq!(
+            finite_difference_consistency(|x| Ok(x.sin()), &correct, step, 1e-6).err(),
+            Some(antecedent_validate::ValidationError::NotApplicable {
+                message: "derivative checks need a positive finite step and tolerance",
+            }),
             "step {step}"
         );
     }
@@ -311,7 +348,7 @@ fn a_score_difference_variance_follows_the_declared_dependence_and_refuses_what_
 
     // Independence: sum (x - 2.5)^2 / 3 = 5/3, over n = 4.
     let iid = admitted("independent cases", variance(&d, &DependenceDeclaration::Iid, None));
-    assert!(close(iid, 5.0 / 12.0), "{iid}");
+    assert!((iid - 5.0 / 12.0).abs() <= 1e-12, "iid variance {iid}");
     let permuted = admitted(
         "independent cases in another order",
         variance(&[3.0, 1.0, 4.0, 2.0], &DependenceDeclaration::Iid, None),
@@ -322,7 +359,7 @@ fn a_score_difference_variance_follows_the_declared_dependence_and_refuses_what_
     let clustered = DependenceDeclaration::Cluster { labels: vec![0, 0, 1, 1] };
     let by_cluster =
         admitted("two clusters", variance(&d, &clustered, Some(&[0_u32, 0, 1, 1][..])));
-    assert!(close(by_cluster, 1.0), "{by_cluster}");
+    assert!((by_cluster - 1.0).abs() <= 1e-12, "cluster variance {by_cluster}");
     let relabelled = DependenceDeclaration::Cluster { labels: vec![7, 5, 7, 5] };
     let reordered = admitted(
         "the same clusters in another order under other labels",
