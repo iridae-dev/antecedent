@@ -10,6 +10,10 @@ introduced into production code, each naming the cases that must catch it.
     python3 scripts/adversarial.py run --mutations      # then apply each mutation and rerun
     python3 scripts/adversarial.py run --runners rust   # only the cases of the named runners (CI)
     python3 scripts/adversarial.py python-dev-baseline  # diagnostic only; no evidence credit
+    python3 scripts/adversarial.py generated [--list]   # static: mutations derived from production code
+    python3 scripts/adversarial.py run --mutations --generated --record
+                                                        # run as the surfaces do, generated ones too,
+                                                        # and merge the results into control_results.json
 
 Records are per surface element: `python3 scripts/surfaces.py earn` runs each case and
 each mutation the surfaces it earns need once (`run_campaign`), never in the source checkout, and
