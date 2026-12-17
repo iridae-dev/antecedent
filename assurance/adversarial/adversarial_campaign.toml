@@ -2815,8 +2815,8 @@ caught_by = ["identity_sites.facade.kernel.input_digest_framing"]
 id = "kernel_chain_premises_sorted"
 property = "order"
 file = "crates/antecedent/src/analysis/kernel_programs/chain_recovery.rs"
-old = "for premise in &plan.premises {"
-new = "for premise in &{ let mut sorted = plan.premises.clone(); sorted.sort(); sorted } {"
+old = ".texts(&plan.premises)"
+new = ".texts(&{ let mut sorted = plan.premises.clone(); sorted.sort(); sorted })"
 caught_by = ["identity_sites.facade.kernel.chain_premises_order"]
 
 [[mutations]]
@@ -2839,8 +2839,8 @@ caught_by = ["identity_sites.facade.kernel.scenario_pattern_set"]
 id = "kernel_sampled_tables_in_declared_order"
 property = "order"
 file = "crates/antecedent/src/analysis/kernel_programs/sampled_counterfactual_transport.rs"
-old = "sorted.sort_by_cached_key(|table| (table.key(), table.content_identity()));"
-new = "let _ = &mut sorted;"
+old = "canonical_order::multiset(tables.iter().map(SampledCountTableWire::from_table).collect())"
+new = "tables.iter().map(SampledCountTableWire::from_table).collect()"
 caught_by = ["identity_sites.facade.kernel.sampled_tables_set"]
 
 [[mutations]]
@@ -2855,8 +2855,8 @@ caught_by = ["identity_sites.facade.kernel.sampled_interval_expectation"]
 id = "kernel_sampled_recovery_rows_sorted"
 property = "order"
 file = "crates/antecedent/src/analysis/kernel_programs/sampled_recovery.rs"
-old = "for row in &input.rows {"
-new = "for row in &{ let mut rows = input.rows.clone(); rows.sort_by_key(|row| row.pattern); rows } {"
+old = "writer.ordered_items(&input.rows, |writer, row| {"
+new = "writer.ordered_items(&{ let mut rows = input.rows.clone(); rows.sort_by_key(|row| row.pattern); rows }, |writer, row| {"
 caught_by = ["identity_sites.facade.kernel.sampled_recovery_rows_order"]
 
 [[mutations]]
@@ -3594,16 +3594,8 @@ caught_by = ["identity_sites.facade.decisions.robust_randomized_slot_covariates"
 id = "transport_policy_adjustment_columns_sorted_by_name"
 property = "order"
 file = "crates/antecedent/src/analysis/observational_policy.rs"
-old = "    writer.word(request.adjustment.len() as u64);\n    for column in &request.adjustment {\n"
-new = "    writer.word(request.adjustment.len() as u64);\n    let mut sorted: Vec<_> = request.adjustment.iter().collect();\n    sorted.sort_by(|left, right| left.name.cmp(&right.name));\n    for column in sorted {\n"
-caught_by = ["identity_sites.facade.transport.policy_request_rows"]
-
-[[mutations]]
-id = "transport_policy_outcome_count_dropped"
-property = "framing"
-file = "crates/antecedent/src/analysis/observational_policy.rs"
-old = "    writer.word(seed).word(request.outcome.len() as u64);\n"
-new = "    writer.word(seed);\n"
+old = "    writer.ordered_items(&request.adjustment, |writer, column| {\n"
+new = "    let mut sorted: Vec<_> = request.adjustment.iter().collect();\n    sorted.sort_by(|left, right| left.name.cmp(&right.name));\n    writer.ordered_items(&sorted, |writer, column| {\n"
 caught_by = ["identity_sites.facade.transport.policy_request_rows"]
 
 [[mutations]]
@@ -3649,8 +3641,8 @@ caught_by = ["identity_sites.facade.composition.component_set"]
 id = "composition_chain_source_texts_unframed"
 property = "framing"
 file = "crates/antecedent/src/analysis/lowering/chain.rs"
-old = """writer.text(&source.id).text(&source.representation).word(source.values.len() as u64);"""
-new = """writer.text(&format!("{}{}", source.id, source.representation)).word(source.values.len() as u64);"""
+old = """writer.text(&source.id).text(&source.representation).words(&source.values);"""
+new = """writer.text(&format!("{}{}", source.id, source.representation)).words(&source.values);"""
 caught_by = ["identity_sites.facade.composition.chain_source_framing"]
 
 [[mutations]]
@@ -3715,18 +3707,8 @@ caught_by = ["identity_sites.facade.planner.retained_cache_order"]
 id = "planner_posterior_graph_keys_sorted"
 property = "order"
 file = "crates/antecedent/src/analysis/lowering/query_digest.rs"
-old = """
-    for key in posterior.graph_keys().iter() {
-        writer.word(*key);
-    }
-"""
-new = """
-    let mut keys = posterior.graph_keys().to_vec();
-    keys.sort_unstable();
-    for key in &keys {
-        writer.word(*key);
-    }
-"""
+old = "writer.words(posterior.graph_keys());"
+new = "writer.words(&{ let mut keys = posterior.graph_keys().to_vec(); keys.sort_unstable(); keys });"
 caught_by = ["identity_sites.facade.planner.posterior_atom_order"]
 
 [[mutations]]
