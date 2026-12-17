@@ -4000,6 +4000,7 @@ Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 - Progress: The five Python adversarial baselines passed on the checkout's development extension. This diagnostic grants no mutation credit.
 - Progress: The transport fault correctly received no credit when the companion Rust baseline refused its stale lockfile. Both standalone locks now include the existing num-rational and num-traits facade edges without version changes. Locked offline metadata passed for the main, adversarial, fuzz, replay and Kani workspaces.
 - Progress: The shared mutation runner resolves Cargo binaries and suite aliases, runs one exact selector and requires its own switch hit for Rust, facade and kernel cases. All 57 runner and preflight tests passed. An isolated development diagnostic passed both transport baselines and detected transport_assumptions_ignored in Rust and Python without earning a receipt. Legacy assertion attribution still needs review.
+- Progress: Added three kernel mutations targeting the production label checker, including loss of the distinct missing-evidence reason. Static planning accepts all three and finds 490 switchable Rust mutations in 259 files. Execution remains pending.
 
 #### FA-13 Composition declaration and admission correspondence
 Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-14, FA-17, FA-18, FC-8 and FC-12 assurance

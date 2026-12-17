@@ -8681,3 +8681,38 @@ file = "crates/antecedent-io/src/measured_inference.rs"
 old = "actual.calibration == aggregate_status(&actual.scalars)"
 new = "!actual.calibration.is_empty()"
 caught_by = ["controls.resealed_calibration_promotion"]
+
+[[cases]]
+id = "controls.restored_static_support_summary"
+kind = "changing"
+runner = "kernel"
+test = "restored_static_response_keeps_each_support_label_and_refuses_hidden_evidence"
+assertion = "restored_static_support_refusal"
+
+[[cases]]
+id = "controls.restored_static_support_count"
+kind = "changing"
+runner = "kernel"
+test = "restored_static_response_keeps_each_support_label_and_refuses_hidden_evidence"
+assertion = "restored_static_support_count"
+
+[[mutations]]
+id = "controls.restored_static_support_accepts_wrong_summary"
+file = "crates/antecedent-contract/src/support_labels.rs"
+old = "Some(worst) if worst != status => {"
+new = "Some(worst) if false && worst != status => {"
+caught_by = ["controls.restored_static_support_summary"]
+
+[[mutations]]
+id = "controls.restored_static_support_hides_missing_reason"
+file = "crates/antecedent-contract/src/support_labels.rs"
+old = "let hides_missing = worst == SupportStatus::MissingEvidence;"
+new = "let hides_missing = false;"
+caught_by = ["controls.restored_static_support_summary"]
+
+[[mutations]]
+id = "controls.restored_static_support_downgrades_count_refusal"
+file = "crates/antecedent-contract/src/support_labels.rs"
+old = "if labels.len() != value_len {"
+new = "if false && labels.len() != value_len {"
+caught_by = ["controls.restored_static_support_count"]
