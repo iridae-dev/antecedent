@@ -20,7 +20,7 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-use crate::canonical_encode::{CanonicalEncode, count};
+use crate::canonical_encode::CanonicalEncode;
 use crate::identity::{CanonicalWriter, digest_from_lower_hex};
 use crate::reason_code;
 use crate::value_expr::ValueExpr;
@@ -517,15 +517,11 @@ impl CanonicalEncode for CallbackCall {
         writer.text(&spec.name);
         writer.texts(spec.inputs.as_ref());
         spec.output.encode(writer);
-        writer.word(count(spec.dependencies.len()));
-        for dependency in spec.dependencies.as_ref() {
+        writer.ordered_items(spec.dependencies.as_ref(), |writer, dependency| {
             writer.text(&dependency.name).text(&dependency.version);
-        }
+        });
         spec.implementation.encode(writer);
-        writer.word(count(self.args().len()));
-        for arg in self.args() {
-            arg.encode(writer);
-        }
+        writer.ordered_items(self.args(), |writer, arg| arg.encode(writer));
     }
 }
 

@@ -15093,6 +15093,11 @@ id = "design.transport_sensitivity.range"
 file = "crates/antecedent-design/src/transport_sensitivity.rs"
 item = "impl:TransportAssumptionRange#0/fn:identity#0"
 feeds = "transport sensitivity range"
+[[sites.collections]]
+name = "declared levels and subject identities, checked for repeats"
+class = "set"
+canonical = "canonical_order::by_unique_key refuses a repeated declared level or subject identity before anything is written; the written lists stay ordered by row index and declaration."
+concern = ""
 released = true
 note = "Version 2 binds role and conditioning through the scientific coordinate. A display label does not change it."
 [[sites.collections]]

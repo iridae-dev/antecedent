@@ -390,15 +390,15 @@ impl MeasurementParameters {
                     .real(*min_reliability);
             }
             Self::Binary { rates, min_youden } => {
-                stream.word(2).real(*min_youden).word(rates.len() as u64);
-                for arm in rates {
+                stream.word(2).real(*min_youden);
+                stream.ordered_items(rates, |stream, arm| {
                     stream
                         .opt_text(arm.arm_id.as_deref())
                         .real(arm.sensitivity)
                         .real(arm.specificity)
                         .real(arm.sensitivity_variance)
                         .real(arm.specificity_variance);
-                }
+                });
             }
             Self::Repeated { min_replicated_units, min_reliability } => {
                 stream.word(3).word(u64::from(*min_replicated_units)).real(*min_reliability);
@@ -407,10 +407,7 @@ impl MeasurementParameters {
                 stream.word(4).texts(levels).reals(confusion).real(*max_condition);
                 match column_counts {
                     Some(counts) => {
-                        stream.word(1).word(counts.len() as u64);
-                        for count in counts {
-                            stream.word(*count);
-                        }
+                        stream.word(1).words(counts);
                     }
                     None => {
                         stream.word(0);
@@ -925,10 +922,9 @@ impl MeasurementModel {
 #[must_use]
 pub fn measurement_data_digest(parts: &[(&str, &[f64])]) -> SemanticDigest {
     let mut stream = CanonicalWriter::new(TAG_DATA);
-    stream.word(parts.len() as u64);
-    for (name, values) in parts {
+    stream.ordered_items(parts, |stream, &(name, values)| {
         stream.text(name).reals(values);
-    }
+    });
     SemanticDigest::from_bytes(stream.finish())
 }
 
