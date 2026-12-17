@@ -440,3 +440,22 @@ fn truncated_search_is_recorded_and_changes_the_identity() {
     assert_eq!(cut_ranking.entries.len(), 1);
     assert_ne!(full_ranking.identity(), cut_ranking.identity());
 }
+
+/// A directly built record that lists two entries under one semantic id has one identity in
+/// either listing order, and an identity that differs from the record listing either entry
+/// alone. The old order by semantic id alone left the listing order in the bytes.
+#[test]
+fn entries_sharing_a_semantic_id_have_one_identity_in_either_order() {
+    let report = evaluate(&request(frozen_candidates(), Some(utility_map()))).unwrap();
+    let record = RankingRecord::from_evsi(&report, &digests()).unwrap();
+    let first = record.entries[0].clone();
+    let mut second = first.clone();
+    second.evsi += 0.5;
+    let build = |entries: Vec<_>| RankingRecord { entries, ..record.clone() };
+    let forward = build(vec![first.clone(), second.clone()]);
+    let backward = build(vec![second.clone(), first.clone()]);
+    assert_eq!(forward.identity(), backward.identity());
+    assert_ne!(forward.identity(), build(vec![first.clone()]).identity());
+    assert_ne!(forward.identity(), build(vec![first.clone(), first.clone()]).identity());
+    assert_ne!(forward.identity(), build(vec![second]).identity());
+}
