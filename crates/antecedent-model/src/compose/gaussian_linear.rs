@@ -2000,6 +2000,75 @@ mod tests {
         }
     }
 
+    // Independent likelihoods retain the pairing among a sample slot, its input
+    // weight, each evidence coordinate, and the matching noise variance.
+    #[test]
+    fn weighted_evidence_binds_values_noise_and_sample_coordinates() {
+        let law = DrawsLaw::new(
+            vec![0.0, 1.0, 1.0, 0.0, 2.0, 2.0],
+            2,
+            Some(vec![1.0, 2.0, 3.0]),
+            AlignmentKey::DeclaredBlock(digest()),
+        )
+        .unwrap();
+        let both = functionals(2, &[("x", &[(0, 1.0)]), ("y", &[(1, 1.0)])]);
+        let x = functionals(2, &[("x", &[(0, 1.0)])]);
+        let conditioned =
+            condition_draws_on_values(&law, &both, &[0.0, 1.0], &[1.0, 4.0], &x, &ctx()).unwrap();
+        let raw = [1.0, 2.0 * (-0.625_f64).exp(), 3.0 * (-2.125_f64).exp()];
+        let total: f64 = raw.iter().sum();
+        for (got, expected) in conditioned.weights().iter().zip(raw) {
+            close(*got, expected / total, 1e-13);
+        }
+        close(conditioned.means()[0], (raw[1] + 2.0 * raw[2]) / total, 1e-13);
+        let repeat =
+            condition_draws_on_values(&law, &both, &[0.0, 1.0], &[1.0, 4.0], &x, &ctx()).unwrap();
+        assert_eq!(conditioned.law().alignment(), repeat.law().alignment());
+        let reassigned =
+            condition_draws_on_values(&law, &both, &[1.0, 0.0], &[1.0, 4.0], &x, &ctx()).unwrap();
+        let noise_reassigned =
+            condition_draws_on_values(&law, &both, &[0.0, 1.0], &[4.0, 1.0], &x, &ctx()).unwrap();
+        assert_ne!(conditioned.law().alignment(), reassigned.law().alignment());
+        assert_ne!(conditioned.law().alignment(), noise_reassigned.law().alignment());
+        assert!(condition_draws_on_values(&law, &both, &[0.0], &[1.0, 4.0], &x, &ctx()).is_err());
+        assert!(matches!(
+            condition_draws_on_values(&law, &both, &[0.0, 1.0], &[1.0, 0.0], &x, &ctx()),
+            Err(LinearConditioningError::ZeroNoiseLikelihood { .. })
+        ));
+    }
+
+    // With four balanced slots the baseline covariance slope of b on a is
+    // 1/2. Swapping the first two b values makes the slope zero, while each
+    // marginal sample remains unchanged.
+    #[test]
+    fn linear_update_retains_cross_coordinate_sample_pairings() {
+        let a = [-1.0, 1.0, -1.0, 1.0];
+        let b = [0.5, 1.5, -1.5, -0.5];
+        let mut reassigned_b = b;
+        reassigned_b.swap(0, 1);
+        let paired = aligned((0..4).flat_map(|i| [a[i], b[i]]).collect(), 2);
+        let reassigned = aligned((0..4).flat_map(|i| [a[i], reassigned_b[i]]).collect(), 2);
+        let evidence = functionals(2, &[("a", &[(0, 1.0)])]);
+        let target = functionals(2, &[("b", &[(1, 1.0)])]);
+        let baseline =
+            gaussian_linear_update(&paired, &evidence, &[2.0], None, None, &target, &ctx())
+                .unwrap();
+        let altered =
+            gaussian_linear_update(&reassigned, &evidence, &[2.0], None, None, &target, &ctx())
+                .unwrap();
+        for i in 0..4 {
+            close(baseline.law().values()[2 * i], 2.0, 1e-13);
+            close(baseline.law().values()[2 * i + 1], b[i] + (2.0 - a[i]) / 2.0, 1e-13);
+            close(altered.law().values()[2 * i], 2.0, 1e-13);
+            close(altered.law().values()[2 * i + 1], reassigned_b[i], 1e-13);
+        }
+        close(baseline.means()[0], 1.0, 1e-13);
+        close(altered.means()[0], 0.0, 1e-13);
+        assert!(
+            gaussian_linear_update(&paired, &evidence, &[], None, None, &target, &ctx()).is_err()
+        );
+    }
+
     // Catches exact value evidence slipping through as a likelihood.
     #[test]
     fn zero_noise_value_evidence_on_draws_is_refused() {

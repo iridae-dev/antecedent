@@ -3818,6 +3818,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Added compiled bandwidth and Beta prior comparisons, paired and independent permutations, and sampling-chain restoration and forgery checks. Development checkpoint pending for these additions.
 - Progress: Ordinary ledger admission now shares transported synthesis’s relative diagonal check. Added GLS permutation, contradictory-axis, atomic refusal and scale tests. Historical GLS replay cannot recover discarded marginal declarations (FA-15). Development and Python checks pending.
 - Progress: Preserve the usual grid arithmetic and divide first only on intermediate overflow. Refuse collapsed grids, vanished positive shifts and nonfinite endpoints before identity construction. Added extreme-value and ordinary-bit controls and regenerated refusal guidance. Development rerun pending.
+- Progress: Exercise the actual draw likelihood and linear update with independent normalized weights and conditional slopes. Reassign noise, evidence and sample partners separately and check malformed inputs. Development rerun pending.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
