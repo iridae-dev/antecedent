@@ -14,7 +14,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::DataClassification;
-use antecedent_core::{CanonicalEncode, CanonicalWriter, ExecutionContext};
+use antecedent_core::{CanonicalEncode, CanonicalWriter, ExecutionContext, canonical_order};
 use antecedent_estimate::BayesianTransportLawProvider;
 use antecedent_expr::{Assignment, ExactEvaluationLimits, ExactTransportData};
 use antecedent_graph::SelectionDiagram;
@@ -90,22 +90,28 @@ fn canonical(
     let diagram = prepared.diagram();
     Canonical::encode(diagram.causal_graph(), &mut writer);
     // A set: identification reads the selection targets as a node set.
-    Canonical::encode(&SetOf(diagram.selection_targets()), &mut writer);
+    SetOf(diagram.selection_targets()).encode(&mut writer);
     Canonical::encode(&Wire(&derivation.to_record()), &mut writer);
     Canonical::encode(&Wire(&ZTransportQueryWire::from_query(derivation.query())), &mut writer);
     write_arena(&mut writer, derivation.arena())?;
     write_arena(&mut writer, functional.arena())?;
     writer.word(u64::from(functional.root().raw()));
     CanonicalEncode::encode(functional.catalog(), &mut writer);
-    writer
-        .words(&functional.cited_regimes().iter().map(|r| u64::from(r.raw())).collect::<Vec<_>>());
+    writer.word_set(functional.cited_regimes().iter().map(|r| u64::from(r.raw())).collect());
     let data = prepared.data();
     crate::analysis::supplied_identity::encode_exact_transport_data(&mut writer, data);
-    writer.word(request.entries().len() as u64);
-    for (variable, value) in request.entries() {
-        CanonicalEncode::encode(variable, &mut writer);
-        CanonicalEncode::encode(value, &mut writer);
-    }
+    // The assignment keeps one value per variable, so no two entries tie on their variable.
+    let entries = canonical_order::by_unique_key(
+        request.entries().iter().collect::<Vec<_>>(),
+        |(variable, _)| *variable,
+    )
+    .map_err(|_| {
+        IoError::Convert("z_transport.compile: the request assigns one variable twice".to_owned())
+    })?;
+    writer.ordered_items(&entries, |writer, (variable, value)| {
+        CanonicalEncode::encode(variable, writer);
+        CanonicalEncode::encode(value, writer);
+    });
     writer.word(limits.operations as u64).word(limits.depth as u64);
     Ok(writer.finish())
 }

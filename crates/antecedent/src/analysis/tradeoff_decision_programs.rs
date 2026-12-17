@@ -137,10 +137,9 @@ impl Canonical for Measure<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
         let PreferenceMeasure { points, weights, labels, origin, unresolved } = self.0;
         // Points, weights and labels are parallel and ordered.
-        out.word(points.len() as u64);
-        for point in points {
+        out.ordered_items(points, |out, point| {
             out.reals(point);
-        }
+        });
         match weights {
             Some(weights) => {
                 out.word(1).reals(weights);

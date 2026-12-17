@@ -22,6 +22,7 @@ use antecedent_core::{
 };
 
 use super::program_handle::{CompiledProgramHandle, ProgramPublication, gate_program};
+use super::supplied_identity::Canonical;
 use crate::error::CausalError;
 use crate::planner::PlanView;
 use crate::planner::lowered::{
@@ -299,9 +300,9 @@ impl<I> CompiledProgramHandle for KernelProgram<I> {
 /// An item ordered by a key that is a function of everything the item's encoding frames, so
 /// items that compare equal write the same frame. The item is carried beside the key and
 /// takes no part in the comparison.
-pub(crate) struct ByKey<'a, K, T> {
-    pub(crate) key: K,
-    pub(crate) item: &'a T,
+struct ByKey<'a, K, T> {
+    key: K,
+    item: &'a T,
 }
 
 impl<K: PartialEq, T> PartialEq for ByKey<'_, K, T> {
@@ -322,6 +323,28 @@ impl<K: Ord, T> Ord for ByKey<'_, K, T> {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         self.key.cmp(&other.key)
     }
+}
+
+/// A multiset of structured items written whole, ordered by `key` and then by the digest of
+/// each item's own encoding under `item_tag`.
+///
+/// The digest is a function of everything the item frames, so two items that tie on `key`
+/// still order by their content and never by their listing position. Every item is kept.
+pub(super) fn keyed_multiset<'a, T: Canonical, K: Ord>(
+    out: &mut CanonicalWriter,
+    items: &'a [T],
+    item_tag: &str,
+    key: impl Fn(&'a T) -> K,
+) {
+    let keyed: Vec<_> = items
+        .iter()
+        .map(|item| {
+            let mut writer = CanonicalWriter::new(item_tag);
+            item.encode(&mut writer);
+            ByKey { key: (key(item), writer.finish()), item }
+        })
+        .collect();
+    out.sorted_multiset(keyed, |out, keyed| keyed.item.encode(out));
 }
 
 /// The support refusal as an artifact error, for a family whose kernel reports artifact errors.

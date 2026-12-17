@@ -326,10 +326,9 @@ fn detection_bytes(request: &DetectionRequest) -> [u8; 32] {
                 DetectionDirection::Nondecreasing => "nondecreasing",
                 DetectionDirection::Nonincreasing => "nonincreasing",
             });
-            writer.word(anchors.len() as u64);
-            for anchor in anchors {
+            writer.ordered_items(anchors, |writer, anchor| {
                 writer.real(anchor.covariate).real(anchor.lower).real(anchor.upper);
-            }
+            });
         }
     }
     writer

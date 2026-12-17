@@ -20,6 +20,7 @@
 
 use antecedent_contract::DataClassification;
 use antecedent_contract::evidence_ledger::EvidenceLedger;
+use antecedent_core::canonical_order::TotalReal;
 use antecedent_core::execution::{
     CheckpointBinding, CheckpointEligibility, DETAIL_NOT_ELIGIBLE, ReductionGuarantee,
     StreamGuarantee, WorkUnitGuarantee,
@@ -118,10 +119,6 @@ const SEAL: KernelProgramShape = family(
     "sealed replay of a declared sequential evaluation",
 );
 
-fn word_len(len: usize) -> u64 {
-    u64::try_from(len).expect("a collection length fits in a canonical word")
-}
-
 fn declare(tag: &str, fields: impl FnOnce(&mut Declaration)) -> [u8; 32] {
     let mut declaration = Declaration::new(tag);
     fields(&mut declaration);
@@ -205,13 +202,11 @@ impl Canonical for ActionSupport {
     fn encode(&self, out: &mut CanonicalWriter) {
         // Default flags are positional in the action index.
         self.default_allowed().encode(out);
-        // Overrides are a set keyed by history. `overrides` yields canonical history order.
-        let overrides: Vec<_> = self.overrides().collect();
-        out.word(word_len(overrides.len()));
-        for (history, flags) in overrides {
+        // Overrides are a set keyed by history.
+        out.sorted_set(self.overrides().collect(), |out, &(history, flags)| {
             history.steps().encode(out);
             flags.encode(out);
-        }
+        });
     }
 }
 
@@ -236,14 +231,22 @@ impl Canonical for FiniteSequentialModel {
 impl Canonical for ContingentPolicy {
     fn encode(&self, out: &mut CanonicalWriter) {
         out.text(self.version());
-        // Decisions are a set keyed by history. `entries` yields canonical history order.
-        // Each stored distribution is already sorted by action; the kernel looks up by action.
-        let entries: Vec<_> = self.entries().collect();
-        out.word(word_len(entries.len()));
-        for (history, distribution) in entries {
+        // Decisions are a set keyed by history, and each distribution is a set keyed by action
+        // (the kernel looks an action up and does not read its position).
+        let entries: Vec<_> = self
+            .entries()
+            .map(|(history, distribution)| {
+                let masses: Vec<_> =
+                    distribution.iter().map(|&(action, mass)| (action, TotalReal(mass))).collect();
+                (history, masses)
+            })
+            .collect();
+        out.sorted_set(entries, |out, (history, masses)| {
             history.steps().encode(out);
-            distribution.encode(out);
-        }
+            out.sorted_set(masses.clone(), |out, &(action, TotalReal(mass))| {
+                out.word(action as u64).real(mass);
+            });
+        });
     }
 }
 
@@ -295,16 +298,12 @@ struct LogById<'a>(&'a [LoggedTrajectory]);
 
 impl Canonical for LogById<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        let keyed: Vec<_> = self
-            .0
-            .iter()
-            .map(|trajectory| {
-                let mut writer = CanonicalWriter::new("antecedent.sequential_evaluation.log_item");
-                trajectory.encode(&mut writer);
-                super::ByKey { key: (trajectory.id.as_str(), writer.finish()), item: trajectory }
-            })
-            .collect();
-        out.sorted_multiset(keyed, |out, keyed| keyed.item.encode(out));
+        super::keyed_multiset(
+            out,
+            self.0,
+            "antecedent.sequential_evaluation.log_item",
+            |trajectory| trajectory.id.as_str(),
+        );
     }
 }
 

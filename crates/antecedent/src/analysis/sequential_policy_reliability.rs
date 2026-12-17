@@ -14,6 +14,7 @@ use antecedent_contract::evidence_ledger::EvidenceLedger;
 use antecedent_contract::{ClaimKind, DataClassification};
 use antecedent_core::{
     CanonicalWriter, ExecutionContext, PhysicalEffect, PhysicalOperator, SemanticDigest,
+    canonical_order,
 };
 use antecedent_design::decision_reliability::{
     DecisionDraws, ReliabilityReport, ReliabilityRequest, assess,
@@ -241,9 +242,8 @@ fn compile_sequential_policy_reliability_as(
             }
             // The log is a set of trajectories keyed by id: the estimator refuses a repeated
             // id when it runs, so the program refuses it before it is named.
-            let mut trajectory_ids: Vec<&str> = log.iter().map(|t| t.id.as_str()).collect();
-            trajectory_ids.sort_unstable();
-            if trajectory_ids.windows(2).any(|pair| pair[0] == pair[1]) {
+            let trajectory_ids: Vec<&str> = log.iter().map(|t| t.id.as_str()).collect();
+            if canonical_order::by_unique_key(trajectory_ids, |id| *id).is_err() {
                 return Err(SequentialReliabilityError::Invalid(
                     "a trajectory identity appears more than once in the log",
                 ));
@@ -251,9 +251,8 @@ fn compile_sequential_policy_reliability_as(
         }
         SequentialReliabilityMode::Rollout(_) => {}
     }
-    let mut ids: Vec<_> = policies.iter().map(ContingentPolicy::identity_hex).collect();
-    ids.sort();
-    if ids.windows(2).any(|w| w[0] == w[1]) {
+    let ids: Vec<_> = policies.iter().map(ContingentPolicy::identity_hex).collect();
+    if canonical_order::by_unique_key(ids, |id| id.clone()).is_err() {
         return Err(SequentialReliabilityError::Invalid("policy identities must be unique"));
     }
     let mode_wire = match &mode {

@@ -1166,16 +1166,12 @@ struct CyclicIdentity<'a>(&'a CyclicMixedGraph);
 
 impl Canonical for CyclicIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-        let directed = self.0.directed_edge_pairs_sorted();
-        let bidirected = self.0.bidirected_edge_pairs_sorted();
-        out.word(directed.len() as u64);
-        for (from, to) in directed {
+        out.sorted_set(self.0.directed_edge_pairs_sorted(), |out, &(from, to)| {
             out.word(u64::from(from)).word(u64::from(to));
-        }
-        out.word(bidirected.len() as u64);
-        for (a, b) in bidirected {
+        });
+        out.sorted_set(self.0.bidirected_edge_pairs_sorted(), |out, &(a, b)| {
             out.word(u64::from(a)).word(u64::from(b));
-        }
+        });
         self.0.nodes().encode(out);
     }
 }

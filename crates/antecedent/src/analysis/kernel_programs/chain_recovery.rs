@@ -57,10 +57,7 @@ fn request_bytes(request: &ChainRecoveryRequest) -> [u8; 32] {
         .word(plan.head as u64)
         .word(u64::from(plan.tail_depends_on_head_variable))
         .text(plan.rule_version)
-        .word(plan.premises.len() as u64);
-    for premise in &plan.premises {
-        writer.text(premise);
-    }
+        .texts(&plan.premises);
     writer.text(&plan.formula).word(plan.operations_consumed as u64);
     let observed = &request.observed;
     for row in observed.both() {

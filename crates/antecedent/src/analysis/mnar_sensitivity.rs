@@ -100,21 +100,17 @@ pub fn mnar_sensitivity_in(
 fn data_identity(data: &MnarData<'_>) -> [u8; 32] {
     let mut writer = antecedent_core::CanonicalWriter::new("antecedent.mnar_sensitivity.data.v1");
     writer.word(data.treatment.len() as u64).reals(data.treatment);
-    writer.word(data.outcome.len() as u64);
-    for outcome in data.outcome {
-        match outcome {
-            Some(value) => {
-                writer.word(1).real(*value);
-            }
-            None => {
-                writer.word(0);
-            }
+    writer.ordered_items(data.outcome, |writer, outcome| match outcome {
+        Some(value) => {
+            writer.word(1).real(*value);
         }
-    }
-    writer.word(data.covariates.len() as u64);
-    for column in data.covariates {
+        None => {
+            writer.word(0);
+        }
+    });
+    writer.ordered_items(data.covariates, |writer, column| {
         writer.word(column.len() as u64).reals(column);
-    }
+    });
     writer.finish()
 }
 
@@ -138,11 +134,10 @@ fn spec_identity(spec: &MnarSensitivitySpec) -> [u8; 32] {
         .real(spec.lower)
         .real(spec.upper)
         .word(spec.grid_points as u64)
-        .real(spec.level)
-        .word(spec.decisions.len() as u64);
-    for decision in &spec.decisions {
+        .real(spec.level);
+    writer.ordered_items(&spec.decisions, |writer, decision| {
         writer.text(&decision.name).real(decision.threshold);
-    }
+    });
     writer.real(spec.tolerance);
     match &spec.sampling_composition {
         Some(composition) => {

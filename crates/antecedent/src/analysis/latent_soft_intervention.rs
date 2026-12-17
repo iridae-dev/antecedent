@@ -171,22 +171,23 @@ impl LatentSoftInterventionRequest {
             .word(self.seed)
             .word(u64::from(self.refits))
             .word(u64::from(self.search_operations));
-        writer.word(self.edges.len() as u64);
-        for &(parent, child) in &self.edges {
+        // The edges and the candidate equations are sets: validation refuses a repeat, and the
+        // identity does not follow their listing order.
+        writer.sorted_set(self.edges.clone(), |writer, &(parent, child)| {
             writer.word(parent as u64).word(child as u64);
-        }
-        for indices in [&self.context, &self.candidates] {
-            writer.word(indices.len() as u64);
-            for &index in indices {
-                writer.word(index as u64);
-            }
-        }
+        });
+        // The context is read in the order declared.
+        writer.ordered_items(&self.context, |writer, &index| {
+            writer.word(index as u64);
+        });
+        writer.word_set(self.candidates.iter().map(|&index| index as u64).collect());
         for arm in [&self.baseline, &self.action] {
-            writer.word(arm.len() as u64);
-            for row in arm {
+            for _ in arm {
                 cancelled(ctx, "latent soft intervention source identity")?;
-                writer.reals(row);
             }
+            writer.ordered_items(arm, |writer, row| {
+                writer.reals(row);
+            });
         }
         Ok(SemanticDigest::from_bytes(writer.finish()))
     }

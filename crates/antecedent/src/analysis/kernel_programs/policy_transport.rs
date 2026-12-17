@@ -314,11 +314,10 @@ fn encode_boundary(boundary: &StoppingBoundary, out: &mut CanonicalWriter) {
 }
 
 fn encode_history(history: &HistoryKey, out: &mut CanonicalWriter) {
-    out.word(history.steps().len() as u64);
-    for step in history.steps() {
+    out.ordered_items(history.steps(), |out, step| {
         step.action.encode(out);
         step.observation.encode(out);
-    }
+    });
 }
 
 /// The model, minus its display label, which neither the g-formula nor the model's identity reads.
@@ -333,15 +332,9 @@ fn encode_model(model: &FiniteSequentialModel, out: &mut CanonicalWriter) {
     model.terminal_utility.encode(out);
     encode_censoring(model.censoring, out);
     model.resource_budget.encode(out);
-    out.word(model.actions.len() as u64);
-    for action in &model.actions {
-        encode_action(action, out);
-    }
+    out.ordered_items(&model.actions, |out, action| encode_action(action, out));
     // Boundaries are checked in the order they are declared.
-    out.word(model.stopping.len() as u64);
-    for boundary in &model.stopping {
-        encode_boundary(boundary, out);
-    }
+    out.ordered_items(&model.stopping, |out, boundary| encode_boundary(boundary, out));
     model.support.default_allowed().encode(out);
     let overrides: Vec<Override<'_>> =
         model.support.overrides().map(|(history, allowed)| Override { history, allowed }).collect();
@@ -397,10 +390,7 @@ fn encode_utility(utility: &TargetUtility, out: &mut CanonicalWriter) {
     utility.provenance.digest.encode(out);
     utility.terminal.encode(out);
     // One entry per source action, in the source's action order.
-    out.word(utility.actions.len() as u64);
-    for action in &utility.actions {
-        encode_action_utility(action, out);
-    }
+    out.ordered_items(&utility.actions, |out, action| encode_action_utility(action, out));
 }
 
 fn encode_action_utility(action: &ActionUtility, out: &mut CanonicalWriter) {
@@ -416,10 +406,7 @@ fn encode_limits(limits: EvaluationLimits, out: &mut CanonicalWriter) {
 
 fn encode_alphabet(alphabet: &HistoryAlphabet, out: &mut CanonicalWriter) {
     // Actions are in action-index order; symbols are in symbol-index order.
-    out.word(alphabet.actions.len() as u64);
-    for action in &alphabet.actions {
-        encode_alphabet_action(action, out);
-    }
+    out.ordered_items(&alphabet.actions, |out, action| encode_alphabet_action(action, out));
 }
 
 fn encode_alphabet_action(action: &ActionAlphabet, out: &mut CanonicalWriter) {

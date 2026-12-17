@@ -948,15 +948,14 @@ fn structure_prior_name(posterior: &GraphPosterior) -> String {
         .word(posterior.n_graphs() as u64)
         .opt_word(posterior.max_lag().map(u64::from))
         .reals(posterior.weights());
-    for key in posterior.graph_keys().iter() {
-        writer.word(*key);
+    // One key per atom: the count is the `n_graphs` word written above, so the keys carry none.
+    for key in antecedent_core::canonical_order::ordered(posterior.graph_keys().to_vec()) {
+        writer.word(key);
     }
     match posterior.lag_masks() {
         Some(masks) => {
-            writer.word(1).word(masks.len() as u64);
-            for mask in masks.iter() {
-                writer.word(mask.key());
-            }
+            writer.word(1);
+            writer.words(&masks.iter().map(|mask| mask.key()).collect::<Vec<_>>());
         }
         None => {
             writer.word(0);
@@ -965,17 +964,13 @@ fn structure_prior_name(posterior: &GraphPosterior) -> String {
     // Lagged latent-confounder edges distinguish two templates with the same directed edges;
     // a posterior without them writes nothing here.
     if let Some(masks) = posterior.lag_bidirected_masks() {
-        writer.word(2).word(masks.len() as u64);
-        for mask in masks.iter() {
-            writer.word(mask.key());
-        }
+        writer.word(2);
+        writer.words(&masks.iter().map(|mask| mask.key()).collect::<Vec<_>>());
     }
     match posterior.mark_atoms() {
         Some(marks) => {
-            writer.word(1).word(marks.len() as u64);
-            for mark in marks.iter() {
-                writer.word(mark.key());
-            }
+            writer.word(1);
+            writer.words(&marks.iter().map(|mark| mark.key()).collect::<Vec<_>>());
         }
         None => {
             writer.word(0);

@@ -174,21 +174,19 @@ fn declaration_digest(
         },
     );
     let columns = &request.columns;
-    writer.word(columns.channels.len() as u64);
-    for channel in &columns.channels {
-        writer.word(u64::from(channel.raw()));
-    }
+    let channels: Vec<u64> =
+        columns.channels.iter().map(|channel| u64::from(channel.raw())).collect();
+    writer.words(&channels);
     writer
         .word(u64::from(columns.outcome.raw()))
         .word(u64::from(columns.confounder.raw()))
         .word(u64::from(columns.season.raw()))
         .word(request.seasons as u64)
         .word(request.lag_order as u64)
-        .bytes(request.target.identity().as_bytes())
-        .word(request.worlds.len() as u64);
-    for world in &request.worlds {
+        .bytes(request.target.identity().as_bytes());
+    writer.ordered_items(&request.worlds, |writer, world| {
         writer.text(&world.program.id).word(world.horizon() as u64);
-    }
+    });
     for encoded in [
         antecedent_io::convert::to_cbor(&request.options).map_err(refuse)?,
         antecedent_io::convert::to_cbor(&request.family).map_err(refuse)?,

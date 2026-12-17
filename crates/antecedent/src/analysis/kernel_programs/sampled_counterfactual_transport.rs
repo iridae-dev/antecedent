@@ -20,7 +20,7 @@
 use std::sync::Arc;
 
 use antecedent_contract::DataClassification;
-use antecedent_core::{CanonicalWriter, ExecutionContext};
+use antecedent_core::{CanonicalWriter, ExecutionContext, canonical_order};
 use antecedent_estimate::counterfactual_transport_sampled::{
     SampledCounterfactualTransportEstimate, SampledRegimeCounts, SampledTransportRequest,
 };
@@ -105,13 +105,11 @@ struct IntervalInput {
     limits: SampledCounterfactualTransportConsumeLimits,
 }
 
-/// The count tables in the kernel's own order: sorted by table key (population, regime and
-/// intervention levels by their bits), then by content identity. The kernel sorts them the same
-/// way before it estimates and refuses two tables of one key, so they are a set.
+/// The count tables as a multiset of their wire forms. The kernel refuses two tables of one
+/// key, so for an accepted request they are a set; a repeated key still orders by the full
+/// content of its tables and never by the listing.
 fn canonical_tables(tables: &[SampledRegimeCounts]) -> Vec<SampledCountTableWire> {
-    let mut sorted: Vec<&SampledRegimeCounts> = tables.iter().collect();
-    sorted.sort_by_cached_key(|table| (table.key(), table.content_identity()));
-    sorted.into_iter().map(SampledCountTableWire::from_table).collect()
+    canonical_order::multiset(tables.iter().map(SampledCountTableWire::from_table).collect())
 }
 
 /// Canonical bytes of a compiled interval: the sealed artifact bytes, each expected digest the

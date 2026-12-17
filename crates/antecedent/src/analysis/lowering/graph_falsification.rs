@@ -48,11 +48,9 @@ fn error(message: impl std::fmt::Display) -> CausalError {
 fn graph_digest(graph: &Dag) -> [u8; 32] {
     let mut writer = CanonicalWriter::new(GRAPH_TAG);
     writer.word(graph.node_count() as u64);
-    let edges = graph.directed_edge_pairs_sorted();
-    writer.word(edges.len() as u64);
-    for (from, to) in edges {
+    writer.sorted_set(graph.directed_edge_pairs_sorted(), |writer, &(from, to)| {
         writer.word(u64::from(from)).word(u64::from(to));
-    }
+    });
     Canonical::encode(graph.nodes(), &mut writer);
     writer.finish()
 }

@@ -45,6 +45,25 @@ fn causal(error: StalenessError) -> CausalError {
     }
 }
 
+/// The plan identity of a study whose compiled program identity is unavailable: the query,
+/// the schema's variable names in column order (counted, so a name never runs into the next
+/// field), the roles and the adjustment.
+fn fallback_plan_identity(
+    write_query: impl FnOnce(&mut CanonicalWriter),
+    names: &[&str],
+    treatment: Option<&str>,
+    outcome: Option<&str>,
+    adjustment: &[String],
+    bayesian: bool,
+) -> String {
+    let mut writer = CanonicalWriter::new(PLAN_TAG);
+    write_query(&mut writer);
+    writer.texts(names);
+    writer.opt_text(treatment).opt_text(outcome);
+    writer.texts(adjustment).word(u64::from(bayesian));
+    writer.finish_hex()
+}
+
 impl PreparedStudy {
     /// The roles a staleness baseline of this study records: the query's treatment and
     /// outcome, the adjustment set of the cached identification, and whether the study is
@@ -72,14 +91,16 @@ impl PreparedStudy {
         let plan_identity =
             self.contract().ok().and_then(|contract| contract.identities.program).map_or_else(
                 || {
-                    let mut writer = CanonicalWriter::new(PLAN_TAG);
-                    study.query.encode(&mut writer);
-                    for variable in schema.variables() {
-                        writer.text(&variable.name);
-                    }
-                    writer.opt_text(treatment.as_deref()).opt_text(outcome.as_deref());
-                    writer.texts(&adjustment).word(u64::from(bayesian));
-                    writer.finish_hex()
+                    let names: Vec<&str> =
+                        schema.variables().iter().map(|variable| &*variable.name).collect();
+                    fallback_plan_identity(
+                        |writer| study.query.encode(writer),
+                        &names,
+                        treatment.as_deref(),
+                        outcome.as_deref(),
+                        &adjustment,
+                        bayesian,
+                    )
                 },
                 |program| program.to_hex(),
             );
@@ -508,6 +529,35 @@ pub fn staleness_policy_json(policy: &StalenessPolicy) -> Value {
 #[cfg(test)]
 mod question_tests {
     use super::*;
+
+    /// The fallback plan identity counts the schema's variable names: it equals the stream
+    /// written with an explicit count, and no name, boundary between names or empty list shares
+    /// an identity with another.
+    #[test]
+    fn the_fallback_plan_identity_counts_the_variable_names() {
+        let identity = |names: &[&str], treatment: Option<&str>| {
+            fallback_plan_identity(|_| {}, names, treatment, None, &[], false)
+        };
+        let mut expected = CanonicalWriter::new(PLAN_TAG);
+        expected.word(2).text("a").text("b").opt_text(None).opt_text(None);
+        expected.word(0).word(0);
+        assert_eq!(identity(&["a", "b"], None), expected.finish_hex());
+        let cases = [
+            identity(&[], None),
+            identity(&["a"], None),
+            identity(&["a", ""], None),
+            identity(&["", "a"], None),
+            identity(&["a", "b"], None),
+            identity(&["ab"], None),
+            identity(&["a"], Some("b")),
+            identity(&["a", "b"], Some("")),
+        ];
+        for (i, left) in cases.iter().enumerate() {
+            for right in &cases[i + 1..] {
+                assert_ne!(left, right);
+            }
+        }
+    }
 
     #[test]
     fn the_staleness_questions_bind_policy_and_inputs() {

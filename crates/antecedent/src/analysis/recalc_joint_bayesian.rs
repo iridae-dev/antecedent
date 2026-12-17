@@ -380,9 +380,11 @@ fn recalculation_question(ids: &antecedent_core::recalc::StageIdentities) -> [u8
     struct Stages<'a>(&'a antecedent_core::recalc::StageIdentities);
     impl Canonical for Stages<'_> {
         fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-            for stage in self.0.stages() {
-                out.text(&stage.label()).bytes(self.0.own(stage).as_bytes());
-            }
+            // The declared stages are a set keyed by stage, so the count of declared stages
+            // frames the list.
+            out.sorted_set(self.0.stages().collect(), |out, stage| {
+                out.text(&stage.label()).bytes(self.0.own(*stage).as_bytes());
+            });
         }
     }
     let mut d = Declaration::new("antecedent.recalculation.joint_bayesian.v2");
@@ -539,6 +541,24 @@ mod question_tests {
                 assert_eq!(a == b, x == y);
             }
         }
+    }
+
+    #[test]
+    fn site_recalc_joint_bayesian_the_declared_stages_are_counted() {
+        use antecedent_core::CanonicalWriter;
+        let identity = |label: &[u8]| StageIdentity::of("stage", &[label]);
+        let both = StageIdentities::new()
+            .with(Stage::Utility, identity(b"u"))
+            .with(Stage::Graph, identity(b"g"));
+        let mut expected = CanonicalWriter::new("antecedent.recalculation.joint_bayesian.v2");
+        expected.text("stages").word(2);
+        expected.text("graph").bytes(identity(b"g").as_bytes());
+        expected.text("utility").bytes(identity(b"u").as_bytes());
+        assert_eq!(recalculation_question(&both), expected.finish());
+        // No declared stage is a counted empty list, not an absent field.
+        let mut empty = CanonicalWriter::new("antecedent.recalculation.joint_bayesian.v2");
+        empty.text("stages").word(0);
+        assert_eq!(recalculation_question(&StageIdentities::new()), empty.finish());
     }
 
     #[test]

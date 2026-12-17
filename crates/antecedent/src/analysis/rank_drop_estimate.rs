@@ -116,11 +116,10 @@ impl Canonical for DesignIdentity<'_> {
         input.outcome.encode(out);
         input.adjustment.encode(out);
         input.protected.encode(out);
-        out.word(input.arms.len() as u64);
-        for arm in &input.arms {
+        out.ordered_items(&input.arms, |out, arm| {
             out.text(arm.role);
             arm.levels.encode(out);
-        }
+        });
         input.memory_limit_bytes.encode(out);
     }
 }

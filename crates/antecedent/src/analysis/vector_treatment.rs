@@ -53,25 +53,22 @@ impl Canonical for RequestIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
         let request = self.0;
         out.reals(&request.outcome).text(&request.row_snapshot);
-        out.word(request.adjustment.len() as u64);
-        for column in &request.adjustment {
+        out.ordered_items(&request.adjustment, |out, column| {
             out.text(&column.name).reals(&column.values);
-        }
-        out.word(request.treatments.len() as u64);
-        for treatment in &request.treatments {
+        });
+        out.ordered_items(&request.treatments, |out, treatment| {
             out.text(&treatment.name)
                 .reals(&treatment.values)
                 .texts(&treatment.adjustment_set)
                 .text(&treatment.row_snapshot);
-        }
+        });
         out.text(&request.covariance);
-        out.word(request.contrasts.len() as u64);
-        for contrast in &request.contrasts {
-            out.text(&contrast.name).word(contrast.weights.len() as u64);
-            for (coefficient, weight) in &contrast.weights {
+        out.ordered_items(&request.contrasts, |out, contrast| {
+            out.text(&contrast.name);
+            out.ordered_items(&contrast.weights, |out, (coefficient, weight)| {
                 out.text(coefficient).real(*weight);
-            }
-        }
+            });
+        });
     }
 }
 

@@ -200,7 +200,7 @@ impl Canonical for FunctionalField<'_> {
         }
         let cited: Vec<u64> =
             functional.cited_regimes().iter().map(|regime| u64::from(regime.raw())).collect();
-        cited.encode(out);
+        out.word_set(cited);
     }
 }
 

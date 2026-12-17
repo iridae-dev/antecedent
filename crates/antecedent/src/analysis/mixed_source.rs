@@ -124,10 +124,9 @@ impl Canonical for FunctionalIdentity<'_> {
         ))
         .encode(out);
         let cited = self.0.cited_sources();
-        out.word(cited.len() as u64);
-        for (regime, study, population) in &cited {
+        out.ordered_items(&cited, |out, (regime, study, population)| {
             out.word(u64::from(regime.raw())).text(study).text(population);
-        }
+        });
     }
 }
 
@@ -139,10 +138,10 @@ impl Canonical for DataIdentity<'_> {
         out.word(self.0.max_support_rows() as u64);
         match self.0.world_bound_regimes() {
             Some(regimes) => {
-                out.word(1).word(regimes.len() as u64);
-                for regime in regimes {
-                    out.word(u64::from(regime.raw()));
-                }
+                out.word(1);
+                let regimes: Vec<u64> =
+                    regimes.iter().map(|regime| u64::from(regime.raw())).collect();
+                out.words(&regimes);
             }
             None => {
                 out.word(0);

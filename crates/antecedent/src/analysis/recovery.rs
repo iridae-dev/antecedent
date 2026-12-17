@@ -52,14 +52,12 @@ fn estimate_question(requests: &[Assignment], limits: ExactEvaluationLimits) -> 
 
     impl Canonical for Requests<'_> {
         fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-            out.word(self.0.len() as u64);
-            for request in self.0 {
-                out.word(request.entries().len() as u64);
-                for (variable, value) in request.entries() {
+            out.ordered_items(self.0, |out, request| {
+                out.ordered_items(request.entries(), |out, (variable, value)| {
                     CanonicalEncode::encode(variable, out);
                     CanonicalEncode::encode(value, out);
-                }
-            }
+                });
+            });
         }
     }
 

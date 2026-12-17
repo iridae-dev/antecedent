@@ -161,9 +161,8 @@ pub(super) fn content(budget: &VarianceBudget) -> SemanticDigest {
         .opt_word(mode)
         .word(budget.neighbours() as u64)
         .word(budget.batches() as u64)
-        .word(budget.seed())
-        .word(budget.layers().len() as u64);
-    for layer in budget.layers() {
+        .word(budget.seed());
+    writer.ordered_items(budget.layers(), |writer, layer| {
         writer.text(layer.name()).text(match layer.standing() {
             LayerStanding::Apportioned => "apportioned",
             LayerStanding::IndependentAdditive => "independent_additive",
@@ -171,11 +170,10 @@ pub(super) fn content(budget: &VarianceBudget) -> SemanticDigest {
             _ => "other",
         });
         writer.reals(&[layer.share(), layer.mc_stderr()]).opt_real(layer.batch_stderr());
-    }
-    writer.word(budget.dropped_columns().len() as u64);
-    for column in budget.dropped_columns() {
+    });
+    writer.ordered_items(budget.dropped_columns(), |writer, column| {
         writer.text(&column.layer).word(column.column as u64);
-    }
+    });
     SemanticDigest::from_bytes(writer.finish())
 }
 

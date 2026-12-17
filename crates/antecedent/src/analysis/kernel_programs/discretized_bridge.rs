@@ -46,6 +46,8 @@ const TAG_BRIDGE: &str = "antecedent.kernel_program.discretized_linear_gaussian_
 const TAG_SCM: &str = "antecedent.kernel_program.discretized_linear_gaussian_scm";
 const TAG_CONTRAST: &str = "antecedent.kernel_program.discretized_mean_contrast";
 const MULTISET_ITEM: &str = "antecedent.kernel_program.multiset_item.v1";
+const MECHANISM_ITEM: &str = "antecedent.kernel_program.mechanism_item.v1";
+const DIAGRAM_ITEM: &str = "antecedent.kernel_program.selection_diagram_item.v1";
 
 const BRIDGE: KernelProgramShape = KernelProgramShape {
     cell: ProgramCell::DiscretizedLinearGaussianBridge,
@@ -87,21 +89,17 @@ const CONTRAST: KernelProgramShape = KernelProgramShape {
 };
 
 /// A list the kernel sorts and keeps duplicates of: order is irrelevant and a repeat is a
-/// different declaration.
-pub(super) struct Multiset<'a, T>(pub(super) &'a [T]);
+/// different declaration. Items are written whole, ordered by their own encoding.
+pub(super) fn encode_multiset<T: Canonical>(out: &mut CanonicalWriter, items: &[T]) {
+    super::keyed_multiset(out, items, MULTISET_ITEM, |_| ());
+}
+
+/// [`encode_multiset`] as a value.
+struct Multiset<'a, T>(&'a [T]);
 
 impl<T: Canonical> Canonical for Multiset<'_, T> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        let keyed: Vec<_> = self
-            .0
-            .iter()
-            .map(|item| {
-                let mut writer = CanonicalWriter::new(MULTISET_ITEM);
-                item.encode(&mut writer);
-                super::ByKey { key: writer.finish(), item }
-            })
-            .collect();
-        out.sorted_multiset(keyed, |out, keyed| keyed.item.encode(out));
+        encode_multiset(out, self.0);
     }
 }
 
@@ -141,6 +139,18 @@ struct ScmInput {
 struct ContrastInput {
     bridge: DiscretizedLinearGaussian,
     contrast: DiscreteContrast,
+}
+
+impl Canonical for MechanismDescriptor {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        encode_descriptor(self, out);
+    }
+}
+
+impl Canonical for SelectionDiagramDeclaration {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        encode_diagram(self, out);
+    }
 }
 
 fn encode_domain(domain: &Domain, out: &mut CanonicalWriter) {
@@ -203,19 +213,15 @@ fn encode_form(form: &MechanismForm, out: &mut CanonicalWriter) {
             variant(out, "linear_gaussian");
             intercept.encode(out);
             sigma.encode(out);
-            out.word(coefficients.len() as u64);
-            for (parent, coefficient) in coefficients {
+            out.ordered_items(coefficients, |out, (parent, coefficient)| {
                 parent.encode(out);
                 coefficient.encode(out);
-            }
+            });
         }
         MechanismForm::Tabular { levels, rows } => {
             variant(out, "tabular");
             levels.encode(out);
-            out.word(rows.len() as u64);
-            for row in rows {
-                encode_row(row, out);
-            }
+            out.ordered_items(rows, |out, row| encode_row(row, out));
         }
     }
 }
@@ -225,10 +231,7 @@ fn encode_uncertainty(uncertainty: &MechanismUncertainty, out: &mut CanonicalWri
         UncertaintyMeaning::Posterior => variant(out, "posterior"),
         UncertaintyMeaning::SamplingDistribution => variant(out, "sampling_distribution"),
     };
-    out.word(uncertainty.parameters.len() as u64);
-    for term in &uncertainty.parameters {
-        encode_term(term, out);
-    }
+    out.ordered_items(&uncertainty.parameters, |out, term| encode_term(term, out));
     uncertainty.covariance.encode(out);
 }
 
@@ -254,20 +257,14 @@ pub(super) fn encode_context(context: &MechanismContext, out: &mut CanonicalWrit
 pub(super) fn encode_descriptor(descriptor: &MechanismDescriptor, out: &mut CanonicalWriter) {
     descriptor.variable.encode(out);
     encode_form(&descriptor.form, out);
-    out.word(descriptor.parents.len() as u64);
-    for parent in &descriptor.parents {
-        encode_parent(parent, out);
-    }
+    out.ordered_items(&descriptor.parents, |out, parent| encode_parent(parent, out));
     descriptor.conditioning_set.encode(out);
     descriptor.output_units.encode(out);
     descriptor.output_transform.encode(out);
     encode_domain(&descriptor.output_support, out);
     encode_context(&descriptor.context, out);
     encode_provenance(&descriptor.provenance, out);
-    out.word(descriptor.latents.len() as u64);
-    for latent in &descriptor.latents {
-        encode_latent(latent, out);
-    }
+    out.ordered_items(&descriptor.latents, |out, latent| encode_latent(latent, out));
     match &descriptor.uncertainty {
         Some(uncertainty) => {
             out.presence(true);
@@ -302,23 +299,14 @@ fn encode_node(node: &SelectionNodeDeclaration, out: &mut CanonicalWriter) {
 pub(super) fn encode_diagram(diagram: &SelectionDiagramDeclaration, out: &mut CanonicalWriter) {
     diagram.source_population.encode(out);
     diagram.target_population.encode(out);
-    out.word(diagram.selection_nodes.len() as u64);
-    for node in &diagram.selection_nodes {
-        encode_node(node, out);
-    }
+    out.ordered_items(&diagram.selection_nodes, |out, node| encode_node(node, out));
 }
 
 fn encode_block(block: &CrossCovarianceBlock, out: &mut CanonicalWriter) {
     block.first.encode(out);
     block.second.encode(out);
-    out.word(block.first_parameters.len() as u64);
-    for term in &block.first_parameters {
-        encode_term(term, out);
-    }
-    out.word(block.second_parameters.len() as u64);
-    for term in &block.second_parameters {
-        encode_term(term, out);
-    }
+    out.ordered_items(&block.first_parameters, |out, term| encode_term(term, out));
+    out.ordered_items(&block.second_parameters, |out, term| encode_term(term, out));
     block.values.encode(out);
 }
 
@@ -337,18 +325,12 @@ pub(super) fn encode_dependence(dependence: &PosteriorDependence, out: &mut Cano
                 UncertaintyMeaning::Posterior => variant(out, "posterior"),
                 UncertaintyMeaning::SamplingDistribution => variant(out, "sampling_distribution"),
             };
-            out.word(parameters.len() as u64);
-            for parameter in parameters {
-                encode_parameter(parameter, out);
-            }
+            out.ordered_items(parameters, |out, parameter| encode_parameter(parameter, out));
             covariance.encode(out);
         }
         PosteriorDependence::CrossCovariance { blocks } => {
             variant(out, "cross_covariance");
-            out.word(blocks.len() as u64);
-            for block in blocks {
-                encode_block(block, out);
-            }
+            out.ordered_items(blocks, |out, block| encode_block(block, out));
         }
     }
 }
@@ -361,19 +343,21 @@ pub(super) fn encode_dependence(dependence: &PosteriorDependence, out: &mut Cano
 pub(super) fn encode_spec(spec: &ComposedModelSpec, out: &mut CanonicalWriter) {
     let spec = spec.canonical();
     encode_context(&spec.target, out);
-    out.word(spec.mechanisms.len() as u64);
-    for mechanism in &spec.mechanisms {
-        encode_descriptor(mechanism, out);
-    }
-    spec.edges.encode(out);
-    out.word(spec.invariances.len() as u64);
-    for invariance in &spec.invariances {
+    // Mechanisms are ordered by variable and diagrams by their populations; a repeated key
+    // is kept, and its items order by their content.
+    super::keyed_multiset(out, &spec.mechanisms, MECHANISM_ITEM, |mechanism| {
+        mechanism.variable.as_str()
+    });
+    out.sorted_multiset(spec.edges.clone(), |out, (from, to)| {
+        from.encode(out);
+        to.encode(out);
+    });
+    out.sorted_multiset(spec.invariances.clone(), |out, invariance| {
         encode_invariance(invariance, out);
-    }
-    out.word(spec.selection_diagrams.len() as u64);
-    for diagram in &spec.selection_diagrams {
-        encode_diagram(diagram, out);
-    }
+    });
+    super::keyed_multiset(out, &spec.selection_diagrams, DIAGRAM_ITEM, |diagram| {
+        (diagram.source_population.as_str(), diagram.target_population.as_str())
+    });
     encode_dependence(&spec.dependence, out);
     spec.admit_declared_mechanisms.encode(out);
 }
@@ -399,7 +383,7 @@ fn encode_arm(arm: &DiscreteArm, out: &mut CanonicalWriter) {
     arm.weight.encode(out);
     // `resolve` writes a position vector; naming a variable twice is a refusal, and the
     // order of distinct variables is not. A repeated pair stays, so this is a multiset.
-    Multiset(&arm.interventions).encode(out);
+    encode_multiset(out, &arm.interventions);
 }
 
 impl Canonical for BridgeInput {
@@ -432,18 +416,14 @@ impl Canonical for ContrastInput {
         encode_spec(self.bridge.source_model().spec(), out);
         encode_method(self.bridge.method(), out);
         let variables = self.bridge.variables();
-        out.word(variables.len() as u64);
-        for variable in &variables {
+        out.ordered_items(&variables, |out, variable| {
             variable.encode(out);
             self.bridge.level_names(variable).encode(out);
             self.bridge.level_values(variable).encode(out);
-        }
+        });
         self.contrast.outcome.encode(out);
         // Diagnostics are emitted in the order the arms were given.
-        out.word(self.contrast.arms.len() as u64);
-        for arm in &self.contrast.arms {
-            encode_arm(arm, out);
-        }
+        out.ordered_items(&self.contrast.arms, |out, arm| encode_arm(arm, out));
     }
 }
 
@@ -925,7 +905,7 @@ mod site_tests {
         let digest = |rows: &Vec<(&str, usize)>| {
             let levels = rows.iter().map(|(name, n)| Level(name, *n)).collect::<Vec<_>>();
             let mut writer = CanonicalWriter::new("fa7.bridge.multiset");
-            Multiset(&levels).encode(&mut writer);
+            encode_multiset(&mut writer, &levels);
             writer.finish()
         };
         for a in &cases {

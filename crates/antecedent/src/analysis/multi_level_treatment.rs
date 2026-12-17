@@ -551,10 +551,9 @@ impl crate::analysis::supplied_identity::Canonical for RequestIdentity<'_> {
         use crate::analysis::supplied_identity::Wire;
         let request = self.0;
         out.reals(&request.outcome).reals(&request.treatment);
-        out.word(request.adjustment.len() as u64);
-        for column in &request.adjustment {
+        out.ordered_items(&request.adjustment, |out, column| {
             out.text(&column.name).reals(&column.values);
-        }
+        });
         Wire(&request.spec).encode(out);
     }
 }

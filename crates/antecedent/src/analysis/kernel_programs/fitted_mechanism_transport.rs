@@ -17,8 +17,8 @@ use antecedent_model::mechanism_transport::{
 };
 
 use super::discretized_bridge::{
-    Multiset, encode_context, encode_dependence, encode_descriptor, encode_diagram,
-    encode_invariance,
+    encode_context, encode_dependence, encode_descriptor, encode_diagram, encode_invariance,
+    encode_multiset,
 };
 use super::{KernelProgram, KernelProgramShape, KernelRealization};
 use crate::analysis::Study;
@@ -86,11 +86,11 @@ impl Canonical for Request<'_> {
             request.source_mechanisms.iter().map(Descriptor).collect();
         let target: Vec<Descriptor<'_>> =
             request.target_mechanisms.iter().map(Descriptor).collect();
-        Multiset(&source).encode(out);
-        Multiset(&target).encode(out);
-        Multiset(&request.edges).encode(out);
+        encode_multiset(out, &source);
+        encode_multiset(out, &target);
+        encode_multiset(out, &request.edges);
         let invariances: Vec<Invariance<'_>> = request.invariances.iter().map(Invariance).collect();
-        Multiset(&invariances).encode(out);
+        encode_multiset(out, &invariances);
         encode_dependence(&canonical.dependence, out);
     }
 }

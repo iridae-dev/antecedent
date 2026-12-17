@@ -18,9 +18,9 @@ use crate::planner::lowered::ProgramCell;
 pub(super) fn input_identity(input: &TrialAipwInput) -> [u8; 32] {
     let mut writer = antecedent_core::CanonicalWriter::new("antecedent.trial_aipw_input.v2");
     writer.words(&input.features.iter().map(|feature| u64::from(*feature)).collect::<Vec<_>>());
-    for column in &input.covariates {
+    writer.ordered_items(&input.covariates, |writer, column| {
         writer.words(&column.iter().map(|value| value.to_bits()).collect::<Vec<_>>());
-    }
+    });
     writer.words(&input.outcome.iter().map(|value| value.to_bits()).collect::<Vec<_>>());
     writer.words(&input.treatment.iter().map(|value| u64::from(*value)).collect::<Vec<_>>());
     writer.words(&input.source.iter().map(|value| u64::from(*value)).collect::<Vec<_>>());
@@ -599,6 +599,30 @@ pub(super) mod tests {
                 }
                 Some(input_identity(&v))
             },
+        );
+    }
+    /// The covariate columns are a counted ordered list: moving a value across a column
+    /// boundary, adding an empty column or reordering the columns names another input.
+    #[test]
+    fn site_learned_trial_input_identity_frames_the_covariate_columns() {
+        let (_, _, base, _) = fixture();
+        let with = |columns: Vec<Vec<f64>>| {
+            let mut input = base.clone();
+            input.covariates = columns;
+            input_identity(&input)
+        };
+        crate::identity_laws::all_distinct(&[
+            with(vec![]),
+            with(vec![vec![]]),
+            with(vec![vec![], vec![]]),
+            with(vec![vec![1.0, 2.0]]),
+            with(vec![vec![1.0], vec![2.0]]),
+            with(vec![vec![1.0], vec![2.0], vec![]]),
+            with(vec![vec![], vec![1.0], vec![2.0]]),
+        ]);
+        crate::identity_laws::ordered_laws(
+            &[vec![1.0, 2.0], vec![3.0], vec![4.0, 5.0]],
+            |columns| Some(with(columns.to_vec())),
         );
     }
 }

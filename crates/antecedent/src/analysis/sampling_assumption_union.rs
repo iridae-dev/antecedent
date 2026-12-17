@@ -290,7 +290,6 @@ pub fn compile_sampling_assumption_union(
 ) -> Result<CompiledSamplingAssumptionUnion, SamplingAssumptionUnionError> {
     let request: SamplingAssumptionUnionRequest = request.into();
     let original = &request.original;
-    let mut ids = BTreeSet::new();
     if original.reading != "assumption_envelope"
         || original.construction != "joint_draws"
         || original.output_quantity.is_none()
@@ -305,7 +304,12 @@ pub fn compile_sampling_assumption_union(
         || request.resampling_design_identity.trim().is_empty()
         || !request.level.is_finite()
         || !(0.0..1.0).contains(&request.level)
-        || request.replicate_ids.iter().any(|id| id.trim().is_empty() || !ids.insert(id.clone()))
+        || request.replicate_ids.iter().any(|id| id.trim().is_empty())
+        || request
+            .replicate_ids
+            .iter()
+            .enumerate()
+            .any(|(at, id)| request.replicate_ids[..at].contains(id))
         || request.bootstrap.iter().any(|replicate| !compatible(original, replicate))
     {
         return Err(SamplingAssumptionUnionError::Invalid(
@@ -743,6 +747,16 @@ struct IidSamplingAssumptionUnionWire {
     seed: u64,
     program_identity: [u8; 32],
     result_fingerprint: [u8; 32],
+}
+
+/// The rows named by each key, groups in ascending key order and rows in the order given. This
+/// groups rows for resampling; it orders nothing that is written to an identity.
+fn rows_by_key<'a>(rows: impl IntoIterator<Item = (usize, &'a str)>) -> Vec<Vec<usize>> {
+    let mut grouped: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+    for (row, key) in rows {
+        grouped.entry(key).or_default().push(row);
+    }
+    grouped.into_values().collect()
 }
 
 fn validate_raw_unit_source(
@@ -1236,11 +1250,7 @@ pub fn compile_cluster_sampling_assumption_union(
             "cluster identities must align with raw units",
         ));
     }
-    let mut grouped: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
-    for (row, id) in request.cluster_ids.iter().enumerate() {
-        grouped.entry(id).or_default().push(row);
-    }
-    let groups: Vec<Vec<usize>> = grouped.into_values().collect();
+    let groups = rows_by_key(request.cluster_ids.iter().map(String::as_str).enumerate());
     let largest = groups.iter().map(Vec::len).max().unwrap_or(0);
     if groups.len() < 10
         || groups.len() > request.unit_ids.len()
@@ -1651,18 +1661,21 @@ pub fn compile_stratified_cluster_sampling_assumption_union(
             "stratum and cluster identities must align with raw units",
         ));
     }
-    let mut owner: BTreeMap<&str, &str> = BTreeMap::new();
-    let mut grouped: BTreeMap<&str, BTreeMap<&str, Vec<usize>>> = BTreeMap::new();
-    for row in 0..request.unit_ids.len() {
-        let cluster = request.cluster_ids[row].as_str();
-        let stratum = request.stratum_ids[row].as_str();
-        if owner.insert(cluster, stratum).is_some_and(|previous| previous != stratum) {
-            return Err(SamplingAssumptionUnionError::Invalid("a cluster cannot cross strata"));
-        }
-        grouped.entry(stratum).or_default().entry(cluster).or_default().push(row);
+    // A cluster belongs to one stratum: every row of a cluster names the same stratum.
+    if rows_by_key(request.cluster_ids.iter().map(String::as_str).enumerate()).iter().any(
+        |cluster| {
+            cluster.iter().any(|&row| request.stratum_ids[row] != request.stratum_ids[cluster[0]])
+        },
+    ) {
+        return Err(SamplingAssumptionUnionError::Invalid("a cluster cannot cross strata"));
     }
     let strata: Vec<Vec<Vec<usize>>> =
-        grouped.into_values().map(|groups| groups.into_values().collect()).collect();
+        rows_by_key(request.stratum_ids.iter().map(String::as_str).enumerate())
+            .iter()
+            .map(|rows| {
+                rows_by_key(rows.iter().map(|&row| (row, request.cluster_ids[row].as_str())))
+            })
+            .collect();
     let max_rows = strata.iter().try_fold(0usize, |sum, groups| {
         groups
             .iter()
@@ -2487,11 +2500,7 @@ pub fn compile_stratified_moving_block_sampling_assumption_union(
             "strata must align with all sampling rows",
         ));
     }
-    let mut grouped: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
-    for (row, stratum) in request.stratum_ids.iter().enumerate() {
-        grouped.entry(stratum.as_str()).or_default().push(row);
-    }
-    let strata: Vec<Vec<usize>> = grouped.into_values().collect();
+    let strata = rows_by_key(request.stratum_ids.iter().map(String::as_str).enumerate());
     if strata.len() < 2
         || request.block_length < 2
         || strata.iter().any(|rows| rows.len() < 20 || request.block_length > rows.len() / 2)
@@ -2936,11 +2945,7 @@ pub fn compile_panel_block_sampling_assumption_union(
             "panels must align with all sampling rows",
         ));
     }
-    let mut grouped: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
-    for (row, panel) in request.panel_ids.iter().enumerate() {
-        grouped.entry(panel.as_str()).or_default().push(row);
-    }
-    let panels: Vec<Vec<usize>> = grouped.into_values().collect();
+    let panels = rows_by_key(request.panel_ids.iter().map(String::as_str).enumerate());
     if panels.len() < 10
         || request.block_length < 2
         || panels.iter().any(|rows| {

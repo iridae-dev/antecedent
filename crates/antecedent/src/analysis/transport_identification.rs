@@ -533,7 +533,7 @@ fn encode_graph(writer: &mut CanonicalWriter, graph: &Admg) {
 /// them as a node set, so their order and repetitions do not enter the identity).
 fn encode_diagram(writer: &mut CanonicalWriter, diagram: &SelectionDiagram) {
     encode_graph(writer, diagram.causal_graph());
-    Canonical::encode(&SetOf(diagram.selection_targets()), writer);
+    SetOf(diagram.selection_targets()).encode(writer);
 }
 
 fn encode_catalog(writer: &mut CanonicalWriter, catalog: &EvidenceCatalog) {
@@ -576,11 +576,10 @@ fn encode_two_source(writer: &mut CanonicalWriter, query: &TwoSourceZTransportQu
     for source in &query.sources {
         writer.text(&source.population);
         encode_ids(writer, &source.controllable);
-        writer.word(source.experiment_assignment.len() as u64);
-        for assignment in source.experiment_assignment.iter() {
+        writer.ordered_items(&source.experiment_assignment, |writer, assignment| {
             CanonicalEncode::encode(assignment, writer);
-        }
-        Canonical::encode(&SetOf(&source.selection_targets[..]), writer);
+        });
+        SetOf(&source.selection_targets[..]).encode(writer);
     }
 }
 
