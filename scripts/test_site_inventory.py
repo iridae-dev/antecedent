@@ -299,6 +299,161 @@ class SiteInventoryTest(unittest.TestCase):
         data["sites"].append(copy.deepcopy(data["sites"][0]) | {"id": "duplicate.site"})
         self.assertTrue(any("listed twice" in e for e in sites.validate(self.root, inventory, data, self.index)))
 
+    def writer_index(self, text, name="crates/example/src/lib.rs"):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return Index(root), name
+
+    def site(self, name, item, classes=("set",)):
+        return dict(id=item, file=name, item=f"fn:{item}#0",
+                    collections=[{"name": f"c{i}", "class": c, "canonical": "", "concern": ""}
+                                 for i, c in enumerate(classes)])
+
+    def test_a_writer_that_normalizes_a_collection_locally_fails(self):
+        bodies = {
+            "sort": "let mut v = values.to_vec(); v.sort(); w.words(&v);",
+            "sort_unstable_by_key": "let mut v = values.to_vec(); v.sort_unstable_by_key(|x| *x); w.words(&v);",
+            "dedup": "let mut v = values.to_vec(); v.dedup(); w.words(&v);",
+            "dedup_by_key": "v.dedup_by_key(|x| *x);",
+            "local BTreeSet": "let s = BTreeSet::new(); w.words(&s);",
+            "local HashSet": "let s: HashSet<u64> = values.iter().copied().collect(); w.words(&s);",
+            "collected BTreeSet": "let s = values.iter().collect::<BTreeSet<_>>();",
+            "local BTreeMap": "let m = BTreeMap::from([(1, 2)]);",
+        }
+        for name, body in bodies.items():
+            with self.subTest(name):
+                index, file = self.writer_index(
+                    f"fn writer(w: &mut CanonicalWriter, values: &[u64]) {{ {body} }}")
+                key = (file, "fn:writer#0")
+                registered = [self.site(file, "writer")]
+                found = coverage.reconcile("identity", registered, {key: "collection"}, {}, index)
+                self.assertTrue(any("normalizes a collection locally" in e for e in found), found)
+                # A discovered mechanism is held to the same rule.
+                found = coverage.reconcile("identity", [], {key: "collection"}, {}, index)
+                self.assertTrue(any("normalizes a collection locally" in e for e in found), found)
+
+    def test_a_reviewed_exclusion_may_normalize_and_a_data_field_may_be_iterated(self):
+        index, file = self.writer_index(
+            "fn sorted(w: &mut CanonicalWriter, values: &[u64]) { let mut v = values.to_vec(); v.sort(); w.words(&v); }"
+            "fn framed(w: &mut CanonicalWriter, model: &Model) { for tag in &model.tags { w.text(tag); } }"
+            "fn primitive(w: &mut CanonicalWriter, values: Vec<u64>) { w.word_set(values); }")
+        review = {"excluded": {file: {"fn:sorted#0": "validation only"}}}
+        discovered = {(file, "fn:sorted#0"): "collection", (file, "fn:framed#0"): "collection",
+                      (file, "fn:primitive#0"): "collection"}
+        registered = [self.site(file, "framed"), self.site(file, "primitive")]
+        self.assertEqual(coverage.reconcile("identity", registered, discovered, review, index), [])
+        found = coverage.reconcile("identity", registered, discovered, {}, index)
+        self.assertEqual([e for e in found if "normalizes" in e].__len__(), 1)
+
+    def test_normalization_is_not_enforced_for_standing(self):
+        index, file = self.writer_index("fn change() -> ClaimKind { v.sort(); ClaimKind::Point }")
+        found = coverage.reconcile("standing", [], {(file, "fn:change#0"): "transformation"},
+                                   {"excluded": {file: {"fn:change#0": "r"}}}, index)
+        self.assertFalse([e for e in found if "normalizes" in e])
+
+    def correspondence(self, text, classes, **kwargs):
+        index, file = self.writer_index(text)
+        sites_ = [self.site(file, name, classes.get(name, ("set",))) for name in classes]
+        registry = coverage.ClassMap(index, sites_)
+        return {s["id"]: coverage.class_correspondence(s, index, {"execution": {}}, registry) for s in sites_}
+
+    def test_class_correspondence_follows_primitives(self):
+        found = self.correspondence(
+            "fn a(w: &mut CanonicalWriter, v: Vec<u64>) { w.word_set(v); }"
+            "fn b(w: &mut CanonicalWriter, v: Vec<u64>) { w.word_multiset(v); }"
+            "fn c(w: &mut CanonicalWriter, v: &[u64]) { w.sorted_set(v.to_vec(), |w, x| { w.word(*x); }); }"
+            "fn d(w: &mut CanonicalWriter, v: &[u64]) { canonical_order::multiset(v.to_vec()); }"
+            "fn e(w: &mut CanonicalWriter, v: &[u64]) { w.words(v); }",
+            {"a": ("set",), "b": ("multiset",), "c": ("set",), "d": ("multiset",), "e": ("ordered",)})
+        self.assertEqual(found["a"], ({"set"}, []))
+        self.assertEqual(found["b"], ({"multiset"}, []))
+        self.assertEqual(found["c"][0] & {"set"}, {"set"})
+        self.assertEqual(found["c"][1], [])
+        self.assertEqual(found["d"], ({"multiset"}, []))
+        self.assertEqual(found["e"], ({"ordered"}, []))
+
+    def test_class_correspondence_reports_mismatches(self):
+        found = self.correspondence(
+            "fn a(w: &mut CanonicalWriter, v: Vec<u64>) { w.word_set(v); }"
+            "fn b(w: &mut CanonicalWriter, v: &[u64]) { w.words(v); }"
+            "fn c(w: &mut CanonicalWriter, v: Vec<u64>) { w.word_multiset(v); }"
+            "fn d(w: &mut CanonicalWriter, v: &[u64]) { let mut x = v.to_vec(); x.sort(); w.words(&x); }",
+            {"a": ("multiset",), "b": ("set",), "c": ("set",), "d": ("ordered",)})
+        problems = {sid: " | ".join(p) for sid, (_, p) in found.items()}
+        self.assertIn("declared multiset collection but no multiset primitive", problems["a"])
+        self.assertIn("set primitive reached with no declared set collection", problems["a"])
+        self.assertIn("declared set collection but no set primitive", problems["b"])
+        self.assertIn("multiset primitive reached with no declared multiset", problems["c"])
+        self.assertIn("declared set collection but no set primitive", problems["c"])
+        self.assertIn("local normalization: .sort(", problems["d"])
+
+    def test_class_correspondence_delegates_to_a_registered_callee_only(self):
+        found = self.correspondence(
+            "fn inner(w: &mut CanonicalWriter, v: Vec<u64>) { w.word_set(v); }"
+            "fn outer(w: &mut CanonicalWriter, v: Vec<u64>) { inner(w, v); }"
+            "fn plain(w: &mut CanonicalWriter, v: Vec<u64>) { unregistered(w, v); }"
+            "fn unregistered(w: &mut CanonicalWriter, v: Vec<u64>) { w.word_set(v); }",
+            {"inner": ("set",), "outer": ("set",), "plain": ("set",)})
+        self.assertEqual(found["outer"], ({"set"}, []))
+        self.assertEqual(found["plain"][0], set())
+        self.assertTrue(found["plain"][1])
+
+    def test_an_ambiguous_callee_is_reported_not_guessed(self):
+        index, file = self.writer_index(
+            "mod a { fn encode(w: &mut CanonicalWriter, v: Vec<u64>) { w.word_set(v); } }"
+            "mod b { fn encode(w: &mut CanonicalWriter, v: Vec<u64>) { w.word_multiset(v); } }"
+            "fn outer(w: &mut CanonicalWriter, v: Vec<u64>) { encode(w, v); }")
+        sites_ = [dict(self.site(file, "ea"), item="mod:a#0/fn:encode#0"),
+                  dict(self.site(file, "eb", ("multiset",)), item="mod:b#0/fn:encode#0"),
+                  self.site(file, "outer")]
+        registry = coverage.ClassMap(index, sites_)
+        _, problems = coverage.class_correspondence(sites_[2], index, {"execution": {}}, registry)
+        self.assertTrue(any("ambiguous callee encode" in p for p in problems), problems)
+
+    def test_execution_confirms_a_class_only_with_the_site_and_primitive_entered_together(self):
+        core = "crates/antecedent-core/src/identity.rs"
+        index, file = self.writer_index("fn a() {}")
+        site = self.site(file, "a")
+        primitive = (core, "impl:CanonicalWriter#0/fn:word_set#0")
+        snapshot = {"execution": {"unit:x::one": [[file, "fn:a#0"], list(primitive)],
+                                  "unit:x::two": [list(primitive)]}}
+        with_primitives = {primitive: "set", (core, "impl:CanonicalWriter#0/fn:word_multiset#0"): "multiset"}
+        original = coverage.primitive_items
+        coverage.primitive_items = lambda _index: with_primitives
+        try:
+            self.assertEqual(coverage.confirmed_classes(site, index, snapshot), {"set"})
+            snapshot["execution"]["unit:x::one"] = [[file, "fn:a#0"]]
+            self.assertEqual(coverage.confirmed_classes(site, index, snapshot), set())
+        finally:
+            coverage.primitive_items = original
+
+    def test_primitive_items_name_the_writer_methods_and_order_functions(self):
+        found = coverage.primitive_items(self.index)
+        names = {item.rpartition("/")[2] for _, item in found}
+        self.assertLessEqual({"fn:word_set#0", "fn:digest_multiset#0", "fn:set#0", "fn:is_multiset#0"}, names)
+        self.assertEqual({cls for cls in found.values()}, {"set", "multiset", "ordered"})
+
+    def test_a_structured_bound_is_validated(self):
+        inventory = sites.INVENTORIES["identity"]
+        data = copy.deepcopy(sites.load(self.root, inventory, self.snapshot))
+        row = data["sites"][0]
+        for bound in (dict(kind="bounded", reason="finite"), dict(kind="external", reason="r"),
+                      dict(kind="assigned", reason="r", owner="FA-14")):
+            self.assertEqual(sites._kind_specific(inventory, dict(row, bound=bound)), [])
+        for bound in (dict(kind="unknown", reason="r"), dict(kind="bounded", reason=" "),
+                      dict(kind="assigned", reason="r", owner="FA-10"),
+                      dict(kind="assigned", reason="r", owner="FA-1")):
+            with self.subTest(bound):
+                self.assertTrue(sites._kind_specific(inventory, dict(row, bound=bound)))
+        collection = dict(row["collections"][0], bound=dict(kind="waived", reason="r"))
+        self.assertTrue(sites._kind_specific(inventory, dict(row, collections=[collection])))
+        self.assertEqual(sites._kind_specific(
+            inventory, dict(row, collections=[dict(row["collections"][0], bound=dict(kind="bounded", reason="r"))])), [])
+
     def test_an_empty_inventory_is_rejected(self):
         for inventory in sites.INVENTORIES.values():
             with self.subTest(inventory.name):
