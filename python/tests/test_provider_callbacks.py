@@ -363,7 +363,8 @@ def test_malformed_laws_are_refused_whole():
     assert error.detail == reason_details.callback_protocol.OUTPUT_NOT_FINITE
     error = refusal_of(session.execute, provider, decl, pc.Request(pc.Query.quantile([0.5])))
     assert error.detail == reason_details.callback_protocol.OUTPUT_SHAPE
-    assert len(session) == 0
+    # Each attempt entered the provider, so each is in the history as an unavailable record.
+    assert len(session) == 3
 
 
 def test_failure_cancellation_and_limits_are_typed_and_counted():
@@ -375,7 +376,8 @@ def test_failure_cancellation_and_limits_are_typed_and_counted():
     request = pc.Request(pc.Query.mean())
     error = refusal_of(session.execute, pc.FunctionProvider(identity(), failing), decl, request)
     assert error.reason_code == "callback_provider_unavailable"
-    assert error.invocations == 1 and len(session) == 0
+    # The provider was entered and failed: the attempt is recorded, not accepted.
+    assert error.invocations == 1 and len(session) == 1
     # Cancelled before the call: nothing runs.
     token = pc.CallbackToken()
     token.cancel()
