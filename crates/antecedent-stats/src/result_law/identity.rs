@@ -183,6 +183,69 @@ mod association_tests {
     use std::collections::BTreeMap;
 
     #[test]
+    fn admitted_gaussian_and_product_bind_coordinate_axes_and_basis() {
+        let token =
+            Independence::from_evidence(antecedent_core::SemanticDigest::from_bytes([1; 32]));
+        let contrast = LinearFunctional::new(vec![1.0, -1.0], 0.0).unwrap();
+        let mut cases = Vec::new();
+        for reverse_mean in [false, true] {
+            for reverse_variance in [false, true] {
+                for correlation_sign in [false, true] {
+                    for asymptotic in [false, true] {
+                        let mean = if reverse_mean { vec![3.0, 1.0] } else { vec![1.0, 3.0] };
+                        let (a, b) = if reverse_variance { (4.0, 1.0) } else { (1.0, 4.0) };
+                        let c = if correlation_sign { 0.5 } else { -0.5 };
+                        let basis = if asymptotic {
+                            NormalityBasis::AsymptoticSamplingDistribution
+                        } else {
+                            NormalityBasis::DeclaredModelLaw
+                        };
+                        // Both covariance matrices have determinant 3.75 > 0.
+                        let law = GaussianLaw::new(mean.clone(), &[a, c, c, b], basis).unwrap();
+                        let (contrast_mean, variance) = law.functional_moments(&contrast).unwrap();
+                        assert!((contrast_mean - (mean[0] - mean[1])).abs() < 1e-12);
+                        assert!((variance - (5.0 - 2.0 * c)).abs() < 1e-12);
+                        assert_eq!(law.mean(), mean.as_slice());
+                        assert_eq!(law.covariance(), &[a, c, c, b]);
+                        let standalone = ResultLaw::Gaussian(law.clone()).content_digest();
+                        let factors = vec![
+                            ProductFactor::Gaussian(law),
+                            ProductFactor::Beta(BetaFactor::new(1.0, 2.0).unwrap()),
+                        ];
+                        let product =
+                            ResultLaw::Product(ProductLaw::new(factors.clone(), &token).unwrap())
+                                .content_digest();
+                        let reversed = ResultLaw::Product(
+                            ProductLaw::new(factors.into_iter().rev().collect(), &token).unwrap(),
+                        )
+                        .content_digest();
+                        assert_eq!(product, reversed);
+                        cases.push((
+                            (reverse_mean, reverse_variance, correlation_sign, asymptotic),
+                            standalone,
+                            product,
+                        ));
+                    }
+                }
+            }
+        }
+        for (key, standalone, product) in &cases {
+            for (other_key, other_standalone, other_product) in &cases {
+                assert_eq!(key == other_key, standalone == other_standalone);
+                assert_eq!(key == other_key, product == other_product);
+            }
+        }
+        assert!(
+            GaussianLaw::new(
+                vec![1.0, 3.0],
+                &[1.0, 3.0, 3.0, 4.0],
+                NormalityBasis::DeclaredModelLaw
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
     fn mixture_normalization_and_identity_preserve_weight_component_pairs() {
         let weights = [0.1_f64, 0.2, 0.7];
         let means = [0.0_f64, 1.0, 2.0];

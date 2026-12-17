@@ -2297,3 +2297,107 @@ fn law_set_obligations_follow_the_keyed_family_even_when_members_agree() {
         }
     }
 }
+
+#[test]
+fn state_family_preserves_multidimensional_loading_and_origin_coordinates() {
+    let coordinates = |names: [&str; 2]| {
+        Coordinates::per_column(
+            names
+                .into_iter()
+                .map(|name| ColumnCoordinate::new(quantity_with(30)).with_variable(name))
+                .collect(),
+        )
+        .unwrap()
+    };
+    let output = declaration_with(30).with_coordinates(coordinates(["out_a", "out_b"])).unwrap();
+    let initial =
+        declaration_with(30).with_coordinates(coordinates(["state_x", "state_y"])).unwrap();
+    let state = DeclaredLaw::new(
+        ResultLaw::Gaussian(gaussian(vec![2.0, 3.0], &[4.0, 1.0, 1.0, 3.0])),
+        initial.clone(),
+        OperationOrigin::Form,
+    )
+    .unwrap();
+    let residual = gaussian(vec![1.0, -1.0], &[1.0, 0.2, 0.2, 2.0]);
+    // Hand multiplication of c + A m and V + A P A' for each row-wise loading swap.
+    let cases = [
+        (vec![1.0, 2.0, -1.0, 1.0], [9.0, 0.0], [21.0, 1.2, 1.2, 7.0]),
+        (vec![2.0, 1.0, -1.0, 1.0], [8.0, 0.0], [24.0, -3.8, -3.8, 7.0]),
+        (vec![1.0, 2.0, 1.0, -1.0], [9.0, -2.0], [21.0, -0.8, -0.8, 7.0]),
+        (vec![2.0, 1.0, 1.0, -1.0], [8.0, -2.0], [24.0, 4.2, 4.2, 7.0]),
+    ];
+    let mut identities = Vec::new();
+    for (loading, expected_mean, expected_covariance) in cases {
+        let unbound = StateIndexedLaw::new(output.clone(), residual.clone(), loading, 2).unwrap();
+        let family = unbound.clone().with_initial_template(&initial).unwrap();
+        assert_ne!(unbound.identity(), family.identity(), "state_template_identity");
+        let marginal = family.at(&state).unwrap();
+        assert_eq!(marginal.law().mean().unwrap().len(), expected_mean.len());
+        assert_eq!(marginal.law().covariance().unwrap().len(), expected_covariance.len());
+        for (observed, expected) in marginal.law().mean().unwrap().iter().zip(expected_mean) {
+            close(*observed, expected, 1e-12);
+        }
+        for (observed, expected) in
+            marginal.law().covariance().unwrap().iter().zip(expected_covariance)
+        {
+            close(*observed, expected, 1e-12);
+        }
+        assert!(
+            marginal
+                .declaration()
+                .obligations()
+                .contains(&ObligationRef::new(state.identity(), INITIAL_STATE_KIND)),
+            "state_coordinate_authority"
+        );
+        identities.push(family.identity());
+    }
+    for i in 0..identities.len() {
+        for j in i + 1..identities.len() {
+            assert_ne!(identities[i], identities[j], "state_loading_axis_identity");
+        }
+    }
+    let family =
+        StateIndexedLaw::new(output.clone(), residual.clone(), vec![1.0, 2.0, -1.0, 1.0], 2)
+            .unwrap()
+            .with_initial_template(&initial)
+            .unwrap();
+    let reversed = initial.clone().with_coordinates(coordinates(["state_y", "state_x"])).unwrap();
+    let other = DeclaredLaw::new(
+        ResultLaw::Gaussian(gaussian(vec![2.0, 3.0], &[4.0, 1.0, 1.0, 3.0])),
+        reversed,
+        OperationOrigin::Form,
+    )
+    .unwrap();
+    assert_eq!(
+        family.at(&other).unwrap_err(),
+        DeclarationError::StateLaw {
+            reason: "the state law differs from the forecast origin or ordered state coordinates"
+        },
+        "state_coordinate_order_refusal"
+    );
+    let wrong_basis = DeclaredLaw::new(
+        ResultLaw::Gaussian(gaussian(vec![2.0, 3.0], &[4.0, 1.0, 1.0, 3.0])),
+        initial.with_basis(Basis::Posterior),
+        OperationOrigin::Form,
+    )
+    .unwrap();
+    assert_eq!(
+        family.at(&wrong_basis).unwrap_err(),
+        DeclarationError::StateLaw {
+            reason: "the state law differs from the forecast origin or ordered state coordinates"
+        },
+        "state_basis_refusal"
+    );
+    assert_eq!(
+        StateIndexedLaw::new(output.clone(), residual.clone(), vec![1.0, 2.0, 3.0], 2).unwrap_err(),
+        DeclarationError::StateLaw {
+            reason: "the loading must be one row per column and one entry per state coordinate"
+        },
+        "state_loading_shape_refusal"
+    );
+    assert_eq!(
+        StateIndexedLaw::new(output, residual, vec![1.0, 2.0, f64::NAN, 1.0], 2).unwrap_err(),
+        DeclarationError::StateLaw { reason: "the loading must be finite" },
+        "state_loading_nonfinite_refusal"
+    );
+}

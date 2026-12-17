@@ -233,6 +233,50 @@ fn preposterior_value_matches_the_closed_form() {
 }
 
 #[test]
+fn preposterior_noise_stays_paired_with_its_parameter_rows() {
+    // Twenty rows at each parameter value, with a different simulated-study
+    // noise on the two halves. The independent two-point posterior mean is
+    // tanh(observation), because likelihoods at +/-1 have log odds 2*y.
+    let theta: Vec<f64> = (0..40).map(|i| if i < 20 { -1.0 } else { 1.0 }).collect();
+    let noise: Vec<f64> = (0..40).map(|i| if i < 20 { 0.5 } else { -0.25 }).collect();
+    let study = Preposterior { noise_sd: 1.0, sample_size: 1.0, reference_utility: 0.0, noise };
+    let run = |parameter: &[f64], study: &Preposterior| {
+        let stage = StageSpec { inputs: vec![0, 0], op: StageOp::Preposterior(study.clone()) };
+        validate_spec(1, &[stage]).unwrap();
+        preposterior(parameter, parameter, None, study, &token()).unwrap()
+    };
+    let digest = |study: &Preposterior| {
+        let mut writer = CanonicalWriter::new("preposterior-coordinate-check");
+        study.encode(&mut writer);
+        writer.finish()
+    };
+    let base = run(&theta, &study);
+    let hand = ((-0.5_f64).tanh().max(0.0) + 0.75_f64.tanh().max(0.0)) / 2.0;
+    near(base.expected_value_with_study, hand, 1e-12);
+    let mut permuted_theta = theta.clone();
+    permuted_theta.reverse();
+    let mut paired = study.clone();
+    paired.noise.reverse();
+    let same = run(&permuted_theta, &paired);
+    near(base.expected_value_with_study, same.expected_value_with_study, 1e-12);
+    assert_ne!(digest(&study), digest(&paired));
+    let reassigned = run(&theta, &paired);
+    let reassigned_hand = ((-1.25_f64).tanh().max(0.0) + 1.5_f64.tanh().max(0.0)) / 2.0;
+    near(reassigned.expected_value_with_study, reassigned_hand, 1e-12);
+    assert!((base.expected_value_with_study - reassigned.expected_value_with_study).abs() > 0.05);
+    let mut malformed = study.clone();
+    malformed.noise.pop();
+    assert!(matches!(
+        preposterior(&theta, &theta, None, &malformed, &token()),
+        Err(ChainError::Shape(_))
+    ));
+    malformed = study;
+    malformed.noise_sd = 0.0;
+    let stage = StageSpec { inputs: vec![0, 0], op: StageOp::Preposterior(malformed) };
+    assert!(matches!(validate_spec(1, &[stage]), Err(ChainError::Operator(_))));
+}
+
+#[test]
 fn an_uninformative_study_changes_nothing() {
     let rows = 600;
     let theta = normal_grid(rows, 0.5, 1.0);
