@@ -8,7 +8,8 @@ use super::{
 };
 use crate::compact_export::{CompactExport, ExportLimits};
 use crate::container::{
-    ArtifactManifest, CompressPolicy, EncodedArtifact, SectionBytes, section_descriptor_with_policy,
+    ArtifactManifest, CompressPolicy, ContainerLimits, EncodedArtifact, SectionBytes,
+    section_descriptor_with_policy,
 };
 use crate::convert::{from_cbor, to_cbor};
 use crate::quantity_wire::ScientificQuantityWire;
@@ -385,8 +386,11 @@ fn decode_body(bytes: &[u8], max_bytes: usize) -> Result<SourceBody, CohortRefus
             "bind a smaller cohort",
         ));
     }
-    let mut reader =
-        ArtifactReader::open_seek(std::io::Cursor::new(bytes)).map_err(|e| io_refusal(&e))?;
+    let mut reader = ArtifactReader::open_seek_with_limits(
+        std::io::Cursor::new(bytes),
+        ContainerLimits::for_declared_size_check(max_bytes),
+    )
+    .map_err(|e| io_refusal(&e))?;
     let (layout_ok, declared) = {
         let manifest = reader.manifest();
         let layout_ok = manifest.artifact_kind

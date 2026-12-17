@@ -121,6 +121,23 @@ impl ContainerLimits {
         Self::for_byte_ceiling(crate::artifact_admission::DEFAULT_UNTRUSTED_ARTIFACT_BYTES)
     }
 
+    /// Bounds for a consumer that checks the manifest's declared uncompressed total against
+    /// its own byte limit right after opening, so the caller refuses an oversized claim with
+    /// its typed subject. Sections stay capped at `max_bytes`; the aggregate cap is left to
+    /// that declared-size check, which runs before any section is read.
+    #[must_use]
+    pub(crate) const fn for_declared_size_check(max_bytes: usize) -> Self {
+        Self {
+            max_manifest_bytes: if max_bytes < MAX_MANIFEST_BYTES {
+                max_bytes
+            } else {
+                MAX_MANIFEST_BYTES
+            },
+            max_section_bytes: max_bytes,
+            max_total_uncompressed_bytes: u64::MAX,
+        }
+    }
+
     /// Section and aggregate caps of `ceiling` bytes. The manifest cap stays the format
     /// maximum when `ceiling` is larger than that maximum.
     #[must_use]
