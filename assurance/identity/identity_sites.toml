@@ -4016,7 +4016,7 @@ reason = "sorts transported/native into canonical operation stored in the record
 [[non_sites]]
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
 items = ["impl:EvidenceLedger#0/fn:result_sources#0"]
-reason = "sorts returned source ids for the caller; never hashed"
+reason = "sorts returned source ids for callers; declaration_from_result carries them into derived lineage, whose identity encoder sorts the ids again before hashing"
 
 [[non_sites]]
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
@@ -15014,7 +15014,7 @@ note = "Eight admitted 2x2 positive-definite matrices with nonzero cross-terms, 
 name = "covariance"
 class = "ordered"
 canonical = "The digest frames study count and row-major covariance entries; study associations are determined by the containing ledger declaration."
-concern = "Direct digest checks do not prove ledger admission, replay, or source-axis permutation semantics."
+concern = "A two-study GLS fixture checks admission and replay with a jointly permuted source and covariance order, and a changed association against hand calculations. Sources, estimates and covariance are caller-declared; replay cannot independently establish their real-world pairing. Other dimensions and covariance structures remain outside this check."
 
 [[sites]]
 id = "io_core.callback_result_artifact.answer_features"

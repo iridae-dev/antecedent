@@ -9,11 +9,11 @@
   },
   "collection": {
     "count": 99,
-    "sha256": "828e39825f79eca6c193a7db0f05b3fc3365b6692bff04c861e8525941c33f24"
+    "sha256": "72e6f5c3b76e2eccc4e228fabe38ac3e4a8ff3670a757ba1421c2d704c767a03"
   },
   "excluded": {
     "count": 155,
-    "sha256": "7f032249863ef434d24c482c156f2761b09d7023c331240bf6326470e97b0199"
+    "sha256": "58014e3aadbec0286e5be3ebe28c9a7e139f15ffb8f6d22ea55aca20dadc4e3f"
   },
   "identity": {
     "count": 1016,
@@ -25,7 +25,7 @@
   },
   "operation": {
     "count": 169,
-    "sha256": "5b123e66d03d4264375b20c6a01c815989bf22c8822dd952a708f68e5f314296"
+    "sha256": "553954319162e7360571f638bee39a71d6054d2a7575ee65de9bafd74af18eea"
   },
   "operation_scope": {
     "count": 32,
@@ -33,7 +33,7 @@
   },
   "proof": {
     "count": 211,
-    "sha256": "e9a75393e02b62482e51deac19bda168697c9805033190da5d3a7f2704707337"
+    "sha256": "3b216fb9ab9ff44ef4bf54ee4f818522d3af8fc76521a9fb1a89a0677cd25dab"
   },
   "review": {
     "count": 321,
