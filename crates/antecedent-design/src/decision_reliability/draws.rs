@@ -540,3 +540,100 @@ fn rule_refusal(refusal: &ExternalRefusal) -> ReliabilityError {
     };
     ReliabilityError::JointLawRequired { reason }
 }
+
+#[cfg(test)]
+mod candidate_set_identity_review {
+    use super::super::stream::StreamPurpose;
+    use super::*;
+
+    #[test]
+    fn candidate_set_identity_matches_ids_origin_and_search_independently() {
+        let segment =
+            DrawSegment::whole(StreamId::new(1, StreamPurpose::Evaluation, 0, "shared"), 4);
+        let mut cases = Vec::new();
+        // Every nonempty subset of three distinct labels, both listing orders, two
+        // origins, and two adaptive budgets. Utilities are intentionally changed
+        // under reversal: this digest describes the set, not evaluated draws.
+        for mask in 1u8..8 {
+            for adaptive in [false, true] {
+                for budget in if adaptive { vec![3u64, 4] } else { vec![0] } {
+                    for reverse in [false, true] {
+                        let mut ids: Vec<_> = ["a", "b", "c"]
+                            .into_iter()
+                            .enumerate()
+                            .filter_map(|(i, id)| (mask & (1 << i) != 0).then_some(id))
+                            .collect();
+                        let key_ids = ids.clone();
+                        if reverse {
+                            ids.reverse();
+                        }
+                        let search_record = adaptive.then(|| CandidateSearchRecord {
+                            generator: "search".into(),
+                            budget,
+                            n_evaluated: 3,
+                            selection_rule: SelectionRule::MaximizeExpectedUtility,
+                            generator_stream: None,
+                        });
+                        let value = DecisionDraws {
+                            utility_unit: "utility".into(),
+                            producer: "test".into(),
+                            source: SourceParadigm::Posterior,
+                            coupling: CandidateCoupling::SharedSimulation,
+                            within_stream: WithinStreamDependence::Independent,
+                            weights: None,
+                            repeated_evaluations: 0,
+                            origin: if adaptive {
+                                CandidateOrigin::AdaptivelyGenerated
+                            } else {
+                                CandidateOrigin::Enumerated
+                            },
+                            search_record,
+                            candidates: ids
+                                .iter()
+                                .map(|id| CandidateDraws {
+                                    id: (*id).into(),
+                                    utilities: vec![if reverse { 1.0 } else { 0.0 }; 4],
+                                    segment: segment.clone(),
+                                })
+                                .collect(),
+                        };
+                        assert!(value.validate().is_ok());
+                        cases.push(((key_ids, adaptive, budget), value.candidate_set_digest()));
+                    }
+                }
+            }
+        }
+        for (left_key, left_digest) in &cases {
+            for (right_key, right_digest) in &cases {
+                assert_eq!(
+                    left_key == right_key,
+                    left_digest == right_digest,
+                    "candidate set identity: {left_key:?} {right_key:?}"
+                );
+            }
+        }
+        let duplicate = DecisionDraws {
+            utility_unit: "utility".into(),
+            producer: "test".into(),
+            source: SourceParadigm::Posterior,
+            coupling: CandidateCoupling::SharedSimulation,
+            within_stream: WithinStreamDependence::Independent,
+            weights: None,
+            repeated_evaluations: 0,
+            origin: CandidateOrigin::Enumerated,
+            search_record: None,
+            candidates: vec![
+                CandidateDraws {
+                    id: "a".into(),
+                    utilities: vec![0.0; 4],
+                    segment: segment.clone(),
+                },
+                CandidateDraws { id: "a".into(), utilities: vec![1.0; 4], segment },
+            ],
+        };
+        assert!(matches!(
+            duplicate.validate(),
+            Err(ReliabilityError::InvalidInput { slot: "candidate_id", .. })
+        ));
+    }
+}

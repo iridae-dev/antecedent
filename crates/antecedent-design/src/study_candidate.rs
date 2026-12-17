@@ -954,4 +954,27 @@ mod semantic_id_tests {
             }
         }
     }
+    #[test]
+    fn candidate_v2_matches_independent_note_sets_and_recruitment() {
+        let note_cases: &[&[&str]] = &[&[], &["a"], &["b"], &["a", "b"], &["b", "a"], &["a", "a"]];
+        let mut cases = Vec::new();
+        for notes in note_cases {
+            for recruitment in ["mail", "clinic"] {
+                for reverse in [false, true] {
+                    let mut value = candidate(notes, recruitment);
+                    if reverse {
+                        value.measured = Arc::from([variable(1), variable(0)]);
+                    }
+                    assert!(value.validate().is_ok());
+                    let key = (notes.iter().copied().collect::<BTreeSet<_>>(), recruitment);
+                    cases.push((key, value.semantic_id_v2()));
+                }
+            }
+        }
+        for (left_key, left) in &cases {
+            for (right_key, right) in &cases {
+                assert_eq!(left_key == right_key, left == right, "study candidate sets");
+            }
+        }
+    }
 }

@@ -14326,3 +14326,78 @@ name = "held-out IDs"
 class = "set"
 canonical = "Sort distinct held-out IDs and refuse duplicate or assigned IDs."
 concern = ""
+
+[[sites]]
+id = "design.decision_reliability.candidate_set_digest"
+file = "crates/antecedent-design/src/decision_reliability/draws.rs"
+item = "impl:DecisionDraws#0/fn:candidate_set_digest#0"
+feeds = "Decision reliability report candidate-set identity"
+released = true
+note = "Finite comparison covers nonempty subsets of three ids, listing order, origin and two adaptive budgets; utility values are deliberately outside this digest. Duplicate ids are refused. Search generators, streams and selection rules are fixed; collision resistance and production adapter reachability remain separate."
+[[sites.collections]]
+name = "candidate ids"
+class = "set"
+canonical = "ids in canonical order, with duplicate ids refused by carrier validation"
+concern = ""
+
+[[sites]]
+id = "design.signal.native_law_digest"
+file = "crates/antecedent-design/src/signal.rs"
+item = "fn:native_law_digest#0"
+feeds = "Native signal law identity for provider and ranking artifact"
+released = true
+note = "Raw framing comparison covers Gaussian parameter order and multiplicity and two family labels. The Gaussian provider supplies one variance; longer sequences are framing controls, not admitted provider inputs. Collision resistance and consumer reachability remain separate."
+[[sites.collections]]
+name = "Gaussian parameters"
+class = "ordered"
+canonical = "parameter bits in supplied order for gaussian_mean; other families write no parameters"
+concern = ""
+
+[[sites]]
+id = "design.signal.external_signal_body.digest"
+file = "crates/antecedent-design/src/signal.rs"
+item = "impl:ExternalSignalBody#0/fn:digest#0"
+feeds = "External signal receipt law identity"
+released = true
+note = "Admitted two-state, two-statistic likelihood tables vary probabilities and both axes with rows and columns moved together. Consistent axis reordering can describe the same law; the writer conservatively retains its representation, so differing digests do not assert different probability laws. Posterior and decision-value modes, changed coordinates and hash collisions remain separate."
+[[sites.collections]]
+name = "likelihood states statistics and table"
+class = "ordered"
+canonical = "state columns and statistic rows retain their declared order and probability associations"
+concern = ""
+
+[[sites]]
+id = "design.study_candidate.semantic_id_v2"
+file = "crates/antecedent-design/src/study_candidate.rs"
+item = "impl:DurableStudyCandidate#0/fn:semantic_id_v2#0"
+feeds = "Durable study candidate v2 identity"
+released = false
+note = "Admitted fixtures compare note sets, duplicate and reordered notes, measured-variable permutation and recruitment. Expected evidence contents and all other coordinates remain fixed. This directly checks v2; compatibility selection and hash collisions remain separate."
+[[sites.collections]]
+name = "feasibility notes"
+class = "set"
+canonical = "sorted unique notes"
+concern = ""
+[[sites.collections]]
+name = "measured variables"
+class = "set"
+canonical = "sorted unique measured variables"
+concern = ""
+
+[[sites]]
+id = "design.integrated_schedule.compiled_evidence"
+file = "crates/antecedent-design/src/intervention_schedule_decision/artifact.rs"
+item = "impl:CompiledScheduleEvidence#0/fn:compile#0"
+feeds = "Integrated schedule evidence snapshot and child-program identities"
+released = false
+note = "Finite admitted target sequences and source subject pairs vary row order, treatment roles and endpoint presence/value; empty source and target are refused. The declaration matrix checks structure and preference order and schedule-cost coordinates. Hash collision resistance remains assumed."
+[[sites.collections]]
+name = "target baseline and source trajectories"
+class = "ordered"
+canonical = "source rows and target baseline markers in supplied order; each source row retains its action and endpoint roles"
+concern = ""
+[[sites.collections]]
+name = "declared preference rows and structures"
+class = "ordered"
+canonical = "Preference rows retain their declared order and each cost position addresses its two-bit schedule. Structural alternatives retain declaration order even when a permutation preserves the world set."
+concern = ""

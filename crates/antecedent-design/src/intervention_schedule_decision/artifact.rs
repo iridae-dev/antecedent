@@ -757,3 +757,110 @@ mod retained_context_tests {
         ));
     }
 }
+
+#[cfg(test)]
+mod schedule_evidence_sequence_review {
+    use super::*;
+
+    #[test]
+    fn declaration_identity_binds_preference_rows_to_schedule_columns() {
+        use super::super::ScheduleStructure::{BothActionsCausal, FirstActionOnly};
+        let mut cases = Vec::new();
+        for mask in 0u8..8 {
+            let mut problem = ScheduleDecisionDeclaration {
+                schedules: vec![0, 1, 2, 3],
+                structures: vec![BothActionsCausal, FirstActionOnly],
+                preference_costs: vec![[0., 0.25, 0.5, 1.], [1., 0.75, 0.25, 0.]],
+                calibration_design: None,
+            };
+            if mask & 1 != 0 {
+                problem.preference_costs.reverse();
+            }
+            if mask & 2 != 0 {
+                problem.preference_costs[0].swap(1, 2);
+            }
+            if mask & 4 != 0 {
+                problem.structures.reverse();
+            }
+            cases.push((mask, problem));
+        }
+        let compile = |problem| {
+            CompiledScheduleEvidence::compile(ScheduleEvidence::Declaration { problem }).unwrap()
+        };
+        crate::identity_laws::injective(
+            &cases,
+            |(key, _)| *key,
+            |(_, problem)| Some(compile(problem.clone()).snapshot_identity()),
+        );
+        crate::identity_laws::injective(
+            &cases,
+            |(key, _)| *key,
+            |(_, problem)| Some(compile(problem.clone()).program_identity()),
+        );
+        let mut invalid = cases[0].1.clone();
+        invalid.preference_costs[1][2] = f64::NAN;
+        assert!(matches!(
+            CompiledScheduleEvidence::compile(ScheduleEvidence::Declaration { problem: invalid }),
+            Err(ScheduleDecisionError::InvalidDeclaration)
+        ));
+    }
+
+    #[test]
+    fn schedule_evidence_keeps_order_and_row_associations() {
+        let mut cases = Vec::new();
+        for values in
+            [vec![false], vec![true], vec![false, true], vec![true, false], vec![false, false]]
+        {
+            let key = (0u8, values.iter().map(|value| u64::from(*value)).collect::<Vec<_>>());
+            let compiled =
+                CompiledScheduleEvidence::compile(ScheduleEvidence::Target { baseline: values })
+                    .unwrap();
+            cases.push((key, compiled.snapshot_identity(), compiled.program_identity()));
+        }
+        for reverse in [false, true] {
+            for endpoint in [None, Some(0.25), Some(0.75)] {
+                let a = ScheduleSourceSubject { baseline: false, actions: [false, true], endpoint };
+                let b = ScheduleSourceSubject {
+                    baseline: true,
+                    actions: [true, false],
+                    endpoint: Some(0.5),
+                };
+                let rows = if reverse { vec![b, a] } else { vec![a, b] };
+                let encode = |row: &ScheduleSourceSubject| {
+                    vec![
+                        u64::from(row.baseline),
+                        u64::from(row.actions[0]),
+                        u64::from(row.actions[1]),
+                        u64::from(row.endpoint.is_some()),
+                        row.endpoint.unwrap_or(0.0).to_bits(),
+                    ]
+                };
+                let key = (1u8, rows.iter().flat_map(encode).collect::<Vec<_>>());
+                let compiled =
+                    CompiledScheduleEvidence::compile(ScheduleEvidence::Source { rows }).unwrap();
+                cases.push((key, compiled.snapshot_identity(), compiled.program_identity()));
+            }
+        }
+        for (left_key, left_snapshot, left_program) in &cases {
+            for (right_key, right_snapshot, right_program) in &cases {
+                assert_eq!(
+                    left_key == right_key,
+                    left_snapshot == right_snapshot,
+                    "schedule snapshot association"
+                );
+                assert_eq!(
+                    left_key == right_key,
+                    left_program == right_program,
+                    "schedule program association"
+                );
+            }
+        }
+        assert!(
+            CompiledScheduleEvidence::compile(ScheduleEvidence::Target { baseline: vec![] })
+                .is_err()
+        );
+        assert!(
+            CompiledScheduleEvidence::compile(ScheduleEvidence::Source { rows: vec![] }).is_err()
+        );
+    }
+}

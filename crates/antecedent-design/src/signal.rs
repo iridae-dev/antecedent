@@ -1300,3 +1300,97 @@ impl SignalProvider for ExternalSignal {
         })
     }
 }
+
+#[cfg(test)]
+mod native_law_identity_review {
+    use super::native_law_digest;
+
+    #[test]
+    fn native_law_identity_keeps_gaussian_parameter_order() {
+        // Raw identity scope: the Gaussian provider currently supplies one
+        // variance; the longer sequences exercise framing, not provider admission.
+        let sequences =
+            [vec![], vec![1.0], vec![2.0], vec![1.0, 2.0], vec![2.0, 1.0], vec![1.0, 1.0]];
+        let mut cases = Vec::new();
+        for family in ["gaussian_mean", "binomial"] {
+            for values in &sequences {
+                let expected = (
+                    family,
+                    if family == "gaussian_mean" {
+                        values.iter().map(|value: &f64| value.to_bits()).collect::<Vec<_>>()
+                    } else {
+                        vec![]
+                    },
+                );
+                cases.push((expected, native_law_digest(family, values)));
+            }
+        }
+        for (left_key, left_digest) in &cases {
+            for (right_key, right_digest) in &cases {
+                assert_eq!(
+                    left_key == right_key,
+                    left_digest == right_digest,
+                    "native signal law: {left_key:?} {right_key:?}"
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod external_signal_association_review {
+    use super::*;
+    use antecedent_contract::QuantityRole;
+
+    #[test]
+    fn likelihood_identity_keeps_state_statistic_and_probability_coordinates() {
+        let quantity = |id: &str| ScientificQuantity {
+            variable_id: id.into(),
+            variable_name: id.into(),
+            role: QuantityRole::Outcome,
+            units: "unit".into(),
+            population_id: "population".into(),
+            regime_id: "observed".into(),
+            horizon: 0,
+            functional_id: "mean".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        };
+        let mut cases = Vec::new();
+        for p in [0.2_f64, 0.4] {
+            for q in [0.6_f64, 0.8] {
+                for reverse_states in [false, true] {
+                    for reverse_statistics in [false, true] {
+                        let mut states = vec![0.0, 1.0];
+                        let mut statistics = vec![10.0, 20.0];
+                        let mut probabilities = vec![vec![p, q], vec![1.0 - p, 1.0 - q]];
+                        if reverse_states {
+                            states.reverse();
+                            for row in &mut probabilities {
+                                row.reverse();
+                            }
+                        }
+                        if reverse_statistics {
+                            statistics.reverse();
+                            probabilities.reverse();
+                        }
+                        let key = (p.to_bits(), q.to_bits(), reverse_states, reverse_statistics);
+                        let body = ExternalSignalBody {
+                            sample_size: 2,
+                            state_quantity: quantity("state"),
+                            observation_quantity: quantity("observation"),
+                            law: ExternalLaw::Likelihood { states, statistics, probabilities },
+                        };
+                        assert!(body.validate().is_ok());
+                        cases.push((key, body.digest()));
+                    }
+                }
+            }
+        }
+        for (left_key, left) in &cases {
+            for (right_key, right) in &cases {
+                assert_eq!(left_key == right_key, left == right, "external likelihood coordinates");
+            }
+        }
+    }
+}
