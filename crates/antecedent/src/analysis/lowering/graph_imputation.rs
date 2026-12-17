@@ -232,9 +232,12 @@ pub(crate) fn lower(
         .word(u64::from(input.posterior_draws))
         .word(input.prior_scale.to_bits());
     // One domain per variable: the count is the `n` word written above, so the list carries none.
-    for domain in antecedent_core::canonical_order::ordered(input.domains.to_vec()) {
-        declaration.word(u64::from(domain));
-    }
+    declaration.ordered_items_uncounted(
+        &antecedent_core::canonical_order::ordered(input.domains.to_vec()),
+        |declaration, &domain| {
+            declaration.word(u64::from(domain));
+        },
+    );
     declaration.ordered_items(&seals, |declaration, (mask, proof, program)| {
         write_mask(declaration, mask, n);
         declaration.bytes(proof).bytes(program.as_bytes());

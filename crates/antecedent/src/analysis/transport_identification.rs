@@ -573,14 +573,15 @@ fn encode_two_source(writer: &mut CanonicalWriter, query: &TwoSourceZTransportQu
     encode_ids(writer, &query.outcomes);
     encode_ids(writer, &query.treatments);
     writer.text(&query.target);
-    for source in &query.sources {
+    // Exactly two sources: the arity is the type's, so the list carries no count.
+    writer.ordered_items_uncounted(&query.sources, |writer, source| {
         writer.text(&source.population);
         encode_ids(writer, &source.controllable);
         writer.ordered_items(&source.experiment_assignment, |writer, assignment| {
             CanonicalEncode::encode(assignment, writer);
         });
         SetOf(&source.selection_targets[..]).encode(writer);
-    }
+    });
 }
 
 fn sid_limits(writer: &mut CanonicalWriter, limits: SidLimits) {

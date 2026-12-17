@@ -206,10 +206,9 @@ struct ModelsIdentity<'a>(&'a [MeasurementModel]);
 
 impl crate::analysis::supplied_identity::Canonical for ModelsIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-        out.word(self.0.len() as u64);
-        for model in self.0 {
+        out.ordered_items(self.0, |out, model| {
             out.text(&model.model_id).bytes(model.identities().model.as_bytes());
-        }
+        });
     }
 }
 

@@ -430,6 +430,20 @@ class SiteInventoryTest(unittest.TestCase):
         self.assertEqual(found["via_type"][1], [])
         self.assertEqual(found["via_path"][1], [])
 
+    def test_a_site_reaches_an_implementor_through_an_impl_trait_receiver(self):
+        found = self.correspondence(
+            "trait Canonical { fn encode(&self, w: &mut CanonicalWriter); }"
+            "struct Decl;"
+            "impl Decl { fn field(&mut self, name: &str, value: &(impl Canonical + ?Sized)) { value.encode(&mut CanonicalWriter::new()); } }"
+            "struct Inner;"
+            "impl Canonical for Inner { fn encode(&self, w: &mut CanonicalWriter) { w.word_multiset(vec![1]); } }"
+            "struct Other;"
+            "impl Canonical for Other { fn encode(&self, w: &mut CanonicalWriter) { w.word_set(vec![1]); } }"
+            "struct Input { inner: Inner }"
+            "fn site(input: &Input) { let mut d = Decl; d.field(\"n\", &input.inner); }",
+            {"site": ("multiset",)})
+        self.assertEqual(found["site"][1], [])
+
     def test_a_parameter_named_like_a_function_is_not_a_call(self):
         found = self.correspondence(
             "fn outer(w: &mut CanonicalWriter, helper: impl Fn()) { helper(); }"
