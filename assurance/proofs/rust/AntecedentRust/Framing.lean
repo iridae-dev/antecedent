@@ -12,7 +12,7 @@ Trusted:
   library operations they use (`u64::to_le_bytes`, integer casts and addition, slice
   indexing, `Vec::push`, array equality) is correct;
 * `sort_unstable` sorts ascending under `Ord` (lexicographic for `[u8; 32]`, numeric for
-  `u32`): the kernels' two sorts are translated as opaque and modelled in
+  `u32` and `u64`): the kernels' three sorts are translated as opaque and modelled in
   `Extracted/Framing/FunsExternal.lean`;
 * BLAKE3's incremental `update` hashes the concatenation of its inputs, and BLAKE3 is
   collision-resistant on the streams it is given;
@@ -332,7 +332,7 @@ theorem frame_digests_spec (s : List U8) (values : Slice (Array U8 32#usize)) :
 abbrev Digest : Type := Array U8 32#usize
 
 /-- The element before position `j`, the one the production loop compares with. -/
-def previous (l : List (Array U8 32#usize)) (j : Nat) : Option (Array U8 32#usize) :=
+def previous {α : Type} (l : List α) (j : Nat) : Option α :=
   if j = 0 then none else l[j - 1]?
 
 theorem dedup_sorted_digests_spec (sorted : Slice (Array U8 32#usize)) :
@@ -392,6 +392,151 @@ theorem dedup_sorted_digests_spec (sorted : Slice (Array U8 32#usize)) :
             simp
           · rename_i hbf
             have heq : y = x := by simpa [hb] using hbf
+            simp only [WP.spec_ok]
+            refine ⟨by simp, ?_⟩
+            rw [heq, dedupAfter_cons_same]
+      · rintro d1 ⟨hd1l, hd1⟩
+        apply WP.spec_bind (Usize.add_spec (x := j) (y := 1#usize) (by scalar_tac))
+        intro j1 hj1
+        have hj1' : j1.val = j.val + 1 := by scalar_tac
+        simp only [WP.spec_ok]
+        refine ⟨⟨by scalar_tac, by scalar_tac, ?_⟩, by scalar_tac⟩
+        rw [← hinv, hj1', hp1, hd1]
+    · simp only [WP.spec_ok]
+      rw [← hinv]
+      have : sorted.val.drop j.val = [] := List.drop_eq_nil_of_le (by scalar_tac)
+      simp [this, dedupAfter]
+  · refine ⟨by simp, by simp, ?_⟩
+    simp [previous, dedupSorted]
+
+theorem dedup_sorted_words_spec (sorted : Slice U64) :
+    framing.dedup_sorted_words sorted ⦃ v => v.val = dedupSorted sorted.val ⦄ := by
+  unfold framing.dedup_sorted_words framing.dedup_sorted_words_loop
+  apply loop.spec_decr_nat (fun p => sorted.length - p.2.val)
+    (fun p => p.2.val ≤ sorted.length ∧ p.1.val.length ≤ p.2.val ∧
+      p.1.val ++ dedupAfter (previous sorted.val p.2.val) (sorted.val.drop p.2.val) =
+        dedupSorted sorted.val)
+  · rintro ⟨distinct, j⟩ ⟨hj, hlen, hinv⟩
+    simp only [framing.dedup_sorted_words_loop.body]
+    split
+    · rename_i hlt
+      have hlt' : j.val < sorted.length := by scalar_tac
+      have hdrop := drop_cons_getElem _ _ hlt'
+      have hp1 : previous sorted.val (j.val + 1) = some sorted.val[j.val] := by
+        simp [previous, List.getElem?_eq_getElem hlt']
+      -- One step keeps the invariant: what is pushed and what is left to remove repeats from
+      -- together still give the whole list without repeats.
+      apply WP.spec_bind (Pₘ := fun (d1 : alloc.vec.Vec U64) =>
+        d1.val.length ≤ distinct.val.length + 1 ∧
+        d1.val ++ dedupAfter (some (sorted.val[j.val]'hlt')) (sorted.val.drop (j.val + 1)) =
+          distinct.val ++ dedupAfter (previous sorted.val j.val) (sorted.val.drop j.val))
+      · split
+        · rename_i hj0
+          have hj0' : j.val = 0 := by scalar_tac
+          have hp0 : previous sorted.val j.val = none := by simp [previous, hj0']
+          apply WP.spec_bind (Slice.index_usize_spec sorted j hlt')
+          intro x hx
+          apply WP.spec_mono (alloc.vec.Vec.push_spec distinct x (by scalar_tac))
+          intro d1 hd1
+          refine ⟨by simp [hd1], ?_⟩
+          rw [hp0, hdrop, hd1, hx, dedupAfter_cons_ne _ (by simp)]
+          simp
+        · rename_i hj0
+          have hj0' : j.val ≠ 0 := by scalar_tac
+          apply WP.spec_bind (Usize.sub_spec (x := j) (y := 1#usize) (by scalar_tac))
+          intro jm hjm
+          apply WP.spec_bind (Slice.index_usize_spec sorted jm (by scalar_tac))
+          intro y hy
+          apply WP.spec_bind (Slice.index_usize_spec sorted j hlt')
+          intro x hx
+          have hprev : previous sorted.val j.val = some y := by
+            have hjm' : jm.val = j.val - 1 := by scalar_tac
+            simp [previous, hj0', hy, hjm',
+              List.getElem?_eq_getElem (by scalar_tac : j.val - 1 < sorted.val.length)]
+          rw [hprev, hdrop, ← hx]
+          split
+          · rename_i hbt
+            have hne : y ≠ x := by simpa using hbt
+            apply WP.spec_mono (alloc.vec.Vec.push_spec distinct x (by scalar_tac))
+            intro d1 hd1
+            refine ⟨by simp [hd1], ?_⟩
+            rw [hd1, dedupAfter_cons_ne _ (by simpa using hne)]
+            simp
+          · rename_i hbf
+            have heq : y = x := UScalar.eq_of_val_eq (by simpa using hbf)
+            simp only [WP.spec_ok]
+            refine ⟨by simp, ?_⟩
+            rw [heq, dedupAfter_cons_same]
+      · rintro d1 ⟨hd1l, hd1⟩
+        apply WP.spec_bind (Usize.add_spec (x := j) (y := 1#usize) (by scalar_tac))
+        intro j1 hj1
+        have hj1' : j1.val = j.val + 1 := by scalar_tac
+        simp only [WP.spec_ok]
+        refine ⟨⟨by scalar_tac, by scalar_tac, ?_⟩, by scalar_tac⟩
+        rw [← hinv, hj1', hp1, hd1]
+    · simp only [WP.spec_ok]
+      rw [← hinv]
+      have : sorted.val.drop j.val = [] := List.drop_eq_nil_of_le (by scalar_tac)
+      simp [this, dedupAfter]
+  · refine ⟨by simp, by simp, ?_⟩
+    simp [previous, dedupSorted]
+
+
+theorem dedup_sorted_u32s_spec (sorted : Slice (U32)) :
+    framing.dedup_sorted_u32s sorted ⦃ v => v.val = dedupSorted sorted.val ⦄ := by
+  unfold framing.dedup_sorted_u32s framing.dedup_sorted_u32s_loop
+  apply loop.spec_decr_nat (fun p => sorted.length - p.2.val)
+    (fun p => p.2.val ≤ sorted.length ∧ p.1.val.length ≤ p.2.val ∧
+      p.1.val ++ dedupAfter (previous sorted.val p.2.val) (sorted.val.drop p.2.val) =
+        dedupSorted sorted.val)
+  · rintro ⟨distinct, j⟩ ⟨hj, hlen, hinv⟩
+    simp only [framing.dedup_sorted_u32s_loop.body]
+    split
+    · rename_i hlt
+      have hlt' : j.val < sorted.length := by scalar_tac
+      have hdrop := drop_cons_getElem _ _ hlt'
+      have hp1 : previous sorted.val (j.val + 1) = some sorted.val[j.val] := by
+        simp [previous, List.getElem?_eq_getElem hlt']
+      -- One step keeps the invariant: what is pushed and what is left to remove repeats from
+      -- together still give the whole list without repeats.
+      apply WP.spec_bind (Pₘ := fun (d1 : alloc.vec.Vec U32) =>
+        d1.val.length ≤ distinct.val.length + 1 ∧
+        d1.val ++ dedupAfter (some (sorted.val[j.val]'hlt')) (sorted.val.drop (j.val + 1)) =
+          distinct.val ++ dedupAfter (previous sorted.val j.val) (sorted.val.drop j.val))
+      · split
+        · rename_i hj0
+          have hj0' : j.val = 0 := by scalar_tac
+          have hp0 : previous sorted.val j.val = none := by simp [previous, hj0']
+          apply WP.spec_bind (Slice.index_usize_spec sorted j hlt')
+          intro x hx
+          apply WP.spec_mono (alloc.vec.Vec.push_spec distinct x (by scalar_tac))
+          intro d1 hd1
+          refine ⟨by simp [hd1], ?_⟩
+          rw [hp0, hdrop, hd1, hx, dedupAfter_cons_ne _ (by simp)]
+          simp
+        · rename_i hj0
+          have hj0' : j.val ≠ 0 := by scalar_tac
+          apply WP.spec_bind (Usize.sub_spec (x := j) (y := 1#usize) (by scalar_tac))
+          intro jm hjm
+          apply WP.spec_bind (Slice.index_usize_spec sorted jm (by scalar_tac))
+          intro y hy
+          apply WP.spec_bind (Slice.index_usize_spec sorted j hlt')
+          intro x hx
+          have hprev : previous sorted.val j.val = some y := by
+            have hjm' : jm.val = j.val - 1 := by scalar_tac
+            simp [previous, hj0', hy, hjm',
+              List.getElem?_eq_getElem (by scalar_tac : j.val - 1 < sorted.val.length)]
+          rw [hprev, hdrop, ← hx]
+          split
+          · rename_i hbt
+            have hne : y ≠ x := by simpa using hbt
+            apply WP.spec_mono (alloc.vec.Vec.push_spec distinct x (by scalar_tac))
+            intro d1 hd1
+            refine ⟨by simp [hd1], ?_⟩
+            rw [hd1, dedupAfter_cons_ne _ (by simpa using hne)]
+            simp
+          · rename_i hbf
+            have heq : y = x := UScalar.eq_of_val_eq (by simpa using hbf)
             simp only [WP.spec_ok]
             refine ⟨by simp, ?_⟩
             rw [heq, dedupAfter_cons_same]
@@ -469,6 +614,15 @@ def u32Order : Antecedent.Identity.TotalOrder U32 where
     simp only [u32Le, decide_eq_true_eq] at h₁ h₂
     exact UScalar.eq_of_val_eq (by omega)
 
+/-- `Ord` on `u64`: numeric. -/
+def u64Order : Antecedent.Identity.TotalOrder U64 where
+  le := u64Le
+  total _ _ := by simp only [u64Le, Bool.or_eq_true, decide_eq_true_eq]; omega
+  trans _ _ _ h₁ h₂ := by simp only [u64Le, decide_eq_true_eq] at h₁ h₂ ⊢; omega
+  antisymm a b h₁ h₂ := by
+    simp only [u64Le, decide_eq_true_eq] at h₁ h₂
+    exact UScalar.eq_of_val_eq (by omega)
+
 /-! ## Sets and multisets -/
 
 theorem frame_digest_set_spec (s : List U8) (digests : alloc.vec.Vec (Array U8 32#usize)) :
@@ -503,6 +657,42 @@ theorem frame_u32_multiset_spec (s : List U8) (values : alloc.vec.Vec U32) :
   intro r hr
   rw [hr]
   simp [Antecedent.Framing.multiset, u32Order, alloc.vec.Vec.val, alloc.vec.Vec.deref]
+
+theorem frame_word_set_spec (s : List U8) (values : alloc.vec.Vec U64) :
+    framing.frame_word_set log s values
+      ⦃ r => r = s ++ Antecedent.Framing.set u64Order countBytes wordBytes values.val ⦄ := by
+  unfold framing.frame_word_set
+  simp only [lift, bind_ok, framing.sort_words, alloc.vec.Vec.deref_mut]
+  apply WP.spec_bind (dedup_sorted_words_spec _)
+  intro d hd
+  apply WP.spec_mono (frame_words_spec s _)
+  intro r hr
+  simp only [alloc.vec.Vec.deref, Slice.from_val] at hr
+  rw [hr, hd]
+  simp [Antecedent.Framing.set, u64Order, alloc.vec.Vec.val, alloc.vec.Vec.deref]
+
+theorem frame_word_multiset_spec (s : List U8) (values : alloc.vec.Vec U64) :
+    framing.frame_word_multiset log s values
+      ⦃ r => r = s ++ Antecedent.Framing.multiset u64Order countBytes wordBytes values.val ⦄ := by
+  unfold framing.frame_word_multiset
+  simp only [lift, bind_ok, framing.sort_words, alloc.vec.Vec.deref_mut]
+  apply WP.spec_mono (frame_words_spec s _)
+  intro r hr
+  rw [hr]
+  simp [Antecedent.Framing.multiset, u64Order, alloc.vec.Vec.val, alloc.vec.Vec.deref]
+
+theorem frame_u32_set_spec (s : List U8) (values : alloc.vec.Vec U32) :
+    framing.frame_u32_set log s values
+      ⦃ r => r = s ++ Antecedent.Framing.set u32Order countBytes u32Bytes values.val ⦄ := by
+  unfold framing.frame_u32_set
+  simp only [lift, bind_ok, framing.sort_u32s, alloc.vec.Vec.deref_mut]
+  apply WP.spec_bind (dedup_sorted_u32s_spec _)
+  intro d hd
+  apply WP.spec_mono (frame_u32s_spec s _)
+  intro r hr
+  simp only [alloc.vec.Vec.deref, Slice.from_val] at hr
+  rw [hr, hd]
+  simp [Antecedent.Framing.set, u32Order, alloc.vec.Vec.val, alloc.vec.Vec.deref]
 
 /-! ## What the kernels' bytes determine -/
 
@@ -631,6 +821,74 @@ theorem u32_multiset_dup_ne {x : U32} {xs : List U32} (hl : xs.length + 1 < 2 ^ 
       Antecedent.Framing.multiset u32Order countBytes u32Bytes xs :=
   Antecedent.Framing.multiset_dup_ne u32Order count_prefixFree u32_prefixFree hl trivial
     (fun _ _ => trivial)
+
+/-- `frame_word_set` writes the same bytes for two inputs exactly when they hold the same
+words, whatever their order and repeats. -/
+theorem frame_word_set_eq_iff (s : List U8) (w₁ w₂ : alloc.vec.Vec U64) :
+    framing.frame_word_set log s w₁ ⦃ r₁ => framing.frame_word_set log s w₂ ⦃ r₂ =>
+      (r₁ = r₂ ↔ ∀ z, z ∈ w₁.val ↔ z ∈ w₂.val) ⦄ ⦄ := by
+  apply WP.spec_mono (frame_word_set_spec s w₁)
+  intro r₁ h₁
+  apply WP.spec_mono (frame_word_set_spec s w₂)
+  intro r₂ h₂
+  rw [h₁, h₂, List.append_cancel_left_eq]
+  exact Antecedent.Framing.set_eq_iff u64Order count_prefixFree word_prefixFree
+    (length_lt_two_pow_64 _ w₁.property) (length_lt_two_pow_64 _ w₂.property)
+    (fun _ _ => trivial) (fun _ _ => trivial)
+
+theorem word_set_perm {xs ys : List U64} (h : xs.Perm ys) :
+    Antecedent.Framing.set u64Order countBytes wordBytes xs =
+      Antecedent.Framing.set u64Order countBytes wordBytes ys :=
+  Antecedent.Framing.set_perm u64Order h
+
+theorem word_set_dup {x : U64} {xs : List U64} (h : x ∈ xs) :
+    Antecedent.Framing.set u64Order countBytes wordBytes (x :: xs) =
+      Antecedent.Framing.set u64Order countBytes wordBytes xs :=
+  Antecedent.Framing.set_dup u64Order h
+
+/-- `frame_word_multiset` writes the same bytes for two inputs exactly when one is a
+reordering of the other: repeats count. -/
+theorem frame_word_multiset_eq_iff (s : List U8) (w₁ w₂ : alloc.vec.Vec U64) :
+    framing.frame_word_multiset log s w₁ ⦃ r₁ => framing.frame_word_multiset log s w₂ ⦃ r₂ =>
+      (r₁ = r₂ ↔ w₁.val.Perm w₂.val) ⦄ ⦄ := by
+  apply WP.spec_mono (frame_word_multiset_spec s w₁)
+  intro r₁ h₁
+  apply WP.spec_mono (frame_word_multiset_spec s w₂)
+  intro r₂ h₂
+  rw [h₁, h₂, List.append_cancel_left_eq]
+  exact Antecedent.Framing.multiset_eq_iff u64Order count_prefixFree word_prefixFree
+    (length_lt_two_pow_64 _ w₁.property) (length_lt_two_pow_64 _ w₂.property)
+    (fun _ _ => trivial) (fun _ _ => trivial)
+
+theorem word_multiset_dup_ne {x : U64} {xs : List U64} (hl : xs.length + 1 < 2 ^ 64) :
+    Antecedent.Framing.multiset u64Order countBytes wordBytes (x :: xs) ≠
+      Antecedent.Framing.multiset u64Order countBytes wordBytes xs :=
+  Antecedent.Framing.multiset_dup_ne u64Order count_prefixFree word_prefixFree hl trivial
+    (fun _ _ => trivial)
+
+/-- `frame_u32_set` writes the same bytes for two inputs exactly when they hold the same
+values, whatever their order and repeats. -/
+theorem frame_u32_set_eq_iff (s : List U8) (v₁ v₂ : alloc.vec.Vec U32) :
+    framing.frame_u32_set log s v₁ ⦃ r₁ => framing.frame_u32_set log s v₂ ⦃ r₂ =>
+      (r₁ = r₂ ↔ ∀ z, z ∈ v₁.val ↔ z ∈ v₂.val) ⦄ ⦄ := by
+  apply WP.spec_mono (frame_u32_set_spec s v₁)
+  intro r₁ h₁
+  apply WP.spec_mono (frame_u32_set_spec s v₂)
+  intro r₂ h₂
+  rw [h₁, h₂, List.append_cancel_left_eq]
+  exact Antecedent.Framing.set_eq_iff u32Order count_prefixFree u32_prefixFree
+    (length_lt_two_pow_64 _ v₁.property) (length_lt_two_pow_64 _ v₂.property)
+    (fun _ _ => trivial) (fun _ _ => trivial)
+
+theorem u32_set_perm {xs ys : List U32} (h : xs.Perm ys) :
+    Antecedent.Framing.set u32Order countBytes u32Bytes xs =
+      Antecedent.Framing.set u32Order countBytes u32Bytes ys :=
+  Antecedent.Framing.set_perm u32Order h
+
+theorem u32_set_dup {x : U32} {xs : List U32} (h : x ∈ xs) :
+    Antecedent.Framing.set u32Order countBytes u32Bytes (x :: xs) =
+      Antecedent.Framing.set u32Order countBytes u32Bytes xs :=
+  Antecedent.Framing.set_dup u32Order h
 
 /-- `frame_real_bits` writes different bytes for different bit patterns; in particular for
 `-0.0` and `0.0`, and for NaNs with different payloads. -/

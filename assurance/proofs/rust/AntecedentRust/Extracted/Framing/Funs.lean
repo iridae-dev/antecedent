@@ -297,4 +297,143 @@ def framing.frame_u32_multiset
   let s2 := alloc.vec.Vec.deref values1
   framing.frame_u32s FrameSinkInst sink s2
 
+/-- [antecedent_core::framing::dedup_sorted_words]: loop body 0:
+    Source: 'crates/antecedent-core/src/framing.rs' -/
+@[rust_loop_body]
+def framing.dedup_sorted_words_loop.body
+  (sorted : Slice Std.U64) (distinct : alloc.vec.Vec Std.U64) (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U64) × Std.Usize) (alloc.vec.Vec
+    Std.U64))
+  := do
+  let i1 := Slice.len sorted
+  if i < i1
+  then
+    let distinct1 ←
+      if i = 0#usize
+      then
+        do
+        let i2 ← Slice.index_usize sorted i
+        alloc.vec.Vec.push distinct i2
+      else
+        do
+        let i2 ← i - 1#usize
+        let i3 ← Slice.index_usize sorted i2
+        let i4 ← Slice.index_usize sorted i
+        if i3 != i4
+        then alloc.vec.Vec.push distinct i4
+        else ok distinct
+    let i2 ← i + 1#usize
+    ok (cont (distinct1, i2))
+  else ok (done distinct)
+
+/-- [antecedent_core::framing::dedup_sorted_words]: loop 0:
+    Source: 'crates/antecedent-core/src/framing.rs' -/
+@[rust_loop]
+def framing.dedup_sorted_words_loop
+  (sorted : Slice Std.U64) (distinct : alloc.vec.Vec Std.U64) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U64)
+  := do
+  loop
+    (fun (distinct1, i1) => framing.dedup_sorted_words_loop.body sorted
+      distinct1 i1)
+    (distinct, i)
+
+/-- [antecedent_core::framing::dedup_sorted_words]:
+    Source: 'crates/antecedent-core/src/framing.rs' -/
+@[reducible]
+def framing.dedup_sorted_words
+  (sorted : Slice Std.U64) : Result (alloc.vec.Vec Std.U64) := do
+  framing.dedup_sorted_words_loop sorted (alloc.vec.Vec.new Std.U64) 0#usize
+
+/-- [antecedent_core::framing::dedup_sorted_u32s]: loop body 0:
+    Source: 'crates/antecedent-core/src/framing.rs' -/
+@[rust_loop_body]
+def framing.dedup_sorted_u32s_loop.body
+  (sorted : Slice Std.U32) (distinct : alloc.vec.Vec Std.U32) (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U32) × Std.Usize) (alloc.vec.Vec
+    Std.U32))
+  := do
+  let i1 := Slice.len sorted
+  if i < i1
+  then
+    let distinct1 ←
+      if i = 0#usize
+      then
+        do
+        let i2 ← Slice.index_usize sorted i
+        alloc.vec.Vec.push distinct i2
+      else
+        do
+        let i2 ← i - 1#usize
+        let i3 ← Slice.index_usize sorted i2
+        let i4 ← Slice.index_usize sorted i
+        if i3 != i4
+        then alloc.vec.Vec.push distinct i4
+        else ok distinct
+    let i2 ← i + 1#usize
+    ok (cont (distinct1, i2))
+  else ok (done distinct)
+
+/-- [antecedent_core::framing::dedup_sorted_u32s]: loop 0:
+    Source: 'crates/antecedent-core/src/framing.rs' -/
+@[rust_loop]
+def framing.dedup_sorted_u32s_loop
+  (sorted : Slice Std.U32) (distinct : alloc.vec.Vec Std.U32) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U32)
+  := do
+  loop
+    (fun (distinct1, i1) => framing.dedup_sorted_u32s_loop.body sorted
+      distinct1 i1)
+    (distinct, i)
+
+/-- [antecedent_core::framing::dedup_sorted_u32s]:
+    Source: 'crates/antecedent-core/src/framing.rs' -/
+@[reducible]
+def framing.dedup_sorted_u32s
+  (sorted : Slice Std.U32) : Result (alloc.vec.Vec Std.U32) := do
+  framing.dedup_sorted_u32s_loop sorted (alloc.vec.Vec.new Std.U32) 0#usize
+
+/-- [antecedent_core::framing::frame_word_set]:
+    Source: 'crates/antecedent-core/src/framing.rs' -/
+def framing.frame_word_set
+  {S : Type _} (FrameSinkInst : framing.FrameSink S) (sink : S)
+  (values : alloc.vec.Vec Std.U64) :
+  Result S
+  := do
+  let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut values)
+  let s1 ← framing.sort_words s
+  let values1 := deref_mut_back s1
+  let s2 := alloc.vec.Vec.deref values1
+  let distinct ← framing.dedup_sorted_words s2
+  let s3 := alloc.vec.Vec.deref distinct
+  framing.frame_words FrameSinkInst sink s3
+
+/-- [antecedent_core::framing::frame_word_multiset]:
+    Source: 'crates/antecedent-core/src/framing.rs' -/
+def framing.frame_word_multiset
+  {S : Type _} (FrameSinkInst : framing.FrameSink S) (sink : S)
+  (values : alloc.vec.Vec Std.U64) :
+  Result S
+  := do
+  let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut values)
+  let s1 ← framing.sort_words s
+  let values1 := deref_mut_back s1
+  let s2 := alloc.vec.Vec.deref values1
+  framing.frame_words FrameSinkInst sink s2
+
+/-- [antecedent_core::framing::frame_u32_set]:
+    Source: 'crates/antecedent-core/src/framing.rs' -/
+def framing.frame_u32_set
+  {S : Type _} (FrameSinkInst : framing.FrameSink S) (sink : S)
+  (values : alloc.vec.Vec Std.U32) :
+  Result S
+  := do
+  let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut values)
+  let s1 ← framing.sort_u32s s
+  let values1 := deref_mut_back s1
+  let s2 := alloc.vec.Vec.deref values1
+  let distinct ← framing.dedup_sorted_u32s s2
+  let s3 := alloc.vec.Vec.deref distinct
+  framing.frame_u32s FrameSinkInst sink s3
+
 end AntecedentRust.Extracted.Framing

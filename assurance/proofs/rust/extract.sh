@@ -129,7 +129,7 @@ extract Revalidation antecedent-contract \
 extract Support antecedent-core \
   --start-from 'antecedent_core::response::SupportStatus::severity'
 
-# The canonical framing of identities. The two standard-library sorts are opaque; their
+# The canonical framing of identities. The three standard-library sorts are opaque; their
 # model is AntecedentRust/Extracted/Framing/FunsExternal.lean.
 extract Framing antecedent-core \
   --start-from 'antecedent_core::framing::frame_word' \
@@ -144,8 +144,14 @@ extract Framing antecedent-core \
   --start-from 'antecedent_core::framing::frame_digest_set' \
   --start-from 'antecedent_core::framing::frame_digest_multiset' \
   --start-from 'antecedent_core::framing::frame_u32_multiset' \
+  --start-from 'antecedent_core::framing::dedup_sorted_words' \
+  --start-from 'antecedent_core::framing::dedup_sorted_u32s' \
+  --start-from 'antecedent_core::framing::frame_word_set' \
+  --start-from 'antecedent_core::framing::frame_word_multiset' \
+  --start-from 'antecedent_core::framing::frame_u32_set' \
   --opaque 'antecedent_core::framing::sort_digests' \
-  --opaque 'antecedent_core::framing::sort_u32s'
+  --opaque 'antecedent_core::framing::sort_u32s' \
+  --opaque 'antecedent_core::framing::sort_words'
 
 # The admission kernel. It decides a declaration check from facts and nothing else.
 extract Admission antecedent-stats \
