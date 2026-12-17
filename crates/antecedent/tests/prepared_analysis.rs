@@ -21,6 +21,10 @@ use antecedent_graph::{Admg, Dag, DenseNodeId, TemporalDag, ensure_lagged};
 #[path = "fixtures_common/mod.rs"]
 mod common;
 
+#[cfg(feature = "development")]
+#[path = "prepared_supplied_calculations.rs"]
+mod prepared_supplied_calculations;
+
 // The confounded static ATE study five suites run, in one owner.
 
 // -- ConditionalEffect / PathSpecific / InterventionalDistribution staging -----------------
