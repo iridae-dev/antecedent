@@ -1,0 +1,126 @@
+# Workloads and scenarios for build_bench.py.
+#
+# A workload is what is built; a scenario is the edit applied before each timed run.
+# Placeholders in argv and env values: {target_dir} is the --target-dir of the run.
+# `clean_args` select the Cargo profile `cargo clean -p <member>` removes for the
+# deps-warm cache state. `artifacts` are globs relative to the target dir; a glob
+# in `new_executables` mode sums the executables built since the run began.
+
+[workloads.release-rust]
+description = "Release build of the facade library and every workspace crate it links."
+argv = ["cargo", "build", "--release", "--locked", "-p", "antecedent", "--lib"]
+cwd = "."
+env = {}
+env_unset = []
+profile = "release (thin LTO; per-crate codegen units from Cargo.toml)"
+features = "antecedent default features (file-source)"
+clean_args = ["--release"]
+artifacts = [{ name = "facade_rlib", globs = ["release/libantecedent.rlib"] }]
+
+[workloads.release-wheel]
+description = "Release wheel as maturin builds it for distribution, written into the target dir."
+argv = ["uv", "run", "--no-sync", "maturin", "build", "--release", "--locked", "--out", "{target_dir}/wheels"]
+cwd = "python"
+env = {}
+env_unset = ["CONDA_PREFIX"]
+profile = "release (maturin; thin LTO)"
+features = "pyo3/extension-module, ml-full, ml-neural"
+clean_args = ["--release"]
+pre_clean = ["wheels"]
+requires = "python/.venv synced (uv sync --project python --locked --group dev)"
+artifacts = [{ name = "wheel", globs = ["wheels/*.whl"] }]
+
+[workloads.focused-test]
+description = "Compile and run one consolidated engineering suite through the development lane."
+argv = ["bash", "scripts/test.sh", "dev", "-p", "antecedent", "--features", "antecedent/development", "--test", "suite_engineering_09"]
+cwd = "."
+env = {}
+env_unset = []
+profile = "test (opt-level 0 through the dev lane; numerical package overrides remain)"
+features = "antecedent/development"
+clean_args = []
+artifacts = [{ name = "test_binaries", mode = "new_executables", globs = ["debug/deps/*"] }]
+
+[workloads.engineering-compile]
+description = "Compile every target the engineering Rust lane would run, and run none."
+argv = ["bash", "scripts/test.sh", "rust"]
+cwd = "."
+env = { ANTECEDENT_RUST_NO_RUN = "1" }
+env_unset = []
+profile = "test (opt-level 1; orchestration packages at 0)"
+features = "workspace measurement and development features from scripts/test.sh"
+clean_args = []
+artifacts = [{ name = "test_binaries", mode = "new_executables", globs = ["debug/deps/*"] }]
+
+[workloads.engineering-extension]
+description = "The engineering Python extension, built as the Python engineering tests load it."
+argv = ["bash", "scripts/test.sh", "python-extension"]
+cwd = "."
+env = {}
+env_unset = []
+profile = "dev with the test profile's opt-level 1; orchestration packages at 0"
+features = "workspace measurement and development features from scripts/test.sh"
+clean_args = []
+requires = "python/.venv synced (uv sync --project python --locked --group dev)"
+artifacts = [{ name = "extension", globs = ["debug/lib_native.dylib", "debug/lib_native.so", "debug/_native.dll"] }]
+
+# Disabled: the sandboxed build is a Nix derivation of the committed HEAD, so it is
+# cached by content (an edit in the working tree never reaches it, and a repeat of the
+# same commit is a store hit) and it ignores --target-dir. It builds and never runs or
+# records evidence. It needs the earning host policy (Nix daemon, offline, no substitutes).
+# To time it, commit each variant and run with --allow-disabled --cache cold on a store
+# that has not built that commit; the number includes the dependency derivation.
+[workloads.evidence-target]
+description = "One evidence test target built in the Nix sandbox from committed HEAD, without earning."
+enabled = false
+caches = ["cold"]
+argv = ["python3", "-c", "import sys; sys.path.insert(0, 'scripts'); from pathlib import Path; from nix_evidence_build import build_committed_target; build_committed_target(Path('.'), 'antecedent', 'test', 'suite_engineering_09')"]
+cwd = "."
+env = {}
+env_unset = []
+profile = "evidence (Nix recipe)"
+features = "the target's declared required features"
+clean_args = []
+artifacts = []
+
+[scenarios.noop]
+description = "No edit: what a rebuild costs when nothing changed."
+
+# Each edit inserts one line after a unique function-signature line, or replaces a unique
+# anchor. {n} is the 1-based run number, so every run is a real change on the previous
+# state and no revert is needed between runs. The driver restores every file at the end.
+
+[scenarios.facade-body]
+description = "Function body change in the facade crate (crates/antecedent)."
+file = "crates/antecedent/src/discovery_defaults.rs"
+mode = "insert_after"
+anchor = "pub fn static_pc_constraints(alpha: f64, max_cond_size: usize) -> DiscoveryConstraints {"
+template = "let _ = core::hint::black_box({n}u64);"
+
+[scenarios.numerical-kernel]
+description = "Function body change in a numerical kernel crate (antecedent-kernels)."
+file = "crates/antecedent-kernels/src/cholesky.rs"
+mode = "insert_after"
+anchor = "pub fn chol_solve_into(chol: &[f64], n: usize, b: &[f64], y: &mut [f64], x: &mut [f64]) {"
+template = "let _ = core::hint::black_box({n}u64);"
+
+[scenarios.native-binding]
+description = "Function body change in the Python native binding crate (python/src)."
+file = "python/src/artifact_api.rs"
+mode = "insert_after"
+anchor = "fn json<T: Serialize>(value: &T) -> PyResult<String> {"
+template = "let _ = core::hint::black_box({n}u64);"
+
+[scenarios.codec]
+description = "Function body change in the byte codec cursor of antecedent-io-core."
+file = "crates/antecedent-io-core/src/byte_cursor.rs"
+mode = "insert_after"
+anchor = "pub fn take(&mut self, len: usize) -> Result<&'a [u8], E> {"
+template = "let _ = core::hint::black_box({n}u64);"
+
+[scenarios.standing-refresh]
+description = "One standing row's text changes, as a measurement refresh rewrites the generated table."
+file = "crates/antecedent-io-core/data/measurement_standing.rs"
+mode = "replace"
+anchor = "artifact_staleness_report is not current\""
+template = "artifact_staleness_report is not current (refresh {n})\""

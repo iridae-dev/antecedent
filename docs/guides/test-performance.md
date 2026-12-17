@@ -21,10 +21,12 @@ for another, and an empty selection fails.
 | `rust`, `docs`, `dev` | Workspace nextest run, doctests, or a focused selection. The nextest default filter (`python3 scripts/evidence_audit.py rust-engineering-filter --check`) excludes registered scientific assertions and calibration tests. |
 | (none), `all` | The development-machine run: `engineering`, then the owed `scientific` assertions, then the owed `calibration` measurements; stops at the first failure. See [Earning and checking the records](scientific-verification.md#earning-and-checking-the-records). |
 | `rust-measurement-acceptance` | Only those retained acceptance assertions; no measurement is performed. |
+| `rust` with `ANTECEDENT_RUST_NO_RUN=1` | Builds exactly the targets the engineering lane would run and runs none, so the lane's compile cost can be timed on its own. |
 | `integration` | Integration targets, without library unit tests. |
 | `scientific` | Only the owed scientific assertions (cited by the evidence registries or derived into `assurance/verification/generated/verification_tests.toml`). Scientific assertions are Rust tests; each owed test target is built once and its passes are recorded as it finishes (`assurance/verification/verification_records.py run`). `--only PATTERN` limits it to matching owed rows; `--all` (manual) reruns every one. No engineering run. |
 | `calibration` | Only the owed coverage records (`assurance/measurement.sh --owed`); `--only PATTERN` narrows by group, record id/test or route; `--all` (manual) measures every group. |
 | `scripts` | Discovered script unit tests in their locked environment; skips, empty discovery and failures fail. |
+| `python-build`, `python-extension` | Prepare the release extension consumers get, or the engineering (development-build) extension the Python tests load, without running pytest. `python-extension` is the unit the build benchmarks time. |
 | `python`, `python-test` | pytest without scientific, measured-record acceptance and calibration-simulation assertions (with or without sync and native rebuild). |
 | `python-measurement-acceptance` | pytest with `-m requires_measurement`; it reads the attesting coverage records, so run it when they are current. |
 | `slow` | The slow correctness sweeps listed in `engineering/slow_correctness_tests.toml` (see [Lanes](#lanes)). |

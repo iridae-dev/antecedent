@@ -36,3 +36,36 @@ and shows the largest process high-water mark across the workers.
 
 These measurements describe this run. They are sensitive to build features,
 hardware and system load. Timed stages may overlap and should not be added together.
+
+## Build benchmarks
+
+`build_bench.py` measures what a full distribution build costs and what a contributor
+waits for after an edit, with the noise of each number known. Workloads and edit
+scenarios are declared in `build_scenarios.toml`; `python3 benchmarks/performance/build_bench.py scenarios` lists them.
+
+```bash
+# N equivalent runs; one JSON object per run is appended to the results file.
+python3 benchmarks/performance/build_bench.py run --workload release-rust \
+  --scenario noop --cache cold --repeat 5 --target-dir /tmp/bb-target --out results.jsonl
+python3 benchmarks/performance/build_bench.py run --workload engineering-extension \
+  --scenario native-binding --cache warm --repeat 5 --target-dir /tmp/bb-target --out results.jsonl
+python3 benchmarks/performance/build_bench.py summarize results.jsonl --markdown
+python3 benchmarks/performance/build_bench.py compare base.jsonl head.jsonl
+```
+
+Each run records wall time, child CPU time, peak RSS, the rebuilt units (every real rustc
+compile, logged by `rustc_timing_wrapper.py`, used for all runs including warm-ups), a
+critical path through them and the size of the artifact built. Cache states: `cold` deletes
+the target dir before each run, `deps-warm` removes only workspace crates' outputs, and
+`warm` follows an untimed warm-up with the scenario's edit, a different neutral change each
+run. The critical path is a chain of `--extern` dependencies; rustc pipelining makes it an
+approximation, and unit durations overlap, so they are never summed. Edit scenarios restore
+every file they touched when the driver ends, and refuse to start over uncommitted changes
+to those files.
+
+A difference between a base and a head is meaningful only when both sides have at least
+three runs and its relative size exceeds the larger of 3% and both groups' own relative
+ranges ((max - min) / median). Anything smaller is reported as within noise. Runs that differ
+in commit, toolchain, host, features, profile or jobs are never mixed in one group, and
+`compare` refuses groups from different hosts, toolchains or job counts.
+Committed results live in [`build/`](build/README.md).

@@ -1,0 +1,13 @@
+# Build benchmark results
+
+Results of `benchmarks/performance/build_bench.py`, measured on one machine under one
+toolchain.
+
+- `baseline.jsonl`: one JSON object per run (warm-ups are marked and not counted), with the
+  patch applied, commit, host, toolchain, wall, CPU, peak RSS, rebuilt units, critical path
+  and artifact sizes.
+- `summary.md`: `build_bench.py summarize baseline.jsonl --markdown`, per workload,
+  scenario and cache state: n, median, min, max, spread and median absolute deviation.
+
+Compare later results against `baseline.jsonl` with `build_bench.py compare`; the
+threshold rule is in the [performance README](../README.md#build-benchmarks).
