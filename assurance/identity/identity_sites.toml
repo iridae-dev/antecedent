@@ -15325,3 +15325,133 @@ name = "optional truth"
 class = "ordered"
 canonical = "Presence distinguishes an absent truth from a supplied vector. Each value belongs to a declared arm position."
 concern = ""
+
+[[sites]]
+id = "estimate.nuisance.functional_parameters"
+file = "crates/antecedent-estimate/src/nuisance_cache.rs"
+item = "impl:TargetDependency#0/fn:of_functional#0"
+feeds = "target-dependent fit"
+released = true
+note = "Reuse also requires compatibility of the remaining fit inputs."
+[[sites.collections]]
+name = "parameters"
+class = "ordered"
+canonical = "The functional name, length and parameter bit positions identify the target, including signed zero."
+concern = ""
+
+[[sites]]
+id = "estimate.propensity.penalty_grid"
+file = "crates/antecedent-estimate/src/propensity/penalized.rs"
+item = "impl:RidgeTuning#0/fn:write_identity#0"
+feeds = "ridge tuning identity"
+released = true
+note = "Replaying a permutation compares the selected penalty and fit under the same folds."
+[[sites.collections]]
+name = "penalties"
+class = "set"
+canonical = "Construction sorts by total order and deduplicates before selection. The inner fold count remains a separate choice."
+concern = ""
+
+[[sites]]
+id = "io_core.refutation.target_labels"
+file = "crates/antecedent-io-core/src/analysis_wire.rs"
+item = "fn:refutation_target_identity#0"
+feeds = "whole-target restoration"
+released = true
+note = "The wire verifier also binds the temporal and Bayesian quadrant."
+[[sites.collections]]
+name = "target labels"
+class = "ordered"
+canonical = "A label indexes a report coordinate. Reversing labels without changing the source and retained identity must refuse."
+concern = ""
+
+[[sites]]
+id = "io_core.nowcast.shrinkage_errors"
+file = "crates/antecedent-io-core/src/nowcast_artifact/compile.rs"
+item = "fn:covariance_digest#0"
+feeds = "reconciliation declaration"
+released = true
+note = "Compiling an admissible declaration does not assert that reordering rows changes a covariance estimate."
+[[sites.collections]]
+name = "names and error rows"
+class = "ordered"
+canonical = "The name at each column identifies the error series. Both row order and values are retained in the declaration."
+concern = ""
+
+[[sites]]
+id = "io_core.patient_surrogate.rows"
+file = "crates/antecedent-io-core/src/patient_surrogate.rs"
+item = "impl:PatientSurrogateRequest#0/fn:evaluate_kernel#0"
+feeds = "patient evidence and replay"
+released = true
+note = "Equal cell counts cannot grant empirical evidence the standing of a population law."
+[[sites.collections]]
+name = "patient rows"
+class = "ordered"
+canonical = "Source identity retains ordered patient records with unique IDs. Permutation preserves joint cell counts and empirical bounds."
+concern = ""
+
+[[sites]]
+id = "model.gaussian_linear.update_axes"
+file = "crates/antecedent-model/src/compose/gaussian_linear.rs"
+item = "fn:gaussian_linear_update#0"
+feeds = "updated draws"
+released = true
+note = "Noisy updates are checked against the linear Gaussian formula."
+[[sites.collections]]
+name = "draw slots and noise"
+class = "ordered"
+canonical = "Perturbations index sample slots and observation coordinates. Both axes must follow the corresponding draws and evidence."
+concern = ""
+
+[[sites]]
+id = "model.reconcile.forecast_axes"
+file = "crates/antecedent-model/src/reconcile.rs"
+item = "fn:reconcile#0"
+feeds = "reconciled declaration"
+released = true
+note = "Reindexing the declared input can preserve coherent values while changing its identity."
+[[sites.collections]]
+name = "forecast columns and error axes"
+class = "ordered"
+canonical = "Named forecast columns map to structure rows. Declared variances follow those rows and bottom names identify summing matrix columns."
+concern = ""
+
+[[sites]]
+id = "stats.gaussian.coordinate_axes"
+file = "crates/antecedent-stats/src/result_law/identity.rs"
+item = "fn:encode_gaussian#0"
+feeds = "Gaussian law identity"
+released = true
+note = "Scalar marginal identity omits correlation with coordinates outside that marginal."
+[[sites.collections]]
+name = "mean and covariance"
+class = "ordered"
+canonical = "Mean coordinates index both covariance axes. Normality basis is an independent declaration."
+concern = ""
+
+[[sites]]
+id = "stats.product.factor_fields"
+file = "crates/antecedent-stats/src/result_law/identity.rs"
+item = "fn:factor_digest#0"
+feeds = "product law identity"
+released = true
+note = "The enclosing product sorts factor digests without removing duplicate factors."
+[[sites.collections]]
+name = "factor parameters"
+class = "ordered"
+canonical = "Beta parameters have distinct roles. Table support and probabilities share positions. A Gaussian factor must be scalar."
+concern = ""
+
+[[sites]]
+id = "stats.law_set.mixture_prior"
+file = "crates/antecedent-stats/src/result_law/law_set.rs"
+item = "impl:LawSet#0/fn:mixture#0"
+feeds = "mixture declaration"
+released = true
+note = "Reordering member declarations preserves the key order. Swapping prior entries changes their assignments."
+[[sites.collections]]
+name = "member probabilities"
+class = "ordered"
+canonical = "The prior indexes sorted member keys. Within each member normalized draw weights split its prior share."
+concern = ""
