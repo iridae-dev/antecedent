@@ -1044,19 +1044,26 @@ fn distribution_drift_inputs_that_cannot_be_compared_are_refused() {
         predictive_assessment::distribution_drift_diagnostic(&reference, &[], 10, &ctx),
         "needs observations in both windows"
     ));
+    assert!(
+        predictive_assessment::distribution_drift_diagnostic(&reference, &comparison, 2, &ctx)
+            .is_ok(),
+        "the minimum bin count is admitted"
+    );
     for bins in [0, 1] {
-        assert!(
-            refused_with(
-                predictive_assessment::distribution_drift_diagnostic(
-                    &reference,
-                    &comparison,
-                    bins,
-                    &ctx
-                ),
-                "drift bins must be between 2 and"
-            ),
+        let error = predictive_assessment::distribution_drift_diagnostic(
+            &reference,
+            &comparison,
+            bins,
+            &ctx,
+        )
+        .expect_err("fewer than two bins is undefined");
+        assert_eq!(error.code, "invalid_argument", "bins {bins}");
+        assert_eq!(
+            error.detail,
+            antecedent_validate::predictive_assessment::detail::DIAGNOSTIC_NOT_DEFINED,
             "bins {bins}"
         );
+        assert_eq!(error.message, format!("drift bins must be at least 2; got {bins}"));
     }
     for bad in [-0.1, 1.1, f64::NAN, f64::INFINITY] {
         assert!(

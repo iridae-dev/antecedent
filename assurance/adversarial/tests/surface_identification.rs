@@ -44,14 +44,16 @@ fn temporal_class_identification_refuses_what_it_cannot_identify() {
         MediationQuery::binary(var(0), var(2), vec![var(1)], MediationContrast::NaturalIndirect);
     let window = temporal_pag_mediation_window(&template, &effect, &query, 3).unwrap();
     let identifier = GeneralizedAdjustmentIdentifier::new();
-    let found = identifier.identify_temporal_pag_path_specific_envelope(&template, &window).unwrap();
+    let found =
+        identifier.identify_temporal_pag_path_specific_envelope(&template, &window).unwrap();
     assert_eq!(found.envelope.identified_weight.0, 0.0);
     assert!(found.envelope.cases.iter().all(|case| !carries_identified_mass(case.result.status)));
-    assert!(found.envelope.cases.iter().any(|case| case
-        .result
-        .diagnostics
-        .iter()
-        .any(|d| d.code.as_ref() == "identify.path_specific_pag.unidentified_candidate")));
+    assert!(found.envelope.cases.iter().any(|case| {
+        case.result
+            .diagnostics
+            .iter()
+            .any(|d| d.code.as_ref() == "identify.path_specific_pag.unidentified_candidate")
+    }));
 
     // The total effect on the same template: the edge T -> Y is invisible, so a latent cause of
     // T and Y is possible and the class envelope carries unidentified mass instead of a point.
