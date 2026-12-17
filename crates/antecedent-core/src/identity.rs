@@ -720,7 +720,7 @@ impl CanonicalWriter {
     pub fn ordered_items<T>(
         &mut self,
         items: &[T],
-        mut write: impl FnMut(&mut Self, &T),
+        write: impl FnMut(&mut Self, &T),
     ) -> &mut Self {
         #[cfg(any(test, feature = "test-support"))]
         if let Some(operator) = crate::canonical_probe::observe(
@@ -729,6 +729,7 @@ impl CanonicalWriter {
             items.len(),
             core::panic::Location::caller(),
         ) {
+            let mut write = write;
             let positions = crate::canonical_probe::ordered_positions(operator, items.len());
             framing::frame_count(&mut self.hasher, positions.len());
             for at in positions {

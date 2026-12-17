@@ -198,10 +198,10 @@ fn inspect_artifact_container(bytes: &[u8]) -> PyResult<String> {
 }
 
 fn inspect_container_metadata(bytes: &[u8], depth: usize) -> PyResult<String> {
-    crate::transport_common::refuse_untrusted_artifact(bytes.len(), None, "artifact")?;
     use antecedent::io::EncodedArtifact;
     use antecedent::io::reader::ArtifactReader;
     use std::io::Cursor;
+    crate::transport_common::refuse_untrusted_artifact(bytes.len(), None, "artifact")?;
     if depth > 8 {
         return Err(serialization_error("artifact framing exceeds the inspection depth limit"));
     }

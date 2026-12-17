@@ -120,7 +120,7 @@ fn path_of(name: &str) -> PyResult<FoldPath> {
 
 fn reason_of(error: &LearnError) -> &'static str {
     match error {
-        LearnError::Unsupported { message } => *message,
+        LearnError::Unsupported { message } => message,
         LearnError::Cancelled => "relational_learner.cancelled",
         _ => "relational_learner.refused",
     }
