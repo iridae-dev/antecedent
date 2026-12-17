@@ -188,6 +188,7 @@ impl PerPopulationDiscoveryHandle {
 
     #[pyo3(signature = (contract_json, populations, names, columns, *, threads=None, cancel=None))]
     #[allow(clippy::too_many_arguments, reason = "one request: contract, labels, data")]
+    #[allow(clippy::unused_self, reason = "Python exposes prepare as an instance method")]
     fn prepare(
         &self,
         py: Python<'_>,

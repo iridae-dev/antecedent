@@ -3837,6 +3837,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Addressed additional checkpoint diagnostics. Keep cohort fixture distinctions bit-exact and preserve the original power-of-two slot selection by masking before conversion. Moved uniform-role selection intact and retained the conformal wire tag. Validation pending.
 - Progress: Separated projection construction, structural precedence and invalid-mass checks while retaining the same selected test. Made diagnostic equality bit-exact and checked conformal CBOR with equality assertions. Execution pending on the updated sources.
 - Progress: Kept the original program and snapshot reads while borrowing the execution. Documented local lint exceptions for owned error callbacks, horizon assembly and the paired prepared result. No admission or numerical changes. Strict Clippy pending.
+- Progress: The Python development extension built and all 117 selected posterior, response and ledger tests passed. Checked signed coordinate and row conversions preserve representable values. The earlier release run had 30 failures with outstanding support gates. No assurance receipts were earned.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12

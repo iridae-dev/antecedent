@@ -179,13 +179,27 @@ impl SampleSplitDiscoveryHandle {
     }
 
     /// The original row index of each discovery row, in the part's row order.
-    fn discovery_row_ids<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<i64>> {
-        PyArray1::from_iter(py, self.inner.discovery_row_ids().iter().map(|&id| id as i64))
+    fn discovery_row_ids<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyArray1<i64>>> {
+        let ids = self
+            .inner
+            .discovery_row_ids()
+            .iter()
+            .map(|&id| i64::try_from(id))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| crate::value_err("discovery row index exceeds i64"))?;
+        Ok(PyArray1::from_vec(py, ids))
     }
 
     /// The original row index of each analysis row, in the part's row order.
-    fn analysis_row_ids<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<i64>> {
-        PyArray1::from_iter(py, self.inner.analysis_row_ids().iter().map(|&id| id as i64))
+    fn analysis_row_ids<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyArray1<i64>>> {
+        let ids = self
+            .inner
+            .analysis_row_ids()
+            .iter()
+            .map(|&id| i64::try_from(id))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| crate::value_err("analysis row index exceeds i64"))?;
+        Ok(PyArray1::from_vec(py, ids))
     }
 
     /// The analysis rows' weights, unnormalized; `None` for an unweighted source.

@@ -634,7 +634,7 @@ struct PreparedDiscoveryCheck {
 
 #[derive(IntoPyObject)]
 enum CheckOutput {
-    Plan(PreparedDiscoveryCheck),
+    Plan(Py<PreparedDiscoveryCheck>),
     Report(Py<PyDict>),
 }
 
@@ -650,7 +650,7 @@ impl PreparedDiscoveryCheck {
         ctx: &antecedent::prelude::ExecutionContext,
     ) -> PyResult<CheckOutput> {
         if prepare_only {
-            Ok(CheckOutput::Plan(self))
+            Python::attach(|py| Py::new(py, self).map(CheckOutput::Plan))
         } else {
             self.report(ctx).map(CheckOutput::Report)
         }

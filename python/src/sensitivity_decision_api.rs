@@ -577,7 +577,7 @@ impl PreparedSurface {
             Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
         };
         match &self.prior {
-            Some(prior) => confounder_frame(result, prior.clone()),
+            Some(prior) => Ok(confounder_frame(result, prior.clone())),
             None => Ok((Some(decision_json(&result).to_string()), None)),
         }
     }
@@ -685,17 +685,14 @@ fn prepare_confounder_value(
     bind_surface(contract, &artifact.artifact, SensitivityDecisionSpec::default(), Some(prior))
 }
 
-fn confounder_frame(
-    result: SensitivityDecisionResult,
-    prior: ConfounderPriorIn,
-) -> PyResult<SurfaceAnswer> {
+fn confounder_frame(result: SensitivityDecisionResult, prior: ConfounderPriorIn) -> SurfaceAnswer {
     let declaration = antecedent::design::ConfounderPriorDeclaration {
         declared_by: prior.declared_by.into(),
         basis: prior.basis.into(),
         draws_per_coordinate: prior.draws_per_coordinate,
     };
     match antecedent::design::ConfounderValueFrame::from_sensitivity(&result, declaration) {
-        Ok(frame) => Ok((
+        Ok(frame) => (
             Some(
                 json!({
                     "coordinates": frame.coordinates,
@@ -710,8 +707,8 @@ fn confounder_frame(
                 .to_string(),
             ),
             None,
-        )),
-        Err(error) => Ok((None, Some(refusal_json(error.code, error.detail, &error.message)))),
+        ),
+        Err(error) => (None, Some(refusal_json(error.code, error.detail, &error.message))),
     }
 }
 

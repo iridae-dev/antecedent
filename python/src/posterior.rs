@@ -47,7 +47,11 @@ pub(crate) struct PosteriorArtifact {
 
 // A single coordinate must not materialize every Python list in a wide posterior.
 fn coordinate<T>(values: &[T], index: isize) -> PyResult<&T> {
-    let i = if index < 0 { values.len().checked_add_signed(index) } else { Some(index as usize) };
+    let i = if index < 0 {
+        values.len().checked_add_signed(index)
+    } else {
+        usize::try_from(index).ok()
+    };
     i.and_then(|i| values.get(i))
         .ok_or_else(|| pyo3::exceptions::PyIndexError::new_err("list index out of range"))
 }
