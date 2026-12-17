@@ -2030,6 +2030,10 @@ mod paired_world_tests {
             .is_err()
         );
         let fixed_identity = plan.lowered().identity();
+        let fixed_basis = plan.predictive_calibration_basis().unwrap();
+        assert_eq!(fixed_basis.row_count, 192);
+        assert_eq!(fixed_basis.dependence.as_ref(), "independent_source_target_units");
+        assert!(plan.reliability_candidate(&ctx).is_err());
         let cluster = compile_graph_imputation_predictive_cluster_bootstrap_decision(
             plan,
             TargetClusterBootstrap {
@@ -2041,6 +2045,13 @@ mod paired_world_tests {
         .unwrap();
         assert_ne!(fixed_identity, cluster.lowered().identity());
         let candidate = cluster.predictive_calibration_candidate(&ctx).unwrap();
+        assert_ne!(candidate.coverage_bases[0].functional, fixed_basis.functional);
+        assert_eq!(candidate.coverage_bases[0].row_count, 192);
+        assert_eq!(
+            candidate.coverage_bases[0].dependence.as_ref(),
+            "independent_source_units_and_target_clusters"
+        );
+        assert_ne!(candidate.coverage_bases[0].functional, candidate.coverage_bases[1].functional);
         assert_eq!(candidate.result.producer.worlds.len(), 40);
         assert_eq!(candidate.result.producer.probabilities.len(), 40);
         assert_eq!(candidate.coverage_bases[0].replicates_ok, Some(40));
@@ -2405,6 +2416,20 @@ mod paired_world_tests {
             .is_err()
         );
         let target_candidate = target_plan.reliability_candidate(&ctx).unwrap();
+        let source_candidate = plan.reliability_candidate(&ctx).unwrap();
+        assert_ne!(source_candidate.action_choice_basis, target_candidate.action_choice_basis);
+        assert_ne!(target_candidate.action_choice_basis, bootstrap_candidate.action_choice_basis);
+        assert_eq!(source_candidate.coverage_bases[0].row_count, 80);
+        assert_eq!(target_candidate.coverage_bases[0].row_count, 160);
+        assert_ne!(
+            source_candidate.coverage_bases[0].functional,
+            target_candidate.coverage_bases[0].functional
+        );
+        assert_ne!(
+            target_candidate.coverage_bases[0].functional,
+            target_candidate.coverage_bases[1].functional
+        );
+        assert!(plan.predictive_calibration_basis().is_err());
         let target_result = target_candidate.result;
         assert_eq!(target_result.calibration, "not_measured");
         let target_joint = paired_world_chain(&target_result.producer, &target_quantities, false);

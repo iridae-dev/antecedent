@@ -290,6 +290,32 @@ fn claim_order_does_not_change_the_family_or_any_value() {
         close(get(&a).value, get(&b).value, name);
         close(get(&a).std_error.unwrap(), get(&b).std_error.unwrap(), name);
     }
+    // Reassigning coefficients to named claims changes both the family and the
+    // contrast; the expected values come from the already admitted claim points.
+    let mut reassigned = declared.clone();
+    reassigned.contrasts[0].coefficients = vec![("p".into(), -1.0), ("q".into(), 1.0)];
+    let changed = retarget(&prepared, &scores, &reassigned).unwrap();
+    assert_ne!(a.family_id, changed.family_id);
+    let p = find(&a, "p").value;
+    let q = find(&a, "q").value;
+    let value = |report: &BatchRetargetReport| {
+        report
+            .contrasts
+            .iter()
+            .find(|item| item.name == "d")
+            .unwrap()
+            .outcome
+            .as_ref()
+            .unwrap()
+            .value
+    };
+    close(value(&a), p - q, "original named contrast");
+    close(value(&changed), q - p, "reassigned named contrast");
+    let mut duplicate = declared.clone();
+    duplicate.contrasts[0].coefficients.push(("p".into(), 1.0));
+    let refusal = retarget(&prepared, &scores, &duplicate).unwrap_err();
+    assert_eq!(refusal.detail, antecedent_core::reason_details::batch_retarget::INVALID_CONTRAST);
+
     // A different weight changes the family identity.
     let mut other = declared.clone();
     other.claims[0].weights[0] += 1e-9;
