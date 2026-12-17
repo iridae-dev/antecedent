@@ -4,12 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "cost_expansion_cells_engineering.rs"]
-mod cost_expansion_cells_engineering;
-#[path = "count_conjugate_measurement_engineering.rs"]
-mod count_conjugate_measurement_engineering;
-#[path = "count_fitted_observation_facade_engineering.rs"]
-mod count_fitted_observation_facade_engineering;
 #[path = "counterfactual_class_route.rs"]
 mod counterfactual_class_route;
 #[path = "counterfactual_id_lifecycle_engineering.rs"]
@@ -115,3 +109,11 @@ mod distribution_validation_route_evidence_engineering;
 mod dml_outcome_prior_measurement_engineering;
 #[path = "envelope_prior_anchor.rs"]
 mod envelope_prior_anchor;
+#[path = "envelope_refuter_targets.rs"]
+mod envelope_refuter_targets;
+#[path = "estimate_conformance.rs"]
+mod estimate_conformance;
+#[path = "estimate_linear_gaussian_ate.rs"]
+mod estimate_linear_gaussian_ate;
+#[path = "estimate_noisy_estimators.rs"]
+mod estimate_noisy_estimators;

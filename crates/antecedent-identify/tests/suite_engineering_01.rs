@@ -66,6 +66,8 @@ mod path_specific_district_scm;
 mod path_specific_enumeration;
 #[path = "scenario_invariance.rs"]
 mod scenario_invariance;
+#[path = "scenario_invariance_numeric.rs"]
+mod scenario_invariance_numeric;
 #[path = "scenario_invariance_numeric_engineering.rs"]
 mod scenario_invariance_numeric_engineering;
 #[path = "temporal_iv.rs"]

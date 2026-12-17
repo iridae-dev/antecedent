@@ -10,6 +10,8 @@ mod adaptive_design;
 mod adaptive_design_engineering;
 #[path = "adaptive_design_exact.rs"]
 mod adaptive_design_exact;
+#[path = "callback_consumers_exact.rs"]
+mod callback_consumers_exact;
 #[path = "callback_consumers_exact_engineering.rs"]
 mod callback_consumers_exact_engineering;
 #[path = "checked_world_composition.rs"]
@@ -74,3 +76,5 @@ mod scientific_bridge_engineering;
 mod transport_identity_binding;
 #[path = "transport_revalidation.rs"]
 mod transport_revalidation;
+#[path = "typed_bridges_reference.rs"]
+mod typed_bridges_reference;

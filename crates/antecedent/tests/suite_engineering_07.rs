@@ -4,14 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "inverse_composition_refusals_facade.rs"]
-mod inverse_composition_refusals_facade;
-#[path = "inverse_forward_sources_facade_engineering.rs"]
-mod inverse_forward_sources_facade_engineering;
-#[path = "joint_class_response.rs"]
-mod joint_class_response;
-#[path = "joint_law_propagation_facade_engineering.rs"]
-mod joint_law_propagation_facade_engineering;
 #[path = "joint_panel_compiled.rs"]
 mod joint_panel_compiled;
 #[path = "joint_panel_workflow_engineering.rs"]
@@ -39,6 +31,8 @@ mod latent_soft_intervention_engineering;
 mod learned_continuous_bootstrap_measurement_engineering;
 #[path = "linear_adjustment_route_evidence.rs"]
 mod linear_adjustment_route_evidence;
+#[path = "local_design_support_routes.rs"]
+mod local_design_support_routes;
 #[path = "local_design_support_routes_engineering.rs"]
 mod local_design_support_routes_engineering;
 #[path = "local_polynomial_ratio_route.rs"]
@@ -89,6 +83,8 @@ mod mechanism_composition_interval_measurement_engineering;
 mod mechanism_refit_bootstrap_construction_engineering;
 #[path = "mechanism_revision_engineering.rs"]
 mod mechanism_revision_engineering;
+#[path = "mediation_decomposition_validation.rs"]
+mod mediation_decomposition_validation;
 #[path = "mediation_decomposition_validation_engineering.rs"]
 mod mediation_decomposition_validation_engineering;
 #[path = "mediation_mixed_graph.rs"]
@@ -115,3 +111,7 @@ mod mixture_interval_measurement_engineering;
 mod mnar_sensitivity_facade;
 #[path = "msm_sensitivity_decision.rs"]
 mod msm_sensitivity_decision;
+#[path = "multilevel_interval_measurement_engineering.rs"]
+mod multilevel_interval_measurement_engineering;
+#[path = "mz_transport_lifecycle.rs"]
+mod mz_transport_lifecycle;

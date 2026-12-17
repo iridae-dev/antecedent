@@ -53,13 +53,5 @@ name = "laplace_glm_measured"
 harness = false
 
 [[test]]
-name = "mcmc_arviz_oracle"
-path = "tests/mcmc_arviz_oracle.rs"
-
-[[test]]
-name = "prior_support_oracle"
-path = "tests/prior_support_oracle.rs"
-
-[[test]]
 name = "suite_engineering_01"
 path = "tests/suite_engineering_01.rs"

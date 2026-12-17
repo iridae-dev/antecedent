@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "static_measurement_engineering.rs"]
-mod static_measurement_engineering;
 #[path = "static_mixture_measurement_engineering.rs"]
 mod static_mixture_measurement_engineering;
 #[path = "static_route_input_boundaries.rs"]
@@ -79,6 +77,8 @@ mod temporal_derivative_effect_engineering;
 mod temporal_derivative_refuter_known_truth_engineering;
 #[path = "temporal_design_measurement_engineering.rs"]
 mod temporal_design_measurement_engineering;
+#[path = "temporal_design_routes.rs"]
+mod temporal_design_routes;
 #[path = "temporal_design_routes_engineering.rs"]
 mod temporal_design_routes_engineering;
 #[path = "temporal_facade_truth_engineering.rs"]

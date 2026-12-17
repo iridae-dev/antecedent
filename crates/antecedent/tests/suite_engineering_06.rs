@@ -4,14 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "envelope_refuter_targets.rs"]
-mod envelope_refuter_targets;
-#[path = "estimate_conformance.rs"]
-mod estimate_conformance;
-#[path = "estimate_linear_gaussian_ate.rs"]
-mod estimate_linear_gaussian_ate;
-#[path = "estimate_noisy_estimators.rs"]
-mod estimate_noisy_estimators;
 #[path = "estimate_response_kennedy_dr_declarations.rs"]
 mod estimate_response_kennedy_dr_declarations;
 #[path = "estimate_uncertainty_reference.rs"]
@@ -118,3 +110,11 @@ mod interference_interval_route;
 mod intervention_response_class_validation_truth_engineering;
 #[path = "interventional_distribution_class_route_evidence_engineering.rs"]
 mod interventional_distribution_class_route_evidence_engineering;
+#[path = "inverse_composition_refusals_facade.rs"]
+mod inverse_composition_refusals_facade;
+#[path = "inverse_forward_sources_facade_engineering.rs"]
+mod inverse_forward_sources_facade_engineering;
+#[path = "joint_class_response.rs"]
+mod joint_class_response;
+#[path = "joint_law_propagation_facade_engineering.rs"]
+mod joint_law_propagation_facade_engineering;
