@@ -148,6 +148,10 @@ retained declarations. Rehashing an old digest cannot recover omitted data.
 | PAG problem | Edge orientation and edge order are normalized before hashing. Recompute from the original marked graph when the old wire was noncanonical. |
 | Composition coordinate | Recreate the v2 coordinate from the quantity and its conditioning set. It uses the full digest. Old 16-character IDs cannot be expanded. |
 | Numeric frame | Recompute both sides of the comparison from rows under the same ledger implementation. The former numeric mixer admitted a concrete collision. The additive fingerprint remains a bounded comparison. |
+| Ranking record with a repeated semantic id | Entries and structural entries are ordered by the whole written entry, not by the semantic id alone. A record built directly that lists one id twice had an identity that followed its listing order. Records from an evaluation, whose ids are unique, keep their identity. Rebuild a record that repeats an id from its evaluation report. |
+| Design-ranking artifact with a repeated candidate id | The artifact digest orders candidates by semantic id and then by the candidate's encoding. A producer-built wire that listed one id twice hashed in listing order. Sealed artifacts, whose ids are unique, keep their digest. Reseal a wire that repeats an id. |
+| Joint-experiment adjustments naming one component twice | The adjustment identity orders entries by their whole content, component first. `new` and compilation refuse two adjustments of one component, so only a directly built evidence could have had an order-dependent identity. Valid evidence keeps its identity. |
+| Study expected evidence assigning one variable two levels | The v2 digest orders levels by variable and then by the encoded value. `check_against` refuses two levels of one variable, so only an unvalidated law could have had an order-dependent digest. Validated laws keep their digest. |
 
 Set normalization also affects duplicated or noncanonical inputs in the
 inventory. Membership alone does not determine every identity. For example,
