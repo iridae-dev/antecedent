@@ -1355,7 +1355,7 @@ mod input_encoding_tests {
                 ConformalIntervalArtifactWire::unsealed(id, artifact.record(), artifact.outcome());
             reference.seal = reference.compute_seal().unwrap();
             let mut bytes = artifact.to_bytes(id).unwrap();
-            assert!(bytes == crate::to_cbor(&reference).unwrap());
+            assert_eq!(bytes, crate::to_cbor(&reference).unwrap());
             assert_eq!(reference.identity().unwrap(), artifact.identity());
             *bytes.last_mut().unwrap() ^= 1;
             assert!(
@@ -1397,7 +1397,7 @@ mod input_encoding_tests {
             let mut template = expanded.clone();
             template.calibration_keys.clear();
             template.calibration_law_digests.clear();
-            for value in [0.0, -0.0, 0.123456789, 0.123456788] {
+            for value in [0.0, -0.0, 0.123_456_789, 0.123_456_788] {
                 expanded.outcomes[0] = value;
                 template.outcomes[0] = value;
                 assert_eq!(
@@ -1456,7 +1456,7 @@ mod input_encoding_tests {
             let mut out = InputCbor(Vec::new());
             out.keys(&keys).unwrap();
             let reference = keys.iter().map(ObservationKey::as_bytes).collect::<Vec<_>>();
-            assert!(out.0 == crate::to_cbor(&reference).unwrap());
+            assert_eq!(out.0, crate::to_cbor(&reference).unwrap());
         }
     }
 

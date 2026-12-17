@@ -3835,6 +3835,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: An absent structural envelope remains valid, while an envelope missing unevaluable mass now fails conversion. Preserved historical subsampling defaults. All 45 response-view tests passed with the installed extension. Native rebuild remains pending.
 - Progress: Test omitted and positive unevaluable mass through the Python conversion facade. Document why historical omission cannot establish zero. Ruff passed and native execution awaits the release extension.
 - Progress: Addressed additional checkpoint diagnostics. Keep cohort fixture distinctions bit-exact and preserve the original power-of-two slot selection by masking before conversion. Moved uniform-role selection intact and retained the conformal wire tag. Validation pending.
+- Progress: Separated projection construction, structural precedence and invalid-mass checks while retaining the same selected test. Made diagnostic equality bit-exact and checked conformal CBOR with equality assertions. Execution pending on the updated sources.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12

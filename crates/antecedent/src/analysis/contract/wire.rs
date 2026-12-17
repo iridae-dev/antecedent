@@ -80,6 +80,7 @@ pub(super) fn body_frame(
 }
 
 /// Executed body: the program's frame plus everything the result reports.
+#[allow(clippy::too_many_lines, reason = "the body projects one complete result wire")]
 pub(super) fn body_for(
     frame: &BodyFrame,
     result: &StudyResult,
@@ -638,7 +639,7 @@ pub(super) fn diagnostic_masses(
             (None, Some(_)) => Some(
                 diagnostic
                     .unevaluable_mass()
-                    .and_then(|mass| mass.get())
+                    .and_then(antecedent_core::diagnostic::RouteMass::get)
                     .ok_or_else(|| invalid_mass("invalid or unreported unevaluable mass"))?,
             ),
         };
@@ -932,14 +933,25 @@ mod identification_result_projection_tests {
             if reverse {
                 consistent.reverse();
             }
-            assert_eq!(diagnostic_masses(&consistent).unwrap().unwrap().unidentified, 0.25);
+            assert_eq!(
+                diagnostic_masses(&consistent).unwrap().unwrap().unidentified.to_bits(),
+                0.25_f64.to_bits()
+            );
         }
     }
 
     #[test]
     fn result_projection_preserves_structural_and_diagnostic_mass() {
-        let t: Vec<f64> = (0..256).map(|i| (i % 2) as f64).collect();
-        let y: Vec<f64> = (0..256).map(|i| 2.0 * t[i] + (i % 17) as f64 / 10.0).collect();
+        let mut result = result_fixture();
+        check_structural_and_diagnostic_projection(&mut result);
+        check_invalid_and_extended_masses(result);
+    }
+
+    fn result_fixture() -> StudyResult {
+        let t: Vec<f64> = (0..256).map(|i| f64::from(i % 2)).collect();
+        let y: Vec<f64> = (0..256)
+            .map(|i| 2.0 * t[i] + f64::from(u32::try_from(i % 17).unwrap()) / 10.0)
+            .collect();
         let mut builder = CausalSchemaBuilder::new();
         for (name, role) in [("t", RoleHint::TreatmentCandidate), ("y", RoleHint::OutcomeCandidate)]
         {
@@ -974,7 +986,10 @@ mod identification_result_projection_tests {
             .unwrap()
             .prepare(&ctx)
             .unwrap();
-        let mut result = prepared.estimate(&data, &ctx).unwrap();
+        prepared.estimate(&data, &ctx).unwrap()
+    }
+
+    fn check_structural_and_diagnostic_projection(result: &mut StudyResult) {
         for status in
             [IdentificationStatus::GraphDependent, IdentificationStatus::PartiallyIdentified]
         {
@@ -993,7 +1008,7 @@ mod identification_result_projection_tests {
                     ]),
                 ];
                 result.structural_response = None;
-                let slot = identification_slot_from_result(&result).unwrap();
+                let slot = identification_slot_from_result(result).unwrap();
                 assert_eq!(
                     (
                         slot.status,
@@ -1023,7 +1038,7 @@ mod identification_result_projection_tests {
                         truncated_atoms: truncated,
                         aggregation_policy: None,
                     });
-                    let slot = identification_slot_from_result(&result).unwrap();
+                    let slot = identification_slot_from_result(result).unwrap();
                     assert_eq!(
                         (
                             slot.status,
@@ -1041,6 +1056,9 @@ mod identification_result_projection_tests {
                 }
             }
         }
+    }
+
+    fn check_invalid_and_extended_masses(mut result: StudyResult) {
         for masses in [
             [f64::NAN, 0.0, 0.0, 0.0],
             [-0.1, 0.5, 0.5, 0.1],
