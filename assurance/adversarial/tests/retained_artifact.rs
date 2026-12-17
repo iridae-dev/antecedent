@@ -133,10 +133,10 @@ proptest! {
             read = true;
             Ok(())
         });
-        prop_assert!(!read, "the loader read bytes that are not the retained artifact");
+        prop_assert!(!read);
         let refused =
             matches!(outcome, Err(IoError::Refused { code: "external_binding_mismatch", .. }));
-        prop_assert!(refused, "other bytes are refused as external_binding_mismatch");
+        prop_assert!(refused);
     }
 
     /// Each production loader's bound form, given the identity of the bytes, returns what the
