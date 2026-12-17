@@ -319,10 +319,10 @@ fn splitmix64(state: &mut u64) -> u64 {
 
 fn rows_identity(tag: &str, rows: &[usize]) -> Digest {
     let mut writer = CanonicalWriter::new(tag);
-    writer.word(SELECTIVE_IDENTITY_VERSION).word(rows.len() as u64);
-    for &row in rows {
-        writer.word(row as u64);
-    }
+    writer.word(SELECTIVE_IDENTITY_VERSION);
+    writer.ordered_items(rows, |w, &row| {
+        w.word(row as u64);
+    });
     writer.finish()
 }
 
@@ -565,12 +565,12 @@ fn receipt_identity(receipt: &SampleSplitReceipt) -> Digest {
         || receipt.weights.is_some();
     if filtered {
         writer.word(1).bytes(&receipt.source_data.digest);
-        for excluded in [&receipt.masked_out_rows, &receipt.incomplete_rows] {
-            writer.word(excluded.len() as u64);
-            for &row in excluded {
-                writer.word(row as u64);
-            }
-        }
+        writer.ordered_items(&receipt.masked_out_rows, |w, &row| {
+            w.word(row as u64);
+        });
+        writer.ordered_items(&receipt.incomplete_rows, |w, &row| {
+            w.word(row as u64);
+        });
         match &receipt.mask_identity {
             Some(mask) => {
                 writer.word(1).bytes(mask);

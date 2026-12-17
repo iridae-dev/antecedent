@@ -848,12 +848,12 @@ released = false
 [[sites.collections]]
 name = "rows"
 class = "set"
-canonical = "visited in row-name order (the stored order index); names are the address of a row, so the order rows were declared in never reaches the digest"
+canonical = "sorted_set over (name, position); names are the address of a row, so the order rows were declared in never reaches the digest"
 concern = ""
 [[sites.collections]]
 name = "terms of one row"
 class = "set"
-canonical = "(column, weight bits) pairs in increasing column order, count-prefixed; a repeated column is refused at construction"
+canonical = "sorted_set over (column, weight bits) pairs, count-prefixed; a repeated column is refused at construction"
 concern = ""
 
 [[sites]]
@@ -10557,8 +10557,8 @@ released = true
 note = "Three-action permutations/repeats/drops; conflicting duplicate refused, and static/pulse/sustained roles distinguished."
 [[sites.collections]]
 name = "simultaneous and structural actions"
-class = "set"
-canonical = "Bounded production comparisons check the listed collection and associated roles."
+class = "ordered"
+canonical = "CanonicalWriter::ordered_items over the stored actions; the constructors store them ordered by variable (by_unique_key, a repeated key refused), so the stored order is canonical."
 concern = "Finite fixtures only; assumes digest collision resistance. Three-action permutations/repeats/drops; conflicting duplicate refused, and static/pulse/sustained roles distinguished."
 
 [[sites]]
@@ -12934,9 +12934,15 @@ feeds = "Evidence and link lists sort by link, sepset keys sort, while each seps
 released = true
 note = "Direct generic result fixture tests keyed edge order and reassociation, equal-key tie order, duplicates and two separating-set callers; no full discovery run. Digest collision resistance assumed."
 [[sites.collections]]
-name = "Evidence, separating sets and diagnostic records"
+name = "Edge evidence, scored links and separating sets"
+class = "multiset"
+canonical = "Evidence and scored links by sorted_multiset: link first, then the whole entry content, so entries for one link have a content order; separating sets by sorted_multiset over key and set."
+concern = ""
+
+[[sites.collections]]
+name = "Diagnostics and iterations"
 class = "ordered"
-canonical = "Evidence and scored links by sorted_multiset: link first, then the whole entry content, so entries for one link have a content order; separating sets by sorted_multiset over key and set. Diagnostics and iterations retain their roles."
+canonical = "Diagnostics and iterations by ordered_items, each retaining its supplied position."
 concern = ""
 
 [[sites]]
@@ -15087,17 +15093,17 @@ name = "observations and declared levels"
 class = "ordered"
 canonical = "Outcome, level and subject share a row index. Reordering complete rows changes the recorded source even when the fitted contrast is invariant."
 concern = ""
+[[sites.collections]]
+name = "declared levels and subject identities, checked for repeats"
+class = "set"
+canonical = "canonical_order::by_unique_key refuses a repeated declared level or subject identity before anything is written; the written lists stay ordered by row index and declaration."
+concern = ""
 
 [[sites]]
 id = "design.transport_sensitivity.range"
 file = "crates/antecedent-design/src/transport_sensitivity.rs"
 item = "impl:TransportAssumptionRange#0/fn:identity#0"
 feeds = "transport sensitivity range"
-[[sites.collections]]
-name = "declared levels and subject identities, checked for repeats"
-class = "set"
-canonical = "canonical_order::by_unique_key refuses a repeated declared level or subject identity before anything is written; the written lists stay ordered by row index and declaration."
-concern = ""
 released = true
 note = "Version 2 binds role and conditioning through the scientific coordinate. A display label does not change it."
 [[sites.collections]]
