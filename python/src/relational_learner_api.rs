@@ -4,13 +4,13 @@
 //! only reads the request and writes the result.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::relational::{
-    fold_on_path, ColumnRef, EntityCutoff, FoldPath, RelationalDeclaration, RelationalFold,
-    RelationalInput, Relationship,
-};
 use antecedent::LearnError;
+use antecedent::relational::{
+    ColumnRef, EntityCutoff, FoldPath, RelationalDeclaration, RelationalFold, RelationalInput,
+    Relationship, fold_on_path,
+};
 use pyo3::prelude::*;
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
 type Refused<T> = (Option<T>, Option<String>);
 
