@@ -91,7 +91,7 @@ const CONTRAST: KernelProgramShape = KernelProgramShape {
 /// A list the kernel sorts and keeps duplicates of: order is irrelevant and a repeat is a
 /// different declaration. Items are written whole, ordered by their own encoding.
 pub(super) fn encode_multiset<T: Canonical>(out: &mut CanonicalWriter, items: &[T]) {
-    super::keyed_multiset(out, items, MULTISET_ITEM, |_| ());
+    out.keyed_multiset(items, MULTISET_ITEM, |_| (), |out, item| item.encode(out));
 }
 
 /// [`encode_multiset`] as a value.
@@ -139,18 +139,6 @@ struct ScmInput {
 struct ContrastInput {
     bridge: DiscretizedLinearGaussian,
     contrast: DiscreteContrast,
-}
-
-impl Canonical for MechanismDescriptor {
-    fn encode(&self, out: &mut CanonicalWriter) {
-        encode_descriptor(self, out);
-    }
-}
-
-impl Canonical for SelectionDiagramDeclaration {
-    fn encode(&self, out: &mut CanonicalWriter) {
-        encode_diagram(self, out);
-    }
 }
 
 fn encode_domain(domain: &Domain, out: &mut CanonicalWriter) {
@@ -345,9 +333,12 @@ pub(super) fn encode_spec(spec: &ComposedModelSpec, out: &mut CanonicalWriter) {
     encode_context(&spec.target, out);
     // Mechanisms are ordered by variable and diagrams by their populations; a repeated key
     // is kept, and its items order by their content.
-    super::keyed_multiset(out, &spec.mechanisms, MECHANISM_ITEM, |mechanism| {
-        mechanism.variable.as_str()
-    });
+    out.keyed_multiset(
+        &spec.mechanisms,
+        MECHANISM_ITEM,
+        |mechanism| mechanism.variable.as_str(),
+        |out, mechanism| encode_descriptor(mechanism, out),
+    );
     out.sorted_multiset(spec.edges.clone(), |out, (from, to)| {
         from.encode(out);
         to.encode(out);
@@ -355,9 +346,12 @@ pub(super) fn encode_spec(spec: &ComposedModelSpec, out: &mut CanonicalWriter) {
     out.sorted_multiset(spec.invariances.clone(), |out, invariance| {
         encode_invariance(invariance, out);
     });
-    super::keyed_multiset(out, &spec.selection_diagrams, DIAGRAM_ITEM, |diagram| {
-        (diagram.source_population.as_str(), diagram.target_population.as_str())
-    });
+    out.keyed_multiset(
+        &spec.selection_diagrams,
+        DIAGRAM_ITEM,
+        |diagram| (diagram.source_population.as_str(), diagram.target_population.as_str()),
+        |out, diagram| encode_diagram(diagram, out),
+    );
     encode_dependence(&spec.dependence, out);
     spec.admit_declared_mechanisms.encode(out);
 }

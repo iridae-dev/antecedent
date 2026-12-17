@@ -298,11 +298,11 @@ struct LogById<'a>(&'a [LoggedTrajectory]);
 
 impl Canonical for LogById<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        super::keyed_multiset(
-            out,
+        out.keyed_multiset(
             self.0,
             "antecedent.sequential_evaluation.log_item",
             |trajectory| trajectory.id.as_str(),
+            |out, trajectory| trajectory.encode(out),
         );
     }
 }

@@ -195,6 +195,7 @@ PRIMITIVE_CLASS = {
     "sorted_set": "set", "encoded_set": "set", "is_set": "set",
     "word_multiset": "multiset", "u32_multiset": "multiset", "text_multiset": "multiset",
     "digest_multiset": "multiset", "sorted_multiset": "multiset", "encoded_multiset": "multiset",
+    "keyed_multiset": "multiset",
     "is_multiset": "multiset", "encode_set": "multiset", "encode_variable_set": "multiset",
     "by_unique_key": "set", "multiset_by_key": "multiset", "ordered_items_uncounted": "ordered", "ordered_stream": "ordered",
 }
