@@ -1159,5 +1159,423 @@ class SchemataRunTest(unittest.TestCase):
         self.assertEqual(results["s"], ("detected", ["a"]))
 
 
+class MutationPropertyTest(unittest.TestCase):
+    """Every mutation names one property; the edit's own tokens may rule it out."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.root = REPO_ROOT
+        cls.campaign = adversarial.load(cls.root)
+
+    def mutation(self, old, new, prop, file="crates/demo/src/lib.rs", **extra):
+        return {"id": "m", "file": file, "old": old, "new": new, "property": prop, "caught_by": ["c"], **extra}
+
+    def errors(self, old, new, prop, file="crates/demo/src/lib.rs", text=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / file).parent.mkdir(parents=True, exist_ok=True)
+            (root / file).write_text(text if text is not None else old, encoding="utf-8")
+            return adversarial.property_errors(root, self.mutation(old, new, prop, file))
+
+    def test_every_committed_mutation_has_one_known_property(self):
+        mutations = self.campaign["mutations"]
+        self.assertTrue(all(m["property"] in adversarial.PROPERTIES for m in mutations))
+        self.assertEqual(adversarial.errors(self.root), [])
+        self.assertEqual(len(adversarial.PROPERTIES), 16)
+
+    def test_a_missing_unknown_repeated_or_extra_field_is_refused(self):
+        broken = copy.deepcopy(self.campaign)
+        del broken["mutations"][0]["property"]
+        broken["mutations"][1]["property"] = "vibes"
+        broken["mutations"][2]["property"] = ["order", "order"]
+        broken["mutations"][3]["colour"] = "red"
+        errors = adversarial.validate(self.root, broken)
+        ids = [m["id"] for m in broken["mutations"][:4]]
+        self.assertIn(f"{ids[0]}: missing field 'property'", errors)
+        self.assertTrue(any(e.startswith(f"{ids[1]}: property 'vibes' is not one of") for e in errors))
+        self.assertTrue(any(e.startswith(f"{ids[2]}: a mutation names one property") for e in errors))
+        self.assertIn(f"{ids[3]}: unknown field 'colour'", errors)
+
+    def test_a_declared_property_the_edit_cannot_break_fails_validation(self):
+        broken = copy.deepcopy(self.campaign)
+        target = next(m for m in broken["mutations"] if m["property"] == "admission")
+        target["property"] = "comparator"
+        errors = adversarial.validate(self.root, broken)
+        self.assertTrue(any(e.startswith(f"{target['id']}: a comparator mutation") for e in errors))
+
+    def test_order_touches_an_ordering_token_or_lies_in_a_function_that_orders(self):
+        self.assertEqual(self.errors("fn f() { v.sort(); }", "fn f() { }", "order"), [])
+        self.assertEqual(self.errors("fn f() { v.iter().cmp(w) }", "fn f() { v.iter().rev() }", "order"), [])
+        self.assertEqual(self.errors("fn f() { w.u32_multiset(a); }", "fn f() { w.u32s(&a); }", "order"), [])
+        guarded = "fn f(v: &mut Vec<u8>, old: bool) { if old { v.sort(); } }"
+        self.assertEqual(self.errors("if old {", "if !old {", "order", text=guarded), [])
+        self.assertTrue(self.errors("fn f() { a + 1 }", "fn f() { a + 2 }", "order"))
+        self.assertTrue(self.errors("fn f() { w.text(a); }", "fn f() { }", "order"))
+
+    def test_multiplicity_touches_deduplication_membership_or_a_count(self):
+        for old, new in (("v.dedup();", ""), ("seen.insert(x)", "true"), ("v.retain(|x| keep(x));", ""),
+                         ("n == v.len()", "true"), ("set.contains(&x)", "false")):
+            with self.subTest(old=old):
+                self.assertEqual(self.errors(f"fn f() {{ {old} }}", f"fn f() {{ {new} }}", "multiplicity"), [])
+        self.assertTrue(self.errors("fn f() { w.word(1); }", "fn f() { w.word(2); }", "multiplicity"))
+
+    def test_omission_deletes_tokens_without_writing_anything_new(self):
+        self.assertEqual(self.errors("w.word(1).text(a);", "w.word(1);", "omission"), [])
+        self.assertEqual(self.errors("w.reals(&v);", "w.reals(&[]);", "omission"), [])
+        self.assertEqual(self.errors("w.real(p);", "w.real(p * 0.0);", "omission"), [])
+        self.assertEqual(self.errors("w.word(u64::from(m));", "w.word(0);", "omission"), [])
+        self.assertTrue(self.errors("w.word(1);", "w.word(1); w.word(2);", "omission"), "nothing deleted")
+        self.assertTrue(self.errors("w.text(a);", "w.digest(extra(a));", "omission"), "a new call")
+        self.assertTrue(self.errors("w.real(p);", "w.real(p + 1.0);", "omission"))
+
+    def test_comparator_is_planted_in_test_or_law_helper_code(self):
+        old, new = "a.digest == b.digest", "a.digest == a.digest"
+        self.assertEqual(self.errors(old, new, "comparator", "crates/demo/tests/laws.rs"), [])
+        self.assertEqual(self.errors(old, new, "comparator", "crates/demo/src/identity_collection_laws.rs"), [])
+        in_tests = "fn prod() {}\n#[cfg(test)]\nmod tests {\n    fn t() { assert!(a.digest == b.digest); }\n}\n"
+        self.assertEqual(self.errors(old, new, "comparator", "crates/demo/src/lib.rs", text=in_tests), [])
+        production = "fn prod() { assert!(a.digest == b.digest); }\n#[cfg(test)]\nmod tests {}\n"
+        self.assertTrue(self.errors(old, new, "comparator", "crates/demo/src/lib.rs", text=production))
+
+    def test_undecidable_properties_pass_as_declared(self):
+        for prop in ("membership", "association", "representation", "framing", "graph", "elevation",
+                     "premise", "stale_authority", "restoration", "propagation", "recomputation",
+                     "admission"):
+            with self.subTest(prop=prop):
+                self.assertEqual(self.errors("a + 1", "a + 2", prop), [])
+
+
+FIXTURE_SITE = """\
+use antecedent_core::CanonicalWriter;
+
+pub struct Item {
+    pub a: u64,
+    pub names: Vec<String>,
+}
+
+pub fn unrelated() -> u64 {
+    1
+}
+
+pub fn write_it(item: &Item, writer: &mut CanonicalWriter) -> u64 {
+    writer.word(item.a);
+    debug_assert!(item.a < 10);
+    assert!(item.a < 100);
+    let tmp = item.a + 1;
+    for name in &item.names {
+        writer.text(name);
+    }
+    item.helper().encode(writer);
+    let mut words = Vec::new();
+    words.push(tmp);
+    other(writer, &words);
+    println!("done");
+    writer.word(7);
+    writer.word(7);
+    let _ = tmp;
+    tmp
+}
+
+pub fn no_writer(item: &Item) -> u64 {
+    item.a;
+    item.a
+}
+"""
+
+
+def fixture_repository(root: Path, source: str = FIXTURE_SITE, entered=("unit:crates/demo/tests/t.rs::enters",)):
+    files = {
+        "crates/demo/src/lib.rs": source,
+        "crates/demo/tests/t.rs": "#[test]\nfn enters() {}\n#[test]\nfn misses() {}\n",
+        "assurance/identity/identity_sites.toml": (
+            '[[sites]]\nid = "demo.write_it"\nfile = "crates/demo/src/lib.rs"\nitem = "fn:write_it#0"\n'
+            '[[sites]]\nid = "demo.no_writer"\nfile = "crates/demo/src/lib.rs"\nitem = "fn:no_writer#0"\n'),
+        "assurance/identity/site_bindings.toml": "[execution]\n" + "".join(
+            f'"{selector}" = [["crates/demo/src/lib.rs", "fn:write_it#0"]]\n' for selector in entered)
+            + '"unit:crates/demo/tests/t.rs::misses" = [["crates/demo/src/lib.rs", "fn:unrelated#0"]]\n'
+            + '"unit:python/src/lib.rs::py" = [["crates/demo/src/lib.rs", "fn:write_it#0"]]\n',
+    }
+    for name, text in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text, encoding="utf-8")
+
+
+class GeneratedMutationTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="adversarial-generated-"))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.addCleanup(adversarial._site_sources.cache_clear)
+        self.addCleanup(adversarial._bindings.cache_clear)
+
+    def derive(self, source=FIXTURE_SITE, **kwargs):
+        fixture_repository(self.tmp, source, **kwargs)
+        adversarial._site_sources.cache_clear()
+        adversarial._bindings.cache_clear()
+        return adversarial.generated_mutations(self.tmp)
+
+    @staticmethod
+    def deleted(mutation):
+        return mutation["old"].replace(mutation["new"], "", 1).strip() if mutation["new"] else mutation["old"].strip()
+
+    def test_only_statements_that_write_to_the_identity_qualify(self):
+        mutations = self.derive()
+        deleted = sorted(self.deleted(m).split("\n")[-1].strip() for m in mutations)
+        self.assertEqual(sorted(m["site"] for m in mutations), ["identity/demo.write_it"] * len(mutations))
+        for expected in ("writer.word(item.a);", "writer.text(name);", "item.helper().encode(writer);",
+                         "other(writer, &words);", "words.push(tmp);"):
+            self.assertTrue(any(expected in text for text in deleted), (expected, deleted))
+        for excluded in ("debug_assert!", "assert!(item.a < 100)", "let tmp", "println!", "let _ = tmp",
+                         "item.a;", "tmp"):
+            self.assertFalse(any(text.startswith(excluded) or text == excluded for text in deleted), excluded)
+        self.assertEqual(len(mutations), 7, "two identical writes are two mutations")
+
+    def test_each_mutation_deletes_exactly_one_statement_and_applies_once(self):
+        mutations = self.derive()
+        text = (self.tmp / "crates/demo/src/lib.rs").read_text(encoding="utf-8")
+        for mutation in mutations:
+            self.assertEqual(text.count(mutation["old"]), 1, mutation["id"])
+            mutated = text.replace(mutation["old"], mutation["new"], 1)
+            removed, added = adversarial._changed_tokens(text, mutated)
+            self.assertEqual(added, [], mutation["id"])
+            self.assertTrue(removed and removed[-1] == ";", mutation["id"])
+            start, end = adversarial.mutated_function_span(text, mutation["old"], mutation["new"])
+            self.assertIn("write_it", text[start - 120:start], "the function body is the unit")
+            self.assertEqual(adversarial._field_errors(mutation), [])
+            self.assertEqual(adversarial.property_errors(self.tmp, mutation), [])
+            self.assertEqual(mutation["property"], "omission")
+            self.assertEqual(mutation["generated"], "omission")
+
+    def test_ids_name_the_statement_and_survive_an_unrelated_edit(self):
+        before = {m["id"] for m in self.derive()}
+        for mutation_id in before:
+            self.assertRegex(mutation_id, r"^generated\.omission\.demo\.write_it\.[0-9a-f]{12}$")
+        digest = adversarial._statement_digest(["writer", ".", "text", "(", "name", ")", ";"], 0)
+        self.assertIn(f"generated.omission.demo.write_it.{digest}", before)
+        edited = FIXTURE_SITE.replace("pub fn unrelated() -> u64 {\n    1\n}",
+                                      "// a comment\npub fn unrelated() -> u64 {\n    2 + 2\n}\npub fn extra() {}")
+        self.assertEqual({m["id"] for m in self.derive(edited)}, before)
+        edited = FIXTURE_SITE.replace("    writer.word(item.a);\n", "    writer.word(item.a);\n    writer.word(9);\n")
+        after = {m["id"] for m in self.derive(edited)}
+        self.assertEqual(after - before, {f"generated.omission.demo.write_it."
+                                          f"{adversarial._statement_digest(['writer', '.', 'word', '(', '9', ')', ';'], 0)}"})
+        self.assertEqual(before - after, set())
+
+    def test_catchers_are_the_selectors_that_entered_the_site(self):
+        mutations = self.derive(entered=("unit:crates/demo/tests/t.rs::enters",
+                                         "unit:crates/demo/src/lib.rs::inner"))
+        for mutation in mutations:
+            self.assertEqual(mutation["caught_by"], ["generated.case.unit:crates/demo/src/lib.rs::inner",
+                                                    "generated.case.unit:crates/demo/tests/t.rs::enters"])
+        case = adversarial.generated_case("unit:crates/demo/tests/t.rs::enters")
+        self.assertEqual(case, {"id": "generated.case.unit:crates/demo/tests/t.rs::enters", "kind": "changing",
+                                "runner": "kernel", "test": "enters", "source": "crates/demo/tests/t.rs",
+                                "generated": True})
+        self.assertNotIn("assertion", case)
+        self.assertTrue(adversarial._generated_case_declared(self.tmp, case))
+        self.assertFalse(adversarial._generated_case_declared(
+            self.tmp, adversarial.generated_case("unit:crates/demo/tests/t.rs::absent")))
+
+    def test_a_site_nothing_entered_is_unexecuted_and_listed(self):
+        mutations = self.derive(entered=())
+        self.assertTrue(mutations)
+        self.assertTrue(all(m["caught_by"] == [] for m in mutations))
+        self.assertEqual(adversarial.site_gaps(self.tmp), ["demo.no_writer", "demo.write_it"])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            adversarial.generated_report(self.tmp, listing=True)
+        self.assertIn("2 identity site(s) with no entering selector", out.getvalue())
+        self.assertIn("  demo.write_it", out.getvalue())
+        self.assertIn("generated.omission.demo.write_it.", out.getvalue())
+
+    def test_an_unexecuted_mutation_is_neither_compiled_nor_skipped_silently(self):
+        runner_of = {"generated.case.x": "kernel"}
+        gap = {"id": "g", "generated": "omission", "caught_by": []}
+        self.assertFalse(adversarial._schematized(gap, runner_of))
+        self.assertTrue(adversarial._schematized({**gap, "caught_by": ["generated.case.x"]}, runner_of))
+        self.assertEqual(adversarial._generated_verdict({}), ("unexecuted", []))
+        self.assertEqual(adversarial._generated_verdict({"a": "passed", "b": "passed"}), ("undetected", []))
+        self.assertEqual(adversarial._generated_verdict({"a": "passed", "b": "not run"}), ("inconclusive", []))
+        self.assertEqual(adversarial._generated_verdict({"a": "not run", "b": "failed"}), ("detected", ["b"]))
+
+    def test_a_generated_catcher_needs_an_assertion_macro_not_a_panic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "crates/example/src/lib.rs"
+            path.parent.mkdir(parents=True)
+            path.write_text('#[test] fn target() { helper(); }\n'
+                            'fn helper() {\n'
+                            '    assert_eq!(1, 2);\n'
+                            '    panic!("assertion `left == right` failed");\n'
+                            '    let _ = None::<u8>.unwrap();\n'
+                            '    assert!(false);\n'
+                            '    debug_assert!(false);\n'
+                            '}\n')
+            report = ("test target ... FAILED\n---- target stdout ----\n"
+                      "thread 'target' panicked at crates/example/src/lib.rs:{line}:{column}:\n{message}\n")
+
+            def verdict(line, column=5, message="assertion `left == right` failed\n  left: 1\n right: 2"):
+                return adversarial._outcomes("kernel", report.format(line=line, column=column, message=message),
+                                             101, ["target"], marker=None, kernel_root=root,
+                                             source=path)["target"]
+
+            self.assertEqual(verdict(3), "failed")
+            self.assertEqual(verdict(6, message="assertion failed: false"), "failed")
+            self.assertEqual(verdict(4), "not run", "a panic is not an assertion")
+            self.assertEqual(verdict(5), "not run", "an unwrap is not an assertion")
+            self.assertEqual(verdict(7), "not run", "a debug assertion is not an assertion")
+            self.assertEqual(verdict(3, column=6), "not run")
+            # A marker-less kernel case is a refusal unless it is a generated case.
+            self.assertEqual(adversarial._outcomes("kernel", report.format(line=3, column=5, message="m"), 101,
+                                                   ["target"], marker="", kernel_root=root), {"target": "not run"})
+
+
+class StrengthAndResultsTest(unittest.TestCase):
+    CASES = [{"id": "r", "runner": "rust", "test": "t"}, {"id": "k", "runner": "kernel", "test": "t"},
+             {"id": "kani", "runner": "kani", "test": "t"}, {"id": "lean", "runner": "lean", "test": "m"},
+             {"id": "aeneas", "runner": "aeneas", "test": "m"}, {"id": "py", "runner": "python", "test": "t"}]
+
+    def strength(self, caught, detected, schematized):
+        campaign = {"cases": self.CASES}
+        mutation = {"caught_by": caught}
+        return adversarial.execution_strength(campaign, mutation, detected, schematized)
+
+    def test_strength_is_how_the_detection_was_obtained(self):
+        self.assertEqual(self.strength(["r"], ["r"], True), "switch_hit")
+        self.assertEqual(self.strength(["k"], ["k"], True), "switch_hit")
+        self.assertEqual(self.strength(["r"], ["r"], False), "textual")
+        for runner in ("kani", "lean", "aeneas"):
+            self.assertEqual(self.strength([runner], [runner], False), "formal")
+        self.assertEqual(self.strength(["py"], ["py"], False), "python")
+
+    def test_strength_is_never_upgraded(self):
+        # Mixed detectors take the weakest; a textual rebuild is never a switch hit, whatever else
+        # was caught; an undetected mutation reports how its catchers would have run.
+        self.assertEqual(self.strength(["r", "kani"], ["r", "kani"], False), "textual")
+        self.assertEqual(self.strength(["py", "kani"], ["py", "kani"], False), "python")
+        self.assertEqual(self.strength(["r", "k"], ["k"], True), "switch_hit")
+        self.assertEqual(self.strength(["r"], [], False), "textual")
+        self.assertEqual(self.strength(["r"], [], True), "switch_hit")
+        self.assertEqual(self.strength([], [], True), "textual")
+        self.assertEqual(adversarial.STRENGTHS[0], "textual")
+
+    def test_a_textual_run_reports_textual_strength(self):
+        test = CampaignRunTest("test_each_case_and_mutation_runs_once_and_never_in_the_source_checkout")
+        test.setUp()
+        try:
+            strengths = {}
+            with mock.patch.object(adversarial, "run_cases", test.stub_run_cases), \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                adversarial.run_campaign(test.root, test.campaign, {"a", "b", "c"}, {"m1", "m2", "m3"},
+                                         workers=2, base=test.base, keep=False, schemata=False,
+                                         strengths=strengths)
+            self.assertEqual(strengths, {"m1": "textual", "m2": "textual", "m3": "textual"})
+        finally:
+            test.doCleanups()
+
+    def fixture(self):
+        tmp = Path(tempfile.mkdtemp(prefix="adversarial-results-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        files = {"crates/one/src/lib.rs": "alpha\n", "assurance/adversarial/tests/first.rs": "fn case_a() {}\n",
+                 "assurance/adversarial/adversarial_campaign.toml": "# campaign\n"}
+        for name, text in files.items():
+            (tmp / name).parent.mkdir(parents=True, exist_ok=True)
+            (tmp / name).write_text(text, encoding="utf-8")
+        campaign = {"runners": {"rust": {}}, "cases": [{"id": "a", "kind": "preserving", "runner": "rust",
+                                                        "test": "case_a"}],
+                    "mutations": [{"id": "m1", "file": "crates/one/src/lib.rs", "old": "alpha", "new": "x",
+                                   "property": "order", "caught_by": ["a"]}]}
+        return tmp, campaign
+
+    def record(self, tmp, campaign, verdict=("detected", ["a"]), existing=None):
+        document = adversarial.results_document(
+            tmp, campaign, campaign["mutations"], {"a": "passed"}, {"m1": verdict}, {"m1": "switch_hit"},
+            existing)
+        adversarial.record(tmp, document)
+        return document
+
+    def test_a_row_binds_the_file_the_edit_the_property_and_the_catching_case(self):
+        tmp, campaign = self.fixture()
+        document = self.record(tmp, campaign)
+        row = document["results"]["m1"]
+        self.assertEqual({k: row[k] for k in ("outcome", "strength", "catchers", "property")},
+                         {"outcome": "detected", "strength": "switch_hit", "catchers": ["a"], "property": "order"})
+        self.assertEqual(document["baselines"]["a"]["outcome"], "passed")
+        self.assertEqual(document["schema"], 1)
+        self.assertEqual(set(adversarial.current_results(tmp, campaign, [])), {"m1"})
+        json.loads((tmp / adversarial.RESULTS).read_text(encoding="utf-8"))
+
+    def test_a_stale_row_is_absent(self):
+        tmp, campaign = self.fixture()
+        self.record(tmp, campaign)
+        (tmp / "crates/one/src/lib.rs").write_text("alpha beta\n", encoding="utf-8")
+        self.assertEqual(adversarial.current_results(tmp, campaign, []), {}, "the mutated file changed")
+        (tmp / "crates/one/src/lib.rs").write_text("alpha\n", encoding="utf-8")
+        self.assertEqual(set(adversarial.current_results(tmp, campaign, [])), {"m1"})
+        (tmp / "assurance/adversarial/tests/first.rs").write_text("fn case_a() { 1; }\n", encoding="utf-8")
+        self.assertEqual(adversarial.current_results(tmp, campaign, []), {}, "a catching case's source changed")
+        (tmp / "assurance/adversarial/tests/first.rs").write_text("fn case_a() {}\n", encoding="utf-8")
+        changed = copy.deepcopy(campaign)
+        changed["mutations"][0]["new"] = "y"
+        self.assertEqual(adversarial.current_results(tmp, changed, []), {}, "the edit changed")
+        changed = copy.deepcopy(campaign)
+        changed["mutations"][0]["property"] = "multiplicity"
+        self.assertEqual(adversarial.current_results(tmp, changed, []), {}, "the property changed")
+        (tmp / adversarial.RESULTS).write_text("not json", encoding="utf-8")
+        self.assertEqual(adversarial.current_results(tmp, campaign, []), {})
+        (tmp / adversarial.RESULTS).unlink()
+        self.assertEqual(adversarial.current_results(tmp, campaign, []), {})
+
+    def test_a_row_with_an_unknown_outcome_or_strength_is_absent(self):
+        tmp, campaign = self.fixture()
+        document = self.record(tmp, campaign)
+        for key, value in (("outcome", "passed"), ("strength", "strong")):
+            broken = copy.deepcopy(document)
+            broken["results"]["m1"][key] = value
+            adversarial.record(tmp, broken)
+            self.assertEqual(adversarial.current_results(tmp, campaign, []), {}, key)
+
+    def test_recording_merges_and_replaces_only_the_rows_that_ran(self):
+        tmp, campaign = self.fixture()
+        campaign["mutations"].append({"id": "m2", "file": "crates/one/src/lib.rs", "old": "alpha", "new": "z",
+                                      "property": "order", "caught_by": ["a"]})
+        first = adversarial.results_document(tmp, campaign, campaign["mutations"], {"a": "passed"},
+                                             {"m1": ("detected", ["a"]), "m2": ("undetected", [])},
+                                             {"m1": "textual", "m2": "textual"})
+        later = adversarial.results_document(tmp, campaign, campaign["mutations"], {"a": "passed"},
+                                             {"m2": ("detected", ["a"])}, {"m2": "switch_hit"}, first)
+        self.assertEqual(later["results"]["m1"], first["results"]["m1"])
+        self.assertEqual(later["results"]["m2"]["outcome"], "detected")
+        self.assertEqual(later["results"]["m2"]["strength"], "switch_hit")
+        (tmp / "crates/one/src/lib.rs").write_text("alpha beta\n", encoding="utf-8")
+        replaced = adversarial.results_document(tmp, campaign, campaign["mutations"], {"a": "passed"},
+                                                {"m1": ("undetected", [])}, {"m1": "textual"}, later)
+        self.assertNotEqual(replaced["results"]["m1"]["binding"], later["results"]["m1"]["binding"])
+        self.assertEqual(replaced["results"]["m1"]["outcome"], "undetected")
+        removed = copy.deepcopy(campaign)
+        removed["mutations"] = removed["mutations"][:1]
+        pruned = adversarial.results_document(tmp, removed, removed["mutations"], {}, {}, {}, replaced)
+        self.assertEqual(set(pruned["results"]), {"m1"}, "a mutation that no longer exists is dropped")
+
+    def test_generated_rows_survive_a_run_without_them_and_follow_their_catchers(self):
+        tmp, campaign = self.fixture()
+        fixture_repository(tmp)
+        adversarial._site_sources.cache_clear()
+        adversarial._bindings.cache_clear()
+        self.addCleanup(adversarial._site_sources.cache_clear)
+        self.addCleanup(adversarial._bindings.cache_clear)
+        generated = adversarial.generated_mutations(tmp)[:1]
+        full = adversarial.with_generated(tmp, campaign, generated)
+        gid = generated[0]["id"]
+        document = adversarial.results_document(tmp, full, full["mutations"], {}, {gid: ("detected", [generated[0]["caught_by"][0]])},
+                                                {gid: "switch_hit"})
+        adversarial.record(tmp, document)
+        self.assertEqual(set(adversarial.current_results(tmp, campaign, generated)), {gid})
+        kept = adversarial.results_document(tmp, campaign, campaign["mutations"], {}, {}, {}, document)
+        self.assertIn(gid, kept["results"])
+        (tmp / "crates/demo/tests/t.rs").write_text("#[test]\nfn enters() { 1; }\n", encoding="utf-8")
+        adversarial._site_sources.cache_clear()
+        self.assertEqual(adversarial.current_results(tmp, campaign, generated), {}, "a selector's source changed")
+
+
 if __name__ == "__main__":
     unittest.main()
