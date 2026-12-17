@@ -20,6 +20,7 @@ pub const UNEVALUABLE_MASS_FORMAT: crate::wire::FormatVersion =
 
 const LEGACY_META: &str = "posterior.meta";
 const EXTENDED_META: &str = "posterior.meta.v2";
+const DRAWS: &str = "posterior.draws";
 
 // A distinct section also protects old direct decoders that bypass migration.
 fn metadata_section(manifest: &ArtifactManifest) -> Result<&'static str, IoError> {
@@ -321,6 +322,64 @@ fn validate_draw_column(
     Ok(())
 }
 
+/// Check draw bytes that have already been read.
+///
+/// Callers hash the on-wire bytes and accept a declared `uncompressed_size` only when it
+/// equals this logical length. Means, deviations and quantiles are recomputed with the same
+/// kernels as full numerical decoding. Summary-only artifacts (`draws_encoding = "none"`)
+/// carry an empty, checksummed draw section and no draw-derived claims to recompute.
+fn validate_draw_bytes(meta: &CausalPosteriorWire, draw_bytes: &[u8]) -> Result<(), IoError> {
+    if !draw_bytes.len().is_multiple_of(size_of::<f64>()) {
+        return Err(IoError::Convert("posterior.draws not multiple of 8".into()));
+    }
+    let count = draw_bytes.len() / size_of::<f64>();
+    validate_draw_count(meta, count)?;
+    if count == 0 {
+        return Ok(());
+    }
+    let rows = meta.n_draws as usize;
+    let width = rows.checked_mul(size_of::<f64>()).ok_or(IoError::TooLarge)?;
+    let mut scratch = Vec::with_capacity(rows);
+    for (quantity, column) in draw_bytes.chunks_exact(width).enumerate() {
+        scratch.clear();
+        scratch.extend(column.as_chunks::<8>().0.iter().copied().map(f64::from_le_bytes));
+        validate_draw_column(meta, quantity, &mut scratch)?;
+    }
+    Ok(())
+}
+
+fn draw_uncompressed_size(manifest: &ArtifactManifest) -> Result<usize, IoError> {
+    let declared = manifest
+        .sections
+        .iter()
+        .find(|section| section.id == DRAWS)
+        .ok_or_else(|| IoError::Convert("missing posterior.draws".into()))?
+        .uncompressed_size;
+    usize::try_from(declared).map_err(|_| IoError::TooLarge)
+}
+
+fn require_draw_length(declared: usize, actual: usize) -> Result<(), IoError> {
+    if actual != declared {
+        return Err(IoError::ManifestMismatch {
+            message: "posterior.draws length disagrees with the descriptor",
+        });
+    }
+    Ok(())
+}
+
+/// Read `posterior.draws`, verify its on-wire checksum and framed length, and refuse metadata
+/// whose summaries disagree with those bytes.
+fn admit_verified_draws<R: std::io::Read + std::io::Seek>(
+    reader: &mut crate::reader::ArtifactReader<R>,
+    meta: &CausalPosteriorWire,
+) -> Result<(), IoError> {
+    let declared = draw_uncompressed_size(reader.manifest())?;
+    let access = reader.load_section(DRAWS)?;
+    let bytes = access.as_bytes();
+    require_draw_length(declared, bytes.len())?;
+    validate_draw_bytes(meta, bytes)
+}
+
 /// Encode a posterior artifact (CBOR meta + little-endian f64 column-major draws).
 ///
 /// # Errors
@@ -401,7 +460,7 @@ fn posterior_sections(artifact: &EncodedArtifact) -> Result<(CausalPosteriorWire
     let meta = decode_posterior_meta(&section(id)?.data)?;
     check_mass_format(&meta, &artifact.manifest)?;
     let draws = section("posterior.draws")?.data.as_ref();
-    if draws.len() % size_of::<f64>() != 0 {
+    if !draws.len().is_multiple_of(size_of::<f64>()) {
         return Err(IoError::Convert("posterior.draws not multiple of 8".into()));
     }
     Ok((meta, draws))
@@ -411,24 +470,18 @@ fn posterior_sections(artifact: &EncodedArtifact) -> Result<(CausalPosteriorWire
 pub(crate) fn validate_causal_posterior_bytes(bytes: &[u8]) -> Result<(), IoError> {
     let artifact = crate::migrate::read_and_migrate(bytes)?;
     let (meta, draws) = posterior_sections(&artifact)?;
-    validate_draw_count(&meta, draws.len() / size_of::<f64>())?;
-    if !draws.is_empty() {
-        let rows = meta.n_draws as usize;
-        let mut scratch = Vec::with_capacity(rows);
-        for (quantity, column) in draws.chunks_exact(rows * size_of::<f64>()).enumerate() {
-            scratch.clear();
-            scratch.extend(column.as_chunks::<8>().0.iter().copied().map(f64::from_le_bytes));
-            validate_draw_column(&meta, quantity, &mut scratch)?;
-        }
-    }
-    Ok(())
+    validate_draw_bytes(&meta, draws)
 }
 
-/// Decode only posterior metadata from a seekable artifact (draws stay unread).
+/// Decode posterior metadata from a seekable artifact.
+///
+/// The draw section is read, checksummed, and checked against the metadata. The draws
+/// themselves are not returned.
 ///
 /// # Errors
 ///
-/// Missing `posterior.meta`, wrong kind, or IO/framing failures.
+/// Missing `posterior.meta` or `posterior.draws`, wrong kind, a draw checksum or length
+/// mismatch, summaries that disagree with the draws, or IO/framing failures.
 pub fn decode_posterior_meta_from_seek<R: std::io::Read + std::io::Seek>(
     r: R,
 ) -> Result<CausalPosteriorWire, IoError> {
@@ -441,9 +494,12 @@ fn load_posterior_meta<R: std::io::Read + std::io::Seek>(
 ) -> Result<CausalPosteriorWire, IoError> {
     require_posterior_kind(&reader.manifest().artifact_kind)?;
     let id = metadata_section(reader.manifest())?;
-    let access = reader.load_section(id)?;
-    let meta = decode_posterior_meta(access.as_bytes())?;
+    let meta = {
+        let access = reader.load_section(id)?;
+        decode_posterior_meta(access.as_bytes())?
+    };
     check_mass_format(&meta, reader.manifest())?;
+    admit_verified_draws(reader, &meta)?;
     Ok(meta)
 }
 
@@ -475,7 +531,9 @@ fn decode_posterior_meta(bytes: &[u8]) -> Result<CausalPosteriorWire, IoError> {
     Ok(meta)
 }
 
-/// Decode only posterior metadata from a file path, seeking past the draws.
+/// Decode posterior metadata from a file path.
+///
+/// The draw section is read and verified; it is not returned.
 ///
 /// # Errors
 ///
@@ -493,7 +551,7 @@ pub fn decode_posterior_meta_from_path(
 /// As [`decode_posterior_meta_from_seek`], admitting only the artifact the consumer retained.
 ///
 /// The bytes from the current position of `r` are copied under the container limits and bound
-/// to `retained`. Only the metadata is decoded.
+/// to `retained`. The draw section is verified; it is not returned.
 ///
 /// # Errors
 ///
@@ -505,7 +563,7 @@ pub fn decode_posterior_meta_from_seek_expecting<R: std::io::Read + std::io::See
 ) -> Result<CausalPosteriorWire, IoError> {
     let bytes = crate::reader::read_bounded_artifact_input(
         r,
-        &crate::container::ContainerLimits::default(),
+        &crate::container::ContainerLimits::untrusted(),
     )?;
     crate::retained_artifact::bind_retained_artifact(&bytes, retained)?;
     read_selective_posterior_meta(bytes.as_slice())
@@ -527,30 +585,21 @@ pub fn decode_posterior_meta_from_path_expecting(
     decode_posterior_meta_from_seek_expecting(file, retained)
 }
 
-/// Read and validate posterior metadata from retained bytes without materializing the draws.
+/// Read and validate posterior metadata from retained bytes.
+///
+/// The draw section's checksum, framed length and summary claims are verified from the
+/// bytes that were hashed. The draws are not returned. A declared `uncompressed_size` is
+/// not used as the draw count unless it equals that verified length.
 ///
 /// # Errors
-/// Invalid container, unsupported format, invalid metadata checksum, or invalid metadata.
+///
+/// Invalid container, unsupported format, a metadata or draw checksum failure, a draw
+/// length that disagrees with the descriptor, summaries that disagree with the draws,
+/// or invalid metadata.
 pub fn decode_posterior_meta_from_bytes(bytes: &[u8]) -> Result<CausalPosteriorWire, IoError> {
     let mut reader = crate::reader::ArtifactReader::open_seek(std::io::Cursor::new(bytes))?;
     check_section_extent(reader.index(), bytes.len() as u64)?;
-    let manifest = reader.manifest();
-    let id = metadata_section(manifest)?;
-    require_posterior_kind(&manifest.artifact_kind)?;
-    let draws = manifest
-        .sections
-        .iter()
-        .find(|section| section.id == "posterior.draws")
-        .ok_or_else(|| IoError::Convert("missing posterior.draws".into()))?
-        .uncompressed_size;
-    let meta = decode_posterior_meta(reader.load_section(id)?.as_bytes())?;
-    check_mass_format(&meta, reader.manifest())?;
-    let draws = usize::try_from(draws).map_err(|_| IoError::TooLarge)?;
-    if draws % size_of::<f64>() != 0 {
-        return Err(IoError::Convert("posterior.draws not multiple of 8".into()));
-    }
-    validate_draw_count(&meta, draws / size_of::<f64>())?;
-    Ok(meta)
+    load_posterior_meta(&mut reader)
 }
 
 /// As [`decode_posterior_meta_from_bytes`], admitting only the artifact the consumer retained.
@@ -569,12 +618,24 @@ pub fn decode_posterior_meta_from_bytes_expecting(
 fn read_selective_posterior_meta(r: impl std::io::Read) -> Result<CausalPosteriorWire, IoError> {
     let mut artifact = EncodedArtifact::read_selective(
         r,
-        &std::collections::HashSet::from([LEGACY_META, EXTENDED_META]),
+        &std::collections::HashSet::from([LEGACY_META, EXTENDED_META, DRAWS]),
     )?;
-    // Migration only needs the section we materialized. Posterior metadata has no v0.1
-    // schema section to upgrade.
     let id = metadata_section(&artifact.manifest)?;
+    // Share the verified draw bytes (no second copy) before migration drops the section.
+    // `read_selective` has already hashed those on-wire bytes and checked the framed length.
+    let declared = draw_uncompressed_size(&artifact.manifest)?;
+    let draw_bytes = artifact
+        .sections
+        .iter()
+        .find(|section| section.id == DRAWS)
+        .ok_or_else(|| IoError::Convert("missing posterior.draws".into()))?
+        .data
+        .clone();
+    require_draw_length(declared, draw_bytes.len())?;
+    // Migration only needs the metadata section. Posterior metadata has no v0.1 schema
+    // section to upgrade.
     artifact.manifest.sections.retain(|section| section.id == id);
+    artifact.sections.retain(|section| section.id == id);
     let artifact = crate::migrate::migrate_artifact(artifact)?;
     require_posterior_kind(&artifact.manifest.artifact_kind)?;
     let section = artifact
@@ -584,6 +645,7 @@ fn read_selective_posterior_meta(r: impl std::io::Read) -> Result<CausalPosterio
         .ok_or_else(|| IoError::Convert("missing posterior.meta".into()))?;
     let meta = decode_posterior_meta(&section.data)?;
     check_mass_format(&meta, &artifact.manifest)?;
+    validate_draw_bytes(&meta, &draw_bytes)?;
     Ok(meta)
 }
 
@@ -847,7 +909,11 @@ mod tests {
         let mut summary = valid_meta();
         summary.draws_encoding = "none".into();
         summary.mean = vec![5.0];
-        encode_posterior_artifact(&summary, &[], "summary", "0.1.0").unwrap();
+        let summary_art = encode_posterior_artifact(&summary, &[], "summary", "0.1.0").unwrap();
+        let mut summary_bytes = Vec::new();
+        summary_art.write_to(&mut summary_bytes).unwrap();
+        assert_eq!(decode_posterior_meta_from_bytes(&summary_bytes).unwrap().mean, vec![5.0]);
+        assert!(decode_causal_posterior_bytes(&summary_bytes).unwrap().1.is_empty());
     }
 
     #[test]
@@ -901,23 +967,7 @@ mod tests {
 
     #[test]
     fn posterior_meta_only_skips_draws() {
-        use std::io::{Cursor, Read, Seek, SeekFrom};
-
-        struct NoDrawReads<'a> {
-            inner: Cursor<&'a [u8]>,
-            draws_start: u64,
-        }
-        impl Read for NoDrawReads<'_> {
-            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-                assert!(self.inner.position() + buf.len() as u64 <= self.draws_start);
-                self.inner.read(buf)
-            }
-        }
-        impl Seek for NoDrawReads<'_> {
-            fn seek(&mut self, pos: SeekFrom) -> std::io::Result<u64> {
-                self.inner.seek(pos)
-            }
-        }
+        use std::io::Cursor;
 
         let meta = CausalPosteriorWire {
             quantities: vec![PosteriorQuantityWire::Effect { name: "ate".into() }],
@@ -942,9 +992,7 @@ mod tests {
         let mut buf = Vec::new();
         art.write_to(&mut buf).unwrap();
         let mut reader = crate::reader::ArtifactReader::open_seek(Cursor::new(&buf)).unwrap();
-        let draws_start = reader.index()[1].file_offset;
-        let guarded = NoDrawReads { inner: Cursor::new(&buf), draws_start };
-        let got = decode_posterior_meta_from_seek(guarded).unwrap();
+        let got = decode_posterior_meta_from_seek(Cursor::new(&buf)).unwrap();
         assert_eq!(got.n_draws, 8192);
         assert_eq!(got.backend_id, "laplace");
         assert_eq!(decode_posterior_meta_from_bytes(&buf).unwrap(), got);
@@ -960,9 +1008,8 @@ mod tests {
         assert!(decode_posterior_meta_from_path(&path).is_err());
         std::fs::remove_file(path).unwrap();
 
-        // Zero-copy accounting (DESIGN rule 22): a meta-only read must not pay
-        // for the 64 KiB draws section — bytes_loaded stays below the draws
-        // payload and the draws section remains skipped.
+        // The generic reader can still load metadata alone. Posterior admission
+        // (the decode above) reads `posterior.draws` and checks it.
         let _ = reader.load_section("posterior.meta").unwrap();
         let stats = reader.stats();
         let draws_bytes = (8192 * std::mem::size_of::<f64>()) as u64;
@@ -973,6 +1020,169 @@ mod tests {
             stats.bytes_loaded
         );
         assert!(stats.sections_skipped >= 1);
+    }
+
+    fn catalog_posterior() -> (CausalPosteriorWire, EncodedArtifact, Vec<u8>) {
+        let mut meta = valid_meta();
+        // Complete retained mass, so a metadata-only success is Compatible.
+        meta.unevaluable_mass = Some(0.0);
+        let art = encode_posterior_artifact(&meta, &[0.9, 1.0, 1.1], "src", "0.1.0").unwrap();
+        let mut bytes = Vec::new();
+        art.write_to(&mut bytes).unwrap();
+        (meta, art, bytes)
+    }
+
+    fn catalog_report(
+        bytes: &[u8],
+        path: Option<&std::path::Path>,
+    ) -> crate::prior_bank::CompatibilityReport {
+        use crate::prior_bank::{
+            DesignVariableRole, DesignVariableSummary, EstimandFingerprint, PriorCatalog,
+            PriorSourceMeta, PriorSourceRef, TargetDesign,
+        };
+        let estimand = EstimandFingerprint::new("ate", "t", "y");
+        let meta = PriorSourceMeta::new("src", estimand.clone(), "NonparametricallyIdentified")
+            .with_design(vec![
+                DesignVariableSummary::new("t", DesignVariableRole::Treatment),
+                DesignVariableSummary::new("y", DesignVariableRole::Outcome),
+            ]);
+        let source = match path {
+            Some(path) => PriorSourceRef::with_path(meta, path),
+            None => PriorSourceRef::with_bytes(meta, bytes.to_vec()),
+        };
+        let catalog = PriorCatalog::from_sources(vec![source]);
+        catalog.filter_compatible(&TargetDesign::new(estimand, ["t", "y"])).remove(0)
+    }
+
+    fn write_container(manifest: &ArtifactManifest, payloads: &[&[u8]]) -> Vec<u8> {
+        let manifest_bytes = to_cbor(manifest).unwrap();
+        let mut out = Vec::new();
+        out.extend_from_slice(crate::container::MAGIC);
+        out.extend_from_slice(&crate::container::CONTAINER_VERSION.to_le_bytes());
+        out.extend_from_slice(&u32::try_from(manifest_bytes.len()).unwrap().to_le_bytes());
+        out.extend_from_slice(&manifest_bytes);
+        for payload in payloads {
+            out.extend_from_slice(&u32::try_from(payload.len()).unwrap().to_le_bytes());
+            out.extend_from_slice(payload);
+        }
+        out
+    }
+
+    /// Every metadata-only entry PriorCatalog can reach, plus the other public
+    /// metadata decoders, must refuse. Full numerical decoding refuses too.
+    fn assert_admission_refuses(label: &str, bytes: &[u8]) {
+        use std::io::Cursor;
+
+        use crate::prior_bank::CompatibilityReport;
+        use crate::retained_artifact::{RETAINED_ARTIFACT_REFUSAL, RetainedArtifactIdentity};
+
+        let refuse = |result: Result<CausalPosteriorWire, IoError>| {
+            let err = result.unwrap_err();
+            assert!(!err.to_string().contains(RETAINED_ARTIFACT_REFUSAL), "{label}: {err}");
+        };
+        refuse(decode_posterior_meta_from_bytes(bytes));
+        refuse(decode_posterior_meta_from_seek(Cursor::new(bytes)));
+        let retained = RetainedArtifactIdentity::of_bytes(bytes);
+        refuse(decode_posterior_meta_from_bytes_expecting(bytes, &retained));
+        refuse(decode_posterior_meta_from_seek_expecting(Cursor::new(bytes.to_vec()), &retained));
+        assert!(decode_causal_posterior_bytes(bytes).is_err(), "{label}");
+        let path = std::env::temp_dir()
+            .join(format!("antecedent-posterior-admit-{label}-{}.bin", std::process::id()));
+        std::fs::write(&path, bytes).unwrap();
+        refuse(decode_posterior_meta_from_path(&path));
+        refuse(decode_posterior_meta_from_path_expecting(&path, &retained));
+        for report in [catalog_report(bytes, None), catalog_report(bytes, Some(&path))] {
+            assert!(
+                !matches!(report, CompatibilityReport::Compatible { .. }),
+                "{label}: {report:?}"
+            );
+            assert!(!report.is_usable(), "{label}: {report:?}");
+        }
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn posterior_meta_refuses_checksum_corrupt_draws() {
+        let (_meta, _art, mut bytes) = catalog_posterior();
+        assert!(matches!(
+            catalog_report(&bytes, None),
+            crate::prior_bank::CompatibilityReport::Compatible { .. }
+        ));
+        let last = bytes.len() - 1;
+        bytes[last] ^= 0xff;
+        assert_admission_refuses("checksum", &bytes);
+    }
+
+    #[test]
+    fn posterior_meta_refuses_declared_draw_size_that_disagrees_with_the_frame() {
+        let (_meta, art, honest) = catalog_posterior();
+        assert_eq!(decode_posterior_meta_from_bytes(&honest).unwrap().n_draws, 3);
+        let mut manifest = art.manifest.clone();
+        let meta = art.sections[0].data.as_ref().to_vec();
+        let mut draws = art.sections[1].data.as_ref().to_vec();
+        assert!(
+            manifest.sections[1].compression.is_none(),
+            "the lie is about an uncompressed frame"
+        );
+        assert_eq!(manifest.sections[1].uncompressed_size, draws.len() as u64);
+        // Framed payload grows. compressed_size and the checksum follow the bytes that
+        // are actually hashed. uncompressed_size still matches n_draws, which is what a
+        // metadata reader used to trust.
+        draws.extend_from_slice(&0u64.to_le_bytes());
+        manifest.sections[1].compressed_size = draws.len() as u64;
+        manifest.sections[1].blake3 = *blake3::hash(&draws).as_bytes();
+        let bytes = write_container(&manifest, &[&meta, &draws]);
+        assert_ne!(u64::try_from(draws.len()).unwrap(), manifest.sections[1].uncompressed_size);
+        assert_admission_refuses("draw-size", &bytes);
+    }
+
+    #[test]
+    fn posterior_meta_refuses_summary_claims_that_disagree_with_draws() {
+        let (meta, art, honest) = catalog_posterior();
+        assert!(matches!(
+            catalog_report(&honest, None),
+            crate::prior_bank::CompatibilityReport::Compatible { .. }
+        ));
+        let reseal = |changed: CausalPosteriorWire| {
+            let meta_bytes = to_cbor(&changed).unwrap();
+            let mut art = art.clone();
+            let id = art.sections[0].id.clone();
+            let content_type = art.manifest.sections[0].content_type.clone();
+            art.manifest.sections[0] = section_descriptor(&id, &content_type, &meta_bytes);
+            art.sections[0] = SectionBytes::new(id, meta_bytes);
+            let mut buf = Vec::new();
+            art.write_to(&mut buf).unwrap();
+            buf
+        };
+        let mut mean = meta.clone();
+        mean.mean[0] = 5.0;
+        let mut deviation = meta.clone();
+        deviation.sd[0] = 3.0;
+        let mut quantile = meta.clone();
+        quantile.q975[0] = 4.0;
+        // A converged point interval the draws do not support.
+        let mut converged = meta;
+        assert!(converged.converged);
+        converged.q025[0] = converged.mean[0];
+        converged.q975[0] = converged.mean[0];
+        for (label, changed) in [
+            ("mean", mean),
+            ("deviation", deviation),
+            ("quantile", quantile),
+            ("converged", converged),
+        ] {
+            assert_admission_refuses(label, &reseal(changed));
+        }
+    }
+
+    #[test]
+    fn posterior_meta_refuses_a_missing_draw_section() {
+        let (_meta, mut art, _honest) = catalog_posterior();
+        assert_eq!(art.sections.pop().unwrap().id, "posterior.draws");
+        art.manifest.sections.pop();
+        let mut bytes = Vec::new();
+        art.write_to(&mut bytes).unwrap();
+        assert_admission_refuses("absent-draws", &bytes);
     }
 }
 
