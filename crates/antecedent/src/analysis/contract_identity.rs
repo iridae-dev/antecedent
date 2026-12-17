@@ -689,9 +689,8 @@ pub(crate) fn observation_identity_tags(
 }
 
 fn sorted_ids(vars: &[VariableId]) -> String {
-    let mut ids: Vec<u32> = vars.iter().map(|id| id.raw()).collect();
-    ids.sort_unstable();
-    ids.dedup();
+    let ids: Vec<u32> =
+        antecedent_core::canonical_order::set(vars.iter().map(|id| id.raw()).collect());
     ids.iter().map(ToString::to_string).collect::<Vec<_>>().join(",")
 }
 
@@ -743,13 +742,13 @@ pub(crate) fn interference_snapshot(
     spec: &super::builder::InterferenceSpec,
 ) -> InterferenceSnapshotWire {
     let units = spec.network.units();
-    let mut edges: Vec<(u64, u64, u64)> = spec
-        .network
-        .edges()
-        .iter()
-        .map(|edge| (edge.from.get(), edge.to.get(), edge.weight.to_bits()))
-        .collect();
-    edges.sort_unstable();
+    let edges: Vec<(u64, u64, u64)> = antecedent_core::canonical_order::multiset(
+        spec.network
+            .edges()
+            .iter()
+            .map(|edge| (edge.from.get(), edge.to.get(), edge.weight.to_bits()))
+            .collect(),
+    );
     let assignment: Vec<u8> = spec.assignment.iter().map(|&treated| u8::from(treated)).collect();
     InterferenceSnapshotWire {
         units: antecedent_io::DataPartitionIdentityWire {

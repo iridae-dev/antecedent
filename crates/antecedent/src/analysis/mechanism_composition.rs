@@ -791,10 +791,8 @@ impl PreparedMechanismComposition {
         mut self,
         versions: impl IntoIterator<Item = antecedent_contract::mechanism_revision::MechanismVersionId>,
     ) -> Self {
-        let mut versions: Vec<_> = versions.into_iter().collect();
-        versions.sort();
-        versions.dedup();
-        self.composed_versions = versions;
+        self.composed_versions =
+            antecedent_core::canonical_order::set(versions.into_iter().collect());
         self
     }
 

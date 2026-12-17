@@ -179,9 +179,7 @@ fn finish(
     result: Option<[u8; 32]>,
     selection_targets: &[VariableId],
 ) -> DiscoveredTemporalTransportReport {
-    let mut targets = selection_targets.to_vec();
-    targets.sort_unstable_by_key(|t| t.raw());
-    targets.dedup();
+    let targets = antecedent_core::canonical_order::set(selection_targets.to_vec());
     let identity = report_identity(&envelope, &structure, result.as_ref(), &targets);
     DiscoveredTemporalTransportReport {
         envelope,

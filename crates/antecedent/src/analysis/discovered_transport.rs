@@ -366,9 +366,7 @@ pub(super) fn evaluate_discovered_envelope(
             }));
         }
     };
-    let mut targets = selection_targets.to_vec();
-    targets.sort_unstable_by_key(|t| t.raw());
-    targets.dedup();
+    let targets = antecedent_core::canonical_order::set(selection_targets.to_vec());
     let identity =
         report_identity(&envelope, &outcome.structure_identity, &outcome.result_identity, &targets);
     Ok(DiscoveredTransportReport {

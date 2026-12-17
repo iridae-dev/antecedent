@@ -5459,7 +5459,7 @@ note = "Fixed: Declaration::of wrote the declared edge lists as given; the kerne
 [[sites.collections]]
 name = "directed and bidirected edges"
 class = "set"
-canonical = "canonical_graph: directed sorted + dedup; bidirected normalized to (low, high), sorted + dedup, the form the kernel compares and fits"
+canonical = "canonical_graph: canonical_order::set of the directed edges; bidirected normalized to (low, high) then canonical_order::set, the form the kernel compares and fits"
 concern = ""
 [[sites.collections]]
 name = "variables, regimes and cells"
@@ -5536,7 +5536,7 @@ note = "Fixed: the spec was encoded as declared, so a reordered or repeated (col
 [[sites.collections]]
 name = "score-term cell patterns"
 class = "set"
-canonical = "canonical_spec: sort_unstable + dedup of (column, code) pairs; the kernel reads a pattern as a conjunction (every pair must hold)"
+canonical = "canonical_spec: canonical_order::set of (column, code) pairs; the kernel reads a pattern as a conjunction (every pair must hold)"
 concern = ""
 [[sites.collections]]
 name = "scenarios, terms and rows"
@@ -13451,7 +13451,7 @@ note = "Four admitted weighted networks compare independent sorted endpoint/weig
 [[sites.collections]]
 name = "weighted network edges"
 class = "multiset"
-canonical = "sorted endpoint and weight-bit triples, preserving multiplicity"
+canonical = "canonical_order::multiset of endpoint and weight-bit triples, preserving multiplicity"
 concern = ""
 
 [[sites]]
@@ -13663,7 +13663,7 @@ released = true
 note = "32 variants of two real temporal DAG envelopes. The raw target set is varied at report finalization. No PAG completion claim."
 [[sites.collections]]
 name = "temporal report targets"
-canonical = "Finish normalizes target membership and binds the envelope and optional result."
+canonical = "Finish normalizes target membership with canonical_order::set and binds the envelope and optional result."
 concern = ""
 class = "set"
 
