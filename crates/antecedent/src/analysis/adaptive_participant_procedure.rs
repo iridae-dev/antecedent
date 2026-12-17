@@ -66,6 +66,20 @@ fn run_question(
     d.finish()
 }
 
+/// The identity of the policy state at one look: the procedure, the look, the allocation
+/// probabilities and the posterior moments the next allocation read.
+fn policy_state_identity(procedure: &str, look: usize, reading: &LookReading) -> SemanticDigest {
+    let mut state = CanonicalWriter::new(POLICY_STATE_DOMAIN);
+    state
+        .text(procedure)
+        .word(look as u64)
+        .reals(&reading.assignment_probabilities)
+        .reals(&reading.posterior.mean)
+        .reals(&reading.posterior.sd)
+        .real(reading.posterior.correlation_mean);
+    SemanticDigest::from_bytes(state.finish())
+}
+
 /// A declared participant-level adaptive procedure.
 #[derive(Clone, Debug)]
 pub struct ParticipantProcedure {
@@ -362,17 +376,9 @@ impl ParticipantProcedure {
         let mut interim_analyses = Vec::with_capacity(history.batches.len());
         let mut first_unit = 0_u32;
         for (look, (&size, reading)) in history.batches.iter().zip(&report.readings).enumerate() {
-            let mut state = CanonicalWriter::new(POLICY_STATE_DOMAIN);
-            state
-                .text(&self.identity)
-                .word(look as u64)
-                .reals(&reading.assignment_probabilities)
-                .reals(&reading.posterior.mean)
-                .reals(&reading.posterior.sd)
-                .real(reading.posterior.correlation_mean);
             policy_history.push(PolicyEpoch {
                 first_unit,
-                policy_identity: SemanticDigest::from_bytes(state.finish()),
+                policy_identity: policy_state_identity(&self.identity, look, reading),
             });
             first_unit += size;
             interim_analyses.push(InterimAnalysis {

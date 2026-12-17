@@ -1677,16 +1677,14 @@ struct RetargetRequestIdentity<'a>(&'a BatchRetargetRequest);
 
 impl crate::analysis::supplied_identity::Canonical for RetargetRequestIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-        out.word(self.0.claims.len() as u64);
-        for claim in &self.0.claims {
+        out.ordered_items(&self.0.claims, |out, claim| {
             out.text(&claim.name).word(claim.query_index as u64).reals(&claim.weights);
             claim.depends_on.encode(out);
-        }
-        out.word(self.0.contrasts.len() as u64);
-        for contrast in &self.0.contrasts {
+        });
+        out.ordered_items(&self.0.contrasts, |out, contrast| {
             out.text(&contrast.name);
             contrast.coefficients.encode(out);
-        }
+        });
         self.0.expected_snapshot.encode(out);
     }
 }

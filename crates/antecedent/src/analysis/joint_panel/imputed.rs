@@ -264,12 +264,13 @@ fn source_identity(
             .map_err(JointPanelError::compile)?,
     );
     writer.word(request.lag_order as u64);
-    for unit in data.units() {
+    // The units end the stream, so no count follows them.
+    writer.ordered_items_uncounted(data.units(), |writer, unit| {
         writer
             .word(u64::from(unit.unit_id))
             .word(unit.series.row_count() as u64)
             .bytes(&unit.series.storage().content_digest());
-    }
+    });
     Ok(SemanticDigest::from_bytes(writer.finish()))
 }
 

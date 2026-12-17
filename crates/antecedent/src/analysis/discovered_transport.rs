@@ -181,21 +181,20 @@ pub(super) fn encode_report<'a, V: Copy + 'a>(
     } else {
         REPORT_TAG
     });
-    writer.bytes(structure).bytes(result).word(targets.len() as u64);
-    for &target in targets {
+    writer.bytes(structure).bytes(result);
+    writer.ordered_items(targets, |writer, &target| {
         writer.word(u64::from(raw(target)));
-    }
-    writer.word(bound).word(u64::from(complete)).word(members.len() as u64);
-    for member in members {
+    });
+    writer.word(bound).word(u64::from(complete));
+    writer.ordered_stream(members.len(), members, |writer, member| {
         let roles = [member.directed, member.bidirected, member.confounded];
         for edges in &roles[..if latent { 3 } else { 1 }] {
-            writer.word(edges.len() as u64);
-            for &(a, b) in *edges {
+            writer.ordered_items(edges, |writer, &(a, b)| {
                 writer.word(u64::from(raw(a))).word(u64::from(raw(b)));
-            }
+            });
         }
         writer.word(member.verdict.0).text(member.verdict.1);
-    }
+    });
     writer.finish()
 }
 

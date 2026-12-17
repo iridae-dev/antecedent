@@ -235,9 +235,10 @@ impl TrialCompatibilityProof {
             .word(self.alpha.to_bits())
             .word(self.p_value.to_bits());
         writer.text("completely_randomized_binary_trial");
-        for count in self.counts {
-            writer.word(count);
-        }
+        // The table is a fixed-size array, so its length is fixed by its type.
+        writer.ordered_items_uncounted(&self.counts, |writer, count| {
+            writer.word(*count);
+        });
         writer.bytes(&self.source_trial_identity);
         writer.ordered_items(&self.members, |writer, member| {
             writer
@@ -900,8 +901,9 @@ fn confidence_set_input_identity(
         if data.row_count() == 0 {
             return Err(confidence_set_invalid("empty confidence-set evidence"));
         }
+        let mut encoded = Vec::new();
         for variable in data.schema().variables() {
-            writer.word(u64::from(variable.id.raw())).text(&variable.name);
+            let mut bits = Vec::with_capacity(data.row_count());
             for value in &columns[&variable.id] {
                 let value = value.filter(|v| v.is_finite()).ok_or_else(|| {
                     confidence_set_invalid("confidence-set evidence requires complete finite rows")
@@ -919,9 +921,18 @@ fn confidence_set_input_identity(
                         "observed outcome lies outside declared potential-outcome support",
                     ));
                 }
-                writer.word(value.to_bits());
+                bits.push(value.to_bits());
             }
+            encoded.push((variable, bits));
         }
+        // The variable count and the row count are framed above, so each variable's id, name
+        // and values follow without counts of their own.
+        writer.ordered_items_uncounted(&encoded, |writer, (variable, bits)| {
+            writer.word(u64::from(variable.id.raw())).text(&variable.name);
+            writer.ordered_items_uncounted(bits, |writer, bits| {
+                writer.word(*bits);
+            });
+        });
     }
     Ok(writer.finish())
 }

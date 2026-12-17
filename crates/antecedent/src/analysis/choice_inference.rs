@@ -871,10 +871,9 @@ impl Canonical for KernelIdentity<'_> {
 
 /// Candidate additional studies, in order.
 fn encode_candidates(out: &mut antecedent_core::CanonicalWriter, candidates: &[StudyCandidate]) {
-    out.word(candidates.len() as u64);
-    for candidate in candidates {
+    out.ordered_items(candidates, |out, candidate| {
         out.text(&candidate.label).word(u64::from(candidate.observations)).real(candidate.cost);
-    }
+    });
 }
 
 /// The declared inputs of a pooled study ranking.

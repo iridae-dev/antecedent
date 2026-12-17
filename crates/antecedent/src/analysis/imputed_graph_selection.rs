@@ -66,10 +66,9 @@ impl Canonical for SelectionIdentity<'_> {
         out.opt_real(prior.edge_inclusion);
         match &prior.edge_priors {
             Some(priors) => {
-                out.presence(true).word(priors.edges.len() as u64);
-                for &(from, to, probability) in priors.edges.iter() {
+                out.presence(true).ordered_items(&priors.edges, |out, &(from, to, probability)| {
                     out.word(u64::from(from.raw())).word(u64::from(to.raw())).real(probability);
-                }
+                });
                 out.opt_real(priors.default);
             }
             None => {
@@ -78,11 +77,10 @@ impl Canonical for SelectionIdentity<'_> {
         }
         match &prior.soft_tiers {
             Some(soft) => {
-                out.presence(true).word(soft.tiers.len() as u64);
-                for tier in soft.tiers.iter() {
+                out.presence(true).ordered_items(&soft.tiers, |out, tier| {
                     let raw: Vec<u32> = tier.iter().map(|variable| variable.raw()).collect();
                     out.u32s(&raw);
-                }
+                });
                 out.real(soft.log_penalty);
             }
             None => {
@@ -104,10 +102,13 @@ impl Canonical for SelectionIdentity<'_> {
         let variables: Vec<u32> =
             selection.variables.iter().map(|variable| variable.raw()).collect();
         out.u32s(&variables);
-        out.word(selection.domains.len() as u64);
-        for (name, domain) in selection.domains.iter() {
-            out.text(name).text(domain.name());
-        }
+        out.ordered_stream(
+            selection.domains.len(),
+            selection.domains.iter(),
+            |out, (name, domain)| {
+                out.text(name).text(domain.name());
+            },
+        );
     }
 }
 

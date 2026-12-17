@@ -1014,10 +1014,7 @@ fn repeated_measures_identity(
             unrecognized.get_or_insert("rule");
         }
     }
-    writer.word(spec.enrolment().len() as u64);
-    for &batch in spec.enrolment() {
-        writer.word(u64::from(batch));
-    }
+    writer.u32s(spec.enrolment());
     writer.word(spec.lag_looks() as u64);
     match spec.structure() {
         OutcomeStructure::RepeatedMeasures { measurements, variance, correlation } => {

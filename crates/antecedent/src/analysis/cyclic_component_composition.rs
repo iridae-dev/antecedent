@@ -569,6 +569,9 @@ fn prepare_component_feedback_inner(
                 "a measured or inherited component calibration does not cover the connected equilibrium",
             ));
         }
+    }
+    // The component count is framed above, so the records follow it without a count of their own.
+    writer.ordered_items_uncounted(&request.components, |writer, component| {
         writer
             .text(&component.interface.component)
             .text(&component.interface.canonical_identity().to_hex())
@@ -576,7 +579,7 @@ fn prepare_component_feedback_inner(
             .word(component.equation.intercept.to_bits())
             .word(component.equation.weights[0].to_bits())
             .word(activation_tag(component.equation.activation));
-    }
+    });
     // A repeated input port or coefficient slot is refused, so the listed order of the
     // connections can never reach the identity through a tie.
     request.connections = antecedent_core::canonical_order::by_unique_key(
@@ -598,6 +601,7 @@ fn prepare_component_feedback_inner(
     let mut fed: Vec<(usize, &str)> = Vec::new();
     let mut matrix_edges: Vec<(usize, usize)> = Vec::new();
     let mut couplings = Vec::with_capacity(request.connections.len());
+    let mut connection_records = Vec::with_capacity(request.connections.len());
     for connection in &request.connections {
         let ports = &connection.ports;
         let Some(producer) = position_of(ports.producer.as_str()) else {
@@ -625,9 +629,13 @@ fn prepare_component_feedback_inner(
             &ports.consumed_port,
         )
         .map_err(ComponentFeedbackError::Interface)?;
-        writer.text(&checked.identity.to_hex()).word(connection.coefficient.to_bits());
+        connection_records.push((checked.identity.to_hex(), connection.coefficient));
         couplings.push((consumer, producer, connection.coefficient));
     }
+    // The connections end this stream, so no count follows them.
+    writer.ordered_items_uncounted(&connection_records, |writer, (identity, coefficient)| {
+        writer.text(identity).word(coefficient.to_bits());
+    });
     for (index, component) in request.components.iter().enumerate() {
         if component
             .interface

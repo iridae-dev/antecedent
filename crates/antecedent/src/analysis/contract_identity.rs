@@ -554,12 +554,14 @@ pub(crate) fn population_registry(
         |(name, _)| name.to_string(),
     ) {
         Ok(predicates) => {
-            for (name, rows) in predicates {
-                entries += 1;
+            entries += predicates.len() as u64;
+            // Each entry opens with its kind word and carries its own row count, so the entries
+            // are self-delimiting and the registry's entry count travels in the wire's `len`.
+            stream.ordered_items_uncounted(&predicates, |stream, (name, rows)| {
                 stream.word(0).text(name).ordered_items(rows, |stream, &row| {
                     stream.word(row as u64);
                 });
-            }
+            });
         }
         Err(_) => crate::analysis::supplied_identity::unencodable(
             &mut stream,
@@ -571,15 +573,15 @@ pub(crate) fn population_registry(
         |(handle, _, _)| handle.raw(),
     ) {
         Ok(distributions) => {
-            for (handle, weights, parents) in distributions {
-                entries += 1;
+            entries += distributions.len() as u64;
+            stream.ordered_items_uncounted(&distributions, |stream, (handle, weights, parents)| {
                 stream.word(1).word(u64::from(handle.raw())).reals(weights).ordered_items(
                     parents,
                     |stream, parent| {
                         stream.word(u64::from(parent.raw()));
                     },
                 );
-            }
+            });
         }
         Err(_) => crate::analysis::supplied_identity::unencodable(
             &mut stream,

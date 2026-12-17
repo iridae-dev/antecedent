@@ -473,14 +473,15 @@ fn fingerprint(result: &BridgeTransportPremiseAssessmentResult, calibration: &st
         .word(u64::from(result.equivalence_screen_passed))
         .text(calibration)
         .bytes(result.lowered_program_identity.as_bytes());
-    for point in &result.grid {
+    // The grid ends the stream, so nothing after it can be confused with another point.
+    writer.ordered_items_uncounted(&result.grid, |writer, point| {
         writer
             .word(point.surrogate_effect.to_bits())
             .word(point.difference.to_bits())
             .word(point.standard_error.to_bits())
             .word(point.lower.to_bits())
             .word(point.upper.to_bits());
-    }
+    });
     writer.finish()
 }
 
@@ -603,10 +604,7 @@ impl CompiledBridgeTransportPremiseAssessment {
             .word(u64::from(request.target.min_trials))
             .word(request.target.min_r_squared.to_bits())
             .word(request.equivalence_margin.to_bits());
-        writer.word(request.surrogate_grid.len() as u64);
-        for &x in &request.surrogate_grid {
-            writer.word(x.to_bits());
-        }
+        writer.reals(&request.surrogate_grid);
         SemanticDigest::from_bytes(writer.finish())
     }
 

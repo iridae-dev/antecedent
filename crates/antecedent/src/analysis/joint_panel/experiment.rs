@@ -139,10 +139,9 @@ impl PanelExperimentEvidence {
             .bytes(self.model.digest().as_bytes())
             .bytes(self.experiment.digest().as_bytes())
             .bytes(self.mapping.digest().as_bytes())
-            .word(self.prior_origins.len() as u64);
-        for origin in &self.prior_origins {
-            writer.bytes(origin.digest().as_bytes());
-        }
+            .ordered_items(&self.prior_origins, |writer, origin| {
+                writer.bytes(origin.digest().as_bytes());
+            });
         SemanticDigest::from_bytes(writer.finish())
     }
 }
@@ -309,18 +308,16 @@ impl ConditionedLaw {
         replicates: usize,
     ) -> Result<(SemanticDigest, ExecutionContext, ProgramPublication), JointPanelError> {
         let mut catalog = CanonicalWriter::new("antecedent.joint_panel.next_study_catalog.v1");
-        catalog.bytes(self.law.as_bytes()).word(candidates.len() as u64);
-        for candidate in candidates {
+        catalog.bytes(self.law.as_bytes()).ordered_items(candidates, |catalog, candidate| {
             catalog
                 .text(&candidate.id)
                 .word(candidate.sample_size)
                 .real(candidate.observation_variance)
                 .opt_real(candidate.cost_utility);
-        }
-        catalog.word(regimes.len() as u64);
-        for regime in regimes {
+        });
+        catalog.ordered_items(regimes, |catalog, regime| {
             catalog.bytes(regime.as_bytes());
-        }
+        });
         let decision = DecisionProgram {
             carrier: CarrierDemand::ParameterPosterior,
             utility: DecisionProgram::utility_form(None),

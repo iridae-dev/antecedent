@@ -383,13 +383,19 @@ pub(super) fn future_regime_digest(
         .bytes(regime.bridge.identity().as_bytes())
         .bytes(dependency.as_bytes())
         .text(&regime.mapping_evidence.to_hex())
-        .word(weights.iter().map(Vec::len).sum::<usize>() as u64);
-    for value in weights.iter().flatten() {
+        .ordered_stream(
+            weights.iter().map(Vec::len).sum::<usize>(),
+            weights.iter().flatten(),
+            |writer, value| {
+                writer.word(value.to_bits());
+            },
+        );
+    // The realization count is fixed by the dependency, so the paired mapping needs no count.
+    let paired: Vec<&f64> =
+        regime.mapping.intercepts.iter().chain(&regime.mapping.slopes).collect();
+    writer.ordered_items_uncounted(&paired, |writer, value| {
         writer.word(value.to_bits());
-    }
-    for value in regime.mapping.intercepts.iter().chain(&regime.mapping.slopes) {
-        writer.word(value.to_bits());
-    }
+    });
     SemanticDigest::from_bytes(writer.finish())
 }
 

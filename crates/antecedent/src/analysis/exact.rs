@@ -1067,22 +1067,19 @@ impl Canonical for MechanismSpecIdentity<'_> {
         spec.source_kernel_snapshot.encode(out);
         out.word(u64::from(spec.target_parent_regime.raw()));
         spec.target_parent_snapshot.encode(out);
-        out.word(spec.source_kernel.len() as u64);
-        for row in &spec.source_kernel {
+        out.ordered_items(&spec.source_kernel, |out, row| {
             row.parent_levels.encode(out);
             row.outcome_probabilities.encode(out);
-        }
-        out.word(spec.source_parent_law.len() as u64);
-        for row in &spec.source_parent_law {
+        });
+        out.ordered_items(&spec.source_parent_law, |out, row| {
             row.parent_levels.encode(out);
             row.probability.encode(out);
-        }
-        out.word(spec.target_parent_law.len() as u64);
-        for row in &spec.target_parent_law {
+        });
+        out.ordered_items(&spec.target_parent_law, |out, row| {
             row.treatment_level.encode(out);
             row.parent_levels.encode(out);
             row.probability.encode(out);
-        }
+        });
     }
 }
 

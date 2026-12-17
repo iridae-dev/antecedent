@@ -149,14 +149,13 @@ pub(super) fn history_identity_as(
     let mut writer = CanonicalWriter::new(tag);
     // Scenarios stay in declared order: the response adds the groups' contributions in
     // that order, so a reordering can change the bits of the result.
-    writer.word(program.scenarios.len() as u64);
-    for scenario in &program.scenarios {
+    writer.ordered_items(&program.scenarios, |writer, scenario| {
         writer.text(&scenario.group);
         let write_history = |writer: &mut CanonicalWriter, history: &(&str, [u64; 2])| {
-            writer.text(history.0);
-            for value in history.1 {
-                writer.word(value);
-            }
+            // The pair is a fixed-size array, so its length is fixed by its type.
+            writer.text(history.0).ordered_items_uncounted(&history.1, |writer, value| {
+                writer.word(*value);
+            });
         };
         let histories: Vec<(&str, [u64; 2])> = scenario
             .history
@@ -169,7 +168,7 @@ pub(super) fn history_identity_as(
             }),
             ContextEncoding::Released => writer.ordered_items(&histories, write_history),
         };
-    }
+    });
     SemanticDigest::from_bytes(writer.finish())
 }
 pub(super) fn context_identity(program: &PanelProgram) -> SemanticDigest {
@@ -184,19 +183,15 @@ pub(super) fn context_identity_as(
         ContextEncoding::Released => "antecedent.compiler.panel.context.v2",
     };
     let mut writer = CanonicalWriter::new(tag);
-    writer
-        .bytes(history_identity_as(program, encoding).as_bytes())
-        .word(program.scenarios.len() as u64);
-    for scenario in &program.scenarios {
-        writer.text(&scenario.group).word(scenario.confounder.len() as u64);
-        for value in &scenario.confounder {
-            writer.word(value.to_bits());
-        }
-        writer.word(scenario.season.len() as u64);
-        for &value in &scenario.season {
-            writer.word(value as u64);
-        }
-    }
+    writer.bytes(history_identity_as(program, encoding).as_bytes()).ordered_items(
+        &program.scenarios,
+        |writer, scenario| {
+            writer.text(&scenario.group).reals(&scenario.confounder);
+            writer.ordered_items(&scenario.season, |writer, &value| {
+                writer.word(value as u64);
+            });
+        },
+    );
     SemanticDigest::from_bytes(writer.finish())
 }
 fn program_coordinates<'a>(

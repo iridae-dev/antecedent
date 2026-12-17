@@ -362,9 +362,10 @@ fn identity_of(
         writer.bytes(&member.artifact_digest());
     });
     writer.text(answer.kind.label());
-    for level in &answer.levels {
+    // The levels end the stream, and their number is the framed number of levels above.
+    writer.ordered_items_uncounted(&answer.levels, |writer, level| {
         writer.word(level.low.to_bits()).word(level.high.to_bits());
-    }
+    });
     writer.finish()
 }
 
@@ -605,12 +606,13 @@ fn snapshot_identity(
     writer.text(population).word(u64::from(regime.raw()));
     writer.ordered_items(variables, |writer, variable| {
         writer.word(u64::from(variable.raw()));
-        for value in &columns[variable] {
+        // The row count is the same for every column, so no count is framed per column.
+        writer.ordered_items_uncounted(&columns[variable], |writer, value| {
             match value {
                 Some(value) => writer.word(1).word(value.to_bits()),
                 None => writer.word(0),
             };
-        }
+        });
     });
     writer.finish_hex()
 }
