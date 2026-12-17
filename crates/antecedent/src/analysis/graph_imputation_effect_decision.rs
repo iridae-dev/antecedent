@@ -1886,6 +1886,150 @@ mod paired_world_tests {
         DecisionAction, DecisionCriterion, StructuralPolicy, UtilityExpr,
     };
 
+    fn target_predictive_coordinates() -> ([ScientificQuantity; 2], DecisionContract) {
+        let quantities = [0, 1].map(|a| ScientificQuantity {
+            variable_id: "y".into(),
+            variable_name: "outcome".into(),
+            role: QuantityRole::Outcome,
+            units: "outcome".into(),
+            population_id: "target".into(),
+            regime_id: format!("do(t={a})"),
+            horizon: 0,
+            functional_id: "outcome".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        });
+        let decision = DecisionContract {
+            actions: quantities
+                .iter()
+                .enumerate()
+                .map(|(i, q)| DecisionAction {
+                    id: format!("action-{i}"),
+                    kind: ActionKind::Intervention,
+                    inputs: vec![q.clone()],
+                    utility: UtilityExpr::Input(0),
+                })
+                .collect(),
+            utility_units: "outcome".into(),
+            criterion: DecisionCriterion::PosteriorExpectedUtility,
+            constraints: Vec::new(),
+            target_population: "target".into(),
+            horizon: 0,
+            structural_policy: StructuralPolicy::RequireInvariantBestAction,
+        };
+        (quantities, decision)
+    }
+
+    #[test]
+    fn predictive_basis_binds_multiple_selection_coordinates() {
+        let t: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 2 == 0))).collect();
+        let x: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 4 < 2))).collect();
+        let z: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 8 < 4))).collect();
+        let y: Vec<_> = (0..96)
+            .map(|i| {
+                if i % 13 == 0 {
+                    f64::NAN
+                } else {
+                    f64::from(u8::from((i * 7 + i / 3) % 11 < 4 + usize::from(t[i] > 0.5)))
+                }
+            })
+            .collect();
+        let ctx = ExecutionContext::for_tests(41);
+        let producer = || {
+            let table = TabularData::from_f64_columns([
+                ("t", t.as_slice()),
+                ("y", y.as_slice()),
+                ("x", x.as_slice()),
+                ("z", z.as_slice()),
+            ])
+            .unwrap();
+            let mut mask = antecedent_core::adjacency_mask::AdjacencyMask::EMPTY;
+            mask.set_edge(4, 0, 1, true);
+            mask.set_edge(4, 2, 1, true);
+            mask.set_edge(4, 3, 1, true);
+            CompiledGraphImputation::compile_from_masks(
+                table,
+                &GraphImputationSpec {
+                    treatment: VariableId::from_raw(0),
+                    outcome: VariableId::from_raw(1),
+                    support: GraphSupport::TreatmentRootPreTreatmentCovariates,
+                    imputation: ImputationSpec::new()
+                        .with_imputations(2)
+                        .with_iterations(2)
+                        .with_seed(17),
+                    domains: Arc::from(vec![1, 1, 1, 1]),
+                    posterior_draws: 100,
+                    prior_scale: 1.0,
+                    execution_seed: 19,
+                },
+                &[mask],
+                &ctx,
+            )
+            .unwrap()
+        };
+        let source_sample = producer().source_identity().to_hex();
+        let (quantities, decision) = target_predictive_coordinates();
+        let target = TransportStandardization {
+            columns: vec![(2, x.clone()), (3, z.clone())],
+            selection_targets: vec![2],
+            source_population: "source".into(),
+            target_population: "target".into(),
+            source_sample,
+            target_sample: "target-sample".into(),
+            source_unit_ids: (0..96).map(|row| format!("source-{row}")).collect(),
+            target_unit_ids: (0..96).map(|row| format!("target-{row}")).collect(),
+        };
+        // Each case recompiles the actual producer: its admission lease is not cloneable.
+        let compile = |target: TransportStandardization| {
+            compile_graph_imputation_bernoulli_predictive_world_decision(
+                producer(),
+                target,
+                quantities.clone(),
+                decision.clone(),
+            )
+        };
+        let mut bases = Vec::new();
+        for selected in [vec![2], vec![3], vec![2, 3]] {
+            let mut candidate = target.clone();
+            candidate.selection_targets = selected.clone();
+            let plan = compile(candidate.clone()).unwrap();
+            let basis = plan.predictive_calibration_basis().unwrap();
+            drop(plan);
+            // Values are empirical data, not a change to the construction coordinates.
+            candidate.columns[0].1.reverse();
+            candidate.target_sample = "another-target-sample".into();
+            candidate.target_unit_ids = (0..96).map(|row| format!("other-target-{row}")).collect();
+            let replay = compile(candidate).unwrap().predictive_calibration_basis().unwrap();
+            assert_eq!(basis.functional, replay.functional);
+            bases.push((selected, basis.functional));
+        }
+        for (i, (left_key, left)) in bases.iter().enumerate() {
+            for (right_key, right) in &bases[i + 1..] {
+                assert_eq!(
+                    left == right,
+                    left_key == right_key,
+                    "predictive_basis_selection_coordinates_distinct"
+                );
+            }
+        }
+        let mut reversed = target.clone();
+        reversed.selection_targets = vec![3, 2];
+        let refusal = compile(reversed).err().expect("invalid selection order must be refused");
+        assert!(
+            matches!(refusal, GraphImputationEffectDecisionError::Io(IoError::Refused { code, message })
+            if code == antecedent_core::reason_code!("invalid_argument")
+                && message == "graph_imputation.invalid_source: selection targets must be unique target covariates")
+        );
+        let mut reversed = target;
+        reversed.columns.reverse();
+        let refusal = compile(reversed).err().expect("invalid column order must be refused");
+        assert!(
+            matches!(refusal, GraphImputationEffectDecisionError::Io(IoError::Refused { code, message })
+            if code == antecedent_core::reason_code!("invalid_argument")
+                && message == "graph_imputation.invalid_source: target columns must be unique binary pretreatment covariates")
+        );
+    }
+
     /// Bernoulli predictive outcome worlds from a graph-selection imputation fit with missing
     /// binary outcomes take only the values 0 and 1 and replay independently, a non-predictive
     /// binding is refused, and a forty-replicate target cluster bootstrap changes the program

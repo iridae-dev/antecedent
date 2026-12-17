@@ -8970,3 +8970,17 @@ file = "crates/antecedent-io-core/src/distribution_artifact.rs"
 old = 'if self.metadata.supported.as_ref().is_some_and(|mask| !mask[coordinate]) {'
 new = 'if false {'
 caught_by = ["controls.restored_distribution_support"]
+
+[[cases]]
+id = "controls.predictive_selection_coordinates"
+kind = "changing"
+runner = "kernel"
+test = "predictive_basis_binds_multiple_selection_coordinates"
+assertion = "predictive_basis_selection_coordinates_distinct"
+
+[[mutations]]
+id = "controls.predictive_selection_coordinates_omitted"
+file = "crates/antecedent/src/analysis/graph_imputation_effect_decision.rs"
+old = '.words(&target.selection_targets.iter().map(|id| u64::from(*id)).collect::<Vec<_>>())'
+new = '.words(&[])'
+caught_by = ["controls.predictive_selection_coordinates"]
