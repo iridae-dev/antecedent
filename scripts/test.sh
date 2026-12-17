@@ -40,8 +40,11 @@ Lanes: (none)|all|engineering|verification|measurement, and the focused lanes
   record is current: `bash assurance/verification.sh status --check` and
   `bash assurance/measurement.sh --check`.
 
-  dev     Run a focused Rust selection with cheap test compilation (opt-level 0).
-          Supply a package/target selection; numerical package overrides remain.
+  dev     Run a focused Rust selection with the engineering lane's build recipe: the same
+          profile settings, per-package opt-levels and feature set, so alternating with the
+          full lane recompiles neither the dependency tree nor the facade stack. Supply a
+          package/target selection. A selection of the facade package alone gets the
+          workspace feature list added, so it resolves the features the full lane does.
   rust    Run Rust engineering tests with nextest.
           With no arguments, select the whole workspace and the measurement features CI enables,
           building only the integration targets that hold an engineering test.
@@ -148,15 +151,16 @@ if [[ "$suite" == dev && $# -eq 0 ]]; then
   exit 2
 fi
 
-default_test_opt=1
-if [[ "$suite" == dev ]]; then default_test_opt=0; fi
-export CARGO_PROFILE_TEST_OPT_LEVEL="${CARGO_PROFILE_TEST_OPT_LEVEL:-$default_test_opt}"
+# One build recipe for every local lane (dev, rust, docs, integration, engineering, the
+# engineering extension): a different opt-level or feature set forks the artifacts.
+export CARGO_PROFILE_TEST_OPT_LEVEL="${CARGO_PROFILE_TEST_OPT_LEVEL:-1}"
 export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
 export CARGO_INCREMENTAL="${CARGO_INCREMENTAL:-0}"
 if [[ "${ANTECEDENT_TEST_RECEIPT_ACTIVE:-0}" != 1 ]]; then
   exec python3 "$ROOT/scripts/test_run_receipt.py" -- bash "$ROOT/scripts/test.sh" ${original_args[@]+"${original_args[@]}"}
 fi
-workspace=(--workspace --features antecedent/development,antecedent/measurement-internal,antecedent-identify/test-util,antecedent-io/measurement-internal,antecedent-validate/measurement-internal,antecedent-learn/ml-full,antecedent-learn/ml-neural,antecedent-learn/development,antecedent-model/gaussian-process,antecedent-model/ml-full,antecedent-model/development)
+workspace_features="antecedent/development,antecedent/measurement-internal,antecedent-identify/test-util,antecedent-io/measurement-internal,antecedent-validate/measurement-internal,antecedent-learn/ml-full,antecedent-learn/ml-neural,antecedent-learn/development,antecedent-model/gaussian-process,antecedent-model/ml-full,antecedent-model/development"
+workspace=(--workspace --features "$workspace_features")
 rust_run_index=0
 # One interpreter for every Cargo invocation of these lanes: the extension build and the Rust
 # test build share pyo3's library artifacts only when pyo3-build-config sees the same
@@ -205,12 +209,47 @@ rust_tests() {
 # binding) are large and do little arithmetic: the engineering lane compiles them unoptimized.
 # The numerical crates keep the optimization Cargo.toml gives them.
 orchestration_packages=(antecedent antecedent-io antecedent-io-core antecedent-design antecedent-contract antecedent-py)
-engineering_config=()
-extension_config=()
+# Registry dependencies compile at the lane's opt-level in every local lane, so they build once:
+# `"*"` covers every package that is not a workspace member, and a named override in
+# Cargo.toml (faer, for one) is more specific than `"*"`, so it still wins.
+engineering_config=(--config "profile.test.package.\"*\".opt-level=$CARGO_PROFILE_TEST_OPT_LEVEL")
+extension_config=(--config "profile.dev.package.\"*\".opt-level=$CARGO_PROFILE_TEST_OPT_LEVEL")
 for package in "${orchestration_packages[@]}"; do
   engineering_config+=(--config "profile.test.package.$package.opt-level=0")
   extension_config+=(--config "profile.dev.package.$package.opt-level=0")
 done
+# A focused selection of the facade package resolves the workspace feature list, as the full
+# lane does; Cargo unions repeated --features. Sets focused_args.
+focused_args=()
+focused_selection() {
+  local arg previous="" facade=0 whole=0
+  for arg in "$@"; do
+    case "$arg" in
+      --workspace|--all) whole=1 ;;
+      -pantecedent|--package=antecedent) facade=1 ;;
+    esac
+    if [[ "$previous" == -p || "$previous" == --package ]]; then
+      if [[ "$arg" == antecedent ]]; then facade=1; fi
+    fi
+    previous="$arg"
+  done
+  focused_args=("$@")
+  if [[ $facade == 1 && $whole == 0 ]]; then
+    focused_args=(--features "$workspace_features" "$@")
+  fi
+}
+# Identity of the native build recipe: the flavor, the feature list and the Cargo overrides
+# the extension is built with. A changed recipe makes the stamped extension stale.
+native_recipe() {
+  if [[ "$1" == engineering ]]; then
+    printf '%s\n' engineering "$workspace_features" "${extension_config[*]}" | shasum -a 256 | cut -d' ' -f1
+  else
+    printf '%s\n' "$1" "maturin develop --release --locked" | shasum -a 256 | cut -d' ' -f1
+  fi
+}
+native_identity() {
+  (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" "$@")
+}
 engineering_tests_of() {
   local selection engineering_targets=()
   selection="$(python3 "$ROOT/scripts/evidence_audit.py" rust-engineering-targets "$@")" || return
@@ -244,7 +283,9 @@ prepare_python_extension() {
   if [[ "${ANTECEDENT_SKIP_NATIVE_BUILD:-0}" != 1 ]]; then
     # --inexact keeps the project installed.
     uv sync --project "$ROOT/python" --locked --group dev --no-install-project --inexact
-    (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" begin)
+    if [[ "$suite" == python-build ]]; then native_flavor=release; else native_flavor=engineering; fi
+    export ANTECEDENT_NATIVE_FLAVOR="$native_flavor" ANTECEDENT_NATIVE_RECIPE="$(native_recipe "$native_flavor")"
+    native_identity begin
     if [[ "$suite" == python-build ]]; then
       # uv selects this project's venv; an inherited Conda prefix must not make
       # maturin see two competing environments.
@@ -252,9 +293,9 @@ prepare_python_extension() {
     else
       engineering_extension || return
     fi
-    (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" stamp)
+    native_identity stamp
   fi
-  (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" check)
+  native_identity check
 }
 python_tests() {
   prepare_python_extension || return
@@ -319,12 +360,14 @@ case "$suite" in
       engineering_tests_of "${workspace[@]}"
     else
       if [[ $# -eq 0 ]]; then set -- "${workspace[@]}"; fi
-      rust_tests "$@"
+      focused_selection "$@"
+      rust_tests "${engineering_config[@]}" "${focused_args[@]}"
     fi
     ;;
   docs)
     if [[ $# -eq 0 ]]; then set -- "${workspace[@]}"; fi
-    doctests "$@"
+    focused_selection "$@"
+    doctests "${engineering_config[@]}" "${focused_args[@]}"
     ;;
   rust-measurement-acceptance)
     selection="$(python3 "$ROOT/scripts/evidence_audit.py" rust-measurement-filter)"
@@ -345,7 +388,8 @@ case "$suite" in
     ;;
   integration)
     if [[ $# -eq 0 ]]; then set -- "${workspace[@]}"; fi
-    rust_tests "$@" -E 'kind(test)'
+    focused_selection "$@"
+    rust_tests "${engineering_config[@]}" "${focused_args[@]}" -E 'kind(test)'
     ;;
   verification)
     # One entry point: verification_records.py builds every owed Rust target in one audited
@@ -365,14 +409,26 @@ case "$suite" in
   python-build|python-extension) prepare_python_extension ;;
   python) python_engineering_tests "$@" ;;
   python-test|python-measurement-acceptance)
-    (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" check)
+    # The stamped flavor decides whether the debug-native guard is relaxed and which recipe
+    # the extension must match; a release extension never gets the relaxation.
+    native_flavor="$(native_identity flavor 2>/dev/null || true)"
+    debug_native=()
+    if [[ "$native_flavor" == engineering ]]; then
+      export ANTECEDENT_NATIVE_FLAVOR=engineering ANTECEDENT_NATIVE_RECIPE="$(native_recipe engineering)"
+      debug_native=(ANTECEDENT_ALLOW_DEBUG_NATIVE=1)
+    fi
+    native_identity check
     if [[ "$suite" == python-test ]]; then
       python_engineering_selection "$@"
       set -- "${python_engineering_args[@]}"
     elif [[ "$suite" == python-measurement-acceptance ]]; then
       set -- "$@" -m requires_measurement
     fi
-    (cd "$ROOT/python" && uv run --no-sync pytest "$@")
+    if [[ "$suite" == python-test ]]; then
+      (cd "$ROOT/python" && env ${debug_native[@]+"${debug_native[@]}"} uv run --no-sync pytest "$@")
+    else
+      (cd "$ROOT/python" && uv run --no-sync pytest "$@")
+    fi
     ;;
   engineering)
     engineering_tests
