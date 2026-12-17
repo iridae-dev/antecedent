@@ -210,7 +210,17 @@ def _rust_assertion(output: str, full: str, marker: str = "") -> bool:
         r"(?:Test failed: )?assertion (?:`left [!=]= right` )?failed(?::\s*|$)",
         panics[0][1],
     )
-    return diagnostic is not None and panics[0][1][diagnostic.end():].startswith(marker)
+    if diagnostic is None:
+        return False
+    message = panics[0][1][diagnostic.end():]
+    if not marker:
+        return True  # Legacy Rust and facade cases have no property marker.
+    if not message.startswith(marker):
+        return False
+    # A complete marker can have diagnostic context, but an unrelated
+    # assertion such as guard_other or guard-version must not count for guard.
+    suffix = message[len(marker):]
+    return not suffix or marker.endswith((":", " ")) or suffix.startswith((" ", ":"))
 
 
 
@@ -218,6 +228,8 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, ma
               prefix: str = "") -> dict[str, str]:
     """passed / failed / not run, per required case name, from one runner's output."""
     if returncode < 0:
+        return dict.fromkeys(names, "not run")
+    if runner == "kernel" and not marker.strip():
         return dict.fromkeys(names, "not run")
     if runner in {"rust", "facade", "kernel"}:
         # A filter may run similarly named tests, and multiple binaries can

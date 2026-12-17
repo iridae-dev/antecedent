@@ -436,6 +436,20 @@ class AdversarialCheckTest(unittest.TestCase):
                 self.assertEqual(classify(report + header + diagnostic), "not run")
             self.assertEqual(classify(report + header.replace("suite::", "other::") + failed), "not run")
 
+    def test_kernel_marker_must_not_match_a_longer_identifier(self):
+        header = ("test suite::target ... FAILED\n---- suite::target stdout ----\n"
+                  "thread 'suite::target' panicked at src/lib.rs:3:4:\n")
+        def outcome(message, marker="posterior_mass_projection"):
+            return adversarial._outcomes("kernel", header + message, 101, ["target"],
+                                         marker=marker)["target"]
+        self.assertEqual(outcome("assertion failed: unrelated", ""), "not run")
+        self.assertEqual(outcome("assertion failed: posterior_mass_projection"), "failed")
+        self.assertEqual(outcome("assertion failed: posterior_mass_projection: details"), "failed")
+        self.assertEqual(outcome("assertion failed: posterior_mass_projection_other"), "not run")
+        self.assertEqual(outcome("assertion failed: posterior_mass_projection2"), "not run")
+        self.assertEqual(outcome("assertion failed: posterior_mass_projection-other"), "not run")
+        self.assertEqual(outcome("assertion failed: posterior_mass_projection GraphDependent"), "failed")
+
     def test_kernel_runner_requires_unique_package_and_property_diagnostic(self):
         spec = {"command": ["cargo", "test"], "directory": ".", "case_args": ["--", "{test}"]}
         case = {"id": "test", "test": "target", "assertion": "ordered mismatch:"}
