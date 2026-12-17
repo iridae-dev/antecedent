@@ -17,8 +17,7 @@ use pyo3::prelude::*;
 
 use crate::{detach_catch, py_err, py_execution_context, value_err, with_reason_code};
 
-type EvaluatePayload = (Option<String>, Option<Vec<u8>>, Option<String>);
-type ConsumePayload = (Option<String>, Option<String>);
+use crate::retained_program::{ConsumePayload, EvaluatePayload, declared_identity};
 
 fn refusal_json(error: &TransportedCounterfactualArtifactError) -> PyResult<Option<String>> {
     let Some(refusal) = error.refusal() else {
@@ -93,18 +92,11 @@ fn consume_transported_counterfactual_artifact(
     artifact: &[u8],
     expected_identity_json: Option<String>,
 ) -> PyResult<ConsumePayload> {
-    let expected: Option<TransportedCounterfactualIdentity> = match expected_identity_json {
-        Some(text) => {
-            check_size(&text)?;
-            Some(serde_json::from_str(&text).map_err(|e| {
-                with_reason_code(
-                    value_err(format!("transported_counterfactual.invalid_identity: {e}")),
-                    antecedent::reason::reason_code!("invalid_argument"),
-                )
-            })?)
-        }
-        None => None,
-    };
+    let expected: Option<TransportedCounterfactualIdentity> = declared_identity(
+        expected_identity_json,
+        "transported_counterfactual",
+        "transported counterfactual",
+    )?;
     detach_catch(py, move || {
         match TransportedCounterfactual::consume(artifact, expected.as_ref()) {
             Ok(done) => {

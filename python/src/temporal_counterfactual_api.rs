@@ -24,8 +24,7 @@ use crate::{
     CausalCancelledError, detach_catch, py_execution_context, value_err, with_reason_code,
 };
 
-type EvaluatePayload = (Option<String>, Option<Vec<u8>>, Option<String>);
-type ConsumePayload = (Option<String>, Option<String>);
+use crate::retained_program::{ConsumePayload, EvaluatePayload, declared_identity};
 
 fn refusal_json(error: &TemporalCounterfactualArtifactError) -> PyResult<Option<String>> {
     let Some(refusal) = error.refusal() else {
@@ -146,18 +145,11 @@ fn consume_temporal_counterfactual_artifact(
     expected_identity_json: Option<String>,
     seed: u64,
 ) -> PyResult<ConsumePayload> {
-    let expected: Option<TemporalCounterfactualIdentity> = match expected_identity_json {
-        Some(text) => {
-            check_size(&text)?;
-            Some(serde_json::from_str(&text).map_err(|e| {
-                with_reason_code(
-                    value_err(format!("temporal_counterfactual.invalid_identity: {e}")),
-                    antecedent::reason::reason_code!("invalid_argument"),
-                )
-            })?)
-        }
-        None => None,
-    };
+    let expected: Option<TemporalCounterfactualIdentity> = declared_identity(
+        expected_identity_json,
+        "temporal_counterfactual",
+        "temporal counterfactual",
+    )?;
     detach_catch(py, move || {
         let ctx = py_execution_context(seed, 1);
         match TemporalCounterfactual::consume(artifact, expected.as_ref(), &ctx) {
@@ -249,18 +241,11 @@ fn consume_general_temporal_counterfactual_artifact(
     expected_identity_json: Option<String>,
     seed: u64,
 ) -> PyResult<ConsumePayload> {
-    let expected: Option<GeneralTemporalIdentity> = match expected_identity_json {
-        Some(text) => {
-            check_size(&text)?;
-            Some(serde_json::from_str(&text).map_err(|e| {
-                with_reason_code(
-                    value_err(format!("temporal_counterfactual.invalid_identity: {e}")),
-                    antecedent::reason::reason_code!("invalid_argument"),
-                )
-            })?)
-        }
-        None => None,
-    };
+    let expected: Option<GeneralTemporalIdentity> = declared_identity(
+        expected_identity_json,
+        "temporal_counterfactual",
+        "temporal counterfactual",
+    )?;
     detach_catch(py, move || {
         let ctx = py_execution_context(seed, 1);
         match GeneralTemporalCounterfactual::consume(artifact, expected.as_ref(), &ctx) {

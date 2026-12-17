@@ -20,12 +20,12 @@ use antecedent::analysis::dose_grid_functional::{
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 
+use crate::retained_program::ConsumePayload;
 use crate::{detach_catch, value_err};
 
 mod compiled;
 
 type EvaluatePayload = (Option<String>, Option<Py<PyBytes>>, Option<String>);
-type ConsumePayload = (Option<String>, Option<String>);
 type ObservedEvaluatePayload = (
     Option<String>,
     Option<Py<PyBytes>>,

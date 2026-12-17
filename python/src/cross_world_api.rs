@@ -15,36 +15,18 @@ use antecedent::gcm::NestedOutcomeMechanism;
 use antecedent::query::CrossWorldQuery;
 use pyo3::prelude::*;
 
+use crate::retained_program::{
+    EffectPayload, effect_payload, invalid_query_in, refused_facade as refused, run_seeded,
+};
 use crate::{
     dag_from_named_edges, detach_catch, py_err, py_execution_context, tabular_from_py_columns,
 };
-
-/// A facade failure as its Python class: a reason-coded refusal is the registered
-/// unsupported class (a malformed query the value class) with its `reason_code`. The
-/// facade has already spelled a named variable with its column name.
-fn refused(error: antecedent::CausalError) -> PyErr {
-    let text = error.to_string();
-    let Some((code, message)) = antecedent::reason::reason_code::split_prefix(&text) else {
-        return py_err(error);
-    };
-    if !antecedent::reason::reason_code::is_runtime_refusal(code) {
-        return py_err(error);
-    }
-    let message = message.to_string();
-    if code == "invalid_argument" {
-        return crate::value_err_code(code, message);
-    }
-    crate::refusal(code, message)
-}
 
 /// A malformed query (an unknown variable name, an edge the graph lacks) is the
 /// documented `cross_world.invalid_query` detail under `invalid_argument`, the
 /// same as the Rust route, not a schema error.
 fn invalid_query(message: impl std::fmt::Display) -> PyErr {
-    crate::with_reason_code(
-        crate::value_err(format!("cross_world.invalid_query: {message}")),
-        "invalid_argument",
-    )
+    invalid_query_in("cross_world", &message)
 }
 
 fn mechanism_of(tag: &str) -> PyResult<NestedOutcomeMechanism> {
@@ -59,7 +41,7 @@ fn mechanism_of(tag: &str) -> PyResult<NestedOutcomeMechanism> {
 
 /// The result as JSON (point, per-unit effects, witness, query text) and the
 /// exported artifact bytes.
-fn payload(effect: &CrossWorldEffect) -> PyResult<(String, Vec<u8>)> {
+fn payload(effect: &CrossWorldEffect) -> PyResult<EffectPayload> {
     let artifact = effect.export_artifact().map_err(py_err)?;
     let json = serde_json::json!({
         "point": effect.point,
@@ -74,7 +56,7 @@ fn payload(effect: &CrossWorldEffect) -> PyResult<(String, Vec<u8>)> {
             NestedOutcomeMechanism::NonSeparableBasis => "non_separable_basis",
         },
     });
-    Ok((json.to_string(), artifact))
+    Ok(effect_payload(&json, artifact))
 }
 
 /// Evaluate a path-specific edge contrast: `(json, artifact bytes)`.
@@ -229,12 +211,8 @@ fn consume_cross_world_edge_contrast_artifact(
 struct NativeCrossWorldPlan(antecedent::cross_world::CompiledCrossWorldEffect);
 #[pymethods]
 impl NativeCrossWorldPlan {
-    fn run(&self, py: Python<'_>, seed: u64) -> PyResult<(String, Vec<u8>)> {
-        let ctx = py_execution_context(seed, 1);
-        detach_catch(py, move || {
-            let effect = self.0.execute(&ctx).map_err(refused)?;
-            payload(&effect)
-        })
+    fn run(&self, py: Python<'_>, seed: u64) -> PyResult<EffectPayload> {
+        run_seeded(py, seed, &|ctx| payload(&self.0.execute(ctx).map_err(refused)?))
     }
 }
 

@@ -8,19 +8,21 @@
 //! Python layer to raise as its own exception type; corruption and unknown versions raise
 //! `CausalSerializationError`.
 
-use crate::bridge::{artifact_refusal_json, check_declared_size};
+use crate::bridge::check_declared_size;
 use antecedent::analysis::categorical_treatment::{
     CategoricalPosteriorDeclaration, CategoricalRowsRequest, CategoricalSpecWire,
-    CategoricalTreatment, CategoricalTreatmentArtifactError, CategoricalTreatmentIdentity,
-    CategoricalTreatmentRequest,
+    CategoricalTreatment, CategoricalTreatmentIdentity, CategoricalTreatmentRequest,
 };
 use antecedent::analysis::vector_treatment::AdjustmentColumnRequest;
 use pyo3::prelude::*;
 
+use crate::retained_program::{
+    ConsumePayload, EvaluatePayload, Failed, Fitted, consume_outcome, declared_identity,
+    evaluate_outcome, prepare_program, report_with_measurement,
+};
 use crate::{detach_catch, value_err, with_reason_code};
 
-type EvaluatePayload = (Option<String>, Option<Vec<u8>>, Option<String>);
-type ConsumePayload = (Option<String>, Option<String>);
+const FAMILY: &str = "categorical_treatment";
 
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -31,38 +33,6 @@ struct Declaration {
     /// The declared prior of the optional Bayesian counterpart; absent attaches none.
     #[serde(default)]
     posterior: Option<CategoricalPosteriorDeclaration>,
-}
-
-/// The report as JSON with the unit's measurement beside it; the artifact bytes are untouched.
-fn report_with_measurement(done: &CategoricalTreatment) -> PyResult<String> {
-    let mut report =
-        serde_json::to_value(done.report()).map_err(|e| crate::serialization_err(e.to_string()))?;
-    if let Some(map) = report.as_object_mut() {
-        map.insert(
-            "measurement".to_owned(),
-            crate::measurement_api::measurement_value(&done.measurement()),
-        );
-    }
-    serde_json::to_string(&report).map_err(|e| crate::serialization_err(e.to_string()))
-}
-
-fn refusal_json(error: &CategoricalTreatmentArtifactError, stage: &'static str) -> Option<String> {
-    let offending = match error {
-        CategoricalTreatmentArtifactError::IdentityMismatch { field } => Some(*field),
-        _ => None,
-    };
-    Some(artifact_refusal_json(stage, error.refusal()?, offending))
-}
-
-/// A non-refusal failure: a bound is a value error, everything else is a serialization error.
-fn failure(error: &CategoricalTreatmentArtifactError) -> PyErr {
-    match error {
-        CategoricalTreatmentArtifactError::LimitsExceeded(what) => with_reason_code(
-            value_err(format!("categorical_treatment.limits_exceeded: {what}")),
-            antecedent::reason::reason_code!("invalid_argument"),
-        ),
-        other => crate::serialization_err(other.to_string()),
-    }
 }
 
 fn check_size(text: &str) -> PyResult<()> {
@@ -157,9 +127,8 @@ fn prepare_categorical_treatment(
     let artifact_id = artifact_id.to_owned();
     let rows = CategoricalRowsRequest { sampling_weights, cluster, serial_lag };
 
-    let ctx = crate::execution_api::context(0);
-    let program = detach_catch(py, move || {
-        CategoricalTreatment::prepare(request, rows, &ctx).map_err(crate::py_err)
+    let program = prepare_program(py, move |ctx| {
+        CategoricalTreatment::prepare(request, rows, ctx).map_err(crate::py_err)
     })?;
     Ok(PreparedCategoricalTreatment { program, artifact_id, posterior })
 }
@@ -180,27 +149,19 @@ impl PreparedCategoricalTreatment {
         detach_catch(py, move || {
             let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
             let fitted = self.program.run(&ctx);
-            match fitted.and_then(|done| match posterior {
-                Some(declaration) => done.with_posterior(declaration),
-                None => Ok(done),
-            }) {
-                Ok(done) => {
-                    let report = report_with_measurement(&done)?;
-                    // An export over its byte budget refuses on its own: the fit is complete and its
-                    // report returns with the refusal in place of the artifact.
-                    match done.export(artifact_id) {
-                        Ok(bytes) => Ok((Some(report), Some(bytes), None)),
-                        Err(error) => match refusal_json(&error, "export") {
-                            Some(json) => Ok((Some(report), None, Some(json))),
-                            None => Err(failure(&error)),
-                        },
-                    }
-                }
-                Err(error) => match refusal_json(&error, "fit") {
-                    Some(json) => Ok((None, None, Some(json))),
-                    None => Err(failure(&error)),
-                },
-            }
+            let outcome = fitted
+                .and_then(|done| match posterior {
+                    Some(declaration) => done.with_posterior(declaration),
+                    None => Ok(done),
+                })
+                .map_err(Failed::from)
+                .map(|done| -> PyResult<Fitted> {
+                    Ok(Fitted {
+                        report: report_with_measurement(&done)?,
+                        exported: done.export(artifact_id).map_err(Failed::from),
+                    })
+                });
+            evaluate_outcome(FAMILY, "fit", outcome)
         })
     }
 }
@@ -219,30 +180,16 @@ fn consume_categorical_treatment_artifact(
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<ConsumePayload> {
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
-    let expected: Option<CategoricalTreatmentIdentity> = match expected_identity_json {
-        Some(text) => {
-            check_size(&text)?;
-            Some(serde_json::from_str(&text).map_err(|e| {
-                with_reason_code(
-                    value_err(format!("categorical_treatment.invalid_identity: {e}")),
-                    antecedent::reason::reason_code!("invalid_argument"),
-                )
-            })?)
-        }
-        None => None,
-    };
+    let expected: Option<CategoricalTreatmentIdentity> =
+        declared_identity(expected_identity_json, FAMILY, "categorical treatment")?;
     let ctx = crate::measured_inference_api::context(0, memory_limit_bytes, None);
     detach_catch(py, move || {
-        match CategoricalTreatment::consume_with(artifact, expected.as_ref(), &ctx) {
-            Ok(done) => {
-                let report = report_with_measurement(&done)?;
-                Ok((Some(report), None))
-            }
-            Err(error) => match refusal_json(&error, "consume") {
-                Some(json) => Ok((None, Some(json))),
-                None => Err(failure(&error)),
-            },
-        }
+        consume_outcome(
+            FAMILY,
+            CategoricalTreatment::consume_with(artifact, expected.as_ref(), &ctx)
+                .map(|done| report_with_measurement(&done))
+                .map_err(Failed::from),
+        )
     })
 }
 

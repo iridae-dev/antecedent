@@ -7,37 +7,21 @@
 //! type; corruption and unknown versions raise `CausalSerializationError`.
 
 use crate::NumericColumn;
-use crate::bridge::{artifact_refusal_json, check_declared_size};
+use crate::bridge::check_declared_size;
 use antecedent::analysis::nonlinear_mediation::{
     MediationConfigWire, MediationDataWire, MediationPremisesWire, NonlinearMediation,
-    NonlinearMediationArtifactError, NonlinearMediationIdentity, NonlinearMediationRequestWire,
+    NonlinearMediationIdentity, NonlinearMediationRequestWire,
 };
 use numpy::PyReadonlyArray1;
 use pyo3::prelude::*;
 
+use crate::retained_program::{
+    ConsumePayload, EvaluatePayload, Failed, Fitted, consume_outcome, evaluate_run,
+    prepare_program, report_with_measurement,
+};
 use crate::{detach_catch, value_err, with_reason_code};
 
-type EvaluatePayload = (Option<String>, Option<Vec<u8>>, Option<String>);
-type ConsumePayload = (Option<String>, Option<String>);
-
-fn refusal_json(error: &NonlinearMediationArtifactError, stage: &'static str) -> Option<String> {
-    let offending = match error {
-        NonlinearMediationArtifactError::IdentityMismatch { field } => Some(*field),
-        _ => None,
-    };
-    Some(artifact_refusal_json(stage, error.refusal()?, offending))
-}
-
-/// A non-refusal failure: a bound is a value error, everything else is a serialization error.
-fn failure(error: &NonlinearMediationArtifactError) -> PyErr {
-    match error {
-        NonlinearMediationArtifactError::LimitsExceeded(what) => with_reason_code(
-            value_err(format!("nonlinear_mediation.limits_exceeded: {what}")),
-            antecedent::reason::reason_code!("invalid_argument"),
-        ),
-        other => crate::serialization_err(other.to_string()),
-    }
-}
+const FAMILY: &str = "nonlinear_mediation";
 
 fn check_size(text: &str) -> PyResult<()> {
     check_declared_size(text, "nonlinear mediation")
@@ -164,9 +148,8 @@ fn prepare_nonlinear_mediation(
     };
     let artifact_id = artifact_id.to_owned();
 
-    let ctx = crate::execution_api::context(0);
-    let program = detach_catch(py, move || {
-        NonlinearMediation::prepare(request, &ctx).map_err(crate::py_err)
+    let program = prepare_program(py, move |ctx| {
+        NonlinearMediation::prepare(request, ctx).map_err(crate::py_err)
     })?;
     Ok(PreparedNonlinearMediation { program, artifact_id, digest_bound })
 }
@@ -180,33 +163,16 @@ impl PreparedNonlinearMediation {
         // Built on the calling thread: the Execution's policy is thread-local. The bootstrap seed
         // is the request's own declared seed.
         let ctx = crate::execution_api::context(0);
-        detach_catch(py, move || match self.program.run(&ctx) {
-            Ok(done) => {
-                let mut report = serde_json::to_value(done.report())
-                    .map_err(|e| crate::serialization_err(e.to_string()))?;
-                report["measurement"] =
-                    crate::measurement_api::measurement_value(&done.measurement());
-                let report = serde_json::to_string(&report)
-                    .map_err(|e| crate::serialization_err(e.to_string()))?;
-                // An export over its byte budget refuses on its own: the fit is complete and its
-                // report returns with the refusal in place of the artifact.
+        evaluate_run(py, ctx, FAMILY, "estimate", &|ctx| {
+            self.program.run(ctx).map_err(Failed::from).map(|done| -> PyResult<Fitted> {
+                let report = report_with_measurement(&done)?;
                 let exported = if digest_bound {
                     done.export_digest_bound(artifact_id)
                 } else {
                     done.export(artifact_id)
                 };
-                match exported {
-                    Ok(bytes) => Ok((Some(report), Some(bytes), None)),
-                    Err(error) => match refusal_json(&error, "export") {
-                        Some(json) => Ok((Some(report), None, Some(json))),
-                        None => Err(failure(&error)),
-                    },
-                }
-            }
-            Err(error) => match refusal_json(&error, "estimate") {
-                Some(json) => Ok((None, None, Some(json))),
-                None => Err(failure(&error)),
-            },
+                Ok(Fitted { report, exported: exported.map_err(Failed::from) })
+            })
         })
     }
 }
@@ -247,25 +213,23 @@ fn consume_nonlinear_mediation_artifact(
         .transpose()?;
     let ctx = crate::measured_inference_api::context(0, memory_limit_bytes, None);
     detach_catch(py, move || {
-        match NonlinearMediation::consume_with(artifact, expected.as_ref(), data.as_ref(), &ctx) {
-            Ok(done) => {
-                let mut report = serde_json::to_value(done.report())
-                    .map_err(|e| crate::serialization_err(e.to_string()))?;
-                #[allow(deprecated, reason = "the interval slots stay readable until 4.0")]
-                let slots = done.artifact().current_interval_calibration();
-                report["current_interval_calibration"] = serde_json::to_value(slots)
-                    .map_err(|e| crate::serialization_err(e.to_string()))?;
-                report["measurement"] =
-                    crate::measurement_api::measurement_value(&done.measurement());
-                let report = serde_json::to_string(&report)
-                    .map_err(|e| crate::serialization_err(e.to_string()))?;
-                Ok((Some(report), None))
-            }
-            Err(error) => match refusal_json(&error, "consume") {
-                Some(json) => Ok((None, Some(json))),
-                None => Err(failure(&error)),
-            },
-        }
+        consume_outcome(
+            FAMILY,
+            NonlinearMediation::consume_with(artifact, expected.as_ref(), data.as_ref(), &ctx)
+                .map(|done| -> PyResult<String> {
+                    let mut report = serde_json::to_value(done.report())
+                        .map_err(|e| crate::serialization_err(e.to_string()))?;
+                    #[allow(deprecated, reason = "the interval slots stay readable until 4.0")]
+                    let slots = done.artifact().current_interval_calibration();
+                    report["current_interval_calibration"] = serde_json::to_value(slots)
+                        .map_err(|e| crate::serialization_err(e.to_string()))?;
+                    report["measurement"] =
+                        crate::measurement_api::measurement_value(&done.measurement());
+                    serde_json::to_string(&report)
+                        .map_err(|e| crate::serialization_err(e.to_string()))
+                })
+                .map_err(Failed::from),
+        )
     })
 }
 

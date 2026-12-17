@@ -21,32 +21,15 @@ use antecedent::query::CounterfactualEventQuery;
 use antecedent::schema::RegimeId;
 use pyo3::prelude::*;
 
+use crate::retained_program::{
+    EffectPayload, effect_payload, invalid_query_in, refused_facade as refused, run_seeded,
+};
 use crate::{detach_catch, py_err, py_execution_context};
-
-/// A reason-coded facade error as its Python class: `invalid_argument` is the
-/// value class, every other registered refusal the unsupported class, each with
-/// its `reason_code`.
-fn refused(error: antecedent::CausalError) -> PyErr {
-    let text = error.to_string();
-    let Some((code, rest)) = antecedent::reason::reason_code::split_prefix(&text) else {
-        return py_err(error);
-    };
-    if !antecedent::reason::reason_code::is_runtime_refusal(code) {
-        return py_err(error);
-    }
-    if code == "invalid_argument" {
-        return crate::value_err_code(code, rest);
-    }
-    crate::refusal(code, rest)
-}
 
 /// A malformed call (unknown names, a law of the wrong shape) is the
 /// `counterfactual_id.invalid_query` detail under `invalid_argument`.
 fn invalid_query(message: impl std::fmt::Display) -> PyErr {
-    crate::with_reason_code(
-        crate::value_err(format!("counterfactual_id.invalid_query: {message}")),
-        "invalid_argument",
-    )
+    invalid_query_in("counterfactual_id", &message)
 }
 
 /// A consumer refusal with its registered `(reason code, detail)` pair.
@@ -61,7 +44,7 @@ fn artifact_refused(error: &CounterfactualIdArtifactError) -> PyErr {
 }
 
 /// The result as JSON and the exported artifact bytes.
-fn payload(effect: &CounterfactualIdEffect) -> PyResult<(String, Vec<u8>)> {
+fn payload(effect: &CounterfactualIdEffect) -> PyResult<EffectPayload> {
     let artifact = effect.export_artifact().map_err(py_err)?;
     let derivation = effect.derivation();
     let json = serde_json::json!({
@@ -80,7 +63,7 @@ fn payload(effect: &CounterfactualIdEffect) -> PyResult<(String, Vec<u8>)> {
         "query_text": derivation.query_text,
         "names": effect.names(),
     });
-    Ok((json.to_string(), artifact))
+    Ok(effect_payload(&json, artifact))
 }
 
 /// A decided query: evaluate it on any law of its variables and levels
@@ -307,12 +290,8 @@ struct NativeCounterfactualEvaluation(
 );
 #[pymethods]
 impl NativeCounterfactualEvaluation {
-    fn run(&self, py: Python<'_>, seed: u64) -> PyResult<(String, Vec<u8>)> {
-        let ctx = py_execution_context(seed, 1);
-        detach_catch(py, move || {
-            let effect = self.0.execute(&ctx).map_err(refused)?;
-            payload(&effect)
-        })
+    fn run(&self, py: Python<'_>, seed: u64) -> PyResult<EffectPayload> {
+        run_seeded(py, seed, &|ctx| payload(&self.0.execute(ctx).map_err(refused)?))
     }
 }
 
