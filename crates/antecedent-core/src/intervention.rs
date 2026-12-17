@@ -397,13 +397,10 @@ impl CanonicalEncode for TemporalPolicy {
                 writer.word(2).word(i32_bits(*from)).word(i32_bits(*until));
             }
             Self::Dynamic { rule, active_at } => {
-                let mut offsets = active_at.to_vec();
-                offsets.sort_unstable();
-                offsets.dedup();
-                writer.word(3).word(u64::from(rule.raw())).word(count(offsets.len()));
-                for step in &offsets {
+                writer.word(3).word(u64::from(rule.raw()));
+                writer.sorted_set(active_at.to_vec(), |writer, step| {
                     writer.word(i32_bits(*step));
-                }
+                });
             }
         }
     }
@@ -429,9 +426,7 @@ impl TemporalPolicy {
     /// Never panics; empty `active_at` fails [`Self::validate`].
     #[must_use]
     pub fn dynamic(rule: DynamicRuleId, active_at: impl Into<Arc<[i32]>>) -> Self {
-        let mut steps: Vec<i32> = active_at.into().as_ref().to_vec();
-        steps.sort_unstable();
-        steps.dedup();
+        let steps = crate::canonical_order::set(active_at.into().as_ref().to_vec());
         Self::Dynamic { rule, active_at: Arc::from(steps) }
     }
 

@@ -318,10 +318,7 @@ impl CanonicalEncode for NestedCounterfactualTarget {
         writer.word(5);
         encode_list(writer, &self.outer);
         encode_list(writer, &self.inner);
-        let mut frozen = self.frozen.to_vec();
-        frozen.sort_unstable();
-        frozen.dedup();
-        encode_list(writer, &frozen);
+        writer.u32_set(self.frozen.iter().map(|variable| variable.raw()).collect());
         self.outcome.encode(writer);
     }
 }

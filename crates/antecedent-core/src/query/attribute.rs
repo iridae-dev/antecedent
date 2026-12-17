@@ -333,10 +333,7 @@ impl CanonicalEncode for AttributeTarget {
                 encode_variables(writer, sources);
                 outcome.encode(writer);
                 writer.word(count(*max_paths)).word(count(*max_len));
-                let mut through = through.to_vec();
-                through.sort_unstable();
-                through.dedup();
-                encode_variables(writer, &through);
+                writer.u32_set(through.iter().map(|variable| variable.raw()).collect());
             }
             Self::FeatureRelevance { outcome, features, delta, n_samples, max_features } => {
                 writer.word(5);

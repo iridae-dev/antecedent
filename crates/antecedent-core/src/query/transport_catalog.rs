@@ -860,6 +860,11 @@ pub struct UnmetDependency {
     pub variables: Arc<[VariableId]>,
 }
 
+/// A variable list as a set: ascending, one entry per variable.
+fn canonical_variables(variables: &[VariableId]) -> Arc<[VariableId]> {
+    Arc::from(crate::canonical_order::set(variables.to_vec()))
+}
+
 /// Supplied evidence for one transport query. Multiple sources are first-class.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EvidenceCatalog {
@@ -900,22 +905,22 @@ impl EvidenceCatalog {
         environments.sort_by(|a, b| a.identity.cmp(&b.identity));
         for env in environments {
             Arc::make_mut(&mut env.variables).sort_by_key(|v| v.variable);
-            Arc::make_mut(&mut env.selection_targets).sort_unstable();
+            env.selection_targets = canonical_variables(&env.selection_targets);
         }
         let regimes = Arc::make_mut(&mut result.regimes);
         regimes.sort_by_key(|r| r.id);
         for regime in regimes {
-            Arc::make_mut(&mut regime.interventions).sort_unstable();
+            regime.interventions = canonical_variables(&regime.interventions);
             Arc::make_mut(&mut regime.intervention_values).sort_by_key(|a| a.variable);
-            Arc::make_mut(&mut regime.measured).sort_unstable();
-            Arc::make_mut(&mut regime.conditioned_on).sort_unstable();
+            regime.measured = canonical_variables(&regime.measured);
+            regime.conditioned_on = canonical_variables(&regime.conditioned_on);
             if let SamplingSelection::SelectedOn { variables } = &mut regime.selection {
-                Arc::make_mut(variables).sort_unstable();
+                *variables = canonical_variables(variables);
             }
             if let DistributionAvailability::SeparateMarginals { variables } =
                 &mut regime.distribution
             {
-                Arc::make_mut(variables).sort_unstable();
+                *variables = canonical_variables(variables);
             }
         }
         Arc::make_mut(&mut result.bindings).sort_by_key(|b| b.regime);

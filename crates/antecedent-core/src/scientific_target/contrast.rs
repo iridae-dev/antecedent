@@ -95,7 +95,7 @@ impl InterventionContrast {
         terms: impl IntoIterator<Item = (ScientificWorldId, f64)>,
         reference: ScientificWorldId,
     ) -> Result<Self, ScientificTargetError> {
-        let mut terms: Vec<_> = terms
+        let terms: Vec<_> = terms
             .into_iter()
             .map(|(world, coefficient)| ContrastTerm { world, coefficient })
             .collect();
@@ -104,7 +104,12 @@ impl InterventionContrast {
         {
             return Err(ScientificTargetError::InvalidLinearContrast);
         }
-        terms.sort_by_key(|term| term.world);
+        let terms: Vec<_> = crate::canonical_order::multiset(
+            terms.iter().map(|term| (term.world, term.coefficient.to_bits())).collect::<Vec<_>>(),
+        )
+        .into_iter()
+        .map(|(world, bits)| ContrastTerm { world, coefficient: f64::from_bits(bits) })
+        .collect();
         require_ids(&worlds, &terms.iter().map(|term| term.world).collect::<Vec<_>>())?;
         require_one_reference(&worlds, reference)?;
         Ok(Self { worlds, form: ContrastForm::Linear, reference, linear_terms: terms.into() })
@@ -620,7 +625,7 @@ impl CanonicalEncode for InterventionContrast {
         let form = match self.form {
             ContrastForm::Linear => {
                 writer.word(3);
-                let mut terms: Vec<_> = self
+                let terms: Vec<_> = self
                     .terms()
                     .iter()
                     .map(|term| {
@@ -632,11 +637,7 @@ impl CanonicalEncode for InterventionContrast {
                         item.finish()
                     })
                     .collect();
-                terms.sort_unstable();
-                writer.word(count(terms.len()));
-                for term in terms {
-                    writer.bytes(&term);
-                }
+                writer.digest_multiset(terms);
                 // Unlike the fixed difference/interaction forms, arbitrary coefficients do not
                 // determine a unique reference. Its scientific content is part of this question.
                 if let Some(reference) = self.worlds.get(self.reference) {

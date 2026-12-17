@@ -100,9 +100,7 @@ impl ScopeReceipt {
     ) -> Result<Self, SelectiveDiscoveryError> {
         use antecedent_core::reason_details::selective_discovery as detail;
         let known: BTreeSet<VariableId> = variables.iter().copied().collect();
-        let mut affected: Vec<VariableId> = affected;
-        affected.sort();
-        affected.dedup();
+        let affected = antecedent_core::canonical_order::set(affected);
         if affected.is_empty() {
             return Err(refusal(
                 antecedent_core::reason_code!("invalid_argument"),
@@ -180,10 +178,7 @@ impl ScopeReceipt {
 
     fn digest(affected: &[VariableId], fixed: &[FixedStatement]) -> Digest {
         let mut writer = CanonicalWriter::new(SCOPE_TAG);
-        writer.word(affected.len() as u64);
-        for v in affected {
-            writer.word(u64::from(v.raw()));
-        }
+        writer.u32_set(affected.iter().map(|v| v.raw()).collect());
         writer.word(fixed.len() as u64);
         for s in fixed {
             writer.word(u64::from(s.a.raw())).word(u64::from(s.b.raw()));
@@ -194,9 +189,7 @@ impl ScopeReceipt {
                 FixedKind::Absent { separating_set } => {
                     writer.word(1).presence(separating_set.is_some());
                     if let Some(set) = separating_set {
-                        let mut sorted: Vec<u32> = set.iter().map(|v| v.raw()).collect();
-                        sorted.sort_unstable();
-                        writer.u32s(&sorted);
+                        writer.u32_set(set.iter().map(|v| v.raw()).collect());
                     }
                 }
             }

@@ -185,13 +185,7 @@ pub(crate) fn predictor_digest(
     target(&mut writer, &predictor.target);
     match &predictor.fit {
         FitDeclaration::FittedOn(keys) => {
-            let mut sorted = keys.clone();
-            sorted.sort_unstable();
-            sorted.dedup();
-            writer.word(1).word(sorted.len() as u64);
-            for key in sorted {
-                writer.bytes(key.as_bytes());
-            }
+            writer.word(1).digest_set(keys.iter().map(|key| *key.as_bytes()).collect());
         }
         FitDeclaration::NotFitted => {
             writer.word(2);

@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use crate::canonical_encode::{CanonicalEncode, encode_variables};
+use crate::canonical_encode::CanonicalEncode;
 use crate::identity::CanonicalWriter;
 use crate::ids::VariableId;
 
@@ -228,11 +228,8 @@ impl CanonicalEncode for AssumptionScope {
                 writer.word(4);
             }
             Self::Variables { variables } => {
-                let mut variables = variables.to_vec();
-                variables.sort_unstable();
-                variables.dedup();
                 writer.word(5);
-                encode_variables(writer, &variables);
+                writer.u32_set(variables.iter().map(|variable| variable.raw()).collect());
             }
         }
     }

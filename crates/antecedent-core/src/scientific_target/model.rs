@@ -177,9 +177,7 @@ impl Conditioning {
     /// Condition on these variables. Duplicates collapse.
     #[must_use]
     pub fn on(variables: impl IntoIterator<Item = VariableId>) -> Self {
-        let mut on: Vec<VariableId> = variables.into_iter().collect();
-        on.sort_unstable();
-        on.dedup();
+        let on = crate::canonical_order::set(variables.into_iter().collect::<Vec<_>>());
         Self { on: Arc::from(on) }
     }
 
@@ -1315,7 +1313,12 @@ impl HistoryIndexedTargetLaw {
         if stored.is_empty() {
             return Err(ScientificTargetError::EmptyHistoryIndexedLaw);
         }
-        stored.sort_by(|left, right| left.levels.as_ref().cmp(right.levels.as_ref()));
+        let stored: Vec<HistoryIndexedExperiment> = crate::canonical_order::multiset(
+            stored.into_iter().map(|e| (e.levels, e.mass_bits)).collect::<Vec<_>>(),
+        )
+        .into_iter()
+        .map(|(levels, mass_bits)| HistoryIndexedExperiment { levels, mass_bits })
+        .collect();
         if stored.windows(2).any(|pair| pair[0].levels == pair[1].levels) {
             return Err(ScientificTargetError::DuplicateHistory);
         }
@@ -1498,13 +1501,7 @@ impl InterventionWorld {
 /// A collection is the set of its worlds' contents, so world order and labels do not enter.
 impl CanonicalEncode for WorldCollection {
     fn encode(&self, writer: &mut CanonicalWriter) {
-        let mut digests: Vec<[u8; 32]> =
-            self.worlds.iter().map(InterventionWorld::content_digest).collect();
-        digests.sort_unstable();
-        writer.word(count(digests.len()));
-        for digest in &digests {
-            writer.bytes(digest);
-        }
+        writer.digest_multiset(self.worlds.iter().map(InterventionWorld::content_digest).collect());
     }
 }
 
@@ -1513,11 +1510,7 @@ impl CanonicalEncode for ModelAssumptions {
         writer.word(self.graph.canonical_tag());
         // What is assumed, and where, is the target. How it entered, whether a diagnostic
         // has since supported it, record order, and repeats are not.
-        let records: BTreeSet<[u8; 32]> = self.records.entries.iter().map(record_digest).collect();
-        writer.word(count(records.len()));
-        for digest in records {
-            writer.bytes(&digest);
-        }
+        writer.digest_set(self.records.entries.iter().map(record_digest).collect());
     }
 }
 

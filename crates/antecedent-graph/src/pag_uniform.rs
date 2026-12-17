@@ -97,18 +97,15 @@ pub struct PagUniformSample {
 pub fn mag_fingerprint(mag: &Pag) -> u64 {
     let mut writer = CanonicalWriter::new(MAG_MEMBER_TAG);
     writer.word(mag.node_count() as u64);
+    let mut edges = Vec::new();
     for i in 0..mag.node_count() {
         let a = DenseNodeId::from_index(i);
-        let mut neighbours: Vec<(DenseNodeId, Endpoint, Endpoint)> =
-            mag.neighbors(a).filter(|(b, _, _)| b.raw() > a.raw()).collect();
-        neighbours.sort_unstable_by_key(|(b, _, _)| b.raw());
-        for (b, at_a, at_b) in neighbours {
-            writer
-                .word(u64::from(a.raw()))
-                .word(u64::from(b.raw()))
-                .word(endpoint_code(at_a))
-                .word(endpoint_code(at_b));
+        for (b, at_a, at_b) in mag.neighbors(a).filter(|(b, _, _)| b.raw() > a.raw()) {
+            edges.push((a.raw(), b.raw(), endpoint_code(at_a), endpoint_code(at_b)));
         }
+    }
+    for (a, b, at_a, at_b) in antecedent_core::canonical_order::set(edges) {
+        writer.word(u64::from(a)).word(u64::from(b)).word(at_a).word(at_b);
     }
     first_word(&writer.finish())
 }

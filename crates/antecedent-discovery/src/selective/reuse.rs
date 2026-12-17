@@ -299,12 +299,8 @@ impl SplitRule {
     fn write(&self, writer: &mut CanonicalWriter) {
         match self {
             Self::Explicit { discovery_rows } => {
-                let mut rows = discovery_rows.clone();
-                rows.sort_unstable();
-                writer.word(0).word(rows.len() as u64);
-                for row in rows {
-                    writer.word(row as u64);
-                }
+                writer.word(0);
+                writer.word_multiset(discovery_rows.iter().map(|&row| row as u64).collect());
             }
             Self::SeededPermutation { seed, discovery_fraction } => {
                 writer.word(1).word(*seed).real(*discovery_fraction);

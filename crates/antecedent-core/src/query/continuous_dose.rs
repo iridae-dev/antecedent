@@ -29,13 +29,10 @@ impl CanonicalEncode for FixedGroupDosePolicy {
 
 /// A group-to-dose rule in ascending `(group, dose bits)` order.
 fn encode_group_doses(writer: &mut CanonicalWriter, rule: &[(Arc<str>, f64)]) {
-    let mut entries =
-        rule.iter().map(|(group, dose)| (&**group, dose.to_bits())).collect::<Vec<_>>();
-    entries.sort_unstable();
-    writer.word(count(entries.len()));
-    for (group, dose_bits) in entries {
-        writer.text(group).word(dose_bits);
-    }
+    let entries = rule.iter().map(|(group, dose)| (&**group, dose.to_bits())).collect::<Vec<_>>();
+    writer.sorted_multiset(entries, |writer, (group, dose_bits)| {
+        writer.text(group).word(*dose_bits);
+    });
 }
 
 impl FixedGroupDosePolicy {

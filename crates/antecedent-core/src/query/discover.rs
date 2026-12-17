@@ -274,19 +274,15 @@ impl StructurePriorSpec {
 impl CanonicalEncode for StructurePriorSpec {
     fn encode(&self, writer: &mut CanonicalWriter) {
         writer.opt_real(self.edge_inclusion);
-        let mut edges = self.edges.to_vec();
-        edges.sort_by_key(|(from, to, p)| (from.raw(), to.raw(), p.to_bits()));
-        writer.word(count(edges.len()));
-        for (from, to, p) in edges {
-            writer.word(u64::from(from.raw())).word(u64::from(to.raw())).real(p);
-        }
+        let edges = self.edges.iter().map(|(from, to, p)| (from.raw(), to.raw(), p.to_bits()));
+        writer.sorted_multiset(edges.collect(), |writer, (from, to, bits)| {
+            writer.word(u64::from(*from)).word(u64::from(*to)).word(*bits);
+        });
         writer.opt_real(self.default_edge);
         let mut seen = std::collections::BTreeSet::new();
         let mut tiers = Vec::new();
         for tier in self.soft_tiers.iter() {
-            let mut members = tier.to_vec();
-            members.sort_unstable();
-            members.dedup();
+            let mut members = crate::canonical_order::set(tier.to_vec());
             members.retain(|member| seen.insert(*member));
             if !members.is_empty() {
                 tiers.push(members);
@@ -657,9 +653,7 @@ impl CanonicalEncode for DiscoveryMethod {
             } => {
                 writer.word(22).word(u64::from(*max_variables));
                 writer.real(*in_probability).real(*out_probability);
-                let mut focus = focus.to_vec();
-                focus.sort_unstable();
-                encode_variables(writer, &focus);
+                writer.u32_multiset(focus.iter().map(|variable| variable.raw()).collect());
             }
             Self::ExactPagPosterior => {
                 writer.word(20);
