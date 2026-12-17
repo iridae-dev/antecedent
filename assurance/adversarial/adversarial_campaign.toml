@@ -8360,3 +8360,59 @@ file = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
 old = ".words(&selection_words(diagram, version))"
 new = ".words(&selection_words(diagram, Question::V1))"
 caught_by = ["controls.ipw_transport_calibration_selection", "controls.ipw_predictive_calibration_selection"]
+
+[[cases]]
+id = "controls.ranker_model_score_rows"
+kind = "changing"
+runner = "kernel"
+test = "ranking_requires_unique_likelihood_rows_and_distinct_candidate_targets"
+assertion = "model_row_association"
+
+[[cases]]
+id = "controls.bridge_weighted_mean"
+kind = "changing"
+runner = "kernel"
+test = "posterior_and_predictive_bridge_replay_binds_sibling_rows_and_weights"
+assertion = "posterior_predictive_weighted_mean"
+
+[[cases]]
+id = "controls.bridge_sibling_support"
+kind = "changing"
+runner = "kernel"
+test = "posterior_table_binds_coordinate_meaning_and_effective_support"
+assertion = "posterior_table_coordinate_identity"
+
+[[cases]]
+id = "controls.bridge_posterior_meaning"
+kind = "changing"
+runner = "kernel"
+test = "posterior_table_binds_coordinate_meaning_and_effective_support"
+assertion = "posterior_table_coordinate_identity"
+
+[[mutations]]
+id = "controls.ranker_pairs_first_row_for_all_models"
+file = "crates/antecedent-design/src/ranker/score_helpers.rs"
+old = ".map(|m| ll.models.iter().position(|x| x == m))"
+new = ".map(|_| Some(0))"
+caught_by = ["controls.ranker_model_score_rows"]
+
+[[mutations]]
+id = "controls.bridge_uses_uniform_weights_for_weighted_mean"
+file = "crates/antecedent-io-core/src/bridge_distribution.rs"
+old = "weights.iter().map(|w| w / total).collect()"
+new = "weights.iter().map(|_| 1.0 / rows as f64).collect()"
+caught_by = ["controls.bridge_weighted_mean"]
+
+[[mutations]]
+id = "controls.bridge_ignores_sibling_support"
+file = "crates/antecedent-io-core/src/bridge_distribution.rs"
+old = ".word(u64::from(supported))"
+new = ".word(1)"
+caught_by = ["controls.bridge_sibling_support"]
+
+[[mutations]]
+id = "controls.bridge_omits_posterior_meaning"
+file = "crates/antecedent-io-core/src/bridge_distribution.rs"
+old = ".text(value_kind_of(metadata.identity.semantic).1)"
+new = ".text(\"\")"
+caught_by = ["controls.bridge_posterior_meaning"]

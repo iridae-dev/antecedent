@@ -3962,6 +3962,7 @@ Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 - Progress: A substring-selected helper could supply a guard hit while the intended assertion failed independently. Require exactly one kernel report for the requested test. Added passing and ignored helper regressions. All 53 runner, schemata and mutation-prerun tests passed.
 - Progress: Separate mutants omit member bindings in the prior and collapse obligations while retaining full lineage. Static validation passed for 721 cases and 514 mutations including 89 kernel schemata. Runtime attribution remains pending.
 - Progress: Static campaign checks accept 725 cases and 517 mutations. All 92 kernel mutations can be instrumented, including duplicate ranking inputs and both consumers of the shared selection encoder. Execution remains pending.
+- Progress: Added mutants for mapping all likelihood rows to the first model, ignoring row weights, omitting sibling support and dropping posterior meaning. Static checks accept 729 cases and 521 mutations, including 96 instrumentable kernel mutations. Detection remains unearned pending execution.
 
 #### FA-13 Composition declaration and admission correspondence
 Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-14, FA-17, FA-18, FC-8 and FC-12 assurance
