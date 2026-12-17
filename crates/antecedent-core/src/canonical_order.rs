@@ -60,6 +60,43 @@ pub fn multiset<T: Ord>(items: Vec<T>) -> Vec<T> {
     plain_multiset(items)
 }
 
+/// The multiset of `items` by `key`: ascending by key, with equal keys kept.
+///
+/// For items that carry a payload which is not `Ord`. The contract is on the caller: the key
+/// determines every byte the caller later writes for the item, so items with equal keys write
+/// identical bytes and their relative order cannot reach the identity. Where two items could
+/// share a key and still write different bytes, put the difference in the key or use
+/// [`by_unique_key`], which refuses a repeat.
+///
+/// Every call is a collection declaration of the multiset class, as for [`multiset`].
+#[must_use]
+#[track_caller]
+pub fn multiset_by_key<T, K: Ord>(mut items: Vec<T>, key: impl Fn(&T) -> K) -> Vec<T> {
+    #[cfg(any(test, feature = "test-support"))]
+    if let Some(operator) = crate::canonical_probe::observe(
+        crate::canonical_probe::Class::Multiset,
+        "multiset_by_key",
+        items.len(),
+        core::panic::Location::caller(),
+    ) {
+        use crate::canonical_probe::Operator;
+        if operator == Operator::AsOrdered {
+            return items;
+        }
+        sort_ascending_by_key(&mut items, &key);
+        match operator {
+            Operator::AsSet => items.dedup_by(|a, b| key(a) == key(b)),
+            Operator::DropLast => {
+                items.pop();
+            }
+            _ => {}
+        }
+        return items;
+    }
+    sort_ascending_by_key(&mut items, &key);
+    items
+}
+
 /// `items` in the order given, unchanged.
 ///
 /// For a list whose order is part of its meaning and which is encoded afterwards (for

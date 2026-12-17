@@ -349,9 +349,9 @@ pub fn source_digest(source: &DistributionArtifact) -> String {
     hasher.opt_word(source.metadata().weights.as_ref().map(|w| w.len() as u64));
     if let Some(weights) = &source.metadata().weights {
         // The count was written just above with the presence word.
-        for weight in antecedent_core::canonical_order::ordered(weights.clone()) {
-            hasher.real(weight);
-        }
+        hasher.ordered_items_uncounted(weights, |hasher, weight| {
+            hasher.real(*weight);
+        });
     }
     hasher.finish_hex()
 }

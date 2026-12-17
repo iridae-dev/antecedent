@@ -219,11 +219,9 @@ impl PreparedCertifiedSearch {
                 return Err(invalid("invalid certified linear restriction"));
             }
             // One coefficient per control, and the control count was written above.
-            for coefficient in
-                antecedent_core::canonical_order::ordered(restriction.coefficients.clone())
-            {
+            writer.ordered_items_uncounted(&restriction.coefficients, |writer, coefficient| {
                 writer.word(coefficient.to_bits());
-            }
+            });
             writer.word(restriction.bound.to_bits());
         }
         let mut plan = Self {

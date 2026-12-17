@@ -431,9 +431,7 @@ fn identity_of(
         .real(values.effective_event_draws)
         .word(values.n_draws);
     // The reports are the rest of the stream, one per scenario written above.
-    for report in
-        antecedent_core::canonical_order::ordered(values.reports.iter().collect::<Vec<_>>())
-    {
+    writer.ordered_items_uncounted(&values.reports, |writer, report| {
         writer
             .text(&report.id)
             .real(report.mass)
@@ -443,7 +441,7 @@ fn identity_of(
             .opt_real(report.lift)
             .word(report.scenario_draws)
             .word(report.joint_draws);
-    }
+    });
     writer.finish_hex()
 }
 
