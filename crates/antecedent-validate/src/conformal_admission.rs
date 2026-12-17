@@ -423,6 +423,20 @@ fn chain(law: &DeclaredLaw) -> (SemanticDigest, &antecedent_stats::result_law::P
     (*law.declaration().provider(), law.declaration().source())
 }
 
+// All admission checks depend only on declaration, operations, form,
+// basis and dimension. A uniform role has one possible refusal (at
+// index zero) and one set of obligations. Preserve the full slice on
+// any difference so mixed-role errors still name their original row.
+fn representatives(laws: &[DeclaredLaw]) -> &[DeclaredLaw] {
+    if let Some((first, rest)) = laws.split_first()
+        && rest.iter().all(|law| same_identity_inputs(first, law))
+    {
+        &laws[..1]
+    } else {
+        laws
+    }
+}
+
 /// Admit the calibration and test laws of an interval of `variant`.
 ///
 /// # Errors
@@ -434,20 +448,6 @@ pub fn admit(
     calibration: &[DeclaredLaw],
     test: &[DeclaredLaw],
 ) -> Result<Admission, AdmissionRefusal> {
-    // All admission checks depend only on declaration, operations, form,
-    // basis and dimension. A uniform role has one possible refusal (at
-    // index zero) and one set of obligations. Preserve the full slice on
-    // any difference so mixed-role errors still name their original row.
-    fn representatives(laws: &[DeclaredLaw]) -> &[DeclaredLaw] {
-        if let Some((first, rest)) = laws.split_first()
-            && rest.iter().all(|law| same_identity_inputs(first, law))
-        {
-            &laws[..1]
-        } else {
-            laws
-        }
-    }
-
     let calibration = representatives(calibration);
     let test = representatives(test);
     let mut sources = Vec::with_capacity(calibration.len() + test.len());

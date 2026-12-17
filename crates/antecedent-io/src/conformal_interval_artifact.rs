@@ -161,7 +161,7 @@ struct InputCbor(Vec<u8>);
 impl InputCbor {
     fn new() -> Self {
         // Both domains have ten common fields and one nested input tuple.
-        Self(vec![0x80 | 11])
+        Self(vec![0x80 | 0x0b])
     }
 
     fn field(&mut self, value: impl Serialize) -> Result<(), IoError> {

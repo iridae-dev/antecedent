@@ -291,9 +291,9 @@ fn native_replay_binds_joint_row_and_modifier_changes() {
     );
     // Choose rows that differ in all three columns. Even swapping all three at
     // once preserves the sample as a multiset but changes the ordered snapshot.
-    assert_ne!(original.outcome[0], original.outcome[1]);
-    assert_ne!(original.treatment[0], original.treatment[1]);
-    assert_ne!(original.features[0][0], original.features[0][1]);
+    assert_ne!(original.outcome[0].to_bits(), original.outcome[1].to_bits());
+    assert_ne!(original.treatment[0].to_bits(), original.treatment[1].to_bits());
+    assert_ne!(original.features[0][0].to_bits(), original.features[0][1].to_bits());
     for mask in 1..16 {
         let mut changed = original.clone();
         if mask & 1 != 0 {

@@ -758,11 +758,12 @@ fn scalar_frequencies(keys: &mut [u64]) -> (usize, usize, usize) {
         return frequencies(keys);
     }
     let size = (keys.len() * 2).next_power_of_two();
+    let mask = u64::try_from(size - 1).expect("bounded table");
     let mut slots = vec![(0u16, 0u16); size];
     let mut distinct = 0;
     let mut largest = 0;
     for (index, &key) in keys.iter().enumerate() {
-        let start = antecedent_core::mix64(key) as usize;
+        let start = usize::try_from(antecedent_core::mix64(key) & mask).expect("masked slot");
         let mut probes = 0;
         loop {
             let (row, count) = &mut slots[start.wrapping_add(probes) & (size - 1)];
@@ -1292,7 +1293,7 @@ mod tests {
             }
         }
         let mut keys: Vec<_> =
-            (0..).filter(|&k| antecedent_core::mix64(k) & 255 == 0).take(128).collect();
+            (0..).filter(|&k| antecedent_core::mix64(k).trailing_zeros() >= 8).take(128).collect();
         assert_eq!(scalar_frequencies(&mut keys), frequencies(&mut keys));
     }
 
