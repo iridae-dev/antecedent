@@ -9149,6 +9149,7 @@ refusals = [
   { code = "invalid_argument", detail = "transport_sensitivity.invalid_grid" },
   { code = "invalid_argument", detail = "transport_sensitivity.proportional_at_zero" },
   { code = "invalid_argument", detail = "transport_sensitivity.not_transported" },
+  { code = "quantity_semantics_mismatch", detail = "transport_sensitivity.invalid_quantity" },
   { code = "quantity_semantics_mismatch", detail = "transport_sensitivity.quantity_not_in_target" },
   { code = "invalid_argument", detail = "transport_sensitivity.blank_identity" },
   { code = "invalid_argument", detail = "transport_sensitivity.surface_refused" },

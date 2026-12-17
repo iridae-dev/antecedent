@@ -679,6 +679,7 @@ Each detail below is registered with its top-level code and a remedy in `assuran
 | `transport_sensitivity.invalid_grid` | `invalid_argument` | Request at least two and at most the maximum number of grid points. |
 | `transport_sensitivity.proportional_at_zero` | `invalid_argument` | Declare an additive shift in the quantity's units instead. |
 | `transport_sensitivity.not_transported` | `invalid_argument` | Name the target population the claim is transported to. |
+| `transport_sensitivity.invalid_quantity` | `quantity_semantics_mismatch` | Supply nonblank quantity fields and unique conditions sorted by variable id. |
 | `transport_sensitivity.quantity_not_in_target` | `quantity_semantics_mismatch` | State the quantity in the target population the route transports to. |
 | `transport_sensitivity.blank_identity` | `invalid_argument` | Supply the identity field. |
 | `transport_sensitivity.surface_refused` | `invalid_argument` | Declare a reference quantity in the same population and units as the transported quantity. |

@@ -3486,6 +3486,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "transport_sensitivity.interval_not_composed",
     "transport_sensitivity.invalid_bound",
     "transport_sensitivity.invalid_grid",
+    "transport_sensitivity.invalid_quantity",
     "transport_sensitivity.law_response_not_scalar",
     "transport_sensitivity.no_scalar_family",
     "transport_sensitivity.non_finite_point",
@@ -7166,6 +7167,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("transport_sensitivity.interval_not_composed", &["route_not_supported"]),
     ("transport_sensitivity.invalid_bound", &["invalid_argument"]),
     ("transport_sensitivity.invalid_grid", &["invalid_argument"]),
+    ("transport_sensitivity.invalid_quantity", &["quantity_semantics_mismatch"]),
     ("transport_sensitivity.law_response_not_scalar", &["route_not_supported"]),
     ("transport_sensitivity.no_scalar_family", &["route_not_supported"]),
     ("transport_sensitivity.non_finite_point", &["invalid_argument"]),
@@ -15812,6 +15814,8 @@ pub mod transport_sensitivity {
     pub const INVALID_BOUND: &str = "transport_sensitivity.invalid_bound";
     /// Detail `transport_sensitivity.invalid_grid`.
     pub const INVALID_GRID: &str = "transport_sensitivity.invalid_grid";
+    /// Detail `transport_sensitivity.invalid_quantity`.
+    pub const INVALID_QUANTITY: &str = "transport_sensitivity.invalid_quantity";
     /// Detail `transport_sensitivity.law_response_not_scalar`.
     pub const LAW_RESPONSE_NOT_SCALAR: &str = "transport_sensitivity.law_response_not_scalar";
     /// Detail `transport_sensitivity.no_scalar_family`.

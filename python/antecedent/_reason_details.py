@@ -4619,6 +4619,7 @@ class transport_sensitivity:  # noqa: N801
     INTERVAL_NOT_COMPOSED: Final = "transport_sensitivity.interval_not_composed"
     INVALID_BOUND: Final = "transport_sensitivity.invalid_bound"
     INVALID_GRID: Final = "transport_sensitivity.invalid_grid"
+    INVALID_QUANTITY: Final = "transport_sensitivity.invalid_quantity"
     LAW_RESPONSE_NOT_SCALAR: Final = "transport_sensitivity.law_response_not_scalar"
     NO_SCALAR_FAMILY: Final = "transport_sensitivity.no_scalar_family"
     NON_FINITE_POINT: Final = "transport_sensitivity.non_finite_point"
@@ -8378,6 +8379,7 @@ ALL: Final[tuple[str, ...]] = (
     "transport_sensitivity.interval_not_composed",
     "transport_sensitivity.invalid_bound",
     "transport_sensitivity.invalid_grid",
+    "transport_sensitivity.invalid_quantity",
     "transport_sensitivity.law_response_not_scalar",
     "transport_sensitivity.no_scalar_family",
     "transport_sensitivity.non_finite_point",
@@ -12174,6 +12176,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "transport_sensitivity.interval_not_composed": ("route_not_supported",),
     "transport_sensitivity.invalid_bound": ("invalid_argument",),
     "transport_sensitivity.invalid_grid": ("invalid_argument",),
+    "transport_sensitivity.invalid_quantity": ("quantity_semantics_mismatch",),
     "transport_sensitivity.law_response_not_scalar": ("route_not_supported",),
     "transport_sensitivity.no_scalar_family": ("route_not_supported",),
     "transport_sensitivity.non_finite_point": ("invalid_argument",),

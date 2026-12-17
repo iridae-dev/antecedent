@@ -70,7 +70,9 @@ use crate::sensitivity_decision::{
 };
 
 /// Version word written into the identity of a transport assumption range.
-pub const TRANSPORT_SENSITIVITY_VERSION: u64 = 1;
+/// Version 2 binds role and conditioning. Recompute stored version 1 identities
+/// from the original specification before using them for comparison.
+pub const TRANSPORT_SENSITIVITY_VERSION: u64 = 2;
 
 /// What a transport assumption range can and cannot claim.
 pub const TRANSPORT_ASSUMPTION_RANGE_INTERPRETATION: &str = "assumption range for a violated transport premise at the declared shift grid points only; the shift bound is declared by the caller, the range is not a probability, not a confidence or credible interval and not a sampling interval, and nothing between grid points is evaluated";
@@ -327,6 +329,8 @@ pub enum TransportSensitivityRefusal {
         /// The declared target population.
         target_population: String,
     },
+    /// Invalid quantity fields or ambiguous conditioning.
+    InvalidQuantity,
     /// A blank identity field.
     BlankIdentity(&'static str),
     /// The sensitivity surface refused the construction.
@@ -344,7 +348,7 @@ impl TransportSensitivityRefusal {
     pub const fn reason_code(&self) -> &'static str {
         match self {
             Self::NoScalarFamily { .. } => antecedent_core::reason_code!("route_not_supported"),
-            Self::QuantityNotInTarget { .. } => {
+            Self::InvalidQuantity | Self::QuantityNotInTarget { .. } => {
                 antecedent_core::reason_code!("quantity_semantics_mismatch")
             }
             Self::Surface { code, .. } => code,
@@ -382,6 +386,9 @@ impl TransportSensitivityRefusal {
             Self::QuantityNotInTarget { .. } => {
                 antecedent_core::reason_details::transport_sensitivity::QUANTITY_NOT_IN_TARGET
             }
+            Self::InvalidQuantity => {
+                antecedent_core::reason_details::transport_sensitivity::INVALID_QUANTITY
+            }
             Self::BlankIdentity(_) => {
                 antecedent_core::reason_details::transport_sensitivity::BLANK_IDENTITY
             }
@@ -413,6 +420,9 @@ impl TransportSensitivityRefusal {
             Self::QuantityNotInTarget { .. } => {
                 "state the quantity in the target population the route transports to"
             }
+            Self::InvalidQuantity => {
+                "supply nonblank quantity fields and unique conditions sorted by variable id"
+            }
             Self::BlankIdentity(_) => "supply the identity field",
             Self::Surface { .. } => {
                 "declare a reference quantity in the same population and units as the \
@@ -434,6 +444,7 @@ impl std::fmt::Display for TransportSensitivityRefusal {
                 f,
                 ": quantity is in `{quantity_population}`, the target is `{target_population}`"
             ),
+            Self::InvalidQuantity => write!(f, ": invalid scientific quantity coordinate"),
             Self::BlankIdentity(what) => write!(f, ": `{what}` is blank"),
             Self::Surface { message, .. } => write!(f, ": {message}"),
             _ => Ok(()),
@@ -454,7 +465,7 @@ fn blank(value: &str) -> bool {
 #[derive(Clone, Debug, PartialEq)]
 pub struct TransportAssumptionRange {
     route: TransportRoute,
-    quantity: ScientificQuantityWire,
+    quantity: ScientificQuantity,
     point_value: f64,
     family: ViolationFamily,
     coordinate: AssumptionCoordinate,
@@ -519,6 +530,7 @@ pub fn transport_assumption_range(
             target_population: spec.target_population.clone(),
         });
     }
+    spec.quantity.validate().map_err(|_| R::InvalidQuantity)?;
     let last = spec.grid_points - 1;
     let grid: Vec<f64> = (0..spec.grid_points)
         .map(|k| if k == last { bound } else { bound * k as f64 / last as f64 })
@@ -542,7 +554,7 @@ pub fn transport_assumption_range(
     };
     Ok(TransportAssumptionRange {
         route: spec.route,
-        quantity: ScientificQuantityWire::from(&spec.quantity),
+        quantity: spec.quantity.clone(),
         point_value: spec.point_value,
         family: spec.family,
         coordinate,
@@ -639,7 +651,7 @@ impl TransportAssumptionRange {
     }
 
     /// Identity of the range: route, premise, family, populations, derivation and every
-    /// grid number, length-delimited.
+    /// grid number, length-delimited. The scientific coordinate excludes display labels.
     #[must_use]
     pub fn identity(&self) -> SemanticDigest {
         let mut w = CanonicalWriter::new("antecedent.transport_sensitivity.range");
@@ -649,13 +661,7 @@ impl TransportAssumptionRange {
             .text(self.family.scale())
             .real(self.family.bound())
             .real(self.point_value)
-            .text(&self.quantity.variable_id)
-            .text(&self.quantity.units)
-            .text(&self.quantity.population_id)
-            .text(&self.quantity.regime_id)
-            .word(u64::from(self.quantity.horizon))
-            .text(&self.quantity.functional_id)
-            .text(&self.quantity.transform_id)
+            .text(&self.quantity.canonical_identity())
             .text(&self.source_population)
             .text(&self.target_population)
             .text(&self.query_binding)
@@ -685,7 +691,7 @@ impl TransportAssumptionRange {
         }
         let n = self.grid.len();
         let transported = SurfaceQuantity {
-            quantity: self.quantity.clone(),
+            quantity: ScientificQuantityWire::from(&self.quantity),
             lower: self.lower.clone(),
             upper: self.upper.clone(),
         };

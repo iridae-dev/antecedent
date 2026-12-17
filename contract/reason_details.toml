@@ -18452,6 +18452,12 @@ codes = ["invalid_argument"]
 meaning = "The grid has fewer than two or more than the maximum points."
 
 [[detail]]
+id = "transport_sensitivity.invalid_quantity"
+family = "transport_sensitivity"
+codes = ["quantity_semantics_mismatch"]
+meaning = "The range quantity has blank coordinate fields or noncanonical conditioning."
+
+[[detail]]
 id = "transport_sensitivity.law_response_not_scalar"
 family = "transport_sensitivity"
 codes = ["route_not_supported"]

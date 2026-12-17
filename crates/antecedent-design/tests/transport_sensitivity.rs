@@ -254,3 +254,47 @@ fn artifact_refuses_a_reference_in_another_population_and_a_non_finite_reference
         "transport_sensitivity.surface_refused: sensitivity_decision_composition.invalid_surface: two surface quantities share a variable id"
     );
 }
+
+#[test]
+fn range_identity_uses_full_scientific_coordinate_without_display_name() {
+    use antecedent_contract::QuantityCondition;
+    let original =
+        spec(TransportRoute::CohortDecision, 3.0, ViolationFamily::AdditiveShift { bound: 2.0 });
+    let identity =
+        |item: &TransportSensitivitySpec| transport_assumption_range(item).unwrap().identity();
+    let baseline = identity(&original);
+    let mut role = original.clone();
+    role.quantity.role = QuantityRole::Utility;
+    assert_ne!(baseline, identity(&role), "range_quantity_role");
+    let mut conditioned = original.clone();
+    conditioned
+        .quantity
+        .conditioning
+        .push(QuantityCondition { variable_id: "age".into(), value_id: "adult".into() });
+    assert_ne!(baseline, identity(&conditioned), "range_quantity_condition");
+    let mut changed_value = conditioned.clone();
+    changed_value.quantity.conditioning[0].value_id = "child".into();
+    assert_ne!(identity(&conditioned), identity(&changed_value), "range_quantity_condition_value");
+    let mut changed_variable = conditioned.clone();
+    changed_variable.quantity.conditioning[0].variable_id = "income".into();
+    assert_ne!(
+        identity(&conditioned),
+        identity(&changed_variable),
+        "range_quantity_condition_variable"
+    );
+    let mut invalid = conditioned.clone();
+    invalid.quantity.conditioning.extend(conditioned.quantity.conditioning.clone());
+    assert_eq!(
+        transport_assumption_range(&invalid),
+        Err(TransportSensitivityRefusal::InvalidQuantity)
+    );
+    invalid = original.clone();
+    invalid.quantity.units.clear();
+    assert_eq!(
+        transport_assumption_range(&invalid),
+        Err(TransportSensitivityRefusal::InvalidQuantity)
+    );
+    let mut renamed = original.clone();
+    renamed.quantity.variable_name = "alternate display name".into();
+    assert_eq!(baseline, identity(&renamed), "range_quantity_display_name");
+}

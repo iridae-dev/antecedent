@@ -21711,6 +21711,7 @@ refusals = [
   { detail = "transport_sensitivity.invalid_grid", remedy = "Request at least two and at most the maximum number of grid points." },
   { detail = "transport_sensitivity.proportional_at_zero", remedy = "Declare an additive shift in the quantity's units instead." },
   { detail = "transport_sensitivity.not_transported", remedy = "Name the target population the claim is transported to." },
+  { detail = "transport_sensitivity.invalid_quantity", remedy = "Supply nonblank quantity fields and unique conditions sorted by variable id." },
   { detail = "transport_sensitivity.quantity_not_in_target", remedy = "State the quantity in the target population the route transports to." },
   { detail = "transport_sensitivity.blank_identity", remedy = "Supply the identity field." },
   { detail = "transport_sensitivity.surface_refused", remedy = "Declare a reference quantity in the same population and units as the transported quantity." },
