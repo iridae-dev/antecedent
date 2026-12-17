@@ -3825,6 +3825,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Added four compiled stabilizing probability combinations under an exact linear response and four sequential doubly robust Q-coordinate combinations with hand-calculated backward effects. These additions postdate selector discovery for the active run and need a subsequent targeted check.
 - Progress: Compared three target laws with inverse-assignment weighted cell means, coordinated stratum relabelling and swapped arm roles. Added replay mismatch and malformed target refusals. Pending targeted development run.
 - Progress: A two-feature retained model distinguishes declaration normalization from admission. Reordered and repeated names normalize to one modifier set and transport identity. Forged unsorted, repeated or incomplete vectors must refuse. Pending targeted development check.
+- Progress: Six reviewed annotations cover trial strata, transported policy state masses, normalized modifier names and two empty-only feature vectors. Static reconciliation passed for 660 identity and 192 standing mechanisms. 45 collection questions remain. Execution coverage is assessed separately.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

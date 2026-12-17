@@ -15143,3 +15143,81 @@ name = "hierarchy row and bottom names and matrix"
 class = "ordered"
 canonical = "Row names select forecast slots. Each bottom name indexes its corresponding matrix column, even if a different layout spans the same column space."
 concern = ""
+
+[[sites]]
+id = "design.adaptive_trial.strata"
+file = "crates/antecedent-design/src/adaptive_trial_transport.rs"
+item = "fn:transport_adaptive_trial#0"
+feeds = "adaptive transport estimate"
+released = true
+note = "A consistent stratum permutation preserves arm means but changes the recorded layout. The trial contract binds the assignment probabilities."
+[[sites.collections]]
+name = "stratum labels, masses and unit assignments"
+class = "ordered"
+canonical = "Stratum index selects label and target mass. Unit index selects recorded assignment, outcome and stratum. Treatment and control occupy distinct roles."
+concern = ""
+
+[[sites]]
+id = "design.shifted_cohort.modifiers"
+file = "crates/antecedent-design/src/decision_transported_source.rs"
+item = "impl:TransportedResponse#0/fn:from_shifted_cohort#0"
+feeds = "transported cohort shift identity"
+released = true
+note = "A noncanonical raw declaration cannot bypass the admission check."
+[[sites.collections]]
+name = "invariant modifiers"
+class = "set"
+canonical = "The shift constructor sorts and deduplicates. Admission requires equality with sorted model feature names."
+concern = ""
+
+[[sites]]
+id = "design.temporal_policy_transport.initial"
+file = "crates/antecedent-design/src/temporal_policy_transport.rs"
+item = "fn:evaluation_identity#0"
+feeds = "transported policy evaluation"
+released = true
+note = "The target period, horizon and invariance declaration bind the meaning of the target state law."
+[[sites.collections]]
+name = "initial state masses"
+class = "ordered"
+canonical = "Initial mass at index i belongs to source model state i. A reversal can change expected utility."
+concern = ""
+
+[[sites]]
+id = "design.transported_policy.initial"
+file = "crates/antecedent-design/src/transported_policy.rs"
+item = "fn:evaluation_identity#0"
+feeds = "transported policy evaluation"
+released = true
+note = "Optional target utility binds its own identity when present. Its absence preserves the historical encoding."
+[[sites.collections]]
+name = "initial state masses"
+class = "ordered"
+canonical = "Initial mass at index i belongs to source model state i. A reversal can change expected utility."
+concern = ""
+
+[[sites]]
+id = "io_core.interface_contract_artifact.required_features"
+file = "crates/antecedent-io-core/src/interface_contract_artifact.rs"
+item = "fn:compute_identity#0"
+feeds = "sealed artifact identity"
+released = true
+note = "The contract identity binds the port declarations separately from the feature checks."
+[[sites.collections]]
+name = "required features"
+class = "ordered"
+canonical = "The wire format frames the vector in order. Only the empty vector is admitted. Every nonempty sequence refuses before identity acceptance."
+concern = ""
+
+[[sites]]
+id = "io_core.transport_handoff_artifact.required_features"
+file = "crates/antecedent-io-core/src/transport_handoff_artifact.rs"
+item = "fn:compute_identity#0"
+feeds = "sealed artifact identity"
+released = true
+note = "The provider trust label is optional and identity-bound. Comparing a retained identity detects substitution but does not independently verify the provider."
+[[sites.collections]]
+name = "required features"
+class = "ordered"
+canonical = "The wire format frames the vector in order. Only the empty vector is admitted. Every nonempty sequence refuses before identity acceptance."
+concern = ""
