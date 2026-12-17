@@ -9,6 +9,7 @@ introduced into production code, each naming the cases that must catch it.
     python3 scripts/adversarial.py run                  # run every case; all must run and pass
     python3 scripts/adversarial.py run --mutations      # then apply each mutation and rerun
     python3 scripts/adversarial.py run --runners rust   # only the cases of the named runners (CI)
+    python3 scripts/adversarial.py python-dev-baseline  # diagnostic only; no evidence credit
 
 Records are per surface element: `python3 scripts/surfaces.py earn` runs each case and
 each mutation the surfaces it earns need once (`run_campaign`), never in the source checkout, and
@@ -319,13 +320,7 @@ def run_cases(root: Path, campaign: dict, only: set[str] | None = None,
                     done([case["id"] for case in target_cases])
             continue
         if runner == "python":
-            # Pytest prints assertion details separately from its summary.
-            # Isolate cases so another failure cannot supply those details.
-            for case in cases:
-                single = {**spec, "command": spec["command"] + ["-k", case["test"]]}
-                outcomes.update(_run_group(root, runner, single, [case], runner_env))
-                if done:
-                    done([case["id"]])
+            outcomes.update(_python_cases(root, spec, cases, runner_env, done))
             continue
         for group in groups:
             outcomes.update(_run_group(root, runner, spec, group, env))
@@ -1830,7 +1825,58 @@ def errors(root: Path = REPO_ROOT) -> list[str]:
     return validate(root, load(root))
 
 
+def _python_cases(root, spec, cases, env, done=None):
+    """Run each Python case with its own selection and fresh JUnit report."""
+    outcomes = {}
+    for case in cases:
+        single = {**spec, "command": [*spec["command"], "-k", case["test"]]}
+        outcomes.update(_run_group(root, "python", single, [case], env))
+        if done:
+            done([case["id"]])
+    return outcomes
+
+
+def python_dev_baseline(root: Path) -> int:
+    """Run isolated Python baseline cases on the installed development extension.
+
+    This does not build, mutate, or write campaign evidence. It is not a release run.
+    """
+    campaign = load(root)
+    problems = validate(root, campaign)
+    if problems:
+        for problem in problems:
+            print(f"adversarial: {problem}", file=sys.stderr)
+        return 1
+    cases = [case for case in campaign["cases"] if case["runner"] == "python"]
+    if not cases:
+        print("adversarial: no Python cases", file=sys.stderr)
+        return 1
+    python = root / "python" / ".venv" / "bin" / "python"
+    env = {"ANTECEDENT_ALLOW_DEBUG_NATIVE": "1", "PYTHONPATH": str(root / "python")}
+    check = [str(python), "-c", (
+        "import pathlib, antecedent, antecedent._native as native; "
+        "raise SystemExit(0 if antecedent.build_flavor() == 'development' and "
+        f"pathlib.Path(native.__file__).resolve().parent == pathlib.Path({str(root / 'python' / 'antecedent')!r}).resolve() else 1)"
+    )]
+    if not setup(check, root / "python", env):
+        print("adversarial: installed development extension required", file=sys.stderr)
+        return 1
+    original = campaign["runners"]["python"]
+    # Bypass uv setup/sync entirely; reuse the current checkout's installed interpreter.
+    if original["command"][:6] != ["uv", "run", "--no-sync", "python", "-m", "pytest"]:
+        print("adversarial: unexpected Python runner command", file=sys.stderr)
+        return 1
+    command = [str(python), "-m", "pytest", *original["command"][6:]]
+    outcomes = _python_cases(root, {**original, "command": command}, cases, env)
+    for case in cases:
+        print(f"  {outcomes[case['id']]:8} {case['id']}")
+    print("adversarial: development diagnostic only; no evidence credit")
+    return int(any(outcome != "passed" for outcome in outcomes.values()))
+
+
 def main(argv: list[str]) -> int:
+    if argv == ["python-dev-baseline"]:
+        return python_dev_baseline(REPO_ROOT)
     if argv == ["check"]:
         return check()
     if argv[:1] == ["schemata"]:

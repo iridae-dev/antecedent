@@ -23,6 +23,52 @@ class AdversarialCheckTest(unittest.TestCase):
         cls.root = REPO_ROOT
         cls.campaign = adversarial.load(cls.root)
 
+    def test_development_python_baseline_is_isolated_and_never_earns_evidence(self):
+        campaign = {"runners": {"python": {"directory": "python", "command": [
+            "uv", "run", "--no-sync", "python", "-m", "pytest", "tests/test_case.py"]}},
+            "cases": [{"id": "one", "runner": "python", "test": "test_one"},
+                      {"id": "two", "runner": "python", "test": "test_two"}]}
+        with mock.patch.object(adversarial, "load", return_value=campaign), \
+             mock.patch.object(adversarial, "validate", return_value=[]), \
+             mock.patch.object(adversarial, "setup", return_value=True) as setup, \
+             mock.patch.object(adversarial, "prepare") as prepare, \
+             mock.patch.object(adversarial, "_run_group", side_effect=[{"one": "passed"}, {"two": "passed"}]) as run, \
+             contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(adversarial.python_dev_baseline(self.root), 0)
+        prepare.assert_not_called()
+        self.assertIn("build_flavor() == 'development'", setup.call_args.args[0][-1])
+        self.assertEqual(run.call_count, 2)
+        for call, name in zip(run.call_args_list, ["test_one", "test_two"], strict=True):
+            command = call.args[2]["command"]
+            self.assertEqual(command[-2:], ["-k", name])
+            self.assertNotIn("uv", command)
+            self.assertEqual(call.args[4]["ANTECEDENT_ALLOW_DEBUG_NATIVE"], "1")
+        self.assertIn("no evidence credit", output.getvalue())
+
+    def test_development_python_baseline_refuses_wrong_build(self):
+        campaign = {"runners": {"python": {}}, "cases": [{"id": "one", "runner": "python", "test": "test_one"}]}
+        with mock.patch.object(adversarial, "load", return_value=campaign), \
+             mock.patch.object(adversarial, "validate", return_value=[]), \
+             mock.patch.object(adversarial, "setup", return_value=False), \
+             mock.patch.object(adversarial, "_run_group") as run:
+            self.assertEqual(adversarial.python_dev_baseline(self.root), 1)
+        run.assert_not_called()
+
+    def test_development_python_baseline_rejects_nonpassing_cases_and_extra_flags(self):
+        campaign = {"runners": {"python": {"directory": "python", "command": [
+            "uv", "run", "--no-sync", "python", "-m", "pytest", "tests/test_case.py"]}},
+            "cases": [{"id": "one", "runner": "python", "test": "test_one"}]}
+        with mock.patch.object(adversarial, "load", return_value=campaign), \
+             mock.patch.object(adversarial, "validate", return_value=[]), \
+             mock.patch.object(adversarial, "setup", return_value=True), \
+             mock.patch.object(adversarial, "_run_group", return_value={"one": "not run"}), \
+             contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(adversarial.python_dev_baseline(self.root), 1)
+        with contextlib.redirect_stderr(io.StringIO()), \
+             mock.patch.object(adversarial, "python_dev_baseline") as run:
+            self.assertEqual(adversarial.main(["python-dev-baseline", "--mutations"]), 2)
+        run.assert_not_called()
+
     def test_the_committed_campaign_is_declared_correctly(self):
         self.assertEqual(adversarial.errors(self.root), [])
 
