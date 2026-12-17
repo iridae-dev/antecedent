@@ -7544,7 +7544,7 @@ released = true
 note = "Clamps were written in declared order; they are now sorted by (variable, value bits). The byte stream of an already sorted clamp list is unchanged."
 [[sites.collections]]
 name = "clamps (variable, value)"
-class = "set"
+class = "multiset"
 canonical = "sorted_set of (variable, value bits), count-prefixed; the solve sets each clamped coordinate and refuses a variable clamped twice"
 concern = ""
 [[sites.collections]]
@@ -10990,9 +10990,14 @@ released = true
 note = "Ordered regime laws and 32 raw selection variants including repeated entries and role changes."
 [[sites.collections]]
 name = "family constraints"
-canonical = "sorted_set of (variable, allowed set, excluded set, required family), the allowed and excluded families each a canonical_order::set written with text_set"
+canonical = "sorted_multiset of (variable, allowed set, excluded set, required family): a variable constrained twice keeps both entries, ordered by content, and the selection refuses it when it runs"
 concern = ""
+class = "multiset"
+[[sites.collections]]
+name = "allowed and excluded families of one constraint"
 class = "set"
+canonical = "each a canonical_order::set of family ids, written with text_set"
+concern = ""
 
 [[sites]]
 id = "antecedent.supplied_identity.encode_exact_transport_data.collection"
@@ -11973,14 +11978,14 @@ concern = "Finite fixtures assume digest collision resistance."
 [[sites]]
 id = "design.review.published_coordinates"
 file = "crates/antecedent-design/src/composition_verifiers.rs"
-item = "fn:digest_parts#0"
+item = "fn:coordinate_ids#0"
 feeds = "production identity from published coordinate identity set"
 released = true
 note = "All eight coordinate membership masks, reversed input and duplicate quantities through coordinate_ids and publish_coordinates."
 [[sites.collections]]
 name = "published coordinate identity set"
 class = "set"
-canonical = "Publication normalizes coordinate membership, including repeats."
+canonical = "coordinate_ids takes the coordinate ids as a set (canonical_order::set), so membership, not order or repeats, reaches the published digest."
 concern = "Finite fixtures assume digest collision resistance."
 
 [[sites]]
@@ -15552,6 +15557,11 @@ note = "Moving only weights redistributes target mass. Duplicate row identities 
 name = "rows and weights"
 class = "ordered"
 canonical = "Row IDs, feature values, weights and predicted contrasts share row positions. Joint reordering preserves a weighted mean but changes cohort provenance."
+concern = ""
+[[sites.collections]]
+name = "features named by a schema refusal"
+class = "set"
+canonical = "the missing and extra feature names, sorted and once each through canonical_order::set; they form the refusal's subject and never reach the identity"
 concern = ""
 
 [[sites]]
