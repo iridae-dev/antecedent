@@ -43,7 +43,10 @@ fn check_set<T: Clone + std::fmt::Debug + PartialEq, I: PartialEq + std::fmt::De
     identity: impl Fn(&[T]) -> Option<I>,
 ) {
     for ordering in orderings(items) {
-        common::set_laws(items, &ordering, &identity).unwrap();
+        assert_eq!(
+            common::set_laws(items, &ordering, &identity).map_err(|error| format!("{error:?}")),
+            Ok(())
+        );
     }
 }
 
@@ -52,7 +55,11 @@ fn check_multiset<T: Clone + std::fmt::Debug + PartialEq, I: PartialEq + std::fm
     identity: impl Fn(&[T]) -> Option<I>,
 ) {
     for ordering in orderings(items) {
-        common::multiset_laws(items, &ordering, &identity).unwrap();
+        assert_eq!(
+            common::multiset_laws(items, &ordering, &identity)
+                .map_err(|error| format!("{error:?}")),
+            Ok(())
+        );
     }
 }
 
