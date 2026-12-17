@@ -3863,6 +3863,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Replayed observational, sequential and trial-IPW policy results under released bindings and checked public compilation diagnostics for failed encodings. Each of the four targeted controls was detected in the combined development run. Historical compatibility remains bounded to these fixtures.
 - Progress: Across 36 generated inputs per family, compare restored OLS, weighted OLS and covariance state against independent row statistics, ledger expectations and retained identities. Both the original and spill comparisons caught each of the three mask omissions in development.
 - Progress: Checked 72 syntheses against analytic three-coordinate pooling and variance expectations across input orders and shared versus distinct sources. The covariance identity assertion detected omitted entries in the development campaign.
+- Progress: A balanced fitted cohort checks analytic contrasts, set invariance, distinct child memberships, reassigned columns and retained identity refusals. Replacing selection children with modifiers triggered the intended assertion. Combined development diagnostics passed 334 baselines and reported 492 switchable detections. Text edits, mixed runners and stronger assertion attribution remain separate FA-12 checks.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

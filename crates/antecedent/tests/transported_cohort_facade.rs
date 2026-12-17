@@ -289,6 +289,165 @@ fn replay_accepts_canonicalized_shift_sets_and_refuses_a_changed_selection_node(
 }
 
 #[test]
+fn multi_feature_shift_sets_replay_and_bind_feature_associations() {
+    // Balanced factorial source: E[Y(1)-Y(0) | z,w] = 2 + z/2 + w/4.
+    let (mut treatment, mut outcome, mut z, mut w) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for _ in 0..40 {
+        for t in [0.0, 1.0] {
+            for first in [-1.0, 1.0] {
+                for second in [-1.0, 1.0] {
+                    treatment.push(t);
+                    z.push(first);
+                    w.push(second);
+                    outcome.push(1.0 + first + second + t * (2.0 + 0.5 * first + 0.25 * second));
+                }
+            }
+        }
+    }
+    let data = TabularData::from_f64_columns([
+        ("t", treatment.as_slice()),
+        ("y", outcome.as_slice()),
+        ("z", z.as_slice()),
+        ("w", w.as_slice()),
+    ])
+    .unwrap();
+    let mut graph = Dag::with_variables(4);
+    for (from, to) in [(2, 0), (2, 1), (3, 0), (3, 1), (0, 1)] {
+        graph.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).unwrap();
+    }
+    let study = Study::tabular(data.clone())
+        .graph(graph)
+        .query(AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1)))
+        .estimator(
+            DrLearner::new().with_outcome(LearnerSpec::Linear(LinearSpec::default())).with_folds(4),
+        )
+        .refute(RefuteSuite::None)
+        .build()
+        .unwrap();
+    let prepared = study.prepare(&ctx()).unwrap();
+    let fitted = prepared.estimate(&data, &ctx()).unwrap();
+    let bytes = prepared
+        .encode_contracted_result_with_source(&fitted, &data, "dr-fit-two", &ctx())
+        .unwrap();
+    let cohort = |z: Vec<f64>, w: Vec<f64>| {
+        CohortBinding::new(
+            "clinic-b",
+            "clinic_b",
+            vec!["p0".into(), "p1".into(), "p2".into()],
+            vec!["z".into(), "w".into()],
+            vec![CohortColumn::Numeric(z), CohortColumn::Numeric(w)],
+            vec![0.2, 0.3, 0.5],
+        )
+        .unwrap()
+    };
+    let target = cohort(vec![-1.0, 0.0, 1.0], vec![1.0, -1.0, 0.5]);
+    let shift = |children: &[&str], modifiers: &[&str]| {
+        SelectionShiftDeclaration::new("clinic_a", "clinic_b", "S", children, modifiers)
+    };
+    let original = shift(&["z", "w"], &["z", "w"]);
+    let first = transport_cohort_effect_from_result(
+        &bytes,
+        None,
+        "clinic_a",
+        &target,
+        Some(&original),
+        &ctx(),
+    )
+    .unwrap();
+    for (got, expected) in first.row_contrasts().iter().zip([1.75, 1.75, 2.625]) {
+        close(*got, expected, 1e-8);
+    }
+    assert_eq!(first.row_contrasts().len(), 3);
+    close(first.mean_contrast(), 2.1875, 1e-8);
+    for declaration in [shift(&["w", "z"], &["w", "z"]), shift(&["w", "z", "w"], &["z", "w", "z"])]
+    {
+        let replayed = verify_cohort_transport(
+            &bytes,
+            None,
+            "clinic_a",
+            &target,
+            Some(&declaration),
+            first.identity(),
+            &ctx(),
+        )
+        .unwrap();
+        assert_eq!(replayed.identity(), first.identity());
+        close(replayed.mean_contrast(), 2.1875, 1e-8);
+    }
+    // Both singleton child sets are admissible, but bind different selection premises.
+    for child in ["z", "w"] {
+        let declaration = shift(&[child], &["z", "w"]);
+        let changed = transport_cohort_effect_from_result(
+            &bytes,
+            None,
+            "clinic_a",
+            &target,
+            Some(&declaration),
+            &ctx(),
+        )
+        .unwrap();
+        close(changed.mean_contrast(), 2.1875, 1e-8);
+        assert_ne!(changed.identity(), first.identity(), "cohort_child_membership");
+        let error = verify_cohort_transport(
+            &bytes,
+            None,
+            "clinic_a",
+            &target,
+            Some(&declaration),
+            first.identity(),
+            &ctx(),
+        )
+        .unwrap_err();
+        assert_eq!(error.detail, DETAIL_IDENTITY_MISMATCH);
+    }
+    let reassigned = cohort(vec![1.0, -1.0, 0.5], vec![-1.0, 0.0, 1.0]);
+    let changed = transport_cohort_effect_from_result(
+        &bytes,
+        None,
+        "clinic_a",
+        &reassigned,
+        Some(&original),
+        &ctx(),
+    )
+    .unwrap();
+    close(changed.mean_contrast(), 2.15, 1e-8);
+    assert_ne!(changed.identity(), first.identity());
+    let error = verify_cohort_transport(
+        &bytes,
+        None,
+        "clinic_a",
+        &reassigned,
+        Some(&original),
+        first.identity(),
+        &ctx(),
+    )
+    .unwrap_err();
+    assert_eq!(error.detail, DETAIL_IDENTITY_MISMATCH);
+    for (bad, expected) in [
+        (
+            shift(&["z"], &["z"]),
+            antecedent_core::reason_details::transported_effect::MODIFIER_SET_MISMATCH,
+        ),
+        (
+            shift(&["z", "y"], &["z", "w"]),
+            antecedent_core::reason_details::transported_effect::SELECTION_ENTERS_MECHANISM,
+        ),
+    ] {
+        let error = transport_cohort_effect_from_result(
+            &bytes,
+            None,
+            "clinic_a",
+            &target,
+            Some(&bad),
+            &ctx(),
+        )
+        .unwrap_err();
+        assert_eq!(error.detail, expected);
+    }
+}
+
+#[test]
 fn every_unmet_premise_is_named() {
     let bytes = fit(2.0);
     let run = |source: &str, cohort: &CohortBinding, shift: Option<&SelectionShiftDeclaration>| {

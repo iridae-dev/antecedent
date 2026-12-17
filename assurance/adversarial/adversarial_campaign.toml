@@ -8779,3 +8779,17 @@ file = "crates/antecedent-design/src/transported_synthesis.rs"
 old = "w.word(covariance.len() as u64).reals(covariance);"
 new = "w.word(covariance.len() as u64).reals(&[]);"
 caught_by = ["controls.transport_covariance_axes"]
+
+[[cases]]
+id = "controls.transport_child_membership"
+kind = "changing"
+runner = "kernel"
+test = "multi_feature_shift_sets_replay_and_bind_feature_associations"
+assertion = "cohort_child_membership"
+
+[[mutations]]
+id = "controls.transport_children_replaced_by_modifiers"
+file = "crates/antecedent-learn/src/transported_effect.rs"
+old = "selection_children: canonical(selection_children),"
+new = "selection_children: canonical(effect_modifiers),"
+caught_by = ["controls.transport_child_membership"]
