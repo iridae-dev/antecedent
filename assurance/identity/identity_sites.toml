@@ -15286,3 +15286,42 @@ name = "adjustment columns and rows"
 class = "ordered"
 canonical = "Each column retains its name and row positions. The prepared request preserves column order."
 concern = ""
+
+[[sites]]
+id = "analysis.graph_posterior.atom_alignment"
+file = "crates/antecedent/src/analysis/lowering/graph_posterior.rs"
+item = "fn:structure_prior_name#0"
+feeds = "structure prior name"
+released = true
+note = "Joint reordering names a different retained declaration even when the weighted mixture is unchanged. Constructor shape checks do not prove graph semantics."
+[[sites.collections]]
+name = "atoms and optional masks"
+class = "ordered"
+canonical = "The retained sample order pairs each graph key with weight, lag, bidirected and mark data. Missing masks differ from present zero masks."
+concern = ""
+
+[[sites]]
+id = "io_core.cohort.portable_features"
+file = "crates/antecedent-io-core/src/cohort_decision/retained_model.rs"
+item = "fn:model_identity#0"
+feeds = "retained effect model"
+released = true
+note = "The replay comparison uses a linear two-feature predictor and a distinct intercept."
+[[sites.collections]]
+name = "feature names"
+class = "ordered"
+canonical = "The portable predictor associates coefficient positions with named features. Joint reordering preserves row contrasts but changes the retained representation."
+concern = ""
+
+[[sites]]
+id = "analysis.adaptive.optional_truth"
+file = "crates/antecedent/src/analysis/adaptive_procedure_report.rs"
+item = "fn:encode_truth#0"
+feeds = "adaptive report question"
+released = true
+note = "The anytime report exposes truth-dependent exclusion separately from the observed report."
+[[sites.collections]]
+name = "optional truth"
+class = "ordered"
+canonical = "Presence distinguishes an absent truth from a supplied vector. Each value belongs to a declared arm position."
+concern = ""

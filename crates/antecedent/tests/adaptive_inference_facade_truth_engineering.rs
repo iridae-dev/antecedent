@@ -133,3 +133,40 @@ fn the_published_anytime_bound_holds_at_the_stopping_time_and_has_the_closed_for
 // -- propagation_chain.adaptive_repeated_measures ---------------------------------------------
 
 // -- propagation_chain.adaptive_participant_procedure ------------------------------------------------------
+
+#[test]
+fn anytime_report_keeps_optional_truth_and_observation_separate() {
+    let declared = procedure(
+        thompson_rule(),
+        vec![1; 10],
+        OutcomeObservation::COMPLETE,
+        StoppingRule::PosteriorProbabilityBest { threshold: 0.85, prior: BetaPrior::UNIFORM },
+        FinalSelection::NoSelection,
+    );
+    for truth in [None, Some(vec![0.2, 0.8]), Some(vec![0.8, 0.2])] {
+        for observed in [None, Some(vec![3, 1, 0, 0])] {
+            let has_truth = truth.is_some();
+            let has_observed = observed.is_some();
+            let request = ProcedureReportRequest::AnytimeValid {
+                alpha: 0.2,
+                tuning_samples: 5.0,
+                observed,
+                truth: truth.clone(),
+            };
+            let result = declared.report(&request, &ctx()).unwrap();
+            let ProcedureReportBody::AnytimeValid { report, exclusion_probability } = result.body
+            else {
+                panic!("anytime report")
+            };
+            assert_eq!(report.is_some(), has_observed, "adaptive_observed_option");
+            assert_eq!(exclusion_probability.is_some(), has_truth, "adaptive_truth_option");
+        }
+    }
+    let bad = ProcedureReportRequest::AnytimeValid {
+        alpha: 0.2,
+        tuning_samples: 5.0,
+        observed: None,
+        truth: Some(vec![0.2]),
+    };
+    assert!(declared.report(&bad, &ctx()).is_err(), "adaptive_truth_shape_refusal");
+}

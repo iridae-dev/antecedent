@@ -1104,4 +1104,143 @@ mod unidentified_mass_tests {
             assert!(unidentified_mass(&layer) > POSTERIOR_MASS_TOLERANCE);
         }
     }
+    #[test]
+    fn graph_prior_names_bind_optional_atom_masks_and_order() {
+        use antecedent_discovery::{GraphPosteriorAtomKind, SamplingSummary};
+        use antecedent_prob::InferenceDiagnostics;
+        let base = |atoms: Vec<u64>, weights: Vec<f64>| {
+            GraphPosterior::new(
+                2,
+                weights,
+                atoms,
+                vec![0.0; 4],
+                vec![0.0; 4],
+                SamplingSummary {
+                    ess: 1.6,
+                    diagnostics: InferenceDiagnostics::analytic("graph_prior_identity"),
+                    rejected_invalid: 0,
+                },
+            )
+            .unwrap()
+        };
+        let mut cases = Vec::new();
+        for reverse_atoms in [false, true] {
+            for reverse_lags in [false, true] {
+                for reverse_bidirected in [false, true] {
+                    let mut atoms = vec![0, 2];
+                    let mut weights = vec![0.25, 0.75];
+                    let mut lags = vec![1_u64, 2];
+                    let mut bidirected = vec![4_u64, 8];
+                    if reverse_atoms {
+                        atoms.reverse();
+                        weights.reverse();
+                    }
+                    if reverse_lags {
+                        lags.reverse();
+                    }
+                    if reverse_bidirected {
+                        bidirected.reverse();
+                    }
+                    let posterior = base(atoms, weights)
+                        .with_atom_kind(GraphPosteriorAtomKind::TemporalAdmg)
+                        .with_lagged_marginals(1, vec![0.0; 4])
+                        .unwrap()
+                        .with_lag_masks(lags)
+                        .unwrap()
+                        .with_lag_bidirected_masks(bidirected)
+                        .unwrap();
+                    cases.push((
+                        (reverse_atoms, reverse_lags, reverse_bidirected),
+                        structure_prior_name(&posterior),
+                    ));
+                }
+            }
+        }
+        for (key, digest) in &cases {
+            for (other_key, other_digest) in &cases {
+                assert_eq!(key == other_key, digest == other_digest);
+            }
+        }
+        // Both atom order and per-atom masks are retained: even the joint
+        // reversal is a distinct declaration, although it describes the same weighted atoms.
+        assert_ne!(cases[0].1, cases[7].1);
+        let mark = |marks| {
+            base(vec![0, 2], vec![0.25, 0.75])
+                .with_atom_kind(GraphPosteriorAtomKind::Pag)
+                .with_mark_masks(marks)
+                .unwrap()
+        };
+        let a = mark(vec![0_u64, 2]);
+        let b = mark(vec![2_u64, 0]);
+        assert_ne!(structure_prior_name(&a), structure_prior_name(&b));
+        let absent_marks =
+            base(vec![0, 2], vec![0.25, 0.75]).with_atom_kind(GraphPosteriorAtomKind::Pag);
+        let empty_marks = mark(vec![0_u64, 0]);
+        assert_ne!(structure_prior_name(&absent_marks), structure_prior_name(&empty_marks));
+        let fresh = || base(vec![0, 2], vec![0.25, 0.75]);
+        assert!(fresh().with_mark_masks(vec![0_u64]).is_err());
+        assert!(fresh().with_lag_masks(vec![0_u64]).is_err());
+        assert!(fresh().with_lag_bidirected_masks(vec![0_u64, 0]).is_err());
+        assert!(
+            fresh()
+                .with_atom_kind(GraphPosteriorAtomKind::TemporalAdmg)
+                .with_lagged_marginals(1, vec![0.0; 4])
+                .unwrap()
+                .with_lag_masks(vec![0_u64, 0])
+                .unwrap()
+                .with_lag_bidirected_masks(vec![0_u64])
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn graph_prior_names_preserve_admitted_atom_weight_associations() {
+        use antecedent_discovery::SamplingSummary;
+        use antecedent_prob::InferenceDiagnostics;
+        let mut cases = Vec::new();
+        for swap_atoms in [false, true] {
+            for swap_weights in [false, true] {
+                let mut atoms = vec![0_u64, 2];
+                let mut weights = vec![0.25, 0.75];
+                if swap_atoms {
+                    atoms.reverse();
+                }
+                if swap_weights {
+                    weights.reverse();
+                }
+                let posterior = GraphPosterior::new(
+                    2,
+                    weights,
+                    atoms,
+                    vec![0.0; 4],
+                    vec![0.0; 4],
+                    SamplingSummary {
+                        ess: 1.6,
+                        diagnostics: InferenceDiagnostics::analytic("graph_prior_identity"),
+                        rejected_invalid: 0,
+                    },
+                )
+                .unwrap();
+                cases.push(((swap_atoms, swap_weights), structure_prior_name(&posterior)));
+            }
+        }
+        for (a, left) in &cases {
+            for (b, right) in &cases {
+                assert_eq!(a == b, left == right, "graph_prior_atom_weight_positions");
+            }
+        }
+        let refused = GraphPosterior::new(
+            2,
+            vec![1.0],
+            vec![0_u64, 2],
+            vec![0.0; 4],
+            vec![0.0; 4],
+            SamplingSummary {
+                ess: 1.0,
+                diagnostics: InferenceDiagnostics::analytic("graph_prior_identity"),
+                rejected_invalid: 0,
+            },
+        );
+        assert!(refused.is_err(), "graph_prior_shape_refusal");
+    }
 }

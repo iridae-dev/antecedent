@@ -852,3 +852,99 @@ fn a_small_memory_limit_refuses_the_context_consumer() {
     let bytes = vec![0u8; 4096];
     assert!(CohortDecisionSource::consume_in(&bytes, &expectation, &limited).is_err());
 }
+
+#[test]
+fn portable_model_features_and_coefficients_remain_bound_through_cohort_replay() {
+    let cohort = CohortBinding::new(
+        "cohort-two-features",
+        "target",
+        ids(2),
+        vec!["z".into(), "w".into()],
+        vec![CohortColumn::Numeric(vec![1.0, 2.0]), CohortColumn::Numeric(vec![3.0, 4.0])],
+        vec![0.5, 0.5],
+    )
+    .unwrap();
+    let mut cases = Vec::new();
+    for reverse_names in [false, true] {
+        for reverse_coefficients in [false, true] {
+            let mut effect = fitted(None);
+            effect.features = vec![7, 8];
+            effect.predictor.columns = 3;
+            effect.predictor.model = PredictionMap::Linear {
+                coefficients: if reverse_coefficients {
+                    vec![2.0, 1.5, 0.5]
+                } else {
+                    vec![2.0, 0.5, 1.5]
+                },
+                logistic: false,
+            };
+            effect.support = Some(EffectSupport {
+                version: 1,
+                rows: 160,
+                ranges: vec![
+                    FeatureRange { lo: -10.0, hi: 10.0 },
+                    FeatureRange { lo: -10.0, hi: 10.0 },
+                ],
+            });
+            let names = if reverse_names {
+                vec!["w".into(), "z".into()]
+            } else {
+                vec!["z".into(), "w".into()]
+            };
+            let model = RetainedEffectModel::from_portable_parts(
+                effect,
+                names,
+                "target".into(),
+                contrast(),
+                parent("claim-a"),
+            )
+            .unwrap();
+            let source = build(&model, &cohort).unwrap();
+            let expected =
+                if reverse_names == reverse_coefficients { [7.0, 9.0] } else { [5.0, 7.0] };
+            for (value, wanted) in source.row_contrasts().iter().zip(expected) {
+                approx(*value, wanted);
+            }
+            let bytes = source.to_bytes("cohort-two-features").unwrap();
+            let replay = CohortDecisionSource::consume(
+                &bytes,
+                &CohortExpectation::for_identity(source.identity()),
+            )
+            .unwrap();
+            assert_eq!(
+                replay.row_contrasts(),
+                source.row_contrasts(),
+                "portable_feature_coefficient_replay"
+            );
+            cases.push((
+                (reverse_names, reverse_coefficients),
+                model.identity().to_owned(),
+                source.identity().to_owned(),
+            ));
+        }
+    }
+    for (a, model_a, source_a) in &cases {
+        for (b, model_b, source_b) in &cases {
+            assert_eq!(a == b, model_a == model_b, "portable_feature_model_identity");
+            assert_eq!(a == b, source_a == source_b, "portable_feature_source_identity");
+        }
+    }
+    let mut invalid = fitted(None);
+    invalid.features = vec![7, 8];
+    invalid.predictor.columns = 3;
+    invalid.predictor.model =
+        PredictionMap::Linear { coefficients: vec![2.0, 0.5, 1.5], logistic: false };
+    let error = RetainedEffectModel::from_portable_parts(
+        invalid,
+        vec!["z".into()],
+        "target".into(),
+        contrast(),
+        parent("claim-a"),
+    )
+    .unwrap_err();
+    assert_eq!(
+        error.detail,
+        antecedent_core::reason_details::cohort_decision::FITTED_MODEL_INVALID,
+        "portable_feature_length_refusal"
+    );
+}

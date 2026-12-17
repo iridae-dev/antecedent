@@ -1189,6 +1189,33 @@ mod question_tests {
     use super::*;
 
     #[test]
+    fn anytime_report_question_keeps_optional_truth_and_count_roles() {
+        let mut cases = Vec::new();
+        for truth in [None, Some(vec![0.2_f64, 0.8]), Some(vec![0.8, 0.2])] {
+            for observed in [None, Some(vec![1_u16, 0, 0, 1])] {
+                let key = (
+                    truth
+                        .as_ref()
+                        .map(|values| values.iter().map(|v| v.to_bits()).collect::<Vec<_>>()),
+                    observed.clone(),
+                );
+                let request = ProcedureReportRequest::AnytimeValid {
+                    alpha: 0.2,
+                    tuning_samples: 5.0,
+                    observed,
+                    truth: truth.clone(),
+                };
+                cases.push((key, report_question("procedure", &request)));
+            }
+        }
+        for (a, left) in &cases {
+            for (b, right) in &cases {
+                assert_eq!(a == b, left == right, "adaptive_optional_truth_identity");
+            }
+        }
+    }
+
+    #[test]
     fn report_question_keeps_truth_coordinates_and_level() {
         let mut cases = Vec::new();
         for first in [0.2_f64, 0.4] {
