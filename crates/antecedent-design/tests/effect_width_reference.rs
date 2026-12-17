@@ -209,9 +209,9 @@ fn malformed_designs_are_refused_not_scored_as_zero() {
     let ew = context(&r);
     // Variable 8's column has four cross-products but the baseline design has three columns.
     assert!(matches!(score(&ew, measure(&[8])), Err(DesignError::Shape(_))));
-    // The same column twice: after the first border the design has four columns, so the
-    // three-entry cross-product no longer fits and the plan is refused.
-    assert!(matches!(score(&ew, measure(&[7, 7])), Err(DesignError::Shape(_))));
+    // The same column twice is refused before any scoring: a repeated handle must not be
+    // credited twice, so ranking validation names the repeat as a configuration error.
+    assert!(matches!(score(&ew, measure(&[7, 7])), Err(DesignError::Config(_))));
     // An environment Gram of the wrong size.
     let mut bad = ew.clone();
     bad.environment_grams = Some(
