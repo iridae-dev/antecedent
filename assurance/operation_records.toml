@@ -4873,3 +4873,56 @@ implementation = { visibility = "crate", bound_by = ["identity.canonical_framing
 obligations = []
 limitations = []
 empty = { premises = "A total function over its inputs; no input is refused.", obligations = "Its output is a byte stream; it carries nothing to a user.", limitations = "Proved equal to its specification by Aeneas translation; the order in which callers compose the kernels is covered by the identity-site inventory." }
+
+[[operations]]
+id = "antecedent_core::canonical_order::by_unique_key"
+file = "crates/antecedent-core/src/canonical_order.rs"
+item = "fn:by_unique_key#0"
+generated = ["implementation", "justification"]
+inputs = ["a list of items and a key function with a total order on keys"]
+output = "the items ascending by key"
+premises = [
+    { premise = "no two items share a key", refused_with = "DuplicateKey" },
+]
+transformation = "sort by key, then refuse when two neighbours share a key"
+justification = [
+    { record = "identity.canonical_collection_order", kind = "bounded_model_check", tool = "kani", binds = "code", names = ["sorted_set_ignores_input_order", "sorted_set_ignores_a_repeat", "sorted_set_is_strictly_ascending_and_keeps_membership", "sorted_multiset_ignores_input_order", "sorted_multiset_counts_a_repeat", "text_set_orders_by_bytes_and_ignores_input_order_and_repeats", "by_unique_key_orders_distinct_keys_whatever_the_arrangement", "by_unique_key_refuses_a_repeated_key", "total_real_equality_is_bit_equality_and_order_is_consistent_with_it"], scope = "Kani checks canonical_order::set, multiset, by_unique_key and the TotalReal order and equality over symbolic values: lists of at most three bytes, texts of two bytes, three keys, and every pair of 64-bit patterns for TotalReal. The CanonicalWriter primitives that call them (sorted_set, sorted_multiset, text_set, real_set and the rest) and their framing are covered by the independent-oracle law tests in antecedent-core and by the framing kernels' own record." },
+]
+implementation = { visibility = "crate", bound_by = ["identity.canonical_collection_order"] }
+obligations = []
+limitations = []
+empty = { obligations = "Its output is a list the writer frames; it carries nothing to a user.", limitations = "Order is by the element type's full Ord; the proof does not check that a caller's Ord compares exactly the content its writer frames." }
+
+[[operations]]
+id = "antecedent_core::canonical_order::multiset"
+file = "crates/antecedent-core/src/canonical_order.rs"
+item = "fn:multiset#0"
+generated = ["implementation", "justification"]
+inputs = ["a list of items with a total order"]
+output = "the items ascending with equal items kept"
+premises = []
+transformation = "sort ascending"
+justification = [
+    { record = "identity.canonical_collection_order", kind = "bounded_model_check", tool = "kani", binds = "code", names = ["sorted_set_ignores_input_order", "sorted_set_ignores_a_repeat", "sorted_set_is_strictly_ascending_and_keeps_membership", "sorted_multiset_ignores_input_order", "sorted_multiset_counts_a_repeat", "text_set_orders_by_bytes_and_ignores_input_order_and_repeats", "by_unique_key_orders_distinct_keys_whatever_the_arrangement", "by_unique_key_refuses_a_repeated_key", "total_real_equality_is_bit_equality_and_order_is_consistent_with_it"], scope = "Kani checks canonical_order::set, multiset, by_unique_key and the TotalReal order and equality over symbolic values: lists of at most three bytes, texts of two bytes, three keys, and every pair of 64-bit patterns for TotalReal. The CanonicalWriter primitives that call them (sorted_set, sorted_multiset, text_set, real_set and the rest) and their framing are covered by the independent-oracle law tests in antecedent-core and by the framing kernels' own record." },
+]
+implementation = { visibility = "crate", bound_by = ["identity.canonical_collection_order"] }
+obligations = []
+limitations = []
+empty = { premises = "A total function over its inputs; no input is refused.", obligations = "Its output is a list the writer frames; it carries nothing to a user.", limitations = "Order is by the element type's full Ord; the proof does not check that a caller's Ord compares exactly the content its writer frames." }
+
+[[operations]]
+id = "antecedent_core::canonical_order::set"
+file = "crates/antecedent-core/src/canonical_order.rs"
+item = "fn:set#0"
+generated = ["implementation", "justification"]
+inputs = ["a list of items with a total order"]
+output = "the items ascending with equal items removed"
+premises = []
+transformation = "sort ascending, then remove adjacent repeats"
+justification = [
+    { record = "identity.canonical_collection_order", kind = "bounded_model_check", tool = "kani", binds = "code", names = ["sorted_set_ignores_input_order", "sorted_set_ignores_a_repeat", "sorted_set_is_strictly_ascending_and_keeps_membership", "sorted_multiset_ignores_input_order", "sorted_multiset_counts_a_repeat", "text_set_orders_by_bytes_and_ignores_input_order_and_repeats", "by_unique_key_orders_distinct_keys_whatever_the_arrangement", "by_unique_key_refuses_a_repeated_key", "total_real_equality_is_bit_equality_and_order_is_consistent_with_it"], scope = "Kani checks canonical_order::set, multiset, by_unique_key and the TotalReal order and equality over symbolic values: lists of at most three bytes, texts of two bytes, three keys, and every pair of 64-bit patterns for TotalReal. The CanonicalWriter primitives that call them (sorted_set, sorted_multiset, text_set, real_set and the rest) and their framing are covered by the independent-oracle law tests in antecedent-core and by the framing kernels' own record." },
+]
+implementation = { visibility = "crate", bound_by = ["identity.canonical_collection_order"] }
+obligations = []
+limitations = []
+empty = { premises = "A total function over its inputs; no input is refused.", obligations = "Its output is a list the writer frames; it carries nothing to a user.", limitations = "Order is by the element type's full Ord; the proof does not check that a caller's Ord compares exactly the content its writer frames." }

@@ -555,6 +555,49 @@ inputs_digest = "c891873cada361037d05162514cb573f0001035d7983a9bc01091197096e6d0
 checked_commit = "9d5ae8e36f9e33a1ee02f15468451cce01923410"
 
 [[records]]
+id = "identity.canonical_collection_order"
+proposition = "The canonical order every unordered identity collection is written in depends only on the elements, never on the order they were listed in. The set of a list is its elements ascending with repeats removed and the multiset keeps repeats, so any rearrangement of a list, and any repeated element for a set, gives the same canonical list, while a repeat changes a multiset. A keyed collection whose values have no order of its own is ordered by its unique keys alone, and a repeated key is refused instead of ordered by input position. A real is ordered by the IEEE-754 total order and equals another exactly when their bit patterns are equal, so -0.0 and 0.0 and NaNs with different payloads stay distinct and sort in one fixed place."
+scope = "Kani checks canonical_order::set, multiset, by_unique_key and the TotalReal order and equality over symbolic values: lists of at most three bytes, texts of two bytes, three keys, and every pair of 64-bit patterns for TotalReal. The CanonicalWriter primitives that call them (sorted_set, sorted_multiset, text_set, real_set and the rest) and their framing are covered by the independent-oracle law tests in antecedent-core and by the framing kernels' own record."
+trusted = [
+    "Kani 0.68.0 and CBMC 6.11.0 model the Rust semantics of the standard sort, deduplication and total_cmp the functions call",
+    "the bounded sizes stand for every size: the functions are a sort followed by a linear pass, and larger lists are covered by the exhaustive native law tests",
+]
+limitations = [
+    "The bound is three elements; larger collections are covered by the native law tests over five-element fixtures.",
+    "A sorted_set or sorted_multiset element type must order by exactly the content its writer frames; the record does not check a caller's Ord.",
+]
+
+operations = [
+    "antecedent_core::canonical_order::set",
+    "antecedent_core::canonical_order::multiset",
+    "antecedent_core::canonical_order::by_unique_key",
+]
+
+[[records.checks]]
+kind = "bounded_model_check"
+tool = "kani"
+files = ["assurance/proofs/kani/src/lib.rs"]
+harnesses = [
+    { file = "assurance/proofs/kani/src/canonical_collections.rs", name = "sorted_set_ignores_input_order" },
+    { file = "assurance/proofs/kani/src/canonical_collections.rs", name = "sorted_set_ignores_a_repeat" },
+    { file = "assurance/proofs/kani/src/canonical_collections.rs", name = "sorted_set_is_strictly_ascending_and_keeps_membership" },
+    { file = "assurance/proofs/kani/src/canonical_collections.rs", name = "sorted_multiset_ignores_input_order" },
+    { file = "assurance/proofs/kani/src/canonical_collections.rs", name = "sorted_multiset_counts_a_repeat" },
+    { file = "assurance/proofs/kani/src/canonical_collections.rs", name = "text_set_orders_by_bytes_and_ignores_input_order_and_repeats" },
+    { file = "assurance/proofs/kani/src/canonical_collections.rs", name = "by_unique_key_orders_distinct_keys_whatever_the_arrangement" },
+    { file = "assurance/proofs/kani/src/canonical_collections.rs", name = "by_unique_key_refuses_a_repeated_key" },
+    { file = "assurance/proofs/kani/src/canonical_collections.rs", name = "total_real_equality_is_bit_equality_and_order_is_consistent_with_it" },
+]
+rust_items = [
+    { file = "crates/antecedent-core/src/canonical_order.rs", items = [
+        "fn:set#0", "fn:multiset#0", "fn:is_set#0", "fn:is_multiset#0", "fn:by_unique_key#0",
+        "struct:TotalReal#0", "struct:DuplicateKey#0",
+        "impl:PartialEq for TotalReal#0", "impl:PartialOrd for TotalReal#0",
+        "impl:Ord for TotalReal#0",
+    ] },
+]
+
+[[records]]
 id = "claim_standing.derivations_never_raised"
 proposition = "A derivation that derived_departs_from_parents accepts, for any operation other than a relay, claims no stronger kind, identification slot or domain status than any of its parents, so no sequence of accepted derivations raises the standing of a claim it started from, and none asserts a positive domain status a parent did not hold. The checked composer's claim is no stronger than any parent it admits. The production kind, slot and domain rules compute exactly the specification's rules."
 scope = "The departure rules of derived_departs_from_parents for every operation (associational_derives_causal, non_value_derives_value, identification_slot_added, domain_upgraded, domain_departs, identification_status_kept_or_lowered), translated by Charon and Aeneas; the function that applies them over the parent list and the axes is modeled (derivationAccepted). compose_claims reaches this function today only for a relay, which keeps its own stricter checks (record claim_standing.never_raised); the rules for other operations close the gaps a future derivation would otherwise pass through. The identified-mass checks only refuse more and are not covered. The checked composer (compose_checked_study_claims, facade crate) is modeled, not translated: its parent admission and the claim it builds are stated in checkedParentAdmitted and checkedDerived."
