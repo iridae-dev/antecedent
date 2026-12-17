@@ -334,3 +334,104 @@ fn restored_contract_ports_keep_set_membership_and_feature_refusals() {
         "interface_feature_refusal_precedence"
     );
 }
+
+#[test]
+fn categorical_support_restoration_preserves_membership_and_connection() {
+    use antecedent_contract::interface_contract::check_connection;
+    let levels = |mask: u8| -> Vec<String> {
+        ["a", "b", "c"]
+            .into_iter()
+            .enumerate()
+            .filter(|(i, _)| mask & (1 << *i) != 0)
+            .map(|(_, level)| level.to_owned())
+            .collect()
+    };
+    let mut ids = Vec::new();
+    for mask in 1u8..8 {
+        let mut producer = contract();
+        producer.produces.retain(|p| p.name == "arm");
+        producer.consumes.clear();
+        producer.produces[0].support = SupportDomain::Categorical { levels: levels(mask) };
+        let bytes = InterfaceContractArtifact::to_bytes(&producer, "categorical-producer").unwrap();
+        let restored = InterfaceContractArtifact::from_bytes(&bytes, None).unwrap();
+        assert_eq!(
+            restored.contract().produces[0].support,
+            producer.produces[0].support,
+            "categorical_producer_restored"
+        );
+        ids.push((mask, restored.identity().to_owned()));
+        for accepted_mask in 1u8..8 {
+            let consumer = InterfaceContract {
+                component: "consumer".into(),
+                produces: vec![],
+                consumes: vec![ConsumedPort::new(
+                    "input",
+                    quantity("mmHg"),
+                    "estimand:arm_mean",
+                    SupportDomain::Categorical { levels: levels(accepted_mask) },
+                    [ContractOperation::Point],
+                )],
+            };
+            let bytes =
+                InterfaceContractArtifact::to_bytes(&consumer, "categorical-consumer").unwrap();
+            let restored_consumer = InterfaceContractArtifact::from_bytes(&bytes, None).unwrap();
+            let connection =
+                check_connection(restored.contract(), "arm", restored_consumer.contract(), "input");
+            if mask & !accepted_mask == 0 {
+                assert!(connection.is_ok(), "categorical_subset_accepted: {mask} {accepted_mask}");
+            } else {
+                let refusals = connection.unwrap_err();
+                assert_eq!(refusals.len(), 1, "categorical_one_refusal");
+                assert_eq!(
+                    refusals[0].detail,
+                    antecedent_core::reason_details::interface_contract::SUPPORT_MISMATCH,
+                    "categorical_subset_refusal"
+                );
+            }
+        }
+    }
+    for (a, left) in &ids {
+        for (b, right) in &ids {
+            assert_eq!(a == b, left == right, "categorical_membership_identity");
+        }
+    }
+}
+
+#[test]
+fn categorical_wire_refuses_noncanonical_and_invalid_levels_after_resealing() {
+    for levels in [vec!["b", "a"], vec!["a", "a"]] {
+        let mut meta = meta_of(&contract());
+        meta.contract.produces[0].support.levels =
+            Some(levels.into_iter().map(str::to_owned).collect());
+        InterfaceContractArtifact::reseal_identity(&mut meta);
+        assert!(
+            matches!(
+                InterfaceContractArtifact::from_bytes(&bytes_of(&meta), None),
+                Err(InterfaceContractArtifactError::Malformed(_))
+            ),
+            "categorical_wire_order_or_duplicate"
+        );
+    }
+    for levels in [vec![], vec![""]] {
+        let mut meta = meta_of(&contract());
+        meta.contract.produces[0].support.levels =
+            Some(levels.into_iter().map(str::to_owned).collect());
+        InterfaceContractArtifact::reseal_identity(&mut meta);
+        let error = InterfaceContractArtifact::from_bytes(&bytes_of(&meta), None).unwrap_err();
+        assert_eq!(
+            error.refusal().unwrap().1,
+            antecedent_core::reason_details::interface_contract::INVALID_SUPPORT,
+            "categorical_wire_empty_or_blank"
+        );
+    }
+    let mut meta = meta_of(&contract());
+    meta.contract.produces[0].support.lower_bits = Some(0.0_f64.to_bits());
+    InterfaceContractArtifact::reseal_identity(&mut meta);
+    assert!(
+        matches!(
+            InterfaceContractArtifact::from_bytes(&bytes_of(&meta), None),
+            Err(InterfaceContractArtifactError::Malformed(_))
+        ),
+        "categorical_wire_conflicting_bounds"
+    );
+}

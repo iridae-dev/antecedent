@@ -3886,6 +3886,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Added restored port and transport-set comparisons including provenance, standing, calibration, callback binding, unsupported features and noncanonical inputs. Awaiting development integration tests.
 - Progress: Corrected the callback fixture scope after separating refusal cases from the transport-set test. No production change.
 - Progress: Added 64 mixture cases and 32 state marginal cases checking parent premises, complete versus undeclared evidence, keyed priors, template binding and independently calculated moments. Live transformations only. Development checkpoint pending.
+- Progress: Exercise all 49 nonempty producer and consumer subset combinations over three levels against independent inclusion. Resealed noncanonical levels, empty or blank supports and contradictory bounds require refusal. Pending targeted development check.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
