@@ -442,6 +442,55 @@ fn known_truth_g_formula_is_retained_and_artifact_identifies_method() {
 }
 
 #[test]
+fn g_formula_prediction_coordinates_bind_compiled_program_and_value() {
+    let data = TabularData::from_f64_columns([("outcome", &[2.0, 3.0, 4.0, 5.0][..])]).unwrap();
+    let ctx = ExecutionContext::for_tests(99);
+    let mut cases = Vec::new();
+    for first in [0_u8, 1] {
+        for second in [0_u8, 1] {
+            let mut q = query();
+            q.method = antecedent_core::LongitudinalRegimeMethod::GFormula;
+            q.period_outcome_predictions = Some(Arc::from([
+                1.0 + f64::from(first),
+                1.0 + f64::from(second),
+                2.0,
+                1.0,
+                3.0,
+                1.0,
+                4.0,
+                1.0,
+            ]));
+            q.excluded_fold_predictions = true;
+            q.fold_ids = Arc::from([0, 1, 0, 1]);
+            let prepared = Study::tabular(data.clone())
+                .query(CausalQuery::LongitudinalRegime(q))
+                .build()
+                .unwrap()
+                .prepare(&ctx)
+                .unwrap();
+            let result = prepared.estimate(&data, &ctx).unwrap();
+            let expected = 3.5 + (f64::from(first) + f64::from(second)) / 4.0;
+            assert!((result.longitudinal_regime().unwrap().value - expected).abs() < 1e-12);
+            let identity = prepared.contract().unwrap().identities.program.unwrap();
+            cases.push(((first, second), identity));
+        }
+    }
+    for (key, identity) in &cases {
+        for (other_key, other_identity) in &cases {
+            assert_eq!(key == other_key, identity == other_identity);
+        }
+    }
+    let mut missing = query();
+    missing.method = antecedent_core::LongitudinalRegimeMethod::GFormula;
+    assert!(matches!(
+        missing.validate(),
+        Err(antecedent_core::QueryError::InvalidLongitudinalRegime(
+            antecedent_core::LongitudinalRegimeFault::MethodPredictions
+        ))
+    ));
+}
+
+#[test]
 fn fixed_known_q_g_formula_interval_round_trips_and_refuses_forged_provenance() {
     let subjects = 400;
     let predictions = (0..subjects)

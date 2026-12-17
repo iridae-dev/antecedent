@@ -451,6 +451,78 @@ mod tests {
     }
 
     #[test]
+    fn constructor_and_replay_bind_each_row_association() {
+        let declared = vec!["a".to_owned(), "b".to_owned()];
+        let design = SamplingDesign::IndependentSubjectTrajectories;
+        let mut cases = Vec::new();
+        for swap_outcomes in [false, true] {
+            for swap_levels in [false, true] {
+                for swap_subjects in [false, true] {
+                    let mut outcomes = vec![1.0, 2.0, 3.0, 4.0];
+                    let mut levels =
+                        vec!["a".to_owned(), "a".to_owned(), "b".to_owned(), "b".to_owned()];
+                    let mut subjects =
+                        vec!["u0".to_owned(), "u1".to_owned(), "u2".to_owned(), "u3".to_owned()];
+                    if swap_outcomes {
+                        outcomes.swap(0, 2);
+                    }
+                    if swap_levels {
+                        levels.swap(0, 2);
+                    }
+                    if swap_subjects {
+                        subjects.swap(0, 2);
+                    }
+                    let source = CategoricalCandidateSource::new(
+                        outcomes.clone(),
+                        levels.clone(),
+                        declared.clone(),
+                        subjects.clone(),
+                        "snapshot".into(),
+                        design,
+                    )
+                    .unwrap();
+                    let restored = CategoricalCandidateSource::decode(&source.encode()).unwrap();
+                    assert_eq!(restored.outcomes(), outcomes.as_slice());
+                    assert_eq!(restored.levels(), levels.as_slice());
+                    assert_eq!(restored.subject_ids(), subjects.as_slice());
+                    assert_eq!(restored.program_identity(), source.program_identity());
+                    cases.push((
+                        (swap_outcomes, swap_levels, swap_subjects),
+                        source.source_digest(),
+                    ));
+                }
+            }
+        }
+        for (key, digest) in &cases {
+            for (other_key, other_digest) in &cases {
+                assert_eq!(key == other_key, digest == other_digest);
+            }
+        }
+        let construct = |levels, subjects| {
+            CategoricalCandidateSource::new(
+                vec![1.0, 2.0, 3.0, 4.0],
+                levels,
+                declared.clone(),
+                subjects,
+                "snapshot".into(),
+                design,
+            )
+        };
+        let levels = vec!["a".to_owned(), "a".to_owned(), "b".to_owned(), "b".to_owned()];
+        let subjects = vec!["u0".to_owned(), "u1".to_owned(), "u2".to_owned(), "u3".to_owned()];
+        assert_eq!(
+            construct(levels[..3].to_vec(), subjects.clone()).unwrap_err(),
+            "categorical candidate row arrays are misaligned"
+        );
+        let mut duplicate = subjects;
+        duplicate[1] = duplicate[0].clone();
+        assert_eq!(
+            construct(levels, duplicate).unwrap_err(),
+            "categorical candidate subject identities are invalid or repeated"
+        );
+    }
+
+    #[test]
     fn each_violation_is_refused() {
         let design = SamplingDesign::IndependentSubjectTrajectories;
         // A level with too few rows, and fewer than two levels.
