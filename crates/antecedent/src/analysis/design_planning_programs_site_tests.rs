@@ -870,3 +870,104 @@ fn fa7_study_candidate_keeps_nested_level_assignments_and_dependency_roles() {
         }
     }
 }
+
+#[test]
+fn repair_contract_preserves_ordered_assumptions_and_failure_family() {
+    use antecedent_contract::{
+        EvidenceObligationKind, ObligationKind, ObligationRecord, ObligationScope,
+    };
+    use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
+    use antecedent_design::{FrontDoorRepairFamily, RepairFamily};
+
+    // Existing two-route fixture: U confounds T and Y, while M mediates T -> Y.
+    let mut graph = Dag::with_variables(4);
+    for (from, to) in [(0, 1), (1, 2), (3, 0), (3, 2)] {
+        graph.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).unwrap();
+    }
+    let assumption = |id| {
+        ObligationRecord::new(
+            id,
+            ObligationScope::Program,
+            AssumptionSource::UserDeclared,
+            ObligationKind::CheckNotRun,
+            AssumptionStatus::Declared,
+            "an unresolved assumption",
+        )
+    };
+    let declarations: &[&[&str]] = &[
+        &[],
+        &["assume:a"],
+        &["assume:b"],
+        &["assume:a", "assume:b"],
+        &["assume:b", "assume:a"],
+        &["assume:a", "assume:a"],
+        &[],
+    ];
+    let mut identities = Vec::new();
+    for names in declarations {
+        let records = names.iter().map(|name| assumption(*name)).collect::<Vec<_>>();
+        let family =
+            BackdoorRepairFamily::try_new(graph.clone(), v(0), v(2), "pop", [v(0), v(2)], &records)
+                .unwrap();
+        let obligations = family.unresolved_obligations();
+        assert_eq!(
+            obligations[0].kind,
+            EvidenceObligationKind::ProvideJointLaw,
+            "repair_base_obligation"
+        );
+        let retained: Vec<&str> = obligations[1..]
+            .iter()
+            .map(|obligation| {
+                assert_eq!(
+                    obligation.kind,
+                    EvidenceObligationKind::EstablishAssumption,
+                    "repair_assumption_kind"
+                );
+                assert_eq!(obligation.required_slots.len(), 1, "repair_assumption_slot_count");
+                obligation.required_slots[0].as_ref()
+            })
+            .collect();
+        assert_eq!(retained.as_slice(), *names, "repair_assumption_order_and_multiplicity");
+        let program = compile_identification_repair(
+            family,
+            vec![],
+            RepairObjective::MinimizeCost,
+            RepairLimits::default(),
+            &ctx(),
+        )
+        .unwrap();
+        assert_eq!(
+            program.contract().family().unresolved_obligations(),
+            obligations,
+            "repair_compiled_obligations_retained"
+        );
+        identities.push(program.identity());
+    }
+    for i in 0..declarations.len() {
+        for j in i + 1..declarations.len() {
+            assert_eq!(
+                declarations[i] == declarations[j],
+                identities[i] == identities[j],
+                "repair_ordered_obligation_identity: {i} vs {j}"
+            );
+        }
+    }
+    let front = FrontDoorRepairFamily::try_new(graph, v(0), v(2), "pop", [v(0), v(2)]).unwrap();
+    assert_eq!(front.family_id(), "frontdoor", "repair_frontdoor_family");
+    let front_obligations = front.unresolved_obligations();
+    assert!(!front_obligations.is_empty(), "repair_frontdoor_obligations");
+    let front_program = compile_identification_repair(
+        front,
+        vec![],
+        RepairObjective::MinimizeCost,
+        RepairLimits::default(),
+        &ctx(),
+    )
+    .unwrap();
+    assert_eq!(
+        front_program.contract().family().unresolved_obligations(),
+        front_obligations,
+        "repair_frontdoor_obligations_retained"
+    );
+    assert_ne!(front_program.identity(), identities[0], "repair_family_identity");
+}

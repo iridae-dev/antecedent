@@ -164,6 +164,20 @@ fn equal_downstream_means_preserve_distinct_pathways_and_replay() {
         error.detail(),
         Some(antecedent_core::reason_details::latent_soft_intervention::ARTIFACT_CONTEXT_DIFFERS)
     );
+    // Context identity retains exact binary64 bits, including signed zero.
+    let zero = fitted.export_forecast(&[0.0], &ctx).unwrap();
+    let negative_zero = fitted.export_forecast(&[-0.0], &ctx).unwrap();
+    assert_ne!(zero.expectation, negative_zero.expectation);
+    let error = match replay_forecast(&negative_zero.bytes, &zero.expectation, &ctx) {
+        Ok(_) => panic!("a different exact context must refuse"),
+        Err(error) => error,
+    };
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::latent_soft_intervention::ARTIFACT_CONTEXT_DIFFERS)
+    );
+    assert!(fitted.export_forecast(&[], &ctx).is_err());
+    assert!(fitted.export_forecast(&[f64::NAN], &ctx).is_err());
     assert!(fitted.forecast(&[50.0], &ctx).is_err());
 }
 
@@ -224,6 +238,16 @@ fn joint_refits_keep_baseline_and_weighted_action_aligned() {
     }
     let export = fit.export_forecast(&[0.0], &ctx).unwrap();
     assert_eq!(replay_forecast(&export.bytes, &export.expectation, &ctx).unwrap().forecast, output);
+    // Keep source, program, and context fixed, and alter only the retained output seal.
+    // This reaches the final replay guard after rebuilding the retained fit and its refits.
+    let mut parts: Vec<_> = export.expectation.split(':').map(str::to_owned).collect();
+    assert_eq!(parts.len(), 4);
+    parts[3] = if parts[3].starts_with('0') { "1" } else { "0" }.to_owned() + &parts[3][1..];
+    let error = match replay_forecast(&export.bytes, &parts.join(":"), &ctx) {
+        Ok(_) => panic!("a wrong retained-fit and forecast seal must refuse"),
+        Err(error) => error,
+    };
+    assert!(error.to_string().contains("replayed source, program, fit or forecast differs"));
 }
 
 /// The compiled execution must stop in the numerical search meter. A refusal from the release

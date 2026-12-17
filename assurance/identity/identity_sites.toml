@@ -14616,3 +14616,142 @@ name = "design covariate names"
 class = "ordered"
 canonical = "covariate declaration order followed by response and optional weight roles"
 concern = "Finite two-covariate identity comparisons only; real-file compilation and validation remain open."
+
+[[sites]]
+id = "antecedent.multi_arm_decision.assignment_unit_roles"
+file = "crates/antecedent/src/analysis/decision_result/multi_arm.rs"
+item = "impl:MultiArmDecisionAuthority#0/fn:from_result#0"
+feeds = "multi-arm decision projection assignment identity"
+released = false
+[[sites.collections]]
+name = "assignment and outcome unit labels"
+class = "ordered"
+canonical = "distinct ordered vectors aligned to the randomized design rows"
+concern = "Finite six-row study fixture; changing assignment/outcome unit ordering varies design identity. Digest collision resistance assumed."
+
+[[sites]]
+id = "antecedent.posterior_boundaries.RowsIdentity.encode"
+file = "crates/antecedent/src/analysis/posterior_boundaries.rs"
+item = "impl:Canonical for RowsIdentity<'_,'_>#0/fn:encode#0"
+feeds = "trajectory contrast"
+released = false
+[[sites.collections]]
+name = "subject periods"
+class = "ordered"
+canonical = "subject-major treatment, event, risk, probability and censoring by position"
+concern = "One period and four subjects. Longer histories and subject permutations remain open."
+
+[[sites]]
+id = "antecedent.posterior_point.Design.encode"
+file = "crates/antecedent/src/analysis/posterior_point.rs"
+item = "impl:Canonical for Design<'_>#0/fn:encode#0"
+feeds = "mediation coefficients"
+released = false
+[[sites.collections]]
+name = "Gram and response products"
+class = "ordered"
+canonical = "coefficient positions on both axes"
+concern = "Diagonal positive definite cases only. Admission remains open."
+
+[[sites]]
+id = "antecedent.design_planning_programs.RepairContract.encode"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "impl:Canonical for RepairContract#0/fn:encode#0"
+feeds = "identification repair"
+released = false
+[[sites.collections]]
+name = "obligations"
+class = "ordered"
+canonical = "retain ordered slots and repeated assumptions within failure family"
+concern = "Two failure families on one graph."
+
+[[sites]]
+id = "antecedent.native.NativeExperimentBinding.write"
+file = "crates/antecedent/src/analysis/joint_panel/experiment/native.rs"
+item = "impl:NativeExperimentBinding#0/fn:write#0"
+feeds = "retained experiment"
+released = true
+[[sites.collections]]
+name = "coefficients"
+class = "ordered"
+canonical = "coefficient positions correspond to targets"
+concern = "Two positions in one retained experiment."
+
+[[sites]]
+id = "antecedent.transported_cohort.ShiftIdentity.encode"
+file = "crates/antecedent/src/analysis/transported_cohort.rs"
+item = "impl:crate::analysis::supplied_identity::Canonical for ShiftIdentity<'_>#0/fn:encode#0"
+feeds = "transported cohort"
+released = false
+[[sites.collections]]
+name = "children"
+class = "set"
+canonical = "membership within child role"
+concern = "Question comparisons only. Retained cohort replay remains open."
+[[sites.collections]]
+name = "modifiers"
+class = "set"
+canonical = "membership within modifier role"
+concern = "Question comparisons only. Retained cohort replay remains open."
+
+[[sites]]
+id = "antecedent.transported_measurement.StructureIdentity.encode"
+file = "crates/antecedent/src/analysis/transported_measurement.rs"
+item = "impl:crate::analysis::supplied_identity::Canonical for StructureIdentity<'_>#0/fn:encode#0"
+feeds = "measurement transport"
+released = false
+[[sites.collections]]
+name = "invariants"
+class = "set"
+canonical = "parameter set under fixed endpoints and declarer"
+concern = "Endpoint changes and incorrect receipt replay remain open."
+
+[[sites]]
+id = "antecedent.typed_transported_mechanism.SpecIdentity.encode"
+file = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"
+item = "impl:Canonical for SpecIdentity<'_>#0/fn:encode#0"
+feeds = "typed mechanism fitting"
+released = false
+[[sites.collections]]
+name = "parents and starts"
+class = "ordered"
+canonical = "declared positions within model family and expression"
+concern = "Compilation does not exercise parameter validation during fitting."
+
+[[sites]]
+id = "antecedent.weighted_target.WeightedTargetDeclaration.identity_digest"
+file = "crates/antecedent/src/analysis/weighted_target.rs"
+item = "impl:WeightedTargetDeclaration#0/fn:identity_digest#0"
+feeds = "resolved target"
+released = true
+[[sites.collections]]
+name = "kernel axes and weights"
+class = "ordered"
+canonical = "align centers and scales to covariates and weights to rows"
+concern = "Digest-level coordinate check. Table resolution remains open."
+
+[[sites]]
+id = "facade.latent_soft_intervention.context_digest"
+file = "crates/antecedent/src/analysis/latent_soft_intervention/artifact.rs"
+item = "fn:context_digest#0"
+feeds = "retained replay expectation context component"
+released = false
+note = "The replay fixture contrasts positive and negative zero and requires the precise wrong-context refusal; malformed width and nonfinite context are refused by forecast admission. It covers one coordinate only and preserves raw binary64 identity even for numerically equal signed zeros."
+[[sites.collections]]
+name = "forecast context coordinates"
+class = "ordered"
+canonical = "length and binary64 bits in declared context coordinate order"
+concern = "Multi-coordinate permutations and context-specific valid ranges are not exercised by this fixture."
+
+[[sites]]
+id = "facade.latent_soft_intervention.fit_retained"
+file = "crates/antecedent/src/analysis/latent_soft_intervention.rs"
+item = "impl:PreparedLatentSoftIntervention#1/fn:fit_retained#0"
+feeds = "retained fit identity in replay output component"
+released = false
+note = "The four-refit fixture checks each returned draw against an independently weighted contrast and corrupts only the final expected seal, requiring replay to rebuild and refuse. The guard checks fit and forecast together, not individual fit-identity fields."
+[[sites.collections]]
+name = "equations, coefficients, refits and shifts"
+class = "ordered"
+canonical = "model, variable, replicate and shift coordinate order"
+concern = "No controlled omission or reassignment of an internal equation or refit is exercised through retained fit construction."

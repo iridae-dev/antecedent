@@ -205,6 +205,75 @@ mod question_tests {
     use super::*;
 
     #[test]
+    fn trajectory_identity_preserves_subject_weight_associations() {
+        let treatment = [true, true, false, false];
+        let event = [true, false, true, false];
+        let at_risk = [true; 4];
+        let active = [true];
+        let control = [false];
+        let ctx = antecedent_core::ExecutionContext::for_tests(0);
+        let cases: Vec<_> = (0..4).flat_map(|p| (0..4).map(move |w| (p, w))).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |case| *case,
+            |&(p, w)| {
+                let probability = [
+                    if p & 1 == 0 { 0.5 } else { 0.25 },
+                    if p & 2 == 0 { 0.5 } else { 0.25 },
+                    0.5,
+                    0.5,
+                ];
+                let censoring = [
+                    if w & 1 == 0 { 1.0 } else { 2.0 },
+                    if w & 2 == 0 { 1.0 } else { 2.0 },
+                    1.0,
+                    1.0,
+                ];
+                let rows = TrajectoryRows {
+                    subjects: 4,
+                    periods: 1,
+                    treatment: &treatment,
+                    event: &event,
+                    at_risk: &at_risk,
+                    treatment_probability: &probability,
+                    censoring_weight: &censoring,
+                    minimum_probability: 0.2,
+                };
+                let result =
+                    trajectory_survival_contrast_in(&rows, &active, &control, &ctx).unwrap();
+                let event_weight = censoring[0] / probability[0];
+                let survivor_weight = censoring[1] / probability[1];
+                let expected = 1.0 - event_weight / (event_weight + survivor_weight);
+                assert!((result.active.survival - expected).abs() < 1e-12);
+                assert!((result.control.survival - 0.5).abs() < 1e-12);
+                Some(trajectory_question(
+                    "antecedent.estimate.trajectory_survival_contrast.v2",
+                    &rows,
+                    &active,
+                    &control,
+                    None,
+                ))
+            },
+        );
+        let rows = TrajectoryRows {
+            subjects: 4,
+            periods: 1,
+            treatment: &treatment[..3],
+            event: &event,
+            at_risk: &at_risk,
+            treatment_probability: &[0.5; 4],
+            censoring_weight: &[1.0; 4],
+            minimum_probability: 0.2,
+        };
+        let error = trajectory_survival_contrast_in(&rows, &active, &control, &ctx).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("trajectory arrays must share one positive subject-period length")
+        );
+    }
+
+    #[test]
     fn a_trajectory_question_binds_rows_regimes_and_bootstrap_settings() {
         let treatment = [true, false];
         let event = [false, true];

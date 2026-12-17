@@ -1113,6 +1113,33 @@ fn site_joint_panel_native_experiment_old_format_artifact_exports_and_replays() 
     let released = original.experiment_quantity_as(&binding, TargetEncoding::Released).unwrap();
     assert_ne!(current, released, "the projection is versioned");
 
+    // Each coefficient weighs the target at the same index in the retained posterior.
+    let targets = &original.prepared().identification().targets;
+    assert_eq!(targets.len(), binding.coefficients.len());
+    assert_ne!(targets[0], targets[1]);
+    assert_ne!(binding.coefficients[0], binding.coefficients[1]);
+    let coordinates = original.experiment_quantities(&binding).unwrap();
+    assert_eq!(
+        coordinates.iter().map(|q| &q.variable_name).collect::<Vec<_>>(),
+        targets.iter().collect::<Vec<_>>()
+    );
+    let mut reassigned = binding.clone();
+    reassigned.coefficients.swap(0, 1);
+    let reassigned_quantity = original.experiment_quantity(&reassigned).unwrap();
+    assert_ne!(current, reassigned_quantity, "reassigning target weights changes the functional");
+    assert!(!original.names_experiment_target(&reassigned, &current).unwrap());
+    assert!(!original.names_experiment_target(&reassigned, &released).unwrap());
+    let mut malformed = binding.clone();
+    malformed.coefficients.pop();
+    assert!(original.experiment_quantity(&malformed).is_err());
+    malformed.coefficients = vec![0.0; targets.len()];
+    assert!(original.experiment_quantity(&malformed).is_err());
+    malformed.coefficients[0] = f64::NAN;
+    assert!(original.experiment_quantity(&malformed).is_err());
+    malformed = binding.clone();
+    malformed.outcome_units = "  ".into();
+    assert!(original.experiment_quantity(&malformed).is_err());
+
     let prior = reference_prior(&original, &binding);
     let width = binding.coefficients.len();
     let values = prior
@@ -1164,6 +1191,12 @@ fn site_joint_panel_native_experiment_old_format_artifact_exports_and_replays() 
     let artifact = updated.export(&ledger, &ctx).unwrap();
     let replay = NativeJointExperimentResult::replay(&artifact, &ctx).unwrap();
     assert!(!replay.grants_current_authority());
+    assert_eq!(replay.result.binding, updated.binding);
+    assert_eq!(
+        replay.result.original.experiment_quantity(&replay.result.binding).unwrap(),
+        current
+    );
+    assert!(!replay.result.original.names_experiment_target(&reassigned, &released).unwrap());
     let law = updated.numerical_law_source(&ledger).unwrap();
     assert_eq!(replay.numerical_law().draws(), law.draws());
     assert_eq!(replay.numerical_law().metadata(), law.metadata());

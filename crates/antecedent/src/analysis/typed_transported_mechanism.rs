@@ -1535,6 +1535,69 @@ mod question_tests {
     }
 
     #[test]
+    fn compiled_spec_preserves_parent_positions_and_family() {
+        let mut cases = Vec::new();
+        for reverse in [false, true] {
+            for degree in [1, 2] {
+                for family in [ResponseFamily::Gaussian, ResponseFamily::Bernoulli] {
+                    let mut s = spec(degree);
+                    s.parents.push("z".into());
+                    if reverse {
+                        s.parents.reverse();
+                    }
+                    s.family = family;
+                    let mut data = columns(0.5);
+                    data.insert("z".into(), vec![2.0, 3.0]);
+                    let compiled = compile_typed_mechanism_fit(
+                        s,
+                        data,
+                        context("r"),
+                        provenance("e"),
+                        None,
+                        &ExecutionContext::for_tests(1),
+                    )
+                    .unwrap();
+                    cases.push(((reverse, degree, family), compiled.identity()));
+                }
+            }
+        }
+        for (left, a) in &cases {
+            for (right, b) in &cases {
+                assert_eq!(left == right, a == b, "typed_spec_parent_degree_family");
+            }
+        }
+        use antecedent_model::mechanism_expr::MechanismExpression;
+        let mut expressions = Vec::new();
+        for variable in 0..2 {
+            for reverse in [false, true] {
+                let mut s = spec(1);
+                s.parents.push("z".into());
+                s.mean = MeanSpec::Expression {
+                    expression: MechanismExpression::Variable { variable },
+                    start: if reverse { vec![1.0, 0.0] } else { vec![0.0, 1.0] },
+                };
+                let mut data = columns(0.5);
+                data.insert("z".into(), vec![2.0, 3.0]);
+                let compiled = compile_typed_mechanism_fit(
+                    s,
+                    data,
+                    context("r"),
+                    provenance("e"),
+                    None,
+                    &ExecutionContext::for_tests(1),
+                )
+                .unwrap();
+                expressions.push(((variable, reverse), compiled.identity()));
+            }
+        }
+        for (left, a) in &expressions {
+            for (right, b) in &expressions {
+                assert_eq!(left == right, a == b, "typed_spec_expression_coordinate_start");
+            }
+        }
+    }
+
+    #[test]
     fn fa7_typed_transport_axes() {
         use antecedent_model::compose::{SelectionDiagramDeclaration, SelectionNodeDeclaration};
         let cases: Vec<_> = (0_u8..16).collect();

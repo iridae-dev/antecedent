@@ -1198,6 +1198,27 @@ mod tests {
     }
 
     #[test]
+    fn design_summary_identity_preserves_coefficient_positions() {
+        // Both diagonal matrices are positive definite. Their entries and the
+        // response cross-products are coordinate-indexed, not unordered sets.
+        let cases: Vec<_> = (0..4).flat_map(|gram| (0..4).map(move |xty| (gram, xty))).collect();
+        let design_for = |gram: i32, xty: i32| DesignSummary {
+            n_rows: 10,
+            first_treatment: 1,
+            gram: vec![10.0 + f64::from(gram & 1), 0.0, 0.0, 5.0 + f64::from(gram >> 1)],
+            xty: vec![3.0 + f64::from(xty & 1), 2.0 + f64::from(xty >> 1)],
+            rss: 4.0,
+        };
+        crate::identity_laws::injective(
+            &cases,
+            |case| *case,
+            |&(gram, xty)| {
+                Some(mediation_coefficients_question(&design_for(gram, xty), &design(1.0), NORMAL))
+            },
+        );
+    }
+
+    #[test]
     fn summary_questions_are_deterministic_and_bind_every_input() {
         let classes = latent_class_question(&[design(1.0), design(2.0)], NORMAL);
         assert_eq!(classes, latent_class_question(&[design(1.0), design(2.0)], NORMAL));

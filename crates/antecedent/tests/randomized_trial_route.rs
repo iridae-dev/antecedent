@@ -1247,3 +1247,89 @@ fn fisher_large_scale_includes_the_observed_allocation() {
     assert_eq!(effect.randomization_allocations, Some(10));
     assert!(effect.randomization_p_value.unwrap() >= 0.1);
 }
+
+#[test]
+fn multi_arm_authority_binds_assignment_and_outcome_unit_roles() {
+    use antecedent::analysis::decision_result::{
+        MultiArmDecisionAuthority, project_multi_arm_means,
+    };
+    let outcomes = [0.0, 2.0, 5.0, 0.0, 2.0, 5.0];
+    let data = TabularData::from_f64_columns([("outcome", &outcomes[..])]).unwrap();
+    let assignment: Arc<[usize]> = [0, 1, 2, 0, 1, 2].into();
+    let ctx = ExecutionContext::for_tests(73);
+    let mut cases = Vec::new();
+    for swap_assignment in [false, true] {
+        for swap_outcome in [false, true] {
+            let mut assignment_units: Vec<Arc<str>> =
+                (0..6).map(|i| format!("unit-{i}").into()).collect();
+            let mut outcome_units: Vec<Arc<str>> =
+                (0..6).map(|i| format!("row-{i}").into()).collect();
+            if swap_assignment {
+                assignment_units.swap(0, 1);
+            }
+            if swap_outcome {
+                outcome_units.swap(0, 1);
+            }
+            let query = RandomizedEffectQuery::with_design(
+                antecedent_core::RandomizationDesign::MultiArm {
+                    assignment: assignment.clone(),
+                    probabilities: vec![vec![1.0 / 3.0; 3]; 6],
+                    arms: ["control", "low", "high"].map(Arc::<str>::from).into(),
+                },
+                VariableId::from_raw(0),
+                assignment.iter().map(|&arm| arm != 0).collect::<Vec<_>>(),
+                vec![1.0 / 3.0; 6],
+                assignment_units,
+                outcome_units,
+                ("control", "low"),
+            );
+            let result =
+                Study::tabular(data.clone()).query(query).build().unwrap().run(&ctx).unwrap();
+            let authority = MultiArmDecisionAuthority::from_result(&result).unwrap();
+            let regimes = [("control", "r0"), ("low", "r1"), ("high", "r2")];
+            let projected =
+                project_multi_arm_means(Some(&authority), "target", "units", &regimes, "outcome")
+                    .unwrap();
+            assert_eq!(projected.labels, ["control", "low", "high"]);
+            assert_eq!(projected.means, [0.0, 2.0, 5.0]);
+            assert_eq!(
+                projected.coordinates.iter().map(|q| q.regime_id.as_str()).collect::<Vec<_>>(),
+                ["r0", "r1", "r2"]
+            );
+            let reordered = project_multi_arm_means(
+                Some(&authority),
+                "target",
+                "units",
+                &[regimes[2], regimes[0], regimes[1]],
+                "outcome",
+            )
+            .unwrap();
+            assert_eq!(projected.coordinates, reordered.coordinates);
+            assert_eq!(projected.design_id, reordered.design_id);
+            let bad = project_multi_arm_means(
+                Some(&authority),
+                "target",
+                "units",
+                &[("control", "r0"), ("low", "r1"), ("high", "r1")],
+                "outcome",
+            )
+            .unwrap_err();
+            assert_eq!(
+                bad.refusal().unwrap().detail,
+                antecedent_core::reason_details::decision_adapters::INVALID_CLAIMS
+            );
+            let missing =
+                project_multi_arm_means(None, "target", "units", &regimes, "outcome").unwrap_err();
+            assert_eq!(
+                missing.refusal().unwrap().detail,
+                antecedent_core::reason_details::decision_adapters::INVALID_CLAIMS
+            );
+            cases.push(((swap_assignment, swap_outcome), projected.design_id));
+        }
+    }
+    for (left_key, left) in &cases {
+        for (right_key, right) in &cases {
+            assert_eq!(left == right, left_key == right_key);
+        }
+    }
+}

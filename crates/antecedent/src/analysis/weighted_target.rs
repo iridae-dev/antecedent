@@ -650,6 +650,61 @@ mod question_tests {
     }
 
     #[test]
+    fn weighted_target_covariates_centers_scales_and_weights_are_aligned() {
+        let mut cases = Vec::new();
+        for swap_covariates in [false, true] {
+            for swap_centers in [false, true] {
+                for swap_scales in [false, true] {
+                    for swap_weights in [false, true] {
+                        let mut covariates = vec![VariableId::from_raw(1), VariableId::from_raw(2)];
+                        let mut centers = vec![0.0, 1.0];
+                        let mut scales = vec![1.0, 2.0];
+                        let mut weights = vec![0.25, 0.75];
+                        if swap_covariates {
+                            covariates.reverse();
+                        }
+                        if swap_centers {
+                            centers.reverse();
+                        }
+                        if swap_scales {
+                            scales.reverse();
+                        }
+                        if swap_weights {
+                            weights.reverse();
+                        }
+                        let declaration = WeightedTargetDeclaration::kernel(
+                            TransportKernel::new(KernelFamily::Gaussian, 1.0).unwrap(),
+                            covariates,
+                            centers,
+                            Some(scales.into()),
+                        )
+                        .unwrap();
+                        cases.push((
+                            (swap_covariates, swap_centers, swap_scales, swap_weights),
+                            declaration.identity_digest(&weights),
+                        ));
+                    }
+                }
+            }
+        }
+        for (left, a) in &cases {
+            for (right, b) in &cases {
+                assert_eq!(left == right, a == b, "weighted_target_coordinate_associations");
+            }
+        }
+        assert!(
+            WeightedTargetDeclaration::kernel(
+                TransportKernel::new(KernelFamily::Gaussian, 1.0).unwrap(),
+                vec![VariableId::from_raw(1), VariableId::from_raw(2)],
+                vec![0.0],
+                None
+            )
+            .is_err(),
+            "weighted_target_center_shape_refusal"
+        );
+    }
+
+    #[test]
     fn the_weighted_target_questions_are_deterministic_and_bind_each_input() {
         let base = declaration(2.0).resolve_question();
         assert_eq!(base, declaration(2.0).resolve_question());

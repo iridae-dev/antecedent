@@ -339,6 +339,89 @@ mod question_tests {
     }
 
     #[test]
+    fn invariant_parameter_membership_and_provenance_are_bound() {
+        use antecedent_estimate::measurement_transport::{ErrorParameter, InvarianceDeclaration};
+        let mut cases = Vec::new();
+        let parameters = [ErrorParameter::Sensitivity, ErrorParameter::Specificity];
+        for mask in 0u8..4 {
+            for reverse in [false, true] {
+                let mut values: Vec<_> = parameters
+                    .into_iter()
+                    .enumerate()
+                    .filter_map(|(i, value)| (mask & (1 << i) != 0).then_some(value))
+                    .collect();
+                if reverse {
+                    values.reverse();
+                }
+                if let Some(first) = values.first().copied() {
+                    values.push(first);
+                }
+                for declarer in ["analyst", "reviewer"] {
+                    let structure = PopulationErrorStructure::Invariant(
+                        InvarianceDeclaration::new("a", "b", declarer, &values),
+                    );
+                    cases.push((
+                        (mask, declarer),
+                        model_question(&[], Some(&structure), &binding("b")),
+                    ));
+                }
+            }
+        }
+        for (left, a) in &cases {
+            for (right, b) in &cases {
+                assert_eq!(left == right, a == b, "measurement_invariant_set_and_declarer");
+            }
+        }
+        let source = super::measurement_fixture::model("a", 0.8, 0.7);
+        let target = MeasurementAnalysisBinding {
+            construct_id: "construct:disease".into(),
+            population_id: "b".into(),
+            regime_id: "observational".into(),
+            arm_id: None,
+            representation: super::measurement_fixture::scalar(),
+            representation_mapping: None,
+            assumed_structure: ErrorStructure::NonDifferential,
+        };
+        let both = PopulationErrorStructure::Invariant(InvarianceDeclaration::new(
+            "a",
+            "b",
+            "analyst",
+            &parameters,
+        ));
+        let carried = transport_measurement_in(
+            &[source.clone()],
+            Some(&both),
+            &target,
+            &ExecutionContext::for_tests(1),
+        )
+        .unwrap();
+        let expected = carried.receipt().identity.to_hex();
+        assert!(
+            verify_measurement_transport(&[source.clone()], Some(&both), &target, &expected)
+                .is_ok(),
+            "measurement_replay"
+        );
+        let missing = PopulationErrorStructure::Invariant(InvarianceDeclaration::new(
+            "a",
+            "b",
+            "analyst",
+            &[ErrorParameter::Sensitivity],
+        ));
+        let error = transport_measurement_in(
+            &[source],
+            Some(&missing),
+            &target,
+            &ExecutionContext::for_tests(1),
+        )
+        .unwrap_err();
+        assert_eq!(
+            error.detail,
+            antecedent_core::reason_details::measurement_model::INVARIANCE_NOT_DECLARED,
+            "measurement_missing_premise"
+        );
+    }
+
+    #[test]
     fn the_transport_questions_bind_the_binding_structure_and_data() {
         let model = |population: &str| model_question(&[], None, &binding(population));
         assert_eq!(model("a"), model("a"));

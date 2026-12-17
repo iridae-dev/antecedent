@@ -560,6 +560,51 @@ mod question_tests {
     }
 
     #[test]
+    fn shift_roles_preserve_distinct_set_membership() {
+        let mut cases = Vec::new();
+        for child_mask in 0u8..4 {
+            for modifier_mask in 0u8..4 {
+                for reverse in [false, true] {
+                    let build = |mask: u8| {
+                        let mut names: Vec<_> = ["a", "b"]
+                            .into_iter()
+                            .enumerate()
+                            .filter_map(|(i, name)| (mask & (1 << i) != 0).then_some(name))
+                            .collect();
+                        if reverse {
+                            names.reverse();
+                        }
+                        if let Some(first) = names.first().copied() {
+                            names.push(first);
+                        }
+                        names
+                    };
+                    let shift = SelectionShiftDeclaration::new(
+                        "source",
+                        "target",
+                        "s",
+                        &build(child_mask),
+                        &build(modifier_mask),
+                    );
+                    let identity = transport_question(
+                        b"parent",
+                        Some("claim"),
+                        "source",
+                        &cohort(1.0),
+                        Some(&shift),
+                    );
+                    cases.push(((child_mask, modifier_mask), identity));
+                }
+            }
+        }
+        for (left, a) in &cases {
+            for (right, b) in &cases {
+                assert_eq!(left == right, a == b, "shift_child_modifier_set_roles");
+            }
+        }
+    }
+
+    #[test]
     fn a_transport_question_binds_every_input() {
         let shift = SelectionShiftDeclaration::new("source", "target", "s", &["a"], &["x"]);
         let question = |bytes: &[u8], x: f64, shift: Option<&SelectionShiftDeclaration>| {
