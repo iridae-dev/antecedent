@@ -1535,7 +1535,57 @@ mod question_tests {
     }
 
     #[test]
+    fn compiled_typed_fit_runs_family_and_support_controls() {
+        let ctx = ExecutionContext::for_tests(1);
+        let compile = |family, degree, observations: Vec<f64>| {
+            let declaration = MechanismSpec {
+                variable: "y".into(),
+                parents: vec![],
+                mean: MeanSpec::Polynomial { degree, interactions: false },
+                family,
+            };
+            compile_typed_mechanism_fit(
+                declaration,
+                BTreeMap::from([("y".into(), observations)]),
+                context("r"),
+                provenance("e"),
+                None,
+                &ctx,
+            )
+            .unwrap()
+        };
+        let mut keys = Vec::new();
+        for successes in [5_usize, 15] {
+            let mut rows = vec![0.0; 20];
+            rows[..successes].fill(1.0);
+            let compiled = compile(ResponseFamily::Bernoulli, 1, rows.clone());
+            let fitted = compiled.execute(&ctx).unwrap();
+            let count = f64::from(u32::try_from(successes).unwrap());
+            let expected = (count / (20.0 - count)).ln();
+            assert!((fitted.parameters()[0] - expected).abs() < 1e-6);
+            keys.push((successes, compiled.identity()));
+            let gaussian = compile(ResponseFamily::Gaussian, 1, rows);
+            let fitted = gaussian.execute(&ctx).unwrap();
+            assert!((fitted.parameters()[0] - count / 20.0).abs() < 1e-10);
+            assert_ne!(compiled.identity(), gaussian.identity());
+        }
+        assert_ne!(keys[0].1, keys[1].1);
+        for (degree, rows, expected_message) in [
+            (1, vec![0.0, 1.0, 0.5, 1.0], "values must be 0 or 1"),
+            (0, vec![0.0, 1.0, 0.0, 1.0], "a polynomial mean has degree at least 1"),
+        ] {
+            let compiled = compile(ResponseFamily::Bernoulli, degree, rows);
+            let Err(TerminalError::Kernel(refusal)) = compiled.execute(&ctx) else {
+                panic!("expected a typed fitting refusal");
+            };
+            assert_eq!(refusal.code(), "mechanism_composition_incoherent");
+            assert!(refusal.to_string().contains(expected_message));
+        }
+    }
+
+    #[test]
     fn compiled_spec_preserves_parent_positions_and_family() {
+        use antecedent_model::mechanism_expr::MechanismExpression;
         let mut cases = Vec::new();
         for reverse in [false, true] {
             for degree in [1, 2] {
@@ -1566,7 +1616,6 @@ mod question_tests {
                 assert_eq!(left == right, a == b, "typed_spec_parent_degree_family");
             }
         }
-        use antecedent_model::mechanism_expr::MechanismExpression;
         let mut expressions = Vec::new();
         for variable in 0..2 {
             for reverse in [false, true] {

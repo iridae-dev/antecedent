@@ -239,3 +239,63 @@ fn choice_hierarchical_share_options_3_l95() {
         "cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_hierarchical_share_options_3_l95.v2_validation_not_applicable",
     );
 }
+
+#[test]
+fn choice_adapters_admit_ordered_kernels_rankings_and_hierarchical_prior() {
+    use antecedent::analysis::choice_inference::{ChoiceKernel, StudyCandidate};
+    let mut study = declaration(
+        OutcomeStructure::CategoricalChoice,
+        2,
+        vec![vec![1, 0], vec![1, 0], vec![0, 1], vec![0, 1]],
+    );
+    study.cell.monitoring = MonitoringStrategy::FixedInterimLooks;
+    study.cell.stopping = StoppingRuleKind::DecisionTheoretic;
+    study.looks = Some(vec![ChoiceLook { respondents: 2 }, ChoiceLook { respondents: 4 }]);
+    study.stopping_rule = Some(StoppingRuleDeclaration {
+        kind: StoppingRuleKind::DecisionTheoretic,
+        spec: StoppingSpec::PosteriorExpectedLoss { loss_threshold: 0.05 },
+        ended_by_rule: false,
+    });
+    let session = ChoiceInferenceSession::prepare(study).unwrap();
+    for kernel in [
+        ChoiceKernel::Fixed { theta: vec![0.25, 0.75] },
+        ChoiceKernel::Fixed { theta: vec![0.75, 0.25] },
+        ChoiceKernel::PriorPredictive { alpha: vec![1.0, 3.0] },
+        ChoiceKernel::PriorPredictive { alpha: vec![3.0, 1.0] },
+    ] {
+        let result = session.operating_characteristics(&kernel, &ctx()).unwrap();
+        assert!((result.selection.iter().sum::<f64>() + result.undecided - 1.0).abs() < 1e-10);
+    }
+    assert!(
+        session
+            .operating_characteristics(&ChoiceKernel::Fixed { theta: vec![0.8, 0.8] }, &ctx())
+            .is_err()
+    );
+    let rows = [
+        StudyCandidate { label: "a".into(), observations: 1, cost: 0.1 },
+        StudyCandidate { label: "b".into(), observations: 2, cost: 0.2 },
+    ];
+    for values in [[1.0, 2.0], [2.0, 1.0]] {
+        let result = session.rank_studies(0, &values, &rows, 17, &ctx()).unwrap();
+        for item in result {
+            let cost = if item.candidate.label == "a" { 0.1 } else { 0.2 };
+            assert_eq!(item.candidate.cost.to_bits(), f64::to_bits(cost));
+            assert!((item.net_value - (item.evsi - cost)).abs() < 1e-12);
+        }
+    }
+    let repeated = declaration(
+        OutcomeStructure::RepeatedChoice,
+        2,
+        vec![vec![2, 0], vec![0, 2], vec![1, 1], vec![1, 1]],
+    );
+    let session = ChoiceInferenceSession::prepare(repeated).unwrap();
+    let request = |shapes| ChoiceRequest::Hierarchical {
+        look: 0,
+        shapes,
+        log_concentration_mean: 5.0_f64.ln(),
+        log_concentration_sd: 1.0,
+    };
+    assert!(session.analyse(&request(vec![1.0, 1.0]), &ctx()).is_ok());
+    let refusal = session.analyse(&request(vec![1.0, 2.0]), &ctx()).unwrap_err();
+    assert_eq!(refusal.detail, "choice_inference.prior_mismatch");
+}

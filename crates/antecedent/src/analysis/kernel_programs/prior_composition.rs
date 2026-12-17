@@ -992,6 +992,48 @@ mod identity_tests {
     }
 
     #[test]
+    fn compiled_alpha_vectors_bind_their_source_positions() {
+        let ctx = antecedent_core::ExecutionContext::for_tests(7);
+        let mut cases = Vec::new();
+        for swap_requested in [false, true] {
+            for swap_applied in [false, true] {
+                let mut requested = vec![0.2, 0.8];
+                let mut applied = vec![0.3, 0.7];
+                if swap_requested {
+                    requested.reverse();
+                }
+                if swap_applied {
+                    applied.reverse();
+                }
+                let compiled = crate::Study::compile_external_prior_composition_with_alphas(
+                    vec![source("a", 1.0, 0.5), source("b", 2.0, 0.5)],
+                    requested,
+                    applied,
+                    prior(0.0),
+                    &ctx,
+                )
+                .unwrap();
+                compiled.compose(&ctx).unwrap();
+                cases.push(((swap_requested, swap_applied), compiled.lowered().identity()));
+            }
+        }
+        for (left_key, left) in &cases {
+            for (right_key, right) in &cases {
+                assert_eq!(left == right, left_key == right_key);
+            }
+        }
+        let invalid = crate::Study::compile_external_prior_composition_with_alphas(
+            vec![source("a", 1.0, 0.5), source("b", 2.0, 0.5)],
+            vec![0.2],
+            vec![0.3, 0.7],
+            prior(0.0),
+            &ctx,
+        )
+        .unwrap();
+        assert!(matches!(invalid.compose(&ctx), Err(antecedent_prob::ProbError::Shape { .. })));
+    }
+
+    #[test]
     fn the_same_declaration_has_the_same_identity() {
         let sources = || vec![source("a", 0.5, 0.5), source("b", 1.0, 0.25)];
         assert_eq!(gaussian(sources()), gaussian(sources()));

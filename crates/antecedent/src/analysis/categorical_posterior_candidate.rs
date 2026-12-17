@@ -681,6 +681,37 @@ mod tests {
         assert!(replay_calibration_candidate(changed, expected, &ctx).is_err());
     }
 
+    #[cfg(feature = "measurement-internal")]
+    #[test]
+    fn calibration_replay_binds_outcomes_to_level_and_subject_rows() {
+        let ctx = ExecutionContext::for_tests(7);
+        let original = shaped(&[12, 12, 12]);
+        let prepared = prepare(original.clone(), &ctx).unwrap();
+        let (intervals, basis, receipt) = prepared.calibration_candidate(&ctx).unwrap();
+        assert_eq!(intervals.len(), 2);
+        assert_eq!(basis.row_count, 36);
+        let mut permuted = original.clone();
+        permuted.data.outcome.swap(0, 12);
+        permuted.data.levels.swap(0, 12);
+        permuted.sampling.subject_ids.swap(0, 12);
+        let reordered = prepare(permuted.clone(), &ctx).unwrap();
+        let (other_intervals, other_basis, other_receipt) =
+            reordered.calibration_candidate(&ctx).unwrap();
+        assert_eq!(basis, other_basis);
+        assert_ne!(receipt.to_bytes(), other_receipt.to_bytes());
+        assert_eq!(
+            replay_calibration_candidate(permuted.clone(), other_receipt, &ctx).unwrap().0,
+            other_intervals
+        );
+        assert!(replay_calibration_candidate(permuted, receipt, &ctx).is_err());
+        let mut reassigned = original;
+        reassigned.data.levels.swap(0, 12);
+        let reassigned_fit = prepare(reassigned.clone(), &ctx).unwrap();
+        let (_, _, changed_receipt) = reassigned_fit.calibration_candidate(&ctx).unwrap();
+        assert_ne!(receipt.to_bytes(), changed_receipt.to_bytes());
+        assert!(replay_calibration_candidate(reassigned, receipt, &ctx).is_err());
+    }
+
     #[test]
     fn source_artifact_recompiles_and_rejects_tampered_source_or_expectation() {
         let ctx = ExecutionContext::for_tests(7);

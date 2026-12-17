@@ -958,6 +958,57 @@ mod question_tests {
     }
 
     #[test]
+    fn kernel_and_pooled_question_keep_option_coordinates_and_variants() {
+        let contract = "independently-held-contract";
+        let cell = ProgramCell::ChoiceOperatingCharacteristics;
+        let cases = [(false, false), (false, true), (true, false), (true, true)];
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&(prior, reverse)| {
+                let mut values = if prior { vec![1.0, 3.0] } else { vec![0.25, 0.75] };
+                if reverse {
+                    values.reverse();
+                }
+                let kernel = if prior {
+                    ChoiceKernel::PriorPredictive { alpha: values }
+                } else {
+                    ChoiceKernel::Fixed { theta: values }
+                };
+                Some(result_question(contract, cell, &KernelIdentity(&kernel)))
+            },
+        );
+        let rankings = [(false, false), (false, true), (true, false), (true, true)];
+        crate::identity_laws::injective(
+            &rankings,
+            |x| *x,
+            |&(values_reverse, rows_reverse)| {
+                let mut values = [1.0, 2.0];
+                let mut rows = [
+                    candidate(0.1),
+                    StudyCandidate { label: "b".into(), observations: 2, cost: 0.2 },
+                ];
+                if values_reverse {
+                    values.reverse();
+                }
+                if rows_reverse {
+                    rows.reverse();
+                }
+                Some(result_question(
+                    contract,
+                    ProgramCell::ChoicePooledStudyRanking,
+                    &PooledRankingIdentity {
+                        look: 0,
+                        values: &values,
+                        candidates: &rows,
+                        seed: 17,
+                    },
+                ))
+            },
+        );
+    }
+
+    #[test]
     fn the_result_question_binds_request_kernel_and_ranking_inputs() {
         let cell = ProgramCell::ChoicePooledPosterior;
         let question = |inputs: &dyn Canonical| result_question("c", cell, inputs);

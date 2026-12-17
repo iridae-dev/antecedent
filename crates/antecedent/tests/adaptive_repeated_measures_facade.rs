@@ -412,3 +412,29 @@ fn a_clustered_outcome_has_its_own_cell_and_closed_form() {
     assert!((unit_summary_variance - 0.8).abs() < TOL);
     assert!((design_effect - 2.0).abs() < TOL);
 }
+
+#[test]
+fn admitted_closed_form_keeps_arm_mean_coordinates() {
+    let procedure = declared(declaration(
+        even(),
+        vec![10],
+        structure(4, Some(0.2)),
+        contrast(UnitSummary::Mean),
+    ));
+    for first in [0.0_f64, 1.0] {
+        for second in [2.0_f64, 3.0] {
+            let request =
+                RepeatedMeasuresReportRequest::ClosedForm { arm_means: vec![first, second] };
+            let report = report_of(&procedure, &request);
+            let RepeatedMeasuresReportBody::ClosedForm { contrast_value, .. } = report.body else {
+                panic!("expected closed form")
+            };
+            assert_eq!(contrast_value.to_bits(), (second - first).to_bits());
+        }
+    }
+    assert!(
+        procedure
+            .report(&RepeatedMeasuresReportRequest::ClosedForm { arm_means: vec![1.0] }, &ctx())
+            .is_err()
+    );
+}
