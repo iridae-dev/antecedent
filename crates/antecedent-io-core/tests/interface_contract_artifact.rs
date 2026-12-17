@@ -280,12 +280,13 @@ fn an_unknown_field_and_a_corrupted_byte_do_not_decode() {
 
 #[test]
 fn restored_contract_ports_keep_set_membership_and_feature_refusals() {
+    let stage = antecedent_contract::composition_provenance::CompositionStage::Evidence.as_str();
     let mut cases = Vec::new();
     for reverse in [false, true] {
         for extra_provenance in [false, true] {
             let mut declaration = contract();
             if extra_provenance {
-                declaration.produces[0].provenance.insert("source_assumption".into());
+                declaration.produces[0].provenance.insert(stage.into());
             }
             if reverse {
                 declaration.produces.reverse();
@@ -298,7 +299,7 @@ fn restored_contract_ports_keep_set_membership_and_feature_refusals() {
                 "interface_restored_port_order"
             );
             assert_eq!(
-                restored.contract().produces[1].provenance.contains("source_assumption"),
+                restored.contract().produces[1].provenance.contains(stage),
                 extra_provenance,
                 "interface_restored_provenance"
             );
@@ -435,5 +436,16 @@ fn categorical_wire_refuses_noncanonical_and_invalid_levels_after_resealing() {
             Err(InterfaceContractArtifactError::Malformed(_))
         ),
         "categorical_wire_conflicting_bounds"
+    );
+}
+
+#[test]
+fn unknown_provenance_refuses_before_sealing() {
+    let mut invalid = contract();
+    invalid.produces[0].provenance.insert("source_assumption".into());
+    let error = InterfaceContractArtifact::to_bytes(&invalid, "unknown-provenance").unwrap_err();
+    assert_eq!(
+        error.refusal().unwrap().1,
+        antecedent_core::reason_details::interface_contract::UNKNOWN_PROVENANCE_STAGE
     );
 }
