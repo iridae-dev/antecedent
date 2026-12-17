@@ -393,6 +393,8 @@ name = "antecedent-py"
 version = "3.2.0"
 dependencies = [
  "antecedent",
+ "antecedent-core",
+ "antecedent-learn",
  "arrow-array",
  "arrow-schema",
  "blake3",

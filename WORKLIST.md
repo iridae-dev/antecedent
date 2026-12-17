@@ -497,7 +497,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 96 | 20 | 0 | 40 | 8 | 11 | 12 | 121 | 4 | 3 |
+| Items | 95 | 20 | 0 | 41 | 8 | 12 | 12 | 121 | 4 | 3 |
 
 Items: 286 in total, including separately tracked milestones. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 18, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18, BE 18.
 
@@ -814,12 +814,13 @@ X-8 -> X-9       X-12 <- X-2       X-4 -> X-13, X-14, X-15
 ```
 
 ### X-1 Relational learner
-Status: `[ ]` · Depends on: none · Blocks: X-10
+Status: `[b][p]` · Depends on: none · Blocks: X-10
 - What: a learner declares the tables, relationships, entity identities and a per-entity time cutoff; each fold reads only that view; the snapshot and information scope are in the fit receipt; a counterfactual request names the inputs it changes; a held-out label or a column past its cutoff is unreachable. Deterministic stand-ins in the tests; no foundation-model dependency.
 - Why: roadmap external models done 1; step 6.
 - Extends: `antecedent-learn` (prediction contract), `crates/antecedent/src/analysis/declared_learners.rs`, `portable_learner_fit.rs`, the fold and fit-receipt contracts, and the 3.1 tabular factory. New: a relational view type, because no table-relationship type exists.
 - Where: those files; the fold view where each fold is constructed (find with `git grep -n 'fold' crates/antecedent-learn/src` (unverified file)).
 - Done when: a test attempts to read a held-out label and a post-cutoff column through every fold path and each is refused with a typed reason; the receipt contains the scope; Python route in Python idiom.
+- Progress: `antecedent-learn` `relational::open_fold` is the one view. `cross_fit_fold`, `assigned_fold`, `weighted_fold` and `selected_fold` all open it. `every_fold_path_refuses_a_held_out_label_and_a_post_cutoff_column` reads the held-out label and the post-cutoff column on each path and gets `relational_learner.held_out_label` and `relational_learner.post_cutoff_column`. The receipt carries the snapshot and the information scope. A counterfactual applies only the named input changes. The stand-in is the sum of the readable inputs. Python `relational_learner.read_fold` is the same view; `test_relational_learner.py` passes on all four paths. No program cell and no unit: a relational learner is a nuisance view, as a tabular learner is. Neighboring fold refusals are `LearnError` values, so these reasons are `LearnError::Unsupported` codes rather than new registry rows.
 - Notes: independent of the rest of the release (step 6). Size: one new view type, one receipt field, per-fold enforcement.
 
 ### X-2 Provider laws: declaration and verification
