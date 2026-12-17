@@ -379,7 +379,8 @@ fn numeric_cohort(cohort: &CohortBinding) -> Result<TargetCohort, TransportRefus
 }
 
 /// A selection shift declaration, as the identity of a question: every field, with the name
-/// lists in their declared (sorted) order.
+/// lists as sets, so a declaration built field by field cannot carry its listing order into
+/// the question.
 struct ShiftIdentity<'a>(&'a SelectionShiftDeclaration);
 
 impl crate::analysis::supplied_identity::Canonical for ShiftIdentity<'_> {
@@ -387,7 +388,7 @@ impl crate::analysis::supplied_identity::Canonical for ShiftIdentity<'_> {
         let shift = self.0;
         out.text(&shift.source_population).text(&shift.target_population);
         out.text(&shift.selection_node);
-        out.texts(&shift.selection_children).texts(&shift.effect_modifiers);
+        out.text_set(&shift.selection_children).text_set(&shift.effect_modifiers);
     }
 }
 
@@ -602,6 +603,29 @@ mod question_tests {
                 assert_eq!(left == right, a == b, "shift_child_modifier_set_roles");
             }
         }
+    }
+
+    #[test]
+    fn site_transported_cohort_shift_lists_listed_in_any_order_name_one_question() {
+        // The declaration's fields are public, so a list can arrive unsorted or with a repeat
+        // that `new` would have removed; the question treats each list as a set.
+        let shift = |children: &[&str], modifiers: &[&str]| SelectionShiftDeclaration {
+            source_population: "source".into(),
+            target_population: "target".into(),
+            selection_node: "s".into(),
+            selection_children: children.iter().map(|name| (*name).to_owned()).collect(),
+            effect_modifiers: modifiers.iter().map(|name| (*name).to_owned()).collect(),
+        };
+        let question = |shift: &SelectionShiftDeclaration| {
+            transport_question(b"parent", Some("claim"), "source", &cohort(1.0), Some(shift))
+        };
+        let base = question(&shift(&["a", "b"], &["x", "y"]));
+        assert_eq!(base, question(&shift(&["b", "a"], &["y", "x"])));
+        assert_eq!(base, question(&shift(&["a", "b", "a"], &["x", "y", "y"])));
+        assert_ne!(base, question(&shift(&["a"], &["x", "y"])));
+        assert_ne!(base, question(&shift(&["a", "b"], &["x"])));
+        // The two lists are different roles: moving a name between them changes the question.
+        assert_ne!(question(&shift(&["a"], &["b"])), question(&shift(&["b"], &["a"])));
     }
 
     #[test]
