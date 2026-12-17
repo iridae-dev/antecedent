@@ -269,14 +269,10 @@ fn result_digest(result: &MnarSensitivityResult) -> [u8; 32] {
         side(w, t.positive);
     }
     fn point(w: &mut CanonicalWriter, p: &MnarPoint) {
-        w.real(p.parameter)
-            .real(p.treated_mean)
-            .real(p.control_mean)
-            .real(p.effect)
-            .word(p.acts.len() as u64);
-        for act in &p.acts {
+        w.real(p.parameter).real(p.treated_mean).real(p.control_mean).real(p.effect);
+        w.ordered_items(&p.acts, |w, act| {
             w.word(u64::from(u8::from(*act)));
-        }
+        });
     }
     let mut w = CanonicalWriter::new("antecedent.mnar.fixed_shift.result.v1");
     w.text(result.family)
@@ -290,11 +286,8 @@ fn result_digest(result: &MnarSensitivityResult) -> [u8; 32] {
         .word(result.rows as u64)
         .word(result.treated_rows as u64)
         .word(result.treated_missing as u64)
-        .word(result.control_missing as u64)
-        .word(result.grid.len() as u64);
-    for p in &result.grid {
-        point(&mut w, p);
-    }
+        .word(result.control_missing as u64);
+    w.ordered_items(&result.grid, |w, p| point(w, p));
     let range = result.assumption_range;
     w.real(range.parameter_lower)
         .real(range.parameter_upper)
@@ -302,22 +295,18 @@ fn result_digest(result: &MnarSensitivityResult) -> [u8; 32] {
         .real(range.effect_upper)
         .word(u64::from(u8::from(range.is_confidence_interval)))
         .word(u64::from(u8::from(range.empirically_established)));
-    w.word(result.tipping.len() as u64);
-    for t in &result.tipping {
-        tipping(&mut w, t);
-    }
-    w.word(result.decisions.len() as u64);
-    for d in &result.decisions {
+    w.ordered_items(&result.tipping, |w, t| tipping(w, t));
+    w.ordered_items(&result.decisions, |w, d| {
         w.text(&d.name)
             .real(d.threshold)
             .word(u64::from(u8::from(d.acts_at_mar)))
             .word(u64::from(u8::from(d.changes_within_range)));
-        tipping(&mut w, &d.tipping);
-    }
-    w.real(result.level).real(result.tolerance).word(result.assumptions.len() as u64);
-    for a in &result.assumptions {
+        tipping(w, &d.tipping);
+    });
+    w.real(result.level).real(result.tolerance);
+    w.ordered_items(&result.assumptions, |w, a| {
         w.text(a.id).text(a.statement).text(a.status.as_str());
-    }
+    });
     w.text(result.method)
         .text(result.interpretation)
         .text(result.inference_claim)

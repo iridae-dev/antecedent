@@ -35,24 +35,13 @@ pub(crate) fn question(entry: &str, build: impl FnOnce(&mut Declaration)) -> [u8
     declaration.finish()
 }
 
-fn strings(out: &mut CanonicalWriter, values: &[String]) {
-    out.word(values.len() as u64);
-    for value in values {
-        out.text(value);
-    }
-}
-
-fn reals(out: &mut CanonicalWriter, values: &[f64]) {
-    out.reals(values);
-}
-
 impl Canonical for MeanContrast {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.text(&self.outcome).word(self.arms.len() as u64);
-        for arm in &self.arms {
+        out.text(&self.outcome);
+        out.ordered_items(&self.arms, |out, arm| {
             out.real(arm.weight);
             arm.interventions.encode(out);
-        }
+        });
     }
 }
 
@@ -162,11 +151,8 @@ impl Canonical for DiscoveredEdge {
 
 impl Canonical for DiscoveredStructureView {
     fn encode(&self, out: &mut CanonicalWriter) {
-        strings(out, &self.variables);
-        out.word(self.edges.len() as u64);
-        for edge in &self.edges {
-            edge.encode(out);
-        }
+        out.texts(&self.variables);
+        out.ordered_items(&self.edges, |out, edge| edge.encode(out));
         self.search_incomplete.encode(out);
         self.orientation_conflict.encode(out);
         self.population_id.encode(out);
@@ -175,21 +161,19 @@ impl Canonical for DiscoveredStructureView {
 
 impl Canonical for SampleTable {
     fn encode(&self, out: &mut CanonicalWriter) {
-        strings(out, &self.variables);
-        out.word(self.columns.len() as u64);
-        for column in &self.columns {
-            reals(out, column);
-        }
+        out.texts(&self.variables);
+        out.ordered_items(&self.columns, |out, column| {
+            out.reals(column);
+        });
     }
 }
 
 impl Canonical for FiniteValidationRows {
     fn encode(&self, out: &mut CanonicalWriter) {
-        strings(out, self.variables());
-        out.word(self.rows().len() as u64);
-        for row in self.rows() {
-            strings(out, row);
-        }
+        out.texts(self.variables());
+        out.ordered_items(self.rows(), |out, row| {
+            out.texts(row);
+        });
     }
 }
 
@@ -220,10 +204,8 @@ impl Canonical for StackValidation {
 
 impl Canonical for EvidenceMembership {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.text(self.role.as_str()).word(self.sources.len() as u64);
-        for source in &self.sources {
-            source.digest().encode(out);
-        }
+        out.text(self.role.as_str());
+        out.ordered_items(&self.sources, |out, source| source.digest().encode(out));
         self.declared_reuse.encode(out);
     }
 }
@@ -258,7 +240,7 @@ impl Canonical for CrossCovarianceBlock {
         out.text(&self.first).text(&self.second);
         self.first_parameters.encode(out);
         self.second_parameters.encode(out);
-        reals(out, &self.values);
+        out.reals(&self.values);
     }
 }
 
@@ -279,8 +261,8 @@ impl Canonical for TauTreatment {
             Self::Fixed(tau_squared) => variant(out, "fixed").real(*tau_squared),
             Self::Prior(prior) => {
                 variant(out, "prior");
-                reals(out, &prior.support);
-                reals(out, &prior.probabilities);
+                out.reals(&prior.support);
+                out.reals(&prior.probabilities);
                 out
             }
         };
@@ -298,11 +280,9 @@ impl Canonical for ContinuityHandling {
 
 impl Canonical for PoolingMemberSpec {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.bytes(self.version.as_bytes()).word(self.evidence.len() as u64);
-        for source in &self.evidence {
-            source.digest().encode(out);
-        }
-        reals(out, &self.row_counts);
+        out.bytes(self.version.as_bytes());
+        out.ordered_items(&self.evidence, |out, source| source.digest().encode(out));
+        out.reals(&self.row_counts);
         self.log_sigma_standard_error.encode(out);
     }
 }
@@ -312,7 +292,7 @@ impl Canonical for JointBetweenSpec {
         match self {
             Self::Fixed(covariance) => {
                 variant(out, "fixed");
-                reals(out, covariance);
+                out.reals(covariance);
                 out
             }
             Self::EstimatedReml => variant(out, "estimated_reml"),
@@ -326,7 +306,7 @@ impl Canonical for JointWithinSpec {
         match self {
             Self::Supplied(covariance) => {
                 variant(out, "supplied");
-                reals(out, covariance);
+                out.reals(covariance);
             }
             Self::Derived { cross, independent_by_design } => {
                 variant(out, "derived");
@@ -339,10 +319,9 @@ impl Canonical for JointWithinSpec {
 
 impl Canonical for JointMemberSpec {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.word(self.more_versions.len() as u64);
-        for version in &self.more_versions {
+        out.ordered_items(&self.more_versions, |out, version| {
             out.bytes(version.as_bytes());
-        }
+        });
         self.within.encode(out);
         self.evidence_dependence.encode(out);
     }
@@ -353,20 +332,14 @@ impl Canonical for JointPoolingSpec {
         self.coordinates.encode(out);
         self.between.encode(out);
         out.text(&self.covariance_id);
-        out.word(self.members.len() as u64);
-        for member in &self.members {
-            member.encode(out);
-        }
+        out.ordered_items(&self.members, |out, member| member.encode(out));
     }
 }
 
 impl Canonical for MechanismPoolingRequest {
     fn encode(&self, out: &mut CanonicalWriter) {
         self.parent.encode(out);
-        out.word(self.children.len() as u64);
-        for child in &self.children {
-            child.encode(out);
-        }
+        out.ordered_items(&self.children, |out, child| child.encode(out));
         self.exchangeability.encode(out);
         self.assumption_id.encode(out);
         self.tau.encode(out);
@@ -388,7 +361,7 @@ impl Canonical for MechanismUncertainty {
     fn encode(&self, out: &mut CanonicalWriter) {
         self.meaning.encode(out);
         self.parameters.encode(out);
-        reals(out, &self.covariance);
+        out.reals(&self.covariance);
     }
 }
 
@@ -438,11 +411,8 @@ impl Canonical for StackedMechanismComposition {
     /// The stack: each candidate with its composition's numbers, the weights fitted over them
     /// and the stacking configuration.
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.word(self.candidates.len() as u64);
-        for candidate in &self.candidates {
-            candidate.encode(out);
-        }
-        reals(out, self.weights_of().weights());
+        out.ordered_items(&self.candidates, |out, candidate| candidate.encode(out));
+        out.reals(self.weights_of().weights());
         self.config.encode(out);
     }
 }
@@ -461,7 +431,9 @@ impl Canonical for super::PooledMechanismSet {
             } else {
                 self.pooled.parent().form().encode(out);
                 self.pooled.parent().uncertainty().encode(out);
-                for child in self.pooled.children() {
+                // Children follow the parent in pooling order, with no count of their own.
+                let children: Vec<_> = self.pooled.children().into_iter().collect();
+                for child in antecedent_core::canonical_order::ordered(children) {
                     child.form().encode(out);
                     child.uncertainty().encode(out);
                 }

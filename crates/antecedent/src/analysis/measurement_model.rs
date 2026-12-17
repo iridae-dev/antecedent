@@ -509,12 +509,11 @@ impl crate::analysis::supplied_identity::Canonical for InputIdentity<'_> {
             }
             MeasurementInput::Categorical { classes, target } => {
                 out.text("categorical");
-                out.word(classes.len() as u64);
-                for class in classes {
+                out.ordered_items(classes, |out, class| {
                     class.count.encode(out);
                     class.mean.encode(out);
                     class.variance.encode(out);
-                }
+                });
                 match target {
                     CategoricalTarget::Proportion(level) => {
                         out.text("proportion");
