@@ -207,9 +207,15 @@ mod association_tests {
                         assert!((variance - (5.0 - 2.0 * c)).abs() < 1e-12);
                         assert_eq!(law.mean(), mean.as_slice());
                         assert_eq!(law.covariance(), &[a, c, c, b]);
-                        let standalone = ResultLaw::Gaussian(law.clone()).content_digest();
+                        assert!(
+                            ProductLaw::new(vec![ProductFactor::Gaussian(law.clone())], &token)
+                                .is_err()
+                        );
+                        let standalone = ResultLaw::Gaussian(law).content_digest();
+                        // A scalar marginal retains its own variance but loses correlation.
+                        let marginal = GaussianLaw::new(vec![mean[0]], &[a], basis).unwrap();
                         let factors = vec![
-                            ProductFactor::Gaussian(law),
+                            ProductFactor::Gaussian(marginal),
                             ProductFactor::Beta(BetaFactor::new(1.0, 2.0).unwrap()),
                         ];
                         let product =
@@ -232,7 +238,10 @@ mod association_tests {
         for (key, standalone, product) in &cases {
             for (other_key, other_standalone, other_product) in &cases {
                 assert_eq!(key == other_key, standalone == other_standalone);
-                assert_eq!(key == other_key, product == other_product);
+                assert_eq!(
+                    (key.0, key.1, key.3) == (other_key.0, other_key.1, other_key.3),
+                    product == other_product
+                );
             }
         }
         assert!(
