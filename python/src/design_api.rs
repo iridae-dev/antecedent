@@ -617,6 +617,10 @@ pub(crate) fn decision_target_digest(
 }
 
 #[derive(IntoPyObject)]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "the prepared result is immediately converted to Python; boxing would add an allocation"
+)]
 pub(crate) enum RankingOutput {
     Plan(PreparedNativeRanking),
     Ranking(DesignRanking),
@@ -794,17 +798,16 @@ pub(crate) fn rank_designs(
 
     detach_catch(py, move || {
         let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
-        let program = match study {
-            Some(study) => RankProgram::Bound { study, ranker, target },
-            None => {
-                let compiled = over_decisions!(inputs, eval =>
-                    antecedent::analysis::design_planning_programs::compile_design_ranking(
-                        &ranker, inputs.objective.clone(), inputs.candidates.clone(), &eval, &ctx,
-                    )
+        let program = if let Some(study) = study {
+            RankProgram::Bound { study, ranker, target }
+        } else {
+            let compiled = over_decisions!(inputs, eval =>
+                antecedent::analysis::design_planning_programs::compile_design_ranking(
+                    &ranker, inputs.objective.clone(), inputs.candidates.clone(), &eval, &ctx,
                 )
-                .map_err(py_err)?;
-                RankProgram::Declared(compiled)
-            }
+            )
+            .map_err(py_err)?;
+            RankProgram::Declared(compiled)
         };
         let plan = PreparedNativeRanking { inputs, program, seed };
         if prepare_only {

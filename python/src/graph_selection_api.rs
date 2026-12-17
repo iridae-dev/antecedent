@@ -54,6 +54,10 @@ struct PreparedGraphSelection {
 }
 
 #[derive(IntoPyObject)]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "the prepared result is immediately converted to Python without an extra allocation"
+)]
 enum SelectionOutput {
     Plan(PreparedGraphSelection),
     Report(String),

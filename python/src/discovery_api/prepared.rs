@@ -10,6 +10,10 @@ use pyo3::prelude::*;
 use std::sync::Arc;
 
 #[derive(IntoPyObject)]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "the selected result is immediately converted to Python without an extra allocation"
+)]
 pub(crate) enum SearchOutput {
     Standard(PcmciDiscoveryResult),
     Stability(crate::structure_stability_api::StructureStabilityResult),
@@ -107,7 +111,7 @@ where
         })?;
         render(result, record)
     });
-    Ok(SearchOutput::Prepared(PreparedDiscovery { study, render, checks }))
+    Ok(SearchOutput::Prepared(PreparedDiscovery { checks, study, render }))
 }
 
 type PoolRunner = dyn Fn(&ExecutionContext) -> PyResult<SearchOutput> + Send + Sync;
@@ -195,6 +199,6 @@ impl<T: 'static> Pool<T> {
             }
             combine(&results)
         });
-        Ok(SearchOutput::Pooled(PreparedPool { execute, checks }))
+        Ok(SearchOutput::Pooled(PreparedPool { checks, execute }))
     }
 }

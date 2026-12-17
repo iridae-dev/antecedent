@@ -619,7 +619,7 @@ fn prepare_design_ranking_for_study(
         let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
         match antecedent::analysis::design_ranking::prepare_for_study(&study, request, &ctx) {
             Ok(program) => {
-                Ok((Some(PreparedStudyValue { program, artifact_id, declared_bytes }), None))
+                Ok((Some(PreparedStudyValue { program, declared_bytes, artifact_id }), None))
             }
             Err(error) => Ok((None, Some(study_refusal(error)?))),
         }

@@ -11,6 +11,7 @@ use antecedent::analysis::claim_decision_programs::{
     compile_contract_decision, compile_identified_set_decision, compile_supplied_claim_decision,
 };
 use antecedent::analysis::inverse_query::MeanSource;
+use antecedent::analysis::native_claims::NativeDecisionSource;
 use antecedent::analysis::preference_decision::DecisionOutcome;
 use antecedent::contract::ExternalRefusal;
 use antecedent::design::decision_adapters::{
@@ -22,6 +23,7 @@ use antecedent::design::decision_artifact::{
     source_digest,
 };
 use antecedent::design::decision_contract::AdmissibleDecisionContract;
+use antecedent::design::decision_contract::{SourceRepresentation, SourceRequirement};
 use antecedent::design::decision_eval::{DecisionEvalError, DecisionResult, MeanEstimate};
 use antecedent::design::decision_robust_artifact::{
     AdmissibleContractArtifact, ExternalCallbackReceipt, ExternalTrustLimit, RobustResultArtifact,
@@ -292,11 +294,6 @@ impl PreparedContractDecision {
                 Some(result.performance.method_provenance.clone())
             } else if let Some(response) = &self.original_response {
                 let response = response.try_borrow(py)?;
-                use antecedent::analysis::native_claims::NativeDecisionSource;
-                use antecedent::design::decision_contract::{
-                    SourceRepresentation, SourceRequirement,
-                };
-
                 let requirement = SourceRequirement {
                     any_of: vec![SourceRepresentation::Mean],
                     sampled_needs_error_receipt: false,
@@ -787,11 +784,11 @@ fn evaluate_robust_decision(
         check_size(declaration_json)?;
         check_size(claims_json)?;
         check_size(receipts_json)?;
-        robust_payload(
+        Ok(robust_payload(
             decide_compiled(declaration_json, kind, claims_json, &sources)?,
             kind,
             receipts_json,
-        )
+        ))
     })
 }
 
@@ -801,7 +798,7 @@ fn robust_payload(
     readout: Result<(Prepared, AdaptedDecision), String>,
     kind: &str,
     receipts_json: &str,
-) -> PyResult<DecisionPayload> {
+) -> DecisionPayload {
     let run = |(prepared, decision): (Prepared, AdaptedDecision)| -> Result<String, String> {
         let artifact = seal(&prepared, &decision, receipts_json)?;
         Ok(serde_json::json!({
@@ -815,10 +812,10 @@ fn robust_payload(
         })
         .to_string())
     };
-    Ok(match readout.and_then(run) {
+    match readout.and_then(run) {
         Ok(json) => (Some(json), None),
         Err(refusal) => (None, Some(refusal)),
-    })
+    }
 }
 
 #[pyclass(frozen, module = "antecedent._native")]
@@ -837,11 +834,11 @@ impl PreparedClaims {
             check_decision_len(self.declaration_len)?;
             check_decision_len(self.claims_len)?;
             check_size(&self.receipts)?;
-            robust_payload(
+            Ok(robust_payload(
                 execute_claims(&self.program, &decision_context())?,
                 &self.kind,
                 &self.receipts,
-            )
+            ))
         })
     }
 }

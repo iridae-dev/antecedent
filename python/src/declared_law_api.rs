@@ -127,7 +127,7 @@ fn outcome_values(obj: &Bound<'_, PyAny>) -> PyResult<Vec<f64>> {
     if let Ok(list) = obj.cast_exact::<PyList>()
         && let Some(values) = list
             .iter()
-            .map(|item| item.cast_exact::<PyFloat>().ok().map(|x| x.value()))
+            .map(|item| item.cast_exact::<PyFloat>().ok().map(pyo3::types::PyFloatMethods::value))
             .collect::<Option<Vec<_>>>()
     {
         return Ok(values);

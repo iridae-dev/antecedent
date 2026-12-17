@@ -262,7 +262,7 @@ impl NativePreparedEventProgram {
                 }
             }
         })?;
-        Ok(NativeEventResult { law, report, artifact, accepted, fitted, marked_paths })
+        Ok(NativeEventResult { fitted, marked_paths, law, report, artifact, accepted })
     }
 
     #[pyo3(signature = (kind, memory_bytes=None, cancel=None))]

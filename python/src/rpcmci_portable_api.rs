@@ -164,8 +164,7 @@ fn with_source<T: Send>(
         return Ok((
             None,
             Some(refused(&RpcmciReplayError::Resource(format!(
-                "source declaration is {} bytes; the execution admits at most {ceiling} bytes",
-                bytes
+                "source declaration is {bytes} bytes; the execution admits at most {ceiling} bytes"
             )))),
         ));
     }

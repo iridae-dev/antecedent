@@ -1252,9 +1252,11 @@ fn preference_claim_joint_artifact(
 }
 
 enum TradeoffProgram {
-    Single(CompiledTradeoffDecision),
-    Structural(CompiledTradeoffStructures),
+    Single(Box<CompiledTradeoffDecision>),
+    Structural(Box<CompiledTradeoffStructures>),
 }
+
+type StructureInputs<'a> = (&'a str, &'a str, Vec<Option<PyRef<'a, PyJointDistributionArtifact>>>);
 
 #[pyclass(frozen, module = "antecedent._native")]
 struct PreparedTradeoff {
@@ -1297,20 +1299,19 @@ fn prepare_preferences(
     accepted: Option<&learning::PyAcceptedPreferences>,
     law: Option<&PyJointDistributionArtifact>,
     means: Option<&str>,
-    structures: Option<(&str, &str, Vec<Option<PyRef<'_, PyJointDistributionArtifact>>>)>,
+    structures: Option<StructureInputs<'_>>,
 ) -> PyResult<(Option<PreparedTradeoff>, Option<String>)> {
     crate::catch_ffi(|| {
         let contract = contract_from(contract_json)?;
         let measure = measure_opt(measure_json)?;
         let options = options_from(options_json)?;
-        if let Some(handle) = accepted {
-            if handle.inner.model() != &contract.model
-                || (handle.inner.measure().is_some() && handle.inner.measure() != measure.as_ref())
-            {
-                return Err(crate::value_err(
-                    "decision declaration differs from the accepted preferences",
-                ));
-            }
+        if let Some(handle) = accepted
+            && (handle.inner.model() != &contract.model
+                || (handle.inner.measure().is_some() && handle.inner.measure() != measure.as_ref()))
+        {
+            return Err(crate::value_err(
+                "decision declaration differs from the accepted preferences",
+            ));
         }
         let mut declarations = vec![("preference contract", contract_json.len())];
         if let Some(text) = measure_json {
@@ -1328,7 +1329,7 @@ fn prepare_preferences(
                 };
                 match compile_tradeoff_structural_decision(contract, measure, options, claims, &ctx)
                 {
-                    Ok(plan) => TradeoffProgram::Structural(plan),
+                    Ok(plan) => TradeoffProgram::Structural(Box::new(plan)),
                     Err(TerminalError::Kernel(error)) => {
                         return Ok((None, Some(refusal(&error.to_refusal()))));
                     }
@@ -1363,7 +1364,7 @@ fn prepare_preferences(
                     _ => compile_tradeoff_decision(contract, measure, options, source, &ctx),
                 };
                 match compiled {
-                    Ok(plan) => TradeoffProgram::Single(plan),
+                    Ok(plan) => TradeoffProgram::Single(Box::new(plan)),
                     Err(TerminalError::Kernel(error)) => {
                         return Ok((None, Some(refusal(&error.to_refusal()))));
                     }

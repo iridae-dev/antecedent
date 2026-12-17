@@ -22,6 +22,10 @@ struct PreparedPolicyValue {
 }
 
 #[derive(IntoPyObject)]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "PyO3 converts the pyclass directly to its public Python type"
+)]
 enum PolicyOutput {
     Plan(PreparedPolicyValue),
     Report(String),

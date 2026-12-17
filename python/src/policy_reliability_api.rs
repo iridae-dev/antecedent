@@ -154,6 +154,10 @@ struct PreparedPolicySubsampling {
 }
 
 #[derive(IntoPyObject)]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "PyO3 converts the pyclass directly to its public Python type"
+)]
 enum SubsamplingOutput {
     Plan(PreparedPolicySubsampling),
     Candidate(PyPolicySubsampling),
@@ -438,6 +442,10 @@ struct PreparedSequentialPolicyReliability {
 }
 
 #[derive(IntoPyObject)]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "PyO3 converts the pyclass directly to its public Python type"
+)]
 enum SequentialPolicyReliabilityOutput {
     Plan(PreparedSequentialPolicyReliability),
     Executed(PySequentialPolicyReliability),

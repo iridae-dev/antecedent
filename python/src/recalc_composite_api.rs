@@ -281,6 +281,7 @@ impl PyCompositeSession {
             }
         })
     }
+    #[allow(clippy::unused_self, reason = "this is a Python instance method")]
     fn prepare_conditional_studies(
         &self,
         policy_json: &str,

@@ -506,7 +506,7 @@ fn prepare_observational_scenarios(
     let program = py
         .detach(|| compile_observational_scenarios(query.clone(), inner.clone(), &ctx))
         .map_err(crate::py_err)?;
-    Ok(PreparedScenarios { query, program })
+    Ok(PreparedScenarios { program, query })
 }
 
 #[pyfunction]

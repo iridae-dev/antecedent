@@ -229,6 +229,8 @@ fn msm_prepare(
 #[pyclass(frozen, module = "antecedent._native")]
 struct PreparedMsmPoint(PreparedCalculation<msm::MsmPoint, MsmSensitivityError>);
 
+type MsmPointReply = (Option<(f64, f64, f64)>, Option<String>);
+
 #[pymethods]
 impl PreparedMsmPoint {
     #[pyo3(signature=(memory_bytes=None,cancel=None))]
@@ -237,7 +239,7 @@ impl PreparedMsmPoint {
         py: Python<'_>,
         memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
-    ) -> PyResult<(Option<(f64, f64, f64)>, Option<String>)> {
+    ) -> PyResult<MsmPointReply> {
         let ctx = crate::transport_common::execution_context(
             0,
             memory_bytes.map(crate::bridge::Limit::get),
