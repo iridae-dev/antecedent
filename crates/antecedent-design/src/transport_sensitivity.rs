@@ -311,7 +311,7 @@ pub enum TransportSensitivityRefusal {
     },
     /// The point value is not finite.
     NonFinitePoint,
-    /// The bound is not finite and positive.
+    /// The bound is not finite and positive, or cannot produce a finite, distinct grid and range.
     InvalidBound,
     /// The grid has fewer than two or more than the maximum number of points.
     InvalidGrid {
@@ -408,7 +408,9 @@ impl TransportSensitivityRefusal {
                  premise is repaired by new evidence in the target, not by a range"
             }
             Self::NonFinitePoint => "supply the finite point value the route returned",
-            Self::InvalidBound => "declare a finite, positive bound for the shift",
+            Self::InvalidBound => {
+                "declare a finite, positive bound whose grid and range are representable"
+            }
             Self::InvalidGrid { .. } => {
                 "request at least two and at most the maximum number of grid points"
             }
@@ -487,7 +489,7 @@ pub struct TransportAssumptionRange {
 ///
 /// # Errors
 /// A structural-premise route ([`TransportSensitivityRefusal::NoScalarFamily`]), a
-/// non-finite point or bound, a grid outside `2..=MAX_SENSITIVITY_GRID_POINTS`, a
+/// non-finite point or bound, a bound whose grid or range is not representable, a grid outside `2..=MAX_SENSITIVITY_GRID_POINTS`, a
 /// proportional shift of zero, a source equal to the target, a quantity outside the
 /// target population or a blank identity.
 pub fn transport_assumption_range(
@@ -533,14 +535,41 @@ pub fn transport_assumption_range(
     spec.quantity.validate().map_err(|_| R::InvalidQuantity)?;
     let last = spec.grid_points - 1;
     let grid: Vec<f64> = (0..spec.grid_points)
-        .map(|k| if k == last { bound } else { bound * k as f64 / last as f64 })
+        .map(|k| {
+            if k == last {
+                bound
+            } else {
+                let product = bound * k as f64;
+                if product.is_finite() {
+                    product / last as f64
+                } else {
+                    bound * (k as f64 / last as f64)
+                }
+            }
+        })
         .collect();
+    if grid.windows(2).any(|pair| pair[0] >= pair[1]) {
+        return Err(R::InvalidBound);
+    }
     let scale = match spec.family {
         ViolationFamily::AdditiveShift { .. } => 1.0,
         ViolationFamily::ProportionalShift { .. } => spec.point_value.abs(),
     };
-    let lower = grid.iter().map(|s| spec.point_value - s * scale).collect();
-    let upper = grid.iter().map(|s| spec.point_value + s * scale).collect();
+    let mut lower = Vec::with_capacity(grid.len());
+    let mut upper = Vec::with_capacity(grid.len());
+    for &shift in &grid {
+        let distance = shift * scale;
+        let lo = spec.point_value - distance;
+        let hi = spec.point_value + distance;
+        if !lo.is_finite()
+            || !hi.is_finite()
+            || (shift > 0.0 && (lo >= spec.point_value || hi <= spec.point_value))
+        {
+            return Err(R::InvalidBound);
+        }
+        lower.push(lo);
+        upper.push(hi);
+    }
     let units = match spec.family {
         ViolationFamily::AdditiveShift { .. } => spec.quantity.units.clone(),
         ViolationFamily::ProportionalShift { .. } => "fraction".to_owned(),

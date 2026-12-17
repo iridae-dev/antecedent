@@ -298,3 +298,64 @@ fn range_identity_uses_full_scientific_coordinate_without_display_name() {
     renamed.quantity.variable_name = "alternate display name".into();
     assert_eq!(baseline, identity(&renamed), "range_quantity_display_name");
 }
+
+#[test]
+fn finite_sensitivity_ranges_survive_intermediate_overflow_or_refuse_unrepresentable_values() {
+    let ordinary =
+        spec(TransportRoute::CohortDecision, 3.0, ViolationFamily::AdditiveShift { bound: 2.0 });
+    let range = transport_assumption_range(&ordinary).unwrap();
+    assert_eq!(
+        range.grid().iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+        [0.0_f64.to_bits(), 1.0_f64.to_bits(), 2.0_f64.to_bits()],
+        "range_ordinary_grid_bits"
+    );
+    assert_eq!(range.lower(), &[3.0, 2.0, 1.0], "range_ordinary_lower");
+    assert_eq!(range.upper(), &[3.0, 4.0, 5.0], "range_ordinary_upper");
+    let mut extreme = spec(
+        TransportRoute::CohortDecision,
+        0.0,
+        ViolationFamily::AdditiveShift { bound: f64::MAX },
+    );
+    extreme.grid_points = 4;
+    let range = transport_assumption_range(&extreme).unwrap();
+    assert_eq!(range.grid()[0].to_bits(), 0.0_f64.to_bits(), "range_extreme_zero");
+    assert_eq!(range.grid()[3].to_bits(), f64::MAX.to_bits(), "range_extreme_endpoint");
+    assert!(range.grid().windows(2).all(|pair| pair[0] < pair[1]), "range_extreme_grid_order");
+    assert!(
+        range.grid().iter().chain(range.lower()).chain(range.upper()).all(|x| x.is_finite()),
+        "range_extreme_finite"
+    );
+    let mut additive = extreme.clone();
+    additive.point_value = f64::MAX;
+    assert_eq!(
+        transport_assumption_range(&additive).unwrap_err(),
+        TransportSensitivityRefusal::InvalidBound,
+        "range_additive_endpoint_overflow"
+    );
+    let mut proportional = extreme.clone();
+    proportional.point_value = f64::MAX;
+    proportional.family = ViolationFamily::ProportionalShift { bound: 2.0 };
+    assert_eq!(
+        transport_assumption_range(&proportional).unwrap_err(),
+        TransportSensitivityRefusal::InvalidBound,
+        "range_proportional_overflow"
+    );
+    for (point, family) in [
+        (f64::MIN_POSITIVE, ViolationFamily::ProportionalShift { bound: f64::MIN_POSITIVE }),
+        (1e100, ViolationFamily::AdditiveShift { bound: 1.0 }),
+    ] {
+        let lost = spec(TransportRoute::CohortDecision, point, family);
+        assert_eq!(
+            transport_assumption_range(&lost).unwrap_err(),
+            TransportSensitivityRefusal::InvalidBound,
+            "range_positive_shift_disappeared"
+        );
+    }
+    let mut collapsed = ordinary;
+    collapsed.family = ViolationFamily::AdditiveShift { bound: f64::from_bits(1) };
+    assert_eq!(
+        transport_assumption_range(&collapsed).unwrap_err(),
+        TransportSensitivityRefusal::InvalidBound,
+        "range_unrepresentable_distinct_grid"
+    );
+}

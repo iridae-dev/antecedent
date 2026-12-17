@@ -675,7 +675,7 @@ Each detail below is registered with its top-level code and a remedy in `assuran
 | --- | --- | --- |
 | `transport_sensitivity.no_scalar_family` | `route_not_supported` | State the sensitivity on the transported effect estimated with the structure and declare the shift bound there. |
 | `transport_sensitivity.non_finite_point` | `invalid_argument` | Supply the finite point value the route returned. |
-| `transport_sensitivity.invalid_bound` | `invalid_argument` | Declare a finite, positive bound for the shift. |
+| `transport_sensitivity.invalid_bound` | `invalid_argument` | Declare a finite, positive bound whose grid and range are representable. |
 | `transport_sensitivity.invalid_grid` | `invalid_argument` | Request at least two and at most the maximum number of grid points. |
 | `transport_sensitivity.proportional_at_zero` | `invalid_argument` | Declare an additive shift in the quantity's units instead. |
 | `transport_sensitivity.not_transported` | `invalid_argument` | Name the target population the claim is transported to. |

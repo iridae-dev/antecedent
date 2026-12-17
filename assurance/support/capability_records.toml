@@ -21707,7 +21707,7 @@ bounds = { cancellation = true }
 refusals = [
   { detail = "transport_sensitivity.no_scalar_family", remedy = "State the sensitivity on the transported effect estimated with the structure and declare the shift bound there." },
   { detail = "transport_sensitivity.non_finite_point", remedy = "Supply the finite point value the route returned." },
-  { detail = "transport_sensitivity.invalid_bound", remedy = "Declare a finite, positive bound for the shift." },
+  { detail = "transport_sensitivity.invalid_bound", remedy = "Declare a finite, positive bound whose grid and range are representable." },
   { detail = "transport_sensitivity.invalid_grid", remedy = "Request at least two and at most the maximum number of grid points." },
   { detail = "transport_sensitivity.proportional_at_zero", remedy = "Declare an additive shift in the quantity's units instead." },
   { detail = "transport_sensitivity.not_transported", remedy = "Name the target population the claim is transported to." },
