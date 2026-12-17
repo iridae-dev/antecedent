@@ -12,7 +12,9 @@ use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use crate::canonical_encode::{CanonicalEncode, encode_set};
-use crate::canonical_order::{is_multiset, is_set, multiset, set};
+use crate::canonical_order::{
+    DuplicateKey, TotalReal, by_unique_key, is_multiset, is_set, multiset, set,
+};
 use crate::identity::{CanonicalWriter, SET_ITEM_TAG};
 use crate::identity_collection_laws::{compare_variants, permutations};
 use crate::ids::VariableId;
@@ -667,4 +669,199 @@ fn law_comparator_accepts_correct_identities_and_rejects_wrong_ones() {
         compare_variants(&[1_u64, 2, 3], &order_sensitive, normalize);
     }));
     assert!(rejected.is_err(), "comparator vacuity: an order-sensitive identity was accepted");
+}
+
+// ---- reals ------------------------------------------------------------------------------
+
+/// Bit patterns that separate signed zero, NaN payloads of both signs and the infinities.
+const REAL_BITS_A: [u64; 5] = [
+    0.0_f64.to_bits(),
+    (-0.0_f64).to_bits(),
+    0x7ff8_0000_0000_0011,
+    0xfff8_0000_0000_0012,
+    f64::INFINITY.to_bits(),
+];
+const REAL_BITS_B: [u64; 5] = [
+    f64::NEG_INFINITY.to_bits(),
+    1.0_f64.to_bits(),
+    (-1.0_f64).to_bits(),
+    0x7ff8_0000_0000_0013,
+    (-0.0_f64).to_bits(),
+];
+
+/// The position of a bit pattern in the IEEE-754 total order, spelled out from the standard:
+/// negatives reverse, positives follow them.
+fn total_position(bits: u64) -> u64 {
+    if bits >> 63 == 1 { !bits } else { bits | (1 << 63) }
+}
+
+fn reals_of(bits: &[u64]) -> Vec<f64> {
+    bits.iter().map(|b| f64::from_bits(*b)).collect()
+}
+
+fn bits_of(values: &[f64]) -> Vec<u64> {
+    values.iter().map(|v| v.to_bits()).collect()
+}
+
+fn in_total_order(values: &[f64]) -> Vec<u64> {
+    let mut bits = bits_of(values);
+    bits.sort_by_key(|b| total_position(*b));
+    bits
+}
+
+#[test]
+fn total_real_equality_is_exactly_bit_equality() {
+    let all: Vec<u64> = REAL_BITS_A.iter().chain(&REAL_BITS_B).copied().collect();
+    for a in &all {
+        for b in &all {
+            assert_eq!(
+                TotalReal(f64::from_bits(*a)) == TotalReal(f64::from_bits(*b)),
+                a == b,
+                "total real equality: {a:#x} and {b:#x} differ from bit equality"
+            );
+        }
+    }
+}
+
+#[test]
+fn total_real_order_is_total_cmp() {
+    let all: Vec<u64> = REAL_BITS_A.iter().chain(&REAL_BITS_B).copied().collect();
+    for a in &all {
+        for b in &all {
+            let (x, y) = (f64::from_bits(*a), f64::from_bits(*b));
+            let expected = total_position(*a).cmp(&total_position(*b));
+            assert_eq!(
+                TotalReal(x).cmp(&TotalReal(y)),
+                expected,
+                "total real order: {a:#x} against {b:#x} is not the IEEE total order"
+            );
+            assert_eq!(TotalReal(x).cmp(&TotalReal(y)), x.total_cmp(&y), "total_cmp agreement");
+            assert_eq!(TotalReal(x).partial_cmp(&TotalReal(y)), Some(expected));
+        }
+    }
+}
+
+fn expected_real_stream(values: &[f64], class: Class) -> [u8; 32] {
+    let mut bits = in_total_order(values);
+    if class == Class::Set {
+        bits.dedup();
+    }
+    hashed(TAG, |buf| word_list(buf, &bits))
+}
+
+#[test]
+fn real_set_ignores_order_and_bit_identical_repeats_and_frames_bit_words() {
+    for fixture in [REAL_BITS_A, REAL_BITS_B] {
+        law(
+            "real set",
+            Class::Set,
+            &reals_of(&fixture),
+            |v| {
+                written(|w| {
+                    w.real_set(v);
+                })
+            },
+            |v| expected_real_stream(v, Class::Set),
+        );
+    }
+    let digest = |v: &[f64]| {
+        written(|w| {
+            w.real_set(v);
+        })
+    };
+    assert_ne!(digest(&[0.0]), digest(&[-0.0]), "real set representation: signed zero merged");
+}
+
+#[test]
+fn real_multiset_ignores_order_and_keeps_repeats_and_frames_bit_words() {
+    let digest = |v: &[f64]| {
+        written(|w| {
+            w.real_multiset(v);
+        })
+    };
+    assert_ne!(
+        digest(&[1.0, 2.0]),
+        digest(&[1.0, 1.0, 2.0]),
+        "real multiset multiplicity: a repeated real kept the digest"
+    );
+    for fixture in [REAL_BITS_A, REAL_BITS_B] {
+        law(
+            "real multiset",
+            Class::Multiset,
+            &reals_of(&fixture),
+            |v| {
+                written(|w| {
+                    w.real_multiset(v);
+                })
+            },
+            |v| expected_real_stream(v, Class::Multiset),
+        );
+    }
+}
+
+// ---- keys -------------------------------------------------------------------------------
+
+/// A value with no `Ord`: only its key orders it.
+#[derive(Clone, Debug, PartialEq)]
+struct Keyed {
+    key: u32,
+    weight: f64,
+}
+
+fn keyed_fixture() -> Vec<Keyed> {
+    [(40, 0.5), (10, f64::NAN), (30, -0.0), (20, 2.0), (50, 1.0)]
+        .iter()
+        .map(|&(key, weight)| Keyed { key, weight })
+        .collect()
+}
+
+#[test]
+fn by_unique_key_refuses_every_repeated_key_pair() {
+    let base = keyed_fixture();
+    for i in 0..base.len() {
+        for j in 0..base.len() {
+            if i == j {
+                continue;
+            }
+            let mut repeated = base.clone();
+            repeated[j].key = base[i].key;
+            for arrangement in permutations(&repeated) {
+                assert_eq!(
+                    by_unique_key(arrangement.clone(), |k| k.key),
+                    Err(DuplicateKey),
+                    "by_unique_key admission: a repeated key was admitted for positions {i} and {j}"
+                );
+            }
+        }
+    }
+    // A whole item listed twice repeats its key too.
+    let mut doubled = base.clone();
+    doubled.push(base[2].clone());
+    assert_eq!(
+        by_unique_key(doubled, |k| k.key),
+        Err(DuplicateKey),
+        "by_unique_key admission: a repeated item was admitted"
+    );
+}
+
+#[test]
+fn by_unique_key_orders_values_without_ord_by_key_alone() {
+    let base = keyed_fixture();
+    let expected_keys = [10, 20, 30, 40, 50];
+    let mut expected = base.clone();
+    expected.sort_by_key(|k| k.key);
+    assert_eq!(expected.iter().map(|k| k.key).collect::<Vec<_>>(), expected_keys);
+    for arrangement in permutations(&base) {
+        let ordered = by_unique_key(arrangement.clone(), |k| k.key).expect("unique keys");
+        assert_eq!(
+            ordered.iter().map(|k| k.key).collect::<Vec<_>>(),
+            expected_keys,
+            "by_unique_key order for {arrangement:?}"
+        );
+        // The weights follow their keys; NaN compares unequal, so compare bits.
+        let weights: Vec<u64> = ordered.iter().map(|k| k.weight.to_bits()).collect();
+        let want: Vec<u64> = expected.iter().map(|k| k.weight.to_bits()).collect();
+        assert_eq!(weights, want, "by_unique_key kept each value with its key");
+    }
+    assert_eq!(by_unique_key(Vec::<Keyed>::new(), |k| k.key), Ok(Vec::new()));
 }
