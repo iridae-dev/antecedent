@@ -136,23 +136,30 @@ fn source_digest(data: &TabularData) -> [u8; 32] {
 /// declared learners.
 fn question_digest(request: &JointCellsLearnersRequest) -> [u8; 32] {
     let config = &request.config;
-    let mut declaration = Declaration::new("antecedent.joint_cells_caller_learners.question.v1");
-    declaration
-        .field("treatments", &request.treatments)
-        .field("outcome", &request.outcome)
-        .field("adjustment", &request.adjustment)
-        .field("orderings", &request.orderings)
-        .field("ridge_lambdas", config.tuning.lambdas())
-        .field("ridge_inner_folds", &config.tuning.inner_folds())
-        .field("learner", &config.learner.as_ref().map(Wire))
-        .field("folds", &config.folds)
-        .field("seed", &config.seed)
-        .field("clip", &config.clip)
-        .field("min_cell_ess", &config.min_cell_ess)
-        .field("normalization_tolerance", &config.normalization_tolerance)
-        .field("ordering_tolerance_sd", &config.ordering_tolerance_sd)
-        .callback("caller_learner_pair", Some(request.learners.identity()));
-    declaration.finish()
+    let mut writer = CanonicalWriter::new("antecedent.joint_cells_caller_learners.question.v1");
+    field(&mut writer, "treatments", &request.treatments);
+    field(&mut writer, "outcome", &request.outcome);
+    field(&mut writer, "adjustment", &request.adjustment);
+    field(&mut writer, "orderings", &request.orderings);
+    // A set: the tuning grid is a set of penalties, so neither its order nor a repeat matters.
+    writer.text("ridge_lambdas").real_set(config.tuning.lambdas());
+    field(&mut writer, "ridge_inner_folds", &config.tuning.inner_folds());
+    field(&mut writer, "learner", &config.learner.as_ref().map(Wire));
+    field(&mut writer, "folds", &config.folds);
+    field(&mut writer, "seed", &config.seed);
+    field(&mut writer, "clip", &config.clip);
+    field(&mut writer, "min_cell_ess", &config.min_cell_ess);
+    field(&mut writer, "normalization_tolerance", &config.normalization_tolerance);
+    field(&mut writer, "ordering_tolerance_sd", &config.ordering_tolerance_sd);
+    writer.note_runtime_callback();
+    writer.text("caller_learner_pair").opt_text(Some(request.learners.identity()));
+    writer.finish()
+}
+
+/// One named declared input: its name, then its canonical encoding.
+fn field(writer: &mut CanonicalWriter, name: &str, value: &(impl Canonical + ?Sized)) {
+    writer.text(name);
+    value.encode(writer);
 }
 
 fn lower(request: &JointCellsLearnersRequest) -> Result<Arc<LoweredProgram>, CausalError> {

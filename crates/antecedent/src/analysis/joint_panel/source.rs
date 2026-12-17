@@ -311,7 +311,7 @@ pub(super) fn adapt(
     let c = &request.columns;
     let mut roles = c.channels.clone();
     roles.extend([c.outcome, c.confounder, c.season]);
-    if roles.iter().copied().collect::<std::collections::BTreeSet<_>>().len() != roles.len()
+    if antecedent_core::canonical_order::by_unique_key(roles.clone(), |role| *role).is_err()
         || c.channels.is_empty()
     {
         return Err(JointPanelError::compile("panel roles must be distinct"));

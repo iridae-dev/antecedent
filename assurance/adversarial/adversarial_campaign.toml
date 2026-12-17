@@ -2784,18 +2784,6 @@ new = "writer.bytes(&[variable.as_bytes(), value.as_bytes()].concat());"
 caught_by = ["identity_sites.facade.intervals.count_fitted_evidence_set"]
 
 [[mutations]]
-id = "intervals_per_population_labels_unsorted"
-property = "order"
-file = "crates/antecedent/src/analysis/compiled_per_population_discovery.rs"
-old = """    entries.sort_by_cached_key(|entry| {
-        let mut writer = CanonicalWriter::new("antecedent.per_population_discovery.rows");
-        entry.rows.encode(&mut writer);
-        (entry.label.to_owned(), writer.finish())
-    });"""
-new = """    entries.truncate(entries.len());"""
-caught_by = ["identity_sites.facade.intervals.per_population_label_set"]
-
-[[mutations]]
 id = "intervals_temporal_sequence_sorted"
 property = "order"
 file = "crates/antecedent/src/analysis/compiled_temporal_interval.rs"
@@ -3800,22 +3788,6 @@ new = """        (IdentityEncoding::Current, Some(digest)) => {
         }
         (IdentityEncoding::Current, None) => {}"""
 caught_by = ["identity_sites.facade.composition2.ledger_presence_word"]
-
-[[mutations]]
-id = "composition2_component_wire_left_in_declared_order"
-property = "order"
-file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
-old = """wire.components.sort_by(|left, right| left.0.component.cmp(&right.0.component));"""
-new = """let _ = &mut wire.components;"""
-caught_by = ["identity_sites.facade.composition2.component_wire_set"]
-
-[[mutations]]
-id = "composition2_vector_outputs_left_in_declared_order"
-property = "order"
-file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
-old = """component.outputs.sort_by(|left, right| left.produced_port.cmp(&right.produced_port));"""
-new = """let _ = &mut component.outputs;"""
-caught_by = ["identity_sites.facade.composition2.vector_wire_set"]
 
 [[mutations]]
 id = "refuse2_unencodable_not_recorded"

@@ -9,7 +9,6 @@
 //! training likelihood and prior. No coverage or decision reliability is
 //! promoted from the parameter sampler.
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use antecedent_contract::dependence::SharedFactorKind;
@@ -276,35 +275,35 @@ fn compile_cyclic_posterior_action_decision_checked(
         return Err(CyclicPosteriorDecisionError::Invalid("invalid fitted cyclic action schedule"));
     }
     antecedent_estimate::cyclic_likelihood::parameter_values(&request.model, &request.parameters)?;
-    let mut seen_worlds = BTreeSet::new();
-    let mut seen_regimes = BTreeSet::new();
-    for output in &outputs {
+    let mut seen_regimes: Vec<&str> = Vec::new();
+    for (position, output) in outputs.iter().enumerate() {
         let equation = request
             .model
             .equations
             .get(output.equation)
             .ok_or(CyclicPosteriorDecisionError::Invalid("output equation is absent"))?;
-        if !seen_worlds.insert(output.world)
+        if outputs[..position].iter().any(|earlier| earlier.world == output.world)
             || request.worlds.get(output.world).is_none()
             || (!checked_component_outputs && equation.id != output.quantity.variable_id)
             || output.quantity.role != "outcome"
             || output.quantity.population_id != contract.target_population
             || output.quantity.horizon != contract.horizon
-            || !seen_regimes.insert(output.quantity.regime_id.as_str())
+            || seen_regimes.contains(&output.quantity.regime_id.as_str())
         {
             return Err(CyclicPosteriorDecisionError::Invalid(
                 "output world or coordinate differs",
             ));
         }
+        seen_regimes.push(output.quantity.regime_id.as_str());
     }
     if request.worlds.iter().enumerate().any(|(i, world)| request.worlds[..i].contains(world)) {
         return Err(CyclicPosteriorDecisionError::Invalid("action worlds have identical clamps"));
     }
-    let mut action_regimes = BTreeSet::new();
+    let mut action_regimes: Vec<&str> = Vec::new();
     for action in &contract.actions {
         if !matches!(action.kind, ActionKind::Intervention | ActionKind::Regime)
             || action.inputs.len() != 1
-            || !action_regimes.insert(action.inputs[0].regime_id.as_str())
+            || action_regimes.contains(&action.inputs[0].regime_id.as_str())
             || !outputs.iter().any(|output| {
                 ScientificQuantity::try_from(output.quantity.clone()).is_ok_and(|quantity| {
                     action.inputs[0].require_same_coordinate(&quantity).is_ok()
@@ -315,8 +314,11 @@ fn compile_cyclic_posterior_action_decision_checked(
                 "decision action does not name one paired world",
             ));
         }
+        action_regimes.push(action.inputs[0].regime_id.as_str());
     }
-    if action_regimes != seen_regimes {
+    if action_regimes.len() != seen_regimes.len()
+        || action_regimes.iter().any(|regime| !seen_regimes.contains(regime))
+    {
         return Err(CyclicPosteriorDecisionError::Invalid("decision omits a paired world"));
     }
     let request_bytes = antecedent_io::to_cbor(&request)?;
@@ -620,11 +622,16 @@ impl CompiledCyclicPosteriorDecision {
             .word(self.request.chains as u64)
             .word(self.request.warmup as u64)
             .word(self.request.draws_per_chain as u64)
-            .word(self.request.proposal_scale.to_bits())
-            .word(self.request.training.len() as u64);
-        for row in &self.request.training {
-            writer.bytes(&antecedent_io::to_cbor(&row.clamps)?);
-        }
+            .word(self.request.proposal_scale.to_bits());
+        let clamps = self
+            .request
+            .training
+            .iter()
+            .map(|row| antecedent_io::to_cbor(&row.clamps))
+            .collect::<Result<Vec<_>, _>>()?;
+        writer.ordered_items(&clamps, |writer, clamps| {
+            writer.bytes(clamps);
+        });
         writer
             .bytes(&antecedent_io::to_cbor(&self.request.worlds)?)
             .bytes(&antecedent_io::to_cbor(&self.outputs)?)

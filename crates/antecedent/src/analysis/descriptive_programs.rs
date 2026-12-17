@@ -278,10 +278,9 @@ fn run(
 // --- lowering ------------------------------------------------------------------------------
 
 fn encode_scales(writer: &mut CanonicalWriter, scales: &[ReportingScale]) {
-    writer.word(scales.len() as u64);
-    for scale in scales {
+    writer.ordered_items(scales, |writer, scale| {
         writer.text(scale.name());
-    }
+    });
 }
 
 fn encode_pair(writer: &mut CanonicalWriter, pair: &MeanPair) {
@@ -328,11 +327,7 @@ fn question(request: &DescriptiveRequest) -> [u8; 32] {
             encode_scales(&mut w, scales);
         }
         R::MatchedOddsRatio { stratum, case, exposed } => {
-            w.text("matched_odds_ratio").word(stratum.len() as u64);
-            for label in stratum {
-                w.text(label);
-            }
-            w.reals(case).reals(exposed);
+            w.text("matched_odds_ratio").texts(stratum).reals(case).reals(exposed);
         }
     }
     w.finish()

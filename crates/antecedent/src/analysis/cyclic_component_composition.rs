@@ -533,8 +533,8 @@ fn prepare_component_feedback_inner(
             "component identities, disturbance covariance, initial state or factual state have an invalid shape",
         ));
     }
-    let positions: BTreeMap<&str, usize> =
-        order.iter().enumerate().map(|(index, name)| (name.as_str(), index)).collect();
+    // The components are unique and in name order, so a name's position is its index.
+    let position_of = |name: &str| order.iter().position(|candidate| candidate == name);
     let mut writer = CanonicalWriter::new(match encoding {
         IdentityEncoding::Current => COMPOSITION_TAG,
         IdentityEncoding::V1 => COMPOSITION_TAG_V1,
@@ -595,27 +595,29 @@ fn prepare_component_feedback_inner(
             "a cross-component input must be distinct, nonzero and occupy one structural coefficient",
         )
     })?;
-    let mut fed = BTreeSet::new();
-    let mut matrix_edges = BTreeSet::new();
+    let mut fed: Vec<(usize, &str)> = Vec::new();
+    let mut matrix_edges: Vec<(usize, usize)> = Vec::new();
     let mut couplings = Vec::with_capacity(request.connections.len());
     for connection in &request.connections {
         let ports = &connection.ports;
-        let Some(&producer) = positions.get(ports.producer.as_str()) else {
+        let Some(producer) = position_of(ports.producer.as_str()) else {
             return Err(ComponentFeedbackError::Invalid("a connection names an unknown producer"));
         };
-        let Some(&consumer) = positions.get(ports.consumer.as_str()) else {
+        let Some(consumer) = position_of(ports.consumer.as_str()) else {
             return Err(ComponentFeedbackError::Invalid("a connection names an unknown consumer"));
         };
         if producer == consumer
             || !connection.coefficient.is_finite()
             || connection.coefficient == 0.0
-            || !fed.insert((consumer, ports.consumed_port.as_str()))
-            || !matrix_edges.insert((consumer, producer))
+            || fed.contains(&(consumer, ports.consumed_port.as_str()))
+            || matrix_edges.contains(&(consumer, producer))
         {
             return Err(ComponentFeedbackError::Invalid(
                 "a cross-component input must be distinct, nonzero and occupy one structural coefficient",
             ));
         }
+        fed.push((consumer, ports.consumed_port.as_str()));
+        matrix_edges.push((consumer, producer));
         let checked = check_connection(
             &request.components[producer].interface,
             &ports.produced_port,
@@ -660,19 +662,20 @@ fn prepare_component_feedback_inner(
         .worlds
         .into_iter()
         .map(|world| {
-            let mut seen = BTreeSet::new();
+            let mut seen: Vec<usize> = Vec::new();
             world
                 .clamps
                 .into_iter()
                 .map(|(name, value)| {
-                    let variable = *positions.get(name.as_str()).ok_or(
+                    let variable = position_of(name.as_str()).ok_or(
                         ComponentFeedbackError::Invalid("a clamp names an unknown component"),
                     )?;
-                    if !value.is_finite() || !seen.insert(variable) {
+                    if !value.is_finite() || seen.contains(&variable) {
                         return Err(ComponentFeedbackError::Invalid(
                             "a world clamps each component at most once to a finite value",
                         ));
                     }
+                    seen.push(variable);
                     Ok(Clamp { variable, value })
                 })
                 .collect::<Result<Vec<_>, _>>()
@@ -748,14 +751,21 @@ fn write_ledger(
 
 /// A connection's sort key; the coefficient's bits break a tie between repeated ports, which the
 /// compiler refuses.
-fn connection_key(connection: &ComponentConnectionWire) -> (&str, &str, &str, &str, u64) {
+fn owned_connection_key(
+    connection: &ComponentConnectionWire,
+) -> (String, String, String, String, u64) {
     (
-        connection.consumer.as_str(),
-        connection.consumed_port.as_str(),
-        connection.producer.as_str(),
-        connection.produced_port.as_str(),
+        connection.consumer.clone(),
+        connection.consumed_port.clone(),
+        connection.producer.clone(),
+        connection.produced_port.clone(),
         connection.coefficient.to_bits(),
     )
+}
+
+/// The refusal of a wire whose keyed list repeats a key.
+fn repeated_key(_: antecedent_core::canonical_order::DuplicateKey) -> antecedent_io::IoError {
+    antecedent_io::IoError::Convert("a component wire repeats a key".to_owned())
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -816,20 +826,28 @@ impl ComponentFeedbackWire {
 
     /// The wire in the order the compiler reads it: components by name, connections by
     /// (consumer, consumed port, producer, produced port). Worlds stay in order.
-    fn canonical(&self) -> Self {
-        let mut wire = self.clone();
-        wire.components.sort_by(|left, right| left.0.component.cmp(&right.0.component));
-        wire.connections.sort_by(|left, right| connection_key(left).cmp(&connection_key(right)));
-        wire
-    }
-
-    /// Digest of the wire under `encoding`.
+    ///
+    /// A repeated component name or connection is refused (the compiler refuses it too), so the
+    /// listed order never reaches the digest through a tie.
     fn digest(&self, encoding: IdentityEncoding) -> Result<[u8; 32], antecedent_io::IoError> {
         Ok(match encoding {
-            IdentityEncoding::Current => CanonicalWriter::digest_bytes(
-                JOINT_COMPONENT_WIRE_TAG,
-                &antecedent_io::to_cbor(&self.canonical())?,
-            ),
+            IdentityEncoding::Current => {
+                let mut wire = self.clone();
+                wire.components = antecedent_core::canonical_order::by_unique_key(
+                    wire.components,
+                    |(component, _)| component.component.clone(),
+                )
+                .map_err(repeated_key)?;
+                wire.connections = antecedent_core::canonical_order::by_unique_key(
+                    wire.connections,
+                    owned_connection_key,
+                )
+                .map_err(repeated_key)?;
+                CanonicalWriter::digest_bytes(
+                    JOINT_COMPONENT_WIRE_TAG,
+                    &antecedent_io::to_cbor(&wire)?,
+                )
+            }
             IdentityEncoding::V1 => CanonicalWriter::digest_bytes(
                 JOINT_COMPONENT_WIRE_TAG_V1,
                 &antecedent_io::to_cbor(self)?,
@@ -1456,29 +1474,47 @@ impl VectorComponentFeedbackWire {
     /// The wire in the order the compiler reads it: components by name, each component's
     /// outputs by produced port and their consumed ports by name, connections by their ports and
     /// consumer output. Worlds stay in order.
-    fn canonical(&self) -> Self {
-        let mut wire = self.clone();
-        for component in &mut wire.components {
-            for output in &mut component.outputs {
-                output.consumed_ports.sort();
-            }
-            component.outputs.sort_by(|left, right| left.produced_port.cmp(&right.produced_port));
-        }
-        wire.components.sort_by(|a, b| a.interface.component.cmp(&b.interface.component));
-        wire.connections.sort_by(|left, right| {
-            (connection_key(&left.ports), &left.consumer_output)
-                .cmp(&(connection_key(&right.ports), &right.consumer_output))
-        });
-        wire
-    }
-
-    /// Digest of the wire under `encoding`.
+    ///
+    /// A repeated component, output, consumed port or connection is refused (the compiler
+    /// refuses it too), so the listed order never reaches the digest through a tie.
     fn digest(&self, encoding: IdentityEncoding) -> Result<[u8; 32], antecedent_io::IoError> {
         Ok(match encoding {
-            IdentityEncoding::Current => CanonicalWriter::digest_bytes(
-                JOINT_VECTOR_COMPONENT_WIRE_TAG,
-                &antecedent_io::to_cbor(&self.canonical())?,
-            ),
+            IdentityEncoding::Current => {
+                let mut wire = self.clone();
+                for component in &mut wire.components {
+                    for output in &mut component.outputs {
+                        output.consumed_ports = antecedent_core::canonical_order::by_unique_key(
+                            std::mem::take(&mut output.consumed_ports),
+                            Clone::clone,
+                        )
+                        .map_err(repeated_key)?;
+                    }
+                    component.outputs = antecedent_core::canonical_order::by_unique_key(
+                        std::mem::take(&mut component.outputs),
+                        |output| output.produced_port.clone(),
+                    )
+                    .map_err(repeated_key)?;
+                }
+                wire.components =
+                    antecedent_core::canonical_order::by_unique_key(wire.components, |component| {
+                        component.interface.component.clone()
+                    })
+                    .map_err(repeated_key)?;
+                wire.connections = antecedent_core::canonical_order::by_unique_key(
+                    wire.connections,
+                    |connection| {
+                        (
+                            owned_connection_key(&connection.ports),
+                            connection.consumer_output.clone(),
+                        )
+                    },
+                )
+                .map_err(repeated_key)?;
+                CanonicalWriter::digest_bytes(
+                    JOINT_VECTOR_COMPONENT_WIRE_TAG,
+                    &antecedent_io::to_cbor(&wire)?,
+                )
+            }
             IdentityEncoding::V1 => CanonicalWriter::digest_bytes(
                 JOINT_VECTOR_COMPONENT_WIRE_TAG_V1,
                 &antecedent_io::to_cbor(self)?,

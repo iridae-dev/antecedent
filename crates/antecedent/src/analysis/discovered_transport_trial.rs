@@ -239,17 +239,15 @@ impl TrialCompatibilityProof {
             writer.word(count);
         }
         writer.bytes(&self.source_trial_identity);
-        writer.word(self.members.len() as u64);
-        for member in &self.members {
+        writer.ordered_items(&self.members, |writer, member| {
             writer
                 .word(u64::from(member.index))
                 .word(u64::from(member.has_directed_path))
-                .word(u64::from(member.retained))
-                .word(member.directed_edges.len() as u64);
-            for (from, to) in &member.directed_edges {
+                .word(u64::from(member.retained));
+            writer.ordered_items(&member.directed_edges, |writer, (from, to)| {
                 writer.word(u64::from(*from)).word(u64::from(*to));
-            }
-        }
+            });
+        });
         if self.estimation_strategy != LEGACY_ESTIMATION_STRATEGY {
             writer.text(&self.estimation_strategy);
         }
@@ -1262,10 +1260,10 @@ fn has_directed_path(edges: &[(u32, u32)], treatment: u32, outcome: u32) -> bool
 
 fn trial_identity(treatment: u32, outcome: u32, rows: &[[u8; 2]]) -> [u8; 32] {
     let mut writer = CanonicalWriter::new("antecedent.discovered_transport.binary_trial.v1");
-    writer.word(u64::from(treatment)).word(u64::from(outcome)).word(rows.len() as u64);
-    for [x, y] in rows {
+    writer.word(u64::from(treatment)).word(u64::from(outcome));
+    writer.ordered_items(rows, |writer, [x, y]| {
         writer.word(u64::from(*x)).word(u64::from(*y));
-    }
+    });
     writer.finish()
 }
 

@@ -139,33 +139,30 @@ fn report_identity(
     if let Some(result) = result {
         writer.bytes(result);
     }
-    writer.word(targets.len() as u64);
-    for target in targets {
+    writer.sorted_set(targets.to_vec(), |writer, target| {
         writer.word(u64::from(target.raw()));
-    }
+    });
     writer
         .word(envelope.member_bound() as u64)
         .word(u64::from(envelope.enumeration_complete()))
         .word(u64::from(envelope.history()))
         .word(u64::from(envelope.horizon_steps()))
-        .word(u64::from(envelope.max_lag()))
-        .word(envelope.members().len() as u64);
-    for member in envelope.members() {
+        .word(u64::from(envelope.max_lag()));
+    writer.ordered_items(envelope.members(), |writer, member| {
         for edges in [&member.directed_edges, &member.bidirected_edges, &member.confounded_edges] {
-            writer.word(edges.len() as u64);
-            for edge in edges {
+            writer.ordered_items(edges, |writer, edge| {
                 writer
                     .word(u64::from(edge.from.raw()))
                     .word(u64::from(edge.to.raw()))
                     .word(u64::from(edge.lag));
-            }
+            });
         }
         match &member.verdict {
             MemberVerdict::Identified { rule, .. } => writer.word(1).text(rule),
             MemberVerdict::NotCertified { reason } => writer.word(2).text(reason),
             MemberVerdict::MissingEvidence { reason } => writer.word(3).text(reason),
         };
-    }
+    });
     writer.finish()
 }
 

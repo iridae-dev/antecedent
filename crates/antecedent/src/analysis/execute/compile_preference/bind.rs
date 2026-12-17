@@ -369,10 +369,9 @@ fn bind_studies(
 
 pub(super) fn bound_identity(contract_identity: &str, causal: &[(String, String)]) -> String {
     let mut writer = CanonicalWriter::new(BOUND_TAG);
-    writer.text(contract_identity).word(causal.len() as u64);
-    for (target, identification) in causal {
+    writer.text(contract_identity).ordered_items(causal, |writer, (target, identification)| {
         writer.text(target).text(identification);
-    }
+    });
     writer.finish_hex()
 }
 

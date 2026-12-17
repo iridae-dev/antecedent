@@ -547,19 +547,44 @@ pub(crate) fn population_registry(
 ) -> PayloadDigestWire {
     let mut stream = CanonicalWriter::new("antecedent.population.registry.v1");
     let mut entries = 0u64;
-    for (name, rows) in registry.predicates() {
-        entries += 1;
-        stream.word(0).text(name).word(rows.len() as u64);
-        for &row in rows {
-            stream.word(row as u64);
+    // Sets keyed by predicate name and by distribution handle: the registry holds each key
+    // once, and each entry opens with its kind word, so the entries need no count of their own.
+    match antecedent_core::canonical_order::by_unique_key(
+        registry.predicates().collect::<Vec<_>>(),
+        |(name, _)| name.to_string(),
+    ) {
+        Ok(predicates) => {
+            for (name, rows) in predicates {
+                entries += 1;
+                stream.word(0).text(name).ordered_items(rows, |stream, &row| {
+                    stream.word(row as u64);
+                });
+            }
         }
+        Err(_) => crate::analysis::supplied_identity::unencodable(
+            &mut stream,
+            "population registry repeating a predicate",
+        ),
     }
-    for (handle, weights, parents) in registry.distributions() {
-        entries += 1;
-        stream.word(1).word(u64::from(handle.raw())).reals(weights).word(parents.len() as u64);
-        for parent in parents {
-            stream.word(u64::from(parent.raw()));
+    match antecedent_core::canonical_order::by_unique_key(
+        registry.distributions().collect::<Vec<_>>(),
+        |(handle, _, _)| handle.raw(),
+    ) {
+        Ok(distributions) => {
+            for (handle, weights, parents) in distributions {
+                entries += 1;
+                stream.word(1).word(u64::from(handle.raw())).reals(weights).ordered_items(
+                    parents,
+                    |stream, parent| {
+                        stream.word(u64::from(parent.raw()));
+                    },
+                );
+            }
         }
+        Err(_) => crate::analysis::supplied_identity::unencodable(
+            &mut stream,
+            "population registry repeating a distribution",
+        ),
     }
     PayloadDigestWire { digest: stream.finish(), len: entries }
 }
@@ -742,13 +767,12 @@ pub(crate) fn interference_snapshot(
     spec: &super::builder::InterferenceSpec,
 ) -> InterferenceSnapshotWire {
     let units = spec.network.units();
-    let edges: Vec<(u64, u64, u64)> = antecedent_core::canonical_order::multiset(
-        spec.network
-            .edges()
-            .iter()
-            .map(|edge| (edge.from.get(), edge.to.get(), edge.weight.to_bits()))
-            .collect(),
-    );
+    let edges: Vec<(u64, u64, u64)> = spec
+        .network
+        .edges()
+        .iter()
+        .map(|edge| (edge.from.get(), edge.to.get(), edge.weight.to_bits()))
+        .collect();
     let assignment: Vec<u8> = spec.assignment.iter().map(|&treated| u8::from(treated)).collect();
     InterferenceSnapshotWire {
         units: antecedent_io::DataPartitionIdentityWire {
@@ -762,13 +786,13 @@ pub(crate) fn interference_snapshot(
     }
 }
 
-/// Digest of the sorted `(from, to, weight bits)` edge list of an interference network.
+/// Digest of the `(from, to, weight bits)` edge multiset of an interference network, in
+/// ascending order with repeats kept.
 fn edges_digest(edges: &[(u64, u64, u64)]) -> PayloadDigestWire {
     let mut stream = CanonicalWriter::new("antecedent.interference.edges.v1");
-    stream.word(edges.len() as u64);
-    for &(from, to, weight_bits) in edges {
+    stream.sorted_multiset(edges.to_vec(), |stream, &(from, to, weight_bits)| {
         stream.word(from).word(to).word(weight_bits);
-    }
+    });
     PayloadDigestWire { digest: stream.finish(), len: edges.len() as u64 }
 }
 

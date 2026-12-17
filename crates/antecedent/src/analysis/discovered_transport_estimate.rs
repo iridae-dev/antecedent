@@ -352,23 +352,15 @@ fn identity_of(
     answer: &TransportAnswer,
 ) -> [u8; 32] {
     let mut writer = CanonicalWriter::new(IDENTITY_TAG);
-    writer.bytes(report).word(levels.len() as u64);
-    for level in levels {
-        writer.word(level.to_bits());
-    }
-    writer.word(targets.len() as u64);
-    for target in targets {
+    writer.bytes(report).reals(levels);
+    writer.ordered_items(targets, |writer, target| {
         writer.word(u64::from(target.raw()));
-    }
-    writer.word(wire.members.len() as u64);
-    for member in &wire.members {
+    });
+    writer.ordered_items(&wire.members, |writer, member| {
         writer.word(u64::from(member.index)).text(&member.expression);
-        writer.word(u64::from(member.outcome)).word(member.means.len() as u64);
-        for mean in &member.means {
-            writer.word(mean.to_bits());
-        }
+        writer.word(u64::from(member.outcome)).reals(&member.means);
         writer.bytes(&member.artifact_digest());
-    }
+    });
     writer.text(answer.kind.label());
     for level in &answer.levels {
         writer.word(level.low.to_bits()).word(level.high.to_bits());
@@ -610,8 +602,8 @@ fn snapshot_identity(
     columns: &Columns,
 ) -> String {
     let mut writer = CanonicalWriter::new("antecedent.discovered_transport.snapshot.v1");
-    writer.text(population).word(u64::from(regime.raw())).word(variables.len() as u64);
-    for variable in variables {
+    writer.text(population).word(u64::from(regime.raw()));
+    writer.ordered_items(variables, |writer, variable| {
         writer.word(u64::from(variable.raw()));
         for value in &columns[variable] {
             match value {
@@ -619,7 +611,7 @@ fn snapshot_identity(
                 None => writer.word(0),
             };
         }
-    }
+    });
     writer.finish_hex()
 }
 

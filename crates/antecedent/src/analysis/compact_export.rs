@@ -27,16 +27,26 @@ struct QueryIdentity<'a>(&'a ExportQuery);
 
 impl crate::analysis::supplied_identity::Canonical for QueryIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-        out.word(self.0.values.len() as u64);
-        for (input, value) in &self.0.values {
-            out.text(input);
-            match value {
-                QueryValue::Number(number) => {
-                    out.text("number").real(*number);
-                }
-                QueryValue::Level(level) => {
-                    out.text("level").text(level);
-                }
+        // A set keyed by input: a map holds each input once.
+        match antecedent_core::canonical_order::by_unique_key(
+            self.0.values.iter().collect::<Vec<_>>(),
+            |(input, _)| (**input).clone(),
+        ) {
+            Ok(values) => {
+                out.ordered_items(&values, |out, (input, value)| {
+                    out.text(input);
+                    match value {
+                        QueryValue::Number(number) => {
+                            out.text("number").real(*number);
+                        }
+                        QueryValue::Level(level) => {
+                            out.text("level").text(level);
+                        }
+                    }
+                });
+            }
+            Err(_) => {
+                crate::analysis::supplied_identity::unencodable(out, "query repeating an input")
             }
         }
     }

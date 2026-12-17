@@ -190,10 +190,12 @@ fn write_population_structure(
                 .text(&declaration.source_population)
                 .text(&declaration.target_population)
                 .text(&declaration.declarer)
-                .word(declaration.invariant.len() as u64);
-            for parameter in &declaration.invariant {
-                writer.text(parameter.as_str());
-            }
+                .sorted_set(
+                    declaration.invariant.iter().copied().collect(),
+                    |writer, parameter| {
+                        writer.text(parameter.as_str());
+                    },
+                );
         }
         Some(PopulationErrorStructure::Differential { declarer }) => {
             variant(writer, "differential").text(declarer);
@@ -287,20 +289,19 @@ fn input_digest(input: &MeasurementInput) -> [u8; 32] {
                 .word(*covariate_count as u64);
         }
         MeasurementInput::BinaryPrevalenceRows { source } => {
-            variant(&mut writer, "binary_prevalence_rows")
-                .text(&source.namespace)
-                .word(source.rows.len() as u64);
-            for (key, value) in &source.rows {
-                writer.text(key).word(u64::from(*value));
-            }
+            variant(&mut writer, "binary_prevalence_rows").text(&source.namespace).ordered_items(
+                &source.rows,
+                |writer, (key, value)| {
+                    writer.text(key).word(u64::from(*value));
+                },
+            );
             if let Some(validation) = &source.validation {
-                writer
-                    .text("paired_validation_v1")
-                    .text(&validation.namespace)
-                    .word(validation.rows.len() as u64);
-                for (key, reference, observed) in &validation.rows {
-                    writer.text(key).word(u64::from(*reference)).word(u64::from(*observed));
-                }
+                writer.text("paired_validation_v1").text(&validation.namespace).ordered_items(
+                    &validation.rows,
+                    |writer, (key, reference, observed)| {
+                        writer.text(key).word(u64::from(*reference)).word(u64::from(*observed));
+                    },
+                );
             }
         }
         MeasurementInput::BinaryPrevalence { events, total } => {
@@ -318,10 +319,9 @@ fn input_digest(input: &MeasurementInput) -> [u8; 32] {
                 ]);
         }
         MeasurementInput::Categorical { classes, target } => {
-            variant(&mut writer, "categorical").word(classes.len() as u64);
-            for class in classes {
+            variant(&mut writer, "categorical").ordered_items(classes, |writer, class| {
                 writer.word(class.count).real(class.mean).real(class.variance);
-            }
+            });
             match target {
                 CategoricalTarget::Proportion(level) => {
                     variant(&mut writer, "proportion").text(level);
@@ -588,10 +588,9 @@ fn pooled_question_digest(request: &PooledDifferentialTransportRequest) -> [u8; 
 /// has one, and the target's recorded positives and size.
 fn pooled_source_digest(request: &PooledDifferentialTransportRequest) -> [u8; 32] {
     let mut source = CanonicalWriter::new("antecedent.pooled_differential_transport.counts.v1");
-    source.word(request.sources.len() as u64);
-    for validation in &request.sources {
-        write_counts(&mut source, validation);
-    }
+    source.ordered_items(&request.sources, |source, validation| {
+        write_counts(source, validation);
+    });
     match &request.target_validation {
         Some(validation) => {
             source.word(1);
