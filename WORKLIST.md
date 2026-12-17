@@ -26,6 +26,7 @@
    - [5.15 Formal compiler correctness (FC)](#515-formal-compiler-correctness-fc)
    - [5.16 Formal coverage and corrections (FA)](#516-formal-coverage-and-corrections-fa)
    - [5.17 Build efficiency (BE)](#517-build-efficiency-be)
+   - [5.18 Decision programs (DN)](#518-decision-programs-dn)
 6. [Appendices](#6-appendices)
    - A. Scope check against the roadmap (deliverables, between releases, retroactive reach)
    - B. Roadmap exit conditions and the items that cover them
@@ -497,9 +498,9 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 95 | 19 | 0 | 41 | 8 | 12 | 12 | 122 | 4 | 3 |
+| Items | 106 | 19 | 0 | 41 | 8 | 12 | 12 | 122 | 4 | 3 |
 
-Items: 286 in total, including separately tracked milestones. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 18, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18, BE 18.
+Items: 297 in total, including separately tracked milestones. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 18, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18, BE 18, DN 11.
 
 
 ## 4. Decisions
@@ -4281,6 +4282,121 @@ Status: `[ ]` · Depends on: BE-16 · Required for completion: W-4, W-9, W-10, V
 - Extends: section 2.4, `scripts/check_generated.py`, `scripts/gate_compiled_path.py`, `scripts/check_test_registry.py` and the existing dependency and receipt checks.
 - Where: use the stable commit for each affected scope. Record the engineering checks and the separate freeze decision. Reopen the affected checks if their inputs change.
 - Done when: builds, engineering checks, applicable formal checks, snapshots and reviewed pins agree with the intended inputs. No new evidence earn or carry is a prerequisite. This checkpoint grants no credit and does not authorize an earn.
+
+### 5.18 Decision programs (DN)
+
+Not a roadmap deliverable for this release, and not an exit condition in appendix B. The decision layer ranks a menu one agent has already listed, under an exposure fixed before the choice. These items add the programs that search a feasible set, carry the exposure the choice creates, value a later menu, and return a game or a match as a decision. Each result is a `DecisionResult` (`crates/antecedent-design/src/decision_standing.rs`, `python/antecedent/_decision_result.py`). Sensitivity, EVSI, reliability and replay then read it through the routes they already have. Partial pooling of preferences, and proposing which question to put to a stakeholder, stay excluded (`docs/architecture/decision-layer.md`).
+
+```text
+DN-3 -> DN-1 -> DN-2 ----+
+DN-3 -> DN-9 -> DN-10 ---+-> DN-11
+DN-8 -> DN-9             |
+DN-1 -> DN-10 -----------+
+DN-4 -> DN-5
+DN-6 -> DN-7
+DN-10 -> DN-7
+```
+
+Exit: an identified effect, a per-agent preference profile, a declared feasible set and a declared solution concept combine into one decision. A quantity identified under no interference is refused inside an allocation or a match. Several equilibria are reported as a set. Replay recomputes the choice from the quantities and the declaration.
+
+### DN-1 Optimized choice under constraints
+Status: `[ ]` · Depends on: DN-3 · Blocks: DN-2, DN-10
+- What: compile a declared feasible set (budget, capacity, eligibility) whose objective is a decision-contract utility, and return the optimum. On means and an affine objective the optimum is exact. On aligned joint draws, return the set of optima when the argmax is set-valued. A candidate that was not generated from the declared constraints is not a result.
+- Why: `docs/guides/shared-budget-allocation.md` compares nine handwritten allocations and excludes those over a cap. The guide states that this is a finite comparison, not an optimizer over unlisted allocations. The optimizer is the missing program.
+- Extends: `DecisionContract` and `HardConstraint` in `crates/antecedent-design/src/decision_contract.rs`; evaluation in `crates/antecedent-design/src/decision_eval.rs`; the compiled decision program in `crates/antecedent/src/analysis/execute/compile_decision_program.rs`. The shared-budget example stays a caller of this program. New: the feasible-set declaration, because a list of `Action`s is not a constraint system.
+- Where: design crate beside `decision_contract.rs`; lowering as another `DecisionProgram` in `crates/antecedent/src/planner/lowered/decision.rs`; Python on `antecedent.decision`; the example in `examples/python/shared_budget_allocation.py`.
+- Done when: the nine-allocation budget fixture selects `a1-b1` and excludes `a2-b2` without the caller listing the nine actions; a set in which every generated action is infeasible returns `no_admissible_action`; a draw law whose argmax is not unique returns the set and chooses nothing; an action outside the generated set cannot be selected; replay recomputes the same set. Common acceptance for a new operation (section 5) applies.
+- Notes: enumeration of a declared finite set is the method. Continuous or unlisted allocations stay out. Costs stay declared inputs.
+
+### DN-2 Shadow prices
+Status: `[ ]` · Depends on: DN-1 · Blocks: DN-11
+- What: for each binding constraint of a compiled feasible set, report the change in decision value from relaxing that constraint by one declared unit. The shadow price is a derived quantity with the contract's utility units, the constraint id and the source standing.
+- Why: the trade-off routes already report the threshold at which the chosen action switches (`docs/preference-decisions.md`). A budget or a capacity needs the same kind of switch, on the constraint rather than on a preference weight.
+- Extends: the feasible-set result of DN-1 and the inverse-query switch (`crates/antecedent/src/analysis/inverse_query.rs`). A shadow price is a derived coordinate, not a new claim family (`antecedent-contract` `quantity.rs`).
+- Where: beside the DN-1 kernel; Python on the same decision result; a reader in `docs/decisions.md`.
+- Done when: on the shared-budget fixture the shadow price of the three-dollar cap is the value of `a2-b2` minus `a1-b1` when that difference is the binding trade, and zero when the cap does not bind; a one-unit relaxation that does not change the optimum reports zero; the price carries the utility units and the constraint id through export and replay; a nonlinear objective refuses a price it cannot derive, by name.
+- Notes: the price is a claim about the declared set. It is not a market price and not a sampling interval.
+
+### DN-3 Exposure owned by the decision
+Status: `[ ]` · Depends on: none · Blocks: DN-1, DN-9
+- What: a decision that chooses an allocation, a match or any action whose consequences depend on who else is chosen declares an exposure map from the whole choice to the units it affects. A quantity identified under `no_between_unit_interference` is refused when the map says units interfere. A quantity identified under `bounded_spillover` may enter only inside its declared bias bound. `unspecified` stays a refusal.
+- Why: interference today is a premise of the study, checked before the choice (`crates/antecedent/src/decision_evidence.rs`, `docs/decision-evidence.md`). An allocation creates the exposure. Reusing a no-interference effect inside it would answer a different question.
+- Extends: the exposure declaration in `decision_evidence.rs` and the decision program's source check in `crates/antecedent/src/analysis/execute/compile_decision_program.rs`. Identification repair (`antecedent.repair`) already names a study that would identify a missing quantity; the refusal points at that study when one is proposed. New: the map from a choice to an exposure, because a study-level flag cannot name an exposure the choice creates.
+- Where: `decision_evidence.rs`; the compile-time demand in `compile_preference` / `compile_decision_program.rs`; Python on `decision.Contract`; a section in `docs/decision-evidence.md`.
+- Done when: a contract whose actions are doses for two outcomes refuses a pair of no-interference response curves until the caller declares the joint exposure or declares that the outcomes do not interfere; a bounded-spillover quantity outside its bias bound refuses; a within-unit action with a declared empty interference map evaluates as it does now; replay binds the map into the decision identity.
+- Notes: DN-1 and DN-9 depend on this so they cannot select an action under the wrong exposure. A single-unit action with no between-unit path keeps today's check.
+
+### DN-4 Multi-step decisions
+Status: `[ ]` · Depends on: none · Blocks: DN-5
+- What: a declared tree of decision contracts. The actions at a node may be contracts of later nodes. The value of an early action is the value of the continuation it leaves open, under the same criterion as the leaf contracts. Information sets are signals the design ranker already accepts.
+- Why: `docs/architecture/decision-layer.md` excludes "chains of decisions in which one choice changes the options of a later one." Stop, continue or run longer is a flat three-action contract (`docs/tutorials/decide-under-uncertainty.md`). The continuation value is the missing object.
+- Extends: `DecisionContract` and `DecisionResult`. The tree is a parent program over child decision programs, the same shape as a compiled preference decision over several studies (`crates/antecedent/src/analysis/execute/compile_preference.rs`). New: the tree declaration. Edit the exclusion paragraph so this chain is in scope and the other two exclusions remain.
+- Where: design crate beside `decision_contract.rs`; lowering beside `planner/lowered/decision.rs`; Python on `antecedent.decision`; `docs/architecture/decision-layer.md` and `docs/decisions.md`.
+- Done when: a two-node tree whose second menu depends on the first action selects the first action by the continuation value, and a hand-computed rollback matches; a node with an empty continuation returns `no_admissible_action`; changing a leaf utility changes the root choice without refitting; the decision-layer page no longer lists this chain as excluded; partial pooling and stakeholder-question proposal stay excluded there.
+- Notes: adaptive stopping (`crates/antecedent/src/analysis/adaptive_inference.rs`) stays a diagnostic until a node of this tree reads it. This item does not make it a decision by itself.
+
+### DN-5 Value of a study when the later menu changes
+Status: `[ ]` · Depends on: DN-4 · Blocks: none
+- What: rank candidate studies by the change in the value of a DN-4 process, net of a declared cost map. Two studies may lead to different terminal action sets because both are nodes of one declared process. A comparison that names no process, and whose terminals differ, still refuses.
+- Why: EVSI refuses a net-value comparison when the terminal action set changes (`crates/antecedent-design/src/evsi.rs`, assumption `terminal_action_set_identical_before_and_after_information`; `docs/decisions.md`). That refusal is right for two unrelated menus. It is the wrong refusal for one process whose information changes a later menu.
+- Extends: `crates/antecedent-design/src/evsi.rs` and `crates/antecedent/src/analysis/design_ranking.rs` (`rank_designs`). The process identity from DN-4 is an input of the ranking, beside the existing decision contract.
+- Where: `evsi.rs`, `design_ranking.rs`, `python/antecedent` design ranking, `docs/design-ranking.md`.
+- Done when: the existing changed-terminal refusal still fires for two contracts that share no process; a process whose signal opens one later action ranks that study by the difference in process value; currency without a cost-to-utility map still refuses; export and `consume` recompute the native values and keep external values attested.
+- Notes: this is not a proposal of which question to ask a stakeholder. The caller declares the studies.
+
+### DN-6 Policy search as a decision result
+Status: `[ ]` · Depends on: none · Blocks: DN-7
+- What: a completed search over a bounded history-dependent policy family returns a `DecisionResult`. The chosen rule is the choice. Trade-off ranges, structural policies, sensitivity switches, EVSI and replay read that result. The search remains bounded by the declared family.
+- Why: `AdaptivePolicySearchResult` and `PolicyStanding` (`crates/antecedent-design/src/adaptive_policy_search.rs`) and sequential evaluation of a supplied policy (`crates/antecedent/src/analysis/sequential_evaluation.rs`) are separate results. The decision layer cannot read them.
+- Extends: `PreparedAdaptivePolicySearch` (`crates/antecedent/src/design.rs`) and `DecisionResult` (`decision_standing.rs`). The search kernel stays. New: the adapter from a search result to a decision result, because `PolicyStanding` does not carry a contract identity, a trade-off route or a decision artifact.
+- Where: `adaptive_policy_search.rs`; a compiled terminal beside `ProgramCell::AdaptivePolicySearch` in `crates/antecedent/src/analysis/supplied_terminal.rs`; Python `antecedent.adaptive_policy`; `docs/reach-decisions.md` sequential and adaptive sections.
+- Done when: a search that selects one rule inside a declared family returns `standing = best` with that rule as `choice`; a search that leaves several rules tied returns `tied` and no choice; the result's contract identity covers the family, the objective and the constraints; `export` and replay re-solve under that identity; a rule outside the declared family cannot appear; a trade-off range on the same objective switches the reported rule at the same threshold as the hand-evaluated contract.
+- Notes: sequential evaluation of a caller-supplied policy stays an estimate of that policy. It is not a search.
+
+### DN-7 Reliability of a selected rule
+Status: `[ ]` · Depends on: DN-6 · Required for completion: DN-10 · Blocks: none
+- What: per-draw utilities of a searched policy, and of a match, enter `DecisionDraws` and the existing reliability report. Ranking probabilities and selection-corrected intervals publish only where a shipped coverage record measured that construction.
+- Why: `crates/antecedent/src/analysis/sequential_policy_reliability.rs` builds `DecisionDraws` for a fixed finite set of sequential policies, from rollouts and from off-policy returns. A searched rule and a match have no such producer. `docs/reach-decisions.md` still records the sequential adapter as missing; correct that page to the fixed-set route, and record the searched-rule and match gaps until this item closes them.
+- Extends: `antecedent_design::decision_reliability` (`DecisionDraws`, `assess`) and `sequential_policy_reliability.rs`. DN-6 and DN-10 supply the per-draw utilities. No second reliability carrier.
+- Where: `crates/antecedent-design/src/decision_reliability/`; `sequential_policy_reliability.rs`; `python/antecedent/decision_reliability.py`; `docs/decision-reliability.md` and `docs/reach-decisions.md`.
+- Done when: a fixed finite policy set still takes the current route; a DN-6 search with retained per-draw utilities produces a reliability report whose candidate ids are the searched rules; a DN-10 match does the same for the matched assignments that have positive posterior weight; fewer than four draws still refuses `decision_reliability.invalid_input`; an undeclared coupling still refuses; `publish` outside a measured coverage record still refuses `not_supported`.
+- Notes: a cohort mean still has no draws. This item does not invent them.
+
+### DN-8 A preference model per person
+Status: `[ ]` · Depends on: none · Blocks: DN-9
+- What: a declared profile of accepted preference sets, one per decision-maker, learned and relearned as they are now. A decision over the profile reports, under a caller-declared measure, the share of decision-makers for whom each action is best. It does not pool parameters across decision-makers.
+- Why: learning is already per decision-maker (`crates/antecedent-design/src/accepted_preferences.rs`, `python/antecedent/decision_learning.py`). The decision layer excludes partial pooling and allows sets to be compared. The missing object is the profile a game or a match can read as one side's preferences.
+- Extends: `AcceptedPreferences` and `learn_compatible_set`. The share uses the same rule as a class prior: a share exists only under a declared measure (`docs/architecture/decision-layer.md`, class priors). New: the profile declaration, because one `AcceptedPreferences` value is one decision-maker.
+- Where: `accepted_preferences.rs`; Python `antecedent.decision_learning`; a reader in `docs/preference-learning.md`.
+- Done when: two decision-makers with different accepted sets produce two shares that add to the declared measure; a missing measure refuses and does not treat the count of people as a probability; editing one person's records changes only that person's set, and acceptance still refuses a set that does not relearn from its records; stated and recorded choices stay unfit together; no code path fits a pooled coefficient.
+- Notes: the exclusion of partial pooling stays in `docs/architecture/decision-layer.md`.
+
+### DN-9 Finite games
+Status: `[ ]` · Depends on: DN-3, DN-8 · Blocks: DN-10, DN-11
+- What: declare players, finite action sets, which quantity each player observes, and a payoff per player that is a value contract over scientific quantities. The solution concept is a declared policy: the Nash set, dominant strategy, maximin, or Stackelberg with a named leader. Return the set of solutions as a `DecisionResult`. A refinement is itself a declaration. Without one, several solutions give standing `depends` and no single choice.
+- Why: no game, Nash set or best-response object exists. Cyclic equilibrium (`python/antecedent/cyclic_decisions.py`) solves a physical feedback model. A strategic equilibrium may read a solved world as a payoff and must keep that payoff's standing. A predictive score offered as a causal effect still refuses (`scientific_bridge.predictive_importance_as_causal_effect`).
+- Extends: `DecisionResult`, `StructuralPolicy` (`decision_structural.rs`) and the exposure map of DN-3. Payoffs are `decision.Value` contracts. A profile from DN-8 may be one player's payoff. New: the game declaration and the solution-concept policy, because a structural policy ranges over graphs, not over opponents' actions.
+- Where: design crate beside `decision_structural.rs`; a compiled terminal in `planner/lowered/decision.rs`; Python on `antecedent.decision`; `docs/decisions.md`.
+- Done when: a 2×2 game with a unique pure Nash equilibrium returns that profile as `choice`; a game with two pure equilibria and no declared refinement returns `depends` and both profiles; Stackelberg without a named leader refuses; a payoff that reads a no-interference quantity under a DN-3 map that says otherwise refuses; a predictive payoff and a causal payoff for the same action stay two readings; replay recomputes the set from the quantities.
+- Notes: the solution is over the declared finite game only. Equilibrium selection refinements that the caller did not name are not applied.
+
+### DN-10 Two-sided matching
+Status: `[ ]` · Depends on: DN-1, DN-9 · Blocks: DN-7, DN-11
+- What: a bipartite feasible set with capacities and eligibility, preferences per agent from a DN-8 profile or from declared rankings, and pair payoffs that are scientific quantities (a cohort contrast, a transported effect, or a bridge from a predicted score to utility). Return the stable set under a declared stability notion (pairwise stability or the Nash set of the declared game). Transport the payoffs, then solve. A matching solved in the source population and reused on a target is extrapolative unless the payoffs were transported first.
+- Why: assignment of one side to the other is the feasible set of DN-1 plus the equilibrium of DN-9. Solving on source payoffs and shipping the matching would drop the transport receipt the decision layer already keeps (`crates/antecedent-design/src/decision_transported_source.rs`).
+- Extends: DN-1, DN-9, DN-8 and `decision_transported_source.rs`. New: the market declaration (two sides, capacities, stability notion). A general game does not record sides, capacities or pairwise stability.
+- Where: beside the DN-9 terminal; Python on `antecedent.decision`; `docs/guides/transported-decisions-and-measurement.md` for the transport order; a new guide for the market declaration.
+- Done when: a market with a unique stable matching returns it as `choice`; a market with two stable matchings and no refinement returns the set and `depends`; an over-capacity assignment is not in the set; a pair payoff identified under no interference refuses under a map that says matches interfere; a target-population match requires transported pair payoffs and carries those receipts; replay recomputes the stable set.
+- Notes: the match is not transported as a point. Capacities are DN-1 constraints.
+
+### DN-11 Why a match or equilibrium came out that way
+Status: `[ ]` · Depends on: DN-2, DN-9, DN-10 · Blocks: none
+- What: with the equilibrium or the match, report derived claims: each blocking pair; the smallest change in a named payoff coordinate that creates or removes that block; each binding capacity and its shadow price; whether the solution set survives a declared assumption grid and a declared set of causal structures. A causal payoff and a predictive payoff that disagree on the same pair stay two claims.
+- Why: `DecisionResult.statement` and constraint exclusions explain a menu. They do not name a blocking pair, the coordinate that would flip it, or a capacity price. Those are the follow-on a match has to support.
+- Extends: DN-2 shadow prices, DN-9 and DN-10 results, the tipping coordinate of `crates/antecedent/src/analysis/sensitivity_decision.rs`, and the grid search of `crates/antecedent/src/analysis/inverse_query.rs`. The derived claims are coordinates on the same result, not a second explanation type.
+- Where: beside the DN-10 result; Python fields on that result; `docs/decisions.md`.
+- Done when: a market with one blocking pair names the pair and the payoff coordinate whose threshold removes it, and that threshold matches a direct recomputation; a non-binding capacity has shadow price zero; an assumption grid that changes the stable set reports the tipping coordinate as an assumption switch, labelled as such and not as a probability; a structure set that disagrees returns `depends` and each structure's solution; merging a predictive score into a causal effect refuses with `scientific_bridge.predictive_importance_as_causal_effect`.
+- Notes: the claims are about the declared market and the supplied quantities. They do not say which matching is the right one.
 
 ## 6. Appendices
 
