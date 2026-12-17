@@ -8472,3 +8472,73 @@ file = "crates/antecedent-io-core/src/nowcast_artifact/compile.rs"
 old = "writer.word(2).texts(names).word(*rows as u64).reals(data);"
 new = "writer.word(2).texts(&[] as &[&str]).word(*rows as u64).reals(data);"
 caught_by = ["controls.nowcast_error_sample_names"]
+
+[[cases]]
+id = "controls.draw_mixture_empirical_standing"
+kind = "changing"
+runner = "kernel"
+test = "draw_mixture_preserves_keyed_priors_and_within_member_weights"
+assertion = "draw_mixture_no_exact_mean"
+
+[[cases]]
+id = "controls.patient_sample_replay"
+kind = "changing"
+runner = "kernel"
+test = "patient_sample_rows_replay_without_promoting_empirical_bounds"
+assertion = "patient_replay_identity_refusal"
+
+[[cases]]
+id = "controls.patient_sample_duplicate"
+kind = "changing"
+runner = "kernel"
+test = "patient_sample_rows_replay_without_promoting_empirical_bounds"
+assertion = "patient_duplicate_row_refusal"
+
+[[cases]]
+id = "controls.nuisance_target_parameters"
+kind = "changing"
+runner = "kernel"
+test = "functional_target_parameters_keep_name_length_and_bitwise_positions"
+assertion = "nuisance_target_parameter_roles"
+
+[[cases]]
+id = "controls.ridge_inner_fold_identity"
+kind = "changing"
+runner = "kernel"
+test = "equivalent_penalty_sets_replay_selection_and_changed_grids_bind_identity"
+assertion = "ridge_grid_fold_identity"
+
+[[mutations]]
+id = "controls.draw_mixture_promotes_empirical_mean"
+file = "crates/antecedent-stats/src/result_law/mod.rs"
+old = "Self::Draws(_) => self.refuse(Operation::Mean),"
+new = "Self::Draws(l) => Ok(vec![0.0; l.dimension()]),"
+caught_by = ["controls.draw_mixture_empirical_standing"]
+
+[[mutations]]
+id = "controls.patient_replay_ignores_result_identity"
+file = "crates/antecedent-io-core/src/patient_surrogate.rs"
+old = "|| result.identity != self.result"
+new = "|| false"
+caught_by = ["controls.patient_sample_replay"]
+
+[[mutations]]
+id = "controls.patient_sample_accepts_duplicate_ids"
+file = "crates/antecedent-io-core/src/patient_surrogate.rs"
+old = "if !ids.insert(patient.id.as_str()) {"
+new = "if false && !ids.insert(patient.id.as_str()) {"
+caught_by = ["controls.patient_sample_duplicate"]
+
+[[mutations]]
+id = "controls.nuisance_target_omits_parameters"
+file = "crates/antecedent-estimate/src/nuisance_cache.rs"
+old = "writer.text(name).reals(parameters);"
+new = "writer.text(name).reals(&[]);"
+caught_by = ["controls.nuisance_target_parameters"]
+
+[[mutations]]
+id = "controls.ridge_identity_omits_inner_folds"
+file = "crates/antecedent-estimate/src/propensity/penalized.rs"
+old = "stream.word(self.inner_folds as u64).reals(&self.lambdas);"
+new = "stream.word(0).reals(&self.lambdas);"
+caught_by = ["controls.ridge_inner_fold_identity"]

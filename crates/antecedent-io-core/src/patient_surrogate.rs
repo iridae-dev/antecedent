@@ -866,17 +866,17 @@ mod tests {
         let bytes = request.export(&actual, program, "patient-sample", &ctx).unwrap();
         let stored = StoredPatientSurrogate::open(&bytes, program, actual.identity()).unwrap();
         assert!(stored.verify(program, &actual).is_ok());
-        assert!(matches!(
-            stored.verify(program, &moved),
-            Err(PatientSurrogateError::ReplayMismatch)
-        ));
+        assert!(
+            matches!(stored.verify(program, &moved), Err(PatientSurrogateError::ReplayMismatch)),
+            "patient_replay_identity_refusal"
+        );
         let mut duplicate = request;
         if let PatientSurrogateEvidence::CompletePatientSample { patients } =
             &mut duplicate.evidence
         {
             patients[1].id = patients[0].id.clone();
         }
-        assert!(duplicate.evaluate_kernel(&ctx).is_err());
+        assert!(duplicate.evaluate_kernel(&ctx).is_err(), "patient_duplicate_row_refusal");
     }
 
     #[test]
