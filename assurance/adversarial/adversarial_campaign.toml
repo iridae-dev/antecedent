@@ -9074,3 +9074,63 @@ old = "left_key == right_key,"
 new = "left_key == left_key,"
 caught_by = ["controls.law_comparator_vacuity"]
 property = "comparator"
+
+[[cases]]
+id = "controls.total_real_order"
+kind = "changing"
+runner = "kernel"
+test = "total_real_order_is_total_cmp"
+assertion = "total real order:"
+
+[[mutations]]
+id = "controls.total_real_partial_order"
+file = "crates/antecedent-core/src/canonical_order.rs"
+old = "self.0.total_cmp(&other.0)"
+new = "self.0.partial_cmp(&other.0).unwrap_or(core::cmp::Ordering::Equal)"
+caught_by = ["controls.total_real_order"]
+property = "representation"
+
+[[cases]]
+id = "controls.total_real_equality"
+kind = "changing"
+runner = "kernel"
+test = "total_real_equality_is_exactly_bit_equality"
+assertion = "total real equality:"
+
+[[mutations]]
+id = "controls.total_real_float_equality"
+file = "crates/antecedent-core/src/canonical_order.rs"
+old = "self.0.to_bits() == other.0.to_bits()"
+new = "self.0 == other.0"
+caught_by = ["controls.total_real_equality"]
+property = "representation"
+
+[[cases]]
+id = "controls.by_unique_key_admission"
+kind = "invalid"
+runner = "kernel"
+test = "by_unique_key_refuses_every_repeated_key_pair"
+assertion = "by_unique_key admission:"
+
+[[mutations]]
+id = "controls.by_unique_key_unchecked"
+file = "crates/antecedent-core/src/canonical_order.rs"
+old = "if items.windows(2).any(|pair| key(&pair[0]) == key(&pair[1])) {"
+new = "if false {"
+caught_by = ["controls.by_unique_key_admission"]
+property = "admission"
+
+[[cases]]
+id = "controls.real_multiset_multiplicity"
+kind = "changing"
+runner = "kernel"
+test = "real_multiset_ignores_order_and_keeps_repeats_and_frames_bit_words"
+assertion = "real multiset multiplicity:"
+
+[[mutations]]
+id = "controls.real_multiset_deduplicated"
+file = "crates/antecedent-core/src/identity.rs"
+old = "let ordered = crate::canonical_order::multiset("
+new = "let ordered = crate::canonical_order::set("
+caught_by = ["controls.real_multiset_multiplicity"]
+property = "multiplicity"
