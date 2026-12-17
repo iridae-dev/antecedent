@@ -62,8 +62,11 @@ def in_shard(mutation_id: str, shard: tuple[int, int]) -> bool:
     return digest % shard[1] == shard[0] - 1
 
 
-def recorded_mutations(records: dict) -> set[str]:
-    """Mutation ids some adversarial surface record ran and detected."""
+def recorded_mutations(records: dict, campaign: dict) -> set[str]:
+    """Only reuse a recorded detection that includes all required marked catchers."""
+    import adversarial
+
+    mutations = {mutation["id"]: mutation for mutation in campaign.get("mutations", [])}
     out: set[str] = set()
     for record in records.get("record", []):
         if record.get("evidence") != "adversarial":
@@ -73,8 +76,13 @@ def recorded_mutations(records: dict) -> set[str]:
             try:
                 ran = json.loads(ran)
             except json.JSONDecodeError:
-                ran = {}
-        out.update((ran.get("detected_by") or {}).keys())
+                continue
+        if not isinstance(ran, dict) or not isinstance(ran.get("detected_by"), dict):
+            continue
+        for mid, detected in ran["detected_by"].items():
+            mutation = mutations.get(mid)
+            if mutation is not None and adversarial.valid_detection(campaign, mutation, detected):
+                out.add(mid)
     return out
 
 
@@ -86,7 +94,7 @@ def select(campaign: dict, records: dict, how: str, ids: set[str] | None = None)
             raise SystemExit(f"mutation-prerun: unknown mutation id(s): {sorted(unknown)}")
         mutations = [m for m in mutations if m["id"] in ids]
     if how == "never-run":
-        done = recorded_mutations(records)
+        done = recorded_mutations(records, campaign)
         mutations = [m for m in mutations if m["id"] not in done]
     return mutations
 
@@ -98,6 +106,8 @@ def order(mutations: list[dict]) -> list[dict]:
 
 def verified_results(path: Path, head: str, campaign: dict) -> dict[str, dict]:
     """Reject stale, orphaned or malformed history, including superseded rows."""
+    import adversarial
+
     mutations = {m["id"]: m for m in campaign["mutations"]}
     found = {}
     if not path.is_file():
@@ -112,7 +122,9 @@ def verified_results(path: Path, head: str, campaign: dict) -> dict[str, dict]:
                     or not isinstance(row.get("detected_by"), list)
                     or row["detected_by"] != sorted(set(row["detected_by"]))
                     or not set(row["detected_by"]) <= set(mutation["caught_by"])
-                    or (row["verdict"] == DETECTED) != bool(row["detected_by"])):
+                    or (row["verdict"] == DETECTED) != bool(row["detected_by"])
+                    or (row["verdict"] == DETECTED and not
+                        adversarial.valid_detection(campaign, mutation, row["detected_by"]))):
                 raise ValueError("stale or invalid result")
             found[row["id"]] = row
         except (ValueError, KeyError, TypeError) as error:

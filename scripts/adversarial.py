@@ -805,7 +805,8 @@ def _mutate(root: Path, campaign: dict, mutation: dict,
                    else run_cases(root, campaign, set(mutation["caught_by"]), env))
     finally:
         path.write_text(original, encoding="utf-8")
-    return _verdict({case: results.get(case, "not run") for case in mutation["caught_by"]})
+    return _verdict({case: results.get(case, "not run") for case in mutation["caught_by"]},
+                    required_markers(campaign, mutation))
 
 
 class Progress:
@@ -1915,7 +1916,9 @@ class SchemataBuild:
                 cases = list(mutation["caught_by"])
                 timeout = max(300.0, 10 * sum(self.seconds.get(cid, 30.0) for cid in cases))
                 found = self.run(cases, plan.sites[mutation["id"]][1], timeout)
-                results[mutation["id"]] = _verdict({case: found.get(case, "not run") for case in cases})
+                results[mutation["id"]] = _verdict(
+                    {case: found.get(case, "not run") for case in cases},
+                    required_markers(self.campaign, mutation))
             finally:
                 progress.mutation_done()
                 progress.working(slot, None)
@@ -1926,9 +1929,28 @@ class SchemataBuild:
         return results
 
 
-def _verdict(results: dict[str, str]) -> tuple[str, list[str]]:
+def required_markers(campaign: dict, mutation: dict) -> set[str]:
+    """Every explicit property marker on a catching case must be observed."""
+    return {case["id"] for case in campaign["cases"]
+            if case["id"] in mutation["caught_by"] and case.get("assertion")}
+
+
+def valid_detection(campaign: dict, mutation: dict, actual: object) -> bool:
+    """Check that the reported catchers satisfy this mutation's property requirements."""
+    return (isinstance(actual, list) and bool(actual)
+            and all(isinstance(case, str) for case in actual)
+            and len(actual) == len(set(actual))
+            and required_markers(campaign, mutation) <= set(actual) <= set(mutation["caught_by"]))
+
+
+def _verdict(results: dict[str, str], required: set[str] | None = None) -> tuple[str, list[str]]:
     if not results or any(v not in {"passed", "failed"} for v in results.values()):
         return "unexecuted", []
+    if required:
+        if not required.issubset(results):
+            return "unexecuted", []
+        if any(results[case] != "failed" for case in required):
+            return "undetected", []
     if any(v == "failed" for v in results.values()):
         return "detected", sorted(case for case, verdict in results.items() if verdict == "failed")
     return "undetected", []

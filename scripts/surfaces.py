@@ -1288,6 +1288,29 @@ class Fingerprints:
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+def _detections_current(surface: Surface, record: dict, campaign: dict) -> bool:
+    """A carried or fingerprint-current record must document every mutation and required marker."""
+    import adversarial
+
+    mutations = {mutation["id"]: mutation for mutation in campaign.get("mutations", [])}
+    ran = record.get("ran") or {}
+    if isinstance(ran, str):
+        try:
+            ran = json.loads(ran)
+        except json.JSONDecodeError:
+            ran = {}
+    if not isinstance(ran, dict) or not isinstance(ran.get("detected_by", {}), dict):
+        return False
+    detections = ran.get("detected_by", {})
+    for mid in surface.mutations:
+        mutation = mutations.get(mid)
+        if mutation is None:
+            return False
+        if not adversarial.valid_detection(campaign, mutation, detections.get(mid)):
+            return False
+    return True
+
+
 def standing(root: Path, surfaces: list[Surface], records: dict | None = None) -> dict[str, dict[str, str]]:
     """Surface id -> {evidence: current | flagged | owed | reason}. Surfaces outside the closure
     owe nothing and are left out. Fingerprints are computed only where a record exists."""
@@ -1295,6 +1318,7 @@ def standing(root: Path, surfaces: list[Surface], records: dict | None = None) -
     stored = {(row["surface"], row["evidence"]): row for row in records["record"]}
     reasons = {(row["surface"], row["evidence"]) for row in records["reason"]}
     fingerprints: Fingerprints | None = None
+    campaign = None
     states: dict[str, dict[str, str]] = {}
     for surface in surfaces:
         if not surface.in_closure:
@@ -1309,7 +1333,14 @@ def standing(root: Path, surfaces: list[Surface], records: dict | None = None) -
                 span = stored[key].get("carry")
                 carried = (valid_span(span) and span["from_fingerprint"] == recorded
                            and span["to_fingerprint"] == current)
-                state[evidence] = "current" if recorded == current or carried else "flagged"
+                valid = recorded == current or carried
+                if valid and evidence == "adversarial" and surface.mutations:
+                    import adversarial
+
+                    if campaign is None:
+                        campaign = adversarial.load(root)
+                    valid = _detections_current(surface, stored[key], campaign)
+                state[evidence] = "current" if valid else "flagged"
             elif key in reasons:
                 state[evidence] = "reason"
             else:

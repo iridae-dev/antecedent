@@ -4,6 +4,7 @@
 import contextlib
 import hashlib
 import io
+import json
 import re
 import unittest
 from unittest import mock
@@ -73,6 +74,30 @@ class StandingTest(unittest.TestCase):
                 state = self.standing(records, [item])[item.id]
                 self.assertEqual(state["fuzz"], expected)
                 self.assertEqual(state["adversarial"], "owed")
+
+    def test_current_and_carried_records_cannot_omit_a_marked_catcher(self):
+        item = surface("entry:a::B::c", "entry")
+        item.mutations = ["m"]
+        campaign = {"cases": [{"id": "ordinary", "runner": "rust"},
+                              {"id": "marked", "runner": "kernel", "assertion": "property"}],
+                    "mutations": [{"id": "m", "caught_by": ["ordinary", "marked"]}]}
+        def state(detected, *, fingerprint=None, carry=None):
+            record = {"surface": item.id, "evidence": "adversarial",
+                      "fingerprint": fingerprint or fake(item.id, "adversarial"),
+                      "ran": json.dumps({"detected_by": {"m": detected}})}
+            if carry:
+                record["carry"] = carry
+            with mock.patch.object(adversarial, "load", return_value=campaign):
+                return self.standing({"record": [record], "reason": []}, [item])[item.id]["adversarial"]
+        self.assertEqual(state(["ordinary"]), "flagged")
+        self.assertEqual(state(["marked"]), "current")
+        self.assertEqual(state(["marked", "marked"]), "flagged")
+        self.assertEqual(state(["marked", "unrelated"]), "flagged")
+        old = "a" * 64
+        current = fake(item.id, "adversarial")
+        carry = carry_spans.make_span("judgment", old, current, "r", "a")
+        self.assertEqual(state(["ordinary"], fingerprint=old, carry=carry), "flagged")
+        self.assertEqual(state(["marked"], fingerprint=old, carry=carry), "current")
 
     def test_the_build_refuses_what_is_owed_or_flagged_only(self):
         self.assertEqual(surfaces.missing({"fuzz": "owed", "adversarial": "flagged"}),

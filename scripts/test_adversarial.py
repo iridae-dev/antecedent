@@ -448,6 +448,19 @@ class AdversarialCheckTest(unittest.TestCase):
                            (header + "VERIFICATION:- FAILED", 1)]:
             self.assertEqual(read(text, code), "not run", text)
 
+    def test_unmarked_failure_cannot_mask_a_surviving_property(self):
+        campaign = {"cases": [{"id": "legacy"}, {"id": "a", "assertion": "order"},
+                              {"id": "b", "assertion": "role"}, {"id": "c", "assertion": "other"}]}
+        mutation = {"caught_by": ["legacy", "a", "b"]}
+        required = adversarial.required_markers(campaign, mutation)
+        self.assertEqual(required, {"a", "b"})
+        results = {"legacy": "failed", "a": "failed"}
+        self.assertEqual(adversarial._verdict(results, required), ("unexecuted", []))
+        results["b"] = "passed"
+        self.assertEqual(adversarial._verdict(results, required), ("undetected", []))
+        results.update(b="failed", legacy="passed")
+        self.assertEqual(adversarial._verdict(results, required), ("detected", ["a", "b"]))
+
     def test_mutation_verdict_requires_every_catcher_to_run(self):
         self.assertEqual(adversarial._verdict({}), ("unexecuted", []))
         self.assertEqual(adversarial._verdict({"a": "failed", "b": "not run"}), ("unexecuted", []))

@@ -32,15 +32,31 @@ RECORDS = {"record": [
 
 class SelectionTests(unittest.TestCase):
     def test_never_run_excludes_recorded_detections_only(self):
-        self.assertEqual(mp.recorded_mutations(RECORDS), {"m_b"})
+        self.assertEqual(mp.recorded_mutations(RECORDS, CAMPAIGN), {"m_b"})
         self.assertEqual(mp.recorded_mutations({"record": [
-            {"evidence": "adversarial", "ran": json.dumps({"detected_by": {"m_a2": ["c2"]}})}]}), {"m_a2"})
+            {"evidence": "adversarial", "ran": json.dumps({"detected_by": {"m_a2": ["c2"]}})}]}, CAMPAIGN), {"m_a2"})
         chosen = mp.order(mp.select(CAMPAIGN, RECORDS, "never-run"))
         self.assertEqual([m["id"] for m in chosen], ["m_a1", "m_a2"])
         self.assertEqual(len(mp.select(CAMPAIGN, RECORDS, "all")), 3)
         self.assertEqual([m["id"] for m in mp.select(CAMPAIGN, {}, "never-run", {"m_b"})], ["m_b"])
         with self.assertRaises(SystemExit):
             mp.select(CAMPAIGN, {}, "all", {"no_such"})
+
+    def test_recorded_detection_requires_every_marked_catcher(self):
+        campaign = {**CAMPAIGN, "cases": [
+            {"id": "c1", "runner": "rust"},
+            {"id": "c2", "runner": "kernel", "assertion": "property"},
+        ]}
+        mutation = campaign["mutations"][2]
+        def records(detected):
+            return {"record": [{"evidence": "adversarial", "ran": {
+                "detected_by": {"m_a1": detected}}}]}
+        self.assertNotIn("m_a1", mp.recorded_mutations(records(["c1"]), campaign))
+        self.assertIn("m_a1", mp.recorded_mutations(records(["c2"]), campaign))
+        self.assertIn("m_a1", mp.recorded_mutations(records(["c1", "c2"]), campaign))
+        for invalid in ([], ["c2", "c2"], ["c2", "unknown"], "c2"):
+            self.assertNotIn("m_a1", mp.recorded_mutations(records(invalid), campaign))
+        self.assertIn(mutation, mp.select(campaign, records(["c1"]), "never-run"))
 
     def test_shards_partition(self):
         ids = [f"m{i}" for i in range(50)]
@@ -159,6 +175,24 @@ class RunTests(unittest.TestCase):
                 path.write_text(json.dumps(dict(row, detected_by=invalid)) + "\n" + json.dumps(row))
                 with self.assertRaisesRegex(ValueError, "malformed"):
                     mp.verified_results(path, "abc123", CAMPAIGN)
+
+    def test_completed_result_missing_a_marked_catcher_is_not_reused(self):
+        campaign = {**CAMPAIGN, "cases": [
+            {"id": "c1", "runner": "rust"},
+            {"id": "c2", "runner": "kernel", "assertion": "property"},
+        ]}
+        path = self.root / "results.jsonl"
+        row = dict(id="m_a1", file="src/a.rs", caught_by=["c1", "c2"],
+                   verdict="detected", detected_by=["c1"], head="abc123")
+        path.write_text(json.dumps(row))
+        with self.assertRaisesRegex(ValueError, "malformed"):
+            mp.verified_results(path, "abc123", campaign)
+        row["detected_by"] = ["c2"]
+        path.write_text(json.dumps(row))
+        self.assertEqual(mp.verified_results(path, "abc123", campaign)["m_a1"], row)
+        row.update(verdict="undetected", detected_by=[])
+        path.write_text(json.dumps(row))
+        self.assertEqual(mp.verified_results(path, "abc123", campaign)["m_a1"], row)
 
     def test_report_rejects_duplicate_shard_results(self):
         row = dict(id="m_b", file="src/b.rs", caught_by=["c1"], verdict="detected",
