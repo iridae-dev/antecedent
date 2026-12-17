@@ -66,10 +66,10 @@ impl CanonicalEncode for TieredBackground {
             WithinTier::CoDetermined => 1,
             WithinTier::Unknown => 2,
         };
-        writer.word(within_tier).word(self.tiers.len() as u64);
-        for tier in self.tiers.iter() {
-            writer.u32_set(tier.iter().map(|variable| variable.raw()).collect());
-        }
+        writer.word(within_tier);
+        writer.ordered_items(&self.tiers[..], |w, tier| {
+            w.u32_set(tier.iter().map(|variable| variable.raw()).collect());
+        });
     }
 }
 

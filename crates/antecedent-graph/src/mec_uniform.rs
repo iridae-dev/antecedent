@@ -121,10 +121,10 @@ impl std::error::Error for MecUniformError {}
 pub fn dag_fingerprint(dag: &Dag) -> u64 {
     let pairs = dag.directed_edge_pairs_sorted();
     let mut writer = CanonicalWriter::new(DAG_MEMBER_TAG);
-    writer.word(dag.node_count() as u64).word(pairs.len() as u64);
-    for (from, to) in pairs {
-        writer.word(u64::from(from)).word(u64::from(to));
-    }
+    writer.word(dag.node_count() as u64);
+    writer.sorted_set(pairs, |w, &(from, to)| {
+        w.word(u64::from(from)).word(u64::from(to));
+    });
     first_word(&writer.finish())
 }
 
