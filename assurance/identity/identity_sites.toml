@@ -14845,7 +14845,7 @@ id = "facade.adaptive_procedure_report.RepeatedMeasuresRequestIdentity.encode"
 file = "crates/antecedent/src/analysis/adaptive_procedure_report.rs"
 item = "impl:Canonical for RepeatedMeasuresRequestIdentity<'_>#0/fn:encode#0"
 feeds = "repeated-measures report question identity"
-released = false
+released = true
 note = "The live closed-form report test crosses four pairs of arm means, checks second minus first and refuses a single mean. It does not compare the question identity or test the simulated and paradigm variants."
 [[sites.collections]]
 name = "arm means"
@@ -14884,7 +14884,7 @@ id = "facade.choice_inference.KernelIdentity.encode"
 file = "crates/antecedent/src/analysis/choice_inference.rs"
 item = "impl:Canonical for KernelIdentity<'_>#0/fn:encode#0"
 feeds = "operating-characteristics result question"
-released = false
+released = true
 note = "A four-case question comparison crosses kernel kind and coordinate reversal. A separate live session admits those four kernels, checks total probability and refuses an invalid fixed law; the comparisons do not inspect the published program identity."
 [[sites.collections]]
 name = "fixed probabilities or prior shapes"
@@ -14897,7 +14897,7 @@ id = "facade.choice_inference.PooledRankingIdentity.encode"
 file = "crates/antecedent/src/analysis/choice_inference.rs"
 item = "impl:Canonical for PooledRankingIdentity<'_>#0/fn:encode#0"
 feeds = "pooled study-ranking result question"
-released = false
+released = true
 note = "A four-case question comparison crosses value order and candidate order. A separate admitted ranking checks value reversals and each returned net value against EVSI minus its labelled cost."
 [[sites.collections]]
 name = "option values and candidate records"
@@ -14910,7 +14910,7 @@ id = "facade.choice_inference.RequestIdentity.encode"
 file = "crates/antecedent/src/analysis/choice_inference.rs"
 item = "impl:Canonical for RequestIdentity<'_>#0/fn:encode#0"
 feeds = "posterior and stopping result questions"
-released = false
+released = true
 note = "The live repeated-choice session admits a hierarchical request with its declared two-option prior and refuses a mismatched prior with the specific prior-mismatch detail. This is an admission check, not a comparison of the request question identities."
 [[sites.collections]]
 name = "hierarchical prior shapes"
@@ -14949,7 +14949,7 @@ id = "facade.prior_composition.GaussianCompositionInput.encode"
 file = "crates/antecedent/src/analysis/kernel_programs/prior_composition.rs"
 item = "impl:Canonical for GaussianCompositionInput#0/fn:encode#0"
 feeds = "compiled external Gaussian prior composition question"
-released = false
+released = true
 note = "The compiler and composition execute four requested/applied alpha reversals against two fixed sources and compare the resulting program identities. A short alpha vector reaches a typed shape refusal."
 [[sites.collections]]
 name = "sources and requested and applied alpha vectors"
@@ -15110,7 +15110,7 @@ id = "model.gaussian_linear.evidence_step"
 file = "crates/antecedent-model/src/compose/gaussian_linear.rs"
 item = "fn:evidence_step#0"
 feeds = "alignment after conditioning a draw law"
-released = true
+released = false
 note = "The step binds the evidence operator. Source draw alignment is carried by the enclosing derivation."
 [[sites.collections]]
 name = "bounds or values and noise"
@@ -15136,7 +15136,7 @@ id = "model.reconcile.summing_structure"
 file = "crates/antecedent-model/src/reconcile.rs"
 item = "impl:SummingStructure#0/fn:finish#0"
 feeds = "hierarchical forecast reconciliation"
-released = true
+released = false
 note = "A joint bottom-axis permutation preserves the all-level projection but changes the declared layout and bottom-vector order."
 [[sites.collections]]
 name = "hierarchy row and bottom names and matrix"
@@ -15370,7 +15370,7 @@ id = "io_core.nowcast.shrinkage_errors"
 file = "crates/antecedent-io-core/src/nowcast_artifact/compile.rs"
 item = "fn:covariance_digest#0"
 feeds = "reconciliation declaration"
-released = true
+released = false
 note = "Compiling an admissible declaration does not assert that reordering rows changes a covariance estimate."
 [[sites.collections]]
 name = "names and error rows"
@@ -15396,7 +15396,7 @@ id = "model.gaussian_linear.update_axes"
 file = "crates/antecedent-model/src/compose/gaussian_linear.rs"
 item = "fn:gaussian_linear_update#0"
 feeds = "updated draws"
-released = true
+released = false
 note = "Noisy updates are checked against the linear Gaussian formula."
 [[sites.collections]]
 name = "draw slots and noise"
@@ -15409,7 +15409,7 @@ id = "model.reconcile.forecast_axes"
 file = "crates/antecedent-model/src/reconcile.rs"
 item = "fn:reconcile#0"
 feeds = "reconciled declaration"
-released = true
+released = false
 note = "Reindexing the declared input can preserve coherent values while changing its identity."
 [[sites.collections]]
 name = "forecast columns and error axes"
@@ -15422,7 +15422,7 @@ id = "stats.gaussian.coordinate_axes"
 file = "crates/antecedent-stats/src/result_law/identity.rs"
 item = "fn:encode_gaussian#0"
 feeds = "Gaussian law identity"
-released = true
+released = false
 note = "Scalar marginal identity omits correlation with coordinates outside that marginal."
 [[sites.collections]]
 name = "mean and covariance"
@@ -15435,7 +15435,7 @@ id = "stats.product.factor_fields"
 file = "crates/antecedent-stats/src/result_law/identity.rs"
 item = "fn:factor_digest#0"
 feeds = "product law identity"
-released = true
+released = false
 note = "The enclosing product sorts factor digests without removing duplicate factors."
 [[sites.collections]]
 name = "factor parameters"
@@ -15448,7 +15448,7 @@ id = "stats.law_set.mixture_prior"
 file = "crates/antecedent-stats/src/result_law/law_set.rs"
 item = "impl:LawSet#0/fn:mixture#0"
 feeds = "mixture declaration"
-released = true
+released = false
 note = "Reordering member declarations preserves the key order. Swapping prior entries changes their assignments."
 [[sites.collections]]
 name = "member probabilities"
@@ -15461,7 +15461,7 @@ id = "contract.surrogate_index.coordinates"
 file = "crates/antecedent-contract/src/bridge/surrogate_index.rs"
 item = "impl:SurrogateIndex#0/fn:identity#0"
 feeds = "fitted surrogate index"
-released = true
+released = false
 note = "Joint column and input permutation can preserve predictions while changing the declaration. Shared validation withholds standing."
 [[sites.collections]]
 name = "slopes and extrema"
@@ -15513,7 +15513,7 @@ id = "stats.state_family.loadings"
 file = "crates/antecedent-stats/src/result_law/state_family.rs"
 item = "impl:StateIndexedLaw#0/fn:identity#0"
 feeds = "state-indexed law"
-released = true
+released = false
 note = "Two-dimensional cases compare induced means and covariance, including simultaneous axis changes."
 [[sites.collections]]
 name = "loading matrix"
@@ -15544,7 +15544,7 @@ note = "A historical status can authenticate an earlier fingerprint but cannot e
 [[sites.collections]]
 name = "chain identities"
 class = "ordered"
-canonical = "The chain records successive transformations in execution order. Bounds and level bind the terminal coordinate."
+canonical = "The original chain identity precedes the bootstrap replicate identities in declared order. Bounds and level bind the terminal coordinate."
 concern = ""
 
 [[sites]]
@@ -15604,7 +15604,7 @@ id = "model.aggregate.named_evidence"
 file = "crates/antecedent-model/src/observation_query.rs"
 item = "fn:condition_law_on_aggregates#0"
 feeds = "conditioned law"
-released = true
+released = false
 note = "The hand conditional means cover noisy values on independent Gaussian inputs."
 [[sites.collections]]
 name = "aggregate evidence rows"
@@ -15669,7 +15669,7 @@ id = "analysis.interval.quantile_roles"
 file = "crates/antecedent/src/analysis/law_plan/interval.rs"
 item = "impl:ModelIntervalBounds#0/fn:content#0"
 feeds = "model interval report"
-released = true
+released = false
 note = "Closed-form Gaussian brackets have zero width. Mixture brackets report their numerical tolerance. Neither establishes empirical coverage."
 [[sites.collections]]
 name = "level and quantile bracket fields"

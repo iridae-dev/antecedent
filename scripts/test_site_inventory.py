@@ -25,6 +25,7 @@ COMMON = [
     ("listed with checks", lambda s: s.update(status="unobserved")),
     ("listed without a reason", lambda s: (s.update(status="unobserved", checks=[]), s.pop("reason", None))),
     ("listed with a reason and checks", lambda s: s.update(status="unobserved", reason="none possible")),
+    ("released that is not a boolean", lambda s: s.update(released="yes")),
     ("a missing field", lambda s: s.pop("released")),
     ("an unexpected field", lambda s: s.update(prestige=1)),
 ]
@@ -40,7 +41,6 @@ SPECIFIC = {
         ("unknown facet", lambda s: s["facets"].append("prestige")),
         ("no facets", lambda s: s.update(facets=[])),
         ("unknown action", lambda s: s.update(action="raise")),
-        ("released that is not a boolean", lambda s: s.update(released="yes")),
     ],
 }
 
@@ -66,6 +66,15 @@ class SiteInventoryTest(unittest.TestCase):
         result = site_links.attach(data, [], {"unit:test::x": [("a", "f")]})
         self.assertEqual(result["sites"][0]["checks"], ["unit:test::x"])
         self.assertEqual(result["sites"][1]["status"], "unobserved")
+
+    def test_release_flag_requires_a_boolean_in_both_reviews(self):
+        for name, inventory in sites.INVENTORIES.items():
+            site = sites.load_toml(self.root / inventory.path)["sites"][0]
+            with self.subTest(name):
+                self.assertEqual(sites._kind_specific(inventory, site), [])
+                site = dict(site, released="false")
+                self.assertEqual(sites._kind_specific(inventory, site),
+                                 [f"{site['id']}: released is true or false"])
 
     def test_broken_inventories_are_rejected(self):
         for name, inventory in sites.INVENTORIES.items():

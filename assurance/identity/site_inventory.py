@@ -90,8 +90,8 @@ def _kind_specific(inventory: Inventory, site: dict) -> list[str]:
             errors.append(f"{sid}: facets must be a nonempty subset of {sorted(FACETS)}")
         if site["action"] not in ACTIONS:
             errors.append(f"{sid}: action must be one of {sorted(ACTIONS)}")
-        if not isinstance(site["released"], bool):
-            errors.append(f"{sid}: released is true or false")
+    if not isinstance(site["released"], bool):
+        errors.append(f"{sid}: released is true or false")
     return errors
 
 
