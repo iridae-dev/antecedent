@@ -189,7 +189,51 @@ def check(root: Path = REPO_ROOT) -> int:
     return 1 if errors else 0
 
 
-def _rust_assertion(output: str, full: str, marker: str = "") -> bool:
+def _marked(message: str, marker: str) -> bool:
+    """A property marker may have context but cannot prefix a longer identifier."""
+    if not marker or not message.startswith(marker):
+        return False
+    suffix = message[len(marker):]
+    return not suffix or marker.endswith((":", " ")) or suffix.startswith((" ", ":"))
+
+
+def _custom_assertion(root: Path, full: str, location: str, marker: str) -> bool:
+    """Rust prints only the message for assert!(condition, "message").
+
+    Accept that form only at the selected test's actual assert! invocation.
+    Never read a path supplied by diagnostic text.
+    """
+    import rust_items
+
+    leaf = full.split("::")[-1]
+    paths = _case_files(root, "kernel", leaf)
+    match = re.fullmatch(r"(.+):([1-9]\d*):([1-9]\d*)", location)
+    if len(paths) != 1 or not match or match[1] != paths[0].relative_to(root).as_posix():
+        return False
+    try:
+        source = rust_items.File(paths[0].read_text(encoding="utf-8"))
+        offset = source.offset(int(match[2]), int(match[3]))
+        node = source.innermost(offset)
+        if node.kind != "fn" or node.name != leaf or not any(
+            re.fullmatch(r"#\s*\[\s*test\s*\]", source.skel[a:b]) for a, b in node.attrs
+        ):
+            return False
+        tokens = lex(source.text[node.start:node.end])
+        start = next(i for i, t in enumerate(tokens) if t.start + node.start == offset)
+        if [t.text for t in tokens[start:start + 3]] != ["assert", "!", "("]:
+            return False
+        pairs = _pairs(tokens)
+        i, end = start + 3, pairs[start + 2]
+        while i < end and tokens[i].text != ",":
+            i = pairs.get(i, i) + 1
+        # The format literal itself must carry the property, not an interpolated value.
+        return (i + 1 < end and tokens[i + 1].text.startswith('"')
+                and _marked(json.loads(tokens[i + 1].text), marker))
+    except (OSError, ValueError, IndexError, KeyError, StopIteration, rust_items.ParseError):
+        return False
+
+
+def _rust_assertion(output: str, full: str, marker: str = "", root: Path | None = None) -> bool:
     """Require a captured assertion from the exact failing libtest case."""
     sections = re.findall(
         r"^---- (\S+) stdout ----\n(.*?)(?=^---- \S+ stdout ----|^failures:$|\Z)",
@@ -200,7 +244,7 @@ def _rust_assertion(output: str, full: str, marker: str = "") -> bool:
         return False
     # Match the diagnostic immediately following the panic location. A line
     # printed by the test before an unrelated unwrap panic cannot stand in.
-    panics = re.findall(r"^thread '([^']+)'(?: \(\d+\))? panicked at [^\n]+:\n([^\n]*)",
+    panics = re.findall(r"^thread '([^']+)'(?: \(\d+\))? panicked at ([^\n]+):\n([^\n]*)",
                         bodies[0], re.M)
     if len(panics) != 1 or panics[0][0] != full:
         return False
@@ -208,24 +252,17 @@ def _rust_assertion(output: str, full: str, marker: str = "") -> bool:
     # the expected marker in a value or contain it as a suffix of its label.
     diagnostic = re.match(
         r"(?:Test failed: )?assertion (?:`left [!=]= right` )?failed(?::\s*|$)",
-        panics[0][1],
+        panics[0][2],
     )
+    _, location, message = panics[0]
     if diagnostic is None:
-        return False
-    message = panics[0][1][diagnostic.end():]
-    if not marker:
-        return True  # Legacy Rust and facade cases have no property marker.
-    if not message.startswith(marker):
-        return False
-    # A complete marker can have diagnostic context, but an unrelated
-    # assertion such as guard_other or guard-version must not count for guard.
-    suffix = message[len(marker):]
-    return not suffix or marker.endswith((":", " ")) or suffix.startswith((" ", ":"))
-
+        return (root is not None and _marked(message, marker)
+                and _custom_assertion(root, full, location, marker))
+    return not marker or _marked(message[diagnostic.end():], marker)
 
 
 def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, marker: str = "",
-              prefix: str = "") -> dict[str, str]:
+              prefix: str = "", kernel_root: Path | None = None) -> dict[str, str]:
     """passed / failed / not run, per required case name, from one runner's output."""
     if returncode < 0:
         return dict.fromkeys(names, "not run")
@@ -250,7 +287,7 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, ma
         if any(outcome == "FAILED" and (not returncode or full.split("::")[-1] not in names)
                for full, outcome in reports):
             return dict.fromkeys(names, "not run")
-        if any(status == "FAILED" and not _rust_assertion(output, full, marker)
+        if any(status == "FAILED" and not _rust_assertion(output, full, marker, kernel_root if runner == "kernel" else None)
                for full, status in reports):
             return dict.fromkeys(names, "not run")
         result = {}
@@ -526,7 +563,8 @@ def _run_group(root: Path, runner: str, spec: dict, cases: list[dict],
                                  cases[0].get("assertion", ""))
                  if len(sources) == 1 and module else {c["test"]: "not run" for c in cases})
     else:
-        names = _outcomes(runner, output, proc.returncode, [c["test"] for c in cases], marker=marker, prefix=prefix)
+        names = _outcomes(runner, output, proc.returncode, [c["test"] for c in cases],
+                          marker=marker, prefix=prefix, kernel_root=root)
     if proc.returncode != 0 and not any(outcome == "failed" for outcome in names.values()):
         names = dict.fromkeys(names, "not run")
         print(f"adversarial: runner {runner} failed before running its cases:\n{output[-3000:]}", file=sys.stderr)
@@ -1619,7 +1657,7 @@ class SchemataBuild:
                 code = code or returncode
             marker = cases[0]["assertion"] if runner == "kernel" else ""
             prefix = _kernel_target(self.root, cases[0])[2] if runner == "kernel" else ""
-            found = _outcomes(runner, output, code, names, marker=marker, prefix=prefix)
+            found = _outcomes(runner, output, code, names, marker=marker, prefix=prefix, kernel_root=self.root)
             if code != 0 and not any(v == "failed" for v in found.values()):
                 found = dict.fromkeys(found, "not run")
             outcomes.update((case["id"], found[case["test"]]) for case in cases)

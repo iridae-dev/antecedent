@@ -436,6 +436,36 @@ class AdversarialCheckTest(unittest.TestCase):
                 self.assertEqual(classify(report + header + diagnostic), "not run")
             self.assertEqual(classify(report + header.replace("suite::", "other::") + failed), "not run")
 
+    def test_kernel_custom_message_requires_the_selected_assertion_location(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "crates/example/src/lib.rs"
+            path.parent.mkdir(parents=True)
+            path.write_text(
+                '#[test]\nfn target() {\n'
+                '    assert!(matches!(f(1, 2), Ok(_)), "property: {detail}");\n'
+                '    panic!("property");\n'
+                '    assert!(false, "unrelated: {}", "property");\n'
+                '    assert!(false, "{}", "property");\n'
+                '    assert!(false, "property_other");\n'
+                '}\n#[test]\nfn sibling() { assert!(false, "property"); }\n'
+            )
+
+            def verdict(line=3, column=5, file="crates/example/src/lib.rs", message="property: detail"):
+                output = ("test target ... FAILED\n---- target stdout ----\n"
+                          f"thread 'target' panicked at {file}:{line}:{column}:\n{message}\n")
+                return adversarial._outcomes("kernel", output, 101, ["target"],
+                                             marker="property", kernel_root=root)["target"]
+
+            self.assertEqual(verdict(), "failed")
+            for line in (0, 4, 5, 6, 7, 100):
+                self.assertEqual(verdict(line), "not run")
+            self.assertEqual(verdict(10, 16), "not run")
+            self.assertEqual(verdict(column=6), "not run")
+            self.assertEqual(verdict(file="../src/lib.rs"), "not run")
+            self.assertEqual(verdict(message="property_other"), "not run")
+            self.assertEqual(verdict(message="called unwrap: property"), "not run")
+
     def test_kernel_marker_must_not_match_a_longer_identifier(self):
         header = ("test suite::target ... FAILED\n---- suite::target stdout ----\n"
                   "thread 'suite::target' panicked at src/lib.rs:3:4:\n")

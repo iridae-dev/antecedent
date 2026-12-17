@@ -933,10 +933,9 @@ mod identification_result_projection_tests {
             if reverse {
                 candidates.reverse();
             }
-            let Err(refusal) = diagnostic_masses(&candidates) else {
-                panic!("diagnostic conflict: reverse={reverse}")
-            };
-            assert_mass_error(refusal, "diagnostic mass: conflicting envelope weights");
+            let refusal = diagnostic_masses(&candidates).err();
+            assert!(refusal.is_some(), "diagnostic conflict: reverse={reverse}");
+            assert_mass_error(refusal.unwrap(), "diagnostic mass: conflicting envelope weights");
             let mut consistent = [
                 first.clone(),
                 first.clone(),
@@ -1124,10 +1123,9 @@ mod identification_result_projection_tests {
                 )
                 .with_fields(fields.clone()),
             ];
-            let Err(refusal) = identification_slot_from_result(&result) else {
-                panic!("diagnostic mass refusal: {fields:?}")
-            };
-            assert_mass_error(refusal, &format!("diagnostic mass: {message}"));
+            let refusal = identification_slot_from_result(&result).err();
+            assert!(refusal.is_some(), "diagnostic mass refusal: {fields:?}");
+            assert_mass_error(refusal.unwrap(), &format!("diagnostic mass: {message}"));
         }
         for fields in [
             vec![
