@@ -7098,12 +7098,12 @@ note = "Versioned: question.v2 writes the spec with its active edges sorted (spe
 [[sites.collections]]
 name = "exact laws"
 class = "set"
-canonical = "each law's CBOR bytes, sorted, count-prefixed and length-framed; ExactTransportData::try_new refuses a repeated (population, regime, world) binding"
+canonical = "sorted_set of each law's CBOR bytes, count-prefixed and length-framed; ExactTransportData::try_new refuses a repeated (population, regime, world) binding"
 concern = ""
 [[sites.collections]]
 name = "spec active edges"
 class = "set"
-canonical = "spec_bytes: the spec CBOR with active_edges sorted; queries() refuses a repeated edge and the path contrast reads them by membership"
+canonical = "spec_bytes: the spec CBOR with active_edges ordered by canonical_order::set; queries() refuses a repeated edge and the path contrast reads them by membership"
 concern = ""
 [[sites.collections]]
 name = "spec times"

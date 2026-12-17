@@ -326,7 +326,7 @@ fn spec_bytes(spec: &TemporalPathSpec, version: Question) -> Result<Vec<u8>, IoE
     match version {
         Question::Current => {
             let mut canonical = spec.clone();
-            canonical.active_edges.sort_unstable();
+            canonical.active_edges = antecedent_core::canonical_order::set(canonical.active_edges);
             antecedent_io::to_cbor(&canonical)
         }
         Question::V1 => antecedent_io::to_cbor(spec),
@@ -345,18 +345,17 @@ fn lower(
     options: &TemporalPathOptionsWire,
     version: Question,
 ) -> Result<Arc<LoweredProgram>, TemporalPathTransportError> {
-    let mut law_bytes: Vec<Vec<u8>> = data
+    let law_bytes: Vec<Vec<u8>> = data
         .laws()
         .iter()
         .map(|law| antecedent_io::to_cbor(&ExactLawWire::from_law(law)))
         .collect::<Result<_, _>>()?;
-    law_bytes.sort();
+    let law_byte_count: u64 = law_bytes.iter().map(|bytes| bytes.len() as u64).sum();
     let mut source_writer =
         CanonicalWriter::new("antecedent.temporal_path_transport.exact_laws.v1");
-    source_writer.word(law_bytes.len() as u64);
-    for bytes in &law_bytes {
-        source_writer.bytes(bytes);
-    }
+    source_writer.sorted_set(law_bytes, |writer, bytes| {
+        writer.bytes(bytes);
+    });
     let source_digest = source_writer.finish();
     let catalog_bytes = antecedent_io::to_cbor(&EvidenceCatalogWire::from_catalog(catalog))?;
     let spec_bytes = spec_bytes(spec, version)?;
@@ -422,10 +421,7 @@ fn lower(
     let physical = PhysicalLayer {
         operators: Arc::from([
             PhysicalOperator::declare(PhysicalEffect::Read)
-                .estimates(
-                    ByteEstimates::absent()
-                        .with_output(law_bytes.iter().map(|bytes| bytes.len() as u64).sum()),
-                )
+                .estimates(ByteEstimates::absent().with_output(law_byte_count))
                 .build()
                 .map_err(|_| {
                     TemporalPathTransportError::Invalid("exact law read cannot be lowered")
