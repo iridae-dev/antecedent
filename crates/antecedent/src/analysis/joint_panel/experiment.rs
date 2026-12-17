@@ -1737,6 +1737,38 @@ mod program_tests {
     use antecedent_design::DesignError;
     use antecedent_design::decision::Utility;
 
+    #[test]
+    fn experiment_weighted_sum_identifies_each_period_position() {
+        // A one-hot vector reads exactly one period. Varying the horizon also
+        // changes the declared functional, even when only trailing zeroes differ.
+        let mut cases = Vec::new();
+        for horizon in 1..=4 {
+            for selected in 0..horizon {
+                let mut coefficients = vec![0.0; horizon];
+                coefficients[selected] = 1.0;
+                let functional = super::JointPanelResponseFunctional::WeightedSum { coefficients };
+                let weights =
+                    super::super::ports::functional_weights(horizon, &functional).unwrap();
+                for (i, weight) in weights.iter().enumerate() {
+                    let expected = if i == selected { 1.0_f64 } else { 0.0 };
+                    assert_eq!(weight.to_bits(), expected.to_bits());
+                }
+                let mut writer = super::CanonicalWriter::new("experiment.weighted_sum.test");
+                super::write_functional(&mut writer, &functional);
+                cases.push(((horizon, selected), writer.finish()));
+            }
+        }
+        for (key, digest) in &cases {
+            for (other_key, other_digest) in &cases {
+                assert_eq!(
+                    key == other_key,
+                    digest == other_digest,
+                    "weighted_sum_period_identity"
+                );
+            }
+        }
+    }
+
     struct Flat;
 
     impl Utility<usize, PanelExperimentDecisionState> for Flat {

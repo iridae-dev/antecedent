@@ -8416,3 +8416,59 @@ file = "crates/antecedent-io-core/src/bridge_distribution.rs"
 old = ".text(value_kind_of(metadata.identity.semantic).1)"
 new = ".text(\"\")"
 caught_by = ["controls.bridge_posterior_meaning"]
+
+[[cases]]
+id = "controls.experiment_period_weights"
+kind = "changing"
+runner = "kernel"
+test = "experiment_weighted_sum_identifies_each_period_position"
+assertion = "weighted_sum_period_identity"
+
+[[cases]]
+id = "controls.ledger_covariance_summary_axes"
+kind = "changing"
+runner = "kernel"
+test = "pooling_question_binds_covariance_axes_to_summary_order"
+assertion = "ledger_covariance_summary_axes"
+
+[[cases]]
+id = "controls.response_explicit_grid"
+kind = "changing"
+runner = "kernel"
+test = "admitted_explicit_response_grids_keep_coordinate_order"
+assertion = "response_grid_order"
+
+[[cases]]
+id = "controls.nowcast_error_sample_names"
+kind = "changing"
+runner = "kernel"
+test = "shrinkage_digest_binds_error_names_rows_and_values"
+assertion = "nowcast_error_sample_axes"
+
+[[mutations]]
+id = "controls.experiment_omits_period_weights"
+file = "crates/antecedent/src/analysis/joint_panel/experiment.rs"
+old = "writer.text(\"weighted_sum\").reals(coefficients);"
+new = "writer.text(\"weighted_sum\").reals(&[]);"
+caught_by = ["controls.experiment_period_weights"]
+
+[[mutations]]
+id = "controls.ledger_omits_covariance_axes"
+file = "crates/antecedent/src/analysis/evidence_ledger.rs"
+old = "out.text(\"declared_covariance\").reals(covariance);"
+new = "out.text(\"declared_covariance\").reals(&[]);"
+caught_by = ["controls.ledger_covariance_summary_axes"]
+
+[[mutations]]
+id = "controls.response_omits_explicit_grid_values"
+file = "crates/antecedent-core/src/query/response.rs"
+old = "writer.word(1).reals(values);"
+new = "writer.word(1).reals(&[]);"
+caught_by = ["controls.response_explicit_grid"]
+
+[[mutations]]
+id = "controls.nowcast_omits_error_sample_names"
+file = "crates/antecedent-io-core/src/nowcast_artifact/compile.rs"
+old = "writer.word(2).texts(names).word(*rows as u64).reals(data);"
+new = "writer.word(2).texts(&[] as &[&str]).word(*rows as u64).reals(data);"
+caught_by = ["controls.nowcast_error_sample_names"]
