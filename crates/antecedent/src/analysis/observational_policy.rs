@@ -2279,9 +2279,8 @@ mod site_tests {
             &bytes,
             Some(released.lowered().identity()),
             &ctx,
-        )
-        .expect("an artifact retained under the released digest still verifies");
-        assert_eq!(replayed, report);
+        );
+        assert_eq!(replayed.as_ref().ok(), Some(&report), "released replay: {replayed:?}");
         // The released digest kept the declared node order; the current one reads a set.
         let reordered = |version| {
             let mut request = graph_request(1.0);

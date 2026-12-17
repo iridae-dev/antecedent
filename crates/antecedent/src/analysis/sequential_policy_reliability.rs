@@ -844,8 +844,7 @@ mod tests {
             &bytes,
             Some(released.lowered().identity()),
             &ctx,
-        )
-        .expect("an artifact retained under the released question still verifies");
-        assert_eq!(replay.draws, result.draws);
+        );
+        assert_eq!(replay.as_ref().ok().map(|value| &value.draws), Some(&result.draws));
     }
 }

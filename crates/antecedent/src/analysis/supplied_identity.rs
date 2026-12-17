@@ -578,11 +578,18 @@ mod tests {
             }
         }
         let failure = encoded("some.plan.v1", || encoded_value(&Wire(&BrokenWire)));
-        let Err(crate::CausalError::Compile { message }) = failure else {
-            panic!("a failed wire encoding must refuse compilation")
+        let message = match failure {
+            Err(crate::CausalError::Compile { message }) => Some(message),
+            _ => None,
         };
-        assert!(message.contains("cbor wire value"));
-        assert!(!message.contains("private serializer diagnostic"));
+        assert_eq!(
+            message.as_deref().map(|message| (
+                message.contains("cbor wire value"),
+                message.contains("private serializer diagnostic"),
+            )),
+            Some((true, false)),
+            "encoding refusal: {message:?}"
+        );
 
         let digest = |fail: bool| {
             encoded("some.plan.v1", || {
@@ -596,14 +603,19 @@ mod tests {
         };
         let accepted = digest(false).expect("an encodable declaration is accepted");
         assert_eq!(accepted, digest(false).expect("repeatable"));
-        match digest(true) {
-            Err(crate::CausalError::Compile { message }) => {
-                assert!(message.contains("route_not_supported"), "{message}");
-                assert!(message.contains("some.plan.v1.identity"), "{message}");
-                assert!(message.contains("declared graph has no canonical encoding"), "{message}");
-            }
-            other => panic!("expected a compile refusal, got {other:?}"),
-        }
+        let refusal = match digest(true) {
+            Err(crate::CausalError::Compile { message }) => Some(message),
+            _ => None,
+        };
+        assert_eq!(
+            refusal.as_deref().map(|message| (
+                message.contains("route_not_supported"),
+                message.contains("some.plan.v1.identity"),
+                message.contains("declared graph has no canonical encoding"),
+            )),
+            Some((true, true, true)),
+            "refusal: {refusal:?}"
+        );
         // A refusal does not leak into the next declaration.
         assert_eq!(digest(false).expect("the slot is cleared"), accepted);
         // A nested refusal reaches the enclosing declaration, and the nested call refuses too.

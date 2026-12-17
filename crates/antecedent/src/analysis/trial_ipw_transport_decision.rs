@@ -1016,9 +1016,11 @@ mod tests {
             released.calibration_candidate(&ctx).expect("the released program runs").result;
         let bytes = released.export(&result, "trial-ipw-decision", &ctx).expect("it exports");
         let replay =
-            consume_trial_ipw_transport_decision(&bytes, result.lowered_program_identity, &ctx)
-                .expect("an artifact retained under the released question still verifies");
-        assert_eq!(replay.effect_draws, result.effect_draws);
+            consume_trial_ipw_transport_decision(&bytes, result.lowered_program_identity, &ctx);
+        assert_eq!(
+            replay.as_ref().ok().map(|value| &value.effect_draws),
+            Some(&result.effect_draws)
+        );
     }
 
     #[test]

@@ -3860,6 +3860,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Compare cached and fresh summaries with hand-derived count-weighted Gram matrices, cross-products and squared responses through masking and count changes. Distinguish reordering with unchanged statistics from reassigned responses. Development execution pending.
 - Progress: The development checkpoint exposed an oracle that treated every gap below the largest variable as a node. Compare explicit labeled membership and edges, retaining the minimized edgeless [0, 4] versus [4, 3] regression with equal wire extent and target. All 15 graph site tests and both exhaustive graph tests passed with switches off.
 - Progress: Checked both theorem versions against the actual fresh population decomposition and transport proof, including point, draw slots, weights, covariance, failure slots and identified-causal scope. The historical digest rejection and released context rejection were detected. Retained the current-diagram relabelling refusal.
+- Progress: Replayed observational, sequential and trial-IPW policy results under released bindings and checked public compilation diagnostics for failed encodings. Each of the four targeted controls was detected in the combined development run. Historical compatibility remains bounded to these fixtures.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
