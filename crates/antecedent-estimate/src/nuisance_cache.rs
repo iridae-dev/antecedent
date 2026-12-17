@@ -1386,6 +1386,39 @@ const fn policy_key(policy: NumericalPolicy) -> (u8, u64, u64) {
 mod tests {
     use super::*;
 
+    #[test]
+    fn treatment_dependency_keeps_column_and_row_positions() {
+        use antecedent_core::identity_collection_laws::compare_admission_cases;
+        let mut cases = Vec::new();
+        for reverse_columns in [false, true] {
+            for reverse_rows in [false, true] {
+                let mut columns = vec![vec![1.0_f64, 2.0], vec![3.0, 4.0]];
+                if reverse_rows {
+                    columns[0].reverse();
+                }
+                if reverse_columns {
+                    columns.reverse();
+                }
+                let key = columns
+                    .iter()
+                    .map(|c| c.iter().map(|v| v.to_bits()).collect::<Vec<_>>())
+                    .collect::<Vec<_>>();
+                cases.push((("t", columns), Ok(key)));
+            }
+        }
+        cases.push(cases[0].clone());
+        cases.push(((" ", vec![vec![1.0]]), Err("blank treatment")));
+        compare_admission_cases(&cases, |(name, columns)| {
+            let borrowed: Vec<&[f64]> = columns.iter().map(Vec::as_slice).collect();
+            TreatmentDependency::of_values(name, &borrowed).map(|value| value.coding()).map_err(
+                |error| match error {
+                    NuisanceCacheError::Blank { field: "treatment" } => "blank treatment",
+                    other => panic!("unexpected refusal: {other:?}"),
+                },
+            )
+        });
+    }
+
     const N: usize = 12;
 
     struct Problem {
@@ -1561,6 +1594,30 @@ mod tests {
                 .build(),
             Err(NuisanceCacheError::ShapeMismatch { field: "design matrix", .. })
         ));
+    }
+
+    #[test]
+    fn fold_key_tracks_membership_independently_of_declaration_order() {
+        use antecedent_core::identity_collection_laws::{compare_admission_cases, permutations};
+        let mut cases = Vec::new();
+        for mask in 1u32..7 {
+            let rows = [0, 1, 2].map(|i| FoldRow::new(i, (mask >> i) & 1));
+            for permuted in permutations(&rows) {
+                for (held, key) in [(vec![], 0), (vec![8, 9], 1), (vec![9, 8], 1), (vec![8, 10], 2)]
+                {
+                    cases.push(((permuted.clone(), held), Ok((mask, key))));
+                }
+            }
+        }
+        let rows = vec![FoldRow::new(0, 0), FoldRow::new(1, 1)];
+        cases.push((
+            (rows.clone(), vec![8, 8]),
+            Err(NuisanceCacheError::DuplicateRow { row_id: 8 }),
+        ));
+        cases.push(((rows, vec![1]), Err(NuisanceCacheError::HeldOutLeakage { row_id: 1 })));
+        compare_admission_cases(&cases, |(rows, held)| {
+            FoldAssignment::try_new(2, rows, held).map(|folds| folds.identity().digest())
+        });
     }
 
     #[test]

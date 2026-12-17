@@ -3797,6 +3797,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Compare ordered callback output against scalar word framing at the batch threshold and block boundaries. Exercise 32 valid prior configurations and one repeated case through prior admission and require the specific changed-prior refusal on mismatches. No numerical implementation changes. Development execution pending.
 - Progress: The shared comparator requires an explicit refusal in its input matrix. Added a malformed row-major precision matrix and require the typed prior conversion error alongside the 32 accepted configurations. Execution pending.
 - Progress: Check callback grid admission and typed refusals, version membership under reversals and repeats, a real merge followed by lineage reconstruction, and covariance axis changes including signed cross terms. Execution pending.
+- Progress: Enumerate 144 admitted fold declarations plus duplicate and leakage refusals. Check treatment coding by column and row. Compare a balanced effect fit with its analytic coefficients and HC3 covariance as coordinates and residual spread change independently. Development execution pending.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

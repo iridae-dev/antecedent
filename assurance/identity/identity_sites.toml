@@ -14282,3 +14282,47 @@ name = "covariance"
 class = "ordered"
 canonical = "Row-major symmetric matrix. Exchanging unequal diagonal variances changes coordinate association."
 concern = ""
+
+[[sites]]
+id = "estimate.cohort_linear_effect.CohortLinearFit.digest"
+file = "crates/antecedent-estimate/src/cohort_linear_effect.rs"
+item = "impl:CohortLinearFit#0/fn:digest#0"
+feeds = "Retained cohort effect fit"
+released = true
+note = "Balanced replicated inputs separately vary effect coordinates and residual spread. The analytic HC3 comparison is specific to this full-rank design."
+[[sites.collections]]
+name = "effect coefficients and covariance"
+class = "ordered"
+canonical = "Intercept and modifier positions index the fitted effect. The row-major covariance has the same two axes."
+concern = ""
+
+[[sites]]
+id = "estimate.nuisance_cache.TreatmentDependency.of_values"
+file = "crates/antecedent-estimate/src/nuisance_cache.rs"
+item = "impl:TreatmentDependency#0/fn:of_values#0"
+feeds = "Nuisance cache treatment coding"
+released = true
+note = "The bounded comparison checks two columns, reversed rows in one column, and blank-name refusal."
+[[sites.collections]]
+name = "treatment columns and row sequences"
+class = "ordered"
+canonical = "Bind column order and each row position to binary64 words. The trimmed name belongs to the dependency separately."
+concern = ""
+
+[[sites]]
+id = "estimate.nuisance_cache.FoldIdentity.from_parts"
+file = "crates/antecedent-estimate/src/nuisance_cache.rs"
+item = "impl:FoldIdentity#0/fn:from_parts#0"
+feeds = "Nuisance cache fold assignment"
+released = true
+note = "Check every nonconstant binary assignment on three rows under all six input permutations and four held-out declarations."
+[[sites.collections]]
+name = "row to fold mapping"
+class = "set"
+canonical = "Sort by row ID before encoding. Repeated row IDs are refused."
+concern = ""
+[[sites.collections]]
+name = "held-out IDs"
+class = "set"
+canonical = "Sort distinct held-out IDs and refuse duplicate or assigned IDs."
+concern = ""

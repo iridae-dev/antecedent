@@ -825,6 +825,52 @@ mod training_identity_site {
         }
     }
 
+    #[test]
+    fn fit_digest_tracks_effect_coordinates_and_covariance_independently() {
+        // Opposite residuals in every treatment by feature cell leave the
+        // effect fixed while changing its sampling uncertainty.
+        let treatment = [0., 0., 0., 0., 1., 1., 1., 1.];
+        let feature = [-1., -1., 1., 1., -1., -1., 1., 1.];
+        let mut cases = Vec::new();
+        for (intercept, slope) in [(1.0_f64, 2.0_f64), (2., 1.)] {
+            for noise in [0.25_f64, 0.5] {
+                let outcome: Vec<_> = (0..8)
+                    .map(|i| {
+                        treatment[i] * (intercept + slope * feature[i])
+                            + if i % 2 == 0 { noise } else { -noise }
+                    })
+                    .collect();
+                for _ in 0..2 {
+                    let fit =
+                        super::fit_cohort_linear_effect(&outcome, &treatment, &[&feature]).unwrap();
+                    assert!((fit.coefficients[0] - intercept).abs() < 1e-12);
+                    assert!((fit.coefficients[1] - slope).abs() < 1e-12);
+                    // Each cell has leverage 1/2. HC3 gives each arm variance
+                    // noise² per coordinate, and the two independent arms add.
+                    let variance = 2.0 * noise * noise;
+                    for (actual, expected) in
+                        fit.covariance.iter().zip([variance, 0., 0., variance])
+                    {
+                        assert!((actual - expected).abs() < 1e-12);
+                    }
+                    cases.push((
+                        (intercept.to_bits(), slope.to_bits(), noise.to_bits()),
+                        fit.digest(),
+                    ));
+                }
+            }
+        }
+        for (key, digest) in &cases {
+            for (other_key, other_digest) in &cases {
+                assert_eq!(
+                    key == other_key,
+                    digest == other_digest,
+                    "cohort_fit_coordinate_binding"
+                );
+            }
+        }
+    }
+
     /// Outcome, treatment, feature ids and feature columns are each ordered and aligned by index.
     #[test]
     fn site_training_identity_orders_rows_ids_and_columns() {
