@@ -161,7 +161,7 @@ impl OffPolicyEstimate {
 fn inconsistent(id: &str, text: &str) -> super::SequentialEvaluationError {
     refusal!(
         "invalid_argument",
-        "sequential_evaluation.logged_trajectory_inconsistent",
+        antecedent_core::reason_details::sequential_evaluation::LOGGED_TRAJECTORY_INCONSISTENT,
         format!("trajectory `{id}`: {text}"),
         "log trajectories generated under the declared model, logging policy, boundaries and budget, or correct the model declaration",
     )
@@ -226,7 +226,7 @@ fn weigh(
             if !compiled.support.is_supported(&history, step.action) {
                 return Err(refusal!(
                     "history_support_violated",
-                    "sequential_evaluation.action_not_supported",
+                    antecedent_core::reason_details::sequential_evaluation::ACTION_NOT_SUPPORTED,
                     format!(
                         "trajectory `{id}` took `{}` in history {history}, where the model declares no support",
                         spec.label
@@ -240,7 +240,7 @@ fn weigh(
                     if !weight.is_finite() {
                         return Err(refusal!(
                             "invalid_argument",
-                            "sequential_evaluation.importance_weight_overflow",
+                            antecedent_core::reason_details::sequential_evaluation::IMPORTANCE_WEIGHT_OVERFLOW,
                             format!(
                                 "trajectory `{id}` has a non-finite cumulative importance weight"
                             ),
@@ -251,7 +251,7 @@ fn weigh(
                 None if weight > 0.0 => {
                     return Err(refusal!(
                         "invalid_argument",
-                        "sequential_evaluation.policy_incomplete",
+                        antecedent_core::reason_details::sequential_evaluation::POLICY_INCOMPLETE,
                         format!(
                             "the target policy declares no decision for the reachable history {history}"
                         ),
@@ -269,7 +269,7 @@ fn weigh(
         if !cost.is_finite() {
             return Err(refusal!(
                 "invalid_argument",
-                "sequential_evaluation.return_overflow",
+                antecedent_core::reason_details::sequential_evaluation::RETURN_OVERFLOW,
                 format!("trajectory `{id}` has a non-finite accumulated action cost"),
                 "rescale the action utility costs so the cumulative return is representable",
             ));
@@ -307,7 +307,7 @@ fn weigh(
     if !ret.is_finite() {
         return Err(refusal!(
             "invalid_argument",
-            "sequential_evaluation.return_overflow",
+            antecedent_core::reason_details::sequential_evaluation::RETURN_OVERFLOW,
             format!("trajectory `{id}` has a non-finite net return"),
             "rescale the logged outcome and action costs so the net return is representable",
         ));
@@ -367,7 +367,7 @@ pub fn evaluate_off_policy(
     if log.is_empty() {
         return Err(refusal!(
             "invalid_argument",
-            "sequential_evaluation.empty_log",
+            antecedent_core::reason_details::sequential_evaluation::EMPTY_LOG,
             "no logged trajectories were supplied",
             "supply the logged trajectories to evaluate against",
         ));
@@ -382,7 +382,7 @@ pub fn evaluate_off_policy(
     if log.iter().any(|t| t.id.trim().is_empty() || t.id.len() > MAX_LABEL_BYTES) {
         return Err(refusal!(
             "invalid_argument",
-            "sequential_evaluation.trajectory_identity",
+            antecedent_core::reason_details::sequential_evaluation::TRAJECTORY_IDENTITY,
             "every logged trajectory needs a non-blank identity of bounded length",
             "identify each trajectory so it can be counted once",
         ));
@@ -395,7 +395,7 @@ pub fn evaluate_off_policy(
     if ordered.windows(2).any(|pair| pair[0].id == pair[1].id) {
         return Err(refusal!(
             "evidence_double_counted",
-            "sequential_evaluation.trajectory_recorded_twice",
+            antecedent_core::reason_details::sequential_evaluation::TRAJECTORY_RECORDED_TWICE,
             "a trajectory identity appears more than once in the log; its observations would be counted twice",
             "log each trajectory once, or give distinct trajectories distinct identities",
         ));
@@ -422,7 +422,7 @@ pub fn evaluate_off_policy(
         if !(sum_wg.is_finite() && sum_w.is_finite() && sum_w2.is_finite() && sum_wg2.is_finite()) {
             return Err(refusal!(
                 "invalid_argument",
-                "sequential_evaluation.weighted_sum_overflow",
+                antecedent_core::reason_details::sequential_evaluation::WEIGHTED_SUM_OVERFLOW,
                 "importance-weighted return sums exceeded the finite numeric range",
                 "rescale outcomes or use a policy with less extreme importance ratios",
             ));
@@ -431,7 +431,7 @@ pub fn evaluate_off_policy(
     if sum_w <= 0.0 {
         return Err(refusal!(
             "history_support_violated",
-            "sequential_evaluation.no_overlap",
+            antecedent_core::reason_details::sequential_evaluation::NO_OVERLAP,
             "no logged trajectory is consistent with the target policy: every importance weight is zero",
             "log data where the logging policy takes the actions the target policy takes",
         ));
@@ -451,7 +451,7 @@ pub fn evaluate_off_policy(
     {
         return Err(refusal!(
             "invalid_argument",
-            "sequential_evaluation.weighted_estimate_overflow",
+            antecedent_core::reason_details::sequential_evaluation::WEIGHTED_ESTIMATE_OVERFLOW,
             "the importance-weighted estimate or its numerical diagnostic is not finite",
             "rescale outcomes or use a policy with less extreme importance ratios",
         ));
@@ -492,7 +492,7 @@ fn stage_logged_records(
     if ids.windows(2).any(|pair| pair[0] == pair[1]) {
         return Err(refusal!(
             "evidence_double_counted",
-            "sequential_evaluation.observation_recorded_twice",
+            antecedent_core::reason_details::sequential_evaluation::OBSERVATION_RECORDED_TWICE,
             "an action or observation is recorded twice inside the log",
             "record each action and observation once",
         ));
@@ -501,7 +501,7 @@ fn stage_logged_records(
     if known != 0 && known != ids.len() {
         return Err(refusal!(
             "evidence_double_counted",
-            "sequential_evaluation.log_partially_counted",
+            antecedent_core::reason_details::sequential_evaluation::LOG_PARTIALLY_COUNTED,
             format!(
                 "{known} of {} logged records are already in the evidence ledger and the rest are not; the overlap would be counted twice",
                 ids.len()
@@ -626,7 +626,7 @@ pub fn bootstrap_off_policy(
     .map_err(|_| {
         refusal!(
             "evidence_double_counted",
-            "sequential_evaluation.trajectory_recorded_twice",
+            antecedent_core::reason_details::sequential_evaluation::TRAJECTORY_RECORDED_TWICE,
             "a trajectory identity appears more than once in the log; its observations would be counted twice",
             "log each trajectory once, or give distinct trajectories distinct identities",
         )

@@ -5,6 +5,7 @@ import json
 import numpy as np
 import pytest
 from antecedent import Admg, design, repair
+from antecedent import _reason_details as reason_details
 from antecedent.errors import CausalValueError
 
 import test_design_objectives as objectives
@@ -170,7 +171,7 @@ def test_value_ranking_admits_each_run_after_a_cancelled_execution():
     program = design.prepare_ranking(candidates, decision=ranking.GUESS, signal=ranking._signal())
     token = CancellationToken()
     token.cancel()
-    with pytest.raises(CausalCancelledError, match="evsi.cancelled"):
+    with pytest.raises(CausalCancelledError, match=reason_details.evsi.CANCELLED):
         program.run(execution=Execution(cancel=token))
     assert bytes(program.run().export()) == bytes(ranking._rank(candidates).export())
 

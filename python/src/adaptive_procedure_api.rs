@@ -1059,13 +1059,13 @@ fn declared_json(value: &Json) -> PyResult<Json> {
                 .map(|(name, member)| declared_json(member).map(|member| (name.clone(), member)))
                 .collect::<PyResult<Vec<_>>>()?;
             let members =
-                antecedent_core::canonical_order::by_unique_key(members, |(name, _)| name.clone())
+                antecedent::canonical_order::by_unique_key(members, |(name, _)| name.clone())
                     .map_err(|_| {
                         crate::serialization_err("a declaration object repeats a member name")
                     })?;
             Json::Object(members.into_iter().collect())
         }
-        Json::Array(items) => Json::Array(antecedent_core::canonical_order::ordered(
+        Json::Array(items) => Json::Array(antecedent::canonical_order::ordered(
             items.iter().map(declared_json).collect::<PyResult<Vec<_>>>()?,
         )),
         other => other.clone(),

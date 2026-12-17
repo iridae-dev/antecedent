@@ -718,7 +718,7 @@ def test_retained_source_preserves_origin_and_rechecks_demand() -> None:
         refused = refusal_of(lambda: require_success(interval.run()))
         assert refused.reason_code == "uncertainty_representation_insufficient"
         assert refusal_of(lambda: require_success(prepared.seal_per_action())).detail == (
-            "inverse_forward_source.per_action_not_sealable"
+            reason_details.inverse_forward_source.PER_ACTION_NOT_SEALABLE
         )
 
 

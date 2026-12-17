@@ -236,8 +236,12 @@ pub use analysis::max_t_critical_value;
 pub use analysis::measured_exposure;
 #[doc(hidden)]
 pub use analysis::temporal_dependent_interval_candidate;
+#[doc(hidden)]
+pub use antecedent_core::canonical_order;
 pub use antecedent_estimate::ScoreDependence;
 pub use antecedent_estimate::{IvBoundsEstimate, IvBoundsInterval, IvBoundsPosterior};
+#[doc(hidden)]
+pub use antecedent_learn::{LearnError, relational};
 pub use class_prior::ClassPrior;
 pub use design_posterior_model::DesignPosteriorModel;
 pub use error::{

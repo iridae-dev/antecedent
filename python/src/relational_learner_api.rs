@@ -4,11 +4,11 @@
 //! only reads the request and writes the result.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_learn::relational::{
+use antecedent::relational::{
     fold_on_path, ColumnRef, EntityCutoff, FoldPath, RelationalDeclaration, RelationalFold,
     RelationalInput, Relationship,
 };
-use antecedent_learn::LearnError;
+use antecedent::LearnError;
 use pyo3::prelude::*;
 use serde_json::{json, Value as Json};
 
@@ -165,7 +165,7 @@ fn relational_fold_read(request_json: &str) -> PyResult<Refused<String>> {
     let declaration = declaration_of(&request)?;
     let path = path_of(text(&request, "path")?)?;
     let snapshot = text(&request, "snapshot")?;
-    let ctx = antecedent_core::ExecutionContext::production_default(0);
+    let ctx = antecedent::prelude::ExecutionContext::production_default(0);
     let fold = match fold_on_path(&declaration, snapshot, path, &ctx) {
         Ok(fold) => fold,
         Err(error) => return Ok((None, Some(refusal(&error)))),
