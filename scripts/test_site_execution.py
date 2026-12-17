@@ -27,6 +27,20 @@ class ExecutionTest(unittest.TestCase):
             target.write_text('#[path = "source.rs"]\nmod shorter;')
             self.assertEqual(resolve_target("example", "source", root), ("engineering", "shorter::"))
 
+    def test_nested_alias_binds_both_runtime_prefixes_and_tracks_parent_edits(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            crate = root / "crates/example"
+            (crate / "tests").mkdir(parents=True)
+            (crate / "Cargo.toml").write_text(
+                '[package]\nautotests=false\n[[test]]\nname="suite_one"\n')
+            (crate / "tests/suite_one.rs").write_text('#[path = "outer.rs"] mod group;')
+            outer = crate / "tests/outer.rs"
+            outer.write_text('#[path = "inner.rs"] mod child;')
+            self.assertEqual(resolve_target("example", "inner", root), ("suite_one", "group::child::"))
+            outer.write_text('#[path = "other.rs"] mod changed;')
+            self.assertEqual(resolve_target("example", "inner", root), ("inner", ""))
+
     def test_missing_targets_are_reported_together_before_build(self):
         with patch.object(execution.evidence_links, "crate_targets", return_value={"lib": "src"}):
             execution.check_targets({"lib": ["valid"]})

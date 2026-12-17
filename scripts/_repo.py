@@ -326,6 +326,30 @@ def _test_target_index(
             if path.is_file():
                 for stem, module in _includes(path):
                     index.setdefault(stem, (declared[path], f"{module}::"))
+    # Follow path modules below the direct declarations only after assigning
+    # direct targets. Their runtime prefix follows Rust module names at each level.
+    tests = (crate_dir / "tests").resolve()
+    pending = list(index)
+    visited = set()
+    for parent in pending:
+        target, prefix = index[parent]
+        if not prefix:
+            continue
+        path = (tests / f"{parent}.rs").resolve()
+        if path in visited or not path.is_relative_to(tests):
+            continue
+        visited.add(path)
+        inspected.append(path)
+        if not path.is_file():
+            continue
+        for stem, module in _includes(path):
+            child = (path.parent / f"{stem}.rs").resolve()
+            if not child.is_relative_to(tests):
+                continue
+            key = child.relative_to(tests).with_suffix("").as_posix()
+            if key not in index:
+                index[key] = (target, f"{prefix}{module}::")
+                pending.append(key)
     return index, inspected
 
 
