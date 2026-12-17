@@ -798,30 +798,47 @@ fn family_id(
 ) -> String {
     let mut stream = CanonicalWriter::new("antecedent.batch_retarget.family.v1");
     stream.text(snapshot.unwrap_or("")).text(source.as_str()).text(fingerprint);
-    let mut claims: Vec<&RetargetClaim> = request.claims.iter().collect();
-    claims.sort_by(|a, b| a.name.cmp(&b.name));
-    stream.word(claims.len() as u64);
-    for claim in claims {
-        stream.text(&claim.name).word(claim.query_index as u64).reals(&claim.weights);
-        let mut parents: Vec<u32> = claim.depends_on.iter().map(|v| v.raw()).collect();
-        parents.sort_unstable();
-        stream.word(parents.len() as u64);
-        for parent in parents {
-            stream.word(u64::from(parent));
-        }
-    }
-    let mut contrasts: Vec<&RetargetContrast> = request.contrasts.iter().collect();
-    contrasts.sort_by(|a, b| a.name.cmp(&b.name));
-    stream.word(contrasts.len() as u64);
-    for contrast in contrasts {
-        stream.text(&contrast.name);
-        let mut terms: Vec<&(String, f64)> = contrast.coefficients.iter().collect();
-        terms.sort_by(|a, b| a.0.cmp(&b.0));
-        stream.word(terms.len() as u64);
-        for (name, coefficient) in terms {
-            stream.text(name).real(*coefficient);
-        }
-    }
+    // Claims and contrasts are keyed by unique name and a contrast's terms by the unique claim
+    // they name (validation refuses a repeat); each claim's parents are a sorted list.
+    let claims = request
+        .claims
+        .iter()
+        .map(|claim| {
+            (
+                claim.name.as_str(),
+                claim.query_index,
+                claim.weights.iter().map(|weight| weight.to_bits()).collect::<Vec<u64>>(),
+                antecedent_core::canonical_order::multiset(
+                    claim.depends_on.iter().map(|variable| variable.raw()).collect::<Vec<u32>>(),
+                ),
+            )
+        })
+        .collect();
+    stream.sorted_set(claims, |stream, (name, query_index, weights, parents)| {
+        stream.text(name).word(*query_index as u64).words(weights).u32_multiset(parents.clone());
+    });
+    let contrasts = request
+        .contrasts
+        .iter()
+        .map(|contrast| {
+            (
+                contrast.name.as_str(),
+                antecedent_core::canonical_order::set(
+                    contrast
+                        .coefficients
+                        .iter()
+                        .map(|(name, coefficient)| (name.as_str(), coefficient.to_bits()))
+                        .collect::<Vec<(&str, u64)>>(),
+                ),
+            )
+        })
+        .collect();
+    stream.sorted_set(contrasts, |stream, (name, terms)| {
+        stream.text(name);
+        stream.ordered_items(terms, |stream, &(name, coefficient)| {
+            stream.text(name).real(f64::from_bits(coefficient));
+        });
+    });
     stream.finish_hex()
 }
 

@@ -92,21 +92,16 @@ pub(super) struct Multiset<'a, T>(pub(super) &'a [T]);
 
 impl<T: Canonical> Canonical for Multiset<'_, T> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        let mut keyed: Vec<([u8; 32], usize)> = self
+        let keyed = self
             .0
             .iter()
-            .enumerate()
-            .map(|(index, item)| {
+            .map(|item| {
                 let mut writer = CanonicalWriter::new(MULTISET_ITEM);
                 item.encode(&mut writer);
-                (writer.finish(), index)
+                super::ByKey { key: writer.finish(), item }
             })
             .collect();
-        keyed.sort_by(|left, right| left.0.cmp(&right.0).then(left.1.cmp(&right.1)));
-        out.word(self.0.len() as u64);
-        for (_, index) in keyed {
-            self.0[index].encode(out);
-        }
+        out.sorted_multiset(keyed, |out, keyed| keyed.item.encode(out));
     }
 }
 

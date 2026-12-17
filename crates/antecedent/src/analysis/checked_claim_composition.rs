@@ -434,6 +434,29 @@ fn add_target_coefficients(
     }
 }
 
+/// A parent ordered by its claim's identity, the digest of everything the claim states.
+struct ByClaimId<'a, 'b>(&'a PreparedClaimParent<'b>);
+
+impl PartialEq for ByClaimId<'_, '_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.claim.claim_id == other.0.claim.claim_id
+    }
+}
+
+impl Eq for ByClaimId<'_, '_> {}
+
+impl PartialOrd for ByClaimId<'_, '_> {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for ByClaimId<'_, '_> {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.0.claim.claim_id.cmp(&other.0.claim.claim_id)
+    }
+}
+
 /// Derive a conditional point claim using retained prepared targets and independently trusted envelopes.
 /// Parent program identities are matched to each prepared study; caller must authenticate the envelopes.
 /// The in-process output inherits no identification, uncertainty or calibration standing.
@@ -473,8 +496,12 @@ pub fn compose_checked_study_claims(
     .map_err(|refusal| CheckedWorldPointError::NotSupported(refusal.message()))?;
     let ctx = &scoped;
     let first = parents[0].claim;
-    let mut ordered: Vec<_> = parents.iter().collect();
-    ordered.sort_by_key(|p| p.claim.claim_id);
+    // Parents are keyed by their claim's identity; a repeat is refused below.
+    let ordered: Vec<&PreparedClaimParent<'_>> =
+        antecedent_core::canonical_order::multiset(parents.iter().map(ByClaimId).collect())
+            .into_iter()
+            .map(|parent| parent.0)
+            .collect();
     if ordered.windows(2).any(|p| p[0].claim.claim_id == p[1].claim.claim_id) {
         return Err(CheckedWorldPointError::DuplicateParent);
     }

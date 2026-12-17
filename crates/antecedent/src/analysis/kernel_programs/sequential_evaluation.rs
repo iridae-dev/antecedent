@@ -194,10 +194,8 @@ impl Canonical for StoppingBoundary {
     fn encode(&self, out: &mut CanonicalWriter) {
         out.text(&self.label);
         // The kernel sums `belief[state]` and refuses a repeated state. Order is not a read.
-        // Sorted, not deduplicated: a duplicate the kernel would refuse stays visible.
-        let mut states = self.states.clone();
-        states.sort_unstable();
-        states.encode(out);
+        // A multiset, not a set: a duplicate the kernel would refuse stays visible.
+        out.word_multiset(self.states.iter().map(|&state| state as u64).collect());
         out.opt_real(self.upper).opt_real(self.lower);
         self.stop_action.encode(out);
     }

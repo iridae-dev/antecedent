@@ -151,17 +151,24 @@ pub(super) fn history_identity_as(
     // that order, so a reordering can change the bits of the result.
     writer.word(program.scenarios.len() as u64);
     for scenario in &program.scenarios {
-        let mut histories: Vec<_> = scenario.history.iter().collect();
-        if encoding == ContextEncoding::Current {
-            histories.sort_by(|a, b| a.id.cmp(&b.id));
-        }
-        writer.text(&scenario.group).word(histories.len() as u64);
-        for history in histories {
-            writer.text(&history.id);
-            for value in history.values {
-                writer.word(value.to_bits());
+        writer.text(&scenario.group);
+        let write_history = |writer: &mut CanonicalWriter, history: &(&str, [u64; 2])| {
+            writer.text(history.0);
+            for value in history.1 {
+                writer.word(value);
             }
-        }
+        };
+        let histories: Vec<(&str, [u64; 2])> = scenario
+            .history
+            .iter()
+            .map(|history| (history.id.as_str(), history.values.map(f64::to_bits)))
+            .collect();
+        match encoding {
+            ContextEncoding::Current => writer.sorted_set(histories, |writer, history| {
+                write_history(writer, history);
+            }),
+            ContextEncoding::Released => writer.ordered_items(&histories, write_history),
+        };
     }
     SemanticDigest::from_bytes(writer.finish())
 }

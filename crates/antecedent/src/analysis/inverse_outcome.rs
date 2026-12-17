@@ -415,26 +415,34 @@ fn identity(
     canon.flag(forward.point_identified);
     canon.count(forward.dimension);
     canon.text(forward.support_basis.as_str());
-    let mut rows: Vec<usize> = (0..forward.points.len()).collect();
-    rows.sort_by_key(|row| point_key(&forward.points[*row]));
-    canon.count(rows.len());
-    for row in &rows {
-        for value in &forward.points[*row] {
-            canon.float(*value);
+    // Each point is paired with its mean, support and interval bounds; duplicate points are
+    // refused by validation.
+    let rows = (0..forward.points.len())
+        .map(|row| {
+            (
+                point_key(&forward.points[row]),
+                canonical_bits(forward.mean[row]),
+                forward.support[row].as_str(),
+                forward.interval.as_ref().map(|interval| {
+                    (canonical_bits(interval.lower[row]), canonical_bits(interval.upper[row]))
+                }),
+            )
+        })
+        .collect();
+    canon.sorted_set(rows, |canon, (point, mean, support, interval)| {
+        for bits in point {
+            canon.word(*bits);
         }
-        canon.float(forward.mean[*row]);
-        canon.text(forward.support[*row].as_str());
-        match &forward.interval {
-            Some(interval) => {
-                canon.flag(true);
-                canon.float(interval.lower[*row]);
-                canon.float(interval.upper[*row]);
+        canon.word(*mean).text(support);
+        match interval {
+            Some((lower, upper)) => {
+                canon.flag(true).word(*lower).word(*upper);
             }
             None => {
                 canon.flag(false);
             }
         }
-    }
+    });
     match &forward.interval {
         Some(interval) => {
             canon.flag(true);
@@ -450,24 +458,35 @@ fn identity(
     for assumption in &forward.assumptions {
         canon.text(assumption);
     }
-    let mut ordered: Vec<&ActionSpec> = actions.iter().collect();
-    ordered.sort_by(|a, b| a.label.cmp(&b.label));
-    canon.count(ordered.len());
-    for action in ordered {
-        canon.text(&action.label);
-        canon.count(action.point.len());
-        for value in &action.point {
-            canon.float(*value);
+    // Actions are keyed by their unique label and each action's constraints by their unique
+    // name; validation refuses a repeat of either.
+    let actions = actions
+        .iter()
+        .map(|action| {
+            (
+                action.label.as_str(),
+                point_key(&action.point),
+                canonical_bits(action.cost),
+                antecedent_core::canonical_order::set(
+                    action
+                        .constraints
+                        .iter()
+                        .map(|constraint| (constraint.name.as_str(), constraint.satisfied))
+                        .collect(),
+                ),
+            )
+        })
+        .collect();
+    canon.sorted_set(actions, |canon, (label, point, cost, constraints)| {
+        canon.text(label).count(point.len());
+        for bits in point {
+            canon.word(*bits);
         }
-        canon.float(action.cost);
-        let mut constraints: Vec<&ActionConstraint> = action.constraints.iter().collect();
-        constraints.sort_by(|a, b| a.name.cmp(&b.name));
-        canon.count(constraints.len());
-        for constraint in constraints {
-            canon.text(&constraint.name);
-            canon.flag(constraint.satisfied);
-        }
-    }
+        canon.word(*cost);
+        canon.ordered_items(constraints, |canon, (name, satisfied)| {
+            canon.text(name).flag(*satisfied);
+        });
+    });
     canon.finish_hex()
 }
 

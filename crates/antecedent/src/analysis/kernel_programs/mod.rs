@@ -296,6 +296,34 @@ impl<I> CompiledProgramHandle for KernelProgram<I> {
     }
 }
 
+/// An item ordered by a key that is a function of everything the item's encoding frames, so
+/// items that compare equal write the same frame. The item is carried beside the key and
+/// takes no part in the comparison.
+pub(crate) struct ByKey<'a, K, T> {
+    pub(crate) key: K,
+    pub(crate) item: &'a T,
+}
+
+impl<K: PartialEq, T> PartialEq for ByKey<'_, K, T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.key == other.key
+    }
+}
+
+impl<K: Eq, T> Eq for ByKey<'_, K, T> {}
+
+impl<K: PartialOrd, T> PartialOrd for ByKey<'_, K, T> {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        self.key.partial_cmp(&other.key)
+    }
+}
+
+impl<K: Ord, T> Ord for ByKey<'_, K, T> {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.key.cmp(&other.key)
+    }
+}
+
 /// The support refusal as an artifact error, for a family whose kernel reports artifact errors.
 pub(crate) fn io_refusal(refusal: &NotSupported) -> antecedent_io::IoError {
     antecedent_io::IoError::Refused { code: refusal.code(), message: refusal.message().to_owned() }

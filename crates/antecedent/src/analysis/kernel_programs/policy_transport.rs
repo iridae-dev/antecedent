@@ -307,10 +307,7 @@ fn encode_action(action: &ActionSpec, out: &mut CanonicalWriter) {
 fn encode_boundary(boundary: &StoppingBoundary, out: &mut CanonicalWriter) {
     boundary.label.encode(out);
     // The mass is a sum, so order is irrelevant, and a repeated state changes the sum.
-    // The model's own identity sorts without dropping a repeat.
-    let mut states = boundary.states.clone();
-    states.sort_unstable();
-    states.encode(out);
+    out.word_multiset(boundary.states.iter().map(|&state| state as u64).collect());
     boundary.upper.encode(out);
     boundary.lower.encode(out);
     boundary.stop_action.encode(out);
@@ -389,13 +386,10 @@ fn encode_policy(policy: &ContingentPolicy, out: &mut CanonicalWriter) {
 
 fn encode_mechanism_rows(rows: &[(ModelMechanism, MechanismStatus)], out: &mut CanonicalWriter) {
     // The diagram and the invariance identity sort these rows and keep a duplicate.
-    let mut rows = rows.to_vec();
-    rows.sort();
-    out.word(rows.len() as u64);
-    for (mechanism, status) in rows {
+    out.sorted_multiset(rows.to_vec(), |out, &(mechanism, status)| {
         encode_model_mechanism(mechanism, out);
         encode_status(status, out);
-    }
+    });
 }
 
 fn encode_utility(utility: &TargetUtility, out: &mut CanonicalWriter) {
@@ -509,13 +503,10 @@ impl Canonical for OwnedTrial {
                 out.presence(true);
                 diagram.source_population.encode(out);
                 diagram.target_population.encode(out);
-                let mut rows = diagram.mechanisms.clone();
-                rows.sort();
-                out.word(rows.len() as u64);
-                for (mechanism, status) in rows {
+                out.sorted_multiset(diagram.mechanisms.clone(), |out, &(mechanism, status)| {
                     encode_trial_mechanism(mechanism, out);
                     encode_status(status, out);
-                }
+                });
             }
             None => {
                 out.presence(false);

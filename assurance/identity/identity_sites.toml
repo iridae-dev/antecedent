@@ -7647,7 +7647,7 @@ note = "Clamps were written in declared order; they are now sorted by (variable,
 [[sites.collections]]
 name = "clamps (variable, value)"
 class = "set"
-canonical = "sorted by (variable, value bits), count-prefixed; the solve sets each clamped coordinate and refuses a variable clamped twice"
+canonical = "sorted_set of (variable, value bits), count-prefixed; the solve sets each clamped coordinate and refuses a variable clamped twice"
 concern = ""
 [[sites.collections]]
 name = "noise"
@@ -7919,7 +7919,7 @@ concern = ""
 [[sites.collections]]
 name = "variable domains (name, domain)"
 class = "set"
-canonical = "count-prefixed, sorted by name under imputation.v2; the imputer keys them by name and refuses a repeat before the program is built"
+canonical = "sorted_set of (name, domain name), count-prefixed, under imputation.v2; the imputer keys them by name and refuses a repeat before the program is built"
 concern = ""
 
 [[sites]]
@@ -7950,7 +7950,7 @@ concern = ""
 [[sites.collections]]
 name = "channel histories of one scenario (id, two lagged values)"
 class = "set"
-canonical = "count-prefixed, sorted by channel id under initial_history.v2 (the estimator resolves each by id and validation refuses a missing or repeated id); each id length-prefixed and the two values by bits"
+canonical = "sorted_set of (channel id, value bits) under initial_history.v2, count-prefixed, each id length-prefixed and the two values by bits (initial_history.v1 writes them in declared order with ordered_items); the estimator resolves each by id and validation refuses a missing or repeated id"
 concern = ""
 
 [[sites]]
@@ -8326,7 +8326,7 @@ note = "All 85 words through length three over positions 0 to 3 in a three-varia
 [[sites.collections]]
 name = "selection targets of an admitted diagram"
 class = "set"
-canonical = "The diagram refuses duplicate and unknown targets. The writer sorts by variable ID."
+canonical = "The diagram refuses duplicate and unknown targets. The writer uses sorted_set over the variable ids."
 concern = ""
 
 [[sites]]
@@ -8344,7 +8344,7 @@ concern = ""
 [[sites.collections]]
 name = "selection targets"
 class = "set"
-canonical = "variable_set sorts; SelectionDiagram::try_new refuses a repeated target, so sorting is the whole canonicalization"
+canonical = "variable_set writes them with sorted_set; SelectionDiagram::try_new refuses a repeated target"
 concern = ""
 [[sites.collections]]
 name = "inputs (query digest, data, graph, posterior, tiers, completion cap, class prior, selection diagram, transport trial, RD design, lag-0 effect, identifier, estimator, estimator spec, inference)"
@@ -8550,7 +8550,7 @@ concern = ""
 [[sites.collections]]
 name = "longitudinal arm dictionary"
 class = "set"
-canonical = "sorted by arm code (a borrowed view with the proof's CBOR field layout); validation refuses a repeated arm code, every schedule looks its arm up by code and every arm sets the same coordinate axis, so declared order is never read"
+canonical = "canonical_order::set of arms by code and then level bits (a borrowed view with the proof's CBOR field layout); validation refuses a repeated arm code, every schedule looks its arm up by code and every arm sets the same coordinate axis, so declared order is never read"
 concern = ""
 
 [[sites]]
@@ -8720,7 +8720,7 @@ concern = ""
 [[sites.collections]]
 name = "graph nodes, directed edges (from, to), information set"
 class = "set"
-canonical = "BTreeSet of names or name pairs, count-prefixed, each name framed as text; an edge is an ordered pair"
+canonical = "text_set of nodes, sorted_set of (from, to) edges and text_set of the information set, each count-prefixed with every name framed as text; an edge is an ordered pair"
 concern = ""
 
 [[sites]]
@@ -8900,7 +8900,7 @@ concern = ""
 [[sites.collections]]
 name = "selection targets"
 class = "set"
-canonical = "sorted and deduplicated raw variable ids (SelectionDiagram refuses a repeat; the theorem confines them to the baseline)"
+canonical = "word_set of the raw variable ids (SelectionDiagram refuses a repeat; the theorem confines them to the baseline)"
 concern = ""
 [[sites.collections]]
 name = "strata (value, before weight, after weight, world basis)"
@@ -9684,7 +9684,7 @@ released = true
 [[sites.collections]]
 name = "directed edges of the declared neighbourhood"
 class = "set"
-canonical = "sorted ascending as [source, target] pairs before encoding; a duplicate edge is refused, so sorting is the whole canonicalization"
+canonical = "canonical_order::set of [source, target] pairs before encoding; a duplicate edge is refused, so the set is every edge once"
 concern = ""
 [[sites.collections]]
 name = "cluster labels"
@@ -9954,12 +9954,12 @@ note = "Within three distinct one-dimensional points, an independent map of poin
 [[sites.collections]]
 name = "forward points paired with mean, support and interval"
 class = "set"
-canonical = "rows sorted by point key; duplicate points rejected by validation; payload remains paired"
+canonical = "sorted_set of rows (point key, mean, support, interval bounds); duplicate points rejected by validation; payload remains paired"
 concern = ""
 [[sites.collections]]
 name = "actions and their constraints"
 class = "set"
-canonical = "actions sorted by unique label; each action's constraints sorted by name"
+canonical = "sorted_set of actions by label, point, cost and constraints; each action's constraints are a canonical_order::set by name, written with ordered_items; validation refuses a repeated label or constraint name"
 concern = ""
 [[sites.collections]]
 name = "forward assumptions"
@@ -10716,7 +10716,7 @@ released = false
 note = "Sixty-four combinations of inner and outer reversals, repetitions, name changes and population swap. Independent nested counts include unvalidated diagrams."
 [[sites.collections]]
 name = "selection nodes with arrow targets"
-canonical = "Count each named node together with its multiset of targets."
+canonical = "sorted_multiset of (node name, targets), each node's arrow targets written with text_multiset: count each named node together with its multiset of targets."
 concern = ""
 class = "multiset"
 
@@ -11197,7 +11197,7 @@ released = true
 note = "Ordered regime laws and 32 raw selection variants including repeated entries and role changes."
 [[sites.collections]]
 name = "family constraints"
-canonical = "Allowed families normalize within node roles."
+canonical = "sorted_set of (variable, allowed set, excluded set, required family), the allowed and excluded families each a canonical_order::set written with text_set"
 concern = ""
 class = "set"
 
@@ -11328,7 +11328,7 @@ note = "Six fixed raw bridges compare digest equality with independent trial-pai
 [[sites.collections]]
 name = "trial surrogate and terminal pairs"
 class = "multiset"
-canonical = "sorted by paired float bits, preserving repeats"
+canonical = "sorted_multiset of paired float bits, preserving repeats"
 concern = ""
 [[sites.collections]]
 name = "selection targets"
@@ -11468,7 +11468,7 @@ note = "All 85 sequences of at most three rows from four mechanism/status combin
 [[sites.collections]]
 name = "mechanism and status pairs"
 class = "multiset"
-canonical = "sort pairs and retain repeats"
+canonical = "sorted_multiset of (mechanism, status) pairs, repeats retained"
 concern = ""
 
 [[sites]]
@@ -11486,7 +11486,7 @@ concern = ""
 [[sites.collections]]
 name = "selection diagram mechanism/status rows"
 class = "multiset"
-canonical = "sorted pairs with repeats retained"
+canonical = "sorted_multiset of (mechanism, status) pairs, repeats retained"
 concern = ""
 
 [[sites]]
@@ -13246,7 +13246,7 @@ note = "Enumerates lists up to length three over three paired name/count values 
 [[sites.collections]]
 name = "declarations"
 class = "multiset"
-canonical = "item-digest sorted, preserving multiplicity"
+canonical = "sorted_multiset keyed by each item's encoding digest, preserving multiplicity"
 concern = ""
 
 [[sites]]
@@ -13612,7 +13612,7 @@ note = "Six raw boundaries compare state multiplicity and separately tagged uppe
 [[sites.collections]]
 name = "boundary states"
 class = "multiset"
-canonical = "sorted state indices preserving multiplicity"
+canonical = "word_multiset of the state indices, preserving multiplicity"
 concern = ""
 
 [[sites]]
@@ -14520,7 +14520,7 @@ released = true
 [[sites.collections]]
 name = "receipt diagram identities"
 class = "set"
-canonical = "sorted and deduplicated before framing"
+canonical = "text_set before framing"
 concern = "Finite declared-response fixtures; receipt constructor already canonicalizes diagrams."
 
 [[sites]]
@@ -14532,7 +14532,7 @@ released = true
 [[sites.collections]]
 name = "receipt diagram identities"
 class = "set"
-canonical = "sorted and deduplicated before framing and union"
+canonical = "text_set before framing; the builder's diagram union is a BTreeSet field"
 concern = "Finite repeated-claim fixtures; receipt constructor already canonicalizes diagrams."
 
 [[sites]]
@@ -14865,7 +14865,7 @@ note = "A prepared batch compares permuted claims and named terms, their values 
 [[sites.collections]]
 name = "claims and named contrasts"
 class = "set"
-canonical = "sort by unique name; retain each claim's query and row-aligned weights and sort each contrast's unique named terms"
+canonical = "sorted_set of claims by name, query, weight bits and parent multiset, and of contrasts by name with each contrast's named terms a canonical_order::set written with ordered_items; validation refuses a repeated name or term"
 concern = "The fixture has three claims and two contrasts; it does not establish duplicate or permutation semantics for weight-parent dependencies."
 
 [[sites]]

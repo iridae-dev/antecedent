@@ -225,9 +225,8 @@ pub fn library_transported_standing(support_label: &str, coordinates: &[String])
     match SupportStatus::from_name(support_label) {
         Some(status) if status.severity() <= SupportStatus::Extrapolative.severity() => standing,
         _ => {
-            let mut names: Vec<String> = coordinates.to_vec();
-            names.sort_unstable();
-            names.dedup();
+            let mut names: Vec<String> =
+                antecedent_core::canonical_order::set(coordinates.to_vec());
             if names.is_empty() {
                 names.push("support_label".to_owned());
             }

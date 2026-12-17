@@ -228,10 +228,9 @@ pub fn response_support(response: &TransportedResponse) -> SupportStanding {
     let receipt = response.receipt();
     match receipt.support_status() {
         Some(status) if status.severity() > SupportStatus::Extrapolative.severity() => {
-            let mut names: Vec<String> =
-                response.coordinates().iter().map(|c| c.variable_id.clone()).collect();
-            names.sort_unstable();
-            names.dedup();
+            let names: Vec<String> = antecedent_core::canonical_order::set(
+                response.coordinates().iter().map(|c| c.variable_id.clone()).collect(),
+            );
             SupportStanding::Unsupported { coordinates: names }
         }
         _ => SupportStanding::Supported,
@@ -320,11 +319,8 @@ pub fn transported_claim_node(
     let standing = transported_claim_standing(response, calibration, provider)?;
     let (identity, _) = claim_digests(response)?;
     let receipt = response.receipt();
-    let mut diagrams = receipt.transport_identities.clone();
-    diagrams.sort_unstable();
-    diagrams.dedup();
     let mut structure = CanonicalWriter::new(TAG_STRUCTURE);
-    structure.texts(&diagrams);
+    structure.text_set(&receipt.transport_identities);
     Ok(CompositionNode::new(key, NodeKind::TransportedResult, identity)
         .with_structure(digest_of(&structure))
         .with_coordinate(response_coordinate(response)?)
@@ -439,12 +435,9 @@ impl TransportSceneBuilder {
                 return self;
             }
         };
-        let mut sorted_diagrams = receipt.transport_identities.clone();
-        sorted_diagrams.sort_unstable();
-        sorted_diagrams.dedup();
         let mut structure = CanonicalWriter::new(TAG_STRUCTURE);
-        structure.texts(&sorted_diagrams);
-        self.diagrams.extend(sorted_diagrams);
+        structure.text_set(&receipt.transport_identities);
+        self.diagrams.extend(receipt.transport_identities.iter().cloned());
         let mut claim = SceneClaim::new(key, SceneClaimKind::Transported, identity, quantity);
         claim.structure = Some(digest_of(&structure));
         claim.sources.clone_from(&receipt.source_populations);
@@ -526,7 +519,7 @@ impl TransportSceneBuilder {
         }
         let target = self.target_identity();
         let mut diagram = CanonicalWriter::new(TAG_DIAGRAM);
-        diagram.texts(&self.diagrams.into_iter().collect::<Vec<_>>());
+        diagram.text_set(&self.diagrams.into_iter().collect::<Vec<_>>());
         let scene = TransportScene {
             target: SceneTarget { identity: target, support: self.target_support },
             selection_diagram: digest_of(&diagram),

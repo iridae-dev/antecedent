@@ -71,18 +71,17 @@ fn encode_bridge(bridge: &TransportedSurrogateBridge, out: &mut CanonicalWriter)
     bridge.terminal.encode(out);
     // The contract identity sorts pairs by their bits and keeps a repeated pair. The fit's
     // sums do not depend on that order.
-    let mut pairs: Vec<(u64, u64)> = bridge
-        .validation
-        .trials
-        .iter()
-        .map(|trial| (trial.surrogate_effect.to_bits(), trial.terminal_effect.to_bits()))
-        .collect();
-    pairs.sort_unstable();
-    out.word(pairs.len() as u64);
-    for (surrogate, terminal) in pairs {
-        surrogate.encode(out);
-        terminal.encode(out);
-    }
+    out.sorted_multiset(
+        bridge
+            .validation
+            .trials
+            .iter()
+            .map(|trial| (trial.surrogate_effect.to_bits(), trial.terminal_effect.to_bits()))
+            .collect(),
+        |out, &(surrogate, terminal)| {
+            out.word(surrogate).word(terminal);
+        },
+    );
     bridge.validation.min_trials.encode(out);
     bridge.validation.min_r_squared.encode(out);
     bridge.validated_in.population_id.encode(out);
