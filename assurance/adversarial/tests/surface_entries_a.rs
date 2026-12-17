@@ -267,10 +267,13 @@ fn power_prior_selection_refuses_invalid_options_and_sources_and_returns_its_sta
 
     // An invalid source.
     let more_successes = BetaSource { successes: 41, ..beta };
-    assert!(refused_with(
-        select_beta_power_prior(more_successes, &outcomes, &options),
-        "must not exceed trials"
-    ));
+    assert_eq!(
+        select_beta_power_prior(more_successes, &outcomes, &options).err(),
+        Some(antecedent_prob::ProbError::Shape {
+            message: "source successes must not exceed trials"
+        }),
+        "source successes exceed trials"
+    );
     let flat = BetaSource { base: BetaHyperparameters { alpha: 0.0, beta: 1.0 }, ..beta };
     assert!(select_beta_prior(flat, &outcomes, &options).is_err());
     let negative_exposure = GammaSource { exposure: -1.0, ..gamma };
@@ -348,7 +351,7 @@ fn a_score_difference_variance_follows_the_declared_dependence_and_refuses_what_
 
     // Independence: sum (x - 2.5)^2 / 3 = 5/3, over n = 4.
     let iid = admitted("independent cases", variance(&d, &DependenceDeclaration::Iid, None));
-    assert!((iid - 5.0 / 12.0).abs() <= 1e-12, "iid variance {iid}");
+    assert!((iid - 5.0 / 12.0).abs() <= 1e-12);
     let permuted = admitted(
         "independent cases in another order",
         variance(&[3.0, 1.0, 4.0, 2.0], &DependenceDeclaration::Iid, None),
@@ -359,7 +362,7 @@ fn a_score_difference_variance_follows_the_declared_dependence_and_refuses_what_
     let clustered = DependenceDeclaration::Cluster { labels: vec![0, 0, 1, 1] };
     let by_cluster =
         admitted("two clusters", variance(&d, &clustered, Some(&[0_u32, 0, 1, 1][..])));
-    assert!((by_cluster - 1.0).abs() <= 1e-12, "cluster variance {by_cluster}");
+    assert!((by_cluster - 1.0).abs() <= 1e-12);
     let relabelled = DependenceDeclaration::Cluster { labels: vec![7, 5, 7, 5] };
     let reordered = admitted(
         "the same clusters in another order under other labels",
@@ -458,11 +461,11 @@ fn a_measurement_model_is_carried_only_under_a_premise_that_names_what_the_corre
     };
     let refusal = |models: &[MeasurementModel],
                    structure: Option<&PopulationErrorStructure>,
-                   data: &DataBinding| {
-        match carry(models, structure, data) {
-            Ok(_) => panic!("the premise was admitted"),
-            Err(error) => error,
-        }
+                   data: &DataBinding,
+                   expected: &str| {
+        let error = carry(models, structure, data).err();
+        assert_eq!(error.as_ref().map(|error| error.code), Some(expected), "the premise refusal");
+        error.expect("the refusal was checked")
     };
 
     // The control: both parameters declared invariant between the two populations.
@@ -497,22 +500,21 @@ fn a_measurement_model_is_carried_only_under_a_premise_that_names_what_the_corre
     // No premise, a premise that leaves out a parameter the correction uses, a premise for
     // another target or source population and a premise for another regime are refused.
     let models = std::slice::from_ref(&source);
-    assert_eq!(refusal(models, None, &target).code, "transport_missing_evidence");
+    refusal(models, None, &target, "transport_missing_evidence");
     let partial = premise("clinic_a", "clinic_b", &[Specificity]);
-    let error = refusal(models, Some(&partial), &target);
-    assert_eq!(error.code, "transport_not_certified");
+    let error = refusal(models, Some(&partial), &target, "transport_not_certified");
     assert!(error.message.contains("sensitivity"), "{}", error.message);
     let wrong_target = premise("clinic_a", "clinic_c", &[Sensitivity, Specificity]);
-    assert_eq!(refusal(models, Some(&wrong_target), &target).code, "transport_not_certified");
+    refusal(models, Some(&wrong_target), &target, "transport_not_certified");
     let unknown_source = premise("clinic_z", "clinic_b", &[Sensitivity, Specificity]);
-    assert_eq!(refusal(models, Some(&unknown_source), &target).code, "transport_not_certified");
+    refusal(models, Some(&unknown_source), &target, "transport_not_certified");
     let mut other_regime = data_binding("clinic_b");
     other_regime.regime_id = "do(a=1)".into();
-    assert_eq!(refusal(models, Some(&both), &other_regime).code, "measurement_binding_mismatch");
+    refusal(models, Some(&both), &other_regime, "measurement_binding_mismatch");
     // A differential declaration carries nothing, and no model is supplied at all.
     let differential = PopulationErrorStructure::Differential { declarer: "analyst".into() };
-    assert_eq!(refusal(models, Some(&differential), &target).code, "differential_error_not_pooled");
-    assert_eq!(refusal(&[], Some(&both), &target).code, "measurement_model_invalid");
+    refusal(models, Some(&differential), &target, "differential_error_not_pooled");
+    refusal(&[], Some(&both), &target, "measurement_model_invalid");
 }
 
 // -- propagation chain record ------------------------------------------------------------------
@@ -606,16 +608,16 @@ fn sealing_a_propagation_record_applies_its_changes_and_binds_them_in_its_identi
         .is_err(),
         "a source withdrawn twice"
     );
-    for rows in [3, 23, 25] {
+    for rows in [25, 23, 3] {
         let misaligned = ChainChangeWire::Reweight {
             source: "effect".into(),
             log_weights: vec![0.0_f64.to_bits(); rows],
         };
-        assert!(
-            refused_with(
-                PropagationChainRecordWire::seal(chain_draft(vec![misaligned]), &ctx),
-                "one finite log weight per row of the draw table"
-            ),
+        assert_eq!(
+            PropagationChainRecordWire::seal(chain_draft(vec![misaligned]), &ctx).err(),
+            Some(antecedent_io_core::propagation_chain_record::PropagationChainError::Malformed(
+                "a re-weighting has one finite log weight per row of the draw table".to_owned(),
+            )),
             "one log weight per draw row, not {rows}"
         );
     }
@@ -705,6 +707,17 @@ fn trial_experiment(level: f64, replicates: u32) -> TrialBridgeExperiment {
 /// program and result digests it was exported with and verifies only against that program.
 #[test]
 fn a_bridge_image_replays_to_its_identity_and_opens_only_under_its_stored_digests() {
+    let expected_draw_refusal = |field: &str, remedy| antecedent_contract::ExternalRefusal {
+        code: "scientific_bridge_invalid",
+        stage: "declare",
+        detail: antecedent_core::reason_details::scientific_bridge::DRAWS_UNUSABLE.to_owned(),
+        offending: Some(field.to_owned()),
+        expected: None,
+        supplied: None,
+        capability: None,
+        remedy: Some(remedy),
+    };
+
     let ctx = ctx();
     let request = BridgeImageRequest::TrialConfidence(Box::new(trial_experiment(0.9, 64)));
     let image = admitted("a trial image", BridgeImageRequest::evaluate(&request, &ctx));
@@ -716,8 +729,27 @@ fn a_bridge_image_replays_to_its_identity_and_opens_only_under_its_stored_digest
 
     for level in [0.0, 1.0, -0.1, f64::NAN] {
         let invalid = BridgeImageRequest::TrialConfidence(Box::new(trial_experiment(level, 64)));
-        assert!(BridgeImageRequest::evaluate(&invalid, &ctx).is_err(), "level {level}");
-        assert!(BridgeImageRequest::replay_image(&invalid, &ctx).is_err(), "level {level}");
+        for result in [
+            BridgeImageRequest::evaluate(&invalid, &ctx),
+            BridgeImageRequest::replay_image(&invalid, &ctx),
+        ] {
+            let refusal = result.err().and_then(|error| match error {
+                antecedent_io_core::bridge_image_artifact::BridgeImageError::Mapping(
+                    antecedent_io_core::bridge_joint_outcomes::JointOutcomeBridgeError::Contract(
+                        refusal,
+                    ),
+                ) => Some(*refusal),
+                _ => None,
+            });
+            assert_eq!(
+                refusal,
+                Some(expected_draw_refusal(
+                    "interval experiment",
+                    "supply a bootstrap contract, at least two draws and a level in (0,1)"
+                )),
+                "level {level}"
+            );
+        }
     }
     let one_replicate = BridgeImageRequest::TrialConfidence(Box::new(trial_experiment(0.9, 1)));
     assert!(BridgeImageRequest::evaluate(&one_replicate, &ctx).is_err());
@@ -739,8 +771,20 @@ fn a_bridge_image_replays_to_its_identity_and_opens_only_under_its_stored_digest
         BridgeImageRequest::evaluate(&nested, &ctx),
         BridgeImageRequest::replay_image(&nested, &ctx),
     ] {
-        assert!(
-            refused_with(result, "supply a posterior or trial confidence interval"),
+        let refusal = result.err().and_then(|error| match error {
+            antecedent_io_core::bridge_image_artifact::BridgeImageError::Mapping(
+                antecedent_io_core::bridge_joint_outcomes::JointOutcomeBridgeError::Contract(
+                    refusal,
+                ),
+            ) => Some(*refusal),
+            _ => None,
+        });
+        assert_eq!(
+            refusal,
+            Some(expected_draw_refusal(
+                "threshold source",
+                "supply a posterior or trial confidence interval"
+            )),
             "a threshold of a threshold"
         );
     }
@@ -756,7 +800,17 @@ fn a_bridge_image_replays_to_its_identity_and_opens_only_under_its_stored_digest
                 admitted("the opened request", BridgeImageRequest::evaluate(&stored.request, &ctx));
             assert_eq!(again.identity(), image.identity());
             assert!(stored.verify(program, &image).is_ok());
-            assert!(stored.verify(other, &image).is_err(), "another program is not the stored one");
+            let refusal = stored.verify(other, &image).err().and_then(|error| match error {
+                antecedent_io_core::bridge_image_artifact::BridgeImageError::Declaration(
+                    antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError::ReplayMismatch(what),
+                ) => Some(what),
+                _ => None,
+            });
+            assert_eq!(
+                refusal,
+                Some("exact image or program"),
+                "another program is not the stored one"
+            );
         }
         Err(error) => panic!("the stored image was refused under its own digests: {error:?}"),
     }
@@ -1035,9 +1089,11 @@ fn a_simultaneous_band_refuses_an_invalid_level_or_too_few_draws() {
             "{draws} draws"
         );
     }
-    admitted(
-        "the fewest draws for a 0.95 band",
-        BatchRetargetReport::simultaneous_interval(&report, 0.95, 5, 19, &ctx),
+    let minimum = BatchRetargetReport::simultaneous_interval(&report, 0.95, 5, 19, &ctx);
+    assert_eq!(
+        minimum.as_ref().ok().map(|band| band.members.len()),
+        Some(2),
+        "the fewest draws for a 0.95 band"
     );
 }
 
@@ -1119,7 +1175,7 @@ fn a_cohort_source_is_refused_when_it_does_not_match_its_model() {
         "the cohort under its model",
         CohortDecisionSource::build(&model, &target, "mmHg", &options, &ctx),
     );
-    assert!((source.mean_contrast() - 2.225).abs() < 1e-12, "{}", source.mean_contrast());
+    assert!((source.mean_contrast() - 2.225).abs() < 1e-12);
 
     let detail = |result: Result<CohortDecisionSource, _>| {
         result
@@ -1394,20 +1450,28 @@ fn cross_fitted_aipw_nuisances_refuse_misaligned_or_unsupported_inputs() {
     let refused = |what: &str, result: Result<_, _>| {
         assert!(result.is_err(), "{what}: was admitted");
     };
-    refused(
-        "a short treatment",
-        run(&regressor, &classifier, &y, &t[..n - 1], 2, folds.clone(), None),
+    let learner_error =
+        |result: Result<_, antecedent::estimate::external_learner::AipwCrossFitError>| {
+            result.err().and_then(|error| match error {
+                antecedent::estimate::external_learner::AipwCrossFitError::Learner(error) => {
+                    Some(error)
+                }
+                _ => None,
+            })
+        };
+    assert_eq!(
+        learner_error(run(&regressor, &classifier, &y, &t[..n - 1], 2, folds.clone(), None)),
+        Some(LearnError::Shape { message: "misaligned AIPW cross-fit inputs" }),
+        "a short treatment"
     );
     refused(
         "a short outcome",
         run(&regressor, &classifier, &y[..n - 1], &t, 2, folds.clone(), None),
     );
     refused("short folds", run(&regressor, &classifier, &y, &t, 2, folds[..n - 1].to_vec(), None));
-    assert!(
-        refused_with(
-            run(&regressor, &classifier, &y, &t, 1, vec![0; n], None),
-            "misaligned AIPW cross-fit inputs"
-        ),
+    assert_eq!(
+        learner_error(run(&regressor, &classifier, &y, &t, 1, vec![0; n], None)),
+        Some(LearnError::Shape { message: "misaligned AIPW cross-fit inputs" }),
         "one fold"
     );
     refused(
@@ -1416,32 +1480,44 @@ fn cross_fitted_aipw_nuisances_refuse_misaligned_or_unsupported_inputs() {
     );
     let mut out_of_range = folds.clone();
     out_of_range[3] = 2;
-    refused(
-        "a fold outside the count",
-        run(&regressor, &classifier, &y, &t, 2, out_of_range, None),
+    assert_eq!(
+        learner_error(run(&regressor, &classifier, &y, &t, 2, out_of_range, None)),
+        Some(LearnError::Shape { message: "misaligned AIPW cross-fit inputs" }),
+        "a fold outside the count"
     );
     let mut half = t.clone();
     half[4] = 0.5;
-    refused(
-        "a treatment that is not binary",
-        run(&regressor, &classifier, &y, &half, 2, folds.clone(), None),
+    assert_eq!(
+        learner_error(run(&regressor, &classifier, &y, &half, 2, folds.clone(), None)),
+        Some(LearnError::Backend("AIPW treatment must be binary".into())),
+        "a treatment that is not binary"
     );
     let mut not_finite = y.clone();
     not_finite[5] = f64::NAN;
-    assert!(
-        refused_with(
-            run(&regressor, &classifier, &not_finite, &t, 2, folds.clone(), None),
-            "AIPW targets must be finite"
-        ),
+    assert_eq!(
+        learner_error(run(&regressor, &classifier, &not_finite, &t, 2, folds.clone(), None)),
+        Some(LearnError::NonFinite { message: "AIPW targets must be finite" }),
         "a non-finite outcome"
     );
-    assert!(
-        refused_with(run(&classifier, &regressor, &y, &t, 2, folds.clone(), None), "task mismatch"),
+    assert_eq!(
+        learner_error(run(&classifier, &regressor, &y, &t, 2, folds.clone(), None)),
+        Some(LearnError::TaskMismatch {
+            requested: PredictionTask::Regression,
+            supported: PredictionTask::BinaryProbability,
+        }),
         "learners in the wrong roles"
     );
-    refused(
-        "weights for learners that do not declare them",
-        run(&regressor, &classifier, &y, &t, 2, folds.clone(), Some(&ones)),
+    assert_eq!(
+        run(&regressor, &classifier, &y, &t, 2, folds.clone(), Some(&ones)).err().and_then(
+            |error| match error {
+                antecedent::estimate::external_learner::AipwCrossFitError::WeightsUnsupported {
+                    message,
+                } => Some(message),
+                _ => None,
+            }
+        ),
+        Some("nuisance learner does not support sampling weights".to_owned()),
+        "weights for learners that do not declare them"
     );
     refused(
         "weights of the wrong length",
@@ -1621,12 +1697,15 @@ fn predictive_checks_take_their_family_and_seed_from_the_estimator_and_context()
             .check_with_context_kernel(&adjusted, &fitted, &ctx),
     );
     assert!(usize::try_from(all.n_sims).is_ok_and(|n| n <= 100), "at most the posterior draws");
-    assert!(
+    assert_eq!(
         posterior_check
             .clone()
             .with_n_sims(0)
             .check_with_context_kernel(&adjusted, &fitted, &ctx)
-            .is_err(),
+            .err(),
+        Some(antecedent_validate::ValidationError::Refused {
+            message: "no posterior draws for PPC".to_owned(),
+        }),
         "no posterior draws"
     );
 }

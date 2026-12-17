@@ -303,12 +303,18 @@ fn a_producer_carrier_ranks_only_what_its_joint_law_supports() {
         ))),
         Err(ReliabilityError::DependenceUnknown { .. })
     ));
-    assert!(
+    assert_eq!(
         reach_carrier(ProducerOutput::Cohort(cohort(
             JointLawDeclaration::OneSharedLaw,
             SourceParadigm::KnownLaw,
         )))
-        .is_err(),
+        .err(),
+        Some(ReliabilityError::InvalidInput {
+            slot: "source",
+            message:
+                "a fitted effect model's law is never known: declare posterior or sampling draws"
+                    .into(),
+        }),
         "a fitted effect model's law is never declared known"
     );
     assert!(matches!(
@@ -832,16 +838,21 @@ fn a_compact_model_refits_only_from_its_retained_identity_rows_and_learner() {
         .is_err(),
         "a bundle identity other than the retained one"
     );
-    assert!(
-        refit_compact_bundle_model(
-            &bundle_bytes,
-            bundle.identity(),
-            "another-model",
-            rows,
-            FIT_PROCEDURE_ID,
-            &ctx,
-        )
-        .is_err(),
+    let refusal = refit_compact_bundle_model(
+        &bundle_bytes,
+        bundle.identity(),
+        "another-model",
+        rows,
+        FIT_PROCEDURE_ID,
+        &ctx,
+    )
+    .err();
+    assert_eq!(
+        refusal.and_then(|error| match error {
+            BundleError::Refused { stage, .. } => Some(stage),
+            _ => None,
+        }),
+        Some(BundleStage::CallbackUnavailable),
         "a node the bundle does not hold"
     );
 }
@@ -888,13 +899,14 @@ fn pooled_differential_transport_refuses_requests_outside_its_stated_domain() {
 
     assert!(run(std::slice::from_ref(&first), 30, 100, 1000).is_err(), "one source");
     assert!(run(&[first.clone(), first.clone()], 30, 100, 1000).is_err(), "a repeated source");
-    let labelled = format!(
-        "{:?}",
-        run(&[first.clone(), validation("t", [80, 20, 90, 10])], 30, 100, 1000).err()
-    );
-    assert!(
-        labelled.contains("source populations must be distinct and differ from the target"),
-        "a source labelled as the target: {labelled}"
+    assert_eq!(
+        run(&[first.clone(), validation("t", [80, 20, 90, 10])], 30, 100, 1000).err(),
+        Some(EstimationError::refused_detail(
+            "invalid_argument",
+            "measurement_pooled.invalid",
+            "source populations must be distinct and differ from the target",
+        )),
+        "a source labelled as the target"
     );
     assert!(
         run(&[first.clone(), validation("c", [0, 0, 90, 10])], 30, 100, 1000).is_err(),
@@ -902,7 +914,15 @@ fn pooled_differential_transport_refuses_requests_outside_its_stated_domain() {
     );
     assert!(run(&pair, 101, 100, 1000).is_err(), "more positives than rows");
     assert!(run(&pair, 0, 0, 1000).is_err(), "a target sample without rows");
-    assert!(run(&pair, 30, 100, 999).is_err(), "fewer than 1000 draws");
+    assert_eq!(
+        run(&pair, 30, 100, 999).err(),
+        Some(EstimationError::refused_detail(
+            "invalid_argument",
+            "measurement_pooled.invalid",
+            "the propagation needs at least 1000 draws",
+        )),
+        "fewer than 1000 draws"
+    );
 }
 
 // -- soft exposure -------------------------------------------------------------------------------
@@ -926,7 +946,14 @@ fn a_soft_exposure_effect_refuses_shapes_and_probabilities_outside_their_domain(
 
     let mut above = probability;
     above[2] = 1.2;
-    assert!(run(&outcome, &above, &[], 0).is_err(), "a probability above one");
+    assert_eq!(
+        run(&outcome, &above, &[], 0).err().map(|error| (error.code, error.detail)),
+        Some((
+            "invalid_argument",
+            antecedent_core::reason_details::measurement_model::INPUT_INVALID
+        )),
+        "a probability above one"
+    );
     let mut below = probability;
     below[2] = -0.1;
     assert!(run(&outcome, &below, &[], 0).is_err(), "a negative probability");
@@ -986,7 +1013,11 @@ fn marked_event_processes_refuse_queries_and_scopes_outside_their_domain() {
         Study::prepare_marked_offspring(parameters, vec![prototype()], index, horizon, &ctx)
     };
     assert!(offspring(marked_parameters(0.2), 0, 2.0).is_ok(), "the control query");
-    assert!(offspring(marked_parameters(0.2), 1, 2.0).is_err(), "a prototype outside the set");
+    assert_eq!(
+        offspring(marked_parameters(0.2), 1, 2.0).err().map(|error| error.to_string()),
+        Some("events.invalid_request: marked offspring query needs a prototype and a positive finite horizon".to_owned()),
+        "a prototype outside the set"
+    );
     for horizon in [0.0, -1.0, f64::NAN, f64::INFINITY] {
         assert!(offspring(marked_parameters(0.2), 0, horizon).is_err(), "horizon {horizon}");
     }
@@ -1000,9 +1031,17 @@ fn marked_event_processes_refuse_queries_and_scopes_outside_their_domain() {
     };
     assert!(fit(scope(vec![1.0], 0.9, 100)).is_ok(), "the control scope");
     for cap in [0.0, 1.0, 1.5, -0.2, f64::NAN] {
-        assert!(fit(scope(vec![1.0], cap, 100)).is_err(), "reproduction cap {cap}");
+        assert_eq!(
+            fit(scope(vec![1.0], cap, 100)).err().map(|error| error.to_string()),
+            Some("events.invalid_request: invalid marked fit scope".to_owned()),
+            "reproduction cap {cap}"
+        );
     }
-    assert!(fit(scope(vec![1.0], 0.9, 0)).is_err(), "no iteration");
+    assert_eq!(
+        fit(scope(vec![1.0], 0.9, 0)).err().map(|error| error.to_string()),
+        Some("events.invalid_request: invalid marked fit scope".to_owned()),
+        "no iteration"
+    );
     assert!(fit(scope(vec![1.0], 0.9, 2001)).is_err(), "too many iterations");
     assert!(
         fit(scope(vec![1.0, 2.0], 0.9, 100)).is_err(),
