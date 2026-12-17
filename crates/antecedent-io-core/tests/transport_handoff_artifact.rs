@@ -230,3 +230,117 @@ fn a_handoff_that_the_library_refuses_does_not_seal() {
         antecedent_core::reason_details::provider_transport::CLAIM_NOT_IN_TARGET
     );
 }
+
+#[test]
+fn restored_handoff_retains_transport_sets_and_callback_binding() {
+    let declaration = callback(InputSupplier::External);
+    let mut cases = Vec::new();
+    for population_mask in 1u8..4 {
+        for assumption_mask in 1u8..4 {
+            for reverse in [false, true] {
+                let mut offer = offer();
+                let make = |mask: u8, names: [&str; 2]| {
+                    let mut values: Vec<String> = names
+                        .into_iter()
+                        .enumerate()
+                        .filter(|(i, _)| mask & (1 << *i) != 0)
+                        .map(|(_, name)| name.to_owned())
+                        .collect();
+                    if reverse {
+                        values.reverse();
+                    }
+                    values.push(values[0].clone());
+                    values
+                };
+                offer.transport.source_populations = make(population_mask, ["trial_a", "trial_b"]);
+                offer.transport.assumptions =
+                    make(assumption_mask, ["assumption_a", "assumption_b"]);
+                let (sealed, meta) = TransportHandoffArtifact::seal_for_callback(
+                    &offer,
+                    &declaration,
+                    "effect",
+                    TransportedInputPolicy::AcceptsTransported,
+                )
+                .unwrap();
+                let bytes = TransportHandoffArtifact::meta_to_bytes(&meta, "handoff-set").unwrap();
+                let restored =
+                    TransportHandoffArtifact::from_bytes(&bytes, Some(sealed.identity())).unwrap();
+                restored.verify_against_callback(&declaration).unwrap();
+                let populations: Vec<&str> = ["trial_a", "trial_b"]
+                    .into_iter()
+                    .enumerate()
+                    .filter_map(|(i, x)| (population_mask & (1 << i) != 0).then_some(x))
+                    .collect();
+                let assumptions: Vec<&str> = ["assumption_a", "assumption_b"]
+                    .into_iter()
+                    .enumerate()
+                    .filter_map(|(i, x)| (assumption_mask & (1 << i) != 0).then_some(x))
+                    .collect();
+                assert_eq!(
+                    restored
+                        .transport()
+                        .source_populations
+                        .iter()
+                        .map(String::as_str)
+                        .collect::<Vec<_>>(),
+                    populations,
+                    "handoff_restored_population_set"
+                );
+                assert_eq!(
+                    restored.transport().assumptions.iter().map(String::as_str).collect::<Vec<_>>(),
+                    assumptions,
+                    "handoff_restored_assumption_set"
+                );
+                assert_eq!(
+                    restored.handoff().standing(),
+                    "transported_claim",
+                    "handoff_restored_standing"
+                );
+                assert_eq!(
+                    restored.handoff().connection().calibration,
+                    CalibrationStatus::PointOnly,
+                    "handoff_restored_calibration"
+                );
+                cases.push(((population_mask, assumption_mask), restored.identity().to_owned()));
+            }
+        }
+    }
+    for (a, left) in &cases {
+        for (b, right) in &cases {
+            assert_eq!(a == b, left == right, "handoff_transport_sets_identity");
+        }
+    }
+}
+
+#[test]
+fn restored_handoff_refuses_noncanonical_sets_and_unbound_callbacks() {
+    let (_, mut meta) = sealed();
+    meta.transport.source_populations.reverse();
+    TransportHandoffArtifact::reseal_identity(&mut meta);
+    let bytes = TransportHandoffArtifact::meta_to_bytes(&meta, "noncanonical").unwrap();
+    assert!(
+        matches!(
+            TransportHandoffArtifact::from_bytes(&bytes, None),
+            Err(TransportHandoffArtifactError::Malformed(_))
+        ),
+        "handoff_noncanonical_set_refusal"
+    );
+    meta.required_features.push("future.feature".into());
+    TransportHandoffArtifact::reseal_identity(&mut meta);
+    let bytes = TransportHandoffArtifact::meta_to_bytes(&meta, "unknown-feature").unwrap();
+    assert_eq!(
+        TransportHandoffArtifact::from_bytes(&bytes, None).unwrap_err(),
+        TransportHandoffArtifactError::UnsupportedSemantics("required feature"),
+        "handoff_feature_refusal_precedence"
+    );
+    let (_, mut no_callback) = sealed();
+    no_callback.callback_identity = None;
+    TransportHandoffArtifact::reseal_identity(&mut no_callback);
+    let bytes = TransportHandoffArtifact::meta_to_bytes(&no_callback, "unbound").unwrap();
+    let unbound = TransportHandoffArtifact::from_bytes(&bytes, None).unwrap();
+    assert_eq!(
+        unbound.verify_against_callback(&declaration).unwrap_err(),
+        TransportHandoffArtifactError::IdentityMismatch { field: "callback_identity" },
+        "handoff_missing_callback_binding"
+    );
+}

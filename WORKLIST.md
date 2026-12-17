@@ -3874,6 +3874,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Require the serialization cause and specific conversion refusal for malformed structural and diagnostic masses. Distinguish graph-dependent results lacking evidence from an explicit zero-residual posterior and verify structural evidence takes precedence. Development execution pending.
 - Progress: Extracted the posterior fixture in response to development Clippy. Kept all mass, projection, refusal and status checks intact. The broader internal-feature lint run also reports generated measurement metadata and benchmark issues outside the changed fixtures.
 - Progress: Added 16 inspection mismatches across target, identification, inference and snapshot with nonempty controls. Crossed eight domain statuses, evidence subsets, execution and calibration presence in 128 serialized point-bridge cases, including removal of unsupported program and calibration authority and a separate resealed unknown-domain refusal. Development execution pending.
+- Progress: Added restored port and transport-set comparisons including provenance, standing, calibration, callback binding, unsupported features and noncanonical inputs. Awaiting development integration tests.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12

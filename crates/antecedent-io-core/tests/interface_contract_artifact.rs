@@ -277,3 +277,60 @@ fn an_unknown_field_and_a_corrupted_byte_do_not_decode() {
         )
     ));
 }
+
+#[test]
+fn restored_contract_ports_keep_set_membership_and_feature_refusals() {
+    let mut cases = Vec::new();
+    for reverse in [false, true] {
+        for extra_provenance in [false, true] {
+            let mut declaration = contract();
+            if extra_provenance {
+                declaration.produces[0].provenance.insert("source_assumption".into());
+            }
+            if reverse {
+                declaration.produces.reverse();
+            }
+            let bytes = InterfaceContractArtifact::to_bytes(&declaration, "contract-set").unwrap();
+            let restored = InterfaceContractArtifact::from_bytes(&bytes, None).unwrap();
+            assert_eq!(
+                restored.contract().produces.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(),
+                vec!["arm", "effect"],
+                "interface_restored_port_order"
+            );
+            assert_eq!(
+                restored.contract().produces[1].provenance.contains("source_assumption"),
+                extra_provenance,
+                "interface_restored_provenance"
+            );
+            let identity = restored.identity().to_owned();
+            assert!(
+                InterfaceContractArtifact::from_bytes(&bytes, Some(&identity)).is_ok(),
+                "interface_retained_identity"
+            );
+            cases.push((extra_provenance, identity));
+        }
+    }
+    for (a, left) in &cases {
+        for (b, right) in &cases {
+            assert_eq!(a == b, left == right, "interface_port_set_identity");
+        }
+    }
+    let mut duplicate = meta_of(&contract());
+    duplicate.contract.produces.push(duplicate.contract.produces.last().unwrap().clone());
+    InterfaceContractArtifact::reseal_identity(&mut duplicate);
+    assert!(
+        matches!(
+            InterfaceContractArtifact::from_bytes(&bytes_of(&duplicate), None),
+            Err(InterfaceContractArtifactError::Malformed(_))
+        ),
+        "interface_duplicate_port_refusal"
+    );
+    let mut feature = meta_of(&contract());
+    feature.required_features.push("future.feature".into());
+    InterfaceContractArtifact::reseal_identity(&mut feature);
+    assert_eq!(
+        InterfaceContractArtifact::from_bytes(&bytes_of(&feature), None).unwrap_err(),
+        InterfaceContractArtifactError::UnsupportedSemantics("required feature"),
+        "interface_feature_refusal_precedence"
+    );
+}
