@@ -118,12 +118,16 @@ order or count. A deterministic callback is given no generator.
 before any invocation: the declaration, the phase, negotiation of exactly the
 requested operation through the provider contract, that the supplied provider
 is the declared object, the inputs and their digests, the reuse plan, the
-side-effect policy, the invocation bound and cancellation. After an invocation
-it observes cancellation, the wall-clock bound and the checked output.
+side-effect policy, the invocation bound, cancellation and the expected output
+size. A state-identity probe runs only in execution, and only after that call
+would be allowed. After an invocation it records the attempt, then observes
+cancellation, the wall-clock bound and the checked output.
 
-* **Planning and verification never invoke a side-effecting or stateful
-  callback**; planning invokes nothing. A pure or seeded callback may be
-  replayed in verification.
+* **Planning invokes nothing. Verification reads stored records only** and may
+  return a reusable stored result. It never calls `invoke` or `state_identity`.
+  Execution is the only phase that may invoke a provider. A pure or seeded
+  callback with no reusable stored result is refused in verification; it is
+  not run.
 * **A side-effecting callback runs only with an explicit opt-in** in the
   execution policy and is retried only under a declared idempotent contract,
   with the same key, within its attempt bound. A failed call is never retried
@@ -140,7 +144,12 @@ it observes cancellation, the wall-clock bound and the checked output.
   finiteness, support, a distribution function in `[0, 1]`, non-decreasing in
   the threshold, with no mass below the support and all of it at or above a
   bounded support's upper end, a quantile function non-decreasing in the level.
-  A malformed law is refused whole; nothing is repaired, sorted or clipped.
+  A malformed law is refused whole; nothing is repaired, sorted or clipped, and
+  the history record is unavailable rather than a computed output. A provider
+  failure, a cancellation observed after the call, and a wall-limit refusal are
+  recorded the same way: the attempt is in the history, and it is not an
+  accepted result. The query's expected value count is refused against
+  `max_output_values` before `invoke`.
 
 ## Standing
 

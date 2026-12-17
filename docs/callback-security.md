@@ -77,10 +77,11 @@ item: trailing bytes are refused.
 
 ## Execution
 
-* **No invocation while planning.** `CallbackSession::plan` and `plan_reuse`
-  take no provider. Phase `Planning` refuses every invocation; `Verification`
-  refuses stateful and side-effecting callbacks and may replay a pure or
-  seeded one.
+* **No invocation outside execution.** `CallbackSession::plan` and `plan_reuse`
+  take no provider. Phase `Planning` refuses every invocation. Phase
+  `Verification` reads stored records only: it may return a reusable stored
+  result and never calls a provider (`invoke` or `state_identity`).
+  `Execution` is the only phase that may invoke a provider.
 * **Side effects are opt-in and counted.** A side-effecting callback needs
   `allow_side_effects`; a repeated call of the same request is refused unless
   the declaration carries an idempotent contract, the request carries the same
@@ -93,7 +94,11 @@ item: trailing bytes are refused.
 * **Checked output.** Returned values are accepted only through
   `validate_output`; a hostile value (NaN, infinity, out of support, a
   decreasing distribution function, a wrong count, more values than the bound)
-  is refused whole and produces no result record.
+  is refused whole and is not a computed result. An invocation that entered
+  the provider is still appended to the history with that refusal as its
+  outcome, so a side effect remains visible to readers of the history. The
+  expected output size is refused against `max_output_values` before the
+  provider is called.
 * **Resource bounds.** Invocation count, output size and cancellation are
   exact; the wall-clock bound is enforced after the call returns, so a
   non-terminating in-process callback is not interrupted. Hosts that must

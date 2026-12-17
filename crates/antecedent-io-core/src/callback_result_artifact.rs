@@ -152,11 +152,21 @@ pub enum CallbackOutcome {
         /// State identity the provider reported after producing it.
         state_identity: Option<String>,
     },
-    /// No output exists in this process: no compatible provider was supplied,
-    /// or the request was refused before any invocation.
+    /// No accepted output. No compatible provider was supplied, the request
+    /// was refused before invocation, or an invocation entered the provider
+    /// and then failed, was cancelled, exceeded the wall limit, or returned
+    /// an output the protocol refused. The reason is the refusal detail.
+    /// This is not a computed result and carries no values.
+    ///
+    /// `invocations` is zero when the provider was not entered, and the
+    /// attempt number when it was. The count is what a later process uses to
+    /// see that the attempt happened.
     Unavailable {
         /// Stable reason (`callback_protocol.*` detail).
         reason: String,
+        /// Provider entries for this request. Zero when the provider was not
+        /// entered.
+        invocations: u64,
     },
 }
 
@@ -887,11 +897,11 @@ fn build_meta(record: &CallbackResultRecord) -> CallbackResultMeta {
             },
             values_of(record),
         ),
-        CallbackOutcome::Unavailable { reason } => (
+        CallbackOutcome::Unavailable { reason, invocations } => (
             StageWire {
                 status: "unavailable".to_owned(),
                 reason: Some(reason.clone()),
-                invocations: 0,
+                invocations: *invocations,
                 state_identity: None,
                 value_count: 0,
             },
@@ -999,13 +1009,12 @@ fn check(
                 .clone()
                 .ok_or_else(|| malformed("an unavailable stage names its reason"))?;
             if !values.is_empty()
-                || meta.stage.invocations != 0
                 || meta.stage.state_identity.is_some()
                 || meta.stage.value_count != 0
             {
                 return Err(malformed("an unavailable stage carries no output"));
             }
-            CallbackOutcome::Unavailable { reason }
+            CallbackOutcome::Unavailable { reason, invocations: meta.stage.invocations }
         }
         _ => return Err(Failure::UnsupportedSemantics("stage status")),
     };

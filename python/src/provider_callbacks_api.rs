@@ -14,9 +14,8 @@ mod wire;
 
 use std::collections::BTreeMap;
 use wire::{
-    IdentityJson, OutputBitsJson, SupportJson, bad, declaration_json, declaration_of,
-    evidence_json, output_json, output_of, policy_of, quantity_of, query_json, request_of,
-    support_of,
+    bad, declaration_json, declaration_of, evidence_json, output_json, output_of, policy_of,
+    quantity_of, query_json, request_of, support_of, IdentityJson, OutputBitsJson, SupportJson,
 };
 
 use antecedent::analysis::evidence_ledger::{SourceId, TransportIdentity};
@@ -25,29 +24,29 @@ use antecedent::analysis::interface_contract::{
 };
 use antecedent::analysis::predictive_assessment::{ForecastLaw, LawSource};
 use antecedent::analysis::provider_callbacks::{
+    check_claim_to_callback, export_callback_result, forecast_law_from_sample,
+    output_values_digest, predictive_law_source, refuse_identification_evidence, refuse_interval,
+    refuse_joint_law, refuse_native_trust, refuse_posterior_guarantee, verification_holds,
     CallbackConnectionError, CallbackContext, CallbackDeclaration, CallbackDependency,
     CallbackExecution, CallbackExecutionError, CallbackExecutionPolicy, CallbackFailure,
     CallbackInput, CallbackKind, CallbackOperation, CallbackOutcome, CallbackOutput, CallbackPhase,
     CallbackPlan, CallbackQuery, CallbackRegistrationError, CallbackRequest,
     CallbackResultArtifact, CallbackResultRecord, CallbackResume, CallbackSession, CallbackTrust,
     DependencyDeclaration, DependencyKind, FnCallback, InputSupplier, ProviderCallback,
-    ReplayContract, RetryContract, UpdateDeclaration, ValidatedOutput, check_claim_to_callback,
-    export_callback_result, forecast_law_from_sample, output_values_digest, predictive_law_source,
-    refuse_identification_evidence, refuse_interval, refuse_joint_law, refuse_native_trust,
-    refuse_posterior_guarantee, verification_holds,
+    ReplayContract, RetryContract, UpdateDeclaration, ValidatedOutput,
 };
 use antecedent::analysis::transport_handoff::{
-    TransportHandoffRefusal, TransportedClaimOffer, TransportedInputPolicy, consume_for_callback,
-    hand_to_callback,
+    consume_for_callback, hand_to_callback, TransportHandoffRefusal, TransportedClaimOffer,
+    TransportedInputPolicy,
 };
 use antecedent::contract::evidence_ledger::parse_digest_hex;
 use antecedent::contract::provider_transport::{
-    AdmittedProviderSource, ProviderTransportSource, SourceTrustRequirement,
-    connect_bound_provider_source,
+    connect_bound_provider_source, AdmittedProviderSource, ProviderTransportSource,
+    SourceTrustRequirement,
 };
 use antecedent::contract::{
-    ExternalRefusal, ExternalTrustState, ProviderObjectIdentity, VerificationProbe,
-    probe_from_name, verify_external_object,
+    probe_from_name, verify_external_object, ExternalRefusal, ExternalTrustState,
+    ProviderObjectIdentity, VerificationProbe,
 };
 use antecedent::execution::CancellationToken;
 use antecedent::io::external_claim_artifact::VerificationProbeWire;
@@ -58,7 +57,7 @@ use antecedent::scientific::ScientificQuantity;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value as Json, json};
+use serde_json::{json, Value as Json};
 
 use crate::bridge::RefusalJson;
 use crate::evidence_ledger_api::EvidenceLedgerHandle;
@@ -323,8 +322,8 @@ fn record_json(record: &CallbackResultRecord) -> Json {
         CallbackOutcome::Computed { output, invocations, state_identity } => {
             ("computed", output.output().values(), *invocations, state_identity.clone(), None)
         }
-        CallbackOutcome::Unavailable { reason } => {
-            ("unavailable", Vec::new(), 0, None, Some(reason.clone()))
+        CallbackOutcome::Unavailable { reason, invocations } => {
+            ("unavailable", Vec::new(), *invocations, None, Some(reason.clone()))
         }
     };
     json!({

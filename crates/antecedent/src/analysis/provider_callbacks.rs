@@ -358,6 +358,7 @@ impl RecordIdentities {
 
 /// One `execute` call: the caller's arguments and the identities and attempt
 /// count the staged checks share.
+#[derive(Clone, Copy)]
 struct Call<'a> {
     declaration: &'a CallbackDeclaration,
     request: &'a CallbackRequest,
@@ -523,6 +524,31 @@ impl CallbackSession {
         self.history.len() - 1
     }
 
+    /// Record an invocation that entered the provider and produced no accepted
+    /// output. The record is not a computed result and does not become the
+    /// reusable latest answer.
+    fn record_entered_attempt(
+        &mut self,
+        declaration: &CallbackDeclaration,
+        request: &CallbackRequest,
+        ids: RecordIdentities,
+        attempt: u64,
+        refusal: ExternalRefusal,
+    ) -> CallbackExecutionError {
+        self.push_record(
+            CallbackResultRecord {
+                declaration: declaration.clone(),
+                request: request.clone(),
+                outcome: CallbackOutcome::Unavailable {
+                    reason: refusal.detail.clone(),
+                    invocations: attempt,
+                },
+            },
+            ids,
+        );
+        CallbackExecutionError { refusal, invocations: 1, request_attempts: attempt }
+    }
+
     fn stored_for(
         &self,
         declaration: &CallbackDeclaration,
@@ -626,13 +652,18 @@ impl CallbackSession {
     /// Answer `request` from the stored result or by invoking `provider`.
     ///
     /// The order of checks, each before any invocation: the declaration, the
-    /// phase (`authorize`), negotiation of exactly the requested
+    /// phase (`authorize`: planning never invokes; verification may return a
+    /// stored result and never invokes), negotiation of exactly the requested
     /// operation through the one provider contract and the provider's identity
     /// (`negotiate`), the inputs and the overlap of the callback inputs
     /// in the session's evidence ledger (shared or unknown overlap is refused),
-    /// the reuse plan (`plan_execution`), the side-effect policy, the
-    /// invocation bound and cancellation. After an invocation: cancellation,
-    /// the wall-clock bound and the checked output.
+    /// the reuse plan (`plan_execution`; a state-identity probe runs only in
+    /// execution, after the call would be allowed), the side-effect policy, the
+    /// invocation bound, cancellation and the expected output size. After an
+    /// invocation the attempt is recorded, then cancellation, the wall-clock
+    /// bound and the checked output are applied. A provider failure, a
+    /// post-call cancellation, a wall-limit refusal or an invalid output is an
+    /// unavailable history record, not a computed result.
     ///
     /// # Errors
     /// A [`CallbackExecutionError`] carrying the typed refusal and the actual
@@ -665,7 +696,7 @@ impl CallbackSession {
         Self::check_inputs(declaration, request, inputs).map_err(fail)?;
         let evidence_state_digest = self.check_nested_evidence(declaration).map_err(fail)?;
         let reason = match self
-            .plan_execution(provider, &call, evidence_state_digest.clone())
+            .plan_execution(provider, &call, evidence_state_digest.clone(), ctx)
             .map_err(fail)?
         {
             Decision::Reuse(execution) => {
@@ -680,7 +711,14 @@ impl CallbackSession {
                 }
                 return Ok(*execution);
             }
-            Decision::Recompute(reason) => reason,
+            Decision::Recompute(reason) => {
+                // Verification and planning read stored records only. A missing
+                // reusable result is a refusal, not an invocation.
+                if policy.phase != CallbackPhase::Execution {
+                    return Err(fail(refusal::invocation_outside_execution(policy.phase.as_str())));
+                }
+                reason
+            }
         };
         Self::guard_invocation(&call, ctx).map_err(fail)?;
         let execution =
@@ -691,9 +729,10 @@ impl CallbackSession {
         Ok(execution)
     }
 
-    /// The declaration and query are well formed and the phase may invoke the
-    /// callback: planning never does, and verification never runs a stateful or
-    /// side-effecting one.
+    /// The declaration and query are well formed, and planning never invokes.
+    /// Verification is not refused here: it may still return a stored record.
+    /// A verification or planning call that would invoke is refused after the
+    /// reuse plan, before any provider call.
     #[allow(
         clippy::result_large_err,
         reason = "a refusal is the cold path of a once-per-call check; boxing the error would not pay"
@@ -701,16 +740,9 @@ impl CallbackSession {
     fn authorize(call: &Call<'_>) -> Result<(), ExternalRefusal> {
         call.declaration.validate()?;
         call.request.query.validate()?;
-        let phase = call.policy.phase;
-        match phase {
-            CallbackPhase::Planning => Err(refusal::invocation_outside_execution(phase.as_str())),
-            CallbackPhase::Verification
-                if matches!(
-                    call.declaration.replay,
-                    ReplayContract::SideEffecting { .. } | ReplayContract::Stateful { .. }
-                ) =>
-            {
-                Err(refusal::invocation_outside_execution(phase.as_str()))
+        match call.policy.phase {
+            CallbackPhase::Planning => {
+                Err(refusal::invocation_outside_execution(call.policy.phase.as_str()))
             }
             CallbackPhase::Verification | CallbackPhase::Execution => Ok(()),
         }
@@ -772,8 +804,10 @@ impl CallbackSession {
         Ok(())
     }
 
-    /// Probe the provider's state when it exposes one, then decide from the
-    /// stored result whether to reuse it or to invoke the provider.
+    /// Decide from the stored result whether to reuse it or to invoke the
+    /// provider. A state-identity probe runs only when the replay decision
+    /// needs the provider's current state, the phase is execution, and the
+    /// call would not be refused before invocation.
     #[allow(
         clippy::result_large_err,
         reason = "a refusal is the cold path of a once-per-call check; boxing the error would not pay"
@@ -783,23 +817,30 @@ impl CallbackSession {
         provider: &mut dyn ProviderCallback,
         call: &Call<'_>,
         evidence_state_digest: Option<String>,
+        ctx: &ExecutionContext,
     ) -> Result<Decision, ExternalRefusal> {
         let declaration = call.declaration;
-        let exposes_state =
-            matches!(declaration.replay, ReplayContract::Stateful { exposes_state_identity: true });
-        let current_state = if exposes_state {
+        let stored = self.stored_for(declaration, call.request);
+        let stored_view = stored.as_ref().map(|(_, stored)| stored);
+        // Planning without a probe. `StateUnknown` is the only decision a
+        // later probe can change into reuse or `StateChanged`.
+        let without_probe = plan_reuse(declaration, call.request, stored_view, None);
+        let probe_would_decide =
+            matches!(without_probe, CallbackPlan::Recompute(RecomputeReason::StateUnknown));
+        let may_probe = probe_would_decide
+            && call.policy.phase == CallbackPhase::Execution
+            && Self::guard_invocation(call, ctx).is_ok();
+        let current_state = if may_probe {
             self.state_probes += 1;
             provider.state_identity()
         } else {
             None
         };
-        let stored = self.stored_for(declaration, call.request);
-        let plan = plan_reuse(
-            declaration,
-            call.request,
-            stored.as_ref().map(|(_, stored)| stored),
-            current_state.as_deref(),
-        );
+        let plan = if current_state.is_some() {
+            plan_reuse(declaration, call.request, stored_view, current_state.as_deref())
+        } else {
+            without_probe
+        };
         match plan {
             CallbackPlan::Reuse => {
                 if let Some((index, _)) = stored
@@ -831,8 +872,8 @@ impl CallbackSession {
         }
     }
 
-    /// The side-effect policy, the invocation bound and cancellation, checked
-    /// immediately before the provider is invoked.
+    /// The side-effect policy, the invocation bound, cancellation and the
+    /// expected output size, checked immediately before the provider is invoked.
     #[allow(
         clippy::result_large_err,
         reason = "a refusal is the cold path of a once-per-call check; boxing the error would not pay"
@@ -847,6 +888,11 @@ impl CallbackSession {
         }
         if ctx.cancellation.is_cancelled() {
             return Err(refusal::cancelled("before_invocation"));
+        }
+        // The provider must not allocate or compute an answer the policy will
+        // refuse. The query names the count before `invoke`.
+        if call.request.query.expected_values() > call.policy.max_output_values {
+            return Err(refusal::output_too_large(call.policy.max_output_values));
         }
         Ok(())
     }
@@ -917,24 +963,55 @@ impl CallbackSession {
         let started = Instant::now();
         let outcome = provider.invoke(&request.query, &mut callback_ctx);
         let elapsed = started.elapsed();
-        let error = |refusal: ExternalRefusal| CallbackExecutionError {
-            refusal,
-            invocations: 1,
-            request_attempts: attempt,
+        let output = match outcome {
+            Ok(output) => output,
+            Err(failure) => {
+                return Err(self.record_entered_attempt(
+                    declaration,
+                    request,
+                    ids,
+                    attempt,
+                    refusal::provider_failed(&failure.message),
+                ));
+            }
         };
-        let output =
-            outcome.map_err(|failure| error(refusal::provider_failed(&failure.message)))?;
         if ctx.cancellation.is_cancelled() {
-            return Err(error(refusal::cancelled("after_invocation")));
+            return Err(self.record_entered_attempt(
+                declaration,
+                request,
+                ids,
+                attempt,
+                refusal::cancelled("after_invocation"),
+            ));
         }
         if let Some(limit) = policy.wall_limit_ms
             && elapsed.as_millis() > u128::from(limit)
         {
-            return Err(error(refusal::wall_limit_exceeded(limit, elapsed.as_millis())));
+            return Err(self.record_entered_attempt(
+                declaration,
+                request,
+                ids,
+                attempt,
+                refusal::wall_limit_exceeded(limit, elapsed.as_millis()),
+            ));
         }
-        let accepted =
-            validate_output(&request.query, output, &declaration.support, policy.max_output_values)
-                .map_err(error)?;
+        let accepted = match validate_output(
+            &request.query,
+            output,
+            &declaration.support,
+            policy.max_output_values,
+        ) {
+            Ok(accepted) => accepted,
+            Err(refusal) => {
+                return Err(self.record_entered_attempt(
+                    declaration,
+                    request,
+                    ids,
+                    attempt,
+                    refusal,
+                ));
+            }
+        };
         let state_identity = if matches!(
             declaration.replay,
             ReplayContract::Stateful { exposes_state_identity: true }
@@ -1071,11 +1148,15 @@ impl CallbackSession {
                 )
             })
             .transpose()?;
-        if let CallbackOutcome::Computed { invocations, .. } = &record.outcome {
+        let known_attempts = match &record.outcome {
+            CallbackOutcome::Computed { invocations, .. }
+            | CallbackOutcome::Unavailable { invocations, .. } => *invocations,
+        };
+        if known_attempts > 0 {
             self.attempts
                 .entry(ids.request)
-                .and_modify(|attempts| *attempts = (*attempts).max(*invocations))
-                .or_insert(*invocations);
+                .and_modify(|attempts| *attempts = (*attempts).max(known_attempts))
+                .or_insert(known_attempts);
         }
         let imported_computed = matches!(record.outcome, CallbackOutcome::Computed { .. });
         let index = self.push_record(record.clone(), ids);
@@ -1094,7 +1175,10 @@ impl CallbackSession {
                 CallbackResultRecord {
                     declaration: record.declaration.clone(),
                     request: record.request.clone(),
-                    outcome: CallbackOutcome::Unavailable { reason: refusal.detail.clone() },
+                    outcome: CallbackOutcome::Unavailable {
+                        reason: refusal.detail.clone(),
+                        invocations: 0,
+                    },
                 },
                 ids,
             );

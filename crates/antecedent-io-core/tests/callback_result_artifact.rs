@@ -151,6 +151,7 @@ fn an_unavailable_stage_round_trips_and_carries_no_output() {
         request: CallbackRequest::new(CallbackQuery::Mean, 1),
         outcome: CallbackOutcome::Unavailable {
             reason: antecedent_core::reason_details::callback_protocol::PROVIDER_UNAVAILABLE.into(),
+            invocations: 0,
         },
     };
     let bytes = CallbackResultArtifact::to_bytes(&record, "unavailable").expect("bytes");

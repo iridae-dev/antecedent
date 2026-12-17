@@ -7,16 +7,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use antecedent::analysis::provider_callbacks::{
-    CALLBACK_OUTPUT_PORT, CallbackConnectionError, CallbackContext, CallbackDeclaration,
+    check_callback_connection, check_claim_to_callback, consume_callback_result,
+    export_callback_result, forecast_law_from_sample, inspect_callback_result,
+    output_values_digest, predictive_law_source, refuse_identification_evidence, refuse_interval,
+    refuse_joint_law, refuse_native_trust, refuse_posterior_guarantee, register_callback_source,
+    supersede_callback_source, CallbackConnectionError, CallbackContext, CallbackDeclaration,
     CallbackDependency, CallbackExecutionPolicy, CallbackFailure, CallbackInput, CallbackKind,
     CallbackOperation, CallbackOutcome, CallbackOutput, CallbackPhase, CallbackPlan, CallbackQuery,
     CallbackRequest, CallbackResume, CallbackSession, CallbackTrust, DependencyDeclaration,
     DependencyKind, FnCallback, InputSupplier, ProviderCallback, RecomputeReason, ReplayContract,
-    ResultStanding, RetryContract, ValidatedOutput, check_callback_connection,
-    check_claim_to_callback, consume_callback_result, export_callback_result,
-    forecast_law_from_sample, inspect_callback_result, output_values_digest, predictive_law_source,
-    refuse_identification_evidence, refuse_interval, refuse_joint_law, refuse_native_trust,
-    refuse_posterior_guarantee, register_callback_source, supersede_callback_source,
+    ResultStanding, RetryContract, ValidatedOutput, CALLBACK_OUTPUT_PORT,
 };
 use antecedent_contract::evidence_ledger::{
     EvidenceLedger, ObservationId, Overlap, SourceDeclaration, SourceId, SourceKind, SourceStatus,
@@ -183,6 +183,44 @@ fn gaussian_provider(
             }
         }
     })
+}
+
+/// Counts `invoke` and `state_identity` separately. A refused call must leave
+/// both at zero; a fitting query must still be able to run.
+struct CountingProvider {
+    identity: ProviderObjectIdentity,
+    invokes: Rc<Cell<u64>>,
+    probes: Rc<Cell<u64>>,
+    output: CallbackOutput,
+}
+
+impl ProviderCallback for CountingProvider {
+    fn identity(&self) -> &ProviderObjectIdentity {
+        &self.identity
+    }
+
+    fn invoke(
+        &mut self,
+        _query: &CallbackQuery,
+        _ctx: &mut CallbackContext<'_>,
+    ) -> Result<CallbackOutput, CallbackFailure> {
+        self.invokes.set(self.invokes.get() + 1);
+        Ok(self.output.clone())
+    }
+
+    fn state_identity(&self) -> Option<String> {
+        self.probes.set(self.probes.get() + 1);
+        Some("weights-v1".into())
+    }
+}
+
+fn counting_provider(invokes: Rc<Cell<u64>>, probes: Rc<Cell<u64>>) -> CountingProvider {
+    CountingProvider {
+        identity: identity("1.0"),
+        invokes,
+        probes,
+        output: CallbackOutput::Mean { value: MU },
+    }
 }
 
 fn near(actual: f64, expected: f64, tolerance: f64, what: &str) {
@@ -585,7 +623,7 @@ fn a_replacement_provider_is_a_different_callback_and_the_history_stays() {
 // -- failures, limits, cancellation -----------------------------------------------------------------
 
 #[test]
-fn malformed_laws_are_refused_whole_and_leave_no_record() {
+fn malformed_laws_are_refused_whole_and_are_not_computed_results() {
     let calls = Rc::new(Cell::new(0_u64));
     let counter = Rc::clone(&calls);
     let mut provider = FnCallback::new(identity("1.0"), move |query, _| {
@@ -639,7 +677,17 @@ fn malformed_laws_are_refused_whole_and_leave_no_record() {
         wrong.refusal.detail,
         antecedent_core::reason_details::callback_protocol::OUTPUT_SHAPE
     );
-    assert!(session.history().is_empty(), "no refused answer becomes a result");
+    assert_eq!(session.history().len(), 3, "each entered invocation is recorded");
+    assert!(
+        session.history().iter().all(|record| matches!(
+            &record.outcome,
+            CallbackOutcome::Unavailable { reason, .. }
+                if reason == antecedent_core::reason_details::callback_protocol::OUTPUT_NOT_A_LAW
+                    || reason == antecedent_core::reason_details::callback_protocol::OUTPUT_NOT_FINITE
+                    || reason == antecedent_core::reason_details::callback_protocol::OUTPUT_SHAPE
+        )),
+        "a refused answer is not a computed result"
+    );
     assert_eq!(calls.get(), 3);
 }
 
@@ -666,7 +714,12 @@ fn failure_cancellation_and_limits_are_typed_and_counted() {
     );
     assert_eq!(failure.invocations, 1);
     assert_eq!(calls.get(), 1);
-    assert!(session.history().is_empty());
+    assert_eq!(session.history().len(), 1);
+    assert!(matches!(
+        &session.history()[0].outcome,
+        CallbackOutcome::Unavailable { reason, .. }
+            if reason == antecedent_core::reason_details::callback_protocol::PROVIDER_FAILED
+    ));
     // Cancellation before the call: nothing runs.
     let mut provider = gaussian_provider("1.0", MU, Rc::clone(&calls));
     let cancelled = ctx();
@@ -706,7 +759,12 @@ fn failure_cancellation_and_limits_are_typed_and_counted() {
         antecedent_core::reason_details::callback_protocol::CANCELLED
     );
     assert_eq!(refusal.invocations, 1);
-    assert!(session.history().is_empty());
+    assert_eq!(session.history().len(), 2);
+    assert!(matches!(
+        &session.history()[1].outcome,
+        CallbackOutcome::Unavailable { reason, .. }
+            if reason == antecedent_core::reason_details::callback_protocol::CANCELLED
+    ));
     // A zero invocation bound refuses before any invocation.
     let policy =
         CallbackExecutionPolicy { max_invocations: 0, ..CallbackExecutionPolicy::default() };
@@ -749,6 +807,260 @@ fn failure_cancellation_and_limits_are_typed_and_counted() {
         refusal.refusal.detail,
         antecedent_core::reason_details::callback_protocol::OUTPUT_TOO_LARGE
     );
+    assert_eq!(refusal.invocations, 0, "an oversized query is refused before invoke");
+}
+
+fn assert_entered_attempt(session: &CallbackSession, detail: &str) {
+    assert_eq!(session.history().len(), 1, "the entered invocation has one history record");
+    match &session.history()[0].outcome {
+        CallbackOutcome::Unavailable { reason, .. } => assert_eq!(reason, detail),
+        CallbackOutcome::Computed { .. } => panic!("a refused invocation must not be computed"),
+    }
+    let bytes = export_callback_result(&session.history()[0], "attempt").expect("export");
+    let meta = inspect_callback_result(&bytes).expect("exported history");
+    assert_eq!(meta.stage.status, "unavailable");
+    assert_eq!(meta.stage.reason.as_deref(), Some(detail));
+    assert_eq!(meta.stage.value_count, 0);
+    assert_eq!(meta.stage.invocations, 1, "the exported stage names the attempt");
+    let consumed = consume_callback_result(&bytes, None).expect("reader");
+    assert!(matches!(consumed.record().outcome, CallbackOutcome::Unavailable { .. }));
+}
+
+#[test]
+fn an_entered_invocation_is_recorded_when_it_does_not_produce_output() {
+    let request = CallbackRequest::new(CallbackQuery::Mean, 0);
+    let effects = mean_only(ReplayContract::SideEffecting { retry: RetryContract::NoRetry });
+    let allow =
+        CallbackExecutionPolicy { allow_side_effects: true, ..CallbackExecutionPolicy::default() };
+    let acted = Rc::new(Cell::new(0_u64));
+    let acted_in_call = Rc::clone(&acted);
+    let mut failing = FnCallback::new(identity("1.0"), move |_, _| {
+        acted_in_call.set(acted_in_call.get() + 1);
+        Err(CallbackFailure::new("effect landed, then the provider failed"))
+    });
+    let mut session = CallbackSession::new();
+    let failure = session
+        .execute(&mut failing, &effects, &request, &no_inputs(), &allow, &ctx())
+        .expect_err("provider failed after the effect");
+    assert_eq!(failure.invocations, 1);
+    assert_eq!(acted.get(), 1);
+    assert_entered_attempt(
+        &session,
+        antecedent_core::reason_details::callback_protocol::PROVIDER_FAILED,
+    );
+
+    let mut invalid =
+        FnCallback::new(identity("1.0"), |_, _| Ok(CallbackOutput::Mean { value: f64::NAN }));
+    let mut session = CallbackSession::new();
+    let refusal = run(&mut session, &mut invalid, &pure(), &request).expect_err("invalid output");
+    assert_eq!(refusal.invocations, 1);
+    assert_entered_attempt(
+        &session,
+        antecedent_core::reason_details::callback_protocol::OUTPUT_NOT_FINITE,
+    );
+
+    let during = ctx();
+    let token = during.cancellation.clone();
+    let mut cancelling = FnCallback::new(identity("1.0"), move |_, _| {
+        token.cancel();
+        Ok(CallbackOutput::Mean { value: MU })
+    });
+    let mut session = CallbackSession::new();
+    let refusal = session
+        .execute(
+            &mut cancelling,
+            &pure(),
+            &request,
+            &no_inputs(),
+            &CallbackExecutionPolicy::default(),
+            &during,
+        )
+        .expect_err("cancelled after the call");
+    assert_eq!(refusal.invocations, 1);
+    assert_entered_attempt(&session, antecedent_core::reason_details::callback_protocol::CANCELLED);
+
+    let mut slow = FnCallback::new(identity("1.0"), |_, _| {
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        Ok(CallbackOutput::Mean { value: MU })
+    });
+    let policy =
+        CallbackExecutionPolicy { wall_limit_ms: Some(1), ..CallbackExecutionPolicy::default() };
+    let mut session = CallbackSession::new();
+    let refusal = session
+        .execute(&mut slow, &pure(), &request, &no_inputs(), &policy, &ctx())
+        .expect_err("wall limit");
+    assert_eq!(refusal.invocations, 1);
+    assert_entered_attempt(
+        &session,
+        antecedent_core::reason_details::callback_protocol::WALL_LIMIT_EXCEEDED,
+    );
+}
+
+#[test]
+fn execution_policy_refuses_before_a_provider_probe_or_call() {
+    let request = CallbackRequest::new(CallbackQuery::Mean, 0);
+    let stateful = mean_only(ReplayContract::Stateful { exposes_state_identity: true });
+    let invokes = Rc::new(Cell::new(0_u64));
+    let probes = Rc::new(Cell::new(0_u64));
+    let mut provider = counting_provider(Rc::clone(&invokes), Rc::clone(&probes));
+    let mut session = CallbackSession::new();
+    let blocked =
+        CallbackExecutionPolicy { max_invocations: 0, ..CallbackExecutionPolicy::default() };
+    let refusal = session
+        .execute(&mut provider, &stateful, &request, &no_inputs(), &blocked, &ctx())
+        .expect_err("zero invocations");
+    assert_eq!(
+        refusal.refusal.detail,
+        antecedent_core::reason_details::callback_protocol::INVOCATION_LIMIT
+    );
+    assert_eq!(invokes.get(), 0);
+    assert_eq!(probes.get(), 0);
+
+    let cancelled = ctx();
+    cancelled.cancellation.cancel();
+    let refusal = session
+        .execute(
+            &mut provider,
+            &stateful,
+            &request,
+            &no_inputs(),
+            &CallbackExecutionPolicy::default(),
+            &cancelled,
+        )
+        .expect_err("already cancelled");
+    assert_eq!(refusal.refusal.code, antecedent_core::reason_code!("cancelled_no_claim"));
+    assert_eq!(invokes.get(), 0);
+    assert_eq!(probes.get(), 0);
+
+    // A stored stateful result still needs a fresh probe to be reused. A call
+    // the policy will refuse does not take that probe.
+    run(&mut session, &mut provider, &stateful, &request).expect("first stateful result");
+    assert_eq!(invokes.get(), 1);
+    assert_eq!(probes.get(), 1);
+    let refusal = session
+        .execute(&mut provider, &stateful, &request, &no_inputs(), &blocked, &ctx())
+        .expect_err("zero invocations after a stored result");
+    assert_eq!(
+        refusal.refusal.detail,
+        antecedent_core::reason_details::callback_protocol::INVOCATION_LIMIT
+    );
+    assert_eq!(invokes.get(), 1);
+    assert_eq!(probes.get(), 1);
+    let cancelled = ctx();
+    cancelled.cancellation.cancel();
+    session
+        .execute(
+            &mut provider,
+            &stateful,
+            &request,
+            &no_inputs(),
+            &CallbackExecutionPolicy::default(),
+            &cancelled,
+        )
+        .expect_err("cancelled after a stored result");
+    assert_eq!(invokes.get(), 1);
+    assert_eq!(probes.get(), 1);
+    // When the call is allowed, the probe runs and an unchanged state is reused.
+    let again = run(&mut session, &mut provider, &stateful, &request).expect("reuse when allowed");
+    assert!(again.reused);
+    assert_eq!(invokes.get(), 1);
+    assert_eq!(probes.get(), 2);
+
+    // A stored pure result needs no probe and is reused even when a fresh
+    // invocation would be refused.
+    let calls = Rc::new(Cell::new(0_u64));
+    let mut pure_provider = gaussian_provider("1.0", MU, Rc::clone(&calls));
+    let mut session = CallbackSession::new();
+    run(&mut session, &mut pure_provider, &pure(), &request).expect("pure result");
+    let reused = session
+        .execute(&mut pure_provider, &pure(), &request, &no_inputs(), &blocked, &ctx())
+        .expect("reuse without a fresh invocation");
+    assert!(reused.reused);
+    assert_eq!(reused.invocations, 0);
+    assert_eq!(calls.get(), 1);
+    let cancelled = ctx();
+    cancelled.cancellation.cancel();
+    let reused = session
+        .execute(
+            &mut pure_provider,
+            &pure(),
+            &request,
+            &no_inputs(),
+            &CallbackExecutionPolicy::default(),
+            &cancelled,
+        )
+        .expect("reuse under cancellation");
+    assert!(reused.reused);
+    assert_eq!(calls.get(), 1);
+
+    let verify =
+        CallbackExecutionPolicy { phase: CallbackPhase::Verification, ..Default::default() };
+    let reused = session
+        .execute(&mut pure_provider, &pure(), &request, &no_inputs(), &verify, &ctx())
+        .expect("verification returns the stored pure result");
+    assert!(reused.reused);
+    assert_eq!(calls.get(), 1);
+    let seeded_calls = Rc::new(Cell::new(0_u64));
+    let mut seeded_provider = gaussian_provider("1.0", MU, Rc::clone(&seeded_calls));
+    let seeded_request = CallbackRequest::new(CallbackQuery::Mean, 7);
+    let refusal = session
+        .execute(&mut seeded_provider, &seeded(), &seeded_request, &no_inputs(), &verify, &ctx())
+        .expect_err("verification does not invoke a seeded callback");
+    assert_eq!(
+        refusal.refusal.detail,
+        antecedent_core::reason_details::callback_protocol::INVOCATION_OUTSIDE_EXECUTION
+    );
+    assert_eq!(refusal.invocations, 0);
+    assert_eq!(seeded_calls.get(), 0);
+    run(&mut session, &mut seeded_provider, &seeded(), &seeded_request).expect("seeded execution");
+    assert_eq!(seeded_calls.get(), 1);
+    let reused = session
+        .execute(&mut seeded_provider, &seeded(), &seeded_request, &no_inputs(), &verify, &ctx())
+        .expect("verification returns the stored seeded result");
+    assert!(reused.reused);
+    assert_eq!(seeded_calls.get(), 1);
+
+    let draws = Rc::new(Cell::new(0_u64));
+    let seen = Rc::clone(&draws);
+    let mut sampler = FnCallback::new(identity("1.0"), move |query, _| {
+        seen.set(seen.get() + 1);
+        let CallbackQuery::Sample { draws } = query else {
+            return Err(CallbackFailure::new("expected a sample"));
+        };
+        Ok(CallbackOutput::Sample { draws: vec![0.0; *draws as usize] })
+    });
+    let oversized =
+        CallbackExecutionPolicy { max_output_values: 3, ..CallbackExecutionPolicy::default() };
+    let refusal = session
+        .execute(
+            &mut sampler,
+            &seeded(),
+            &CallbackRequest::new(CallbackQuery::Sample { draws: 5 }, 0),
+            &no_inputs(),
+            &oversized,
+            &ctx(),
+        )
+        .expect_err("draws exceed the output cap");
+    assert_eq!(
+        refusal.refusal.detail,
+        antecedent_core::reason_details::callback_protocol::OUTPUT_TOO_LARGE
+    );
+    assert_eq!(refusal.invocations, 0);
+    assert_eq!(draws.get(), 0);
+    assert!(session.history().iter().all(|record| record.request.query.expected_values() <= 3));
+    let fitted = session
+        .execute(
+            &mut sampler,
+            &seeded(),
+            &CallbackRequest::new(CallbackQuery::Sample { draws: 3 }, 0),
+            &no_inputs(),
+            &oversized,
+            &ctx(),
+        )
+        .expect("a query at the cap still runs");
+    assert_eq!(fitted.invocations, 1);
+    assert_eq!(fitted.output.output().value_count(), 3);
+    assert_eq!(draws.get(), 1);
 }
 
 // -- side effects -----------------------------------------------------------------------------------
@@ -813,22 +1125,27 @@ fn an_imported_attempt_count_cannot_overflow_during_recomputation() {
     assert_eq!(session.invocations(), 1);
 }
 
-/// Verification may replay a pure callback, but never a stateful one.
-fn verification_replays_pure_callbacks_but_never_stateful_ones(
+/// Verification reads stored records. With none to reuse it refuses, and it
+/// never invokes a pure or a stateful callback.
+fn verification_reads_stored_records_and_never_invokes(
     session: &mut CallbackSession,
     request: &CallbackRequest,
 ) {
-    // Verification may replay a pure callback, but never a stateful one.
     let verify = CallbackExecutionPolicy {
         phase: CallbackPhase::Verification,
         ..CallbackExecutionPolicy::default()
     };
     let verifying = Rc::new(Cell::new(0_u64));
-    let mut pure_provider = gaussian_provider("1.0", MU, Rc::clone(&verifying));
-    session
+    let probes = Rc::new(Cell::new(0_u64));
+    let mut pure_provider = counting_provider(Rc::clone(&verifying), Rc::clone(&probes));
+    let refusal = session
         .execute(&mut pure_provider, &pure(), request, &no_inputs(), &verify, &ctx())
-        .expect("a pure callback can be replayed in verification");
-    assert_eq!(verifying.get(), 1);
+        .expect_err("verification does not invoke a pure callback");
+    assert_eq!(
+        refusal.refusal.detail,
+        antecedent_core::reason_details::callback_protocol::INVOCATION_OUTSIDE_EXECUTION
+    );
+    assert_eq!(refusal.invocations, 0);
     let stateful = mean_only(ReplayContract::Stateful { exposes_state_identity: true });
     let refusal = session
         .execute(&mut pure_provider, &stateful, request, &no_inputs(), &verify, &ctx())
@@ -837,7 +1154,8 @@ fn verification_replays_pure_callbacks_but_never_stateful_ones(
         refusal.refusal.detail,
         antecedent_core::reason_details::callback_protocol::INVOCATION_OUTSIDE_EXECUTION
     );
-    assert_eq!(verifying.get(), 1);
+    assert_eq!(verifying.get(), 0);
+    assert_eq!(probes.get(), 0);
 }
 
 #[test]
@@ -931,7 +1249,7 @@ fn a_side_effecting_callback_is_never_invoked_outside_execution_or_retried_outsi
         .expect("a stored result under an idempotent key is reused");
     assert!(third.reused);
     assert_eq!(calls.get(), 2);
-    verification_replays_pure_callbacks_but_never_stateful_ones(&mut session, &request);
+    verification_reads_stored_records_and_never_invokes(&mut session, &request);
 }
 
 #[test]
@@ -1010,16 +1328,14 @@ fn transport_consumer(population: &str) -> InterfaceContract {
     InterfaceContract {
         component: "transport_source".into(),
         produces: vec![],
-        consumes: vec![
-            ConsumedPort::new(
-                "source_law",
-                quantity(population, "do(a=1)"),
-                "estimand:outcome_law",
-                SupportDomain::Real,
-                [ContractOperation::Draws],
-            )
-            .with_uncertainty(DistributionMeaning::InterventionalPredictive),
-        ],
+        consumes: vec![ConsumedPort::new(
+            "source_law",
+            quantity(population, "do(a=1)"),
+            "estimand:outcome_law",
+            SupportDomain::Real,
+            [ContractOperation::Draws],
+        )
+        .with_uncertainty(DistributionMeaning::InterventionalPredictive)],
     }
 }
 
@@ -1063,15 +1379,13 @@ fn a_provider_output_feeds_transport_only_for_the_declared_population_and_regime
     let CallbackConnectionError::Connection(refusals) = error else {
         panic!("the connection is refused before execution");
     };
-    assert!(
-        refusals.iter().any(|r| r.detail
-            == antecedent_core::reason_details::interface_contract::POPULATION_MISMATCH)
-    );
-    assert!(
-        refusals.iter().all(
-            |r| r.code == antecedent_core::reason_code!("interface_contract_quantity_mismatch")
-        )
-    );
+    assert!(refusals
+        .iter()
+        .any(|r| r.detail
+            == antecedent_core::reason_details::interface_contract::POPULATION_MISMATCH));
+    assert!(refusals
+        .iter()
+        .all(|r| r.code == antecedent_core::reason_code!("interface_contract_quantity_mismatch")));
     assert_eq!(calls.get(), before);
     // The same check without executing.
     assert!(
@@ -1096,17 +1410,15 @@ fn a_transported_claim_reaches_a_callback_only_as_the_population_it_declares() {
     consumer.validate().expect("well formed");
     let claim = |population: &str| InterfaceContract {
         component: "transport".into(),
-        produces: vec![
-            ProducedPort::new(
-                "transported_effect",
-                quantity(population, "do(a=1)"),
-                "estimand:transported_effect",
-                SupportDomain::Real,
-                [ContractOperation::Mean],
-            )
-            .with_calibration(antecedent_contract::interface_contract::CalibrationStatus::PointOnly)
-            .with_evidence([SourceId::from_digest(SemanticDigest::from_bytes([7; 32]))]),
-        ],
+        produces: vec![ProducedPort::new(
+            "transported_effect",
+            quantity(population, "do(a=1)"),
+            "estimand:transported_effect",
+            SupportDomain::Real,
+            [ContractOperation::Mean],
+        )
+        .with_calibration(antecedent_contract::interface_contract::CalibrationStatus::PointOnly)
+        .with_evidence([SourceId::from_digest(SemanticDigest::from_bytes([7; 32]))])],
         consumes: vec![],
     };
     // Executed route: the claim is for the target population the consumer names.
@@ -1126,10 +1438,10 @@ fn a_transported_claim_reaches_a_callback_only_as_the_population_it_declares() {
         "transported_effect",
     )
     .expect_err("population differs");
-    assert!(
-        refusals.iter().any(|r| r.detail
-            == antecedent_core::reason_details::interface_contract::POPULATION_MISMATCH)
-    );
+    assert!(refusals
+        .iter()
+        .any(|r| r.detail
+            == antecedent_core::reason_details::interface_contract::POPULATION_MISMATCH));
 }
 
 // -- registration of evidence -----------------------------------------------------------------------
@@ -1324,15 +1636,13 @@ fn a_connected_result_exports_and_is_consumed_against_its_retained_identity() {
     // The portable declaration is the interface contract the connection was
     // checked against: a consumer connects the consumed record, not a promise.
     let contract = artifact.record().declaration.interface_contract();
-    assert!(
-        antecedent_contract::interface_contract::check_connection(
-            &contract,
-            CALLBACK_OUTPUT_PORT,
-            &transport_consumer("trial"),
-            "source_law"
-        )
-        .is_ok()
-    );
+    assert!(antecedent_contract::interface_contract::check_connection(
+        &contract,
+        CALLBACK_OUTPUT_PORT,
+        &transport_consumer("trial"),
+        "source_law"
+    )
+    .is_ok());
     let refusals = antecedent_contract::interface_contract::check_connection(
         &contract,
         CALLBACK_OUTPUT_PORT,
@@ -1341,10 +1651,10 @@ fn a_connected_result_exports_and_is_consumed_against_its_retained_identity() {
     )
     .map(|_| ())
     .unwrap_err();
-    assert!(
-        refusals.iter().any(|r| r.detail
-            == antecedent_core::reason_details::interface_contract::POPULATION_MISMATCH)
-    );
+    assert!(refusals
+        .iter()
+        .any(|r| r.detail
+            == antecedent_core::reason_details::interface_contract::POPULATION_MISMATCH));
     assert_eq!(artifact.record(), &session.history()[0]);
 }
 
