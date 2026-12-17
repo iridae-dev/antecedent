@@ -450,6 +450,20 @@ class AdversarialCheckTest(unittest.TestCase):
         self.assertEqual(outcome("assertion failed: posterior_mass_projection-other"), "not run")
         self.assertEqual(outcome("assertion failed: posterior_mass_projection GraphDependent"), "failed")
 
+    def test_kernel_rejects_an_extra_passing_test_that_could_supply_the_guard_hit(self):
+        selected = ("test suite::target ... FAILED\n"
+                    "---- suite::target stdout ----\n"
+                    "thread 'suite::target' panicked at src/lib.rs:3:4:\n"
+                    "assertion failed: property\n")
+        self.assertEqual(adversarial._outcomes("kernel", selected, 101, ["target"],
+                                             marker="property"), {"target": "failed"})
+        extra = "test suite::target_helper ... ok\n"
+        self.assertEqual(adversarial._outcomes("kernel", extra + selected, 101, ["target"],
+                                             marker="property"), {"target": "not run"})
+        extra = "test suite::target_helper ... ignored\n"
+        self.assertEqual(adversarial._outcomes("kernel", extra + selected, 101, ["target"],
+                                             marker="property"), {"target": "not run"})
+
     def test_kernel_runner_requires_unique_package_and_property_diagnostic(self):
         spec = {"command": ["cargo", "test"], "directory": ".", "case_args": ["--", "{test}"]}
         case = {"id": "test", "test": "target", "assertion": "ordered mismatch:"}

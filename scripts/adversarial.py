@@ -235,6 +235,11 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, ma
         # A filter may run similarly named tests, and multiple binaries can
         # report the same leaf. Never attribute those failures by substring.
         reports = re.findall(r"^test (\S+) \.\.\. (ok|FAILED|ignored)\b", output, re.M)
+        # Libtest applies substring filters. Another passing test could touch
+        # the mutant guard and lend its hit to the selected test's failure.
+        if runner == "kernel" and (len(names) != 1 or len(reports) != 1
+                                   or reports[0][0].split("::")[-1] != names[0]):
+            return dict.fromkeys(names, "not run")
         if prefix and any(not full.startswith(prefix) and full.split("::")[-1] in names
                           for full, _ in reports):
             return dict.fromkeys(names, "not run")
