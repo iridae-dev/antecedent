@@ -104,12 +104,8 @@ impl InterventionContrast {
         {
             return Err(ScientificTargetError::InvalidLinearContrast);
         }
-        let terms: Vec<_> = crate::canonical_order::multiset(
-            terms.iter().map(|term| (term.world, term.coefficient.to_bits())).collect::<Vec<_>>(),
-        )
-        .into_iter()
-        .map(|(world, bits)| ContrastTerm { world, coefficient: f64::from_bits(bits) })
-        .collect();
+        let terms = crate::canonical_order::by_unique_key(terms, |term| term.world)
+            .map_err(|_| ScientificTargetError::WorldsNotDistinct)?;
         require_ids(&worlds, &terms.iter().map(|term| term.world).collect::<Vec<_>>())?;
         require_one_reference(&worlds, reference)?;
         Ok(Self { worlds, form: ContrastForm::Linear, reference, linear_terms: terms.into() })

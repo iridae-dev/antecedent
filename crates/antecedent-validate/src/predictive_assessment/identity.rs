@@ -9,6 +9,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_core::CanonicalWriter;
+use antecedent_core::canonical_order::TotalReal;
 
 use super::design::{DependenceDeclaration, ResolvedDesign, ValidationDesign};
 use super::law::{
@@ -91,9 +92,7 @@ fn law(writer: &mut CanonicalWriter, value: &ForecastLaw) {
             writer.reals(support).reals(probabilities);
         }
         ForecastLaw::EmpiricalSample { draws } => {
-            let mut sorted = draws.clone();
-            sorted.sort_by(f64::total_cmp);
-            writer.reals(&sorted);
+            writer.real_multiset(draws);
         }
         ForecastLaw::PointEvaluated { log_density, cdf_below, cdf_at } => {
             writer.opt_real(*log_density).real(*cdf_below).real(*cdf_at);
@@ -102,21 +101,17 @@ fn law(writer: &mut CanonicalWriter, value: &ForecastLaw) {
             writer.word(*dimension as u64).reals(atoms).reals(probabilities);
         }
         ForecastLaw::JointSample { dimension, draws } => {
-            // Rows are sorted lexicographically so the draw order is immaterial.
-            let mut rows: Vec<&[f64]> = draws.chunks_exact(*dimension).collect();
-            rows.sort_by(|a, b| {
-                a.iter()
-                    .zip(b.iter())
-                    .map(|(x, y)| x.total_cmp(y))
-                    .find(|ordering| ordering.is_ne())
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            });
-            writer.word(*dimension as u64).word(rows.len() as u64);
-            for row in rows {
+            // Rows are ordered lexicographically so the draw order is immaterial.
+            let rows: Vec<Vec<TotalReal>> = draws
+                .chunks_exact(*dimension)
+                .map(|row| row.iter().copied().map(TotalReal).collect())
+                .collect();
+            writer.word(*dimension as u64);
+            writer.sorted_multiset(rows, |writer, row| {
                 for value in row {
-                    writer.real(*value);
+                    writer.real(value.0);
                 }
-            }
+            });
         }
     }
 }

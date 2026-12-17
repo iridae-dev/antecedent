@@ -472,11 +472,16 @@ pub fn verify_resolution(
         ));
     }
     let sorted = |d: &[ExternalDependency]| {
-        let mut v = d.to_vec();
-        v.sort_by(|a, b| a.name.cmp(&b.name));
-        v
+        antecedent_core::canonical_order::by_unique_key(d.to_vec(), |dependency| {
+            dependency.name.clone()
+        })
     };
-    if sorted(&resolved.dependencies) != sorted(&recorded.dependencies) {
+    // A list that repeats a name is not a valid declaration and matches nothing.
+    let same_dependencies = match (sorted(&resolved.dependencies), sorted(&recorded.dependencies)) {
+        (Ok(resolved), Ok(recorded)) => resolved == recorded,
+        _ => false,
+    };
+    if !same_dependencies {
         return Err(ExternalMechanismRefusal::changed(
             recorded,
             "declared dependencies",

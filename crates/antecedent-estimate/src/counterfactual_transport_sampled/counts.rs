@@ -134,7 +134,7 @@ impl SampledRegimeCounts {
         let SampledRegimeCountsParts {
             population,
             regime,
-            mut interventions,
+            interventions,
             axes,
             counts,
             snapshot_identity,
@@ -170,10 +170,15 @@ impl SampledRegimeCounts {
                     ))
                 })?;
         }
-        interventions.sort_by_key(|(v, _)| *v);
-        if interventions.windows(2).any(|w| w[0].0 == w[1].0)
-            || interventions.iter().any(|(v, l)| !l.is_finite() || seen.contains(v))
-        {
+        let refused = || {
+            invalid_counts(
+                "an intervention repeats a variable, is non-finite, or intervenes on a measured axis",
+            )
+        };
+        let interventions =
+            antecedent_core::canonical_order::by_unique_key(interventions, |(v, _)| *v)
+                .map_err(|_| refused())?;
+        if interventions.iter().any(|(v, l)| !l.is_finite() || seen.contains(v)) {
             return Err(invalid_counts(
                 "an intervention repeats a variable, is non-finite, or intervenes on a measured axis",
             ));

@@ -57,7 +57,7 @@ impl CanonicalEncode for CallbackOutput {
             Self::Levels(levels) => {
                 let levels = canonical_levels(levels);
                 // Level sets containing zero use the numeric equality encoding.
-                writer.word(if levels.contains(&0.0) { 4 } else { 3 }).reals(&levels);
+                writer.word(if levels.contains(&0.0) { 4 } else { 3 }).real_set(&levels);
             }
             Self::ReleasedLevels(levels) => {
                 writer.word(3).reals(levels);
@@ -72,10 +72,11 @@ fn canonical_levels(levels: &[f64]) -> std::borrow::Cow<'_, [f64]> {
     {
         return std::borrow::Cow::Borrowed(levels);
     }
-    let mut canonical: Vec<_> =
-        levels.iter().map(|&value| if value == 0.0 { 0.0 } else { value }).collect();
-    canonical.sort_by(f64::total_cmp);
-    canonical.dedup();
+    let folded = levels
+        .iter()
+        .map(|&value| crate::canonical_order::TotalReal(if value == 0.0 { 0.0 } else { value }))
+        .collect();
+    let canonical = crate::canonical_order::set(folded).into_iter().map(|level| level.0).collect();
     std::borrow::Cow::Owned(canonical)
 }
 
