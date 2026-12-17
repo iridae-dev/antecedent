@@ -888,3 +888,68 @@ fn shifted_cohort_modifier_set_survives_transport_and_mismatch_refuses() {
         "modifier_mismatch_refusal"
     );
 }
+
+#[test]
+fn shifted_cohort_admits_a_modifier_set_only_after_canonicalization() {
+    let export = CompactExport::build(ExportSpec {
+        response: wire("y", "outcome", "mmHg", CATE_FUNCTIONAL_ID, "contrast:do(t=1)-do(t=0)"),
+        inputs: ["z", "w"]
+            .map(|name| ExportInput {
+                quantity: wire(name, "covariate", "1", "mean", "observed"),
+                support: InputSupport::Range { lo: -1.0, hi: 1.0 },
+            })
+            .to_vec(),
+        terms: vec![
+            TermSpec::Intercept,
+            TermSpec::Linear { quantity: "z".into() },
+            TermSpec::Linear { quantity: "w".into() },
+        ],
+        coefficients: vec![2.0, 0.5, -0.25],
+        covariance: vec![0.04, 0.0, 0.0, 0.0, 0.09, 0.0, 0.0, 0.0, 0.16],
+        mask: vec![],
+    })
+    .unwrap();
+    let model = RetainedEffectModel::from_compact_export(&export).unwrap();
+    let rows = CohortBinding::new(
+        "clinic-2026-q1",
+        "clinic_b",
+        vec!["r0".into(), "r1".into(), "r2".into()],
+        vec!["z".into(), "w".into()],
+        vec![
+            CohortColumn::Numeric(vec![-1.0, 0.5, 1.0]),
+            CohortColumn::Numeric(vec![0.5, 0.0, -0.5]),
+        ],
+        vec![0.2, 0.3, 0.5],
+    )
+    .unwrap();
+    let build = |shift| {
+        CohortDecisionSource::build_kernel(
+            &model,
+            &rows,
+            "mmHg",
+            &CohortOptions { shift: Some(shift), expected_contrast_regime: None },
+            &ExecutionContext::for_tests(3),
+        )
+    };
+    let mut identities = Vec::new();
+    for names in [&["w", "z"][..], &["z", "w"], &["z", "w", "z"]] {
+        let shift = CovariateShiftDeclaration::new("target", "clinic_b", names);
+        assert_eq!(shift.invariant_modifiers, ["w", "z"]);
+        let source = build(shift).unwrap();
+        let response = TransportedResponse::from_shifted_cohort(&source).unwrap();
+        let receipt = response.receipt();
+        for modifier in ["invariant_modifier:w", "invariant_modifier:z"] {
+            assert_eq!(receipt.assumptions.iter().filter(|x| x.as_str() == modifier).count(), 1);
+        }
+        identities.push(receipt.transport_identities.clone());
+    }
+    assert!(identities.windows(2).all(|pair| pair[0] == pair[1]));
+    for names in [vec!["z", "w"], vec!["w", "z", "z"], vec!["z"]] {
+        let mut raw = CovariateShiftDeclaration::new("target", "clinic_b", &["w", "z"]);
+        raw.invariant_modifiers = names.into_iter().map(str::to_owned).collect();
+        assert_eq!(
+            build(raw).unwrap_err().detail,
+            antecedent_core::reason_details::cohort_decision::SHIFT_DECLARATION_MISMATCH
+        );
+    }
+}
