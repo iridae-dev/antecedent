@@ -669,3 +669,64 @@ pub fn compile(
     compiled.identity = plan_identity(&compiled);
     Ok(compiled)
 }
+
+#[cfg(test)]
+mod covariance_sequence_review {
+    use super::*;
+    use crate::nowcast_artifact::StructureRow;
+
+    #[test]
+    fn shrinkage_digest_binds_error_names_rows_and_values() {
+        let mut cases = Vec::new();
+        let targets = vec!["total".to_owned(), "a".to_owned(), "b".to_owned()];
+        for swap_names in [false, true] {
+            for swap_data in [false, true] {
+                for swap_rows in [false, true] {
+                    let mut names = targets.clone();
+                    let mut data = vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+                    if swap_names {
+                        names.swap(1, 2);
+                    }
+                    if swap_data {
+                        data.swap(1, 2);
+                        data.swap(4, 5);
+                    }
+                    if swap_rows {
+                        for col in 0..3 {
+                            data.swap(col, 3 + col);
+                        }
+                    }
+                    let key =
+                        (names.clone(), data.iter().map(|x: &f64| x.to_bits()).collect::<Vec<_>>());
+                    let covariance = ErrorCovarianceDeclaration::Shrinkage { names, rows: 2, data };
+                    let plan = ReconciliationDeclaration {
+                        bottom: vec!["a".into(), "b".into()],
+                        aggregates: vec![StructureRow::sum_of("total", &["a", "b"])],
+                        covariance: covariance.clone(),
+                        draws: 4,
+                        seed: 1,
+                    };
+                    assert!(compile_reconciliation(&plan, &targets).is_ok());
+                    cases.push((key, covariance_digest(&covariance)));
+                }
+            }
+        }
+        for (key, digest) in &cases {
+            for (other_key, other_digest) in &cases {
+                assert_eq!(key == other_key, digest == other_digest, "nowcast_error_sample_axes");
+            }
+        }
+        let bad = ReconciliationDeclaration {
+            bottom: vec!["a".into(), "b".into()],
+            aggregates: vec![StructureRow::sum_of("total", &["a", "b"])],
+            covariance: ErrorCovarianceDeclaration::Shrinkage {
+                names: targets.clone(),
+                rows: 2,
+                data: vec![1.0],
+            },
+            draws: 4,
+            seed: 1,
+        };
+        assert!(compile_reconciliation(&bad, &targets).is_err());
+    }
+}

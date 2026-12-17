@@ -794,6 +794,92 @@ mod tests {
     }
 
     #[test]
+    fn patient_sample_rows_replay_without_promoting_empirical_bounds() {
+        let design = PatientSurrogateDesign {
+            trial_id: "trial".into(),
+            population: "adults".into(),
+            surrogate: "early".into(),
+            outcome: "late".into(),
+            surrogate_visit: 1,
+            outcome_visit: 2,
+            control: "control".into(),
+            treatment: "active".into(),
+            consistency_and_no_interference: true,
+            randomized_exchangeability: true,
+            complete_joint_follow_up: true,
+            monotone_surrogate: true,
+        };
+        let cells = [
+            (false, false, false),
+            (false, false, false),
+            (false, false, false),
+            (false, true, false),
+            (true, true, false),
+            (true, true, true),
+            (true, true, true),
+            (true, true, true),
+        ];
+        let rows: Vec<_> = cells
+            .iter()
+            .enumerate()
+            .map(|(i, &(treated, surrogate, outcome))| ObservedSurrogatePatient {
+                id: format!("patient-{i}"),
+                treated,
+                surrogate,
+                outcome,
+            })
+            .collect();
+        let request = PatientSurrogateRequest {
+            design: design.clone(),
+            evidence: PatientSurrogateEvidence::CompletePatientSample { patients: rows.clone() },
+        };
+        let population = PatientSurrogateRequest {
+            design,
+            evidence: PatientSurrogateEvidence::PopulationJointLaw {
+                evidence_id: "population".into(),
+                control_cells: [3, 0, 1, 0],
+                treatment_cells: [0, 0, 1, 3],
+            },
+        };
+        let ctx = ExecutionContext::for_tests(16);
+        let actual = request.evaluate_kernel(&ctx).unwrap();
+        let exact = population.evaluate_kernel(&ctx).unwrap();
+        // Three of four improve on S. At most one of the three treated
+        // successes can be outside that stratum and all control outcomes are zero.
+        let bounds = actual.bounds();
+        assert_eq!(4 * bounds.improver_numerator, 3 * bounds.law_denominator);
+        assert_eq!(3 * bounds.lower_numerator, 2 * bounds.improver_numerator);
+        assert_eq!(bounds.upper_numerator, bounds.improver_numerator);
+        assert_eq!(actual.bounds(), exact.bounds(), "patient_sample_cell_counts");
+        assert_eq!(actual.reading(), PatientSurrogateReading::EmpiricalPlugin);
+        assert!(actual.identified_set_source().is_err());
+        let mut reordered = request.clone();
+        if let PatientSurrogateEvidence::CompletePatientSample { patients } =
+            &mut reordered.evidence
+        {
+            patients.reverse();
+        }
+        let moved = reordered.evaluate_kernel(&ctx).unwrap();
+        assert_eq!(actual.bounds(), moved.bounds());
+        assert_ne!(actual.source_identity(), moved.source_identity());
+        let program = SemanticDigest::from_bytes([1; 32]);
+        let bytes = request.export(&actual, program, "patient-sample", &ctx).unwrap();
+        let stored = StoredPatientSurrogate::open(&bytes, program, actual.identity()).unwrap();
+        assert!(stored.verify(program, &actual).is_ok());
+        assert!(matches!(
+            stored.verify(program, &moved),
+            Err(PatientSurrogateError::ReplayMismatch)
+        ));
+        let mut duplicate = request;
+        if let PatientSurrogateEvidence::CompletePatientSample { patients } =
+            &mut duplicate.evidence
+        {
+            patients[1].id = patients[0].id.clone();
+        }
+        assert!(duplicate.evaluate_kernel(&ctx).is_err());
+    }
+
+    #[test]
     fn a_small_memory_limit_refuses_an_oversized_artifact() {
         let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
         assert!(StoredPatientSurrogate::decode_in(&[0_u8; 4096], &ctx).is_err());

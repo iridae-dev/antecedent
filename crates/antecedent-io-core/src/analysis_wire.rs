@@ -845,6 +845,65 @@ mod refutation_target_identity_tests {
     use super::{RefutationScopeWire, RefutationTargetWire, validate_refutation_scope};
 
     #[test]
+    fn refutation_target_binds_label_order_quadrant_and_source() {
+        let mut cases = Vec::new();
+        for temporal in [false, true] {
+            for bayesian in [false, true] {
+                for reverse in [false, true] {
+                    for source in [[1; 32], [2; 32]] {
+                        let labels = if reverse {
+                            vec!["b".to_owned(), "a".to_owned()]
+                        } else {
+                            vec!["a".to_owned(), "b".to_owned()]
+                        };
+                        let quadrant = match (temporal, bayesian) {
+                            (false, false) => "static.frequentist",
+                            (false, true) => "static.bayesian",
+                            (true, false) => "temporal.frequentist",
+                            (true, true) => "temporal.bayesian",
+                        };
+                        let identity = super::refutation_target_identity(
+                            "conditional_effect",
+                            quadrant,
+                            &labels,
+                            &source,
+                        );
+                        let target = RefutationTargetWire {
+                            version: 1,
+                            family: "conditional_effect".into(),
+                            temporal,
+                            bayesian,
+                            labels,
+                            source,
+                            identity,
+                        };
+                        assert!(
+                            validate_refutation_scope(&RefutationScopeWire::WholeTarget {
+                                target: target.clone()
+                            })
+                            .is_ok()
+                        );
+                        let mut wrong = target.clone();
+                        wrong.labels.reverse();
+                        assert!(
+                            validate_refutation_scope(&RefutationScopeWire::WholeTarget {
+                                target: wrong
+                            })
+                            .is_err()
+                        );
+                        cases.push(((temporal, bayesian, reverse, source), target.identity));
+                    }
+                }
+            }
+        }
+        for (key, identity) in &cases {
+            for (other_key, other_identity) in &cases {
+                assert_eq!(key == other_key, identity == other_identity, "refutation_target_axes");
+            }
+        }
+    }
+
+    #[test]
     fn fixed_target_identity_is_accepted_and_tampering_is_refused() {
         let target = RefutationTargetWire {
             version: 1,
