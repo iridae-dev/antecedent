@@ -7,14 +7,18 @@
 //! before the reader runs, so the cost is derived here from the message
 //! flatbuffers (the file footer's block table, or the message framing of a
 //! stream) without reading a single body byte, except the eight-byte
-//! uncompressed-length prefix of each buffer of a compressed batch.
+//! uncompressed-length prefix of each buffer of a compressed batch. A metadata
+//! buffer is allocated only after its length has been checked against the bytes
+//! still in the file and leased from the caller's admission pool.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
+use std::ops::Deref;
 use std::path::Path;
 
+use antecedent_core::ExecutionContext;
+use antecedent_core::execution::AdmissionLease;
 use arrow_array::{RecordBatch, RecordBatchOptions, make_array};
 use arrow_buffer::{BooleanBuffer, Buffer, NullBuffer, alloc::ALIGNMENT};
 use arrow_data::ArrayData;
@@ -22,7 +26,8 @@ use arrow_ipc::{MessageHeader, root_as_footer, root_as_message};
 use arrow_schema::{ArrowError, DataType};
 
 use super::error::FileSourceError;
-use super::provider::{format_error, open_file};
+use super::held::HeldFile;
+use super::provider::format_error;
 
 /// Bytes charged per array node for the array structure, its `Arc`s and the
 /// offset or validity bookkeeping a decoder builds next to the data buffers.
@@ -44,23 +49,44 @@ pub(crate) struct IpcCosts {
     pub dictionaries: u64,
 }
 
-pub(crate) fn scan_file(path: &Path, compact: bool) -> Result<IpcCosts, FileSourceError> {
-    let mut file = open_file(path)?;
-    let length = file.metadata().map_err(|error| io(path, &error))?.len();
-    let footer_bytes = read_footer_bytes(&mut file, length, path)?;
+pub(crate) fn scan_file(
+    held: &HeldFile,
+    compact: bool,
+    ctx: &ExecutionContext,
+    chunk_rows: usize,
+) -> Result<IpcCosts, FileSourceError> {
+    let path = held.path();
+    let pool = Pool::new(ctx, chunk_rows);
+    let mut file = held.cursor()?;
+    let length = held.metadata()?.len();
+    let footer_bytes = read_footer_bytes(&mut file, length, path, &pool)?;
     let footer = root_as_footer(&footer_bytes).map_err(|error| format_error(path, &error))?;
     let mut costs = IpcCosts::default();
     if let Some(dictionaries) = footer.dictionaries() {
         for block in dictionaries {
-            let cost =
-                block_cost(&mut file, block.offset(), block.bodyLength(), length, path, false)?;
+            let cost = block_cost(
+                &mut file,
+                block.offset(),
+                block.bodyLength(),
+                length,
+                path,
+                false,
+                &pool,
+            )?;
             costs.dictionaries = checked_sum(costs.dictionaries, cost, path)?;
         }
     }
     if let Some(blocks) = footer.recordBatches() {
         for block in blocks {
-            let cost =
-                block_cost(&mut file, block.offset(), block.bodyLength(), length, path, compact)?;
+            let cost = block_cost(
+                &mut file,
+                block.offset(),
+                block.bodyLength(),
+                length,
+                path,
+                compact,
+                &pool,
+            )?;
             costs.batches.push(cost);
         }
     }
@@ -71,7 +97,8 @@ pub(super) fn read_footer_bytes(
     file: &mut (impl Read + Seek),
     length: u64,
     path: &Path,
-) -> Result<Vec<u8>, FileSourceError> {
+    pool: &Pool<'_>,
+) -> Result<ChargedBuffer, FileSourceError> {
     if length < 12 + 6 {
         return Err(format_error(path, &"the file is shorter than an Arrow IPC file trailer"));
     }
@@ -85,14 +112,21 @@ pub(super) fn read_footer_bytes(
     if footer_len == 0 || footer_len > length - 10 {
         return Err(format_error(path, &"the footer length is outside the file"));
     }
-    let mut footer_bytes = vec![0_u8; usize_of(footer_len, path)?];
-    read_at(file, length - 10 - footer_len, &mut footer_bytes, path)?;
+    let mut footer_bytes = charge(pool, footer_len, path)?;
+    read_at(file, length - 10 - footer_len, &mut footer_bytes.bytes, path)?;
     Ok(footer_bytes)
 }
 
-pub(crate) fn scan_stream(path: &Path, compact: bool) -> Result<IpcCosts, FileSourceError> {
-    let mut file = open_file(path)?;
-    let length = file.metadata().map_err(|error| io(path, &error))?.len();
+pub(crate) fn scan_stream(
+    held: &HeldFile,
+    compact: bool,
+    ctx: &ExecutionContext,
+    chunk_rows: usize,
+) -> Result<IpcCosts, FileSourceError> {
+    let path = held.path();
+    let pool = Pool::new(ctx, chunk_rows);
+    let mut file = held.cursor()?;
+    let length = held.metadata()?.len();
     let mut costs = IpcCosts::default();
     let mut position = 0_u64;
     while position + 4 <= length {
@@ -101,7 +135,7 @@ pub(crate) fn scan_stream(path: &Path, compact: bool) -> Result<IpcCosts, FileSo
             break;
         }
         let (kind, cost, body) =
-            message_cost(&mut file, message_start, meta_len, length, path, compact)?;
+            message_cost(&mut file, message_start, meta_len, length, path, compact, &pool)?;
         let next = message_start
             .checked_add(meta_len)
             .and_then(|end| end.checked_add(body))
@@ -154,23 +188,61 @@ pub(super) fn read_metadata(
     meta_len: u64,
     length: u64,
     path: &Path,
-) -> Result<Vec<u8>, FileSourceError> {
+    pool: &Pool<'_>,
+) -> Result<ChargedBuffer, FileSourceError> {
     if meta_start.checked_add(meta_len).is_none_or(|end| end > length) {
         return Err(format_error(path, &"a message's metadata runs past the end of the file"));
     }
-    let mut bytes = vec![0_u8; usize_of(meta_len, path)?];
-    read_at(file, meta_start, &mut bytes, path)?;
+    // Lease before the buffer exists. A framing length inside a sparse file is
+    // otherwise a multi-gigabyte allocation the pool has not seen.
+    let mut bytes = charge(pool, meta_len, path)?;
+    read_at(file, meta_start, &mut bytes.bytes, path)?;
     Ok(bytes)
+}
+
+/// Admission pool a metadata buffer is charged to, and the chunk size a refusal names.
+pub(super) struct Pool<'a> {
+    ctx: &'a ExecutionContext,
+    chunk_rows: usize,
+}
+
+impl<'a> Pool<'a> {
+    pub(super) fn new(ctx: &'a ExecutionContext, chunk_rows: usize) -> Self {
+        Self { ctx, chunk_rows }
+    }
+}
+
+/// A metadata buffer whose bytes are leased for as long as the buffer lives.
+pub(super) struct ChargedBuffer {
+    pub(super) bytes: Vec<u8>,
+    _lease: Option<AdmissionLease>,
+}
+
+impl Deref for ChargedBuffer {
+    type Target = [u8];
+
+    fn deref(&self) -> &[u8] {
+        &self.bytes
+    }
+}
+
+/// Lease `len` bytes, then allocate them. The lease is refused before the buffer exists.
+fn charge(pool: &Pool<'_>, len: u64, path: &Path) -> Result<ChargedBuffer, FileSourceError> {
+    let size = usize_of(len, path)?;
+    let lease =
+        super::admit_file_bytes(pool.ctx, super::MemoryStage::ChunkDecode, len, pool.chunk_rows)?;
+    Ok(ChargedBuffer { bytes: vec![0_u8; size], _lease: Some(lease) })
 }
 
 /// Cost of the message framed at `offset` in a file-format block.
 fn block_cost(
-    file: &mut File,
+    file: &mut (impl Read + Seek),
     offset: i64,
     declared_body: i64,
     length: u64,
     path: &Path,
     compact: bool,
+    pool: &Pool<'_>,
 ) -> Result<u64, FileSourceError> {
     let offset = u64::try_from(offset)
         .map_err(|_| format_error(path, &"a footer block has a negative offset"))?;
@@ -180,7 +252,7 @@ fn block_cost(
         return Err(format_error(path, &"a footer block lies outside the file"));
     }
     let (meta_start, meta_len) = read_prefix(file, offset, length, path)?;
-    let (_, cost, actual) = message_cost(file, meta_start, meta_len, length, path, compact)?;
+    let (_, cost, actual) = message_cost(file, meta_start, meta_len, length, path, compact, pool)?;
     // The footer's declared body must agree with the message, or a hostile
     // footer could understate what the reader will allocate.
     if actual != declared_body {
@@ -190,14 +262,15 @@ fn block_cost(
 }
 
 fn message_cost(
-    file: &mut File,
+    file: &mut (impl Read + Seek),
     meta_start: u64,
     meta_len: u64,
     length: u64,
     path: &Path,
     compact: bool,
+    pool: &Pool<'_>,
 ) -> Result<(Kind, u64, u64), FileSourceError> {
-    let bytes = read_metadata(file, meta_start, meta_len, length, path)?;
+    let bytes = read_metadata(file, meta_start, meta_len, length, path, pool)?;
     let message = root_as_message(&bytes).map_err(|error| format_error(path, &error))?;
     let body = u64::try_from(message.bodyLength())
         .map_err(|_| format_error(path, &"a message records a negative body length"))?;
@@ -326,4 +399,99 @@ fn usize_of(value: u64, path: &Path) -> Result<usize, FileSourceError> {
 
 fn io(path: &Path, error: &std::io::Error) -> FileSourceError {
     FileSourceError::Io { path: path.to_path_buf(), message: error.to_string() }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::Write;
+    use std::path::{Path, PathBuf};
+    use std::sync::Arc;
+
+    use super::{CONTINUATION, scan_file, scan_stream};
+    use crate::file_source::FileSourceError;
+    use arrow_array::{Float64Array, RecordBatch};
+    use arrow_schema::{DataType, Field, Schema};
+
+    struct Remove(PathBuf);
+
+    impl Drop for Remove {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_file(&self.0);
+        }
+    }
+
+    fn scratch(name: &str) -> (Remove, PathBuf) {
+        let path =
+            std::env::temp_dir().join(format!("antecedent-ipc-scan-{}-{name}", std::process::id()));
+        (Remove(path.clone()), path)
+    }
+
+    #[test]
+    fn a_framing_length_above_the_memory_limit_is_refused_before_allocation() {
+        // Four gigabytes minus one byte: the largest metadata length the 32-bit frame can name.
+        // Allocating it would exhaust this process. The refusal is the assertion that it was not.
+        let meta_len = u32::MAX;
+        let (_remove, path) = scratch("framing");
+        let mut file = std::fs::File::create(&path).unwrap();
+        file.write_all(&CONTINUATION.to_le_bytes()).unwrap();
+        file.write_all(&meta_len.to_le_bytes()).unwrap();
+        file.set_len(8 + u64::from(meta_len)).unwrap();
+        drop(file);
+
+        let ctx = antecedent_core::ExecutionContext::for_tests(1).with_memory_limit(Some(64));
+        let held = super::super::held::HeldFile::open_path(&path).unwrap();
+        let error = scan_stream(&held, false, &ctx, 1).unwrap_err();
+        match error {
+            FileSourceError::MemoryRefused { required_bytes, available_bytes, stage, .. } => {
+                assert_eq!(required_bytes, u64::from(meta_len));
+                assert_eq!(available_bytes, 64);
+                assert_eq!(stage, crate::file_source::MemoryStage::ChunkDecode);
+            }
+            other => panic!("a framing length above the limit must be refused, found {other}"),
+        }
+    }
+
+    #[test]
+    fn a_message_inside_the_limit_keeps_the_unlimited_decode_cost() {
+        let (_remove, path) = scratch("fits");
+        write_stream(&path);
+        let unlimited = antecedent_core::ExecutionContext::for_tests(1);
+        let limited = unlimited.clone().with_memory_limit(Some(1 << 20));
+        let held = super::super::held::HeldFile::open_path(&path).unwrap();
+        let open = scan_stream(&held, false, &unlimited, 8).unwrap();
+        let bounded = scan_stream(&held, false, &limited, 8).unwrap();
+        assert_eq!(open, bounded);
+        let file = std::env::temp_dir()
+            .join(format!("antecedent-ipc-scan-{}-file.arrow", std::process::id()));
+        let _remove_file = Remove(file.clone());
+        write_file(&file);
+        let held_file = super::super::held::HeldFile::open_path(&file).unwrap();
+        assert_eq!(
+            scan_file(&held_file, false, &unlimited, 8).unwrap(),
+            scan_file(&held_file, false, &limited, 8).unwrap()
+        );
+    }
+
+    fn write_stream(path: &Path) {
+        let schema = batch().schema();
+        let mut writer =
+            arrow_ipc::writer::StreamWriter::try_new(std::fs::File::create(path).unwrap(), &schema)
+                .unwrap();
+        writer.write(&batch()).unwrap();
+        writer.finish().unwrap();
+    }
+
+    fn write_file(path: &Path) {
+        let schema = batch().schema();
+        let mut writer =
+            arrow_ipc::writer::FileWriter::try_new(std::fs::File::create(path).unwrap(), &schema)
+                .unwrap();
+        writer.write(&batch()).unwrap();
+        writer.finish().unwrap();
+    }
+
+    fn batch() -> RecordBatch {
+        let schema = Arc::new(Schema::new(vec![Field::new("x", DataType::Float64, false)]));
+        RecordBatch::try_new(schema, vec![Arc::new(Float64Array::from(vec![1.0, 2.0]))]).unwrap()
+    }
 }

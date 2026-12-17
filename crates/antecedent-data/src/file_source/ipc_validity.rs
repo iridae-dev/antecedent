@@ -12,27 +12,23 @@ use arrow_ipc::{
 };
 use arrow_schema::{DataType, Schema, TimeUnit};
 
-use super::ipc_scan::{read_at, read_footer_bytes, read_metadata, read_prefix};
-use super::provider::{format_error, open_file};
+use super::held::HeldFile;
+use super::ipc_scan::{Pool, read_at, read_footer_bytes, read_metadata, read_prefix};
+use super::provider::format_error;
 use super::validity::{MaskBuilder, finish};
 use super::{FileSourceError, MemoryStage, ReadPlan, TableFileFormat, admit_file_bytes};
 use crate::column_closure::{ColumnRole, ObservationFrame};
 
 pub(super) fn scan(
-    path: &Path,
+    held: &HeldFile,
     format: TableFileFormat,
     schema: &Schema,
     plan: &ReadPlan,
     ctx: &ExecutionContext,
 ) -> Result<Option<ObservationFrame>, FileSourceError> {
-    let mut file = open_file(path)?;
-    let length = file
-        .metadata()
-        .map_err(|error| FileSourceError::Io {
-            path: path.to_path_buf(),
-            message: error.to_string(),
-        })?
-        .len();
+    let path = held.path();
+    let mut file = held.cursor()?;
+    let length = held.metadata()?.len();
     scan_from(&mut file, path, length, format, schema, plan, ctx)
 }
 
@@ -49,6 +45,7 @@ fn scan_from<R: Read + Seek>(
     let mut masks: Vec<MaskBuilder> =
         (0..positions.len()).map(|_| MaskBuilder::default()).collect();
     let mut leases = Vec::new();
+    let pool = Pool::new(ctx, plan.chunk_rows());
     let mut visit = |file: &mut R, offset: u64| -> Result<Option<u64>, FileSourceError> {
         if ctx.cancellation.is_cancelled() {
             return Err(FileSourceError::Cancelled);
@@ -57,9 +54,7 @@ fn scan_from<R: Read + Seek>(
         if meta_len == 0 {
             return Ok(Some(length));
         }
-        let _meta_lease =
-            admit_file_bytes(ctx, MemoryStage::ChunkDecode, meta_len, plan.chunk_rows())?;
-        let metadata = read_metadata(file, meta_start, meta_len, length, path)?;
+        let metadata = read_metadata(file, meta_start, meta_len, length, path, &pool)?;
         let message = root_as_message(&metadata).map_err(|error| format_error(path, &error))?;
         let (body, end) = body_range(path, meta_start, meta_len, message.bodyLength(), length)?;
         if let Some(found) = message.header_as_schema() {
@@ -87,7 +82,7 @@ fn scan_from<R: Read + Seek>(
             position = end;
         }
     } else {
-        let footer = read_footer_bytes(file, length, path)?;
+        let footer = read_footer_bytes(file, length, path, &pool)?;
         let footer = root_as_footer(&footer).map_err(|error| format_error(path, &error))?;
         let found =
             footer.schema().ok_or_else(|| format_error(path, &"missing IPC footer schema"))?;
@@ -432,13 +427,15 @@ mod tests {
             drop(writer);
             let length = bytes.len() as u64;
             let mut cursor = Cursor::new(bytes);
-            let footer = read_footer_bytes(&mut cursor, length, path).unwrap();
+            let unlimited = ExecutionContext::for_tests(1);
+            let pool = Pool::new(&unlimited, 1);
+            let footer = read_footer_bytes(&mut cursor, length, path, &pool).unwrap();
             let footer = root_as_footer(&footer).unwrap();
             let block = footer.recordBatches().unwrap().get(0);
             let (start, len) =
                 read_prefix(&mut cursor, u64::try_from(block.offset()).unwrap(), length, path)
                     .unwrap();
-            let metadata = read_metadata(&mut cursor, start, len, length, path).unwrap();
+            let metadata = read_metadata(&mut cursor, start, len, length, path, &pool).unwrap();
             let message = root_as_message(&metadata).unwrap();
             let buffers = message.header_as_record_batch().unwrap().buffers().unwrap();
             let span = |index| {

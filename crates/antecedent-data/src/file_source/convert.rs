@@ -12,13 +12,19 @@
 //! string column its labels in order of first appearance. A file whose
 //! batches share one dictionary keeps that dictionary as its domain, unused
 //! levels included. An ordered dictionary must be the same in every batch.
+//! When the caller set a memory limit, that retained dictionary is leased for
+//! the life of the reader, and a label that would exceed the limit is refused
+//! before it is inserted. With no limit, every label is retained as before.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use std::borrow::Cow;
 use std::collections::HashMap;
+use std::mem::{align_of, size_of};
 use std::sync::Arc;
 
-use antecedent_core::{CategoryDomainId, VariableId};
+use antecedent_core::execution::AdmissionLease;
+use antecedent_core::{CategoryDomainId, ExecutionContext, VariableId};
 use arrow_array::cast::AsArray;
 use arrow_array::types::{
     ArrowDictionaryKeyType, Date32Type, Date64Type, Float16Type, Float32Type, Float64Type,
@@ -54,6 +60,13 @@ pub(crate) struct ColumnState {
     categories: Option<CategoryState>,
 }
 
+struct CategoryBudget {
+    ctx: ExecutionContext,
+    chunk_rows: usize,
+    held: u64,
+    leases: Vec<AdmissionLease>,
+}
+
 struct CategoryState {
     domain_id: CategoryDomainId,
     ordered: bool,
@@ -62,10 +75,37 @@ struct CategoryState {
     /// The dictionary an ordered column fixed at its first batch.
     fixed: Option<Vec<Option<Arc<str>>>>,
     snapshot: Option<Arc<CategoryDomain>>,
+    /// Bytes of the `Arc<str>` allocations in `labels`.
+    string_bytes: u64,
+    /// Present only when the caller set a memory limit. Its leases live as long as the reader.
+    budget: Option<CategoryBudget>,
 }
 
 impl ColumnState {
+    /// Column state that retains every category label. Used when no memory limit is set.
+    #[cfg(test)]
     pub(crate) fn new(column: FileColumn, position: u32) -> Self {
+        Self::with_budget(column, position, None)
+    }
+
+    /// Column state that leases the retained category dictionary against `ctx` when it has a
+    /// memory limit. The lease lives as long as this state.
+    pub(crate) fn with_admission(
+        column: FileColumn,
+        position: u32,
+        ctx: &ExecutionContext,
+        chunk_rows: usize,
+    ) -> Self {
+        let budget = ctx.memory_limit_bytes().map(|_| CategoryBudget {
+            ctx: ctx.clone(),
+            chunk_rows,
+            held: 0,
+            leases: Vec::new(),
+        });
+        Self::with_budget(column, position, budget)
+    }
+
+    fn with_budget(column: FileColumn, position: u32, budget: Option<CategoryBudget>) -> Self {
         let categories = match column.kind {
             FileColumnKind::Categorical { ordered } => Some(CategoryState {
                 domain_id: CategoryDomainId::from_raw(position),
@@ -74,6 +114,8 @@ impl ColumnState {
                 index: HashMap::new(),
                 fixed: None,
                 snapshot: None,
+                string_bytes: 0,
+                budget,
             }),
             _ => None,
         };
@@ -240,18 +282,35 @@ impl ColumnState {
         start: GlobalId,
     ) -> Result<OwnedColumn, FileSourceError> {
         let values = array.values();
-        let mut dictionary: Vec<Option<Arc<str>>> = Vec::with_capacity(values.len());
+        let name = self.column.name.clone();
+        let mismatch = self
+            .categories
+            .as_ref()
+            .ok_or_else(|| not_categorical(&self.column))?
+            .ordered_mismatch(values.as_ref())?;
+        if mismatch {
+            return Err(ordered_dictionary_changed(&name, start));
+        }
+        let state = self.categories.as_mut().ok_or_else(|| not_categorical(&self.column))?;
+        // The pointer vector is allocated up front; lease it before that allocation.
+        let _pointers = state.lease_temporary(pointer_vec_bytes(values.len()))?;
+        let mut dictionary = Vec::with_capacity(values.len());
+        let mut remap = Vec::with_capacity(values.len());
         for row in 0..values.len() {
             if values.is_null(row) {
                 dictionary.push(None);
-            } else {
-                let text = crate::arrow_adapter::level_text(values.as_ref(), row)?;
-                dictionary.push(Some(Arc::from(text)));
+                remap.push(None);
+                continue;
             }
+            let text = borrowed_label(values.as_ref(), row)?;
+            let code = state.admit(text.as_ref())?;
+            dictionary.push(Some(Arc::clone(&state.labels[code as usize])));
+            remap.push(Some(code));
         }
-        let name = self.column.name.clone();
-        let state = self.categories.as_mut().ok_or_else(|| not_categorical(&self.column))?;
-        let remap = state.admit_dictionary(&dictionary, &name, start)?;
+        if state.ordered && state.fixed.is_none() {
+            state.fund_fixed(dictionary.capacity())?;
+            state.fixed = Some(dictionary.clone());
+        }
         let mut codes = Vec::with_capacity(array.len());
         let mut validity = vec![0_u8; array.len().div_ceil(8)];
         for row in 0..array.len() {
@@ -280,44 +339,108 @@ impl CategoryState {
         }
         let code = u32::try_from(self.labels.len())
             .map_err(|_| FileSourceError::CountOverflow { context: "category level count" })?;
-        let label: Arc<str> = Arc::from(label);
-        self.labels.push(Arc::clone(&label));
-        self.index.insert(label, code);
+        // Lease the dictionary this label would make before any of its allocations.
+        self.fund(self.resident_upper(Some(label))?)?;
+        let stored: Arc<str> = Arc::from(label);
+        self.string_bytes =
+            checked_dictionary_bytes(self.string_bytes, arc_str_bytes(label.len()))?;
+        self.labels.push(Arc::clone(&stored));
+        self.index.insert(stored, code);
         self.snapshot = None;
         Ok(code)
     }
 
-    fn admit_dictionary(
-        &mut self,
-        dictionary: &[Option<Arc<str>>],
-        column: &str,
-        start: GlobalId,
-    ) -> Result<Vec<Option<u32>>, FileSourceError> {
-        if self.ordered {
-            if self.fixed.is_none() {
-                self.fixed = Some(dictionary.to_vec());
-            } else if self.fixed.as_deref() != Some(dictionary) {
-                return Err(FileSourceError::UnsupportedValue {
-                    column: column.to_owned(),
-                    row: start,
-                    detail: "the ordered dictionary changed between record batches, so its level \
-                             order is not one order"
-                        .to_owned(),
-                    next_attempt: "write one dictionary for the column, or read it as an \
-                                   unordered category",
-                });
+    /// Whether an ordered column's stored dictionary differs from `values`.
+    fn ordered_mismatch(&self, values: &dyn Array) -> Result<bool, FileSourceError> {
+        if !self.ordered {
+            return Ok(false);
+        }
+        let Some(fixed) = self.fixed.as_deref() else {
+            return Ok(false);
+        };
+        if fixed.len() != values.len() {
+            return Ok(true);
+        }
+        for (row, slot) in fixed.iter().enumerate() {
+            let same = match slot {
+                None => values.is_null(row),
+                Some(label) => {
+                    !values.is_null(row) && borrowed_label(values, row)?.as_ref() == label.as_ref()
+                }
+            };
+            if !same {
+                return Ok(true);
             }
         }
-        dictionary
-            .iter()
-            .map(|label| label.as_deref().map(|label| self.admit(label)).transpose())
-            .collect()
+        Ok(false)
+    }
+
+    fn fund_fixed(&mut self, slots: usize) -> Result<(), FileSourceError> {
+        let bytes = checked_dictionary_bytes(self.resident_upper(None)?, pointer_vec_bytes(slots))?;
+        self.fund(bytes)
+    }
+
+    fn fund(&mut self, bytes: u64) -> Result<(), FileSourceError> {
+        let Some(budget) = &mut self.budget else {
+            return Ok(());
+        };
+        if bytes <= budget.held {
+            return Ok(());
+        }
+        let delta = bytes - budget.held;
+        let lease = super::admit_file_bytes(
+            &budget.ctx,
+            super::MemoryStage::ChunkColumns,
+            delta,
+            budget.chunk_rows,
+        )?;
+        budget.leases.push(lease);
+        budget.held = bytes;
+        Ok(())
+    }
+
+    /// Lease `bytes` for a buffer this state does not keep. Dropping the lease returns them.
+    fn lease_temporary(&self, bytes: u64) -> Result<Option<AdmissionLease>, FileSourceError> {
+        let Some(budget) = &self.budget else {
+            return Ok(None);
+        };
+        if bytes == 0 {
+            return Ok(None);
+        }
+        Ok(Some(super::admit_file_bytes(
+            &budget.ctx,
+            super::MemoryStage::ChunkColumns,
+            bytes,
+            budget.chunk_rows,
+        )?))
+    }
+
+    /// Upper bound on the dictionary's resident bytes after admitting `extra`, including the
+    /// second buffer a vector or map holds while it grows and the domain snapshot built from it.
+    fn resident_upper(&self, extra: Option<&str>) -> Result<u64, FileSourceError> {
+        let labels = self.labels.len() + usize::from(extra.is_some());
+        let mut strings = self.string_bytes;
+        if let Some(label) = extra {
+            strings = checked_dictionary_bytes(strings, arc_str_bytes(label.len()))?;
+        }
+        let fixed_slots = self.fixed.as_ref().map_or(0, Vec::capacity);
+        let tables = [
+            pointer_vec_bytes(grown_cap(self.labels.capacity(), labels)),
+            map_bytes(labels),
+            snapshot_bytes(labels),
+            pointer_vec_bytes(fixed_slots),
+            256,
+        ]
+        .into_iter()
+        .try_fold(0u64, checked_dictionary_bytes)?;
+        checked_dictionary_bytes(strings, tables)
     }
 
     fn domain(&mut self) -> Result<Arc<CategoryDomain>, FileSourceError> {
         if let Some(domain) = &self.snapshot {
             return Ok(Arc::clone(domain));
         }
+        self.fund(self.resident_upper(None)?)?;
         let levels: Vec<CategoryLevel> = if self.labels.is_empty() {
             vec![CategoryLevel { label: Arc::from(NO_LEVEL_PLACEHOLDER) }]
         } else {
@@ -333,6 +456,70 @@ impl CategoryState {
         self.snapshot = Some(Arc::clone(&domain));
         Ok(domain)
     }
+}
+
+fn ordered_dictionary_changed(column: &str, start: GlobalId) -> FileSourceError {
+    FileSourceError::UnsupportedValue {
+        column: column.to_owned(),
+        row: start,
+        detail: "the ordered dictionary changed between record batches, so its level order is \
+                 not one order"
+            .to_owned(),
+        next_attempt: "write one dictionary for the column, or read it as an unordered category",
+    }
+}
+
+/// Borrow a string label. Other dictionary value types are rendered, one label at a time.
+fn borrowed_label(values: &dyn Array, row: usize) -> Result<Cow<'_, str>, FileSourceError> {
+    if let Some(array) = values.as_any().downcast_ref::<arrow_array::StringArray>() {
+        return Ok(Cow::Borrowed(array.value(row)));
+    }
+    if let Some(array) = values.as_any().downcast_ref::<arrow_array::LargeStringArray>() {
+        return Ok(Cow::Borrowed(array.value(row)));
+    }
+    if let Some(array) = values.as_any().downcast_ref::<arrow_array::StringViewArray>() {
+        return Ok(Cow::Borrowed(array.value(row)));
+    }
+    Ok(Cow::Owned(crate::arrow_adapter::level_text(values, row)?))
+}
+
+/// Bytes of one `Arc<str>` allocation: two atomic counts plus the bytes, padded to pointer alignment.
+fn arc_str_bytes(len: usize) -> u64 {
+    let header = size_of::<usize>() * 2;
+    let align = align_of::<usize>();
+    let size = header.saturating_add(len);
+    u64::try_from(size.saturating_add(align - 1) & !(align - 1)).unwrap_or(u64::MAX)
+}
+
+/// Element capacity `labels` will occupy. The minimum covers the first allocation of a `Vec`.
+fn grown_cap(cap: usize, labels: usize) -> usize {
+    if cap >= labels { cap } else { cap.saturating_mul(2).max(labels).max(16) }
+}
+
+/// Bytes of a pointer vector of `slots`, times two so the old buffer and its replacement can coexist.
+fn pointer_vec_bytes(slots: usize) -> u64 {
+    (slots as u64).saturating_mul(size_of::<Arc<str>>() as u64).saturating_mul(2)
+}
+
+/// Upper bound on `HashMap<Arc<str>, u32>` at `labels` entries, including the table allocated while it doubles.
+fn map_bytes(labels: usize) -> u64 {
+    if labels == 0 {
+        return 0;
+    }
+    let need = labels.saturating_mul(8).div_ceil(7);
+    let buckets = need.next_power_of_two().max(32) as u64;
+    buckets.saturating_mul(2).saturating_mul(64).saturating_add(128)
+}
+
+/// Upper bound on the retained [`CategoryDomain`], including the copy into its `Arc`.
+fn snapshot_bytes(labels: usize) -> u64 {
+    let levels = labels.max(1) as u64;
+    levels.saturating_mul(size_of::<CategoryLevel>() as u64).saturating_add(64).saturating_mul(2)
+}
+
+fn checked_dictionary_bytes(left: u64, right: u64) -> Result<u64, FileSourceError> {
+    left.checked_add(right)
+        .ok_or(FileSourceError::CountOverflow { context: "category dictionary bytes" })
 }
 
 fn floats<T>(

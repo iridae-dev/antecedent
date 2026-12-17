@@ -13,12 +13,13 @@ use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 use parquet::file::metadata::ColumnChunkMetaData;
 use parquet::file::statistics::Statistics;
 
-use super::provider::{format_error, open_file};
+use super::held::HeldFile;
+use super::provider::format_error;
 use super::validity::MaskBuilder;
 use super::{FileColumnKind, FileSourceError, MemoryStage, ReadPlan, admit_file_bytes};
 
 pub(super) fn scan(
-    paths: &[impl AsRef<Path>],
+    files: &[HeldFile],
     plan: &ReadPlan,
     ctx: &ExecutionContext,
 ) -> Result<Vec<Option<MaskBuilder>>, FileSourceError> {
@@ -35,15 +36,14 @@ pub(super) fn scan(
             .then(MaskBuilder::default)
         })
         .collect::<Vec<_>>();
-    for path in paths.iter().map(AsRef::as_ref) {
+    for held in files {
         if masks.iter().all(Option::is_none) {
             break;
         }
-        let mut file = open_file(path)?;
-        let arrow = ParquetRecordBatchReaderBuilder::try_new(
-            file.try_clone().map_err(|e| format_error(path, &e))?,
-        )
-        .map_err(|error| format_error(path, &error))?;
+        let path = held.path();
+        let mut file = held.cursor()?;
+        let arrow = ParquetRecordBatchReaderBuilder::try_new(held.cursor()?)
+            .map_err(|error| format_error(path, &error))?;
         let schema = arrow.parquet_schema();
         let metadata = arrow.metadata();
         for (&root, mask) in plan.file_index.iter().zip(&mut masks) {
@@ -369,8 +369,9 @@ mod tests {
         writer.write(&batch).unwrap();
         writer.close().unwrap();
 
-        let mut file = open_file(&path).unwrap();
-        let arrow = ParquetRecordBatchReaderBuilder::try_new(file.try_clone().unwrap()).unwrap();
+        let held = crate::file_source::held::HeldFile::open_path(&path).unwrap();
+        let mut file = held.cursor().unwrap();
+        let arrow = ParquetRecordBatchReaderBuilder::try_new(held.cursor().unwrap()).unwrap();
         let column = arrow.metadata().row_group(0).column(1);
         let start = u64::try_from(column.data_page_offset()).unwrap();
         let end = start + u64::try_from(column.compressed_size()).unwrap();

@@ -5,11 +5,11 @@
 //! the projected root columns, at most `batch_rows` rows per batch; Arrow IPC
 //! reads the projected columns of each record batch at the size its writer
 //! chose, after the batch's message sizes are read from metadata so the caller
-//! can lease them first ([`BatchProvider::next_decode_need`]).
+//! can lease them first ([`BatchProvider::next_decode_need`]). Each metadata
+//! buffer is leased against the caller's admission pool before it is allocated.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
@@ -18,8 +18,11 @@ use arrow_array::RecordBatch;
 use arrow_array::ffi_stream::RecordBatchStreamReader;
 use arrow_schema::SchemaRef;
 
+use antecedent_core::ExecutionContext;
+
 use super::TableFileFormat;
 use super::error::FileSourceError;
+use super::held::HeldFile;
 
 /// Bytes the next batch will hold while it is decoded, when the source knows.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -90,26 +93,21 @@ impl FileStamp {
     }
 }
 
-fn file_times(path: &Path) -> Result<(u64, Option<SystemTime>), FileSourceError> {
-    let meta = std::fs::metadata(path).map_err(|error| FileSourceError::Io {
-        path: path.to_path_buf(),
-        message: error.to_string(),
-    })?;
-    Ok((meta.len(), meta.modified().ok()))
-}
-
 fn changed(path: &Path, detail: &str) -> FileSourceError {
     FileSourceError::SourceChanged { path: path.to_path_buf(), detail: detail.to_owned() }
 }
 
 impl FileStamp {
-    /// Read the size, modification time, schema and cost inputs of `path`.
-    pub(crate) fn capture(path: &Path, format: TableFileFormat) -> Result<Self, FileSourceError> {
-        let (len, modified) = file_times(path)?;
-        let seen = inspect(path, format)?;
+    /// Read the size, modification time, schema and cost inputs of `file`.
+    pub(crate) fn capture(
+        file: &HeldFile,
+        format: TableFileFormat,
+    ) -> Result<Self, FileSourceError> {
+        let meta = file.metadata()?;
+        let seen = inspect(file, format)?;
         Ok(Self {
-            len,
-            modified,
+            len: meta.len(),
+            modified: meta.modified().ok(),
             schema: seen.schema,
             rows: seen.rows,
             decode_per_row: seen.decode_per_row,
@@ -117,86 +115,94 @@ impl FileStamp {
         })
     }
 
-    pub(super) fn verify_times(&self, path: &Path) -> Result<(), FileSourceError> {
-        let (len, modified) = file_times(path)?;
-        if len != self.len || modified != self.modified {
-            return Err(changed(path, "the file size or modification time differs from open"));
+    pub(super) fn verify_times(&self, file: &HeldFile) -> Result<(), FileSourceError> {
+        let meta = file.metadata()?;
+        if meta.len() != self.len || meta.modified().ok() != self.modified {
+            return Err(changed(
+                file.path(),
+                "the file size or modification time differs from open",
+            ));
         }
         Ok(())
     }
 
-    /// Refuse when `path` no longer matches the table as opened: size, modification
+    /// Refuse when `file` no longer matches the table as opened: size, modification
     /// time, schema, row count or decode-cost inputs.
     pub(crate) fn verify(
         &self,
-        path: &Path,
+        file: &HeldFile,
         format: TableFileFormat,
     ) -> Result<(), FileSourceError> {
-        self.verify_times(path)?;
-        let now = inspect(path, format)?;
+        self.verify_times(file)?;
+        let now = inspect(file, format)?;
         if now.schema != self.schema {
-            return Err(changed(path, "the schema differs from open"));
+            return Err(changed(file.path(), "the schema differs from open"));
         }
         if now.rows != self.rows {
-            return Err(changed(path, "the row count differs from open"));
+            return Err(changed(file.path(), "the row count differs from open"));
         }
         if now.reader_bytes != self.reader_bytes || now.decode_per_row != self.decode_per_row {
-            return Err(changed(path, "the decode-cost inputs differ from open"));
+            return Err(changed(file.path(), "the decode-cost inputs differ from open"));
         }
         Ok(())
     }
 
-    /// Cheap check made as a provider opens a file: size, modification time and
-    /// the row count the reader just parsed.
+    /// Cheap check made as a provider starts reading: size, modification time and
+    /// the row count the reader just parsed, all from the admitted descriptor.
     #[cfg_attr(
         not(any(feature = "parquet", feature = "ipc")),
         allow(dead_code, reason = "only compiled readers reopen files")
     )]
-    fn verify_reopen(&self, path: &Path, rows: Option<u64>) -> Result<(), FileSourceError> {
-        self.verify_times(path)?;
+    fn verify_reopen(&self, file: &HeldFile, rows: Option<u64>) -> Result<(), FileSourceError> {
+        self.verify_times(file)?;
         if rows != self.rows {
-            return Err(changed(path, "the row count differs from open"));
+            return Err(changed(file.path(), "the row count differs from open"));
         }
         Ok(())
     }
 }
 
-/// Refuse unless every file of `paths` still matches its open-time stamp.
+/// Refuse unless every admitted descriptor still matches its open-time stamp.
 pub(crate) fn verify_all(
     format: TableFileFormat,
-    paths: &[PathBuf],
+    files: &[HeldFile],
     stamps: &[FileStamp],
 ) -> Result<(), FileSourceError> {
-    for (path, stamp) in paths.iter().zip(stamps) {
-        stamp.verify(path, format)?;
+    for (file, stamp) in files.iter().zip(stamps) {
+        stamp.verify(file, format)?;
     }
     Ok(())
 }
 
-pub(crate) fn inspect(path: &Path, format: TableFileFormat) -> Result<Inspected, FileSourceError> {
+pub(crate) fn inspect(
+    file: &HeldFile,
+    format: TableFileFormat,
+) -> Result<Inspected, FileSourceError> {
     match format {
-        TableFileFormat::Parquet => parquet_inspect(path),
-        TableFileFormat::ArrowIpcFile => ipc_inspect(path, false),
-        TableFileFormat::ArrowIpcStream => ipc_inspect(path, true),
+        TableFileFormat::Parquet => parquet_inspect(file),
+        TableFileFormat::ArrowIpcFile => ipc_inspect(file, false),
+        TableFileFormat::ArrowIpcStream => ipc_inspect(file, true),
     }
 }
 
-/// Batches of `paths` in order, projected to the ascending file indices `projection`.
+/// Batches of `files` in order, projected to the ascending file indices `projection`.
 ///
-/// Each file is opened when its first batch is requested.
+/// Each admitted descriptor is read when its first batch is requested.
 pub(crate) fn open_all(
     format: TableFileFormat,
-    paths: &[PathBuf],
+    files: &Arc<[HeldFile]>,
     stamps: &Arc<[FileStamp]>,
     projection: &[usize],
     batch_rows: usize,
+    ctx: &ExecutionContext,
 ) -> Box<dyn BatchProvider> {
     Box::new(Chained {
         format,
-        paths: paths.to_vec(),
+        files: Arc::clone(files),
         stamps: Arc::clone(stamps),
         projection: projection.to_vec(),
         batch_rows,
+        ctx: ctx.clone(),
         next: 0,
         current: None,
     })
@@ -204,10 +210,11 @@ pub(crate) fn open_all(
 
 struct Chained {
     format: TableFileFormat,
-    paths: Vec<PathBuf>,
+    files: Arc<[HeldFile]>,
     stamps: Arc<[FileStamp]>,
     projection: Vec<usize>,
     batch_rows: usize,
+    ctx: ExecutionContext,
     next: usize,
     current: Option<Box<dyn BatchProvider>>,
 }
@@ -216,14 +223,20 @@ impl BatchProvider for Chained {
     fn next_decode_need(&mut self) -> Result<DecodeNeed, FileSourceError> {
         loop {
             if self.current.is_none() {
-                let Some(path) = self.paths.get(self.next) else {
+                let Some(file) = self.files.get(self.next) else {
                     return Ok(DecodeNeed::Exhausted);
                 };
                 let stamp = self.stamps.get(self.next).ok_or_else(|| {
-                    changed(path, "the file has no open-time record to compare against")
+                    changed(file.path(), "the file has no open-time record to compare against")
                 })?;
-                self.current =
-                    Some(open_one(self.format, path, stamp, &self.projection, self.batch_rows)?);
+                self.current = Some(open_one(
+                    self.format,
+                    file,
+                    stamp,
+                    &self.projection,
+                    self.batch_rows,
+                    &self.ctx,
+                )?);
                 self.next += 1;
             }
             let Some(current) = self.current.as_mut() else {
@@ -239,14 +252,20 @@ impl BatchProvider for Chained {
     fn next_batch(&mut self) -> Result<Option<RecordBatch>, FileSourceError> {
         loop {
             if self.current.is_none() {
-                let Some(path) = self.paths.get(self.next) else {
+                let Some(file) = self.files.get(self.next) else {
                     return Ok(None);
                 };
                 let stamp = self.stamps.get(self.next).ok_or_else(|| {
-                    changed(path, "the file has no open-time record to compare against")
+                    changed(file.path(), "the file has no open-time record to compare against")
                 })?;
-                self.current =
-                    Some(open_one(self.format, path, stamp, &self.projection, self.batch_rows)?);
+                self.current = Some(open_one(
+                    self.format,
+                    file,
+                    stamp,
+                    &self.projection,
+                    self.batch_rows,
+                    &self.ctx,
+                )?);
                 self.next += 1;
             }
             if let Some(current) = self.current.as_mut()
@@ -265,23 +284,17 @@ impl BatchProvider for Chained {
 
 fn open_one(
     format: TableFileFormat,
-    path: &Path,
+    file: &HeldFile,
     stamp: &FileStamp,
     projection: &[usize],
     batch_rows: usize,
+    ctx: &ExecutionContext,
 ) -> Result<Box<dyn BatchProvider>, FileSourceError> {
     match format {
-        TableFileFormat::Parquet => parquet_open(path, stamp, projection, batch_rows),
-        TableFileFormat::ArrowIpcFile => ipc_open(path, stamp, projection, false),
-        TableFileFormat::ArrowIpcStream => ipc_open(path, stamp, projection, true),
+        TableFileFormat::Parquet => parquet_open(file, stamp, projection, batch_rows),
+        TableFileFormat::ArrowIpcFile => ipc_open(file, stamp, projection, false, ctx, batch_rows),
+        TableFileFormat::ArrowIpcStream => ipc_open(file, stamp, projection, true, ctx, batch_rows),
     }
-}
-
-pub(crate) fn open_file(path: &Path) -> Result<File, FileSourceError> {
-    File::open(path).map_err(|error| FileSourceError::Io {
-        path: path.to_path_buf(),
-        message: error.to_string(),
-    })
 }
 
 pub(crate) fn format_error(path: &Path, error: &impl std::fmt::Display) -> FileSourceError {
@@ -314,10 +327,11 @@ fn checked_parquet_rows(
 }
 
 #[cfg(feature = "parquet")]
-fn parquet_inspect(path: &Path) -> Result<Inspected, FileSourceError> {
+fn parquet_inspect(file: &HeldFile) -> Result<Inspected, FileSourceError> {
     use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 
-    let builder = ParquetRecordBatchReaderBuilder::try_new(open_file(path)?)
+    let path = file.path();
+    let builder = ParquetRecordBatchReaderBuilder::try_new(file.cursor()?)
         .map_err(|error| format_error(path, &error))?;
     let schema = SchemaRef::clone(builder.schema());
     let metadata = builder.metadata();
@@ -368,17 +382,17 @@ fn parquet_inspect(path: &Path) -> Result<Inspected, FileSourceError> {
     let parsed = u64::try_from(metadata.memory_size()).unwrap_or(u64::MAX);
     let reader_bytes = parsed
         .saturating_mul(3)
-        .saturating_add(parquet_footer_len(path).map_err(|error| format_error(path, &error))?);
+        .saturating_add(parquet_footer_len(file).map_err(|error| format_error(path, &error))?);
     Ok(Inspected { schema, rows: Some(rows), decode_per_row, reader_bytes })
 }
 
 /// Encoded length of the footer metadata, from the fixed eight-byte file tail
 /// (a little-endian `u32` length, then the `PAR1` magic).
 #[cfg(feature = "parquet")]
-fn parquet_footer_len(path: &Path) -> Result<u64, std::io::Error> {
+fn parquet_footer_len(file: &HeldFile) -> Result<u64, std::io::Error> {
     use std::io::{Read, Seek, SeekFrom};
 
-    let mut file = File::open(path)?;
+    let mut file = file.cursor().map_err(|error| std::io::Error::other(error.to_string()))?;
     file.seek(SeekFrom::End(-8))?;
     let mut tail = [0_u8; 8];
     file.read_exact(&mut tail)?;
@@ -386,13 +400,13 @@ fn parquet_footer_len(path: &Path) -> Result<u64, std::io::Error> {
 }
 
 #[cfg(not(feature = "parquet"))]
-fn parquet_inspect(_path: &Path) -> Result<Inspected, FileSourceError> {
+fn parquet_inspect(_file: &HeldFile) -> Result<Inspected, FileSourceError> {
     Err(TableFileFormat::Parquet.unavailable())
 }
 
 #[cfg(feature = "parquet")]
 fn parquet_open(
-    path: &Path,
+    file: &HeldFile,
     stamp: &FileStamp,
     projection: &[usize],
     batch_rows: usize,
@@ -411,9 +425,10 @@ fn parquet_open(
         }
     }
 
-    let builder = ParquetRecordBatchReaderBuilder::try_new(open_file(path)?)
+    let path = file.path();
+    let builder = ParquetRecordBatchReaderBuilder::try_new(file.cursor()?)
         .map_err(|error| format_error(path, &error))?;
-    stamp.verify_reopen(path, u64::try_from(builder.metadata().file_metadata().num_rows()).ok())?;
+    stamp.verify_reopen(file, u64::try_from(builder.metadata().file_metadata().num_rows()).ok())?;
     if builder.schema() != &stamp.schema {
         return Err(changed(path, "the schema differs from open"));
     }
@@ -428,7 +443,7 @@ fn parquet_open(
 
 #[cfg(not(feature = "parquet"))]
 fn parquet_open(
-    _path: &Path,
+    _file: &HeldFile,
     _stamp: &FileStamp,
     _projection: &[usize],
     _batch_rows: usize,
@@ -437,11 +452,12 @@ fn parquet_open(
 }
 
 #[cfg(feature = "ipc")]
-fn ipc_inspect(path: &Path, stream: bool) -> Result<Inspected, FileSourceError> {
+fn ipc_inspect(file: &HeldFile, stream: bool) -> Result<Inspected, FileSourceError> {
     use arrow_ipc::reader::{FileReader, StreamReader};
     use std::io::BufReader;
 
-    let reader = BufReader::new(open_file(path)?);
+    let path = file.path();
+    let reader = BufReader::new(file.cursor()?);
     let schema = if stream {
         StreamReader::try_new(reader, None).map_err(|error| format_error(path, &error))?.schema()
     } else {
@@ -452,7 +468,7 @@ fn ipc_inspect(path: &Path, stream: bool) -> Result<Inspected, FileSourceError> 
 }
 
 #[cfg(not(feature = "ipc"))]
-fn ipc_inspect(_path: &Path, stream: bool) -> Result<Inspected, FileSourceError> {
+fn ipc_inspect(_file: &HeldFile, stream: bool) -> Result<Inspected, FileSourceError> {
     let format =
         if stream { TableFileFormat::ArrowIpcStream } else { TableFileFormat::ArrowIpcFile };
     Err(format.unavailable())
@@ -460,10 +476,12 @@ fn ipc_inspect(_path: &Path, stream: bool) -> Result<Inspected, FileSourceError>
 
 #[cfg(feature = "ipc")]
 fn ipc_open(
-    path: &Path,
+    file: &HeldFile,
     stamp: &FileStamp,
     projection: &[usize],
     stream: bool,
+    ctx: &ExecutionContext,
+    chunk_rows: usize,
 ) -> Result<Box<dyn BatchProvider>, FileSourceError> {
     use arrow_ipc::reader::{FileReader, StreamReader};
     use std::io::BufReader;
@@ -512,15 +530,16 @@ fn ipc_open(
         }
     }
 
-    stamp.verify_reopen(path, None)?;
+    let path = file.path();
+    stamp.verify_reopen(file, None)?;
     let compact = projection.len() < stamp.schema.fields().len();
     let charge_compaction = compact && !projection.is_empty();
     let costs = if stream {
-        super::ipc_scan::scan_stream(path, charge_compaction)?
+        super::ipc_scan::scan_stream(file, charge_compaction, ctx, chunk_rows)?
     } else {
-        super::ipc_scan::scan_file(path, charge_compaction)?
+        super::ipc_scan::scan_file(file, charge_compaction, ctx, chunk_rows)?
     };
-    let reader = BufReader::new(open_file(path)?);
+    let reader = BufReader::new(file.cursor()?);
     // Both readers report the projected schema, so the stamp is projected the same way.
     let expected = stamp
         .schema
@@ -548,10 +567,12 @@ fn ipc_open(
 
 #[cfg(not(feature = "ipc"))]
 fn ipc_open(
-    _path: &Path,
+    _file: &HeldFile,
     _stamp: &FileStamp,
     _projection: &[usize],
     stream: bool,
+    _ctx: &ExecutionContext,
+    _chunk_rows: usize,
 ) -> Result<Box<dyn BatchProvider>, FileSourceError> {
     let format =
         if stream { TableFileFormat::ArrowIpcStream } else { TableFileFormat::ArrowIpcFile };

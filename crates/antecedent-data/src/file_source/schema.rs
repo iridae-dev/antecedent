@@ -5,7 +5,7 @@
 use super::plan::{ReadOptions, ReadPlan, zero_chunk};
 use super::{
     Arc, ColumnClosure, ColumnRole, DataType, FileColumn, FileColumnKind, FileSourceError, Path,
-    PathBuf, Schema, SchemaRef, TableFileFormat, convert,
+    PathBuf, Schema, SchemaRef, convert,
 };
 
 /// Schema of a table source and the per-column decode estimate.
@@ -148,30 +148,4 @@ pub(super) fn same_schema(
         }
     }
     Ok(())
-}
-
-pub(super) fn list_dataset(directory: &Path) -> Result<Vec<PathBuf>, FileSourceError> {
-    let io = |error: std::io::Error| FileSourceError::Io {
-        path: directory.to_path_buf(),
-        message: error.to_string(),
-    };
-    let mut paths = Vec::new();
-    for entry in std::fs::read_dir(directory).map_err(io)? {
-        let path = entry.map_err(io)?.path();
-        let hidden = path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .is_some_and(|name| name.starts_with('.') || name.starts_with('_'));
-        if hidden || !path.is_file() {
-            continue;
-        }
-        if TableFileFormat::from_path(&path) == Some(TableFileFormat::Parquet) {
-            paths.push(path);
-        }
-    }
-    paths.sort();
-    if paths.is_empty() {
-        return Err(FileSourceError::EmptyDataset { path: directory.to_path_buf() });
-    }
-    Ok(paths)
 }

@@ -167,6 +167,8 @@ dependencies = [
  "arrow-ipc",
  "arrow-schema",
  "blake3",
+ "bytes",
+ "libc",
  "lz4",
  "parquet",
  "realfft",

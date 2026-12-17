@@ -14,7 +14,8 @@
 //! larger pool), and leaves the pool as it was. An Arrow IPC batch keeps the
 //! size its writer chose, so its decode storage is sized from the message
 //! metadata (body length, inflated buffers, dictionaries and per-array
-//! structure) and leased in full before the reader allocates any of it; a batch
+//! structure) and leased in full before the reader allocates any of it. The
+//! metadata buffer itself is leased the same way, before it is allocated. A batch
 //! the pool cannot hold is refused undecoded. Parquet is sized from the footer's
 //! column sizes, including the plain bytes of byte-array columns. Rows are addressed by checked
 //! [`GlobalId`]s, so a table may hold more than `2^32` rows; a row is narrowed
@@ -70,6 +71,7 @@ use provider::{BatchProvider, DecodeNeed, FileStamp};
 
 mod chunks;
 mod format;
+mod held;
 mod plan;
 mod schema;
 
@@ -87,7 +89,8 @@ pub use self::plan::RowCursor;
 pub use self::plan::chunk_local_index;
 
 use self::chunks::Origin;
-use self::schema::{SchemaView, list_dataset, same_schema};
+use self::held::HeldFile;
+use self::schema::{SchemaView, same_schema};
 
 pub use error::{FileSourceError, FileSourceErrorKind, MemoryStage};
 pub use identity::{FILE_IDENTITY_VERSION, FileContentIdentity};
@@ -112,7 +115,10 @@ pub const DEFAULT_TEXT_BYTES_PER_ROW: u64 = 64;
 pub struct TableFile {
     format: TableFileFormat,
     paths: Vec<PathBuf>,
-    /// What each file looked like at open; every reopen compares against it.
+    /// Descriptors admitted at open. Inspection, cost calculation, and decoding read these,
+    /// not the paths again.
+    files: Arc<[HeldFile]>,
+    /// What each descriptor looked like at open; every read compares against it.
     stamps: Arc<[FileStamp]>,
     view: SchemaView,
     declared_rows: Option<GlobalId>,
@@ -120,13 +126,16 @@ pub struct TableFile {
 
 impl TableFile {
     /// Open `path`, inferring the format from its extension. A directory is a
-    /// dataset of the `.parquet` files directly inside it, in file-name order
-    /// (names starting with `.` or `_` are skipped).
+    /// dataset of the regular `.parquet` files directly inside it, in file-name
+    /// order (names starting with `.` or `_` are skipped). A symbolic link is
+    /// not one of those files and is refused. Inspection, cost calculation, and
+    /// decoding all read the descriptor admitted here.
     ///
     /// # Errors
     ///
     /// The format cannot be inferred or is not compiled, the file cannot be
-    /// read, or dataset files disagree on their schema.
+    /// read, a dataset entry is a symbolic link, or dataset files disagree on
+    /// their schema.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, FileSourceError> {
         let path = path.as_ref();
         if path.is_dir() {
@@ -139,9 +148,13 @@ impl TableFile {
 
     /// Open `path` as `format`.
     ///
+    /// A directory is accepted only as a Parquet dataset of regular files
+    /// directly inside it. Symbolic links are refused. The descriptor admitted
+    /// here is the one later reads use.
+    ///
     /// # Errors
     ///
-    /// As [`Self::open`]. A directory is accepted only as a Parquet dataset.
+    /// As [`Self::open`].
     pub fn open_as(
         path: impl AsRef<Path>,
         format: TableFileFormat,
@@ -150,7 +163,9 @@ impl TableFile {
         if !format.is_compiled() {
             return Err(format.unavailable());
         }
-        let paths = if path.is_dir() {
+        let opened = std::fs::File::open(path).map_err(|error| held::io_error(path, &error))?;
+        let meta = opened.metadata().map_err(|error| held::io_error(path, &error))?;
+        let files = if meta.is_dir() {
             if format != TableFileFormat::Parquet {
                 return Err(FileSourceError::InvalidOptions {
                     detail: format!(
@@ -158,19 +173,28 @@ impl TableFile {
                     ),
                 });
             }
-            list_dataset(path)?
+            held::list_dataset(path, &opened)?
         } else {
-            vec![path.to_path_buf()]
+            vec![HeldFile::from_opened(path, opened)?]
         };
-        let first = FileStamp::capture(&paths[0], format)?;
+        Self::from_files(format, files)
+    }
+
+    fn from_files(format: TableFileFormat, files: Vec<HeldFile>) -> Result<Self, FileSourceError> {
+        let Some(first_file) = files.first() else {
+            return Err(FileSourceError::InvalidOptions {
+                detail: "no table file was admitted".into(),
+            });
+        };
+        let first = FileStamp::capture(first_file, format)?;
         let mut rows = first.rows;
         let mut decode_per_row = first.decode_per_row.clone();
         // Files of a dataset are opened one after another, so the largest footer bounds it.
         let mut reader_bytes = first.reader_bytes;
         let mut stamps = vec![first.clone()];
-        for other in &paths[1..] {
+        for other in &files[1..] {
             let next = FileStamp::capture(other, format)?;
-            same_schema(&first.schema, &next.schema, other)?;
+            same_schema(&first.schema, &next.schema, other.path())?;
             rows = match (rows, next.rows) {
                 (Some(total), Some(more)) => Some(
                     total
@@ -188,9 +212,11 @@ impl TableFile {
             }
             stamps.push(next);
         }
+        let paths = files.iter().map(|file| file.path().to_path_buf()).collect();
         Ok(Self {
             format,
             paths,
+            files: files.into(),
             stamps: stamps.into(),
             view: SchemaView::new(first.schema, decode_per_row, reader_bytes),
             declared_rows: rows.map(GlobalId::new),
@@ -284,27 +310,28 @@ impl TableFile {
     ///
     /// # Errors
     ///
-    /// The plan does not belong to this schema, the files cannot be opened, or a
-    /// file changed since [`Self::open`] (size, modification time, schema, row
-    /// count or decode-cost inputs): [`FileSourceError::SourceChanged`].
+    /// The plan does not belong to this schema, an admitted descriptor cannot be
+    /// read, or that file changed since [`Self::open`] (size, modification time,
+    /// schema, row count or decode-cost inputs): [`FileSourceError::SourceChanged`].
     pub fn reader(
         &self,
         plan: &ReadPlan,
         ctx: &ExecutionContext,
     ) -> Result<TableChunkReader, FileSourceError> {
         self.check_plan(plan)?;
-        provider::verify_all(self.format, &self.paths, &self.stamps)?;
+        provider::verify_all(self.format, &self.files, &self.stamps)?;
         let provider = provider::open_all(
             self.format,
-            &self.paths,
+            &self.files,
             &self.stamps,
             &plan.projection,
             plan.chunk_rows,
+            ctx,
         );
         TableChunkReader::new(
             Origin::File {
                 format: self.format,
-                paths: self.paths.clone(),
+                files: Arc::clone(&self.files),
                 stamps: Arc::clone(&self.stamps),
             },
             plan.clone(),
@@ -327,12 +354,12 @@ impl TableFile {
     ) -> Result<ObservationFrame, FileSourceError> {
         #[cfg(feature = "ipc")]
         if self.format != TableFileFormat::Parquet
-            && let ([path], [stamp]) = (self.paths.as_slice(), self.stamps.as_ref())
+            && let ([file], [stamp]) = (self.files.as_ref(), self.stamps.as_ref())
         {
             self.check_plan(plan)?;
-            stamp.verify_times(path)?;
-            if let Some(frame) = ipc_validity::scan(path, self.format, &stamp.schema, plan, ctx)? {
-                stamp.verify_times(path)?;
+            stamp.verify_times(file)?;
+            if let Some(frame) = ipc_validity::scan(file, self.format, &stamp.schema, plan, ctx)? {
+                stamp.verify_times(file)?;
                 return Ok(frame);
             }
         }
@@ -340,12 +367,12 @@ impl TableFile {
         #[cfg(feature = "parquet")]
         if self.format == TableFileFormat::Parquet {
             self.check_plan(plan)?;
-            provider::verify_all(self.format, &self.paths, &self.stamps)?;
+            provider::verify_all(self.format, &self.files, &self.stamps)?;
             let rows = self.declared_rows.map_or(0, GlobalId::get);
             let bytes = rows.div_ceil(8).saturating_mul(plan.columns().len() as u64);
             let _masks =
                 admit_file_bytes(ctx, MemoryStage::ChunkColumns, bytes, plan.chunk_rows())?;
-            let mut masks = parquet_validity::scan(&self.paths, plan, ctx)?;
+            let mut masks = parquet_validity::scan(&self.files, plan, ctx)?;
             let fallback = masks
                 .iter()
                 .zip(plan.columns())
@@ -363,8 +390,8 @@ impl TableFile {
             let masks = masks.into_iter().collect::<Option<Vec<_>>>().ok_or_else(|| {
                 FileSourceError::Data(crate::error::DataError::mismatch("file observation masks"))
             })?;
-            for (path, stamp) in self.paths.iter().zip(self.stamps.iter()) {
-                stamp.verify_times(path)?;
+            for (file, stamp) in self.files.iter().zip(self.stamps.iter()) {
+                stamp.verify_times(file)?;
             }
             return validity::finish(names(), masks);
         }

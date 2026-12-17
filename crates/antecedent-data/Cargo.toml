@@ -33,7 +33,7 @@ arrow = [
 # crate; the `antecedent` facade and the Python extension turn them on. Polars
 # was refused and its empty feature retired: the record is
 # engineering/polars_decision/decision.toml.
-parquet = ["arrow", "dep:parquet"]
+parquet = ["arrow", "dep:parquet", "dep:bytes"]
 ipc = ["arrow", "dep:arrow-ipc", "dep:lz4", "dep:zstd", "arrow-ipc/zstd"]
 
 [dependencies]
@@ -46,10 +46,14 @@ arrow-data = { workspace = true, optional = true }
 arrow-ipc = { workspace = true, optional = true }
 # Snappy and zstd cover the codecs pyarrow, pandas, Polars and Spark write by default.
 parquet = { workspace = true, optional = true, features = ["arrow", "snap", "zstd"] }
+bytes = { version = "1.12", optional = true }
 lz4 = { version = "1.28", optional = true }
 zstd = { workspace = true, optional = true }
 realfft = { workspace = true }
 blake3 = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

@@ -658,6 +658,35 @@ fn null_masks_follow_the_invalid_when_nan_rule_and_all_null_text_is_invalid() {
     assert!((0..3).all(|row| !label.validity.is_valid(row)));
 }
 
+#[cfg(unix)]
+#[test]
+fn a_dataset_symlink_is_refused_and_an_admitted_file_survives_path_replacement() {
+    let scratch = Scratch::new("contained");
+    let outside = Scratch::new("contained-outside");
+    let secret = outside.path("secret.parquet");
+    write_parquet(&secret, &numeric_batch(3, 50.0), 3);
+    std::os::unix::fs::symlink(&secret, scratch.path("linked.parquet")).unwrap();
+    std::fs::create_dir(scratch.path("skip.parquet")).unwrap();
+    write_parquet(&scratch.path("part.parquet"), &numeric_batch(4, 0.0), 4);
+    let refused = TableFile::open(&scratch.0).unwrap_err();
+    assert!(refused.to_string().contains("symbolic links are not followed"), "{refused}");
+
+    let path = scratch.path("stable.parquet");
+    write_parquet(&path, &numeric_batch(4, 0.0), 4);
+    let table = TableFile::open(&path).unwrap();
+    let plan = table.plan_columns(&["y"], ReadOptions::default()).unwrap();
+    let replacement = scratch.path("replacement.parquet");
+    write_parquet(&replacement, &numeric_batch(4, 1000.0), 4);
+    std::fs::rename(&replacement, &path).unwrap();
+    let materialized = table.materialize(&plan, &ctx()).unwrap();
+    let ColumnView::Float64(y) = column(materialized.data(), "y") else { panic!("y") };
+    assert_eq!(y.values.as_slice()[0].to_bits(), 1.0_f64.to_bits());
+    let fresh = TableFile::open(&path).unwrap();
+    let again = fresh.materialize(&plan, &ctx()).unwrap();
+    let ColumnView::Float64(y) = column(again.data(), "y") else { panic!("y") };
+    assert_eq!(y.values.as_slice()[0].to_bits(), 1001.0_f64.to_bits());
+}
+
 #[test]
 fn a_dataset_directory_reads_its_files_in_order_and_refuses_a_different_schema() {
     let scratch = Scratch::new("dataset");
@@ -773,4 +802,72 @@ fn cancellation_stops_the_read_and_returns_its_leases() {
     drop(chunk);
     drop(reader);
     assert_eq!(pool.available().bytes(), 1 << 30);
+}
+
+#[test]
+fn a_category_dictionary_is_refused_when_it_exceeds_the_memory_limit() {
+    let scratch = Scratch::new("category-budget");
+    let width = 4_096;
+    let rows = 8;
+    let label = |id: usize, distinct: bool| {
+        let mut bytes = vec![b'a'; width];
+        if distinct {
+            bytes[0] = b"abcdefghijklmnopqrstuvwxyz"[id % 26];
+            bytes[1] = b"0123456789"[id % 10];
+            bytes[2] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ"[(id / 26) % 26];
+        }
+        String::from_utf8(bytes).unwrap()
+    };
+    let batch = |distinct: bool| {
+        let values: Vec<String> = (0..rows).map(|id| label(id, distinct)).collect();
+        RecordBatch::try_new(
+            Arc::new(Schema::new(vec![Field::new("label", DataType::Utf8, false)])),
+            vec![Arc::new(StringArray::from(values)) as ArrayRef],
+        )
+        .unwrap()
+    };
+    let repeated = scratch.path("repeated.arrow");
+    let distinct = scratch.path("distinct.arrow");
+    write_ipc_file(&repeated, &batch(false), 2);
+    write_ipc_file(&distinct, &batch(true), 2);
+
+    let scan = |path: &Path, limit: Option<u64>| {
+        let table = TableFile::open(path).unwrap();
+        let plan = table.plan_all(ReadOptions::with_chunk_rows(2)).unwrap();
+        let ctx = match limit {
+            None => ctx(),
+            Some(bytes) => ctx().with_memory_limit(Some(bytes)),
+        };
+        table.scan_identity(&plan, &ctx).map(|receipt| receipt.identity())
+    };
+    let unlimited = scan(&distinct, None).unwrap();
+    let minimum = |path: &Path| {
+        let mut low = 0u64;
+        let mut high = 32 << 20;
+        assert!(
+            scan(path, Some(high)).is_ok(),
+            "32 MiB holds {}: {}",
+            path.display(),
+            scan(path, Some(high)).unwrap_err()
+        );
+        while low + 1 < high {
+            let mid = low + (high - low) / 2;
+            if scan(path, Some(mid)).is_ok() { high = mid } else { low = mid }
+        }
+        high
+    };
+    let fits_repeated = minimum(&repeated);
+    let fits_distinct = minimum(&distinct);
+    assert!(
+        fits_distinct > fits_repeated,
+        "distinct labels stay resident and must cost more than one repeated label \
+         ({fits_distinct} vs {fits_repeated})"
+    );
+    assert_eq!(scan(&distinct, Some(fits_distinct)).unwrap(), unlimited);
+    assert_eq!(scan(&distinct, Some(32 << 20)).unwrap(), unlimited);
+    let refused = scan(&distinct, Some(fits_repeated)).unwrap_err();
+    assert!(
+        matches!(refused, FileSourceError::MemoryRefused { .. }),
+        "a limit that holds one label must refuse the distinct dictionary: {refused}"
+    );
 }

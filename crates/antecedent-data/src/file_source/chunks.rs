@@ -6,7 +6,7 @@ use super::schema::SchemaView;
 use super::{
     AdmissionLease, Arc, ArrowCStream, BatchProvider, ChunkIndex, ColumnClosure, ColumnDigest,
     ColumnState, DecodeNeed, ExecutionContext, FileColumn, FileContentIdentity, FileSourceError,
-    GlobalId, MemoryStage, OwnedColumn, PathBuf, ReadOptions, ReadPlan, RecordBatch, RowCursor,
+    GlobalId, MemoryStage, OwnedColumn, ReadOptions, ReadPlan, RecordBatch, RowCursor,
     TableFileFormat, admit_file_bytes, chunk_local_index, fmt, provider,
 };
 
@@ -72,7 +72,11 @@ impl TableStream {
 }
 
 pub(super) enum Origin {
-    File { format: TableFileFormat, paths: Vec<PathBuf>, stamps: Arc<[provider::FileStamp]> },
+    File {
+        format: TableFileFormat,
+        files: Arc<[super::held::HeldFile]>,
+        stamps: Arc<[provider::FileStamp]>,
+    },
     Stream,
 }
 
@@ -253,7 +257,12 @@ impl TableChunkReader {
             let position = u32::try_from(position).map_err(|_| FileSourceError::CountOverflow {
                 context: "projected column count",
             })?;
-            states.push(ColumnState::new(column.clone(), position));
+            states.push(ColumnState::with_admission(
+                column.clone(),
+                position,
+                ctx,
+                plan.chunk_rows,
+            ));
         }
         let names: Arc<[Arc<str>]> = plan.names().into();
         Ok(Self {
@@ -496,19 +505,20 @@ impl TableChunkReader {
     /// cannot be reopened, or a file changed since the table was opened
     /// ([`FileSourceError::SourceChanged`]).
     pub fn rewind(&mut self) -> Result<(), FileSourceError> {
-        let Origin::File { format, paths, stamps } = &self.origin else {
+        let Origin::File { format, files, stamps } = &self.origin else {
             return Err(FileSourceError::NotRewindable);
         };
         self.pending = None;
         self.provider = None;
         // A changed file is refused before the position or the pass state is reset.
-        provider::verify_all(*format, paths, stamps)?;
+        provider::verify_all(*format, files, stamps)?;
         self.provider = Some(provider::open_all(
             *format,
-            paths,
+            files,
             stamps,
             &self.plan.projection,
             self.plan.chunk_rows,
+            &self.ctx,
         ));
         for state in &mut self.states {
             state.restart();
@@ -612,14 +622,13 @@ mod retry_tests {
             .with_admission(antecedent_core::execution::AdmissionPool::fixed(1, 65_536));
         let huge = "x".repeat(1_000_000);
         let fake = Underquoted { batches: vec![make(&huge), make("skipped")].into_iter() };
+        let held = super::super::held::HeldFile::open_path(&path).unwrap();
+        let stamp = provider::FileStamp::capture(&held, TableFileFormat::ArrowIpcFile).unwrap();
         let mut reader = TableChunkReader::new(
             Origin::File {
                 format: TableFileFormat::ArrowIpcFile,
-                paths: vec![path.clone()],
-                stamps: vec![
-                    provider::FileStamp::capture(&path, TableFileFormat::ArrowIpcFile).unwrap(),
-                ]
-                .into(),
+                files: Arc::from([held]),
+                stamps: Arc::from([stamp]),
             },
             plan,
             &ctx,
