@@ -977,11 +977,7 @@ pub fn result_to_json(
 #[must_use]
 pub(crate) fn mean_source_digest(source: &MeanSource) -> String {
     let mut hasher = CanonicalWriter::new("antecedent.decision_mean_source.v1");
-    hasher.word(source.coordinates.len() as u64);
-    for quantity in &source.coordinates {
-        quantity.write_canonical(&mut hasher);
-    }
-    hasher.reals(&source.means);
+    source.write_grid(&mut hasher);
     hasher.finish_hex()
 }
 

@@ -14401,3 +14401,42 @@ name = "declared preference rows and structures"
 class = "ordered"
 canonical = "Preference rows retain their declared order and each cost position addresses its two-bit schedule. Structural alternatives retain declaration order even when a permutation preserves the world set."
 concern = ""
+
+[[sites]]
+id = "design.program_search.source_identity"
+file = "crates/antecedent-design/src/program_search.rs"
+item = "fn:source_identity#0"
+feeds = "Program search mean-source identity"
+released = true
+note = "The full source uses a new domain to bind estimate kind. Independently vary coordinate order, mean order, interpretation and four provenance fields. A joint permutation preserves the abstract mapping but changes the declared representation."
+[[sites.collections]]
+name = "coordinate and mean rows"
+class = "ordered"
+canonical = "coordinate sequence and aligned mean sequence retain their shared index"
+concern = ""
+
+[[sites]]
+id = "design.inverse_forward_source.forward_claim_digest"
+file = "crates/antecedent-design/src/inverse_forward_source.rs"
+item = "fn:forward_claim_digest#0"
+feeds = "Inverse query forward-claim binding"
+released = true
+note = "The means_v2 branch requires estimate kind as well as coordinates, values and provenance. Older untyped mean origins require reconstruction from the original typed source. A valid origin must survive replay and an origin with the opposite interpretation must be refused."
+[[sites.collections]]
+name = "mean coordinate and value rows"
+class = "ordered"
+canonical = "mean coordinate and value sequences retain their declared order and alignment"
+concern = ""
+
+[[sites]]
+id = "design.decision_eval.MeanSource.write_grid"
+file = "crates/antecedent-design/src/decision_eval.rs"
+item = "impl:MeanSource#0/fn:write_grid#0"
+feeds = "Grid content for decision artifacts, search and inverse claim identities"
+released = false
+note = "Shared framing preserves the existing decision grid content digest. Full claims bind the estimate kind and source separately."
+[[sites.collections]]
+name = "coordinates and values"
+class = "ordered"
+canonical = "The ith mean describes the ith coordinate. Each sequence keeps count and order."
+concern = ""

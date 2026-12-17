@@ -1066,6 +1066,33 @@ pub struct MeanSource {
     pub rng_id: String,
 }
 
+impl MeanSource {
+    /// Ordered grid content, also used where only the supplied numbers are bound.
+    pub(crate) fn write_grid(&self, writer: &mut antecedent_core::CanonicalWriter) {
+        writer.word(self.coordinates.len() as u64);
+        for coordinate in &self.coordinates {
+            coordinate.write_canonical(writer);
+        }
+        writer.reals(&self.means);
+    }
+
+    /// The full source distinguishes inferential interpretations of the same grid.
+    /// Callers provide separate domain tags for the search and forward claim.
+    pub(crate) fn write_claim(&self, writer: &mut antecedent_core::CanonicalWriter) {
+        let kind = match self.estimate {
+            MeanEstimate::Frequentist => "frequentist",
+            MeanEstimate::Posterior => "posterior",
+        };
+        writer
+            .text(kind)
+            .text(&self.provider_id)
+            .text(&self.snapshot_id)
+            .text(&self.causal_contract_id)
+            .text(&self.rng_id);
+        self.write_grid(writer);
+    }
+}
+
 fn mean_insufficient(needed: Vec<SourceRepresentation>) -> DecisionEvalError {
     DecisionEvalError::MeanSourceInsufficient { needed }
 }

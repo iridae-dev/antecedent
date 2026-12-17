@@ -321,17 +321,10 @@ pub fn forward_claim_digest(claim: &ForwardClaim) -> Result<String, IoError> {
             writer.text("analytic_gaussian_v1").bytes(&to_cbor(law)?);
         }
         ForwardClaim::Means(mean) => {
-            writer
-                .text("means")
-                .text(&mean.provider_id)
-                .text(&mean.snapshot_id)
-                .text(&mean.causal_contract_id)
-                .text(&mean.rng_id)
-                .word(mean.coordinates.len() as u64);
-            for coordinate in &mean.coordinates {
-                coordinate.write_canonical(&mut writer);
-            }
-            writer.reals(&mean.means);
+            // The legacy "means" branch conflated two estimate kinds. Rebuild
+            // old bound origins from the typed claim before attaching them.
+            writer.text("means_v2");
+            mean.write_claim(&mut writer);
         }
         ForwardClaim::Law(law) => {
             let metadata = to_cbor(law.metadata())?;

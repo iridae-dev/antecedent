@@ -653,17 +653,8 @@ fn source_identity(source: &ProgramSearchSource<'_>) -> String {
     match source {
         ProgramSearchSource::Law(law) => crate::decision_artifact::source_digest(law),
         ProgramSearchSource::Means(means) => {
-            let mut writer = CanonicalWriter::new("antecedent.program_search_means.v1");
-            writer
-                .text(&means.provider_id)
-                .text(&means.snapshot_id)
-                .text(&means.causal_contract_id)
-                .text(&means.rng_id)
-                .word(means.coordinates.len() as u64);
-            for coordinate in &means.coordinates {
-                coordinate.write_canonical(&mut writer);
-            }
-            writer.reals(&means.means);
+            let mut writer = CanonicalWriter::new("antecedent.program_search_means.v2");
+            means.write_claim(&mut writer);
             antecedent_core::to_hex(&writer.finish())
         }
     }
@@ -1114,6 +1105,49 @@ mod tests {
         let result = singleton.execute(ProgramSearchSource::Means(&source), &ctx).unwrap();
         assert_eq!(result.best, vec!["reference"]);
         assert!(result.exhaustive);
+    }
+    #[test]
+    fn mean_source_digests_keep_ordered_coordinate_value_pairs() {
+        use crate::decision_eval::MeanEstimate;
+        use crate::inverse_forward_source::forward_claim_digest;
+        use crate::inverse_query::ForwardClaim;
+        let (search, base) = fixture();
+        let mut cases = Vec::new();
+        for mask in 0u8..128 {
+            let mut source = base.clone();
+            if mask & 1 != 0 {
+                source.coordinates.swap(0, 2);
+            }
+            if mask & 2 != 0 {
+                source.means.swap(0, 2);
+            }
+            if mask & 4 != 0 {
+                source.estimate = MeanEstimate::Posterior;
+            }
+            if mask & 8 != 0 {
+                source.provider_id.push('x');
+            }
+            if mask & 16 != 0 {
+                source.snapshot_id.push('x');
+            }
+            if mask & 32 != 0 {
+                source.rng_id.push('x');
+            }
+            if mask & 64 != 0 {
+                source.causal_contract_id.push('x');
+            }
+            let executed = search
+                .execute(ProgramSearchSource::Means(&source), &ExecutionContext::for_tests(19))
+                .unwrap();
+            let claim = forward_claim_digest(&ForwardClaim::Means(source)).unwrap();
+            cases.push((mask, executed.source_identity, claim));
+        }
+        for (left_key, left_a, left_b) in &cases {
+            for (right_key, right_a, right_b) in &cases {
+                assert_eq!(left_key == right_key, left_a == right_a, "program mean association");
+                assert_eq!(left_key == right_key, left_b == right_b, "forward mean association");
+            }
+        }
     }
 }
 

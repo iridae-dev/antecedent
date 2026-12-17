@@ -3799,6 +3799,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Check callback grid admission and typed refusals, version membership under reversals and repeats, a real merge followed by lineage reconstruction, and covariance axis changes including signed cross terms. Execution pending.
 - Progress: Enumerate 144 admitted fold declarations plus duplicate and leakage refusals. Check treatment coding by column and row. Compare a balanced effect fit with its analytic coefficients and HC3 covariance as coordinates and residual spread change independently. Development execution pending.
 - Progress: Added independent keys for candidate membership and adaptive search budgets, study feasibility notes and recruitment, raw Gaussian parameter framing, admitted likelihood tables and integrated schedule evidence. Check schedule preference positions through both compiled identities and refuse nonfinite costs. Execution pending.
+- Progress: Corrected a collision between posterior means and frequentist point estimates. Share grid framing while preserving the decision artifact content digest. Search mean identities now use v2 and forward claims use means_v2. Recompute cached mean searches and reconstruct older bound mean origins from the typed source before replay. Added 128 search comparisons and inverse origin mismatch and restoration checks. Development execution pending.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

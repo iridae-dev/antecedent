@@ -237,6 +237,10 @@ fn artifact_keeps_the_feasibility_fields_distinct() {
 
 #[test]
 fn artifact_embeds_means_and_a_probability_on_them_refuses() {
+    use antecedent_design::inverse_forward_source::{
+        FORWARD_ORIGIN_VERSION, ForwardOrigin, ForwardRepresentation, ForwardSourceKind,
+        forward_claim_digest,
+    };
     let means = MeanSource {
         coordinates: REGIMES.iter().map(|r| quantity("y", r, "mean")).collect(),
         means: vec![0.25, 0.5, 0.75],
@@ -246,6 +250,20 @@ fn artifact_embeds_means_and_a_probability_on_them_refuses() {
         rng_id: "none:mean_grid".into(),
         estimate: MeanEstimate::Frequentist,
     };
+    let origin = ForwardOrigin {
+        version: FORWARD_ORIGIN_VERSION,
+        kind: ForwardSourceKind::CohortContrast,
+        source_identity: "cohort-model".into(),
+        representation: ForwardRepresentation::PointOnly,
+        support: antecedent_core::SupportStatus::MissingEvidence.as_str().into(),
+        transport: None,
+        assumed_mechanisms: vec![],
+        provider_id: means.provider_id.clone(),
+        claim_digest: forward_claim_digest(&ForwardClaim::Means(means.clone())).unwrap(),
+    };
+    let mut other = means.clone();
+    other.estimate = MeanEstimate::Posterior;
+    let wrong = origin.bound_to(&ForwardClaim::Means(other)).unwrap();
     let evidence =
         ForwardEvidence { point: Some(ForwardClaim::Means(means)), ..ForwardEvidence::default() };
     let artifact = InverseQueryArtifact::new(
@@ -254,6 +272,15 @@ fn artifact_embeds_means_and_a_probability_on_them_refuses() {
     )
     .unwrap();
     assert_eq!(artifact.result().selected.as_deref(), Some("a1"));
+    assert_ne!(origin.claim_digest, wrong.claim_digest, "mean_estimate_kind_binding");
+    assert!(matches!(artifact.clone().with_forward_origin(wrong),
+        Err(IoError::Refused { message, .. }) if message.contains("forward_origin_invalid")));
+    let bound = artifact.clone().with_forward_origin(origin.clone()).unwrap();
+    let retained = bound.to_bytes("bound-means").unwrap();
+    assert_eq!(
+        InverseQueryArtifact::from_bytes(&retained, None).unwrap().forward_origin(),
+        Some(&origin)
+    );
     let bytes = artifact.to_bytes("inverse-query-means").unwrap();
     let consumed = InverseQueryArtifact::from_bytes(&bytes, None).unwrap();
     assert_eq!(consumed.result_wire(), artifact.result_wire());
