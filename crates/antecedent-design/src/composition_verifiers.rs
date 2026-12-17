@@ -286,10 +286,15 @@ fn content_identity(tag: &str, bytes: &[u8], limit: usize) -> Result<String, IoE
     let mut hasher = CanonicalWriter::new("antecedent.composition_verifiers.content.v1");
     hasher.text(tag);
     // The sections are the rest of the stream, each framed by its own lengths.
-    for id in antecedent_core::canonical_order::ordered(ids) {
+    let mut digests = Vec::with_capacity(ids.len());
+    for id in ids {
         let section = reader.load_section(&id)?;
-        hasher.text(&id).text(&blake3_hex(section.as_bytes()));
+        let digest = blake3_hex(section.as_bytes());
+        digests.push((id, digest));
     }
+    hasher.ordered_items_uncounted(&digests, |hasher, (id, digest)| {
+        hasher.text(id).text(digest);
+    });
     Ok(hasher.finish_hex())
 }
 

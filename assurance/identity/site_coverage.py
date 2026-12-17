@@ -196,10 +196,10 @@ PRIMITIVE_CLASS = {
     "word_multiset": "multiset", "u32_multiset": "multiset", "text_multiset": "multiset",
     "digest_multiset": "multiset", "sorted_multiset": "multiset", "encoded_multiset": "multiset",
     "is_multiset": "multiset", "encode_set": "multiset", "encode_variable_set": "multiset",
-    "by_unique_key": "set", "ordered_items_uncounted": "ordered", "ordered_stream": "ordered",
+    "by_unique_key": "set", "multiset_by_key": "multiset", "ordered_items_uncounted": "ordered", "ordered_stream": "ordered",
 }
 ORDER_FUNCTIONS = {"set": "set", "multiset": "multiset", "is_set": "set", "is_multiset": "multiset",
-                   "by_unique_key": "set", "ordered": "ordered"}
+                   "by_unique_key": "set", "multiset_by_key": "multiset", "ordered": "ordered"}
 ORDERED_METHODS = {"ordered_items", "ordered_items_uncounted", "ordered_stream", "words", "u32s", "texts", "digests", "reals", "mapped_words"}
 ORDERED_WRITES = re.compile(
     r"\.\s*(?:ordered_items_uncounted|ordered_stream|ordered_items|words|u32s|texts|digests|reals|mapped_words)\s*\(|"

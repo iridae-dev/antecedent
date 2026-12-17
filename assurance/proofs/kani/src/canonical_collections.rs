@@ -11,7 +11,7 @@
 //! standard library's adaptive sort at every bounded size.
 
 use antecedent_core::canonical_order::{
-    DuplicateKey, TotalReal, by_unique_key, is_multiset, is_set, multiset, set,
+    DuplicateKey, TotalReal, by_unique_key, is_multiset, is_set, multiset, multiset_by_key, set,
 };
 
 /// Ascending insertion sort: the trusted sort's contract, small enough to check exhaustively.
@@ -193,6 +193,31 @@ fn by_unique_key_refuses_a_repeated_key() {
     kani::assume(i < BOUND && j < BOUND);
     items.swap(i, j);
     assert_eq!(by_unique_key(items, |item| item.key), Err(DuplicateKey));
+}
+
+/// Items with equal keys write identical bytes by contract, so the check compares the keys
+/// of the output: ascending, the same multiset of keys whatever the arrangement, no item lost.
+#[kani::proof]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending, insertion_sort)]
+#[kani::stub(antecedent_core::canonical_order::sort_ascending_by_key, insertion_sort_by_key)]
+#[kani::unwind(5)]
+#[kani::solver(cadical)]
+fn multiset_by_key_orders_by_key_keeps_every_item_and_ignores_arrangement() {
+    let keys: [u8; BOUND] = kani::any();
+    let items = items_with_keys(keys);
+    let mut shuffled = items.clone();
+    let (i, j): (usize, usize) = (kani::any(), kani::any());
+    kani::assume(i < BOUND && j < BOUND);
+    shuffled.swap(i, j);
+    let first = multiset_by_key(items, |item| item.key);
+    let second = multiset_by_key(shuffled, |item| item.key);
+    assert_eq!(first.len(), BOUND);
+    assert!(first.windows(2).all(|pair| pair[0].key <= pair[1].key));
+    let keys_of = |list: &[Item]| list.iter().map(|item| item.key).collect::<Vec<u8>>();
+    assert_eq!(keys_of(&first), keys_of(&second));
+    for key in keys {
+        assert!(first.iter().any(|item| item.key == key));
+    }
 }
 
 #[kani::proof]

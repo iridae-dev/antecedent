@@ -2785,7 +2785,7 @@ COLLECTION_MULTISET_WRITERS = frozenset({"word_multiset", "u32_multiset", "diges
                                          "text_multiset", "real_multiset", "sorted_multiset",
                                          "encoded_multiset"})
 COLLECTION_DECLARATIONS = {"set": "set", "multiset": "multiset", "ordered": "ordered",
-                           "by_unique_key": "keyed"}
+                           "by_unique_key": "keyed", "multiset_by_key": "multiset"}
 # The operators that apply to each class, and the property each breaks. A keyed set refuses a
 # repeated key, so tolerating one changes nothing for the unique keys it is called with.
 COLLECTION_OPERATORS = {

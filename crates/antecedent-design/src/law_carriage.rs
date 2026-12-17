@@ -233,11 +233,9 @@ pub(crate) fn obligations_id(obligations: &[ObligationRef]) -> String {
     }
     let mut writer = CanonicalWriter::new(OBLIGATIONS_TAG);
     // The obligations are the whole stream, each framed by its own lengths.
-    for obligation in
-        antecedent_core::canonical_order::ordered(obligations.iter().collect::<Vec<_>>())
-    {
+    writer.ordered_items_uncounted(obligations, |writer, obligation| {
         writer.bytes(obligation.digest().as_bytes()).text(obligation.kind());
-    }
+    });
     SemanticDigest::from_bytes(writer.finish()).to_hex()
 }
 

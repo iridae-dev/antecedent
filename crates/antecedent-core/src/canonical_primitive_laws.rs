@@ -13,7 +13,8 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use crate::canonical_encode::{CanonicalEncode, encode_set};
 use crate::canonical_order::{
-    DuplicateKey, TotalReal, by_unique_key, is_multiset, is_set, multiset, ordered, set,
+    DuplicateKey, TotalReal, by_unique_key, is_multiset, is_set, multiset, multiset_by_key,
+    ordered, set,
 };
 use crate::identity::{CanonicalWriter, SET_ITEM_TAG};
 use crate::identity_collection_laws::{compare_variants, permutations};
@@ -918,6 +919,29 @@ fn by_unique_key_orders_values_without_ord_by_key_alone() {
     assert_eq!(by_unique_key(Vec::<Keyed>::new(), |k| k.key), Ok(Vec::new()));
 }
 
+#[test]
+fn multiset_by_key_orders_by_key_and_keeps_every_repeat() {
+    let base = keyed_fixture();
+    let mut expected = base.clone();
+    expected.sort_by_key(|k| k.key);
+    let want: Vec<(u32, u64)> = expected.iter().map(|k| (k.key, k.weight.to_bits())).collect();
+    for arrangement in permutations(&base) {
+        let got = multiset_by_key(arrangement, |k| k.key);
+        let got: Vec<(u32, u64)> = got.iter().map(|k| (k.key, k.weight.to_bits())).collect();
+        assert_eq!(got, want, "multiset_by_key order");
+    }
+    // A repeated key keeps both items: items with equal keys are interchangeable by contract.
+    let mut repeated = base.clone();
+    repeated.push(Keyed { key: 20, weight: 2.0 });
+    for arrangement in permutations(&repeated) {
+        let got = multiset_by_key(arrangement, |k| k.key);
+        assert_eq!(got.len(), 6, "multiset_by_key dropped a repeat");
+        let keys: Vec<u32> = got.iter().map(|k| k.key).collect();
+        assert_eq!(keys, [10, 20, 20, 30, 40, 50]);
+    }
+    assert!(multiset_by_key(Vec::<Keyed>::new(), |k| k.key).is_empty());
+}
+
 // ---- the development probe -----------------------------------------------------------------
 
 mod probe {
@@ -1027,14 +1051,18 @@ mod probe {
         out.push(0);
         let keyed = by_unique_key(vec![(5u64, 1u64), (3, 2), (9, 3)], |pair| pair.0);
         out.extend(keyed.unwrap_or_default().iter().map(|pair| pair.0 * 100 + pair.1));
+        out.push(0);
+        let by_key = multiset_by_key(vec![(5u64, 1u64), (3, 2), (3, 3), (9, 4)], |pair| pair.0);
+        out.extend(by_key.iter().map(|pair| pair.0 * 100 + pair.1));
         out
     }
 
-    const DATA_CALLS: [(&str, &str, usize); 4] = [
+    const DATA_CALLS: [(&str, &str, usize); 5] = [
         ("set", "set", 4),
         ("multiset", "multiset", 4),
         ("ordered", "ordered", 4),
         ("by_unique_key", "set", 3),
+        ("multiset_by_key", "multiset", 4),
     ];
 
     struct Line {

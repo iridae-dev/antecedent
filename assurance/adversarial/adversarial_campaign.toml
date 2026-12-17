@@ -4147,8 +4147,8 @@ caught_by = ["surface.fit_options_refused"]
 id = "surface_draws_digest_follows_listing_order"
 property = "order"
 file = "crates/antecedent-design/src/decision_reliability/draws.rs"
-old = 'for i in antecedent_core::canonical_order::ordered(self.canonical_order()) {'
-new = 'for i in 0..self.candidates.len() {'
+old = 'writer.ordered_items_uncounted(&self.canonical_order(), |writer, &i| {'
+new = 'writer.ordered_items_uncounted(&(0..self.candidates.len()).collect::<Vec<_>>(), |writer, &i| {'
 caught_by = ["surface.decision_draws_identity"]
 
 [[mutations]]
@@ -8006,9 +8006,9 @@ file = "crates/antecedent-design/src/decision_artifact.rs"
 old = """    hasher.opt_word(source.metadata().weights.as_ref().map(|w| w.len() as u64));
     if let Some(weights) = &source.metadata().weights {
         // The count was written just above with the presence word.
-        for weight in antecedent_core::canonical_order::ordered(weights.clone()) {
-            hasher.real(weight);
-        }
+        hasher.ordered_items_uncounted(weights, |hasher, weight| {
+            hasher.real(*weight);
+        });
     }"""
 new = "    hasher.opt_word(None);"
 caught_by = ["controls.distribution_coordinate_associations"]

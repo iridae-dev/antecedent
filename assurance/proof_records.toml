@@ -584,11 +584,12 @@ harnesses = [
     { file = "assurance/proofs/kani/src/canonical_collections.rs", name = "text_set_orders_by_bytes_and_ignores_input_order_and_repeats" },
     { file = "assurance/proofs/kani/src/canonical_collections.rs", name = "by_unique_key_orders_distinct_keys_whatever_the_arrangement" },
     { file = "assurance/proofs/kani/src/canonical_collections.rs", name = "by_unique_key_refuses_a_repeated_key" },
+    { file = "assurance/proofs/kani/src/canonical_collections.rs", name = "multiset_by_key_orders_by_key_keeps_every_item_and_ignores_arrangement" },
     { file = "assurance/proofs/kani/src/canonical_collections.rs", name = "total_real_equality_is_bit_equality_and_order_is_consistent_with_it" },
 ]
 rust_items = [
     { file = "crates/antecedent-core/src/canonical_order.rs", items = [
-        "fn:set#0", "fn:multiset#0", "fn:is_set#0", "fn:is_multiset#0", "fn:by_unique_key#0",
+        "fn:set#0", "fn:multiset#0", "fn:multiset_by_key#0", "fn:is_set#0", "fn:is_multiset#0", "fn:by_unique_key#0",
         "struct:TotalReal#0", "struct:DuplicateKey#0",
         "impl:PartialEq for TotalReal#0", "impl:PartialOrd for TotalReal#0",
         "impl:Ord for TotalReal#0",

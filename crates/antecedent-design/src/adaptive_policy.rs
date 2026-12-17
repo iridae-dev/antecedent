@@ -486,9 +486,9 @@ impl AdaptivePolicyFamily {
         };
         w.real(self.action_lower).real(self.action_upper);
         // The bounds are the last field and one per parameter of the rule, so no count is written.
-        for b in antecedent_core::canonical_order::ordered(self.bounds.iter().collect::<Vec<_>>()) {
+        w.ordered_items_uncounted(&self.bounds, |w, b| {
             w.text(&b.name).real(b.lower).real(b.upper);
-        }
+        });
         w.finish()
     }
 }

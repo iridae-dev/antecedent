@@ -50,7 +50,7 @@ mod proxy;
 mod reuse;
 mod temporal;
 
-use antecedent_core::{CanonicalWriter, canonical_order};
+use antecedent_core::CanonicalWriter;
 
 pub use derive::{
     Arm, AssumedRange, DecisionFrame, DecisionResult, DerivedQuantity, DerivedResult, InputBinding,
@@ -1029,9 +1029,9 @@ impl JointExperimentEvidence {
                 // Both counts come first, then the identifiers of both lists in turn.
                 w.word(cluster_ids.len() as u64).word(matching_variables.len() as u64);
                 let identifiers = cluster_ids.iter().chain(matching_variables).collect::<Vec<_>>();
-                for v in canonical_order::ordered(identifiers) {
+                w.ordered_items_uncounted(&identifiers, |w, v| {
                     w.text(v);
-                }
+                });
                 w.ordered_items(pairs, |w, (a, b)| {
                     w.word(*a as u64).word(*b as u64);
                 });
@@ -1167,9 +1167,9 @@ impl JointExperimentEvidence {
                 // Both counts come first, then the identifiers of both lists in turn.
                 w.word(sequence_ids.len() as u64).word(period_ids.len() as u64);
                 let identifiers = sequence_ids.iter().chain(period_ids).collect::<Vec<_>>();
-                for s in canonical_order::ordered(identifiers) {
+                w.ordered_items_uncounted(&identifiers, |w, s| {
                     w.text(s);
-                }
+                });
                 w.reals(treatment_probabilities);
             }
             None => {}

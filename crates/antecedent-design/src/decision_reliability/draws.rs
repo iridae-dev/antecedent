@@ -345,13 +345,13 @@ impl DecisionDraws {
         };
         // The candidate count is bound by the candidate-set digest above, so each candidate
         // follows without a count of its own.
-        for i in antecedent_core::canonical_order::ordered(self.canonical_order()) {
+        writer.ordered_items_uncounted(&self.canonical_order(), |writer, &i| {
             let candidate = &self.candidates[i];
             writer
                 .text(&candidate.id)
                 .text(&candidate.segment.digest_hex())
                 .reals(&candidate.utilities);
-        }
+        });
         writer.finish_hex()
     }
 

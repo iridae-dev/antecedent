@@ -33,7 +33,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::plan_common::Carried;
 use std::{collections::BTreeSet, sync::Arc};
 
 use antecedent_contract::{
@@ -690,15 +689,9 @@ pub fn prepare<'a>(
     // The semantic id covers every field but the label, so (id, label) holds a candidate's whole
     // identity and no caller order survives the sort.
     let valid: Vec<(Arc<str>, &DurableStudyCandidate)> =
-        antecedent_core::canonical_order::multiset(
-            valid
-                .into_iter()
-                .map(|(id, candidate)| (id, Arc::clone(&candidate.label), Carried(candidate)))
-                .collect(),
-        )
-        .into_iter()
-        .map(|(id, _, candidate)| (id, candidate.0))
-        .collect();
+        antecedent_core::canonical_order::multiset_by_key(valid, |(id, candidate)| {
+            (Arc::clone(id), Arc::clone(&candidate.label))
+        });
     let mut distinct: Vec<(Arc<str>, &DurableStudyCandidate)> = Vec::with_capacity(valid.len());
     for (id, candidate) in valid {
         if distinct.last().is_some_and(|(last, _)| last == &id) {
@@ -709,15 +702,10 @@ pub fn prepare<'a>(
     }
     // Outcomes of one candidate id come from candidates that differ at most in their label,
     // which no outcome records, so (candidates, reasons) holds an outcome's whole content.
-    let invalid: Vec<RepairOutcome> = antecedent_core::canonical_order::multiset(
-        invalid
-            .into_iter()
-            .map(|outcome| (outcome.candidates.clone(), outcome.reasons.clone(), Carried(outcome)))
-            .collect(),
-    )
-    .into_iter()
-    .map(|(_, _, outcome)| outcome.0)
-    .collect();
+    let invalid: Vec<RepairOutcome> =
+        antecedent_core::canonical_order::multiset_by_key(invalid, |outcome| {
+            (outcome.candidates.clone(), outcome.reasons.clone())
+        });
     (distinct, invalid)
 }
 

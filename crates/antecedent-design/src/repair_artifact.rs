@@ -30,7 +30,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::plan_common::Carried;
 use std::sync::Arc;
 
 mod wire;
@@ -732,17 +731,11 @@ impl RepairReportArtifact {
         }
         // The semantic id covers every field but the label, so (id, label) holds a candidate's
         // whole identity and no caller order survives the sort.
-        let declared: Vec<&DurableStudyCandidate> = antecedent_core::canonical_order::multiset(
-            candidates
-                .iter()
-                .map(|candidate| {
-                    (candidate.semantic_id(), Arc::clone(&candidate.label), Carried(candidate))
-                })
-                .collect(),
-        )
-        .into_iter()
-        .map(|(_, _, candidate)| candidate.0)
-        .collect();
+        let declared: Vec<&DurableStudyCandidate> =
+            antecedent_core::canonical_order::multiset_by_key(
+                candidates.iter().collect(),
+                |candidate| (candidate.semantic_id(), Arc::clone(&candidate.label)),
+            );
         let limits = report.receipt.limits;
         let (transport, backdoor, z_transport, identification, data) = match family {
             RepairFamilyRef::Transport(f) => {

@@ -36,7 +36,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use antecedent_contract::{EvidenceObligation, EvidenceObligationKind};
-use antecedent_core::{CanonicalWriter, canonical_order, reason_code};
+use antecedent_core::{CanonicalWriter, reason_code};
 
 use crate::evsi::CostToUtilityMap;
 use crate::ranking::{DesignRankingBasis, EvsiRankRow, RankingRecord};
@@ -690,10 +690,9 @@ impl EvidencePlan {
                 .opt_text(route.budget.stop.as_deref())
                 .word(u64::from(route.budget.beyond_declared_depth));
             // The count sits with the route's other fields, so the ids follow it as a declared list.
-            for obligation in canonical_order::ordered(route.obligations.iter().collect::<Vec<_>>())
-            {
+            writer.ordered_items_uncounted(&route.obligations, |writer, obligation| {
                 writer.text(&obligation.id);
-            }
+            });
         });
         writer.ordered_items(&self.unverified, |writer, route| {
             writer.text(&route.route).text(&route.reason);
@@ -704,9 +703,9 @@ impl EvidencePlan {
             } else {
                 // The earlier scheme wrote these ids with no count; a stored identity of it
                 // still verifies through that form.
-                for id in canonical_order::ordered(route.obligations.iter().collect::<Vec<_>>()) {
+                writer.ordered_items_uncounted(&route.obligations, |writer, id| {
                     writer.text(id);
-                }
+                });
             }
         });
         writer.ordered_items(&self.options, |writer, option| {
@@ -724,10 +723,11 @@ impl EvidencePlan {
                 writer.texts(&option.resolves).texts(&option.unresolved);
             } else {
                 // The earlier scheme wrote both lists with no counts between them.
-                let both = option.resolves.iter().chain(option.unresolved.iter());
-                for id in canonical_order::ordered(both.collect::<Vec<_>>()) {
+                let both: Vec<&String> =
+                    option.resolves.iter().chain(option.unresolved.iter()).collect();
+                writer.ordered_items_uncounted(&both, |writer, id| {
                     writer.text(id);
-                }
+                });
             }
             writer.ordered_items(&option.reasons, |writer, reason| {
                 writer.text(reason);

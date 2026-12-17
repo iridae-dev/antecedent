@@ -25,7 +25,7 @@ use antecedent_core::{
     reason_code,
 };
 
-use crate::plan_common::{Carried, id_list};
+use crate::plan_common::id_list;
 use crate::{CandidateDesign, DesignCost, ExperimentPlan, MeasurementPlan, SamplingPlan};
 
 /// What the study does.
@@ -290,18 +290,22 @@ impl ExpectedEvidence {
         // A level is keyed by its variable and the digest of its encoded value, which together
         // hold everything written for it, so no listing order reaches the bytes even when one
         // variable is assigned twice.
-        let levels: Vec<(VariableId, [u8; 32], Carried<&Value>)> = self
+        let carried: Vec<((VariableId, [u8; 32]), &Value)> = self
             .intervention_values
             .iter()
             .map(|level| {
                 let mut value = CanonicalWriter::new(EXPECTED_EVIDENCE_V2_TAG);
                 level.value.encode(&mut value);
-                (level.variable, value.finish(), Carried(&level.value))
+                ((level.variable, value.finish()), &level.value)
             })
             .collect();
-        writer.sorted_set(levels, |writer, (variable, _, value)| {
-            variable.encode(writer);
-            value.0.encode(writer);
+        let keys: Vec<(VariableId, [u8; 32])> = carried.iter().map(|(key, _)| *key).collect();
+        writer.sorted_set(keys, |writer, key| {
+            key.0.encode(writer);
+            // Equal keys hold equal encoded values, so the first match is the value.
+            if let Some((_, value)) = carried.iter().find(|(carried_key, _)| carried_key == key) {
+                value.encode(writer);
+            }
         });
         write_variable_set(&mut writer, &self.conditioned_on);
         write_variable_set(&mut writer, &self.measured);

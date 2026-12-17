@@ -15,7 +15,6 @@ use crate::decision_eval::{
     ActionLaw, DecisionResult, MeanSource, evaluate_contract_for_program_search,
     evaluate_contract_on_means_for_program_search,
 };
-use crate::plan_common::Carried;
 use antecedent_contract::ScientificQuantity;
 use antecedent_core::execution_attempt::{Operation, OperationGuard};
 use antecedent_core::{CanonicalWriter, ExecutionContext, VariableId};
@@ -615,30 +614,30 @@ fn candidate_set_identity(
     // A candidate is ordered by exactly what is written for it: id, controls, then the digest
     // of its encoded inputs. Validation refuses a repeated id, so the id decides the order of
     // every validated set.
-    let canonical: Vec<&ProgramCandidate> = antecedent_core::canonical_order::multiset(
-        candidates
-            .iter()
-            .map(|candidate| {
-                let mut inputs = CanonicalWriter::new("antecedent.finite_program_set.inputs.v1");
-                for input in &candidate.inputs {
-                    input.write_canonical(&mut inputs);
-                }
-                (
-                    candidate.id.clone(),
-                    candidate
-                        .controls
-                        .iter()
-                        .map(|&value| antecedent_core::canonical_order::TotalReal(value))
-                        .collect::<Vec<_>>(),
-                    inputs.finish(),
-                    Carried(candidate),
-                )
-            })
-            .collect(),
-    )
-    .into_iter()
-    .map(|(_, _, _, candidate)| candidate.0)
-    .collect();
+    let keyed: Vec<_> = candidates
+        .iter()
+        .map(|candidate| {
+            let mut inputs = CanonicalWriter::new("antecedent.finite_program_set.inputs.v1");
+            for input in &candidate.inputs {
+                input.write_canonical(&mut inputs);
+            }
+            let key = (
+                candidate.id.clone(),
+                candidate
+                    .controls
+                    .iter()
+                    .map(|&value| antecedent_core::canonical_order::TotalReal(value))
+                    .collect::<Vec<_>>(),
+                inputs.finish(),
+            );
+            (key, candidate)
+        })
+        .collect();
+    let canonical: Vec<&ProgramCandidate> =
+        antecedent_core::canonical_order::multiset_by_key(keyed, |(key, _)| key.clone())
+            .into_iter()
+            .map(|(_, candidate)| candidate)
+            .collect();
     let mut writer = CanonicalWriter::new("antecedent.finite_program_set.v1");
     writer.text(&contract.space.id);
     writer.ordered_items(&domain.controls, |writer, control| {
@@ -662,9 +661,9 @@ fn candidate_set_identity(
     writer.ordered_items(&canonical, |writer, candidate| {
         writer.text(&candidate.id);
         // One value per control, and the count of controls was written with the domain.
-        for value in antecedent_core::canonical_order::ordered(candidate.controls.clone()) {
-            writer.real(value);
-        }
+        writer.ordered_items_uncounted(&candidate.controls, |writer, value| {
+            writer.real(*value);
+        });
         writer.ordered_items(&candidate.inputs, |writer, input| {
             input.write_canonical(writer);
         });

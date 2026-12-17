@@ -696,9 +696,9 @@ pub fn declare_ignorability(
     let mut lineage = CanonicalWriter::new(ASSUMPTION_TAG);
     lineage.text("declare_ignorability");
     // The regimes are the rest of the stream, each a digest of fixed width.
-    for regime in antecedent_core::canonical_order::ordered(regimes.iter().collect::<Vec<_>>()) {
+    lineage.ordered_items_uncounted(&regimes, |lineage, regime| {
         lineage.bytes(regime.identity().as_bytes());
-    }
+    });
     let lineage = SemanticDigest::from_bytes(lineage.finish());
     let derived = LawDeclaration::derived((declaration, &identity), &[], &lineage, &added);
     let redeclared = redeclare(&derived, coordinates, Reading::Interventional)?;
@@ -1214,11 +1214,9 @@ impl DemandSource for LawDemand<'_> {
         } else {
             let mut writer = CanonicalWriter::new(RECEIPT_TAG);
             // The members are the whole stream, each a digest of fixed width.
-            for member in
-                antecedent_core::canonical_order::ordered(self.members.iter().collect::<Vec<_>>())
-            {
+            writer.ordered_items_uncounted(&self.members, |writer, member| {
                 writer.bytes(member.law.identity().as_bytes());
-            }
+            });
             SemanticDigest::from_bytes(writer.finish()).to_hex()
         };
         let stored = self.members.iter().all(|member| member.law.law().as_draws().is_some());
