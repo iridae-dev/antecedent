@@ -12109,7 +12109,7 @@ note = "Four labelled snapshot maps from two independent values, reversed insert
 [[sites.collections]]
 name = "label to rebuilt block source digest"
 class = "set"
-canonical = "Sorted labels retain their snapshot digests regardless of insertion order."
+canonical = "sorted_set over (label, source digest), count-prefixed; labels are unique map keys, so insertion order never reaches the digest."
 concern = "Finite fixtures assume digest collision resistance."
 
 [[sites]]
@@ -12122,7 +12122,7 @@ note = "Four labelled snapshot maps from two independent values, reversed insert
 [[sites.collections]]
 name = "label to retained block source digest"
 class = "set"
-canonical = "Sorted labels retain their snapshot digests regardless of insertion order."
+canonical = "sorted_set over (label, source digest), count-prefixed; labels are unique map keys, so insertion order never reaches the digest."
 concern = "Finite fixtures assume digest collision resistance."
 
 [[sites]]
@@ -12343,7 +12343,7 @@ note = "Eight class/keyed-law combinations in both insertion orders; duplicate k
 [[sites.collections]]
 name = "member key and law identity mapping"
 class = "set"
-canonical = "Keys bind law identities independent of insertion order."
+canonical = "sorted_set over (member key, member identity), count-prefixed; keys are unique and bind law identities independent of insertion order."
 concern = "Finite fixtures assume digest collision resistance."
 
 [[sites]]
