@@ -607,7 +607,7 @@ fn keyed_multiset_orders_by_key_then_item_digest_and_keeps_every_repeat() {
                     (a, digest, (a, b))
                 })
                 .collect();
-            keyed.sort_by(|x, y| (x.0, x.1).cmp(&(y.0, y.1)));
+            keyed.sort_by_key(|x| (x.0, x.1));
             hashed(TAG, |buf| {
                 put_word(buf, keyed.len() as u64);
                 for (_, _, (a, b)) in &keyed {

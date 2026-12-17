@@ -654,11 +654,11 @@ impl CanonicalWriter {
     /// so the listing order never reaches the identity. `write` must be a function of everything
     /// the item frames.
     #[track_caller]
-    pub fn keyed_multiset<T, K: Ord>(
+    pub fn keyed_multiset<'i, T, K: Ord>(
         &mut self,
-        items: &[T],
+        items: &'i [T],
         item_tag: &str,
-        key: impl Fn(&T) -> K,
+        key: impl Fn(&'i T) -> K,
         mut write: impl FnMut(&mut Self, &T),
     ) -> &mut Self {
         struct Entry<K> {

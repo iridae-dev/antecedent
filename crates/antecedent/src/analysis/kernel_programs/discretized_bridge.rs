@@ -94,15 +94,6 @@ pub(super) fn encode_multiset<T: Canonical>(out: &mut CanonicalWriter, items: &[
     out.keyed_multiset(items, MULTISET_ITEM, |_| (), |out, item| item.encode(out));
 }
 
-/// [`encode_multiset`] as a value.
-struct Multiset<'a, T>(&'a [T]);
-
-impl<T: Canonical> Canonical for Multiset<'_, T> {
-    fn encode(&self, out: &mut CanonicalWriter) {
-        encode_multiset(out, self.0);
-    }
-}
-
 /// One plan level: the variable and how many cells it is cut into.
 struct Level<'a>(&'a str, usize);
 

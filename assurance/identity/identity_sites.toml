@@ -13202,7 +13202,7 @@ concern = ""
 [[sites]]
 id = "antecedent.discretized_bridge.fa7.multiset"
 file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
-item = "impl:<T:Canonical>Canonical for Multiset<'_,T>#0/fn:encode#0"
+item = "fn:encode_multiset#0"
 feeds = "Discretized bridge unordered declaration identities"
 released = true
 note = "Enumerates lists up to length three over three paired name/count values and compares all digests with independently counted multisets. Assumes item digest collision resistance; tests one concrete canonical item type."
