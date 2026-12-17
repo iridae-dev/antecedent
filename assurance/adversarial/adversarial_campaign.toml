@@ -8283,3 +8283,31 @@ file = "crates/antecedent-stats/src/result_law/declaration.rs"
 old = "derived.evidence = derived.evidence.union(&parent.evidence);"
 new = "let _ = parent;"
 caught_by = ["controls.mixture_evidence_completeness", "controls.state_evidence_completeness"]
+
+[[cases]]
+id = "controls.mixture_member_binding"
+kind = "changing"
+runner = "kernel"
+test = "law_set_obligations_follow_the_keyed_family_even_when_members_agree"
+assertion = "prior_member_binding"
+
+[[mutations]]
+id = "controls.mixture_prior_omits_member_keys"
+file = "crates/antecedent-stats/src/result_law/law_set.rs"
+old = "obligation.bytes(set.as_bytes()).reals(prior);"
+new = "obligation.bytes(self.class.as_bytes()).reals(prior);"
+caught_by = ["controls.mixture_member_binding"]
+
+[[cases]]
+id = "controls.collapse_member_binding"
+kind = "changing"
+runner = "kernel"
+test = "law_set_obligations_follow_the_keyed_family_even_when_members_agree"
+assertion = "collapse_member_binding"
+
+[[mutations]]
+id = "controls.collapse_omits_member_keys"
+file = "crates/antecedent-stats/src/result_law/law_set.rs"
+old = "&[Self::class_obligation(&set)],"
+new = "&[Self::class_obligation(&self.class)],"
+caught_by = ["controls.collapse_member_binding"]

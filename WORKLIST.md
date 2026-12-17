@@ -3949,6 +3949,7 @@ Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 - Progress: Six targeted guards added for variance scale, ledger admission, intermediate overflow, repeated grid positions, endpoint overflow and lost positive shifts. The collapsed-grid case uses a zero center to isolate its assertion. Static campaign checks passed (713 cases, 508 mutations, 83 kernel schemata). Runtime detection remains outstanding.
 - Progress: Four omissions target prior and initial-state authority and the shared parent obligation and evidence derivation. Both mixture and state checks must detect shared defects. Static campaign checks passed (719 cases, 512 mutations, 87 kernel schemata). No runtime credit yet.
 - Progress: A substring-selected helper could supply a guard hit while the intended assertion failed independently. Require exactly one kernel report for the requested test. Added passing and ignored helper regressions. All 53 runner, schemata and mutation-prerun tests passed.
+- Progress: Separate mutants omit member bindings in the prior and collapse obligations while retaining full lineage. Static validation passed for 721 cases and 514 mutations including 89 kernel schemata. Runtime attribution remains pending.
 
 #### FA-13 Composition declaration and admission correspondence
 Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-14, FA-17, FA-18, FC-8 and FC-12 assurance
