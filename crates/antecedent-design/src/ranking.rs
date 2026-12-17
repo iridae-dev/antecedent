@@ -276,8 +276,15 @@ impl RankingRecord {
             return Err(RankingError::Empty);
         }
         let entries: Vec<EvsiRankRow> = report.candidates.iter().map(EvsiRankRow::from).collect();
-        let entries =
-            crate::plan_common::ordered_by_key(entries, |row| (row.rank, row.semantic_id.clone()));
+        let entries = antecedent_core::canonical_order::by_unique_key(entries, |row| {
+            (row.rank, row.semantic_id.clone())
+        })
+        .map_err(|_| {
+            let repeated = crate::plan_common::first_repeat(
+                report.candidates.iter().map(|row| (row.rank, &row.semantic_id)),
+            );
+            RankingError::DuplicateCandidate(repeated.map(|(_, id)| id.clone()).unwrap_or_default())
+        })?;
         let digests = antecedent_core::canonical_order::set(source_digests.to_vec());
         Ok(Self {
             basis: match report.basis {

@@ -1268,3 +1268,18 @@ fn artifact_digest_does_not_depend_on_the_order_of_candidates_sharing_an_id() {
     assert_eq!(forward.compute_digest().unwrap(), backward.compute_digest().unwrap());
     assert_ne!(forward.compute_digest().unwrap(), wire.compute_digest().unwrap());
 }
+
+/// Candidates that share a rank and an id are written to the container in one order whatever
+/// order they are listed in.
+#[test]
+fn container_bytes_do_not_depend_on_the_order_of_candidates_sharing_rank_and_id() {
+    let wire = seal_guess(frozen_candidates());
+    let first = wire.candidates[0].clone();
+    let mut second = first.clone();
+    second.evsi += 0.5;
+    let mut forward = wire.clone();
+    forward.candidates = vec![first.clone(), second.clone()];
+    let mut backward = wire.clone();
+    backward.candidates = vec![second, first];
+    assert_eq!(forward.to_bytes("tie").unwrap(), backward.to_bytes("tie").unwrap());
+}

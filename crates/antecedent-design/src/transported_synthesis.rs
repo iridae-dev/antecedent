@@ -357,7 +357,14 @@ fn classify(
             source_populations,
         });
     }
-    Ok(crate::plan_common::ordered_by_key(out, |c| c.source))
+    // A source listed twice was refused above, so the source decides the order.
+    antecedent_core::canonical_order::by_unique_key(out, |c| c.source).map_err(|_| {
+        declaration(
+            DETAIL_SOURCE_LISTED_TWICE,
+            None,
+            "contribute each source once; one source counted twice is double counting",
+        )
+    })
 }
 
 fn covariance_digest(covariance: &[f64]) -> SemanticDigest {

@@ -1173,10 +1173,15 @@ fn encode_relation(relation: &LinearRelation) -> [u8; 32] {
     let mut out = CanonicalWriter::new("antecedent.value_model.relation.v1");
     out.text(&relation.id);
     // A relation names each parameter once (validated), so the order is by parameter index.
-    let terms: Vec<(usize, u64)> =
-        relation.terms.iter().map(|&(index, coefficient)| (index, coefficient.to_bits())).collect();
-    out.sorted_set(terms, |out, &(index, bits)| {
-        out.word(index as u64).real(f64::from_bits(bits));
+    let terms: Vec<(usize, antecedent_core::canonical_order::TotalReal)> = relation
+        .terms
+        .iter()
+        .map(|&(index, coefficient)| {
+            (index, antecedent_core::canonical_order::TotalReal(coefficient))
+        })
+        .collect();
+    out.sorted_set(terms, |out, &(index, coefficient)| {
+        out.word(index as u64).real(coefficient.0);
     });
     out.word(relation.sense.tag()).real(relation.bound);
     match &relation.origin {

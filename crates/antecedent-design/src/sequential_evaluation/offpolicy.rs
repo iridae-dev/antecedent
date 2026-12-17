@@ -619,10 +619,18 @@ pub fn bootstrap_off_policy(
     let compiled = model.compile()?;
     // Trajectories are keyed by identity (`evaluate_off_policy` refused a repeated one), so the
     // identity, not the log's order, fixes both the digest and the resampling order.
-    let ordered: Vec<&LoggedTrajectory> = crate::plan_common::ordered_by_key(
+    let ordered: Vec<&LoggedTrajectory> = antecedent_core::canonical_order::by_unique_key(
         log.iter().collect::<Vec<&LoggedTrajectory>>(),
         |trajectory| trajectory.id.clone(),
-    );
+    )
+    .map_err(|_| {
+        refusal!(
+            "evidence_double_counted",
+            "sequential_evaluation.trajectory_recorded_twice",
+            "a trajectory identity appears more than once in the log; its observations would be counted twice",
+            "log each trajectory once, or give distinct trajectories distinct identities",
+        )
+    })?;
     let mut log_writer = CanonicalWriter::new("antecedent.sequential_evaluation.bootstrap_log.v1");
     log_writer.ordered_items(&ordered, |log_writer, trajectory| {
         log_writer

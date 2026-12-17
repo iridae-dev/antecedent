@@ -530,13 +530,15 @@ pub fn adapt_prior_to_signal(
     if request.sources.is_empty() {
         return Err(PriorSignalError::NoSources);
     }
-    let sources = crate::plan_common::ordered_by_key(
+    let sources = antecedent_core::canonical_order::by_unique_key(
         request.sources.iter().collect::<Vec<&PriorSourceInput>>(),
         |source| source.artifact_id.clone(),
-    );
-    if let Some(pair) = sources.windows(2).find(|w| w[0].artifact_id == w[1].artifact_id) {
-        return Err(PriorSignalError::DuplicateSource(pair[0].artifact_id.clone()));
-    }
+    )
+    .map_err(|_| {
+        let repeated =
+            crate::plan_common::first_repeat(request.sources.iter().map(|s| &s.artifact_id));
+        PriorSignalError::DuplicateSource(repeated.cloned().unwrap_or_default())
+    })?;
     check_catalog(catalog, target, &sources)?;
     for source in &sources {
         check_source(source, request)?;

@@ -25,7 +25,7 @@ use antecedent_core::{
     reason_code,
 };
 
-use crate::plan_common::id_list;
+use crate::plan_common::{Carried, id_list};
 use crate::{CandidateDesign, DesignCost, ExperimentPlan, MeasurementPlan, SamplingPlan};
 
 /// What the study does.
@@ -224,30 +224,6 @@ fn write_variable_set(writer: &mut CanonicalWriter, variables: &[VariableId]) {
     });
 }
 
-/// An item carried through an ordering without taking part in it: every two carried items
-/// compare equal, so the key it travels with must hold everything that distinguishes it.
-struct Carried<'a, T>(&'a T);
-
-impl<T> PartialEq for Carried<'_, T> {
-    fn eq(&self, _: &Self) -> bool {
-        true
-    }
-}
-
-impl<T> Eq for Carried<'_, T> {}
-
-impl<T> PartialOrd for Carried<'_, T> {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl<T> Ord for Carried<'_, T> {
-    fn cmp(&self, _: &Self) -> std::cmp::Ordering {
-        std::cmp::Ordering::Equal
-    }
-}
-
 /// Whether a level's v1 rendering (`{:?}`) is unambiguous: no separator in a label and no NaN,
 /// whose payload `{:?}` drops.
 fn v1_plain_level(value: &Value) -> bool {
@@ -314,7 +290,7 @@ impl ExpectedEvidence {
         // A level is keyed by its variable and the digest of its encoded value, which together
         // hold everything written for it, so no listing order reaches the bytes even when one
         // variable is assigned twice.
-        let levels: Vec<(VariableId, [u8; 32], Carried<'_, Value>)> = self
+        let levels: Vec<(VariableId, [u8; 32], Carried<&Value>)> = self
             .intervention_values
             .iter()
             .map(|level| {

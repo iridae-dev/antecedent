@@ -360,7 +360,8 @@ impl JointScenarioCarrier {
         }
         check_receipts(&self.wire.atoms, &receipts)?;
         let receipts =
-            crate::plan_common::ordered_by_key(receipts, |receipt| receipt.atom_id.clone());
+            antecedent_core::canonical_order::by_unique_key(receipts, |r| r.atom_id.clone())
+                .map_err(|_| super::refused("receipt_duplicate", "a structure has one receipt"))?;
         let mut wire = (*self.wire).clone();
         wire.receipts = receipts.iter().map(receipt_to_wire).collect();
         let ceiling = carrier_ceiling(ctx);

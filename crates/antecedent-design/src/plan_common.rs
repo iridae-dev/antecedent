@@ -26,15 +26,38 @@ pub(crate) fn id_list(variables: &[VariableId]) -> String {
     ids.iter().map(ToString::to_string).collect::<Vec<_>>().join(",")
 }
 
-/// `items` ordered ascending by `key`, every item kept. Items with equal keys keep the order they
-/// were given in, so the key must hold everything that distinguishes two items that reach an
-/// identity or wire.
-pub(crate) fn ordered_by_key<T, K: Ord>(items: Vec<T>, key: impl Fn(&T) -> K) -> Vec<T> {
-    let order = antecedent_core::canonical_order::multiset(
-        items.iter().enumerate().map(|(index, item)| (key(item), index)).collect(),
-    );
-    let mut slots: Vec<Option<T>> = items.into_iter().map(Some).collect();
-    order.into_iter().filter_map(|(_, index)| slots[index].take()).collect()
+/// An item carried through an ordering without taking part in it: every two carried items
+/// compare equal, so the key it travels with must hold everything that distinguishes it. Two
+/// items with equal keys are then interchangeable, and no listing order can reach the result.
+pub(crate) struct Carried<T>(pub T);
+
+impl<T> PartialEq for Carried<T> {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl<T> Eq for Carried<T> {}
+
+impl<T> PartialOrd for Carried<T> {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl<T> Ord for Carried<T> {
+    fn cmp(&self, _: &Self) -> std::cmp::Ordering {
+        std::cmp::Ordering::Equal
+    }
+}
+
+/// The first value that occurs twice in `values`, for naming the repeat a keyed ordering refused.
+pub(crate) fn first_repeat<K: Ord>(values: impl IntoIterator<Item = K>) -> Option<K>
+where
+    K: Clone,
+{
+    let mut seen = BTreeSet::new();
+    values.into_iter().find(|value| !seen.insert(value.clone()))
 }
 
 /// A refusal of an artifact under the registered reason `code`: the message is `detail: message`.

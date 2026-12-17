@@ -1154,10 +1154,10 @@ impl RobustResultArtifact {
         let atoms = atom_wires(atoms);
         check_atom_wires(&atoms)?;
         check_receipts(&atoms, &receipts)?;
-        // Receipts are keyed by structure id, and `check_receipts` refused a second one per
-        // structure, so the id alone decides the order.
+        // Receipts are keyed by structure id; a second one per structure is refused.
         let receipts =
-            crate::plan_common::ordered_by_key(receipts, |receipt| receipt.atom_id.clone());
+            antecedent_core::canonical_order::by_unique_key(receipts, |r| r.atom_id.clone())
+                .map_err(|_| refused("receipt_duplicate", "a structure has one receipt"))?;
         Ok(Self { result, profile: profile.clone(), atoms, receipts, method_provenance: None })
     }
 

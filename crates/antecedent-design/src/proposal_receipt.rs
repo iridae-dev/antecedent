@@ -658,8 +658,15 @@ impl ProposalBundle {
     /// `proposal_receipt.bundle_inconsistent` for receipts read from different
     /// artifacts or decision contracts.
     pub fn from_receipts(receipts: Vec<ProposalReceipt>) -> Result<Self> {
-        let receipts =
-            crate::plan_common::ordered_by_key(receipts, |receipt| receipt.candidate_id.clone());
+        let receipts = antecedent_core::canonical_order::by_unique_key(receipts, |receipt| {
+            receipt.candidate_id.clone()
+        })
+        .map_err(|_| {
+            ProposalReceiptError::invalid(
+                antecedent_core::reason_details::proposal_receipt::DUPLICATE_CANDIDATE,
+                "a candidate has two receipts",
+            )
+        })?;
         let Some(first) = receipts.first() else {
             return Err(ProposalReceiptError::invalid(
                 antecedent_core::reason_details::proposal_receipt::EMPTY_BUNDLE,

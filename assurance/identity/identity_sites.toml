@@ -2166,7 +2166,7 @@ note = "Structures stay ordered by design: the consumer's retained digest list i
 [[sites.collections]]
 name = "receipts"
 class = "set"
-canonical = "ordered_by_key over atom_id (the caller index only separates equal keys); check_receipts refuses a second receipt per structure"
+canonical = "by_unique_key over atom_id (a repeat is refused); check_receipts refuses a second receipt per structure"
 concern = ""
 [[sites.collections]]
 name = "atoms (structures)"
@@ -2295,7 +2295,7 @@ note = "The artifact canonical form is a faithful multiset of what the producer 
 [[sites.collections]]
 name = "candidates"
 class = "multiset"
-canonical = "ordered_by_key over (semantic_id, the candidate canonical encoding) so a producer-built wire with a repeated id hashes the same in any listing order; duplicates are rejected by verify_search on consumption but not by compute_digest"
+canonical = "canonical_order::multiset over (semantic_id, the candidate canonical encoding) so a producer-built wire with a repeated id hashes the same in any listing order; duplicates are rejected by verify_search on consumption but not by compute_digest"
 concern = ""
 [[sites.collections]]
 name = "candidates[].request.evidence_lineage"
@@ -2342,7 +2342,7 @@ concern = ""
 [[sites.collections]]
 name = "candidates"
 class = "set"
-canonical = "ordered_by_key over (semantic_id, signal_identity); ids unique after verify_search"
+canonical = "canonical_order::multiset over (semantic_id, signal_identity, provider link); ids unique after verify_search"
 concern = ""
 
 [[sites]]
@@ -2354,7 +2354,7 @@ released = true
 [[sites.collections]]
 name = "candidates"
 class = "ordered"
-canonical = "ordered_by_key over (rank, semantic_id); stored order is rank order by design"
+canonical = "canonical_order::multiset over (rank, semantic_id, candidate encoding); stored order is rank order by design"
 concern = ""
 
 [[sites]]
@@ -2379,7 +2379,7 @@ released = true
 [[sites.collections]]
 name = "entries"
 class = "set"
-canonical = "ordered_by_key over (rank, semantic_id)"
+canonical = "by_unique_key over (rank, semantic_id)"
 concern = ""
 [[sites.collections]]
 name = "source_digests"
@@ -2455,7 +2455,7 @@ released = true
 [[sites.collections]]
 name = "candidates / unevaluated_ids"
 class = "set"
-canonical = "ordered_by_key over semantic_id; ids unique by construction (validate_request rejects repeats); max_candidates truncates after the sort; which candidates are evaluated when truncated is decided by semantic-id order, so ids, not the caller's order, choose the evaluated prefix (deterministic, but a scientific choice)"
+canonical = "by_unique_key over semantic_id; ids unique by construction (validate_request rejects repeats); max_candidates truncates after the sort; which candidates are evaluated when truncated is decided by semantic-id order, so ids, not the caller's order, choose the evaluated prefix (deterministic, but a scientific choice)"
 concern = ""
 
 [[sites]]
@@ -2616,7 +2616,7 @@ released = true
 [[sites.collections]]
 name = "terms (parameter index, coefficient)"
 class = "set"
-canonical = "sorted_set over (parameter index, coefficient bits), count-prefixed; validate refuses a repeated parameter index, so the index is the whole order"
+canonical = "sorted_set over (parameter index, coefficient by total order), count-prefixed; validate refuses a repeated parameter index, so the index is the whole order"
 concern = ""
 
 [[sites]]
@@ -2640,7 +2640,7 @@ released = true
 [[sites.collections]]
 name = "sources"
 class = "set"
-canonical = "ordered_by_key over artifact_id; repeated ids refused (DuplicateSource) right after"
+canonical = "by_unique_key over artifact_id; repeated ids refused (DuplicateSource) right after"
 concern = ""
 
 [[sites]]
@@ -2671,7 +2671,7 @@ note = "Candidates are a set keyed by their id, which validate_programs refuses 
 [[sites.collections]]
 name = "candidates"
 class = "set"
-canonical = "ordered_by_key over id, then ordered_items (count-prefixed); ids unique (validation rejects duplicate candidate ids)"
+canonical = "canonical_order::multiset over (id, controls, inputs digest), then ordered_items (count-prefixed); ids unique (validation rejects duplicate candidate ids)"
 concern = ""
 [[sites.collections]]
 name = "domain.controls, domain.restrictions"
@@ -2700,7 +2700,7 @@ released = true
 [[sites.collections]]
 name = "receipts"
 class = "set"
-canonical = "ordered_by_key over candidate_id; duplicates rejected right after (duplicate_candidate)"
+canonical = "by_unique_key over candidate_id; duplicates rejected right after (duplicate_candidate)"
 concern = ""
 
 [[sites]]
@@ -2772,7 +2772,7 @@ released = true
 [[sites.collections]]
 name = "entries"
 class = "set"
-canonical = "ordered_by_key over (rank, semantic_id)"
+canonical = "by_unique_key over (rank, semantic_id)"
 concern = ""
 [[sites.collections]]
 name = "source_digests"
@@ -2816,12 +2816,12 @@ released = true
 [[sites.collections]]
 name = "valid candidates"
 class = "set"
-canonical = "ordered_by_key over (semantic_id, label); repeated semantic ids are moved to invalid outcomes. Differently labeled duplicates now select the lexicographically first label independently of caller order."
+canonical = "canonical_order::multiset over (semantic_id, label); repeated semantic ids are moved to invalid outcomes. Differently labeled duplicates now select the lexicographically first label independently of caller order."
 concern = ""
 [[sites.collections]]
 name = "invalid outcomes"
 class = "set"
-canonical = "ordered_by_key over (candidates, reasons)"
+canonical = "canonical_order::multiset over (candidates, reasons)"
 concern = ""
 
 [[sites]]
@@ -2833,7 +2833,7 @@ released = true
 [[sites.collections]]
 name = "declared candidates"
 class = "multiset"
-canonical = "ordered_by_key over (semantic_id, label); kept entries are all declared candidates, by_id (BTreeMap) is lookup only; two declared candidates with equal semantic id and label but differing in a field not in semantic_id (none today) would tie in input order"
+canonical = "canonical_order::multiset over (semantic_id, label); kept entries are all declared candidates, by_id (BTreeMap) is lookup only; two declared candidates with equal semantic id and label but differing in a field not in semantic_id (none today) would tie in input order"
 concern = ""
 
 [[sites]]
@@ -2868,7 +2868,7 @@ released = true
 [[sites.collections]]
 name = "log trajectories"
 class = "set"
-canonical = "ordered_by_key over id, then ordered_items; ids unique by construction (evaluate_off_policy, called first, refuses a repeated trajectory id)"
+canonical = "by_unique_key over id, then ordered_items; ids unique by construction (evaluate_off_policy, called first, refuses a repeated trajectory id)"
 concern = ""
 
 [[sites]]
@@ -2880,7 +2880,7 @@ released = true
 [[sites.collections]]
 name = "distribution entries"
 class = "set"
-canonical = "zero-probability entries filtered, ordered_by_key over action; repeated action refused after the sort; decisions themselves live in a BTreeMap keyed by history"
+canonical = "zero-probability entries filtered, by_unique_key over action; repeated action refused after the sort; decisions themselves live in a BTreeMap keyed by history"
 concern = ""
 
 [[sites]]
@@ -3015,7 +3015,7 @@ released = true
 [[sites.collections]]
 name = "contributions"
 class = "set"
-canonical = "ordered_by_key over source id; a repeated source is refused (SOURCE_LISTED_TWICE) before the sort"
+canonical = "by_unique_key over source id; a repeated source is refused (SOURCE_LISTED_TWICE) before the sort"
 concern = ""
 
 [[sites]]

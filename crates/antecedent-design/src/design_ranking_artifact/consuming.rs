@@ -553,8 +553,10 @@ pub fn rebuild_ranking(wire: &DesignRankingArtifactWire) -> Result<RankingRecord
     for c in &wire.candidates {
         entries.push(EvsiRankRow::try_from(c)?);
     }
-    let entries =
-        crate::plan_common::ordered_by_key(entries, |row| (row.rank, row.semantic_id.clone()));
+    let entries = antecedent_core::canonical_order::by_unique_key(entries, |row| {
+        (row.rank, row.semantic_id.clone())
+    })
+    .map_err(|_| DesignRankingArtifactError::InvalidWire("duplicate candidate id"))?;
     let digests = antecedent_core::canonical_order::set(wire.source_digests.clone());
     Ok(RankingRecord {
         basis,

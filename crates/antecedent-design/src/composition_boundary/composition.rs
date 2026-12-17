@@ -259,10 +259,8 @@ fn compose_checked(
             shared.extend(relation.shared_ids());
         }
     }
-    shared.sort();
-    shared.dedup();
-    routes.sort();
-    routes.dedup();
+    let shared = antecedent_core::canonical_order::set(shared);
+    let routes = antecedent_core::canonical_order::set(routes);
     Ok(CompositionReceipt {
         operation,
         independence_assumed: operation == CompositionOperation::StatisticalPooling

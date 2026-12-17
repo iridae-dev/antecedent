@@ -140,15 +140,16 @@ impl ContingentPolicy {
                 "give the history at least one action with positive probability",
             ));
         }
-        let entries = crate::plan_common::ordered_by_key(entries, |&(action, _)| action);
-        if entries.windows(2).any(|pair| pair[0].0 == pair[1].0) {
-            return Err(refusal!(
-                "invalid_argument",
-                "sequential_evaluation.policy_distribution",
-                format!("the decision for history {history} names an action twice"),
-                "list each action once",
-            ));
-        }
+        let entries =
+            antecedent_core::canonical_order::by_unique_key(entries, |&(action, _)| action)
+                .map_err(|_| {
+                    refusal!(
+                        "invalid_argument",
+                        "sequential_evaluation.policy_distribution",
+                        format!("the decision for history {history} names an action twice"),
+                        "list each action once",
+                    )
+                })?;
         if entries.iter().any(|(_, p)| !(p.is_finite() && *p > 0.0 && *p <= 1.0)) {
             return Err(refusal!(
                 "invalid_argument",

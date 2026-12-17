@@ -62,6 +62,7 @@ use crate::evsi::{
     CostToUtilityMap, DeclaredObservations, EvsiCandidate, EvsiCandidateRow, IntegrationMethod,
     ObservationOverlap, SearchReceipt, declared_overlap,
 };
+use crate::plan_common::Carried;
 use crate::rank_rows::{AdjacentRank, evsi_bound_ok, rank_rows};
 use crate::ranking::{DesignRankingBasis, EvsiRankRow, RankingError, RankingRecord};
 use crate::signal::{
@@ -999,9 +1000,21 @@ impl DesignRankingArtifactWire {
         }
         // Candidates are keyed by semantic id; the candidate's own canonical encoding follows,
         // so a producer-built wire that repeats an id never keeps listing order.
-        body.candidates = crate::plan_common::ordered_by_key(body.candidates, |candidate| {
-            (candidate.semantic_id.clone(), to_cbor(candidate).unwrap_or_default())
-        });
+        body.candidates = antecedent_core::canonical_order::multiset(
+            std::mem::take(&mut body.candidates)
+                .into_iter()
+                .map(|candidate| {
+                    (
+                        candidate.semantic_id.clone(),
+                        to_cbor(&candidate).unwrap_or_default(),
+                        Carried(candidate),
+                    )
+                })
+                .collect(),
+        )
+        .into_iter()
+        .map(|(_, _, candidate)| candidate.0)
+        .collect();
         multiset_of(&mut body.prior_observation_ids);
         multiset_of(&mut body.source_digests);
         multiset_of(&mut body.ties);
@@ -1044,10 +1057,24 @@ impl DesignRankingArtifactWire {
             links.push(link(id.clone(), CompositionStage::DistributionArtifact, vec![]));
             result_parents.push(id);
         }
-        let candidates = crate::plan_common::ordered_by_key(
-            self.candidates.iter().collect::<Vec<&EvsiCandidateWire>>(),
-            |candidate| (candidate.semantic_id.clone(), candidate.signal_identity.clone()),
-        );
+        // The chain reads a candidate's id, signal identity and provider link, so those three
+        // are the key and equal keys give equal links.
+        let candidates: Vec<&EvsiCandidateWire> = antecedent_core::canonical_order::multiset(
+            self.candidates
+                .iter()
+                .map(|candidate| {
+                    (
+                        candidate.semantic_id.clone(),
+                        candidate.signal_identity.clone(),
+                        candidate.provider.as_ref().map(provider_link_id),
+                        Carried(candidate),
+                    )
+                })
+                .collect(),
+        )
+        .into_iter()
+        .map(|(_, _, _, candidate)| candidate.0)
+        .collect();
         let mut seen_providers = BTreeSet::new();
         for candidate in candidates {
             let mut parents = vec![decision.clone()];
@@ -1114,9 +1141,24 @@ impl DesignRankingArtifactWire {
             return Err(IoError::Convert("missing artifact id".into()));
         }
         let mut ordered = self.clone();
-        ordered.candidates = crate::plan_common::ordered_by_key(ordered.candidates, |candidate| {
-            (candidate.rank, candidate.semantic_id.clone())
-        });
+        // Ranked by (rank, id); the candidate's encoding follows, so two candidates that share
+        // both keep no listing order in the container.
+        ordered.candidates = antecedent_core::canonical_order::multiset(
+            std::mem::take(&mut ordered.candidates)
+                .into_iter()
+                .map(|candidate| {
+                    (
+                        candidate.rank,
+                        candidate.semantic_id.clone(),
+                        to_cbor(&candidate).unwrap_or_default(),
+                        Carried(candidate),
+                    )
+                })
+                .collect(),
+        )
+        .into_iter()
+        .map(|(_, _, _, candidate)| candidate.0)
+        .collect();
         let body = to_cbor(&ordered)?;
         antecedent_io_core::encode_container(
             &antecedent_io_core::ArtifactContainer {
