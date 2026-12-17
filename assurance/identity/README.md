@@ -147,6 +147,7 @@ retained declarations. Rehashing an old digest cannot recover omitted data.
 | Path-specific effect | The shared query now preserves chain order under a new marker. A static filter may therefore cause a conservative cache miss. An old sorted identity cannot certify a temporal chain. |
 | PAG problem | Edge orientation and edge order are normalized before hashing. Recompute from the original marked graph when the old wire was noncanonical. |
 | Composition coordinate | Recreate the v2 coordinate from the quantity and its conditioning set. It uses the full digest. Old 16-character IDs cannot be expanded. |
+| External mechanism spec | Dependencies are ordered by name, version and digest together. A valid spec has unique names and keeps its identity. A spec that lists one name twice no longer depends on the listing order of the two entries; validation refuses it, so recompute from the declarations rather than reusing a digest taken from such a spec. |
 | Numeric frame | Recompute both sides of the comparison from rows under the same ledger implementation. The former numeric mixer admitted a concrete collision. The additive fingerprint remains a bounded comparison. |
 
 Set normalization also affects duplicated or noncanonical inputs in the

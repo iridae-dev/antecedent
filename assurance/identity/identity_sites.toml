@@ -13019,8 +13019,8 @@ released = true
 note = "Seven valid specs test dependency sorting and digest reassociation, input/bound alignment, ordered parameter names and version. Duplicate dependency names are refused."
 [[sites.collections]]
 name = "dependencies"
-class = "set"
-canonical = "Sort by unique dependency name, keeping version and digest paired."
+class = "multiset"
+canonical = "CanonicalWriter::sorted_multiset over (name, version, digest) tuples, so version and digest stay paired and equal names order by their whole content. Duplicate dependency names are refused by validate."
 concern = ""
 [[sites.collections]]
 name = "inputs, bounds and parameter names"
