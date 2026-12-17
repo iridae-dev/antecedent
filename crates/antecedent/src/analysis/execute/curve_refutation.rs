@@ -1081,7 +1081,7 @@ mod tests {
             SupportStatus::MissingEvidence,
         ] {
             let report = super::support_report_of(status, &published);
-            assert!(!report.passed, "{status:?}");
+            assert_eq!(report.passed, status == SupportStatus::Supported, "{status:?}");
             assert!((report.comparison - 1.0).abs() < 1e-15);
             let failure = report.failure_condition.expect("a failure names the summary");
             assert!(failure.contains(&format!("{status:?}")), "{failure}");

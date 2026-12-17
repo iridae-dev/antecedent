@@ -585,6 +585,116 @@ mod tests {
     }
 
     #[test]
+    fn graphless_program_gate_preserves_assignment_and_interval_requirements() {
+        let row = GraphlessSupportKey {
+            family: "randomized_effect",
+            design: "complete",
+            method: "neyman_difference_in_means",
+            inference_claim: "pointwise_95_normal_interval",
+        };
+        let build = |treated, control, interval, unit| {
+            SupportKey::Graphless(Box::new((
+                row,
+                GraphlessAssignmentSupport {
+                    assignment_unit: unit,
+                    treated,
+                    control,
+                    interval_95_published: interval,
+                    reported_intervals: 1,
+                    ..Default::default()
+                },
+            )))
+        };
+        // Read the embedded evidence directly, not the classifier under test.
+        let snapshot: serde_json::Value =
+            serde_json::from_str(antecedent_io_core::graphless_support::UNIT_STATUS).unwrap();
+        let evidence = snapshot["graphless"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| {
+                r["family"] == row.family
+                    && r["design"] == row.design
+                    && r["method"] == row.method
+                    && r["inference_claim"] == row.inference_claim
+            })
+            .expect("compiled graphless row");
+        let status = evidence["status"].as_str().unwrap();
+        let candidate = evidence["candidate"].as_bool() == Some(true);
+        let live = candidate
+            && if cfg!(feature = "development") {
+                matches!(status, "supported" | "not_supported")
+            } else {
+                status == "supported"
+            };
+        for treated in [29, 30, 31] {
+            for control in [29, 30, 31] {
+                for published in [false, true] {
+                    for unit in ["unit", "cluster"] {
+                        let key = build(treated, control, published, unit);
+                        let eligible =
+                            treated >= 30 && control >= 30 && published && unit == "unit";
+                        let decision = decide(&key);
+                        assert_eq!(
+                            decision.status == CellStatus::Supported,
+                            eligible && live,
+                            "graphless_gate_support: {treated} {control} {published} {unit}"
+                        );
+                        assert_eq!(
+                            decision.unit.record_id(),
+                            "randomized_effect:complete:neyman_difference_in_means:pointwise_95_normal_interval",
+                            "graphless_gate_coordinate"
+                        );
+                        let ctx = ExecutionContext::for_tests(1);
+                        let outcome = require_program(&ctx, &key, "test.graphless_grid");
+                        let records = release_record_refusals(&decision.unit);
+                        let release_live = candidate && status == "supported";
+                        let evidence_empty = release_live
+                            || evidence["missing_evidence"].as_array().unwrap().is_empty();
+                        assert_eq!(
+                            decision.missing_evidence.is_empty(),
+                            evidence_empty,
+                            "graphless_gate_embedded_evidence"
+                        );
+                        let gate_clean = eligible && live && evidence_empty && records.is_empty();
+                        if gate_clean {
+                            assert!(outcome.is_ok(), "graphless_gate_clean_success");
+                            assert!(
+                                ctx.would_refuse().is_empty(),
+                                "graphless_gate_clean_no_refusal"
+                            );
+                        } else {
+                            #[cfg(not(feature = "development"))]
+                            {
+                                let refusal = outcome.expect_err("unsupported graphless unit");
+                                assert_eq!(
+                                    refusal.detail, "test.graphless_grid",
+                                    "graphless_gate_refusal"
+                                );
+                                assert!(
+                                    !refusal.missing.is_empty(),
+                                    "graphless_gate_refusal_evidence"
+                                );
+                            }
+                            #[cfg(feature = "development")]
+                            {
+                                outcome.expect("development records the refusal");
+                                let records = ctx.would_refuse();
+                                assert_eq!(records.len(), 1, "graphless_gate_would_refuse");
+                                assert_eq!(records[0].detail, "test.graphless_grid");
+                                assert!(
+                                    !records[0].missing.is_empty(),
+                                    "graphless_gate_would_refuse_evidence"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn each_unit_kind_has_the_record_id_of_its_claim_source() {
         let cell = example_cell();
         let coordinate = crate::support::cell_coordinate(cell).replace(':', "/");
