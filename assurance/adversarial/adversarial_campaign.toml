@@ -8914,3 +8914,31 @@ kind = "changing"
 runner = "kernel"
 test = "compiled_choice_model_demands_association"
 assertion = "choice_model_associational_claim_demand"
+
+[[cases]]
+id = "controls.relational_label"
+kind = "invalid"
+runner = "kernel"
+test = "every_fold_excludes_listed_labels_and_refuses_ambiguous_column_or_cutoff_bindings"
+assertion = "relational_label_exclusion"
+
+[[mutations]]
+id = "controls.relational_label_unchecked"
+file = "crates/antecedent-learn/src/relational.rs"
+old = 'if input.column == declaration.label {'
+new = 'if false {'
+caught_by = ["controls.relational_label"]
+
+[[cases]]
+id = "controls.relational_table"
+kind = "invalid"
+runner = "kernel"
+test = "every_fold_excludes_listed_labels_and_refuses_ambiguous_column_or_cutoff_bindings"
+assertion = "relational_input_scope"
+
+[[mutations]]
+id = "controls.relational_table_unchecked"
+file = "crates/antecedent-learn/src/relational.rs"
+old = 'if !tables.contains(&input.column.table) {'
+new = 'if false {'
+caught_by = ["controls.relational_table"]

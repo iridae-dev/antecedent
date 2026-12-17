@@ -51,3 +51,19 @@ def test_every_fold_path_refuses_a_held_out_label_and_a_post_cutoff_column(path)
     assert later.value.reason == "relational_learner.post_cutoff_column"
     assert later.value.view is not None
     assert ("labs", "later") in later.value.view.excluded
+
+
+@pytest.mark.parametrize("path", rl.PATHS)
+def test_label_in_input_list_cannot_enter_fold(path):
+    label = DECLARATION["label"]
+    for extra in ({}, {"entity": "patient", "time": 10}, {"entity": "patient", "time": 11}):
+        listed = {**label, **extra, "value": 100.0}
+        request = {**DECLARATION, "inputs": [*DECLARATION["inputs"], listed]}
+        with pytest.raises(rl.RelationalLearnerRefusal) as error:
+            rl.read_fold(snapshot="snap-1", path=path, read=label, **request)
+        assert error.value.reason == "relational_learner.held_out_label"
+        view = error.value.view
+        assert view is not None
+        assert ("visits", "outcome") in view.excluded
+        assert set(view.readable) == {("visits", "age"), ("labs", "marker")}
+        assert set(view.readable).isdisjoint(view.excluded)
