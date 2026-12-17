@@ -431,4 +431,55 @@ mod question_tests {
         seeded.spec.seed = 2;
         assert_ne!(base, effect_question(&seeded));
     }
+    #[test]
+    fn survival_preparation_binds_column_names_and_row_assignments() {
+        let ctx = ExecutionContext::for_tests(31);
+        let mut cases = Vec::new();
+        for reverse_columns in [false, true] {
+            for reverse_age_rows in [false, true] {
+                for swap_names in [false, true] {
+                    let mut request = request(2.0, 3.0);
+                    request
+                        .adjustment
+                        .push(AdjustmentColumn { name: "bmi".into(), values: vec![4.0, 5.0] });
+                    if reverse_age_rows {
+                        request.adjustment[0].values.reverse();
+                    }
+                    if swap_names {
+                        request.adjustment[0].name = "bmi".into();
+                        request.adjustment[1].name = "age".into();
+                    }
+                    if reverse_columns {
+                        request.adjustment.reverse();
+                    }
+                    let plan = ObservationalSurvivalEffect::prepare(request, &ctx).unwrap();
+                    cases.push((
+                        (reverse_columns, reverse_age_rows, swap_names),
+                        plan.lowered().identity(),
+                    ));
+                }
+            }
+        }
+        for (a, left) in &cases {
+            for (b, right) in &cases {
+                assert_eq!(a == b, left == right, "survival_column_row_identity");
+            }
+        }
+        let mut invalid = request(2.0, 3.0);
+        invalid.adjustment.push(AdjustmentColumn { name: "age".into(), values: vec![4.0, 5.0] });
+        let error = ObservationalSurvivalEffect::evaluate(&invalid, &ctx).unwrap_err();
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::survival_effect::INVALID_DATA),
+            "survival_duplicate_column_refusal"
+        );
+        invalid.adjustment[1].name = "bmi".into();
+        invalid.adjustment[1].values.pop();
+        let error = ObservationalSurvivalEffect::evaluate(&invalid, &ctx).unwrap_err();
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::survival_effect::INVALID_DATA),
+            "survival_short_column_refusal"
+        );
+    }
 }

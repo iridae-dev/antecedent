@@ -251,6 +251,135 @@ fn reports_are_deterministic_and_independent_of_the_thread_count() {
 }
 
 #[test]
+fn target_coordinates_and_quadrants_bind_reports_and_refits() {
+    struct Reordered {
+        inner: AdjustmentRefit,
+        target: RefutationTarget,
+        values: Vec<f64>,
+    }
+    impl TargetRefit for Reordered {
+        fn target(&self) -> &RefutationTarget {
+            &self.target
+        }
+        fn original(&self) -> &[f64] {
+            &self.values
+        }
+        fn refit(
+            &self,
+            perturbation: TargetPerturbation,
+            rng: &mut CausalRng,
+            ctx: &ExecutionContext,
+        ) -> Result<Vec<f64>, TargetRefitError> {
+            let values = self.inner.refit(perturbation, rng, ctx)?;
+            Ok(vec![values[2], values[0], values[1]])
+        }
+    }
+    let quadrants = [
+        TargetQuadrant::STATIC_FREQUENTIST,
+        TargetQuadrant::STATIC_BAYESIAN,
+        TargetQuadrant::TEMPORAL_FREQUENTIST,
+        TargetQuadrant::TEMPORAL_BAYESIAN,
+    ];
+    let mut cases = Vec::new();
+    for (q, quadrant) in quadrants.into_iter().enumerate() {
+        for reverse in [false, true] {
+            for source in [3_u8, 4] {
+                let labels = if reverse {
+                    ["do(T=2)", "do(T=1)", "do(T=0)"]
+                } else {
+                    ["do(T=0)", "do(T=1)", "do(T=2)"]
+                };
+                let target = RefutationTarget::new(
+                    TargetFamily::WorldValued,
+                    quadrant,
+                    labels,
+                    [source; 32],
+                )
+                .unwrap();
+                let plan = TargetRefutationPlan::for_target(target.clone(), TargetSuite::Full);
+                assert_eq!(
+                    plan.refuters().contains(&TargetRefuterKind::PriorSensitivity),
+                    quadrant.bayesian
+                );
+                assert_eq!(
+                    plan.refuters().contains(&TargetRefuterKind::PreTrend),
+                    quadrant.temporal
+                );
+                assert_eq!(target.labels().iter().map(|s| s.as_ref()).collect::<Vec<_>>(), labels);
+                assert_eq!(*target.source(), [source; 32]);
+                cases.push(((q, reverse, source), *target.identity()));
+            }
+        }
+    }
+    for (key, identity) in &cases {
+        for (other_key, other_identity) in &cases {
+            assert_eq!(key == other_key, identity == other_identity);
+        }
+    }
+    let base = AdjustmentRefit::new(simulate(300, 21), 0.0);
+    let reordered_inner = AdjustmentRefit::new(simulate(300, 21), 0.0);
+    let changed = RefutationTarget::new(
+        TargetFamily::WorldValued,
+        TargetQuadrant::STATIC_FREQUENTIST,
+        ["do(T=2)", "do(T=0)", "do(T=1)"],
+        [3; 32],
+    )
+    .unwrap();
+    let reordered = Reordered {
+        values: vec![
+            reordered_inner.original[2],
+            reordered_inner.original[0],
+            reordered_inner.original[1],
+        ],
+        inner: reordered_inner,
+        target: changed.clone(),
+    };
+    let ctx = ExecutionContext::for_tests(9);
+    let original_plan = TargetRefutationPlan::for_target(world_target(), TargetSuite::Cheap);
+    let reordered_plan = TargetRefutationPlan::for_target(changed, TargetSuite::Cheap);
+    assert!(run_target_plan(&original_plan, &reordered, &config(), &ctx).is_err());
+    let a = run_target_plan(&original_plan, &base, &config(), &ctx).unwrap();
+    let b = run_target_plan(&reordered_plan, &reordered, &config(), &ctx).unwrap();
+    assert!(!a.reports.is_empty());
+    assert_eq!(a.reports.len(), b.reports.len());
+    for (left, right) in a.reports.iter().zip(&b.reports) {
+        assert_eq!(left.kind, right.kind);
+        assert_ne!(left.target.identity(), right.target.identity());
+        for (i, &source) in [2, 0, 1].iter().enumerate() {
+            assert!((right.original[i] - left.original[source]).abs() < 1e-12);
+            assert!((right.refuted[i] - left.refuted[source]).abs() < 1e-12);
+        }
+    }
+    assert!(
+        RefutationTarget::new(
+            TargetFamily::WorldValued,
+            TargetQuadrant::STATIC_FREQUENTIST,
+            Vec::<&str>::new(),
+            [3; 32]
+        )
+        .is_err()
+    );
+    assert!(
+        RefutationTarget::new(
+            TargetFamily::ScalarAverageEffect,
+            TargetQuadrant::STATIC_FREQUENTIST,
+            ["a", "b"],
+            [3; 32]
+        )
+        .is_err()
+    );
+    assert!(
+        RefutationTarget::new(
+            TargetFamily::WorldValued,
+            TargetQuadrant::STATIC_FREQUENTIST,
+            ["a", ""],
+            [3; 32]
+        )
+        .is_err()
+    );
+}
+
+#[test]
 fn a_tiny_admission_pool_refuses_and_is_restored() {
     let pool = AdmissionPool::fixed(1, 64);
     let before = pool.available();

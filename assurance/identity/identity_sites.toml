@@ -15234,3 +15234,55 @@ name = "selection targets"
 class = "set"
 canonical = "The diagram enforces uniqueness. Current questions and prospective calibration sort variable identifiers before encoding, retaining graph and query roles."
 concern = ""
+
+[[sites]]
+id = "validate.refutation_target.labels"
+file = "crates/antecedent-validate/src/target_native/mod.rs"
+item = "impl:RefutationTarget#0/fn:new#0"
+feeds = "target and report identity"
+released = true
+note = "Joint permutation reindexes reported values. It cannot authorize use of the original plan."
+[[sites.collections]]
+name = "labels"
+class = "ordered"
+canonical = "Labels index original and refitted coordinates. Source and quadrant identify the question independently of coordinate order."
+concern = ""
+
+[[sites]]
+id = "analysis.latent.forecast_context"
+file = "crates/antecedent/src/analysis/latent_soft_intervention.rs"
+item = "impl:FittedLatentSoftIntervention#0/fn:forecast_law#0"
+feeds = "forecast question"
+released = true
+note = "The check uses two context variables and a planted linear baseline."
+[[sites.collections]]
+name = "context values"
+class = "ordered"
+canonical = "Each value is paired with the corresponding retained context variable after shape validation."
+concern = ""
+
+[[sites]]
+id = "analysis.typed_mechanism.fitted_axes"
+file = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"
+item = "impl:Canonical for FittedIdentity<'_>#0/fn:encode#0"
+feeds = "fitted mechanism identity"
+released = true
+note = "A matched permutation can preserve predictions while changing the coordinate representation. The generated fit uses two Gaussian linear predictors."
+[[sites.collections]]
+name = "parameters, scaling and covariance"
+class = "ordered"
+canonical = "Parent order determines design columns. Reindexing requires moving scale and both covariance axes with the fitted parameters."
+concern = ""
+
+[[sites]]
+id = "analysis.survival.adjustment_columns"
+file = "crates/antecedent/src/analysis/observational_survival.rs"
+item = "impl:Canonical for ColumnField<'_>#0/fn:encode#0"
+feeds = "prepared survival question"
+released = true
+note = "Evaluation checks unique names and common length. Order sensitivity identifies the prepared input and does not imply a different causal estimand."
+[[sites.collections]]
+name = "adjustment columns and rows"
+class = "ordered"
+canonical = "Each column retains its name and row positions. The prepared request preserves column order."
+concern = ""

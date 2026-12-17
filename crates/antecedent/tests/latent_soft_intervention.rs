@@ -265,3 +265,42 @@ fn compiler_meter_refuses_an_exhausted_search() {
         _ => panic!("expected a refusal from the compiled search budget"),
     }
 }
+
+#[test]
+fn two_context_coordinates_are_bound_to_forecasts_and_replay() {
+    let mut request = fixture(true);
+    request.variables.push("z".into());
+    request.edges.extend([(4, 1), (4, 2)]);
+    request.context = vec![0, 4];
+    for table in [&mut request.baseline, &mut request.action] {
+        for (i, row) in table.iter_mut().enumerate() {
+            let z = (i as f64 * 0.371).sin();
+            row[1] += 0.25 * z;
+            row[2] -= 0.20 * z;
+            row[3] += 0.05 * z;
+            row.push(z);
+        }
+    }
+    let ctx = ExecutionContext::for_tests(0);
+    let fitted =
+        Study::prepare_latent_soft_intervention(request, &ctx).unwrap().execute(&ctx).unwrap();
+    let first = fitted.forecast(&[0.5, -0.5], &ctx).unwrap();
+    let reversed = fitted.forecast(&[-0.5, 0.5], &ctx).unwrap();
+    assert_ne!(first.query, reversed.query, "latent_context_coordinate_identity");
+    let column = first.variables.iter().position(|name| name == "path_a").unwrap();
+    // The planted baseline relation is 0.4*x + 0.25*z; these contexts differ by 0.15.
+    let observed = first.baseline.mean[column] - reversed.baseline.mean[column];
+    assert!((observed - 0.15).abs() < 0.10, "latent_context_coordinate_effect: {observed}");
+    let retained = fitted.export_forecast(&[0.5, -0.5], &ctx).unwrap();
+    assert_eq!(
+        replay_forecast(&retained.bytes, &retained.expectation, &ctx).unwrap().forecast,
+        first,
+        "latent_context_replay"
+    );
+    let other = fitted.export_forecast(&[-0.5, 0.5], &ctx).unwrap();
+    assert!(
+        replay_forecast(&other.bytes, &retained.expectation, &ctx).is_err(),
+        "latent_context_replay_mismatch"
+    );
+    assert!(fitted.forecast(&[0.5], &ctx).is_err(), "latent_context_shape_refusal");
+}

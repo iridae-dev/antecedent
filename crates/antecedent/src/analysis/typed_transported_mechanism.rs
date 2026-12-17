@@ -1779,4 +1779,73 @@ mod question_tests {
         );
         assert_ne!(base, contrast_question(tag, "id", &contrast(1.0), 100, None, Some("interval")));
     }
+    #[test]
+    fn fitted_identity_keeps_parent_parameters_scaling_and_covariance_axes() {
+        let ctx = ExecutionContext::for_tests(1);
+        let x: Vec<f64> = (0..80).map(|i| f64::from(i) / 20.0 - 2.0).collect();
+        let z: Vec<f64> = (0..80).map(|i| f64::from((i * 7) % 17) / 8.0 - 1.0).collect();
+        let y: Vec<f64> = x
+            .iter()
+            .zip(&z)
+            .enumerate()
+            .map(|(i, (x, z))| 1.0 + 2.0 * x - 0.75 * z + 0.1 * (i as f64).sin())
+            .collect();
+        let data = BTreeMap::from([("x".to_owned(), x), ("z".to_owned(), z), ("y".to_owned(), y)]);
+        let fit = |parents: Vec<String>| {
+            let spec = MechanismSpec {
+                variable: "y".into(),
+                parents,
+                mean: MeanSpec::Polynomial { degree: 1, interactions: false },
+                family: ResponseFamily::Gaussian,
+            };
+            compile_typed_mechanism_fit(
+                spec,
+                data.clone(),
+                context("r"),
+                provenance("e"),
+                None,
+                &ctx,
+            )
+            .unwrap()
+            .execute(&ctx)
+            .unwrap()
+        };
+        let left = fit(vec!["x".into(), "z".into()]);
+        let right = fit(vec!["z".into(), "x".into()]);
+        assert_eq!(left.mean_dimension(), 3);
+        assert_eq!(right.mean_dimension(), 3);
+        assert!(
+            (left.parameters()[1] - right.parameters()[2]).abs() < 1e-6,
+            "fit_x_parameter_role"
+        );
+        assert!(
+            (left.parameters()[2] - right.parameters()[1]).abs() < 1e-6,
+            "fit_z_parameter_role"
+        );
+        assert!((left.scaling()[0].0 - right.scaling()[1].0).abs() < 1e-12, "fit_x_center_role");
+        assert!((left.scaling()[1].1 - right.scaling()[0].1).abs() < 1e-12, "fit_z_scale_role");
+        let dimension = left.parameters().len();
+        assert_eq!(right.parameters().len(), dimension);
+        assert!(left.covariance()[dimension + 2].abs() > 1e-12, "fit_nonzero_cross_covariance");
+        let permutation = [0, 2, 1, 3];
+        assert_eq!(dimension, permutation.len());
+        for i in 0..dimension {
+            for j in 0..dimension {
+                let a = left.covariance()[i * dimension + j];
+                let b = right.covariance()[permutation[i] * dimension + permutation[j]];
+                assert!((a - b).abs() < 1e-6, "fit_covariance_parameter_axes: {i},{j}");
+            }
+        }
+        let digest = |fit: &FittedMechanism| {
+            let mut writer = CanonicalWriter::new("fitted_identity_review");
+            FittedIdentity(fit).encode(&mut writer);
+            writer.finish()
+        };
+        assert_ne!(digest(&left), digest(&right), "fit_parent_order_identity");
+        assert_eq!(
+            digest(&left),
+            digest(&fit(vec!["x".into(), "z".into()])),
+            "fit_repeated_identity"
+        );
+    }
 }
