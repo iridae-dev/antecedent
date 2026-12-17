@@ -1070,28 +1070,17 @@ mod identification_result_projection_tests {
         }
     }
 
-    fn check_invalid_and_extended_masses(mut result: StudyResult) {
-        for (masses, message) in [
-            ([f64::NAN, 0.0, 0.0, 0.0], "mixture masses must be finite and inside [0, 1]"),
-            ([-0.1, 0.5, 0.5, 0.1], "mixture masses must be finite and inside [0, 1]"),
-            ([0.2, 0.2, 0.2, 0.2], "mixture masses must sum to 1 (got 0.8)"),
-            ([1.1, 0.0, 0.0, 0.0], "mixture masses must be finite and inside [0, 1]"),
-        ] {
-            let mixture = result.structural_response.as_mut().unwrap();
-            mixture.identified_mass = masses[0];
-            mixture.unidentified_mass = masses[1];
-            mixture.unevaluable_mass = masses[2];
-            mixture.subsampled_out_mass = masses[3];
-            let Err(refusal) = identification_slot_from_result(&result) else {
-                panic!("structural_invalid_mass {masses:?}")
-            };
-            assert_mass_error(refusal, message);
-        }
+    #[test]
+    fn result_projection_refuses_malformed_diagnostic_weights() {
+        let mut result = result_fixture();
+        result.identification.status = IdentificationStatus::PartiallyIdentified;
         result.structural_response = None;
         for (fields, message) in [
             (vec![("identified_mass", "0.5")], "identified weight requires an unidentified weight"),
             (vec![("unidentified_mass", "-0.1")], "weight must be finite and nonnegative"),
             (vec![("unidentified_mass", "unknown")], "weight must be finite and nonnegative"),
+            (vec![("unidentified_mass", "0.5"), ("unidentified_mass", "0.25")], "duplicate weight"),
+            (vec![("unidentified_mass", "0.5"), ("unidentified_mass", "0.5")], "duplicate weight"),
             (vec![("unidentified_mass", "0.25"), ("unidentified_mass", "0.5")], "duplicate weight"),
             (
                 vec![("identified_mass", "NaN"), ("unidentified_mass", "0.2")],
@@ -1127,6 +1116,26 @@ mod identification_result_projection_tests {
             assert!(refusal.is_some(), "diagnostic mass refusal: {fields:?}");
             assert_mass_error(refusal.unwrap(), &format!("diagnostic mass: {message}"));
         }
+    }
+
+    fn check_invalid_and_extended_masses(mut result: StudyResult) {
+        for (masses, message) in [
+            ([f64::NAN, 0.0, 0.0, 0.0], "mixture masses must be finite and inside [0, 1]"),
+            ([-0.1, 0.5, 0.5, 0.1], "mixture masses must be finite and inside [0, 1]"),
+            ([0.2, 0.2, 0.2, 0.2], "mixture masses must sum to 1 (got 0.8)"),
+            ([1.1, 0.0, 0.0, 0.0], "mixture masses must be finite and inside [0, 1]"),
+        ] {
+            let mixture = result.structural_response.as_mut().unwrap();
+            mixture.identified_mass = masses[0];
+            mixture.unidentified_mass = masses[1];
+            mixture.unevaluable_mass = masses[2];
+            mixture.subsampled_out_mass = masses[3];
+            let Err(refusal) = identification_slot_from_result(&result) else {
+                panic!("structural_invalid_mass {masses:?}")
+            };
+            assert_mass_error(refusal, message);
+        }
+        result.structural_response = None;
         for fields in [
             vec![
                 ("unidentified_mass", "0.25".to_string()),

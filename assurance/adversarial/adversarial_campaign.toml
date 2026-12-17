@@ -7816,7 +7816,7 @@ caught_by = ["controls.spill_retained_digest"]
 id = "controls.diagnostic_weight_refusal"
 kind = "invalid"
 runner = "kernel"
-test = "result_projection_preserves_structural_and_diagnostic_mass"
+test = "result_projection_refuses_malformed_diagnostic_weights"
 assertion = "diagnostic mass refusal:"
 
 [[mutations]]
