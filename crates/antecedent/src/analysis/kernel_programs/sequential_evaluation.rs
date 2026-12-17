@@ -288,19 +288,23 @@ impl Canonical for LoggedTrajectory {
 
 /// A log in the order `evaluate_off_policy` reads it: sorted by trajectory id.
 ///
-/// Equal ids keep their original relative order and are not collapsed. The kernel refuses a
-/// repeated id, so an accepted log's order is the id order alone.
+/// A trajectory id is unique and its steps are inside the trajectory, so a repeated id is two
+/// different trajectories the kernel refuses. Equal ids are ordered by the trajectory's
+/// encoding and are not collapsed, so the listing order never reaches the identity.
 struct LogById<'a>(&'a [LoggedTrajectory]);
 
 impl Canonical for LogById<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        let mut order: Vec<usize> = (0..self.0.len()).collect();
-        order
-            .sort_by(|&left, &right| self.0[left].id.cmp(&self.0[right].id).then(left.cmp(&right)));
-        out.word(word_len(order.len()));
-        for index in order {
-            self.0[index].encode(out);
-        }
+        let keyed: Vec<_> = self
+            .0
+            .iter()
+            .map(|trajectory| {
+                let mut writer = CanonicalWriter::new("antecedent.sequential_evaluation.log_item");
+                trajectory.encode(&mut writer);
+                super::ByKey { key: (trajectory.id.as_str(), writer.finish()), item: trajectory }
+            })
+            .collect();
+        out.sorted_multiset(keyed, |out, keyed| keyed.item.encode(out));
     }
 }
 
@@ -1402,7 +1406,7 @@ mod site_tests {
     }
 
     #[test]
-    fn fa7_log_keys_keep_trajectory_steps_and_duplicate_id_order() {
+    fn fa7_log_keys_keep_trajectory_steps_and_order_duplicate_ids_by_content() {
         use std::collections::BTreeMap;
         let cases = [
             vec![("a", 0_usize, 1.0_f64), ("b", 1, 2.0)],
@@ -1416,6 +1420,9 @@ mod site_tests {
             let mut out = BTreeMap::<String, Vec<(usize, u64)>>::new();
             for &(id, action, utility) in rows {
                 out.entry(id.into()).or_default().push((action, utility.to_bits()));
+            }
+            for steps in out.values_mut() {
+                steps.sort_unstable();
             }
             out
         };

@@ -13599,7 +13599,7 @@ note = "Six raw logs compare an independent ID-to-ordered-trajectory key includi
 [[sites.collections]]
 name = "trajectories and their steps"
 class = "ordered"
-canonical = "stable ID ordering with original order for duplicate IDs and ordered steps"
+canonical = "sorted_multiset of trajectories by id and then their encoding, so a repeated id (refused by the kernel) never takes the listed order; steps stay ordered"
 concern = ""
 
 [[sites]]
