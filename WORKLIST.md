@@ -3933,6 +3933,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Added an independent severity ordering for all 625 three-point and summary combinations through artifact decoding and response restoration, plus empty, short and long label vectors. The test checks exact labels and typed refusal details. Development execution and refreshed profiles remain pending.
 - Progress: Compared canonical layer effect unions and conservation of distinct obligations across generated chains of one to four actual transformation reports. This generator uses one scope and description without discharge evidence. The development run detected both dropped obligations and overwritten effects. Ledger replay now compares the complete outcome directly and both withdrawal controls failed the full and minimized replays as intended.
 - Progress: For absent snapshot data require an explicit refused score stage. Compare successful receipt sealing and its version before decoding. Both swapped-planner checks and the legacy-only version control detected their faults. The fresh-score mutation still needs its companion reuse comparison corrected.
+- Progress: Compared effective before and after identities directly in the reuse law. The fresh-process changed-snapshot fault was detected by the explicit refusal check and the independent effective-identity comparison.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12

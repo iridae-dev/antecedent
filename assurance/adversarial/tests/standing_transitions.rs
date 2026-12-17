@@ -170,7 +170,6 @@ proptest! {
         let before = previous.effective(retarget);
         let after = requested.effective(retarget);
         for entry in plan.entries() {
-            let same = before.get(&entry.stage) == after.get(&entry.stage);
             let reused = matches!(entry.status, StageStatus::Reused { .. });
             prop_assert_eq!(
                 entry.status.revalidation() == Revalidation::StillValid,
@@ -180,12 +179,12 @@ proptest! {
                 entry.status
             );
             if reused {
-                prop_assert!(same, "{} reused but its identity changed", entry.stage);
+                prop_assert_eq!(before.get(&entry.stage), after.get(&entry.stage), "{} reused", entry.stage);
             }
             if let StageStatus::Recomputed { because } = &entry.status
                 && *because != ChangedDependency::FreshProcess
             {
-                prop_assert!(!same, "{} recomputed but its identity is unchanged", entry.stage);
+                prop_assert_ne!(before.get(&entry.stage), after.get(&entry.stage), "{} recomputed", entry.stage);
             }
         }
     }
