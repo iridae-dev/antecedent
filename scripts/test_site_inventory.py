@@ -160,6 +160,18 @@ class SiteInventoryTest(unittest.TestCase):
                 for kind in found[name].values():
                     self.assertTrue(any(f"unregistered {kind}" in e for e in errors))
 
+    def test_mapped_words_is_a_collection_and_parent_spec_exclusion_is_explicit(self):
+        node = type("Node", (), {"name": "encode_flags", "locator": "fn:encode_flags#0"})
+        head = "fn encode_flags(writer: &mut CanonicalWriter, values: &[bool])"
+        self.assertEqual(coverage.identity_mechanism(node, head, "writer.mapped_words(values, flag);"), "collection")
+        self.assertIsNone(coverage.identity_mechanism(node, head, "writer.word(1);"))
+        point = type("Node", (), {"name": "posterior_point_prepare"})
+        self.assertEqual(coverage.standing_mechanism(point, "fn posterior_point_prepare()", "ParentSpec { name, unit }"), "demand")
+        key = ("python/src/posterior_point_api.rs", "fn:posterior_point_prepare#0")
+        review = {"excluded": {key[0]: {key[1]: "Mechanism parent metadata, not planner demand."}}}
+        self.assertEqual(coverage.reconcile("standing", [], {key: "demand"}, review, self.index), [])
+        self.assertTrue(any("unregistered demand" in e for e in coverage.reconcile("standing", [], {key: "demand"}, {}, self.index)))
+
     def test_new_demand_needs_no_route_row_but_transformations_still_need_review(self):
         key = ("crates/antecedent/src/new.rs", "fn:lower#0")
         def reconcile(kind):

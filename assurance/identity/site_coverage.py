@@ -57,6 +57,8 @@ def identity_mechanism(node, head, body):
             return "canonical_form"
         if SORT.search(body) and re.search(receiver, body):
             return "canonical_form"
+        if re.search(receiver + r"\s*mapped_words\s*\(", body):
+            return "collection"
         if re.search(r"\bfor\b[^{};]+\bin\b[^{};]*\{[^{}]*" + receiver, body):
             return "collection"
         if re.search(receiver + r"\s*word\s*\([^;{}]*?\.len\s*\(", body) and "for " in body:

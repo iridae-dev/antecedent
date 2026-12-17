@@ -49,6 +49,7 @@
 [standing.transformation]
 
 [standing.excluded]
+"python/src/posterior_point_api.rs" = { "fn:posterior_point_prepare#0" = "ParentSpec here is a named mechanism parent and unit in a posterior measurement namespace; it is not planner demand. The prepared calculation's actual standing remains a separate obligation." }
 "python/src/mechanism_discrepancy_api.rs" = { "fn:mechanism_discrepancy_summarize#0" = "ParentSpec names a mechanism parent and its unit in a measurement sample. It does not declare planner demand." }
 "crates/antecedent-io/src/mechanism_discrepancy_artifact.rs" = { "impl:MeasurementWire#0/fn:measurement#0" = "This ParentSpec names a mechanism parent and its unit. It is unrelated to the planner demand." }
 "crates/antecedent-estimate/src/response/support.rs" = { "fn:coordinate_label#0" = "Private per-point label used only by support_report. Finite endpoints stay supported, a non-finite coordinate is missing evidence, and a point outside a known range is outside empirical support. support_report folds those labels and is the inventoried standing site." }
