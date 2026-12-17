@@ -219,11 +219,10 @@ proptest! {
             &requested,
             &RecalcCapabilities::fresh_process(retarget, resume),
         );
-        prop_assert!(
-            !matches!(plan.status(Stage::ScoreArtifact), Some(StageStatus::Reused { .. })),
-            "{:?}",
-            plan.status(Stage::ScoreArtifact)
-        );
+        // A fresh worker has neither the requested data nor a valid frozen
+        // substitute. It cannot recompute or silently omit this stage either.
+        let scores = plan.status(Stage::ScoreArtifact);
+        prop_assert_eq!(scores.map(|status| status.tag()), Some("refused"), "{:?}", scores);
     }
 
     /// An unchanged in-process workflow reuses every stage it can serve.

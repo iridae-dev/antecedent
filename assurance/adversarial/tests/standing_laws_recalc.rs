@@ -121,13 +121,9 @@ proptest! {
         prop_assert_eq!(current.entries().len(), legacy.entries().len());
         for (now, then) in current.entries().iter().zip(legacy.entries()) {
             prop_assert_eq!(now.stage, then.stage);
-            prop_assert!(
-                now.status.revalidation() >= then.status.revalidation(),
-                "{} {:?} under removal-first, {:?} under first-change",
-                now.stage,
-                now.status,
-                then.status
-            );
+            let prior = then.status.revalidation();
+            let current_class = now.status.revalidation();
+            prop_assert!(current_class >= prior);
             prop_assert_eq!(now.status.tag(), then.status.tag());
         }
         if !any_removed(&previous, &requested) {
@@ -145,17 +141,17 @@ proptest! {
         let requested = identities(&states, true);
         let current = RecalcPlan::plan(&previous, &requested, &caps);
         let legacy = RecalcPlan::plan_with_rule(&previous, &requested, &caps, PlannerRule::FirstChange);
-        let receipt = RecalcReceiptArtifact::seal(&previous, &requested, &caps, &work(&current))
-            .expect("a consistent receipt");
-        let version = receipt.meta().version;
+        let sealed = RecalcReceiptArtifact::seal(&previous, &requested, &caps, &work(&current));
+        let version = if current == legacy {
+            RECALC_RECEIPT_ARTIFACT_VERSION
+        } else {
+            RECALC_RECEIPT_REMOVAL_FIRST_VERSION
+        };
         prop_assert_eq!(
-            version,
-            if current == legacy {
-                RECALC_RECEIPT_ARTIFACT_VERSION
-            } else {
-                RECALC_RECEIPT_REMOVAL_FIRST_VERSION
-            }
+            sealed.as_ref().map(|receipt| receipt.meta().version).map_err(|error| error.to_string()),
+            Ok(version)
         );
+        let receipt = sealed.expect("the version comparison requires successful sealing");
         prop_assert!(planner_rule_of_version(version).is_some());
         prop_assert_eq!(receipt.plan(), &current);
         let bytes = receipt.to_bytes("standing-laws").expect("encodes");
