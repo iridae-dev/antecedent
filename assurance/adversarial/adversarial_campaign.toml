@@ -8984,3 +8984,93 @@ file = "crates/antecedent/src/analysis/graph_imputation_effect_decision.rs"
 old = '.words(&target.selection_targets.iter().map(|id| u64::from(*id)).collect::<Vec<_>>())'
 new = '.words(&[])'
 caught_by = ["controls.predictive_selection_coordinates"]
+
+[[cases]]
+id = "controls.word_multiset_order"
+kind = "preserving"
+runner = "kernel"
+test = "word_multiset_ignores_order_keeps_repeats_and_frames_as_a_sorted_list"
+assertion = "word multiset order:"
+
+[[mutations]]
+id = "controls.word_multiset_unsorted"
+file = "crates/antecedent-core/src/framing.rs"
+old = "    sort_words(&mut values);\n    frame_words(sink, &values);"
+new = "    frame_words(sink, &values);"
+caught_by = ["controls.word_multiset_order"]
+property = "order"
+
+[[cases]]
+id = "controls.word_set_multiplicity"
+kind = "preserving"
+runner = "kernel"
+test = "word_set_ignores_order_and_repeats_and_frames_as_a_sorted_list"
+assertion = "word set multiplicity:"
+
+[[mutations]]
+id = "controls.word_set_keeps_repeats"
+file = "crates/antecedent-core/src/framing.rs"
+old = "    let distinct = dedup_sorted_words(&values);\n    frame_words(sink, &distinct);"
+new = "    frame_words(sink, &values);"
+caught_by = ["controls.word_set_multiplicity"]
+property = "multiplicity"
+
+[[cases]]
+id = "controls.text_multiset_multiplicity"
+kind = "changing"
+runner = "kernel"
+test = "text_multiset_orders_by_utf8_bytes_and_keeps_repeats"
+assertion = "text multiset multiplicity:"
+
+[[mutations]]
+id = "controls.text_multiset_deduplicated"
+file = "crates/antecedent-core/src/identity.rs"
+old = "self.sorted_multiset(values.iter().map(AsRef::as_ref).collect(), |writer, text| {"
+new = "self.sorted_set(values.iter().map(AsRef::as_ref).collect(), |writer, text| {"
+caught_by = ["controls.text_multiset_multiplicity"]
+property = "multiplicity"
+
+[[cases]]
+id = "controls.sorted_set_stream"
+kind = "preserving"
+runner = "kernel"
+test = "sorted_set_frames_the_count_then_each_item_in_ascending_order"
+assertion = "sorted set stream:"
+
+[[mutations]]
+id = "controls.sorted_set_descending"
+file = "crates/antecedent-core/src/canonical_order.rs"
+old = "    items.dedup();\n    items\n"
+new = "    items.dedup();\n    items.reverse();\n    items\n"
+caught_by = ["controls.sorted_set_stream"]
+property = "order"
+
+[[cases]]
+id = "controls.ordered_items_stream"
+kind = "changing"
+runner = "kernel"
+test = "ordered_items_frame_the_count_then_each_item_in_the_order_given"
+assertion = "ordered items stream:"
+
+[[mutations]]
+id = "controls.ordered_items_without_count"
+file = "crates/antecedent-core/src/identity.rs"
+old = "framing::frame_count(&mut self.hasher, items.len());"
+new = ""
+caught_by = ["controls.ordered_items_stream"]
+property = "framing"
+
+[[cases]]
+id = "controls.law_comparator_vacuity"
+kind = "invalid"
+runner = "kernel"
+test = "law_comparator_accepts_correct_identities_and_rejects_wrong_ones"
+assertion = "comparator false alarm:"
+
+[[mutations]]
+id = "controls.law_comparator_compares_keys_with_themselves"
+file = "crates/antecedent-core/src/identity_collection_laws.rs"
+old = "left_key == right_key,"
+new = "left_key == left_key,"
+caught_by = ["controls.law_comparator_vacuity"]
+property = "comparator"
