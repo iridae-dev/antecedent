@@ -39,26 +39,22 @@ fn error(message: impl std::fmt::Display) -> CausalError {
 
 /// Write every mechanism's id, reads and callback declaration.
 fn write_system(writer: &mut CanonicalWriter, mechanisms: &[DeclaredCyclicMechanism]) {
-    writer.word(mechanisms.len() as u64);
-    for mechanism in mechanisms {
+    writer.ordered_items(mechanisms, |writer, mechanism| {
         let spec = mechanism.callback.spec();
         if matches!(spec.implementation, CallbackImplementation::Runtime) {
             writer.note_runtime_callback();
         }
         writer.text(&mechanism.id);
-        writer.word(mechanism.reads.len() as u64);
-        for &read in &mechanism.reads {
-            writer.word(read as u64);
-        }
+        let reads: Vec<u64> = mechanism.reads.iter().map(|&read| read as u64).collect();
+        writer.words(&reads);
         writer.text(&spec.name);
         writer.texts(spec.inputs.as_ref());
         spec.output.encode(writer);
-        writer.word(spec.dependencies.len() as u64);
-        for dependency in spec.dependencies.as_ref() {
+        writer.ordered_items(spec.dependencies.as_ref(), |writer, dependency| {
             writer.text(&dependency.name).text(&dependency.version);
-        }
+        });
         spec.implementation.encode(writer);
-    }
+    });
 }
 
 fn system_digest(mechanisms: &[DeclaredCyclicMechanism]) -> [u8; 32] {

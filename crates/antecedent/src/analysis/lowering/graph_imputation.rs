@@ -231,14 +231,14 @@ pub(crate) fn lower(
         .word(input.execution_seed)
         .word(u64::from(input.posterior_draws))
         .word(input.prior_scale.to_bits());
-    for domain in input.domains.iter() {
-        declaration.word(u64::from(*domain));
+    // One domain per variable: the count is the `n` word written above, so the list carries none.
+    for domain in antecedent_core::canonical_order::ordered(input.domains.to_vec()) {
+        declaration.word(u64::from(domain));
     }
-    declaration.word(input.atoms.len() as u64);
-    for (mask, proof, program) in &seals {
-        write_mask(&mut declaration, mask, n);
+    declaration.ordered_items(&seals, |declaration, (mask, proof, program)| {
+        write_mask(declaration, mask, n);
         declaration.bytes(proof).bytes(program.as_bytes());
-    }
+    });
     let query = declaration.finish();
     let scientific = ScientificProblem {
         runtime_query: None,

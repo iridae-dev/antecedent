@@ -270,14 +270,8 @@ fn native_digest(native: &NativeJointIdentification) -> [u8; 32] {
         .text(&native.target_kind)
         .text(&native.population)
         .text(&native.sampling_unit)
-        .word(native.targets.len() as u64);
-    for target in &native.targets {
-        writer.text(target);
-    }
-    writer.word(native.required_assumptions.len() as u64);
-    for assumption in &native.required_assumptions {
-        writer.text(assumption);
-    }
+        .texts(&native.targets)
+        .texts(&native.required_assumptions);
     writer.finish()
 }
 

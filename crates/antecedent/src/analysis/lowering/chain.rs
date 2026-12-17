@@ -137,10 +137,7 @@ fn source_digest(
         return writer.finish();
     }
     let mut writer = CanonicalWriter::new(SOURCE_TAG);
-    writer.text(&source.id).text(&source.representation).word(source.values.len() as u64);
-    for value in &source.values {
-        writer.word(*value);
-    }
+    writer.text(&source.id).text(&source.representation).words(&source.values);
     writer.finish()
 }
 
