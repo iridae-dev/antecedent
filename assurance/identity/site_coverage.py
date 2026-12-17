@@ -191,7 +191,7 @@ LOCAL_NORMALIZATION = re.compile(
 CORE_PRIMITIVES = "crates/antecedent-core/src/identity.rs"
 ORDER_MODULE = "crates/antecedent-core/src/canonical_order.rs"
 PRIMITIVE_CLASS = {
-    "word_set": "set", "u32_set": "set", "text_set": "set", "digest_set": "set",
+    "word_set": "set", "u32_set": "set", "text_set": "set", "digest_set": "set", "real_set": "set", "real_multiset": "multiset",
     "sorted_set": "set", "encoded_set": "set", "is_set": "set",
     "word_multiset": "multiset", "u32_multiset": "multiset", "text_multiset": "multiset",
     "digest_multiset": "multiset", "sorted_multiset": "multiset", "encoded_multiset": "multiset",

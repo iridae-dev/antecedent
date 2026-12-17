@@ -7324,7 +7324,7 @@ assertion = "revision standing mismatch:"
 id = "identity.search_omits_column_name"
 property = "omission"
 file = "crates/antecedent-discovery/src/selective/identity.rs"
-old = ".text(&spec.name)"
+old = ".text(name)"
 new = '.text("")'
 caught_by = ["identity.selective_search_associations"]
 
@@ -8053,8 +8053,8 @@ assertion = "independent keys "
 id = "controls.law_set_repeats_key_for_member"
 property = "association"
 file = "crates/antecedent-stats/src/result_law/law_set.rs"
-old = "writer.bytes(key.as_bytes()).bytes(member.identity().as_bytes());"
-new = "let _ = member; writer.bytes(key.as_bytes()).bytes(key.as_bytes());"
+old = "w.bytes(key.as_bytes()).bytes(identity.as_bytes());"
+new = "let _ = identity; w.bytes(key.as_bytes()).bytes(key.as_bytes());"
 caught_by = ["controls.law_set_member_assignment"]
 
 [[cases]]
@@ -8084,8 +8084,8 @@ assertion = "retained block reconstruction:"
 id = "controls.retained_block_drops_label"
 property = "omission"
 file = "crates/antecedent-state/src/conjugate_block_refresh.rs"
-old = "writer.text(label).text(&block.snapshot().source_digest);"
-new = "let _ = label; writer.text(&block.snapshot().source_digest);"
+old = "w.text(label).text(digest);\n        });\n        writer.finish_hex()"
+new = "let _ = label; w.text(digest);\n        });\n        writer.finish_hex()"
 caught_by = ["controls.retained_block_label"]
 
 [[cases]]
@@ -8933,8 +8933,8 @@ caught_by = ["controls.nuisance_target_parameters"]
 id = "controls.ridge_identity_omits_inner_folds"
 property = "omission"
 file = "crates/antecedent-estimate/src/propensity/penalized.rs"
-old = "stream.word(self.inner_folds as u64).reals(&self.lambdas);"
-new = "stream.word(0).reals(&self.lambdas);"
+old = "stream.word(self.inner_folds as u64).real_set(&self.lambdas);"
+new = "stream.word(0).real_set(&self.lambdas);"
 caught_by = ["controls.ridge_inner_fold_identity"]
 
 [[cases]]
