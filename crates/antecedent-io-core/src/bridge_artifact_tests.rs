@@ -892,3 +892,68 @@ fn point_bridge_refuses_unknown_domain_with_execution_and_evidence() {
         "point_bridge_unknown_status_refusal"
     );
 }
+
+#[test]
+fn saved_posterior_bridge_refuses_changed_serialized_weights() {
+    let source = draw_table();
+    let mut baseline_metadata = source.metadata().clone();
+    baseline_metadata.weights = Some(vec![1.0; source.n_draws()]);
+    let baseline_source =
+        DistributionArtifact::new(baseline_metadata, source.draws().to_vec()).unwrap();
+    let declaration = contract(ValueKind::Posterior, false);
+    let baseline = bridge_draws(&declaration, &baseline_source, None, 5).unwrap();
+    let (sealed, meta, original_bytes) = ScientificBridgeDrawsArtifact::seal(&baseline).unwrap();
+    let saved = encode_meta(&meta, Some(&original_bytes), "posterior-bridge", None).unwrap();
+    let restored =
+        ScientificBridgeDrawsArtifact::from_bytes(&saved, Some(sealed.identity())).unwrap();
+    assert_eq!(
+        restored.bridged().claim().mean.to_bits(),
+        baseline.claim().mean.to_bits(),
+        "posterior_weights_baseline_replay"
+    );
+    let mut changed_metadata = baseline_source.metadata().clone();
+    changed_metadata.weights.as_mut().unwrap()[0] = 100.0;
+    let changed_source =
+        DistributionArtifact::new(changed_metadata, baseline_source.draws().to_vec()).unwrap();
+    let changed_bytes = changed_source.to_bytes(SOURCE_DRAWS_ARTIFACT_ID).unwrap();
+    let substituted = encode_meta(&meta, Some(&changed_bytes), "posterior-bridge", None).unwrap();
+    assert!(
+        matches!(
+            ScientificBridgeDrawsArtifact::from_bytes(&substituted, None),
+            Err(ScientificBridgeArtifactError::ReplayMismatch("source draws"))
+        ),
+        "posterior_weights_source_digest_refusal"
+    );
+    let mut resealed_meta = meta.clone();
+    resealed_meta.draws.as_mut().unwrap().source_digest =
+        CanonicalWriter::digest_bytes_hex(TAG_BODY, &changed_bytes);
+    ScientificBridgeDrawsArtifact::reseal_identity(&mut resealed_meta);
+    let resealed_bytes =
+        encode_meta(&resealed_meta, Some(&changed_bytes), "posterior-bridge", None).unwrap();
+    assert!(
+        matches!(
+            ScientificBridgeDrawsArtifact::from_bytes(&resealed_bytes, None),
+            Err(ScientificBridgeArtifactError::ReplayMismatch("claim identity"))
+        ),
+        "posterior_weights_recomputed_claim_refusal"
+    );
+    let changed = bridge_draws(&declaration, &changed_source, None, 5).unwrap();
+    assert_ne!(
+        baseline.claim().mean.to_bits(),
+        changed.claim().mean.to_bits(),
+        "posterior_weights_change_mean"
+    );
+    let changed_artifact =
+        ScientificBridgeDrawsArtifact::to_bytes(&changed, "posterior-bridge").unwrap();
+    assert!(
+        ScientificBridgeDrawsArtifact::from_bytes(&changed_artifact, None).is_ok(),
+        "posterior_weights_new_artifact_admitted"
+    );
+    assert!(
+        matches!(
+            ScientificBridgeDrawsArtifact::from_bytes(&changed_artifact, Some(sealed.identity())),
+            Err(ScientificBridgeArtifactError::IdentityMismatch { field: "retained_identity" })
+        ),
+        "posterior_weights_retained_identity_refusal"
+    );
+}

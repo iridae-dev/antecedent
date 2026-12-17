@@ -100,7 +100,7 @@ fn check_cancelled(token: &CancellationToken) -> Result<(), Box<BridgeRefusal>> 
 /// The stream of a bridge is `derive_stream(seed, BRIDGE_DRAWS_STREAM)`.
 pub const BRIDGE_DRAWS_STREAM: u64 = 0x5C1B_D2A7_0000_0001;
 
-const TAG_DRAWS: &str = "antecedent.scientific_bridge.draws_table";
+const TAG_DRAWS: &str = "antecedent.scientific_bridge.draws_table.v2";
 const TAG_SOURCE: &str = "antecedent.scientific_bridge.draws_source";
 
 /// The coefficient draws of an affine bridge, one per row.
@@ -271,21 +271,20 @@ impl BridgedDistribution {
     ///   clipped.
     ///
     /// # Errors
-    /// A mapping that has no draws propagation to express.
+    /// A mapping that has no draws propagation to express, or nonuniform draw weights
+    /// that the chain source cannot represent.
     #[allow(
         clippy::result_large_err,
         reason = "the public bridge API returns the shared structured BridgeRefusal by value; boxing would break typed callers"
     )]
     pub fn chain_stage(&self, stage_id: &str) -> Result<BridgeChainStage, BridgeRefusal> {
-        if self.claim.value_kind.is_sampling()
-            && self.source.metadata().weights.as_ref().is_some_and(|w| {
-                w.windows(2)
-                    .any(|pair| pair[0].partial_cmp(&pair[1]) != Some(std::cmp::Ordering::Equal))
-            })
-        {
+        if self.source.metadata().weights.as_ref().is_some_and(|w| {
+            w.windows(2)
+                .any(|pair| pair[0].partial_cmp(&pair[1]) != Some(std::cmp::Ordering::Equal))
+        }) {
             return Err(draws_unusable(
                 "weights",
-                "the propagation chain requires equally weighted sampling replicates",
+                "the propagation chain requires equally weighted draw rows",
             ));
         }
         if let Some(affine) = &self.affine {
@@ -538,15 +537,36 @@ fn refusal_from_text(
         .with_remedy(remedy)
 }
 
-/// Digest of a draw table: its alignment, width and every cell.
-fn table_digest(alignment: &str, width: usize, draws: &[f64]) -> SemanticDigest {
+/// Bind the scientific coordinates and their support in row-major column order.
+/// An absent support mask means every coordinate is supported. Presentation,
+/// calibration and trust are not part of the numeric table identity.
+#[allow(clippy::result_large_err, reason = "bridge APIs share the structured refusal")]
+fn table_digest(
+    alignment: &str,
+    table: &DistributionArtifact,
+) -> Result<SemanticDigest, BridgeRefusal> {
+    let metadata = table.metadata();
     let mut writer = CanonicalWriter::new(TAG_DRAWS);
-    writer.text(alignment).word(width as u64).reals(draws);
-    SemanticDigest::from_bytes(writer.finish())
+    writer
+        .text(alignment)
+        .text(value_kind_of(metadata.identity.semantic).1)
+        .word(table.shape()[1] as u64);
+    for (column, wire) in metadata.identity.quantities.iter().enumerate() {
+        let quantity = ScientificQuantity::try_from(wire.clone()).map_err(|_| {
+            draws_unusable("quantities", "the draw table's quantities do not convert")
+        })?;
+        let supported = metadata.supported.as_ref().is_none_or(|mask| mask[column]);
+        writer.text(&quantity.canonical_identity()).word(u64::from(supported));
+    }
+    writer.reals(table.draws());
+    writer.word(u64::from(metadata.weights.is_some()));
+    if let Some(weights) = metadata.weights.as_deref() {
+        writer.reals(weights);
+    }
+    Ok(SemanticDigest::from_bytes(writer.finish()))
 }
 
-/// Sampling claims bind the entire population of weighted replicates. Preserve the original
-/// digest domain for historical posterior and predictive artifacts.
+/// Sampling claims bind the entire serialized population of weighted replicates.
 #[allow(clippy::result_large_err, reason = "bridge APIs share the structured refusal")]
 fn bridge_table_digest(
     table: &DistributionArtifact,
@@ -562,7 +582,7 @@ fn bridge_table_digest(
             &serialized,
         )));
     }
-    Ok(table_digest(alignment, table.shape()[1], table.draws()))
+    table_digest(alignment, table)
 }
 
 fn text_digest<S: AsRef<str>>(role: &str, parts: &[S]) -> SemanticDigest {

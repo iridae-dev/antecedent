@@ -1481,3 +1481,162 @@ fn restored_sampling_tables_retain_bridge_weights_and_row_associations() {
         "bridge_restored_wrong_kind"
     );
 }
+
+#[test]
+fn chain_stage_refuses_nonuniform_weights_for_every_draw_meaning() {
+    for (kind, meaning) in [
+        (ValueKind::Posterior, DistributionMeaningWire::CausalFunctionalPosterior),
+        (ValueKind::PredictiveLaw, DistributionMeaningWire::PosteriorPredictive),
+        (ValueKind::Bootstrap, DistributionMeaningWire::Bootstrap),
+        (ValueKind::EstimatorSampling, DistributionMeaningWire::EstimatorSampling),
+    ] {
+        let contract =
+            contract(BridgeMapping::Affine { intercept: 1.0, slope: 2.0 }, kind, None, None);
+        for (weights, accepted) in [
+            (None, true),
+            (Some(vec![2.0, 2.0, 2.0]), true),
+            (Some(vec![1.0, 2.0, 3.0]), false),
+            (Some(vec![0.0, 1.0, 0.0]), false),
+        ] {
+            let base = table(&[1.0, 2.0, 4.0], &[2.0, 5.0, 8.0], meaning, DrawAlignment::Joint);
+            let mut metadata = base.metadata().clone();
+            metadata.weights = weights;
+            let input = DistributionArtifact::new(metadata, base.draws().to_vec()).unwrap();
+            let bridged = bridge_draws(&contract, &input, None, 7).unwrap();
+            let stage = bridged.chain_stage("endpoint");
+            if accepted {
+                assert!(stage.is_ok(), "chain_uniform_weights: {kind:?}");
+            } else {
+                assert!(stage.is_err(), "chain_nonuniform_weights_refusal: {kind:?}");
+                let error = stage.unwrap_err();
+                assert_eq!(
+                    error.detail,
+                    antecedent_core::reason_details::scientific_bridge::DRAWS_UNUSABLE,
+                    "chain_nonuniform_weights: {kind:?}"
+                );
+                assert_eq!(
+                    error.offending.as_deref(),
+                    Some("weights"),
+                    "chain_nonuniform_weights_field"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn posterior_and_predictive_bridge_replay_binds_sibling_rows_and_weights() {
+    use crate::bridge_artifact::ScientificBridgeDrawsArtifact;
+    for (kind, meaning) in [
+        (ValueKind::Posterior, DistributionMeaningWire::CausalFunctionalPosterior),
+        (ValueKind::PredictiveLaw, DistributionMeaningWire::PosteriorPredictive),
+    ] {
+        let declaration =
+            contract(BridgeMapping::Affine { intercept: 1.0, slope: 2.0 }, kind, None, None);
+        let mut cases = Vec::new();
+        for reverse_sibling in [false, true] {
+            for reverse_weights in [false, true] {
+                let mut sibling = [2.0, 5.0, 8.0];
+                let mut weights = vec![1.0, 2.0, 3.0];
+                if reverse_sibling {
+                    sibling.reverse();
+                }
+                if reverse_weights {
+                    weights.reverse();
+                }
+                let original = table(&[1.0, 2.0, 4.0], &sibling, meaning, DrawAlignment::Joint);
+                let mut metadata = original.metadata().clone();
+                metadata.weights = Some(weights.clone());
+                let input = DistributionArtifact::new(metadata, original.draws().to_vec()).unwrap();
+                let input_bytes = input.to_bytes("source").unwrap();
+                let restored =
+                    DistributionArtifact::from_bytes(&input_bytes, &input.metadata().identity)
+                        .unwrap();
+                let bridge = bridge_draws(&declaration, &restored, None, 7).unwrap();
+                assert_eq!(
+                    bridge.mapped_column(),
+                    vec![3.0, 5.0, 9.0],
+                    "posterior_predictive_mapped_values"
+                );
+                let expected_mean = if reverse_weights { 28.0 / 6.0 } else { 40.0 / 6.0 };
+                assert!(
+                    (bridge.claim().mean - expected_mean).abs() < 1e-12,
+                    "posterior_predictive_weighted_mean"
+                );
+                let bytes = ScientificBridgeDrawsArtifact::to_bytes(&bridge, "bridge").unwrap();
+                let replay = ScientificBridgeDrawsArtifact::from_bytes(&bytes, None).unwrap();
+                assert_eq!(
+                    replay.bridged().source().metadata().weights.as_deref(),
+                    Some(weights.as_slice()),
+                    "posterior_predictive_replayed_weights"
+                );
+                assert_eq!(
+                    replay.bridged().source().draws(),
+                    input.draws(),
+                    "posterior_predictive_replayed_rows"
+                );
+                assert_eq!(
+                    replay.bridged().claim().mean.to_bits(),
+                    bridge.claim().mean.to_bits(),
+                    "posterior_predictive_replayed_mean"
+                );
+                cases.push((
+                    (reverse_sibling, reverse_weights),
+                    bridge.claim().source_claim_id,
+                    bridge.claim().draws_digest,
+                    bridge.claim().claim.claim_id,
+                ));
+            }
+        }
+        for (a, source_a, draws_a, claim_a) in &cases {
+            for (b, source_b, draws_b, claim_b) in &cases {
+                assert_eq!(a == b, source_a == source_b, "posterior_predictive_source_identity");
+                assert_eq!(a == b, draws_a == draws_b, "posterior_predictive_draw_identity");
+                assert_eq!(a == b, claim_a == claim_b, "posterior_predictive_claim_identity");
+            }
+        }
+    }
+}
+
+#[test]
+fn posterior_table_binds_coordinate_meaning_and_effective_support() {
+    let declaration = contract(
+        BridgeMapping::Affine { intercept: 1.0, slope: 2.0 },
+        ValueKind::Posterior,
+        None,
+        None,
+    );
+    let mut cases = Vec::new();
+    for sibling in ["trial:cost", "trial:other_cost"] {
+        for meaning in [
+            DistributionMeaningWire::ParameterPosterior,
+            DistributionMeaningWire::CausalFunctionalPosterior,
+        ] {
+            for supported in [None, Some(vec![true, true]), Some(vec![true, false])] {
+                let base = table_of(
+                    [quantity("trial:biomarker", "mmol_per_l"), quantity(sibling, "usd")],
+                    &[1.0, 2.0, 4.0],
+                    &[2.0, 5.0, 8.0],
+                    meaning,
+                    DrawAlignment::Joint,
+                );
+                let mut metadata = base.metadata().clone();
+                let available = supported.as_ref().is_none_or(|mask| mask[1]);
+                metadata.supported = supported;
+                let input = DistributionArtifact::new(metadata, base.draws().to_vec()).unwrap();
+                let result = bridge_draws(&declaration, &input, None, 7).unwrap();
+                cases.push((
+                    (sibling, meaning, available),
+                    result.claim().source_claim_id,
+                    result.claim().draws_digest,
+                ));
+            }
+        }
+    }
+    for (a, source_a, draws_a) in &cases {
+        for (b, source_b, draws_b) in &cases {
+            assert_eq!(a == b, source_a == source_b, "posterior_table_coordinate_identity");
+            assert_eq!(a == b, draws_a == draws_b, "posterior_table_mapped_coordinates");
+        }
+    }
+}

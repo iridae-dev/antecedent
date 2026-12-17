@@ -594,3 +594,16 @@ ledger standing is still current, as `register_finite_joint_decision` does. The
 [conformance case](../python/tests/test_joint_participant_inference.py) checks the posterior
 against brute-force enumeration over support points and group parameters, shows that naive
 per-source pooling double counts a shared participant, and exercises the refusals above.
+
+### Weighted draw identity and replay
+
+Posterior and predictive bridges bind explicitly supplied weights in row order,
+including uniform weights. The v2 draw digest also binds distribution meaning,
+ordered scientific coordinates and each coordinate’s support. An absent support
+mask and an all-supported mask have the same meaning.
+Rebuild older posterior and predictive bridges from the original aligned source and declaration
+before reuse. Replay rejects the old claim because its digest omitted these inputs.
+Sampling bridges already bind the serialized replicate table.
+
+A bridge can summarize nonuniformly weighted draws, but the propagation chain
+cannot carry their weights. Chain conversion therefore refuses these rows.
