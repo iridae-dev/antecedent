@@ -198,6 +198,16 @@ fn retained_draws_give_the_hand_derived_aligned_expected_utilities_and_probabili
     };
     assert_eq!(artifact.shape(), [4, 3]);
     assert_eq!(
+        artifact.metadata().supported.as_deref(),
+        Some(&[true, true, false][..]),
+        "native_joint_support_mask"
+    );
+    let error = evaluate_contract(&contract(true), artifact).unwrap_err();
+    assert!(
+        matches!(error, antecedent_design::decision_eval::DecisionEvalError::UnsupportedCoordinate { action, input: 0 } if action == "far"),
+        "native_joint_withheld_refusal"
+    );
+    assert_eq!(
         artifact.draws(),
         &[2.0, 8.0, 10.0, 4.0, 2.0, 0.0, 6.0, 6.0, 10.0, 8.0, 4.0, 0.0][..]
     );

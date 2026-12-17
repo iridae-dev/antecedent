@@ -833,6 +833,100 @@ mod tests {
     }
 
     #[test]
+    fn mixed_scalar_standing_is_conservative_and_replayed_before_authorization() {
+        let mut passing = coverage("cov.mixed.passing", 500, 500);
+        passing.functional = "passing";
+        let mut boundary = coverage("cov.mixed.boundary", 500, 500);
+        boundary.functional = "boundary";
+        boundary.boundary = true;
+        let mut outside = coverage("cov.mixed.outside", 500, 500);
+        outside.functional = "outside";
+        let records = vec![passing, boundary, outside];
+        let scalar = |name: &str, rows: u64| ScalarExecution {
+            name: name.into(),
+            point: 1.0,
+            interval: (0.0, 2.0),
+            basis: CalibrationBasis::new(
+                [
+                    "AverageEffect",
+                    "Dag",
+                    "fixed",
+                    "tabular",
+                    "Frequentist",
+                    "aipw",
+                    "bootstrap_se",
+                    "",
+                    "iid",
+                    "",
+                    name,
+                ]
+                .map(Arc::from),
+                0.95,
+                Arc::from("point"),
+                rows,
+                Some(200),
+                None,
+                0.0,
+            )
+            .with_validation("none"),
+        };
+        // Keys without records, out-of-range keys, and boundary and passing records
+        // produce four distinct native statuses. Check all ordered pairs independently.
+        let cases = [
+            ("passing", 500, "calibrated", 0),
+            ("missing", 500, "not_measured", 1),
+            ("outside", 1200, "outside_measured_scope", 2),
+            ("boundary", 500, "measured_below_nominal", 3),
+        ];
+        with_test_records(records, || {
+            for &(left, left_rows, left_status, left_rank) in &cases {
+                for &(right, right_rows, right_status, right_rank) in &cases {
+                    // Scalar names must be distinct even when their bases match.
+                    let mut a = scalar(left, left_rows);
+                    let mut b = scalar(right, right_rows);
+                    a.name = "first".into();
+                    b.name = "second".into();
+                    let measured = authorize_for(
+                        None,
+                        "fixture",
+                        vec![1, 2, 3],
+                        "premises",
+                        "data",
+                        serde_json::json!({}),
+                        vec![a, b],
+                    )
+                    .unwrap();
+                    let report = measured.report();
+                    assert_eq!(
+                        report.scalars[0].calibration.status, left_status,
+                        "aggregate_left_slot"
+                    );
+                    assert_eq!(
+                        report.scalars[1].calibration.status, right_status,
+                        "aggregate_right_slot"
+                    );
+                    let expected = if left_rank >= right_rank { left_status } else { right_status };
+                    assert_eq!(report.calibration, expected, "aggregate_mixed_severity");
+                    let wire = decode(measured.export(), measured.expectation()).unwrap();
+                    assert!(compare_replay(&wire, &measured).is_ok(), "aggregate_matching_replay");
+                    if expected != "calibrated" {
+                        let mut forged = wire;
+                        forged.report.calibration = "calibrated".into();
+                        forged.report.identity.seal = report_seal(&forged.report).unwrap();
+                        let bytes = crate::to_cbor(&forged).unwrap();
+                        let wire = decode(&bytes, &forged.report.identity).unwrap();
+                        let error = compare_replay(&wire, &measured).unwrap_err();
+                        assert!(
+                            matches!(error, IoError::Refused { message, .. } if message.starts_with("measured_inference.artifact_mismatch:")),
+                            "aggregate_resealed_promotion_refusal"
+                        );
+                    }
+                }
+            }
+        });
+    }
+
+    #[test]
     fn slot_for_does_not_calibrate_outside_the_records_or_a_non_finite_mass() {
         use crate::calibration::{
             SAMPLE_SIZE_OUTSIDE_MEASURED_RANGE, UNIDENTIFIED_MASS_ABOVE_MEASURED,
