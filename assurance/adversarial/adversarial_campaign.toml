@@ -8311,3 +8311,52 @@ file = "crates/antecedent-stats/src/result_law/law_set.rs"
 old = "&[Self::class_obligation(&set)],"
 new = "&[Self::class_obligation(&self.class)],"
 caught_by = ["controls.collapse_member_binding"]
+
+[[cases]]
+id = "controls.ranker_duplicate_model_rows"
+kind = "changing"
+runner = "kernel"
+test = "ranking_requires_unique_likelihood_rows_and_distinct_candidate_targets"
+assertion = "ambiguous_model_rows"
+
+[[cases]]
+id = "controls.ranker_duplicate_candidate_targets"
+kind = "changing"
+runner = "kernel"
+test = "ranking_requires_unique_likelihood_rows_and_distinct_candidate_targets"
+assertion = "repeated_ranking_target"
+
+[[cases]]
+id = "controls.ipw_transport_calibration_selection"
+kind = "changing"
+runner = "kernel"
+test = "transport_calibration_basis_uses_selection_membership"
+assertion = "calibration_selection_basis"
+
+[[cases]]
+id = "controls.ipw_predictive_calibration_selection"
+kind = "changing"
+runner = "kernel"
+test = "predictive_calibration_basis_uses_selection_membership"
+assertion = "calibration_selection_basis"
+
+[[mutations]]
+id = "controls.ranker_allows_duplicate_model_rows"
+file = "crates/antecedent-design/src/ranker.rs"
+old = "if !crate::study_candidate::distinct(ll.models.as_ref()) {"
+new = "if false && !crate::study_candidate::distinct(ll.models.as_ref()) {"
+caught_by = ["controls.ranker_duplicate_model_rows"]
+
+[[mutations]]
+id = "controls.ranker_allows_duplicate_candidate_targets"
+file = "crates/antecedent-design/src/ranker.rs"
+old = "if ids.len() > 1 && !crate::study_candidate::distinct(ids.as_ref()) {"
+new = "if false && ids.len() > 1 && !crate::study_candidate::distinct(ids.as_ref()) {"
+caught_by = ["controls.ranker_duplicate_candidate_targets"]
+
+[[mutations]]
+id = "controls.ipw_calibration_selection_unsorted"
+file = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
+old = ".words(&selection_words(diagram, version))"
+new = ".words(&selection_words(diagram, Question::V1))"
+caught_by = ["controls.ipw_transport_calibration_selection", "controls.ipw_predictive_calibration_selection"]
