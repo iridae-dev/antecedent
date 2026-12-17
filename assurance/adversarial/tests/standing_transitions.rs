@@ -18,8 +18,9 @@ use antecedent_contract::composition_verification::{
 };
 use antecedent_core::SemanticDigest;
 use antecedent_core::recalc::{
-    ChangedDependency, RecalcCapabilities, RecalcPlan, ResumeContext, RetargetSupport,
-    Revalidation, Stage, StageIdentities, StageIdentity, StageStatus,
+    ChangedDependency, MissingDependency, RecalcCapabilities, RecalcPlan, RefusalReason,
+    ResumeContext, RetargetSupport, Revalidation, Stage, StageIdentities, StageIdentity,
+    StageStatus,
 };
 use proptest::prelude::*;
 
@@ -46,6 +47,16 @@ fn identities(states: &[(u8, bool, u8)], requested: bool) -> StageIdentities {
         }
     }
     out
+}
+
+fn added_snapshot(versions: impl IntoIterator<Item = u8>) -> (StageIdentities, StageIdentities) {
+    let mut previous = StageIdentities::new();
+    for (stage, version) in Stage::all().into_iter().zip(versions) {
+        previous.set(stage, StageIdentity::of(&stage.label(), &[&[version][..]]));
+    }
+    let requested = previous.clone();
+    previous.remove(Stage::DataSnapshot);
+    (previous, requested)
 }
 
 fn resume() -> impl Strategy<Value = Option<ResumeContext>> {
@@ -187,6 +198,26 @@ proptest! {
                 prop_assert_ne!(before.get(&entry.stage), after.get(&entry.stage), "{} recomputed", entry.stage);
             }
         }
+        // Force an added snapshot while keeping every other declared stage unchanged.
+        let (previous, requested) = added_snapshot(states.iter().map(|(before, _, _)| before + 1));
+        let before = previous.effective(retarget);
+        let after = requested.effective(retarget);
+        prop_assert_ne!(before.get(&Stage::ScoreArtifact), after.get(&Stage::ScoreArtifact),
+            "fresh_scores_effective_identity_changes");
+        let caps = RecalcCapabilities::fresh_process(retarget, ResumeContext {
+            portable_fit: true,
+            portable_scores: true,
+            scores_snapshot_bound: true,
+            supplied_data: false,
+            supplied_provider: true,
+        });
+        let plan = RecalcPlan::plan(&previous, &requested, &caps);
+        let scores = plan.status(Stage::ScoreArtifact);
+        let expected = StageStatus::Refused {
+            reason: RefusalReason::Unavailable { missing: MissingDependency::Data },
+        };
+        prop_assert_eq!(scores, Some(&expected),
+            "fresh_scores_new_snapshot_refuses_reuse: {:?}", scores);
     }
 
     /// Frozen portable scores are never reused in a fresh process over a data snapshot they
@@ -200,12 +231,7 @@ proptest! {
         supplied_provider in any::<bool>(),
     ) {
         let retarget = RETARGETS[retarget];
-        let mut previous = StageIdentities::new();
-        for (stage, version) in Stage::all().into_iter().zip(versions) {
-            previous.set(stage, StageIdentity::of(&stage.label(), &[&[version][..]]));
-        }
-        let requested = previous.clone();
-        previous.remove(Stage::DataSnapshot);
+        let (previous, requested) = added_snapshot(versions);
         let resume = ResumeContext {
             portable_fit,
             portable_scores: true,
