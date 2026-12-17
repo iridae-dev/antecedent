@@ -317,7 +317,9 @@ fn finite_sensitivity_ranges_survive_intermediate_overflow_or_refuse_unrepresent
         ViolationFamily::AdditiveShift { bound: f64::MAX },
     );
     extreme.grid_points = 4;
-    let range = transport_assumption_range(&extreme).unwrap();
+    let extreme_range = transport_assumption_range(&extreme);
+    assert!(extreme_range.is_ok(), "range_overflow_intermediate_representable");
+    let range = extreme_range.unwrap();
     assert_eq!(range.grid()[0].to_bits(), 0.0_f64.to_bits(), "range_extreme_zero");
     assert_eq!(range.grid()[3].to_bits(), f64::MAX.to_bits(), "range_extreme_endpoint");
     assert!(range.grid().windows(2).all(|pair| pair[0] < pair[1]), "range_extreme_grid_order");
@@ -327,8 +329,10 @@ fn finite_sensitivity_ranges_survive_intermediate_overflow_or_refuse_unrepresent
     );
     let mut additive = extreme.clone();
     additive.point_value = f64::MAX;
+    let additive_result = transport_assumption_range(&additive);
+    assert!(additive_result.is_err(), "range_additive_endpoint_overflow_refusal");
     assert_eq!(
-        transport_assumption_range(&additive).unwrap_err(),
+        additive_result.unwrap_err(),
         TransportSensitivityRefusal::InvalidBound,
         "range_additive_endpoint_overflow"
     );
@@ -345,16 +349,21 @@ fn finite_sensitivity_ranges_survive_intermediate_overflow_or_refuse_unrepresent
         (1e100, ViolationFamily::AdditiveShift { bound: 1.0 }),
     ] {
         let lost = spec(TransportRoute::CohortDecision, point, family);
+        let lost_result = transport_assumption_range(&lost);
+        assert!(lost_result.is_err(), "range_positive_shift_disappeared_refusal");
         assert_eq!(
-            transport_assumption_range(&lost).unwrap_err(),
+            lost_result.unwrap_err(),
             TransportSensitivityRefusal::InvalidBound,
             "range_positive_shift_disappeared"
         );
     }
     let mut collapsed = ordinary;
     collapsed.family = ViolationFamily::AdditiveShift { bound: f64::from_bits(1) };
+    collapsed.point_value = 0.0;
+    let collapsed_result = transport_assumption_range(&collapsed);
+    assert!(collapsed_result.is_err(), "range_distinct_grid_refusal");
     assert_eq!(
-        transport_assumption_range(&collapsed).unwrap_err(),
+        collapsed_result.unwrap_err(),
         TransportSensitivityRefusal::InvalidBound,
         "range_unrepresentable_distinct_grid"
     );

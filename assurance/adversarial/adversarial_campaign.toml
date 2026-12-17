@@ -8129,3 +8129,87 @@ file = "crates/antecedent-io-core/src/bridge_distribution.rs"
 old = "writer.reals(weights);"
 new = "writer.reals(&vec![0.0; weights.len()]);"
 caught_by = ["controls.bridge_weighted_source_identity"]
+
+[[cases]]
+id = "controls.variance_relative_tolerance"
+kind = "invalid"
+runner = "kernel"
+test = "covariance_diagonal_uses_the_declared_positive_variance_as_scale"
+assertion = "variance_relative_tolerance"
+
+[[mutations]]
+id = "controls.variance_relative_tolerance_omitted"
+file = "crates/antecedent-stats/src/synthesis.rs"
+old = "<= DIAGONAL_RELATIVE_TOLERANCE * variance"
+new = "<= 1.1 * DIAGONAL_RELATIVE_TOLERANCE * variance"
+caught_by = ["controls.variance_relative_tolerance"]
+
+[[cases]]
+id = "controls.ledger_variance_diagonal"
+kind = "invalid"
+runner = "kernel"
+test = "declared_covariance_axes_follow_their_source_summaries"
+assertion = "ledger_variance_diagonal_refusal"
+
+[[mutations]]
+id = "controls.ledger_variance_diagonal_omitted"
+file = "crates/antecedent/src/analysis/evidence_ledger.rs"
+old = "if !antecedent_stats::synthesis::sampling_variance_matches("
+new = "if false && !antecedent_stats::synthesis::sampling_variance_matches("
+caught_by = ["controls.ledger_variance_diagonal"]
+
+[[cases]]
+id = "controls.range_intermediate_overflow"
+kind = "invalid"
+runner = "kernel"
+test = "finite_sensitivity_ranges_survive_intermediate_overflow_or_refuse_unrepresentable_values"
+assertion = "range_overflow_intermediate_representable"
+
+[[mutations]]
+id = "controls.range_intermediate_overflow_omitted"
+file = "crates/antecedent-design/src/transport_sensitivity.rs"
+old = "if product.is_finite() {"
+new = "if true {"
+caught_by = ["controls.range_intermediate_overflow"]
+
+[[cases]]
+id = "controls.range_distinct_grid"
+kind = "invalid"
+runner = "kernel"
+test = "finite_sensitivity_ranges_survive_intermediate_overflow_or_refuse_unrepresentable_values"
+assertion = "range_distinct_grid_refusal"
+
+[[mutations]]
+id = "controls.range_distinct_grid_omitted"
+file = "crates/antecedent-design/src/transport_sensitivity.rs"
+old = "if grid.windows(2).any(|pair| pair[0] >= pair[1]) {"
+new = "if false && grid.windows(2).any(|pair| pair[0] >= pair[1]) {"
+caught_by = ["controls.range_distinct_grid"]
+
+[[cases]]
+id = "controls.range_finite_bounds"
+kind = "invalid"
+runner = "kernel"
+test = "finite_sensitivity_ranges_survive_intermediate_overflow_or_refuse_unrepresentable_values"
+assertion = "range_additive_endpoint_overflow_refusal"
+
+[[mutations]]
+id = "controls.range_finite_bounds_omitted"
+file = "crates/antecedent-design/src/transport_sensitivity.rs"
+old = "if !lo.is_finite()\n            || !hi.is_finite()"
+new = "if false"
+caught_by = ["controls.range_finite_bounds"]
+
+[[cases]]
+id = "controls.range_lost_shift"
+kind = "invalid"
+runner = "kernel"
+test = "finite_sensitivity_ranges_survive_intermediate_overflow_or_refuse_unrepresentable_values"
+assertion = "range_positive_shift_disappeared_refusal"
+
+[[mutations]]
+id = "controls.range_lost_shift_omitted"
+file = "crates/antecedent-design/src/transport_sensitivity.rs"
+old = "|| (shift > 0.0 && (lo >= spec.point_value || hi <= spec.point_value))"
+new = "|| false"
+caught_by = ["controls.range_lost_shift"]

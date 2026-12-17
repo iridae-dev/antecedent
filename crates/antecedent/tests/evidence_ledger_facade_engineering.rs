@@ -346,7 +346,9 @@ fn declared_covariance_axes_follow_their_source_summaries() {
     };
     let base = run(false, false).unwrap();
     let permuted = run(true, false).unwrap();
-    assert!(run(false, true).unwrap_err().message.contains("sampling variance of summary 1"));
+    let wrong = run(false, true);
+    assert!(wrong.is_err(), "ledger_variance_diagonal_refusal");
+    assert!(wrong.unwrap_err().message.contains("sampling variance of summary 1"));
     let refusal = run(true, true).unwrap_err();
     expect(
         &refusal,

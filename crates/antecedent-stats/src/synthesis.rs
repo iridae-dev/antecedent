@@ -1167,7 +1167,10 @@ mod equal_study_tests {
         for v in [1e-250, 1.0, 1e250] {
             for sign in [-1.0, 1.0] {
                 assert!(super::sampling_variance_matches(v, v * (1.0 + sign * 0.99e-9)));
-                assert!(!super::sampling_variance_matches(v, v * (1.0 + sign * 1.01e-9)));
+                assert!(
+                    !super::sampling_variance_matches(v, v * (1.0 + sign * 1.01e-9)),
+                    "variance_relative_tolerance"
+                );
             }
         }
         for bad in [0.0, -1.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
