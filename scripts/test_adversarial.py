@@ -184,6 +184,38 @@ class AdversarialCheckTest(unittest.TestCase):
         self.assertEqual(adversarial._outcomes("aeneas", proof_failure, 0, [name]), {name: "not run"})
 
 
+    def test_kernel_checkpoint_requires_every_selected_detection(self):
+        campaign = {
+            "cases": [{"id": "c", "runner": "kernel"}, {"id": "other", "runner": "rust"}],
+            "mutations": [{"id": "m", "caught_by": ["c"]}, {"id": "x", "caught_by": ["other"]}],
+        }
+        plan = mock.Mock(sites={"m": 1}, refused={}, files=["file"])
+        schema = mock.Mock(cases={"c": campaign["cases"][0]})
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(adversarial, "_git_text", return_value=""),
+            mock.patch.object(adversarial, "load", return_value=campaign),
+            mock.patch.object(adversarial, "validate", return_value=[]),
+            mock.patch.object(adversarial, "SchemataPlan", return_value=plan),
+            mock.patch.object(adversarial, "build_schemata", return_value=(schema, plan)) as build,
+        ):
+            for baseline, verdict, status in [
+                ("passed", ("detected", ["c"]), 0),
+                ("failed", ("detected", ["c"]), 1),
+                ("passed", ("undetected", []), 1),
+                ("passed", ("unexecuted", []), 1),
+                ("passed", ("detected", []), 1),
+                ("passed", ("detected", ["other"]), 1),
+            ]:
+                schema.baseline.return_value = {"c": baseline}
+                schema.mutants.return_value = {"m": verdict}
+                self.assertEqual(adversarial.schemata_report(
+                    self.root, build=True, kernel_only=True, base=Path(tmp), jobs=1), status)
+                self.assertEqual(build.call_args.args[3], campaign["mutations"][:1])
+            plan.sites.clear()
+            self.assertEqual(adversarial.schemata_report(
+                self.root, build=True, kernel_only=True, base=Path(tmp)), 1)
+
     def test_python_setup_and_execution_share_a_private_environment(self):
         case = next(c for c in self.campaign["cases"] if c["runner"] == "python")
         with (

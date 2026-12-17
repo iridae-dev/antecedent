@@ -19,7 +19,7 @@ applied one at a time in disposable worktrees with persistent incremental builds
 records nothing.
 
     python3 scripts/adversarial.py schemata             # static: which mutations schematize
-    python3 scripts/adversarial.py schemata --build [--sample N]
+    python3 scripts/adversarial.py schemata --build [--sample N | --kernel-only]
                                                         # build the schemata copy, time a few runs
 
 A required case that did not run is a failure, never a pass. A mutation is reported as
@@ -1747,20 +1747,31 @@ def _run(root: Path, mutations: bool, runners: set[str] | None) -> int:
 
 
 def schemata_report(root: Path, build: bool = False, sample: int = 0, base: Path | None = None,
-                    keep: bool = False, jobs: int | None = None) -> int:
+                    keep: bool = False, jobs: int | None = None, kernel_only: bool = False) -> int:
     """Which mutations schematize, and with `build`, build the schemata copy of HEAD, then run
     `sample` schematized mutations (spread over the campaign) and their cases unmutated, timing
-    each step. Records nothing; the copy is removed afterwards unless `keep`."""
+    each step. Kernel-only mode requires all exclusively kernel-caught mutations.
+    Records nothing. The copy is removed afterwards unless `keep`."""
+    if sample < 0 or (kernel_only and sample):
+        raise ValueError("use a nonnegative sample or the complete kernel selection")
+    if build and _git_text(root, "status", "--porcelain", "--untracked-files=all"):
+        raise ValueError("schemata builds require a clean source checkout")
     campaign = load(root)
+    if problems := validate(root, campaign):
+        raise ValueError("; ".join(problems))
     runner_of = {case["id"]: case["runner"] for case in campaign["cases"]}
     eligible = [m for m in campaign["mutations"]
                 if all(runner_of[c] in SCHEMATA_RUNNERS for c in m["caught_by"])]
+    if kernel_only:
+        eligible = [m for m in eligible if all(runner_of[c] == "kernel" for c in m["caught_by"])]
+        if not eligible:
+            raise ValueError("no kernel mutations found")
     began = time.monotonic()
     plan = SchemataPlan(root, eligible, campaign=campaign)
     print(f"adversarial: {len(campaign['mutations'])} mutation(s); {len(eligible)} caught only by the "
-          f"rust or facade runner; {len(plan.sites)} schematize in {len(plan.files)} file(s) "
+          f"selected Rust runners; {len(plan.sites)} schematize in {len(plan.files)} file(s) "
           f"({time.monotonic() - began:.1f} s); applied one by one: "
-          f"{len(campaign['mutations']) - len(plan.sites)}")
+          f"{len(eligible) - len(plan.sites)}")
     for mid, why in sorted(plan.refused.items()):
         print(f"  {mid}: {why}")
     if not build:
@@ -1782,12 +1793,14 @@ def schemata_report(root: Path, build: bool = False, sample: int = 0, base: Path
             if mid not in plan.refused:
                 print(f"  {mid}: {why}")
         chosen = [m for m in eligible if m["id"] in final.sites]
-        chosen = chosen[::max(1, len(chosen) // sample)][:sample] if sample else []
+        if not kernel_only:
+            chosen = chosen[::max(1, len(chosen) // sample)][:sample] if sample else []
         if not chosen:
-            return 0
-        progress = Progress(0, len(chosen), jobs or default_jobs(), 60.0)
+            return int(kernel_only or bool(sample))
+        failed = kernel_only and len(chosen) != len(eligible)
         schema.cases = {cid: case for cid, case in schema.cases.items()
                         if cid in {c for m in chosen for c in m["caught_by"]}}
+        progress = Progress(len(schema.cases), len(chosen), jobs or default_jobs(), 60.0)
         with progress.reporting():
             began = time.monotonic()
             unmutated = schema.baseline(jobs or default_jobs(), progress)
@@ -1795,13 +1808,18 @@ def schemata_report(root: Path, build: bool = False, sample: int = 0, base: Path
                   f"{dict(sorted(Counter(unmutated.values()).items()))}")
             for mutation in chosen:
                 if any(unmutated.get(c) != "passed" for c in mutation["caught_by"]):
+                    failed = True
                     print(f"  not run    {mutation['id']} (a catching case did not pass unmutated)")
                     continue
                 began = time.monotonic()
                 verdict = schema.mutants([mutation], final, 1, progress)[mutation["id"]]
+                failed |= (verdict[0] != "detected" or not verdict[1]
+                           or not set(verdict[1]).issubset(mutation["caught_by"]))
                 print(f"  {verdict[0]:10} {mutation['id']} ({time.monotonic() - began:.1f} s; "
                       f"{', '.join(runner_of[c] for c in mutation['caught_by'])})", flush=True)
-        return 0
+        if head != _git_text(root, "rev-parse", "HEAD") or _git_text(root, "status", "--porcelain"):
+            raise ValueError("source changed during the schemata run")
+        return int(failed)
     finally:
         if created and not keep:
             shutil.rmtree(copy, ignore_errors=True)
@@ -1820,7 +1838,7 @@ def main(argv: list[str]) -> int:
         sample = int(rest[rest.index("--sample") + 1]) if "--sample" in rest else 0
         base = Path(rest[rest.index("--base") + 1]) if "--base" in rest else None
         return schemata_report(REPO_ROOT, build="--build" in rest, sample=sample, base=base,
-                               keep="--keep" in rest)
+                               keep="--keep" in rest, kernel_only="--kernel-only" in rest)
     if argv[:1] == ["run"]:
         rest = argv[1:]
         runners = None
