@@ -14238,3 +14238,47 @@ name = "output value words"
 class = "ordered"
 canonical = "Count followed by ordered binary64 bit patterns, including repeated words and signed zero."
 concern = ""
+
+[[sites]]
+id = "contract.query.CallbackQuery.write_canonical"
+file = "crates/antecedent-contract/src/callback_protocol/query.rs"
+item = "impl:CallbackQuery#0/fn:write_canonical#0"
+feeds = "Callback request identity"
+released = true
+note = "Fourteen admitted operation-grid combinations and two invalid sequences exercise query framing."
+[[sites.collections]]
+name = "CDF thresholds and quantile levels"
+class = "ordered"
+canonical = "Each operation encodes its own strictly increasing grid. Reject duplicate levels and reversed thresholds."
+concern = ""
+
+[[sites]]
+id = "contract.lineage.mechanism_version_id"
+file = "crates/antecedent-contract/src/mechanism_revision/lineage.rs"
+item = "fn:mechanism_version_id#0"
+feeds = "Revision lineage version identity"
+released = false
+note = "Writer-level set comparisons include malformed declarations. Separately compare admitted merges and reconstruction from retained versions."
+[[sites.collections]]
+name = "conditioning IDs"
+class = "set"
+canonical = "Sort and deduplicate conditioning variables."
+concern = ""
+[[sites.collections]]
+name = "predecessor versions"
+class = "set"
+canonical = "A merge binds its distinct predecessor versions independently of the order supplied."
+concern = ""
+
+[[sites]]
+id = "contract.summary_observation.write_summary"
+file = "crates/antecedent-contract/src/summary_observation.rs"
+item = "fn:write_summary#0"
+feeds = "Frequentist summary and adapted observation model"
+released = true
+note = "Two-dimensional fixtures vary both diagonal positions and signed cross terms and reject asymmetric and indefinite input."
+[[sites.collections]]
+name = "covariance"
+class = "ordered"
+canonical = "Row-major symmetric matrix. Exchanging unequal diagonal variances changes coordinate association."
+concern = ""

@@ -1053,6 +1053,71 @@ mod identity_collection_review {
     }
 
     #[test]
+    fn merged_version_identity_preserves_parent_set_after_lineage_restore() {
+        let mut lineage = MechanismLineage::new();
+        let base = lineage.apply(MechanismRevision::introduce(mechanism())).unwrap();
+        let mut alternative = mechanism();
+        alternative.artifact_id = "second".into();
+        let second = lineage.apply(MechanismRevision::add_alternative(base, alternative)).unwrap();
+        let mut merged = mechanism();
+        merged.artifact_id = "merged".into();
+        let mut reverse = lineage.clone();
+        let result =
+            lineage.apply(MechanismRevision::merge(vec![base, second], merged.clone())).unwrap();
+        assert_eq!(
+            reverse.apply(MechanismRevision::merge(vec![second, base, second], merged)).unwrap(),
+            result
+        );
+        let restored =
+            MechanismLineage::from_versions(lineage.versions().cloned().collect()).unwrap();
+        assert_eq!(restored.identity(), lineage.identity());
+        assert_eq!(restored.identity(), reverse.identity());
+    }
+
+    // Writer-level set laws, including unvalidated repeated predecessor IDs.
+    #[test]
+    fn version_identity_keeps_conditioning_and_predecessor_sets() {
+        let mut cases = Vec::new();
+        for mask in 0u8..4 {
+            for parent_mask in 0u8..4 {
+                for reverse in [false, true] {
+                    let mut conditions: Vec<_> = ["a", "b"]
+                        .into_iter()
+                        .enumerate()
+                        .filter_map(|(i, s)| (mask & (1 << i) != 0).then_some(s))
+                        .collect();
+                    let mut parents: Vec<_> = [version(1), version(2)]
+                        .into_iter()
+                        .enumerate()
+                        .filter_map(|(i, p)| (parent_mask & (1 << i) != 0).then_some(p))
+                        .collect();
+                    if reverse {
+                        conditions.reverse();
+                        parents.reverse();
+                    }
+                    if reverse && let Some(first) = conditions.first().copied() {
+                        conditions.push(first);
+                    }
+                    if reverse && let Some(first) = parents.first().copied() {
+                        parents.push(first);
+                    }
+                    cases.push((mask, parent_mask, conditions, parents));
+                }
+            }
+        }
+        assert_injective(
+            &cases,
+            |(mask, parent_mask, _, _)| (*mask, *parent_mask),
+            |(_, _, conditions, parents)| {
+                let mut declaration = mechanism();
+                declaration.conditioning_variable_ids =
+                    conditions.iter().map(|s| (*s).into()).collect();
+                Some(mechanism_version_id(&declaration, parents, &RevisionOperation::Introduce))
+            },
+        );
+    }
+
+    #[test]
     fn site_latent_peer_set_and_id() {
         let mut cases = Vec::new();
         for id in ["u", "v"] {

@@ -1035,6 +1035,37 @@ mod tests {
         USE_AS_LIKELIHOOD_UPDATE,
     };
 
+    #[test]
+    fn summary_identity_keeps_row_major_covariance_coordinates() {
+        let mut cases = Vec::new();
+        for first in [1.0_f64, 2.0] {
+            for second in [1.0_f64, 2.0] {
+                for cross in [-0.25_f64, 0.25] {
+                    cases.push((first, second, cross));
+                }
+            }
+        }
+        cases.push(cases[0]);
+        crate::identity_laws::assert_injective(
+            &cases,
+            |(a, b, c)| (a.to_bits(), b.to_bits(), c.to_bits()),
+            |&(first, second, cross)| {
+                let covariance =
+                    SummaryCovariance::matrix(2, vec![first, cross, cross, second]).unwrap();
+                Some(
+                    FrequentistSummary::estimate_covariance("effect", 0.5, covariance)
+                        .unwrap()
+                        .identity(),
+                )
+            },
+        );
+        for malformed in [vec![1.0, 0.5, 0.0, 1.0], vec![1.0, 2.0, 2.0, 1.0]] {
+            let error = SummaryCovariance::matrix(2, malformed).unwrap_err();
+            assert_eq!(error.detail(), super::SHAPE_DETAIL);
+            assert_eq!(error.message(), "covariance is not symmetric positive semidefinite");
+        }
+    }
+
     struct ObservationRecords {
         sampling: SamplingApproximation,
         selection: Selection,

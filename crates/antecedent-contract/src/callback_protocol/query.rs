@@ -233,6 +233,52 @@ pub struct ValidatedOutput {
     output: CallbackOutput,
 }
 
+#[cfg(test)]
+mod sequence_identity_review {
+    use super::*;
+    use crate::identity_laws::assert_injective;
+
+    #[test]
+    fn admitted_callback_grids_keep_operation_and_coordinate_order() {
+        let mut cases = Vec::new();
+        for operation in 0..2 {
+            for mask in 1u8..8 {
+                let values: Vec<f64> = [0.2, 0.4, 0.8]
+                    .into_iter()
+                    .enumerate()
+                    .filter_map(|(i, value)| (mask & (1 << i) != 0).then_some(value))
+                    .collect();
+                cases.push((operation, values));
+            }
+        }
+        assert_injective(
+            &cases,
+            |(op, values)| (*op, values.iter().map(|x| x.to_bits()).collect::<Vec<_>>()),
+            |(op, values)| {
+                let query = if *op == 0 {
+                    CallbackQuery::Cdf { thresholds: values.clone() }
+                } else {
+                    CallbackQuery::Quantile { levels: values.clone() }
+                };
+                query.validate().unwrap();
+                let mut writer = CanonicalWriter::new("callback_grid_review");
+                query.write_canonical(&mut writer);
+                Some(writer.finish())
+            },
+        );
+        for query in [
+            CallbackQuery::Cdf { thresholds: vec![0.4, 0.2] },
+            CallbackQuery::Quantile { levels: vec![0.2, 0.2] },
+        ] {
+            let refusal = query.validate().unwrap_err();
+            assert_eq!(
+                refusal.detail,
+                antecedent_core::reason_details::callback_protocol::QUERY_INVALID
+            );
+        }
+    }
+}
+
 impl ValidatedOutput {
     /// The query answered.
     #[must_use]
