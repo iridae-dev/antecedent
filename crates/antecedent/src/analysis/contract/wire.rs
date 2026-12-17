@@ -904,6 +904,20 @@ mod identification_result_projection_tests {
     use antecedent_data::TabularData;
     use antecedent_graph::Dag;
 
+    fn assert_mass_error(error: CausalError, expected: &str) {
+        match error {
+            CausalError::Rejected(failure) => match failure.cause() {
+                crate::error::CompileCause::Serialization(antecedent_io::IoError::Convert(
+                    message,
+                )) => {
+                    assert_eq!(message, expected, "projection_typed_mass_error");
+                }
+                other => panic!("projection_wrong_cause: {other:?}"),
+            },
+            other => panic!("projection_wrong_error: {other:?}"),
+        }
+    }
+
     #[test]
     fn diagnostic_projection_refuses_conflicts_independent_of_order() {
         let diagnostic = |kind, value| {
@@ -919,11 +933,10 @@ mod identification_result_projection_tests {
             if reverse {
                 candidates.reverse();
             }
-            assert_eq!(
-                diagnostic_masses(&candidates).ok(),
-                None,
-                "diagnostic conflict: reverse={reverse}"
-            );
+            let Err(refusal) = diagnostic_masses(&candidates) else {
+                panic!("diagnostic conflict: reverse={reverse}")
+            };
+            assert_mass_error(refusal, "diagnostic mass: conflicting envelope weights");
             let mut consistent = [
                 first.clone(),
                 first.clone(),
@@ -1059,33 +1072,48 @@ mod identification_result_projection_tests {
     }
 
     fn check_invalid_and_extended_masses(mut result: StudyResult) {
-        for masses in [
-            [f64::NAN, 0.0, 0.0, 0.0],
-            [-0.1, 0.5, 0.5, 0.1],
-            [0.2, 0.2, 0.2, 0.2],
-            [1.1, 0.0, 0.0, 0.0],
+        for (masses, message) in [
+            ([f64::NAN, 0.0, 0.0, 0.0], "mixture masses must be finite and inside [0, 1]"),
+            ([-0.1, 0.5, 0.5, 0.1], "mixture masses must be finite and inside [0, 1]"),
+            ([0.2, 0.2, 0.2, 0.2], "mixture masses must sum to 1 (got 0.8)"),
+            ([1.1, 0.0, 0.0, 0.0], "mixture masses must be finite and inside [0, 1]"),
         ] {
             let mixture = result.structural_response.as_mut().unwrap();
             mixture.identified_mass = masses[0];
             mixture.unidentified_mass = masses[1];
             mixture.unevaluable_mass = masses[2];
             mixture.subsampled_out_mass = masses[3];
-            assert!(
-                identification_slot_from_result(&result).is_err(),
-                "structural_invalid_mass {masses:?}"
-            );
+            let Err(refusal) = identification_slot_from_result(&result) else {
+                panic!("structural_invalid_mass {masses:?}")
+            };
+            assert_mass_error(refusal, message);
         }
         result.structural_response = None;
-        for fields in [
-            vec![("identified_mass", "0.5")],
-            vec![("unidentified_mass", "-0.1")],
-            vec![("unidentified_mass", "unknown")],
-            vec![("unidentified_mass", "0.25"), ("unidentified_mass", "0.5")],
-            vec![("identified_mass", "NaN"), ("unidentified_mass", "0.2")],
-            vec![("identified_mass", "inf"), ("unidentified_mass", "1")],
-            vec![("identified_mass", "-1"), ("unidentified_mass", "0.1")],
-            vec![("identified_mass", "1e308"), ("unidentified_mass", "1e308")],
-            vec![("identified_mass", "0"), ("unidentified_mass", "0")],
+        for (fields, message) in [
+            (vec![("identified_mass", "0.5")], "identified weight requires an unidentified weight"),
+            (vec![("unidentified_mass", "-0.1")], "weight must be finite and nonnegative"),
+            (vec![("unidentified_mass", "unknown")], "weight must be finite and nonnegative"),
+            (vec![("unidentified_mass", "0.25"), ("unidentified_mass", "0.5")], "duplicate weight"),
+            (
+                vec![("identified_mass", "NaN"), ("unidentified_mass", "0.2")],
+                "weight must be finite and nonnegative",
+            ),
+            (
+                vec![("identified_mass", "inf"), ("unidentified_mass", "1")],
+                "weight must be finite and nonnegative",
+            ),
+            (
+                vec![("identified_mass", "-1"), ("unidentified_mass", "0.1")],
+                "weight must be finite and nonnegative",
+            ),
+            (
+                vec![("identified_mass", "1e308"), ("unidentified_mass", "1e308")],
+                "weight total must be positive and finite",
+            ),
+            (
+                vec![("identified_mass", "0"), ("unidentified_mass", "0")],
+                "weight total must be positive and finite",
+            ),
         ] {
             result.diagnostics = vec![
                 Diagnostic::new(
@@ -1096,11 +1124,10 @@ mod identification_result_projection_tests {
                 )
                 .with_fields(fields.clone()),
             ];
-            assert_eq!(
-                identification_slot_from_result(&result).ok().map(|slot| slot.status),
-                None,
-                "diagnostic mass refusal: {fields:?}"
-            );
+            let Err(refusal) = identification_slot_from_result(&result) else {
+                panic!("diagnostic mass refusal: {fields:?}")
+            };
+            assert_mass_error(refusal, &format!("diagnostic mass: {message}"));
         }
         for fields in [
             vec![
@@ -1164,7 +1191,48 @@ mod identification_result_projection_tests {
         };
         result.structural_response = None;
         result.diagnostics.clear();
+        result.posterior = None;
         result.structure_source = crate::support::StructureSource::GraphPosterior;
+        result.identification.status = IdentificationStatus::GraphDependent;
+        let singleton = identification_slot_from_result(&result).unwrap();
+        assert_eq!(
+            singleton.identified_mass.to_bits(),
+            0.0_f64.to_bits(),
+            "empty_diagnostic_singleton"
+        );
+        result.posterior = Some(posterior.clone());
+        let zero = identification_slot_from_result(&result).unwrap();
+        assert_eq!(
+            zero.identified_mass.to_bits(),
+            1.0_f64.to_bits(),
+            "zero_posterior_singleton_mass"
+        );
+        assert_eq!(zero.weight_basis.as_deref(), Some("posterior_probability"));
+        let mut partial = posterior.clone();
+        partial.unevaluable_mass = 0.75;
+        result.posterior = Some(partial);
+        result.structural_response = Some(StructuralResponseMixture {
+            weight_basis: StructuralWeightBasis::CompletionEnumeration,
+            atoms: vec![],
+            identified_mass: 0.5,
+            unidentified_mass: 0.25,
+            unevaluable_mass: 0.125,
+            subsampled_out_mass: 0.125,
+            identified_set: None,
+            identified_set_interval: None,
+            conditional_on_identified: None,
+            full_mass_scope: false,
+            truncated_atoms: 1,
+            aggregation_policy: None,
+        });
+        let structural = identification_slot_from_result(&result).unwrap();
+        assert_eq!(
+            structural.unevaluable_mass.to_bits(),
+            0.125_f64.to_bits(),
+            "structural_precedes_posterior"
+        );
+        assert_eq!(structural.weight_basis.as_deref(), Some("completion_enumeration"));
+        result.structural_response = None;
         for status in [
             IdentificationStatus::GraphDependent,
             IdentificationStatus::NonparametricallyIdentified,

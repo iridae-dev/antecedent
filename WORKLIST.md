@@ -3842,6 +3842,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Retained the supplier matrix and exact bridge and claim bit masks. Made the benchmark column variant explicit, preserved its NaN payload and moved the test-only export above the test module. Strict workspace check pending.
 - Progress: The historical host omits unevaluable mass. Recreated that exact input and required unknown mass after decoding, retaining the original bytes and identity. The corrected development run passed all 1,002 active IO core tests with three ignored. An earlier invocation without the development feature produced 104 failures including the missing build marker.
 - Progress: Re-derive each interval from its own basis in reported order. A missing primary or secondary previously truncated later intervals. A three-interval regression removes each basis in turn and checks cardinality, surviving identities and missing-basis refusal. Development execution pending.
+- Progress: Require the serialization cause and specific conversion refusal for malformed structural and diagnostic masses. Distinguish graph-dependent results lacking evidence from an explicit zero-residual posterior and verify structural evidence takes precedence. Development execution pending.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
