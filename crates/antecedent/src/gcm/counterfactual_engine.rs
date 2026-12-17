@@ -124,10 +124,7 @@ struct WorldIdentity<'a>(&'a [Intervention]);
 impl crate::analysis::supplied_identity::Canonical for WorldIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
         use antecedent_core::CanonicalEncode as _;
-        out.word(self.0.len() as u64);
-        for intervention in self.0 {
-            intervention.encode(out);
-        }
+        out.ordered_items(self.0, |out, intervention| intervention.encode(out));
     }
 }
 

@@ -575,14 +575,15 @@ impl StatisticalProgram {
             .opt_text(self.identifier.as_ref().map(IdentifierId::as_str))
             .opt_text(self.estimator.as_ref().map(EstimatorId::as_str));
         self.realization.write(&mut writer);
-        writer.word(self.models.len() as u64);
-        for model in &*self.models {
-            writer.text(model.role.as_str()).text(&model.family).word(model.inputs.len() as u64);
-            for input in &*model.inputs {
-                writer.word(u64::from(input.raw()));
-            }
+        writer.ordered_items(&self.models, |writer, model| {
+            writer.text(model.role.as_str()).text(&model.family).ordered_items(
+                &model.inputs,
+                |writer, input| {
+                    writer.word(u64::from(input.raw()));
+                },
+            );
             writer.opt_word(model.output.map(|output| u64::from(output.raw())));
-        }
+        });
         match self.folds {
             Some(folds) => writer
                 .word(1)
@@ -607,15 +608,13 @@ impl StatisticalProgram {
                 .text(plan.prior.name()),
             None => writer.word(0),
         };
-        writer
-            .opt_word(self.design.columns())
-            .text(self.design.source().as_str())
-            .word(self.operators.len() as u64);
+        writer.opt_word(self.design.columns()).text(self.design.source().as_str());
         if operator_content {
             // Ordered: an operator list is the program's pipeline, in execution order.
-            for operator in &*self.operators {
-                write_operator(&mut writer, operator);
-            }
+            writer.ordered_items(&self.operators, write_operator);
+        } else {
+            // The layer digest keeps the count alone, so every released program identity holds.
+            writer.word(self.operators.len() as u64);
         }
         SemanticDigest::from_bytes(writer.finish())
     }
@@ -627,14 +626,12 @@ fn write_operator(writer: &mut CanonicalWriter, operator: &Operator) {
     writer
         .text(operator.effect().as_str())
         .text(operator.graph().as_str())
-        .word(operator.inputs().len() as u64);
-    for role in operator.inputs() {
-        writer.text(role.as_str());
-    }
-    writer.word(operator.outputs().len() as u64);
-    for role in operator.outputs() {
-        writer.text(role.as_str());
-    }
+        .ordered_items(operator.inputs(), |writer, role| {
+            writer.text(role.as_str());
+        })
+        .ordered_items(operator.outputs(), |writer, role| {
+            writer.text(role.as_str());
+        });
     writer.word(u64::from(operator.causal_feedback())).text(operator.frozen_fit_reuse().as_str());
 }
 

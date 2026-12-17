@@ -20,7 +20,18 @@ pub trait CanonPut {
     /// A presence word, then the text when it is present.
     fn opt_text(&mut self, value: Option<&str>) -> &mut Self;
     /// A count, then each text.
+    #[track_caller]
     fn texts<S: AsRef<str>>(&mut self, values: &[S]) -> &mut Self;
+    /// A set of texts: ascending with repeats removed, then as [`Self::texts`].
+    #[track_caller]
+    fn text_set<S: AsRef<str>>(&mut self, values: &[S]) -> &mut Self;
+    /// The count of `items`, then each in the order given, written by `write`.
+    #[track_caller]
+    fn ordered_items<T>(&mut self, items: &[T], write: impl FnMut(&mut Self, &T)) -> &mut Self;
+    /// A set ordered by `T`'s whole content: ascending with repeats removed, then the count and
+    /// each item written by `write`.
+    #[track_caller]
+    fn sorted_set<T: Ord>(&mut self, items: Vec<T>, write: impl FnMut(&mut Self, &T)) -> &mut Self;
 }
 
 impl CanonPut for CanonicalWriter {
@@ -44,8 +55,24 @@ impl CanonPut for CanonicalWriter {
         CanonicalWriter::opt_text(self, value)
     }
 
+    #[track_caller]
     fn texts<S: AsRef<str>>(&mut self, values: &[S]) -> &mut Self {
         CanonicalWriter::texts(self, values)
+    }
+
+    #[track_caller]
+    fn text_set<S: AsRef<str>>(&mut self, values: &[S]) -> &mut Self {
+        CanonicalWriter::text_set(self, values)
+    }
+
+    #[track_caller]
+    fn ordered_items<T>(&mut self, items: &[T], write: impl FnMut(&mut Self, &T)) -> &mut Self {
+        CanonicalWriter::ordered_items(self, items, write)
+    }
+
+    #[track_caller]
+    fn sorted_set<T: Ord>(&mut self, items: Vec<T>, write: impl FnMut(&mut Self, &T)) -> &mut Self {
+        CanonicalWriter::sorted_set(self, items, write)
     }
 }
 
@@ -104,9 +131,28 @@ impl CanonPut for CanonBuf {
     }
 
     fn texts<S: AsRef<str>>(&mut self, values: &[S]) -> &mut Self {
-        self.word(values.len() as u64);
-        for value in values {
-            self.text(value.as_ref());
+        self.ordered_items(values, |buf, value| {
+            buf.text(value.as_ref());
+        })
+    }
+
+    fn text_set<S: AsRef<str>>(&mut self, values: &[S]) -> &mut Self {
+        let texts = antecedent_core::canonical_order::set(
+            values.iter().map(AsRef::as_ref).collect::<Vec<&str>>(),
+        );
+        self.ordered_items(&texts, |buf, text| {
+            buf.text(text);
+        })
+    }
+
+    fn sorted_set<T: Ord>(&mut self, items: Vec<T>, write: impl FnMut(&mut Self, &T)) -> &mut Self {
+        self.ordered_items(&antecedent_core::canonical_order::set(items), write)
+    }
+
+    fn ordered_items<T>(&mut self, items: &[T], mut write: impl FnMut(&mut Self, &T)) -> &mut Self {
+        self.word(items.len() as u64);
+        for item in items {
+            write(self, item);
         }
         self
     }

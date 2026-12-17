@@ -84,10 +84,9 @@ struct ComponentsField<'a>(&'a [OutcomeComponent]);
 
 impl Canonical for ComponentsField<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-        out.word(self.0.len() as u64);
-        for component in self.0 {
+        out.ordered_items(self.0, |out, component| {
             out.text(&component.name).text(&component.variable_id).text(&component.units);
-        }
+        });
     }
 }
 

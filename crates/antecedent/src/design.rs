@@ -382,13 +382,12 @@ struct CandidatesIdentity<'a>(&'a [CandidateDesign]);
 
 impl crate::analysis::supplied_identity::Canonical for CandidatesIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-        out.word(self.0.len() as u64);
-        for candidate in self.0 {
+        out.ordered_items(self.0, |out, candidate| {
             crate::analysis::supplied_identity::Canonical::encode(
                 &CandidateIdentity(candidate),
                 out,
             );
-        }
+        });
     }
 }
 

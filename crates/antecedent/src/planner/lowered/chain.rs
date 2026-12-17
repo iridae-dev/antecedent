@@ -77,10 +77,9 @@ impl ChainProgram {
 
     pub(crate) fn write<S: CanonPut>(&self, writer: &mut S) {
         writer.text(&self.declaration_identity).text(self.plan.label);
-        writer.word(self.plan.stages.len() as u64);
-        for stage in &self.plan.stages {
+        writer.ordered_items(&self.plan.stages, |writer, stage| {
             writer.text(&stage.id).text(stage.kind.as_str()).text(stage.representation.as_str());
-            writer.texts(&stage.sources);
+            writer.text_set(&stage.sources);
             match &stage.dependence {
                 Some(dependence) => {
                     // The status by its fixed identity word, the variant name the released
@@ -89,12 +88,12 @@ impl ChainProgram {
                     writer
                         .word(1)
                         .text(dependence.status.identity_word())
-                        .texts(&dependence.shared);
+                        .text_set(&dependence.shared);
                 }
                 None => {
                     writer.word(0);
                 }
             }
-        }
+        });
     }
 }
