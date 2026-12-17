@@ -159,6 +159,36 @@ fn additive_msm_is_retained_with_pointwise_clustered_uncertainty_and_artifact_id
         )
         .is_err()
     );
+    // Every row obeys y = 1 + 2 a0 + 3 a1 exactly. Positive weighting
+    // changes the declared program, but this full-rank linear fit stays exact.
+    let mut ids = Vec::new();
+    for first in [0.3_f64, 0.7] {
+        for second in [0.3_f64, 0.7] {
+            let mut changed = q.clone();
+            changed.stabilizing_numerator_probabilities = Some(Arc::from([first, second]));
+            let plan = Study::tabular(data.clone())
+                .query(CausalQuery::LongitudinalRegime(changed))
+                .build()
+                .unwrap()
+                .prepare(&ctx)
+                .unwrap();
+            let output = plan.estimate(&data, &ctx).unwrap();
+            let fit = output.longitudinal_regime().unwrap();
+            assert!((fit.value - 1.0).abs() < 1e-10);
+            let effects = fit.period_effects.as_ref().unwrap();
+            assert!((effects[0] - 2.0).abs() < 1e-10);
+            assert!((effects[1] - 3.0).abs() < 1e-10);
+            ids.push((
+                (first.to_bits(), second.to_bits()),
+                plan.contract().unwrap().identities.program.unwrap(),
+            ));
+        }
+    }
+    for (key, identity) in &ids {
+        for (other_key, other_identity) in &ids {
+            assert_eq!(key == other_key, identity == other_identity);
+        }
+    }
     q.stabilizing_numerator_probabilities = Some(Arc::from([0.0; 2]));
     assert!(q.validate().is_err());
 }
@@ -606,6 +636,42 @@ fn sequential_dr_known_truth_dropout_and_artifact_round_trip() {
     let (_, _, body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
     assert_eq!(body.longitudinal_regime.as_ref().unwrap().method, "sequential_dr");
     assert_eq!(body.interval_lower, None);
+
+    // Subject zero follows the regime at both periods and has inverse factor
+    // 1 / (0.5 * 0.8) = 2.5 at each. Backward recursion assigns its first
+    // Q coefficient 1 - 2.5 and its second 2.5 * (1 - 2.5).
+    let mut ids = Vec::new();
+    for first in [0_u8, 1] {
+        for second in [0_u8, 1] {
+            let mut changed = q.clone();
+            let predictions = Arc::make_mut(changed.q_predictions.as_mut().unwrap());
+            predictions[0] += f64::from(first);
+            predictions[1] += f64::from(second);
+            let plan = Study::tabular(data.clone())
+                .query(CausalQuery::LongitudinalRegime(changed))
+                .build()
+                .unwrap()
+                .prepare(&ctx)
+                .unwrap();
+            let output = plan.estimate(&data, &ctx).unwrap();
+            let expected = 46.5 / 4.0 - (1.5 * f64::from(first) + 3.75 * f64::from(second)) / 4.0;
+            assert!((output.longitudinal_regime().unwrap().value - expected).abs() < 1e-12);
+            ids.push(((first, second), plan.contract().unwrap().identities.program.unwrap()));
+        }
+    }
+    for (key, identity) in &ids {
+        for (other_key, other_identity) in &ids {
+            assert_eq!(key == other_key, identity == other_identity);
+        }
+    }
+    let mut invalid = q;
+    invalid.q_predictions = None;
+    assert!(matches!(
+        invalid.validate(),
+        Err(antecedent_core::QueryError::InvalidLongitudinalRegime(
+            antecedent_core::LongitudinalRegimeFault::MethodPredictions
+        ))
+    ));
 }
 
 #[test]
