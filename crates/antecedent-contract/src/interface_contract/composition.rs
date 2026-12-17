@@ -598,6 +598,10 @@ mod calibration_membership_tests {
     use crate::{DistributionMeaning, QuantityRole, ScientificQuantity};
 
     #[test]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the test checks one inherited-authority matrix and its supplier controls"
+    )]
     fn inherited_authority_requires_every_coordinate_and_one_supplier() {
         let quantity = ScientificQuantity {
             variable_id: "x".into(),

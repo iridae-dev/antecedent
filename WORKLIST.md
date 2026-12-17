@@ -3839,6 +3839,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Kept the original program and snapshot reads while borrowing the execution. Documented local lint exceptions for owned error callbacks, horizon assembly and the paired prepared result. No admission or numerical changes. Strict Clippy pending.
 - Progress: The Python development extension built and all 117 selected posterior, response and ledger tests passed. Checked signed coordinate and row conversions preserve representable values. The earlier release run had 30 failures with outstanding support gates. No assurance receipts were earned.
 - Progress: Updated internal PyO3 result shapes and conversions, field order and prepared plan storage. Kept public Python signatures, direct result conversion and existing refusal semantics. Development extension compiled. All-target lint validation pending.
+- Progress: Retained the supplier matrix and exact bridge and claim bit masks. Made the benchmark column variant explicit, preserved its NaN payload and moved the test-only export above the test module. Strict workspace check pending.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12

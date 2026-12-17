@@ -1443,7 +1443,8 @@ mod tests {
                     let observation = mask & 5 != 0;
                     let units = mask & 2 != 0;
                     let product = operation == Retarget && mask & 8 != 0;
-                    let alignment = matches!(operation, Contrast | Aggregate) && mask & 48 != 0;
+                    let alignment =
+                        matches!(operation, Contrast | Aggregate) && mask & 0b11_0000 != 0;
                     let compatible =
                         operation != Pool && !(observation || units || product || alignment);
                     assert_eq!(

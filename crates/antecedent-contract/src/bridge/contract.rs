@@ -743,7 +743,7 @@ fn check_bridge_freshness(
             // Only a live source can convey current applicability. A replacement
             // of the source never identifies a successor for a derived claim.
             let expected = ClaimFreshness {
-                currently_applicable: if mask & 12 == 0 { applicability } else { Some(false) },
+                currently_applicable: if mask & 0b1100 == 0 { applicability } else { Some(false) },
                 superseded_by: None,
                 ..source.clone()
             };

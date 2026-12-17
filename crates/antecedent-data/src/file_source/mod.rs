@@ -477,6 +477,9 @@ pub(crate) fn memory_refusal(
 }
 
 #[cfg(test)]
+pub(crate) use convert::ColumnState as BenchmarkColumnState;
+
+#[cfg(test)]
 mod shared_admission_tests {
     use super::{FileSourceError, MemoryStage, admit_file_bytes};
     use antecedent_core::{ExecutionContext, execution::AdmissionPool};
@@ -506,6 +509,3 @@ mod shared_admission_tests {
         ));
     }
 }
-
-#[cfg(test)]
-pub(crate) use convert::ColumnState as BenchmarkColumnState;

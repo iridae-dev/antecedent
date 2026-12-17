@@ -41,7 +41,7 @@ fn measure(name: &str, mut load: impl FnMut() -> (OwnedColumn, [u8; 32])) {
                 hash.update(&x.to_le_bytes());
             }
         }
-        _ => unreachable!(),
+        OwnedColumn::Boolean(_) => unreachable!(),
     }
     let mut times = [0; 21];
     for t in &mut times {
@@ -102,7 +102,7 @@ fn loaders() {
             if mask.is_valid(i) {
                 [-0.0, f64::from_bits(1), f64::MAX][i % 3]
             } else {
-                f64::from_bits(0x7ff8000000000034)
+                f64::from_bits(0x7ff8_0000_0000_0034)
             }
         })
         .collect();
