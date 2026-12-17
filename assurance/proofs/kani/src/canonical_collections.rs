@@ -5,7 +5,9 @@
 //! policy of those four is the policy of these two functions. The harnesses check it over
 //! every symbolic input of the bounded sizes, without the hash.
 
-use antecedent_core::canonical_order::{is_multiset, is_set, multiset, set};
+use antecedent_core::canonical_order::{
+    DuplicateKey, TotalReal, by_unique_key, is_multiset, is_set, multiset, set,
+};
 
 const BOUND: usize = 3;
 
@@ -101,4 +103,56 @@ fn text_set_orders_by_bytes_and_ignores_input_order_and_repeats() {
     shuffled.reverse();
     shuffled.push(texts[0]);
     assert_eq!(canonical, set(shuffled));
+}
+
+/// A value with no order of its own: only its key orders it.
+#[derive(Clone, Debug, PartialEq)]
+struct Item {
+    key: u8,
+    tag: u8,
+}
+
+fn items_with_keys(keys: [u8; BOUND]) -> Vec<Item> {
+    keys.iter().enumerate().map(|(i, &key)| Item { key, tag: i as u8 }).collect()
+}
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn by_unique_key_orders_distinct_keys_whatever_the_arrangement() {
+    let keys: [u8; BOUND] = kani::any();
+    kani::assume(keys[0] != keys[1] && keys[0] != keys[2] && keys[1] != keys[2]);
+    let items = items_with_keys(keys);
+    let mut shuffled = items.clone();
+    let (i, j): (usize, usize) = (kani::any(), kani::any());
+    kani::assume(i < BOUND && j < BOUND);
+    shuffled.swap(i, j);
+    let first = by_unique_key(items, |item| item.key).unwrap();
+    let second = by_unique_key(shuffled, |item| item.key).unwrap();
+    assert_eq!(first, second);
+    assert!(first.windows(2).all(|pair| pair[0].key < pair[1].key));
+}
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn by_unique_key_refuses_a_repeated_key() {
+    let keys: [u8; BOUND] = kani::any();
+    kani::assume(keys[0] == keys[1] || keys[0] == keys[2] || keys[1] == keys[2]);
+    let mut items = items_with_keys(keys);
+    let (i, j): (usize, usize) = (kani::any(), kani::any());
+    kani::assume(i < BOUND && j < BOUND);
+    items.swap(i, j);
+    assert_eq!(by_unique_key(items, |item| item.key), Err(DuplicateKey));
+}
+
+#[kani::proof]
+fn total_real_equality_is_bit_equality_and_order_is_consistent_with_it() {
+    let (a, b): (u64, u64) = (kani::any(), kani::any());
+    let (x, y) = (TotalReal(f64::from_bits(a)), TotalReal(f64::from_bits(b)));
+    assert_eq!(x == y, a == b);
+    assert_eq!(x.cmp(&y) == core::cmp::Ordering::Equal, a == b);
+    assert_eq!(x.cmp(&y), y.cmp(&x).reverse());
+    assert_eq!(x.partial_cmp(&y), Some(x.cmp(&y)));
+    // The IEEE total order, from the standard: negatives reverse, positives follow them.
+    let position = |bits: u64| if bits >> 63 == 1 { !bits } else { bits | (1 << 63) };
+    assert_eq!(x.cmp(&y), position(a).cmp(&position(b)));
 }
