@@ -3421,9 +3421,9 @@ def model_operation_arrow_strengths(
     columns: list[Any],
     edges: list[tuple[str, str]],
     *,
-    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
+    prepare_only: bool = False,
 ) -> ModelOperationAnswer | PreparedModelOperation: ...
 def model_operation_population_contrast(
     names: list[str],
@@ -3434,9 +3434,9 @@ def model_operation_population_contrast(
     delta: float,
     *,
     max_units: int | None = None,
-    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
+    prepare_only: bool = False,
 ) -> ModelOperationAnswer | PreparedModelOperation: ...
 def model_operation_do_sample(
     names: list[str],
@@ -3452,9 +3452,9 @@ def model_operation_do_sample(
     burn_in: int | None = None,
     thin: int | None = None,
     root_match_tolerance: float | None = None,
-    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
+    prepare_only: bool = False,
 ) -> ModelOperationAnswer | PreparedModelOperation: ...
 def model_operation_evaluation(
     names: list[str],
@@ -3463,9 +3463,9 @@ def model_operation_evaluation(
     *,
     alpha: float = 0.05,
     n_permutations: int = 20,
-    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
+    prepare_only: bool = False,
 ) -> ModelOperationAnswer | PreparedModelOperation: ...
 def model_operation_interventional_mean(
     names: list[str],
@@ -3475,9 +3475,9 @@ def model_operation_interventional_mean(
     interventions: dict[str, float],
     n: int,
     *,
-    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
+    prepare_only: bool = False,
 ) -> ModelOperationAnswer | PreparedModelOperation: ...
 def model_operation_nested_counterfactual(
     names: list[str],
@@ -3488,9 +3488,9 @@ def model_operation_nested_counterfactual(
     inner: dict[str, float],
     frozen: list[str],
     *,
-    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
+    prepare_only: bool = False,
 ) -> ModelOperationAnswer | PreparedModelOperation: ...
 def model_operation_simultaneous_counterfactual(
     names: list[str],
@@ -3500,9 +3500,9 @@ def model_operation_simultaneous_counterfactual(
     outer: dict[str, float],
     inner: dict[str, float],
     *,
-    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
+    prepare_only: bool = False,
 ) -> ModelOperationAnswer | PreparedModelOperation: ...
 def retain_mechanism(
     fitted: FittedGcm,
@@ -4482,9 +4482,9 @@ def discover_pooled_posterior(
     tables: Sequence[Sequence[NDArray[np.float64]]],
     settings: Mapping[str, Any],
     *,
-    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
+    prepare_only: bool = False,
     unit_lengths: list[int] | None = None,
     edge_priors: list[list[Any]] | None = None,
     edge_prior_default: float | None = None,
@@ -4506,9 +4506,9 @@ def discover_pooled_exact_dag_marginals(
     names: list[str],
     tables: Sequence[Sequence[NDArray[np.float64]]],
     *,
-    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
+    prepare_only: bool = False,
     edge_priors: list[list[Any]] | None = None,
     edge_prior_default: float | None = None,
     soft_tiers: list[list[str]] | None = None,
@@ -4567,8 +4567,8 @@ def discover_bootstrap_stability(
     names: list[str],
     columns: Sequence[NDArray[np.float64]],
     *,
-    base: str = "pc",
     prepare_only: bool = False,
+    base: str = "pc",
     replicates: int = 200,
     alpha: float = 0.05,
     fdr: bool = True,
@@ -5734,9 +5734,9 @@ def discovery_validation_run(
     n_obs: int = 100,
     n_vars: int = 3,
     regimes: list[int] | None = None,
-    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
+    prepare_only: bool = False,
 ) -> dict[str, Any] | PreparedDiscoveryCheck: ...
 def discovery_validation_run_environments(
     names: list[str],
@@ -5747,9 +5747,9 @@ def discovery_validation_run_environments(
     fdr: bool = False,
     ci: str = "parcorr",
     n_discovery: int = 1,
-    prepare_only: bool = False,
     seed: int = 1,
     threads: int | None = None,
+    prepare_only: bool = False,
 ) -> dict[str, Any] | PreparedDiscoveryCheck: ...
 def validate_regime_stability(
     names: list[str],
@@ -12463,8 +12463,8 @@ def decision_reliability_assess(
     seed: int = 0,
     cancel: CancellationToken | None = None,
     *,
-    prepare_only: Literal[False] = False,
-) -> tuple[tuple[bytes, str, str] | None, str | None]: ...
+    prepare_only: Literal[True],
+) -> tuple[PreparedReliability | None, str | None]: ...
 @overload
 def decision_reliability_assess(
     draws_json: str,
@@ -12474,8 +12474,8 @@ def decision_reliability_assess(
     seed: int = 0,
     cancel: CancellationToken | None = None,
     *,
-    prepare_only: Literal[True],
-) -> tuple[PreparedReliability | None, str | None]: ...
+    prepare_only: Literal[False] = False,
+) -> tuple[tuple[bytes, str, str] | None, str | None]: ...
 def decision_reliability_consume(
     artifact: bytes,
     expected_json: str | None = None,
@@ -12489,8 +12489,8 @@ def decision_reliability_rank(
     seed: int = 0,
     cancel: CancellationToken | None = None,
     *,
-    prepare_only: Literal[False] = False,
-) -> tuple[str | None, str | None]: ...
+    prepare_only: Literal[True],
+) -> tuple[PreparedReliability | None, str | None]: ...
 @overload
 def decision_reliability_rank(
     draws_json: str,
@@ -12498,8 +12498,8 @@ def decision_reliability_rank(
     seed: int = 0,
     cancel: CancellationToken | None = None,
     *,
-    prepare_only: Literal[True],
-) -> tuple[PreparedReliability | None, str | None]: ...
+    prepare_only: Literal[False] = False,
+) -> tuple[str | None, str | None]: ...
 def decision_reliability_digests(
     draws_json: str,
 ) -> tuple[tuple[str, str] | None, str | None]: ...
@@ -12515,8 +12515,8 @@ def decision_reliability_derive(
     seed: int = 0,
     cancel: CancellationToken | None = None,
     *,
-    prepare_only: Literal[False] = False,
-) -> tuple[str | None, str | None]: ...
+    prepare_only: Literal[True],
+) -> tuple[PreparedReliability | None, str | None]: ...
 @overload
 def decision_reliability_derive(
     draws_json: str,
@@ -12526,8 +12526,8 @@ def decision_reliability_derive(
     seed: int = 0,
     cancel: CancellationToken | None = None,
     *,
-    prepare_only: Literal[True],
-) -> tuple[PreparedReliability | None, str | None]: ...
+    prepare_only: Literal[False] = False,
+) -> tuple[str | None, str | None]: ...
 def decision_reliability_consume_derived(
     artifact: bytes,
     expected_json: str | None,
@@ -12556,8 +12556,8 @@ def decision_reliability_assess_producer(
     seed: int = 0,
     cancel: CancellationToken | None = None,
     *,
-    prepare_only: Literal[False] = False,
-) -> tuple[tuple[bytes, str, str] | None, str | None]: ...
+    prepare_only: Literal[True],
+) -> tuple[PreparedReliability | None, str | None]: ...
 @overload
 def decision_reliability_assess_producer(
     output_json: str,
@@ -12567,17 +12567,8 @@ def decision_reliability_assess_producer(
     seed: int = 0,
     cancel: CancellationToken | None = None,
     *,
-    prepare_only: Literal[True],
-) -> tuple[PreparedReliability | None, str | None]: ...
-@overload
-def decision_reliability_rank_producer(
-    output_json: str,
-    request_json: str,
-    seed: int = 0,
-    cancel: CancellationToken | None = None,
-    *,
     prepare_only: Literal[False] = False,
-) -> tuple[str | None, str | None]: ...
+) -> tuple[tuple[bytes, str, str] | None, str | None]: ...
 @overload
 def decision_reliability_rank_producer(
     output_json: str,
@@ -12588,11 +12579,9 @@ def decision_reliability_rank_producer(
     prepare_only: Literal[True],
 ) -> tuple[PreparedReliability | None, str | None]: ...
 @overload
-def decision_reliability_derive_producer(
+def decision_reliability_rank_producer(
     output_json: str,
-    validation_json: str | None,
     request_json: str,
-    interval_json: str,
     seed: int = 0,
     cancel: CancellationToken | None = None,
     *,
@@ -12609,6 +12598,17 @@ def decision_reliability_derive_producer(
     *,
     prepare_only: Literal[True],
 ) -> tuple[PreparedReliability | None, str | None]: ...
+@overload
+def decision_reliability_derive_producer(
+    output_json: str,
+    validation_json: str | None,
+    request_json: str,
+    interval_json: str,
+    seed: int = 0,
+    cancel: CancellationToken | None = None,
+    *,
+    prepare_only: Literal[False] = False,
+) -> tuple[str | None, str | None]: ...
 def joint_law_check_propagation(
     operation_name: str,
     inputs_json: str,
@@ -17194,13 +17194,13 @@ def decision_reliability_calculation(
     seed: int = 0,
     cancel: CancellationToken | None = None,
     *,
-    prepare_only: Literal[False] = False,
-) -> tuple[str | None, str | None]: ...
+    prepare_only: Literal[True],
+) -> tuple[PreparedReliability | None, str | None]: ...
 @overload
 def decision_reliability_calculation(
     request_json: str,
     seed: int = 0,
     cancel: CancellationToken | None = None,
     *,
-    prepare_only: Literal[True],
-) -> tuple[PreparedReliability | None, str | None]: ...
+    prepare_only: Literal[False] = False,
+) -> tuple[str | None, str | None]: ...

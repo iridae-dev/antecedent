@@ -42,6 +42,10 @@ _STUB_ONLY = {
     "_PeriodPrior",  # tuple alias of the period-refresh prior wire form
     "_PeriodWindow",  # tuple alias of the period-refresh window wire form
     "_DidLevelPairs",  # returned by `categorical_did_groups`; the class is not a module attribute
+    "_DrawRows",  # array-or-nested-list alias of draw matrices
+    "_FloatInput",  # array-or-list alias of float vectors
+    "_NutsPhase",  # tuple alias of one NUTS adaptation phase
+    "PreparedBoundRanking",  # returned by `rank_studies_bound`; the class is not a module attribute
 }
 
 
