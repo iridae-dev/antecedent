@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import importlib.machinery
+import importlib.util
 import json
 import subprocess
 import sys
@@ -1217,7 +1218,10 @@ class NativeBuildIdentity(unittest.TestCase):
                 native.check(root)
 
 
+@unittest.skipUnless(importlib.util.find_spec("pytest"), "pytest is not installed for this interpreter")
 class PythonSkipGuard(unittest.TestCase):
+    """Runs real pytest sessions against python/tests/conftest.py, so it needs pytest."""
+
     def run_session(self, tests: str, *args: str) -> subprocess.CompletedProcess:
         repo = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as tmp:
@@ -1242,7 +1246,7 @@ class PythonSkipGuard(unittest.TestCase):
 
         body = session(3)
         failed = self.run_session(body)
-        self.assertNotEqual(failed.returncode, 0, failed.stdout)
+        self.assertNotEqual(failed.returncode, 0, failed.stdout + failed.stderr)
         self.assertIn("collected tests skipped", failed.stdout)
         few = session(1)
         self.assertEqual(self.run_session(few).returncode, 0)

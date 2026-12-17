@@ -138,18 +138,29 @@ def named_by_scripts() -> set[str]:
     return names
 
 
+NAMED = re.compile(
+    r"""--test[ =\"',]+(\w+)|binary\(\s*=?\s*(\w+)\s*\)|cargo_target[\"']?\s*[=:]\s*[\"'](\w+)[\"']"""
+)
+TEST_ID = re.compile(r"(?<![\w/.:-])(\w+)::((?:\w+::)*\w+)")
+
+
 @functools.cache
-def cited_in() -> dict[str, tuple[int, ...]]:
-    """Identifier -> indexes into `pin_texts()` of the files containing it; an identifier of
-    the instruction texts maps to -1."""
-    index: dict[str, set[int]] = {}
-    for i, (_rel, text) in enumerate(pin_texts()):
-        for word in set(re.findall(r"\w+", text)):
-            index.setdefault(word, set()).add(i)
+def pin_index() -> tuple[dict[str, str], dict[str, dict[str, str]]]:
+    """One pass over every pin file: (binary -> first file naming it as a binary, binary ->
+    {last segment of a `binary::path::to::item` id -> first file citing it})."""
+    named: dict[str, str] = {}
+    ids: dict[str, dict[str, str]] = {}
+    for rel, text in pin_texts():
+        if "--test" in text or "binary(" in text or "cargo_target" in text:
+            for match in NAMED.finditer(text):
+                named.setdefault(next(g for g in match.groups() if g), rel)
+        if "::" in text:
+            for binary, path in TEST_ID.findall(text):
+                ids.setdefault(binary, {}).setdefault(path.rsplit("::", 1)[-1], rel)
     for text in instruction_texts():
-        for word in set(re.findall(r"\w+", text)):
-            index.setdefault(word, set()).add(-1)
-    return {word: tuple(sorted(files)) for word, files in index.items()}
+        for match in NAMED.finditer(text):
+            named.setdefault(next(g for g in match.groups() if g), "instructions")
+    return named, ids
 
 
 def pinned_binary(name: str, test_fns: set[str]) -> str | None:
@@ -160,19 +171,11 @@ def pinned_binary(name: str, test_fns: set[str]) -> str | None:
     field, or a test id `<name>::<module path>::<test>` whose last segment is a test
     function of the binary (a bare `<name>::` is also a module path of the crate, which
     pins nothing). Citations by file path do not pin: the files do not move."""
-    files = cited_in().get(name, ())
-    ids = re.compile(r"(?<![\w/.:-])" + re.escape(name) + r"::((?:\w+::)*\w+)")
-    literal = (f"binary(={name})", f"binary({name})", f'cargo_target = "{name}"', f'"cargo_target": "{name}"')
-    texts = pin_texts()
-    for i in files:
-        if i < 0:
-            continue
-        rel, text = texts[i]
-        if any(lit in text for lit in literal) or re.search(r"--test[ =\"',]+" + re.escape(name) + r"(?!\w)", text):
-            return rel
-        if name + "::" in text and any(m.group(1).rsplit("::", 1)[-1] in test_fns for m in ids.finditer(text)):
-            return rel
-    return None
+    named, ids = pin_index()
+    if name in named:
+        return named[name]
+    cited = ids.get(name, {})
+    return next((cited[fn] for fn in sorted(test_fns) if fn in cited), None)
 
 
 def is_suite(name: str) -> bool:
@@ -353,7 +356,7 @@ def is_pinned(own: Target, path: Path) -> bool:
     """True when something outside the test file pins its own binary (`pinned_binary`)."""
     from test_evidence import rust_items
 
-    if own.name not in cited_in():
+    if own.name not in pin_index()[0] and own.name not in pin_index()[1]:
         return False
     key = path.as_posix()
     if key not in _pinned:

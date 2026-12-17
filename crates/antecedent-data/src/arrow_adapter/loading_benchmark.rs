@@ -54,7 +54,7 @@ fn measure(name: &str, mut load: impl FnMut() -> (OwnedColumn, [u8; 32])) {
 }
 
 #[test]
-#[ignore = "isolated loader timings"]
+#[ignore = "timing harness: isolated loader timings"]
 fn loaders() {
     let id = VariableId::from_raw(0);
     let nums: Vec<_> = (0..65536).map(|i| (i % 7 != 0).then_some(i - 32768)).collect();
