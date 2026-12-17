@@ -586,3 +586,56 @@ fn an_exported_result_keeps_its_claim_class() {
         "assumption_range"
     );
 }
+
+#[test]
+fn replay_refuses_each_resealed_class_change_in_a_mixed_ledger() {
+    let mut f = fixture();
+    f.ledger.withdraw_source(f.s1, "first study retracted").unwrap();
+    f.ledger.withdraw_source(f.s2, "second study retracted").unwrap();
+    assert_eq!(f.ledger.standing(f.pooled), Some(Revalidation::Withdrawn), "mixed_pool_withdrawn");
+    assert_eq!(
+        f.ledger.standing(f.borrowed),
+        Some(Revalidation::Recompute),
+        "mixed_borrow_recompute"
+    );
+    assert_eq!(
+        f.ledger.standing(f.covariance),
+        Some(Revalidation::StillValid),
+        "mixed_sibling_valid"
+    );
+    let (_, meta) = EvidenceLedgerArtifact::seal(&f.ledger, &[]).unwrap();
+    let restored = EvidenceLedgerArtifact::from_meta(&meta, None).unwrap();
+    for (id, expected) in [
+        (f.pooled, Revalidation::Withdrawn),
+        (f.borrowed, Revalidation::Recompute),
+        (f.covariance, Revalidation::StillValid),
+        (f.envelope, Revalidation::StillValid),
+    ] {
+        assert_eq!(restored.ledger().standing(id), Some(expected), "mixed_replayed_standing");
+    }
+    let classes = ["still_valid", "recompute", "withdrawn"];
+    let last = meta.operations.len() - 1;
+    let entries = &meta.operations[last].effect.revalidation;
+    for expected in classes {
+        assert!(
+            entries.iter().any(|entry| entry.class == expected),
+            "mixed_class_present: {expected}"
+        );
+    }
+    for (index, entry) in entries.iter().enumerate() {
+        for changed in classes {
+            if entry.class == changed {
+                continue;
+            }
+            let mut forged = meta.clone();
+            forged.operations[last].effect.revalidation[index].class = changed.to_owned();
+            let error = EvidenceLedgerArtifact::from_meta(&reseal(forged), None).unwrap_err();
+            assert_eq!(
+                error,
+                EvidenceLedgerArtifactError::ReplayMismatch("operation effect"),
+                "mixed_class_replay_refusal: {} to {changed}",
+                entry.class
+            );
+        }
+    }
+}

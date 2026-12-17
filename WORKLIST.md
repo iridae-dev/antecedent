@@ -3907,6 +3907,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Crossed all three admissible stored trust states through bytes and checked all six substitutions against an independently retained identity. Added unsupported label and required-feature order and duplicate controls. These tests do not authenticate a self-supplied label. Development run pending.
 - Progress: The same caller-supplied class and prior could stand for different member keys. Both v2 obligations and derivation lineages now use the existing sorted LawSet identity. Recompute derived identities and obligations from the declared family. Member order and identical numerical content controls added, targeted run pending.
 - Progress: Development checkpoint passed 10,587 library tests (315 skipped) and 29 of 30 selected integrations, including both prior gated loaders. The remaining fixture used an unknown stage. Switched its positive case to CompositionStage::Evidence and retained the offending value as an exact refusal control. Rerun pending.
+- Progress: Checked ordinary versus interval readings across four representations and predictive refusal precedence. Added a mixed two-withdrawal replay and resealed each revalidation class substitution for independent refusal checks. These additions follow the current development build and await the next checkpoint.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12

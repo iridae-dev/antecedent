@@ -498,3 +498,62 @@ fn stage_tables_are_charged_by_identifier_bytes_not_by_cell_count() {
         charge_stage_tables(&stage, &mut fresh, &short, &FactorSet::new()).expect("short ids");
     }
 }
+
+#[test]
+fn composed_interval_requires_coverage_for_each_admitted_output_kind() {
+    // These sources admit their ordinary reading; none supplies coverage for a new composition.
+    let cases = [
+        (fixed("input", Representation::Point), ChainReading::Point),
+        (fixed("input", Representation::Interval), ChainReading::Enclosure),
+        (draws("input", LawMeaning::Sampling, Vec::new()), ChainReading::Spread),
+        (draws("input", LawMeaning::Posterior, Vec::new()), ChainReading::Posterior),
+    ];
+    for (source, admitted_reading) in cases {
+        let stages = vec![stage(
+            "composed",
+            StageKind::MeasurementMapping,
+            OperatorClass::Affine,
+            &["input"],
+        )];
+        let admitted = chain(vec![source.clone()], stages.clone(), admitted_reading);
+        let plan = check_propagation_chain(&admitted).expect("ordinary output admitted");
+        assert_eq!(plan.reading, admitted_reading, "ordinary_reading_preserved");
+        let interval = chain(vec![source], stages, ChainReading::Interval);
+        let refusal = check_propagation_chain(&interval).expect_err("composed coverage absent");
+        assert_eq!(
+            refusal.code(),
+            "uncertainty_representation_insufficient",
+            "interval_coverage_code"
+        );
+        assert_eq!(
+            refusal.detail(),
+            antecedent_core::reason_details::propagation_chain::INTERVAL_NOT_MEASURED,
+            "interval_coverage_detail"
+        );
+        assert_eq!(refusal.stage(), Some("composed"), "interval_coverage_coordinate");
+        assert_eq!(
+            refusal.next_attempt(),
+            MEASURE_COMPOSED_COVERAGE,
+            "interval_coverage_next_attempt"
+        );
+    }
+}
+
+#[test]
+fn predictive_source_interval_is_refused_before_coverage() {
+    let source = draws("input", LawMeaning::Predictive, Vec::new());
+    let stages =
+        vec![stage("composed", StageKind::MeasurementMapping, OperatorClass::Affine, &["input"])];
+    let predictive = chain(vec![source.clone()], stages.clone(), ChainReading::Predictive);
+    check_propagation_chain(&predictive).expect("predictive output admitted");
+    let interval = chain(vec![source], stages, ChainReading::Interval);
+    let refusal = check_propagation_chain(&interval).expect_err("predictive reading required");
+    assert_eq!(refusal.code(), "distribution_meaning_mismatch", "predictive_interval_code");
+    assert_eq!(
+        refusal.detail(),
+        antecedent_core::reason_details::propagation_chain::PREDICTIVE_READING_REQUIRED,
+        "predictive_interval_precedence"
+    );
+    assert_eq!(refusal.stage(), Some("composed"), "predictive_interval_coordinate");
+    assert_eq!(refusal.next_attempt(), FIX_CHAIN_DECLARATION, "predictive_interval_next_attempt");
+}
