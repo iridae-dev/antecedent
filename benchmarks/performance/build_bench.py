@@ -54,7 +54,6 @@ import signal
 import statistics
 import subprocess
 import sys
-import tempfile
 import time
 import tomllib
 from pathlib import Path
@@ -223,35 +222,30 @@ def unit_label(invocation: dict) -> str:
 
 
 def critical_path(invocations: list[dict]) -> tuple[float, list[str]]:
-    """Longest chain of unit durations along --extern edges within one run.
+    """The chain that bounds the run's end, and its span in seconds.
 
-    An edge exists only to a unit compiled in the same run. Returns (seconds, labels
-    from the earliest unit to the last)."""
+    Starting from the unit that finished last, each step goes to the in-run --extern
+    dependency that finished latest: the one the unit waited on longest. Cargo pipelines
+    a dependent once its dependencies' metadata is ready, before they finish, so summing
+    unit durations along a chain would exceed the wall time. The span (end of the last
+    unit minus start of the first unit in the chain) never does. Edges exist only to
+    units compiled in the same run. Returns (span, labels from the earliest unit to the
+    last)."""
     units = {unit_key(i): i for i in invocations}
-    memo: dict[str, tuple[float, list[str]]] = {}
-    visiting: set[str] = set()
-
-    def best(key: str) -> tuple[float, list[str]]:
-        if key in memo:
-            return memo[key]
-        invocation = units[key]
-        duration = max(0.0, invocation["end"] - invocation["start"])
-        if key in visiting:  # a malformed log; never recurse forever
-            return duration, [unit_label(invocation)]
-        visiting.add(key)
-        chain = (0.0, [])
-        for dep in dependency_keys(invocation):
-            if dep in units and dep != key:
-                candidate = best(dep)
-                if candidate[0] > chain[0]:
-                    chain = candidate
-        visiting.discard(key)
-        memo[key] = (chain[0] + duration, [*chain[1], unit_label(invocation)])
-        return memo[key]
-
     if not units:
         return 0.0, []
-    return max((best(key) for key in units), key=lambda item: item[0])
+    key = max(units, key=lambda k: units[k]["end"])
+    last_end = units[key]["end"]
+    chain: list[str] = []
+    seen: set[str] = set()
+    while key is not None and key not in seen:  # a malformed log never loops
+        seen.add(key)
+        invocation = units[key]
+        chain.append(unit_label(invocation))
+        first_start = invocation["start"]
+        deps = [d for d in dependency_keys(invocation) if d in units and d != key and d not in seen]
+        key = max(deps, key=lambda d: units[d]["end"]) if deps else None
+    return max(0.0, last_end - first_start), list(reversed(chain))
 
 
 def read_invocations(log: Path) -> list[dict]:
@@ -426,7 +420,10 @@ class Session:
         self.target_dir = Path(args.target_dir).resolve()
         check_target_dir(self.root, self.target_dir)
         self.out = Path(args.out).resolve()
-        self.logs = Path(tempfile.mkdtemp(prefix="build-bench-"))
+        # Per-unit invocation logs stay beside the results for later invalidation analysis.
+        stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
+        self.logs = self.out.parent / f"{self.out.stem}.logs" / f"{args.workload}-{args.scenario}-{args.cache}-{stamp}"
+        self.logs.mkdir(parents=True, exist_ok=True)
         self.cwd = str(self.root / self.workload.get("cwd", "."))
         watched = [self.edit["file"]] if self.edit else []
         self.commit, self.tree_clean, dirty = git_state(self.root, watched)
@@ -462,6 +459,7 @@ class Session:
             "exit_status": 1, "wall_s": 0.0, "cpu_s": 0.0, "user_s": 0.0, "sys_s": 0.0, "peak_rss_bytes": 0,
         }
         measured["units"] = read_invocations(log)
+        measured["unit_log"] = str(log)
         measured["started_epoch"] = started
         return measured
 
@@ -499,6 +497,7 @@ class Session:
             "cache": self.args.cache,
             "run": run,
             "patch": patch,
+            "unit_log": measured.get("unit_log", ""),
             "commit": self.commit,
             "tree_clean": self.tree_clean,
             "host": self.host,
