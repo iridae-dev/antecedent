@@ -148,6 +148,7 @@ retained declarations. Rehashing an old digest cannot recover omitted data.
 | PAG problem | Edge orientation and edge order are normalized before hashing. Recompute from the original marked graph when the old wire was noncanonical. |
 | Composition coordinate | Recreate the v2 coordinate from the quantity and its conditioning set. It uses the full digest. Old 16-character IDs cannot be expanded. |
 | Numeric frame | Recompute both sides of the comparison from rows under the same ledger implementation. The former numeric mixer admitted a concrete collision. The additive fingerprint remains a bounded comparison. |
+| Transport scenario set samples | An intervention world is a set ordered by variable and then by the value's content, so two assignments to one variable keep a fixed order. Only a world that repeats a variable, which the fit refuses when the program runs, changes bytes; recompile such a program from its declaration. |
 
 Set normalization also affects duplicated or noncanonical inputs in the
 inventory. Membership alone does not determine every identity. For example,

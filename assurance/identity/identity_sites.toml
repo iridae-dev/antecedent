@@ -4846,7 +4846,7 @@ concern = ""
 [[sites.collections]]
 name = "intervention world of a sample"
 class = "set"
-canonical = "sort_by_key(variable), count-prefixed; a repeated variable disagrees with its regime and is refused when the program runs"
+canonical = "sorted_set of (variable, value identity), count-prefixed, each framed as variable then value; a repeated variable disagrees with its regime and is refused when the program runs, and its assignments no longer depend on the listed order"
 concern = ""
 [[sites.collections]]
 name = "sample columns"
