@@ -8213,3 +8213,73 @@ file = "crates/antecedent-design/src/transport_sensitivity.rs"
 old = "|| (shift > 0.0 && (lo >= spec.point_value || hi <= spec.point_value))"
 new = "|| false"
 caught_by = ["controls.range_lost_shift"]
+
+[[cases]]
+id = "controls.mixture_prior_obligation"
+kind = "changing"
+runner = "kernel"
+test = "mixture_retains_combined_premises_evidence_and_key_ordered_priors"
+assertion = "mixture_prior_obligation"
+
+[[cases]]
+id = "controls.state_initial_authority"
+kind = "changing"
+runner = "kernel"
+test = "state_marginal_retains_both_premises_and_initial_state_authority"
+assertion = "state_initial_authority"
+
+[[cases]]
+id = "controls.mixture_parent_obligation"
+kind = "changing"
+runner = "kernel"
+test = "mixture_retains_combined_premises_evidence_and_key_ordered_priors"
+assertion = "mixture_parent_obligation"
+
+[[cases]]
+id = "controls.state_parent_obligation"
+kind = "changing"
+runner = "kernel"
+test = "state_marginal_retains_both_premises_and_initial_state_authority"
+assertion = "state_parent_obligation"
+
+[[cases]]
+id = "controls.mixture_evidence_completeness"
+kind = "changing"
+runner = "kernel"
+test = "mixture_retains_combined_premises_evidence_and_key_ordered_priors"
+assertion = "mixture_evidence_completeness"
+
+[[cases]]
+id = "controls.state_evidence_completeness"
+kind = "changing"
+runner = "kernel"
+test = "state_marginal_retains_both_premises_and_initial_state_authority"
+assertion = "state_evidence_completeness"
+
+[[mutations]]
+id = "controls.mixture_drops_prior_obligation"
+file = "crates/antecedent-stats/src/result_law/law_set.rs"
+old = "&[prior_obligation],"
+new = "&[],"
+caught_by = ["controls.mixture_prior_obligation"]
+
+[[mutations]]
+id = "controls.state_drops_initial_authority"
+file = "crates/antecedent-stats/src/result_law/state_family.rs"
+old = "&[obligation],"
+new = "&[],"
+caught_by = ["controls.state_initial_authority"]
+
+[[mutations]]
+id = "controls.derived_drops_secondary_obligations"
+file = "crates/antecedent-stats/src/result_law/declaration.rs"
+old = ".chain(others.iter().map(|(parent, _)| parent.obligations.as_slice()))"
+new = ".chain(std::iter::empty::<&[ObligationRef]>())"
+caught_by = ["controls.mixture_parent_obligation", "controls.state_parent_obligation"]
+
+[[mutations]]
+id = "controls.derived_drops_secondary_evidence"
+file = "crates/antecedent-stats/src/result_law/declaration.rs"
+old = "derived.evidence = derived.evidence.union(&parent.evidence);"
+new = "let _ = parent;"
+caught_by = ["controls.mixture_evidence_completeness", "controls.state_evidence_completeness"]
