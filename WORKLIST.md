@@ -3823,6 +3823,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Independently swap subject, outcome and level associations through categorical source decoding. Compare compiled G-formula prediction changes against a hand sum and check missing predictions. Other longitudinal estimators remain open. Development rerun pending.
 - Progress: Reviewed categorical rows, sensitivity endpoints, bridge coordinates and weights, Gaussian evidence, OLS blocks and summing structures. Discovery reconciles 660 identity and 192 standing mechanisms with 51 collection questions still open. These annotations convey semantics only. Execution links remain separate.
 - Progress: Added four compiled stabilizing probability combinations under an exact linear response and four sequential doubly robust Q-coordinate combinations with hand-calculated backward effects. These additions postdate selector discovery for the active run and need a subsequent targeted check.
+- Progress: Compared three target laws with inverse-assignment weighted cell means, coordinated stratum relabelling and swapped arm roles. Added replay mismatch and malformed target refusals. Pending targeted development run.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

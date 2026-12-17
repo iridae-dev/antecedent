@@ -1611,3 +1611,89 @@ fn policy_target_state_coordinates_drive_spatial_and_temporal_values() {
         "temporal_state_replay_refusal"
     );
 }
+
+#[test]
+fn adaptive_transport_binds_stratum_axes_and_replays_independent_arm_means() {
+    let contract = AdaptiveDesignContract::new(declaration(epsilon_greedy())).unwrap();
+    let diagram = trial_diagram();
+    let (strata, labels) = strata();
+    let mut identities = Vec::new();
+    for first_mass in [0.25_f64, 0.5, 0.75] {
+        let law = [first_mass, 1.0 - first_mass];
+        let request = AdaptiveTransportRequest {
+            contract: Some(&contract),
+            trial_population: "trial_sites",
+            unit_strata: &strata,
+            stratum_labels: &labels,
+            target_stratum_law: Some(&law),
+            diagram: Some(&diagram),
+            treatment_arm: 1,
+            control_arm: 0,
+        };
+        let result = transport_adaptive_trial(&request).unwrap();
+        let treatment = first_mass * (4.0 / 7.0) + (1.0 - first_mass) * 0.5;
+        let control = first_mass + (1.0 - first_mass) / 3.0;
+        assert!((result.treatment_mean - treatment).abs() < 1e-12, "adaptive_target_treatment");
+        assert!((result.control_mean - control).abs() < 1e-12, "adaptive_target_control");
+        assert!(
+            (result.contrast - (treatment - control)).abs() < 1e-12,
+            "adaptive_target_contrast"
+        );
+        verify_adaptive_transport(&result, &request).unwrap();
+        let relabelled_strata: Vec<_> = strata.iter().map(|s| 1 - *s).collect();
+        let relabelled_names = vec![labels[1].clone(), labels[0].clone()];
+        let relabelled_law = [law[1], law[0]];
+        let reordered_request = AdaptiveTransportRequest {
+            unit_strata: &relabelled_strata,
+            stratum_labels: &relabelled_names,
+            target_stratum_law: Some(&relabelled_law),
+            ..request
+        };
+        let reordered = transport_adaptive_trial(&reordered_request).unwrap();
+        assert!(
+            (result.treatment_mean - reordered.treatment_mean).abs() < 1e-12,
+            "adaptive_joint_relabel_treatment"
+        );
+        assert!(
+            (result.control_mean - reordered.control_mean).abs() < 1e-12,
+            "adaptive_joint_relabel_control"
+        );
+        assert_ne!(result.identity, reordered.identity, "adaptive_declared_stratum_order_identity");
+        assert_eq!(
+            verify_adaptive_transport(&result, &reordered_request).unwrap_err().detail,
+            antecedent_core::reason_details::adaptive_transport::VALUE_MISMATCH,
+            "adaptive_relabel_replay_refusal"
+        );
+        let swapped = transport_adaptive_trial(&AdaptiveTransportRequest {
+            treatment_arm: 0,
+            control_arm: 1,
+            ..request
+        })
+        .unwrap();
+        assert!((swapped.treatment_mean - control).abs() < 1e-12, "adaptive_swapped_treatment");
+        assert!((swapped.control_mean - treatment).abs() < 1e-12, "adaptive_swapped_control");
+        assert_ne!(swapped.identity, result.identity, "adaptive_arm_role_identity");
+        identities.push(result.identity);
+    }
+    for i in 0..identities.len() {
+        for j in i + 1..identities.len() {
+            assert_ne!(identities[i], identities[j], "adaptive_target_law_identity");
+        }
+    }
+    let bad_law = [0.5];
+    let invalid = AdaptiveTransportRequest {
+        contract: Some(&contract),
+        trial_population: "trial_sites",
+        unit_strata: &strata,
+        stratum_labels: &labels,
+        target_stratum_law: Some(&bad_law),
+        diagram: Some(&diagram),
+        treatment_arm: 1,
+        control_arm: 0,
+    };
+    assert_eq!(
+        transport_adaptive_trial(&invalid).unwrap_err().detail,
+        antecedent_core::reason_details::adaptive_transport::TARGET_STRATUM_LAW,
+        "adaptive_target_law_shape_refusal"
+    );
+}
