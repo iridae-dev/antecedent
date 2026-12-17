@@ -110,12 +110,6 @@ def StandingEffect.of : Operation → StandingEffect
   | .condition | .rollForward | .nowcast | .aggregate | .intervene | .counterfactual | .decide =>
     .preserves
 
-/-- The standing of the output. A break or an unmeasurable result carries the floor. -/
-def nextStanding (op : Operation) (d : Decl) : Nat :=
-  match StandingEffect.of op with
-  | .preserves => d.standing
-  | .breaks | .unmeasurable => 0
-
 def nextReading (op : Operation) (d : Decl) : Reading :=
   match op with
   | .intervene => .interventional
@@ -151,6 +145,14 @@ def Group.standingEffect : Group → StandingEffect
   | .defaultOp op => StandingEffect.of op
   | .modelBased => .unmeasurable
 
+/-- The standing of the output. A break or an unmeasurable result carries the floor.
+    It reads the group's own effect: a model-based interval is unmeasurable, a
+    conformal one breaks. -/
+def nextStanding (g : Group) (d : Decl) : Nat :=
+  match g.standingEffect with
+  | .preserves => d.standing
+  | .breaks | .unmeasurable => 0
+
 /-- Possible obligation kinds of the method. A concrete request supplies
     the evidence and scope of each actual obligation. -/
 def Group.added : Group → List String
@@ -175,7 +177,7 @@ def apply (g : Group) (d : Decl) : Decl :=
     reading := nextReading g.op d
     regime := nextRegime g.op d
     obligations := d.obligations ++ g.added
-    standing := nextStanding g.op d }
+    standing := nextStanding g d }
 
 /-- Whether the output is a law. Interval, assess, decide and attribute return reports. -/
 def carriesLaw : Operation → Bool

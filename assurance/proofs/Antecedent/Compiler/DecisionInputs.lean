@@ -165,7 +165,7 @@ theorem present_keeps (f : Form) (o : Offered) :
     (present f o).coupling = o.coupling ∧
     (present f o).premises = o.premises := by
   cases f <;>
-    simp [present, apply, nextReading, nextRegime, nextStanding, StandingEffect.of, Group.op]
+    simp [present, apply, nextReading, nextRegime, nextStanding, Group.standingEffect, StandingEffect.of, Group.op]
 
 theorem condition_reading (d : Decl) :
     (apply (.defaultOp .condition) d).reading = d.reading := by
@@ -173,7 +173,7 @@ theorem condition_reading (d : Decl) :
 
 theorem condition_standing (d : Decl) :
     (apply (.defaultOp .condition) d).standing = d.standing := by
-  simp [apply, nextStanding, StandingEffect.of, Group.op]
+  simp [apply, nextStanding, Group.standingEffect, StandingEffect.of, Group.op]
 
 theorem condition_subject (d : Decl) :
     (apply (.defaultOp .condition) d).subjectOutcome = d.subjectOutcome ∧
@@ -184,7 +184,7 @@ theorem condition_subject (d : Decl) :
 
 theorem composed_decl (d : Decl) :
     { apply (.defaultOp .condition) d with obligations := d.obligations } = d := by
-  simp [apply, nextReading, nextRegime, nextStanding, StandingEffect.of, Group.op]
+  simp [apply, nextReading, nextRegime, nextStanding, Group.standingEffect, StandingEffect.of, Group.op]
 
 theorem forms_agree (f : Form) (o : Offered) (a : Asked) :
     admittedBool (present f o) a = admittedBool o a := by
