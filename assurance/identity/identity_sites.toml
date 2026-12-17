@@ -15455,3 +15455,107 @@ name = "member probabilities"
 class = "ordered"
 canonical = "The prior indexes sorted member keys. Within each member normalized draw weights split its prior share."
 concern = ""
+
+[[sites]]
+id = "contract.surrogate_index.coordinates"
+file = "crates/antecedent-contract/src/bridge/surrogate_index.rs"
+item = "impl:SurrogateIndex#0/fn:identity#0"
+feeds = "fitted surrogate index"
+released = true
+note = "Joint column and input permutation can preserve predictions while changing the declaration. Shared validation withholds standing."
+[[sites.collections]]
+name = "slopes and extrema"
+class = "ordered"
+canonical = "Each slope indexes one input coordinate and its fitted minimum and maximum. Fit and validation sources occupy separate positions."
+concern = ""
+
+[[sites]]
+id = "core.transport_catalog.binding_schema"
+file = "crates/antecedent-core/src/query/transport_catalog.rs"
+item = "impl:CanonicalEncode for RegimeBinding#0/fn:encode#0"
+feeds = "regime binding"
+released = true
+note = "Different retained layouts need not change the underlying population."
+[[sites.collections]]
+name = "schema names"
+class = "ordered"
+canonical = "The retained schema names columns by position within a regime and snapshot. Sampling and weights are independent fields."
+concern = ""
+
+[[sites]]
+id = "core.longitudinal.optional_values"
+file = "crates/antecedent-core/src/query/longitudinal_regime.rs"
+item = "fn:opt_reals#0"
+feeds = "longitudinal request"
+released = true
+note = "The field determines whether positions represent time or observations. Coverage includes compiled g-formula, weighting and doubly robust inputs."
+[[sites.collections]]
+name = "optional numeric arrays"
+class = "ordered"
+canonical = "Each supplied array carries a presence tag and preserves the values at declared coordinates."
+concern = ""
+
+[[sites]]
+id = "stats.preposterior.noise"
+file = "crates/antecedent-stats/src/propagation_chain.rs"
+item = "impl:CanonicalEncode for Preposterior#0/fn:encode#0"
+feeds = "simulated study declaration"
+released = true
+note = "The two-point reference uses the exact posterior mean for unit Gaussian observation noise."
+[[sites.collections]]
+name = "simulated noise"
+class = "ordered"
+canonical = "Noise at a sample index is paired with that parameter row when constructing the simulated observation."
+concern = ""
+
+[[sites]]
+id = "stats.state_family.loadings"
+file = "crates/antecedent-stats/src/result_law/state_family.rs"
+item = "impl:StateIndexedLaw#0/fn:identity#0"
+feeds = "state-indexed law"
+released = true
+note = "Two-dimensional cases compare induced means and covariance, including simultaneous axis changes."
+[[sites.collections]]
+name = "loading matrix"
+class = "ordered"
+canonical = "Row and column positions distinguish output and state coordinates. State origin and residual law retain separate roles."
+concern = ""
+
+[[sites]]
+id = "model.transport.numeric_support"
+file = "crates/antecedent-model/src/mechanism_transport.rs"
+item = "fn:write_domain#0"
+feeds = "transported mechanism"
+released = true
+note = "No categorical transport equivalence is inferred from this writer."
+[[sites.collections]]
+name = "support fields"
+class = "ordered"
+canonical = "Lower and upper endpoints are distinct roles. The generic encoder retains a level sequence but the numeric transport path refuses level domains."
+concern = ""
+
+[[sites]]
+id = "analysis.sampling_union.chain"
+file = "crates/antecedent/src/analysis/sampling_assumption_union.rs"
+item = "fn:fingerprint_with_status#0"
+feeds = "union result fingerprint"
+released = true
+note = "A historical status can authenticate an earlier fingerprint but cannot establish present calibration."
+[[sites.collections]]
+name = "chain identities"
+class = "ordered"
+canonical = "The chain records successive transformations in execution order. Bounds and level bind the terminal coordinate."
+concern = ""
+
+[[sites]]
+id = "analysis.prior_composition.bandwidth"
+file = "crates/antecedent/src/analysis/kernel_programs/prior_composition.rs"
+item = "impl:Canonical for BandwidthSensitivityInput#0/fn:encode#0"
+feeds = "kernel sensitivity program"
+released = true
+note = "Request order is distinct from any invariance of an individual weighted estimate."
+[[sites.collections]]
+name = "paired rows and bandwidths"
+class = "ordered"
+canonical = "Distances and unit effects retain their row associations. Each bandwidth identifies its corresponding sensitivity result."
+concern = ""

@@ -3840,6 +3840,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Compared graph masks across retained sample orderings, cohort predictions against independent row arithmetic and artifact consumption, and optional arm truth against observed report roles. Static reconciliation passes with 36 open collection reviews. Development execution pending.
 - Progress: Added signed-zero and temporal grid comparisons, current versus historical provider framing, paired row and weight changes, independent Gaussian conditioning means and 36 keyed draw mixtures with malformed prior controls. Queued for consolidated development validation.
 - Progress: Reconciled ten source-derived collection reviews against constructor and consumer checks. Distinguished sample order from empirical bounds, sorted tuning choices from ordered parameters, and scalar factor fields from product multiplicity. Static inventory passes with 26 open reviews. Annotations confer no execution credit.
+- Progress: Recorded eight further reviewed collection semantics, including ordered execution chains and separation of historical fingerprint validation from present calibration standing. Static reconciliation passes with 18 open reviews. Generated execution links remain pending.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
