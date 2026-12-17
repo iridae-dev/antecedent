@@ -429,17 +429,26 @@ impl Canonical for super::PooledMechanismSet {
             if let Some(premises) = &self.premises {
                 Wire(premises).encode(out);
             } else {
-                self.pooled.parent().form().encode(out);
-                self.pooled.parent().uncertainty().encode(out);
-                // Children follow the parent in pooling order, with no count of their own.
-                let children: Vec<_> = self.pooled.children().into_iter().collect();
-                for child in antecedent_core::canonical_order::ordered(children) {
-                    child.form().encode(out);
-                    child.uncertainty().encode(out);
-                }
+                let members = std::iter::once(self.pooled.parent()).chain(self.pooled.children());
+                encode_pooled_members(
+                    out,
+                    &members.map(|m| (m.form(), m.uncertainty())).collect::<Vec<_>>(),
+                );
             }
         }
     }
+}
+
+/// The scalar pooling's mechanisms: the parent, then the children in pooling order, under one
+/// count so a child cannot be read as the start of whatever follows.
+fn encode_pooled_members(
+    out: &mut CanonicalWriter,
+    members: &[(&MechanismForm, Option<&MechanismUncertainty>)],
+) {
+    out.ordered_items(members, |out, (form, uncertainty)| {
+        form.encode(out);
+        uncertainty.encode(out);
+    });
 }
 
 impl Canonical for SourceId {
@@ -472,6 +481,32 @@ mod tests {
             d.field("level", &level);
             d.field("dependence", &dependence);
         })
+    }
+
+    #[test]
+    fn the_children_of_a_pooled_set_are_counted() {
+        let form = |intercept: f64| MechanismForm::LinearGaussian {
+            intercept,
+            sigma: 1.0,
+            coefficients: Vec::new(),
+        };
+        let (parent, child, other) = (form(0.0), form(1.0), form(2.0));
+        // The members, then whatever the enclosing declaration writes next.
+        let bytes = |members: &[(&MechanismForm, Option<&MechanismUncertainty>)],
+                     next: &[&MechanismForm]| {
+            let mut out = CanonicalWriter::new("antecedent.test.pooled");
+            encode_pooled_members(&mut out, members);
+            for form in next {
+                form.encode(&mut out);
+                Option::<MechanismUncertainty>::None.encode(&mut out);
+            }
+            out.finish()
+        };
+        // A child, then a following field shaped like a second child, used to be the same
+        // stream as two children.
+        let one_child_then_a_field = bytes(&[(&parent, None), (&child, None)], &[&other]);
+        let two_children = bytes(&[(&parent, None), (&child, None), (&other, None)], &[]);
+        assert_ne!(one_child_then_a_field, two_children);
     }
 
     #[test]
