@@ -13,21 +13,31 @@ use antecedent::inference::{ProbError, WeightedTarget};
 use antecedent_estimate::SamplingWeights;
 
 const OVERLAP_CODE: &str = "transport_target_overlap_failed";
-const SAMPLING_CODE: &str = "reason=sampling_weights_invalid:";
+const SAMPLING_CODE: &str = "sampling_weights_invalid";
 
 fn refused_sampling<T: std::fmt::Debug>(
     result: Result<T, antecedent_estimate::EstimationError>,
     what: &str,
 ) {
-    let error = result.expect_err(what);
-    assert!(error.to_string().starts_with(SAMPLING_CODE), "{what}: {error}");
+    let error = result.err();
+    let refusal = error
+        .as_ref()
+        .and_then(|e| e.coded_refusal())
+        .map(|(code, message)| (code, message.detail()));
+    assert_eq!(
+        refusal,
+        Some((SAMPLING_CODE, Some(antecedent_core::reason_details::sampling_weights::INVALID))),
+        "{what}: {error:?}"
+    );
+    assert!(error.unwrap().to_string().starts_with("reason=sampling_weights_invalid:"));
 }
 
 fn refused_overlap<T: std::fmt::Debug>(result: Result<T, ProbError>, what: &str) {
-    match result {
-        Err(ProbError::Refused { code, .. }) => assert_eq!(code, OVERLAP_CODE, "{what}"),
-        other => panic!("{what}: expected the overlap refusal, got {other:?}"),
-    }
+    let code = match &result {
+        Err(ProbError::Refused { code, .. }) => Some(*code),
+        _ => None,
+    };
+    assert_eq!(code, Some(OVERLAP_CODE), "{what}: {result:?}");
 }
 
 #[test]
