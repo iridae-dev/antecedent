@@ -176,7 +176,6 @@ pub(crate) enum DesignEncoding {
     /// The released encoding: the proof's CBOR as declared.
     Released,
 }
-/// The proof as its dependency identity reads it: the same CBOR field layout as
 /// An arm ordered by its code and then by its levels' bits.
 struct OrderedArm<'a>(&'a JointDesignArm);
 
@@ -206,6 +205,7 @@ impl Ord for OrderedArm<'_> {
     }
 }
 
+/// The proof as its dependency identity reads it: the same CBOR field layout as
 /// [`JointDesignProof`], with the arm dictionary in the order the encoding chooses.
 #[derive(Serialize)]
 struct ProofIdentityView<'a> {
