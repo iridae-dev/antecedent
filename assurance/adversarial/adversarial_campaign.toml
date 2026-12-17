@@ -8101,3 +8101,31 @@ new = """fn digest_row(writer: &mut CanonicalWriter, row: &WeightedRow) {
     writer.word(row.id).reals(&[]).real(row.y).real(row.weight).word(u64::from(row.masked));
 }"""
 caught_by = ["controls.weighted_row_coordinates"]
+
+[[cases]]
+id = "controls.bridge_chain_nonuniform_weight_refusal"
+kind = "invalid"
+runner = "kernel"
+test = "chain_stage_refuses_nonuniform_weights_for_every_draw_meaning"
+assertion = "chain_nonuniform_weights_refusal"
+
+[[mutations]]
+id = "controls.bridge_chain_ignores_nonuniform_posterior_weights"
+file = "crates/antecedent-io-core/src/bridge_distribution.rs"
+old = "if self.source.metadata().weights.as_ref().is_some_and(|w| {"
+new = "if self.claim.value_kind.is_sampling() && self.source.metadata().weights.as_ref().is_some_and(|w| {"
+caught_by = ["controls.bridge_chain_nonuniform_weight_refusal"]
+
+[[cases]]
+id = "controls.bridge_weighted_source_identity"
+kind = "changing"
+runner = "kernel"
+test = "posterior_and_predictive_bridge_replay_binds_sibling_rows_and_weights"
+assertion = "posterior_predictive_source_identity"
+
+[[mutations]]
+id = "controls.bridge_weighted_source_omits_weights"
+file = "crates/antecedent-io-core/src/bridge_distribution.rs"
+old = "writer.reals(weights);"
+new = "writer.reals(&vec![0.0; weights.len()]);"
+caught_by = ["controls.bridge_weighted_source_identity"]
