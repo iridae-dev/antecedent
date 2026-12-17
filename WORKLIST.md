@@ -3922,6 +3922,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: The development run exposed a test requesting the unsupported exact mean of draws. Assert that typed refusal, then check the empirical label and independently weighted mean through DrawsLaw::mean_statement. Rerun pending.
 - Progress: Exercise actual claim decoding with distinct semantic digests, absent and null optional programs, independently supplied product and program layers, malformed program and missing required target. A well-formed alternate program is retained for consumer validation. Formatting passed. Native execution is pending the batch.
 - Progress: Exercise all 16 ordered pairs of four calibration statuses with test records through native report construction. Compare replay and refuse resealed promotion of the aggregate. This is a comparator fixture, not full source replay. Inspect the exported joint support mask and require exact decision refusal on a withheld coordinate. Development execution pending.
+- Progress: The unmodified baseline refused calibration on test records lacking the required validation marker. Added the marker to the three eligible records and kept an unmarked matching record as a negative control. The fixture now covers 25 ordered pairs. Both Bayesian mutations and the other 110 eligible faults were detected. Two calibration controls await a passing baseline.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12

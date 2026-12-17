@@ -834,14 +834,17 @@ mod tests {
 
     #[test]
     fn mixed_scalar_standing_is_conservative_and_replayed_before_authorization() {
-        let mut passing = coverage("cov.mixed.passing", 500, 500);
+        let mut passing = coverage("cov.mixed.passing.v2_validation_none", 500, 500);
         passing.functional = "passing";
-        let mut boundary = coverage("cov.mixed.boundary", 500, 500);
+        let mut boundary = coverage("cov.mixed.boundary.v2_validation_none", 500, 500);
         boundary.functional = "boundary";
         boundary.boundary = true;
-        let mut outside = coverage("cov.mixed.outside", 500, 500);
+        let mut outside = coverage("cov.mixed.outside.v2_validation_none", 500, 500);
         outside.functional = "outside";
-        let records = vec![passing, boundary, outside];
+        // A matching functional without a validation marker carries no standing.
+        let mut unmarked = coverage("cov.mixed.unmarked", 500, 500);
+        unmarked.functional = "unmarked";
+        let records = vec![passing, boundary, outside, unmarked];
         let scalar = |name: &str, rows: u64| ScalarExecution {
             name: name.into(),
             point: 1.0,
@@ -875,6 +878,7 @@ mod tests {
         let cases = [
             ("passing", 500, "calibrated", 0),
             ("missing", 500, "not_measured", 1),
+            ("unmarked", 500, "not_measured", 1),
             ("outside", 1200, "outside_measured_scope", 2),
             ("boundary", 500, "measured_below_nominal", 3),
         ];
