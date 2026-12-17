@@ -239,14 +239,24 @@ def direct_control_candidates(index, runs):
     candidates = {}
     for mutant in index.campaign["mutations"]:
         file = mutant["file"]
-        for case in sorted(set(mutant["caught_by"]) & observed.keys()):
+        cases = sorted(set(mutant["caught_by"]) & observed.keys())
+        if not cases:
+            continue
+        parsed = index.parsed(file)
+        if parsed is None:
+            continue
+        try:
+            span = adversarial.mutated_function_span(parsed.text, mutant["old"], mutant["new"])
+        except ValueError:
+            # Non-function, token-equivalent and unsupported edits have no direct owner.
+            continue
+        for case in cases:
             ref = observed[case]
             for source, item in runs[ref]:
                 if file != source:
                     continue
-                parsed = index.parsed(file)
                 node = parsed.by_locator[item]
-                if mutant["old"] in parsed.text[node.head_end:node.end]:
+                if (node.head_end, node.end) == span:
                     candidates.setdefault((file, item), []).append(
                         dict(mutation=mutant["id"], case=case, selector=ref))
     return candidates

@@ -183,7 +183,7 @@ class LimitationsTest(unittest.TestCase):
             path.write_text("fn first() { bind(1); } fn second() { bind(2); } "
                             "#[test] fn selected() { first(); second(); }")
             case = dict(id="case", runner="kernel", test="selected")
-            mutation = dict(id="omit", file=file, old="bind(1)", caught_by=["case"])
+            mutation = dict(id="omit", file=file, old="bind(1)", new="bind(0)", caught_by=["case"])
             index = limits.sites.Index(root, campaign=dict(cases=[case], mutations=[mutation]))
             first, second = (file, "fn:first#0"), (file, "fn:second#0")
             ref = f"unit:{file}::selected"
@@ -191,6 +191,27 @@ class LimitationsTest(unittest.TestCase):
                 self.assertEqual(limits.direct_control_candidates(index, runs), {})
             self.assertEqual(limits.direct_control_candidates(index, {ref: [first, second]}),
                              {first: [dict(mutation="omit", case="case", selector=ref)]})
+
+    def test_whole_function_anchor_uses_innermost_changed_body(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            file = "crates/example/src/lib.rs"
+            path = root / file
+            path.parent.mkdir(parents=True)
+            original = "fn outer() { fn writer() { bind(1); } writer(); }"
+            path.write_text(original + " #[test] fn selected() { outer(); }")
+            case = dict(id="case", runner="kernel", test="selected")
+            mutation = dict(id="omit", file=file, old=original,
+                            new=original.replace("bind(1)", "bind(0)"), caught_by=["case"])
+            index = limits.sites.Index(root, campaign=dict(cases=[case], mutations=[mutation]))
+            outer = file, "fn:outer#0"
+            ref = f"unit:{file}::selected"
+            self.assertEqual(limits.direct_control_candidates(index, {ref: [outer]}), {})
+            mutation["new"] = original.replace("writer();", "other();")
+            self.assertEqual(limits.direct_control_candidates(index, {ref: [outer]}),
+                             {outer: [dict(mutation="omit", case="case", selector=ref)]})
+            mutation["new"] = original.replace("bind(1)", "bind( 1 )")
+            self.assertEqual(limits.direct_control_candidates(index, {ref: [outer]}), {})
 
     def test_cross_file_comparator_hit_does_not_assign_a_writer_control(self):
         with TemporaryDirectory() as tmp:
@@ -205,7 +226,7 @@ class LimitationsTest(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text)
             case = dict(id="case", runner="kernel", test="selected")
-            mutant = dict(id="omit", file=source, old="encode(1)", caught_by=["case"])
+            mutant = dict(id="omit", file=source, old="encode(1)", new="encode(0)", caught_by=["case"])
             index = limits.sites.Index(root, campaign=dict(cases=[case], mutations=[mutant]))
             ref = f"unit:{adapter}::selected"
             writer = (source, "fn:writer#0")
@@ -223,7 +244,7 @@ class LimitationsTest(unittest.TestCase):
             path.write_text("fn writer() { encode(1); } #[test] fn selected() { writer(); }")
             ref = f"unit:{file}::selected"
             case = dict(id="case", runner="kernel", test="selected")
-            mutant = dict(id="omit", file=file, old="encode(1)", caught_by=["case"])
+            mutant = dict(id="omit", file=file, old="encode(1)", new="encode(0)", caught_by=["case"])
             index = limits.sites.Index(root, campaign=dict(cases=[case], mutations=[mutant]))
             snapshot = {"attribution": "current", "targets": {"example/lib": "old"},
                         "execution": {ref: [[file, "fn:writer#0"]]}}

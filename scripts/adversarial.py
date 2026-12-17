@@ -1095,6 +1095,33 @@ def _guard(switch: int) -> str:
 Span = tuple[int, int]
 
 
+def mutation_body(tokens, functions, mtokens):
+    """Innermost function enclosing the actual changed tokens, ignoring anchor context."""
+    a, b = [t.text for t in tokens], [t.text for t in mtokens]
+    prefix = 0
+    while prefix < min(len(a), len(b)) and a[prefix] == b[prefix]:
+        prefix += 1
+    suffix = 0
+    while suffix < min(len(a), len(b)) - prefix and a[-1 - suffix] == b[-1 - suffix]:
+        suffix += 1
+    if prefix == len(a) == len(b):
+        raise ValueError("the mutation changes no token")
+    enclosing = [f for f in functions if f[0] < prefix and f[1] >= len(a) - suffix]
+    if not enclosing:
+        raise ValueError("the mutation is not inside a function body")
+    return max(enclosing)
+
+
+def mutated_function_span(text: str, old: str, new: str) -> Span:
+    """Half-open character span including the original function's braces."""
+    if not old or text.count(old) != 1:
+        raise ValueError("expected one mutation anchor")
+    tokens = lex(text)
+    functions = _functions(tokens, _pairs(tokens))
+    start, end, _ = mutation_body(tokens, functions, lex(text.replace(old, new, 1)))
+    return tokens[start].start, tokens[end].end
+
+
 def schematize(text: str, mutants: dict[str, str]) -> tuple[str, dict[str, tuple[Span, Span]], dict[str, str]]:
     """Rewrite `text` so each mutant (mutation id -> the whole file with that mutation applied)
     runs when its switch is set. Returns the rewritten text, per schematized mutation the UTF-8
@@ -1115,21 +1142,11 @@ def schematize(text: str, mutants: dict[str, str]) -> tuple[str, dict[str, tuple
         except ValueError as error:
             refused[mid] = f"the mutant does not tokenize: {error}"
             continue
-        a, b = [t.text for t in tokens], [t.text for t in mtokens]
-        prefix = 0
-        while prefix < min(len(a), len(b)) and a[prefix] == b[prefix]:
-            prefix += 1
-        suffix = 0
-        while suffix < min(len(a), len(b)) - prefix and a[-1 - suffix] == b[-1 - suffix]:
-            suffix += 1
-        if prefix == len(a) == len(b):
-            refused[mid] = "the mutation changes no token"
+        try:
+            inner = mutation_body(tokens, functions, mtokens)
+        except ValueError as error:
+            refused[mid] = str(error)
             continue
-        enclosing = [f for f in functions if f[0] < prefix and f[1] >= len(a) - suffix]
-        if not enclosing:
-            refused[mid] = "the mutation is not inside a function body"
-            continue
-        inner = max(enclosing)
         if inner[2]:
             refused[mid] = inner[2]
             continue
