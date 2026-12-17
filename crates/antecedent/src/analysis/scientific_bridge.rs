@@ -1271,6 +1271,20 @@ impl ScientificBridgeDistributionResult {
             .map_err(|refusal| ScientificBridgeRefusal::from_contract(&refusal))
     }
 
+    /// [`Self::chain_stage`] over the positive-mass rows of nonuniformly weighted posterior or
+    /// predictive draws, with the log weight of each retained row.
+    ///
+    /// # Errors
+    /// As [`Self::chain_stage`], and sampling replicates or invalid weights.
+    pub(crate) fn weighted_chain_stage(
+        &self,
+        stage_id: &str,
+    ) -> Result<(BridgeChainStage, Option<Vec<f64>>), ScientificBridgeRefusal> {
+        self.bridged
+            .weighted_chain_stage(stage_id)
+            .map_err(|refusal| ScientificBridgeRefusal::from_contract(&refusal))
+    }
+
     /// Compile this checked bridge result as one retained chain stage, carrying
     /// its source-law meaning and target coordinate into the central compiler.
     /// A caller with later stages can use [`Self::chain_stage`] to construct the

@@ -1525,6 +1525,38 @@ fn chain_stage_refuses_nonuniform_weights_for_every_draw_meaning() {
 }
 
 #[test]
+fn weighted_chain_stage_drops_zero_mass_rows_and_carries_log_weights() {
+    let contract = contract(
+        BridgeMapping::Affine { intercept: 1.0, slope: 2.0 },
+        ValueKind::Posterior,
+        None,
+        None,
+    );
+    let base = table(
+        &[1.0, 2.0, 4.0],
+        &[2.0, 5.0, 8.0],
+        DistributionMeaningWire::CausalFunctionalPosterior,
+        DrawAlignment::Joint,
+    );
+    let mut metadata = base.metadata().clone();
+    metadata.weights = Some(vec![0.0, 1.0, 3.0]);
+    let input = DistributionArtifact::new(metadata, base.draws().to_vec()).unwrap();
+    let bridged = bridge_draws(&contract, &input, None, 7).unwrap();
+    assert!(bridged.chain_stage("endpoint").is_err());
+    let (stage, log_weights) = bridged.weighted_chain_stage("endpoint").unwrap();
+    let log_weights = log_weights.expect("nonuniform weights are carried");
+    assert_eq!(log_weights, vec![1.0_f64.ln(), 3.0_f64.ln()]);
+    assert_eq!(stage.sources.len(), 3);
+    let uniform =
+        DistributionArtifact::new(base.metadata().clone(), base.draws().to_vec()).unwrap();
+    let (_, none) = bridge_draws(&contract, &uniform, None, 7)
+        .unwrap()
+        .weighted_chain_stage("endpoint")
+        .unwrap();
+    assert!(none.is_none());
+}
+
+#[test]
 fn posterior_and_predictive_bridge_replay_binds_sibling_rows_and_weights() {
     use crate::bridge_artifact::ScientificBridgeDrawsArtifact;
     for (kind, meaning) in [

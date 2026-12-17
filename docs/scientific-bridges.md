@@ -605,5 +605,8 @@ Rebuild older posterior and predictive bridges from the original aligned source 
 before reuse. Replay rejects the old claim because its digest omitted these inputs.
 Sampling bridges already bind the serialized replicate table.
 
-A bridge can summarize nonuniformly weighted draws, but the propagation chain
-cannot carry their weights. Chain conversion therefore refuses these rows.
+A bridge can summarize nonuniformly weighted draws, but the plain chain stage
+cannot carry their weights, so `chain_stage` refuses these rows. A bridged
+transport decision over weighted posterior or predictive draws drops rows of zero
+mass and re-weights the rest in the chain, so its decision summarizes the weighted
+law. Sampling replicates stay refused.

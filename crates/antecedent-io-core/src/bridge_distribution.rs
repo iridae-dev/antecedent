@@ -287,16 +287,79 @@ impl BridgedDistribution {
                 "the propagation chain requires equally weighted draw rows",
             ));
         }
+        self.stage_over_rows(stage_id, None)
+    }
+
+    /// [`Self::chain_stage`] for posterior and predictive draws that carry nonuniform
+    /// weights, together with the log weight of each retained row.
+    ///
+    /// Rows of zero mass carry no probability and are dropped from every column, so the stage
+    /// reads one aligned table of positive-mass rows. The returned log weights are one per
+    /// retained row; a chain that names the stage's source in a re-weighting change summarizes
+    /// its output under them. Equal weights return `None` and the unchanged stage.
+    ///
+    /// # Errors
+    /// Sampling replicates, whose weights the chain cannot carry; a mapping that has no draws
+    /// propagation to express; or weights that are not finite and nonnegative with positive
+    /// total mass.
+    #[allow(
+        clippy::result_large_err,
+        reason = "the public bridge API returns the shared structured BridgeRefusal by value; boxing would break typed callers"
+    )]
+    pub fn weighted_chain_stage(
+        &self,
+        stage_id: &str,
+    ) -> Result<(BridgeChainStage, Option<Vec<f64>>), BridgeRefusal> {
+        let Some(weights) = self.source.metadata().weights.as_deref() else {
+            return Ok((self.chain_stage(stage_id)?, None));
+        };
+        let uniform = weights
+            .windows(2)
+            .all(|pair| pair[0].partial_cmp(&pair[1]) == Some(std::cmp::Ordering::Equal));
+        if uniform {
+            return Ok((self.chain_stage(stage_id)?, None));
+        }
+        if self.claim.value_kind.is_sampling() {
+            return Err(draws_unusable(
+                "weights",
+                "the propagation chain requires equally weighted sampling replicates",
+            ));
+        }
+        if weights.iter().any(|weight| !weight.is_finite() || *weight < 0.0) {
+            return Err(draws_unusable("weights", "supply finite nonnegative draw weights"));
+        }
+        let rows: Vec<usize> = (0..weights.len()).filter(|&row| weights[row] > 0.0).collect();
+        if rows.is_empty() {
+            return Err(draws_unusable("weights", "supply at least one positive draw weight"));
+        }
+        let log_weights = rows.iter().map(|&row| weights[row].ln()).collect();
+        Ok((self.stage_over_rows(stage_id, Some(&rows))?, Some(log_weights)))
+    }
+
+    #[allow(
+        clippy::result_large_err,
+        reason = "the public bridge API returns the shared structured BridgeRefusal by value; boxing would break typed callers"
+    )]
+    fn stage_over_rows(
+        &self,
+        stage_id: &str,
+        rows: Option<&[usize]>,
+    ) -> Result<BridgeChainStage, BridgeRefusal> {
         if let Some(affine) = &self.affine {
-            return Ok(self.affine_stage(stage_id, affine));
+            return Ok(self.affine_stage(stage_id, affine, rows));
         }
         if let Some(correction) = &self.correction {
-            return Ok(self.correction_stage(stage_id, correction));
+            return Ok(self.correction_stage(stage_id, correction, rows));
         }
         Err(chain_stage_not_affine(self.claim.mapping.as_str()))
     }
 
-    fn affine_stage(&self, stage_id: &str, affine: &AffineColumns) -> BridgeChainStage {
+    fn affine_stage(
+        &self,
+        stage_id: &str,
+        affine: &AffineColumns,
+        rows: Option<&[usize]>,
+    ) -> BridgeChainStage {
         let contract = self.claim.contract_identity.to_hex();
         let source_id = format!("{stage_id}.source");
         let slope_id = format!("{stage_id}.slope");
@@ -304,8 +367,12 @@ impl BridgedDistribution {
         let residual_id = format!("{stage_id}.residual");
         let meaning = source_law_meaning(self.source.semantic());
         let mapping_factor = format!("bridge_mapping:{contract}");
-        let mut source =
-            ChainSourceWire::draws(&source_id, meaning, &self.alignment, &self.source_column());
+        let mut source = ChainSourceWire::draws(
+            &source_id,
+            meaning,
+            &self.alignment,
+            &select_rows(&self.source_column(), rows),
+        );
         let source_is_sampling = self.claim.value_kind.is_sampling();
         if source_is_sampling
             && matches!(
@@ -333,14 +400,18 @@ impl BridgedDistribution {
         }
         let coefficient_meaning =
             if source_is_sampling { LawMeaning::Sampling } else { LawMeaning::Posterior };
-        let mut slope =
-            ChainSourceWire::draws(&slope_id, coefficient_meaning, &self.alignment, &affine.slopes)
-                .with_factor(SharedFactorKind::Parameter, &mapping_factor);
+        let mut slope = ChainSourceWire::draws(
+            &slope_id,
+            coefficient_meaning,
+            &self.alignment,
+            &select_rows(&affine.slopes, rows),
+        )
+        .with_factor(SharedFactorKind::Parameter, &mapping_factor);
         let mut intercept = ChainSourceWire::draws(
             &intercept_id,
             coefficient_meaning,
             &self.alignment,
-            &affine.intercepts,
+            &select_rows(&affine.intercepts, rows),
         )
         .with_factor(SharedFactorKind::Parameter, &mapping_factor);
         if let Some(SourceMappingDependence::SlopeCovariance { evidence, .. }) =
@@ -369,7 +440,7 @@ impl BridgedDistribution {
                     &residual_id,
                     LawMeaning::Innovation,
                     &self.alignment,
-                    residuals,
+                    &select_rows(residuals, rows),
                 )
                 .with_factor(SharedFactorKind::Disturbance, &format!("bridge_residual:{contract}"))
                 .with_factor(SharedFactorKind::Parameter, &mapping_factor),
@@ -402,7 +473,12 @@ impl BridgedDistribution {
         }
     }
 
-    fn correction_stage(&self, stage_id: &str, correction: &CorrectionColumns) -> BridgeChainStage {
+    fn correction_stage(
+        &self,
+        stage_id: &str,
+        correction: &CorrectionColumns,
+        rows: Option<&[usize]>,
+    ) -> BridgeChainStage {
         let contract = self.claim.contract_identity.to_hex();
         let source_id = format!("{stage_id}.source");
         let sensitivity_id = format!("{stage_id}.sensitivity");
@@ -412,9 +488,13 @@ impl BridgedDistribution {
         // Each row's rates were drawn conditionally on that row's source draw (the recorded
         // value must be attainable), so the source and the rates share this factor.
         let attainable = format!("bridge_attainability:{contract}");
-        let source =
-            ChainSourceWire::draws(&source_id, meaning, &self.alignment, &self.source_column())
-                .with_factor(SharedFactorKind::Model, &attainable);
+        let source = ChainSourceWire::draws(
+            &source_id,
+            meaning,
+            &self.alignment,
+            &select_rows(&self.source_column(), rows),
+        )
+        .with_factor(SharedFactorKind::Model, &attainable);
         let rate = |id: &str, values: &[f64]| {
             ChainSourceWire::draws(id, LawMeaning::Posterior, &self.alignment, values)
                 .with_factor(SharedFactorKind::Parameter, &mapping_factor)
@@ -422,8 +502,8 @@ impl BridgedDistribution {
         };
         let sources = vec![
             source,
-            rate(&sensitivity_id, &correction.sensitivities),
-            rate(&specificity_id, &correction.specificities),
+            rate(&sensitivity_id, &select_rows(&correction.sensitivities, rows)),
+            rate(&specificity_id, &select_rows(&correction.specificities, rows)),
         ];
         let inputs = [source_id.as_str(), sensitivity_id.as_str(), specificity_id.as_str()];
         let op = ChainOpWire::expression(correction_terms(correction));
@@ -436,6 +516,11 @@ impl BridgedDistribution {
             output_quantity: ScientificQuantityWire::from(&self.claim.contract.target.quantity),
         }
     }
+}
+
+/// The values of `column` on `rows`, or all of them.
+fn select_rows(column: &[f64], rows: Option<&[usize]>) -> Vec<f64> {
+    rows.map_or_else(|| column.to_vec(), |rows| rows.iter().map(|&row| column[row]).collect())
 }
 
 /// The correction as a postfix expression over `[source, sensitivity,

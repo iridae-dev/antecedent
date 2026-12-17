@@ -350,16 +350,21 @@ impl CompiledBridgeTransportDecision {
         result: &ScientificBridgeDistributionResult,
     ) -> Result<PropagationChainRecordWire, BridgeTransportDecisionError> {
         result.require_value_kind(ValueKind::PredictiveLaw)?;
-        let parts = result.chain_stage("bridged.outcome")?;
+        let (parts, log_weights) = result.weighted_chain_stage("bridged.outcome")?;
         let output = parts.stage.id.clone();
-        Ok(PropagationChainRecordWire::draft(
+        let source = parts.sources.first().map(|source| source.id.clone());
+        let mut draft = PropagationChainRecordWire::draft(
             TableConstruction::JointDraws,
             parts.reading,
             &output,
             parts.sources,
             vec![parts.stage],
         )
-        .with_output_quantity(parts.output_quantity))
+        .with_output_quantity(parts.output_quantity);
+        if let (Some(source), Some(log_weights)) = (source, log_weights) {
+            draft.changes.push(ChainChangeWire::reweight(&source, &log_weights));
+        }
+        Ok(draft)
     }
 
     /// Derive the transported terminal-outcome law and score its utility.
