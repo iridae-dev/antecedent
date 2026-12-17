@@ -77,6 +77,17 @@ pub struct EvidenceSearch {
     pub budget: antecedent_core::SearchLimits,
 }
 
+/// Scenario coordinates in canonical order: by the whole stored coordinate, so two coordinates
+/// of one variable never take the order they were listed in.
+pub(super) fn ordered_coordinates(
+    mut coordinates: Vec<antecedent_io::transport_scenario_artifact::ScenarioCoordinateWire>,
+) -> Vec<antecedent_io::transport_scenario_artifact::ScenarioCoordinateWire> {
+    coordinates.sort_by_cached_key(|c| {
+        (c.variable, c.name.clone(), c.domain.clone(), c.cardinality, c.unit.clone())
+    });
+    coordinates
+}
+
 /// Wrap any conversion failure as the one transport IO error.
 pub(super) fn err(error: impl std::fmt::Display) -> IoError {
     IoError::Convert(error.to_string())
@@ -124,7 +135,9 @@ pub(super) fn ordered_laws(
             ))
         })
         .collect::<Result<Vec<_>, IoError>>()?;
-    laws.sort_by(|a, b| a.0.cmp(&b.0));
+    // The key is the law's world binding, which the transport data refuses to repeat.
+    let laws = antecedent_core::canonical_order::by_unique_key(laws, |(key, _)| key.clone())
+        .map_err(|_| err("two laws share one world binding"))?;
     Ok(laws.into_iter().map(|(_, law)| law).collect())
 }
 

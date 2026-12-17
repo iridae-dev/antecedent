@@ -113,11 +113,15 @@ impl CompletionIdentity {
     fn of(premises: &CpdagScenarioPremises) -> Self {
         use antecedent_io::cpdag_completion_artifact::{CpdagEvidenceWire, CpdagWire};
         use antecedent_io::transport_scenario_artifact::ScenarioCoordinateWire;
-        let mut coordinates: Vec<_> =
-            premises.coordinates.iter().map(ScenarioCoordinateWire::from_coordinate).collect();
-        coordinates.sort_by_key(|coordinate| coordinate.variable);
+        let coordinates = super::transport_common::ordered_coordinates(
+            premises.coordinates.iter().map(ScenarioCoordinateWire::from_coordinate).collect(),
+        );
         let mut evidence = CpdagEvidenceWire::from_evidence(&premises.evidence);
-        evidence.bindings.sort_by(|a, b| a.completion.cmp(&b.completion));
+        // Preparation refuses evidence that binds one completion twice, so the key is unique.
+        let bindings = antecedent_core::canonical_order::by_unique_key(
+            std::mem::take(&mut evidence.bindings),
+            |binding| binding.completion.clone(),
+        );
         Self {
             cpdag: match CpdagWire::from_cpdag(&premises.input.cpdag) {
                 Ok(wire) => Encoded::of(&wire),
@@ -128,7 +132,13 @@ impl CompletionIdentity {
             treatments: premises.query.treatments.iter().map(|v| v.raw()).collect(),
             source: premises.query.source.to_string(),
             target: premises.query.target.to_string(),
-            evidence: Encoded::of(&evidence),
+            evidence: match bindings {
+                Ok(bindings) => {
+                    evidence.bindings = bindings;
+                    Encoded::of(&evidence)
+                }
+                Err(_) => Encoded(Err(())),
+            },
             search_operations: premises.budget.operations,
             search_depth: premises.budget.depth,
             memory_limit_bytes: premises.memory_limit_bytes,
