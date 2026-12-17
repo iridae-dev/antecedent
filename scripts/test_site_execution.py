@@ -52,6 +52,19 @@ class ExecutionTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "named test source absent from profile"):
             observe({(1, 1)})
 
+    def test_entered_helpers_outside_production_are_support_rows(self):
+        path = "python/src/adaptive_procedure_api.rs"
+        text = "fn hit() {}\n#[cfg(test)] fn helper() {}\n#[test] fn checks() { hit(); helper(); }"
+        src = File(text)
+        ref = f"unit:{path}::checks"
+        profile_path = str((REPO_ROOT / path).resolve())
+        result = (0, "test checks ... ok\n1 passed; 0 failed", {profile_path: {(1, 1), (2, 20), (3, 9)}}, None)
+        with (patch.object(execution, "instrumented_run", return_value=result),
+              patch.object(execution.Index, "parsed", return_value=src)):
+            rows = list(execution.observe("binary", REPO_ROOT, ref, None, execution.Index(REPO_ROOT), {}, {}, ["checks"]))
+        self.assertEqual([(r["item"], r.get("support", False)) for r in rows],
+                         [("fn:hit#0", False), ("fn:helper#0", True)])
+
     def test_python_source_discovery_excludes_integration_directory(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -234,43 +247,34 @@ class ExecutionTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "test changed"):
                     site_links.validate_observation(execution.Index(root), row, capture)
 
-    def test_intermediate_caller_and_profiler_drift_reject_snapshot(self):
+    def test_changed_entered_code_and_profiler_drift_reject_snapshot(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = root / "crates/example/src/lib.rs"
             path.parent.mkdir(parents=True)
             path.write_text("fn hit() {}\n#[test] fn checks() { hit(); }", encoding="utf-8")
             ref = "unit:crates/example/src/lib.rs::checks"
-            snapshot = dict(identity={}, attribution="current", targets={"example/lib": "build"},
-                            execution={ref: [["crates/example/src/lib.rs", "fn:hit#0"]]})
-            capture = Mock(root=root)
-            capture.key.return_value = "build"
             index = execution.Index(root)
+            src, fn = execution.site_coverage.unit_items(index, ref)[0]
+            key = ("crates/example/src/lib.rs", "fn:hit#0")
+            observed = {ref: dict(test_source=src.digest(fn.locator, "full"),
+                                  items={key: src.digest(key[1], "full")})}
             with patch.object(site_links, "attribution_key", return_value="current"):
+                (root / "assurance/identity").mkdir(parents=True)
+                (root / site_links.CLOSURE).write_text(
+                    site_links.dump_closure(site_links.closure_rows(observed, index, root)), encoding="utf-8")
+                snapshot = dict(identity={}, attribution="current", execution={ref: [list(key)]})
+                capture = Mock(root=root)
                 self.assertEqual(site_links.snapshot_errors(index, snapshot, capture), [])
-                capture.key.return_value = "changed"
+                path.write_text("fn hit() { () }\n#[test] fn checks() { hit(); }", encoding="utf-8")
                 with patch.object(execution.site_inventory, "load_toml", return_value=snapshot), \
                      patch.object(execution, "Capture", return_value=capture):
                     for report in (execution.site_inventory.summary, execution.site_inventory.audit):
                         with self.assertRaisesRegex(ValueError, "stale"):
                             report("identity", root=root)
-            capture.key.return_value = "build"
+            path.write_text("fn hit() {}\n#[test] fn checks() { hit(); }", encoding="utf-8")
             with patch.object(site_links, "attribution_key", return_value="changed"):
                 self.assertIn("attribution", site_links.snapshot_errors(index, snapshot, capture)[0])
-
-    def test_refresh_reexecutes_every_selector_of_a_changed_target(self):
-        capture = Mock()
-        capture.key.side_effect = lambda member: {"first/lib": "changed", "next/lib": "same"}[member]
-        refs = [f"unit:crates/{crate}/src/lib.rs::{name}" for crate, name in
-                (("first", "a"), ("first", "b"), ("next", "c"))]
-        snapshot = dict(attribution="current", targets={"first/lib": "old", "next/lib": "same"},
-                        execution={ref: [["file", "item"]] for ref in refs})
-        with patch.object(site_links, "attribution_key", return_value="current"):
-            reusable, stale = site_links.split_targets(snapshot, capture)
-            self.assertEqual(stale, refs[:2])
-            self.assertEqual(reusable, {refs[2]: {("file", "item")}})
-        with patch.object(site_links, "attribution_key", return_value="changed"):
-            self.assertEqual(site_links.split_targets(snapshot, capture), ({}, refs))
 
     def test_zero_tests_or_missing_profile_cannot_confirm_entry(self):
         ref = "unit:crates/example/src/lib.rs::checks"

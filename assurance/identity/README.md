@@ -153,15 +153,21 @@ resolves formal item bindings independently, and pins source, test, property
 and shared comparator inputs. Review the diff for lost links and changes to
 the oracle. The generator rejects a partial set that silently drops a previously
 observed selector still present in source. The check, summary, audit and
-limitation report validate target fingerprints and the attribution code before
-using the snapshot. A change to an intermediate caller can require re-running
-a whole test target. This freshness check does not issue formal receipts.
+limitation report validate the attribution code and every selector's execution
+closure before using the snapshot. This freshness check does not issue formal receipts.
 
-For an existing snapshot, `python3 assurance/identity/site_links.py --refresh`
-replays previously linked tests whose build inputs changed. A change to the
-attribution tools requires replaying all targets. An unsuccessful refresh
-leaves the old snapshot intact. Imported discovery shards must match the
-attribution tools, selected tests and build inputs used for capture.
+`site_execution_closure.json` is generated beside the bindings and never edited.
+It records, per selector, the test source digest and every function the test
+entered (production and support), the skeleton digest of each file involved
+(everything except function bodies and signatures, plus `include!`d content),
+and the global inputs (attribution code, Cargo.lock, toolchain, manifests,
+build scripts, profile). `python3 assurance/identity/site_links.py --refresh`
+reuses a selector's prior observation unless its test, an entered function, a
+file skeleton or a global input changed. A missing or unreadable closure reruns
+everything. Only test targets with a rerun selector are built, in the retained
+`target/site-execution` directory. `--plan` (optionally with `--since REV`)
+prints the reuse and rerun counts, the members to build and the first reasons
+without profiling.
 
 Use `python3 assurance/identity/site_links.py --preview --since REV` to inspect
 new, changed, removed and ignored Rust tests without a build. Choose the
@@ -169,7 +175,7 @@ revision of the previous profile capture. The comparison includes working
 changes and untracked Rust sources. Run with `--refresh --since REV` to batch
 the new and changed tests with the required replays. Newly ignored tests such
 as timing benchmarks require explicit discovery shards. Previously observed
-selectors still require replay if their target changes. A removed test loses
+selectors still require replay if what they executed changes. A removed test loses
 its links. Review dropped links, missed locations and scientific scope changes
 before updating the limitation checkpoint. Source discovery alone establishes
 no execution or assertion coverage.
