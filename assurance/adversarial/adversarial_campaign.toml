@@ -7959,3 +7959,17 @@ file = "crates/antecedent-io-core/src/calibration/ranges.rs"
 old = "        .secondary\n        .iter()\n        .map(|secondary| {"
 new = "        .secondary\n        .iter()\n        .take_while(|secondary| secondary.basis.is_some())\n        .map(|secondary| {"
 caught_by = ["controls.calibration_interval_retention"]
+
+[[cases]]
+id = "identity.mean_estimate_kind"
+kind = "invalid"
+runner = "kernel"
+test = "artifact_embeds_means_and_a_probability_on_them_refuses"
+assertion = "mean_estimate_kind_binding"
+
+[[mutations]]
+id = "identity.mean_estimate_kind_erased"
+file = "crates/antecedent-design/src/decision_eval.rs"
+old = '.text(kind)'
+new = '.text("")'
+caught_by = ["identity.mean_estimate_kind"]
