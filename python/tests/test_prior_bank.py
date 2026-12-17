@@ -54,6 +54,7 @@ def _unnamed_artifact_bytes() -> bytes:
         backend_id="laplace",
         identification="NonparametricallyIdentified",
         quantity_names=["coef_0", "coef_1", "ate"],
+        unevaluable_mass=0.0,
     )
     return bytes(antecedent.inference.encode_posterior_artifact(art))
 
@@ -75,6 +76,7 @@ def _summary_only_artifact_bytes(*, ate_mean: float = 2.0, ate_sd: float = 0.2) 
         identification="NonparametricallyIdentified",
         quantity_names=["coef_0", "coef_1", "ate"],
         treatment_contrast=1.0,
+        unevaluable_mass=0.0,
     )
     assert list(art.draws) == []
     return bytes(antecedent.inference.encode_posterior_artifact(art))
