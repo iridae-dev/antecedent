@@ -281,7 +281,8 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, ma
 
 def run_cases(root: Path, campaign: dict, only: set[str] | None = None,
               env: dict[str, str] | None = None,
-              done: Callable[[list[str]], None] | None = None) -> dict[str, str]:
+              done: Callable[[list[str]], None] | None = None, *,
+              diagnostic_python_environment: Path | None = None) -> dict[str, str]:
     """Run the cases (all, or those in `only`) and return passed / failed / not run per case id.
     `env` is added to the clean environment of every command; `done` is told the ids of each group
     of cases as it finishes."""
@@ -297,8 +298,16 @@ def run_cases(root: Path, campaign: dict, only: set[str] | None = None,
         # private to this checkout and use it for all isolated case invocations.
         runner_env = env
         if runner == "python":
-            runner_env = {**(env or {}), "UV_PROJECT_ENVIRONMENT": str(root.resolve() / "target/adversarial-python")}
-        if not prepare(root, runner, runner_env):
+            runner_env = {**(env or {}), "UV_PROJECT_ENVIRONMENT": str(
+                diagnostic_python_environment or root.resolve() / "target/adversarial-python")}
+            if diagnostic_python_environment is not None:
+                runner_env.update({"PYO3_PYTHON": str(diagnostic_python_environment / "bin/python"),
+                                   "CARGO_PROFILE_TEST_OPT_LEVEL": "0",
+                                   "ANTECEDENT_TEST_RECEIPT_ACTIVE": "1",
+                                   "ANTECEDENT_SKIP_NATIVE_BUILD": "0",
+                                   "ANTECEDENT_ALLOW_DEBUG_NATIVE": "1"})
+        development = runner == "python" and diagnostic_python_environment is not None
+        if not development and not prepare(root, runner, runner_env):
             outcomes.update((case["id"], "not run") for case in cases)
             if done:
                 done([case["id"] for case in cases])
@@ -320,7 +329,19 @@ def run_cases(root: Path, campaign: dict, only: set[str] | None = None,
                     done([case["id"] for case in target_cases])
             continue
         if runner == "python":
-            outcomes.update(_python_cases(root, spec, cases, runner_env, done))
+            if diagnostic_python_environment is None:
+                outcomes.update(_python_cases(root, spec, cases, runner_env, done))
+            else:
+                expected = ["uv", "run", "--no-sync", "python", "-m", "pytest"]
+                if spec["command"][:6] != expected:
+                    outcomes.update((case["id"], "not run") for case in cases)
+                    continue
+                command = ["bash", str(root / "scripts/test.sh"), "python", *spec["command"][6:]]
+                wrapper = {**spec, "timeout": spec.get("timeout", 3600), "command": command}
+                found = _python_cases(root, wrapper, cases, runner_env, done)
+                if not _development_extension(root, diagnostic_python_environment / "bin/python", runner_env):
+                    found = dict.fromkeys(found, "not run")
+                outcomes.update(found)
             continue
         for group in groups:
             outcomes.update(_run_group(root, runner, spec, group, env))
@@ -562,7 +583,8 @@ def surface_outcome(cases: set[str], mutations: set[str], outcomes: dict[str, st
 
 
 def _mutate(root: Path, campaign: dict, mutation: dict,
-            env: dict[str, str] | None = None) -> tuple[str, list[str]]:
+            env: dict[str, str] | None = None, *,
+            diagnostic_python_environment: Path | None = None) -> tuple[str, list[str]]:
     """Apply one mutation, run the cases that must catch it, restore the file."""
     path = root / mutation["file"]
     original = path.read_text(encoding="utf-8")
@@ -570,7 +592,10 @@ def _mutate(root: Path, campaign: dict, mutation: dict,
         return "unexecuted", []
     try:
         path.write_text(original.replace(mutation["old"], mutation["new"], 1), encoding="utf-8")
-        results = run_cases(root, campaign, set(mutation["caught_by"]), env)
+        results = (run_cases(root, campaign, set(mutation["caught_by"]), env,
+                             diagnostic_python_environment=diagnostic_python_environment)
+                   if diagnostic_python_environment is not None
+                   else run_cases(root, campaign, set(mutation["caught_by"]), env))
     finally:
         path.write_text(original, encoding="utf-8")
     return _verdict({case: results.get(case, "not run") for case in mutation["caught_by"]})
@@ -1859,6 +1884,16 @@ def _python_cases(root, spec, cases, env, done=None):
     return outcomes
 
 
+def _development_extension(root: Path, python: Path, env: dict[str, str]) -> bool:
+    """Verify both the loaded native binary's checkout and its build flavor."""
+    check = [str(python), "-c", (
+        "import pathlib, antecedent, antecedent._native as native; "
+        "raise SystemExit(0 if antecedent.build_flavor() == 'development' and "
+        f"pathlib.Path(native.__file__).resolve().parent == pathlib.Path({str(root / 'python' / 'antecedent')!r}).resolve() else 1)"
+    )]
+    return setup(check, root / "python", env)
+
+
 def python_dev_baseline(root: Path) -> int:
     """Run isolated Python baseline cases on the installed development extension.
 
@@ -1876,12 +1911,7 @@ def python_dev_baseline(root: Path) -> int:
         return 1
     python = root / "python" / ".venv" / "bin" / "python"
     env = {"ANTECEDENT_ALLOW_DEBUG_NATIVE": "1", "PYTHONPATH": str(root / "python")}
-    check = [str(python), "-c", (
-        "import pathlib, antecedent, antecedent._native as native; "
-        "raise SystemExit(0 if antecedent.build_flavor() == 'development' and "
-        f"pathlib.Path(native.__file__).resolve().parent == pathlib.Path({str(root / 'python' / 'antecedent')!r}).resolve() else 1)"
-    )]
-    if not setup(check, root / "python", env):
+    if not _development_extension(root, python, env):
         print("adversarial: installed development extension required", file=sys.stderr)
         return 1
     original = campaign["runners"]["python"]
@@ -1897,9 +1927,47 @@ def python_dev_baseline(root: Path) -> int:
     return int(any(outcome != "passed" for outcome in outcomes.values()))
 
 
+def python_dev_mutation(root: Path, checkout: Path, mutation_id: str) -> int:
+    """One textual diagnostic in a disposable checkout, with a private development extension.
+
+    This emits no receipt; it is not a release-mode campaign result.
+    """
+    try:
+        with disposable_source(root, checkout) as (snapshot, _head):
+            campaign = load(snapshot)
+            errors = validate(snapshot, campaign)
+            if errors:
+                raise ValueError("; ".join(errors))
+            found = [m for m in campaign["mutations"] if m["id"] == mutation_id]
+            if len(found) != 1:
+                raise ValueError(f"unknown or ambiguous mutation {mutation_id}")
+            mutation = found[0]
+            runners = {case["id"]: case["runner"] for case in campaign["cases"]}
+            python_cases = {case for case in mutation["caught_by"] if runners[case] == "python"}
+            if not python_cases:
+                raise ValueError("diagnostic mutation must name a Python catcher")
+            with tempfile.TemporaryDirectory(prefix="adversarial-dev-python-") as temporary:
+                environment = Path(temporary) / "environment"
+                env = build_environment(snapshot)
+                baseline = run_cases(snapshot, campaign, set(mutation["caught_by"]), env,
+                                     diagnostic_python_environment=environment)
+                if any(baseline.get(case) != "passed" for case in mutation["caught_by"]):
+                    print(f"adversarial: development baseline incomplete: {baseline}", file=sys.stderr)
+                    return 1
+                verdict, detected = _mutate(snapshot, campaign, mutation, env,
+                                             diagnostic_python_environment=environment)
+                print(f"adversarial: development diagnostic only; {mutation_id}: {verdict} {detected}; no receipt")
+                return int(verdict != "detected" or not python_cases.intersection(detected))
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f"adversarial: development diagnostic failed: {error}", file=sys.stderr)
+        return 1
+
+
 def main(argv: list[str]) -> int:
     if argv == ["python-dev-baseline"]:
         return python_dev_baseline(REPO_ROOT)
+    if len(argv) == 3 and argv[0] == "python-dev-mutation":
+        return python_dev_mutation(REPO_ROOT, Path(argv[1]), argv[2])
     if argv == ["check"]:
         return check()
     if argv[:1] == ["schemata"]:

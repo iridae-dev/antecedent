@@ -273,6 +273,60 @@ class AdversarialCheckTest(unittest.TestCase):
         self.assertEqual(env["UV_PROJECT_ENVIRONMENT"], str(self.root / "target/adversarial-python"))
         self.assertEqual(run.call_args.args[-1], env)
 
+    def test_python_development_diagnostic_uses_unoptimized_test_wrapper(self):
+        case = next(c for c in self.campaign["cases"] if c["runner"] == "python")
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(adversarial, "_run_group", return_value={case["id"]: "passed"}) as run, \
+             mock.patch.object(adversarial, "setup", return_value=True) as setup:
+            environment = Path(tmp) / "environment"
+            outcomes = adversarial.run_cases(self.root, self.campaign, {case["id"]},
+                                             diagnostic_python_environment=environment)
+            self.assertEqual(outcomes[case["id"]], "passed")
+            spec = run.call_args.args[2]
+            self.assertEqual(spec["command"][:3], ["bash", str(self.root / "scripts/test.sh"), "python"])
+            self.assertNotIn("--release", spec["command"])
+            env = run.call_args.args[-1]
+            self.assertEqual(env["CARGO_PROFILE_TEST_OPT_LEVEL"], "0")
+            self.assertEqual(env["PYO3_PYTHON"], str(environment / "bin/python"))
+            self.assertIn("'development'", setup.call_args.args[0][-1])
+            self.assertEqual(env["ANTECEDENT_SKIP_NATIVE_BUILD"], "0")
+            setup.return_value = False
+            outcomes = adversarial.run_cases(self.root, self.campaign, {case["id"]},
+                                             diagnostic_python_environment=environment)
+            self.assertEqual(outcomes[case["id"]], "not run")
+
+    def test_development_mutation_requires_passing_baseline_and_private_environment(self):
+        case = {"id": "py", "runner": "python"}
+        mutation = {"id": "m", "caught_by": ["py"]}
+        campaign = {"cases": [case], "mutations": [mutation]}
+        @contextlib.contextmanager
+        def source(root, checkout):
+            yield checkout, "head"
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = Path(tmp) / "checkout"
+            checkout.mkdir()
+            with mock.patch.object(adversarial, "disposable_source", side_effect=source), \
+                 mock.patch.object(adversarial, "load", return_value=campaign), \
+                 mock.patch.object(adversarial, "validate", return_value=[]), \
+                 mock.patch.object(adversarial, "run_cases", return_value={"py": "passed"}) as baseline, \
+                 mock.patch.object(adversarial, "_mutate", return_value=("detected", ["py"])) as mutate:
+                self.assertEqual(adversarial.python_dev_mutation(self.root, checkout, "m"), 0)
+                environment = baseline.call_args.kwargs["diagnostic_python_environment"]
+                self.assertEqual(mutate.call_args.kwargs["diagnostic_python_environment"], environment)
+                self.assertFalse(environment.exists())
+                campaign["cases"].append({"id": "companion", "runner": "rust"})
+                mutation["caught_by"].append("companion")
+                baseline.return_value = {"py": "passed", "companion": "passed"}
+                mutate.return_value = ("detected", ["companion"])
+                self.assertEqual(adversarial.python_dev_mutation(self.root, checkout, "m"), 1)
+            with mock.patch.object(adversarial, "disposable_source", side_effect=source), \
+                 mock.patch.object(adversarial, "load", return_value=campaign), \
+                 mock.patch.object(adversarial, "validate", return_value=[]), \
+                 mock.patch.object(adversarial, "run_cases", return_value={"py": "not run"}), \
+                 mock.patch.object(adversarial, "_mutate") as mutate:
+                self.assertEqual(adversarial.python_dev_mutation(self.root, checkout, "m"), 1)
+                mutate.assert_not_called()
+
     def test_python_runner_consumes_only_its_fresh_report(self):
         case = next(c for c in self.campaign["cases"] if c["runner"] == "python" and c.get("assertion"))
         spec = self.campaign["runners"]["python"]
