@@ -298,6 +298,19 @@ def test_a_declared_covariance_with_cross_terms_supports_the_shared_pair():
     record = ledger.result(outcome.result)
     assert record is not None and record.dependence_declared
 
+    # Reordering the summaries alone assigns each study the other's variance.
+    error = refused(
+        lambda: require_success(
+            ledger.pool_summaries(
+                "swapped",
+                [summary(s4, 3.0, 4.0), summary(s3, 1.0, 1.0)],
+                covariance=covariance.reshape(-1).tolist(),
+            )
+        )
+    )
+    expect(error, "invalid_argument", reason_details.evidence_ledger.INVALID_DECLARATION)
+    assert len(ledger.results) == 1
+
     # The covariance must be a covariance: eigenvalues 3 and -1 refuse, and the wrong shape is
     # refused before the ledger sees it.
     s5 = ledger.add_source(data("s5", 500, 520))

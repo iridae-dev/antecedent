@@ -44,8 +44,6 @@ use crate::synthesis::{
 /// Most summaries one transported synthesis may combine.
 pub const MAX_TRANSPORTED_SUMMARIES: usize = 256;
 
-const DIAGONAL_RELATIVE_TOLERANCE: f64 = 1e-9;
-
 /// Where a summary's value comes from.
 #[derive(Clone, Debug, PartialEq)]
 pub enum SummaryOrigin {
@@ -173,9 +171,7 @@ pub fn transport_aware_covariance(
             }
             for (index, s) in summaries.iter().enumerate() {
                 let d = base[index * k + index];
-                if (d - s.sampling_variance).abs()
-                    > DIAGONAL_RELATIVE_TOLERANCE * s.sampling_variance
-                {
+                if !crate::synthesis::sampling_variance_matches(s.sampling_variance, d) {
                     return Err(TransportedSynthesisError::SamplingCovarianceDiagonalMismatch {
                         index,
                     });

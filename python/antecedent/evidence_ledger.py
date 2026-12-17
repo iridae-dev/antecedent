@@ -909,7 +909,8 @@ class EvidenceLedger(ScientificResult):
         The ledger decides first: independent pooling needs every pair known and disjoint; a
         declared row-major ``covariance`` (in the order of ``summaries``) is supported when it has
         cross terms or the sources are known and disjoint, and is preserved by generalized least
-        squares. Point-only.
+        squares. Its diagonal must agree with the individual sampling variances within
+        relative tolerance 1e-9. Point-only.
         """
         execution = resolve_execution(execution)
         request = {

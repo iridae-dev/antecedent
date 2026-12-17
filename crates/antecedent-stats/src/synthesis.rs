@@ -65,6 +65,12 @@ pub enum SynthesisError {
     /// A variance or standard error is not finite and positive.
     #[error("synthesis variance must be finite and positive: {0}")]
     NonPositiveVariance(&'static str),
+    /// A declared study variance disagrees with its covariance entry.
+    #[error("sampling covariance diagonal disagrees with the sampling variance of summary {index}")]
+    SamplingCovarianceDiagonalMismatch {
+        /// Zero-based index in the supplied summaries.
+        index: usize,
+    },
     /// The covariance matrix is not symmetric.
     #[error("covariance is not symmetric (largest asymmetry {asymmetry})")]
     NotSymmetric {
@@ -235,6 +241,18 @@ fn admit_study_matrices(
         Some(Ok(lease)) => Ok(Some(lease)),
         Some(Err(_)) => Err(SynthesisError::MemoryLimit { needed_bytes: needed, studies: k }),
     }
+}
+
+/// Whether a declared sampling variance and its covariance diagonal entry
+/// agree at the common relative tolerance for ordinary and transported studies.
+/// The declared variance is the reference scale, including for very small studies.
+#[must_use]
+pub fn sampling_variance_matches(variance: f64, diagonal: f64) -> bool {
+    const DIAGONAL_RELATIVE_TOLERANCE: f64 = 1e-9;
+    variance.is_finite()
+        && variance > 0.0
+        && diagonal.is_finite()
+        && (diagonal - variance).abs() <= DIAGONAL_RELATIVE_TOLERANCE * variance
 }
 
 fn check_summaries(estimates: &[f64], variances: &[f64]) -> Result<usize, SynthesisError> {
@@ -1142,6 +1160,20 @@ mod equal_study_tests {
             "{refused:?}"
         );
         assert!(check_covariance(&covariance, k).is_ok());
+    }
+
+    #[test]
+    fn covariance_diagonal_uses_the_declared_positive_variance_as_scale() {
+        for v in [1e-250, 1.0, 1e250] {
+            for sign in [-1.0, 1.0] {
+                assert!(super::sampling_variance_matches(v, v * (1.0 + sign * 0.99e-9)));
+                assert!(!super::sampling_variance_matches(v, v * (1.0 + sign * 1.01e-9)));
+            }
+        }
+        for bad in [0.0, -1.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert!(!super::sampling_variance_matches(bad, bad));
+            assert!(!super::sampling_variance_matches(1.0, bad));
+        }
     }
 
     #[test]

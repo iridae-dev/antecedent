@@ -130,7 +130,11 @@ The synthesis numerics compute the numbers the ledger supports:
 
 - generalized least squares pooling with a full covariance, `1'S^-1 y / 1'S^-1 1`
   with variance `1 / 1'S^-1 1`; a non positive semidefinite covariance is
-  refused, a singular one has no weights;
+  refused, a singular one has no weights. On admission, each diagonal entry
+  must match the corresponding study's positive sampling variance within
+  relative tolerance `1e-9`. Reorder both axes when reordering studies.
+  Stored GLS records retain the covariance and estimates only. Replay cannot
+  independently recover the originally submitted marginal variances.
 - random effects by DerSimonian-Laird moments or restricted maximum
   likelihood, with Cochran's `Q`, `tau^2` and `I^2`;
 - normal-normal hierarchical borrowing with a declared finite prior on

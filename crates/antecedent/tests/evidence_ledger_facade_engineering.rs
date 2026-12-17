@@ -315,6 +315,61 @@ fn pooling_is_invariant_to_the_order_of_the_studies() {
     assert!((x.variance - y.variance).abs() < 1e-12);
 }
 
+#[test]
+fn declared_covariance_axes_follow_their_source_summaries() {
+    let run = |reverse: bool, reassign_covariance: bool| {
+        let mut session = StudyBuilder::evidence_ledger();
+        let a = session.add_source(data("a", 0..10)).unwrap();
+        let b = session.add_source(data("b", 10..20)).unwrap();
+        let mut summaries = vec![summary(a, 1.0, 1.0), summary(b, 3.0, 4.0)];
+        if reverse {
+            summaries.reverse();
+        }
+        let covariance = if reverse && !reassign_covariance {
+            vec![4.0, 0.25, 0.25, 1.0]
+        } else if !reverse && reassign_covariance {
+            vec![1.0, 0.25, 0.25, 2.0]
+        } else {
+            vec![1.0, 0.25, 0.25, 4.0]
+        };
+        let before = session.state_digest_hex();
+        let result = session.pool_summaries(
+            pooling("p", summaries),
+            PoolingDeclaration::DeclaredCovariance { covariance },
+            &ctx(),
+        );
+        if result.is_err() {
+            assert_eq!(before, session.state_digest_hex());
+            assert!(session.ledger().results().is_empty());
+        }
+        result
+    };
+    let base = run(false, false).unwrap();
+    let permuted = run(true, false).unwrap();
+    assert!(run(false, true).unwrap_err().message.contains("sampling variance of summary 1"));
+    let refusal = run(true, true).unwrap_err();
+    expect(
+        &refusal,
+        "invalid_argument",
+        antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
+    );
+    assert!(refusal.message.contains("sampling variance of summary 0"), "ledger_covariance_axis");
+    let fit = |outcome: &antecedent::analysis::evidence_ledger::SynthesisOutcome| {
+        let SynthesisValue::FixedEffect(fit) = &outcome.value else { panic!("expected GLS") };
+        (fit.estimate, fit.variance, fit.weights.clone())
+    };
+    let (a, va, wa) = fit(&base);
+    let (b, vb, wb) = fit(&permuted);
+    close(a, 4.0 / 3.0, "GLS estimate");
+    close(b, a, "joint permutation estimate");
+    for value in [va, vb] {
+        close(value, 0.875, "GLS variance");
+    }
+    close(wa[0], 5.0 / 6.0, "original first weight");
+    close(wb[0], 1.0 / 6.0, "permuted first weight");
+    close(wb[1], wa[0], "same source weight");
+}
+
 // ---------------------------------------------------------------------------
 // Random effects, borrowing, dependence range
 // ---------------------------------------------------------------------------

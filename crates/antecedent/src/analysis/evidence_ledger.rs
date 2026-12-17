@@ -243,7 +243,8 @@ pub enum PoolingDeclaration {
     /// Pairwise independent: every pair known and disjoint in the ledger.
     Independent,
     /// A full covariance of the summaries, row-major in the order of the
-    /// summaries, preserved by generalized least squares. Supported when it
+    /// summaries. Its diagonal must agree with the reported sampling variances
+    /// within relative tolerance 1e-9. Supported when it
     /// has cross terms (shared or unknown overlap) or the sources are known
     /// and disjoint.
     DeclaredCovariance {
@@ -959,6 +960,18 @@ impl EvidenceLedgerSession {
                     ))
                 }
                 Some(covariance) => {
+                    // Check after ledger admission so a numerical inconsistency cannot
+                    // hide a duplicate or withdrawn source. No staged result is committed on error.
+                    for (index, &variance) in variances.iter().enumerate() {
+                        if !antecedent_stats::synthesis::sampling_variance_matches(
+                            variance,
+                            covariance[index * k + index],
+                        ) {
+                            return Err(SynthesisError::SamplingCovarianceDiagonalMismatch {
+                                index,
+                            });
+                        }
+                    }
                     let fit = fixed_effect_gls(&estimates, &covariance)?;
                     Ok((
                         SynthesisValue::FixedEffect(fit),
