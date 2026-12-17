@@ -812,6 +812,18 @@ pub struct CompiledObservationalPolicy {
     lowered: Arc<LoweredProgram>,
 }
 
+/// The adjustment column names, then the policy information indices, each under its own count.
+fn write_adjustment_and_information(
+    writer: &mut CanonicalWriter,
+    names: &[&str],
+    information: &[usize],
+) {
+    writer.texts(names);
+    writer.ordered_items(information, |writer, &index| {
+        writer.word(index as u64);
+    });
+}
+
 impl CompiledObservationalPolicy {
     /// Every layer of the retained program, before fitting any nuisance model.
     #[must_use]
@@ -904,26 +916,24 @@ impl CompiledObservationalPolicy {
             .text(&graph.outcome)
             .word(graph.nodes.len() as u64)
             .word(graph.edges.len() as u64);
-        for node in &graph.nodes {
+        // The node and edge counts are the words just written.
+        writer.ordered_items_uncounted(&graph.nodes, |writer, node| {
             writer.text(node);
-        }
-        for (parent, child) in &graph.edges {
+        });
+        writer.ordered_items_uncounted(&graph.edges, |writer, (parent, child)| {
             writer.text(parent).text(child);
-        }
-        for column in &self.request.adjustment {
-            writer.text(&column.name);
-        }
-        for index in information {
-            writer.word(index as u64);
-        }
+        });
+        let names: Vec<&str> =
+            self.request.adjustment.iter().map(|column| column.name.as_str()).collect();
+        write_adjustment_and_information(&mut writer, &names, &information);
         writer
             .word(self.request.spec.folds.unwrap_or(DEFAULT_POLICY_FOLDS) as u64)
             .word(self.request.spec.evaluation_fraction.unwrap_or_default().to_bits())
             .text(self.request.spec.objective.as_deref().unwrap_or(""))
             .word(self.request.spec.min_propensity.unwrap_or_default().to_bits());
-        for action in &report.support {
+        writer.ordered_items(&report.support, |writer, action| {
             writer.word(action.to_bits());
-        }
+        });
         let graph_schedule = SemanticDigest::from_bytes(writer.finish()).to_hex();
         let assignment = if self.request.spec.known_propensity_columns.is_some() {
             "known_row_assignment"
@@ -1031,25 +1041,23 @@ impl CompiledObservationalPolicy {
             .text(&graph.outcome)
             .word(graph.nodes.len() as u64)
             .word(graph.edges.len() as u64);
-        for node in &graph.nodes {
+        // The node and edge counts are the words just written.
+        writer.ordered_items_uncounted(&graph.nodes, |writer, node| {
             writer.text(node);
-        }
-        for (parent, child) in &graph.edges {
+        });
+        writer.ordered_items_uncounted(&graph.edges, |writer, (parent, child)| {
             writer.text(parent).text(child);
-        }
-        for column in &self.request.adjustment {
-            writer.text(&column.name);
-        }
-        for index in information {
-            writer.word(index as u64);
-        }
+        });
+        let names: Vec<&str> =
+            self.request.adjustment.iter().map(|column| column.name.as_str()).collect();
+        write_adjustment_and_information(&mut writer, &names, &information);
         writer
             .word(self.request.spec.folds.unwrap_or(DEFAULT_POLICY_FOLDS) as u64)
             .text(self.request.spec.objective.as_deref().unwrap_or(""))
             .word(self.request.spec.min_propensity.unwrap_or_default().to_bits());
-        for action in &report.support {
+        writer.ordered_items(&report.support, |writer, action| {
             writer.word(action.to_bits());
-        }
+        });
         let graph_schedule = SemanticDigest::from_bytes(writer.finish()).to_hex();
         let assignment = if self.request.spec.known_propensity_columns.is_some() {
             "known_row_assignment"
@@ -2193,6 +2201,18 @@ mod site_tests {
 
     fn graph_of(request: &mut ObservationalPolicyRequest) -> &mut PolicyGraphDeclaration {
         request.spec.causal_graph.as_mut().expect("the request declares a graph")
+    }
+
+    #[test]
+    fn the_calibration_coordinate_counts_adjustment_names_and_information() {
+        let digest = |names: &[&str], information: &[usize]| {
+            let mut writer = CanonicalWriter::new("antecedent.test.coordinate");
+            write_adjustment_and_information(&mut writer, names, information);
+            writer.finish()
+        };
+        // An empty trailing name was the same eight bytes as an information index of zero.
+        assert_ne!(digest(&["a", ""], &[]), digest(&["a"], &[0]));
+        assert_ne!(digest(&["a"], &[1, 2]), digest(&["a"], &[1]));
     }
 
     #[test]

@@ -15823,3 +15823,57 @@ name = "model identifiers"
 class = "ordered"
 canonical = "The question names models in declared order. Ranking looks up each requested identifier in the likelihood table, whose keys must be unique."
 concern = ""
+
+[[sites]]
+id = "antecedent.observational_policy.held_out_value_candidate"
+file = "crates/antecedent/src/analysis/observational_policy.rs"
+item = "impl:CompiledObservationalPolicy#0/fn:held_out_value_candidate#0"
+feeds = "the calibration coordinate of the held-out policy value interval (functional key of its calibration basis)"
+released = true
+[[sites.collections]]
+name = "graph nodes and edges"
+class = "ordered"
+canonical = "ordered_items_uncounted after the two count words, in the checked graph's order; edges as (parent, child) texts"
+concern = ""
+[[sites.collections]]
+name = "adjustment column names"
+class = "ordered"
+canonical = "texts in declared order: the design matrices take the columns in that order"
+concern = ""
+[[sites.collections]]
+name = "policy information indices"
+class = "ordered"
+canonical = "ordered_items of the information column indices in ascending feature order, count-prefixed"
+concern = ""
+[[sites.collections]]
+name = "policy support"
+class = "ordered"
+canonical = "ordered_items of the support's per-action probabilities by bit pattern, count-prefixed, in action order"
+concern = ""
+
+[[sites]]
+id = "antecedent.observational_policy.cross_fitted_value_with_readout"
+file = "crates/antecedent/src/analysis/observational_policy.rs"
+item = "impl:CompiledObservationalPolicy#0/fn:cross_fitted_value_with_readout#0"
+feeds = "the calibration coordinate of the cross-fitted policy value interval (functional key of its calibration basis)"
+released = true
+[[sites.collections]]
+name = "graph nodes and edges"
+class = "ordered"
+canonical = "ordered_items_uncounted after the two count words, in the checked graph's order; edges as (parent, child) texts"
+concern = ""
+[[sites.collections]]
+name = "adjustment column names"
+class = "ordered"
+canonical = "texts in declared order: the design matrices take the columns in that order"
+concern = ""
+[[sites.collections]]
+name = "policy information indices"
+class = "ordered"
+canonical = "ordered_items of the information column indices in ascending feature order, count-prefixed"
+concern = ""
+[[sites.collections]]
+name = "policy support"
+class = "ordered"
+canonical = "ordered_items of the support's per-action probabilities by bit pattern, count-prefixed, in action order"
+concern = ""
