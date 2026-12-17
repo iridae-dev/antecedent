@@ -228,12 +228,9 @@ impl ClassPrior {
             ClassPriorInner::Ordered(masses) => {
                 Wire::Ordered(masses.iter().map(|mass| mass.to_bits()).collect())
             }
-            ClassPriorInner::Pairs(pairs) => {
-                let mut pairs: Vec<(u64, u64)> =
-                    pairs.iter().map(|&(key, mass)| (key, mass.to_bits())).collect();
-                pairs.sort_unstable();
-                Wire::Pairs(pairs)
-            }
+            ClassPriorInner::Pairs(pairs) => Wire::Pairs(antecedent_core::canonical_order::set(
+                pairs.iter().map(|&(key, mass)| (key, mass.to_bits())).collect(),
+            )),
             ClassPriorInner::Uniform => Wire::Uniform,
         };
         if self.assumption.is_none() && self.exact_limit.is_none() && self.sampling.is_none() {

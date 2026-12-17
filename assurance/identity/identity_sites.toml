@@ -16,7 +16,7 @@ note = "The bare Ordered and Pairs encodings are released and unchanged; the Ann
 [[sites.collections]]
 name = "keyed masses (fingerprint, mass bits)"
 class = "set"
-canonical = "sort_unstable by (key, mass bits); from_pairs refuses a repeated key, so sorting is the whole canonicalization; the same inside Annotated"
+canonical = "canonical_order::set of (key, mass bits); from_pairs refuses a repeated key, so the set is every key once; the same inside Annotated"
 concern = ""
 [[sites.collections]]
 name = "ordered masses"
@@ -93,7 +93,7 @@ concern = ""
 [[sites.collections]]
 name = "declared cross-study blocks"
 class = "set"
-canonical = "sorted by (first, second); the deferred table refuses a repeated pair; terms in row-major order by bits"
+canonical = "sorted_set of (first, second, term bits) written first, second, then the terms; the chain takes the blocks in canonical_order::multiset order so a repeated pair stays for the deferred table to refuse"
 concern = ""
 
 [[sites]]
@@ -116,7 +116,7 @@ concern = ""
 [[sites.collections]]
 name = "unresolved parameter indices"
 class = "set"
-canonical = "sort_unstable; PreferenceMeasure::validate refuses a repeated index"
+canonical = "word_set; PreferenceMeasure::validate refuses a repeated index"
 concern = ""
 
 [[sites]]
@@ -4698,7 +4698,7 @@ note = "Fixed: the evidence was written in declared order although the posterior
 [[sites.collections]]
 name = "evidence (variable, level)"
 class = "set"
-canonical = "sort_unstable + dedup of (variable, level) pairs, count-prefixed, each text framed; two levels of one variable have probability zero and are refused when the program runs"
+canonical = "sorted_set of (variable, level) pairs, each text framed; two levels of one variable have probability zero and are refused when the program runs"
 concern = ""
 [[sites.collections]]
 name = "nodes"

@@ -387,14 +387,8 @@ fn measure_identity(measure: &PreferenceMeasure) -> String {
             writer.text("choice_estimate").text(estimate_identity);
         }
     }
-    // The unresolved parameters are a set of indices (validation refuses a repeat): written
-    // sorted, so the order a caller listed them in does not reach the identity.
-    let mut unresolved = measure.unresolved.clone();
-    unresolved.sort_unstable();
-    writer.word(unresolved.len() as u64);
-    for index in unresolved {
-        writer.word(index as u64);
-    }
+    // The unresolved parameters are a set of indices (validation refuses a repeat).
+    writer.word_set(measure.unresolved.iter().map(|&index| index as u64).collect());
     writer.finish_hex()
 }
 

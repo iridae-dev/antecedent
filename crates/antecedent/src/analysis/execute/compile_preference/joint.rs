@@ -217,6 +217,27 @@ fn deferred_chain(
     compile_deferred_propagation_chain(draft, ctx).map_err(|refusal| chain_refusal(&refusal))
 }
 
+/// A declared cross-study block as its pair of studies and the bits of its terms: the content
+/// the declaration frames, ordered by the pair first.
+type BlockContent = (usize, usize, Vec<u64>);
+
+fn block_content(block: &CrossStudyCovariance) -> BlockContent {
+    (block.first, block.second, block.covariance.iter().map(|term| term.to_bits()).collect())
+}
+
+/// The declared blocks in pair order, whatever order the caller listed them in. A repeated pair
+/// is kept so the deferred table still refuses it.
+fn in_pair_order(cross: &[CrossStudyCovariance]) -> Vec<CrossStudyCovariance> {
+    antecedent_core::canonical_order::multiset(cross.iter().map(block_content).collect())
+        .into_iter()
+        .map(|(first, second, bits)| CrossStudyCovariance {
+            first,
+            second,
+            covariance: bits.into_iter().map(f64::from_bits).collect(),
+        })
+        .collect()
+}
+
 /// Declare, check and compile the chain that joins the studies' laws, when the demand needs
 /// one.
 ///
@@ -248,8 +269,7 @@ pub(super) fn declare(
     // The declared cross-study blocks are a set keyed by their pair of studies (the deferred
     // table refuses a repeated pair): taken in pair order, so the order the caller listed them
     // in reaches neither the declaration's digest, the plan's facts nor the chain.
-    let mut cross = cross.to_vec();
-    cross.sort_by_key(|block| (block.first, block.second));
+    let cross = in_pair_order(cross);
     let cross = cross.as_slice();
     let none = StudyOverlaps::default();
     let factors = row_factors(studies, overlaps.unwrap_or(&none));
@@ -277,16 +297,12 @@ pub(super) fn declare(
             }
         }
     }
-    writer.word(cross.len() as u64);
-    for block in cross {
-        writer
-            .word(block.first as u64)
-            .word(block.second as u64)
-            .word(block.covariance.len() as u64);
-        for term in &block.covariance {
-            writer.real(*term);
+    writer.sorted_set(cross.iter().map(block_content).collect(), |writer, block| {
+        writer.word(block.0 as u64).word(block.1 as u64).word(block.2.len() as u64);
+        for term in &block.2 {
+            writer.real(f64::from_bits(*term));
         }
-    }
+    });
     let pairs: Vec<(usize, usize, Arc<str>)> = overlaps.map_or_else(Vec::new, |overlaps| {
         overlaps
             .bases
