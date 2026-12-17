@@ -195,6 +195,35 @@ class AdversarialCheckTest(unittest.TestCase):
         self.assertEqual(env["UV_PROJECT_ENVIRONMENT"], str(self.root / "target/adversarial-python"))
         self.assertEqual(run.call_args.args[-1], env)
 
+    def test_python_runner_consumes_only_its_fresh_report(self):
+        case = next(c for c in self.campaign["cases"] if c["runner"] == "python" and c.get("assertion"))
+        spec = self.campaign["runners"]["python"]
+        source, = adversarial._case_files(self.root, "python", case["test"])
+        module = ".".join(source.relative_to(self.root / spec["directory"]).with_suffix("").parts)
+        reports = []
+
+        def start(command, **kwargs):
+            self.assertNotIn("PYTEST_ADDOPTS", kwargs["env"])
+            self.assertNotIn("PYTEST_PLUGINS", kwargs["env"])
+            report, = [Path(arg.split("=", 1)[1]) for arg in command if arg.startswith("--junitxml=")]
+            self.assertFalse(report.exists())
+            if not reports:
+                report.write_text(
+                    f'<testsuite><testcase classname="{module}" name="{case["test"]}">'
+                    f'<failure message="AssertionError: {case["assertion"]}"/></testcase></testsuite>'
+                )
+            reports.append(report)
+            proc = mock.Mock(returncode=1)
+            proc.communicate.return_value = ("E   assert fake", "")
+            return proc
+
+        env = {"PYTEST_ADDOPTS": "-k unrelated", "PYTEST_PLUGINS": "other"}
+        with mock.patch.object(adversarial.subprocess, "Popen", side_effect=start):
+            for expected in ("failed", "not run"):
+                outcome = adversarial._run_group(self.root, "python", spec, [case], env)
+                self.assertEqual(outcome, {case["id"]: expected})
+                self.assertFalse(reports[-1].exists())
+
     def test_pytest_requires_the_selected_assertion_and_a_consistent_exit(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "report.xml"

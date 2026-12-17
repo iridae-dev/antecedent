@@ -376,7 +376,8 @@ def prepare(root: Path, runner: str, env: dict[str, str] | None = None) -> bool:
 def _environment(env: dict[str, str] | None) -> dict[str, str]:
     result = {**clean_environment(), **(env or {})}
     # Textual runs and builds must never inherit an active schemata switch.
-    result.pop("ANTECEDENT_MUTANT", None)
+    for key in ("ANTECEDENT_MUTANT", "PYTEST_ADDOPTS", "PYTEST_PLUGINS"):
+        result.pop(key, None)
     return result
 
 
