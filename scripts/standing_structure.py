@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Classify each standing site by how it establishes standing, and write the table.
+"""Report how each standing site establishes standing, derived from the site's own code.
 
-    python3 scripts/standing_structure.py write   # regenerate assurance/identity/standing_structure.md
-    python3 scripts/standing_structure.py check   # fail when the file is not the current output
+    python3 scripts/standing_structure.py report            # counts per class
+    python3 scripts/standing_structure.py report local      # the sites of one class, with their law
+    python3 scripts/standing_structure.py report --all      # every site
+
+Nothing is written or kept: the report is a discovery aid for reviewing the sites that state
+standing with logic of their own, and it records no verdict.
 
 A class is derived from the site item's own code, never annotated:
 
@@ -35,7 +39,6 @@ import rust_items
 import standing_operators as operators
 from _repo import REPO_ROOT, load_toml
 
-OUTPUT = Path("assurance/identity/standing_structure.md")
 SITES = operators.SITES
 
 # Checked derivation: the rule and the callers that apply it.
@@ -61,8 +64,9 @@ LAWS = (
     ("provider trust rule", r"\b(?:resolve_trust|of_provider|TrustStanding::of_provider)\b"),
     ("receipt chain", r"\b(?:chain_retains|merge_unique)\b"),
 )
-# Sites that define or apply a shared law by where they live (module of the law), as
-# (pattern on the site id, law).
+# Discovery aid only: a site that lives in the module that defines a shared law applies that law
+# even when its own text names none of the law's functions (a method of the law's own type).
+# These patterns name modules, never individual sites.
 ID_LAWS = (
     (r"^contract\.(?:revalidate|ledger)\.|^core\.recalc\.|^io_core\.(?:recalc_receipt|ledger_artifact)|"
      r"^facade\.(?:recalc_|composition_verification\.(?:stage_effects|query_revalidation|"
@@ -78,12 +82,6 @@ ID_LAWS = (
     (r"interval|calibration|measured_inference", "measured-coverage gate"),
     (r"^io_core\.consume\.(?:claim_kind|claim_domain|support_empirical|slot_claim_kind)", "consumer's standing rules"),
 )
-FIXED_ID = re.compile(
-    r"HandoffReceipt\.(?:lossless|lossy_scalar|opaque_forward)$|^contract\.bridge\.bridge_receipt$|"
-    r"derived_handoff$|CalibrationView\.default$|status_tag$|bridge_draws$|identify_tiered_unknown$|"
-    r"BoundStudy\.context$|withdrawal_reason$|unstated_support$"
-)
-CARRY_ID = re.compile(r"attested_evidence$")
 
 # Names whose facets are weakest by construction.
 WEAKEST = re.compile(
@@ -92,27 +90,6 @@ WEAKEST = re.compile(
 )
 BRANCHES = re.compile(r"\b(?:if|match|while|for)\b")
 
-# A site whose class is not what its code alone shows, with the reason.
-OVERRIDES = {
-    "contract.bridge.DrawsPlan.finish": (
-        "fixed",
-        "bridged_domains(); cannot call the derivation rule: the plan retains the source's "
-        "identities, evidence and execution, not its envelope",
-    ),
-    "contract.world_point.compose_checked_world_points": (
-        "derivation",
-        "binds parent premises into a proof identity; the claim is built by finish_checked_claim",
-    ),
-    "contract.world_point.CheckedWorldPoint.limitations": ("fixed", "names what the result does not establish"),
-    "contract.claim.ClaimEnvelope.new": ("fixed", "calibration not_measured, attested evidence empty"),
-    "facade.checked_claim_composition.finish_checked_claim": (
-        "derivation",
-        "domains unknown, slots unavailable; refused by derived_exceeds_parents",
-    ),
-}
-LEAVES = {
-    "contract.claim.derived_exceeds_parents",
-}
 ROUTE = {
     "derivation": "derived_exceeds_parents / derived_departs_from_parents",
     "restoration": "consumer re-derives or verifies against the sealed record",
@@ -130,15 +107,9 @@ def _stripped(text: str) -> str:
 
 def classify(site: dict, body: str) -> tuple[str, str]:
     """`(class, route)` of a site from its action and its item text."""
-    if site["id"] in OVERRIDES:
-        return OVERRIDES[site["id"]]
     code = _stripped(body)
     if site["action"] == "restore":
         return "restoration", ROUTE["restoration"]
-    if FIXED_ID.search(site["id"]):
-        return "fixed", "fixed values and lists"
-    if CARRY_ID.search(site["id"]):
-        return "carry", ROUTE["carry"]
     if DERIVATION.search(code):
         return "derivation", ROUTE["derivation"]
     for name, pattern in LAWS:
@@ -192,74 +163,37 @@ def rows(root: Path) -> list[dict]:
 
 CLASS_ORDER = ("derivation", "shared law", "restoration", "refusal", "carry", "fixed", "local")
 
-RULE = """# Standing structure
-
-Standing is established in one of three ways, and a site owes the correspondence of its way:
-
-1. Through the checked derivation. A claim built from parent claims states no stronger kind,
-   identification status or mass, domain status or calibration than any parent holds, and keeps
-   every obligation a parent left open (`derived_exceeds_parents`; a relay is further held to
-   `derived_departs_from_parents`). A site on this route owes that it supplies every parent it
-   was given: the generated `drop_parent` mutations check it.
-2. Through a shared law: a total order (identification strength, support severity, revalidation),
-   a gate (measured coverage, point identification), or a table (the composition table's
-   standing effects). The law is verified once; a site reading it owes that it reads every input
-   and states every facet: the generated `drop_parent` and `default_facet` mutations check it.
-3. With logic of its own (`local`). Only these sites can state a standing no shared rule bounds.
-   Each owes independent expectations at its production entry, and the generated mutations
-   apply to them as to every other site.
-
-A site that restores or carries a standing states none of its own: a restored standing is
-re-derived or verified by the consumer against the sealed record, and a carried one is the
-input's. A refusal only admits or refuses.
-
-The composition table declares the standing effect of each operation (`TRANSPORT` ...
-`ATTRIBUTE`). `TableOperation::specification` dispatches every declaration by an exhaustive
-match; `UnitTrail::record` and `carried_decision_standing` read the declared effect, and the
-`declared_effect` operator replaces each declaration with each other effect.
-
-Two sites that build or bind standing from parents cannot apply the rule to a claim:
-`DrawsPlan::finish` is handed the source's identities, evidence and execution but not its
-envelope, so it states only the bridged domains (all unknown); `compose_checked_world_points`
-builds a checked arithmetic result that is not a claim, so it binds the parents' premises into
-its proof identity and states no standing.
-
-Generated by `scripts/standing_structure.py`; do not edit by hand.
-"""
+def summary(table: list[dict]) -> str:
+    lines = [f"{kind:12} {sum(1 for row in table if row['class'] == kind):4}" for kind in CLASS_ORDER]
+    return "\n".join([*lines, f"{'total':12} {len(table):4}"])
 
 
-def render(table: list[dict]) -> str:
-    lines = [RULE, "## Summary", "", "| class | sites |", "| --- | ---: |"]
-    for kind in CLASS_ORDER:
-        lines.append(f"| {kind} | {sum(1 for row in table if row['class'] == kind)} |")
-    lines += [f"| total | {len(table)} |", "", "## Sites", ""]
-    lines += [
-        "| site | action | facets | class | route | drop | default | effect |",
-        "| --- | --- | --- | --- | --- | ---: | ---: | ---: |",
-    ]
-    ranked = sorted(table, key=lambda row: (CLASS_ORDER.index(row["class"]), row["id"]))
-    for row in ranked:
-        lines.append(
-            f"| {row['id']} | {row['action']} | {row['facets']} | {row['class']} | {row['route']} "
-            f"| {row['drop']} | {row['default']} | {row['effect']} |"
-        )
-    return "\n".join(lines) + "\n"
+def listing(table: list[dict], kind: str | None) -> str:
+    chosen = [row for row in table if kind is None or row["class"] == kind]
+    ranked = sorted(chosen, key=lambda row: (CLASS_ORDER.index(row["class"]), row["id"]))
+    return "\n".join(
+        f"{row['class']:12} {row['id']} [{row['action']}; {row['facets']}] {row['route']} "
+        f"(drop {row['drop']}, default {row['default']}, effect {row['effect']})"
+        for row in ranked
+    )
 
 
 def main(argv: list[str]) -> int:
-    mode = argv[1] if len(argv) > 1 else "check"
-    text = render(rows(REPO_ROOT))
-    path = REPO_ROOT / OUTPUT
-    if mode == "write":
-        path.write_text(text, encoding="utf-8")
-        return 0
-    if mode == "check":
-        if not path.is_file() or path.read_text(encoding="utf-8") != text:
-            print(f"{OUTPUT} is not current; run `python3 scripts/standing_structure.py write`", file=sys.stderr)
-            return 1
-        return 0
-    print(__doc__)
-    return 2
+    if len(argv) < 2 or argv[1] != "report":
+        print(__doc__)
+        return 2
+    table = rows(REPO_ROOT)
+    argument = argv[2] if len(argv) > 2 else None
+    if argument is None:
+        print(summary(table))
+    elif argument == "--all":
+        print(listing(table, None))
+    elif argument in CLASS_ORDER:
+        print(listing(table, argument))
+    else:
+        print(f"unknown class {argument!r}; one of {', '.join(CLASS_ORDER)} or --all", file=sys.stderr)
+        return 2
+    return 0
 
 
 if __name__ == "__main__":

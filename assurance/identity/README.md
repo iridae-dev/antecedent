@@ -36,6 +36,15 @@ literal-free tokens. The two inventories have distinct discovery rules.
   selecting a status and typed restoration functions. Returning a reference
   to a demand or reading a label in a comparison is insufficient.
 
+Standing is established through the checked derivation (`derived_exceeds_parents`:
+a derived claim states no standing stronger than any parent and keeps every open
+obligation), through a shared law (an order, a gate or the composition table), or
+with logic of its own. Sites of the first two owe that they supply every parent and
+state every facet, which the generated `drop_parent` and `default_facet` mutations
+check; sites with logic of their own owe independent expectations at their entry.
+`python3 scripts/standing_structure.py report [class|--all]` prints, from the code,
+which way each site falls.
+
 A match needs an inventory entry or a disposition in `site_candidates.toml`.
 These are **potential scientific equivalence choices**, not a count of missing
 sites. For example, a count-prefixed loop can implement a declaration's order
