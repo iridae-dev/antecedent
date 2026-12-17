@@ -1,7 +1,7 @@
 {
   "candidate": {
     "count": 35,
-    "sha256": "c87012ad3a0b4dba306c5b82d471372b6750960ee3bdd0fd5e39c8b1a8d29b16"
+    "sha256": "ac4b08a9f5c9ca955c21d038d849ee8ba53b6b33abbcb5bb6f9f1d703e019742"
   },
   "case": {
     "count": 750,
@@ -13,7 +13,7 @@
   },
   "excluded": {
     "count": 155,
-    "sha256": "58014e3aadbec0286e5be3ebe28c9a7e139f15ffb8f6d22ea55aca20dadc4e3f"
+    "sha256": "69fbefd1fded3b31c531a604ee4b3ea04097e7afe9c8116492f89250a93122be"
   },
   "identity": {
     "count": 1016,

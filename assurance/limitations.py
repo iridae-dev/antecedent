@@ -114,17 +114,38 @@ def review_target(index, file, item):
     return token
 
 
+def exclusion_binding(index, file, item):
+    """Include local uses when reviewing a helper whose callers supply its roles.
+
+    A name reference can trigger re-review but never establishes a call or
+    test coverage. Keep the scope explicit: this is not cross-module resolution.
+    """
+    token = review_target(index, file, item)
+    src = index.parsed(file)
+    name = src.by_locator[item].name
+    reference = re.compile(rf"\b{re.escape(name)}\b")
+    uses = []
+    for locator, node in src.by_locator.items():
+        if locator == item or node.kind not in {"fn", "const", "static"}:
+            continue
+        if (reference.search(src.skel, node.head_end, node.end)
+                and sites.coverage._production(src, node)):
+            uses.append((locator, review_target(index, file, locator)))
+    return digest([token, sorted(uses)]) if uses else token
+
+
 def review_annotations(kind, data, decisions, index):
     for row in data.get("non_sites", []):
         if set(row) != {"file", "items", "reason"} or not isinstance(row["items"], list) or not row["items"]:
             raise ValueError(f"{kind}: exclusions need a file, nonempty items and a reason")
         file = row["file"]
         for item in row["items"]:
-            yield (f"excluded/{kind}/{file}/{item}", row["reason"], review_target(index, file, item))
+            yield (f"excluded/{kind}/{file}/{item}", row["reason"], exclusion_binding(index, file, item))
     for category, files in decisions[kind].items():
         for file, items in files.items():
             for item, reason in items.items():
-                yield (f"candidate/{kind}/{category}/{file}/{item}", reason, review_target(index, file, item))
+                bind = exclusion_binding if category == "excluded" else review_target
+                yield (f"candidate/{kind}/{category}/{file}/{item}", reason, bind(index, file, item))
 
 
 def operation_test_binding(index, selector):

@@ -81,6 +81,12 @@ class LimitationsTest(unittest.TestCase):
 
             base = scan("fn check() {}")
             self.assertEqual(base, scan("fn check() {} fn unrelated() {}"))
+            self.assertEqual(base, scan("fn check() {} #[test] fn example() { check(); }"))
+            caller = scan("fn check() {} fn invoke() { check(); }")
+            self.assertNotEqual(base, caller)
+            self.assertNotEqual(caller, scan("fn check() {} fn invoke() { check(); check(); }"))
+            self.assertNotEqual(base, scan("fn check() {} fn invoke() { delegate(check); }"))
+            self.assertEqual(base, scan('fn check() {} fn unrelated() { log("check()"); }'))
             self.assertNotEqual(base, scan("fn check() { encode(); }"))
             with self.assertRaisesRegex(ValueError, "no Rust item"):
                 scan("fn renamed() {}")
