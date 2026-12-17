@@ -7068,6 +7068,37 @@ fn cheap_validation_uses_the_executed_base_snapshot_without_losing_full_identity
             .iter()
             .all(|b| b.key.validation.is_empty())
     );
+
+    // Every combination is built from real inspected contracts. A matching
+    // target, identification, inference and base snapshot is necessary to
+    // credit the execution's validation to a cheap inspection.
+    let baseline = result.calibration_bases(&inspected).unwrap();
+    assert!(!baseline.is_empty());
+    assert!(baseline.iter().all(|basis| basis.key.validation == "none"));
+    for mask in 0_u8..16 {
+        let mut candidate = inspected.clone();
+        if mask & 1 != 0 {
+            candidate.identities.target = other_target.identities.target;
+        }
+        if mask & 2 != 0 {
+            candidate.identities.identification = other_identification.identities.identification;
+        }
+        if mask & 4 != 0 {
+            candidate.identities.inference_binding = other_suite.identities.inference_binding;
+        }
+        if mask & 8 != 0 {
+            candidate.identities.data_snapshot = other_snapshot.identities.data_snapshot;
+        }
+        let bases = result.calibration_bases(&candidate).unwrap();
+        assert_eq!(bases.len(), baseline.len(), "mask {mask}");
+        for basis in bases {
+            assert_eq!(
+                basis.key.validation,
+                if mask == 0 { "none" } else { "" },
+                "identity mismatch mask {mask}"
+            );
+        }
+    }
 }
 
 #[test]

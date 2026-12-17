@@ -787,3 +787,108 @@ fn source_summary_replays_accepts_the_legacy_evaluated_word_and_refuses_a_change
         &identified
     ));
 }
+
+#[test]
+fn point_bridge_restoration_keeps_source_facets_without_elevating_target() {
+    let declaration = contract(ValueKind::Mean, false);
+    let evaluated = [
+        DomainStatus::Unknown,
+        DomainStatus::Evaluated,
+        DomainStatus::NotClaimed,
+        DomainStatus::Contradicted,
+        DomainStatus::Supported,
+        DomainStatus::Identified,
+        DomainStatus::OutsideScope,
+        DomainStatus::Limited,
+    ];
+    for status in evaluated {
+        for evidence_mask in 0u8..4 {
+            for flags in 0u8..4 {
+                let mut claim = source_claim();
+                claim.domains =
+                    ClaimDomains::new(DomainStatus::Identified, DomainStatus::Supported, status);
+                claim.execution = (flags & 1 != 0).then(|| digest(77));
+                if flags & 2 != 0 {
+                    claim.calibration.status = "calibrated".into();
+                    claim.calibration.record_id = Some("source-only".into());
+                    claim.calibration.reason = None;
+                }
+                let evidence: Vec<Arc<str>> = ["prior:p0", "design:d1"]
+                    .into_iter()
+                    .enumerate()
+                    .filter(|(i, _)| evidence_mask & (1 << i) != 0)
+                    .map(|(_, item)| Arc::from(item))
+                    .collect();
+                claim.evidence = evidence.clone().into();
+                let source = BridgeSource { claim: &claim, quantity: &declaration.source.quantity };
+                let bridged = derive_bridged_claim(&declaration, &source).unwrap();
+                let bytes =
+                    ScientificBridgeArtifact::to_bytes(&bridged, &source, "standing-matrix")
+                        .unwrap();
+                let restored = ScientificBridgeArtifact::from_bytes(&bytes, None).unwrap();
+                let input = restored.source_claim();
+                assert_eq!(
+                    input.domains,
+                    ClaimDomains::new(DomainStatus::Unknown, DomainStatus::Unknown, status),
+                    "point_bridge_source_domains"
+                );
+                assert_eq!(input.execution, claim.execution, "point_bridge_source_execution");
+                assert_eq!(
+                    input.evidence.as_ref(),
+                    evidence.as_slice(),
+                    "point_bridge_source_evidence"
+                );
+                assert_eq!(
+                    input.calibration.status.as_ref(),
+                    "not_measured",
+                    "point_bridge_source_calibration"
+                );
+                assert!(input.calibration.record_id.is_none());
+                assert!(input.identities.program.is_none());
+                let output = &restored.bridged().claim;
+                assert_eq!(
+                    output.domains,
+                    ClaimDomains::new(
+                        DomainStatus::Unknown,
+                        DomainStatus::Unknown,
+                        DomainStatus::Unknown
+                    ),
+                    "point_bridge_target_domains"
+                );
+                assert_eq!(
+                    output.calibration.status.as_ref(),
+                    "not_measured",
+                    "point_bridge_target_calibration"
+                );
+                assert!(
+                    output.calibration.record_id.is_none(),
+                    "point_bridge_no_calibration_record"
+                );
+                for item in &evidence {
+                    assert!(output.evidence.contains(item), "point_bridge_target_evidence");
+                }
+                assert_eq!(
+                    output.value.unwrap().to_bits(),
+                    (0.06_f64 + 0.92 * 0.8).to_bits(),
+                    "point_bridge_replayed_value"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn point_bridge_refuses_unknown_domain_with_execution_and_evidence() {
+    let declaration = contract(ValueKind::Mean, false);
+    let (_, mut meta, _) = sealed(&declaration);
+    meta.source.evaluated = "invented".into();
+    meta.source.evidence = vec!["prior:p0".into(), "design:d1".into()];
+    meta.source.execution = Some(digest(77).to_hex());
+    assert!(
+        matches!(
+            ScientificBridgeArtifact::from_meta(&reseal(meta), None),
+            Err(ScientificBridgeArtifactError::UnsupportedSemantics("domain status"))
+        ),
+        "point_bridge_unknown_status_refusal"
+    );
+}
