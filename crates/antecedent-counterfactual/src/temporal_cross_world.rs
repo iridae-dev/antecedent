@@ -534,10 +534,9 @@ fn poll(ctx: &ExecutionContext) -> Result<(), TemporalCounterfactualError> {
 }
 
 fn sorted_edges(graph: &TemporalGraph) -> Vec<(usize, usize)> {
-    let mut edges: Vec<(usize, usize)> =
-        graph.edges.iter().map(|(p, c)| (p.index(), c.index())).collect();
-    edges.sort_unstable();
-    edges
+    antecedent_core::canonical_order::multiset(
+        graph.edges.iter().map(|(p, c)| (p.index(), c.index())).collect(),
+    )
 }
 
 fn validate_graph(graph: &TemporalGraph) -> Result<(), TemporalCounterfactualError> {
@@ -794,9 +793,8 @@ fn digest_history(history: &NamedActionHistory) -> String {
     d.word(u64::from(history.times[1]));
     d.real(history.actions[0]);
     d.real(history.actions[1]);
-    let mut units: Vec<&UnitId> = history.units.iter().collect();
-    units.sort();
-    for unit in units {
+    for unit in antecedent_core::canonical_order::multiset(history.units.iter().collect::<Vec<_>>())
+    {
         d.text(unit.as_str());
     }
     d.finish_hex()

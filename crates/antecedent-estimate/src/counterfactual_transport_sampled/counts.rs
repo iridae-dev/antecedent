@@ -139,7 +139,7 @@ impl SampledRegimeCounts {
             counts,
             snapshot_identity,
             design,
-            mut structural_zeros,
+            structural_zeros,
         } = parts;
         if population.is_empty() || snapshot_identity.is_empty() {
             return Err(invalid_counts("a count table names its population and its snapshot"));
@@ -191,8 +191,7 @@ impl SampledRegimeCounts {
         if total == 0 {
             return Err(invalid_counts("a count table with no observations carries no evidence"));
         }
-        structural_zeros.sort_unstable();
-        structural_zeros.dedup();
+        let structural_zeros = antecedent_core::canonical_order::set(structural_zeros);
         for &cell in &structural_zeros {
             if cell >= cells || counts[cell] != 0 {
                 return Err(invalid_counts(

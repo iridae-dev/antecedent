@@ -216,8 +216,7 @@ impl LawDeclaration {
     #[must_use]
     pub fn with_obligation(mut self, obligation: ObligationRef) -> Self {
         self.obligations.push(obligation);
-        self.obligations.sort();
-        self.obligations.dedup();
+        self.obligations = antecedent_core::canonical_order::set(self.obligations);
         self
     }
 
