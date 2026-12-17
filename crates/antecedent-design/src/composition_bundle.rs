@@ -1822,6 +1822,28 @@ mod node_digest_tests {
     }
 
     #[test]
+    fn provider_request_fingerprint_remains_a_framed_role() {
+        let node = |provider: &str, snapshot: &str, request: &str| {
+            BundleNode::reference(
+                "node",
+                NodeKind::ExternalClaim,
+                "identity",
+                ProviderOrData::Provider {
+                    provider_id: provider.into(),
+                    snapshot_id: snapshot.into(),
+                    request_fingerprint: request.into(),
+                },
+            )
+        };
+        let left = node("provider|snapshot", "id", "request");
+        let right = node("provider", "snapshot|id", "request");
+        let moved = node("provider|snapshot", "id|request", "other");
+        assert_eq!(node_digest(&left, DIGEST_LEGACY), node_digest(&right, DIGEST_LEGACY));
+        assert_ne!(node_digest(&left, DIGEST_CURRENT), node_digest(&right, DIGEST_CURRENT));
+        assert_ne!(node_digest(&left, DIGEST_CURRENT), node_digest(&moved, DIGEST_CURRENT));
+    }
+
+    #[test]
     fn sealing_refuses_a_second_identity_that_the_wire_cannot_preserve() {
         let mut node = reference("a", "c");
         node.identity = "different".into();

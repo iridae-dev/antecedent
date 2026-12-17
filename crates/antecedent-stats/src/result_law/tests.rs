@@ -2401,3 +2401,66 @@ fn state_family_preserves_multidimensional_loading_and_origin_coordinates() {
         "state_loading_nonfinite_refusal"
     );
 }
+
+#[test]
+fn draw_mixture_preserves_keyed_priors_and_within_member_weights() {
+    // Values identify their member and row. Priors follow sorted member keys, regardless of
+    // declaration order. Both explicit member weights and implicit uniform weights are used.
+    for reverse in [false, true] {
+        for prior in [[0.25, 0.75], [0.75, 0.25]] {
+            for first_weights in [None, Some(vec![1.0, 3.0]), Some(vec![3.0, 1.0])] {
+                for second_weights in [None, Some(vec![1.0, 3.0]), Some(vec![3.0, 1.0])] {
+                    let make = |values, weights| {
+                        ResultLaw::Draws(
+                            DrawsLaw::new(values, 1, weights, AlignmentKey::Unaligned).unwrap(),
+                        )
+                    };
+                    let mut members = vec![
+                        set_member(1, make(vec![1.0, 2.0], first_weights.clone())),
+                        set_member(2, make(vec![10.0, 20.0], second_weights.clone())),
+                    ];
+                    if reverse {
+                        members.reverse();
+                    }
+                    let set = LawSet::new(digest(90), members).unwrap();
+                    let result = set.mixture(&prior).unwrap();
+                    let ResultLaw::Draws(draws) = result.law() else {
+                        panic!("draw_mixture_form");
+                    };
+                    assert_eq!(draws.values(), &[1.0, 2.0, 10.0, 20.0], "draw_mixture_rows");
+                    let fractions = |weights: &Option<Vec<f64>>| match weights.as_deref() {
+                        None => [0.5, 0.5],
+                        Some([1.0, 3.0]) => [0.25, 0.75],
+                        Some([3.0, 1.0]) => [0.75, 0.25],
+                        _ => unreachable!(),
+                    };
+                    let a = fractions(&first_weights);
+                    let b = fractions(&second_weights);
+                    let expected =
+                        [prior[0] * a[0], prior[0] * a[1], prior[1] * b[0], prior[1] * b[1]];
+                    assert_eq!(
+                        draws.weights(),
+                        Some(expected.as_slice()),
+                        "draw_mixture_weight_roles"
+                    );
+                    let expected_mean =
+                        expected[0] + 2.0 * expected[1] + 10.0 * expected[2] + 20.0 * expected[3];
+                    close(result.law().mean().unwrap()[0], expected_mean, 1e-12);
+                    for invalid in [
+                        &[][..],
+                        &[1.0][..],
+                        &[0.2, 0.2][..],
+                        &[-0.25, 1.25][..],
+                        &[f64::NAN, 1.0][..],
+                    ] {
+                        assert_eq!(
+                            set.mixture(invalid).err(),
+                            Some(DeclarationError::Prior),
+                            "draw_mixture_prior_refusal"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}

@@ -221,6 +221,27 @@ fn value_only_evidence_on_one_variable_matches_the_single_outcome_route() {
 }
 
 #[test]
+fn evidence_row_order_is_canonical_but_names_keep_values() {
+    let row = |name: &str, variable: &str, value: f64| AggregateConstraint::Value {
+        row: AggregateRow { name: name.into(), terms: vec![(variable.into(), 1.0)] },
+        value,
+        noise_variance: Some(1.0),
+    };
+    let a = row("a", "x1", 2.0);
+    let b = row("b", "x2", 3.0);
+    let forward = condition(&declaration(9), &[a.clone(), b.clone()], None).unwrap();
+    let reverse = condition(&declaration(9), &[b, a], None).unwrap();
+    assert_eq!(forward.identity(), reverse.identity());
+    let changed =
+        condition(&declaration(9), &[row("a", "x1", 3.0), row("b", "x2", 2.0)], None).unwrap();
+    assert_ne!(forward.identity(), changed.identity());
+    let ResultLaw::Gaussian(law) = forward.law() else { panic!("Gaussian conditioning") };
+    near(law.mean()[0], 1.0);
+    near(law.mean()[1], 2.0);
+    assert!(condition(&declaration(9), &[row("a", "x1", 2.0), row("a", "x2", 3.0)], None).is_err());
+}
+
+#[test]
 fn identity_changes_with_the_evidence_and_the_base_law_but_not_with_the_draw_count() {
     let a = condition(&declaration(9), &[sum_value(10.0)], None).unwrap();
     let b = condition(&declaration(9), &[sum_value(11.0)], None).unwrap();

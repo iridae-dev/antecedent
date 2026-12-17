@@ -3838,6 +3838,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Development checkpoint at 5c8dfb065b ran 7,682 selected tests (7,681 passed, 4,215 skipped outside the run). Corrected the sole failing fixture to assert vector refusal and compare scalar marginals independently of correlation. Rerun pending.
 - Progress: Reviewed label, survival row, latent context and fitted parameter ordering. Added joint refit permutations, malformed input refusals, a planted two-context forecast with artifact replay, and Gaussian parent-axis comparisons. Static reconciliation passes with 39 open collection reviews. Execution is pending.
 - Progress: Compared graph masks across retained sample orderings, cohort predictions against independent row arithmetic and artifact consumption, and optional arm truth against observed report roles. Static reconciliation passes with 36 open collection reviews. Development execution pending.
+- Progress: Added signed-zero and temporal grid comparisons, current versus historical provider framing, paired row and weight changes, independent Gaussian conditioning means and 36 keyed draw mixtures with malformed prior controls. Queued for consolidated development validation.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

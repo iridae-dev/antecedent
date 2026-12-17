@@ -1726,6 +1726,79 @@ fn temporal_design() -> TemporalDesignQuery {
 }
 
 #[test]
+fn admitted_explicit_response_grids_keep_coordinate_order() {
+    let grids: &[&[f64]] =
+        &[&[0.0, 1.0], &[-1.0, 0.0], &[-0.0, 1.0], &[0.0, 1.0, 2.0], &[0.0, 1.0]];
+    let keys: Vec<_> = grids
+        .iter()
+        .map(|grid| grid.iter().map(|value| value.to_bits()).collect::<Vec<_>>())
+        .collect();
+    let identities: Vec<_> = grids
+        .iter()
+        .map(|grid| {
+            let query = ResponseQuery::new(mean_curve(grid));
+            query.validate().unwrap();
+            digest(&query)
+        })
+        .collect();
+    for (i, key) in keys.iter().enumerate() {
+        for (j, other) in keys.iter().enumerate() {
+            assert_eq!(key == other, identities[i] == identities[j], "response_grid_order");
+        }
+    }
+    assert!(ResponseQuery::new(mean_curve(&[])).validate().is_err());
+    assert!(ResponseQuery::new(mean_curve(&[1.0, 0.0])).validate().is_err());
+    assert!(ResponseQuery::new(mean_curve(&[0.0, 1.0, 1.0])).validate().is_err());
+}
+
+#[test]
+fn temporal_dose_grid_coordinates_and_quadratic_reading_stay_bound() {
+    let mut cases = Vec::new();
+    for reverse in [false, true] {
+        for derivative in [false, true] {
+            for bound in [None, Some(2.0)] {
+                let grid: Arc<[f64]> =
+                    if reverse { Arc::from([0.3, 0.1]) } else { Arc::from([0.1, 0.3]) };
+                let mut query = temporal_design();
+                query.assignment = TemporalAssignment::Dose {
+                    dose: Arc::from([0.1, 0.2, 0.3, 0.4]),
+                    density: Arc::from([1.0; 4]),
+                    bandwidth: 0.2,
+                    target: TemporalDoseTarget::LocalQuadratic {
+                        grid,
+                        derivative,
+                        curvature_bound: bound,
+                    },
+                };
+                assert!(query.validate().is_ok());
+                cases.push(((reverse, derivative, bound.map(f64::to_bits)), digest(&query)));
+            }
+        }
+    }
+    for (key, identity) in &cases {
+        for (other_key, other_identity) in &cases {
+            assert_eq!(
+                key == other_key,
+                identity == other_identity,
+                "temporal_dose_coordinate_roles"
+            );
+        }
+    }
+    let mut invalid = temporal_design();
+    invalid.assignment = TemporalAssignment::Dose {
+        dose: Arc::from([0.1, 0.2, 0.3, 0.4]),
+        density: Arc::from([1.0; 4]),
+        bandwidth: 0.2,
+        target: TemporalDoseTarget::LocalQuadratic {
+            grid: Arc::from([]),
+            derivative: false,
+            curvature_bound: None,
+        },
+    };
+    assert!(invalid.validate().is_err());
+}
+
+#[test]
 #[allow(
     clippy::too_many_lines,
     reason = "one fixture checks every field in the encoded temporal design"

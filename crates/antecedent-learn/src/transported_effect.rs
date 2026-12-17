@@ -988,6 +988,31 @@ mod tests {
     }
 
     #[test]
+    fn transport_preserves_row_weight_associations_under_joint_reorder() {
+        let mut original = cohort(vec![0.5, 1.0, 0.0], vec![1.0, 0.0, 2.0]);
+        original.weights = vec![0.5, 0.25, 0.25];
+        let base = run(&model(true), &original, Some(&declaration())).unwrap();
+        let mut joint = original.clone();
+        joint.row_ids.swap(0, 1);
+        for column in &mut joint.columns {
+            column.swap(0, 1);
+        }
+        joint.weights.swap(0, 1);
+        let reordered = run(&model(true), &joint, Some(&declaration())).unwrap();
+        assert!((base.mean_contrast - 1.0).abs() < 1e-12);
+        assert!((reordered.mean_contrast - 1.0).abs() < 1e-12);
+        assert_ne!(base.cohort_digest, reordered.cohort_digest);
+        let mut reassigned = original.clone();
+        reassigned.weights.swap(0, 1);
+        let changed = run(&model(true), &reassigned, Some(&declaration())).unwrap();
+        assert!((changed.mean_contrast - 1.5).abs() < 1e-12);
+        assert_ne!(base.cohort_digest, changed.cohort_digest);
+        let mut invalid = original;
+        invalid.row_ids[1] = invalid.row_ids[0].clone();
+        assert!(run(&model(true), &invalid, Some(&declaration())).is_err());
+    }
+
+    #[test]
     fn identity_changes_with_a_changed_row_at_unchanged_shape() {
         let a = run(&model(true), &cohort(vec![0.5, 0.6], vec![1.0, 1.0]), Some(&declaration()))
             .unwrap();
