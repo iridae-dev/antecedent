@@ -250,9 +250,9 @@ pub(crate) fn design_digest(
             writer.text(stream);
         }
     }
-    for fold in &resolved.fold_of {
+    writer.ordered_items(&resolved.fold_of, |writer, fold| {
         writer.opt_word(*fold);
-    }
+    });
     match dependence {
         None => {
             writer.text("undeclared");
@@ -263,14 +263,12 @@ pub(crate) fn design_digest(
                 DependenceDeclaration::Iid => {}
                 DependenceDeclaration::Serial { truncation_lag, .. } => {
                     writer.word(u64::from(*truncation_lag));
-                    for t in resolved.time.iter().flatten() {
-                        writer.word(*t);
-                    }
+                    let time: Vec<u64> = resolved.time.iter().flatten().copied().collect();
+                    writer.words(&time);
                 }
                 DependenceDeclaration::Cluster { .. } => {
-                    for label in resolved.cluster.iter().flatten() {
-                        writer.word(u64::from(*label));
-                    }
+                    let labels: Vec<u32> = resolved.cluster.iter().flatten().copied().collect();
+                    writer.u32s(&labels);
                 }
             }
         }
@@ -528,6 +526,45 @@ mod fa7_design_predictor_tests {
         }
         let bad = ValidationDesign::Blocked { blocks: vec![1, 2] };
         assert!(resolve_design(&bad, None, &keys).is_err());
+    }
+
+    #[test]
+    fn design_digest_counts_folds_times_and_cluster_labels() {
+        let design = ValidationDesign::HeldOutSplit;
+        let expected = |dependence: &DependenceDeclaration, tail: &dyn Fn(&mut CanonicalWriter)| {
+            let mut writer = CanonicalWriter::new("antecedent.predictive_assessment.design");
+            writer.word(IDENTITY_VERSION).text(design.name());
+            writer.word(2).presence(true).word(3).presence(false);
+            writer.text(dependence.name());
+            tail(&mut writer);
+            writer.finish_hex()
+        };
+        let serial = DependenceDeclaration::Serial { time_index: vec![], truncation_lag: 2 };
+        let resolved = ResolvedDesign {
+            order: vec![0, 1],
+            fold_of: vec![Some(3), None],
+            time: Some(vec![5, 6]),
+            cluster: None,
+        };
+        assert_eq!(
+            design_digest(&design, Some(&serial), &resolved),
+            expected(&serial, &|writer| {
+                writer.word(2).word(2).word(5).word(6);
+            })
+        );
+        let cluster = DependenceDeclaration::Cluster { labels: vec![] };
+        let resolved = ResolvedDesign {
+            order: vec![0, 1],
+            fold_of: vec![Some(3), None],
+            time: None,
+            cluster: Some(vec![7, 8]),
+        };
+        assert_eq!(
+            design_digest(&design, Some(&cluster), &resolved),
+            expected(&cluster, &|writer| {
+                writer.word(2).word(7).word(8);
+            })
+        );
     }
 
     #[test]
