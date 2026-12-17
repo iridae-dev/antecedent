@@ -1578,5 +1578,183 @@ class StrengthAndResultsTest(unittest.TestCase):
         self.assertEqual(adversarial.current_results(tmp, campaign, generated), {}, "a selector's source changed")
 
 
+COLLECTION_SITE = """\
+use antecedent_core::canonical_order::{multiset, set};
+use antecedent_core::CanonicalWriter;
+
+pub fn write_it(items: Vec<u64>, writer: &mut CanonicalWriter, other: &Other) -> u64 {
+    writer.word_set(items.clone());
+    writer.words(&items);
+    writer.sorted_multiset(items.clone(), put);
+    let kept = antecedent_core::canonical_order::set(items.clone());
+    let both = multiset(items.clone());
+    let keyed = set(items.clone());
+    other.set(3);
+    writer.word(1);
+    kept.len() as u64
+}
+
+pub fn no_writer(items: Vec<u64>) -> u64 {
+    items.len() as u64
+}
+"""
+
+COLLECTION_PRIMITIVES = "pub fn word_set() {}\n"
+
+
+def where(source: str, line_marker: str, call: str) -> tuple[int, int]:
+    """The (line, column) rustc reports for `call` on the line holding `line_marker`: the method
+    name of a method call, the start of the path of a path call."""
+    for number, line in enumerate(source.splitlines(), 1):
+        if line_marker in line:
+            return number, line.index(call) + 1
+    raise AssertionError(line_marker)
+
+
+class CollectionClassMutationTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="adversarial-collection-"))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.addCleanup(adversarial._site_sources.cache_clear)
+        self.addCleanup(adversarial._bindings.cache_clear)
+        self.addCleanup(adversarial._entered_index.cache_clear)
+        fixture_repository(self.tmp, COLLECTION_SITE)
+        for name in adversarial.COLLECTION_PRIMITIVE_FILES:
+            (self.tmp / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.tmp / name).write_text(COLLECTION_PRIMITIVES, encoding="utf-8")
+        adversarial._site_sources.cache_clear()
+        adversarial._bindings.cache_clear()
+        self.mutations = adversarial.collection_class_mutations(self.tmp)
+        self.by_id = {m["id"]: m for m in self.mutations}
+
+    def expected(self, operator: str, line_marker: str, call: str) -> str:
+        line, column = where(COLLECTION_SITE, line_marker, call)
+        return f"generated.collection.demo.write_it.{operator}.{line}:{column}"
+
+    def test_each_primitive_call_site_gets_the_operators_of_its_class(self):
+        site = "demo.write_it"
+        expected = {
+            *(self.expected(op, "writer.word_set(", "word_set(") for op in ("as_ordered", "as_multiset", "drop_last")),
+            *(self.expected(op, "writer.words(", "words(") for op in ("reverse", "drop_last")),
+            *(self.expected(op, "writer.sorted_multiset(", "sorted_multiset(")
+              for op in ("as_ordered", "as_set", "drop_last")),
+            *(self.expected(op, "let kept", "antecedent_core::canonical_order::set(")
+              for op in ("as_ordered", "as_multiset", "drop_last")),
+            *(self.expected(op, "let both", "multiset(") for op in ("as_ordered", "as_set", "drop_last")),
+            *(self.expected(op, "let keyed", "set(") for op in ("as_ordered", "as_multiset", "drop_last")),
+        }
+        self.assertEqual(set(self.by_id), expected, "a method named like a declaration, a write that is not a "
+                                                   "collection and a function that is no site add nothing")
+        self.assertTrue(all(f".{site}." in mid for mid in self.by_id))
+
+    def test_a_mutation_carries_its_location_property_site_and_catchers(self):
+        line, column = where(COLLECTION_SITE, "writer.words(", "words(")
+        for operator, prop in (("reverse", "order"), ("drop_last", "omission")):
+            mutation = self.by_id[f"generated.collection.demo.write_it.{operator}.{line}:{column}"]
+            self.assertEqual(mutation, {
+                "id": f"generated.collection.demo.write_it.{operator}.{line}:{column}",
+                "file": "crates/demo/src/lib.rs", "site": "identity/demo.write_it", "property": prop,
+                "generated": "collection_class", "location": f"crates/demo/src/lib.rs:{line}:{column}",
+                "operator": operator, "primitive": "words", "statement": "writer.words(&items);",
+                "caught_by": ["generated.case.unit:crates/demo/tests/t.rs::enters"]})
+            self.assertEqual(adversarial._field_errors(mutation), [])
+            self.assertEqual(adversarial.collection_errors(self.tmp, mutation), [])
+            self.assertEqual(adversarial.collection_switch(mutation), f"crates/demo/src/lib.rs:{line}:{column}:{operator}")
+        properties = {m["operator"]: m["property"] for m in self.mutations}
+        self.assertEqual(properties, {"as_ordered": "order", "reverse": "order", "as_multiset": "multiplicity",
+                                      "as_set": "multiplicity", "drop_last": "omission"})
+
+    def test_a_site_no_test_entered_has_no_catcher(self):
+        fixture_repository(self.tmp, COLLECTION_SITE, entered=())
+        adversarial._bindings.cache_clear()
+        adversarial._entered_index.cache_clear()
+        mutations = adversarial.collection_class_mutations(self.tmp)
+        self.assertTrue(mutations)
+        self.assertTrue(all(m["caught_by"] == [] for m in mutations))
+        self.assertFalse(adversarial._schematized(mutations[0], {}))
+
+    def test_the_listing_and_the_generated_set_include_them(self):
+        ids = {m["id"] for m in adversarial.generated_mutations(self.tmp)}
+        self.assertTrue(set(self.by_id) <= ids)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            adversarial.generated_report(self.tmp, listing=True)
+        for mid in self.by_id:
+            self.assertIn(mid, out.getvalue())
+
+    def test_a_mutation_naming_no_call_or_a_wrong_operator_is_an_error(self):
+        mutation = next(m for m in self.mutations if m["primitive"] == "words" and m["operator"] == "reverse")
+        self.assertEqual(adversarial.collection_errors(self.tmp, mutation), [])
+        errors = adversarial.collection_errors
+        self.assertTrue(errors(self.tmp, {**mutation, "operator": "as_set"}))
+        self.assertTrue(errors(self.tmp, {**mutation, "operator": "as_set", "property": "multiplicity"}))
+        self.assertTrue(errors(self.tmp, {**mutation, "property": "order", "operator": "drop_last"}))
+        self.assertTrue(errors(self.tmp, {**mutation, "primitive": "word"}))
+        self.assertTrue(errors(self.tmp, {**mutation, "location": mutation["location"] + "0"}))
+        self.assertTrue(errors(self.tmp, {**mutation, "location": "crates/demo/src/lib.rs:1:1"}))
+        self.assertTrue(errors(self.tmp, {**mutation, "location": "crates/other.rs:5:5"}))
+        keyed = {**mutation, "primitive": "by_unique_key", "operator": "as_multiset", "property": "multiplicity"}
+        self.assertIn("does not apply", errors(self.tmp, keyed)[0], "tolerating a repeated key changes nothing")
+
+    def test_the_binding_follows_the_statement_the_primitives_and_the_operator_only(self):
+        cases = adversarial._case_index(self.tmp, {"cases": []}, self.mutations)
+        mutation = next(m for m in self.mutations if m["primitive"] == "words" and m["operator"] == "reverse")
+        other = next(m for m in self.mutations if m["primitive"] == "words" and m["operator"] == "drop_last")
+        binding = adversarial.mutation_binding(self.tmp, mutation, cases)
+        self.assertNotEqual(binding, adversarial.mutation_binding(self.tmp, other, cases))
+        self.assertNotEqual(binding, adversarial.mutation_binding(self.tmp, {**mutation, "statement": "x;"}, cases))
+        self.assertNotEqual(binding, adversarial.mutation_binding(self.tmp, {**mutation, "location": "f:1:1"}, cases))
+        self.assertEqual(binding, adversarial.mutation_binding(
+            self.tmp, {**mutation, "id": "renamed", "site": "elsewhere"}, cases))
+        for name in adversarial.COLLECTION_PRIMITIVE_FILES:
+            path = self.tmp / name
+            path.write_text(COLLECTION_PRIMITIVES + "// changed\n", encoding="utf-8")
+            self.assertNotEqual(binding, adversarial.mutation_binding(self.tmp, mutation, cases), name)
+            path.write_text(COLLECTION_PRIMITIVES, encoding="utf-8")
+        self.assertEqual(binding, adversarial.mutation_binding(self.tmp, mutation, cases))
+        # An edit elsewhere in the site file changes the file digest, so the row goes stale.
+        lib = self.tmp / "crates/demo/src/lib.rs"
+        lib.write_text(lib.read_text(encoding="utf-8") + "// a comment\n", encoding="utf-8")
+        self.assertNotEqual(binding, adversarial.mutation_binding(self.tmp, mutation, cases))
+
+    def test_the_run_sets_the_collection_switch_and_requires_its_hit(self):
+        mutant = "crates/demo/src/lib.rs:7:12:reverse"
+        script = self.tmp / "binary.sh"
+        script.write_text('#!/bin/sh\n[ -n "$ANTECEDENT_MUTANT_HIT" ] && printf %s "$ANTECEDENT_COLLECTION_MUTANT" > "$ANTECEDENT_MUTANT_HIT"\n'
+                          'printf "switch=%s\\n" "$ANTECEDENT_MUTANT"\n', encoding="utf-8")
+        script.chmod(0o755)
+        quiet = self.tmp / "quiet.sh"
+        quiet.write_text('#!/bin/sh\nexit 0\n', encoding="utf-8")
+        quiet.chmod(0o755)
+        invoke = adversarial.SchemataBuild._invoke_binary
+        with mock.patch.dict("os.environ", {"ANTECEDENT_COLLECTION_MUTANT": "stale", "ANTECEDENT_MUTANT": "9"}):
+            output, code = invoke(script, self.tmp, [], mutant, 30.0, self.tmp / "hit")
+            self.assertEqual((output.strip(), code), ("switch=", 0))
+            output, code = invoke(quiet, self.tmp, [], mutant, 30.0, self.tmp / "hit2")
+            self.assertEqual(code, -1)
+            self.assertIn("not observed", output)
+            # A schema number sets only the schema switch and never leaves a collection mutant set.
+            output, code = invoke(script, self.tmp, [], 0, 30.0, None)
+            self.assertEqual((output.strip(), code), ("switch=", 0))
+        self.assertEqual((self.tmp / "hit").read_text(encoding="utf-8"), mutant)
+
+    def test_collection_mutants_run_on_the_built_binaries_without_a_schema(self):
+        mutation = next(m for m in self.mutations if m["operator"] == "reverse")
+        plan = mock.Mock(sites={})
+        build = adversarial.SchemataBuild(self.tmp, {"cases": [], "runners": {}}, self.tmp / "copy", set())
+        seen = []
+
+        def run(cases, switch=0, timeout=0.0):
+            seen.append((cases, switch))
+            return {case: "failed" for case in cases}
+
+        with mock.patch.object(build, "run", side_effect=run):
+            results = build.mutants([mutation], plan, 1, mock.MagicMock())
+        self.assertEqual(seen, [(mutation["caught_by"], adversarial.collection_switch(mutation))])
+        self.assertEqual(results, {mutation["id"]: ("detected", mutation["caught_by"])})
+        self.assertEqual(adversarial.execution_strength({"cases": [{"id": mutation["caught_by"][0], "runner": "kernel"}]},
+                                                        mutation, mutation["caught_by"], True), "switch_hit")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -9416,8 +9416,8 @@ assertion = "text multiset multiplicity:"
 [[mutations]]
 id = "controls.text_multiset_deduplicated"
 file = "crates/antecedent-core/src/identity.rs"
-old = "self.sorted_multiset(values.iter().map(AsRef::as_ref).collect(), |writer, text| {"
-new = "self.sorted_set(values.iter().map(AsRef::as_ref).collect(), |writer, text| {"
+old = "None => crate::canonical_order::plain_multiset(texts),"
+new = "None => crate::canonical_order::plain_set(texts),"
 caught_by = ["controls.text_multiset_multiplicity"]
 property = "multiplicity"
 
@@ -9521,7 +9521,7 @@ assertion = "real multiset multiplicity:"
 [[mutations]]
 id = "controls.real_multiset_deduplicated"
 file = "crates/antecedent-core/src/identity.rs"
-old = "let ordered = crate::canonical_order::multiset("
-new = "let ordered = crate::canonical_order::set("
+old = "None => crate::canonical_order::plain_multiset(reals),"
+new = "None => crate::canonical_order::plain_set(reals),"
 caught_by = ["controls.real_multiset_multiplicity"]
 property = "multiplicity"

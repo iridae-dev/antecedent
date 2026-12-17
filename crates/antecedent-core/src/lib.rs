@@ -283,13 +283,16 @@ pub const STRUCTURAL_ENVELOPE_LABEL: &str = "structural_envelope";
 /// Library crate version string from Cargo.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+#[cfg(test)]
+mod canonical_primitive_laws;
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+pub mod canonical_probe;
 #[cfg(any(test, feature = "test-support"))]
 #[doc(hidden)]
 pub mod identity_collection_laws;
 #[cfg(test)]
 mod identity_collection_laws_tests;
-#[cfg(test)]
-mod canonical_primitive_laws;
 #[cfg(test)]
 pub(crate) mod identity_site_laws;
 #[cfg(test)]

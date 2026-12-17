@@ -13,7 +13,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use crate::canonical_encode::{CanonicalEncode, encode_set};
 use crate::canonical_order::{
-    DuplicateKey, TotalReal, by_unique_key, is_multiset, is_set, multiset, set,
+    DuplicateKey, TotalReal, by_unique_key, is_multiset, is_set, multiset, ordered, set,
 };
 use crate::identity::{CanonicalWriter, SET_ITEM_TAG};
 use crate::identity_collection_laws::{compare_variants, permutations};
@@ -864,4 +864,340 @@ fn by_unique_key_orders_values_without_ord_by_key_alone() {
         assert_eq!(weights, want, "by_unique_key kept each value with its key");
     }
     assert_eq!(by_unique_key(Vec::<Keyed>::new(), |k| k.key), Ok(Vec::new()));
+}
+
+// ---- the development probe -----------------------------------------------------------------
+
+mod probe {
+    use std::fmt::Debug;
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use super::*;
+    use crate::canonical_probe::{Operator, Probe, scoped};
+
+    const SOURCE: &str = include_str!("canonical_primitive_laws.rs");
+    const OPERATORS: [Operator; 5] = [
+        Operator::AsOrdered,
+        Operator::AsMultiset,
+        Operator::AsSet,
+        Operator::DropLast,
+        Operator::Reverse,
+    ];
+
+    fn scratch(tag: &str) -> PathBuf {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let path = std::env::temp_dir().join(format!(
+            "antecedent_probe_{}_{}_{tag}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = std::fs::remove_file(&path);
+        path
+    }
+
+    fn put(writer: &mut CanonicalWriter, value: &u64) {
+        writer.word(*value);
+    }
+
+    /// Every collection primitive of the writer once, each call on its own line, over a
+    /// fixture that is unsorted, repeats one element and has more than one distinct element.
+    fn write_all(writer: &mut CanonicalWriter) {
+        let digests = [[3u8; 32], [1u8; 32], [1u8; 32], [2u8; 32]];
+        writer.words(&[5, 3, 3, 9]);
+        writer.u32s(&[5, 3, 3, 9]);
+        writer.reals(&[2.0, 1.0, 1.0, 3.0]);
+        writer.digests(&digests);
+        writer.texts(&["b", "a", "a", "c"]);
+        writer.ordered_items(&[5u64, 3, 3, 9], put);
+        writer.word_set(vec![5, 3, 3, 9]);
+        writer.u32_set(vec![5, 3, 3, 9]);
+        writer.digest_set(digests.to_vec());
+        writer.text_set(&["b", "a", "a", "c"]);
+        writer.real_set(&[2.0, 1.0, 1.0, 3.0]);
+        writer.sorted_set(vec![5u64, 3, 3, 9], put);
+        writer.encoded_set(&[(5u64, 1u64), (3, 2), (9, 4), (3, 2)], write_pair);
+        writer.word_multiset(vec![5, 3, 3, 9]);
+        writer.u32_multiset(vec![5, 3, 3, 9]);
+        writer.digest_multiset(digests.to_vec());
+        writer.text_multiset(&["b", "a", "a", "c"]);
+        writer.real_multiset(&[2.0, 1.0, 1.0, 3.0]);
+        writer.sorted_multiset(vec![5u64, 3, 3, 9], put);
+        writer.encoded_multiset(&[(5u64, 1u64), (3, 2), (9, 4), (3, 2)], write_pair);
+    }
+
+    fn write_all_digest() -> [u8; 32] {
+        written(write_all)
+    }
+
+    /// `(primitive, class, length)` of `write_all`, in call order.
+    const WRITER_CALLS: [(&str, &str, usize); 20] = [
+        ("words", "ordered", 4),
+        ("u32s", "ordered", 4),
+        ("reals", "ordered", 4),
+        ("digests", "ordered", 4),
+        ("texts", "ordered", 4),
+        ("ordered_items", "ordered", 4),
+        ("word_set", "set", 4),
+        ("u32_set", "set", 4),
+        ("digest_set", "set", 4),
+        ("text_set", "set", 4),
+        ("real_set", "set", 4),
+        ("sorted_set", "set", 4),
+        ("encoded_set", "set", 4),
+        ("word_multiset", "multiset", 4),
+        ("u32_multiset", "multiset", 4),
+        ("digest_multiset", "multiset", 4),
+        ("text_multiset", "multiset", 4),
+        ("real_multiset", "multiset", 4),
+        ("sorted_multiset", "multiset", 4),
+        ("encoded_multiset", "multiset", 4),
+    ];
+
+    /// The data-level declarations once, each call on its own line.
+    fn data_all() -> Vec<u64> {
+        let mut out = Vec::new();
+        out.extend(set(vec![5u64, 3, 3, 9]));
+        out.push(0);
+        out.extend(multiset(vec![5u64, 3, 3, 9]));
+        out.push(0);
+        out.extend(ordered(vec![5u64, 3, 3, 9]));
+        out.push(0);
+        let keyed = by_unique_key(vec![(5u64, 1u64), (3, 2), (9, 3)], |pair| pair.0);
+        out.extend(keyed.unwrap_or_default().iter().map(|pair| pair.0 * 100 + pair.1));
+        out
+    }
+
+    const DATA_CALLS: [(&str, &str, usize); 4] = [
+        ("set", "set", 4),
+        ("multiset", "multiset", 4),
+        ("ordered", "ordered", 4),
+        ("by_unique_key", "set", 3),
+    ];
+
+    struct Line {
+        location: String,
+        class: String,
+        primitive: String,
+        len: usize,
+    }
+
+    fn traced<T>(run: &dyn Fn() -> T) -> (T, Vec<Line>) {
+        let path = scratch("trace");
+        let result = scoped(Probe::new(Some(&path), None, None), run);
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        let _ = std::fs::remove_file(&path);
+        let lines = text
+            .lines()
+            .map(|line| {
+                let fields: Vec<&str> = line.split('\t').collect();
+                assert_eq!(fields.len(), 4, "trace line {line:?}");
+                Line {
+                    location: fields[0].to_owned(),
+                    class: fields[1].to_owned(),
+                    primitive: fields[2].to_owned(),
+                    len: fields[3].parse().expect("length"),
+                }
+            })
+            .collect();
+        (result, lines)
+    }
+
+    /// The outcome with `mutant` set, and the text of the hit file when it was created.
+    fn mutated<T>(run: &dyn Fn() -> T, mutant: &str) -> (T, Option<String>) {
+        let hit = scratch("hit");
+        let result = scoped(Probe::new(None, Some(mutant), Some(&hit)), run);
+        let text = std::fs::read_to_string(&hit).ok();
+        let _ = std::fs::remove_file(&hit);
+        (result, text)
+    }
+
+    fn applies(operator: Operator, primitive: &str, class: &str) -> bool {
+        match operator {
+            Operator::DropLast => true,
+            Operator::Reverse => class == "ordered",
+            Operator::AsOrdered => class == "set" || class == "multiset",
+            Operator::AsMultiset => class == "set" && primitive != "by_unique_key",
+            Operator::AsSet => class == "multiset",
+        }
+    }
+
+    fn check_calls(lines: &[Line], expected: &[(&str, &str, usize)]) {
+        assert_eq!(lines.len(), expected.len(), "one trace line per distinct call");
+        let own_file = file!();
+        for (line, (primitive, class, len)) in lines.iter().zip(expected) {
+            assert_eq!(line.primitive, *primitive);
+            assert_eq!(line.class, *class, "{primitive}");
+            assert_eq!(line.len, *len, "{primitive}");
+            let mut parts = line.location.rsplitn(3, ':');
+            let column: usize = parts.next().and_then(|c| c.parse().ok()).expect("column");
+            let number: usize = parts.next().and_then(|n| n.parse().ok()).expect("line");
+            assert_eq!(parts.next(), Some(own_file), "{primitive} is called from this file");
+            let text = SOURCE.lines().nth(number - 1).expect("source line");
+            let at: String = text.chars().skip(column - 1).collect();
+            assert!(
+                at.starts_with(&format!("{primitive}(")),
+                "{primitive}: {} names the call, found {at:?}",
+                line.location
+            );
+        }
+    }
+
+    fn check_every_operator<T: PartialEq + Debug>(
+        run: &dyn Fn() -> T,
+        expected: &[(&str, &str, usize)],
+    ) {
+        let (baseline, lines) = traced(run);
+        check_calls(&lines, expected);
+        let mut applied = 0;
+        for line in &lines {
+            for operator in OPERATORS {
+                let mutant = format!("{}:{}", line.location, operator.name());
+                let (outcome, hit) = mutated(run, &mutant);
+                if applies(operator, &line.primitive, &line.class) {
+                    applied += 1;
+                    assert_ne!(outcome, baseline, "{mutant} ({}) changed nothing", line.primitive);
+                    assert_eq!(hit.as_deref(), Some(mutant.as_str()), "{mutant} hit record");
+                } else {
+                    assert_eq!(outcome, baseline, "{mutant} ({}) must not apply", line.primitive);
+                    assert_eq!(hit, None, "{mutant} ({}) must not record a hit", line.primitive);
+                }
+            }
+        }
+        assert!(applied >= lines.len() * 2, "every call has at least two applicable operators");
+    }
+
+    #[test]
+    fn the_trace_names_each_writer_call_site_with_its_class_primitive_and_length() {
+        let (_, lines) = traced(&write_all_digest);
+        check_calls(&lines, &WRITER_CALLS);
+    }
+
+    #[test]
+    fn the_trace_names_each_data_level_declaration_with_its_class_and_length() {
+        let (_, lines) = traced(&data_all);
+        check_calls(&lines, &DATA_CALLS);
+    }
+
+    #[test]
+    fn a_repeated_call_site_is_traced_once() {
+        let path = scratch("repeat");
+        scoped(Probe::new(Some(&path), None, None), || {
+            for _ in 0..50 {
+                written(|writer| {
+                    writer.word_set(vec![2, 1]);
+                });
+            }
+        });
+        let text = std::fs::read_to_string(&path).expect("trace file");
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(text.lines().count(), 1);
+    }
+
+    #[test]
+    fn each_operator_changes_the_identity_where_it_applies_and_is_inert_elsewhere() {
+        check_every_operator(&write_all_digest, &WRITER_CALLS);
+    }
+
+    #[test]
+    fn each_operator_changes_the_data_where_it_applies_and_is_inert_elsewhere() {
+        check_every_operator(&data_all, &DATA_CALLS);
+    }
+
+    #[test]
+    fn a_mutant_names_exactly_one_location() {
+        let (baseline, lines) = traced(&write_all_digest);
+        let first = &lines[6];
+        let parts: Vec<&str> = first.location.rsplitn(3, ':').collect();
+        let (column, number, file) = (parts[0], parts[1], parts[2]);
+        let column: usize = column.parse().expect("column");
+        let number: usize = number.parse().expect("line");
+        for location in [
+            format!("{file}:{number}:{}", column + 1),
+            format!("{file}:{}:{column}", number + 1000),
+            format!("{file}x:{number}:{column}"),
+        ] {
+            let (outcome, hit) = mutated(&write_all_digest, &format!("{location}:drop_last"));
+            assert_eq!(outcome, baseline, "{location}");
+            assert_eq!(hit, None, "{location}");
+        }
+    }
+
+    #[test]
+    fn a_malformed_mutant_or_an_unknown_operator_is_off() {
+        let baseline = write_all_digest();
+        let location = traced(&write_all_digest).1[6].location.clone();
+        let malformed = [
+            String::new(),
+            "word_set".to_owned(),
+            format!("{location}:sideways"),
+            format!("{location}:"),
+        ];
+        for mutant in &malformed {
+            let (outcome, hit) = mutated(&write_all_digest, mutant);
+            assert_eq!(outcome, baseline, "{mutant:?}");
+            assert_eq!(hit, None, "{mutant:?}");
+        }
+    }
+
+    #[test]
+    fn identities_are_the_same_with_the_probe_off_tracing_or_pointed_elsewhere() {
+        let off = scoped(Probe::new(None, None, None), write_all_digest);
+        let (tracing, _) = traced(&write_all_digest);
+        let (elsewhere, hit) = mutated(&write_all_digest, "nowhere.rs:1:1:reverse");
+        assert_eq!(tracing, off);
+        assert_eq!(elsewhere, off);
+        assert_eq!(hit, None);
+    }
+
+    #[test]
+    fn a_hit_is_recorded_once_and_the_first_record_stands() {
+        let (_, lines) = traced(&write_all_digest);
+        let mutant = format!("{}:drop_last", lines[6].location);
+        let hit = scratch("once");
+        scoped(Probe::new(None, Some(&mutant), Some(&hit)), || {
+            write_all_digest();
+            write_all_digest();
+        });
+        assert_eq!(std::fs::read_to_string(&hit).ok().as_deref(), Some(mutant.as_str()));
+        let _ = std::fs::remove_file(&hit);
+    }
+
+    /// The mutant keeps the framing well formed: the digest is exactly what the hand-built
+    /// stream of the changed list is, with its true length.
+    #[test]
+    fn mutants_frame_the_changed_list_with_its_true_count() {
+        fn at(primitive: &str, lines: &[Line]) -> String {
+            lines.iter().find(|l| l.primitive == primitive).expect("call").location.clone()
+        }
+        fn isolated(write: impl Fn(&mut CanonicalWriter)) -> ([u8; 32], Vec<Line>) {
+            traced(&|| written(&write))
+        }
+        let words = |writer: &mut CanonicalWriter| {
+            writer.words(&[5, 3, 3, 9]);
+        };
+        let word_set = |writer: &mut CanonicalWriter| {
+            writer.word_set(vec![5, 3, 3, 9]);
+        };
+        let word_multiset = |writer: &mut CanonicalWriter| {
+            writer.word_multiset(vec![5, 3, 3, 9]);
+        };
+        let hand = |list: &[u64]| hashed(TAG, |buf| word_list(buf, list));
+        let (_, lines) = isolated(words);
+        let run = |mutant: &str| mutated(&|| written(words), mutant).0;
+        assert_eq!(run(&format!("{}:reverse", at("words", &lines))), hand(&[9, 3, 3, 5]));
+        assert_eq!(run(&format!("{}:drop_last", at("words", &lines))), hand(&[5, 3, 3]));
+        let (_, lines) = isolated(word_set);
+        let run = |mutant: &str| mutated(&|| written(word_set), mutant).0;
+        let site = at("word_set", &lines);
+        assert_eq!(run(&format!("{site}:as_ordered")), hand(&[5, 3, 3, 9]));
+        assert_eq!(run(&format!("{site}:as_multiset")), hand(&[3, 3, 5, 9]));
+        assert_eq!(run(&format!("{site}:drop_last")), hand(&[3, 5]));
+        let (_, lines) = isolated(word_multiset);
+        let run = |mutant: &str| mutated(&|| written(word_multiset), mutant).0;
+        let site = at("word_multiset", &lines);
+        assert_eq!(run(&format!("{site}:as_ordered")), hand(&[5, 3, 3, 9]));
+        assert_eq!(run(&format!("{site}:as_set")), hand(&[3, 5, 9]));
+        assert_eq!(run(&format!("{site}:drop_last")), hand(&[3, 3, 5]));
+    }
 }

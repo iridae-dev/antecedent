@@ -11,6 +11,8 @@ introduced into production code, each naming the cases that must catch it.
     python3 scripts/adversarial.py run --runners rust   # only the cases of the named runners (CI)
     python3 scripts/adversarial.py python-dev-baseline  # diagnostic only; no evidence credit
     python3 scripts/adversarial.py generated [--list]   # static: mutations derived from production code
+                                                        # (statement omissions and collection-class
+                                                        # mutations at primitive call sites)
     python3 scripts/adversarial.py run --mutations --generated --record
                                                         # run as the surfaces do, generated ones too,
                                                         # and merge the results into control_results.json
@@ -84,7 +86,14 @@ SHARED_PROPERTIES = ("admission",)
 PROPERTIES = frozenset(IDENTITY_PROPERTIES + STANDING_PROPERTIES + SHARED_PROPERTIES)
 MUTATION_KEYS = frozenset({"id", "file", "old", "new", "caught_by", "property"})
 GENERATED_KEYS = MUTATION_KEYS | {"generated", "site"}
+# A collection-class mutation edits no text: the probe in the test binaries applies its operator at
+# one call site of a collection primitive.
+COLLECTION_KEYS = frozenset({"id", "file", "caught_by", "property", "generated", "site", "location",
+                             "operator", "primitive", "statement"})
 GENERATED_CASE = "generated.case."
+COLLECTION_MUTANT_ENV = "ANTECEDENT_COLLECTION_MUTANT"
+COLLECTION_TRACE_ENV = "ANTECEDENT_COLLECTION_TRACE"
+COLLECTION_OPERATOR = "collection_class"
 # Where each runner's case names are declared, for the static check.
 SOURCES = {
     "kernel": ("crates", "**/*.rs", r"#\[test\][^{{]*?fn\s+{name}\b"),
@@ -186,6 +195,13 @@ def validate(root: Path, campaign: dict) -> list[str]:
         mid = mutation["id"]
         generated = "generated" in mutation
         errors.extend(_field_errors(mutation))
+        if _is_collection(mutation):
+            if not errors:
+                errors.extend(collection_errors(root, mutation))
+            unknown = set(mutation.get("caught_by", [])) - set(ids)
+            if unknown:
+                errors.append(f"{mid}: caught_by must name existing cases (unknown {sorted(unknown)})")
+            continue
         if mutation["old"] == mutation["new"]:
             errors.append(f"{mid}: mutation does not change the source")
         path = root / mutation["file"]
@@ -228,11 +244,13 @@ _TEST_ATTRIBUTE = re.compile(r"#\s*\[\s*(?:test|cfg\s*\(\s*test\s*\))\s*\]")
 def _field_errors(mutation: dict) -> list[str]:
     """A mutation carries its known fields and exactly one property of the vocabulary."""
     mid = mutation.get("id", "?")
-    keys = GENERATED_KEYS if "generated" in mutation else MUTATION_KEYS
+    collection = _is_collection(mutation)
+    keys = COLLECTION_KEYS if collection else GENERATED_KEYS if "generated" in mutation else MUTATION_KEYS
     errors = []
     for key in sorted(set(mutation) - keys):
         errors.append(f"{mid}: unknown field {key!r}")
-    for key in sorted({"id", "file", "old", "new", "caught_by", "property"} - set(mutation)):
+    required = COLLECTION_KEYS if collection else {"id", "file", "old", "new", "caught_by", "property"}
+    for key in sorted(required - set(mutation)):
         errors.append(f"{mid}: missing field {key!r}")
     value = mutation.get("property")
     if isinstance(value, list):
@@ -327,11 +345,15 @@ def property_errors(root: Path, mutation: dict) -> list[str]:
 
 def check(root: Path = REPO_ROOT) -> int:
     campaign = load(root)
+    collection = GENERATED_OPERATORS[COLLECTION_OPERATOR](root)
     errors = validate(root, campaign)
+    for mutation in collection:
+        errors.extend(_field_errors(mutation) or collection_errors(root, mutation))
     for error in errors:
         print(f"adversarial: {error}", file=sys.stderr)
     if not errors:
-        print(f"adversarial: {len(campaign['cases'])} cases and {len(campaign['mutations'])} mutations declared")
+        print(f"adversarial: {len(campaign['cases'])} cases and {len(campaign['mutations'])} mutations declared; "
+              f"{len(collection)} collection-class mutations derived")
     return 1 if errors else 0
 
 
@@ -769,7 +791,8 @@ def prepare(root: Path, runner: str, env: dict[str, str] | None = None) -> bool:
 def _environment(env: dict[str, str] | None) -> dict[str, str]:
     result = {**clean_environment(), **(env or {})}
     # Textual runs and builds must never inherit an active schemata switch.
-    for key in ("ANTECEDENT_MUTANT", "ANTECEDENT_MUTANT_HIT", "PYTEST_ADDOPTS", "PYTEST_PLUGINS"):
+    for key in ("ANTECEDENT_MUTANT", "ANTECEDENT_MUTANT_HIT", COLLECTION_MUTANT_ENV, COLLECTION_TRACE_ENV,
+                "PYTEST_ADDOPTS", "PYTEST_PLUGINS"):
         result.pop(key, None)
     return result
 
@@ -1164,12 +1187,16 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
     jobs = jobs or default_jobs()
     runner_of = {case["id"]: case["runner"] for case in campaign["cases"]}
     eligible = [by_id[mid] for mid in sorted(mutations)
-                if schemata and _schematized(by_id[mid], runner_of)]
+                if schemata and _schematized(by_id[mid], runner_of) and not _is_collection(by_id[mid])]
+    # A collection-class mutation edits no source: it runs on the same binaries with the probe's switch.
+    collected_ids = [mid for mid in sorted(mutations)
+                     if schemata and _is_collection(by_id[mid]) and _schematized(by_id[mid], runner_of)]
     # Every Rust mutation of the campaign is compiled in, whichever run; the copy's sources then
     # change only where the commit changed, and a later run rebuilds only that.
-    compiled = [m for m in campaign["mutations"] if schemata and _schematized(m, runner_of)]
+    compiled = [m for m in campaign["mutations"]
+                if schemata and _schematized(m, runner_of) and not _is_collection(m)]
     schema_cases: set[str] = set()
-    if eligible and SchemataPlan(root, eligible, campaign=campaign).sites:
+    if collected_ids or (eligible and SchemataPlan(root, eligible, campaign=campaign).sites):
         schema_cases = {case for case in baseline if runner_of[case] in SCHEMATA_RUNNERS}
     copy = (base / f"{root.resolve().name}-schemata").resolve()
     copy_created = bool(schema_cases) and not copy.exists()
@@ -1228,8 +1255,8 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
                           "it did not pass unmutated", file=sys.stderr)
                     results[mutation["id"]] = ("unexecuted", [])
                     progress.mutation_done()
-            schematized = [m for m in runnable if built and m["id"] in built[1].sites]
-            textual = [m for m in runnable if not (built and m["id"] in built[1].sites)]
+            schematized = [m for m in runnable if built and (m["id"] in built[1].sites or _is_collection(m))]
+            textual = [m for m in runnable if m not in schematized]
             for mutation in [m for m in textual if "generated" in m]:
                 # Generated mutations run only as schemata with the switch hit observed.
                 print(f"adversarial: mutation {mutation['id']} not run: its schema was not built",
@@ -1278,7 +1305,8 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
     if strengths is not None:
         for mid in mutations:
             strengths[mid] = execution_strength(
-                campaign, by_id[mid], results[mid][1], bool(built) and mid in built[1].sites)
+                campaign, by_id[mid], results[mid][1],
+                bool(built) and (mid in built[1].sites or _is_collection(by_id[mid])))
     if (_git_text(root, "rev-parse", "HEAD") != head
             or _git_text(root, "status", "--porcelain", "--untracked-files=all")):
         raise ValueError("the source checkout changed during the campaign")
@@ -1977,7 +2005,7 @@ class SchemataBuild:
             out += self._spans(child, bases)
         return out
 
-    def _invoke(self, exe: Path, package: Path, names: list[str], switch: int,
+    def _invoke(self, exe: Path, package: Path, names: list[str], switch: int | str,
                 timeout: float, require_hit: bool = False) -> tuple[str, int]:
         if not require_hit:
             return self._invoke_binary(exe, package, names, switch, timeout, None)
@@ -1985,11 +2013,14 @@ class SchemataBuild:
             return self._invoke_binary(exe, package, names, switch, timeout, Path(temporary) / "hit")
 
     @staticmethod
-    def _invoke_binary(exe: Path, package: Path, names: list[str], switch: int,
+    def _invoke_binary(exe: Path, package: Path, names: list[str], switch: int | str,
                        timeout: float, hit_path: Path | None) -> tuple[str, int]:
+        """`switch` is a schema's number, or a collection mutant's `location:operator` text."""
         env = _environment({"CARGO_MANIFEST_DIR": str(package)})
         env.pop(SCHEMATA_SWITCH, None)
-        if switch:
+        if isinstance(switch, str):
+            env[COLLECTION_MUTANT_ENV] = switch
+        elif switch:
             env[SCHEMATA_SWITCH] = str(switch)
         if hit_path is not None:
             env[SCHEMATA_HIT] = str(hit_path)
@@ -2013,7 +2044,7 @@ class SchemataBuild:
                 return "mutant guard was not observed for this invocation", -1
         return stdout + stderr, proc.returncode
 
-    def run(self, case_ids: list[str], switch: int = 0, timeout: float = 3600.0) -> dict[str, str]:
+    def run(self, case_ids: list[str], switch: int | str = 0, timeout: float = 3600.0) -> dict[str, str]:
         """passed / failed / not run per case, as the runner's own command reports them."""
         outcomes: dict[str, str] = {}
         for cid in case_ids:
@@ -2120,7 +2151,9 @@ class SchemataBuild:
             try:
                 cases = list(mutation["caught_by"])
                 timeout = max(300.0, 10 * sum(self.seconds.get(cid, 30.0) for cid in cases))
-                found = self.run(cases, plan.sites[mutation["id"]][1], timeout)
+                switch = (plan.sites[mutation["id"]][1] if mutation["id"] in plan.sites
+                          else collection_switch(mutation))
+                found = self.run(cases, switch, timeout)
                 outcome = {case: found.get(case, "not run") for case in cases}
                 results[mutation["id"]] = (_generated_verdict(outcome) if "generated" in mutation
                                            else _verdict(outcome, required_markers(self.campaign, mutation)))
@@ -2733,10 +2766,179 @@ def _entered_by_selectors(operator: Callable[[Path], list[dict]]) -> Callable[[P
     return derive
 
 
+# Collection-class mutations. Every identity collection is written through a primitive that
+# declares its class (ordered, set or multiset); in test builds the primitive reports its call
+# site and applies a class operator when the environment names that site. One mutation per call
+# site of a primitive inside a registered identity site's body and per operator that applies to the
+# primitive's class. Nothing is edited: the run sets the switch and requires the probe's hit file.
+
+COLLECTION_PRIMITIVE_FILES = ("crates/antecedent-core/src/identity.rs",
+                              "crates/antecedent-core/src/canonical_order.rs",
+                              "crates/antecedent-core/src/canonical_probe.rs")
+COLLECTION_ORDERED_WRITERS = frozenset({"words", "u32s", "reals", "digests", "texts", "ordered_items"})
+COLLECTION_SET_WRITERS = frozenset({"word_set", "u32_set", "digest_set", "text_set", "real_set",
+                                    "sorted_set", "encoded_set"})
+COLLECTION_MULTISET_WRITERS = frozenset({"word_multiset", "u32_multiset", "digest_multiset",
+                                         "text_multiset", "real_multiset", "sorted_multiset",
+                                         "encoded_multiset"})
+COLLECTION_DECLARATIONS = {"set": "set", "multiset": "multiset", "ordered": "ordered",
+                           "by_unique_key": "keyed"}
+# The operators that apply to each class, and the property each breaks. A keyed set refuses a
+# repeated key, so tolerating one changes nothing for the unique keys it is called with.
+COLLECTION_OPERATORS = {
+    "ordered": ("reverse", "drop_last"),
+    "set": ("as_ordered", "as_multiset", "drop_last"),
+    "multiset": ("as_ordered", "as_set", "drop_last"),
+    "keyed": ("as_ordered", "drop_last"),
+}
+COLLECTION_PROPERTY = {"as_ordered": "order", "reverse": "order", "as_multiset": "multiplicity",
+                       "as_set": "multiplicity", "drop_last": "omission"}
+
+
+def collection_class(primitive: str) -> str | None:
+    """The class of a writer primitive or data-level declaration, or `None`."""
+    if primitive in COLLECTION_ORDERED_WRITERS:
+        return "ordered"
+    if primitive in COLLECTION_SET_WRITERS:
+        return "set"
+    if primitive in COLLECTION_MULTISET_WRITERS:
+        return "multiset"
+    return COLLECTION_DECLARATIONS.get(primitive)
+
+
+def _is_collection(mutation: dict) -> bool:
+    return mutation.get("generated") == COLLECTION_OPERATOR
+
+
+def collection_switch(mutation: dict) -> str:
+    """The text `ANTECEDENT_COLLECTION_MUTANT` holds for the mutation."""
+    return f"{mutation['location']}:{mutation['operator']}"
+
+
+def _declared_from_canonical_order(text: str, name: str) -> bool:
+    """Whether a bare `name(` of the file is a data-level declaration: imported from
+    `canonical_order`."""
+    for match in re.finditer(r"canonical_order\s*::\s*(?:(\w+)|\{([^}]*)\})", text):
+        if match[1] == name or (match[2] and name in re.findall(r"\w+", match[2])):
+            return True
+    return False
+
+
+def collection_calls(text: str, tokens: list[Token], lo: int, hi: int) -> list[dict]:
+    """The calls of collection primitives among tokens lo..hi, in source order: the primitive, its
+    class, the call site as rustc reports it (a method call at its name, a path call at the start
+    of its path) and the token index of the name."""
+    out = []
+    for i in range(lo, hi):
+        name = tokens[i].text
+        if not _is_ident(name) or i + 1 >= len(tokens) or tokens[i + 1].text != "(":
+            continue
+        kind = collection_class(name)
+        if kind is None:
+            continue
+        before = tokens[i - 1].text if i else ""
+        anchor = i
+        if before == ".":
+            if name in COLLECTION_DECLARATIONS:
+                continue
+        elif before == ":" and i >= 2 and tokens[i - 2].text == ":":
+            if name not in COLLECTION_DECLARATIONS:
+                continue
+            j = i  # the path `a::b::name` starts at its first segment
+            while (j >= 3 and tokens[j - 1].text == ":" and tokens[j - 2].text == ":"
+                   and (_is_ident(tokens[j - 3].text) or tokens[j - 3].text in {"crate", "self", "super"})):
+                j -= 3
+                anchor = j
+            if not any(t.text == "canonical_order" for t in tokens[anchor:i]):
+                continue
+        else:
+            if name not in COLLECTION_DECLARATIONS or not _declared_from_canonical_order(text, name):
+                continue
+            if before == "fn":
+                continue
+        start = tokens[anchor if before != "." else i].start
+        line = text.count("\n", 0, start) + 1
+        column = start - (text.rfind("\n", 0, start) + 1) + 1
+        out.append({"primitive": name, "class": kind, "token": i, "line": line, "column": column})
+    return out
+
+
+def collection_class_mutations(root: Path) -> list[dict]:
+    """One mutation per call site of a collection primitive in an identity site's body and per
+    operator that applies to its class (properties order, multiplicity and omission)."""
+    sites = load_toml(root / IDENTITY_SITES).get("sites", [])
+    out = []
+    for site in sites:
+        try:
+            text, source = _site_sources(root, site["file"])
+        except (OSError, ValueError):
+            continue
+        node = source.by_locator.get(site["item"])
+        if node is None or node.kind != "fn" or node.head_end >= node.end:
+            continue
+        tokens = lex(text)
+        pairs = _pairs(tokens)
+        brace = next((i for i, t in enumerate(tokens) if t.start >= node.head_end and t.text == "{"), None)
+        if brace is None or tokens[pairs[brace]].end > node.end + 1:
+            continue
+        close = pairs[brace]
+        nested = [(a, b) for a, b, _ in _functions(tokens, pairs) if brace < a and b < close]
+        statements = _statements(tokens, pairs, brace, close, _macro_spans(tokens, pairs) + nested)
+        selectors = entering_selectors(root, site["file"], site["item"])
+        for call in collection_calls(text, tokens, brace + 1, close):
+            if any(a < call["token"] < b for a, b in nested):
+                continue
+            enclosing = [(a, b) for a, b, _ in statements if a <= call["token"] <= b]
+            if enclosing:
+                a, b = min(enclosing, key=lambda span: span[1] - span[0])
+                statement = " ".join(text[tokens[a].start:tokens[b].end].split())
+            else:
+                statement = text.splitlines()[call["line"] - 1].strip()
+            location = f"{site['file']}:{call['line']}:{call['column']}"
+            for operator in COLLECTION_OPERATORS[call["class"]]:
+                out.append({
+                    "id": f"generated.collection.{site['id']}.{operator}.{call['line']}:{call['column']}",
+                    "file": site["file"], "site": f"identity/{site['id']}",
+                    "property": COLLECTION_PROPERTY[operator], "generated": COLLECTION_OPERATOR,
+                    "location": location, "operator": operator, "primitive": call["primitive"],
+                    "statement": statement,
+                    "caught_by": [GENERATED_CASE + selector for selector in selectors]})
+    return out
+
+
+def collection_errors(root: Path, mutation: dict) -> list[str]:
+    """Why the mutation does not name a call of a collection primitive that its operator applies to."""
+    mid = mutation["id"]
+    kind = collection_class(mutation["primitive"])
+    if kind is None:
+        return [f"{mid}: {mutation['primitive']!r} is not a collection primitive"]
+    if mutation["operator"] not in COLLECTION_OPERATORS[kind]:
+        return [f"{mid}: operator {mutation['operator']!r} does not apply to the {kind} class"]
+    if COLLECTION_PROPERTY[mutation["operator"]] != mutation["property"]:
+        return [f"{mid}: operator {mutation['operator']!r} breaks {COLLECTION_PROPERTY[mutation['operator']]!r}, "
+                f"not {mutation['property']!r}"]
+    prefix = mutation["file"] + ":"
+    if not mutation["location"].startswith(prefix):
+        return [f"{mid}: location {mutation['location']!r} is not in {mutation['file']}"]
+    try:
+        line, column = (int(part) for part in mutation["location"][len(prefix):].split(":"))
+        text = (root / mutation["file"]).read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return [f"{mid}: no readable call site {mutation['location']!r}"]
+    lines = text.splitlines()
+    if not 1 <= line <= len(lines):
+        return [f"{mid}: line {line} is not in {mutation['file']}"]
+    if not any(call["primitive"] == mutation["primitive"] and call["line"] == line and call["column"] == column
+               for call in collection_calls(text, lex(text), 0, len(lex(text)))):
+        return [f"{mid}: no call of {mutation['primitive']} at {mutation['location']}"]
+    return []
+
+
 import standing_operators  # noqa: E402  (it imports this module lazily)
 
 GENERATED_OPERATORS: dict[str, Callable[[Path], list[dict]]] = {
     "omission": omission_mutations,
+    COLLECTION_OPERATOR: collection_class_mutations,
     **{name: _entered_by_selectors(operator) for name, operator in standing_operators.OPERATORS.items()},
 }
 
@@ -2841,8 +3043,13 @@ def _case_index(root: Path, campaign: dict, mutations: list[dict]) -> dict[str, 
 def mutation_binding(root: Path, mutation: dict, cases: dict[str, dict]) -> str:
     """The mutated file's digest, the edit, the declared property and the input bindings of every
     catching case."""
-    parts = [_digest_file(root / mutation["file"]), mutation["old"], mutation["new"],
-             str(mutation.get("property"))]
+    if _is_collection(mutation):
+        parts = [_digest_file(root / mutation["file"]), mutation["location"], mutation["operator"],
+                 mutation["statement"], mutation["primitive"], str(mutation.get("property")),
+                 *(_digest_file(root / name) for name in COLLECTION_PRIMITIVE_FILES)]
+    else:
+        parts = [_digest_file(root / mutation["file"]), mutation["old"], mutation["new"],
+                 str(mutation.get("property"))]
     parts += [case_binding(root, cases[cid]) if cid in cases else "missing"
               for cid in mutation.get("caught_by", [])]
     return hashlib.sha256("\0".join(parts).encode("utf-8")).hexdigest()

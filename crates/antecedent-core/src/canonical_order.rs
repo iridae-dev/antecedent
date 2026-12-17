@@ -10,28 +10,101 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 /// The set of `items`: ascending, with equal items removed.
+///
+/// Every call is a collection declaration: the call site names the class (set) to the
+/// development probe (see the `canonical_probe` module), which is compiled only into test builds.
 #[must_use]
-pub fn set<T: Ord>(mut items: Vec<T>) -> Vec<T> {
+#[track_caller]
+pub fn set<T: Ord>(items: Vec<T>) -> Vec<T> {
+    #[cfg(any(test, feature = "test-support"))]
+    let items = match crate::canonical_probe::observe(
+        crate::canonical_probe::Class::Set,
+        "set",
+        items.len(),
+        core::panic::Location::caller(),
+    ) {
+        Some(operator) => {
+            return crate::canonical_probe::apply(
+                operator,
+                crate::canonical_probe::Class::Set,
+                items,
+            );
+        }
+        None => items,
+    };
+    plain_set(items)
+}
+
+/// The multiset of `items`: ascending, with equal items kept.
+///
+/// Every call is a collection declaration of the multiset class, as for [`set`].
+#[must_use]
+#[track_caller]
+pub fn multiset<T: Ord>(items: Vec<T>) -> Vec<T> {
+    #[cfg(any(test, feature = "test-support"))]
+    let items = match crate::canonical_probe::observe(
+        crate::canonical_probe::Class::Multiset,
+        "multiset",
+        items.len(),
+        core::panic::Location::caller(),
+    ) {
+        Some(operator) => {
+            return crate::canonical_probe::apply(
+                operator,
+                crate::canonical_probe::Class::Multiset,
+                items,
+            );
+        }
+        None => items,
+    };
+    plain_multiset(items)
+}
+
+/// `items` in the order given, unchanged.
+///
+/// For a list whose order is part of its meaning and which is encoded afterwards (for
+/// example into CBOR) rather than written through an ordered `CanonicalWriter` primitive.
+/// The function changes nothing; it is the declaration that the list is ordered, so the
+/// call site carries the class like every set and multiset does.
+#[must_use]
+#[track_caller]
+pub fn ordered<T>(items: Vec<T>) -> Vec<T> {
+    #[cfg(any(test, feature = "test-support"))]
+    let items = match crate::canonical_probe::observe(
+        crate::canonical_probe::Class::Ordered,
+        "ordered",
+        items.len(),
+        core::panic::Location::caller(),
+    ) {
+        Some(operator) => return crate::canonical_probe::apply_ordered(operator, items),
+        None => items,
+    };
+    items
+}
+
+/// [`set`] without the declaration, for the primitives that already carry their own.
+pub(crate) fn plain_set<T: Ord>(mut items: Vec<T>) -> Vec<T> {
     items.sort_unstable();
     items.dedup();
     items
 }
 
-/// The multiset of `items`: ascending, with equal items kept.
-#[must_use]
-pub fn multiset<T: Ord>(mut items: Vec<T>) -> Vec<T> {
+/// [`multiset`] without the declaration, for the primitives that already carry their own.
+pub(crate) fn plain_multiset<T: Ord>(mut items: Vec<T>) -> Vec<T> {
     items.sort_unstable();
     items
 }
 
 /// Whether `items` is already in canonical set order: strictly ascending.
 #[must_use]
+#[track_caller]
 pub fn is_set<T: Ord>(items: &[T]) -> bool {
     items.windows(2).all(|pair| pair[0] < pair[1])
 }
 
 /// Whether `items` is already in canonical multiset order: non-decreasing.
 #[must_use]
+#[track_caller]
 pub fn is_multiset<T: Ord>(items: &[T]) -> bool {
     items.windows(2).all(|pair| pair[0] <= pair[1])
 }
@@ -74,13 +147,29 @@ pub struct DuplicateKey;
 ///
 /// # Errors
 /// [`DuplicateKey`] when two items share a key.
+#[track_caller]
 pub fn by_unique_key<T, K: Ord>(
     mut items: Vec<T>,
     key: impl Fn(&T) -> K,
 ) -> Result<Vec<T>, DuplicateKey> {
+    #[cfg(any(test, feature = "test-support"))]
+    let operator = crate::canonical_probe::observe(
+        crate::canonical_probe::Class::Keyed,
+        "by_unique_key",
+        items.len(),
+        core::panic::Location::caller(),
+    );
+    #[cfg(any(test, feature = "test-support"))]
+    if operator == Some(crate::canonical_probe::Operator::AsOrdered) {
+        return Ok(items);
+    }
     items.sort_by_key(&key);
     if items.windows(2).any(|pair| key(&pair[0]) == key(&pair[1])) {
         return Err(DuplicateKey);
+    }
+    #[cfg(any(test, feature = "test-support"))]
+    if operator == Some(crate::canonical_probe::Operator::DropLast) {
+        items.pop();
     }
     Ok(items)
 }
