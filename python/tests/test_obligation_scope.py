@@ -101,3 +101,33 @@ def test_a_bound_coordinate_and_the_per_origin_sources_are_readable():
     assert record.origins == (el.RollingErrorOrigin(training, held_out),)
     plain = next(item for item in ledger.sources if item.id == training)
     assert plain.origins == ()
+
+
+def test_rolling_error_origins_keep_order_pairing_and_repeats_through_the_native_ledger():
+    ledger = el.EvidenceLedger()
+    sources = [
+        ledger.add_source(el.SourceDeclaration(name, "observation_set", el.rows("cohort", [row])))
+        for name, row in (("fit-a", 0), ("test-a", 1), ("fit-b", 2), ("test-b", 3))
+    ]
+    fit_a, test_a, fit_b, test_b = sources
+    first = (fit_a, test_a)
+    second = (fit_b, test_b)
+    variants = (
+        (first, second),
+        (second, first),
+        ((fit_a, test_b), (fit_b, test_a)),
+        (first, second, first),
+    )
+    ids = []
+    for pairs in variants:
+        lineage = el.Lineage.rolling_errors(pairs, "61" * 32)
+        expected = tuple(el.RollingErrorOrigin(training, test) for training, test in pairs)
+        assert lineage.origins() == expected, "rolling_error_declared_origin_rows"
+        source_id = ledger.add_source(
+            el.SourceDeclaration("errors", "observation_set", lineage=lineage)
+        )
+        ids.append(source_id)
+        record = next(item for item in ledger.sources if item.id == source_id)
+        assert record.lineage == "rolling_errors"
+        assert record.origins == expected, "rolling_error_native_origin_rows"
+    assert len(set(ids)) == len(variants), "rolling_error_identity_binds_order_pairing_and_repeats"

@@ -3873,6 +3873,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Four compiled fits cover parent order crossed with reassignment of named data. Check standardized coefficients, scaling, the full covariance, prediction and distinct compiled and fitted digests. Both column reversal and omitted question parents hit their intended assertions in development.
 - Progress: A same-path, equal-stamp IPC replacement preserves the pre-scan question but changes the fitted slope from two to three and the projected content identity. Both retained and reopened handles read the replacement. Omission of column contents was detected. Consumers must compare completed scan identities to establish content equality.
 - Progress: Reuse the independent normal marginal calculation on three grids, checking selected alpha, position and sensitivity order. Reordered or repeated grid points must receive a typed invalid-prior refusal. The duplicate-admission mutant reached the intended assertion.
+- Progress: Four declarations distinguish reordered origins, swapped training and test associations, and repeated pairs while retaining the same source population. Check native source identities and returned origin rows. The merged development extension passed 181 selected Python tests with one measurement test deselected.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
