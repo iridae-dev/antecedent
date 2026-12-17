@@ -148,6 +148,7 @@ retained declarations. Rehashing an old digest cannot recover omitted data.
 | PAG problem | Edge orientation and edge order are normalized before hashing. Recompute from the original marked graph when the old wire was noncanonical. |
 | Composition coordinate | Recreate the v2 coordinate from the quantity and its conditioning set. It uses the full digest. Old 16-character IDs cannot be expanded. |
 | Numeric frame | Recompute both sides of the comparison from rows under the same ledger implementation. The former numeric mixer admitted a concrete collision. The additive fingerprint remains a bounded comparison. |
+| Composed transformation report | Obligation records that share an id and scope are ordered by every field, including how the assumption entered and the assumption itself; layer entries are ordered by layer and then by their effects. Two records that differed only in source, or two entries of one layer, used to keep caller order. Recompose a retained chain from its reports; the kept set is unchanged and only its order moves. |
 
 Set normalization also affects duplicated or noncanonical inputs in the
 inventory. Membership alone does not determine every identity. For example,
