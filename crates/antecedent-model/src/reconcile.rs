@@ -1241,6 +1241,42 @@ mod tests {
     }
 
     #[test]
+    fn structure_keeps_bottom_names_bound_to_matrix_columns() {
+        let rows = names(&["total", "a", "b"]);
+        let bottoms = names(&["a", "b"]);
+        let matrix = [1.0, 1.0, 1.0, 0.0, 0.0, 1.0];
+        let original = SummingStructure::from_matrix(&rows, &bottoms, &matrix).unwrap();
+        let reversed_names = names(&["b", "a"]);
+        let reversed_matrix = [1.0, 1.0, 0.0, 1.0, 1.0, 0.0];
+        let together =
+            SummingStructure::from_matrix(&rows, &reversed_names, &reversed_matrix).unwrap();
+        let reassigned = SummingStructure::from_matrix(&rows, &reversed_names, &matrix).unwrap();
+        assert_ne!(original.identity(), together.identity());
+        assert_ne!(original.identity(), reassigned.identity());
+        assert_ne!(together.identity(), reassigned.identity());
+        assert_eq!(original.bottom_names(), bottoms);
+        assert_eq!(together.bottom_names(), reversed_names);
+        let data = [10.0, 3.0, 4.0];
+        let a = run(&original, &data, &rows, &ErrorCovariance::Identity).unwrap();
+        let b = run(&together, &data, &rows, &ErrorCovariance::Identity).unwrap();
+        for (x, y) in a.all_levels().iter().zip(b.all_levels()) {
+            close(*x, *y, 1e-12);
+        }
+        for (x, y) in a.bottom().iter().zip(b.bottom().iter().rev()) {
+            close(*x, *y, 1e-12);
+        }
+        for (x, expected) in a.all_levels().iter().zip([9.0, 4.0, 5.0]) {
+            close(*x, expected, 1e-12);
+        }
+        assert!(SummingStructure::from_matrix(&rows, &bottoms, &[1.0]).is_err());
+        let invalid = names(&["total", "a", "missing"]);
+        assert!(matches!(
+            run(&original, &data, &invalid, &ErrorCovariance::Identity),
+            Err(ReconcileError::MissingSeries { .. })
+        ));
+    }
+
+    #[test]
     fn small_totals_match_generic_unit_variance_projection_bits() {
         for m in 1..=9 {
             let names: Vec<_> = (0..m).map(|i| format!("b{i}")).collect();

@@ -446,6 +446,47 @@ mod identity_collection_review {
     use std::collections::BTreeMap;
 
     #[test]
+    fn block_identity_refuses_changed_coordinate_associations_on_reprior() {
+        let block = |first: f64, second: f64| {
+            let mut stats = LinearOlsSuffStats::new(2).unwrap();
+            stats.append_row(&[1.0, 0.0], first).unwrap();
+            stats.append_row(&[0.0, 1.0], second).unwrap();
+            stats
+        };
+        let original = block(1.0, 2.0);
+        let reordered = block(2.0, 1.0);
+        assert_eq!(original.n(), reordered.n());
+        assert_eq!(original.xtx(), reordered.xtx());
+        assert_eq!(original.yty().to_bits(), reordered.yty().to_bits());
+        assert_ne!(original.xty(), reordered.xty());
+        let prior =
+            ConjugateOlsPrior::new(vec![0.0, 0.0], vec![1.0, 0.0, 0.0, 1.0], 2.0, 1.0).unwrap();
+        let replacement =
+            ConjugateOlsPrior::new(vec![1.0, 0.0], vec![1.0, 0.0, 0.0, 1.0], 2.0, 1.0).unwrap();
+        let mut posterior = ConjugateOlsPosterior::new(&prior);
+        posterior.update(&prior, "study", &original).unwrap();
+        let summary = posterior.summary(&prior).unwrap();
+        assert_eq!(summary.mean.len(), 2);
+        for (observed, expected) in summary.mean.iter().zip([0.5, 1.0]) {
+            assert!((observed - expected).abs() < 1e-12);
+        }
+        let same = posterior.update(&prior, "study", &original).unwrap_err();
+        assert!(same.to_string().contains("same observations would enter the likelihood twice"));
+        let changed = posterior.update(&prior, "study", &reordered).unwrap_err();
+        assert!(changed.to_string().contains("label was used for different observations"));
+        assert_eq!(posterior.summary(&prior).unwrap().mean, summary.mean);
+        assert!(posterior.reprior(&replacement, &[("study", &reordered)]).is_err());
+        assert!(posterior.reprior(&replacement, &[]).is_err());
+        let rebuilt = posterior.reprior(&replacement, &[("study", &original)]).unwrap();
+        let updated = rebuilt.summary(&replacement).unwrap();
+        assert_eq!(updated.mean.len(), 2);
+        assert!(updated.mean.iter().all(|value| (value - 1.0).abs() < 1e-12));
+        let carried = posterior.to_prior().unwrap();
+        let mut next = ConjugateOlsPosterior::new(&carried);
+        assert!(next.update(&carried, "study", &original).is_err());
+    }
+
+    #[test]
     fn site_prior_coefficient_precision_and_used_pair_associations() {
         let mut identities = BTreeMap::new();
         for mean in 0..2 {
