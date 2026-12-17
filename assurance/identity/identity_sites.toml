@@ -1,4 +1,6 @@
 # Review annotations only. These describe the scientific intent of Rust items.
+# Released denotes a writer or predecessor present in the prior release (82aa33e404).
+# It does not assert byte compatibility of every branch or grant verification credit.
 # Coverage, formal bindings and test reachability are derived separately.
 # Collection classes: `ordered` (order is meaning, written as given), `set` (sorted and
 # deduplicated, or duplicates refused before encoding), `multiset` (sorted, repeats kept).
@@ -27,7 +29,7 @@ id = "antecedent.compile_preference.atoms.class_keys"
 file = "crates/antecedent/src/analysis/execute/compile_preference/atoms.rs"
 item = "fn:class_keys#0"
 feeds = "class atom key -> member_key -> ClassPrior keyed masses and the structural weights of a compiled class atom"
-released = false
+released = true
 note = "member_key (fn:member_key#0) frames (class key, member fingerprint) under its own versioned tag; both keys are the first 64 bits of a BLAKE3 digest, the bound stated at graph.mec_uniform.dag_fingerprint."
 [[sites.collections]]
 name = "circle-mark atoms of one adjacency set"
@@ -40,7 +42,7 @@ id = "antecedent.compile_preference.bind.bound_identity"
 file = "crates/antecedent/src/analysis/execute/compile_preference/bind.rs"
 item = "fn:bound_identity#0"
 feeds = "BoundPreferenceContract::identity / CompiledPreferenceDecision::bound_identity -> layer four decision contract identity of every compiled preference plan"
-released = false
+released = true
 [[sites.collections]]
 name = "causal bindings (causal target, causal identification) per study"
 class = "ordered"
@@ -52,7 +54,7 @@ id = "antecedent.compile_preference.evidence.row_factor"
 file = "crates/antecedent/src/analysis/execute/compile_preference/evidence.rs"
 item = "fn:row_factor#0"
 feeds = "row factor of a chain source -> propagation-chain shared factors and the joint declaration digest"
-released = false
+released = true
 [[sites.collections]]
 name = "rows of the source table"
 class = "set"
@@ -64,7 +66,7 @@ id = "antecedent.compile_preference.evidence.unit_factor"
 file = "crates/antecedent/src/analysis/execute/compile_preference/evidence.rs"
 item = "fn:unit_factor#0"
 feeds = "unit factor of a chain source -> propagation-chain shared factors and the joint declaration digest"
-released = false
+released = true
 [[sites.collections]]
 name = "unit labels of one identifier space"
 class = "set"
@@ -76,7 +78,7 @@ id = "antecedent.compile_preference.joint.declare"
 file = "crates/antecedent/src/analysis/execute/compile_preference/joint.rs"
 item = "fn:declare#0"
 feeds = "PreferenceJointLawFact.declaration -> UtilityForm::PreferenceValue joint_law -> decision program identity of every study joined by a chain"
-released = false
+released = true
 note = "Fixed: the declared cross-study blocks were written in the order the caller listed them; they are taken in pair order before the declaration, the plan facts and the deferred chain are built."
 [[sites.collections]]
 name = "inputs (source, stage, study, quantity, factor; unit-key basis after a presence word)"
@@ -99,7 +101,7 @@ id = "antecedent.compile_preference.measure_identity"
 file = "crates/antecedent/src/analysis/execute/compile_preference.rs"
 item = "fn:measure_identity#0"
 feeds = "PreferenceDecisionExecution receipt: the measure over the preference set an execution read"
-released = false
+released = true
 note = "Fixed: the unresolved parameter indices were written as listed; they are a set (validation refuses a repeat) and are written sorted."
 [[sites.collections]]
 name = "points"
@@ -122,7 +124,7 @@ id = "antecedent.compile_preference.options_identity"
 file = "crates/antecedent/src/analysis/execute/compile_preference.rs"
 item = "fn:options_identity#0"
 feeds = "PreferenceDecisionExecution receipt: the exact and certified route options an execution read"
-released = false
+released = true
 [[sites.collections]]
 name = "option fields of both routes"
 class = "ordered"
@@ -134,7 +136,7 @@ id = "antecedent.planner.lowered.LoweredProgram.identity_without_decision"
 file = "crates/antecedent/src/planner/lowered.rs"
 item = "impl:LoweredProgram#0/fn:identity_without_decision#0"
 feeds = "LoweredProgram::decides_over -> a prepared study executes the compiled decision program over its own estimate"
-released = false
+released = true
 [[sites.collections]]
 name = "program layers without the decision (cell, depth, scientific, identification, statistical, evidence, claim)"
 class = "ordered"
@@ -146,7 +148,7 @@ id = "antecedent.planner.lowered.LoweredProgram.with_decision"
 file = "crates/antecedent/src/planner/lowered.rs"
 item = "impl:LoweredProgram#0/fn:with_decision#0"
 feeds = "identity of a compiled joint design program with the decision attached to layer four"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (the program's own identity, the new layer four identity)"
 class = "ordered"
@@ -158,7 +160,7 @@ id = "antecedent.planner.lowered.decision.UtilityForm.write"
 file = "crates/antecedent/src/planner/lowered/decision.rs"
 item = "impl:UtilityForm#0/fn:write#0"
 feeds = "DecisionProgram::write -> layer four identity of a lowered decision program"
-released = false
+released = true
 [[sites.collections]]
 name = "affine coefficients (intercept, slope)"
 class = "ordered"
@@ -175,7 +177,7 @@ id = "antecedent.preference_decision.analysis_result_identity"
 file = "crates/antecedent/src/analysis/preference_decision.rs"
 item = "fn:analysis_result_identity#0"
 feeds = "BeliefSource::AnalysisAsOf result_identity -> choice record digest -> choice-model estimate and accepted-preferences identities"
-released = false
+released = true
 note = "Fixed: a mean source's estimate kind (posterior mean or point estimate) was left out, so the same means read as posterior means and as point estimates shared an identity; it is written after the representation word."
 [[sites.collections]]
 name = "coordinates and means of a mean source"
@@ -188,7 +190,7 @@ id = "contract.adaptive_design.accounting.AdaptiveDesignContract.interim_evidenc
 file = "crates/antecedent-contract/src/adaptive_design/accounting.rs"
 item = "impl:AdaptiveDesignContract#0/fn:interim_evidence#0"
 feeds = "SourceDeclaration -> SourceId of each interim look in InterimEvidence.look_sources (in-memory ledger returned to the caller)"
-released = false
+released = true
 [[sites.collections]]
 name = "rows (per-look observation ids)"
 class = "set"
@@ -200,7 +202,7 @@ id = "contract.adaptive_design.choice.account"
 file = "crates/antecedent-contract/src/adaptive_design/choice.rs"
 item = "fn:account#0"
 feeds = "SourceDeclaration -> SourceId of the respondents source and each retained source in ChoiceEvidence (in-memory ledger)"
-released = false
+released = true
 [[sites.collections]]
 name = "respondent rows"
 class = "set"
@@ -859,7 +861,7 @@ id = "contract.claim.world_point.composition_claim_premises_identity"
 file = "crates/antecedent-contract/src/claim/world_point.rs"
 item = "fn:composition_claim_premises_identity#0"
 feeds = "composition_claim_premises_identity (CanonicalWriter antecedent.composition.claim_premises.v1) -> the premises identity a checked claim composition binds for each parent"
-released = false
+released = true
 [[sites.collections]]
 name = "obligations of the assumptions slot"
 class = "ordered"
@@ -1838,7 +1840,7 @@ id = "design.accepted_preferences_artifact.accepted_identity"
 file = "crates/antecedent-design/src/accepted_preferences_artifact.rs"
 item = "fn:accepted_identity#0"
 feeds = "AcceptedPreferences::identity -> accepted_preferences_v1 artifact (stored and recomputed on load) and every decision that reads the accepted preferences"
-released = false
+released = true
 note = "A part that cannot be encoded is refused, never digested as empty bytes."
 [[sites.collections]]
 name = "acknowledged review items"
@@ -1910,7 +1912,7 @@ id = "design.choice_record.ChoiceRecordSet.digest"
 file = "crates/antecedent-design/src/choice_record.rs"
 item = "impl:ChoiceRecordSet#0/fn:digest#0"
 feeds = "records digest -> compatible-set and choice-model estimate identities, accepted-preferences replay"
-released = false
+released = true
 [[sites.collections]]
 name = "attributes"
 class = "ordered"
@@ -1927,7 +1929,7 @@ id = "design.choice_record.encode_record"
 file = "crates/antecedent-design/src/choice_record.rs"
 item = "fn:encode_record#0"
 feeds = "per-record digest inside ChoiceRecordSet::digest"
-released = false
+released = true
 [[sites.collections]]
 name = "options"
 class = "ordered"
@@ -2533,7 +2535,7 @@ id = "design.preference_choice_model.Context.identity"
 file = "crates/antecedent-design/src/preference_choice_model.rs"
 item = "impl:Context<'_>#0/fn:identity#0"
 feeds = "ChoiceModelEstimate::identity -> MeasureOrigin::ChoiceEstimate and the accepted-preferences estimate basis"
-released = false
+released = true
 [[sites.collections]]
 name = "fields (model identity, records digest, decider after a presence word, level, draws, seed, fit options, covariance kind)"
 class = "ordered"
@@ -2545,7 +2547,7 @@ id = "design.preference_choice_model.Context.shape_identity"
 file = "crates/antecedent-design/src/preference_choice_model.rs"
 item = "impl:Context<'_>#1/fn:shape_identity#0"
 feeds = "ChoiceModelEstimate::identity of a shape fit -> MeasureOrigin::ChoiceEstimate and the accepted-preferences estimate basis"
-released = false
+released = true
 note = "Its own domain tag (antecedent.choice_model_shape_estimate.v1), so a shape fit and a linear fit never share an identity."
 [[sites.collections]]
 name = "fields (as Context.identity, then grid points, dimensions, profile points, refinements)"
@@ -2558,7 +2560,7 @@ id = "design.preference_contract.PreferenceContract.identity"
 file = "crates/antecedent-design/src/preference_contract.rs"
 item = "impl:PreferenceContract#0/fn:identity#0"
 feeds = "preference contract identity -> PreferenceDecisionArtifact (retained contract identity), bound contract identity of the compiled route, decision results"
-released = false
+released = true
 note = "Results are reported in action order, so after the sorted per-action and per-constraint digests the action and constraint ids are written in declaration order (the ordinary decision contract's rule)."
 [[sites.collections]]
 name = "actions"
@@ -2576,7 +2578,7 @@ id = "design.preference_contract.encode_action"
 file = "crates/antecedent-design/src/preference_contract.rs"
 item = "fn:encode_action#0"
 feeds = "per-action digest inside PreferenceContract::identity"
-released = false
+released = true
 [[sites.collections]]
 name = "inputs"
 class = "ordered"
@@ -2588,7 +2590,7 @@ id = "design.preference_model.ValueModel.identity"
 file = "crates/antecedent-design/src/preference_model.rs"
 item = "impl:ValueModel#0/fn:identity#0"
 feeds = "value model identity -> PreferenceContract::identity, accepted-preferences declared identity, choice-model estimate identity"
-released = false
+released = true
 [[sites.collections]]
 name = "attributes, parameters"
 class = "ordered"
@@ -2610,7 +2612,7 @@ id = "design.preference_model.encode_relation"
 file = "crates/antecedent-design/src/preference_model.rs"
 item = "fn:encode_relation#0"
 feeds = "per-relation digest inside ValueModel::identity"
-released = false
+released = true
 [[sites.collections]]
 name = "terms (parameter index, coefficient)"
 class = "set"
@@ -2622,7 +2624,7 @@ id = "design.preference_model.encode_value_relation"
 file = "crates/antecedent-design/src/preference_model.rs"
 item = "fn:encode_value_relation#0"
 feeds = "per-value-relation digest inside ValueModel::identity"
-released = false
+released = true
 [[sites.collections]]
 name = "chosen and rejected belief rows and weights"
 class = "ordered"
@@ -3102,7 +3104,7 @@ id = "graph.mec_uniform.dag_fingerprint"
 file = "crates/antecedent-graph/src/mec_uniform.rs"
 item = "fn:dag_fingerprint#0"
 feeds = "member fingerprint of an enumerated or sampled CPDAG class member -> member_key -> ClassPrior keyed masses and the multiplicity of drawn members"
-released = false
+released = true
 note = "This public value is a bounded 64-bit fingerprint, not an injective graph identity. Compiled class decisions check for observed collisions in member, class and derived member keys and refuse them; standalone callers must not assume injectivity."
 [[sites.collections]]
 name = "directed edges"
@@ -3115,7 +3117,7 @@ id = "graph.pag_uniform.mag_fingerprint"
 file = "crates/antecedent-graph/src/pag_uniform.rs"
 item = "fn:mag_fingerprint#0"
 feeds = "member fingerprint of a drawn PAG class member -> member_key -> ClassPrior keyed masses and the multiplicity of drawn members"
-released = false
+released = true
 note = "This public value is a bounded 64-bit fingerprint, not an injective graph identity. Compiled class decisions check for observed collisions in member, class and derived member keys and refuse them; standalone callers must not assume injectivity."
 [[sites.collections]]
 name = "edges with their two marks"
@@ -3669,7 +3671,7 @@ id = "io_core.propagation_chain_record.identity.write_deferred"
 file = "crates/antecedent-io-core/src/propagation_chain_record/identity.rs"
 item = "fn:write_deferred#0"
 feeds = "propagation_chain_draft_identity -> compiled deferred chain program identity -> PreferenceJointLawFact.program"
-released = false
+released = true
 note = "Fixed: the declared blocks were written in the order the wire listed them; they are written in pair order, and deferred_family_table now produces them in that order."
 [[sites.collections]]
 name = "slots, within-study groups"
@@ -3940,7 +3942,7 @@ id = "antecedent.attached_decision.parent_identity"
 file = "crates/antecedent/src/analysis/attached_decision.rs"
 item = "fn:parent_identity#0"
 feeds = "the question digest of a parent decision program (PreferenceAttachedDecision, CertifiedPreferenceAttachedDecision, ContractAttachedDecision, JointScenarioAttachedDecision), hence its lowered program identity and PreferenceDecisionReceipt::decision_program"
-released = false
+released = true
 [[sites.collections]]
 name = "children"
 class = "ordered"
@@ -4549,7 +4551,7 @@ id = "antecedent.compiled_measured_interval.MeasuredIntervalProgram.lower"
 file = "crates/antecedent/src/analysis/compiled_measured_interval.rs"
 item = "impl:MeasuredIntervalProgram#0/fn:lower#0"
 feeds = "the question digest (ProblemTarget::QueryFunctional query and the shared evidence contract) and the source digest (scientific source_digest and the single evidence source) of every measured-interval family: AdaptiveResultInterval, ChoiceResultInterval, CohortMeanInterval, CountFittedInterval, TemporalDependentInterval"
-released = false
+released = true
 note = "Writes no collection of its own: it places the family's question and source digests in fixed layers, and the planner's lowered writers (already inventoried) encode them."
 [[sites.collections]]
 name = "parts (question digest, source digest)"
@@ -4562,7 +4564,7 @@ id = "antecedent.compiled_point_program.PointProgram.lower"
 file = "crates/antecedent/src/analysis/compiled_point_program.rs"
 item = "impl:PointProgram#0/fn:lower#0"
 feeds = "question and source digests, query variables and supplied nuisance slots of every point-only family: TransportScenarioSet, MeasurementModelTransport, PooledDifferentialTransport, TransportedCohortEffect, SmoothedDoseLearnerTransport, ExternalFeedbackFit, TrialAipwLearnerTransport, TransportResponseGrid"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (question digest, source digest)"
 class = "ordered"
@@ -4584,7 +4586,7 @@ id = "antecedent.compiled_adaptive_interval.question_digest"
 file = "crates/antecedent/src/analysis/compiled_adaptive_interval.rs"
 item = "fn:question_digest#0"
 feeds = "AdaptiveResultInterval question digest -> query functional and shared evidence contract of the lowered program"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (request encoding, artifact id)"
 class = "ordered"
@@ -4596,7 +4598,7 @@ id = "antecedent.compiled_adaptive_interval.write_request"
 file = "crates/antecedent/src/analysis/compiled_adaptive_interval.rs"
 item = "fn:write_request#0"
 feeds = "the request part of the AdaptiveResultInterval question digest"
-released = false
+released = true
 note = "Every variant writes its own tag text; the non-exhaustive request enum has no shared fallback arm (a later variant refuses to compile with route_not_supported). Reals by bits, the optional minus arm and contrast after presence words."
 [[sites.collections]]
 name = "contrast arms (plus, minus) of AdaptiveWeighting, ConfidenceSequence and GroupSequential"
@@ -4609,7 +4611,7 @@ id = "antecedent.compiled_adaptive_interval.source_digest"
 file = "crates/antecedent/src/analysis/compiled_adaptive_interval.rs"
 item = "fn:source_digest#0"
 feeds = "AdaptiveResultInterval source digest -> scientific source_digest and the trial evidence source"
-released = false
+released = true
 note = "Takes the validated contract's identity (refactored from the session so the site can be called directly; the bytes written are unchanged)."
 [[sites.collections]]
 name = "parts (contract identity)"
@@ -4622,7 +4624,7 @@ id = "antecedent.compiled_choice_interval.question_digest"
 file = "crates/antecedent/src/analysis/compiled_choice_interval.rs"
 item = "fn:question_digest#0"
 feeds = "ChoiceResultInterval question digest -> query functional and shared evidence contract of the lowered program"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (request encoding, artifact id)"
 class = "ordered"
@@ -4634,7 +4636,7 @@ id = "antecedent.compiled_choice_interval.write_request"
 file = "crates/antecedent/src/analysis/compiled_choice_interval.rs"
 item = "fn:write_request#0"
 feeds = "the request part of the ChoiceResultInterval question digest"
-released = false
+released = true
 note = "Every variant writes its own tag text; the non-exhaustive request enum has no shared fallback arm. Reals by bits."
 [[sites.collections]]
 name = "Dirichlet shapes of Hierarchical and HierarchicalStopping"
@@ -4647,7 +4649,7 @@ id = "antecedent.compiled_choice_interval.source_digest"
 file = "crates/antecedent/src/analysis/compiled_choice_interval.rs"
 item = "fn:source_digest#0"
 feeds = "ChoiceResultInterval source digest -> scientific source_digest and the observations evidence source"
-released = false
+released = true
 note = "Takes the validated contract's identity (refactored from the session; the bytes written are unchanged)."
 [[sites.collections]]
 name = "parts (contract identity)"
@@ -4660,7 +4662,7 @@ id = "antecedent.compiled_cohort_interval.question_digest"
 file = "crates/antecedent/src/analysis/compiled_cohort_interval.rs"
 item = "fn:question_digest#0"
 feeds = "CohortMeanInterval question digest -> query functional and shared evidence contract of the lowered program"
-released = false
+released = true
 note = "Takes the export and cohort-source identity texts (refactored from the fit and source; the bytes written are unchanged)."
 [[sites.collections]]
 name = "parts (export identity, cohort source identity, level bits)"
@@ -4673,7 +4675,7 @@ id = "antecedent.compiled_cohort_interval.source_digest"
 file = "crates/antecedent/src/analysis/compiled_cohort_interval.rs"
 item = "fn:source_digest#0"
 feeds = "CohortMeanInterval source digest -> scientific source_digest and the observations evidence source"
-released = false
+released = true
 note = "Takes the retained NativeFitRows (refactored from the fit; the bytes written are unchanged)."
 [[sites.collections]]
 name = "outcome and treatment rows"
@@ -4691,7 +4693,7 @@ id = "antecedent.compiled_count_fitted_interval.question_digest"
 file = "crates/antecedent/src/analysis/compiled_count_fitted_interval.rs"
 item = "fn:question_digest#0"
 feeds = "CountFittedInterval question digest -> query functional and shared evidence contract of the lowered program"
-released = false
+released = true
 note = "Fixed: the evidence was written in declared order although the posterior reads it as a conjunction (`all` over the observations). It is now sorted and deduplicated, under question tag v2."
 [[sites.collections]]
 name = "evidence (variable, level)"
@@ -4724,7 +4726,7 @@ id = "antecedent.compiled_count_fitted_interval.source_digest"
 file = "crates/antecedent/src/analysis/compiled_count_fitted_interval.rs"
 item = "fn:source_digest#0"
 feeds = "CountFittedInterval source digest -> scientific source_digest and the observations evidence source"
-released = false
+released = true
 [[sites.collections]]
 name = "per-node counts"
 class = "ordered"
@@ -4736,7 +4738,7 @@ id = "antecedent.compiled_temporal_interval.question_digest"
 file = "crates/antecedent/src/analysis/compiled_temporal_interval.rs"
 item = "fn:question_digest#0"
 feeds = "TemporalDependentInterval question digest -> query functional and shared evidence contract of the lowered program"
-released = false
+released = true
 note = "The interval method is written by name per arm of an exhaustive match; config reals by bits."
 [[sites.collections]]
 name = "two-step sequence"
@@ -4749,7 +4751,7 @@ id = "antecedent.compiled_temporal_interval.write_estimand"
 file = "crates/antecedent/src/analysis/compiled_temporal_interval.rs"
 item = "fn:write_estimand#0"
 feeds = "the estimand part of the TemporalDependentInterval question digest"
-released = false
+released = true
 note = "Every estimand variant writes its own tag text (exhaustive match), the law's population by name."
 [[sites.collections]]
 name = "initial-state law support (state, mass)"
@@ -4762,7 +4764,7 @@ id = "antecedent.compiled_temporal_interval.source_digest"
 file = "crates/antecedent/src/analysis/compiled_temporal_interval.rs"
 item = "fn:source_digest#0"
 feeds = "TemporalDependentInterval source digest -> scientific source_digest and the observations evidence source"
-released = false
+released = true
 [[sites.collections]]
 name = "units"
 class = "ordered"
@@ -4784,7 +4786,7 @@ id = "antecedent.compiled_transport_scenarios.question_digest"
 file = "crates/antecedent/src/analysis/compiled_transport_scenarios.rs"
 item = "fn:question_digest#0"
 feeds = "TransportScenarioSet question digest -> query functional, transport-source evidence and shared evidence contract of the lowered program"
-released = false
+released = true
 note = "The question kind is a tag text per arm of an exhaustive match; scenario weights after a presence word, by bits."
 [[sites.collections]]
 name = "scenarios"
@@ -4817,7 +4819,7 @@ id = "antecedent.compiled_transport_scenarios.write_assignment"
 file = "crates/antecedent/src/analysis/compiled_transport_scenarios.rs"
 item = "fn:write_assignment#0"
 feeds = "the target request part of the TransportScenarioSet question digest"
-released = false
+released = true
 [[sites.collections]]
 name = "request entries (variable, value)"
 class = "set"
@@ -4829,7 +4831,7 @@ id = "antecedent.compiled_transport_scenarios.source_digest"
 file = "crates/antecedent/src/analysis/compiled_transport_scenarios.rs"
 item = "fn:source_digest#0"
 feeds = "TransportScenarioSet source digest -> scientific source_digest and the joint-scenarios evidence source"
-released = false
+released = true
 note = "Fixed: each sample's intervention world was written in declared order although the fit compares it to its regime by variable and every law sorts its world by variable. It is now sorted by variable, under laws tag v3."
 [[sites.collections]]
 name = "law identities"
@@ -4857,7 +4859,7 @@ id = "antecedent.compiled_measurement_transport.question_digest"
 file = "crates/antecedent/src/analysis/compiled_measurement_transport.rs"
 item = "fn:question_digest#0"
 feeds = "MeasurementModelTransport question digest -> query functional, transport-source evidence and shared evidence contract of the lowered program"
-released = false
+released = true
 note = "Extracted from compile_measurement_transport (bytes unchanged). write_declaration writes the binding, the population structure and the provider (presence word, contract digest text, then a tag text per trust variant of an exhaustive match)."
 [[sites.collections]]
 name = "parts (receipt identity, model identity, declaration)"
@@ -4870,7 +4872,7 @@ id = "antecedent.compiled_measurement_transport.write_binding"
 file = "crates/antecedent/src/analysis/compiled_measurement_transport.rs"
 item = "fn:write_binding#0"
 feeds = "the analysis binding part of the MeasurementModelTransport question digest"
-released = false
+released = true
 note = "Mapping semantics and error structure are non-exhaustive enums: each known variant writes its own tag, a later variant refuses to compile (route_not_supported)."
 [[sites.collections]]
 name = "binding fields (construct, population, regime, arm, representation, mapping, structure)"
@@ -4883,7 +4885,7 @@ id = "antecedent.compiled_measurement_transport.write_population_structure"
 file = "crates/antecedent/src/analysis/compiled_measurement_transport.rs"
 item = "fn:write_population_structure#0"
 feeds = "the population error structure part of the MeasurementModelTransport question digest"
-released = false
+released = true
 [[sites.collections]]
 name = "invariant error parameters"
 class = "set"
@@ -4895,7 +4897,7 @@ id = "antecedent.compiled_measurement_transport.input_digest"
 file = "crates/antecedent/src/analysis/compiled_measurement_transport.rs"
 item = "fn:input_digest#0"
 feeds = "MeasurementModelTransport source digest -> scientific source_digest and the observations evidence source"
-released = false
+released = true
 note = "Every input variant and categorical target writes its own tag text (exhaustive matches); reals by bits."
 [[sites.collections]]
 name = "rows, replicate values and counts, covariates, posterior draws"
@@ -4913,7 +4915,7 @@ id = "antecedent.compiled_measurement_transport.pooled_question_digest"
 file = "crates/antecedent/src/analysis/compiled_measurement_transport.rs"
 item = "fn:pooled_question_digest#0"
 feeds = "PooledDifferentialTransport question digest -> query functional, transport-source evidence and shared evidence contract of the lowered program"
-released = false
+released = true
 note = "Extracted from compile_pooled_differential_transport (bytes unchanged)."
 [[sites.collections]]
 name = "parts (target population, draws)"
@@ -4926,7 +4928,7 @@ id = "antecedent.compiled_measurement_transport.pooled_source_digest"
 file = "crates/antecedent/src/analysis/compiled_measurement_transport.rs"
 item = "fn:pooled_source_digest#0"
 feeds = "PooledDifferentialTransport source digest -> scientific source_digest and the observations evidence source"
-released = false
+released = true
 note = "Extracted from compile_pooled_differential_transport (bytes unchanged)."
 [[sites.collections]]
 name = "source populations' validation counts"
@@ -4939,7 +4941,7 @@ id = "antecedent.compiled_transported_cohort.question_digest"
 file = "crates/antecedent/src/analysis/compiled_transported_cohort.rs"
 item = "fn:question_digest#0"
 feeds = "TransportedCohortEffect question digest -> query functional, transport-source evidence and shared evidence contract of the lowered program"
-released = false
+released = true
 [[sites.collections]]
 name = "selection children"
 class = "ordered"
@@ -4956,7 +4958,7 @@ id = "antecedent.compiled_transported_cohort.source_digest"
 file = "crates/antecedent/src/analysis/compiled_transported_cohort.rs"
 item = "fn:source_digest#0"
 feeds = "TransportedCohortEffect source digest -> scientific source_digest and the observations evidence source"
-released = false
+released = true
 note = "Extracted from compile_transported_cohort (bytes unchanged)."
 [[sites.collections]]
 name = "parts (artifact bytes, cohort wire)"
@@ -4974,7 +4976,7 @@ id = "antecedent.compiled_dose_grid_bias_aware.question_digest"
 file = "crates/antecedent/src/analysis/compiled_dose_grid_bias_aware.rs"
 item = "fn:question_digest#0"
 feeds = "DoseGridBiasAware question digest -> query functional and shared evidence contract of the lowered program"
-released = false
+released = true
 note = "Functional, design and dependence are tagged by a word per arm of exhaustive matches; reals by bits."
 [[sites.collections]]
 name = "grid doses"
@@ -4992,7 +4994,7 @@ id = "antecedent.compiled_dose_grid_bias_aware.source_digest"
 file = "crates/antecedent/src/analysis/compiled_dose_grid_bias_aware.rs"
 item = "fn:source_digest#0"
 feeds = "DoseGridBiasAware source digest -> scientific source_digest and the trial evidence source"
-released = false
+released = true
 [[sites.collections]]
 name = "dose, outcome and sampling weight rows"
 class = "ordered"
@@ -5004,7 +5006,7 @@ id = "antecedent.compiled_smoothed_dose_learners.question_digest"
 file = "crates/antecedent/src/analysis/compiled_smoothed_dose_learners.rs"
 item = "fn:question_digest#0"
 feeds = "SmoothedDoseLearnerTransport question digest -> query functional, transport-source evidence and shared evidence contract of the lowered program"
-released = false
+released = true
 note = "Query, options and certificate by their CBOR wire encodings; the caller's learner pair by its declared identity, with the runtime callback noted."
 [[sites.collections]]
 name = "selection targets"
@@ -5022,7 +5024,7 @@ id = "antecedent.compiled_smoothed_dose_learners.source_digest"
 file = "crates/antecedent/src/analysis/compiled_smoothed_dose_learners.rs"
 item = "fn:source_digest#0"
 feeds = "SmoothedDoseLearnerTransport source digest -> scientific source_digest and the trial evidence source"
-released = false
+released = true
 [[sites.collections]]
 name = "feature coordinates and covariate columns"
 class = "ordered"
@@ -5039,7 +5041,7 @@ id = "antecedent.compiled_external_feedback.question_digest"
 file = "crates/antecedent/src/analysis/compiled_external_feedback.rs"
 item = "fn:question_digest#0"
 feeds = "ExternalFeedbackFit question digest -> query functional, transport-source evidence and shared evidence contract of the lowered program"
-released = false
+released = true
 note = "System and fitted parameters by their CBOR wire encodings (fields in declaration order, reals injective on bits); policy reals by bits."
 [[sites.collections]]
 name = "fitted parameters"
@@ -5052,7 +5054,7 @@ id = "antecedent.compiled_external_feedback.source_digest"
 file = "crates/antecedent/src/analysis/compiled_external_feedback.rs"
 item = "fn:source_digest#0"
 feeds = "ExternalFeedbackFit source digest -> scientific source_digest and the observations evidence source"
-released = false
+released = true
 note = "Fixed: each row's clamps were written in declared order although the solve replaces each clamped mechanism by its value. They are now sorted by variable, under rows tag v2."
 [[sites.collections]]
 name = "known-regime rows"
@@ -5075,7 +5077,7 @@ id = "antecedent.compiled_discovered_transport.lower"
 file = "crates/antecedent/src/analysis/compiled_discovered_transport.rs"
 item = "fn:lower#0"
 feeds = "DiscoveredClassTransport question digest (the Declaration under QUESTION_TAG) -> query functional and transport-source evidence; the stage's evidence row digests -> evidence sources"
-released = false
+released = true
 note = "Named fields under the family tag; the stage by its label tag, then its evidence identity (both tables' row sets, sampling, flags, limits) and options. TrialRandomization is matched exhaustively. A contract or table without an identity (the kernel refuses that request when it runs) is written by the failure's stable kind and registered code (Canonical for DiscoveryError / SelectiveDiscoveryError in supplied_identity), never its message."
 [[sites.collections]]
 name = "selection targets"
@@ -5093,7 +5095,7 @@ id = "antecedent.compiled_discovered_transport.RowSet.digest"
 file = "crates/antecedent/src/analysis/compiled_discovered_transport.rs"
 item = "impl:RowSet#0/fn:digest#0"
 feeds = "DiscoveredClassTransport source digest (searched rows) -> scientific source_digest; the source and target row digests of a stage's evidence -> evidence sources"
-released = false
+released = true
 [[sites.collections]]
 name = "searched columns"
 class = "ordered"
@@ -5105,7 +5107,7 @@ id = "antecedent.compiled_per_population_discovery.question_digest"
 file = "crates/antecedent/src/analysis/compiled_per_population_discovery.rs"
 item = "fn:question_digest#0"
 feeds = "PerPopulationStructureSearch question digest -> query functional of the lowered program"
-released = false
+released = true
 note = "Extracted from lower (bytes unchanged). Each population writes its label, its row-set identity and its own search contract's identity. A contract or table without an identity is written by the failure's stable kind and registered code through the shared DiscoveryError / SelectiveDiscoveryError encodings, never its message (the driver refuses that request when it runs)."
 [[sites.collections]]
 name = "populations (label, rows, search contract)"
@@ -5118,7 +5120,7 @@ id = "antecedent.compiled_per_population_discovery.source_digest"
 file = "crates/antecedent/src/analysis/compiled_per_population_discovery.rs"
 item = "fn:source_digest#0"
 feeds = "PerPopulationStructureSearch source digest -> scientific source_digest"
-released = false
+released = true
 note = "Extracted from lower (bytes unchanged)."
 [[sites.collections]]
 name = "population row sets"
@@ -5131,7 +5133,7 @@ id = "antecedent.compiled_per_population_discovery.lower"
 file = "crates/antecedent/src/analysis/compiled_per_population_discovery.rs"
 item = "fn:lower#0"
 feeds = "the per-population evidence source digests (label then row set, under SOURCE_TAG) of the PerPopulationStructureSearch evidence layer"
-released = false
+released = true
 [[sites.collections]]
 name = "evidence sources (one per population)"
 class = "set"
@@ -5143,7 +5145,7 @@ id = "antecedent.compiled_trial_aipw_learners.question_digest"
 file = "crates/antecedent/src/analysis/compiled_trial_aipw_learners.rs"
 item = "fn:question_digest#0"
 feeds = "TrialAipwLearnerTransport question digest -> query functional, transport-source evidence and shared evidence contract of the lowered program"
-released = false
+released = true
 note = "Named fields: the causal graph's canonical identity, the query and options by their wire encodings, the caller's learner pair by its declared identity (runtime callback noted)."
 [[sites.collections]]
 name = "selection targets"
@@ -5156,7 +5158,7 @@ id = "antecedent.compiled_trial_aipw_learners.source_digest"
 file = "crates/antecedent/src/analysis/compiled_trial_aipw_learners.rs"
 item = "fn:source_digest#0"
 feeds = "TrialAipwLearnerTransport source digest -> scientific source_digest and the trial evidence source"
-released = false
+released = true
 [[sites.collections]]
 name = "rows (outcome, treatment, membership, randomization, covariates)"
 class = "ordered"
@@ -5168,7 +5170,7 @@ id = "antecedent.compiled_joint_cells_learners.question_digest"
 file = "crates/antecedent/src/analysis/compiled_joint_cells_learners.rs"
 item = "fn:question_digest#0"
 feeds = "JointCellsLearnerFit question digest -> query functional and shared evidence contract of the lowered program"
-released = false
+released = true
 [[sites.collections]]
 name = "treatments"
 class = "ordered"
@@ -5195,7 +5197,7 @@ id = "antecedent.compiled_joint_cells_learners.source_digest"
 file = "crates/antecedent/src/analysis/compiled_joint_cells_learners.rs"
 item = "fn:source_digest#0"
 feeds = "JointCellsLearnerFit source digest -> scientific source_digest and the observations evidence source"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (content digest, schema digest)"
 class = "ordered"
@@ -5207,7 +5209,7 @@ id = "antecedent.transport_response_grid.question_digest"
 file = "crates/antecedent/src/analysis/transport_response_grid.rs"
 item = "fn:question_digest#0"
 feeds = "TransportResponseGrid question digest -> query functional, transport-source evidence and shared evidence contract of the lowered program"
-released = false
+released = true
 [[sites.collections]]
 name = "selection targets"
 class = "set"
@@ -5224,7 +5226,7 @@ id = "antecedent.transport_response_grid.source_digest"
 file = "crates/antecedent/src/analysis/transport_response_grid.rs"
 item = "fn:source_digest#0"
 feeds = "TransportResponseGrid source digest -> scientific source_digest and the trial evidence source"
-released = false
+released = true
 note = "Extracted from lower (bytes unchanged)."
 [[sites.collections]]
 name = "columns (outcome, membership, selection, grid, observed regression, grid regressions, response weights)"
@@ -5237,7 +5239,7 @@ id = "antecedent.kernel_programs.input_digest"
 file = "crates/antecedent/src/analysis/kernel_programs/mod.rs"
 item = "fn:input_digest#0"
 feeds = "every kernel program family: the digest is the QueryFunctional question, the source_digest, the SpecifiedModelConditional identification and the evidence source of lower()"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (plan id, canonical bytes)"
 class = "ordered"
@@ -5249,7 +5251,7 @@ id = "antecedent.kernel_programs.chain_recovery.request_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/chain_recovery.rs"
 item = "fn:request_bytes#0"
 feeds = "ChainObservationRecovery: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "plan premises"
 class = "ordered"
@@ -5266,7 +5268,7 @@ id = "antecedent.kernel_programs.exposure_measurement.misclassification_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/exposure_measurement.rs"
 item = "fn:misclassification_bytes#0"
 feeds = "ExposureMisclassificationCorrection: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "exposure counts and rates"
 class = "ordered"
@@ -5278,7 +5280,7 @@ id = "antecedent.kernel_programs.exposure_measurement.soft_exposure_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/exposure_measurement.rs"
 item = "fn:soft_exposure_bytes#0"
 feeds = "SoftExposureCorrection: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "outcome, probability and covariate columns"
 class = "ordered"
@@ -5295,7 +5297,7 @@ id = "antecedent.kernel_programs.exposure_measurement.detection_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/exposure_measurement.rs"
 item = "fn:detection_bytes#0"
 feeds = "DetectionDependentPrevalenceCorrection: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "detections and covariate"
 class = "ordered"
@@ -5317,7 +5319,7 @@ id = "antecedent.kernel_programs.exposure_measurement.repeat_codings_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/exposure_measurement.rs"
 item = "fn:repeat_codings_bytes#0"
 feeds = "RepeatCodingsLatentClass: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "codings"
 class = "ordered"
@@ -5334,7 +5336,7 @@ id = "antecedent.kernel_programs.measured_exposure_effect.imputation_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/measured_exposure_effect.rs"
 item = "fn:imputation_bytes#0"
 feeds = "MeasuredExposureImputation: canonical bytes -> input_digest"
-released = false
+released = true
 note = "The declaration's identity text is ExposureMeasurement::identity in antecedent-estimate; its own internal framing is that crate's encoder."
 [[sites.collections]]
 name = "declaration identity, outcome and covariate columns"
@@ -5347,7 +5349,7 @@ id = "antecedent.kernel_programs.measured_exposure_effect.pooling_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/measured_exposure_effect.rs"
 item = "fn:pooling_bytes#0"
 feeds = "MeasuredExposurePooling: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "per-draw points and variances"
 class = "ordered"
@@ -5359,7 +5361,7 @@ id = "antecedent.kernel_programs.sampled_recovery.request_digest"
 file = "crates/antecedent/src/analysis/kernel_programs/sampled_recovery.rs"
 item = "fn:request_digest#0"
 feeds = "SampledObservationRecovery: canonical bytes -> input_digest"
-released = false
+released = true
 note = "request_bytes writes the derivation's identity text and delegates to request_digest, which the test calls with a plain identity text (a RecoveryDerivation needs the identifier's m-graph fixtures)."
 [[sites.collections]]
 name = "observation rows"
@@ -5372,7 +5374,7 @@ id = "antecedent.kernel_programs.sampled_recovery.measured_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/sampled_recovery.rs"
 item = "fn:measured_bytes#0"
 feeds = "MeasuredSampledObservationRecovery: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (source bytes, expected premises and data digests, consumer limits)"
 class = "ordered"
@@ -5384,7 +5386,7 @@ id = "antecedent.kernel_programs.power_prior_selection.beta_canonical"
 file = "crates/antecedent/src/analysis/kernel_programs/power_prior_selection.rs"
 item = "fn:beta_canonical#0"
 feeds = "PowerPriorBetaSelection: canonical bytes -> input_digest (options through write_options)"
-released = false
+released = true
 [[sites.collections]]
 name = "target trials"
 class = "ordered"
@@ -5401,7 +5403,7 @@ id = "antecedent.kernel_programs.power_prior_selection.gamma_canonical"
 file = "crates/antecedent/src/analysis/kernel_programs/power_prior_selection.rs"
 item = "fn:gamma_canonical#0"
 feeds = "PowerPriorGammaSelection: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "target counts"
 class = "ordered"
@@ -5413,7 +5415,7 @@ id = "antecedent.kernel_programs.power_prior_selection.linear_canonical"
 file = "crates/antecedent/src/analysis/kernel_programs/power_prior_selection.rs"
 item = "fn:linear_canonical#0"
 feeds = "PowerPriorLinearSelection: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "external sources"
 class = "ordered"
@@ -5430,7 +5432,7 @@ id = "antecedent.kernel_programs.prior_composition.canonical_identity"
 file = "crates/antecedent/src/analysis/kernel_programs/prior_composition.rs"
 item = "fn:canonical_identity#0"
 feeds = "ExternalPriorComposition, BetaPowerPriorComposition, GammaPowerPriorComposition and ExternalPriorTransport (tag, weighted-target, bandwidth sensitivity): canonical bytes -> input_digest, each under its family's versioned tag"
-released = false
+released = true
 [[sites.collections]]
 name = "external sources and count sources"
 class = "ordered"
@@ -5452,7 +5454,7 @@ id = "antecedent.kernel_programs.nested_markov.compile_nested_markov_fisher"
 file = "crates/antecedent/src/analysis/kernel_programs/nested_markov.rs"
 item = "impl:Study#0/fn:compile_nested_markov_fisher#0"
 feeds = "NestedMarkovFisherInterval: canonical CBOR of (declaration, level) -> input_digest"
-released = false
+released = true
 note = "Fixed: Declaration::of wrote the declared edge lists as given; the kernel and the artifact wire read the sorted, deduplicated, unordered-bidirected form, so two spellings of one graph had two identities. canonical_graph now writes that form."
 [[sites.collections]]
 name = "directed and bidirected edges"
@@ -5470,7 +5472,7 @@ id = "antecedent.kernel_programs.nested_markov.compile_nested_markov_posterior"
 file = "crates/antecedent/src/analysis/kernel_programs/nested_markov.rs"
 item = "impl:Study#0/fn:compile_nested_markov_posterior#0"
 feeds = "NestedMarkovPosterior: canonical CBOR of (declaration, prior, sampler) -> input_digest"
-released = false
+released = true
 note = "Fixed with the Fisher interval (shared Declaration::of)."
 [[sites.collections]]
 name = "directed and bidirected edges"
@@ -5488,7 +5490,7 @@ id = "antecedent.kernel_programs.learned_joint_transport.compile_learned_joint_t
 file = "crates/antecedent/src/analysis/kernel_programs/learned_joint_transport.rs"
 item = "impl:Study#0/fn:compile_learned_joint_transport#0"
 feeds = "LearnedJointTransport: canonical CBOR of (identification wire, Gaussian input wire, basis degree) -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "sources"
 class = "ordered"
@@ -5505,7 +5507,7 @@ id = "antecedent.kernel_programs.learned_joint_transport.compile_joint_bayesian_
 file = "crates/antecedent/src/analysis/kernel_programs/learned_joint_transport.rs"
 item = "impl:Study#0/fn:compile_joint_bayesian_transport#0"
 feeds = "JointBayesianTransport: canonical CBOR of (identification wire, input wire, no basis degree) -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "sources"
 class = "ordered"
@@ -5517,7 +5519,7 @@ id = "antecedent.kernel_programs.external_feedback.compile_external_feedback"
 file = "crates/antecedent/src/analysis/kernel_programs/external_feedback.rs"
 item = "impl:Study#0/fn:compile_external_feedback#0"
 feeds = "ExternalFeedbackEquilibrium: canonical CBOR of the ExternalCyclicRequest -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "equations, worlds, disturbance rows"
 class = "ordered"
@@ -5529,7 +5531,7 @@ id = "antecedent.kernel_programs.scenario_covariance.compile_scenario_covariance
 file = "crates/antecedent/src/analysis/kernel_programs/scenario_covariance.rs"
 item = "impl:Study#0/fn:compile_scenario_covariance#0"
 feeds = "SharedScenarioCovariance: canonical CBOR of canonical_spec(spec) -> input_digest"
-released = false
+released = true
 note = "Fixed: the spec was encoded as declared, so a reordered or repeated (column, code) pair of a conjunction split one question into several identities; canonical_spec sorts and deduplicates each pattern."
 [[sites.collections]]
 name = "score-term cell patterns"
@@ -5547,7 +5549,7 @@ id = "antecedent.kernel_programs.sampled_counterfactual_transport.compile_sample
 file = "crates/antecedent/src/analysis/kernel_programs/sampled_counterfactual_transport.rs"
 item = "impl:Study#0/fn:compile_sampled_counterfactual_transport#0"
 feeds = "SampledCounterfactualTransport: canonical CBOR of the problem, query, names, search limits, catalog, derivation, tables and request options -> input_digest"
-released = false
+released = true
 note = "The adapter compares count tables directly. The compiled fixture reverses the cited tables, changes counts and swaps two variable names. Fixed: the count tables were written in declared order while the kernel sorts them by key and refuses repeats; canonical_tables writes them in the kernel's order."
 [[sites.collections]]
 name = "count tables"
@@ -5565,7 +5567,7 @@ id = "antecedent.kernel_programs.sampled_counterfactual_transport.compile_sample
 file = "crates/antecedent/src/analysis/kernel_programs/sampled_counterfactual_transport.rs"
 item = "impl:Study#0/fn:compile_sampled_counterfactual_transport_interval#0"
 feeds = "SampledCounterfactualTransportInterval: interval_bytes -> input_digest"
-released = false
+released = true
 note = "Fixed: the program bound only the artifact bytes although the replay reads the expected identity and the consumer bounds (and refuses on either); interval_bytes binds all three, as measured_bytes does for the sampled-recovery replay."
 [[sites.collections]]
 name = "parts (artifact bytes, expected premises and data digests, consumer limits)"
@@ -5578,7 +5580,7 @@ id = "antecedent.kernel_programs.split_effect.compile_split_effect_source"
 file = "crates/antecedent/src/analysis/kernel_programs/split_effect.rs"
 item = "impl:Study#0/fn:compile_split_effect_source#0"
 feeds = "SampleSplitEffect: the source artifact bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (plan id, source artifact bytes)"
 class = "ordered"
@@ -5590,7 +5592,7 @@ id = "antecedent.kernel_programs.split_effect.compile_split_parent_set_effect_so
 file = "crates/antecedent/src/analysis/kernel_programs/split_effect.rs"
 item = "impl:Study#0/fn:compile_split_parent_set_effect_source#0"
 feeds = "SampleSplitParentSetEffect: the source artifact bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (plan id, source artifact bytes)"
 class = "ordered"
@@ -5602,7 +5604,7 @@ id = "antecedent.kernel_programs.z_transport.canonical"
 file = "crates/antecedent/src/analysis/kernel_programs/z_transport.rs"
 item = "fn:canonical#0"
 feeds = "ZTransportEstimate (exact and empirical): canonical bytes -> input_digest"
-released = false
+released = true
 note = "Fixed: an arena that did not encode wrote its Display text into the identity; canonical now returns the error and the compile refuses."
 [[sites.collections]]
 name = "selection targets"
@@ -5630,7 +5632,7 @@ id = "antecedent.transport_identification.question"
 file = "crates/antecedent/src/analysis/transport_identification.rs"
 item = "fn:question#0"
 feeds = "every transport and recovery identification family (Classical/Z/Mz/MixedSource/AdmgConditional/Counterfactual/ObservationRecovery/ChainRecovery TransportIdentification): QueryFunctional question and evidence source"
-released = false
+released = true
 [[sites.collections]]
 name = "selection targets"
 class = "set"
@@ -5657,7 +5659,7 @@ id = "antecedent.supplied_sensitivity_programs.compile_matched_design_sensitivit
 file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
 item = "fn:compile_matched_design_sensitivity#0"
 feeds = "MatchedDesignSensitivity: QueryFunctional question (Declaration antecedent.matched_design_sensitivity.v1)"
-released = false
+released = true
 [[sites.collections]]
 name = "pair differences"
 class = "ordered"
@@ -5679,7 +5681,7 @@ id = "antecedent.supplied_sensitivity_programs.compile_supplied_estimate_evalue"
 file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
 item = "fn:compile_supplied_estimate_evalue#0"
 feeds = "SuppliedEstimateEValue: QueryFunctional question (Declaration antecedent.supplied_estimate_evalue.v1)"
-released = false
+released = true
 [[sites.collections]]
 name = "coordinates and posterior draws"
 class = "ordered"
@@ -5691,7 +5693,7 @@ id = "antecedent.supplied_sensitivity_programs.compile_supplied_omitted_variable
 file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
 item = "fn:compile_supplied_omitted_variable_bias#0"
 feeds = "SuppliedOmittedVariableBias: QueryFunctional question (Declaration antecedent.supplied_omitted_variable_bias.v1)"
-released = false
+released = true
 [[sites.collections]]
 name = "benchmark covariates"
 class = "ordered"
@@ -5713,7 +5715,7 @@ id = "antecedent.supplied_sensitivity_programs.compile_supplied_mediation_sensit
 file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
 item = "fn:compile_supplied_mediation_sensitivity#0"
 feeds = "SuppliedMediationSensitivity: QueryFunctional question (Declaration antecedent.supplied_mediation_sensitivity.v1)"
-released = false
+released = true
 [[sites.collections]]
 name = "coordinate summaries"
 class = "ordered"
@@ -5730,7 +5732,7 @@ id = "antecedent.supplied_sensitivity_programs.compile_supplied_msm_parameter_se
 file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
 item = "fn:compile_supplied_msm_parameter_sensitivity#0"
 feeds = "SuppliedMsmParameterSensitivity: QueryFunctional question (Declaration antecedent.supplied_msm_parameter_sensitivity.v1)"
-released = false
+released = true
 [[sites.collections]]
 name = "outcome, exposure columns and weights"
 class = "ordered"
@@ -5742,7 +5744,7 @@ id = "antecedent.supplied_sensitivity_programs.compile_supplied_prior_sensitivit
 file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
 item = "fn:compile_supplied_prior_sensitivity_target#0"
 feeds = "SuppliedPriorSensitivityTarget: QueryFunctional question (Declaration antecedent.supplied_prior_sensitivity_target.v1)"
-released = false
+released = true
 [[sites.collections]]
 name = "baseline draws"
 class = "ordered"
@@ -5759,7 +5761,7 @@ id = "antecedent.supplied_sensitivity_programs.compile_supplied_posterior_predic
 file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
 item = "fn:compile_supplied_posterior_predictive_target#0"
 feeds = "SuppliedPosteriorPredictiveTarget: QueryFunctional question (Declaration antecedent.supplied_posterior_predictive_target.v1)"
-released = false
+released = true
 [[sites.collections]]
 name = "draws and replicated targets"
 class = "ordered"
@@ -5771,7 +5773,7 @@ id = "antecedent.z_transport_sensitivity_program.compile_z_transport_mechanism_s
 file = "crates/antecedent/src/analysis/z_transport_sensitivity_program.rs"
 item = "fn:compile_z_transport_mechanism_sensitivity#0"
 feeds = "ZTransportMechanismSensitivity: QueryFunctional question (Declaration antecedent.z_transport_mechanism_sensitivity.v2)"
-released = false
+released = true
 note = "Fixed: a diagram or arena that did not encode wrote its Display text into the question; both wires are now encoded before the question and the compile refuses on an error. The bytes of every encodable input are unchanged."
 [[sites.collections]]
 name = "selection targets"
@@ -5794,7 +5796,7 @@ id = "antecedent.descriptive_programs.question"
 file = "crates/antecedent/src/analysis/descriptive_programs.rs"
 item = "fn:question#0"
 feeds = "DescriptiveComparison and MatchedCaseControl: QueryFunctional question and evidence source"
-released = false
+released = true
 [[sites.collections]]
 name = "outcome, treatment, case, exposure rows and matched-set labels"
 class = "ordered"
@@ -5811,7 +5813,7 @@ id = "antecedent.temporal_linear_prediction.question"
 file = "crates/antecedent/src/analysis/temporal_linear_prediction.rs"
 item = "fn:question#0"
 feeds = "TemporalLinearPrediction: QueryFunctional question (with encode_design and series_digest)"
-released = false
+released = true
 [[sites.collections]]
 name = "lagged parents"
 class = "ordered"
@@ -5828,7 +5830,7 @@ id = "antecedent.supplied_identity.Declaration.field"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 item = "impl:Declaration#0/fn:field#0"
 feeds = "every Declaration of the supplied program families (supplied claims, identified sets, contract laws, functionals, supported inputs, planning, tradeoff, preference learning, attached decisions): the question digest, source digest and shared-evidence identification of each lowered program"
-released = false
+released = true
 [[sites.collections]]
 name = "declared fields (name, value)"
 class = "ordered"
@@ -5840,7 +5842,7 @@ id = "antecedent.supplied_identity.SetOf.encode"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 item = "impl:<T:Canonical>Canonical for SetOf<'_,T>#0/fn:encode#0"
 feeds = "every set-valued declared input of the supplied families (capabilities, observed variables, lineage and observation ids, candidate observation ids, ...)"
-released = false
+released = true
 [[sites.collections]]
 name = "items"
 class = "set"
@@ -5852,7 +5854,7 @@ id = "antecedent.supplied_identity.Wire.encode"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 item = "impl:<T:serde::Serialize>Canonical for Wire<'_,T>#0/fn:encode#0"
 feeds = "serde wire inputs of the supplied families (functionals, ranking requests, quantities, trust levels, the admg identity wire)"
-released = false
+released = true
 note = "Used only for wire types of scalar fields, ordered lists and no hash-ordered maps. CBOR into a Vec of a derived Serialize type has no failure path; were one reached, the value is recorded as unencodable (a fixed marker, never the error text) and every declaration wrapped in `encoded` refuses its compile."
 [[sites.collections]]
 name = "serde sequences of the wire value"
@@ -5865,7 +5867,7 @@ id = "antecedent.supplied_identity.slice.encode"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 item = "impl:<T:Canonical>Canonical for[T]#0/fn:encode#0"
 feeds = "every ordered list input of the supplied families (Vec<T> delegates here)"
-released = false
+released = true
 note = "Option<T> writes a presence word before the value (checked in the same test)."
 [[sites.collections]]
 name = "items"
@@ -5878,7 +5880,7 @@ id = "antecedent.supplied_identity.DecisionContract.encode"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 item = "impl:Canonical for DecisionContract#0/fn:encode#0"
 feeds = "the contract field of the ContractLawDecision, DecisionFunctionalValue, SupportedInputDecision, SensitivityDecision and InverseQueryDecision question digests"
-released = false
+released = true
 [[sites.collections]]
 name = "actions and constraints (in the contract's declaration identity)"
 class = "set"
@@ -5895,7 +5897,7 @@ id = "antecedent.supplied_identity.AdmissibleDecisionContract.encode"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 item = "impl:Canonical for AdmissibleDecisionContract#0/fn:encode#0"
 feeds = "the contract field of the SuppliedClaimDecision and IdentifiedSetDecision question digests"
-released = false
+released = true
 [[sites.collections]]
 name = "actions, constraints and admissibility rules (in the declaration identity)"
 class = "set"
@@ -5912,7 +5914,7 @@ id = "antecedent.supplied_identity.Admg.encode"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 item = "impl:Canonical for Admg#0/fn:encode#0"
 feeds = "the graph field of EvidenceObligations, IdentificationRepair, graph identification, transport identification, trial AIPW, smoothed dose, response grid, scenario set and z-transport declarations"
-released = false
+released = true
 note = "A relabeling of dense indices that describes the same graph gives a different identity: the encoding over-distinguishes, it never merges two graphs. A graph whose identity wire cannot be built is recorded as unencodable (never its error text) and the compiles that encode a graph (wrapped in `encoded`) refuse with route_not_supported."
 [[sites.collections]]
 name = "edges"
@@ -5930,7 +5932,7 @@ id = "antecedent.supplied_identity.AtomSupport.encode"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 item = "impl:Canonical for AtomSupport#0/fn:encode#0"
 feeds = "support of supplied claims and identified utilities in the SuppliedClaimDecision and IdentifiedSetDecision question digests"
-released = false
+released = true
 [[sites.collections]]
 name = "per_input (action id, input, status)"
 class = "ordered"
@@ -5942,7 +5944,7 @@ id = "antecedent.supplied_identity.IdentifiedUtility.encode"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 item = "impl:Canonical for IdentifiedUtility#0/fn:encode#0"
 feeds = "the supplied utilities of an IdentifiedSetDecision carrier"
-released = false
+released = true
 [[sites.collections]]
 name = "hard_exclusions"
 class = "ordered"
@@ -5954,7 +5956,7 @@ id = "antecedent.supplied_identity.NodeRef.encode"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 item = "impl:Canonical for NodeRef#0/fn:encode#0"
 feeds = "dense node labels of every Admg declaration of the supplied families"
-released = false
+released = true
 [[sites.collections]]
 name = "variant fields"
 class = "ordered"
@@ -5966,7 +5968,7 @@ id = "antecedent.claim_decision_programs.compile_supplied_claim_decision"
 file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
 item = "fn:compile_supplied_claim_decision#0"
 feeds = "question digest (QueryFunctional query, source digest, shared-evidence identification) and lowered program identity of SuppliedClaimDecision"
-released = false
+released = true
 note = "The claims are written by the local SuppliedClaimSet encoder; each claim by SuppliedClaim.encode (id framed, probability tagged with its bits, evidence law by its decision source digest)."
 [[sites.collections]]
 name = "claims"
@@ -5979,7 +5981,7 @@ id = "antecedent.claim_decision_programs.compile_identified_set_decision"
 file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
 item = "fn:compile_identified_set_decision#0"
 feeds = "question digest and lowered program identity of IdentifiedSetDecision"
-released = false
+released = true
 note = "The carrier is written by the local IdentifiedSetCarrier and IdentifiedAction encoders."
 [[sites.collections]]
 name = "carrier actions"
@@ -6002,7 +6004,7 @@ id = "antecedent.claim_decision_programs.compile_contract_decision"
 file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
 item = "fn:compile_contract_decision#0"
 feeds = "question digest and lowered program identity of ContractLawDecision"
-released = false
+released = true
 note = "The source is written by the local ContractSource encoder: a law by its decision source digest (quantities, draws by bits, weights), means as below."
 [[sites.collections]]
 name = "mean coordinates and means"
@@ -6015,7 +6017,7 @@ id = "antecedent.claim_decision_programs.compile_decision_functional"
 file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
 item = "fn:compile_decision_functional#0"
 feeds = "question digest and lowered program identity of DecisionFunctionalValue"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (contract, action id, functional wire, law source digest)"
 class = "ordered"
@@ -6027,7 +6029,7 @@ id = "antecedent.input_decision_programs.compile_supported_input_decision"
 file = "crates/antecedent/src/analysis/input_decision_programs.rs"
 item = "fn:compile_supported_input_decision#0"
 feeds = "question digest (QueryFunctional query, source digest, shared-evidence identification) and lowered program identity of SupportedInputDecision"
-released = false
+released = true
 note = "The contract is written by the shared DecisionContract encoder (supplied_identity); each input by the local In<DecisionInput> encoder."
 [[sites.collections]]
 name = "inputs"
@@ -6055,7 +6057,7 @@ id = "antecedent.input_decision_programs.compile_input_functional"
 file = "crates/antecedent/src/analysis/input_decision_programs.rs"
 item = "fn:compile_input_functional#0"
 feeds = "question digest and lowered program identity of SupportedInputDecision (the one-input functional plan)"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (contract, action id, functional wire, input, weakest support)"
 class = "ordered"
@@ -6067,7 +6069,7 @@ id = "antecedent.input_decision_programs.compile_sensitivity_decision"
 file = "crates/antecedent/src/analysis/input_decision_programs.rs"
 item = "fn:compile_sensitivity_decision#0"
 feeds = "question digest and lowered program identity of SensitivityDecision"
-released = false
+released = true
 note = "The artifact enters by its own canonical identity digest (antecedent-design)."
 [[sites.collections]]
 name = "weights"
@@ -6080,7 +6082,7 @@ id = "antecedent.input_decision_programs.compile_inverse_query"
 file = "crates/antecedent/src/analysis/input_decision_programs.rs"
 item = "fn:compile_inverse_query#0"
 feeds = "question digest and lowered program identity of InverseQueryDecision"
-released = false
+released = true
 [[sites.collections]]
 name = "grid_order"
 class = "ordered"
@@ -6102,7 +6104,7 @@ id = "antecedent.input_decision_programs.compile_finite_enumeration_baseline"
 file = "crates/antecedent/src/analysis/input_decision_programs.rs"
 item = "fn:compile_finite_enumeration_baseline#0"
 feeds = "question digest and lowered program identity of InverseQueryDecision (the finite-enumeration baseline plan)"
-released = false
+released = true
 [[sites.collections]]
 name = "points"
 class = "ordered"
@@ -6114,7 +6116,7 @@ id = "antecedent.input_decision_programs.compile_decision_draws_ranking"
 file = "crates/antecedent/src/analysis/input_decision_programs.rs"
 item = "fn:compile_decision_draws_ranking#0"
 feeds = "question digest and lowered program identity of DecisionDrawsRanking"
-released = false
+released = true
 note = "The draws enter by DecisionDraws::digest_hex (antecedent-design), which writes the candidates in canonical (id) order."
 [[sites.collections]]
 name = "candidates"
@@ -6132,7 +6134,7 @@ id = "antecedent.input_decision_programs.prior_signal_digest"
 file = "crates/antecedent/src/analysis/input_decision_programs.rs"
 item = "fn:prior_signal_digest#0"
 feeds = "question digest and lowered program identity of PriorSignalAdaptation (compile_prior_signal_adaptation)"
-released = false
+released = true
 [[sites.collections]]
 name = "catalog sources"
 class = "ordered"
@@ -6169,7 +6171,7 @@ id = "antecedent.input_decision_programs.compile_evidence_obligations"
 file = "crates/antecedent/src/analysis/input_decision_programs.rs"
 item = "fn:compile_evidence_obligations#0"
 feeds = "question digest and lowered program identity of EvidenceObligations"
-released = false
+released = true
 note = "The graph is written by the shared Admg encoder (supplied_identity); the query by its own CanonicalEncode under a versioned tag."
 [[sites.collections]]
 name = "observed"
@@ -6182,7 +6184,7 @@ id = "antecedent.input_decision_programs.compile_finite_action_decision"
 file = "crates/antecedent/src/analysis/input_decision_programs.rs"
 item = "fn:compile_finite_action_decision#0"
 feeds = "question digest and lowered program identity of FiniteActionDecision"
-released = false
+released = true
 note = "Actions and outcome draws are opaque caller types: only their counts are declared. The constraint callbacks are the declaration's last part, each self-delimiting (name text, presence word, declared name), so no count word is needed for framing."
 [[sites.collections]]
 name = "constraint callbacks"
@@ -6200,7 +6202,7 @@ id = "antecedent.input_decision_programs.compile_adaptive_policy_search"
 file = "crates/antecedent/src/analysis/input_decision_programs.rs"
 item = "fn:compile_adaptive_policy_search#0"
 feeds = "question digest and lowered program identity of AdaptivePolicySearch"
-released = false
+released = true
 note = "The prepared search enters by its own canonical identity (antecedent-design PreparedAdaptivePolicySearch::identity); the response source is a recorded runtime callback."
 [[sites.collections]]
 name = "parts (search identity, response-source callback)"
@@ -6213,7 +6215,7 @@ id = "antecedent.design_planning_programs.compile_identification_repair"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "fn:compile_identification_repair#0"
 feeds = "question digest of IdentificationRepair (ProblemTarget::QueryFunctional, source_digest, shared-evidence identification), hence its lowered program identity"
-released = false
+released = true
 note = "The contract (impl Canonical for RepairContract) writes the family id and contract label, the unresolved obligations in the family's own order, and the frozen premises: a DAG by its io-core identity wire plus dense labels, the failed contract's base law (a BTreeSet, already sorted), a hedge's surrogates (derived from a BTreeSet, sorted), or a transport contract's diagram, query, canonical catalog and limits. FailureRoute is non-exhaustive: encodable() refuses a route without an arm before the wildcard arm can be reached."
 [[sites.collections]]
 name = "candidates"
@@ -6231,7 +6233,7 @@ id = "antecedent.design_planning_programs.KernelOrdered.by"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "impl:<'a,T>KernelOrdered<'a,T>#0/fn:by#0"
 feeds = "the candidate lists of the IdentificationRepair and StudyAdditionPlanning question digests"
-released = false
+released = true
 [[sites.collections]]
 name = "items"
 class = "multiset"
@@ -6243,7 +6245,7 @@ id = "antecedent.design_planning_programs.compile_study_addition_plan"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "fn:compile_study_addition_plan#0"
 feeds = "question digest of StudyAdditionPlanning, hence its lowered program identity"
-released = false
+released = true
 note = "plan_studies sorts the candidates by id (stable) before compiling them; the candidate sort is the shared KernelOrdered encoder, whose multiset law the repair site test checks in-crate (the multi-source fixture lives in antecedent-estimate's test common module, so the in-crate check is the shared encoder). The route is written in StudyPlanRoute::canonical form by its io-core query wire."
 [[sites.collections]]
 name = "candidates"
@@ -6266,7 +6268,7 @@ id = "antecedent.design_planning_programs.compile_z_transport_failure_snapshot"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "fn:compile_z_transport_failure_snapshot#0"
 feeds = "question digest of the ZTransportEvidencePlanning failure snapshot, hence its lowered program identity"
-released = false
+released = true
 [[sites.collections]]
 name = "catalog"
 class = "set"
@@ -6283,7 +6285,7 @@ id = "antecedent.design_planning_programs.compile_z_transport_evidence_plan"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "fn:compile_z_transport_evidence_plan#0"
 feeds = "question digest of the ZTransportEvidencePlanning plan, hence its lowered program identity"
-released = false
+released = true
 note = "The snapshot is written by its inspection wire with edge lists and selection targets sorted (SnapshotField), as the planner's own failure digest sorts them."
 [[sites.collections]]
 name = "spec candidates"
@@ -6306,7 +6308,7 @@ id = "antecedent.design_planning_programs.evaluation_digest"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "fn:evaluation_digest#0"
 feeds = "the evaluation field of the DesignRanking question digest, and the check that execute runs under the compiled evaluation context"
-released = false
+released = true
 [[sites.collections]]
 name = "query and environment unlock lists (inner)"
 class = "set"
@@ -6333,7 +6335,7 @@ id = "antecedent.design_planning_programs.registry_identity"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "fn:registry_identity#0"
 feeds = "the declared identity of the decision-registry callback inside evaluation_digest (DesignRanking)"
-released = false
+released = true
 [[sites.collections]]
 name = "registered problems"
 class = "ordered"
@@ -6345,7 +6347,7 @@ id = "antecedent.design_planning_programs.compile_design_ranking"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "fn:compile_design_ranking#0"
 feeds = "question digest of DesignRanking, hence its lowered program identity"
-released = false
+released = true
 [[sites.collections]]
 name = "candidates"
 class = "ordered"
@@ -6367,7 +6369,7 @@ id = "antecedent.design_planning_programs.compile_choice_study_ranking"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "fn:compile_choice_study_ranking#0"
 feeds = "question digest of ChoiceStudyRanking, hence its lowered program identity"
-released = false
+released = true
 [[sites.collections]]
 name = "alpha, prior shapes, option values"
 class = "ordered"
@@ -6389,7 +6391,7 @@ id = "antecedent.design_planning_programs.compile_graph_identification"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "fn:compile_graph_identification#0"
 feeds = "question digest of StructureIdentification (single graph), hence its lowered program identity"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (graph, treatment, outcome)"
 class = "ordered"
@@ -6401,7 +6403,7 @@ id = "antecedent.design_planning_programs.compile_structure_identification"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "fn:compile_structure_identification#0"
 feeds = "question digest of StructureIdentification (weighted posterior), hence its lowered program identity"
-released = false
+released = true
 [[sites.collections]]
 name = "samples"
 class = "ordered"
@@ -6418,7 +6420,7 @@ id = "antecedent.compile_preference.parent_of"
 file = "crates/antecedent/src/analysis/execute/compile_preference.rs"
 item = "fn:parent_of#0"
 feeds = "the decision declaration of a compiled preference or contract decision's parent program (PreferenceAttachedDecision, CertifiedPreferenceAttachedDecision, ContractAttachedDecision), hence its question digest (parent_identity) and CompiledPreferenceDecision::program_identity"
-released = false
+released = true
 note = "The children enter through attached_decision.parent_identity; CompiledContract::identity delegates to the design crate's contract identity and executed_identity only compares digests, so neither is a site."
 [[sites.collections]]
 name = "structure weights"
@@ -6436,7 +6438,7 @@ id = "antecedent.compile_preference.atoms.member_key"
 file = "crates/antecedent/src/analysis/execute/compile_preference/atoms.rs"
 item = "fn:member_key#0"
 feeds = "the key of a class atom's member -> ClassPrior keyed masses and the structural weights of a compiled class atom"
-released = false
+released = true
 note = "The key is the first 64 bits of a BLAKE3 digest, the bound stated at graph.mec_uniform.dag_fingerprint."
 [[sites.collections]]
 name = "parts (class key, member fingerprint)"
@@ -6449,7 +6451,7 @@ id = "antecedent.compile_preference.design.resampling_recipe"
 file = "crates/antecedent/src/analysis/execute/compile_preference/design.rs"
 item = "fn:resampling_recipe#0"
 feeds = "the rng_id of a compiled design's refit law (DesignSource::resampling_id) -> the decision source's distribution identity read by a compiled preference or contract decision over a design"
-released = false
+released = true
 note = "Factored out of DesignSource::resampling_id unchanged so the recipe is reachable without a compiled design. The sampling premise names an assumption, not the refits, and enters the decision's identity instead."
 [[sites.collections]]
 name = "parts (kind, discriminant, unit, refits, seed)"
@@ -6462,7 +6464,7 @@ id = "antecedent.compile_preference.evidence.rows_digest"
 file = "crates/antecedent/src/analysis/execute/compile_preference/evidence.rs"
 item = "fn:rows_digest#0"
 feeds = "RowProvenance table identity and a study's origin -> the row keys of the evidence ledger and the row factor of a shared-evidence chain source"
-released = false
+released = true
 note = "The table's content digest (antecedent-data) without its analysis mask or weights."
 [[sites.collections]]
 name = "rows of the table"
@@ -6475,7 +6477,7 @@ id = "antecedent.compile_preference.evidence.ledger_of"
 file = "crates/antecedent/src/analysis/execute/compile_preference/evidence.rs"
 item = "fn:ledger_of#0"
 feeds = "the row ledger the overlap judgement of studies reads (which pairs share observations, and how many)"
-released = false
+released = true
 [[sites.collections]]
 name = "analysed rows of each study"
 class = "set"
@@ -6487,7 +6489,7 @@ id = "antecedent.compile_preference.evidence.unit_ledger_of"
 file = "crates/antecedent/src/analysis/execute/compile_preference/evidence.rs"
 item = "fn:unit_ledger_of#0"
 feeds = "the unit ledger the overlap judgement of keyed studies reads"
-released = false
+released = true
 [[sites.collections]]
 name = "unit labels of each keyed study"
 class = "set"
@@ -6499,7 +6501,7 @@ id = "antecedent.compile_decision_program.parent_over"
 file = "crates/antecedent/src/analysis/execute/compile_decision_program.rs"
 item = "fn:parent_over#0"
 feeds = "the decision declaration of the parent program of Study::compile_decision_program (ContractAttachedDecision) and Study::compile_evsi_program (EvsiAttachedDecision), hence its question digest and program_identity"
-released = false
+released = true
 note = "One child, the study plan's program identity, through attached_decision.parent_identity; the decision program itself is layer four of the parent."
 [[sites.collections]]
 name = "parts (answered plan id, carrier)"
@@ -6512,7 +6514,7 @@ id = "antecedent.preference_learning_programs.declare_inputs"
 file = "crates/antecedent/src/analysis/preference_learning_programs.rs"
 item = "fn:declare_inputs#0"
 feeds = "the question digest of PreferenceCompatibleSet and PreferenceChoiceModel programs"
-released = false
+released = true
 note = "The records also enter by their own set digest (ChoiceRecordSet::digest, sorted by id); repeated record ids are refused before encoding."
 [[sites.collections]]
 name = "record ids"
@@ -6530,7 +6532,7 @@ id = "antecedent.preference_learning_programs.compile_set"
 file = "crates/antecedent/src/analysis/preference_learning_programs.rs"
 item = "fn:compile_set#0"
 feeds = "the question digest of a PreferenceCompatibleSet program"
-released = false
+released = true
 [[sites.collections]]
 name = "options (SetOptions: every field destructured)"
 class = "ordered"
@@ -6542,7 +6544,7 @@ id = "antecedent.preference_learning_programs.compile_model"
 file = "crates/antecedent/src/analysis/preference_learning_programs.rs"
 item = "fn:compile_model#0"
 feeds = "the question digest of a PreferenceChoiceModel program"
-released = false
+released = true
 [[sites.collections]]
 name = "options (ModelOptions: every field destructured)"
 class = "ordered"
@@ -6554,7 +6556,7 @@ id = "antecedent.tradeoff_decision_programs.declare"
 file = "crates/antecedent/src/analysis/tradeoff_decision_programs.rs"
 item = "fn:declare#0"
 feeds = "the question digest of TradeoffLawDecision, TradeoffCertifiedLawDecision, TradeoffStructuralDecision and TradeoffCertifiedStructuralDecision programs"
-released = false
+released = true
 [[sites.collections]]
 name = "action ids"
 class = "ordered"
@@ -6576,7 +6578,7 @@ id = "antecedent.tradeoff_decision_programs.Measure.encode"
 file = "crates/antecedent/src/analysis/tradeoff_decision_programs.rs"
 item = "impl:Canonical for Measure<'_>#0/fn:encode#0"
 feeds = "the measure field of tradeoff_decision_programs.declare"
-released = false
+released = true
 note = "Fixed here: the unresolved indices were written in declared order although the kernel reads them as a set (preference_certified sorts them, validation refuses a repeat); they are now sorted and deduplicated, as compile_preference.measure_identity writes them."
 [[sites.collections]]
 name = "points"
@@ -6604,7 +6606,7 @@ id = "antecedent.tradeoff_decision_programs.compile_law"
 file = "crates/antecedent/src/analysis/tradeoff_decision_programs.rs"
 item = "fn:compile_law#0"
 feeds = "the question digest of TradeoffLawDecision and TradeoffCertifiedLawDecision programs"
-released = false
+released = true
 note = "The source is written by claim_decision_programs' ContractSource encoding."
 [[sites.collections]]
 name = "parts (declare, source)"
@@ -6617,7 +6619,7 @@ id = "antecedent.tradeoff_decision_programs.compile_tradeoff_structural_decision
 file = "crates/antecedent/src/analysis/tradeoff_decision_programs.rs"
 item = "fn:compile_tradeoff_structural_decision#0"
 feeds = "the question digest of TradeoffStructuralDecision and TradeoffCertifiedStructuralDecision programs"
-released = false
+released = true
 [[sites.collections]]
 name = "claims"
 class = "ordered"
@@ -6629,7 +6631,7 @@ id = "antecedent.structure_members.DeclaredStructure.identity"
 file = "crates/antecedent/src/analysis/structure_members.rs"
 item = "impl:DeclaredStructure#0/fn:identity#0"
 feeds = "DeclaredStructure::identity -> the declared structure a structure-identification program and a compiled decision across structures read"
-released = false
+released = true
 [[sites.collections]]
 name = "candidate graphs"
 class = "ordered"
@@ -6656,7 +6658,7 @@ id = "antecedent.structure_members.member_key"
 file = "crates/antecedent/src/analysis/structure_members.rs"
 item = "fn:member_key_unchecked#0"
 feeds = "StructureMember key -> the member a decision across structures and a structure-identification program report and weight"
-released = false
+released = true
 note = "member_key wraps this encoding in `encoded`: a member graph whose identity wire cannot be built refuses (Raw::push propagates it) instead of hashing the error text."
 [[sites.collections]]
 name = "edges of the member graph"
@@ -6674,7 +6676,7 @@ id = "antecedent.structure_members.CyclicIdentity.encode"
 file = "crates/antecedent/src/analysis/structure_members.rs"
 item = "impl:Canonical for CyclicIdentity<'_>#0/fn:encode#0"
 feeds = "the cyclic graph of DeclaredStructure::identity and of a cyclic member's member_key"
-released = false
+released = true
 [[sites.collections]]
 name = "directed edges"
 class = "set"
@@ -6696,7 +6698,7 @@ id = "antecedent.structure_members.AcceptedIdentity.encode"
 file = "crates/antecedent/src/analysis/structure_members.rs"
 item = "impl:Canonical for AcceptedIdentity#0/fn:encode#0"
 feeds = "each graph of DeclaredStructure::identity (one-graph and candidate forms)"
-released = false
+released = true
 [[sites.collections]]
 name = "node labels"
 class = "ordered"
@@ -6721,7 +6723,7 @@ id = "antecedent.compile_robust.compile.parent_declaration"
 file = "crates/antecedent/src/analysis/execute/compile_robust.rs"
 item = "fn:compile#0"
 feeds = "the decision declaration of the JointScenarioAttachedDecision parent program (attached_decision::parent_identity after the anchor's identity), hence its question digest and CompiledRobustDecision::decision_program_identity"
-released = false
+released = true
 note = "Both parts also reach the anchor (its decision layer names the bound decision and the source), so the site test recomputes the question from its documented parts to see the declaration itself."
 [[sites.collections]]
 name = "parts (bound decision identity, joint scenario carrier identity)"
@@ -7612,7 +7614,7 @@ id = "antecedent.lowering.local_cyclic_callback.write_system"
 file = "crates/antecedent/src/analysis/lowering/local_cyclic_callback.rs"
 item = "fn:write_system#0"
 feeds = "system_digest -> LocalCyclicCallback non-graphical identification (specified model) and the run question digest"
-released = false
+released = true
 note = "Every text (mechanism id, callback name, input labels, dependency name and version) is length-prefixed; the output and implementation are written by their tagged core encodings."
 [[sites.collections]]
 name = "mechanisms"
@@ -7640,7 +7642,7 @@ id = "antecedent.lowering.local_cyclic_callback.run_digest"
 file = "crates/antecedent/src/analysis/lowering/local_cyclic_callback.rs"
 item = "fn:run_digest#0"
 feeds = "ProblemTarget::QueryFunctional query of the LocalCyclicCallback program"
-released = false
+released = true
 note = "Clamps were written in declared order; they are now sorted by (variable, value bits). The byte stream of an already sorted clamp list is unchanged."
 [[sites.collections]]
 name = "clamps (variable, value)"
@@ -7663,7 +7665,7 @@ id = "antecedent.lowering.graph_falsification.graph_digest"
 file = "crates/antecedent/src/analysis/lowering/graph_falsification.rs"
 item = "fn:graph_digest#0"
 feeds = "GraphFalsification specified-model identification and, through query_digest, its question digest"
-released = false
+released = true
 [[sites.collections]]
 name = "directed edges"
 class = "set"
@@ -7680,7 +7682,7 @@ id = "antecedent.lowering.graph_falsification.query_digest"
 file = "crates/antecedent/src/analysis/lowering/graph_falsification.rs"
 item = "fn:query_digest#0"
 feeds = "ProblemTarget::QueryFunctional query of the GraphFalsification program"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (graph digest, test name, controls, optional share, optional seed)"
 class = "ordered"
@@ -7692,7 +7694,7 @@ id = "antecedent.lowering.model_operation.model_digest"
 file = "crates/antecedent/src/analysis/lowering/model_operation.rs"
 item = "fn:model_digest#0"
 feeds = "FittedModelAttribution / FittedModelSimulation specified-model identification"
-released = false
+released = true
 [[sites.collections]]
 name = "directed edges"
 class = "set"
@@ -7709,7 +7711,7 @@ id = "antecedent.lowering.model_operation.query_digest"
 file = "crates/antecedent/src/analysis/lowering/model_operation.rs"
 item = "fn:query_digest#0"
 feeds = "ProblemTarget::QueryFunctional query of the FittedModelAttribution and FittedModelSimulation programs"
-released = false
+released = true
 note = "The operation is written by core ModelOperation's own tagged CanonicalEncode."
 [[sites.collections]]
 name = "parts (optional study program, mechanism label, operation)"
@@ -7722,7 +7724,7 @@ id = "antecedent.lowering.transported_path_specific.digest"
 file = "crates/antecedent/src/analysis/lowering/transported_path_specific.rs"
 item = "fn:digest#0"
 feeds = "question (spec), source (evidence), model, and the two evidence-source digests of the TransportedPathSpecific program"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (component role, hex value)"
 class = "ordered"
@@ -7734,7 +7736,7 @@ id = "antecedent.discovery_validation.DiscoveryCheck.write"
 file = "crates/antecedent/src/analysis/discovery_validation.rs"
 item = "impl:DiscoveryCheck#0/fn:write#0"
 feeds = "check encoding inside the DiscoveryValidation question digest (lowering::discovery_validation::lower)"
-released = false
+released = true
 note = "Every variant is tagged by its id text before its options; the match is exhaustive over a crate-local enum."
 [[sites.collections]]
 name = "alpha, lag-window and CI-test grids"
@@ -7747,7 +7749,7 @@ id = "antecedent.lowering.discovery_validation.lower"
 file = "crates/antecedent/src/analysis/lowering/discovery_validation.rs"
 item = "fn:lower#0"
 feeds = "ProblemTarget::QueryFunctional query of the DiscoveryValidation program"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (search program identity, check encoding)"
 class = "ordered"
@@ -8118,7 +8120,7 @@ id = "antecedent.planner.lowered.GraphFalsificationLoweredParts.finish"
 file = "crates/antecedent/src/planner/lowered.rs"
 item = "impl:GraphFalsificationLoweredParts#0/fn:finish#0"
 feeds = "LoweredProgram::identity of a graph falsification of a declared DAG"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (cell name, depth, scientific, identification, statistical identity, evidence identity, claim uncertainty)"
 class = "ordered"
@@ -8130,7 +8132,7 @@ id = "antecedent.planner.lowered.TransportedPathSpecificLoweredParts.finish"
 file = "crates/antecedent/src/planner/lowered.rs"
 item = "impl:TransportedPathSpecificLoweredParts#0/fn:finish#0"
 feeds = "LoweredProgram::identity of a transported static path-specific counterfactual"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (cell name, depth, scientific, identification, statistical identity, evidence identity, claim uncertainty)"
 class = "ordered"
@@ -8142,7 +8144,7 @@ id = "antecedent.planner.lowered.ModelOperationLoweredParts.finish"
 file = "crates/antecedent/src/planner/lowered.rs"
 item = "impl:ModelOperationLoweredParts#0/fn:finish#0"
 feeds = "LoweredProgram::identity of a fitted-model attribution or simulation operation"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (cell name by attribution flag, depth, scientific, identification, statistical identity, evidence identity, claim uncertainty)"
 class = "ordered"
@@ -8154,7 +8156,7 @@ id = "antecedent.planner.lowered.LocalCyclicCallbackLoweredParts.finish"
 file = "crates/antecedent/src/planner/lowered.rs"
 item = "impl:LocalCyclicCallbackLoweredParts#0/fn:finish#0"
 feeds = "LoweredProgram::identity of a process-local feedback system of declared callbacks"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (cell name, depth, scientific, identification, statistical identity, evidence identity, claim uncertainty)"
 class = "ordered"
@@ -8178,7 +8180,7 @@ id = "antecedent.planner.lowered.DiscoveryValidationLoweredParts.finish"
 file = "crates/antecedent/src/planner/lowered.rs"
 item = "impl:DiscoveryValidationLoweredParts#0/fn:finish#0"
 feeds = "LoweredProgram::identity of a validation check of a compiled temporal structure search"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (cell name, depth, scientific, identification, statistical identity, evidence identity, claim uncertainty)"
 class = "ordered"
@@ -8355,7 +8357,7 @@ id = "antecedent.lowering.query_digest.graph_posterior"
 file = "crates/antecedent/src/analysis/lowering/query_digest.rs"
 item = "fn:graph_posterior#0"
 feeds = "retention_key of a graph-posterior study"
-released = false
+released = true
 note = "Extracted from retention_key, whose released encoding of a posterior without circle marks it keeps byte for byte; marks are written only when some atom carries one, after their own versioned tag."
 [[sites.collections]]
 name = "atoms (weights, graph keys)"
@@ -8427,7 +8429,7 @@ id = "antecedent.cyclic_component_composition.write_ledger"
 file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
 item = "fn:write_ledger#0"
 feeds = "the ledger field of the composition identity (prepare_component_feedback_inner)"
-released = false
+released = true
 note = "Extracted from the released composition writer; the V1 arms are byte-identical to the released encoding."
 [[sites.collections]]
 name = "optional ledger digest"
@@ -8440,7 +8442,7 @@ id = "antecedent.cyclic_component_composition.ComponentFeedbackWire.digest"
 file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
 item = "impl:ComponentFeedbackWire#0/fn:digest#0"
 feeds = "source_digest and question of JointComponentPosteriorDecision"
-released = false
+released = true
 note = "The V1 arm reproduces the released component_wire.v1 digest (declared order) for consumers verifying a released handoff."
 [[sites.collections]]
 name = "components"
@@ -8463,7 +8465,7 @@ id = "antecedent.cyclic_component_composition.VectorComponentFeedbackWire.digest
 file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
 item = "impl:VectorComponentFeedbackWire#0/fn:digest#0"
 feeds = "source_digest and question of the vector component posterior and, through its identity, BoundedComponentPosteriorDecision"
-released = false
+released = true
 note = "The V1 arm reproduces the released component_wire.v1 digest (declared order)."
 [[sites.collections]]
 name = "components"
@@ -8709,7 +8711,7 @@ id = "antecedent.observational_policy.write_policy_spec"
 file = "crates/antecedent/src/analysis/observational_policy.rs"
 item = "fn:write_policy_spec#0"
 feeds = "the spec part of the ObservationalPolicy request digest (policy_request_digest_as, current version)"
-released = false
+released = true
 [[sites.collections]]
 name = "support, policy actions, known propensities, known propensity columns"
 class = "ordered"
@@ -8924,7 +8926,7 @@ id = "antecedent.kernel_programs.sequential_evaluation.policy_evaluation_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
 item = "fn:policy_evaluation_bytes#0"
 feeds = "SequentialPolicyEvaluation g-formula: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "latent states"
 class = "ordered"
@@ -8986,7 +8988,7 @@ id = "antecedent.kernel_programs.sequential_evaluation.off_policy_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
 item = "fn:off_policy_bytes#0"
 feeds = "SequentialPolicyEvaluation off-policy: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "boundary states"
 class = "set"
@@ -9013,7 +9015,7 @@ id = "antecedent.kernel_programs.sequential_evaluation.rollout_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
 item = "fn:rollout_bytes#0"
 feeds = "SequentialPolicyEvaluation rollout: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "boundary states"
 class = "set"
@@ -9030,7 +9032,7 @@ id = "antecedent.kernel_programs.sequential_evaluation.compare_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
 item = "fn:compare_bytes#0"
 feeds = "SequentialPolicyEvaluation comparison: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "comparison specs"
 class = "ordered"
@@ -9062,7 +9064,7 @@ id = "antecedent.kernel_programs.sequential_evaluation.value_of_evidence_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
 item = "fn:value_of_evidence_bytes#0"
 feeds = "SequentialPolicyEvaluation value of evidence: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "commit actions"
 class = "ordered"
@@ -9084,7 +9086,7 @@ id = "antecedent.kernel_programs.sequential_evaluation.seal_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
 item = "fn:seal_bytes#0"
 feeds = "SequentialPolicyEvaluation seal: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "boundary states"
 class = "set"
@@ -9106,7 +9108,7 @@ id = "antecedent.input_decision_programs.compile_producer_carrier_ranking"
 file = "crates/antecedent/src/analysis/input_decision_programs.rs"
 item = "fn:compile_producer_carrier_ranking#0"
 feeds = "question digest and lowered program identity of DecisionDrawsRanking (carrier ranking; plan supplied.producer_carrier_ranking.v1)"
-released = false
+released = true
 note = "Draws enter by DecisionDraws::digest_hex. Joint-law standing is a closed enum: tag one_shared_law, or tag marginal_only plus the reason text. A marginal-only carrier is a different program from one shared law even when the draws digest matches. expected_utility_only is private and is not a separate field: every public constructor ties it to the producer label inside the draws digest and to this standing."
 [[sites.collections]]
 name = "candidates"
@@ -9124,7 +9126,7 @@ id = "antecedent.decision_reliability_programs.compile_decision_reliability_asse
 file = "crates/antecedent/src/analysis/decision_reliability_programs.rs"
 item = "fn:compile_decision_reliability_assessment#0"
 feeds = "question digest and lowered program identity of DecisionReliabilityAssessment"
-released = false
+released = true
 note = "Draws and validation draws enter by DecisionDraws::digest_hex. assess, and DecisionReliabilityArtifact::new, read each candidate set in canonical order and refuse a repeated id."
 [[sites.collections]]
 name = "candidates"
@@ -9147,7 +9149,7 @@ id = "antecedent.decision_reliability_programs.compile_producer_carrier_assessme
 file = "crates/antecedent/src/analysis/decision_reliability_programs.rs"
 item = "fn:compile_producer_carrier_assessment#0"
 feeds = "question digest and lowered program identity of DecisionReliabilityAssessment (carrier; plan supplied.producer_carrier_assessment.v1)"
-released = false
+released = true
 note = "Same draws digest and the same joint-law tags as compile_producer_carrier_ranking. expected_utility_only is not a separate field; see that site."
 [[sites.collections]]
 name = "candidates"
@@ -9165,7 +9167,7 @@ id = "antecedent.decision_reliability_programs.compile_decision_reliability_deri
 file = "crates/antecedent/src/analysis/decision_reliability_programs.rs"
 item = "fn:compile_decision_reliability_derivation#0"
 feeds = "question digest and lowered program identity of DecisionReliabilityDerivation"
-released = false
+released = true
 note = "The program returns the whole DerivedUncertainty. Interval level is encoded by IEEE bits and multiplicity by the tags marginal and simultaneous. No coverage key is invented."
 [[sites.collections]]
 name = "candidates"
@@ -9183,7 +9185,7 @@ id = "antecedent.decision_reliability_programs.compile_producer_carrier_derivati
 file = "crates/antecedent/src/analysis/decision_reliability_programs.rs"
 item = "fn:compile_producer_carrier_derivation#0"
 feeds = "question digest and lowered program identity of DecisionReliabilityDerivation (carrier; plan supplied.producer_carrier_derivation.v1)"
-released = false
+released = true
 note = "Same draws digest, joint-law tags and interval encoding as the draws derivation. Returns the whole DerivedUncertainty."
 [[sites.collections]]
 name = "candidates"
@@ -9196,7 +9198,7 @@ id = "antecedent.transport_assumption_program.compile_transport_assumption_range
 file = "crates/antecedent/src/analysis/transport_assumption_program.rs"
 item = "fn:compile_transport_assumption_range#0"
 feeds = "question digest and lowered program identity of TransportAssumptionRange"
-released = false
+released = true
 note = "No set-valued input. The kernel copies ScientificQuantity, including conditioning, in declaration order and does not sort it and does not call ScientificQuantity::validate. Route enters by TransportRoute::as_str. Point value and violation-family bound enter by IEEE bits. An unknown ViolationFamily variant refuses the compile."
 [[sites.collections]]
 name = "quantity.conditioning"
@@ -9209,7 +9211,7 @@ id = "antecedent.kernel_programs.discretized_bridge.bridge_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
 item = "fn:bridge_bytes#0"
 feeds = "DiscretizedLinearGaussianBridge: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "plan level counts"
 class = "set"
@@ -9231,7 +9233,7 @@ id = "antecedent.kernel_programs.discretized_bridge.contrast_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
 item = "fn:contrast_bytes#0"
 feeds = "DiscretizedLinearGaussianBridge: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "contrast arms"
 class = "ordered"
@@ -9253,7 +9255,7 @@ id = "antecedent.kernel_programs.fitted_mechanism_transport.request_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/fitted_mechanism_transport.rs"
 item = "fn:request_bytes#0"
 feeds = "FittedMechanismTransport: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "edges"
 class = "multiset"
@@ -9275,7 +9277,7 @@ id = "antecedent.kernel_programs.policy_transport.policy_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"
 item = "fn:policy_bytes#0"
 feeds = "TransportedPolicyEvaluation: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "policy decisions"
 class = "set"
@@ -9312,7 +9314,7 @@ id = "antecedent.kernel_programs.policy_transport.temporal_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"
 item = "fn:temporal_bytes#0"
 feeds = "TemporalPolicyEvaluation: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "alphabet symbols"
 class = "ordered"
@@ -9339,7 +9341,7 @@ id = "antecedent.kernel_programs.policy_transport.adaptive_bytes"
 file = "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"
 item = "fn:adaptive_bytes#0"
 feeds = "AdaptiveTrialTransport: canonical bytes -> input_digest"
-released = false
+released = true
 [[sites.collections]]
 name = "unit strata"
 class = "ordered"
@@ -9383,7 +9385,7 @@ id = "antecedent.analysis.decision_result.supplied_child_identity"
 file = "crates/antecedent/src/analysis/decision_result.rs"
 item = "fn:supplied_child_identity#0"
 feeds = "admission of a supplied child to a compiled decision (ordered program, snapshot, execution)"
-released = false
+released = true
 [[sites.collections]]
 name = "program, snapshot, execution"
 class = "ordered"
@@ -9395,7 +9397,7 @@ id = "core.query.survival.StratifiedCensoringSurvival.encode"
 file = "crates/antecedent-core/src/query/survival.rs"
 item = "impl:CanonicalEncode for StratifiedCensoringSurvival#0/fn:encode#0"
 feeds = "StratifiedCensoringSurvival input of the SurvivalQuery digest"
-released = false
+released = true
 [[sites.collections]]
 name = "population weights"
 class = "ordered"
@@ -9407,7 +9409,7 @@ id = "antecedent.compiled_native_cohort_fit.question_digest"
 file = "crates/antecedent/src/analysis/compiled_native_cohort_fit.rs"
 item = "impl:<'a>FitInput<'a>#0/fn:compile#0"
 feeds = "NativeCohortFit question digest -> query functional and shared evidence contract of the lowered program"
-released = false
+released = true
 note = "Written by FitInput::compile under antecedent.native_cohort_fit.question.v1, beside the source digest."
 [[sites.collections]]
 name = "feature quantities"
@@ -9420,7 +9422,7 @@ id = "antecedent.compiled_native_cohort_fit.source_digest"
 file = "crates/antecedent/src/analysis/compiled_native_cohort_fit.rs"
 item = "impl:<'a>FitInput<'a>#0/fn:compile#0"
 feeds = "NativeCohortFit source digest -> scientific source_digest and the observations evidence source"
-released = false
+released = true
 note = "Written by FitInput::compile under antecedent.native_cohort_fit.source.v1, beside the question digest."
 [[sites.collections]]
 name = "rows (outcome, treatment)"
@@ -9438,7 +9440,7 @@ id = "estimate.cohort_linear_effect.NativeFitRows.training_identity"
 file = "crates/antecedent-estimate/src/cohort_linear_effect.rs"
 item = "impl:NativeFitRows#0/fn:training_identity#0"
 feeds = "training snapshot compared by compact-model refit and stored on the native fit, under antecedent.cohort_linear_effect.training.v1"
-released = false
+released = true
 [[sites.collections]]
 name = "rows (outcome, treatment)"
 class = "ordered"
@@ -9460,7 +9462,7 @@ id = "antecedent.compact_model_refit.compile"
 file = "crates/antecedent/src/analysis/composition_compact_refit.rs"
 item = "fn:compile_refit#0"
 feeds = "CompactModelRefit question digest (antecedent.compact_model_refit.question.v1) and source digest (source.v1) -> query functional and observations evidence of the lowered refit"
-released = false
+released = true
 note = "The source digest is the training identity just compared with the compact model's training snapshot."
 [[sites.collections]]
 name = "question parts (compact identity, learner, bundle node)"
@@ -9478,7 +9480,7 @@ id = "io_core.pag_identification.PagIdentificationProblem.identity"
 file = "crates/antecedent-io-core/src/pag_identification.rs"
 item = "impl:PagIdentificationProblem#0/fn:identity#0"
 feeds = "problem identity under antecedent.pag_identification.problem.v1.oracle_no_selection_positive, framed into the result seal and the persisted artifact"
-released = false
+released = true
 note = "Identity canonicalizes graph edges before hashing. The unreleased v1 artifact replay recomputes the identity and rejects old noncanonical edge-order identities; re-execution produces a new artifact."
 [[sites.collections]]
 name = "names"
@@ -9501,7 +9503,7 @@ id = "io_core.pag_identification.PagIdentificationArtifact.seal"
 file = "crates/antecedent-io-core/src/pag_identification.rs"
 item = "impl:PagIdentificationArtifact#0/fn:seal#0"
 feeds = "result identity under antecedent.pag_identification.result.v1: the problem identity, the proof CBOR and the metered work"
-released = false
+released = true
 [[sites.collections]]
 name = "identified arena tables"
 class = "ordered"
@@ -9523,7 +9525,7 @@ id = "antecedent.rpcmci_portable.wire_identity"
 file = "crates/antecedent/src/analysis/rpcmci_portable.rs"
 item = "fn:wire_identity#0"
 feeds = "learned RPCMCI artifact identity (antecedent.rpcmci.learned_result.v2 when a source schema is attached, otherwise v1) compared on replay"
-released = false
+released = true
 [[sites.collections]]
 name = "names and series columns"
 class = "ordered"
@@ -9555,7 +9557,7 @@ id = "antecedent.longitudinal_joint_sensitivity.compile"
 file = "crates/antecedent/src/analysis/longitudinal_joint_sensitivity.rs"
 item = "fn:compile_longitudinal_joint_sensitivity#0"
 feeds = "LongitudinalJointSensitivity question digest (antecedent.longitudinal.joint_sensitivity.v1, which frames the source digest) and source digest (subjects.v1) -> query functional, shared evidence contract and observations source"
-released = false
+released = true
 note = "The question writes the model, the claim method, the spec CBOR, then the source digest's bytes."
 [[sites.collections]]
 name = "subjects"
@@ -9578,7 +9580,7 @@ id = "antecedent.longitudinal_joint_sensitivity.assemble"
 file = "crates/antecedent/src/analysis/longitudinal_joint_sensitivity.rs"
 item = "fn:assemble#0"
 feeds = "artifact identity under antecedent.longitudinal.joint_sensitivity.artifact.v1: CBOR of the spec, the subjects, the report and the program identity"
-released = false
+released = true
 [[sites.collections]]
 name = "subjects"
 class = "ordered"
@@ -9600,7 +9602,7 @@ id = "io_core.bridge_image.BridgeImageRequest.input_identity"
 file = "crates/antecedent-io-core/src/bridge_image_artifact.rs"
 item = "impl:BridgeImageRequest#0/fn:input_identity#0"
 feeds = "bridge-image request identity under antecedent.bridge.exact_image_request.v1: the input-wire CBOR and the exact source bytes"
-released = false
+released = true
 [[sites.collections]]
 name = "assumptions"
 class = "multiset"
@@ -9627,7 +9629,7 @@ id = "design.ledger_pool_selection.LedgerPoolSelection.identity"
 file = "crates/antecedent-design/src/ledger_pool_selection.rs"
 item = "impl:LedgerPoolSelection#0/fn:identity#0"
 feeds = "selection identity under antecedent.ledger_pool_selection.v1, stored on the selection and checked by inspect"
-released = false
+released = true
 [[sites.collections]]
 name = "parts (evidence fields, quantity)"
 class = "ordered"
@@ -9639,7 +9641,7 @@ id = "design.ledger_pool_selection.PoolEvidence.binding"
 file = "crates/antecedent-design/src/ledger_pool_selection.rs"
 item = "impl:PoolEvidence#0/fn:binding#0"
 feeds = "evidence binding under antecedent.ledger_pool_selection.evidence.v1, compared by LedgerPoolSelection::verify_against"
-released = false
+released = true
 note = "verify_against replays the ledger and compares this binding. It writes no digest of its own."
 [[sites.collections]]
 name = "parts (result, operation, synthesis, method, estimate, validity)"
@@ -9665,7 +9667,7 @@ id = "antecedent.unit_checkpoint.UnitCheckpoint.encode"
 file = "crates/antecedent-core/src/execution/checkpoint.rs"
 item = "impl:UnitCheckpoint#0/fn:encode#0"
 feeds = "retained checkpoint identity of a bootstrap-replicate or posterior-chain operation, compared by UnitCheckpoint::decode and bound again by the saved study invariant"
-released = false
+released = true
 note = "Bytes are the binding digest, the unit total and held count, then each held unit's index and length-prefixed payload in ascending index order; the identity is the tagged digest of those bytes."
 [[sites.collections]]
 name = "held units (index, payload)"
@@ -9678,7 +9680,7 @@ id = "antecedent.dependent_policy.validate.structure_identity"
 file = "crates/antecedent/src/analysis/dependent_policy.rs"
 item = "fn:validate#0"
 feeds = "dependent-policy structure identity -> evaluation source identity, bootstrap law provenance and the decision receipt's declared structure"
-released = false
+released = true
 [[sites.collections]]
 name = "directed edges of the declared neighbourhood"
 class = "set"
@@ -9695,7 +9697,7 @@ id = "antecedent.mechanism_composition.provider.declare_sample"
 file = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
 item = "fn:declare_sample#0"
 feeds = "Sample interventions and row count in the provider operation question"
-released = true
+released = false
 note = "170 questions over two variables, two values, zero to three pairs and two row counts. Pair membership and count determine equality under collision freedom. Conflicting assignments are refused later at evaluation."
 [[sites.collections]]
 name = "intervention assignments"
@@ -9708,7 +9710,7 @@ id = "antecedent.mechanism_composition.provider.PreparedProviderComposition.ente
 file = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
 item = "impl:PreparedProviderComposition#0/fn:enter#0"
 feeds = "the question digest of one provider composition operation -> the lowered program identity the operation runs under; the plan identity inside it already follows the declaration and receipt of every law"
-released = true
+released = false
 note = "The execution test enters the provider and checks observed and intervened results. The separate declare_sample test compares question identity. The execution test alone cannot establish equality of all operation questions."
 [[sites.collections]]
 name = "interventions, factual row and parents (variable, value)"
@@ -9743,7 +9745,7 @@ id = "io_core.identity.ClassPriorIdentityWire.is_canonical"
 file = "crates/antecedent-io-core/src/identity.rs"
 item = "impl:ClassPriorIdentityWire#0/fn:is_canonical#0"
 feeds = "Canonical-form validation of decoded ClassPriorIdentityWire before rehashing"
-released = false
+released = true
 [[sites.collections]]
 name = "completion fingerprints with masses"
 class = "set"
@@ -9760,7 +9762,7 @@ id = "io_core.identity.ObservationIdentityWire.is_canonical"
 file = "crates/antecedent-io-core/src/identity/snapshot.rs"
 item = "impl:ObservationIdentityWire#0/fn:is_canonical#0"
 feeds = "Canonical-form validation of decoded ObservationIdentityWire before rehashing"
-released = false
+released = true
 [[sites.collections]]
 name = "observation tags"
 class = "set"
@@ -9772,7 +9774,7 @@ id = "io_core.identity.TransportIdentityWire.is_canonical"
 file = "crates/antecedent-io-core/src/identity.rs"
 item = "impl:TransportIdentityWire#0/fn:is_canonical#0"
 feeds = "Canonical-form validation of decoded TransportIdentityWire before rehashing"
-released = false
+released = true
 [[sites.collections]]
 name = "selection targets"
 class = "set"
@@ -10037,7 +10039,7 @@ id = "stats.result_law.content.encode"
 file = "crates/antecedent-stats/src/result_law/identity.rs"
 item = "impl:CanonicalEncode for ResultLaw#0/fn:encode#0"
 feeds = "ResultLaw::content_digest for scientific law content"
-released = true
+released = false
 note = "Bounded comparisons use independent weighted-component and factor-count maps, three components or factors, plus ordered table and draw fixed examples. Other law forms, bases, aligned keys, higher dimensions and distributional interpretation remain to be independently reviewed. Zero-weight and split components remain represented, so equal distributions may have different identities. Digest comparisons assume collision resistance. Mixture and product numerical reductions and RNG mapping still follow input order and may differ in rounding or draws despite equal content identities."
 [[sites.collections]]
 name = "mixture weighted components"
@@ -10060,7 +10062,7 @@ id = "stats.result_law.mixture.normalize"
 file = "crates/antecedent-stats/src/result_law/mixture.rs"
 item = "impl:MixtureLaw#0/fn:new#0"
 feeds = "Normalized weight bits in ResultLaw mixture content identity"
-released = true
+released = false
 note = "Six permutations of three Gaussian components with weights 0.1, 0.2 and 0.7, a reassignment and tolerance checks. The stored pairing is checked before hashing. Component order can still affect seeded sampling."
 [[sites.collections]]
 name = "weights attached to Gaussian components"
@@ -10099,7 +10101,7 @@ id = "antecedent.descriptive_programs.encode_scales"
 file = "crates/antecedent/src/analysis/descriptive_programs.rs"
 item = "fn:encode_scales#0"
 feeds = "DescriptiveComparison and MatchedCaseControl: QueryFunctional question and evidence source"
-released = false
+released = true
 note = "Shared comparison with antecedent.descriptive_programs.question. Scope is limited to the collection named here."
 [[sites.collections]]
 name = "reporting scales"
@@ -10112,7 +10114,7 @@ id = "antecedent.design_planning_programs.KernelOrdered.encode"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "impl:<T>Canonical for KernelOrdered<'_,T>#0/fn:encode#0"
 feeds = "the candidate lists of the IdentificationRepair and StudyAdditionPlanning question digests"
-released = false
+released = true
 note = "Shared comparison with antecedent.design_planning_programs.KernelOrdered.by. Scope is limited to the collection named here."
 [[sites.collections]]
 name = "candidates"
@@ -10710,7 +10712,7 @@ id = "antecedent.gaussian.diagram_digest.collection"
 file = "crates/antecedent/src/analysis/law_plan/gaussian.rs"
 item = "fn:diagram_digest#0"
 feeds = "selection nodes with arrow targets in gaussian identity"
-released = true
+released = false
 note = "Sixty-four combinations of inner and outer reversals, repetitions, name changes and population swap. Independent nested counts include unvalidated diagrams."
 [[sites.collections]]
 name = "selection nodes with arrow targets"
@@ -10723,7 +10725,7 @@ id = "antecedent.choice_inference.fa7.encode_candidates"
 file = "crates/antecedent/src/analysis/choice_inference.rs"
 item = "fn:encode_candidates#0"
 feeds = "Pooled and hierarchical study ranking question identity"
-released = false
+released = true
 note = "Six fixed raw sequences compare independent ordered label/count/cost tuples with the encoder and pooled-ranking result question, including swaps, reassociation and duplicate rows. The ranking kernel and admission of empty or repeated candidates are not exercised; digest equality assumes collision resistance."
 [[sites.collections]]
 name = "candidate study records"
@@ -10736,7 +10738,7 @@ id = "antecedent.design_planning.fa7.FlagsField"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "impl:Canonical for FlagsField<'_>#0/fn:encode#0"
 feeds = "Design planning and ranking declared-input identity"
-released = false
+released = true
 note = "All 31 sequences through length four over two flags; digest equality assumes collision resistance."
 [[sites.collections]]
 name = "identified flags in posterior sample order"
@@ -10749,7 +10751,7 @@ id = "antecedent.design_planning.fa7.QueryUnlockField"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "impl:Canonical for QueryUnlockField<'_>#0/fn:encode#0"
 feeds = "Design planning and ranking declared-input identity"
-released = false
+released = true
 note = "Five fixtures test duplicate and order normalization, outer order and moving membership; arbitrary lengths remain unproved."
 [[sites.collections]]
 name = "query-position and unlocked variable sets"
@@ -10762,7 +10764,7 @@ id = "antecedent.design_planning.fa7.EnvironmentUnlockField"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "impl:Canonical for EnvironmentUnlockField<'_>#0/fn:encode#0"
 feeds = "Design planning and ranking declared-input identity"
-released = false
+released = true
 note = "Five fixtures test duplicate and order normalization, outer order and moving membership; arbitrary lengths remain unproved."
 [[sites.collections]]
 name = "query-position and unlocked environment sets"
@@ -10775,7 +10777,7 @@ id = "antecedent.design_planning.fa7.ObjectiveField"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "impl:Canonical for ObjectiveField<'_>#0/fn:encode#0"
 feeds = "Design planning and ranking declared-input identity"
-released = false
+released = true
 note = "Five ID sequences, including repeated IDs, and a distinct objective variant; raw encodings include inputs the ranker may refuse."
 [[sites.collections]]
 name = "ordered model IDs in a tagged ranking objective"
@@ -10788,7 +10790,7 @@ id = "antecedent.design_planning.fa7.ModelLoglikField"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "impl:Canonical for ModelLoglikField<'_>#0/fn:encode#0"
 feeds = "Design planning and ranking declared-input identity"
-released = false
+released = true
 note = "Five fixtures distinguish row order, model/value reassociation, draw swaps and repeats; digest comparison assumes collision resistance."
 [[sites.collections]]
 name = "model IDs and indexed log-likelihood rows"
@@ -10801,7 +10803,7 @@ id = "antecedent.prior_composition.fa7.BetaCompositionInput"
 file = "crates/antecedent/src/analysis/kernel_programs/prior_composition.rs"
 item = "impl:Canonical for BetaCompositionInput#0/fn:encode#0"
 feeds = "External prior composition program declared-input identity"
-released = false
+released = true
 note = "Six fixed sequences include unequal swaps, changed associations and duplicates; base parameters are held fixed. These finite examples compare digest equality with independent ordered tuple keys and assume collision resistance; inputs may be refused by the eventual kernel."
 [[sites.collections]]
 name = "successes, trials and power triples"
@@ -10814,7 +10816,7 @@ id = "antecedent.prior_composition.fa7.GammaCompositionInput"
 file = "crates/antecedent/src/analysis/kernel_programs/prior_composition.rs"
 item = "impl:Canonical for GammaCompositionInput#0/fn:encode#0"
 feeds = "External prior composition program declared-input identity"
-released = false
+released = true
 note = "Six fixed sequences include unequal swaps, changed associations and duplicates; base parameters are held fixed. These finite examples compare digest equality with independent ordered tuple keys and assume collision resistance; inputs may be refused by the eventual kernel."
 [[sites.collections]]
 name = "count, exposure and power triples"
@@ -10827,7 +10829,7 @@ id = "antecedent.prior_composition.fa7.ConflictCompositionInput"
 file = "crates/antecedent/src/analysis/kernel_programs/prior_composition.rs"
 item = "impl:Canonical for ConflictCompositionInput#0/fn:encode#0"
 feeds = "External prior composition program declared-input identity"
-released = false
+released = true
 note = "Five fixed cases vary source/signal ordering, reassociation, absent KL and repeated IDs; baseline and policy remain fixed. These finite examples compare digest equality with independent ordered tuple keys and assume collision resistance; inputs may be refused by the eventual kernel."
 [[sites.collections]]
 name = "sources and their position-aligned conflict signals"
@@ -10931,7 +10933,7 @@ id = "io_core.fa7.evidence.ledger.artifact.write_synthesis"
 file = "crates/antecedent-io-core/src/evidence_ledger_artifact.rs"
 item = "fn:write_synthesis#0"
 feeds = "Synthesis writes six distinct numeric vectors, including estimate/variance and support/probability pairs. Compare role separation and matched versus mismatched pair permutations."
-released = false
+released = true
 note = "Eight metadata fixtures; operation details beyond kind and id are replay-derived; low-level fixture is not admission. Digest collision resistance is assumed."
 [[sites.collections]]
 name = "Operation and synthesis wires"
@@ -10944,7 +10946,7 @@ id = "io_core.fa7.patient.surrogate.identity"
 file = "crates/antecedent-io-core/src/patient_surrogate.rs"
 item = "impl:PatientSurrogateRequest#0/fn:identity#0"
 feeds = "Patient surrogate hashes design and distinct population-cell versus patient-row evidence variants. Test arm/cell role swaps, patient row/ID pairing, duplicates and permutation expectations after validation."
-released = false
+released = true
 note = "Five cell and patient variants; duplicate identifiers are rejected by kernel evaluation, not identity alone. Digest collision resistance is assumed."
 [[sites.collections]]
 name = "Arm cells and patient rows"
@@ -10957,7 +10959,7 @@ id = "io_core.fa7.identity.identity_of"
 file = "crates/antecedent-io-core/src/propagation_chain_record/identity.rs"
 item = "fn:identity_of#0"
 feeds = "Propagation record identity writes ordered sources, stages, stage inputs, changes and joint outputs with deferred variant. Trace sealed versus draft domains and test role/order/duplicate semantics, including deferred table distinction."
-released = false
+released = true
 note = "Bounded draft fixtures and sealed/draft domain checks; does not establish graph admission. Digest collision resistance is assumed."
 [[sites.collections]]
 name = "Sources, stages, stage inputs and deferred table"
@@ -10996,7 +10998,7 @@ id = "io_core.fa7.bridge.trial.interval.independent_source"
 file = "crates/antecedent-io-core/src/bridge_trial_interval.rs"
 item = "impl:TrialBridgeExperiment#0/fn:independent_source#0"
 feeds = "Independent source snapshot sorts surrogate effects by total float order and retains multiplicity before hashing. Compare effect multisets, repeated effects, signed zero and different study roles."
-released = false
+released = true
 note = "Five constructed trial sources, including reversed order, multiplicity, signed zero and study id; floating equality is bitwise after total ordering. Digest collision resistance is assumed."
 [[sites.collections]]
 name = "Independent effects"
@@ -11282,7 +11284,7 @@ id = "antecedent.admg_conditional_transport.fa7.requests"
 file = "crates/antecedent/src/analysis/admg_conditional_transport.rs"
 item = "impl:Canonical for RequestsIdentity<'_>#0/fn:encode#0"
 feeds = "Prepared ADMG conditional transport question identity"
-released = false
+released = true
 note = "Seven raw fixtures compare direct encoder and actual conditional_question against independent ordered lists of last-wins variable/value maps, with request swaps, pair reassociation and duplicate variables or requests. Exact graph and plan admission are outside the fixture; digest collision resistance is assumed. The independent last-wins rule depends on the accompanying Assignment::from_pairs fix."
 [[sites.collections]]
 name = "ordered requests and variable/value bindings"
@@ -11295,7 +11297,7 @@ id = "antecedent.finite_discrete.fa7.contrast_question"
 file = "crates/antecedent/src/analysis/finite_discrete.rs"
 item = "fn:contrast_question#0"
 feeds = "Finite-discrete contrast declared-input question identity"
-released = false
+released = true
 note = "Five fixtures admitted by DiscreteInputs::new compare digest equality with independent indexed counts and ordered (draw, weight) tuples; examples swap counts, draw order or weights and repeat a draw. Hash collision resistance is assumed; the full finite-discrete execution is not exercised by this check."
 [[sites.collections]]
 name = "indexed frequency counts and posterior draw/weight records"
@@ -11308,7 +11310,7 @@ id = "antecedent.gcm_selection.fa7.encode_families"
 file = "crates/antecedent/src/analysis/kernel_programs/gcm_mechanism_selection.rs"
 item = "fn:encode_families#0"
 feeds = "GCM mechanism-selection program declared-input identity"
-released = false
+released = true
 note = "Six fixed registry cases compare canonical program identity against independent ordered family-ID sequences in the continuous/discrete roles; a separate allowed-versus-excluded constraint change is distinguished. The family-fit kernel and registry admission, including duplicates, are outside the fixture; digest collision resistance is assumed."
 [[sites.collections]]
 name = "registry and constraint mechanism families by role"
@@ -11321,7 +11323,7 @@ id = "antecedent.surrogate_bridge.fa7.encode_bridge"
 file = "crates/antecedent/src/analysis/kernel_programs/surrogate_bridge.rs"
 item = "fn:encode_bridge#0"
 feeds = "Surrogate bridge compiled program input identity"
-released = false
+released = true
 note = "Six fixed raw bridges compare digest equality with independent trial-pair counted maps, target membership sets and ordered modifiers; changes include pair reassociation and duplicate multiplicity. Kernel admission and all other fixed fields are outside this fixture; collision resistance is assumed."
 [[sites.collections]]
 name = "trial surrogate and terminal pairs"
@@ -11344,7 +11346,7 @@ id = "antecedent.surrogate_bridge.fa7.encode_claim"
 file = "crates/antecedent/src/analysis/kernel_programs/surrogate_bridge.rs"
 item = "fn:encode_claim#0"
 feeds = "Surrogate bridge copied claim input identity"
-released = false
+released = true
 note = "Five fixed cases compare production digests with independently stated retained-evidence and unresolved-obligation sequences, including filtered alignment markers, ordering, repeats and cross-role movement. Other claim fields and execution admission are fixed; collision resistance is assumed."
 [[sites.collections]]
 name = "retained evidence and unresolved assumptions"
@@ -11357,7 +11359,7 @@ id = "antecedent.evidence_ledger.fa7.summaries_identity"
 file = "crates/antecedent/src/analysis/evidence_ledger.rs"
 item = "fn:summaries_identity#0"
 feeds = "Pooling request and covariance-bound question identity"
-released = false
+released = true
 note = "Five fixed raw source/estimate/variance sequences compare independent ordered tuples with direct summary and covariance-bound question digests, including swaps, reassociation and duplicate sources. Kernel admission and covariance-axis permutation are not exercised; collision resistance is assumed."
 [[sites.collections]]
 name = "ordered source, estimate and variance tuples"
@@ -11370,7 +11372,7 @@ id = "antecedent.evidence_ledger.fa7.dependence_range_question"
 file = "crates/antecedent/src/analysis/evidence_ledger.rs"
 item = "fn:dependence_range_question#0"
 feeds = "Dependence-range question and replacement result identity"
-released = false
+released = true
 note = "Five fixed raw cases compare independent source/estimate/standard-error tuples and correlation/replacement roles with question digests, including source/value reassociation and changed bound or replacement. Label is fixed and execution admission is not exercised; collision resistance is assumed."
 [[sites.collections]]
 name = "ordered study estimate and standard error tuples"
@@ -11383,7 +11385,7 @@ id = "antecedent.design_planning.fa7.ChoicePosterior"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "impl:Canonical for ChoicePosterior#0/fn:encode#0"
 feeds = "Choice study ranking program declared-input identity"
-released = false
+released = true
 note = "Seven raw fixtures compare digest equality with an independent tagged nested count-vector key, including unequal respondent and option swaps and repeated respondents. Prior and pooled parameters are fixed; kernel admission and hash collision resistance remain separate assumptions."
 [[sites.collections]]
 name = "hierarchical respondent counts by option"
@@ -11435,7 +11437,7 @@ id = "antecedent.policy_transport.fa7.encode_history"
 file = "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"
 item = "fn:encode_history#0"
 feeds = "Sequential policy-transport model identity"
-released = false
+released = true
 note = "All 85 sequences of length at most three over two action and two observation indices are compared pairwise against independent ordered action/observation tuples, including repeated steps and role swaps. History/model admission is not exercised; digest collision resistance is assumed."
 [[sites.collections]]
 name = "ordered action and observation history steps"
@@ -11448,7 +11450,7 @@ id = "antecedent.policy_transport.fa7.encode_alphabet"
 file = "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"
 item = "fn:encode_alphabet#0"
 feeds = "Sequential policy-transport alphabet identity"
-released = false
+released = true
 note = "Six fixed raw fixtures compare digest equality with independent ordered action-label/symbol-list tuples, including action and symbol swaps, reassociation and duplicate symbols/actions. Model admission and hash collision resistance are outside the comparison."
 [[sites.collections]]
 name = "action labels and their ordered observation symbols"
@@ -11461,7 +11463,7 @@ id = "antecedent.policy_transport.fa7.encode_mechanism_rows"
 file = "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"
 item = "fn:encode_mechanism_rows#0"
 feeds = "Sequential policy-transport selection diagram identity"
-released = false
+released = true
 note = "All 85 sequences of at most three rows from four mechanism/status combinations are compared pairwise to independent counted tuple maps, including repeats, order and role reassociation. Diagram/model admission is not exercised; digest collision resistance is assumed."
 [[sites.collections]]
 name = "mechanism and status pairs"
@@ -11474,7 +11476,7 @@ id = "antecedent.policy_transport.fa7.OwnedTrial"
 file = "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"
 item = "impl:Canonical for OwnedTrial#0/fn:encode#0"
 feeds = "Adaptive trial policy transport declared-input identity"
-released = false
+released = true
 note = "Seven raw fixtures compare digest equality with independent ordered enrollment/stratum/law keys, a counted mechanism/status map and treatment/control arm roles. Contract and population fields are fixed; admission and hash collision resistance remain separate assumptions."
 [[sites.collections]]
 name = "unit strata, labels and target law"
@@ -12303,7 +12305,7 @@ id = "stats.review.coordinates"
 file = "crates/antecedent-stats/src/result_law/coordinates.rs"
 item = "impl:CanonicalEncode for Coordinates#0/fn:encode#0"
 feeds = "production identity from column order and shared tag"
-released = true
+released = false
 note = "Four distinct coordinate layouts; repeated equal columns normalize to shared publicly, and a synthetic raw per-column encoding has a distinct tag."
 [[sites.collections]]
 name = "column order and shared tag"
@@ -12316,7 +12318,7 @@ id = "stats.review.column"
 file = "crates/antecedent-stats/src/result_law/coordinates.rs"
 item = "impl:CanonicalEncode for ColumnCoordinate#0/fn:encode#0"
 feeds = "production identity from column fields and conditioning events"
-released = true
+released = false
 note = "Thirty-two independent variable, role, conditioning-mask and transform combinations; reversed and duplicate condition insertion."
 [[sites.collections]]
 name = "column fields and conditioning events"
@@ -12329,7 +12331,7 @@ id = "stats.review.law_set"
 file = "crates/antecedent-stats/src/result_law/law_set.rs"
 item = "impl:LawSet#0/fn:identity#0"
 feeds = "production identity from member key and law identity mapping"
-released = true
+released = false
 note = "Eight class/keyed-law combinations in both insertion orders; duplicate key refused."
 [[sites.collections]]
 name = "member key and law identity mapping"
@@ -12342,7 +12344,7 @@ id = "stats.review.declaration"
 file = "crates/antecedent-stats/src/result_law/declaration.rs"
 item = "impl:CanonicalEncode for LawDeclaration#0/fn:encode#0"
 feeds = "production identity from obligation identities and declaration roles"
-released = true
+released = false
 note = "Eight declaration-seed/obligation-mask cases, reversed insertion and duplicates; base seed changes multiple fields together."
 [[sites.collections]]
 name = "obligation identities and declaration roles"
@@ -13161,7 +13163,7 @@ id = "antecedent.effect_constancy_consumer.fa7.BindingsIdentity"
 file = "crates/antecedent/src/analysis/effect_constancy_consumers.rs"
 item = "impl:Canonical for BindingsIdentity<'_>#0/fn:encode#0"
 feeds = "Effect-constancy downstream prior-ranking question identity"
-released = false
+released = true
 note = "Five raw sequences compare ordered tuple keys, including reorder, reassociation and duplicate rows. These are bounded digest comparisons; actual catalog/partition admission and collision resistance remain separate assumptions."
 [[sites.collections]]
 name = "artifact and partition pairs"
@@ -13174,7 +13176,7 @@ id = "antecedent.effect_constancy_consumer.fa7.CatalogIdentity"
 file = "crates/antecedent/src/analysis/effect_constancy_consumers.rs"
 item = "impl:Canonical for CatalogIdentity<'_>#0/fn:encode#0"
 feeds = "Effect-constancy downstream prior-ranking question identity"
-released = false
+released = true
 note = "Five raw catalogs compare ordered source/body keys; a Unix in-memory test separately distinguishes non-UTF-8 paths with equal lossy text. Non-UTF-8 path identities changed to OS encoded bytes; existing UTF-8 bytes are unchanged, and non-UTF-8 identities need reconstruction. These are bounded digest comparisons; actual catalog/partition admission and collision resistance remain separate assumptions."
 [[sites.collections]]
 name = "ordered source metadata and body variants"
@@ -13187,7 +13189,7 @@ id = "antecedent.effect_constancy_consumer.fa7.TargetIdentity"
 file = "crates/antecedent/src/analysis/effect_constancy_consumers.rs"
 item = "impl:Canonical for TargetIdentity<'_>#0/fn:encode#0"
 feeds = "Effect-constancy downstream prior-ranking question identity"
-released = false
+released = true
 note = "Four insertion fixtures compare variable membership and tag-pair maps; estimand and unidentified flag are fixed. These are bounded digest comparisons; actual catalog/partition admission and collision resistance remain separate assumptions."
 [[sites.collections]]
 name = "target variable set and tag map"
@@ -13213,7 +13215,7 @@ id = "antecedent.discretized_bridge.fa7.block"
 file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
 item = "fn:encode_block#0"
 feeds = "Discretized bridge cross-covariance block identity"
-released = false
+released = true
 note = "Five raw blocks compare independent role, ordered parameter and bit-exact row-major cell keys, including row permutations with and without remapped cells and first/second axis reversal. Canonicalization and validation occur upstream; hash collision resistance is assumed."
 [[sites.collections]]
 name = "axis parameters and covariance cells"
@@ -13239,7 +13241,7 @@ id = "antecedent.discretized_bridge.fa7.multiset"
 file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
 item = "impl:<T:Canonical>Canonical for Multiset<'_,T>#0/fn:encode#0"
 feeds = "Discretized bridge unordered declaration identities"
-released = false
+released = true
 note = "Enumerates lists up to length three over three paired name/count values and compares all digests with independently counted multisets. Assumes item digest collision resistance; tests one concrete canonical item type."
 [[sites.collections]]
 name = "declarations"
@@ -13252,7 +13254,7 @@ id = "antecedent.discretized_bridge.fa7.contrast"
 file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
 item = "impl:Canonical for ContrastInput#0/fn:encode#0"
 feeds = "Discretized bridge contrast identity"
-released = false
+released = true
 note = "Six raw contrasts compare independent ordered arm and counted intervention-pair keys, including permutations, reassociations and duplicates. Bridge and outcome remain fixed; admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "contrast arms"
@@ -13270,7 +13272,7 @@ id = "antecedent.discretized_bridge.fa7.dependence"
 file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
 item = "fn:encode_dependence#0"
 feeds = "Discretized bridge posterior dependence identity"
-released = false
+released = true
 note = "Seven raw dependence inputs compare independent variant, ordered parameter/covariance and cross-block role/cell representations, including parameter and block permutations. Canonicalization and validation occur upstream; hash collision resistance is assumed."
 [[sites.collections]]
 name = "joint parameters and cross blocks"
@@ -13283,7 +13285,7 @@ id = "antecedent.discretized_bridge.fa7.descriptor"
 file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
 item = "fn:encode_descriptor#0"
 feeds = "Discretized bridge mechanism descriptor identity"
-released = false
+released = true
 note = "Seven raw descriptors compare independent variable, parent, latent, population and intercept keys, including cross-role movement. Other fields fixed; canonicalization and admission occur upstream; hash collision resistance is assumed."
 [[sites.collections]]
 name = "parents and latent declarations"
@@ -13296,7 +13298,7 @@ id = "antecedent.discretized_bridge.fa7.form"
 file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
 item = "fn:encode_form#0"
 feeds = "Discretized bridge mechanism form identity"
-released = false
+released = true
 note = "Six raw forms compare separately represented coefficient pairs and ordered table rows and cells, including permutations and reassociation. Canonicalization and validation occur upstream; hash collision resistance is assumed."
 [[sites.collections]]
 name = "coefficients, levels and table rows"
@@ -13309,7 +13311,7 @@ id = "antecedent.discretized_bridge.fa7.diagram"
 file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
 item = "fn:encode_diagram#0"
 feeds = "Discretized bridge selection-diagram identity"
-released = false
+released = true
 note = "Six raw diagrams compare independent ordered node/target coordinates and population roles, including node and coordinate swaps and repeats. Canonicalization and admission occur upstream; hash collision resistance is assumed."
 [[sites.collections]]
 name = "selection nodes and their targets"
@@ -13322,7 +13324,7 @@ id = "antecedent.discretized_bridge.fa7.spec"
 file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
 item = "fn:encode_spec#0"
 feeds = "Discretized bridge composed specification identity"
-released = false
+released = true
 note = "Four raw joint covariance specifications compare independent parameter-pair cell maps, including simultaneous axis permutation, unmatched permutation and changed cells. Additional controls compare mechanism order and multiplicity. Raw duplicate and incomplete specifications may be refused downstream; hash collision resistance is assumed. Other specification fields remain fixed."
 [[sites.collections]]
 name = "joint parameter covariance"
@@ -13340,7 +13342,7 @@ id = "antecedent.discretized_bridge.fa7.uncertainty"
 file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
 item = "fn:encode_uncertainty#0"
 feeds = "Discretized bridge mechanism uncertainty identity"
-released = false
+released = true
 note = "Four raw ordered parameter/covariance inputs compare independent bit-exact keys, including simultaneous and unmatched permutations and a changed cell. Meaning is fixed; canonical remapping and admission occur upstream; hash collision resistance is assumed."
 [[sites.collections]]
 name = "parameters and covariance"
@@ -13353,7 +13355,7 @@ id = "antecedent.decision_contract.fa7.adapted_claims"
 file = "crates/antecedent/src/analysis/decision_contract_facade.rs"
 item = "impl:Canonical for AdaptedIdentity<'_>#0/fn:encode#0"
 feeds = "Adapted structural decision claim identity"
-released = false
+released = true
 note = "Five raw claim lists compare independent ordered ID/probability/evidence tuples, including atom order, reassociations and repeats. Profile, policy and other evidence variants are fixed; admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "structural atoms"
@@ -13366,7 +13368,7 @@ id = "antecedent.adaptive_procedure.fa7.identity_of"
 file = "crates/antecedent/src/analysis/adaptive_procedure_declaration.rs"
 item = "fn:identity_of#0"
 feeds = "Validated adaptive procedure declaration identity"
-released = false
+released = true
 note = "Six constructor-admitted fixed-assignment examples compare independent enrollment, per-arm allocation and exposure failure vectors and selection variant keys; examples include unequal swaps and repeated batches. Other rules and context fields remain fixed; hash collision resistance is assumed."
 [[sites.collections]]
 name = "enrollment batches and per-arm allocation and exposure vectors"
@@ -13379,7 +13381,7 @@ id = "antecedent.categorical_treatment.fa7.declared"
 file = "crates/antecedent/src/analysis/categorical_treatment.rs"
 item = "impl:crate::analysis::supplied_identity::Canonical for DeclaredIdentity<'_>#0/fn:encode#0"
 feeds = "Categorical treatment declared question identity"
-released = false
+released = true
 note = "Six raw declarations compare independent ordered named column and bit-exact row keys plus optional weight and cluster roles; an extra check distinguishes absent rows from present empty rows. Other fields fixed; downstream fit admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "adjustment columns and rows"
@@ -13392,7 +13394,7 @@ id = "antecedent.compact_export.fa7.QueryIdentity"
 file = "crates/antecedent/src/analysis/compact_export.rs"
 item = "impl:crate::analysis::supplied_identity::Canonical for QueryIdentity<'_>#0/fn:encode#0"
 feeds = "Compact-export evaluation question identity"
-released = false
+released = true
 note = "Seven fixture insertion sequences compare production export_question with independent name-to-typed-value maps, including insertion permutations, reassociation, variant changes and duplicate-name last insertion. Export evaluation/admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "named numeric or categorical query values"
@@ -13405,7 +13407,7 @@ id = "antecedent.exact.fa7.mechanism_spec"
 file = "crates/antecedent/src/analysis/exact.rs"
 item = "impl:Canonical for MechanismSpecIdentity<'_>#0/fn:encode#0"
 feeds = "Exact fixed-graph sensitivity question identity"
-released = false
+released = true
 note = "Five raw declarations compare independent ordered kernel, source-parent and target-parent row keys, including row permutations, parent/probability reassociation, source/target movement and duplicate rows. Other fields fixed; admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "kernel and source/target parent rows"
@@ -13418,7 +13420,7 @@ id = "antecedent.flagship_mixed.fa7.cost_request"
 file = "crates/antecedent/src/analysis/flagship_mixed.rs"
 item = "impl:Canonical for CostRequestIdentity<'_>#0/fn:encode#0"
 feeds = "Flagship mixed retained cost request identity"
-released = false
+released = true
 note = "Five raw cost requests compare independent ordered named column/bit-exact row keys and treatment/outcome roles, including column permutations, reassociation and row swaps. Other settings fixed; admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "named columns and their values"
@@ -13431,7 +13433,7 @@ id = "antecedent.imputed_graph_selection.fa7.selection"
 file = "crates/antecedent/src/analysis/imputed_graph_selection.rs"
 item = "impl:Canonical for SelectionIdentity<'_>#0/fn:encode#0"
 feeds = "Imputed graph-selection declared question identity"
-released = false
+released = true
 note = "Five raw declarations compare independent ordered edge/weight and ordered tier-member keys, including permutations, reassociations and repeats. Input order is retained before validation because it selects the first refusal diagnostic; accepted numerical priors treat edge order and within-tier order as immaterial. Remaining fields fixed; hash collision resistance is assumed."
 [[sites.collections]]
 name = "edge priors and soft tiers"
@@ -13444,7 +13446,7 @@ id = "antecedent.contract_identity.fa7.edges_digest"
 file = "crates/antecedent/src/analysis/contract_identity.rs"
 item = "fn:edges_digest#0"
 feeds = "Interference snapshot weighted network identity"
-released = false
+released = true
 note = "Four admitted weighted networks compare independent sorted endpoint/weight-bit triples through the production sorting caller, including insertion permutations, endpoint reversal and weight reassociation. Duplicate edges and other network fields are not varied; hash collision resistance is assumed."
 [[sites.collections]]
 name = "weighted network edges"
@@ -13457,7 +13459,7 @@ id = "antecedent.inverse_sources.fa7.actions"
 file = "crates/antecedent/src/analysis/inverse_sources.rs"
 item = "impl:Canonical for ActionsIdentity<'_>#0/fn:encode#0"
 feeds = "Composed inverse forward source question identity"
-released = false
+released = true
 note = "Six raw action lists compare independent ordered action/query and level/value bit keys, including action order, query reassociation, level order and duplicate levels. Coordinate and query variant are otherwise fixed; admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "actions and level values"
@@ -13470,7 +13472,7 @@ id = "antecedent.joint_law_propagation.fa7.declared"
 file = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 item = "impl:Canonical for DeclaredIdentity<'_>#0/fn:encode#0"
 feeds = "Joint-law propagation declaration identity"
-released = false
+released = true
 note = "Six raw input lists compare ordered ID/evidence/role/alignment tuples, including permutations, reassociations and duplicates; an extra check changes alignment variant. Operation and dependence fixed; downstream admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "propagation inputs"
@@ -13483,7 +13485,7 @@ id = "antecedent.contract_identity.fa7.population_registry"
 file = "crates/antecedent/src/analysis/contract_identity.rs"
 item = "fn:population_registry#0"
 feeds = "Estimator population registry identity"
-released = false
+released = true
 note = "Six raw registries compare independent predicate-name maps and ordered row, distribution-weight and parent vectors, including insertion order, reassociation and row swaps. One fixed distribution handle; admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "predicates and distribution bindings"
@@ -13496,7 +13498,7 @@ id = "antecedent.adaptive_report.fa7.repeated_measures_identity"
 file = "crates/antecedent/src/analysis/adaptive_procedure_report.rs"
 item = "fn:repeated_measures_identity#0"
 feeds = "Validated adaptive repeated-measures procedure identity"
-released = false
+released = true
 note = "Seven constructor-admitted fixed-assignment examples compare independent enrollment, arm probabilities, measurement count, correlation and contrast-role keys against identities, including swaps and repeated batches. Other estimators and variants are not covered; hash collision resistance is assumed."
 [[sites.collections]]
 name = "enrollment batches and per-arm allocation probabilities"
@@ -13509,7 +13511,7 @@ id = "antecedent.batch.fa7.RetargetRequestIdentity"
 file = "crates/antecedent/src/analysis/batch.rs"
 item = "impl:crate::analysis::supplied_identity::Canonical for RetargetRequestIdentity<'_>#0/fn:encode#0"
 feeds = "Prepared batch retarget question identity"
-released = false
+released = true
 note = "Seven raw requests compare question digest equality against independent ordered claim and contrast tuples, including swaps, weight/dependency reassociation, coefficient change, duplicate claim and optional snapshot. Request admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "ordered claim and contrast records"
@@ -13522,7 +13524,7 @@ id = "antecedent.input_decision.fa7.TargetDesign"
 file = "crates/antecedent/src/analysis/input_decision_programs.rs"
 item = "impl:Canonical for In<'_,TargetDesign>#0/fn:encode#0"
 feeds = "Prior-signal adaptation target-design declared-input identity"
-released = false
+released = true
 note = "Six fixed insertion sequences compare production target encoding with independent variable sets and tag maps, including reordering, duplicates, tag reassociation and allow_unidentified changes. The estimand is fixed; full adaptation admission and digest collision resistance remain separate assumptions."
 [[sites.collections]]
 name = "required variables and tag key/value pairs"
@@ -13535,7 +13537,7 @@ id = "antecedent.policy_transport.fa7.encode_model"
 file = "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"
 item = "fn:encode_model#0"
 feeds = "Sequential policy-transport source model identity"
-released = false
+released = true
 note = "Eight raw model fixtures compare digest equality with independent state, initial, action, stopping-boundary and history-to-support keys, including display-label omission, state and boundary swaps and override insertion permutation. Most action fields and options are fixed; reachability/admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "ordered states, actions and stopping boundaries"
@@ -13553,7 +13555,7 @@ id = "antecedent.policy_transport.fa7.encode_utility"
 file = "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"
 item = "fn:encode_utility#0"
 feeds = "Transported sequential-policy target utility identity"
-released = false
+released = true
 note = "Six raw fixtures compare digest equality with independent source, terminal-state and action-indexed cost/immediate/delayed keys, including action and state swaps, value reassociation and duplicate actions. Full model alignment/admission, provenance digest variation and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "terminal and per-action utility vectors"
@@ -13566,7 +13568,7 @@ id = "antecedent.sequential_evaluation.fa7.action_support"
 file = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
 item = "impl:Canonical for ActionSupport#0/fn:encode#0"
 feeds = "Sequential evaluation action-support identity"
-released = false
+released = true
 note = "Five fixtures compare default action flags and history-to-flags maps independently, including insertion order, reassociation and duplicate-history replacement. Histories have one fixed action and one observation; hash collision resistance is assumed."
 [[sites.collections]]
 name = "history overrides and action flags"
@@ -13579,7 +13581,7 @@ id = "antecedent.sequential_evaluation.fa7.contingent_policy"
 file = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
 item = "impl:Canonical for ContingentPolicy#0/fn:encode#0"
 feeds = "Sequential evaluation contingent-policy identity"
-released = false
+released = true
 note = "Five policies compare independent history-to-action-probability maps, including insertion permutations, reassociation, replacement and duplicate-action rejection. Histories have one fixed action and one observation; hash collision resistance is assumed."
 [[sites.collections]]
 name = "history decisions and action probabilities"
@@ -13592,7 +13594,7 @@ id = "antecedent.sequential_evaluation.fa7.log_by_id"
 file = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
 item = "impl:Canonical for LogById<'_>#0/fn:encode#0"
 feeds = "Sequential evaluation logged trajectories identity"
-released = false
+released = true
 note = "Six raw logs compare an independent ID-to-ordered-trajectory key including reordered IDs, reassociated values and repeated IDs. Each trajectory has one step with fixed observation and assignment probability; admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "trajectories and their steps"
@@ -13605,7 +13607,7 @@ id = "antecedent.sequential_evaluation.fa7.stopping_boundary"
 file = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
 item = "impl:Canonical for StoppingBoundary#0/fn:encode#0"
 feeds = "Sequential evaluation stopping-boundary identity"
-released = false
+released = true
 note = "Six raw boundaries compare state multiplicity and separately tagged upper/lower bounds with independent keys. Label and stop action are fixed; admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "boundary states"
@@ -13618,7 +13620,7 @@ id = "antecedent.cyclic_posterior.fa7.reliability_scope"
 file = "crates/antecedent/src/analysis/cyclic_posterior_action_decision.rs"
 item = "impl:CompiledCyclicPosteriorDecision#0/fn:decision_reliability_scope#0"
 feeds = "Prospective cyclic posterior action reliability scope"
-released = false
+released = true
 note = "Five compiled declarations compare training clamp order, a fixed clamp change, observation change and prior scale. Observation values are intentionally excluded from prospective design scope. Worlds, outputs and most settings are fixed; hash collision resistance is assumed."
 [[sites.collections]]
 name = "training clamp records"
@@ -13631,7 +13633,7 @@ id = "antecedent.cyclic_target_feedback.fa7.reliability_scope"
 file = "crates/antecedent/src/analysis/cyclic_target_feedback_decision.rs"
 item = "impl:CompiledCyclicTargetFeedbackDecision#0/fn:decision_reliability_scope#0"
 feeds = "Prospective cyclic target-feedback reliability scope"
-released = false
+released = true
 note = "Five compiled designs compare fixed clamp change, row ordering, baseline-value change, target observation and seed changes. Resampled baseline values, observations and seed are intentionally omitted from the prospective design scope; other fields fixed and hash collision resistance assumed."
 [[sites.collections]]
 name = "training clamp records"
@@ -13709,7 +13711,7 @@ id = "antecedent.discovered_transport.fa7.snapshot"
 file = "crates/antecedent/src/analysis/discovered_transport_estimate.rs"
 item = "fn:snapshot_identity#0"
 feeds = "Discovered transport regime snapshot identity"
-released = false
+released = true
 note = "Five equal-length two-column snapshots compare independent variable-aligned ordered optional bit keys, including column exchange, row exchange and missing-versus-zero. The caller obtains columns from one TabularData via RegimeSample; framing relies on common row count and option tags. Does not establish behavior for malformed unequal column lengths; hash collision resistance is assumed."
 [[sites.collections]]
 name = "variables and column rows"
@@ -13722,7 +13724,7 @@ id = "antecedent_discovery.fa7.selective.scope.receipt_digest"
 file = "crates/antecedent-discovery/src/selective/scope.rs"
 item = "impl:ScopeReceipt#0/fn:digest#0"
 feeds = "Localized-search scope receipt identity"
-released = false
+released = true
 note = "ScopeReceipt::new fixture exercises paired fixed-edge roles, endpoint/list permutation, affected deduplication, justification reassociation and duplicate-separator/pair refusals. Ledger independence is checked at its separate admission boundary. Digest collision resistance assumed."
 [[sites.collections]]
 name = "affected variables"
@@ -13844,7 +13846,7 @@ id = "antecedent.attribute.content.collection"
 file = "crates/antecedent/src/analysis/law_plan/attribute.rs"
 item = "fn:content#0"
 feeds = "variance budget layers in attribute identity"
-released = true
+released = false
 note = "Sixteen real variance budgets varying names, signal and constant-column positions."
 [[sites.collections]]
 name = "variance budget layers"
@@ -13888,7 +13890,7 @@ id = "antecedent.design_planning.fa7.EffectWidthField"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "impl:Canonical for EffectWidthField<'_>#0/fn:encode#0"
 feeds = "Design ranking effect-width context identity"
-released = false
+released = true
 note = "Five raw fixtures compare digest equality with independent ordered environment/sample-size/Gram and variable/self-dot/cross-product records, including record reorder and value reassociation. Baseline, optional variances and intervention design are fixed; ranker admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "environment Gram and measurement-column records"
@@ -13901,7 +13903,7 @@ id = "antecedent.design_planning.fa7.study_candidate"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "fn:study_candidate#0"
 feeds = "Study-planning candidate declaration identity"
-released = false
+released = true
 note = "Five raw candidates compare independent ordered nested variable/value assignments and required/conflict roles, including level permutation, assignment reassociation and role swap. Other candidate fields fixed; admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "level combinations and assignments"
@@ -13914,7 +13916,7 @@ id = "antecedent.design_planning.fa7.plan_spec"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "impl:Canonical for PlanSpecField<'_>#0/fn:encode#0"
 feeds = "Z-transport evidence plan specification identity"
-released = false
+released = true
 note = "Five raw plans compare independent ordered candidate ID/population keys and evaluation bound, including candidate permutation, reassociation and duplicate IDs. Identification limits and other candidate fields fixed; admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "transport candidates"
@@ -13927,7 +13929,7 @@ id = "antecedent.joint_panel.fa7.adapt_group"
 file = "crates/antecedent/src/analysis/joint_panel/source.rs"
 item = "fn:adapt_group#0"
 feeds = "Joint panel source group identity"
-released = false
+released = true
 note = "Five raw groups compare independent unit, missing-row and cadence tuples and assert mask accounting for two rows. Other columns and roles are fixed; full source adaptation separately binds schema and roles, and hash collision resistance is assumed."
 [[sites.collections]]
 name = "masked rows"
@@ -13940,7 +13942,7 @@ id = "antecedent.joint_panel.fa7.enter_ranking"
 file = "crates/antecedent/src/analysis/joint_panel/experiment.rs"
 item = "impl:ConditionedLaw#0/fn:enter_ranking#0"
 feeds = "Joint panel next-study ranking catalog identity"
-released = false
+released = true
 note = "Four catalogs compare independent ordered candidate ID/sample-size/cost and regime sequences, including candidate and regime swaps and candidate reassociation. Observation variance and decision problem fixed; hash collision resistance is assumed."
 [[sites.collections]]
 name = "candidates and regimes"
@@ -13966,7 +13968,7 @@ id = "antecedent.fallback.fa7.evidence_request"
 file = "crates/antecedent/src/analysis/fallback.rs"
 item = "impl:Canonical for EvidenceRequestIdentity<'_>#0/fn:encode#0"
 feeds = "Fallback evidence-plan request identity"
-released = false
+released = true
 note = "Four raw evidence requests compare ordered candidate label/cost tuples including candidate permutation, reassociation and duplicate labels. Seven additional value requests vary study order, reused-observation associations, prior/source role movement, signal and evaluation seeds, and Monte Carlo batches. Sensitivity, provider variant and other study fields fixed. Admission and hash collision resistance are separate assumptions."
 [[sites.collections]]
 name = "evidence-plan candidates"
@@ -14049,7 +14051,7 @@ id = "state.hierarchical_update.HierarchicalNormalSpec.digest"
 file = "crates/antecedent-state/src/hierarchical_update.rs"
 item = "impl:HierarchicalNormalSpec#0/fn:digest#0"
 feeds = "Hierarchical state update specification and reported tau support"
-released = false
+released = true
 note = "The support order is observable even when permuting complete pairs preserves the abstract prior. The checked grand-mean contrast is presence versus absence at fixed variance."
 [[sites.collections]]
 name = "tau support and prior probabilities"
@@ -14062,7 +14064,7 @@ id = "state.reweighted_update.ReweightedGlmSpec.digest"
 file = "crates/antecedent-state/src/reweighted_update.rs"
 item = "impl:ReweightedGlmSpec#0/fn:digest#0"
 feeds = "Reweighted GLM state specification and coefficient-indexed priors"
-released = false
+released = true
 note = "The paired coordinate comparison uses logistic priors and two retained draw counts. It makes no claim about posterior approximation accuracy."
 [[sites.collections]]
 name = "prior means and variances"
@@ -14257,7 +14259,7 @@ id = "contract.lineage.mechanism_version_id"
 file = "crates/antecedent-contract/src/mechanism_revision/lineage.rs"
 item = "fn:mechanism_version_id#0"
 feeds = "Revision lineage version identity"
-released = false
+released = true
 note = "Writer-level set comparisons include malformed declarations. Separately compare admitted merges and reconstruction from retained versions."
 [[sites.collections]]
 name = "conditioning IDs"
@@ -14371,7 +14373,7 @@ id = "design.study_candidate.semantic_id_v2"
 file = "crates/antecedent-design/src/study_candidate.rs"
 item = "impl:DurableStudyCandidate#0/fn:semantic_id_v2#0"
 feeds = "Durable study candidate v2 identity"
-released = false
+released = true
 note = "Admitted fixtures compare note sets, duplicate and reordered notes, measured-variable permutation and recruitment. Expected evidence contents and all other coordinates remain fixed. This directly checks v2; compatibility selection and hash collisions remain separate."
 [[sites.collections]]
 name = "feasibility notes"
@@ -14389,7 +14391,7 @@ id = "design.integrated_schedule.compiled_evidence"
 file = "crates/antecedent-design/src/intervention_schedule_decision/artifact.rs"
 item = "impl:CompiledScheduleEvidence#0/fn:compile#0"
 feeds = "Integrated schedule evidence snapshot and child-program identities"
-released = false
+released = true
 note = "Finite admitted target sequences and source subject pairs vary row order, treatment roles and endpoint presence/value; empty source and target are refused. The declaration matrix checks structure and preference order and schedule-cost coordinates. Hash collision resistance remains assumed."
 [[sites.collections]]
 name = "target baseline and source trajectories"
@@ -14490,7 +14492,7 @@ id = "antecedent.prior_composition.adjustment_rows"
 file = "crates/antecedent/src/analysis/kernel_programs/prior_composition.rs"
 item = "impl:Canonical for Adjustment<'_>#0/fn:encode#0"
 feeds = "tag transport question identity"
-released = false
+released = true
 [[sites.collections]]
 name = "unit effects and target weights"
 class = "ordered"
@@ -14502,7 +14504,7 @@ id = "antecedent.prior_composition.weighted_target_rows"
 file = "crates/antecedent/src/analysis/kernel_programs/prior_composition.rs"
 item = "impl:Canonical for WeightedTargetTransportInput#0/fn:encode#0"
 feeds = "compiled weighted-target prior transport identity"
-released = false
+released = true
 [[sites.collections]]
 name = "target effects and weights"
 class = "ordered"
@@ -14550,7 +14552,7 @@ id = "antecedent.choice.hierarchical_ranking_values"
 file = "crates/antecedent/src/analysis/choice_inference.rs"
 item = "impl:Canonical for HierarchicalRankingIdentity<'_>#0/fn:encode#0"
 feeds = "hierarchical ranking question"
-released = false
+released = true
 [[sites.collections]]
 name = "values and candidate records"
 class = "ordered"
@@ -14562,7 +14564,7 @@ id = "antecedent.claim_decision.mean_coordinates"
 file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
 item = "impl:Canonical for ContractSource#0/fn:encode#0"
 feeds = "compiled contract decision question"
-released = false
+released = true
 [[sites.collections]]
 name = "mean coordinates and values"
 class = "ordered"
@@ -14574,7 +14576,7 @@ id = "antecedent.derived_treatment.joint_tuning"
 file = "crates/antecedent/src/analysis/derived_treatment.rs"
 item = "impl:Canonical for JointConfigIdentity<'_>#0/fn:encode#0"
 feeds = "derived joint-cell question"
-released = false
+released = true
 [[sites.collections]]
 name = "ridge penalty grid"
 class = "set"
@@ -14586,7 +14588,7 @@ id = "antecedent.adaptive_report.request_truth"
 file = "crates/antecedent/src/analysis/adaptive_procedure_report.rs"
 item = "impl:Canonical for ReportRequestIdentity<'_>#0/fn:encode#0"
 feeds = "adaptive procedure report question"
-released = false
+released = true
 [[sites.collections]]
 name = "truth and grid coordinates"
 class = "ordered"
@@ -14598,7 +14600,7 @@ id = "antecedent.alpha_selection.resolve_grid"
 file = "crates/antecedent/src/analysis/alpha_selection.rs"
 item = "impl:OutcomePriorSelection#0/fn:resolve_question#0"
 feeds = "outcome prior selection question"
-released = false
+released = true
 [[sites.collections]]
 name = "alpha selection grid"
 class = "ordered"
@@ -14610,7 +14612,7 @@ id = "antecedent.file_table.summary_spec_columns"
 file = "crates/antecedent/src/analysis/file_table.rs"
 item = "impl:Canonical for SummarySpecIdentity<'_>#0/fn:encode#0"
 feeds = "file-table Gaussian summary question"
-released = false
+released = true
 [[sites.collections]]
 name = "design covariate names"
 class = "ordered"
@@ -14622,7 +14624,7 @@ id = "antecedent.multi_arm_decision.assignment_unit_roles"
 file = "crates/antecedent/src/analysis/decision_result/multi_arm.rs"
 item = "impl:MultiArmDecisionAuthority#0/fn:from_result#0"
 feeds = "multi-arm decision projection assignment identity"
-released = false
+released = true
 [[sites.collections]]
 name = "assignment and outcome unit labels"
 class = "ordered"
@@ -14634,7 +14636,7 @@ id = "antecedent.posterior_boundaries.RowsIdentity.encode"
 file = "crates/antecedent/src/analysis/posterior_boundaries.rs"
 item = "impl:Canonical for RowsIdentity<'_,'_>#0/fn:encode#0"
 feeds = "trajectory contrast"
-released = false
+released = true
 [[sites.collections]]
 name = "subject periods"
 class = "ordered"
@@ -14646,7 +14648,7 @@ id = "antecedent.posterior_point.Design.encode"
 file = "crates/antecedent/src/analysis/posterior_point.rs"
 item = "impl:Canonical for Design<'_>#0/fn:encode#0"
 feeds = "mediation coefficients"
-released = false
+released = true
 [[sites.collections]]
 name = "Gram and response products"
 class = "ordered"
@@ -14658,7 +14660,7 @@ id = "antecedent.design_planning_programs.RepairContract.encode"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "impl:Canonical for RepairContract#0/fn:encode#0"
 feeds = "identification repair"
-released = false
+released = true
 [[sites.collections]]
 name = "obligations"
 class = "ordered"
@@ -14682,7 +14684,7 @@ id = "antecedent.transported_cohort.ShiftIdentity.encode"
 file = "crates/antecedent/src/analysis/transported_cohort.rs"
 item = "impl:crate::analysis::supplied_identity::Canonical for ShiftIdentity<'_>#0/fn:encode#0"
 feeds = "transported cohort"
-released = false
+released = true
 [[sites.collections]]
 name = "children"
 class = "set"
@@ -14699,7 +14701,7 @@ id = "antecedent.transported_measurement.StructureIdentity.encode"
 file = "crates/antecedent/src/analysis/transported_measurement.rs"
 item = "impl:crate::analysis::supplied_identity::Canonical for StructureIdentity<'_>#0/fn:encode#0"
 feeds = "measurement transport"
-released = false
+released = true
 [[sites.collections]]
 name = "invariants"
 class = "set"
@@ -14711,7 +14713,7 @@ id = "antecedent.typed_transported_mechanism.SpecIdentity.encode"
 file = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"
 item = "impl:Canonical for SpecIdentity<'_>#0/fn:encode#0"
 feeds = "typed mechanism fitting"
-released = false
+released = true
 [[sites.collections]]
 name = "parents and starts"
 class = "ordered"
@@ -14735,7 +14737,7 @@ id = "facade.latent_soft_intervention.context_digest"
 file = "crates/antecedent/src/analysis/latent_soft_intervention/artifact.rs"
 item = "fn:context_digest#0"
 feeds = "retained replay expectation context component"
-released = false
+released = true
 note = "The replay fixture contrasts positive and negative zero and requires the precise wrong-context refusal; malformed width and nonfinite context are refused by forecast admission. It covers one coordinate only and preserves raw binary64 identity even for numerically equal signed zeros."
 [[sites.collections]]
 name = "forecast context coordinates"
@@ -14748,7 +14750,7 @@ id = "facade.latent_soft_intervention.fit_retained"
 file = "crates/antecedent/src/analysis/latent_soft_intervention.rs"
 item = "impl:PreparedLatentSoftIntervention#1/fn:fit_retained#0"
 feeds = "retained fit identity in replay output component"
-released = false
+released = true
 note = "The four-refit fixture checks each returned draw against an independently weighted contrast and corrupts only the final expected seal, requiring replay to rebuild and refuse. The guard checks fit and forecast together, not individual fit-identity fields."
 [[sites.collections]]
 name = "equations, coefficients, refits and shifts"
