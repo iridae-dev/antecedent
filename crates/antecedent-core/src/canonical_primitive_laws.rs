@@ -584,6 +584,42 @@ fn encoded_set_and_multiset_digest_each_item_then_frame_the_sorted_digests() {
 }
 
 #[test]
+fn keyed_multiset_orders_by_key_then_item_digest_and_keeps_every_repeat() {
+    const ITEM_TAG: &str = "law.keyed_item";
+    let items = [(1_u64, 2_u64), (1, 1), (0, 9), (7, 7)];
+    law(
+        "keyed multiset",
+        Class::Multiset,
+        &items,
+        |v| {
+            written(|w| {
+                w.keyed_multiset(v, ITEM_TAG, |pair| pair.0, write_pair);
+            })
+        },
+        |v| {
+            let mut keyed: Vec<(u64, [u8; 32], (u64, u64))> = v
+                .iter()
+                .map(|&(a, b)| {
+                    let digest = hashed(ITEM_TAG, |buf| {
+                        put_word(buf, a);
+                        put_word(buf, b);
+                    });
+                    (a, digest, (a, b))
+                })
+                .collect();
+            keyed.sort_by(|x, y| (x.0, x.1).cmp(&(y.0, y.1)));
+            hashed(TAG, |buf| {
+                put_word(buf, keyed.len() as u64);
+                for (_, _, (a, b)) in &keyed {
+                    put_word(buf, *a);
+                    put_word(buf, *b);
+                }
+            })
+        },
+    );
+}
+
+#[test]
 fn encode_set_is_the_encoded_multiset_with_the_item_encoder() {
     let ids = [3_u32, 1, 4, 1, 5].map(VariableId::from_raw);
     for indices in variants(ids.len()) {
@@ -1008,6 +1044,12 @@ mod probe {
         writer.real_multiset(&[2.0, 1.0, 1.0, 3.0]);
         writer.sorted_multiset(vec![5u64, 3, 3, 9], put);
         writer.encoded_multiset(&[(5u64, 1u64), (3, 2), (9, 4), (3, 2)], write_pair);
+        writer.keyed_multiset(
+            &[(5u64, 1u64), (3, 2), (9, 4), (3, 2)],
+            "law.keyed",
+            |p| p.0,
+            write_pair,
+        );
     }
 
     fn write_all_digest() -> [u8; 32] {
@@ -1015,7 +1057,7 @@ mod probe {
     }
 
     /// `(primitive, class, length)` of `write_all`, in call order.
-    const WRITER_CALLS: [(&str, &str, usize); 22] = [
+    const WRITER_CALLS: [(&str, &str, usize); 23] = [
         ("words", "ordered", 4),
         ("u32s", "ordered", 4),
         ("reals", "ordered", 4),
@@ -1038,6 +1080,7 @@ mod probe {
         ("real_multiset", "multiset", 4),
         ("sorted_multiset", "multiset", 4),
         ("encoded_multiset", "multiset", 4),
+        ("keyed_multiset", "multiset", 4),
     ];
 
     /// The data-level declarations once, each call on its own line.

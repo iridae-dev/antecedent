@@ -646,6 +646,69 @@ impl CanonicalWriter {
         self
     }
 
+    /// A multiset of structured items written whole, ordered by `key` and then by the digest of
+    /// each item's own encoding under `item_tag`, repeats kept.
+    ///
+    /// Unlike [`Self::encoded_multiset`] the items themselves are written (after a count), in
+    /// the order `(key, digest)`; the digest only breaks ties between items that share a key,
+    /// so the listing order never reaches the identity. `write` must be a function of everything
+    /// the item frames.
+    #[track_caller]
+    pub fn keyed_multiset<T, K: Ord>(
+        &mut self,
+        items: &[T],
+        item_tag: &str,
+        key: impl Fn(&T) -> K,
+        mut write: impl FnMut(&mut Self, &T),
+    ) -> &mut Self {
+        struct Entry<K> {
+            order: (K, [u8; 32]),
+            at: usize,
+        }
+        impl<K: PartialEq> PartialEq for Entry<K> {
+            fn eq(&self, other: &Self) -> bool {
+                self.order == other.order
+            }
+        }
+        impl<K: Eq> Eq for Entry<K> {}
+        impl<K: Ord> PartialOrd for Entry<K> {
+            fn partial_cmp(&self, other: &Self) -> Option<core::cmp::Ordering> {
+                Some(self.cmp(other))
+            }
+        }
+        impl<K: Ord> Ord for Entry<K> {
+            fn cmp(&self, other: &Self) -> core::cmp::Ordering {
+                self.order.cmp(&other.order)
+            }
+        }
+        let entries: Vec<Entry<K>> = items
+            .iter()
+            .enumerate()
+            .map(|(at, item)| {
+                let mut item_writer = Self::new(item_tag);
+                write(&mut item_writer, item);
+                Entry { order: (key(item), item_writer.finish()), at }
+            })
+            .collect();
+        #[cfg(any(test, feature = "test-support"))]
+        let entries = match crate::canonical_probe::observe(
+            crate::canonical_probe::Class::Multiset,
+            "keyed_multiset",
+            entries.len(),
+            core::panic::Location::caller(),
+        ) {
+            Some(operator) => crate::canonical_probe::apply(
+                operator,
+                crate::canonical_probe::Class::Multiset,
+                entries,
+            ),
+            None => crate::canonical_order::plain_multiset(entries),
+        };
+        #[cfg(not(any(test, feature = "test-support")))]
+        let entries = crate::canonical_order::plain_multiset(entries);
+        self.write_items(&entries, |writer, entry| write(writer, &items[entry.at]))
+    }
+
     fn item_digest<T>(item: &T, write: &mut impl FnMut(&mut Self, &T)) -> [u8; 32] {
         let mut item_writer = Self::new(SET_ITEM_TAG);
         write(&mut item_writer, item);

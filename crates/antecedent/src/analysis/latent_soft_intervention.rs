@@ -601,21 +601,20 @@ impl PreparedLatentSoftIntervention {
             ))
             .map_err(invalid)?,
         );
-        for equation in &fit.equations {
+        // One equation per variable: the count is the variables the discovery record frames.
+        identity.ordered_items_uncounted(&fit.equations, |identity, equation| {
             identity.reals(&equation.beta).real(equation.sigma);
-        }
+        });
         fit.write_forecast_identity(&mut identity);
-        identity.word(refits.len() as u64);
-        for refit in &refits {
-            refit.fit.write_forecast_identity(&mut identity);
-            for equation in &refit.fit.equations {
+        identity.ordered_items(&refits, |identity, refit| {
+            refit.fit.write_forecast_identity(identity);
+            identity.ordered_items_uncounted(&refit.fit.equations, |identity, equation| {
                 identity.reals(&equation.beta).real(equation.sigma);
-            }
-            identity.word(refit.fit.mixture.shifts.len() as u64);
-            for shift in &refit.fit.mixture.shifts {
+            });
+            identity.ordered_items(&refit.fit.mixture.shifts, |identity, shift| {
                 identity.reals(shift);
-            }
-        }
+            });
+        });
         Ok(FittedLatentSoftIntervention {
             prepared: self.clone(),
             law,

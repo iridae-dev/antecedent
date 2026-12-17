@@ -949,9 +949,12 @@ fn structure_prior_name(posterior: &GraphPosterior) -> String {
         .opt_word(posterior.max_lag().map(u64::from))
         .reals(posterior.weights());
     // One key per atom: the count is the `n_graphs` word written above, so the keys carry none.
-    for key in antecedent_core::canonical_order::ordered(posterior.graph_keys().to_vec()) {
-        writer.word(key);
-    }
+    writer.ordered_items_uncounted(
+        &antecedent_core::canonical_order::ordered(posterior.graph_keys().to_vec()),
+        |writer, &key| {
+            writer.word(key);
+        },
+    );
     match posterior.lag_masks() {
         Some(masks) => {
             writer.word(1);
