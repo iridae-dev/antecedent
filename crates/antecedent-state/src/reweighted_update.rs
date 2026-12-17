@@ -609,6 +609,70 @@ impl ReweightedGlmState {
 mod tests {
     use super::*;
 
+    #[test]
+    fn glm_prior_identity_retains_coefficient_pairs() {
+        use antecedent_core::identity_collection_laws::compare_admission_cases;
+        let mut cases = Vec::new();
+        for reverse_mean in [false, true] {
+            for reverse_variance in [false, true] {
+                for n_draws in [10, 20] {
+                    let mut mean = vec![0.0, 1.0];
+                    let mut variance = vec![2.0, 3.0];
+                    if reverse_mean {
+                        mean.reverse();
+                    }
+                    if reverse_variance {
+                        variance.reverse();
+                    }
+                    let key = (
+                        mean.iter().map(|x: &f64| x.to_bits()).collect::<Vec<_>>(),
+                        variance.iter().map(|x: &f64| x.to_bits()).collect::<Vec<_>>(),
+                        n_draws,
+                    );
+                    cases.push(((mean, variance, n_draws), Ok(key)));
+                }
+            }
+        }
+        cases.push(cases[0].clone());
+        cases.push((
+            (vec![0.0, 0.0], vec![1.0, 1.0], 10),
+            Ok((
+                vec![0.0_f64.to_bits(), 0.0_f64.to_bits()],
+                vec![1.0_f64.to_bits(), 1.0_f64.to_bits()],
+                10,
+            )),
+        ));
+        for (input, message) in [
+            (
+                (vec![0.0, 1.0], vec![1.0], 10),
+                "prior mean and variance must be non-empty and equal in length",
+            ),
+            ((vec![0.0], vec![0.0], 10), "prior needs finite means and positive finite variances"),
+            (
+                (vec![f64::NAN], vec![1.0], 10),
+                "prior needs finite means and positive finite variances",
+            ),
+            ((vec![0.0], vec![-1.0], 10), "prior needs finite means and positive finite variances"),
+            ((vec![0.0], vec![1.0], 1), "retained draws must number at least two"),
+        ] {
+            cases.push((input, Err(message.to_owned())));
+        }
+        compare_admission_cases(&cases, |(mean, variance, n_draws)| {
+            ReweightedGlmSpec::new(
+                GlmFamily::Logistic,
+                mean.clone(),
+                variance.clone(),
+                *n_draws,
+                0.5,
+            )
+            .map(|spec| spec.digest())
+            .map_err(|error| match error {
+                StateError::InvalidEvent(message) => message,
+                other => panic!("unexpected state refusal: {other:?}"),
+            })
+        });
+    }
+
     fn draws(n: usize) -> Arc<[f64]> {
         // A deterministic spread of draws around the proposal mean.
         (0..n)

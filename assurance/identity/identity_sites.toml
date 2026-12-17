@@ -14043,3 +14043,29 @@ name = "parents, scaling pairs, theta and covariance"
 class = "ordered"
 canonical = "Written in fitted mechanism parameter and parent order with each scaling pair retained."
 concern = ""
+
+[[sites]]
+id = "state.hierarchical_update.HierarchicalNormalSpec.digest"
+file = "crates/antecedent-state/src/hierarchical_update.rs"
+item = "impl:HierarchicalNormalSpec#0/fn:digest#0"
+feeds = "Hierarchical state update specification and reported tau support"
+released = false
+note = "The support order is observable even when permuting complete pairs preserves the abstract prior. The checked grand-mean contrast is presence versus absence at fixed variance."
+[[sites.collections]]
+name = "tau support and prior probabilities"
+class = "ordered"
+canonical = "The posterior retains the support vector in input order. Bind each support point to the probability at its index, including repeated points."
+concern = ""
+
+[[sites]]
+id = "state.reweighted_update.ReweightedGlmSpec.digest"
+file = "crates/antecedent-state/src/reweighted_update.rs"
+item = "impl:ReweightedGlmSpec#0/fn:digest#0"
+feeds = "Reweighted GLM state specification and coefficient-indexed priors"
+released = false
+note = "The paired coordinate comparison uses logistic priors and two retained draw counts. It makes no claim about posterior approximation accuracy."
+[[sites.collections]]
+name = "prior means and variances"
+class = "ordered"
+canonical = "Parallel entries describe the normal prior on coefficient j. Position is a model coordinate and equal pairs can occupy separate positions."
+concern = ""

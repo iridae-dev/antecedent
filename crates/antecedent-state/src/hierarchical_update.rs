@@ -395,6 +395,69 @@ impl HierarchicalNormalState {
 mod tests {
     use super::*;
 
+    #[test]
+    fn tau_prior_identity_retains_support_weight_positions() {
+        use antecedent_core::identity_collection_laws::compare_admission_cases;
+        let mut cases = Vec::new();
+        for support_reverse in [false, true] {
+            for weight_reverse in [false, true] {
+                for prior in [None, Some((0.0, 2.0))] {
+                    let mut support = vec![0.5, 1.5];
+                    let mut weights = vec![0.25, 0.75];
+                    if support_reverse {
+                        support.reverse();
+                    }
+                    if weight_reverse {
+                        weights.reverse();
+                    }
+                    let key = (
+                        support.iter().map(|x: &f64| x.to_bits()).collect::<Vec<_>>(),
+                        weights.iter().map(|x: &f64| x.to_bits()).collect::<Vec<_>>(),
+                        prior.is_some(),
+                    );
+                    cases.push(((1.0, prior, support, weights), Ok(key)));
+                }
+            }
+        }
+        cases.push(cases[0].clone());
+        cases.push((
+            (1.0, None, vec![0.5, 0.5], vec![0.25, 0.75]),
+            Ok((
+                vec![0.5_f64.to_bits(), 0.5_f64.to_bits()],
+                vec![0.25_f64.to_bits(), 0.75_f64.to_bits()],
+                false,
+            )),
+        ));
+        for (input, message) in [
+            (
+                (1.0, None, vec![0.5, 1.5], vec![1.0]),
+                "tau support and probabilities must be non-empty and equal in length",
+            ),
+            (
+                (0.0, None, vec![0.5], vec![1.0]),
+                "within-group variance must be finite and positive",
+            ),
+            (
+                (f64::NAN, None, vec![0.5], vec![1.0]),
+                "within-group variance must be finite and positive",
+            ),
+            (
+                (1.0, None, vec![0.5, 1.5], vec![0.0, 1.0]),
+                "tau support must be nonnegative and probabilities positive",
+            ),
+        ] {
+            cases.push((input, Err(message.to_owned())));
+        }
+        compare_admission_cases(&cases, |(variance, prior, support, weights)| {
+            HierarchicalNormalSpec::new(*variance, *prior, support.clone(), weights.clone())
+                .map(|spec| spec.digest())
+                .map_err(|error| match error {
+                    StateError::InvalidEvent(message) => message,
+                    other => panic!("unexpected state refusal: {other:?}"),
+                })
+        });
+    }
+
     fn rows(start: u64, groups: &[(&str, f64)]) -> Vec<GroupObservation> {
         groups
             .iter()

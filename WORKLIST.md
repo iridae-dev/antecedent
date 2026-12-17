@@ -3791,6 +3791,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: All 243 contract suite tests passed, including transport associations. The first workspace library run passed 10,509 of 10,510 with one historical posterior mismatch tracked under FA-11. Addressed lint findings in the execution context, comparison test, exact lookup, eager probability checks, model dispatch, forecast and benchmark inputs. Strict lint rerun pending.
 - Progress: The broader Clippy survey caught a nested caller missed in the private lookup signature change. Updated the transport assignment path to pass the same variable by value. Lookup and arithmetic are unchanged.
 - Progress: Attach the orphaned supplied-calculation module to prepared_analysis under development. Four parity and refusal tests and an ignored local benchmark were previously outside every Cargo test target. Source preflight now resolves 2,184 top-level test files to 750 targets. Compilation and execution still required.
+- Progress: Hierarchical tau supports and GLM coefficient priors now use the shared admission comparator against independent ordered keys. Compare independent and joint swaps, equal inputs and repeated pairs, plus typed refusals for invalid dimensions and numerical inputs. Reviewed annotations only. Execution and profile refresh pending.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
