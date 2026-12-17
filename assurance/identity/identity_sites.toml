@@ -9703,11 +9703,6 @@ feeds = "the question digest of one provider composition operation -> the lowere
 released = false
 note = "The execution test enters the provider and checks observed and intervened results. The separate declare_sample test compares question identity. The execution test alone cannot establish equality of all operation questions."
 [[sites.collections]]
-name = "interventions, factual row and parents (variable, value)"
-class = "set"
-canonical = "written as a set of per-pair sub-digests, sorted and deduplicated, so neither the listing order nor an exact repeat changes the question; a repeated variable is refused by the evaluator"
-concern = ""
-[[sites.collections]]
 name = "arguments of an evaluation"
 class = "ordered"
 canonical = "written in the order given: the i-th result answers the i-th argument"
@@ -15876,4 +15871,64 @@ concern = ""
 name = "policy support"
 class = "ordered"
 canonical = "ordered_items of the support's per-action probabilities by bit pattern, count-prefixed, in action order"
+concern = ""
+
+[[sites]]
+id = "antecedent.mechanism_composition.provider.interval_question"
+file = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
+item = "fn:interval_question#0"
+feeds = "the question digest of a provider composition interval, through enter"
+released = false
+[[sites.collections]]
+name = "arm interventions (variable, value)"
+class = "set"
+canonical = "SetOf: per-pair sub-digests sorted and deduplicated, so neither the listing order nor an exact repeat changes the question; a repeated variable is refused by the evaluator"
+concern = ""
+
+[[sites]]
+id = "antecedent.mechanism_composition.provider.declare_sample"
+file = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
+item = "fn:declare_sample#0"
+feeds = "the question digest of a provider composition sample, through enter"
+released = false
+[[sites.collections]]
+name = "interventions (variable, value)"
+class = "set"
+canonical = "SetOf: per-pair sub-digests sorted and deduplicated, so neither the listing order nor an exact repeat changes the question; a repeated variable is refused by the evaluator"
+concern = ""
+
+[[sites]]
+id = "antecedent.mechanism_composition.provider.interventional_mean_in"
+file = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
+item = "impl:PreparedProviderComposition#0/fn:interventional_mean_in#0"
+feeds = "the question digest of a provider interventional mean, through enter"
+released = false
+[[sites.collections]]
+name = "interventions (variable, value)"
+class = "set"
+canonical = "SetOf: per-pair sub-digests sorted and deduplicated, so neither the listing order nor an exact repeat changes the question; a repeated variable is refused by the evaluator"
+concern = ""
+
+[[sites]]
+id = "antecedent.mechanism_composition.provider.conditional_in"
+file = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
+item = "impl:PreparedProviderComposition#0/fn:conditional_in#0"
+feeds = "the question digest of a provider conditional mean, through enter"
+released = false
+[[sites.collections]]
+name = "factual row and parents (variable, value)"
+class = "set"
+canonical = "SetOf: per-pair sub-digests sorted and deduplicated, so neither the listing order nor an exact repeat changes the question; a repeated variable is refused by the evaluator"
+concern = ""
+
+[[sites]]
+id = "antecedent.mechanism_composition.provider.counterfactual_in"
+file = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
+item = "impl:PreparedProviderComposition#0/fn:counterfactual_in#0"
+feeds = "the question digest of a provider counterfactual, through enter"
+released = false
+[[sites.collections]]
+name = "factual row and interventions (variable, value)"
+class = "set"
+canonical = "SetOf: per-pair sub-digests sorted and deduplicated, so neither the listing order nor an exact repeat changes the question; a repeated variable is refused by the evaluator"
 concern = ""

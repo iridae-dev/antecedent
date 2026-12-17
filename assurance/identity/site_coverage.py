@@ -578,6 +578,24 @@ class Workspace:
         body = fn.src.skel[fn.node.head_end:fn.node.end]
         return bool(_search("param", name, head) or _search("let_bound", name, body))
 
+    def _dispatch_trait(self, fn, receiver):
+        """The trait a parameter receiver is bounded by (`impl Trait` or a generic bound), else None."""
+        if not receiver or len(receiver) != 1:
+            return None
+        head = fn.src.skel[fn.node.start:fn.node.head_end]
+        m = _search("param", receiver[0], head)
+        if not m:
+            return None
+        bound = re.search(r"\bimpl\s+(\w+)", m[1])
+        if bound:
+            return bound[1]
+        name = re.fullmatch(r"&?\s*(?:mut\s+)?(\w+)", m[1].strip())
+        if name:
+            bound = re.search(rf"\b{name[1]}\s*:\s*(\w+)", head)
+            if bound:
+                return bound[1]
+        return None
+
     def resolve(self, fn, call):
         name, path, method, receiver = call
         crate = fn.crate
@@ -589,6 +607,14 @@ class Workspace:
                 if typed:
                     return typed
                 return [f for f in pool if f.owner.kind == "trait"]
+            trait = self._dispatch_trait(fn, receiver)
+            if trait:
+                # A receiver of a generic or `impl Trait` parameter can be any implementor in
+                # the crate; the types a site names narrow them afterwards.
+                implementors = [f for f in pool if f.owner.kind == "impl"
+                                and re.search(rf"\b{trait}\s+for\b", f.owner.name)]
+                if implementors:
+                    return implementors
             # An unknown receiver can only be a type its file can name.
             known = self._names(fn.file)
             return [f for f in pool if f.impl in known] or pool
@@ -710,6 +736,41 @@ class ClassMap:
             self.reached[key] = set(re.findall(r"\b[A-Z]\w*", fn.src.skel[fn.node.start:fn.node.end]))
         return self.reached[key]
 
+    def _chain_types(self, fn, chain):
+        """Struct types a parameter and field chain (`input.model`) leads to, wrappers looked through."""
+        ws = self.workspace
+        head = fn.src.skel[fn.node.start:fn.node.head_end]
+        m = _search("param", chain[0], head) if chain[0] != "self" else None
+        if chain[0] == "self":
+            current = {fn.impl} if fn.impl else set()
+        elif m:
+            current = {n for n in re.findall(r"\b[A-Z]\w*", re.sub(r"'\w+", "", m[1])) if n not in _TRANSPARENT}
+        else:
+            return set()
+        for field in chain[1:]:
+            nxt = set()
+            for ty in current:
+                for src, node in [s for (_, name), found in ws.structs.items() if name == ty for s in found]:
+                    f = _search("field", field, src.skel[node.start:node.end])
+                    if f:
+                        nxt |= {n for n in re.findall(r"\b[A-Z]\w*", re.sub(r"'\w+", "", f[1]))
+                                if n not in _TRANSPARENT}
+            current = nxt
+        return current
+
+    def _argument_types(self, fn):
+        """Types of the values a site hands to `Declaration::field`: those impls can be dispatched to."""
+        key = "arguments", fn.id
+        if key not in self.reached:
+            body = fn.src.skel[fn.node.head_end:fn.node.end]
+            types = set()
+            for m in re.finditer(r"\.field\(\s*\"[^\"]*\"\s*,\s*&?\s*(\w+(?:\.\w+)*)\s*\)", body):
+                types |= self._chain_types(fn, m[1].split("."))
+            for m in re.finditer(r"\b(\w+(?:\.\w+)+)\.encode\(", body):
+                types |= self._chain_types(fn, m[1].split("."))
+            self.reached[key] = types
+        return self.reached[key]
+
     def _through_ambiguity(self, start, missing):
         """Classes reached through ambiguous calls and, for what stays ambiguous, its problems.
 
@@ -718,7 +779,7 @@ class ClassMap:
         neither names is not one the value can have. Every remaining candidate counts as
         possible, so a class they reach is reached; a call no name narrows is reported.
         """
-        named = self._mentions(start)
+        named = self._mentions(start) | self._argument_types(start)
         extra, problems = set(), []
         level, seen = [start], {start.id}
         while level and missing - extra:
@@ -728,7 +789,7 @@ class ClassMap:
                     reaches = [self.reached[c.id] for c in candidates]
                     chosen = candidates
                     if len(candidates) > 1 and any(r != reaches[0] for r in reaches):
-                        chosen = [c for c in candidates if c.impl in named | self._mentions(fn)]
+                        chosen = [c for c in candidates if c.impl in named | self._mentions(fn) | self._argument_types(fn)]
                         if chosen:
                             for c in chosen:
                                 extra |= self.reached[c.id]
