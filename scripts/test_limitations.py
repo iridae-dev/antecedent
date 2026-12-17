@@ -14,6 +14,57 @@ class LimitationsTest(unittest.TestCase):
         self.live = {"identity/writer": limits.Obligation("source", "property", "one")}
         self.checked = limits.checkpoint(self.live)
 
+    def test_rust_campaign_inputs_follow_shared_modules_and_embedded_fixtures(self):
+        import adversarial
+        import hashlib
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            tests = root / "assurance/adversarial/tests"
+            tests.mkdir(parents=True)
+            target = tests / "selected.rs"
+            helper = tests / "common/mod.rs"
+            helper.parent.mkdir()
+            fixture = tests / "common/expected.txt"
+            unrelated = tests / "unrelated.rs"
+            target.write_text('mod common; #[test] fn selected() { common::check(); }')
+            helper.write_text('pub fn check() { assert_eq!(include_str!("expected.txt"), "ok"); }')
+            fixture.write_text("ok")
+            unrelated.write_text("fn unused() {}")
+            case = {"id": "case", "runner": "rust", "test": "selected"}
+
+            def binding():
+                paths, selection = limits.campaign_inputs(root, case)
+                self.assertIsNone(selection)
+                self.assertEqual(set(paths), {target, helper, fixture})
+                return [(p.relative_to(root), hashlib.sha256(p.read_bytes()).hexdigest()) for p in paths]
+
+            with patch.object(adversarial, "_case_files", return_value=(target,)):
+                original = binding()
+                unrelated.write_text("fn changed() {}")
+                self.assertEqual(original, binding())
+                helper.write_text('pub fn check() { let _ = include_str!("expected.txt"); }')
+                changed_helper = binding()
+                self.assertNotEqual(original, changed_helper)
+                fixture.write_text("changed")
+                self.assertNotEqual(changed_helper, binding())
+
+    def test_real_campaign_shared_oracle_and_generator_are_bound(self):
+        import adversarial
+
+        root = limits.REPO_ROOT.resolve()
+        cases = {case["id"]: case for case in adversarial.load(root)["cases"]}
+        examples = {
+            "identity_sites.io_artifacts.temporal_recalc_premises":
+                "assurance/adversarial/tests/common/mod.rs",
+            "composition.sequences_replayed":
+                "crates/antecedent-stats/examples/composition_acceptance.rs",
+        }
+        for case, expected in examples.items():
+            with self.subTest(case=case):
+                paths, _ = limits.campaign_inputs(root, cases[case])
+                self.assertIn(root / expected, paths)
+
     def test_exclusion_is_bound_to_the_reviewed_production_body(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -127,6 +178,41 @@ class LimitationsTest(unittest.TestCase):
                 self.assertNotEqual(original, binding(body.replace("1 == 1", "1 == 0")))
                 with self.assertRaisesRegex(ValueError, "test"):
                     binding(body.replace("selected", "gone"))
+
+    def test_operation_python_binding_follows_only_referenced_helpers(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "test.py"
+            ref = "python:test.py::selected"
+            text = ("EXPECTED = 1\ndef helper(): return EXPECTED\n"
+                    "def unused(): return 2\ndef selected(): assert helper() == 1\n")
+
+            def binding(source):
+                path.write_text(source)
+                return limits.operation_test_binding(limits.sites.Index(root), ref)
+
+            original = binding(text)
+            self.assertNotEqual(original, binding(text.replace("EXPECTED = 1", "EXPECTED = 3")))
+            self.assertNotEqual(original, binding(text.replace("return EXPECTED", "return 1")))
+            self.assertEqual(original, binding(text.replace("return 2", "return 3")))
+
+    def test_operation_rust_binding_follows_same_file_helpers_transitively(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "test.rs"
+            ref = "unit:test.rs::selected"
+            text = ("fn leaf() -> bool { true } fn helper() -> bool { leaf() } "
+                    "fn unrelated() -> bool { true } "
+                    "#[test] fn selected() { assert!(helper()); }")
+
+            def binding(source):
+                path.write_text(source)
+                return limits.operation_test_binding(limits.sites.Index(root), ref)
+
+            original = binding(text)
+            self.assertNotEqual(original, binding(text.replace("{ true } fn helper", "{ false } fn helper")))
+            self.assertNotEqual(original, binding(text.replace("{ leaf() }", "{ !leaf() }")))
+            self.assertEqual(original, binding(text.replace("unrelated() -> bool { true }", "unrelated() -> bool { false }")))
 
     def test_operation_owners_include_every_family_and_correspondence_gap(self):
         key = "operation/combine/limit"

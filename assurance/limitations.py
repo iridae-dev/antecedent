@@ -130,6 +130,7 @@ def review_annotations(kind, data, decisions, index):
 def operation_test_binding(index, selector):
     """Fingerprint the selected assertion, without awarding execution credit."""
     from review_items import items_digest
+    from test_evidence import closure
 
     kind, _, ref = selector.partition(":")
     file, _, name = ref.rpartition("::")
@@ -138,12 +139,17 @@ def operation_test_binding(index, selector):
         if len(items) != 1:
             raise ValueError(f"{selector}: expected one Rust test")
         src, node = items[0]
-        return src.digest(node.locator, "full")
-    if kind == "python" and file.endswith(".py") and name:
+        token = src.digest(node.locator, "full")
+    elif kind == "python" and file.endswith(".py") and name:
         token, problem = items_digest(index.root / file, [f"fn {name}"])
-        if not problem:
-            return token
-    raise ValueError(f"{selector}: unresolved operation test")
+        if problem:
+            raise ValueError(f"{selector}: unresolved operation test")
+    else:
+        raise ValueError(f"{selector}: unresolved operation test")
+    helpers = closure(index.root / file, name)
+    if not token or not helpers.strip():
+        raise ValueError(f"{selector}: missing operation test source closure")
+    return digest([token, helpers])
 
 
 def operation_obligations(index, operations, proof_bindings):
@@ -196,13 +202,27 @@ def operation_obligations(index, operations, proof_bindings):
         raise ValueError(f"missing operation records: {sorted(missing)}")
 
 
-def campaign_inputs(root, case):
+def campaign_inputs(root, case, fingerprinter=None):
     """Include the selected target and shared diagnostic sources, never infer a kill."""
     import adversarial
 
     paths = adversarial._case_files(root, case["runner"], case["test"])
     if case["runner"] != "kernel":
-        return paths, None
+        from evidence_fingerprint import Fingerprinter
+
+        base = root.resolve()
+        paths = [base / path.relative_to(root) for path in paths]
+        # Source scanning needs the package directory, not Cargo dependency resolution.
+        scanner = fingerprinter or Fingerprinter(base, metadata={"packages": []})
+        if case["runner"] in {"rust", "facade", "kani"}:
+            crate = {"rust": base / "assurance/adversarial",
+                     "facade": base / "crates/antecedent",
+                     "kani": base / "assurance/proofs/kani"}[case["runner"]]
+            scan = scanner.scan_rust(paths, crate, test_build=True)
+            paths = sorted(set(paths) | scan.files)
+        elif case["runner"] == "python":
+            paths = sorted(set(paths) | {p for path in paths for p in scanner.scan_python(path).files})
+        return [root / path.relative_to(base) for path in paths], None
     target = adversarial._kernel_target(root, case)
     features = adversarial._kernel_features(root, case)
     crate = paths[0].relative_to(root).parts[1]
@@ -362,8 +382,10 @@ def _discover_checked(root, index, snapshot):
         for key, reason, token in review_annotations(kind, data, decisions, index):
             add(key, path if key.startswith("excluded/") else candidates, reason, token)
     campaign = "assurance/adversarial/adversarial_campaign.toml"
+    from evidence_fingerprint import Fingerprinter
+    fingerprinter = Fingerprinter(root.resolve(), metadata={"packages": []})
     for case in index.campaign["cases"]:
-        paths, selection = campaign_inputs(root, case)
+        paths, selection = campaign_inputs(root, case, fingerprinter)
         sources = sorted(str(path.relative_to(root)) for path in paths)
         inputs = [index.campaign["runners"][case["runner"]], [(p, file_digest(p)) for p in sources]]
         if selection:

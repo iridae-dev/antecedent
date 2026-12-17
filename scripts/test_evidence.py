@@ -1379,7 +1379,9 @@ def _rust_closure_parts(path: Path, name: str) -> tuple[str, str]:
         code, skel, refs = _item_refs(ff, it.start)
         out.append(code)
         skel_out.append(skel)
-        for ref in refs:
+        # Closure text is also a fingerprint input. Hash randomization must
+        # not change the order in which sibling dependencies are visited.
+        for ref in sorted(refs):
             if ref != it.name:
                 todo.extend(index.get(ref, ()))
         # A qualified call is normally a method or associated function, so it
