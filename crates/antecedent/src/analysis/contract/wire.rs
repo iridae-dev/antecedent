@@ -1166,7 +1166,7 @@ mod identification_result_projection_tests {
         check_posterior_projection(result);
     }
 
-    fn check_posterior_projection(mut result: StudyResult) {
+    fn projection_posterior() -> antecedent_estimate::CausalPosterior {
         let schema = antecedent_prob::PosteriorSchema {
             quantities: std::sync::Arc::from([antecedent_prob::PosteriorQuantityKind::Effect {
                 name: std::sync::Arc::from("ate"),
@@ -1174,7 +1174,7 @@ mod identification_result_projection_tests {
         };
         let draws =
             antecedent_prob::PosteriorDraws::from_column_major(schema, 2, vec![1.0, 3.0]).unwrap();
-        let posterior = antecedent_estimate::CausalPosterior {
+        antecedent_estimate::CausalPosterior {
             summaries: draws.summarize(),
             draws,
             identification: IdentificationStatus::GraphDependent,
@@ -1188,7 +1188,11 @@ mod identification_result_projection_tests {
             early_stopped: false,
             treatment_contrast: None,
             preparation: None,
-        };
+        }
+    }
+
+    fn check_posterior_projection(mut result: StudyResult) {
+        let posterior = projection_posterior();
         result.structural_response = None;
         result.diagnostics.clear();
         result.posterior = None;
