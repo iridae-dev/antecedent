@@ -14,6 +14,15 @@
 # applies it, runs the cases that must catch it, and restores the file. A mutation that
 # no case catches, or that could not be applied or run, fails the campaign; each is
 # reported as detected, undetected or unexecuted. A failed or missing case is never a pass.
+#
+# Every mutation names the one property of an identity or of a standing it breaks
+# (`property`; the vocabulary is `PROPERTIES` in scripts/adversarial.py): order, multiplicity,
+# membership, omission, association, representation, framing, graph or comparator for identities;
+# elevation, premise, stale_authority, restoration, propagation or recomputation for standing;
+# admission for an invalid input admitted. The check refuses a property the edit's own tokens rule
+# out (an `order` mutation touches an ordering token, an `omission` deletes tokens without a new
+# call, a `comparator` lies in test or law-helper code). Mutations derived from production code
+# (`generated_mutations`) are never stored here.
 
 [runners.rust]
 directory = "assurance/adversarial"
@@ -2084,6 +2093,7 @@ test = "s9_a_stacked_composition_refuses_a_sample_of_no_rows"
 
 [[mutations]]
 id = "identity.derived_parents_keep_declaration_order"
+property = "order"
 file = "crates/antecedent-contract/src/evidence_ledger/source.rs"
 old = """            Self::DerivedFromUsedData { inputs } => {
                 let mut sorted: Vec<_> = inputs.iter().map(SourceId::digest).collect();
@@ -2096,6 +2106,7 @@ caught_by = ["identity.shortest_fault_sequence_replayed", "identity.sequences_re
 
 [[mutations]]
 id = "ledger.withdrawn_parent_is_still_usable"
+property = "propagation"
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
 old = "                SourceStatus::Withdrawn { .. } => return Some((member, Loss::Permanent)),"
 new = "                SourceStatus::Withdrawn { .. } => {}"
@@ -2103,6 +2114,7 @@ caught_by = ["ledger.shortest_fault_sequences_replayed", "ledger.machine_traces_
 
 [[mutations]]
 id = "ledger.withdraw_leaves_the_source_active"
+property = "elevation"
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
 old = """                    (Retire::Withdraw, _) | (_, None) => {
                         SourceStatus::Withdrawn { reason: reason.unwrap_or_default(), by: id }
@@ -2115,6 +2127,7 @@ caught_by = ["ledger.shortest_fault_sequences_replayed", "ledger.machine_traces_
 
 [[mutations]]
 id = "relay_accepts_any_change_from_a_positive_status"
+property = "elevation"
 file = "crates/antecedent-contract/src/claim.rs"
 old = "    from == to || (from.is_positive() && to == DomainStatus::Unknown)"
 new = "    from == to || from.is_positive()"
@@ -2122,6 +2135,7 @@ caught_by = ["claims.relay_raising_domain_refused", "claims.translated_checks_pr
 
 [[mutations]]
 id = "derivation_may_raise_identification"
+property = "elevation"
 file = "crates/antecedent-contract/src/claim.rs"
 old = "    derived.strength_rank() <= parent.strength_rank()"
 new = "    derived.strength_rank() <= parent.strength_rank() + 1"
@@ -2129,6 +2143,7 @@ caught_by = ["claims.translated_checks_proved"]
 
 [[mutations]]
 id = "transport_assumptions_ignored"
+property = "omission"
 file = "crates/antecedent-contract/src/evidence_ledger/source.rs"
 old = "        writer.texts(&assumptions);"
 new = "        let _ = &assumptions;"
@@ -2136,6 +2151,7 @@ caught_by = ["identity.relevant_change_breaks_digest", "ledger.transport_change_
 
 [[mutations]]
 id = "bind_skips_payload"
+property = "admission"
 file = "crates/antecedent-io-core/src/bound_identity.rs"
 old = "    if !same_digest(bound.payload, expected.payload) {"
 new = "    if false && !same_digest(bound.payload, expected.payload) {"
@@ -2143,6 +2159,7 @@ caught_by = ["acceptance.mismatched_expectation_rejected", "acceptance.bound_ove
 
 [[mutations]]
 id = "bind_trusts_missing_expectation"
+property = "admission"
 file = "crates/antecedent-io-core/src/bound_identity.rs"
 old = "        return Ok(BoundMatch::NotRequired { slot: required });"
 new = "        return Ok(BoundMatch::Bound { slot: required });"
@@ -2150,6 +2167,7 @@ caught_by = ["acceptance.no_expectation_never_bound", "acceptance.bound_over_all
 
 [[mutations]]
 id = "compose_drops_earlier_unresolved_obligation"
+property = "premise"
 file = "crates/antecedent-contract/src/transform.rs"
 old = "        && a.kind == b.kind\n"
 new = "        && true\n"
@@ -2157,6 +2175,7 @@ caught_by = ["contract.chain_keeps_unresolved_obligations"]
 
 [[mutations]]
 id = "compose_discharges_without_evidence"
+property = "premise"
 file = "crates/antecedent-contract/src/transform.rs"
 old = "    existing_unresolved && incoming_resolved && evidence_present && same_key"
 new = "    existing_unresolved && incoming_resolved && same_key"
@@ -2164,6 +2183,7 @@ caught_by = ["contract.translated_compose_rule_proved"]
 
 [[mutations]]
 id = "compose_conflict_treated_as_append"
+property = "premise"
 file = "crates/antecedent-contract/src/transform.rs"
 old = "    same_id && !same_key"
 new = "    same_id && !same_key && false"
@@ -2171,6 +2191,7 @@ caught_by = ["contract.translated_compose_rule_proved"]
 
 [[mutations]]
 id = "compose_overwrites_layer_effects"
+property = "premise"
 file = "crates/antecedent-contract/src/transform.rs"
 old = "                *existing = existing.union(incoming);"
 new = "                *existing = incoming.clone();"
@@ -2178,6 +2199,7 @@ caught_by = ["contract.chain_keeps_layer_effects", "contract.refused_step_refuse
 
 [[mutations]]
 id = "claim_slot_ignores_retained_id"
+property = "omission"
 file = "crates/antecedent-io-core/src/bound_identity.rs"
 old = """    pub const fn claim(claim_id: SemanticDigest) -> Self {
         Self {
@@ -2190,6 +2212,7 @@ caught_by = ["acceptance.claim_slot_binds_only_retained_id"]
 
 [[mutations]]
 id = "law_identity_drops_snapshot"
+property = "omission"
 file = "crates/antecedent-expr/src/exact.rs"
 old = "        writer.text(&self.snapshot_identity);"
 new = "        let _ = &self.snapshot_identity;"
@@ -2197,6 +2220,7 @@ caught_by = ["identity_sites.law_identity_injective"]
 
 [[mutations]]
 id = "law_identity_keeps_listed_intervention_order"
+property = "order"
 file = "crates/antecedent-expr/src/exact.rs"
 old = "        interventions.sort_by_key(|assignment| assignment.variable);"
 new = "        let _ = &mut interventions;"
@@ -2204,6 +2228,7 @@ caught_by = ["identity_sites.law_intervention_order_keeps_identity"]
 
 [[mutations]]
 id = "dag_identity_drops_labels"
+property = "graph"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
 old = """    if schema_aligned(&order.nodes) {
         return Ok(GraphIdentityWire::Dag(DagWire {"""
@@ -2215,6 +2240,7 @@ caught_by = ["identity_sites.graph_identity_binds_labels", "identity_sites.graph
 # With dense labels [1, 0, 2], the edge (2, 0) must become (2, 1).
 [[mutations]]
 id = "graph_identity_keeps_dense_destination"
+property = "graph"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
 old = "    let b = *position.get(b as usize)?;"
 new = "    let _ = position.get(b as usize)?;"
@@ -2222,6 +2248,7 @@ caught_by = ["identity_sites.dag_labels_bound"]
 
 [[mutations]]
 id = "graph_identity_keeps_dense_order"
+property = "order"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
 old = "    sort_by_order(order, |a, b| labels[a].cmp(&labels[b]).then(a.cmp(&b)).is_lt());"
 new = "    let _ = labels;"
@@ -2229,6 +2256,7 @@ caught_by = ["identity_sites.graph_dense_order_keeps_identity", "identity_sites.
 
 [[mutations]]
 id = "value_encoding_merges_signed_zero"
+property = "representation"
 file = "crates/antecedent-core/src/value.rs"
 old = "writer.word(1).real(*number);"
 new = "writer.word(1).real(*number + 0.0);"
@@ -2236,6 +2264,7 @@ caught_by = ["identity_sites.value_encoding_injective"]
 
 [[mutations]]
 id = "variable_set_keeps_listed_order"
+property = "order"
 file = "crates/antecedent-core/src/canonical_encode.rs"
 old = "    writer.u32_multiset(variables.iter().map(|variable| variable.raw()).collect());"
 new = "    writer.u32s(&variables.iter().map(|variable| variable.raw()).collect::<Vec<_>>());"
@@ -2243,6 +2272,7 @@ caught_by = ["identity_sites.core.average_effect_modifiers"]
 
 [[mutations]]
 id = "temporal_path_loses_chain_order"
+property = "order"
 file = "crates/antecedent-core/src/query/distribution.rs"
 old = "        encode_variables(writer, &self.path_nodes);"
 new = "        encode_variable_set(writer, &self.path_nodes);"
@@ -2250,6 +2280,7 @@ caught_by = ["identity_sites.core.path_nodes"]
 
 [[mutations]]
 id = "policy_reads_keep_repeats"
+property = "multiplicity"
 file = "crates/antecedent-core/src/value_expr.rs"
 old = "        current.dedup();"
 new = "        let _ = &mut current;"
@@ -2257,6 +2288,7 @@ caught_by = ["identity_sites.core.policy_reads"]
 
 [[mutations]]
 id = "dynamic_schedule_keeps_repeats"
+property = "multiplicity"
 file = "crates/antecedent-core/src/intervention.rs"
 old = "        steps.dedup();"
 new = "        let _ = &mut steps;"
@@ -2264,6 +2296,7 @@ caught_by = ["identity_sites.core.dynamic_schedule"]
 
 [[mutations]]
 id = "marked_graph_identity_keeps_dense_orientation"
+property = "graph"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
 old = "            if a <= b {"
 new = "            if true {"
@@ -2271,6 +2304,7 @@ caught_by = ["identity_sites.io_graph.pag_identity", "identity_sites.io_graph.cp
 
 [[mutations]]
 id = "selection_graph_drops_labels"
+property = "graph"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
 old = "    if dense_schema_aligned(admg.nodes()) {"
 new = "    if true {"
@@ -2278,6 +2312,7 @@ caught_by = ["identity_sites.io_graph.transport_identity"]
 
 [[mutations]]
 id = "chain_factors_drop_kind"
+property = "framing"
 file = "crates/antecedent-io-core/src/propagation_chain_record/identity.rs"
 old = "        canonical.insert((tag, factor.id.clone()));"
 new = "        canonical.insert((0, factor.id.clone()));"
@@ -2285,6 +2320,7 @@ caught_by = ["identity_sites.io_graph.write_factors"]
 
 [[mutations]]
 id = "posterior_premises_keep_atom_order"
+property = "order"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
 old = "                keyed.sort_by(|left, right| left.0.cmp(&right.0));"
 new = "                let _ = &mut keyed;"
@@ -2292,6 +2328,7 @@ caught_by = ["identity_sites.io_graph.graph_posterior_premises"]
 
 [[mutations]]
 id = "temporal_recalc_premises_keep_bidirected_orientation"
+property = "graph"
 file = "crates/antecedent-io-core/src/temporal_recalc_artifact.rs"
 old = "            r.bidirected.iter().map(|&(a, b)| (a.min(b), a.max(b))).collect();"
 new = "            r.bidirected.clone();"
@@ -2299,6 +2336,7 @@ caught_by = ["identity_sites.io_artifacts.temporal_recalc_premises"]
 
 [[mutations]]
 id = "covariate_shift_keeps_repeated_modifiers"
+property = "multiplicity"
 file = "crates/antecedent-io-core/src/cohort_decision.rs"
 old = "        invariant_modifiers.dedup();"
 new = "        let _ = &invariant_modifiers;"
@@ -2306,6 +2344,7 @@ caught_by = ["identity_sites.io_artifacts.covariate_shift_modifiers"]
 
 [[mutations]]
 id = "observation_query_canonical_keeps_listing_order"
+property = "order"
 file = "crates/antecedent-io-core/src/observation_query_artifact/wire.rs"
 old = "        self = self.canonical_order();"
 new = "        let _ = 0;"
@@ -2313,6 +2352,7 @@ caught_by = ["identity_sites.io_artifacts.observation_query_canonical"]
 
 [[mutations]]
 id = "transport_set_digest_keeps_repeated_population"
+property = "multiplicity"
 file = "crates/antecedent-contract/src/evidence_ledger/source.rs"
 old = "        out.source_populations.dedup();"
 new = "        let _ = &out.source_populations;"
@@ -2320,6 +2360,7 @@ caught_by = ["identity_sites.contract.transported_claim_offer_sets", "identity_s
 
 [[mutations]]
 id = "choice_identity_keeps_row_spelling"
+property = "representation"
 file = "crates/antecedent-contract/src/adaptive_design/choice.rs"
 old = """        ids.iter().map(|id| source_row(id).unwrap_or_else(|| format!("!{id}"))).collect();"""
 new = """        ids.iter().cloned().collect();"""
@@ -2327,6 +2368,7 @@ caught_by = ["identity_sites.contract.choice_retained_rows_are_a_set"]
 
 [[mutations]]
 id = "composition_node_keeps_repeated_assumption"
+property = "multiplicity"
 file = "crates/antecedent-contract/src/composition_verification/graph.rs"
 old = "        node.assumptions.dedup();"
 new = "        let _ = &node.assumptions;"
@@ -2334,6 +2376,7 @@ caught_by = ["identity_sites.contract.composition_node_sets"]
 
 [[mutations]]
 id = "composition_connections_keep_caller_order"
+property = "order"
 file = "crates/antecedent-contract/src/interface_contract/composition.rs"
 old = """    ordered.sort_by(|a, b| {
         (a.consumer.as_str(), a.consumed_port.as_str())
@@ -2344,6 +2387,7 @@ caught_by = ["identity_sites.contract.composition_components_and_connections"]
 
 [[mutations]]
 id = "study_candidate_notes_kept_as_multiset"
+property = "multiplicity"
 file = "crates/antecedent-design/src/study_candidate.rs"
 old = """            notes.dedup();
             evidence.dedup();"""
@@ -2352,6 +2396,7 @@ caught_by = ["identity_sites.design_a.study_candidate_semantic_id"]
 
 [[mutations]]
 id = "evidence_plan_resolution_lists_unframed"
+property = "framing"
 file = "crates/antecedent-design/src/evidence_plan.rs"
 old = "                writer.texts(&option.resolves).texts(&option.unresolved);"
 new = "                for id in option.resolves.iter().chain(option.unresolved.iter()) { writer.text(id); }"
@@ -2359,6 +2404,7 @@ caught_by = ["identity_sites.design_a.evidence_plan_identity"]
 
 [[mutations]]
 id = "signal_fingerprint_ignores_lineage_order"
+property = "order"
 file = "crates/antecedent-design/src/signal.rs"
 old = """        let mut lineage = self.evidence_lineage.clone();
         lineage.sort();
@@ -2369,6 +2415,7 @@ caught_by = ["identity_sites.design_a.signal_request_fingerprint"]
 
 [[mutations]]
 id = "selection_diagram_keeps_listed_mechanism_order"
+property = "order"
 file = "crates/antecedent-design/src/transported_policy.rs"
 old = "        rows.sort();"
 new = "        let _ = &mut rows;"
@@ -2376,6 +2423,7 @@ caught_by = ["identity_sites.design_b.transported_policy_selection_diagram"]
 
 [[mutations]]
 id = "time_invariance_keeps_listed_mechanism_order"
+property = "order"
 file = "crates/antecedent-design/src/temporal_policy_transport.rs"
 old = "        rows.sort();"
 new = "        let _ = &mut rows;"
@@ -2383,6 +2431,7 @@ caught_by = ["identity_sites.design_b.temporal_time_invariance"]
 
 [[mutations]]
 id = "bridge_selection_targets_keep_repeats"
+property = "multiplicity"
 file = "crates/antecedent-design/src/transported_bridge.rs"
 old = "        targets.dedup();"
 new = "        let _ = &mut targets;"
@@ -2390,6 +2439,7 @@ caught_by = ["identity_sites.design_b.bridge_selection_diagram"]
 
 [[mutations]]
 id = "joint_experiment_admits_a_second_adjustment"
+property = "admission"
 file = "crates/antecedent-design/src/decision_evidence/compile.rs"
 old = "        if !adjusted.insert(adjustment.component.as_str()) {"
 new = "        if false && !adjusted.insert(adjustment.component.as_str()) {"
@@ -2397,6 +2447,7 @@ caught_by = ["identity_sites.design_b.compile_joint_experiment"]
 
 [[mutations]]
 id = "derivation_may_change_a_non_positive_domain"
+property = "elevation"
 file = "crates/antecedent-contract/src/claim.rs"
 old = "    derived != parent && derived != DomainStatus::Unknown"
 new = "    derived != parent && derived.is_positive()"
@@ -2404,6 +2455,7 @@ caught_by = ["claims.translated_checks_proved"]
 
 [[mutations]]
 id = "refusal_parent_may_derive_a_value"
+property = "elevation"
 file = "crates/antecedent-contract/src/claim.rs"
 old = "        && !matches!(derived, ClaimKind::Refusal | ClaimKind::Incomplete)"
 new = "        && matches!(derived, ClaimKind::Associational)"
@@ -2411,6 +2463,7 @@ caught_by = ["claims.translated_checks_proved"]
 
 [[mutations]]
 id = "derivation_may_add_an_identification_slot"
+property = "elevation"
 file = "crates/antecedent-contract/src/claim.rs"
 old = "    derived_has_slot && !every_parent_has_slot"
 new = "    derived_has_slot && every_parent_has_slot"
@@ -2418,6 +2471,7 @@ caught_by = ["claims.translated_checks_proved"]
 
 [[mutations]]
 id = "handoff_chain_restores_an_omitted_field"
+property = "restoration"
 file = "crates/antecedent-contract/src/claim.rs"
 old = "    contiguous && (first_complete || next_complete || retained_by_first) && !omitted"
 new = "    contiguous && (first_complete || next_complete || retained_by_first || omitted)"
@@ -2425,6 +2479,7 @@ caught_by = ["claims.translated_checks_proved", "claims.handoff_chain_never_rest
 
 [[mutations]]
 id = "compose_resolved_record_hides_unresolved"
+property = "premise"
 file = "crates/antecedent-contract/src/transform.rs"
 old = "    } else if identical || text_only_duplicate {"
 new = "    } else if identical || text_only_duplicate || same_key {"
@@ -2432,6 +2487,7 @@ caught_by = ["contract.chain_keeps_unresolved_obligations", "contract.translated
 
 [[mutations]]
 id = "restored_trust_keeps_old_authority"
+property = "stale_authority"
 file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
 old = "    before != now && !trust_withdraws(now)"
 new = "    before == now && !trust_withdraws(now)"
@@ -2439,6 +2495,7 @@ caught_by = ["revalidation.translated_classes_proved", "revalidation.raised_only
 
 [[mutations]]
 id = "numerical_reasons_ignored_by_the_class"
+property = "stale_authority"
 file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
 old = "    } else if numerical {"
 new = "    } else if false && numerical {"
@@ -2446,6 +2503,7 @@ caught_by = ["revalidation.translated_classes_proved", "revalidation.raised_only
 
 [[mutations]]
 id = "unverified_provider_holds_trust"
+property = "stale_authority"
 file = "crates/antecedent-contract/src/composition_verification/graph.rs"
 old = "            crate::ProviderTrust::Unverified => Self::Withdrawn,"
 new = "            crate::ProviderTrust::Unverified => Self::Held,"
@@ -2453,6 +2511,7 @@ caught_by = ["revalidation.translated_classes_proved"]
 
 [[mutations]]
 id = "ledger_keeps_a_result_with_too_few_sources"
+property = "propagation"
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
 old = "    } else if remaining < needed {"
 new = "    } else if remaining + 1 < needed {"
@@ -2460,6 +2519,7 @@ caught_by = ["revalidation.translated_classes_proved"]
 
 [[mutations]]
 id = "ledger_withdrawal_skips_a_recomputing_result"
+property = "propagation"
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
 old = "        (Revalidation::Withdrawn, _) => StatusStep::Withdraw,"
 new = "        (Revalidation::Withdrawn, Revalidation::StillValid) => StatusStep::Withdraw,"
@@ -2467,6 +2527,7 @@ caught_by = ["revalidation.translated_classes_proved"]
 
 [[mutations]]
 id = "removed_input_only_recomputes"
+property = "recomputation"
 file = "crates/antecedent-core/src/recalc.rs"
 old = "            Self::Removed => Revalidation::Withdrawn,"
 new = "            Self::Removed => Revalidation::Recompute,"
@@ -2474,6 +2535,7 @@ caught_by = ["recalc.change_never_keeps_a_dependent_valid"]
 
 [[mutations]]
 id = "worst_class_takes_the_least_severe"
+property = "propagation"
 file = "crates/antecedent-core/src/recalc.rs"
 old = "        self.max(other)"
 new = "        self.min(other)"
@@ -2481,6 +2543,7 @@ caught_by = ["recalc.worst_is_a_join"]
 
 [[mutations]]
 id = "fresh_scores_reused_over_a_new_snapshot"
+property = "stale_authority"
 file = "crates/antecedent-core/src/recalc.rs"
 old = "        if !resume.supplied_data && self.own_change(Stage::DataSnapshot).is_some() {"
 new = "        if !resume.supplied_data\n            && self.own_change(Stage::DataSnapshot) == Some(ChangeKind::Modified)\n        {"
@@ -2488,6 +2551,7 @@ caught_by = ["recalc.fresh_scores_never_reused_over_a_new_snapshot", "recalc.reu
 
 [[mutations]]
 id = "support_summary_takes_the_mildest_label"
+property = "elevation"
 file = "crates/antecedent-contract/src/support_labels.rs"
 old = "    let worst = labels.iter().copied().max_by_key(|label| label.severity());"
 new = "    let worst = labels.iter().copied().min_by_key(|label| label.severity());"
@@ -2495,6 +2559,7 @@ caught_by = ["support.summary_never_better_than_label", "support.missing_evidenc
 
 [[mutations]]
 id = "load_expecting_skips_binding"
+property = "admission"
 file = "crates/antecedent-io-core/src/retained_artifact.rs"
 old = "    bind_retained_artifact(bytes, retained).map_err(E::from)?;"
 new = "    let _ = retained;"
@@ -2506,6 +2571,7 @@ caught_by = [
 
 [[mutations]]
 id = "artifact_binding_ignores_retained_digest"
+property = "admission"
 file = "crates/antecedent-io-core/src/retained_artifact.rs"
 old = "    let expected = ExpectedIdentity::artifact(retained.digest);"
 new = "    let expected = ExpectedIdentity::artifact(presented);"
@@ -2516,6 +2582,7 @@ caught_by = [
 
 [[mutations]]
 id = "loader_bound_form_reads_unbound"
+property = "admission"
 file = "crates/antecedent-io-core/src/staleness_artifact.rs"
 old = "        crate::retained_artifact::load_expecting(bytes, retained, Self::consume)"
 new = "        {\n            let _ = retained;\n            Self::consume(bytes)\n        }"
@@ -2523,6 +2590,7 @@ caught_by = ["acceptance.loaders_bind_the_retained_bytes"]
 
 [[mutations]]
 id = "preference_contract_action_order_dropped"
+property = "omission"
 file = "crates/antecedent-design/src/preference_contract.rs"
 old = "        out.texts(&action_ids).texts(&constraint_ids);"
 new = "        let _ = (&action_ids, &constraint_ids);"
@@ -2530,6 +2598,7 @@ caught_by = ["identity_sites.preferences.preference_contract_actions_ordered"]
 
 [[mutations]]
 id = "value_model_relations_kept_in_declared_order"
+property = "order"
 file = "crates/antecedent-design/src/preference_model.rs"
 old = """        let mut relations: Vec<[u8; 32]> =
             self.preferences.relations.iter().map(encode_relation).collect();
@@ -2540,6 +2609,7 @@ caught_by = ["identity_sites.preferences.value_model_relations_and_terms"]
 
 [[mutations]]
 id = "removed_input_masked_by_an_earlier_change"
+property = "recomputation"
 file = "crates/antecedent-core/src/recalc.rs"
 old = "            if self.rule == PlannerRule::RemovalFirst && change.kind == ChangeKind::Removed {\n                return Some(change);\n            }\n            first.get_or_insert(change);"
 new = "            first.get_or_insert(change);"
@@ -2547,6 +2617,7 @@ caught_by = ["standing.recalc_dependents_never_outrank_their_dependencies"]
 
 [[mutations]]
 id = "stage_removal_read_as_a_recomputation"
+property = "recomputation"
 file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
 old = "                if status.revalidation() == Revalidation::Withdrawn =>"
 new = "                if false && status.revalidation() == Revalidation::Withdrawn =>"
@@ -2554,6 +2625,7 @@ caught_by = ["standing.stage_effect_is_its_class"]
 
 [[mutations]]
 id = "identified_domain_ignores_incomplete_search"
+property = "premise"
 file = "crates/antecedent-io-core/src/contract_section/consume.rs"
 old = "            && slot.unevaluable_mass == 0.0\n            && slot.incomplete_search_mass == 0.0\n"
 new = "            && slot.unevaluable_mass == 0.0\n"
@@ -2561,6 +2633,7 @@ caught_by = ["standing.claim_domains_never_raise_without_evidence"]
 
 [[mutations]]
 id = "support_domain_read_from_the_matrix_alone"
+property = "premise"
 file = "crates/antecedent-io-core/src/contract_section/consume.rs"
 old = 'Some(slot) if slot.matrix_status == "supported" && slot.empirical == "supported" => {'
 new = 'Some(slot) if slot.matrix_status == "supported" => {'
@@ -2568,6 +2641,7 @@ caught_by = ["standing.claim_domains_never_raise_without_evidence"]
 
 [[mutations]]
 id = "planner_rules_swapped"
+property = "recomputation"
 file = "crates/antecedent-core/src/recalc.rs"
 old = "            if self.rule == PlannerRule::RemovalFirst && change.kind == ChangeKind::Removed {\n"
 new = "            if self.rule != PlannerRule::RemovalFirst && change.kind == ChangeKind::Removed {\n"
@@ -2575,6 +2649,7 @@ caught_by = ["standing.recalc.removal_first_never_raises_over_first_change", "st
 
 [[mutations]]
 id = "receipt_always_sealed_under_the_legacy_version"
+property = "framing"
 file = "crates/antecedent-io-core/src/recalc_receipt_artifact.rs"
 old = "        } else {\n            RECALC_RECEIPT_REMOVAL_FIRST_VERSION\n        };"
 new = "        } else {\n            RECALC_RECEIPT_ARTIFACT_VERSION\n        };"
@@ -2582,6 +2657,7 @@ caught_by = ["standing.recalc.a_receipt_replays_under_the_rule_it_records"]
 
 [[mutations]]
 id = "bridged_claim_restates_source_evaluation"
+property = "elevation"
 file = "crates/antecedent-contract/src/bridge/claim.rs"
 old = "    ClaimDomains::new(DomainStatus::Unknown, DomainStatus::Unknown, DomainStatus::Unknown)"
 new = "    ClaimDomains::new(DomainStatus::Unknown, DomainStatus::Unknown, DomainStatus::Evaluated)"
@@ -2589,6 +2665,7 @@ caught_by = ["standing.bridged_claim_never_asserts_more_than_its_source"]
 
 [[mutations]]
 id = "bridged_claim_drops_source_obligations"
+property = "premise"
 file = "crates/antecedent-contract/src/bridge/claim.rs"
 old = "    obligations.extend(passed_on_source_obligations(contract, source.claim_id, source));"
 new = "    let _ = passed_on_source_obligations(contract, source.claim_id, source);"
@@ -2596,6 +2673,7 @@ caught_by = ["standing.bridged_claim_never_asserts_more_than_its_source"]
 
 [[mutations]]
 id = "ledger_reads_stale_standings_before_the_walk"
+property = "stale_authority"
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
 old = "        if !self.standings_stale\n"
 new = "        if true || !self.standings_stale\n"
@@ -2603,6 +2681,7 @@ caught_by = ["standing.ledger_replace_never_leaves_a_dependent_valid"]
 
 [[mutations]]
 id = "ledger_require_valid_reads_the_stored_status"
+property = "stale_authority"
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
 old = "        if record.status == ResultStatus::Valid && class == Revalidation::StillValid {"
 new = "        if record.status == ResultStatus::Valid {"
@@ -2610,6 +2689,7 @@ caught_by = ["standing.ledger_replace_never_leaves_a_dependent_valid"]
 
 [[mutations]]
 id = "graph_ignores_unsupported_coordinates"
+property = "premise"
 file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
 old = "if let SupportStanding::Unsupported { coordinates } = &node.support {"
 new = "if let SupportStanding::Unsupported { coordinates } = &SupportStanding::Supported {"
@@ -2617,6 +2697,7 @@ caught_by = ["standing.graph_support_and_undeclared_trust_only_lower"]
 
 [[mutations]]
 id = "absent_identification_slot_reads_as_a_point"
+property = "elevation"
 file = "crates/antecedent-io-core/src/contract_section/consume.rs"
 old = "    let Some(slot) = identification else {\n        return ClaimKind::Incomplete;\n    };"
 new = "    let Some(slot) = identification else {\n        return ClaimKind::Point;\n    };"
@@ -2624,6 +2705,7 @@ caught_by = ["standing.claim_kind_is_never_a_point_without_a_slot"]
 
 [[mutations]]
 id = "prior_restrictions_identify_a_point"
+property = "elevation"
 file = "crates/antecedent-io-core/src/contract_section/consume.rs"
 old = "        IdentificationStatus::NonparametricallyIdentified\n            | IdentificationStatus::IdentifiedUnderParametricRestrictions\n    )\n}"
 new = "        IdentificationStatus::NonparametricallyIdentified\n            | IdentificationStatus::IdentifiedUnderParametricRestrictions\n            | IdentificationStatus::IdentifiedUnderPriorRestrictions\n    )\n}"
@@ -2631,6 +2713,7 @@ caught_by = ["standing.one_point_identified_rule_decides_kind_and_domain", "stan
 
 [[mutations]]
 id = "weighted_slot_reads_as_a_point"
+property = "elevation"
 file = "crates/antecedent-io-core/src/contract_section/consume.rs"
 old = "if identified_mass < 1.0 || weighted {"
 new = "if identified_mass < 1.0 {"
@@ -2638,6 +2721,7 @@ caught_by = ["standing.one_point_identified_rule_decides_kind_and_domain", "stan
 
 [[mutations]]
 id = "attested_measured_calibration_kept"
+property = "elevation"
 file = "crates/antecedent-design/src/composition_boundary.rs"
 old = "        DistributionCalibration::Measured if unproven => CalibrationStatus::NotMeasured,\n"
 new = ""
@@ -2645,6 +2729,7 @@ caught_by = ["standing.design.missing_mask_is_never_supported"]
 
 [[mutations]]
 id = "unstated_mask_read_as_supported"
+property = "elevation"
 file = "crates/antecedent-design/src/composition_boundary.rs"
 old = "None => unstated,"
 new = "None => SupportStatus::Supported,"
@@ -2652,6 +2737,7 @@ caught_by = ["standing.design.missing_mask_is_never_supported"]
 
 [[mutations]]
 id = "support_floor_strengthens"
+property = "elevation"
 file = "crates/antecedent-design/src/composition_boundary.rs"
 old = "if status.severity() < floor.severity() {"
 new = "if status.severity() > floor.severity() {"
@@ -2659,6 +2745,7 @@ caught_by = ["standing.design.support_floor_never_strengthens"]
 
 [[mutations]]
 id = "summary_only_report_owes_nothing"
+property = "premise"
 file = "crates/antecedent-design/src/obligation_adapters.rs"
 old = "        None if report.status == SupportStatus::Supported => Vec::new(),\n        None => vec![(0, report.status)],"
 new = "        None if report.status == SupportStatus::MissingEvidence => vec![(0, report.status)],\n        None => Vec::new(),"
@@ -2666,6 +2753,7 @@ caught_by = ["standing.design.unsupported_input_always_owes_an_obligation"]
 
 [[mutations]]
 id = "multi_level_no_interval_reads_the_slot"
+property = "elevation"
 file = "crates/antecedent/src/analysis/multi_level_treatment.rs"
 old = "        _ => (None, MULTI_LEVEL_INTERVAL_NOT_MEASURED, Some(MULTI_LEVEL_NO_STANDARD_ERROR.into())),"
 new = "        _ => (None, status, Some(MULTI_LEVEL_NO_STANDARD_ERROR.into())),"
@@ -2673,6 +2761,7 @@ caught_by = ["standing.facade.multi_level_no_interval_never_calibrated"]
 
 [[mutations]]
 id = "derivative_mixture_hides_missing_evidence"
+property = "elevation"
 file = "crates/antecedent/src/analysis/execute/temporal_class_point.rs"
 old = "            if status.severity() > SupportStatus::OutsideEmpiricalSupport.severity() {"
 new = "            if false {"
@@ -2680,6 +2769,7 @@ caught_by = ["standing.facade.derivative_mixture_keeps_missing_evidence"]
 
 [[mutations]]
 id = "curve_support_passes_any_assessed_grid"
+property = "elevation"
 file = "crates/antecedent/src/analysis/execute/curve_refutation.rs"
 old = "    let supported = matches!(status, antecedent_core::SupportStatus::Supported);"
 new = "    let supported = !matches!(status, antecedent_core::SupportStatus::MissingEvidence);"
@@ -2687,6 +2777,7 @@ caught_by = ["standing.facade.curve_support_passes_only_supported"]
 
 [[mutations]]
 id = "handle_preview_applies_every_intent"
+property = "premise"
 file = "crates/antecedent/src/analysis/exact.rs"
 old = "        report.refused_on_handle(refusal)"
 new = "        let _ = refusal;\n        report"
@@ -2694,6 +2785,7 @@ caught_by = ["standing.facade.handle_preview_keeps_obligations"]
 
 [[mutations]]
 id = "bootstrap_slot_calibrates_a_missing_interval"
+property = "elevation"
 file = "crates/antecedent/src/analysis/learned_continuous.rs"
 old = "    if reported {"
 new = "    if true {"
@@ -2701,6 +2793,7 @@ caught_by = ["standing.facade.bootstrap_slot_only_from_records"]
 
 [[mutations]]
 id = "interval_program_demands_bounds"
+property = "elevation"
 file = "crates/antecedent/src/analysis/compiled_count_fitted_interval.rs"
 old = "claim: ClaimKind::Point,"
 new = "claim: ClaimKind::Bounds,"
@@ -2708,6 +2801,7 @@ caught_by = ["standing.demand_respects_form", "controls.compiled_demand_count_in
 
 [[mutations]]
 id = "association_route_demands_a_point"
+property = "elevation"
 file = "crates/antecedent/src/analysis/temporal_linear_prediction.rs"
 old = "kind: Some(ClaimKind::Associational)"
 new = "kind: Some(ClaimKind::Point)"
@@ -2715,6 +2809,7 @@ caught_by = ["standing.associational_program_demands_no_causal_claim", "controls
 
 [[mutations]]
 id = "identified_set_decision_demands_a_point"
+property = "elevation"
 file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
 old = "claim: Some(antecedent_contract::ClaimKind::Bounds)"
 new = "claim: Some(antecedent_contract::ClaimKind::Point)"
@@ -2722,6 +2817,7 @@ caught_by = ["standing.terminal_demand_follows_its_functional", "controls.compil
 
 [[mutations]]
 id = "choice_model_demands_a_point"
+property = "elevation"
 file = "crates/antecedent/src/analysis/preference_learning_programs.rs"
 old = "claim: Some(antecedent_contract::ClaimKind::Associational),"
 new = "claim: Some(antecedent_contract::ClaimKind::Point),"
@@ -2729,6 +2825,7 @@ caught_by = ["standing.terminal_demand_follows_its_functional", "standing.associ
 
 [[mutations]]
 id = "restricted_linear_claim_reads_as_identified"
+property = "elevation"
 file = "crates/antecedent/src/analysis/compiled_linear.rs"
 old = "IdentifiedUnderPriorRestrictions => {\n            (IdentificationOutcome::Identified, IdentificationClaimClass::ModelConditional)"
 new = "IdentifiedUnderPriorRestrictions => {\n            (IdentificationOutcome::Identified, IdentificationClaimClass::IdentifiedClaim)"
@@ -2736,6 +2833,7 @@ caught_by = ["standing.linear_identification_class"]
 
 [[mutations]]
 id = "envelope_ignores_its_atoms_status"
+property = "elevation"
 file = "crates/antecedent/src/analysis/execute/execute_helpers_envelope.rs"
 old = "    if atom_status.strength_rank() < posterior.identification.strength_rank() {"
 new = "    if false && atom_status.strength_rank() < posterior.identification.strength_rank() {"
@@ -2743,6 +2841,7 @@ caught_by = ["standing.envelope_never_states_more_than_its_atoms"]
 
 [[mutations]]
 id = "transported_node_drops_its_support_premise"
+property = "premise"
 file = "crates/antecedent/src/analysis/composition_verification.rs"
 old = "    .with_assumptions(with_support_premise(assumptions, support_label))"
 new = "    .with_assumptions(assumptions)"
@@ -2750,6 +2849,7 @@ caught_by = ["standing.support.library_node_states_its_premise"]
 
 [[mutations]]
 id = "extrapolative_label_needs_no_premise"
+property = "premise"
 file = "crates/antecedent/src/analysis/composition_verification.rs"
 old = "            if status != SupportStatus::Supported\n"
 new = "            if status != SupportStatus::Supported && status != SupportStatus::Extrapolative\n"
@@ -2757,6 +2857,7 @@ caught_by = ["standing.support.weaker_label_is_premised", "standing.support.libr
 
 [[mutations]]
 id = "intervals_adaptive_contrast_arms_sorted"
+property = "association"
 file = "crates/antecedent/src/analysis/compiled_adaptive_interval.rs"
 old = "writer.word(1).word(u64::from(*plus)).word(u64::from(*minus));"
 new = "writer.word(1).word(u64::from(*plus.min(minus))).word(u64::from(*plus.max(minus)));"
@@ -2764,6 +2865,7 @@ caught_by = ["identity_sites.facade.intervals.adaptive_contrast_arms"]
 
 [[mutations]]
 id = "intervals_cohort_question_unframed"
+property = "framing"
 file = "crates/antecedent/src/analysis/compiled_cohort_interval.rs"
 old = "writer.text(export).text(source).real(level);"
 new = "writer.bytes(&[export.as_bytes(), source.as_bytes()].concat()).real(level);"
@@ -2771,6 +2873,7 @@ caught_by = ["identity_sites.facade.intervals.cohort_question_framing"]
 
 [[mutations]]
 id = "intervals_count_fitted_evidence_unsorted"
+property = "order"
 file = "crates/antecedent/src/analysis/compiled_count_fitted_interval.rs"
 old = "    evidence.sort_unstable();\n    evidence.dedup();"
 new = "    evidence.dedup();"
@@ -2778,6 +2881,7 @@ caught_by = ["identity_sites.facade.intervals.count_fitted_evidence_set"]
 
 [[mutations]]
 id = "intervals_count_fitted_evidence_unframed"
+property = "framing"
 file = "crates/antecedent/src/analysis/compiled_count_fitted_interval.rs"
 old = "writer.text(variable).text(value);"
 new = "writer.bytes(&[variable.as_bytes(), value.as_bytes()].concat());"
@@ -2785,6 +2889,7 @@ caught_by = ["identity_sites.facade.intervals.count_fitted_evidence_set"]
 
 [[mutations]]
 id = "intervals_external_feedback_clamps_unsorted"
+property = "order"
 file = "crates/antecedent/src/analysis/compiled_external_feedback.rs"
 old = "clamps.sort_by_key(|clamp| clamp.variable);"
 new = "clamps.truncate(clamps.len());"
@@ -2792,6 +2897,7 @@ caught_by = ["identity_sites.facade.intervals.external_feedback_clamp_set"]
 
 [[mutations]]
 id = "intervals_per_population_labels_unsorted"
+property = "order"
 file = "crates/antecedent/src/analysis/compiled_per_population_discovery.rs"
 old = "entries.sort_by(|a, b| a.label.cmp(b.label));"
 new = "entries.truncate(entries.len());"
@@ -2799,6 +2905,7 @@ caught_by = ["identity_sites.facade.intervals.per_population_label_set"]
 
 [[mutations]]
 id = "intervals_scenario_world_unsorted"
+property = "order"
 file = "crates/antecedent/src/analysis/compiled_transport_scenarios.rs"
 old = "interventions.sort_by_key(|intervention| intervention.variable);"
 new = "interventions.truncate(interventions.len());"
@@ -2806,6 +2913,7 @@ caught_by = ["identity_sites.facade.intervals.scenario_world_set"]
 
 [[mutations]]
 id = "intervals_temporal_sequence_sorted"
+property = "order"
 file = "crates/antecedent/src/analysis/compiled_temporal_interval.rs"
 old = "writer.text(&request.snapshot_id).u32s(&request.sequence);"
 new = "writer.text(&request.snapshot_id).u32s(&{ let mut sorted = request.sequence; sorted.sort_unstable(); sorted });"
@@ -2813,6 +2921,7 @@ caught_by = ["identity_sites.facade.intervals.temporal_sequence_and_law_order"]
 
 [[mutations]]
 id = "kernel_input_digest_unframed"
+property = "framing"
 file = "crates/antecedent/src/analysis/kernel_programs/mod.rs"
 old = "writer.text(shape.plan_id).bytes(canonical);"
 new = "writer.bytes(&[shape.plan_id.as_bytes(), canonical].concat());"
@@ -2820,6 +2929,7 @@ caught_by = ["identity_sites.facade.kernel.input_digest_framing"]
 
 [[mutations]]
 id = "kernel_chain_premises_sorted"
+property = "order"
 file = "crates/antecedent/src/analysis/kernel_programs/chain_recovery.rs"
 old = "for premise in &plan.premises {"
 new = "for premise in &{ let mut sorted = plan.premises.clone(); sorted.sort(); sorted } {"
@@ -2827,6 +2937,7 @@ caught_by = ["identity_sites.facade.kernel.chain_premises_order"]
 
 [[mutations]]
 id = "kernel_nested_markov_edges_not_deduplicated"
+property = "multiplicity"
 file = "crates/antecedent/src/analysis/kernel_programs/nested_markov.rs"
 old = "    directed.dedup();\n"
 new = ""
@@ -2834,6 +2945,7 @@ caught_by = ["identity_sites.facade.kernel.nested_markov_edge_set"]
 
 [[mutations]]
 id = "kernel_scenario_pattern_not_sorted"
+property = "order"
 file = "crates/antecedent/src/analysis/kernel_programs/scenario_covariance.rs"
 old = "term.pattern.sort_unstable();"
 new = "let _ = &term.pattern;"
@@ -2841,6 +2953,7 @@ caught_by = ["identity_sites.facade.kernel.scenario_pattern_set"]
 
 [[mutations]]
 id = "kernel_sampled_tables_in_declared_order"
+property = "order"
 file = "crates/antecedent/src/analysis/kernel_programs/sampled_counterfactual_transport.rs"
 old = "sorted.sort_by_cached_key(|table| (table.key(), table.content_identity()));"
 new = "let _ = &mut sorted;"
@@ -2848,6 +2961,7 @@ caught_by = ["identity_sites.facade.kernel.sampled_tables_set"]
 
 [[mutations]]
 id = "kernel_sampled_interval_ignores_expectation"
+property = "omission"
 file = "crates/antecedent/src/analysis/kernel_programs/sampled_counterfactual_transport.rs"
 old = ".opt_text(input.expected.premises_digest.as_deref())"
 new = ""
@@ -2855,6 +2969,7 @@ caught_by = ["identity_sites.facade.kernel.sampled_interval_expectation"]
 
 [[mutations]]
 id = "kernel_sampled_recovery_rows_sorted"
+property = "order"
 file = "crates/antecedent/src/analysis/kernel_programs/sampled_recovery.rs"
 old = "for row in &input.rows {"
 new = "for row in &{ let mut rows = input.rows.clone(); rows.sort_by_key(|row| row.pattern); rows } {"
@@ -2862,6 +2977,7 @@ caught_by = ["identity_sites.facade.kernel.sampled_recovery_rows_order"]
 
 [[mutations]]
 id = "decisions_core_set_of_unsorted"
+property = "order"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 old = "        out.digest_set(items);"
 new = "        out.digests(&items);"
@@ -2869,6 +2985,7 @@ caught_by = ["identity_sites.facade.decisions.core_set_of"]
 
 [[mutations]]
 id = "decisions_core_set_of_repeats_kept"
+property = "multiplicity"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 old = "        out.digest_set(items);"
 new = "        out.digest_multiset(items);"
@@ -2876,6 +2993,7 @@ caught_by = ["identity_sites.facade.decisions.core_set_of"]
 
 [[mutations]]
 id = "decisions_core_field_name_dropped"
+property = "framing"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 old = "        self.writer.text(name);\n        value.encode(&mut self.writer);"
 new = "        let _ = name;\n        value.encode(&mut self.writer);"
@@ -2883,6 +3001,7 @@ caught_by = ["identity_sites.facade.decisions.core_field_framing"]
 
 [[mutations]]
 id = "decisions_core_per_input_as_a_set"
+property = "order"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 old = "        self.per_input.encode(out);"
 new = "        SetOf(&self.per_input).encode(out);"
@@ -2890,6 +3009,7 @@ caught_by = ["identity_sites.facade.decisions.core_atom_support_order", "identit
 
 [[mutations]]
 id = "decisions_core_contract_action_ids_dropped"
+property = "omission"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 old = "        let constraints: Vec<&str> = self.constraints.iter().map(|c| c.id.as_str()).collect();\n        out.texts(&actions).texts(&constraints);"
 new = "        let constraints: Vec<&str> = self.constraints.iter().map(|c| c.id.as_str()).collect();\n        let _ = &actions;\n        out.texts(&constraints);"
@@ -2897,6 +3017,7 @@ caught_by = ["identity_sites.facade.decisions.core_contract_order"]
 
 [[mutations]]
 id = "decisions_core_carrier_actions_as_a_set"
+property = "order"
 file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
 old = "        self.actions.encode(out);"
 new = "        crate::analysis::supplied_identity::SetOf(&self.actions).encode(out);"
@@ -2922,6 +3043,7 @@ test = "site_input_decision_programs_prior_signal_sets_and_sources"
 
 [[mutations]]
 id = "decisions_input_inverse_grid_order_as_a_set"
+property = "order"
 file = "crates/antecedent/src/analysis/input_decision_programs.rs"
 old = "        query.grid_order.encode(out);"
 new = "        SetOf(&query.grid_order).encode(out);"
@@ -2929,6 +3051,7 @@ caught_by = ["identity_sites.facade.decisions.input_inverse_query_order"]
 
 [[mutations]]
 id = "decisions_input_observed_in_declared_order"
+property = "order"
 file = "crates/antecedent/src/analysis/input_decision_programs.rs"
 old = ".field(\"observed\", &SetOf(&observed))"
 new = ".field(\"observed\", &observed)"
@@ -2936,6 +3059,7 @@ caught_by = ["identity_sites.facade.decisions.input_observed_set"]
 
 [[mutations]]
 id = "decisions_input_prior_lineage_in_declared_order"
+property = "order"
 file = "crates/antecedent/src/analysis/input_decision_programs.rs"
 old = "        SetOf(&source.lineage).encode(out);"
 new = "        source.lineage.encode(out);"
@@ -2943,6 +3067,7 @@ caught_by = ["identity_sites.facade.decisions.input_prior_signal"]
 
 [[mutations]]
 id = "decisions_input_prior_source_texts_unframed"
+property = "framing"
 file = "crates/antecedent/src/analysis/input_decision_programs.rs"
 old = "out.text(&source.artifact_id).text(&source.source_population);"
 new = "out.text(&(source.artifact_id.clone() + &source.source_population));"
@@ -2980,6 +3105,7 @@ test = "site_design_planning_programs_structure_samples_and_targets_are_ordered"
 
 [[mutations]]
 id = "decisions_design_kernel_ordered_unsorted"
+property = "order"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 old = "        items.sort_by_key(|item| key(item));\n"
 new = ""
@@ -2987,6 +3113,7 @@ caught_by = ["identity_sites.facade.decisions.design_repair_candidates"]
 
 [[mutations]]
 id = "decisions_design_unlock_list_unsorted"
+property = "order"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 old = "    words.sort_unstable();\n    words.dedup();\n"
 new = "    words.dedup();\n"
@@ -2994,6 +3121,7 @@ caught_by = ["identity_sites.facade.decisions.design_evaluation_unlocks"]
 
 [[mutations]]
 id = "decisions_design_ranking_candidates_as_set"
+property = "order"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 old = ".field(\"candidates\", &candidates.iter().map(CandidateField).collect::<Vec<_>>())"
 new = ".field(\"candidates\", &crate::analysis::supplied_identity::SetOf(&candidates.iter().map(CandidateField).collect::<Vec<_>>()))"
@@ -3001,6 +3129,7 @@ caught_by = ["identity_sites.facade.decisions.design_ranking_candidates"]
 
 [[mutations]]
 id = "decisions_design_unlock_entry_unframed"
+property = "omission"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 old = "            out.word(u64::from(query.raw()));\n            out.words(&raw_set(unlocked"
 new = "            out.words(&raw_set(unlocked"
@@ -3074,6 +3203,7 @@ test = "site_structure_members_member_key_sets_edges_and_tags_kinds"
 
 [[mutations]]
 id = "decisions_pref_tradeoff_unresolved_in_declared_order"
+property = "order"
 file = "crates/antecedent/src/analysis/tradeoff_decision_programs.rs"
 old = "        unresolved.sort_unstable();\n        unresolved.dedup();"
 new = "        unresolved.dedup();"
@@ -3081,6 +3211,7 @@ caught_by = ["identity_sites.facade.decisions.pref_tradeoff_declare"]
 
 [[mutations]]
 id = "decisions_pref_learning_record_ids_sorted"
+property = "order"
 file = "crates/antecedent/src/analysis/preference_learning_programs.rs"
 old = "    let ids: Vec<&str> = records.records.iter().map(|record| record.id.as_str()).collect();"
 new = "    let mut ids: Vec<&str> = records.records.iter().map(|record| record.id.as_str()).collect();\n    ids.sort_unstable();"
@@ -3088,6 +3219,7 @@ caught_by = ["identity_sites.facade.decisions.pref_learning"]
 
 [[mutations]]
 id = "decisions_pref_parent_weights_as_a_set"
+property = "order"
 file = "crates/antecedent/src/analysis/execute/compile_preference.rs"
 old = "        .field(\"weights\", weights)"
 new = "        .field(\"weights\", &crate::analysis::supplied_identity::SetOf(weights))"
@@ -3095,6 +3227,7 @@ caught_by = ["identity_sites.facade.decisions.pref_parent_of"]
 
 [[mutations]]
 id = "decisions_pref_unit_observation_unframed_namespace"
+property = "framing"
 file = "crates/antecedent/src/analysis/execute/compile_preference/evidence.rs"
 old = "    key.extend_from_slice(&(namespace.len() as u64).to_le_bytes());\n"
 new = ""
@@ -3102,6 +3235,7 @@ caught_by = ["identity_sites.facade.decisions.pref_unit_observation"]
 
 [[mutations]]
 id = "decisions_pref_member_key_unordered_pair"
+property = "association"
 file = "crates/antecedent/src/analysis/execute/compile_preference/atoms.rs"
 old = "    writer.word(class).word(fingerprint);"
 new = "    writer.word(class ^ fingerprint);"
@@ -3553,6 +3687,7 @@ test = "schedule_evidence_under_another_role_or_kind_is_refused"
 
 [[mutations]]
 id = "decisions_robust_declaration_fields_swapped"
+property = "association"
 file = "crates/antecedent/src/analysis/execute/compile_robust.rs"
 old = """
             .field("decision", decision.identity())
@@ -3566,6 +3701,7 @@ caught_by = ["identity_sites.facade.decisions.robust_source_and_declaration"]
 
 [[mutations]]
 id = "decisions_robust_declaration_field_name_shared"
+property = "framing"
 file = "crates/antecedent/src/analysis/execute/compile_robust.rs"
 old = """.field("source", source.identity())"""
 new = """.field("decision", source.identity())"""
@@ -3573,6 +3709,7 @@ caught_by = ["identity_sites.facade.decisions.robust_source_and_declaration"]
 
 [[mutations]]
 id = "decisions_robust_source_digest_drops_the_carrier"
+property = "omission"
 file = "crates/antecedent/src/analysis/execute/compile_robust.rs"
 old = "writer.text(source.identity());"
 new = "writer.text(\"\");"
@@ -3580,6 +3717,7 @@ caught_by = ["identity_sites.facade.decisions.robust_source_and_declaration"]
 
 [[mutations]]
 id = "decisions_robust_randomized_adjustment_covariate_dropped"
+property = "omission"
 file = "crates/antecedent/src/analysis/lowering/design_based.rs"
 old = """
         covariates.extend(
@@ -3592,6 +3730,7 @@ caught_by = ["identity_sites.facade.decisions.robust_randomized_slot_covariates"
 
 [[mutations]]
 id = "transport_policy_adjustment_columns_sorted_by_name"
+property = "order"
 file = "crates/antecedent/src/analysis/observational_policy.rs"
 old = "    writer.word(request.adjustment.len() as u64);\n    for column in &request.adjustment {\n"
 new = "    writer.word(request.adjustment.len() as u64);\n    let mut sorted: Vec<_> = request.adjustment.iter().collect();\n    sorted.sort_by(|left, right| left.name.cmp(&right.name));\n    for column in sorted {\n"
@@ -3599,6 +3738,7 @@ caught_by = ["identity_sites.facade.transport.policy_request_rows"]
 
 [[mutations]]
 id = "transport_policy_outcome_count_dropped"
+property = "framing"
 file = "crates/antecedent/src/analysis/observational_policy.rs"
 old = "    writer.word(seed).word(request.outcome.len() as u64);\n"
 new = "    writer.word(seed);\n"
@@ -3606,6 +3746,7 @@ caught_by = ["identity_sites.facade.transport.policy_request_rows"]
 
 [[mutations]]
 id = "transport_joint_measured_query_not_canonical"
+property = "order"
 file = "crates/antecedent/src/analysis/observation_query.rs"
 old = "            dependence: request.dependence.clone(),\n        }\n        .canonical();\n"
 new = "            dependence: request.dependence.clone(),\n        };\n"
@@ -3613,6 +3754,7 @@ caught_by = ["identity_sites.facade.transport.joint_measured_indicators"]
 
 [[mutations]]
 id = "transport_exact_laws_in_declared_order"
+property = "order"
 file = "crates/antecedent/src/analysis/temporal_path_transport.rs"
 old = "    law_bytes.sort();\n"
 new = "    law_bytes.reverse();\n"
@@ -3620,6 +3762,7 @@ caught_by = ["identity_sites.facade.transport.exact_laws_set"]
 
 [[mutations]]
 id = "transport_cyclic_action_outputs_sorted_by_world"
+property = "order"
 file = "crates/antecedent/src/analysis/cyclic_action_world_decision.rs"
 old = "    let outputs_bytes = antecedent_io::to_cbor(&outputs)?;\n"
 new = "    let mut sorted_outputs = outputs.clone();\n    sorted_outputs.sort_by_key(|output| output.world);\n    let outputs_bytes = antecedent_io::to_cbor(&sorted_outputs)?;\n"
@@ -3627,6 +3770,7 @@ caught_by = ["identity_sites.facade.transport.cyclic_action_outputs"]
 
 [[mutations]]
 id = "composition_union_fingerprint_sorts_chain_identities"
+property = "order"
 file = "crates/antecedent/src/analysis/sampling_assumption_union.rs"
 old = """.texts(&result.chain_identities);"""
 new = """.texts(&{
@@ -3638,6 +3782,7 @@ caught_by = ["identity_sites.facade.composition.union_fingerprint_chain_order"]
 
 [[mutations]]
 id = "composition_component_order_left_as_declared"
+property = "order"
 file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
 old = """.sort_by(|left, right| left.interface.component.cmp(&right.interface.component));"""
 new = """.sort_by(|_, _| std::cmp::Ordering::Equal);"""
@@ -3645,6 +3790,7 @@ caught_by = ["identity_sites.facade.composition.component_set"]
 
 [[mutations]]
 id = "composition_chain_source_texts_unframed"
+property = "framing"
 file = "crates/antecedent/src/analysis/lowering/chain.rs"
 old = """writer.text(&source.id).text(&source.representation).word(source.values.len() as u64);"""
 new = """writer.text(&format!("{}{}", source.id, source.representation)).word(source.values.len() as u64);"""
@@ -3652,6 +3798,7 @@ caught_by = ["identity_sites.facade.composition.chain_source_framing"]
 
 [[mutations]]
 id = "lowering_local_cyclic_clamps_in_declared_order"
+property = "order"
 file = "crates/antecedent/src/analysis/lowering/local_cyclic_callback.rs"
 old = "    clamps.sort_unstable();"
 new = "    clamps.reverse();"
@@ -3659,6 +3806,7 @@ caught_by = ["identity_sites.facade.lowering.local_cyclic_clamps"]
 
 [[mutations]]
 id = "lowering_latent_candidates_unsorted"
+property = "order"
 file = "crates/antecedent/src/analysis/latent_soft_intervention.rs"
 old = "        self.candidates.sort_unstable();"
 new = "        self.candidates.reverse();"
@@ -3666,6 +3814,7 @@ caught_by = ["identity_sites.facade.lowering.latent_candidates"]
 
 [[mutations]]
 id = "lowering_discovery_alpha_grid_sorted"
+property = "order"
 file = "crates/antecedent/src/analysis/discovery_validation.rs"
 old = "                writer.reals(&alphas[..]);"
 new = "                writer.reals(&{ let mut sorted = alphas.to_vec(); sorted.sort_by(f64::total_cmp); sorted });"
@@ -3673,6 +3822,7 @@ caught_by = ["identity_sites.facade.lowering.discovery_check_grids"]
 
 [[mutations]]
 id = "lowering_transported_component_unframed"
+property = "framing"
 file = "crates/antecedent/src/analysis/lowering/transported_path_specific.rs"
 old = "    writer.text(component).text(value);"
 new = "    writer.bytes(format!(\"{component}{value}\").as_bytes());"
@@ -3680,6 +3830,7 @@ caught_by = ["identity_sites.facade.lowering.transported_component_framing"]
 
 [[mutations]]
 id = "planner_cyclic_family_name_dropped"
+property = "omission"
 file = "crates/antecedent/src/planner/lowered.rs"
 old = """
                 .text(ProgramCell::CyclicFamily(family).as_str())
@@ -3689,6 +3840,7 @@ caught_by = ["identity_sites.facade.planner.builder_cells"]
 
 [[mutations]]
 id = "planner_query_variables_sorted"
+property = "order"
 file = "crates/antecedent/src/planner/lowered.rs"
 old = "        for variable in &*self.query_variables {"
 new = "        for variable in self.query_variables.iter().collect::<std::collections::BTreeSet<_>>() {"
@@ -3696,6 +3848,7 @@ caught_by = ["identity_sites.facade.planner.query_variable_order"]
 
 [[mutations]]
 id = "planner_retained_caches_sorted"
+property = "order"
 file = "crates/antecedent/src/planner/lowered.rs"
 old = """
             for cache in caches.iter() {
@@ -3711,6 +3864,7 @@ caught_by = ["identity_sites.facade.planner.retained_cache_order"]
 
 [[mutations]]
 id = "planner_selection_targets_unsorted"
+property = "order"
 file = "crates/antecedent/src/analysis/lowering/query_digest.rs"
 old = """
     let mut sorted = variables.to_vec();
@@ -3723,6 +3877,7 @@ caught_by = ["identity_sites.facade.planner.selection_targets_set"]
 
 [[mutations]]
 id = "planner_posterior_graph_keys_sorted"
+property = "order"
 file = "crates/antecedent/src/analysis/lowering/query_digest.rs"
 old = """
     for key in posterior.graph_keys().iter() {
@@ -3740,6 +3895,7 @@ caught_by = ["identity_sites.facade.planner.posterior_atom_order"]
 
 [[mutations]]
 id = "planner_model_inputs_sorted"
+property = "order"
 file = "crates/antecedent/src/planner/statistical.rs"
 old = "            for input in &*model.inputs {"
 new = "            for input in model.inputs.iter().collect::<std::collections::BTreeSet<_>>() {"
@@ -3747,6 +3903,7 @@ caught_by = ["identity_sites.facade.planner.model_slot_order"]
 
 [[mutations]]
 id = "planner_evsi_prior_ids_unframed"
+property = "framing"
 file = "crates/antecedent/src/planner/lowered/decision.rs"
 old = "            .texts(&self.prior_observation_ids[..])"
 new = "            .text(&self.prior_observation_ids.concat())"
@@ -3754,6 +3911,7 @@ caught_by = ["identity_sites.facade.planner.evsi_framing"]
 
 [[mutations]]
 id = "planner2_operator_content_dropped"
+property = "omission"
 file = "crates/antecedent/src/planner/statistical.rs"
 old = "                write_operator(&mut writer, operator);"
 new = "                let _ = operator;"
@@ -3761,6 +3919,7 @@ caught_by = ["identity_sites.facade.planner2.operator_content"]
 
 [[mutations]]
 id = "planner2_operator_inputs_sorted_by_name"
+property = "order"
 file = "crates/antecedent/src/planner/statistical.rs"
 old = "    for role in operator.inputs() {"
 new = "    let mut inputs = operator.inputs().to_vec();\n    inputs.sort_by_key(|role| role.as_str());\n    for role in &inputs {"
@@ -3768,6 +3927,7 @@ caught_by = ["identity_sites.facade.planner2.operator_content"]
 
 [[mutations]]
 id = "planner2_lowered_layer_binds_operator_content"
+property = "membership"
 file = "crates/antecedent/src/planner/statistical.rs"
 old = "        self.digest(STATISTICAL_PROGRAM_TAG, false)"
 new = "        self.digest(STATISTICAL_PROGRAM_TAG, true)"
@@ -3775,6 +3935,7 @@ caught_by = ["identity_sites.facade.planner2.operator_content"]
 
 [[mutations]]
 id = "planner2_prior_scale_nan_by_display"
+property = "representation"
 file = "crates/antecedent/src/planner/statistical.rs"
 old = "    if scale.is_nan() && scale.to_bits() != f64::NAN.to_bits() {"
 new = "    if false {"
@@ -3782,6 +3943,7 @@ caught_by = ["identity_sites.facade.planner2.prior_scale_bits"]
 
 [[mutations]]
 id = "planner2_chain_status_word_constant"
+property = "omission"
 file = "crates/antecedent/src/planner/lowered/chain.rs"
 old = "                        .text(dependence.status.identity_word())"
 new = "                        .text(\"Dependent\")"
@@ -3789,6 +3951,7 @@ caught_by = ["identity_sites.facade.planner2.chain_dependence_word"]
 
 [[mutations]]
 id = "composition2_ledger_presence_word_dropped"
+property = "framing"
 file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
 old = """        (IdentityEncoding::Current, Some(digest)) => {
             writer.word(1).bytes(digest.as_bytes());
@@ -3804,6 +3967,7 @@ caught_by = ["identity_sites.facade.composition2.ledger_presence_word"]
 
 [[mutations]]
 id = "composition2_component_wire_left_in_declared_order"
+property = "order"
 file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
 old = """wire.components.sort_by(|left, right| left.0.component.cmp(&right.0.component));"""
 new = """let _ = &mut wire.components;"""
@@ -3811,6 +3975,7 @@ caught_by = ["identity_sites.facade.composition2.component_wire_set"]
 
 [[mutations]]
 id = "composition2_vector_outputs_left_in_declared_order"
+property = "order"
 file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
 old = """component.outputs.sort_by(|left, right| left.produced_port.cmp(&right.produced_port));"""
 new = """let _ = &mut component.outputs;"""
@@ -3818,6 +3983,7 @@ caught_by = ["identity_sites.facade.composition2.vector_wire_set"]
 
 [[mutations]]
 id = "refuse2_unencodable_not_recorded"
+property = "admission"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 old = "        slot.borrow_mut().get_or_insert(what);"
 new = "        let _ = slot;"
@@ -3825,6 +3991,7 @@ caught_by = ["identity_sites.facade.refuse2.unencodable_refuses"]
 
 [[mutations]]
 id = "refuse2_discovery_error_message_hashed"
+property = "representation"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
 old = "        variant(out, \"discovery\").text(self.kind()).opt_text(self.refusal_code());"
 new = "        variant(out, \"discovery\").text(&self.to_string());"
@@ -3832,6 +3999,7 @@ caught_by = ["identity_sites.facade.refuse2.discovery_error_by_kind"]
 
 [[mutations]]
 id = "panel2_channel_histories_in_declared_order"
+property = "order"
 file = "crates/antecedent/src/analysis/joint_panel/contracts.rs"
 old = "            histories.sort_by(|a, b| a.id.cmp(&b.id));"
 new = "            histories.reverse();"
@@ -3839,6 +4007,7 @@ caught_by = ["identity_sites.facade.panel2.history_set"]
 
 [[mutations]]
 id = "panel2_released_context_not_accepted"
+property = "admission"
 file = "crates/antecedent/src/analysis/joint_panel/contracts.rs"
 old = "    for encoding in [ContextEncoding::Current, ContextEncoding::Released] {"
 new = "    for encoding in [ContextEncoding::Current] {"
@@ -3846,6 +4015,7 @@ caught_by = ["identity_sites.facade.panel2.released_context_validates"]
 
 [[mutations]]
 id = "panel2_imputation_domains_in_declared_order"
+property = "order"
 file = "crates/antecedent/src/analysis/lowering/joint_panel/imputation.rs"
 old = "    domains.sort_by(|a, b| a.0.cmp(&b.0));"
 new = "    domains.reverse();"
@@ -3853,6 +4023,7 @@ caught_by = ["identity_sites.facade.panel2.imputation_domain_set"]
 
 [[mutations]]
 id = "panel2_prior_origins_sorted"
+property = "order"
 file = "crates/antecedent/src/analysis/joint_panel/experiment.rs"
 old = """
         for origin in &self.prior_origins {
@@ -3866,6 +4037,7 @@ caught_by = ["identity_sites.facade.panel2.prior_origins_order"]
 
 [[mutations]]
 id = "panel2_search_controls_sorted_by_variable"
+property = "order"
 file = "crates/antecedent/src/analysis/joint_panel/search.rs"
 old = """
     for control in &domain.controls {
@@ -3881,6 +4053,7 @@ caught_by = ["identity_sites.facade.panel2.search_controls_order"]
 
 [[mutations]]
 id = "events2_external_request_ties_canonicalized"
+property = "order"
 file = "crates/antecedent/src/analysis/events/mod.rs"
 old = "&(&self.history, self.forecast, paths, self.max_events, self.seed),"
 new = "&({ let mut h = self.history.clone(); h.events.sort_by_key(|e| e.kind); h }, self.forecast, paths, self.max_events, self.seed),"
@@ -3888,6 +4061,7 @@ caught_by = ["identity_sites.facade.events2.external_tie_order"]
 
 [[mutations]]
 id = "transport2_policy_graph_nodes_in_declared_order"
+property = "order"
 file = "crates/antecedent/src/analysis/observational_policy.rs"
 old = "            let nodes: BTreeSet<&str> = graph.nodes.iter().map(String::as_str).collect();"
 new = "            let nodes: Vec<&str> = graph.nodes.iter().map(String::as_str).collect();"
@@ -3895,6 +4069,7 @@ caught_by = ["identity_sites.facade.transport2.policy_graph_set"]
 
 [[mutations]]
 id = "transport2_policy_spec_option_presence_dropped"
+property = "framing"
 file = "crates/antecedent/src/analysis/observational_policy.rs"
 old = "            writer.word(1).real(value);"
 new = "            writer.real(value);"
@@ -3902,6 +4077,7 @@ caught_by = ["identity_sites.facade.transport2.policy_spec_framing"]
 
 [[mutations]]
 id = "transport2_policy_released_digest_not_accepted"
+property = "admission"
 file = "crates/antecedent/src/analysis/observational_policy.rs"
 old = "        let released = compile_observational_policy_as(request, ctx, PolicyDigest::V1)?;"
 new = "        let released = compile_observational_policy_as(request, ctx, PolicyDigest::Current)?;"
@@ -3909,6 +4085,7 @@ caught_by = ["identity_sites.facade.transport2.policy_released_verifies"]
 
 [[mutations]]
 id = "transport2_trial_selection_targets_unsorted"
+property = "order"
 file = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
 old = """    if version == Question::Current {
         words.sort_unstable();
@@ -3920,6 +4097,7 @@ caught_by = ["identity_sites.facade.transport2.trial_selection_set"]
 
 [[mutations]]
 id = "transport2_trial_released_question_not_accepted"
+property = "admission"
 file = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
 old = "        plan = compile_trial_ipw_transport_decision_as(request, Question::V1)?;"
 new = "        plan = compile_trial_ipw_transport_decision_as(request, Question::Current)?;"
@@ -3927,6 +4105,7 @@ caught_by = ["identity_sites.facade.transport2.trial_released_verifies"]
 
 [[mutations]]
 id = "transport2_temporal_active_edges_unsorted"
+property = "order"
 file = "crates/antecedent/src/analysis/temporal_path_transport.rs"
 old = "            canonical.active_edges.sort_unstable();"
 new = "            canonical.active_edges.reverse();"
@@ -3934,6 +4113,7 @@ caught_by = ["identity_sites.facade.transport2.temporal_active_edges_set"]
 
 [[mutations]]
 id = "transport2_sequential_log_unsorted"
+property = "order"
 file = "crates/antecedent/src/analysis/sequential_policy_reliability.rs"
 old = "                log.sort_by(|a, b| a.id.cmp(&b.id));"
 new = "                log.reverse();"
@@ -3941,6 +4121,7 @@ caught_by = ["identity_sites.facade.transport2.sequential_log_set"]
 
 [[mutations]]
 id = "transport2_sequential_released_question_not_accepted"
+property = "admission"
 file = "crates/antecedent/src/analysis/sequential_policy_reliability.rs"
 old = "        plan = compile_as(Question::V1)?;"
 new = "        plan = compile_as(Question::Current)?;"
@@ -3948,6 +4129,7 @@ caught_by = ["identity_sites.facade.transport2.sequential_released_verifies"]
 
 [[mutations]]
 id = "design3_arms_in_declared_order"
+property = "order"
 file = "crates/antecedent/src/analysis/joint_panel/designs.rs"
 old = "            arms.sort_by_key(|arm| arm.arm);"
 new = ""
@@ -3955,6 +4137,7 @@ caught_by = ["identity_sites.facade.design3.arm_set"]
 
 [[mutations]]
 id = "design3_released_dependency_not_accepted"
+property = "admission"
 file = "crates/antecedent/src/analysis/joint_panel/designs.rs"
 old = """        if identity(&target, &wire.proof)? != self.dependency
             && identity_as(&target, &wire.proof, DesignEncoding::Released)?
@@ -3965,6 +4148,7 @@ caught_by = ["identity_sites.facade.design3.released_verifies"]
 
 [[mutations]]
 id = "panel4_native_coefficients_sorted"
+property = "order"
 file = "crates/antecedent/src/analysis/joint_panel/experiment/native.rs"
 old = "        writer.reals(&self.coefficients).text(&self.outcome_units);"
 new = "        let mut sorted = self.coefficients.clone();\n        sorted.sort_by(f64::total_cmp);\n        writer.reals(&sorted).text(&self.outcome_units);"
@@ -3972,6 +4156,7 @@ caught_by = ["identity_sites.facade.panel4.native_target_framing"]
 
 [[mutations]]
 id = "panel4_native_released_target_not_accepted"
+property = "admission"
 file = "crates/antecedent/src/analysis/joint_panel/experiment/native.rs"
 old = "            || *target == self.experiment_quantity_as(binding, TargetEncoding::Released)?)"
 new = "            || false)"
@@ -3979,6 +4164,7 @@ caught_by = ["identity_sites.facade.panel4.native_target_released_verifies"]
 
 [[mutations]]
 id = "panel4_joint_mapping_count_dropped"
+property = "framing"
 file = "crates/antecedent/src/analysis/joint_panel/experiment/joint.rs"
 old = "        joint.word(pairs as u64);"
 new = "        let _ = pairs;"
@@ -3986,6 +4172,7 @@ caught_by = ["identity_sites.facade.panel4.joint_mapping_count"]
 
 [[mutations]]
 id = "panel4_static_graph_insertion_order"
+property = "graph"
 file = "crates/antecedent/src/analysis/joint_panel/static_source.rs"
 old = "                &antecedent_io::dag_identity(graph).map_err(JointPanelError::compile)?,"
 new = "                &antecedent_io::dag_to_wire(graph).map_err(JointPanelError::compile)?,"
@@ -3993,6 +4180,7 @@ caught_by = ["identity_sites.facade.panel4.static_graph_edge_set"]
 
 [[mutations]]
 id = "panel4_population_released_digest_not_accepted"
+property = "admission"
 file = "crates/antecedent/src/analysis/joint_panel/explanation/scientific/artifact.rs"
 old = "        || digest(result.transport.released_identity())? == archived)"
 new = "        || false)"
@@ -4000,6 +4188,7 @@ caught_by = ["identity_sites.facade.panel4.population_released_replays"]
 
 [[mutations]]
 id = "byte_string_frame_drops_its_length"
+property = "framing"
 file = "crates/antecedent-core/src/framing.rs"
 old = """    frame_count(sink, payload.len());
     sink.put(payload);"""
@@ -4008,6 +4197,7 @@ caught_by = ["identity.translated_framing_proved"]
 
 [[mutations]]
 id = "digest_set_keeps_repeats"
+property = "multiplicity"
 file = "crates/antecedent-core/src/framing.rs"
 old = """    let distinct = dedup_sorted_digests(&digests);
     frame_digests(sink, &distinct);"""
@@ -4016,6 +4206,7 @@ caught_by = ["identity.translated_framing_proved"]
 
 [[mutations]]
 id = "digest_set_unsorted"
+property = "order"
 file = "crates/antecedent-core/src/framing.rs"
 old = """    sort_digests(&mut digests);
     let distinct = dedup_sorted_digests(&digests);"""
@@ -4024,6 +4215,7 @@ caught_by = ["identity.translated_framing_proved"]
 
 [[mutations]]
 id = "digest_multiset_unsorted"
+property = "order"
 file = "crates/antecedent-core/src/framing.rs"
 old = """    sort_digests(&mut digests);
     frame_digests(sink, &digests);"""
@@ -4032,6 +4224,7 @@ caught_by = ["identity.translated_framing_proved"]
 
 [[mutations]]
 id = "presence_word_inverted"
+property = "framing"
 file = "crates/antecedent-core/src/framing.rs"
 old = "    frame_word(sink, u64::from(present));"
 new = "    frame_word(sink, u64::from(!present));"
@@ -4039,6 +4232,7 @@ caught_by = ["identity.translated_framing_proved"]
 
 [[mutations]]
 id = "surface_graph_node_count_unchecked"
+property = "admission"
 file = "crates/antecedent/src/analysis/builder.rs"
 old = 'if node_count != n_vars {'
 new = 'if false && node_count != n_vars {'
@@ -4046,6 +4240,7 @@ caught_by = ["surface.graph_data_mismatch_refused"]
 
 [[mutations]]
 id = "surface_graph_bound_names_unchecked"
+property = "admission"
 file = "crates/antecedent/src/analysis/builder.rs"
 old = 'if bound_name.as_ref() != var.name.as_ref() {'
 new = 'if false && bound_name.as_ref() != var.name.as_ref() {'
@@ -4053,6 +4248,7 @@ caught_by = ["surface.graph_data_mismatch_refused"]
 
 [[mutations]]
 id = "surface_missing_column_reads_first_column"
+property = "admission"
 file = "crates/antecedent-data/src/storage.rs"
 old = '.ok_or(DataError::UnknownVariable { id })'
 new = '.or_else(|| self.columns.first().map(OwnedColumn::as_view)).ok_or(DataError::UnknownVariable { id })'
@@ -4060,6 +4256,7 @@ caught_by = ["surface.missing_column_refused"]
 
 [[mutations]]
 id = "surface_empty_column_set_unchecked"
+property = "admission"
 file = "crates/antecedent-data/src/dataset.rs"
 old = "collected.first().ok_or_else(|| DataError::empty(\"from_f64_columns columns\"))?.1.len()"
 new = "collected.first().map_or(0, |(_, values)| values.len())"
@@ -4067,6 +4264,7 @@ caught_by = ["surface.empty_or_inconsistent_data_refused"]
 
 [[mutations]]
 id = "surface_panel_repeated_unit_id_accepted"
+property = "admission"
 file = "crates/antecedent-data/src/panel.rs"
 old = 'if ids.windows(2).any(|pair| pair[0] == pair[1]) {'
 new = 'if false && ids.windows(2).any(|pair| pair[0] == pair[1]) {'
@@ -4074,6 +4272,7 @@ caught_by = ["surface.empty_or_inconsistent_data_refused"]
 
 [[mutations]]
 id = "surface_panel_unit_schemas_unchecked"
+property = "admission"
 file = "crates/antecedent-data/src/panel.rs"
 old = 'if u.series.schema() != schema.as_ref() {'
 new = 'if false && u.series.schema() != schema.as_ref() {'
@@ -4081,6 +4280,7 @@ caught_by = ["surface.empty_or_inconsistent_data_refused"]
 
 [[mutations]]
 id = "surface_not_applicable_cell_builds"
+property = "admission"
 file = "crates/antecedent/src/analysis/builder/finish.rs"
 old = 'Some(crate::support::refuse_if_not_applicable(cell)?)'
 new = 'Some(crate::support::classify(cell))'
@@ -4088,6 +4288,7 @@ caught_by = ["surface.refused_coordinate_not_run"]
 
 [[mutations]]
 id = "surface_overlap_threshold_upper_bound_widened"
+property = "admission"
 file = "crates/antecedent-estimate/src/overlap.rs"
 old = '&& !(v.is_finite() && v > 0.0 && v < 0.5)'
 new = '&& !(v.is_finite() && v > 0.0 && v < 0.6)'
@@ -4095,6 +4296,7 @@ caught_by = ["surface.overlap_thresholds_refused"]
 
 [[mutations]]
 id = "surface_refutation_target_ignores_source"
+property = "omission"
 file = "crates/antecedent-validate/src/target_native/mod.rs"
 old = '.texts(&labels).bytes(&source);'
 new = '.texts(&labels);'
@@ -4102,6 +4304,7 @@ caught_by = ["surface.refutation_target_refused_and_bound"]
 
 [[mutations]]
 id = "surface_scalar_target_accepts_many_labels"
+property = "admission"
 file = "crates/antecedent-validate/src/target_native/mod.rs"
 old = 'if family == TargetFamily::ScalarAverageEffect && labels.len() != 1 {'
 new = 'if false && family == TargetFamily::ScalarAverageEffect && labels.len() != 1 {'
@@ -4109,6 +4312,7 @@ caught_by = ["surface.refutation_target_refused_and_bound"]
 
 [[mutations]]
 id = "surface_refutation_target_empty_label_accepted"
+property = "admission"
 file = "crates/antecedent-validate/src/target_native/mod.rs"
 old = 'if labels.iter().any(|label| label.is_empty()) {'
 new = 'if false && labels.iter().any(|label| label.is_empty()) {'
@@ -4116,6 +4320,7 @@ caught_by = ["surface.refutation_target_refused_and_bound"]
 
 [[mutations]]
 id = "surface_posterior_scale_zero_accepted"
+property = "admission"
 file = "crates/antecedent-estimate/src/posterior_mean.rs"
 old = 'PosteriorRequest::IndependentNormal { scale } if scale.is_finite() && scale > 0.0 => {'
 new = 'PosteriorRequest::IndependentNormal { scale } if scale.is_finite() => {'
@@ -4123,6 +4328,7 @@ caught_by = ["surface.posterior_request_refused"]
 
 [[mutations]]
 id = "surface_fit_iteration_bound_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/nested_markov_binary.rs"
 old = '    if options.max_iterations == 0 {'
 new = '    if false {'
@@ -4130,6 +4336,7 @@ caught_by = ["surface.fit_options_refused"]
 
 [[mutations]]
 id = "surface_fit_zero_tolerance_accepted"
+property = "admission"
 file = "crates/antecedent-estimate/src/nested_markov_binary.rs"
 old = 'if !options.tolerance.is_finite() || options.tolerance <= 0.0 {'
 new = 'if !options.tolerance.is_finite() || options.tolerance < 0.0 {'
@@ -4137,6 +4344,7 @@ caught_by = ["surface.fit_options_refused"]
 
 [[mutations]]
 id = "surface_draws_digest_follows_listing_order"
+property = "order"
 file = "crates/antecedent-design/src/decision_reliability/draws.rs"
 old = 'for &i in &self.canonical_order() {'
 new = 'for i in 0..self.candidates.len() {'
@@ -4144,6 +4352,7 @@ caught_by = ["surface.decision_draws_identity"]
 
 [[mutations]]
 id = "surface_draws_non_finite_utility_accepted"
+property = "admission"
 file = "crates/antecedent-design/src/decision_reliability/draws.rs"
 old = 'if candidate.utilities.iter().any(|u| !u.is_finite()) {'
 new = 'if false && candidate.utilities.iter().any(|u| !u.is_finite()) {'
@@ -4151,6 +4360,7 @@ caught_by = ["surface.decision_draws_identity"]
 
 [[mutations]]
 id = "surface_draws_repeated_candidate_id_accepted"
+property = "admission"
 file = "crates/antecedent-design/src/decision_reliability/draws.rs"
 old = 'if is_blank(&candidate.id) || !ids.insert(candidate.id.as_str()) {'
 new = 'if is_blank(&candidate.id) || !(ids.insert(candidate.id.as_str()) || true) {'
@@ -4158,6 +4368,7 @@ caught_by = ["surface.decision_draws_identity"]
 
 [[mutations]]
 id = "surface_pairing_identity_ignores_rng_stream"
+property = "omission"
 file = "crates/antecedent-io-core/src/distribution_artifact.rs"
 old = '&identity.rng_id,'
 new = '&identity.source_id,'
@@ -4165,6 +4376,7 @@ caught_by = ["surface.distribution_artifact_refused"]
 
 [[mutations]]
 id = "surface_distribution_non_finite_draw_accepted"
+property = "admission"
 file = "crates/antecedent-io-core/src/distribution_artifact.rs"
 old = '''
 if draws.iter().any(|value| !value.is_finite()) {
@@ -4176,6 +4388,7 @@ caught_by = ["surface.distribution_artifact_refused"]
 
 [[mutations]]
 id = "surface_external_prior_negative_ess_accepted"
+property = "admission"
 file = "crates/antecedent-prob/src/external_prior.rs"
 old = '&& (!ess.is_finite() || ess < 0.0)'
 new = '&& (!ess.is_finite() || ess < -1.0e300)'
@@ -4183,6 +4396,7 @@ caught_by = ["surface.external_prior_source_refused"]
 
 [[mutations]]
 id = "surface_external_prior_alpha_range_unchecked"
+property = "admission"
 file = "crates/antecedent-prob/src/external_prior.rs"
 old = 'if !self.alpha.is_finite() || !(0.0..=1.0).contains(&self.alpha) {'
 new = 'if !self.alpha.is_finite() {'
@@ -4190,6 +4404,7 @@ caught_by = ["surface.external_prior_source_refused"]
 
 [[mutations]]
 id = "surface_compiled_order_reversed"
+property = "order"
 file = "crates/antecedent-model/src/compile.rs"
 old = 'let node_order = Arc::from(order);'
 new = 'let node_order = Arc::from(order.into_iter().rev().collect::<Vec<_>>());'
@@ -4197,6 +4412,7 @@ caught_by = ["surface.compiled_model_order"]
 
 [[mutations]]
 id = "surface_retained_identity_compared_with_itself"
+property = "admission"
 file = "crates/antecedent-io-core/src/retained_artifact.rs"
 old = 'let expected = ExpectedIdentity::artifact(retained.digest);'
 new = 'let _retained = retained; let expected = ExpectedIdentity::artifact(presented);'
@@ -4204,6 +4420,7 @@ caught_by = ["surface.retained_identity_bound"]
 
 [[mutations]]
 id = "surface_container_kind_unchecked"
+property = "admission"
 file = "crates/antecedent-io-core/src/artifact_codec.rs"
 old = 'matches!(&manifest.artifact_kind, ArtifactKind::Other(label) if label == kind)'
 new = 'matches!(&manifest.artifact_kind, ArtifactKind::Other(_))'
@@ -4211,6 +4428,7 @@ caught_by = ["surface.unreadable_and_kind_swapped_refused"]
 
 [[mutations]]
 id = "surface_frozen_scores_retained_identity_unchecked"
+property = "admission"
 file = "crates/antecedent-io-core/src/frozen_scores_artifact.rs"
 old = 'if expected_identity.is_some_and(|expected| expected != identity) {'
 new = 'if false && expected_identity.is_some_and(|expected| expected != identity) {'
@@ -4218,6 +4436,7 @@ caught_by = ["surface.frozen_scores_stale_identity"]
 
 [[mutations]]
 id = "surface_frozen_scores_identity_omits_scores"
+property = "omission"
 file = "crates/antecedent-io-core/src/frozen_scores_artifact.rs"
 old = 'f64_bytes(&t.scores),'
 new = 'f64_bytes(&[]),'
@@ -4225,6 +4444,7 @@ caught_by = ["surface.frozen_scores_identity_binds_values"]
 
 [[mutations]]
 id = "surface_frozen_scores_identity_omits_row_ids"
+property = "omission"
 file = "crates/antecedent-io-core/src/frozen_scores_artifact.rs"
 old = 'u64_bytes(&t.row_index),'
 new = 'u64_bytes(&[]),'
@@ -4232,6 +4452,7 @@ caught_by = ["surface.frozen_scores_identity_binds_values"]
 
 [[mutations]]
 id = "surface_frozen_scores_row_ids_beyond_input_accepted"
+property = "admission"
 file = "crates/antecedent-io-core/src/frozen_scores_artifact.rs"
 old = 'if input_rows == 0 || last >= input_rows || n as u64 > input_rows {'
 new = 'if input_rows == 0 || n as u64 > input_rows {'
@@ -4239,6 +4460,7 @@ caught_by = ["surface.frozen_scores_malformed_refused"]
 
 [[mutations]]
 id = "surface_ancova_arms_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/ancova.rs"
 old = 'if treated == 0 || control == 0 {'
 new = 'if false && (treated == 0 || control == 0) {'
@@ -4246,6 +4468,7 @@ caught_by = ["surface.randomized_effect_rows_refused"]
 
 [[mutations]]
 id = "surface_ancova_alignment_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/ancova.rs"
 old = 'if n <= q || assignment.len() != n || k == 0 || covariates.iter().any(|x| x.len() != n) {'
 new = 'if false && (n <= q || assignment.len() != n || k == 0 || covariates.iter().any(|x| x.len() != n)) {'
@@ -4253,6 +4476,7 @@ caught_by = ["surface.randomized_effect_rows_refused"]
 
 [[mutations]]
 id = "surface_factorial_probability_range_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/factorial_bernoulli.rs"
 old = 'if probability_a.iter().chain(probability_b).any(|p| !p.is_finite() || *p <= 0.0 || *p >= 1.0) {'
 new = 'if false && probability_a.iter().chain(probability_b).any(|p| !p.is_finite() || *p <= 0.0 || *p >= 1.0) {'
@@ -4260,6 +4484,7 @@ caught_by = ["surface.randomized_effect_rows_refused"]
 
 [[mutations]]
 id = "surface_neyman_arm_size_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/randomized_neyman.rs"
 old = 'if treated.len() < 2 || control.len() < 2 {'
 new = 'if false && (treated.len() < 2 || control.len() < 2) {'
@@ -4267,6 +4492,7 @@ caught_by = ["surface.randomized_effect_rows_refused"]
 
 [[mutations]]
 id = "surface_cuped_propensity_range_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/randomized_scores.rs"
 old = 'if !pi.is_finite() || pi <= 0.0 || pi >= 1.0 {'
 new = 'if false && (!pi.is_finite() || pi <= 0.0 || pi >= 1.0) {'
@@ -4274,6 +4500,7 @@ caught_by = ["surface.randomized_effect_rows_refused"]
 
 [[mutations]]
 id = "surface_bernoulli_exact_row_bound_widened"
+property = "admission"
 file = "crates/antecedent-estimate/src/randomized_scores.rs"
 old = 'if n == 0 || n > 20 ||'
 new = 'if n == 0 || n > 20_000 ||'
@@ -4281,6 +4508,7 @@ caught_by = ["surface.randomized_effect_rows_refused"]
 
 [[mutations]]
 id = "surface_switchback_single_arm_accepted"
+property = "admission"
 file = "crates/antecedent-estimate/src/switchback.rs"
 old = 'if sequences < 2 || arm_counts.contains(&0) {'
 new = 'if false && (sequences < 2 || arm_counts.contains(&0)) {'
@@ -4288,6 +4516,7 @@ caught_by = ["surface.randomized_effect_rows_refused"]
 
 [[mutations]]
 id = "surface_cluster_totals_empty_cluster_accepted"
+property = "admission"
 file = "crates/antecedent-estimate/src/randomized_joint.rs"
 old = '|| cluster_sizes.contains(&0)'
 new = '|| (false && cluster_sizes.contains(&0))'
@@ -4295,6 +4524,7 @@ caught_by = ["surface.cluster_quantile_and_contrast_inputs_refused"]
 
 [[mutations]]
 id = "surface_cluster_contrast_single_cluster_arm_accepted"
+property = "admission"
 file = "crates/antecedent-estimate/src/randomized_joint.rs"
 old = '|| treated_clusters < 2'
 new = '|| treated_clusters < 3'
@@ -4302,6 +4532,7 @@ caught_by = ["surface.cluster_quantile_and_contrast_inputs_refused"]
 
 [[mutations]]
 id = "surface_quantile_arm_size_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/randomized_quantile.rs"
 old = 'if n_treated < MIN_RANDOMIZED_QUANTILE_ARM_ROWS || n_control < MIN_RANDOMIZED_QUANTILE_ARM_ROWS'
 new = 'if false && (n_treated < MIN_RANDOMIZED_QUANTILE_ARM_ROWS || n_control < MIN_RANDOMIZED_QUANTILE_ARM_ROWS)'
@@ -4309,6 +4540,7 @@ caught_by = ["surface.cluster_quantile_and_contrast_inputs_refused"]
 
 [[mutations]]
 id = "surface_raw_contrast_coding_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/descriptive_comparison.rs"
 old = '} else if (t - 1.0).abs() <= CODE_TOLERANCE {'
 new = '} else if (t - 1.0).abs() <= CODE_TOLERANCE || true {'
@@ -4316,6 +4548,7 @@ caught_by = ["surface.cluster_quantile_and_contrast_inputs_refused"]
 
 [[mutations]]
 id = "surface_group_time_controls_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/staggered_event_study.rs"
 old = 'return Err("group-time ATT requires never-treated controls (cohort 0)");'
 new = '{}'
@@ -4323,6 +4556,7 @@ caught_by = ["surface.panel_matched_and_pooled_inputs_refused"]
 
 [[mutations]]
 id = "surface_group_time_period_range_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/staggered_event_study.rs"
 old = 'if periods[i] <= 0 || cohorts[i] < 0 {'
 new = 'if false && (periods[i] <= 0 || cohorts[i] < 0) {'
@@ -4330,6 +4564,7 @@ caught_by = ["surface.panel_matched_and_pooled_inputs_refused"]
 
 [[mutations]]
 id = "surface_group_time_cohort_drift_accepted"
+property = "admission"
 file = "crates/antecedent-estimate/src/staggered_event_study.rs"
 old = 'if unit.0 != cohorts[i] {'
 new = 'if false && unit.0 != cohorts[i] {'
@@ -4337,6 +4572,7 @@ caught_by = ["surface.panel_matched_and_pooled_inputs_refused"]
 
 [[mutations]]
 id = "surface_odds_ratio_lengths_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/matched_case_control.rs"
 old = 'if stratum.is_empty() || stratum.len() != case.len() || stratum.len() != exposed.len() {'
 new = 'if false && (stratum.is_empty() || stratum.len() != case.len() || stratum.len() != exposed.len()) {'
@@ -4344,6 +4580,7 @@ caught_by = ["surface.panel_matched_and_pooled_inputs_refused"]
 
 [[mutations]]
 id = "surface_odds_ratio_concordant_sets_accepted"
+property = "admission"
 file = "crates/antecedent-estimate/src/matched_case_control.rs"
 old = 'if counts.informative == 0 {'
 new = 'if false && counts.informative == 0 {'
@@ -4351,6 +4588,7 @@ caught_by = ["surface.panel_matched_and_pooled_inputs_refused"]
 
 [[mutations]]
 id = "surface_rubin_pool_variance_count_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/multiple_imputation/pool.rs"
 old = 'if variances.len() != m {'
 new = 'if false && variances.len() != m {'
@@ -4358,6 +4596,7 @@ caught_by = ["surface.panel_matched_and_pooled_inputs_refused"]
 
 [[mutations]]
 id = "surface_uplift_bin_index_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/policy_value/ipw.rs"
 old = "values.get_mut(score_bin[i])"
 new = "values.get_mut(score_bin[i] % bin_count)"
@@ -4365,6 +4604,7 @@ caught_by = ["surface.uplift_and_g_formula_inputs_refused"]
 
 [[mutations]]
 id = "surface_uplift_propensity_range_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/policy_value/ipw.rs"
 old = 'if !outcome[i].is_finite() || !pi.is_finite() || pi <= 0.0 || pi >= 1.0 {'
 new = 'if false && (!outcome[i].is_finite() || !pi.is_finite() || pi <= 0.0 || pi >= 1.0) {'
@@ -4372,6 +4612,7 @@ caught_by = ["surface.uplift_and_g_formula_inputs_refused"]
 
 [[mutations]]
 id = "surface_g_formula_prediction_finiteness_unchecked"
+property = "admission"
 file = "crates/antecedent-stats/src/longitudinal_regime.rs"
 old = 'return Err("period outcome predictions must be finite");'
 new = '{}'
@@ -4379,6 +4620,7 @@ caught_by = ["surface.uplift_and_g_formula_inputs_refused"]
 
 [[mutations]]
 id = "surface_ols_alignment_unchecked"
+property = "admission"
 file = "crates/antecedent-validate/src/omitted_variable_bias.rs"
 old = 'if treatment.len() != n || covariates.iter().any(|c| c.len() != n) {'
 new = 'if false && (treatment.len() != n || covariates.iter().any(|c| c.len() != n)) {'
@@ -4386,6 +4628,7 @@ caught_by = ["surface.validate_fit_inputs_refused"]
 
 [[mutations]]
 id = "surface_mediation_alignment_unchecked"
+property = "admission"
 file = "crates/antecedent-validate/src/mediation_sensitivity.rs"
 old = 'if treatment.len() != n || mediator.len() != n || covariates.iter().any(|c| c.len() != n) {'
 new = 'if false && (treatment.len() != n || mediator.len() != n || covariates.iter().any(|c| c.len() != n)) {'
@@ -4393,6 +4636,7 @@ caught_by = ["surface.validate_fit_inputs_refused"]
 
 [[mutations]]
 id = "surface_msm_negative_weights_accepted"
+property = "admission"
 file = "crates/antecedent-validate/src/component_sensitivity.rs"
 old = '|| weights.iter().any(|w| *w < 0.0)'
 new = '|| weights.iter().any(|w| *w < -1.0e300)'
@@ -4400,6 +4644,7 @@ caught_by = ["surface.validate_fit_inputs_refused"]
 
 [[mutations]]
 id = "surface_benchmark_negative_partial_r2_accepted"
+property = "admission"
 file = "crates/antecedent-validate/src/omitted_variable_bias.rs"
 old = 'if !((0.0..1.0).contains(&r2dxj)'
 new = 'if false && !((0.0..1.0).contains(&r2dxj)'
@@ -4407,6 +4652,7 @@ caught_by = ["surface.validate_fit_inputs_refused"]
 
 [[mutations]]
 id = "surface_benchmark_multiplier_sign_unchecked"
+property = "admission"
 file = "crates/antecedent-validate/src/omitted_variable_bias.rs"
 old = '&& kd > 0.0'
 new = '&& kd > -1.0e300'
@@ -4414,6 +4660,7 @@ caught_by = ["surface.validate_fit_inputs_refused"]
 
 [[mutations]]
 id = "surface_local_linearity_slope_floor_unchecked"
+property = "admission"
 file = "crates/antecedent-validate/src/target_native/derivative.rs"
 old = 'if !(slope_floor.is_finite() && slope_floor > 0.0) {'
 new = 'if false && !(slope_floor.is_finite() && slope_floor > 0.0) {'
@@ -4421,6 +4668,7 @@ caught_by = ["surface.validate_fit_inputs_refused"]
 
 [[mutations]]
 id = "surface_brier_target_flipped"
+property = "representation"
 file = "crates/antecedent-validate/src/predictive_assessment/score.rs"
 old = 'let target = if outcome { 1.0 } else { 0.0 };'
 new = 'let target = if outcome { 0.0 } else { 1.0 };'
@@ -4428,6 +4676,7 @@ caught_by = ["surface.proper_scores_follow_definitions"]
 
 [[mutations]]
 id = "surface_log_score_sign_flipped"
+property = "representation"
 file = "crates/antecedent-validate/src/predictive_assessment/score.rs"
 old = 'sd.ln() - log_norm_pdf(z)'
 new = 'sd.ln() + log_norm_pdf(z)'
@@ -4435,6 +4684,7 @@ caught_by = ["surface.proper_scores_follow_definitions"]
 
 [[mutations]]
 id = "surface_crps_constant_sign_flipped"
+property = "representation"
 file = "crates/antecedent-validate/src/predictive_assessment/score.rs"
 old = 'let ordinary = sd * (z * (2.0 * norm_cdf(z) - 1.0) + 2.0 * norm_pdf(z) - INV_SQRT_PI);'
 new = 'let ordinary = sd * (z * (2.0 * norm_cdf(z) - 1.0) + 2.0 * norm_pdf(z) + INV_SQRT_PI);'
@@ -4442,6 +4692,7 @@ caught_by = ["surface.proper_scores_follow_definitions"]
 
 [[mutations]]
 id = "surface_drift_empty_window_accepted"
+property = "admission"
 file = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
 old = 'if reference.is_empty() || comparison.is_empty() {'
 new = 'if false && (reference.is_empty() || comparison.is_empty()) {'
@@ -4449,6 +4700,7 @@ caught_by = ["surface.distribution_drift_inputs_refused"]
 
 [[mutations]]
 id = "surface_drift_pit_range_unchecked"
+property = "admission"
 file = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
 old = 'if reference.iter().chain(comparison).any(|u| !u.is_finite() || *u < 0.0 || *u > 1.0) {'
 new = 'if false && reference.iter().chain(comparison).any(|u| !u.is_finite() || *u < 0.0 || *u > 1.0) {'
@@ -4456,6 +4708,7 @@ caught_by = ["surface.distribution_drift_inputs_refused"]
 
 [[mutations]]
 id = "surface_split_source_too_few_variables_accepted"
+property = "admission"
 file = "crates/antecedent-io/src/measured_inference.rs"
 old = 'if columns < 3 {'
 new = 'if false && columns < 3 {'
@@ -4463,6 +4716,7 @@ caught_by = ["surface.split_sources_refused_by_measure"]
 
 [[mutations]]
 id = "surface_cbor_trailing_bytes_accepted"
+property = "admission"
 file = "crates/antecedent-io-core/src/convert.rs"
 old = 'if reader.is_empty() {'
 new = 'if true {'
@@ -4470,6 +4724,7 @@ caught_by = ["surface.split_sources_refused_by_measure"]
 
 [[mutations]]
 id = "surface_cohort_source_version_unchecked"
+property = "admission"
 file = "crates/antecedent-io/src/measured_inference/cohort_interval.rs"
 old = 'if wire.version != 1 || crate::to_cbor(&wire)? != bytes {'
 new = 'if false && (wire.version != 1 || crate::to_cbor(&wire)? != bytes) {'
@@ -4477,6 +4732,7 @@ caught_by = ["surface.measured_interval_sources_refused"]
 
 [[mutations]]
 id = "surface_count_fitted_canonical_form_unchecked"
+property = "admission"
 file = "crates/antecedent-io/src/measured_inference/count_fitted_interval.rs"
 old = 'if crate::to_cbor(&wire)? != bytes {'
 new = 'if false && crate::to_cbor(&wire)? != bytes {'
@@ -4484,6 +4740,7 @@ caught_by = ["surface.measured_interval_sources_refused"]
 
 [[mutations]]
 id = "surface_adaptive_interval_refusal_unlabelled"
+property = "admission"
 file = "crates/antecedent-io/src/measured_inference/adaptive_interval.rs"
 old = 'message: format!("adaptive_inference.input_invalid: {error}"),'
 new = 'message: format!("adaptive_inference.unlabelled: {error}"),'
@@ -4491,6 +4748,7 @@ caught_by = ["surface.measured_interval_sources_refused"]
 
 [[mutations]]
 id = "surface_choice_interval_refusal_unlabelled"
+property = "admission"
 file = "crates/antecedent-io/src/measured_inference/choice_interval.rs"
 old = 'message: format!("choice_inference.input_invalid: {error}"),'
 new = 'message: format!("choice_inference.unlabelled: {error}"),'
@@ -4498,6 +4756,7 @@ caught_by = ["surface.measured_interval_sources_refused"]
 
 [[mutations]]
 id = "surface_policy_design_costs_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/policy_value.rs"
 old = '|| costs.iter().chain(reference_costs).any(|c| !c.is_finite() || *c < 0.0)'
 new = '|| false && costs.iter().chain(reference_costs).any(|c| !c.is_finite() || *c < 0.0)'
@@ -4505,6 +4764,7 @@ caught_by = ["surface.policy_designs_and_limits_refused"]
 
 [[mutations]]
 id = "surface_binary_policy_capacity_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/policy_value/ipw.rs"
 old = 'if capacity.is_some_and(|limit| policy_actions > limit) {'
 new = 'if false && capacity.is_some_and(|limit| policy_actions > limit) {'
@@ -4512,6 +4772,7 @@ caught_by = ["surface.policy_designs_and_limits_refused"]
 
 [[mutations]]
 id = "surface_binary_reference_capacity_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/policy_value/ipw.rs"
 old = 'if reference_capacity.is_some_and(|limit| reference_actions > limit) {'
 new = 'if false && reference_capacity.is_some_and(|limit| reference_actions > limit) {'
@@ -4519,6 +4780,7 @@ caught_by = ["surface.policy_designs_and_limits_refused"]
 
 [[mutations]]
 id = "surface_multi_action_capacity_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/policy_value/ipw.rs"
 old = 'if counts.iter().zip(limits).any(|(count, limit)| count > limit) {'
 new = 'if false && counts.iter().zip(limits).any(|(count, limit)| count > limit) {'
@@ -4526,6 +4788,7 @@ caught_by = ["surface.policy_designs_and_limits_refused"]
 
 [[mutations]]
 id = "surface_multi_action_capacity_length_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/policy_value/ipw.rs"
 old = 'if capacity_rows.len() != action_count {'
 new = 'if false && capacity_rows.len() != action_count {'
@@ -4533,6 +4796,7 @@ caught_by = ["surface.policy_designs_and_limits_refused"]
 
 [[mutations]]
 id = "surface_regime_history_departure_ignored"
+property = "premise"
 file = "crates/antecedent-stats/src/longitudinal_regime.rs"
 old = '''
 follows &= treatment[j] == actions[j];
@@ -4544,6 +4808,7 @@ caught_by = ["surface.regime_histories_and_censoring_refused"]
 
 [[mutations]]
 id = "surface_survival_horizon_unchecked"
+property = "admission"
 file = "crates/antecedent-stats/src/survival.rs"
 old = '|| (times[m - 1] - tau).abs() > 1e-10'
 new = '|| (times[m - 1] - tau).abs() > 1e10'
@@ -4551,6 +4816,7 @@ caught_by = ["surface.regime_histories_and_censoring_refused"]
 
 [[mutations]]
 id = "surface_survival_grid_start_unchecked"
+property = "admission"
 file = "crates/antecedent-stats/src/survival.rs"
 old = 'if times[0] != 0.0'
 new = 'if false && times[0] != 0.0'
@@ -4558,6 +4824,7 @@ caught_by = ["surface.regime_histories_and_censoring_refused"]
 
 [[mutations]]
 id = "surface_network_self_edge_accepted"
+property = "admission"
 file = "crates/antecedent-data/src/network.rs"
 old = 'if from == to {'
 new = 'if false && from == to {'
@@ -4565,6 +4832,7 @@ caught_by = ["surface.network_data_refused_and_order_free"]
 
 [[mutations]]
 id = "surface_network_weight_unchecked"
+property = "admission"
 file = "crates/antecedent-data/src/network.rs"
 old = 'if !edge.weight.is_finite() || edge.weight < 0.0 {'
 new = 'if false && (!edge.weight.is_finite() || edge.weight < 0.0) {'
@@ -4572,6 +4840,7 @@ caught_by = ["surface.network_data_refused_and_order_free"]
 
 [[mutations]]
 id = "surface_network_duplicate_edge_accepted"
+property = "admission"
 file = "crates/antecedent-data/src/network.rs"
 old = 'if i > 0 && (sorted[i - 1].from, sorted[i - 1].to) == (edge.from, edge.to) {'
 new = 'if false && i > 0 && (sorted[i - 1].from, sorted[i - 1].to) == (edge.from, edge.to) {'
@@ -4579,6 +4848,7 @@ caught_by = ["surface.network_data_refused_and_order_free"]
 
 [[mutations]]
 id = "surface_network_edges_left_unsorted"
+property = "order"
 file = "crates/antecedent-data/src/network.rs"
 old = 'sorted.sort_by_key(|edge| (edge.from, edge.to));'
 new = 'let _unsorted = sorted.len();'
@@ -4586,6 +4856,7 @@ caught_by = ["surface.network_data_refused_and_order_free"]
 
 [[mutations]]
 id = "surface_matched_set_treated_index_unchecked"
+property = "admission"
 file = "crates/antecedent-validate/src/rosenbaum.rs"
 old = '|| s.treated >= s.outcomes.len()'
 new = '|| false && s.treated >= s.outcomes.len()'
@@ -4593,6 +4864,7 @@ caught_by = ["controls.matched_treated_index_guard"]
 
 [[mutations]]
 id = "surface_matched_set_constant_scores_accepted"
+property = "admission"
 file = "crates/antecedent-validate/src/rosenbaum.rs"
 old = 'if variance.is_nan() || variance <= 0.0 {'
 new = 'if false && (variance.is_nan() || variance <= 0.0) {'
@@ -4600,6 +4872,7 @@ caught_by = ["surface.matched_set_scores_refused"]
 
 [[mutations]]
 id = "surface_msm_propensity_range_unchecked"
+property = "admission"
 file = "crates/antecedent-validate/src/msm_sensitivity.rs"
 old = 'if !e.is_finite() || e <= 0.0 || e >= 1.0 {'
 new = 'if false && (!e.is_finite() || e <= 0.0 || e >= 1.0) {'
@@ -4607,6 +4880,7 @@ caught_by = ["surface.msm_strata_refused_and_order_free"]
 
 [[mutations]]
 id = "surface_msm_stratum_mass_unchecked"
+property = "admission"
 file = "crates/antecedent-validate/src/msm_sensitivity.rs"
 old = 'if !stratum.mass.is_finite() || stratum.mass <= 0.0 {'
 new = 'if false && (!stratum.mass.is_finite() || stratum.mass <= 0.0) {'
@@ -4614,6 +4888,7 @@ caught_by = ["surface.msm_strata_refused_and_order_free"]
 
 [[mutations]]
 id = "surface_msm_outcome_probabilities_unchecked"
+property = "admission"
 file = "crates/antecedent-validate/src/msm_sensitivity.rs"
 old = '|| law.probabilities.iter().any(|p| !p.is_finite() || *p < 0.0)'
 new = '|| false && law.probabilities.iter().any(|p| !p.is_finite() || *p < 0.0)'
@@ -4621,6 +4896,7 @@ caught_by = ["surface.msm_strata_refused_and_order_free"]
 
 [[mutations]]
 id = "surface_msm_atoms_left_unsorted"
+property = "order"
 file = "crates/antecedent-validate/src/msm_sensitivity.rs"
 old = 'atoms.sort_by(|a, b| a.0.total_cmp(&b.0));'
 new = 'let _unsorted = atoms.len();'
@@ -4628,6 +4904,7 @@ caught_by = ["surface.msm_strata_refused_and_order_free"]
 
 [[mutations]]
 id = "surface_beta_moment_mean_unchecked"
+property = "admission"
 file = "crates/antecedent-prob/src/conjugate_moment_match.rs"
 old = '''
 pub fn from_moments(mean: f64, variance: f64) -> Result<Self, ProbError> {
@@ -4639,6 +4916,7 @@ caught_by = ["surface.prior_hyperparameters_refused"]
 
 [[mutations]]
 id = "surface_beta_shapes_unchecked"
+property = "admission"
 file = "crates/antecedent-prob/src/conjugate_moment_match.rs"
 old = 'if !(self.alpha > 0.0 && self.alpha.is_finite() && self.beta > 0.0 && self.beta.is_finite())'
 new = 'if false && !(self.alpha > 0.0 && self.alpha.is_finite() && self.beta > 0.0 && self.beta.is_finite())'
@@ -4646,6 +4924,7 @@ caught_by = ["surface.prior_hyperparameters_refused"]
 
 [[mutations]]
 id = "surface_kernel_family_unknown_name_admitted"
+property = "admission"
 file = "crates/antecedent-prob/src/transport_target.rs"
 old = '"tricube" => Ok(Self::Tricube),'
 new = '"tricube" | "boxcar" => Ok(Self::Tricube),'
@@ -4653,6 +4932,7 @@ caught_by = ["surface.prior_hyperparameters_refused"]
 
 [[mutations]]
 id = "surface_detection_covariate_length_unchecked"
+property = "admission"
 file = "crates/antecedent-stats/src/measurement_error/detection.rs"
 old = 'if n == 0 || data.covariate.len() != n {'
 new = 'if n == 0 {'
@@ -4660,6 +4940,7 @@ caught_by = ["surface.measurement_inputs_refused"]
 
 [[mutations]]
 id = "surface_detection_floor_unchecked"
+property = "admission"
 file = "crates/antecedent-stats/src/measurement_error/detection.rs"
 old = 'if !(floor.is_finite() && floor > 0.0 && floor < 1.0) {'
 new = 'if false && !(floor.is_finite() && floor > 0.0 && floor < 1.0) {'
@@ -4667,6 +4948,7 @@ caught_by = ["surface.measurement_inputs_refused"]
 
 [[mutations]]
 id = "surface_exposure_stratum_total_unchecked"
+property = "admission"
 file = "crates/antecedent-stats/src/measurement_error/exposure.rs"
 old = 'if total == 0 || events > total {'
 new = 'if false && (total == 0 || events > total) {'
@@ -4674,6 +4956,7 @@ caught_by = ["surface.measurement_inputs_refused"]
 
 [[mutations]]
 id = "surface_latent_class_starts_unchecked"
+property = "admission"
 file = "crates/antecedent-stats/src/measurement_error/latent_class.rs"
 old = 'if settings.starts == 0'
 new = 'if false && settings.starts == 0'
@@ -4681,6 +4964,7 @@ caught_by = ["controls.latent_starts_guard"]
 
 [[mutations]]
 id = "surface_exposure_identity_omits_recorded"
+property = "omission"
 file = "crates/antecedent-estimate/src/measurement/measured_exposure.rs"
 old = '("recorded", flags(recorded).as_slice()),'
 new = '("recorded", flags(&[]).as_slice()),'
@@ -4688,6 +4972,7 @@ caught_by = ["surface.exposure_measurement_identity_binds_values"]
 
 [[mutations]]
 id = "surface_exposure_identity_omits_probability"
+property = "omission"
 file = "crates/antecedent-estimate/src/measurement/measured_exposure.rs"
 old = 'digest(&[("kind", kind.as_slice()), ("probability", probability.as_slice())])'
 new = 'digest(&[("kind", kind.as_slice()), ("probability", &probability[..0])])'
@@ -4695,6 +4980,7 @@ caught_by = ["surface.exposure_measurement_identity_binds_values"]
 
 [[mutations]]
 id = "surface_descriptive_population_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/descriptive_comparison.rs"
 old = 'if !adjusted.all_observed_population {'
 new = 'if false && !adjusted.all_observed_population {'
@@ -4702,6 +4988,7 @@ caught_by = ["surface.descriptive_comparison_refused"]
 
 [[mutations]]
 id = "surface_descriptive_scale_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/descriptive_comparison.rs"
 old = 'if adjusted.scale != ReportingScale::MeanDifference'
 new = 'if false && adjusted.scale != ReportingScale::MeanDifference'
@@ -4709,6 +4996,7 @@ caught_by = ["surface.descriptive_comparison_refused"]
 
 [[mutations]]
 id = "surface_reporting_scale_unknown_name_admitted"
+property = "admission"
 file = "crates/antecedent-estimate/src/descriptive_comparison.rs"
 old = '.find(|scale| scale.name() == name)'
 new = '.find(|scale| scale.name() == name || name == "odds")'
@@ -4716,6 +5004,7 @@ caught_by = ["surface.descriptive_comparison_refused"]
 
 [[mutations]]
 id = "surface_transport_sensitivity_same_population_admitted"
+property = "admission"
 file = "crates/antecedent-design/src/transport_sensitivity.rs"
 old = 'if spec.source_population == spec.target_population {'
 new = 'if false && spec.source_population == spec.target_population {'
@@ -4723,6 +5012,7 @@ caught_by = ["surface.transport_sensitivity_spec_refused"]
 
 [[mutations]]
 id = "surface_transport_sensitivity_quantity_population_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/transport_sensitivity.rs"
 old = 'if spec.quantity.population_id != spec.target_population {'
 new = 'if false && spec.quantity.population_id != spec.target_population {'
@@ -4730,6 +5020,7 @@ caught_by = ["surface.transport_sensitivity_spec_refused"]
 
 [[mutations]]
 id = "surface_transport_sensitivity_grid_floor_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/transport_sensitivity.rs"
 old = 'if spec.grid_points < 2 || spec.grid_points > MAX_SENSITIVITY_GRID_POINTS {'
 new = 'if spec.grid_points > MAX_SENSITIVITY_GRID_POINTS {'
@@ -4737,6 +5028,7 @@ caught_by = ["surface.transport_sensitivity_spec_refused"]
 
 [[mutations]]
 id = "surface_transport_sensitivity_point_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/transport_sensitivity.rs"
 old = 'if !spec.point_value.is_finite() {'
 new = 'if false && !spec.point_value.is_finite() {'
@@ -4744,6 +5036,7 @@ caught_by = ["surface.transport_sensitivity_spec_refused"]
 
 [[mutations]]
 id = "surface_unknown_mechanism_dependence_declared_closed_route_open"
+property = "premise"
 file = "crates/antecedent-contract/src/mechanism_composition.rs"
 old = 'if self.mechanisms.len() <= 1 {'
 new = 'if true {'
@@ -4751,6 +5044,7 @@ caught_by = ["surface.mechanism_dependence_never_independence"]
 
 [[mutations]]
 id = "surface_mechanism_independence_justification_unchecked"
+property = "admission"
 file = "crates/antecedent-contract/src/mechanism_composition.rs"
 old = 'if blank(justification) {'
 new = 'if false && blank(justification) {'
@@ -4758,6 +5052,7 @@ caught_by = ["surface.mechanism_dependence_never_independence"]
 
 [[mutations]]
 id = "surface_propagation_alignment_mismatch_admitted"
+property = "admission"
 file = "crates/antecedent-contract/src/joint_law_rule.rs"
 old = 'Some(first) if first == alignment_id => {}'
 new = 'Some(_) => {}'
@@ -4765,6 +5060,7 @@ caught_by = ["surface.propagation_request_refused"]
 
 [[mutations]]
 id = "surface_propagation_duplicate_input_admitted"
+property = "admission"
 file = "crates/antecedent-contract/src/joint_law_rule.rs"
 old = 'if !seen.insert(input.id.as_str()) {'
 new = 'if false && !seen.insert(input.id.as_str()) {'
@@ -4772,6 +5068,7 @@ caught_by = ["surface.propagation_request_refused"]
 
 [[mutations]]
 id = "surface_discrepancy_unknown_dependence_spelling_admitted"
+property = "admission"
 file = "crates/antecedent-io/src/mechanism_discrepancy_artifact.rs"
 old = '_ => Err(invalid_request("unknown dependence kind")),'
 new = '_ => Ok(SampleDependence::Independent),'
@@ -4779,6 +5076,7 @@ caught_by = ["surface.mechanism_discrepancy_request_refused"]
 
 [[mutations]]
 id = "surface_binary_iv_arm_sum_unchecked"
+property = "admission"
 file = "crates/antecedent-identify/src/bounds.rs"
 old = '|| (arm.iter().sum::<f64>() - 1.0).abs() > TOL'
 new = '|| (arm.iter().sum::<f64>() - 1.0).abs() > 1e3'
@@ -4786,6 +5084,7 @@ caught_by = ["surface.binary_iv_law_refused"]
 
 [[mutations]]
 id = "surface_temporal_self_edge_admitted"
+property = "admission"
 file = "crates/antecedent-graph/src/temporal.rs"
 old = '''
 if v1 == v2 && l1 == l2 && l1.is_contemporaneous() {
@@ -4797,6 +5096,7 @@ caught_by = ["surface.temporal_graph_edges_refused"]
 
 [[mutations]]
 id = "surface_temporal_future_to_past_admitted"
+property = "admission"
 file = "crates/antecedent-graph/src/temporal.rs"
 old = 'crate::types::reject_future_to_past(self.nodes(), from, to)?;'
 new = 'let _ = crate::types::reject_future_to_past(self.nodes(), from, to);'
@@ -4804,6 +5104,7 @@ caught_by = ["surface.temporal_graph_edges_refused"]
 
 [[mutations]]
 id = "surface_dose_grid_observational_design_admitted"
+property = "admission"
 file = "crates/antecedent-estimate/src/dose_grid_functional.rs"
 old = 'if request.design == DoseDesign::Observational {'
 new = 'if false && request.design == DoseDesign::Observational {'
@@ -4811,6 +5112,7 @@ caught_by = ["surface.dose_grid_request_refused"]
 
 [[mutations]]
 id = "surface_dose_grid_band_claim_admitted"
+property = "admission"
 file = "crates/antecedent-estimate/src/dose_grid_functional.rs"
 old = 'if request.claims.simultaneous_band {'
 new = 'if false && request.claims.simultaneous_band {'
@@ -4818,6 +5120,7 @@ caught_by = ["surface.dose_grid_request_refused"]
 
 [[mutations]]
 id = "surface_dose_grid_bandwidth_floor_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/dose_grid_functional.rs"
 old = 'if !request.bandwidth.is_finite() || request.bandwidth < low || request.bandwidth > high {'
 new = 'if !request.bandwidth.is_finite() || request.bandwidth > high {'
@@ -4825,6 +5128,7 @@ caught_by = ["surface.dose_grid_request_refused"]
 
 [[mutations]]
 id = "surface_dose_grid_wire_design_spelling_admitted"
+property = "admission"
 file = "crates/antecedent-io/src/dose_grid_functional_artifact.rs"
 old = '_ => Err(DoseGridArtifactError::UnsupportedSemantics("design spelling")),'
 new = '_ => Ok(DoseDesign::RandomizedDose),'
@@ -4832,6 +5136,7 @@ caught_by = ["surface.dose_grid_request_refused"]
 
 [[mutations]]
 id = "surface_dose_grid_wire_row_bound_unchecked"
+property = "admission"
 file = "crates/antecedent-io/src/dose_grid_functional_artifact.rs"
 old = 'if limits.max_rows.is_some_and(|max| self.dose.len() > max || self.outcome.len() > max) {'
 new = 'if false && limits.max_rows.is_some_and(|max| self.dose.len() > max || self.outcome.len() > max) {'
@@ -4839,6 +5144,7 @@ caught_by = ["surface.dose_grid_request_refused"]
 
 [[mutations]]
 id = "surface_msm_replicate_floor_unchecked"
+property = "admission"
 file = "crates/antecedent-validate/src/component_sensitivity.rs"
 old = 'if replicates < MIN_MSM_REPLICATES {'
 new = 'if false && replicates < MIN_MSM_REPLICATES {'
@@ -4846,6 +5152,7 @@ caught_by = ["surface.msm_weight_period_refused"]
 
 [[mutations]]
 id = "surface_msm_treatment_coding_unchecked"
+property = "admission"
 file = "crates/antecedent-validate/src/component_sensitivity.rs"
 old = '|| period.treatment.iter().any(|a| *a != 0.0 && a.to_bits() != 1.0_f64.to_bits())'
 new = '|| false'
@@ -4853,6 +5160,7 @@ caught_by = ["surface.msm_weight_period_refused"]
 
 [[mutations]]
 id = "surface_chain_record_byte_bound_unchecked"
+property = "admission"
 file = "crates/antecedent-io-core/src/propagation_chain_record.rs"
 old = 'if bytes.len() > limits.max_bytes {'
 new = 'if false && bytes.len() > limits.max_bytes {'
@@ -4860,6 +5168,7 @@ caught_by = ["surface.propagation_chain_limits_bound"]
 
 [[mutations]]
 id = "surface_mc_estimate_draws_not_serialized"
+property = "representation"
 file = "crates/antecedent-design/src/decision_reliability/mc_error.rs"
 old = 'pub n_draws: u64,'
 new = '''
@@ -4869,6 +5178,7 @@ caught_by = ["surface.wire_values_decode_to_themselves"]
 
 [[mutations]]
 id = "surface_panel_response_means_not_serialized"
+property = "representation"
 file = "crates/antecedent-estimate/src/joint_panel.rs"
 old = 'pub means: Vec<f64>,'
 new = '''
@@ -4878,6 +5188,7 @@ caught_by = ["surface.wire_values_decode_to_themselves"]
 
 [[mutations]]
 id = "surface_hawkes_branching_not_serialized"
+property = "representation"
 file = "crates/antecedent/src/analysis/events/hawkes.rs"
 old = 'pub branching: Vec<f64>,'
 new = '''
@@ -4887,6 +5198,7 @@ caught_by = ["surface.wire_values_decode_to_themselves"]
 
 [[mutations]]
 id = "surface_score_kind_names_collide"
+property = "representation"
 file = "crates/antecedent-validate/src/predictive_assessment/score.rs"
 old = 'Self::Brier => "brier",'
 new = 'Self::Brier => "crps",'
@@ -4894,6 +5206,7 @@ caught_by = ["surface.wire_values_decode_to_themselves"]
 
 [[mutations]]
 id = "surface_schedule_second_structure_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/intervention_schedule_decision.rs"
 old = '|| !self.structures.contains(&ScheduleStructure::FirstActionOnly)'
 new = '|| false'
@@ -4901,6 +5214,7 @@ caught_by = ["surface.schedule_declaration_refused"]
 
 [[mutations]]
 id = "surface_schedule_order_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/intervention_schedule_decision.rs"
 old = '|| self.schedules.windows(2).any(|w| w[0] >= w[1])'
 new = '|| false'
@@ -4908,6 +5222,7 @@ caught_by = ["surface.schedule_declaration_refused"]
 
 [[mutations]]
 id = "surface_schedule_target_floor_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/intervention_schedule_decision.rs"
 old = 'if self.subjects < 20 {'
 new = 'if false && self.subjects < 20 {'
@@ -4915,6 +5230,7 @@ caught_by = ["surface.schedule_declaration_refused"]
 
 [[mutations]]
 id = "surface_schedule_source_cell_floor_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/intervention_schedule_decision.rs"
 old = 'if self.cells.iter().flatten().any(|cell| cell.observed < 10) {'
 new = 'if false && self.cells.iter().flatten().any(|cell| cell.observed < 10) {'
@@ -4922,6 +5238,7 @@ caught_by = ["surface.schedule_declaration_refused"]
 
 [[mutations]]
 id = "surface_admissible_contract_expected_identity_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/decision_robust_artifact.rs"
 old = 'if identity != stored || identity != expected_identity {'
 new = 'if identity != stored {'
@@ -4929,6 +5246,7 @@ caught_by = ["surface.admissible_contract_stale_or_edited_refused"]
 
 [[mutations]]
 id = "surface_structural_result_expected_contract_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/decision_structural_artifact.rs"
 old = 'if body.contract_identity != expected_contract_identity {'
 new = 'if false && body.contract_identity != expected_contract_identity {'
@@ -4936,6 +5254,7 @@ caught_by = ["surface.structural_result_stale_or_edited_refused"]
 
 [[mutations]]
 id = "surface_structural_result_expected_atoms_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/decision_structural_artifact.rs"
 old = 'if atom_digests.as_slice() != expected_atom_digests {'
 new = 'if false && atom_digests.as_slice() != expected_atom_digests {'
@@ -4943,6 +5262,7 @@ caught_by = ["surface.structural_result_stale_or_edited_refused"]
 
 [[mutations]]
 id = "surface_structural_replay_atoms_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/decision_structural_artifact.rs"
 old = 'if digests != self.atom_digests {'
 new = 'if false && digests != self.atom_digests {'
@@ -4950,6 +5270,7 @@ caught_by = ["surface.structural_result_stale_or_edited_refused"]
 
 [[mutations]]
 id = "surface_robust_result_expected_contract_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/decision_robust_artifact.rs"
 old = 'if body.result.contract_identity != expected_contract_identity {'
 new = 'if false && body.result.contract_identity != expected_contract_identity {'
@@ -4957,6 +5278,7 @@ caught_by = ["surface.robust_result_stale_or_edited_refused"]
 
 [[mutations]]
 id = "surface_robust_result_expected_atoms_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/decision_robust_artifact.rs"
 old = 'if digests.as_slice() != expected_atom_digests {'
 new = 'if false && digests.as_slice() != expected_atom_digests {'
@@ -4964,6 +5286,7 @@ caught_by = ["surface.robust_result_stale_or_edited_refused"]
 
 [[mutations]]
 id = "surface_robust_result_sealed_under_other_contract"
+property = "admission"
 file = "crates/antecedent-design/src/decision_robust_artifact.rs"
 old = 'if identity != result.contract_identity {'
 new = 'if false && identity != result.contract_identity {'
@@ -4971,6 +5294,7 @@ caught_by = ["surface.robust_result_stale_or_edited_refused"]
 
 [[mutations]]
 id = "surface_robust_replay_atoms_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/decision_robust_artifact.rs"
 old = 'if atom_wires(atoms) != self.atoms {'
 new = 'if false && atom_wires(atoms) != self.atoms {'
@@ -4978,6 +5302,7 @@ caught_by = ["surface.robust_result_stale_or_edited_refused"]
 
 [[mutations]]
 id = "surface_causal_payload_variable_bound_unchecked"
+property = "admission"
 file = "crates/antecedent-io-core/src/causal_artifact/query_validation.rs"
 old = 'if usize::try_from(raw).map_or(true, |id| id >= variable_count) {'
 new = 'if usize::try_from(raw).map_or(true, |_id| false) {'
@@ -4985,6 +5310,7 @@ caught_by = ["surface.causal_payload_header_or_kind_refused"]
 
 [[mutations]]
 id = "surface_causal_payload_duplicate_name_admitted"
+property = "admission"
 file = "crates/antecedent-io-core/src/causal_artifact.rs"
 old = 'if !names.insert(name.as_str()) {'
 new = 'if false && !names.insert(name.as_str()) {'
@@ -4992,6 +5318,7 @@ caught_by = ["surface.causal_payload_header_or_kind_refused"]
 
 [[mutations]]
 id = "surface_causal_payload_blank_name_admitted"
+property = "admission"
 file = "crates/antecedent-io-core/src/causal_artifact.rs"
 old = 'if name.trim().is_empty() {'
 new = 'if false && name.trim().is_empty() {'
@@ -4999,6 +5326,7 @@ caught_by = ["surface.causal_payload_header_or_kind_refused"]
 
 [[mutations]]
 id = "surface_causal_payload_kind_unchecked"
+property = "admission"
 file = "crates/antecedent-io-core/src/causal_artifact.rs"
 old = 'if artifact.manifest.artifact_kind != ArtifactKind::Other(ARTIFACT_KIND.into()) {'
 new = 'if false && artifact.manifest.artifact_kind != ArtifactKind::Other(ARTIFACT_KIND.into()) {'
@@ -5006,6 +5334,7 @@ caught_by = ["surface.causal_payload_header_or_kind_refused"]
 
 [[mutations]]
 id = "surface_schedule_terminal_program_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/intervention_schedule_decision/artifact.rs"
 old = 'if terminal.program_identity != program_identity {'
 new = 'if false && terminal.program_identity != program_identity {'
@@ -5013,6 +5342,7 @@ caught_by = ["surface.schedule_decision_stale_or_swapped_refused"]
 
 [[mutations]]
 id = "surface_schedule_terminal_parent_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/intervention_schedule_decision/artifact.rs"
 old = '|| terminal.parents[role] != identity'
 new = '|| false && terminal.parents[role] != identity'
@@ -5020,6 +5350,7 @@ caught_by = ["surface.schedule_decision_stale_or_swapped_refused"]
 
 [[mutations]]
 id = "surface_schedule_evidence_kind_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/intervention_schedule_decision/artifact.rs"
 old = '.find(|node| node.id == id && node.kind == kind)'
 new = '.find(|node| node.id == id)'
@@ -5105,6 +5436,7 @@ test = "an_excitation_challenge_refuses_types_outside_its_catalog"
 
 [[mutations]]
 id = "surface_transport_grid_uncertified_admitted"
+property = "admission"
 file = "crates/antecedent-estimate/src/transport.rs"
 old = 'Err(EstimationError::not_certified(stage, &certificate.reason, &certificate.message))'
 new = 'Ok(())'
@@ -5112,6 +5444,7 @@ caught_by = ["surface.transport_estimate_needs_certified_identification"]
 
 [[mutations]]
 id = "surface_transport_grid_non_finite_level_admitted"
+property = "admission"
 file = "crates/antecedent-estimate/src/transport.rs"
 old = 'if grid.iter().any(|value| !value.is_finite()) {'
 new = 'if false && grid.iter().any(|value| !value.is_finite()) {'
@@ -5119,6 +5452,7 @@ caught_by = ["surface.transport_estimate_needs_certified_identification"]
 
 [[mutations]]
 id = "surface_transport_grid_selection_probability_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/transport.rs"
 old = 'if !probability.is_finite() || probability <= 0.0 || probability >= 1.0 {'
 new = 'if false {'
@@ -5126,6 +5460,7 @@ caught_by = ["surface.transport_estimate_needs_certified_identification"]
 
 [[mutations]]
 id = "surface_producer_cohort_known_law_admitted"
+property = "admission"
 file = "crates/antecedent-design/src/decision_reliability/producer.rs"
 old = 'if input.source == SourceParadigm::KnownLaw {'
 new = 'if false && input.source == SourceParadigm::KnownLaw {'
@@ -5133,6 +5468,7 @@ caught_by = ["surface.producer_carrier_joint_law_standing"]
 
 [[mutations]]
 id = "surface_producer_marginal_carrier_ranked"
+property = "admission"
 file = "crates/antecedent-design/src/decision_reliability/producer.rs"
 old = 'self.check_ranking(true)?;'
 new = 'let _ = self.check_ranking(true);'
@@ -5140,6 +5476,7 @@ caught_by = ["surface.producer_carrier_joint_law_standing"]
 
 [[mutations]]
 id = "surface_producer_reported_mean_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/decision_reliability/producer.rs"
 old = 'if !value.is_finite() || (mean.value - value).abs() > tolerance {'
 new = 'if false {'
@@ -5147,6 +5484,7 @@ caught_by = ["surface.producer_carrier_joint_law_standing"]
 
 [[mutations]]
 id = "surface_producer_keyed_noise_claims_shared_law"
+property = "elevation"
 file = "crates/antecedent-design/src/decision_reliability/producer.rs"
 old = 'RolloutNoise::StructuralExogenous => JointLawStanding::OneSharedLaw,'
 new = 'RolloutNoise::StructuralExogenous | RolloutNoise::ImplementationKeyed => JointLawStanding::OneSharedLaw,'
@@ -5154,6 +5492,7 @@ caught_by = ["surface.producer_carrier_joint_law_standing"]
 
 [[mutations]]
 id = "surface_study_ranking_single_option_admitted"
+property = "admission"
 file = "crates/antecedent-design/src/choice_evsi.rs"
 old = 'if alpha.len() < 2'
 new = 'if false && alpha.len() < 2'
@@ -5161,6 +5500,7 @@ caught_by = ["surface.study_ranking_inputs_refused"]
 
 [[mutations]]
 id = "surface_study_ranking_value_count_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/choice_evsi.rs"
 old = 'if values.len() != alpha.len() || values.iter().any(|v| !v.is_finite()) {'
 new = 'if false {'
@@ -5168,6 +5508,7 @@ caught_by = ["surface.study_ranking_inputs_refused"]
 
 [[mutations]]
 id = "surface_z_transport_plan_zero_budget_admitted"
+property = "admission"
 file = "crates/antecedent-design/src/z_transport_planner.rs"
 old = 'if spec.max_evaluated == 0 {'
 new = 'if false && spec.max_evaluated == 0 {'
@@ -5175,6 +5516,7 @@ caught_by = ["surface.z_transport_plan_budget_refused"]
 
 [[mutations]]
 id = "surface_transport_range_route_defaulted"
+property = "admission"
 file = "crates/antecedent/src/analysis/transport_sensitivity.rs"
 old = '.ok_or(TransportSensitivityEntryRefusal::RouteUndeclared)?;'
 new = '.unwrap_or(TransportRoute::StatisticalTransport);'
@@ -5182,6 +5524,7 @@ caught_by = ["surface.transport_range_route_coordinate_source_refused"]
 
 [[mutations]]
 id = "surface_transported_response_source_equal_target_admitted"
+property = "admission"
 file = "crates/antecedent-design/src/decision_transported_source.rs"
 old = '|| self.source_populations.contains(&self.target_population)'
 new = '|| false && self.source_populations.contains(&self.target_population)'
@@ -5189,6 +5532,7 @@ caught_by = ["surface.transport_range_route_coordinate_source_refused"]
 
 [[mutations]]
 id = "surface_predictive_assessment_score_interval_admitted"
+property = "admission"
 file = "crates/antecedent-validate/src/predictive_assessment/assess.rs"
 old = 'if spec.score_interval.is_some() {'
 new = 'if false && spec.score_interval.is_some() {'
@@ -5196,6 +5540,7 @@ caught_by = ["surface.predictive_assessment_refusals_and_order"]
 
 [[mutations]]
 id = "surface_predictive_assessment_repeated_predictor_admitted"
+property = "admission"
 file = "crates/antecedent-validate/src/predictive_assessment/assess.rs"
 old = 'if names.windows(2).any(|pair| pair[0] == pair[1]) {'
 new = 'if names.windows(2).any(|pair| pair[0] != pair[1]) {'
@@ -5203,6 +5548,7 @@ caught_by = ["surface.predictive_assessment_refusals_and_order"]
 
 [[mutations]]
 id = "surface_prior_sensitivity_inputs_unchecked"
+property = "admission"
 file = "crates/antecedent-validate/src/target_native/bayesian.rs"
 old = 'if input.alternatives.is_empty() || !(input.tolerance.is_finite() && input.tolerance > 0.0) {'
 new = 'if false {'
@@ -5210,6 +5556,7 @@ caught_by = ["surface.prior_sensitivity_refused_and_compared"]
 
 [[mutations]]
 id = "surface_posterior_predictive_alpha_unchecked"
+property = "admission"
 file = "crates/antecedent-validate/src/target_native/bayesian.rs"
 old = '|| !(input.alpha > 0.0 && input.alpha < 1.0)'
 new = '|| false'
@@ -5217,6 +5564,7 @@ caught_by = ["surface.posterior_predictive_check_refused"]
 
 [[mutations]]
 id = "surface_compact_refit_learner_unchecked"
+property = "admission"
 file = "crates/antecedent/src/analysis/composition_compact_refit.rs"
 old = 'if learner != FIT_PROCEDURE_ID {'
 new = 'if false && learner != FIT_PROCEDURE_ID {'
@@ -5224,6 +5572,7 @@ caught_by = ["surface.compact_refit_identity_rows_learner"]
 
 [[mutations]]
 id = "surface_compact_refit_training_rows_unchecked"
+property = "admission"
 file = "crates/antecedent/src/analysis/composition_compact_refit.rs"
 old = 'if binding(FIT_TRAINING_VARIABLE) != Some(training_identity.as_str()) {'
 new = 'if false && binding(FIT_TRAINING_VARIABLE) != Some(training_identity.as_str()) {'
@@ -5231,6 +5580,7 @@ caught_by = ["surface.compact_refit_identity_rows_learner"]
 
 [[mutations]]
 id = "surface_compact_refit_bundle_node_unchecked"
+property = "admission"
 file = "crates/antecedent/src/analysis/composition_compact_refit.rs"
 old = '.find(|node| node.id == model_node)'
 new = '.find(|node| node.id == model_node || true)'
@@ -5238,6 +5588,7 @@ caught_by = ["surface.compact_refit_identity_rows_learner"]
 
 [[mutations]]
 id = "surface_pooled_differential_draw_floor_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/measurement_transport_pooled.rs"
 old = 'if request.draws < 1000 {'
 new = 'if false && request.draws < 1000 {'
@@ -5245,6 +5596,7 @@ caught_by = ["surface.pooled_differential_request_refused"]
 
 [[mutations]]
 id = "surface_pooled_differential_target_labelled_source_admitted"
+property = "admission"
 file = "crates/antecedent-estimate/src/measurement_transport_pooled.rs"
 old = 'if source.population == request.target_population || !labels.insert(&source.population) {'
 new = 'if !labels.insert(&source.population) {'
@@ -5252,6 +5604,7 @@ caught_by = ["surface.pooled_differential_request_refused"]
 
 [[mutations]]
 id = "surface_soft_exposure_probability_range_unchecked"
+property = "admission"
 file = "crates/antecedent-stats/src/measurement_error/soft_exposure.rs"
 old = 'if data.probability.iter().any(|q| !(0.0..=1.0).contains(q)) {'
 new = 'if false && data.probability.iter().any(|q| !(0.0..=1.0).contains(q)) {'
@@ -5259,6 +5612,7 @@ caught_by = ["surface.soft_exposure_inputs_refused"]
 
 [[mutations]]
 id = "surface_event_offspring_query_unchecked"
+property = "admission"
 file = "crates/antecedent/src/analysis/events/offspring.rs"
 old = 'if index >= count || !horizon.is_finite() || horizon <= 0.0 {'
 new = 'if false {'
@@ -5266,6 +5620,7 @@ caught_by = ["surface.marked_event_queries_refused"]
 
 [[mutations]]
 id = "surface_marked_fit_zero_cap_admitted"
+property = "admission"
 file = "crates/antecedent/src/analysis/events/marked.rs"
 old = '|| self.reproduction_cap == 0.0'
 new = '|| false'
@@ -5273,6 +5628,7 @@ caught_by = ["surface.marked_event_queries_refused"]
 
 [[mutations]]
 id = "surface_marked_fit_iteration_bound_unchecked"
+property = "admission"
 file = "crates/antecedent/src/analysis/events/marked.rs"
 old = '|| !(1..=2000).contains(&self.iterations)'
 new = '|| false'
@@ -5280,6 +5636,7 @@ caught_by = ["surface.marked_event_queries_refused"]
 
 [[mutations]]
 id = "surface_excitation_challenge_type_unchecked"
+property = "admission"
 file = "crates/antecedent/src/analysis/events/challenge.rs"
 old = 'if self.source >= self.history.catalog.len() || self.target >= self.history.catalog.len() {'
 new = 'if false {'
@@ -5359,6 +5716,7 @@ test = "predictive_checks_take_their_family_and_seed_from_the_estimator_and_cont
 
 [[mutations]]
 id = "surface_power_prior_grid_start_unchecked"
+property = "admission"
 file = "crates/antecedent-prob/src/power_prior_alpha.rs"
 old = 'if self.grid[0].abs() > 0.0 {'
 new = 'if false && self.grid[0].abs() > 0.0 {'
@@ -5366,6 +5724,7 @@ caught_by = ["surface.power_prior_selection_options_and_sources"]
 
 [[mutations]]
 id = "surface_power_prior_grid_order_unchecked"
+property = "admission"
 file = "crates/antecedent-prob/src/power_prior_alpha.rs"
 old = '|| a <= previous {'
 new = '|| false {'
@@ -5373,6 +5732,7 @@ caught_by = ["surface.power_prior_selection_options_and_sources"]
 
 [[mutations]]
 id = "surface_power_prior_level_unchecked"
+property = "admission"
 file = "crates/antecedent-prob/src/power_prior_alpha.rs"
 old = 'if !(self.level.is_finite() && self.level > 0.0 && self.level < 1.0) {'
 new = 'if false && !(self.level.is_finite() && self.level > 0.0 && self.level < 1.0) {'
@@ -5380,6 +5740,7 @@ caught_by = ["surface.power_prior_selection_options_and_sources"]
 
 [[mutations]]
 id = "surface_power_prior_folds_floor_unchecked"
+property = "admission"
 file = "crates/antecedent-prob/src/power_prior_alpha.rs"
 old = '(folds < 2 || folds > n_rows)'
 new = '(folds > n_rows)'
@@ -5387,6 +5748,7 @@ caught_by = ["surface.power_prior_selection_options_and_sources"]
 
 [[mutations]]
 id = "surface_power_prior_discrepancy_bound_unchecked"
+property = "admission"
 file = "crates/antecedent-prob/src/power_prior_alpha.rs"
 old = '&& !(tau.is_finite() && tau >= 0.0)'
 new = '&& (false && !(tau.is_finite() && tau >= 0.0))'
@@ -5394,6 +5756,7 @@ caught_by = ["surface.power_prior_selection_options_and_sources"]
 
 [[mutations]]
 id = "surface_power_prior_beta_trials_floor_unchecked"
+property = "admission"
 file = "crates/antecedent-prob/src/power_prior_alpha.rs"
 old = 'if outcomes.len() < 2 {'
 new = 'if false && outcomes.len() < 2 {'
@@ -5401,6 +5764,7 @@ caught_by = ["surface.power_prior_selection_options_and_sources"]
 
 [[mutations]]
 id = "surface_power_prior_gamma_counts_floor_unchecked"
+property = "admission"
 file = "crates/antecedent-prob/src/power_prior_alpha.rs"
 old = 'if counts.len() < 2 {'
 new = 'if false && counts.len() < 2 {'
@@ -5408,6 +5772,7 @@ caught_by = ["surface.power_prior_selection_options_and_sources"]
 
 [[mutations]]
 id = "surface_power_prior_source_successes_unchecked"
+property = "admission"
 file = "crates/antecedent-prob/src/power_prior_alpha.rs"
 old = ".checked_sub(self.successes)"
 new = ".checked_sub(self.successes).or(Some(0))"
@@ -5415,6 +5780,7 @@ caught_by = ["surface.power_prior_selection_options_and_sources", "controls.beta
 
 [[mutations]]
 id = "surface_derivative_no_points_admitted"
+property = "admission"
 file = "crates/antecedent-validate/src/target_native/derivative.rs"
 old = 'if points == 0 {'
 new = 'if false && points == 0 {'
@@ -5422,6 +5788,7 @@ caught_by = ["surface.derivative_check_inputs_refused"]
 
 [[mutations]]
 id = "surface_derivative_step_unchecked"
+property = "admission"
 file = "crates/antecedent-validate/src/target_native/derivative.rs"
 old = 'if !(step.is_finite() && step > 0.0 && tolerance.is_finite() && tolerance > 0.0) {'
 new = 'if false && !(step.is_finite() && step > 0.0 && tolerance.is_finite() && tolerance > 0.0) {'
@@ -5429,6 +5796,7 @@ caught_by = ["surface.derivative_check_inputs_refused"]
 
 [[mutations]]
 id = "surface_derivative_nonfinite_response_admitted"
+property = "admission"
 file = "crates/antecedent-validate/src/target_native/derivative.rs"
 old = 'if value.is_finite() {'
 new = 'if true || value.is_finite() {'
@@ -5436,6 +5804,7 @@ caught_by = ["surface.derivative_check_inputs_refused"]
 
 [[mutations]]
 id = "surface_derivative_discrepancy_never_flagged"
+property = "representation"
 file = "crates/antecedent-validate/src/target_native/derivative.rs"
 old = 'out.standardized.push((point.reported - richardson).abs() / scale);'
 new = 'out.standardized.push(0.0);'
@@ -5443,6 +5812,7 @@ caught_by = ["surface.derivative_check_inputs_refused"]
 
 [[mutations]]
 id = "surface_score_variance_single_case_admitted"
+property = "admission"
 file = "crates/antecedent-validate/src/predictive_assessment/compare.rs"
 old = 'if n < 2 {'
 new = 'if false && n < 2 {'
@@ -5450,6 +5820,7 @@ caught_by = ["surface.score_difference_dependence"]
 
 [[mutations]]
 id = "surface_score_variance_lag_unchecked"
+property = "admission"
 file = "crates/antecedent-validate/src/predictive_assessment/compare.rs"
 old = 'if lag >= n {'
 new = 'if false && lag >= n {'
@@ -5457,6 +5828,7 @@ caught_by = ["surface.score_difference_dependence"]
 
 [[mutations]]
 id = "surface_score_variance_single_cluster_admitted"
+property = "admission"
 file = "crates/antecedent-validate/src/predictive_assessment/compare.rs"
 old = 'if groups < 2 {'
 new = 'if false && groups < 2 {'
@@ -5464,6 +5836,7 @@ caught_by = ["surface.score_difference_dependence"]
 
 [[mutations]]
 id = "surface_score_variance_cluster_correction_dropped"
+property = "representation"
 file = "crates/antecedent-validate/src/predictive_assessment/compare.rs"
 old = 'Ok(g / (g - 1.0) * sum_squares / (nf * nf))'
 new = 'Ok(sum_squares / (nf * nf))'
@@ -5471,6 +5844,7 @@ caught_by = ["surface.score_difference_dependence"]
 
 [[mutations]]
 id = "surface_score_variance_iid_not_divided"
+property = "representation"
 file = "crates/antecedent-validate/src/predictive_assessment/compare.rs"
 old = 'Ok(s2 / nf)'
 new = 'Ok(s2)'
@@ -5478,6 +5852,7 @@ caught_by = ["surface.score_difference_dependence"]
 
 [[mutations]]
 id = "surface_measurement_transport_no_model_admitted"
+property = "admission"
 file = "crates/antecedent-estimate/src/measurement_transport.rs"
 old = 'if models.is_empty() {'
 new = 'if false && models.is_empty() {'
@@ -5485,6 +5860,7 @@ caught_by = ["surface.measurement_transport_premises"]
 
 [[mutations]]
 id = "surface_measurement_transport_target_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/measurement_transport.rs"
 old = 'if declaration.target_population != data.population_id {'
 new = 'if false && declaration.target_population != data.population_id {'
@@ -5492,6 +5868,7 @@ caught_by = ["surface.measurement_transport_premises"]
 
 [[mutations]]
 id = "surface_measurement_transport_regime_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/measurement_transport.rs"
 old = 'if source.binding.regime_id != data.regime_id {'
 new = 'if false && source.binding.regime_id != data.regime_id {'
@@ -5499,6 +5876,7 @@ caught_by = ["surface.measurement_transport_premises"]
 
 [[mutations]]
 id = "surface_measurement_transport_undeclared_parameter_admitted"
+property = "admission"
 file = "crates/antecedent-estimate/src/measurement_transport.rs"
 old = 'if !missing.is_empty() {'
 new = 'if false && !missing.is_empty() {'
@@ -5506,6 +5884,7 @@ caught_by = ["surface.measurement_transport_premises"]
 
 [[mutations]]
 id = "surface_chain_seal_double_withdrawal_admitted"
+property = "admission"
 file = "crates/antecedent-io-core/src/propagation_chain_record.rs"
 old = 'if !state.withdrawn.insert(source.clone()) {'
 new = 'if false && !state.withdrawn.insert(source.clone()) {'
@@ -5513,6 +5892,7 @@ caught_by = ["surface.propagation_chain_seal_changes"]
 
 [[mutations]]
 id = "surface_chain_seal_reweight_length_unchecked"
+property = "admission"
 file = "crates/antecedent-io-core/src/propagation_chain_record.rs"
 old = 'if Some(log.len()) != rows || log.iter().any(|v| !v.is_finite()) {'
 new = 'if false {'
@@ -5520,6 +5900,7 @@ caught_by = ["surface.propagation_chain_seal_changes"]
 
 [[mutations]]
 id = "surface_chain_seal_identity_constant"
+property = "membership"
 file = "crates/antecedent-io-core/src/propagation_chain_record.rs"
 old = 'self.identity = propagation_chain_identity(&self)?;'
 new = 'self.identity = String::from("sealed");'
@@ -5527,6 +5908,7 @@ caught_by = ["surface.propagation_chain_seal_changes"]
 
 [[mutations]]
 id = "surface_chain_seal_withdrawal_not_invalidating"
+property = "propagation"
 file = "crates/antecedent-io-core/src/propagation_chain_record.rs"
 old = 'if !hit.is_empty() {'
 new = 'if false && !hit.is_empty() {'
@@ -5534,6 +5916,7 @@ caught_by = ["surface.propagation_chain_seal_changes"]
 
 [[mutations]]
 id = "surface_bridge_image_stored_digests_unchecked"
+property = "admission"
 file = "crates/antecedent-io-core/src/bridge_image_artifact.rs"
 old = 'if expected.is_some_and(|expected| expected != (program, result)) {'
 new = 'if false && expected.is_some_and(|expected| expected != (program, result)) {'
@@ -5541,6 +5924,7 @@ caught_by = ["surface.bridge_image_replay_and_stored_digests"]
 
 [[mutations]]
 id = "surface_bridge_image_verify_program_unchecked"
+property = "admission"
 file = "crates/antecedent-io-core/src/bridge_image_artifact.rs"
 old = 'if self.program != program'
 new = 'if false && self.program != program'
@@ -5548,6 +5932,7 @@ caught_by = ["surface.bridge_image_replay_and_stored_digests"]
 
 [[mutations]]
 id = "surface_bridge_image_threshold_reads_any_image"
+property = "admission"
 file = "crates/antecedent-io-core/src/bridge_image_artifact.rs"
 old = 'if matches!(self, Self::TrialConfidence(_) | Self::JointPosterior { .. }) {'
 new = 'if true || matches!(self, Self::TrialConfidence(_) | Self::JointPosterior { .. }) {'
@@ -5555,6 +5940,7 @@ caught_by = ["surface.bridge_image_replay_and_stored_digests"]
 
 [[mutations]]
 id = "surface_bridge_trial_level_unchecked"
+property = "admission"
 file = "crates/antecedent-io-core/src/bridge_trial_interval.rs"
 old = '|| !(0. < self.level && self.level < 1.)'
 new = '|| false'
@@ -5562,6 +5948,7 @@ caught_by = ["surface.bridge_image_replay_and_stored_digests"]
 
 [[mutations]]
 id = "surface_bridge_trial_replicates_unchecked"
+property = "admission"
 file = "crates/antecedent-io-core/src/bridge_trial_interval.rs"
 old = '|| self.replicates < 2'
 new = '|| false'
@@ -5569,6 +5956,7 @@ caught_by = ["surface.bridge_image_replay_and_stored_digests"]
 
 [[mutations]]
 id = "surface_batch_retarget_empty_family_admitted"
+property = "admission"
 file = "crates/antecedent/src/analysis/batch_retarget.rs"
 old = 'if request.claims.is_empty() {'
 new = 'if false && request.claims.is_empty() {'
@@ -5576,6 +5964,7 @@ caught_by = ["surface.batch_retarget_family_declaration"]
 
 [[mutations]]
 id = "surface_batch_retarget_duplicate_name_admitted"
+property = "admission"
 file = "crates/antecedent/src/analysis/batch_retarget.rs"
 old = 'if name.is_empty() || !names.insert(name.as_str()) {'
 new = 'if false && (name.is_empty() || !names.insert(name.as_str())) {'
@@ -5583,6 +5972,7 @@ caught_by = ["surface.batch_retarget_family_declaration"]
 
 [[mutations]]
 id = "surface_batch_retarget_snapshot_unchecked"
+property = "admission"
 file = "crates/antecedent/src/analysis/batch_retarget.rs"
 old = '&& snapshot.as_deref() != Some(expected)'
 new = '&& false && snapshot.as_deref() != Some(expected)'
@@ -5590,6 +5980,7 @@ caught_by = ["surface.batch_retarget_family_declaration"]
 
 [[mutations]]
 id = "surface_batch_retarget_weight_alignment_unchecked"
+property = "admission"
 file = "crates/antecedent/src/analysis/batch_retarget.rs"
 old = 'claim.weights.len() != n ||'
 new = 'claim.weights.len() != n && false ||'
@@ -5597,6 +5988,7 @@ caught_by = ["surface.batch_retarget_family_declaration"]
 
 [[mutations]]
 id = "surface_batch_retarget_query_index_unchecked"
+property = "admission"
 file = "crates/antecedent/src/analysis/batch_retarget.rs"
 old = ".find(|c| c.query_index >= plans) {"
 new = ".find(|c| c.query_index >= plans + 1) {"
@@ -5604,6 +5996,7 @@ caught_by = ["controls.batch_query_index_guard"]
 
 [[mutations]]
 id = "surface_batch_retarget_contrast_repeat_admitted"
+property = "admission"
 file = "crates/antecedent/src/analysis/batch_retarget.rs"
 old = 'contrast.coefficients.iter().any(|(n, _)| !seen.insert(n.as_str()))'
 new = 'contrast.coefficients.iter().any(|(n, _)| false && !seen.insert(n.as_str()))'
@@ -5611,6 +6004,7 @@ caught_by = ["surface.batch_retarget_family_declaration"]
 
 [[mutations]]
 id = "surface_batch_retarget_partial_family_offered"
+property = "admission"
 file = "crates/antecedent/src/analysis/batch_retarget.rs"
 old = 'if !failed.is_empty() {'
 new = 'if false && !failed.is_empty() {'
@@ -5618,6 +6012,7 @@ caught_by = ["surface.batch_retarget_family_declaration"]
 
 [[mutations]]
 id = "surface_batch_band_level_unchecked"
+property = "admission"
 file = "crates/antecedent/src/analysis/batch_retarget.rs"
 old = 'if !(level.is_finite() && level > 0.0 && level < 1.0) {'
 new = 'if false && !(level.is_finite() && level > 0.0 && level < 1.0) {'
@@ -5625,6 +6020,7 @@ caught_by = ["surface.simultaneous_band_level_and_draws"]
 
 [[mutations]]
 id = "surface_batch_band_draws_unchecked"
+property = "admission"
 file = "crates/antecedent/src/analysis/batch_retarget.rs"
 old = 'if u64::from(draws) < min_draws {'
 new = 'if u64::from(draws) <= min_draws {'
@@ -5632,6 +6028,7 @@ caught_by = ["surface.simultaneous_band_level_and_draws"]
 
 [[mutations]]
 id = "surface_cohort_blank_units_admitted"
+property = "admission"
 file = "crates/antecedent-io-core/src/cohort_decision.rs"
 old = 'if outcome_units.trim().is_empty() {'
 new = 'if false && outcome_units.trim().is_empty() {'
@@ -5639,6 +6036,7 @@ caught_by = ["surface.cohort_source_matches_its_model"]
 
 [[mutations]]
 id = "surface_cohort_contrast_regime_unchecked"
+property = "admission"
 file = "crates/antecedent-io-core/src/cohort_decision.rs"
 old = '&& *expected != model.contrast.regime_id'
 new = '&& (false && *expected != model.contrast.regime_id)'
@@ -5646,6 +6044,7 @@ caught_by = ["surface.cohort_source_matches_its_model"]
 
 [[mutations]]
 id = "surface_cohort_units_unchecked"
+property = "admission"
 file = "crates/antecedent-io-core/src/cohort_decision.rs"
 old = '&& export.body().response.units != outcome_units'
 new = '&& (false && export.body().response.units != outcome_units)'
@@ -5653,6 +6052,7 @@ caught_by = ["surface.cohort_source_matches_its_model"]
 
 [[mutations]]
 id = "surface_cohort_mean_ignores_weights"
+property = "representation"
 file = "crates/antecedent-io-core/src/cohort_decision.rs"
 old = '.map(|(v, w)| v * w),'
 new = '.map(|(v, _w)| v / 3.0),'
@@ -5660,6 +6060,7 @@ caught_by = ["surface.cohort_source_matches_its_model"]
 
 [[mutations]]
 id = "surface_cohort_intake_rows_unchecked"
+property = "admission"
 file = "crates/antecedent-io-core/src/cohort_decision/cohort_binding.rs"
 old = 'if rows > limits.max_rows {'
 new = 'if false && rows > limits.max_rows {'
@@ -5667,6 +6068,7 @@ caught_by = ["surface.cohort_source_matches_its_model"]
 
 [[mutations]]
 id = "surface_cohort_population_shift_unchecked"
+property = "admission"
 file = "crates/antecedent-io-core/src/cohort_decision/prediction.rs"
 old = 'let same = cohort.population_id == model.population_id;'
 new = 'let same = true;'
@@ -5674,6 +6076,7 @@ caught_by = ["surface.cohort_source_matches_its_model"]
 
 [[mutations]]
 id = "surface_cohort_feature_schema_unchecked"
+property = "admission"
 file = "crates/antecedent-io-core/src/cohort_decision/prediction.rs"
 old = 'if expected != supplied {'
 new = 'if false && expected != supplied {'
@@ -5681,6 +6084,7 @@ caught_by = ["surface.cohort_source_matches_its_model"]
 
 [[mutations]]
 id = "surface_parcorr_single_column_admitted"
+property = "admission"
 file = "crates/antecedent-stats/src/ci/parcorr.rs"
 old = 'if columns.len() < 2 {'
 new = 'if false && columns.len() < 2 {'
@@ -5688,6 +6092,7 @@ caught_by = ["surface.partial_correlation_single_test"]
 
 [[mutations]]
 id = "surface_parcorr_ragged_columns_admitted"
+property = "admission"
 file = "crates/antecedent-stats/src/ci/parcorr.rs"
 old = 'if col.len() != n {'
 new = 'if false && col.len() != n {'
@@ -5695,6 +6100,7 @@ caught_by = ["surface.partial_correlation_single_test"]
 
 [[mutations]]
 id = "surface_parcorr_residual_df_unchecked"
+property = "admission"
 file = "crates/antecedent-stats/src/ci/parcorr.rs"
 old = 'if df <= 0.0 {'
 new = 'if false && df <= 0.0 {'
@@ -5702,6 +6108,7 @@ caught_by = ["surface.partial_correlation_single_test"]
 
 [[mutations]]
 id = "surface_parcorr_block_shuffle_bounds_unchecked"
+property = "admission"
 file = "crates/antecedent-stats/src/ci/parcorr.rs"
 old = 'if block_size == 0 || replicates == 0 {'
 new = 'if false && (block_size == 0 || replicates == 0) {'
@@ -5709,6 +6116,7 @@ caught_by = ["surface.partial_correlation_single_test"]
 
 [[mutations]]
 id = "surface_parcorr_undefined_read_as_zero"
+property = "admission"
 file = "crates/antecedent-stats/src/ci/parcorr.rs"
 old = 'let Some(r) = workspace.stats[0] else {'
 new = 'let Some(r) = workspace.stats[0].or(Some(0.0)) else {'
@@ -5716,6 +6124,7 @@ caught_by = ["surface.partial_correlation_single_test"]
 
 [[mutations]]
 id = "surface_crossfit_one_fold_admitted"
+property = "admission"
 file = "crates/antecedent-learn/src/aipw_crossfit.rs"
 old = '|| folds < 2'
 new = '|| false'
@@ -5723,6 +6132,7 @@ caught_by = ["surface.cross_fit_aipw_inputs_refused"]
 
 [[mutations]]
 id = "surface_crossfit_fold_range_unchecked"
+property = "admission"
 file = "crates/antecedent-learn/src/aipw_crossfit.rs"
 old = '|| fold_ids.iter().any(|&fold| usize::from(fold) >= folds)'
 new = '|| false'
@@ -5730,6 +6140,7 @@ caught_by = ["surface.cross_fit_aipw_inputs_refused"]
 
 [[mutations]]
 id = "surface_crossfit_treatment_length_unchecked"
+property = "admission"
 file = "crates/antecedent-learn/src/aipw_crossfit.rs"
 old = '|| t.len() != nrows'
 new = '|| false'
@@ -5737,6 +6148,7 @@ caught_by = ["surface.cross_fit_aipw_inputs_refused"]
 
 [[mutations]]
 id = "surface_crossfit_nonbinary_treatment_admitted"
+property = "admission"
 file = "crates/antecedent-learn/src/aipw_crossfit.rs"
 old = 'if t.iter().any(|&v| v.abs() > 1e-12 && (v - 1.0).abs() > 1e-12) {'
 new = 'if false && t.iter().any(|&v| v.abs() > 1e-12 && (v - 1.0).abs() > 1e-12) {'
@@ -5744,6 +6156,7 @@ caught_by = ["surface.cross_fit_aipw_inputs_refused"]
 
 [[mutations]]
 id = "surface_crossfit_nonfinite_target_admitted"
+property = "admission"
 file = "crates/antecedent-learn/src/aipw_crossfit.rs"
 old = 'if y.iter().chain(t).any(|v| !v.is_finite()) {'
 new = 'if false && y.iter().chain(t).any(|v| !v.is_finite()) {'
@@ -5751,6 +6164,7 @@ caught_by = ["surface.cross_fit_aipw_inputs_refused"]
 
 [[mutations]]
 id = "surface_crossfit_task_mismatch_admitted"
+property = "admission"
 file = "crates/antecedent-learn/src/aipw_crossfit.rs"
 old = 'if factory.task() != task {'
 new = 'if false && factory.task() != task {'
@@ -5758,6 +6172,7 @@ caught_by = ["surface.cross_fit_aipw_inputs_refused"]
 
 [[mutations]]
 id = "surface_crossfit_unsupported_weights_admitted"
+property = "admission"
 file = "crates/antecedent-learn/src/aipw_crossfit.rs"
 old = 'if weights.is_some() && !caps.sample_weights {'
 new = 'if false && weights.is_some() && !caps.sample_weights {'
@@ -5765,6 +6180,7 @@ caught_by = ["surface.cross_fit_aipw_inputs_refused"]
 
 [[mutations]]
 id = "surface_prior_predictive_seed_not_from_context"
+property = "omission"
 file = "crates/antecedent-validate/src/bayesian_checks/predictive.rs"
 old = 'Self { n_sims: 200, seed: ctx.rng.master_seed(), family: estimator.glm_family() }'
 new = 'Self { n_sims: 200, seed: 0, family: estimator.glm_family() }'
@@ -5772,6 +6188,7 @@ caught_by = ["surface.predictive_check_family_and_seed"]
 
 [[mutations]]
 id = "surface_prior_predictive_family_not_from_estimator"
+property = "omission"
 file = "crates/antecedent-validate/src/bayesian_checks/predictive.rs"
 old = 'Self { n_sims: 200, seed: ctx.rng.master_seed(), family: estimator.glm_family() }'
 new = 'Self { n_sims: 200, seed: ctx.rng.master_seed(), family: GlmFamily::GaussianIdentity }'
@@ -5779,6 +6196,7 @@ caught_by = ["surface.predictive_check_family_and_seed"]
 
 [[mutations]]
 id = "surface_posterior_predictive_seed_not_from_context"
+property = "omission"
 file = "crates/antecedent-validate/src/bayesian_checks/predictive.rs"
 old = 'Self { n_sims: 200, family: estimator.glm_family(), seed: ctx.rng.master_seed() }'
 new = 'Self { n_sims: 200, family: estimator.glm_family(), seed: 0 }'
@@ -5786,6 +6204,7 @@ caught_by = ["surface.predictive_check_family_and_seed"]
 
 [[mutations]]
 id = "surface_posterior_predictive_family_not_from_estimator"
+property = "omission"
 file = "crates/antecedent-validate/src/bayesian_checks/predictive.rs"
 old = 'Self { n_sims: 200, family: estimator.glm_family(), seed: ctx.rng.master_seed() }'
 new = 'Self { n_sims: 200, family: GlmFamily::GaussianIdentity, seed: ctx.rng.master_seed() }'
@@ -5793,6 +6212,7 @@ caught_by = ["surface.predictive_check_family_and_seed"]
 
 [[mutations]]
 id = "surface_posterior_predictive_zero_draws_admitted"
+property = "admission"
 file = "crates/antecedent-validate/src/bayesian_checks/predictive.rs"
 old = '''if n_draws == 0 {
             return Err(ValidationError::estimation_msg("no posterior draws for PPC"));
@@ -5804,6 +6224,7 @@ caught_by = ["surface.predictive_check_family_and_seed"]
 
 [[mutations]]
 id = "surface_structural_result_identity_binding_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/decision_structural_artifact.rs"
 old = 'if stored_binding != identity_binding(&result) {'
 new = 'if false && stored_binding != identity_binding(&result) {'
@@ -5811,6 +6232,7 @@ caught_by = ["surface.structural_result_stale_or_edited_refused"]
 
 [[mutations]]
 id = "surface_robust_result_base_identity_unbound"
+property = "membership"
 file = "crates/antecedent-design/src/decision_robust_artifact.rs"
 old = 'let base = format!("base_contract:{base_contract_identity}");'
 new = 'let base = format!("base_contract:{}", base_contract_identity.len());'
@@ -5818,6 +6240,7 @@ caught_by = ["surface.robust_result_stale_or_edited_refused"]
 
 [[mutations]]
 id = "surface_msm_source_kind_unchecked"
+property = "admission"
 file = "crates/antecedent-io/src/msm_sensitivity_adapter.rs"
 old = 'if parts.provenance.source_kind != MSM_SOURCE_KIND {'
 new = 'if parts.provenance.source_kind.is_empty() {'
@@ -5825,6 +6248,7 @@ caught_by = ["surface.msm_sensitivity_shape_refused"]
 
 [[mutations]]
 id = "surface_brier_probability_clamped"
+property = "representation"
 file = "crates/antecedent/src/analysis/predictive_assessment.rs"
 old = '&ForecastLaw::Bernoulli { probability },'
 new = '&ForecastLaw::Bernoulli { probability: probability.clamp(0.0, 1.0) },'
@@ -5850,6 +6274,7 @@ test = "weighted_target_overlap_reports_the_support_of_the_weights_not_the_effec
 
 [[mutations]]
 id = "surface_sampling_weights_retained_mask_length_unchecked"
+property = "admission"
 file = "crates/antecedent-estimate/src/sampling_weights.rs"
 old = 'if self.source.len() != source_rows {'
 new = 'if self.source.len() < source_rows {'
@@ -5857,6 +6282,7 @@ caught_by = ["surface.sampling_weights_retained_refuses_misaligned_and_non_posit
 
 [[mutations]]
 id = "surface_sampling_weights_retained_zero_weight_row_admitted"
+property = "admission"
 file = "crates/antecedent-estimate/src/sampling_weights.rs"
 old = 'if kept.is_empty() || kept.iter().any(|w| *w <= 0.0) {'
 new = 'if kept.is_empty() {'
@@ -5864,6 +6290,7 @@ caught_by = ["surface.sampling_weights_retained_refuses_misaligned_and_non_posit
 
 [[mutations]]
 id = "surface_weighted_target_overlap_check_disabled"
+property = "admission"
 file = "crates/antecedent-prob/src/transport_target.rs"
 old = 'overlap.failure(self.min_ess_fraction)'
 new = 'overlap.failure(self.min_ess_fraction).filter(|_| false)'
@@ -5871,6 +6298,7 @@ caught_by = ["surface.weighted_target_check_overlap_refuses_thin_support"]
 
 [[mutations]]
 id = "surface_weighted_target_overlap_reads_effects"
+property = "admission"
 file = "crates/antecedent-prob/src/transport_target.rs"
 old = 'TargetOverlap::from_weights(&self.adjustment.target_weights)'
 new = 'TargetOverlap::from_weights(&self.adjustment.unit_effects)'
@@ -5890,6 +6318,7 @@ test = "an_impossible_plan_and_a_coordinate_that_does_not_denote_are_refused"
 
 [[mutations]]
 id = "surface_planning_cluster_icc_unchecked"
+property = "admission"
 file = "crates/antecedent-design/src/planning/request.rs"
 old = '                    && (0.0..1.0).contains(icc)'
 new = '                    && icc.is_finite()'
@@ -5897,6 +6326,7 @@ caught_by = ["surface.impossible_plan_and_non_denoting_coordinate_refused"]
 
 [[mutations]]
 id = "surface_temporal_path_specific_unidentified_candidate_unnamed"
+property = "admission"
 file = "crates/antecedent-identify/src/temporal_pag_path_specific.rs"
 old = '                    "identify.path_specific_pag.unidentified_candidate",'
 new = '                    "identify.path_specific_pag.candidate",'
@@ -6950,6 +7380,7 @@ test = "tradeoff_structural_decision_refuses_a_contract_without_actions"
 
 [[mutations]]
 id = "surface_prior_variance_multiplier_unchecked"
+property = "admission"
 file = "crates/antecedent/src/inference.rs"
 old = 'if !(multiplier.is_finite() && multiplier > 0.0) {'
 new = 'if false && !(multiplier.is_finite() && multiplier > 0.0) {'
@@ -6957,6 +7388,7 @@ caught_by = ["surface.declared_prior_resolution_refuses_a_non_positive_variance_
 
 [[mutations]]
 id = "surface_staleness_policy_alpha_unchecked"
+property = "admission"
 file = "crates/antecedent-validate/src/staleness/policy.rs"
 old = '(unit_open(self.alpha), "alpha must lie in (0, 1)"),'
 new = '(true, "alpha must lie in (0, 1)"),'
@@ -6964,6 +7396,7 @@ caught_by = ["surface.declared_staleness_refuses_a_policy_with_a_level_outside_t
 
 [[mutations]]
 id = "surface_count_posterior_successes_exceed_trials_accepted"
+property = "admission"
 file = "crates/antecedent-prob/src/conjugate_counts.rs"
 old = 'if successes > trials {'
 new = 'if false && successes > trials {'
@@ -7043,6 +7476,7 @@ test = "keyed_and_ordered_priors_match_scientific_equality"
 
 [[mutations]]
 id = "identity.class_prior_detached_masses"
+property = "association"
 file = "crates/antecedent/src/class_prior.rs"
 old = """                pairs.sort_unstable();
                 Wire::Pairs(pairs)"""
@@ -7076,6 +7510,7 @@ assertion = "revision standing mismatch:"
 
 [[mutations]]
 id = "identity.search_omits_column_name"
+property = "omission"
 file = "crates/antecedent-discovery/src/selective/identity.rs"
 old = ".text(&spec.name)"
 new = '.text("")'
@@ -7083,6 +7518,7 @@ caught_by = ["identity.selective_search_associations"]
 
 [[mutations]]
 id = "identity.search_ignores_sampling_interval"
+property = "omission"
 file = "crates/antecedent-discovery/src/selective/identity.rs"
 old = ".word(kind).word(interval).word(length)"
 new = ".word(kind).word(interval & 0).word(length)"
@@ -7090,6 +7526,7 @@ caught_by = ["identity.selective_search_associations"]
 
 [[mutations]]
 id = "identity.search_compares_digest_to_itself"
+property = "comparator"
 file = "crates/antecedent-discovery/src/selective/identity.rs"
 old = "a.digest == b.digest"
 new = "a.digest == a.digest"
@@ -7097,6 +7534,7 @@ caught_by = ["identity.selective_search_associations"]
 
 [[mutations]]
 id = "standing.revision_removal_counts_as_renewal"
+property = "recomputation"
 file = "crates/antecedent-contract/src/mechanism_revision/revalidation.rs"
 old = "(claim.derivation.is_some() && claim.derivation != before.derivation)"
 new = "claim.derivation != before.derivation"
@@ -7104,6 +7542,7 @@ caught_by = ["standing.revision_renewal_and_support"]
 
 [[mutations]]
 id = "standing.revision_drops_claim_dependencies"
+property = "propagation"
 file = "crates/antecedent-contract/src/mechanism_revision/revalidation.rs"
 old = "for upstream in &claim.rests_on {"
 new = "for upstream in claim.rests_on.iter().skip(1) {"
@@ -7118,6 +7557,7 @@ assertion = "child identity frame:"
 
 [[mutations]]
 id = "identity.child_swaps_program_and_snapshot"
+property = "association"
 file = "crates/antecedent/src/analysis/decision_result.rs"
 old = "writer.text(program);\n    writer.text(snapshot);"
 new = "writer.text(snapshot);\n    writer.text(program);"
@@ -7125,6 +7565,7 @@ caught_by = ["identity.supplied_child_frame"]
 
 [[mutations]]
 id = "identity.child_omits_execution"
+property = "omission"
 file = "crates/antecedent/src/analysis/decision_result.rs"
 old = "writer.text(execution);"
 new = "let _ = execution;"
@@ -7146,6 +7587,7 @@ assertion = "calibration authority: holding "
 
 [[mutations]]
 id = "standing.inherits_wrong_coordinate"
+property = "stale_authority"
 file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
 old = "held != (*record, *coordinate)"
 new = "held.0 != *record"
@@ -7153,6 +7595,7 @@ caught_by = ["standing.inherited_calibration"]
 
 [[mutations]]
 id = "standing.inherits_wrong_record"
+property = "stale_authority"
 file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
 old = "held != (*record, *coordinate)"
 new = "held.1 != *coordinate"
@@ -7160,6 +7603,7 @@ caught_by = ["standing.inherited_calibration"]
 
 [[mutations]]
 id = "standing.blocked_calibration_still_transferable"
+property = "stale_authority"
 file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
 old = "(!blocked).then_some((*record, *coordinate)),"
 new = "Some((*record, *coordinate)),"
@@ -7174,6 +7618,7 @@ assertion = "child admission:"
 
 [[mutations]]
 id = "identity.child_admits_foreign_program"
+property = "admission"
 file = "crates/antecedent/src/analysis/execute/compile_preference.rs"
 old = "supplied_child_identity(&digest_hex(compiled_program), snapshot, &compiled_execution)"
 new = "supplied_child_identity(&digest_hex(result_program), snapshot, &compiled_execution)"
@@ -7181,6 +7626,7 @@ caught_by = ["identity.supplied_child_admission"]
 
 [[mutations]]
 id = "identity.child_admits_foreign_snapshot"
+property = "admission"
 file = "crates/antecedent/src/analysis/execute/compile_preference.rs"
 old = "supplied_child_identity(&digest_hex(compiled_program), snapshot, &compiled_execution)"
 new = "supplied_child_identity(&digest_hex(compiled_program), &result_snapshot, &compiled_execution)"
@@ -7188,6 +7634,7 @@ caught_by = ["identity.supplied_child_admission"]
 
 [[mutations]]
 id = "identity.child_admits_foreign_execution"
+property = "admission"
 file = "crates/antecedent/src/analysis/execute/compile_preference.rs"
 old = "supplied_child_identity(&digest_hex(compiled_program), snapshot, &compiled_execution)"
 new = "supplied_child_identity(&digest_hex(compiled_program), snapshot, &result_execution)"
@@ -7244,6 +7691,7 @@ assertion = "bootstrap associations: changed outcome"
 
 [[mutations]]
 id = "controls.claim_ignores_observation"
+property = "admission"
 file = "crates/antecedent-contract/src/claim.rs"
 old = "if parent.identities.observation != first.identities.observation {"
 new = "if false {"
@@ -7251,6 +7699,7 @@ caught_by = ["controls.claim_parent_compatibility"]
 
 [[mutations]]
 id = "controls.claim_ignores_identification_status"
+property = "elevation"
 file = "crates/antecedent-contract/src/claim.rs"
 old = ".any(|slot| !identification_status_kept_or_lowered(slot.status, derived_slot.status))"
 new = ".any(|_| false)"
@@ -7258,6 +7707,7 @@ caught_by = ["controls.claim_identification_order"]
 
 [[mutations]]
 id = "controls.evidence_accepts_blank_support"
+property = "admission"
 file = "crates/antecedent-contract/src/evidence_envelope.rs"
 old = "if is_blank(&self.support.domain_id) {"
 new = "if false {"
@@ -7265,6 +7715,7 @@ caught_by = ["controls.evidence_binding_coordinates"]
 
 [[mutations]]
 id = "controls.training_omits_outcome"
+property = "omission"
 file = "crates/antecedent-estimate/src/cohort_linear_effect.rs"
 old = "writer.text(FIT_PROCEDURE_ID).reals(&self.outcome).reals(&self.treatment);"
 new = "writer.text(FIT_PROCEDURE_ID).reals(&self.treatment);"
@@ -7272,6 +7723,7 @@ caught_by = ["controls.training_snapshot_associations"]
 
 [[mutations]]
 id = "controls.profile_row_status_tie_ignored"
+property = "order"
 file = "crates/antecedent-design/src/decision_robust_artifact.rs"
 old = "(&a.action_id, a.input, &a.status).cmp(&(&b.action_id, b.input, &b.status))"
 new = "(&a.action_id, a.input).cmp(&(&b.action_id, b.input))"
@@ -7279,6 +7731,7 @@ caught_by = ["controls.profile_wire_ordering"]
 
 [[mutations]]
 id = "controls.bootstrap_omits_outcome"
+property = "omission"
 file = "crates/antecedent-design/src/sequential_evaluation/offpolicy.rs"
 old = ".word(trajectory.outcome_utility.to_bits())"
 new = ".word(0)"
@@ -7286,6 +7739,7 @@ caught_by = ["controls.bootstrap_outcome_associations"]
 
 [[mutations]]
 id = "controls.replay_accepts_changed_training"
+property = "admission"
 file = "crates/antecedent-estimate/src/cohort_linear_effect.rs"
 old = "if training.is_some_and(|condition| condition.value_id != rows.training_identity()) {"
 new = "if false {"
@@ -7328,6 +7782,7 @@ assertion = "interface calibration:"
 
 [[mutations]]
 id = "controls.bridge_point_ignores_retirement"
+property = "stale_authority"
 file = "crates/antecedent-contract/src/bridge/claim.rs"
 old = "let retired = source.withdrawn || source.superseded_by.is_some();"
 new = "let retired = source.withdrawn;"
@@ -7335,6 +7790,7 @@ caught_by = ["controls.bridge_point_freshness"]
 
 [[mutations]]
 id = "controls.bridge_draws_ignore_retirement"
+property = "stale_authority"
 file = "crates/antecedent-contract/src/bridge/draws.rs"
 old = "let retired = source.withdrawn || source.superseded_by.is_some();"
 new = "let retired = source.withdrawn;"
@@ -7342,6 +7798,7 @@ caught_by = ["controls.bridge_draws_freshness"]
 
 [[mutations]]
 id = "controls.bridge_drops_source_obligations"
+property = "premise"
 file = "crates/antecedent-contract/src/bridge/claim.rs"
 old = """    source_obligations(source)
         .into_iter()
@@ -7356,6 +7813,7 @@ caught_by = ["controls.bridge_source_obligations"]
 
 [[mutations]]
 id = "controls.bridge_accepts_unaligned_draws"
+property = "admission"
 file = "crates/antecedent-contract/src/bridge/draws.rs"
 old = "if !source.joint {"
 new = "if false {"
@@ -7363,6 +7821,7 @@ caught_by = ["controls.bridge_draws_admission"]
 
 [[mutations]]
 id = "controls.interface_ignores_measurement_models"
+property = "premise"
 file = "crates/antecedent-contract/src/interface_contract/composition.rs"
 old = "|| port.measurement_models != source.measurement_models"
 new = "|| false"
@@ -7370,6 +7829,7 @@ caught_by = ["controls.interface_calibration_membership"]
 
 [[mutations]]
 id = "controls.interface_ignores_evidence"
+property = "premise"
 file = "crates/antecedent-contract/src/interface_contract/composition.rs"
 old = "|| port.evidence != source.evidence"
 new = "|| false"
@@ -7433,6 +7893,7 @@ assertion = "operator ports:"
 
 [[mutations]]
 id = "controls.bayesian_weakening_promotes_unsupported"
+property = "elevation"
 file = "crates/antecedent-estimate/src/response/bayes.rs"
 old = "support.status = weaker(support.status);"
 new = "support.status = SupportStatus::Extrapolative;"
@@ -7440,6 +7901,7 @@ caught_by = ["controls.bayesian_support_weakening"]
 
 [[mutations]]
 id = "controls.bayesian_grid_promotes_unsupported"
+property = "elevation"
 file = "crates/antecedent-estimate/src/response/bayes.rs"
 old = "labels.iter().copied().map(weaker).collect()"
 new = "vec![SupportStatus::Extrapolative; labels.len()]"
@@ -7447,6 +7909,7 @@ caught_by = ["controls.bayesian_grid_weakening"]
 
 [[mutations]]
 id = "controls.composition_ignores_support_withdrawal"
+property = "propagation"
 file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
 old = "out.push(own(WithdrawalKind::Support, coordinates.join(\",\")));"
 new = "let _ = coordinates;"
@@ -7454,6 +7917,7 @@ caught_by = ["controls.composition_standing_facets"]
 
 [[mutations]]
 id = "controls.ledger_reuse_keeps_replaced_parent"
+property = "propagation"
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
 old = "ResultStatus::Replaced { .. } => Revalidation::Recompute,"
 new = "ResultStatus::Replaced { .. } => Revalidation::StillValid,"
@@ -7461,6 +7925,7 @@ caught_by = ["controls.ledger_pending_reuse"]
 
 [[mutations]]
 id = "controls.transport_drops_support_premise"
+property = "premise"
 file = "crates/antecedent/src/analysis/composition_verification.rs"
 old = "assumptions.push(premise);"
 new = "let _ = premise;"
@@ -7468,6 +7933,7 @@ caught_by = ["controls.transported_support_premise"]
 
 [[mutations]]
 id = "controls.interval_accepts_zero_standard_error"
+property = "admission"
 file = "crates/antecedent/src/analysis/multi_level_treatment.rs"
 old = "(effect.is_finite() && se.is_finite() && se > 0.0).then(|| {"
 new = "(effect.is_finite() && se.is_finite() && se >= 0.0).then(|| {"
@@ -7475,6 +7941,7 @@ caught_by = ["controls.interval_publication"]
 
 [[mutations]]
 id = "controls.measurement_question_omits_models"
+property = "omission"
 file = "crates/antecedent/src/analysis/transported_measurement.rs"
 old = """        "antecedent.transported_measurement.model.v2",
     );
@@ -7486,6 +7953,7 @@ caught_by = ["controls.measurement_model_sequence"]
 
 [[mutations]]
 id = "controls.operator_omits_input_roles"
+property = "omission"
 file = "crates/antecedent/src/planner/statistical.rs"
 old = """    for role in operator.inputs() {
         writer.text(role.as_str());
@@ -7504,6 +7972,7 @@ assertion = "parameter covariance:"
 
 [[mutations]]
 id = "controls.transport_omits_joint_covariance"
+property = "omission"
 file = "crates/antecedent-model/src/mechanism_transport.rs"
 old = "w.reals(covariance);"
 new = "w.reals(&[]);"
@@ -7511,6 +7980,7 @@ caught_by = ["controls.transport_parameter_covariance"]
 
 [[mutations]]
 id = "controls.interval_publishes_overflow"
+property = "admission"
 file = "crates/antecedent/src/analysis/multi_level_treatment.rs"
 old = "if lower.is_finite() && upper.is_finite() && lower <= upper =>"
 new = "if lower <= upper =>"
@@ -7567,6 +8037,7 @@ assertion = "scene_restore_trust:"
 
 [[mutations]]
 id = "controls.discovery_prior_omits_edge_probability"
+property = "omission"
 file = "crates/antecedent-core/src/query/discover.rs"
 old = "writer.word(u64::from(from.raw())).word(u64::from(to.raw())).real(p);"
 new = "writer.word(u64::from(from.raw())).word(u64::from(to.raw())).real(p * 0.0);"
@@ -7574,6 +8045,7 @@ caught_by = ["controls.discovery_prior_admission"]
 
 [[mutations]]
 id = "controls.average_omits_modifier_values"
+property = "omission"
 file = "crates/antecedent-core/src/query/average.rs"
 old = "encode_variable_set(writer, &self.effect_modifiers);"
 new = "encode_variable_set(writer, &[]);"
@@ -7581,6 +8053,7 @@ caught_by = ["controls.average_modifier_admission"]
 
 [[mutations]]
 id = "controls.graph_imputation_omits_status"
+property = "omission"
 file = "crates/antecedent-core/src/graph_imputation_contract.rs"
 old = ".word(u64::from(status_tag(atom.status).unwrap_or(u8::MAX)))"
 new = ".word(u64::from(status_tag(atom.status).unwrap_or(u8::MAX)) * 0)"
@@ -7588,6 +8061,7 @@ caught_by = ["controls.graph_imputation_admission"]
 
 [[mutations]]
 id = "controls.survival_omits_censoring_floor"
+property = "omission"
 file = "crates/antecedent-core/src/query/survival.rs"
 old = "writer.real(self.minimum_probability);"
 new = "writer.real(0.0);"
@@ -7595,6 +8069,7 @@ caught_by = ["controls.survival_censoring_admission"]
 
 [[mutations]]
 id = "controls.anomaly_omits_unit_rows"
+property = "omission"
 file = "crates/antecedent-core/src/query/attribution.rs"
 old = """        encode_variables(writer, &self.targets);
         encode_unit_rows(writer, self.unit_rows.as_deref());"""
@@ -7604,6 +8079,7 @@ caught_by = ["controls.anomaly_coordinate_admission"]
 
 [[mutations]]
 id = "controls.node_promotes_restored_trust"
+property = "restoration"
 file = "crates/antecedent-io-core/src/composition_verification_artifact.rs"
 old = "node.trust = TrustStanding::from_name(&wire.trust).ok_or(unsupported(\"trust standing\"))?;"
 new = "node.trust = TrustStanding::from_name(&wire.trust).map(|_| TrustStanding::Held).ok_or(unsupported(\"trust standing\"))?;"
@@ -7611,6 +8087,7 @@ caught_by = ["controls.node_standing_restoration"]
 
 [[mutations]]
 id = "controls.scene_promotes_restored_trust"
+property = "restoration"
 file = "crates/antecedent-io-core/src/transport_revalidation_artifact.rs"
 old = """    scene.graph().map_err(|error| graph_error(&error))?;
     Ok(scene)"""
@@ -7629,6 +8106,7 @@ assertion = "comparator self comparison:"
 
 [[mutations]]
 id = "controls.comparator_compares_each_identity_to_itself"
+property = "comparator"
 file = "crates/antecedent-core/src/identity_collection_laws.rs"
 old = "left_identity == right_identity,"
 new = "left_identity == left_identity && right_identity == right_identity,"
@@ -7643,6 +8121,7 @@ assertion = "provider_restore_binding:"
 
 [[mutations]]
 id = "controls.provider_ignores_evidence"
+property = "admission"
 file = "crates/antecedent-io-core/src/provider_envelope.rs"
 old = "&& header.verification_evidence_digest.as_deref() == Some(evidence) => {}"
 new = "&& !evidence.is_empty() => {}"
@@ -7657,6 +8136,7 @@ assertion = "nested coordinates:"
 
 [[mutations]]
 id = "controls.coordinate_repeats_functional_for_units"
+property = "association"
 file = "crates/antecedent-stats/src/result_law/coordinates.rs"
 old = ".bytes(self.units.as_bytes());"
 new = ".bytes(self.functional.as_bytes());"
@@ -7692,6 +8172,7 @@ assertion = "result diagnostic mass:"
 
 [[mutations]]
 id = "controls.drop_unrepresentable_assumption"
+property = "premise"
 file = "crates/antecedent-contract/src/evidence_obligation.rs"
 old = """EvidenceObligation::from_unresolved_record(record).map(|built| {
                 built.unwrap_or_else(|_| unrepresentable_assumption_obligation(record))
@@ -7701,6 +8182,7 @@ caught_by = ["controls.mixed_owed_assumptions"]
 
 [[mutations]]
 id = "controls.ignore_subsampled_mass_mismatch"
+property = "admission"
 file = "crates/antecedent-io-core/src/contract_section/verify.rs"
 old = """restated_masses_agree(
                         slot.incomplete_search_mass,
@@ -7711,6 +8193,7 @@ caught_by = ["controls.structural_mass_restoration"]
 
 [[mutations]]
 id = "controls.distribution_ignores_weights"
+property = "omission"
 file = "crates/antecedent-design/src/decision_artifact.rs"
 old = """    hasher.opt_word(source.metadata().weights.as_ref().map(|w| w.len() as u64));
     if let Some(weights) = &source.metadata().weights {
@@ -7723,6 +8206,7 @@ caught_by = ["controls.distribution_coordinate_associations"]
 
 [[mutations]]
 id = "controls.result_diagnostic_mass_zeroed"
+property = "omission"
 file = "crates/antecedent/src/analysis/contract/wire.rs"
 old = "masses.unidentified = unidentified / total;"
 new = "masses.unidentified = unidentified * 0.0 / total;"
@@ -7737,6 +8221,7 @@ assertion = "bridge_source_refusal:"
 
 [[mutations]]
 id = "controls.bridge_unknown_domain_defaults"
+property = "admission"
 file = "crates/antecedent-io-core/src/bridge_artifact.rs"
 old = """let evaluated = DomainStatus::from_name(&wire.evaluated)
         .ok_or(ScientificBridgeArtifactError::UnsupportedSemantics("domain status"))?;"""
@@ -7752,6 +8237,7 @@ assertion = "independent keys "
 
 [[mutations]]
 id = "controls.law_set_repeats_key_for_member"
+property = "association"
 file = "crates/antecedent-stats/src/result_law/law_set.rs"
 old = "writer.bytes(key.as_bytes()).bytes(member.identity().as_bytes());"
 new = "let _ = member; writer.bytes(key.as_bytes()).bytes(key.as_bytes());"
@@ -7766,6 +8252,7 @@ assertion = "scene trust refusal:"
 
 [[mutations]]
 id = "controls.scene_defaults_unknown_trust"
+property = "admission"
 file = "crates/antecedent-io-core/src/transport_revalidation_artifact.rs"
 old = """let trust = TrustStanding::from_name(&claim.trust)
             .ok_or(Failure::UnsupportedSemantics("trust standing"))?;"""
@@ -7781,6 +8268,7 @@ assertion = "retained block reconstruction:"
 
 [[mutations]]
 id = "controls.retained_block_drops_label"
+property = "omission"
 file = "crates/antecedent-state/src/conjugate_block_refresh.rs"
 old = "writer.text(label).text(&block.snapshot().source_digest);"
 new = "let _ = label; writer.text(&block.snapshot().source_digest);"
@@ -7802,6 +8290,7 @@ assertion = "posterior duplicates:"
 
 [[mutations]]
 id = "controls.dag_omits_isolated_node_count"
+property = "graph"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
 old = """    if schema_aligned(&order.nodes) {
         return Ok(GraphIdentityWire::Dag(DagWire {
@@ -7813,6 +8302,7 @@ caught_by = ["controls.dag_isolated_nodes"]
 
 [[mutations]]
 id = "controls.posterior_drops_repeated_atoms"
+property = "multiplicity"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
 old = "keyed.sort_by(|left, right| left.0.cmp(&right.0));"
 new = "keyed.sort_by(|left, right| left.0.cmp(&right.0)); keyed.dedup_by(|left, right| left.0 == right.0);"
@@ -7827,6 +8317,7 @@ assertion = "spill association:"
 
 [[mutations]]
 id = "controls.spill_ignores_registry_digest"
+property = "admission"
 file = "crates/antecedent-state/src/disk_retention.rs"
 old = "if actual != digest {"
 new = "if actual.len() != digest.len() {"
@@ -7841,6 +8332,7 @@ assertion = "diagnostic mass refusal:"
 
 [[mutations]]
 id = "controls.diagnostic_accepts_duplicate_mass"
+property = "admission"
 file = "crates/antecedent/src/analysis/contract/wire.rs"
 old = "if values.next().is_some() {"
 new = "if false {"
@@ -7855,6 +8347,7 @@ assertion = "posterior_mass_projection"
 
 [[mutations]]
 id = "controls.posterior_projection_loses_mass_evidence"
+property = "omission"
 file = "crates/antecedent/src/analysis/contract/wire.rs"
 old = "unevaluable: posterior.unevaluable_mass,"
 new = "unevaluable: 0.0,"
@@ -7869,6 +8362,7 @@ assertion = "diagnostic conflict:"
 
 [[mutations]]
 id = "controls.conflicting_diagnostics_loses_mass_evidence"
+property = "admission"
 file = "crates/antecedent/src/analysis/contract/wire.rs"
 old = "if selected.replace(masses).is_some_and(|earlier| earlier != masses) {"
 new = "if selected.replace(masses).is_some_and(|_| false) {"
@@ -7883,6 +8377,7 @@ assertion = "posterior export:"
 
 [[mutations]]
 id = "controls.posterior_export_loses_mass_evidence"
+property = "omission"
 file = "crates/antecedent-io/src/posterior_convert.rs"
 old = "unevaluable_mass: Some(posterior.unevaluable_mass),"
 new = "unevaluable_mass: Some(0.0),"
@@ -7897,6 +8392,7 @@ assertion = "legacy_admission_unevaluable_guard:"
 
 [[mutations]]
 id = "controls.posterior_admission_loses_mass_evidence"
+property = "admission"
 file = "crates/antecedent-io-core/src/distribution_artifact.rs"
 old = "if !old.converged || !old.has_complete_mass() {"
 new = "if !old.converged {"
@@ -7911,6 +8407,7 @@ assertion = "legacy_receipt_unevaluable_guard:"
 
 [[mutations]]
 id = "controls.posterior_receipt_loses_mass_evidence"
+property = "admission"
 file = "crates/antecedent-io-core/src/distribution_artifact.rs"
 old = "|| !legacy.has_complete_mass()"
 new = "|| false"
@@ -7925,6 +8422,7 @@ assertion = "sequential_result_replay_guard"
 
 [[mutations]]
 id = "controls.sequential_replay_ignores_incomplete_mass"
+property = "admission"
 file = "crates/antecedent-io-core/src/analysis_result_artifact/graphless.rs"
 old = "if !meta.converged || !meta.has_complete_mass() {"
 new = "if !meta.converged {"
@@ -7932,6 +8430,7 @@ caught_by = ["controls.sequential_replay_posterior_guard"]
 
 [[mutations]]
 id = "controls.sequential_replay_accepts_summary_encoding"
+property = "admission"
 file = "crates/antecedent-io-core/src/analysis_result_artifact/graphless.rs"
 old = "if meta.draws_encoding != \"f64_le_colmajor\" {"
 new = "if false {"
@@ -7961,6 +8460,7 @@ assertion = "transport handoff identity matrix:"
 
 [[mutations]]
 id = "identity.transport_ledger_keeps_repeated_assumption"
+property = "multiplicity"
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
 old = "            transport.assumptions.dedup();"
 new = "            let _ = &transport.assumptions;"
@@ -7968,6 +8468,7 @@ caught_by = ["identity.transport_ledger_matrix"]
 
 [[mutations]]
 id = "identity.transport_offer_omits_sets"
+property = "omission"
 file = "crates/antecedent-contract/src/provider_transport.rs"
 old = "        writer.text(&self.transport.set_digest().to_hex());"
 new = '        writer.text("");'
@@ -7975,6 +8476,7 @@ caught_by = ["identity.transport_offer_matrix"]
 
 [[mutations]]
 id = "identity.transport_handoff_retains_repeats"
+property = "multiplicity"
 file = "crates/antecedent-contract/src/provider_transport.rs"
 old = ".text(&offer.transport.set_digest().to_hex())"
 new = ".text(&offer.transport.digest().to_hex())"
@@ -7989,6 +8491,7 @@ assertion = "rederive_retains_secondary_count:"
 
 [[mutations]]
 id = "controls.calibration_missing_basis_truncates_intervals"
+property = "membership"
 file = "crates/antecedent-io-core/src/calibration/ranges.rs"
 old = "        .secondary\n        .iter()\n        .map(|secondary| {"
 new = "        .secondary\n        .iter()\n        .take_while(|secondary| secondary.basis.is_some())\n        .map(|secondary| {"
@@ -8003,6 +8506,7 @@ assertion = "mean_estimate_kind_binding"
 
 [[mutations]]
 id = "identity.mean_estimate_kind_erased"
+property = "omission"
 file = "crates/antecedent-design/src/decision_eval.rs"
 old = '.text(kind)'
 new = '.text("")'
@@ -8017,6 +8521,7 @@ assertion = "covariance_row_mask_identity"
 
 [[mutations]]
 id = "controls.covariance_row_mask_omitted"
+property = "omission"
 file = "crates/antecedent-state/src/covariance_refresh.rs"
 old = """fn digest_row(writer: &mut CanonicalWriter, row: &CovarianceRow) {
     writer.word(row.id).reals(&row.z).word(u64::from(row.masked));
@@ -8035,6 +8540,7 @@ assertion = "covariance_row_coordinate_identity"
 
 [[mutations]]
 id = "controls.covariance_row_coordinates_omitted"
+property = "omission"
 file = "crates/antecedent-state/src/covariance_refresh.rs"
 old = """fn digest_row(writer: &mut CanonicalWriter, row: &CovarianceRow) {
     writer.word(row.id).reals(&row.z).word(u64::from(row.masked));
@@ -8053,6 +8559,7 @@ assertion = "ols_row_mask_identity"
 
 [[mutations]]
 id = "controls.ols_row_mask_omitted"
+property = "omission"
 file = "crates/antecedent-state/src/ols_refresh.rs"
 old = """fn digest_row(writer: &mut CanonicalWriter, row: &RefreshRow) {
     writer
@@ -8081,6 +8588,7 @@ assertion = "ols_row_coordinate_identity"
 
 [[mutations]]
 id = "controls.ols_row_coordinates_omitted"
+property = "omission"
 file = "crates/antecedent-state/src/ols_refresh.rs"
 old = """fn digest_row(writer: &mut CanonicalWriter, row: &RefreshRow) {
     writer
@@ -8109,6 +8617,7 @@ assertion = "weighted_row_mask_identity"
 
 [[mutations]]
 id = "controls.weighted_row_mask_omitted"
+property = "omission"
 file = "crates/antecedent-state/src/weighted_refresh.rs"
 old = """fn digest_row(writer: &mut CanonicalWriter, row: &WeightedRow) {
     writer.word(row.id).reals(&row.x).real(row.y).real(row.weight).word(u64::from(row.masked));
@@ -8127,6 +8636,7 @@ assertion = "weighted_row_coordinate_identity"
 
 [[mutations]]
 id = "controls.weighted_row_coordinates_omitted"
+property = "omission"
 file = "crates/antecedent-state/src/weighted_refresh.rs"
 old = """fn digest_row(writer: &mut CanonicalWriter, row: &WeightedRow) {
     writer.word(row.id).reals(&row.x).real(row.y).real(row.weight).word(u64::from(row.masked));
@@ -8145,6 +8655,7 @@ assertion = "chain_nonuniform_weights_refusal"
 
 [[mutations]]
 id = "controls.bridge_chain_ignores_nonuniform_posterior_weights"
+property = "admission"
 file = "crates/antecedent-io-core/src/bridge_distribution.rs"
 old = "if self.source.metadata().weights.as_ref().is_some_and(|w| {"
 new = "if self.claim.value_kind.is_sampling() && self.source.metadata().weights.as_ref().is_some_and(|w| {"
@@ -8159,6 +8670,7 @@ assertion = "posterior_predictive_source_identity"
 
 [[mutations]]
 id = "controls.bridge_weighted_source_omits_weights"
+property = "omission"
 file = "crates/antecedent-io-core/src/bridge_distribution.rs"
 old = "writer.reals(weights);"
 new = "writer.reals(&vec![0.0; weights.len()]);"
@@ -8173,6 +8685,7 @@ assertion = "variance_relative_tolerance"
 
 [[mutations]]
 id = "controls.variance_relative_tolerance_omitted"
+property = "admission"
 file = "crates/antecedent-stats/src/synthesis.rs"
 old = "<= DIAGONAL_RELATIVE_TOLERANCE * variance"
 new = "<= 1.1 * DIAGONAL_RELATIVE_TOLERANCE * variance"
@@ -8187,6 +8700,7 @@ assertion = "ledger_variance_diagonal_refusal"
 
 [[mutations]]
 id = "controls.ledger_variance_diagonal_omitted"
+property = "admission"
 file = "crates/antecedent/src/analysis/evidence_ledger.rs"
 old = "if !antecedent_stats::synthesis::sampling_variance_matches("
 new = "if false && !antecedent_stats::synthesis::sampling_variance_matches("
@@ -8201,6 +8715,7 @@ assertion = "range_overflow_intermediate_representable"
 
 [[mutations]]
 id = "controls.range_intermediate_overflow_omitted"
+property = "admission"
 file = "crates/antecedent-design/src/transport_sensitivity.rs"
 old = "if product.is_finite() {"
 new = "if true {"
@@ -8215,6 +8730,7 @@ assertion = "range_distinct_grid_refusal"
 
 [[mutations]]
 id = "controls.range_distinct_grid_omitted"
+property = "admission"
 file = "crates/antecedent-design/src/transport_sensitivity.rs"
 old = "if grid.windows(2).any(|pair| pair[0] >= pair[1]) {"
 new = "if false && grid.windows(2).any(|pair| pair[0] >= pair[1]) {"
@@ -8229,6 +8745,7 @@ assertion = "range_additive_endpoint_overflow_refusal"
 
 [[mutations]]
 id = "controls.range_finite_bounds_omitted"
+property = "admission"
 file = "crates/antecedent-design/src/transport_sensitivity.rs"
 old = "if !lo.is_finite()\n            || !hi.is_finite()"
 new = "if false"
@@ -8243,6 +8760,7 @@ assertion = "range_positive_shift_disappeared_refusal"
 
 [[mutations]]
 id = "controls.range_lost_shift_omitted"
+property = "admission"
 file = "crates/antecedent-design/src/transport_sensitivity.rs"
 old = "|| (shift > 0.0 && (lo >= spec.point_value || hi <= spec.point_value))"
 new = "|| false"
@@ -8292,6 +8810,7 @@ assertion = "state_evidence_completeness"
 
 [[mutations]]
 id = "controls.mixture_drops_prior_obligation"
+property = "premise"
 file = "crates/antecedent-stats/src/result_law/law_set.rs"
 old = "&[prior_obligation],"
 new = "&[],"
@@ -8299,6 +8818,7 @@ caught_by = ["controls.mixture_prior_obligation"]
 
 [[mutations]]
 id = "controls.state_drops_initial_authority"
+property = "premise"
 file = "crates/antecedent-stats/src/result_law/state_family.rs"
 old = "&[obligation],"
 new = "&[],"
@@ -8306,6 +8826,7 @@ caught_by = ["controls.state_initial_authority"]
 
 [[mutations]]
 id = "controls.derived_drops_secondary_obligations"
+property = "premise"
 file = "crates/antecedent-stats/src/result_law/declaration.rs"
 old = ".chain(others.iter().map(|(parent, _)| parent.obligations.as_slice()))"
 new = ".chain(std::iter::empty::<&[ObligationRef]>())"
@@ -8313,6 +8834,7 @@ caught_by = ["controls.mixture_parent_obligation", "controls.state_parent_obliga
 
 [[mutations]]
 id = "controls.derived_drops_secondary_evidence"
+property = "premise"
 file = "crates/antecedent-stats/src/result_law/declaration.rs"
 old = "derived.evidence = derived.evidence.union(&parent.evidence);"
 new = "let _ = parent;"
@@ -8327,6 +8849,7 @@ assertion = "prior_member_binding"
 
 [[mutations]]
 id = "controls.mixture_prior_omits_member_keys"
+property = "association"
 file = "crates/antecedent-stats/src/result_law/law_set.rs"
 old = "obligation.bytes(set.as_bytes()).reals(prior);"
 new = "obligation.bytes(self.class.as_bytes()).reals(prior);"
@@ -8341,6 +8864,7 @@ assertion = "collapse_member_binding"
 
 [[mutations]]
 id = "controls.collapse_omits_member_keys"
+property = "association"
 file = "crates/antecedent-stats/src/result_law/law_set.rs"
 old = "&[Self::class_obligation(&set)],"
 new = "&[Self::class_obligation(&self.class)],"
@@ -8376,6 +8900,7 @@ assertion = "calibration_selection_basis"
 
 [[mutations]]
 id = "controls.ranker_allows_duplicate_model_rows"
+property = "admission"
 file = "crates/antecedent-design/src/ranker.rs"
 old = "if !crate::study_candidate::distinct(ll.models.as_ref()) {"
 new = "if false && !crate::study_candidate::distinct(ll.models.as_ref()) {"
@@ -8383,6 +8908,7 @@ caught_by = ["controls.ranker_duplicate_model_rows"]
 
 [[mutations]]
 id = "controls.ranker_allows_duplicate_candidate_targets"
+property = "admission"
 file = "crates/antecedent-design/src/ranker.rs"
 old = "if ids.len() > 1 && !crate::study_candidate::distinct(ids.as_ref()) {"
 new = "if false && ids.len() > 1 && !crate::study_candidate::distinct(ids.as_ref()) {"
@@ -8390,6 +8916,7 @@ caught_by = ["controls.ranker_duplicate_candidate_targets"]
 
 [[mutations]]
 id = "controls.ipw_calibration_selection_unsorted"
+property = "framing"
 file = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
 old = ".words(&selection_words(diagram, version))"
 new = ".words(&selection_words(diagram, Question::V1))"
@@ -8425,6 +8952,7 @@ assertion = "posterior_table_coordinate_identity"
 
 [[mutations]]
 id = "controls.ranker_pairs_first_row_for_all_models"
+property = "association"
 file = "crates/antecedent-design/src/ranker/score_helpers.rs"
 old = ".map(|m| ll.models.iter().position(|x| x == m))"
 new = ".map(|_| Some(0))"
@@ -8432,6 +8960,7 @@ caught_by = ["controls.ranker_model_score_rows"]
 
 [[mutations]]
 id = "controls.bridge_uses_uniform_weights_for_weighted_mean"
+property = "representation"
 file = "crates/antecedent-io-core/src/bridge_distribution.rs"
 old = "weights.iter().map(|w| w / total).collect()"
 new = "weights.iter().map(|_| 1.0 / rows as f64).collect()"
@@ -8439,6 +8968,7 @@ caught_by = ["controls.bridge_weighted_mean"]
 
 [[mutations]]
 id = "controls.bridge_ignores_sibling_support"
+property = "omission"
 file = "crates/antecedent-io-core/src/bridge_distribution.rs"
 old = ".word(u64::from(supported))"
 new = ".word(1)"
@@ -8446,6 +8976,7 @@ caught_by = ["controls.bridge_sibling_support"]
 
 [[mutations]]
 id = "controls.bridge_omits_posterior_meaning"
+property = "omission"
 file = "crates/antecedent-io-core/src/bridge_distribution.rs"
 old = ".text(value_kind_of(metadata.identity.semantic).1)"
 new = ".text(\"\")"
@@ -8481,6 +9012,7 @@ assertion = "nowcast_error_sample_axes"
 
 [[mutations]]
 id = "controls.experiment_omits_period_weights"
+property = "omission"
 file = "crates/antecedent/src/analysis/joint_panel/experiment.rs"
 old = "writer.text(\"weighted_sum\").reals(coefficients);"
 new = "writer.text(\"weighted_sum\").reals(&[]);"
@@ -8488,6 +9020,7 @@ caught_by = ["controls.experiment_period_weights"]
 
 [[mutations]]
 id = "controls.ledger_omits_covariance_axes"
+property = "omission"
 file = "crates/antecedent/src/analysis/evidence_ledger.rs"
 old = "out.text(\"declared_covariance\").reals(covariance);"
 new = "out.text(\"declared_covariance\").reals(&[]);"
@@ -8495,6 +9028,7 @@ caught_by = ["controls.ledger_covariance_summary_axes"]
 
 [[mutations]]
 id = "controls.response_omits_explicit_grid_values"
+property = "omission"
 file = "crates/antecedent-core/src/query/response.rs"
 old = "writer.word(1).reals(values);"
 new = "writer.word(1).reals(&[]);"
@@ -8502,6 +9036,7 @@ caught_by = ["controls.response_explicit_grid"]
 
 [[mutations]]
 id = "controls.nowcast_omits_error_sample_names"
+property = "omission"
 file = "crates/antecedent-io-core/src/nowcast_artifact/compile.rs"
 old = "writer.word(2).texts(names).word(*rows as u64).reals(data);"
 new = "writer.word(2).texts(&[] as &[&str]).word(*rows as u64).reals(data);"
@@ -8544,6 +9079,7 @@ assertion = "ridge_grid_fold_identity"
 
 [[mutations]]
 id = "controls.draw_mixture_promotes_empirical_mean"
+property = "elevation"
 file = "crates/antecedent-stats/src/result_law/mod.rs"
 old = "Self::Draws(_) => self.refuse(Operation::Mean),"
 new = "Self::Draws(l) => Ok(vec![0.0; l.dimension()]),"
@@ -8551,6 +9087,7 @@ caught_by = ["controls.draw_mixture_empirical_standing"]
 
 [[mutations]]
 id = "controls.patient_replay_ignores_result_identity"
+property = "admission"
 file = "crates/antecedent-io-core/src/patient_surrogate.rs"
 old = "|| result.identity != self.result"
 new = "|| false"
@@ -8558,6 +9095,7 @@ caught_by = ["controls.patient_sample_replay"]
 
 [[mutations]]
 id = "controls.patient_sample_accepts_duplicate_ids"
+property = "admission"
 file = "crates/antecedent-io-core/src/patient_surrogate.rs"
 old = "if !ids.insert(patient.id.as_str()) {"
 new = "if false && !ids.insert(patient.id.as_str()) {"
@@ -8565,6 +9103,7 @@ caught_by = ["controls.patient_sample_duplicate"]
 
 [[mutations]]
 id = "controls.nuisance_target_omits_parameters"
+property = "omission"
 file = "crates/antecedent-estimate/src/nuisance_cache.rs"
 old = "writer.text(name).reals(parameters);"
 new = "writer.text(name).reals(&[]);"
@@ -8572,6 +9111,7 @@ caught_by = ["controls.nuisance_target_parameters"]
 
 [[mutations]]
 id = "controls.ridge_identity_omits_inner_folds"
+property = "omission"
 file = "crates/antecedent-estimate/src/propensity/penalized.rs"
 old = "stream.word(self.inner_folds as u64).reals(&self.lambdas);"
 new = "stream.word(0).reals(&self.lambdas);"
@@ -8593,6 +9133,7 @@ assertion = "calibration_versioned_basis"
 
 [[mutations]]
 id = "controls.ipw_calibration_reuses_legacy_domain"
+property = "framing"
 file = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
 old = "Question::Current => \"antecedent.trial_ipw_transport.calibration_construction.v2\","
 new = "Question::Current => \"antecedent.trial_ipw_transport.calibration_construction.v1\","
@@ -8607,6 +9148,7 @@ assertion = "unit_trail_record_effect"
 
 [[mutations]]
 id = "controls.result_law_preserves_to_breaks"
+property = "elevation"
 file = "crates/antecedent-stats/src/result_law/standing.rs"
 old = "let declared = operation.specification().groups.get(group)?.effect.standing;"
 new = "let declared = operation.specification().groups.get(group)?.effect.standing; let declared = if declared == StandingEffect::Preserves { StandingEffect::Breaks } else { declared };"
@@ -8614,6 +9156,7 @@ caught_by = ["controls.result_law_record_standing"]
 
 [[mutations]]
 id = "controls.result_law_breaks_to_preserves"
+property = "elevation"
 file = "crates/antecedent-stats/src/result_law/standing.rs"
 old = "let declared = operation.specification().groups.get(group)?.effect.standing;"
 new = "let declared = operation.specification().groups.get(group)?.effect.standing; let declared = if declared == StandingEffect::Breaks { StandingEffect::Preserves } else { declared };"
@@ -8621,6 +9164,7 @@ caught_by = ["controls.result_law_record_standing"]
 
 [[mutations]]
 id = "controls.result_law_unmeasurable_to_preserves"
+property = "elevation"
 file = "crates/antecedent-stats/src/result_law/standing.rs"
 old = "let declared = operation.specification().groups.get(group)?.effect.standing;"
 new = "let declared = operation.specification().groups.get(group)?.effect.standing; let declared = if declared == StandingEffect::Unmeasurable { StandingEffect::Preserves } else { declared };"
@@ -8635,6 +9179,7 @@ assertion = "static dag wire:"
 
 [[mutations]]
 id = "controls.static_dag_uses_dense_endpoints"
+property = "graph"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
 old = "order.remap_sorted(&wire.edges, false)?"
 new = "wire.edges.clone()"
@@ -8649,6 +9194,7 @@ assertion = "static admg wire:"
 
 [[mutations]]
 id = "controls.static_admg_uses_dense_endpoints"
+property = "graph"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
 old = "order.remap_sorted(&wire.directed, false)?"
 new = "wire.directed.clone()"
@@ -8670,6 +9216,7 @@ assertion = "aggregate_resealed_promotion_refusal"
 
 [[mutations]]
 id = "controls.mixed_calibration_ignores_later_scalars"
+property = "elevation"
 file = "crates/antecedent-io/src/measured_inference.rs"
 old = "scalars.iter().any(|s| s.calibration.status == status)"
 new = "scalars.first().is_some_and(|s| s.calibration.status == status)"
@@ -8677,6 +9224,7 @@ caught_by = ["controls.mixed_calibration_severity"]
 
 [[mutations]]
 id = "controls.replay_accepts_resealed_calibration"
+property = "admission"
 file = "crates/antecedent-io/src/measured_inference.rs"
 old = "actual.calibration == aggregate_status(&actual.scalars)"
 new = "!actual.calibration.is_empty()"
@@ -8698,6 +9246,7 @@ assertion = "restored_static_support_count"
 
 [[mutations]]
 id = "controls.restored_static_support_accepts_wrong_summary"
+property = "admission"
 file = "crates/antecedent-contract/src/support_labels.rs"
 old = "Some(worst) if worst != status => {"
 new = "Some(worst) if false && worst != status => {"
@@ -8705,6 +9254,7 @@ caught_by = ["controls.restored_static_support_summary"]
 
 [[mutations]]
 id = "controls.restored_static_support_hides_missing_reason"
+property = "elevation"
 file = "crates/antecedent-contract/src/support_labels.rs"
 old = "let hides_missing = worst == SupportStatus::MissingEvidence;"
 new = "let hides_missing = false;"
@@ -8712,6 +9262,7 @@ caught_by = ["controls.restored_static_support_summary"]
 
 [[mutations]]
 id = "controls.restored_static_support_downgrades_count_refusal"
+property = "admission"
 file = "crates/antecedent-contract/src/support_labels.rs"
 old = "if labels.len() != value_len {"
 new = "if false && labels.len() != value_len {"
@@ -8775,6 +9326,7 @@ assertion = "covariance_axis_binding"
 
 [[mutations]]
 id = "controls.transport_covariance_omits_entries"
+property = "omission"
 file = "crates/antecedent-design/src/transported_synthesis.rs"
 old = "w.word(covariance.len() as u64).reals(covariance);"
 new = "w.word(covariance.len() as u64).reals(&[]);"
@@ -8789,6 +9341,7 @@ assertion = "cohort_child_membership"
 
 [[mutations]]
 id = "controls.transport_children_replaced_by_modifiers"
+property = "membership"
 file = "crates/antecedent-learn/src/transported_effect.rs"
 old = "selection_children: canonical(selection_children),"
 new = "selection_children: canonical(effect_modifiers),"
@@ -8805,6 +9358,7 @@ assertion = "typed_fit_parent_coefficient"
 
 [[mutations]]
 id = "controls.typed_fit_reverses_parent_columns"
+property = "order"
 file = "crates/antecedent-model/src/typed_mechanism_transport/fitting.rs"
 old = 'spec.parents.iter().map(|p| column(columns, p)).collect::<Result<_, _>>()?'
 new = 'spec.parents.iter().rev().map(|p| column(columns, p)).collect::<Result<_, _>>()?'
@@ -8822,6 +9376,7 @@ assertion = "typed_fit_parent_question_identity"
 
 [[mutations]]
 id = "controls.typed_fit_omits_parent_question"
+property = "omission"
 file = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"
 old = 'out.text(&spec.variable).texts(&spec.parents);'
 new = 'out.text(&spec.variable);'
@@ -8838,6 +9393,7 @@ assertion = "endpoint_source"
 
 [[mutations]]
 id = "controls.measurement_receipt_source_is_target"
+property = "association"
 file = "crates/antecedent-estimate/src/measurement_transport.rs"
 old = 'source_population: source.binding.population_id.clone(),'
 new = 'source_population: declaration.target_population.clone(),'
@@ -8854,6 +9410,7 @@ assertion = "endpoint_target"
 
 [[mutations]]
 id = "controls.measurement_receipt_target_is_source"
+property = "association"
 file = "crates/antecedent-estimate/src/measurement_transport.rs"
 old = 'target_population: declaration.target_population.clone(),'
 new = 'target_population: source.binding.population_id.clone(),'
@@ -8868,6 +9425,7 @@ assertion = "file_summary_content_binding"
 
 [[mutations]]
 id = "controls.file_summary_omits_contents"
+property = "omission"
 file = "crates/antecedent-data/src/file_source/identity.rs"
 old = 'hasher.update(&column.digest);'
 new = 'hasher.update(&[0; 32]);'
@@ -8882,6 +9440,7 @@ assertion = "repair_search_assumption_gate"
 
 [[mutations]]
 id = "controls.repair_bypasses_assumptions"
+property = "premise"
 file = "crates/antecedent-design/src/repair.rs"
 old = 'FamilyVerdict::Sufficient(derivation) if !blocking.is_empty() => ('
 new = 'FamilyVerdict::Sufficient(derivation) if false => ('
@@ -8924,6 +9483,7 @@ assertion = "relational_label_exclusion"
 
 [[mutations]]
 id = "controls.relational_label_unchecked"
+property = "admission"
 file = "crates/antecedent-learn/src/relational.rs"
 old = 'if input.column == declaration.label {'
 new = 'if false {'
@@ -8938,6 +9498,7 @@ assertion = "relational_input_scope"
 
 [[mutations]]
 id = "controls.relational_table_unchecked"
+property = "admission"
 file = "crates/antecedent-learn/src/relational.rs"
 old = 'if !tables.contains(&input.column.table) {'
 new = 'if false {'
@@ -8952,6 +9513,7 @@ assertion = "alpha_grid_admission"
 
 [[mutations]]
 id = "controls.alpha_grid_unchecked"
+property = "admission"
 file = "crates/antecedent-prob/src/power_prior_alpha.rs"
 old = '|| a <= previous {'
 new = '|| a < previous {'
@@ -8966,6 +9528,7 @@ assertion = "restored_unsupported_coordinate_refusal"
 
 [[mutations]]
 id = "controls.restored_distribution_support_unchecked"
+property = "admission"
 file = "crates/antecedent-io-core/src/distribution_artifact.rs"
 old = 'if self.metadata.supported.as_ref().is_some_and(|mask| !mask[coordinate]) {'
 new = 'if false {'
@@ -8980,6 +9543,7 @@ assertion = "predictive_basis_selection_coordinates_distinct"
 
 [[mutations]]
 id = "controls.predictive_selection_coordinates_omitted"
+property = "omission"
 file = "crates/antecedent/src/analysis/graph_imputation_effect_decision.rs"
 old = '.words(&target.selection_targets.iter().map(|id| u64::from(*id)).collect::<Vec<_>>())'
 new = '.words(&[])'

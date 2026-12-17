@@ -772,11 +772,11 @@ class CampaignRunTest(unittest.TestCase):
                       {"id": "c", "kind": "invalid", "runner": "rust", "test": "case_c"}],
             # m3's catching case never notices it: it is planted and goes undetected.
             "mutations": [{"id": "m1", "file": "crates/one/src/lib.rs", "old": "alpha", "new": "x",
-                           "caught_by": ["a"]},
+                           "property": "admission", "caught_by": ["a"]},
                           {"id": "m2", "file": "crates/one/src/lib.rs", "old": "beta", "new": "x",
-                           "caught_by": ["b"]},
+                           "property": "admission", "caught_by": ["b"]},
                           {"id": "m3", "file": "crates/two/src/lib.rs", "old": "gamma", "new": "x",
-                           "caught_by": ["c"]}],
+                           "property": "admission", "caught_by": ["c"]}],
         }
         self.calls = []
 
