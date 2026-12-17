@@ -8872,3 +8872,17 @@ file = "crates/antecedent-data/src/file_source/identity.rs"
 old = 'hasher.update(&column.digest);'
 new = 'hasher.update(&[0; 32]);'
 caught_by = ["controls.file_summary_content"]
+
+[[cases]]
+id = "controls.repair_unresolved_assumption"
+kind = "changing"
+runner = "kernel"
+test = "compiled_repair_does_not_promote_an_unresolved_assumption"
+assertion = "repair_search_assumption_gate"
+
+[[mutations]]
+id = "controls.repair_bypasses_assumptions"
+file = "crates/antecedent-design/src/repair.rs"
+old = 'FamilyVerdict::Sufficient(derivation) if !blocking.is_empty() => ('
+new = 'FamilyVerdict::Sufficient(derivation) if false => ('
+caught_by = ["controls.repair_unresolved_assumption"]

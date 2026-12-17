@@ -1025,3 +1025,75 @@ fn repair_contract_preserves_ordered_assumptions_and_failure_family() {
     );
     assert_ne!(front_program.identity(), identities[0], "repair_family_identity");
 }
+
+#[test]
+fn compiled_repair_does_not_promote_an_unresolved_assumption() {
+    use antecedent_contract::{ObligationKind, ObligationRecord, ObligationScope};
+    use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
+    use antecedent_design::RepairClassification;
+
+    let mut graph = Dag::with_variables(4);
+    for (from, to) in [(Z1, T), (Z1, Y), (Z2, T), (Z2, Y), (T, Y)] {
+        graph.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).unwrap();
+    }
+    let full = observation("full", &[T, Y, Z1, Z2], 2);
+    let partial = observation("partial", &[T, Y, Z1], 1);
+    for names in [&[][..], &["assume:a"][..], &["assume:a", "assume:b"][..]] {
+        let records = names
+            .iter()
+            .map(|name| {
+                ObligationRecord::new(
+                    *name,
+                    ObligationScope::Program,
+                    AssumptionSource::UserDeclared,
+                    ObligationKind::CheckNotRun,
+                    AssumptionStatus::Declared,
+                    "an unresolved assumption",
+                )
+            })
+            .collect::<Vec<_>>();
+        let family =
+            BackdoorRepairFamily::try_new(graph.clone(), v(T), v(Y), "pop", [v(T), v(Y)], &records)
+                .unwrap();
+        let report = compile_identification_repair(
+            family,
+            vec![full.clone(), partial.clone()],
+            RepairObjective::MinimizeCost,
+            RepairLimits::default(),
+            &ctx(),
+        )
+        .unwrap()
+        .execute(&ctx())
+        .unwrap();
+        let slots: Vec<_> = report
+            .obligations
+            .iter()
+            .skip(1)
+            .map(|obligation| obligation.required_slots[0].as_ref())
+            .collect();
+        assert_eq!(slots, names, "repair_search_retains_assumptions");
+        for (candidate, sufficient) in [(&full, true), (&partial, false)] {
+            let id = candidate.semantic_id();
+            let outcome =
+                report.outcomes.iter().find(|outcome| outcome.candidates == [id.clone()]).unwrap();
+            let expected = if !sufficient {
+                RepairClassification::Insufficient
+            } else if names.is_empty() {
+                RepairClassification::VerifiedSufficient
+            } else {
+                RepairClassification::NotCertified
+            };
+            assert_eq!(outcome.classification, expected, "repair_search_assumption_gate");
+        }
+        assert_eq!(report.best().is_some(), names.is_empty(), "repair_search_best_gate");
+        if !names.is_empty() {
+            assert_eq!(
+                report.status().map(|(_, detail)| detail),
+                Some(antecedent_core::reason_details::evidence_obligations::WRONG_CONTRACT),
+                "repair_search_missing_assumption_status"
+            );
+        } else {
+            assert_eq!(report.status(), None, "repair_search_verified_status");
+        }
+    }
+}

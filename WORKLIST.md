@@ -3943,6 +3943,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Compared effective before and after identities directly in the reuse law. The fresh-process changed-snapshot fault was detected by the explicit refusal check and the independent effective-identity comparison.
 - Progress: All 36 combinations of arm counts, assignment unit and published interval passed against embedded evidence and the actual development program gate. Additional records use the existing release-record accessor, so their contents are not independently verified here. The curve support control also detected the invalid promotion. The combined development run passed 217 baselines and detected 367 of 373 faults. Together with the earlier 117 kernel detections this leaves six uncredited guard panics in the switchable set.
 - Progress: Six directed pairs check the declared basis, source evidence, point, variance, uncalibrated standing, invariant parameter sets and artifact replay. All 30 cross-pair retained identities were refused. Separate source and target substitution controls hit their respective assertions in development.
+- Progress: Compiled search over full and partial observations with zero, one and two unresolved assumptions checks retained slots, exact classification, best repair and refusal detail. The development control bypassing the blocking check failed at the intended classification assertion.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
