@@ -389,3 +389,22 @@ fn site_claim_decision_programs_functional_frames_its_parts() {
     );
     bit_exact(|p| identity("A", DecisionFunctional::Quantile { p }, &rows[..]));
 }
+
+#[test]
+fn compiled_identified_set_decision_demands_bounds() {
+    let context = ExecutionContext::for_tests(7);
+    let carrier =
+        IdentifiedSetCarrier::from_utilities(vec![utility("A", 1.0, &[]), utility("B", 2.0, &[])]);
+    let program = compile_identified_set_decision(admissible(), carrier, &context)
+        .expect("the identified-set decision compiles");
+    assert_eq!(
+        program.lowered().claim().kind(),
+        Some(antecedent_contract::ClaimKind::Bounds),
+        "identified_set_decision_claim_demand"
+    );
+    assert_eq!(
+        program.lowered().evidence().decision().expect("decision demand").carrier(),
+        crate::planner::lowered::CarrierDemand::IdentifiedSet,
+        "identified_set_decision_carrier_demand"
+    );
+}

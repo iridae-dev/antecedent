@@ -452,6 +452,30 @@ mod tests {
     }
 
     #[test]
+    fn compiled_temporal_prediction_demands_only_an_associational_claim() {
+        let ctx = ExecutionContext::for_tests(0);
+        let fit = TemporalPredictionRequest::fit(
+            series(0.0),
+            VariableId::from_raw(1),
+            [LaggedColumn { variable: VariableId::from_raw(0), lag: Lag::from_raw(1) }],
+            KernelPolicy::default_policy(),
+        );
+        for input in [fit, request(0.0, 1.0)] {
+            let compiled = compile_temporal_prediction(input, &ctx).unwrap();
+            assert_eq!(
+                compiled.lowered().claim().kind(),
+                Some(ClaimKind::Associational),
+                "temporal prediction associational demand"
+            );
+            assert_eq!(
+                compiled.lowered().claim().uncertainty(),
+                UncertaintyReading::None,
+                "temporal prediction uncertainty demand"
+            );
+        }
+    }
+
+    #[test]
     fn the_program_identity_is_the_question_and_survives_recompilation() {
         let ctx = ExecutionContext::for_tests(0);
         let a = compile_temporal_prediction(request(0.0, 1.0), &ctx).unwrap();

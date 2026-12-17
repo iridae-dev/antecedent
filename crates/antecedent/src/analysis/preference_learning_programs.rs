@@ -556,4 +556,21 @@ mod site_tests {
         }
         all_distinct(&identities);
     }
+
+    #[test]
+    fn compiled_choice_model_demands_association() {
+        let context = ExecutionContext::for_tests(23);
+        let program = compile_choice_model(
+            rate_model(),
+            records(&[0, 1, 2]),
+            ChoiceModelOptions::default(),
+            &context,
+        )
+        .expect("the choice model compiles");
+        assert_eq!(
+            program.lowered().claim().kind(),
+            Some(antecedent_contract::ClaimKind::Associational),
+            "choice_model_associational_claim_demand"
+        );
+    }
 }

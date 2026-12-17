@@ -3951,6 +3951,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Six directed pairs check the declared basis, source evidence, point, variance, uncalibrated standing, invariant parameter sets and artifact replay. All 30 cross-pair retained identities were refused. Separate source and target substitution controls hit their respective assertions in development.
 - Progress: Compiled search over full and partial observations with zero, one and two unresolved assumptions checks retained slots, exact classification, best repair and refusal detail. The development control bypassing the blocking check failed at the intended classification assertion.
 - Progress: Anchor generated workflows on an added data snapshot with portable scores and no supplied data. Assert changed effective identity and exact missing-data refusal. Both recalculation checks passed their baselines and caught the mutant incorrectly reusing scores over the new snapshot.
+- Progress: The count-fitted interval, temporal prediction, identified-set decision and choice-model baseline tests now inspect real lowered claim kinds. The cases also check posterior or absent uncertainty and the identified-set carrier where applicable. Existing source inspections remain, with runtime markers required for each of the four textual controls. Their mutation runs are pending.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12

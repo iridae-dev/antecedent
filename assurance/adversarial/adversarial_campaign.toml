@@ -2704,28 +2704,28 @@ id = "interval_program_demands_bounds"
 file = "crates/antecedent/src/analysis/compiled_count_fitted_interval.rs"
 old = "claim: ClaimKind::Point,"
 new = "claim: ClaimKind::Bounds,"
-caught_by = ["standing.demand_respects_form"]
+caught_by = ["standing.demand_respects_form", "controls.compiled_demand_count_interval"]
 
 [[mutations]]
 id = "association_route_demands_a_point"
 file = "crates/antecedent/src/analysis/temporal_linear_prediction.rs"
 old = "kind: Some(ClaimKind::Associational)"
 new = "kind: Some(ClaimKind::Point)"
-caught_by = ["standing.associational_program_demands_no_causal_claim"]
+caught_by = ["standing.associational_program_demands_no_causal_claim", "controls.compiled_demand_temporal_prediction"]
 
 [[mutations]]
 id = "identified_set_decision_demands_a_point"
 file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
 old = "claim: Some(antecedent_contract::ClaimKind::Bounds)"
 new = "claim: Some(antecedent_contract::ClaimKind::Point)"
-caught_by = ["standing.terminal_demand_follows_its_functional"]
+caught_by = ["standing.terminal_demand_follows_its_functional", "controls.compiled_demand_identified_set"]
 
 [[mutations]]
 id = "choice_model_demands_a_point"
 file = "crates/antecedent/src/analysis/preference_learning_programs.rs"
 old = "claim: Some(antecedent_contract::ClaimKind::Associational),"
 new = "claim: Some(antecedent_contract::ClaimKind::Point),"
-caught_by = ["standing.terminal_demand_follows_its_functional", "standing.associational_program_demands_no_causal_claim"]
+caught_by = ["standing.terminal_demand_follows_its_functional", "standing.associational_program_demands_no_causal_claim", "controls.compiled_demand_choice_model"]
 
 [[mutations]]
 id = "restricted_linear_claim_reads_as_identified"
@@ -8886,3 +8886,31 @@ file = "crates/antecedent-design/src/repair.rs"
 old = 'FamilyVerdict::Sufficient(derivation) if !blocking.is_empty() => ('
 new = 'FamilyVerdict::Sufficient(derivation) if false => ('
 caught_by = ["controls.repair_unresolved_assumption"]
+
+[[cases]]
+id = "controls.compiled_demand_count_interval"
+kind = "changing"
+runner = "kernel"
+test = "count_fitted_interval_lowering_demands_a_posterior_point_claim"
+assertion = "count_fitted_interval_point_demand"
+
+[[cases]]
+id = "controls.compiled_demand_temporal_prediction"
+kind = "changing"
+runner = "kernel"
+test = "compiled_temporal_prediction_demands_only_an_associational_claim"
+assertion = "temporal prediction associational demand"
+
+[[cases]]
+id = "controls.compiled_demand_identified_set"
+kind = "changing"
+runner = "kernel"
+test = "compiled_identified_set_decision_demands_bounds"
+assertion = "identified_set_decision_claim_demand"
+
+[[cases]]
+id = "controls.compiled_demand_choice_model"
+kind = "changing"
+runner = "kernel"
+test = "compiled_choice_model_demands_association"
+assertion = "choice_model_associational_claim_demand"

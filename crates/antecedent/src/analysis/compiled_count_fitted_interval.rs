@@ -238,6 +238,33 @@ mod site_tests {
     }
 
     #[test]
+    fn count_fitted_interval_lowering_demands_a_posterior_point_claim() {
+        use crate::analysis::count_fitted_observation::CountFittedObservation;
+        use crate::analysis::execute::Study;
+        use crate::planner::lowered::UncertaintyReading;
+        use antecedent_contract::ClaimKind;
+
+        let nodes = vec![
+            node("Z", &["0", "1"], &[], vec![60, 40]),
+            node("Y", &["0", "1"], &[0], vec![48, 12, 10, 30]),
+        ];
+        let observation =
+            CountFittedObservation::new(nodes, 100, "Y", "1", &[("Z".into(), "1".into())], Some(7))
+                .unwrap();
+        for level in [0.9, 0.95] {
+            let compiled =
+                Study::compile_count_fitted_interval(observation.clone(), level).unwrap();
+            let demand = compiled.lowered().claim();
+            assert_eq!(demand.kind(), Some(ClaimKind::Point), "count_fitted_interval_point_demand");
+            assert_eq!(
+                demand.uncertainty(),
+                UncertaintyReading::Posterior,
+                "count_fitted_interval_posterior_demand"
+            );
+        }
+    }
+
+    #[test]
     fn site_compiled_count_fitted_interval_question_reads_the_evidence_as_a_set() {
         set_laws(&[("Z", "1"), ("X", "0"), ("X", "1")], |evidence| {
             Some(question_digest(&wire(model(), evidence), 0.95))
