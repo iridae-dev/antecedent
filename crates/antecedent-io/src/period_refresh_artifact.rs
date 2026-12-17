@@ -128,10 +128,9 @@ impl BlockWire {
 
 fn block_digest(snapshot_id: &str, rows: &[RowWire]) -> String {
     let mut writer = CanonicalWriter::new(BLOCK_TAG);
-    writer.text(snapshot_id).word(rows.len() as u64);
-    for row in rows {
+    writer.text(snapshot_id).ordered_items(rows, |writer, row| {
         writer.word(row.id).reals(&row.x).real(row.y);
-    }
+    });
     writer.finish_hex()
 }
 

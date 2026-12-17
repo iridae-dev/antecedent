@@ -566,21 +566,12 @@ fn identity_of(
     adjustment.text_set(&decl.adjustment);
 
     let mut treatment = CanonicalWriter::new("vector_treatment_v1.treatments");
-    treatment.size(decl.treatments.len());
-    for name in &decl.treatments {
-        treatment.text(name);
-    }
+    treatment.texts(&decl.treatments);
 
     let mut design = CanonicalWriter::new("vector_treatment_v1.design");
     design.text(replay);
-    design.size(decl.adjustment.len());
-    for name in &decl.adjustment {
-        design.text(name);
-    }
-    design.size(numbers.len());
-    for value in numbers {
-        design.real(*value);
-    }
+    design.texts(&decl.adjustment);
+    design.reals(numbers);
     if let Some(digest) = data_digest {
         design.text(digest);
     }
@@ -589,8 +580,7 @@ fn identity_of(
     covariance.text(&decl.covariance);
 
     let mut contrasts = CanonicalWriter::new("vector_treatment_v1.contrasts");
-    contrasts.size(decl.contrasts.len());
-    for contrast in &decl.contrasts {
+    contrasts.ordered_items(&decl.contrasts, |contrasts, contrast| {
         contrasts.text(&contrast.name);
         // A weight is ordered by its name and then its real in the total order, so no two
         // distinct pairs tie and the listing order never reaches the digest; the estimator
@@ -608,18 +598,23 @@ fn identity_of(
                 contrasts.real(weight.0);
             },
         );
-    }
+    });
 
     let mut outcome = CanonicalWriter::new("vector_treatment_v1.result");
-    for c in &result.coefficients {
+    // The coefficient, covariance and contrast lists are sized by the treatment, adjustment and
+    // contrast declarations bound in the other digests of the identity, so none carries a count.
+    for c in
+        antecedent_core::canonical_order::ordered(result.coefficients.iter().collect::<Vec<_>>())
+    {
         outcome.text(&c.name);
         outcome.real(c.estimate);
         outcome.real(c.standard_error);
     }
-    for value in &result.covariance {
-        outcome.real(*value);
+    for value in antecedent_core::canonical_order::ordered(result.covariance.clone()) {
+        outcome.real(value);
     }
-    for c in &result.contrasts {
+    for c in antecedent_core::canonical_order::ordered(result.contrasts.iter().collect::<Vec<_>>())
+    {
         outcome.text(&c.name);
         outcome.real(c.estimate);
         outcome.real(c.standard_error);
@@ -882,16 +877,14 @@ pub struct VectorTreatmentArtifact {
 fn data_digest(request: &VectorTreatmentRequest) -> String {
     let mut writer = CanonicalWriter::new("vector_treatment_v1.data");
     writer.reals(&request.outcome);
-    writer.size(request.adjustment.len());
-    for column in &request.adjustment {
+    writer.ordered_items(&request.adjustment, |writer, column| {
         writer.text(&column.name);
         writer.reals(&column.values);
-    }
-    writer.size(request.treatments.len());
-    for treatment in &request.treatments {
+    });
+    writer.ordered_items(&request.treatments, |writer, treatment| {
         writer.text(&treatment.name);
         writer.reals(&treatment.values);
-    }
+    });
     writer.finish_hex()
 }
 

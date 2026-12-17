@@ -2341,14 +2341,10 @@ fn child_receipt(
 ) -> [u8; 32] {
     let mut child = CanonicalWriter::new("antecedent.graph_candidate.child_execution.v1");
     write_mask(&mut child, mask, variables);
-    child.bytes(completed_digest).word(values.len() as u64);
-    for value in values {
-        child.word(value.to_bits());
-    }
-    child.word(assumptions.entries.len() as u64);
-    for record in &assumptions.entries {
-        record.assumption.encode(&mut child);
-        record.scope.encode(&mut child);
+    child.bytes(completed_digest).reals(values);
+    child.ordered_items(&assumptions.entries, |child, record| {
+        record.assumption.encode(child);
+        record.scope.encode(child);
         child.text(record.status.as_str());
         match &record.source {
             AssumptionSource::UserDeclared => {
@@ -2364,7 +2360,7 @@ fn child_receipt(
                 child.word(3).text(from);
             }
         }
-    }
+    });
     child.finish()
 }
 

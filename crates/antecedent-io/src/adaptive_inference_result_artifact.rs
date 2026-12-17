@@ -776,16 +776,10 @@ fn compute_identity(meta: &AdaptiveResultMeta) -> String {
     writer.text(&spec.kind).word(u64::from(spec.look));
     writer.opt_word(spec.first_arm.map(u64::from));
     writer.opt_word(spec.second_arm.map(u64::from));
-    writer.word(spec.parameter_bits.len() as u64);
-    for bit in &spec.parameter_bits {
-        writer.word(*bit);
-    }
+    writer.words(&spec.parameter_bits);
     writer.opt_text(spec.scheme.as_deref()).word(u64::from(spec.size_weighted));
     writer.text(&meta.method);
-    writer.word(meta.value_bits.len() as u64);
-    for bit in &meta.value_bits {
-        writer.word(*bit);
-    }
+    writer.words(&meta.value_bits);
     writer
         .text(&meta.claim)
         .text(&meta.calibration)
