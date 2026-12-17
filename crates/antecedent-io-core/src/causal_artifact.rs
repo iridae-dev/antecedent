@@ -1820,6 +1820,73 @@ mod tests {
     }
 
     #[test]
+    fn restored_static_response_keeps_each_support_label_and_refuses_hidden_evidence() {
+        use antecedent_core::SupportStatus;
+        use antecedent_core::reason_details::coordinate_support::{
+            MISSING_EVIDENCE_RELABELED, POINT_COUNT_MISMATCH, SUMMARY_NOT_WORST_LABEL,
+        };
+        // Independent expected severity order, not SupportStatus::severity.
+        let statuses = [
+            (SupportStatusWire::Supported, SupportStatus::Supported),
+            (SupportStatusWire::WeakOverlap, SupportStatus::WeakOverlap),
+            (SupportStatusWire::Extrapolative, SupportStatus::Extrapolative),
+            (SupportStatusWire::OutsideEmpiricalSupport, SupportStatus::OutsideEmpiricalSupport),
+            (SupportStatusWire::MissingEvidence, SupportStatus::MissingEvidence),
+        ];
+        for a in 0..5 {
+            for b in 0..5 {
+                for c in 0..5 {
+                    let worst = a.max(b).max(c);
+                    for (summary, &(wire_status, _)) in statuses.iter().enumerate() {
+                        let mut response = three_point_response(None);
+                        response.support.status = wire_status;
+                        response.support.point_status =
+                            Some(vec![statuses[a].0, statuses[b].0, statuses[c].0]);
+                        let outcome = decode_three_point(response);
+                        if summary == worst {
+                            let CausalPayloadWire::ResponseResult(wire) =
+                                outcome.expect("consistent support")
+                            else {
+                                panic!("restored_static_support_form");
+                            };
+                            let restored = crate::causal_response_from_wire(&wire).unwrap();
+                            assert_eq!(
+                                restored.support.status, statuses[worst].1,
+                                "restored_static_support_summary"
+                            );
+                            assert_eq!(
+                                restored.support.point_status.as_deref(),
+                                Some(&[statuses[a].1, statuses[b].1, statuses[c].1][..]),
+                                "restored_static_support_cells"
+                            );
+                        } else {
+                            let expected = if worst == 4 {
+                                MISSING_EVIDENCE_RELABELED
+                            } else {
+                                SUMMARY_NOT_WORST_LABEL
+                            };
+                            assert!(
+                                matches!(outcome, Err(IoError::Refused { code, message }) if code == "quantity_semantics_mismatch" && message.starts_with(expected)),
+                                "restored_static_support_refusal {a} {b} {c} {summary}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        for cells in
+            [vec![], vec![SupportStatusWire::Supported; 2], vec![SupportStatusWire::Supported; 4]]
+        {
+            let mut response = three_point_response(None);
+            response.support.point_status = Some(cells);
+            assert!(
+                matches!(decode_three_point(response), Err(IoError::Refused { code, message }) if code == "invalid_argument" && message.starts_with(POINT_COUNT_MISMATCH)),
+                "restored_static_support_count"
+            );
+        }
+    }
+
+    #[test]
     fn response_coordinates_round_trip_in_order() {
         let coordinates = vec![coordinate_wire(0.0), coordinate_wire(1.0), coordinate_wire(2.0)];
         let payload = CausalPayloadWire::ResponseResult(Box::new(three_point_response(Some(
