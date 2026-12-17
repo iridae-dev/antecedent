@@ -4,6 +4,9 @@
 #[cfg(kani)]
 mod bound_identity;
 
+#[cfg(kani)]
+mod canonical_collections;
+
 #[cfg(any(kani, test))]
 mod graph_identity;
 
