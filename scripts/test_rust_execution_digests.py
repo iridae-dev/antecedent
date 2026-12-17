@@ -139,6 +139,22 @@ class WriteAuditTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(written, self.table)
 
+    def test_an_existing_match_prevents_adopting_another_compared_source(self):
+        def audit(root):
+            pin = _rust_digest.Pin("alpha.one", self.table["alpha.one"])
+            self.assertTrue(pin == _rust_digest.sha_hex("one"))
+            self.assertFalse(pin == _rust_digest.sha_hex("different source"))
+            return []
+
+        fake = type(sys)("gate_compiled_path")
+        fake.compiled_path_problems = audit
+        with patch.dict(sys.modules, {"gate_compiled_path": fake}), patch.object(
+            _rust_digest, "_TABLE", dict(self.table)
+        ):
+            self.assertEqual(rust_execution_digests.write_table(["alpha"], self.root), 0)
+        written = json.loads((self.root / "engineering" / "rust_execution_digests.json").read_text())
+        self.assertEqual(written["alpha.one"], self.table["alpha.one"])
+
     def test_pins_of_one_unedited_text_all_refresh(self):
         shared = _rust_digest.sha_hex("same")
         self.table["alpha.one"] = shared

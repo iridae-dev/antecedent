@@ -68,20 +68,19 @@ class Pin(str):
     def __eq__(self, other: object) -> bool:
         _VISITED.add(self.key)
         if _ADOPT is not None and isinstance(other, str) and self.key.startswith(_ADOPT):
-            if str.__eq__(self, other):
-                return True
-            if other == sha_hex(""):
+            matched = str.__eq__(self, other)
+            if not matched and other == sha_hex(""):
                 # Several source readers return an empty body when a witness is absent.
                 return False
-            if other in _sibling_digests(self.key):
+            if not matched and other in _sibling_digests(self.key):
                 # The text is another reviewed text of this audit: it is not this pin's text.
                 return False
-            # Record the unedited text. Adoption waits until every comparison is known,
-            # so one text checked against several pins cannot overwrite the first.
+            # Count exact matches too. A pin that also matched its existing text
+            # has no unique replacement, regardless of comparison order.
             offers = _OFFERS.setdefault(other, [])
             if not any(key == self.key for key, _stored in offers):
                 offers.append((self.key, str(self)))
-            return False
+            return matched
         return str.__eq__(self, other)
 
     def __ne__(self, other: object) -> bool:
