@@ -139,6 +139,39 @@ enum Question {
     V1,
 }
 
+/// A logged trajectory on the wire, ordered by every field it carries, its id first.
+struct OrderedTrajectory(TrajectoryWire);
+
+impl OrderedTrajectory {
+    fn steps(&self) -> impl Iterator<Item = (u64, Option<u64>, u64)> + '_ {
+        self.0.steps.iter().map(|step| (step.action, step.observation, step.probability_bits))
+    }
+}
+
+impl PartialEq for OrderedTrajectory {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other).is_eq()
+    }
+}
+
+impl Eq for OrderedTrajectory {}
+
+impl PartialOrd for OrderedTrajectory {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for OrderedTrajectory {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.0
+            .id
+            .cmp(&other.0.id)
+            .then_with(|| self.steps().cmp(other.steps()))
+            .then_with(|| self.0.outcome_bits.cmp(&other.0.outcome_bits))
+    }
+}
+
 /// The declaration as the question writes it. Policies are ordered (draws and the report are
 /// indexed by policy); the off-policy log is a set of trajectories keyed by id (the estimator
 /// and the bootstrap read it sorted by id and refuse a repeated id), so the current question
@@ -151,7 +184,14 @@ fn declaration_bytes(
         Question::Current => {
             let mut canonical = declaration.clone();
             if let ModeWire::OffPolicy { log, .. } = &mut canonical.mode {
-                log.sort_by(|a, b| a.id.cmp(&b.id));
+                // The compile refuses a repeated id, so ordering by every field of a
+                // trajectory (the id first) is ordering by id.
+                *log = antecedent_core::canonical_order::set(
+                    std::mem::take(log).into_iter().map(OrderedTrajectory).collect(),
+                )
+                .into_iter()
+                .map(|trajectory| trajectory.0)
+                .collect();
             }
             antecedent_io::to_cbor(&canonical)
         }

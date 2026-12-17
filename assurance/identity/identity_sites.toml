@@ -7183,7 +7183,7 @@ concern = ""
 [[sites.collections]]
 name = "off-policy log trajectories"
 class = "set"
-canonical = "declaration_bytes: the log sorted by trajectory id in the declaration CBOR; the compiler refuses a repeated id, and the evaluator and bootstrap read the log sorted by id"
+canonical = "declaration_bytes: the log ordered by canonical_order::set over every trajectory field, the id first, in the declaration CBOR; the compiler refuses a repeated id, and the evaluator and bootstrap read the log sorted by id"
 concern = ""
 
 [[sites]]
