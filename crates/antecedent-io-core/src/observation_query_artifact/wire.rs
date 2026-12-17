@@ -5,7 +5,6 @@ use antecedent_model::observation_query::{AggregateConstraint, AggregateRow};
 use antecedent_model::observation_uncertainty::{RedrawPrior, RedrawTarget};
 use serde::{Deserialize, Serialize};
 
-use crate::identity::ordered_by_key;
 use crate::measurement_model_wire::MeasurementModelWire;
 use crate::replay_tolerance::{ReplayNonFinite, ReplayScale, ReplayTolerance};
 
@@ -13,7 +12,7 @@ use crate::replay_tolerance::{ReplayNonFinite, ReplayScale, ReplayTolerance};
 
 /// A recorded value of an indicator, with the measurement model that relates
 /// the indicator to the construct it is offered for.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MeasuredSlotWire {
     /// The model variable that is the construct.
@@ -61,7 +60,7 @@ pub struct DependentMeasurementWire {
 }
 
 /// The data one mechanism's numbers were fitted from, retained for redraw.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum RetainedMechanismWire {
     /// Sufficient statistics of a regression on the mechanism's declared
@@ -200,7 +199,7 @@ pub(super) fn real_refs(pairs: &[(String, u64)]) -> Vec<(&str, f64)> {
 }
 
 /// A linear aggregate of named variables, its weights as bit patterns.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AggregateRowWire {
     /// The name of the aggregate, unique among the evidence of one query.
@@ -219,7 +218,7 @@ impl AggregateRowWire {
 }
 
 /// Evidence on one aggregate of a continuous joint law.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum AggregateEvidenceWire {
     /// The aggregate was recorded at a value, with an optional noise variance.
@@ -653,10 +652,12 @@ fn multiset_in_place<T: Ord>(items: &mut Vec<T>) {
     *items = canonical_order::multiset(std::mem::take(items));
 }
 
-/// A list ordered by one key that is unique in an admitted query; a tie keeps input order and
-/// is refused by the evaluator.
-fn by_key_in_place<T, K: Ord>(items: &mut Vec<T>, key: impl Fn(&T) -> K) {
-    *items = ordered_by_key(std::mem::take(items), key);
+/// A list ordered by one key that is unique in an admitted query, then by the whole item, so a
+/// repeated key (which the evaluator refuses) is ordered by what is written and never by
+/// the caller's listing order.
+fn by_key_in_place<T: Ord, K: Ord>(items: &mut Vec<T>, key: impl Fn(&T) -> K) {
+    let keyed = std::mem::take(items).into_iter().map(|item| (key(&item), item)).collect();
+    *items = canonical_order::multiset(keyed).into_iter().map(|(_, item)| item).collect();
 }
 
 pub(super) fn level_bits(levels: &[(String, f64)]) -> Vec<(String, u64)> {
@@ -1263,6 +1264,53 @@ impl ObservationResultWire {
                 },
             ) => so == ro && ss == rs && bits_close(*sv, *rv) && optional_bits_close(*sb, *rb),
             _ => false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tie_order_tests {
+    use super::*;
+    use crate::identity_site_laws::permutations;
+
+    /// Evidence on one aggregate listed twice (the evaluator refuses it) is ordered by what is
+    /// written, so no listing order of the tied items reaches the canonical query.
+    #[test]
+    fn tied_aggregate_evidence_has_one_order() {
+        let row = |name: &str, weight: f64| AggregateRowWire {
+            name: name.into(),
+            terms: vec![("x".into(), weight.to_bits())],
+        };
+        let evidence = vec![
+            AggregateEvidenceWire::Value {
+                row: row("a", 1.0),
+                value_bits: 2.0f64.to_bits(),
+                noise_variance_bits: None,
+            },
+            AggregateEvidenceWire::Value {
+                row: row("a", 1.0),
+                value_bits: 3.0f64.to_bits(),
+                noise_variance_bits: None,
+            },
+            AggregateEvidenceWire::Interval {
+                row: row("a", 1.0),
+                lower_bits: 0.0f64.to_bits(),
+                upper_bits: 1.0f64.to_bits(),
+            },
+            AggregateEvidenceWire::Value {
+                row: row("b", 1.0),
+                value_bits: 1.0f64.to_bits(),
+                noise_variance_bits: None,
+            },
+        ];
+        let ordered = |items: Vec<AggregateEvidenceWire>| {
+            let mut items = items;
+            by_key_in_place(&mut items, |e| e.name().to_owned());
+            items
+        };
+        let reference = ordered(evidence.clone());
+        for permuted in permutations(&evidence) {
+            assert_eq!(ordered(permuted), reference);
         }
     }
 }

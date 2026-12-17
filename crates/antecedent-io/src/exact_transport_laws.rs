@@ -6,7 +6,7 @@ use antecedent_expr::ExactTransportData;
 use crate::{IoError, exact_law_wire::ExactLawWire};
 
 pub(crate) fn canonical_laws(data: &ExactTransportData) -> Result<Vec<ExactLawWire>, IoError> {
-    let laws = data
+    let keyed = data
         .laws()
         .iter()
         .map(|law| {
@@ -15,8 +15,10 @@ pub(crate) fn canonical_laws(data: &ExactTransportData) -> Result<Vec<ExactLawWi
                 .map(|key| (key, wire))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let (keys, laws): (Vec<_>, Vec<_>) = laws.into_iter().unzip();
-    Ok(antecedent_io_core::identity::ordered_with_keys(keys, laws))
+    // The key is unique per law (a repeated binding is refused when the data is built).
+    let ordered = antecedent_core::canonical_order::by_unique_key(keyed, |(key, _)| key.clone())
+        .map_err(|_| IoError::Convert("exact transport laws repeat a binding".into()))?;
+    Ok(ordered.into_iter().map(|(_, wire)| wire).collect())
 }
 
 type CatalogBindingIdentity = (u32, String, Option<String>);

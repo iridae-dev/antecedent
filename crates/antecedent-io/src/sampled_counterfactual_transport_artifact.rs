@@ -231,7 +231,7 @@ impl SampledTableKeyWire {
 }
 
 /// One count table on the wire.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SampledCountTableWire {
     /// Population.
@@ -975,9 +975,14 @@ pub fn sampled_counterfactual_transport_artifact(
 > {
     let estimate = estimate_sampled_counterfactual_transport(derivation, request, ctx)
         .map_err(|error| estimation_refusal(&error))?;
-    let tables = antecedent_io_core::identity::ordered_by_key(
-        request.tables.iter().collect::<Vec<&SampledRegimeCounts>>(),
-        |t| (t.key(), t.content_identity()),
+    // Ordered by the table's key and content identity, then by the whole written table, so
+    // two tables that share both are ordered by what is written and never by position.
+    let tables = antecedent_core::canonical_order::multiset(
+        request
+            .tables
+            .iter()
+            .map(|t| ((t.key(), t.content_identity()), SampledCountTableWire::from_table(t)))
+            .collect::<Vec<_>>(),
     );
     let wire = SampledCounterfactualTransportArtifactWire {
         version: SAMPLED_COUNTERFACTUAL_TRANSPORT_ARTIFACT_VERSION,
@@ -992,7 +997,7 @@ pub fn sampled_counterfactual_transport_artifact(
         },
         catalog: EvidenceCatalogWire::from_catalog(&derivation.catalog),
         derivation: CounterfactualTransportDerivationWire::from_derivation(derivation),
-        tables: tables.into_iter().map(SampledCountTableWire::from_table).collect(),
+        tables: tables.into_iter().map(|(_, table)| table).collect(),
         overlap: SampledOverlapWire::from_declaration(&request.overlap),
         unseen_rule: SampledUnseenRuleWire::from_rule(request.unseen_rule),
         limits: SampledLimitsWire::from_limits(&request.limits),

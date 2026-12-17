@@ -127,14 +127,17 @@ pub struct SampleSummary {
 impl SampleSummary {
     pub fn from_sample(sample: &antecedent_estimate::RegimeSample) -> Result<Self, IoError> {
         let columns: Vec<_> = sample.columns.iter().map(|(v, xs)| (v.raw(), xs)).collect();
-        let interventions: Vec<_> = antecedent_io_core::identity::ordered_by_key(
+        // A variable is intervened on once in a sample; a repeat is refused, never ordered by
+        // its listing position.
+        let interventions = antecedent_core::canonical_order::by_unique_key(
             sample
                 .interventions
                 .iter()
                 .map(|a| (a.variable.raw(), ValueWire::from_value(&a.value)))
                 .collect::<Vec<_>>(),
             |a| a.0,
-        );
+        )
+        .map_err(|_| IoError::Convert("a sample intervenes on a variable twice".into()))?;
         Ok(Self {
             population: sample.population.to_string(),
             regime: sample.regime.raw(),

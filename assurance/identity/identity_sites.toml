@@ -3191,12 +3191,12 @@ released = true
 [[sites.collections]]
 name = "terms (with coefficients and covariance rows/cols permuted)"
 class = "set"
-canonical = "identity::order_by_key (canonical_order::multiset over (term, position)) gives the permutation applied to terms, coefficients and covariance; duplicates kept so DUPLICATE_TERM refuses; check_terms requires canonical_order::is_set"
+canonical = "canonical_order::by_unique_key over the term index, keyed by the term, gives the permutation applied to terms, coefficients and covariance; a repeated term maps DuplicateKey to DUPLICATE_TERM; check_terms requires canonical_order::is_set"
 concern = ""
 [[sites.collections]]
 name = "inputs"
 class = "set"
-canonical = "identity::ordered_by_key (canonical_order::multiset over (variable_id, position)); a tie is refused by check_inputs (canonical_order::is_set over the ids), never written"
+canonical = "canonical_order::by_unique_key over the variable id; a repeat maps DuplicateKey to the INPUTS_NOT_CANONICAL refusal (check_inputs requires canonical_order::is_set over the ids)"
 concern = ""
 [[sites.collections]]
 name = "input levels / condition levels (canonical_support)"
@@ -3206,12 +3206,12 @@ concern = ""
 [[sites.collections]]
 name = "mask regions"
 class = "set"
-canonical = "identity::ordered_by_key over the region id; check_mask requires canonical_order::is_set over the ids, so a tie is refused"
+canonical = "canonical_order::by_unique_key over the region id; a repeat maps DuplicateKey to the MASK_NOT_CANONICAL refusal (check_mask requires canonical_order::is_set over the ids)"
 concern = ""
 [[sites.collections]]
 name = "region.conditions"
 class = "set"
-canonical = "identity::ordered_by_key over the condition quantity; check_region requires canonical_order::is_set over the quantities, so a tie is refused"
+canonical = "canonical_order::by_unique_key over the condition quantity; a repeat maps DuplicateKey to the MASK_NOT_CANONICAL refusal (check_region requires canonical_order::is_set over the quantities)"
 concern = ""
 
 [[sites]]
@@ -3236,7 +3236,7 @@ released = true
 [[sites.collections]]
 name = "laws"
 class = "set"
-canonical = "identity::ordered_with_keys over the CBOR of (population, regime, interventions) (canonical_order::multiset over (key, position)); duplicate bindings refused by ExactTransportData (duplicate_law_binding), so the key is unique per law"
+canonical = "canonical_order::by_unique_key over the CBOR of (population, regime, interventions); a repeated key maps DuplicateKey to a conversion refusal (ExactTransportData refuses duplicate bindings with duplicate_law_binding, so the key is unique per law)"
 concern = ""
 
 [[sites]]
@@ -3335,7 +3335,7 @@ note = "Identification aborts with the CBOR error if any atom cannot be encoded 
 [[sites.collections]]
 name = "atoms (keyed)"
 class = "multiset"
-canonical = "identity::ordered_with_keys over the CBOR of each atom with execution_key cleared (canonical_order::multiset over (key, position)); no dedup (a repeated atom is repeated posterior mass)"
+canonical = "identity::multiset_by_encoding: canonical_order::multiset over the CBOR of each atom with execution_key cleared, read back; no dedup (a repeated atom is repeated posterior mass); two atoms tie only when their encodings are equal"
 concern = ""
 
 [[sites]]
@@ -3401,7 +3401,7 @@ note = "TemporalAdmg's public constructors admit directed and bidirected edges o
 [[sites.collections]]
 name = "nodes (order permutation)"
 class = "set"
-canonical = "identity::order_by_key over (variable, lag), the complete temporal node key; temporal_nodes_are_canonical (is_strictly_ascending) refuses a repeated key before edges are indexed"
+canonical = "canonical_order::by_unique_key over the node index, keyed by (variable, lag), the complete temporal node key; a repeated key maps DuplicateKey to a conversion refusal before edges are indexed"
 concern = ""
 [[sites.collections]]
 name = "directed"
@@ -3423,7 +3423,7 @@ released = true
 [[sites.collections]]
 name = "nodes (order permutation)"
 class = "set"
-canonical = "identity::order_by_key over (variable, lag), the complete temporal node key; temporal_nodes_are_canonical (is_strictly_ascending) refuses a repeated key before edges are indexed"
+canonical = "canonical_order::by_unique_key over the node index, keyed by (variable, lag), the complete temporal node key; a repeated key maps DuplicateKey to a conversion refusal before edges are indexed"
 concern = ""
 [[sites.collections]]
 name = "directed"
@@ -3446,7 +3446,7 @@ concern = ""
 [[sites.collections]]
 name = "directed / marked edges"
 class = "set"
-canonical = "aligned form: canonical_order::multiset over the remapped directed pairs; labelled form: identity::ordered_by_key over (a, b) after tail-arrow marked edges are oriented a < b; one edge per pair"
+canonical = "aligned form: canonical_order::multiset over the remapped directed pairs; labelled form: canonical_order::multiset over the whole MarkedEdgeWire (derived Ord, endpoints first) after tail-arrow marked edges are oriented a < b"
 concern = ""
 [[sites.collections]]
 name = "undirected"
@@ -3503,7 +3503,7 @@ concern = ""
 [[sites.collections]]
 name = "marked (edges)"
 class = "set"
-canonical = "endpoints remapped and oriented ascending with marks swapped, then canonical_order::set over the whole IdentityMarkedEdgeWire (derived Ord, endpoints first); is_strictly_ascending over (a, b) then refuses two different edges on one pair"
+canonical = "endpoints remapped and oriented ascending with marks swapped, then canonical_order::set over the whole IdentityMarkedEdgeWire (derived Ord, endpoints first); canonical_order::is_set over (a, b) then refuses two different edges on one pair"
 concern = ""
 
 [[sites]]
@@ -3590,12 +3590,12 @@ released = true
 [[sites.collections]]
 name = "produces"
 class = "set"
-canonical = "identity::ordered_by_key over the port name; duplicate port names refused by InterfaceContract validation (duplicate_port) and by contract_from_wire (canonical_order::is_set over the names)"
+canonical = "canonical_order::multiset over the whole ProducedPortWire (derived Ord, port name first); duplicate port names are refused by InterfaceContract validation (duplicate_port) and by contract_from_wire (canonical_order::is_set over the names)"
 concern = ""
 [[sites.collections]]
 name = "consumes"
 class = "set"
-canonical = "identity::ordered_by_key over the port name; same validation as produces"
+canonical = "canonical_order::multiset over the whole ConsumedPortWire (derived Ord, port name first); same validation as produces"
 concern = ""
 [[sites.collections]]
 name = "measurement_models, provenance, operations, evidence sources"
@@ -3636,12 +3636,12 @@ concern = ""
 [[sites.collections]]
 name = "aggregates (GaussianAggregateOutcome) and the terms of each aggregate row"
 class = "set"
-canonical = "terms: canonical_order::multiset within each row; evidence: identity::ordered_by_key over the aggregate name; the evaluator refuses a repeated name, so the key is unique"
+canonical = "terms: canonical_order::multiset within each row; evidence: canonical_order::multiset over (aggregate name, whole AggregateEvidenceWire); the evaluator refuses a repeated name"
 concern = ""
 [[sites.collections]]
 name = "measured (JointMeasuredOutcome)"
 class = "set"
-canonical = "identity::ordered_by_key over the indicator id; check_query_bounds refuses repeated indicator ids (canonical_order::is_set over indicator_ids)"
+canonical = "canonical_order::multiset over (indicator id, whole MeasuredSlotWire); check_query_bounds refuses repeated indicator ids (canonical_order::is_set over indicator_ids)"
 concern = ""
 [[sites.collections]]
 name = "measured (DependentMeasuredOutcome)"
@@ -3651,7 +3651,7 @@ concern = ""
 [[sites.collections]]
 name = "retained (ParameterRedraw)"
 class = "set"
-canonical = "identity::ordered_by_key over the variable; the redraw planner refuses a repeated retained variable before it can seal or replay"
+canonical = "canonical_order::multiset over (variable, whole RetainedMechanismWire); the redraw planner refuses a repeated retained variable before it can seal or replay"
 concern = ""
 [[sites.collections]]
 name = "retained Table rows (configuration, counts, rows)"
@@ -3711,17 +3711,17 @@ note = "Fixed: grid points must be numerically distinct, so -0.0 and 0.0 are one
 [[sites.collections]]
 name = "grid (with support and surface columns permuted)"
 class = "set"
-canonical = "identity::order_by_key over the IEEE total-order key of each point gives the permutation applied to grid, support and surface columns; validate_coordinate refuses numerically equal points"
+canonical = "canonical_order::by_unique_key over the grid index, keyed by canonical_order::TotalReal of each point, gives the permutation applied to grid, support and surface columns; a repeat maps DuplicateKey to invalid_surface; validate_coordinate refuses numerically equal points"
 concern = ""
 [[sites.collections]]
 name = "quantities"
 class = "set"
-canonical = "identity::ordered_by_key over the variable id; duplicates refused"
+canonical = "canonical_order::by_unique_key over the variable id; a repeat maps DuplicateKey to invalid_surface"
 concern = ""
 [[sites.collections]]
 name = "actions"
 class = "set"
-canonical = "identity::ordered_by_key over the action id; duplicates refused"
+canonical = "canonical_order::by_unique_key over the action id; a repeat maps DuplicateKey to the wrong_contract refusal"
 concern = ""
 
 [[sites]]
@@ -3733,7 +3733,7 @@ released = true
 [[sites.collections]]
 name = "request.factual"
 class = "set"
-canonical = "identity::ordered_by_key over the unit id; duplicates refused by the core evaluator (unit duplicated)"
+canonical = "ordered_factual: canonical_order::multiset over the whole written unit row (unit id, history, times, reals as canonical_order::TotalReal); duplicates are refused by the core evaluator (unit duplicated)"
 concern = ""
 
 [[sites]]
@@ -3745,7 +3745,7 @@ released = true
 [[sites.collections]]
 name = "request.factual"
 class = "set"
-canonical = "identity::ordered_by_key over the unit id; duplicates refused by the core evaluator"
+canonical = "ordered_factual: canonical_order::multiset over the whole written unit row (unit id, history, times, reals as canonical_order::TotalReal); duplicates are refused by the core evaluator"
 concern = ""
 
 [[sites]]
@@ -3763,7 +3763,7 @@ concern = ""
 [[sites.collections]]
 name = "fit.mechanisms"
 class = "set"
-canonical = "identity::ordered_by_key over the node, written with CanonicalWriter::ordered_items; the evaluator refuses two mechanisms for one node"
+canonical = "CanonicalWriter::sorted_multiset over the whole written mechanism row (node, intercept, parent coefficients as a multiset, noise half-width; reals as canonical_order::TotalReal); the evaluator refuses two mechanisms for one node"
 concern = ""
 [[sites.collections]]
 name = "mechanism.parent_coefficients"
@@ -3773,7 +3773,7 @@ concern = ""
 [[sites.collections]]
 name = "factual"
 class = "set"
-canonical = "identity::ordered_by_key over the unit id, written with CanonicalWriter::ordered_items; duplicates refused"
+canonical = "ordered_factual: canonical_order::multiset over the whole written unit row (unit id, history, times, reals as canonical_order::TotalReal), written with CanonicalWriter::ordered_items; duplicates refused"
 concern = ""
 [[sites.collections]]
 name = "plus/minus world units"
@@ -3802,7 +3802,7 @@ released = true
 [[sites.collections]]
 name = "fit.mechanisms"
 class = "set"
-canonical = "identity::ordered_by_key over the node, written with CanonicalWriter::ordered_items; compile_fit refuses two mechanisms for one node"
+canonical = "CanonicalWriter::sorted_multiset over the whole written mechanism row (node, intercept, parent coefficients as a multiset, noise half-width; reals as canonical_order::TotalReal); compile_fit refuses two mechanisms for one node"
 concern = ""
 [[sites.collections]]
 name = "mechanism.parent_coefficients"
@@ -3812,7 +3812,7 @@ concern = ""
 [[sites.collections]]
 name = "factual"
 class = "set"
-canonical = "identity::ordered_by_key over the unit id, written with CanonicalWriter::ordered_items; duplicates refused"
+canonical = "ordered_factual: canonical_order::multiset over the whole written unit row (unit id, history, times, reals as canonical_order::TotalReal), written with CanonicalWriter::ordered_items; duplicates refused"
 concern = ""
 [[sites.collections]]
 name = "worlds"
@@ -3879,12 +3879,12 @@ released = true
 [[sites.collections]]
 name = "sources"
 class = "set"
-canonical = "identity::ordered_by_key over the key; TransportScene::graph refuses a repeated key"
+canonical = "canonical_order::multiset over the whole SceneSourceWire (derived Ord, key first); TransportScene::graph refuses a repeated key"
 concern = ""
 [[sites.collections]]
 name = "claims"
 class = "set"
-canonical = "identity::ordered_by_key over the key; TransportScene::graph refuses a repeated key"
+canonical = "canonical_order::multiset over the whole SceneClaimWire (derived Ord, key first); TransportScene::graph refuses a repeated key"
 concern = ""
 [[sites.collections]]
 name = "unsupported coordinates"
@@ -3919,12 +3919,12 @@ concern = ""
 [[sites.collections]]
 name = "model.mechanisms"
 class = "set"
-canonical = "identity::ordered_by_key over the node; the evaluator refuses a duplicate variable"
+canonical = "canonical_order::multiset over the whole written mechanism (node, intercept, parents as a multiset; reals as canonical_order::TotalReal); the evaluator refuses a duplicate variable"
 concern = ""
 [[sites.collections]]
 name = "mechanism.parents"
 class = "set"
-canonical = "identity::ordered_by_key over the parent; the evaluator refuses a repeated parent"
+canonical = "canonical_order::multiset over the whole written parent pair (parent name, affine form); the evaluator refuses a repeated parent"
 concern = ""
 [[sites.collections]]
 name = "selections"
@@ -3980,7 +3980,7 @@ concern = ""
 [[sites.collections]]
 name = "law.points"
 class = "multiset"
-canonical = "identity::ordered_by_key over the content key of each point (its named value keys, then its weight key), repeats kept: a repeated point is repeated mass"
+canonical = "canonical_order::multiset over the whole written point (its named values as a multiset, then its weight; reals as canonical_order::TotalReal), repeats kept: a repeated point is repeated mass"
 concern = ""
 
 [[non_sites]]
@@ -9500,7 +9500,7 @@ concern = ""
 [[sites.collections]]
 name = "edges"
 class = "set"
-canonical = "validated PAG converted back to a wire with ascending endpoints, then identity::ordered_by_key over (a, b) before CBOR"
+canonical = "validated PAG converted back to a wire with ascending endpoints, then canonical_order::multiset over the whole MarkedEdgeWire (derived Ord, endpoints first) before CBOR"
 concern = ""
 
 [[sites]]
@@ -10013,7 +10013,7 @@ note = "For three valid supported partitions, six permutations and three changed
 [[sites.collections]]
 name = "partition declarations and evidence"
 class = "set"
-canonical = "canonical_order::multiset over (label, position) gives the one permutation applied to partitions, evidence and both covariance axes; labels are unique (refused before this runs)"
+canonical = "canonical_order::by_unique_key over the partition index, keyed by label, gives the one permutation applied to partitions, evidence and both covariance axes; a repeated label maps DuplicateKey to the invalid_request refusal"
 concern = ""
 [[sites.collections]]
 name = "covariance rows and columns"
@@ -10995,7 +10995,7 @@ note = "Five constructed trial sources, including reversed order, multiplicity, 
 [[sites.collections]]
 name = "Independent effects"
 class = "multiset"
-canonical = "identity::real_multiset: canonical_order::multiset over the IEEE total-order key of each effect, repeats retained, written with CanonicalWriter::ordered_items"
+canonical = "CanonicalWriter::real_multiset over the independent effects (IEEE total order, repeats retained)"
 concern = ""
 
 [[sites]]

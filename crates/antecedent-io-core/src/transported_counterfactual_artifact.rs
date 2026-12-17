@@ -34,6 +34,7 @@
 
 use std::collections::BTreeMap;
 
+use antecedent_core::canonical_order::TotalReal;
 use antecedent_core::{CanonicalWriter, canonical_order};
 use antecedent_counterfactual::transported_gate::{PopulationRole, RegimeFactorKey};
 use antecedent_counterfactual::transported_path_specific::{
@@ -43,8 +44,6 @@ use antecedent_counterfactual::transported_path_specific::{
     evaluate_transported_path_specific,
 };
 use serde::{Deserialize, Serialize};
-
-use crate::identity::{ordered_by_key, real_of_order_key, real_order_key};
 
 /// The artifact major version this reader writes and accepts.
 pub const TRANSPORTED_COUNTERFACTUAL_ARTIFACT_VERSION: u16 = 1;
@@ -451,34 +450,87 @@ pub struct TransportedCounterfactualReportWire {
 /// every bit pattern is its own value and a repeat is kept.
 fn named_reals(pairs: Vec<(String, f64)>) -> Vec<(String, f64)> {
     canonical_order::multiset(
-        pairs
-            .into_iter()
-            .map(|(name, value)| (name, real_order_key(value)))
-            .collect::<Vec<(String, u64)>>(),
+        pairs.into_iter().map(|(name, value)| (name, TotalReal(value))).collect::<Vec<_>>(),
     )
     .into_iter()
-    .map(|(name, key)| (name, real_of_order_key(key)))
+    .map(|(name, value)| (name, value.0))
     .collect()
+}
+
+/// An affine form as an ordered key: its constant, then its named slopes as a multiset.
+type AffineKey = (TotalReal, Vec<(String, TotalReal)>);
+
+fn affine_key(affine: &AffineWire) -> AffineKey {
+    (
+        TotalReal(affine.constant),
+        canonical_order::multiset(
+            affine.covariate_slopes.iter().map(|(n, v)| (n.clone(), TotalReal(*v))).collect(),
+        ),
+    )
+}
+
+fn affine_of((constant, slopes): AffineKey) -> AffineWire {
+    AffineWire {
+        constant: constant.0,
+        covariate_slopes: slopes.into_iter().map(|(name, value)| (name, value.0)).collect(),
+    }
 }
 
 fn canonical_affine(affine: &mut AffineWire) {
     affine.covariate_slopes = named_reals(std::mem::take(&mut affine.covariate_slopes));
 }
 
-/// The content of a support point as an ordered key: its named values, then its weight.
-fn point_key(point: &SupportPointWire) -> (Vec<(String, u64)>, u64) {
-    (
-        point.values.iter().map(|(name, value)| (name.clone(), real_order_key(*value))).collect(),
-        real_order_key(point.weight),
+/// Parents as a multiset in the order of the whole written pair (name first), so a parent listed
+/// twice is ordered by what is written and never by its position.
+fn canonical_parents(parents: Vec<(String, AffineWire)>) -> Vec<(String, AffineWire)> {
+    canonical_order::multiset(
+        parents.iter().map(|(name, affine)| (name.clone(), affine_key(affine))).collect::<Vec<_>>(),
     )
+    .into_iter()
+    .map(|(name, key)| (name, affine_of(key)))
+    .collect()
 }
 
+/// Mechanisms as a multiset in the order of the whole written mechanism (node first).
+fn canonical_mechanisms(mechanisms: Vec<MechanismWire>) -> Vec<MechanismWire> {
+    canonical_order::multiset(
+        mechanisms
+            .iter()
+            .map(|m| {
+                let parents = m.parents.iter().map(|(n, a)| (n.clone(), affine_key(a))).collect();
+                (m.node.clone(), affine_key(&m.intercept), canonical_order::multiset(parents))
+            })
+            .collect::<Vec<_>>(),
+    )
+    .into_iter()
+    .map(|(node, intercept, parents)| MechanismWire {
+        node,
+        intercept: affine_of(intercept),
+        parents: parents.into_iter().map(|(name, key)| (name, affine_of(key))).collect(),
+    })
+    .collect()
+}
+
+/// Support points as a multiset in the order of their whole content: named values, then weight.
+/// A repeated point is repeated mass, so the multiset keeps it.
 fn canonical_law(law: &mut LawWire) {
-    for point in &mut law.points {
-        point.values = named_reals(std::mem::take(&mut point.values));
-    }
-    // A repeated point is repeated mass: the multiset keeps it.
-    law.points = ordered_by_key(std::mem::take(&mut law.points), point_key);
+    law.points = canonical_order::multiset(
+        std::mem::take(&mut law.points)
+            .into_iter()
+            .map(|point| {
+                let values = canonical_order::multiset(
+                    point.values.into_iter().map(|(n, v)| (n, TotalReal(v))).collect(),
+                );
+                (values, TotalReal(point.weight))
+            })
+            .collect::<Vec<_>>(),
+    )
+    .into_iter()
+    .map(|(values, weight)| SupportPointWire {
+        values: values.into_iter().map(|(n, v)| (n, v.0)).collect(),
+        weight: weight.0,
+    })
+    .collect();
 }
 
 /// The request in canonical order (canonical form v2): covariates, mechanisms, parents,
@@ -506,12 +558,9 @@ fn canonical_v1(
         for (_, coefficient) in &mut mechanism.parents {
             canonical_affine(coefficient);
         }
-        mechanism.parents =
-            ordered_by_key(std::mem::take(&mut mechanism.parents), |(parent, _)| parent.clone());
+        mechanism.parents = canonical_parents(std::mem::take(&mut mechanism.parents));
     }
-    out.model.mechanisms = ordered_by_key(std::mem::take(&mut out.model.mechanisms), |mechanism| {
-        mechanism.node.clone()
-    });
+    out.model.mechanisms = canonical_mechanisms(std::mem::take(&mut out.model.mechanisms));
     canonical_law(&mut out.source_law);
     canonical_law(&mut out.target_law);
     out.selections = canonical_order::multiset(std::mem::take(&mut out.selections));
@@ -1622,6 +1671,48 @@ mod identity_site_tests {
                 vec![SupportPointWire { values: items.to_vec(), weight: 1.0 }];
             Some(identity(&request).target_law_digest)
         });
+    }
+
+    /// Mechanisms, parents and support points that share a node, name or values are ordered by
+    /// everything written, so no listing order of the tied items reaches the canonical form.
+    #[test]
+    fn tied_mechanisms_parents_and_points_have_one_canonical_form() {
+        use crate::identity_site_laws::permutations;
+        let affine = |constant: f64| AffineWire { constant, covariate_slopes: Vec::new() };
+        let mechanisms: Vec<MechanismWire> = [(1.0, 2.0), (3.0, 2.0), (3.0, 4.0)]
+            .iter()
+            .map(|&(intercept, coefficient)| MechanismWire {
+                node: "m".into(),
+                intercept: affine(intercept),
+                parents: vec![("p".into(), affine(coefficient)), ("p".into(), affine(0.5))],
+            })
+            .collect();
+        let reference = canonical_mechanisms(mechanisms.clone());
+        for permuted in permutations(&mechanisms) {
+            assert_eq!(canonical_mechanisms(permuted), reference);
+        }
+        let parents = vec![
+            ("p".to_owned(), affine(2.0)),
+            ("p".to_owned(), affine(1.0)),
+            ("p".to_owned(), affine(3.0)),
+        ];
+        let reference = canonical_parents(parents.clone());
+        for permuted in permutations(&parents) {
+            assert_eq!(canonical_parents(permuted), reference);
+        }
+        let points: Vec<SupportPointWire> = [0.5, 0.25, 0.75]
+            .iter()
+            .map(|&weight| SupportPointWire { values: vec![("x".into(), 1.0)], weight })
+            .collect();
+        let law = |points: Vec<SupportPointWire>| {
+            let mut law = LawWire { points };
+            canonical_law(&mut law);
+            law
+        };
+        let reference = law(points.clone());
+        for permuted in permutations(&points) {
+            assert_eq!(law(permuted), reference);
+        }
     }
 }
 

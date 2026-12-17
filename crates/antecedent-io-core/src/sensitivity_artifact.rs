@@ -56,7 +56,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::convert::to_cbor;
 use crate::error::IoError;
-use crate::identity::{order_by_key, ordered_by_key, real_order_key};
 use crate::quantity_wire::ScientificQuantityWire;
 
 /// The artifact major version this reader writes and accepts.
@@ -474,7 +473,11 @@ fn canonicalize(
     if parts.grid.iter().any(|g| !g.is_finite()) {
         return Err(invalid_surface("grid points must be finite"));
     }
-    let order = order_by_key(parts.grid.iter().map(|g| real_order_key(*g)).collect());
+    let order = antecedent_core::canonical_order::by_unique_key(
+        (0..parts.grid.len()).collect::<Vec<usize>>(),
+        |&i| antecedent_core::canonical_order::TotalReal(parts.grid[i]),
+    )
+    .map_err(|_| invalid_surface("grid points must be distinct"))?;
     let pick = |values: &[f64]| -> Vec<f64> { order.iter().map(|i| values[*i]).collect() };
     parts.grid = pick(&parts.grid);
     parts.support = order.iter().map(|i| parts.support[*i]).collect();
@@ -487,8 +490,13 @@ fn canonicalize(
         interval.upper = pick(&interval.upper);
     }
     parts.quantities =
-        ordered_by_key(parts.quantities, |surface| surface.quantity.variable_id.clone());
-    parts.actions = ordered_by_key(parts.actions, |action| action.id.clone());
+        antecedent_core::canonical_order::by_unique_key(parts.quantities, |surface| {
+            surface.quantity.variable_id.clone()
+        })
+        .map_err(|_| invalid_surface("two surface quantities share a variable id"))?;
+    parts.actions =
+        antecedent_core::canonical_order::by_unique_key(parts.actions, |action| action.id.clone())
+            .map_err(|_| wrong_contract("action ids must be nonblank and unique"))?;
     Ok(parts)
 }
 

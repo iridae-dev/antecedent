@@ -611,9 +611,10 @@ fn premises_identity(wire: &CpdagCompletionArtifactWire) -> Result<String, IoErr
         antecedent_core::canonical_order::multiset(std::mem::take(&mut cpdag.directed));
     cpdag.undirected =
         antecedent_core::canonical_order::multiset(std::mem::take(&mut cpdag.undirected));
-    let coordinates =
-        antecedent_io_core::identity::ordered_by_key(wire.coordinates.clone(), |c| c.variable);
-    let request = antecedent_io_core::identity::ordered_by_key(wire.request.clone(), |(v, _)| *v);
+    let coordinates = antecedent_core::canonical_order::multiset(wire.coordinates.clone());
+    let request =
+        antecedent_core::canonical_order::by_unique_key(wire.request.clone(), |(v, _)| *v)
+            .map_err(|_| IoError::Convert("the request binds a variable twice".into()))?;
     let budget = (
         (wire.search_operations, wire.search_depth, wire.search_memory_bytes),
         (wire.operation_limit, wire.depth_limit, wire.max_support_rows),
@@ -626,10 +627,11 @@ fn premises_identity(wire: &CpdagCompletionArtifactWire) -> Result<String, IoErr
 
 fn data_identity(wire: &CpdagCompletionArtifactWire) -> Result<String, IoError> {
     let mut evidence = wire.evidence.clone();
-    evidence.bindings = antecedent_io_core::identity::ordered_by_key(
+    evidence.bindings = antecedent_core::canonical_order::by_unique_key(
         std::mem::take(&mut evidence.bindings),
         |binding| binding.completion.clone(),
-    );
+    )
+    .map_err(|_| IoError::Convert("evidence bindings repeat a completion".into()))?;
     crate::digest_hex(
         IdentityDomain::TransportCertificate,
         &("cpdag_completion_data_v1", &wire.provider, evidence, &wire.laws),

@@ -48,7 +48,6 @@ use antecedent_core::{IdentityDomain, SemanticDigest, canonical_order};
 use serde::{Deserialize, Serialize};
 
 use crate::composition_verification_artifact::EffectWire;
-use crate::identity::ordered_by_key;
 
 /// The artifact major version this reader writes and accepts.
 pub const TRANSPORT_REVALIDATION_ARTIFACT_VERSION: u16 = 1;
@@ -125,7 +124,7 @@ fn graph_error(error: &GraphError) -> Failure {
 // -- wire ---------------------------------------------------------------------------------------
 
 /// One transport source on the wire.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SceneSourceWire {
     /// Source key.
@@ -135,7 +134,7 @@ pub struct SceneSourceWire {
 }
 
 /// A claim's calibration declaration on the wire.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SceneCalibrationWire {
     /// `point_only`, `required`, `held` or `inherited`.
@@ -149,7 +148,7 @@ pub struct SceneCalibrationWire {
 }
 
 /// One claim or decision of a scene on the wire.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SceneClaimWire {
     /// Claim key.
@@ -336,7 +335,7 @@ fn scene_to_wire(scene: &TransportScene) -> SceneWire {
         .iter()
         .map(|s| SceneSourceWire { key: s.key.clone(), identity: s.identity.to_hex() })
         .collect();
-    let sources = ordered_by_key(sources, |source| source.key.clone());
+    let sources = antecedent_core::canonical_order::multiset(sources);
     let claims: Vec<SceneClaimWire> = scene
         .claims
         .iter()
@@ -353,7 +352,7 @@ fn scene_to_wire(scene: &TransportScene) -> SceneWire {
             calibration: calibration_to_wire(&c.calibration),
         })
         .collect();
-    let claims = ordered_by_key(claims, |claim| claim.key.clone());
+    let claims = antecedent_core::canonical_order::multiset(claims);
     SceneWire {
         target_identity: scene.target.identity.to_hex(),
         target_unsupported: unsupported_of(&scene.target.support),

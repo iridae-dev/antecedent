@@ -592,17 +592,20 @@ fn identity_of(
     contrasts.size(decl.contrasts.len());
     for contrast in &decl.contrasts {
         contrasts.text(&contrast.name);
-        // A weight is ordered by its name and then its bit pattern, so no two distinct pairs tie and
-        // the listing order never reaches the digest; the estimator refuses a repeated name.
+        // A weight is ordered by its name and then its real in the total order, so no two
+        // distinct pairs tie and the listing order never reaches the digest; the estimator
+        // refuses a repeated name.
         contrasts.sorted_multiset(
             contrast
                 .weights
                 .iter()
-                .map(|(name, weight)| (name.as_str(), weight.to_bits()))
-                .collect::<Vec<(&str, u64)>>(),
-            |contrasts, (name, key)| {
+                .map(|(name, weight)| {
+                    (name.as_str(), antecedent_core::canonical_order::TotalReal(*weight))
+                })
+                .collect::<Vec<(&str, antecedent_core::canonical_order::TotalReal)>>(),
+            |contrasts, (name, weight)| {
                 contrasts.text(name);
-                contrasts.real(f64::from_bits(*key));
+                contrasts.real(weight.0);
             },
         );
     }

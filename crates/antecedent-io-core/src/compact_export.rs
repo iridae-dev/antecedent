@@ -29,7 +29,6 @@ use crate::container::{
 };
 use crate::convert::{from_cbor, to_cbor};
 use crate::error::IoError;
-use crate::identity::{order_by_key, ordered_by_key};
 use crate::quantity_wire::ScientificQuantityWire;
 use crate::reader::ArtifactReader;
 use crate::wire::{ArtifactKind, ProvenanceWire, SemanticVersion};
@@ -1007,17 +1006,23 @@ impl CompactExport {
                 "covariance",
             ));
         }
-        let order = order_by_key(spec.terms.iter().collect());
-        if order.windows(2).any(|pair| spec.terms[pair[0]] == spec.terms[pair[1]]) {
-            return Err(invalid(
-                antecedent_core::reason_details::compact_export::DUPLICATE_TERM,
-                "terms",
-            ));
-        }
+        let order = canonical_order::by_unique_key((0..n).collect::<Vec<usize>>(), |&i| {
+            spec.terms[i].clone()
+        })
+        .map_err(|_| {
+            invalid(antecedent_core::reason_details::compact_export::DUPLICATE_TERM, "terms")
+        })?;
         let source = &spec.covariance;
         let covariance: Vec<f64> =
             order.iter().flat_map(|&i| order.iter().map(move |&j| source[i * n + j])).collect();
-        let mut inputs = ordered_by_key(spec.inputs, |input| input.quantity.variable_id.clone());
+        let mut inputs =
+            canonical_order::by_unique_key(spec.inputs, |input| input.quantity.variable_id.clone())
+                .map_err(|_| {
+                    invalid(
+                        antecedent_core::reason_details::compact_export::INPUTS_NOT_CANONICAL,
+                        "inputs",
+                    )
+                })?;
         for input in &mut inputs {
             canonical_support(&mut input.support);
         }
@@ -1025,9 +1030,20 @@ impl CompactExport {
         for region in &mut mask {
             region.conditions.iter_mut().for_each(|c| canonical_support(&mut c.within));
             region.conditions =
-                ordered_by_key(std::mem::take(&mut region.conditions), |c| c.quantity.clone());
+                canonical_order::by_unique_key(std::mem::take(&mut region.conditions), |c| {
+                    c.quantity.clone()
+                })
+                .map_err(|_| {
+                    invalid(
+                        antecedent_core::reason_details::compact_export::MASK_NOT_CANONICAL,
+                        "mask",
+                    )
+                })?;
         }
-        let mask = ordered_by_key(mask, |region| region.id.clone());
+        let mask =
+            canonical_order::by_unique_key(mask, |region| region.id.clone()).map_err(|_| {
+                invalid(antecedent_core::reason_details::compact_export::MASK_NOT_CANONICAL, "mask")
+            })?;
         let mut body = CompactExportBody {
             version: COMPACT_EXPORT_VERSION,
             response: spec.response,

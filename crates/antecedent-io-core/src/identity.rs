@@ -401,9 +401,9 @@ impl ClassPriorIdentityWire {
     pub fn is_canonical(&self) -> bool {
         match self {
             Self::Ordered(_) | Self::Uniform => true,
-            Self::Pairs(pairs) => {
-                is_strictly_ascending(&pairs.iter().map(|pair| pair.0).collect::<Vec<_>>())
-            }
+            Self::Pairs(pairs) => antecedent_core::canonical_order::is_set(
+                &pairs.iter().map(|pair| pair.0).collect::<Vec<_>>(),
+            ),
             Self::Annotated { base, assumption, exact_limit, sampling } => {
                 !matches!(base.as_ref(), Self::Annotated { .. })
                     && base.is_canonical()
@@ -419,72 +419,25 @@ impl ClassPriorIdentityWire {
     }
 }
 
-/// Whether `items` is strictly ascending: sorted with no repeated item.
-pub(crate) fn is_strictly_ascending<T: Ord>(items: &[T]) -> bool {
-    antecedent_core::canonical_order::is_set(items)
-}
-
-/// The positions of `keys` in ascending key order, equal keys in position order.
+/// `items` as a multiset ordered by the bytes of their canonical encoding, repeats kept.
 ///
-/// A collection whose items cannot compare by their whole content (they hold a float, or a
-/// wire type without `Ord`) is ordered by a key and a position through the canonical
-/// multiset, so no sort of its own is written. Items sharing a key stay in input order; the
-/// caller's own check refuses or never admits such a tie, so no tie reaches stored bytes.
+/// For a collection whose items cannot compare by their whole content (a wire type without
+/// `Ord`, or one holding a float): the order is the order of the full encodings, so two
+/// items tie only when they are the same item and the caller's listing order cannot reach
+/// the result.
+///
+/// # Errors
+/// The encoding error of an item that cannot be serialized or read back.
 #[doc(hidden)]
-#[must_use]
-pub fn order_by_key<K: Ord>(keys: Vec<K>) -> Vec<usize> {
-    antecedent_core::canonical_order::multiset(
-        keys.into_iter().enumerate().map(|(position, key)| (key, position)).collect(),
-    )
-    .into_iter()
-    .map(|(_, position)| position)
-    .collect()
-}
-
-/// The IEEE total order of `value` as an unsigned key: `a.total_cmp(&b)` is the order of their
-/// keys, and two reals share a key only when their bit patterns are equal (so `-0.0` and `0.0`,
-/// and every NaN payload, stay distinct, as every canonical real is).
-#[doc(hidden)]
-#[must_use]
-pub const fn real_order_key(value: f64) -> u64 {
-    let bits = value.to_bits();
-    if bits >> 63 == 1 { !bits } else { bits | (1 << 63) }
-}
-
-/// The real whose [`real_order_key`] is `key`.
-#[doc(hidden)]
-#[must_use]
-pub const fn real_of_order_key(key: u64) -> f64 {
-    f64::from_bits(if key >> 63 == 1 { key & !(1 << 63) } else { !key })
-}
-
-/// `values` as a multiset in the IEEE total order: ascending by [`f64::total_cmp`], repeats
-/// kept, every bit pattern its own value.
-#[doc(hidden)]
-#[must_use]
-pub fn real_multiset(values: Vec<f64>) -> Vec<f64> {
-    antecedent_core::canonical_order::multiset(values.into_iter().map(real_order_key).collect())
-        .into_iter()
-        .map(real_of_order_key)
+pub fn multiset_by_encoding<T>(items: &[T]) -> Result<Vec<T>, IoError>
+where
+    T: Serialize + serde::de::DeserializeOwned,
+{
+    let encoded = items.iter().map(crate::convert::to_cbor).collect::<Result<Vec<_>, IoError>>()?;
+    antecedent_core::canonical_order::multiset(encoded)
+        .iter()
+        .map(|bytes| crate::convert::from_cbor(bytes))
         .collect()
-}
-
-/// `items` in the ascending order of `key`, with equal keys in input order (see
-/// [`order_by_key`]).
-#[doc(hidden)]
-#[must_use]
-pub fn ordered_by_key<T, K: Ord>(items: Vec<T>, key: impl Fn(&T) -> K) -> Vec<T> {
-    let keys = items.iter().map(key).collect();
-    ordered_with_keys(keys, items)
-}
-
-/// `items` in the ascending order of the matching `keys`, with equal keys in input order.
-#[doc(hidden)]
-#[must_use]
-pub fn ordered_with_keys<T, K: Ord>(keys: Vec<K>, items: Vec<T>) -> Vec<T> {
-    let order = order_by_key(keys);
-    let mut slots: Vec<Option<T>> = items.into_iter().map(Some).collect();
-    order.into_iter().filter_map(|position| slots[position].take()).collect()
 }
 
 /// Transport selection diagram and trial column bindings.
@@ -515,12 +468,12 @@ impl TransportIdentityWire {
     /// holds each target once).
     #[must_use]
     pub fn is_canonical(&self) -> bool {
-        is_strictly_ascending(&self.selection_targets)
+        antecedent_core::canonical_order::is_set(&self.selection_targets)
             && self.selection_graph.as_ref().is_none_or(graph::admg_wire_is_canonical)
             && match (&self.selection_graph, &self.selection_nodes) {
                 (None, None) => true,
                 (Some(graph), Some(nodes)) => {
-                    is_strictly_ascending(nodes)
+                    antecedent_core::canonical_order::is_set(nodes)
                         && nodes.iter().all(|node| *node < graph.node_count)
                         && nodes.last().map_or(graph.node_count == 0, |last| {
                             last.checked_add(1) == Some(graph.node_count)

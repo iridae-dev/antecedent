@@ -12,7 +12,6 @@ use crate::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
     DistributionProvenance, DistributionTrust, DrawAlignment,
 };
-use crate::identity::real_multiset;
 use crate::quantity_wire::DistributionMeaningWire;
 use antecedent_contract::bridge::{
     BridgeContract, BridgeMapping, SourceMappingDependence, ValueKind, draws_unusable,
@@ -267,12 +266,19 @@ impl TrialBridgeExperiment {
     ) -> Result<(&'static str, f64, DistributionArtifact), JointOutcomeBridgeError> {
         const SOURCE_STREAM: u64 = 0xa1ff_1e02_0001;
         let source_size = surrogate_effects.len();
-        let ordered = real_multiset(surrogate_effects.to_vec());
+        let ordered: Vec<f64> = antecedent_core::canonical_order::multiset(
+            surrogate_effects
+                .iter()
+                .copied()
+                .map(antecedent_core::canonical_order::TotalReal)
+                .collect(),
+        )
+        .into_iter()
+        .map(|v| v.0)
+        .collect();
         let mut evidence = CanonicalWriter::new("antecedent.bridge.independent_source_trials.v1");
         evidence.text(study_id);
-        evidence.ordered_items(&ordered, |evidence, v| {
-            evidence.word(v.to_bits());
-        });
+        evidence.real_multiset(surrogate_effects);
         let snapshot = evidence.finish_hex();
         key.text("independent").text(&snapshot);
         let mut rng = CausalRng::from_seed(derive_stream(self.seed, SOURCE_STREAM));

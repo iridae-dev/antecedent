@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 pub const QUANTITY_WIRE_VERSION: u16 = 1;
 
 /// Portable semantic identity of one scalar quantity.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ScientificQuantityWire {
     /// Wire format version.
@@ -40,7 +40,7 @@ pub struct ScientificQuantityWire {
 }
 
 /// A portable condition bound by stable variable and value IDs.
-#[derive(Clone, Debug, Eq, Hash, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct QuantityConditionWire {
     /// Stable variable ID.

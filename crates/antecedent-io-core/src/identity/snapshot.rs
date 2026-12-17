@@ -37,7 +37,7 @@ impl ObservationIdentityWire {
     /// ascending, so sorted and without a repeated tag.
     #[must_use]
     pub fn is_canonical(&self) -> bool {
-        super::is_strictly_ascending(&self.observation)
+        antecedent_core::canonical_order::is_set(&self.observation)
     }
 }
 

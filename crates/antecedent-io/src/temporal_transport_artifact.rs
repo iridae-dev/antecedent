@@ -351,8 +351,7 @@ fn temporal_sequence_identity_impl(wire: &TemporalSequenceArtifactWire) -> Resul
     graph.bidirected =
         antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.bidirected));
     let selections = antecedent_core::canonical_order::multiset(wire.selections.clone());
-    let coordinates =
-        antecedent_io_core::identity::ordered_by_key(wire.coordinates.clone(), |c| c.variable);
+    let coordinates = antecedent_core::canonical_order::multiset(wire.coordinates.clone());
     let mut slots = wire.slots.clone();
     slots.baseline =
         antecedent_core::canonical_order::multiset(std::mem::take(&mut slots.baseline));
