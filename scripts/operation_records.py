@@ -58,6 +58,7 @@ import sys
 from pathlib import Path
 
 import _paths  # noqa: F401
+import limitation_entries
 import rust_items
 from _repo import REPO_ROOT, load_toml
 from formal_index import Index
@@ -468,9 +469,11 @@ def validate(src: Sources, data: dict) -> list[str]:
                 errors.append(f"{oid}: `{field}` must be a list")
             elif not value and field not in empty:
                 errors.append(f"{oid}: `{field}` is empty without a stated reason (empty.{field})")
-        for text in [*op["inputs"], *op["limitations"]]:
+        for text in op["inputs"]:
             if not isinstance(text, str) or not text.strip():
                 errors.append(f"{oid}: blank entry in inputs or limitations")
+        for entry in op["limitations"] if isinstance(op["limitations"], list) else []:
+            errors += [f"{oid}: {problem}" for problem in limitation_entries.entry_problems(entry)]
         for premise in op["premises"]:
             if not isinstance(premise, dict) or not set(premise) >= PREMISE_KEYS or set(premise) - PREMISE_KEYS - PREMISE_OPTIONAL:
                 errors.append(f"{oid}: a premise is {{premise, refused_with [item] | unchecked, tests?}}: {premise!r}")

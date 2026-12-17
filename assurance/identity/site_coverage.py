@@ -11,6 +11,7 @@ import json
 import re
 from pathlib import Path
 
+import rust_items
 from formal_index import Index
 
 # The identity boundary follows Identity.lean, Framing.lean and the labelled
@@ -176,6 +177,178 @@ DEMAND_TEST = f"unit:{DEMAND_SCAN}::demand_constructions_respect_their_program_f
 DIRECTORY = Path("assurance/identity")
 
 
+# Collection class policy lives in the canonical primitives. A writer that sorts,
+# deduplicates or builds a local ordered/hashed collection chooses the class itself.
+LOCAL_NORMALIZATION = re.compile(
+    r"\.\s*(?:sort(?:_unstable)?(?:_by(?:_key)?)?|sort_by_cached_key|dedup(?:_by(?:_key)?)?)\s*\(|"
+    r"\b(?:BTreeSet|HashSet|BTreeMap|HashMap)\s*::\s*(?:new|from|from_iter|with_capacity|default)\b|"
+    r"\bcollect\s*::\s*<\s*(?:\w+::)*(?:BTreeSet|HashSet|BTreeMap|HashMap)\b|"
+    r"\blet\s+(?:mut\s+)?\w+\s*:\s*(?:\w+::)*(?:BTreeSet|HashSet|BTreeMap|HashMap)\b"
+)
+
+# Primitive -> collection class. Ordered writes need no primitive.
+CORE_PRIMITIVES = "crates/antecedent-core/src/identity.rs"
+ORDER_MODULE = "crates/antecedent-core/src/canonical_order.rs"
+PRIMITIVE_CLASS = {
+    "word_set": "set", "u32_set": "set", "text_set": "set", "digest_set": "set",
+    "sorted_set": "set", "encoded_set": "set", "is_set": "set",
+    "word_multiset": "multiset", "u32_multiset": "multiset", "text_multiset": "multiset",
+    "digest_multiset": "multiset", "sorted_multiset": "multiset", "encoded_multiset": "multiset",
+    "is_multiset": "multiset", "encode_set": "multiset", "encode_variable_set": "multiset",
+}
+ORDER_FUNCTIONS = {"set": "set", "multiset": "multiset", "is_set": "set", "is_multiset": "multiset"}
+ORDERED_WRITES = re.compile(r"\.\s*(?:ordered_items|words|u32s|texts|digests|reals|mapped_words)\s*\(")
+_CALL = re.compile(r"(?<![\w])(?:(\w+)\s*::\s*)?(\w+)\s*(?:::\s*<[^()]*?>)?\s*\(")
+
+
+def primitive_items(index):
+    """The canonical primitive items, which a profile must record entering."""
+    found = {}
+    src = index.parsed(CORE_PRIMITIVES)
+    if src is not None:
+        for locator, node in src.by_locator.items():
+            if (node.kind == "fn" and node.parent is not None and node.parent.locator.startswith("impl:CanonicalWriter#")
+                    and (node.name in PRIMITIVE_CLASS or node.name == "ordered_items")):
+                found[CORE_PRIMITIVES, locator] = PRIMITIVE_CLASS.get(node.name, "ordered")
+    src = index.parsed(ORDER_MODULE)
+    if src is not None:
+        for locator, node in src.by_locator.items():
+            if node.kind == "fn" and node.parent is src.root and node.name in ORDER_FUNCTIONS:
+                found[ORDER_MODULE, locator] = ORDER_FUNCTIONS[node.name]
+    return found
+
+
+def local_normalization(src, node):
+    """Statements in the item body that choose a collection class by themselves."""
+    body = src.skel[node.head_end:node.end]
+    return sorted({re.sub(r"\s+", " ", m.group(0)).strip() for m in LOCAL_NORMALIZATION.finditer(body)})
+
+
+def _body_classes(body):
+    """Classes of the canonical primitives called in `body`, and the called names."""
+    classes = set()
+    names = set()
+    for m in _CALL.finditer(body):
+        qualifier, name = m.groups()
+        names.add(name)
+        if name in ("set", "multiset"):
+            # Only the data-level module; a bare `set(` is something else.
+            if qualifier in ("canonical_order", "order"):
+                classes.add(ORDER_FUNCTIONS[name])
+        elif name in PRIMITIVE_CLASS:
+            classes.add(PRIMITIVE_CLASS[name])
+    if ORDERED_WRITES.search(body) or re.search(r"\bfor\b[^{};]+\bin\b", body):
+        classes.add("ordered")
+    return classes, names
+
+
+class ClassMap:
+    """Static class reach of registered identity sites, with delegation to registered callees."""
+
+    def __init__(self, index, sites):
+        self.index = index
+        self.sites = list(sites)
+        self.by_name = {}
+        for site in self.sites:
+            src = index.parsed(site["file"])
+            node = src.by_locator.get(site["item"]) if src else None
+            if node is not None:
+                self.by_name.setdefault((_crate(site["file"]), node.name), []).append(site)
+        self.memo = {}
+
+    def direct(self, site):
+        src = self.index.parsed(site["file"])
+        node = src.by_locator[site["item"]]
+        return _body_classes(src.skel[node.head_end:node.end]), src, node
+
+    def reach(self, site, stack=()):
+        """(direct classes, delegated classes, ambiguity problems)."""
+        key = site["id"]
+        if key in self.memo:
+            return self.memo[key]
+        (direct, names), src, node = self.direct(site)
+        delegated, problems = set(), []
+        for name in sorted(names):
+            candidates = [c for c in self.by_name.get((_crate(site["file"]), name), ())
+                          if c["id"] != site["id"] and c["id"] not in stack]
+            if not candidates:
+                continue
+            reaches = [self._unordered(c, stack + (site["id"],)) for c in candidates]
+            if all(r == reaches[0] for r in reaches):
+                delegated |= reaches[0]
+            else:
+                problems.append(f"ambiguous callee {name}: {sorted(c['id'] for c in candidates)} reach different classes")
+        result = self.memo[key] = (direct, delegated, problems)
+        return result
+
+    def _unordered(self, site, stack):
+        direct, delegated, _ = self.reach(site, stack)
+        return (direct | delegated) & {"set", "multiset"}
+
+
+def _crate(file):
+    parts = Path(file).parts
+    return parts[1] if parts[0] == "crates" else "/".join(parts[:2])
+
+
+def class_correspondence(site, index, snapshot=None, registry=None):
+    """(reached classes, problems) of one registered identity site.
+
+    Static over the item body, plus delegation to callees that are registered
+    sites in the same crate. A declared set or multiset that no primitive in the
+    item or its registered callees reaches is a problem; so is an unordered
+    primitive written directly with no declared collection of that class, and any
+    local normalization in the body.
+    """
+    registry = registry if isinstance(registry, ClassMap) else ClassMap(index, registry or [site])
+    direct, delegated, problems = registry.reach(site)
+    src = index.parsed(site["file"])
+    problems = list(problems)
+    declared = {c["class"] for c in site["collections"]}
+    reached = (direct | delegated)
+    for cls in ("set", "multiset"):
+        if cls in declared and cls not in reached:
+            problems.append(f"declared {cls} collection but no {cls} primitive is reached")
+        if cls in direct and cls not in declared:
+            problems.append(f"{cls} primitive reached with no declared {cls} collection")
+    if found := local_normalization(src, src.by_locator[site["item"]]):
+        problems.append("local normalization: " + ", ".join(found))
+    return reached, problems
+
+
+def confirmed_classes(site, index, snapshot):
+    """Classes whose primitive an executed selector entered together with the site item."""
+    primitives = primitive_items(index)
+    confirmed = set()
+    for locations in snapshot["execution"].values():
+        entered = {tuple(loc) for loc in locations}
+        if (site["file"], site["item"]) in entered:
+            confirmed |= {cls for key, cls in primitives.items() if key in entered}
+    return confirmed
+
+
+def correspondence_errors(sites, index, snapshot=None):
+    registry = ClassMap(index, sites)
+    return [f"{s['id']}: {problem}" for s in sites
+            for problem in class_correspondence(s, index, snapshot, registry)[1]]
+
+
+def normalization_errors(registered, discovered, pending, index):
+    """Identity writers that normalize a collection locally, unless excluded with a reason."""
+    errors = []
+    for key in sorted(registered.keys() | discovered.keys()):
+        if pending.get(key) == "excluded":
+            continue
+        src = index.parsed(key[0])
+        node = src.by_locator.get(key[1]) if isinstance(src, rust_items.File) else None
+        if node is None:
+            continue
+        if found := local_normalization(src, node):
+            errors.append(f"{key}: identity writer normalizes a collection locally ({', '.join(found)}); "
+                          "use the canonical primitives or exclude it with a reason")
+    return errors
+
+
 def reconcile(name, sites, discovered, review, index):
     errors = []
     registered = {(s["file"], s["item"]): s for s in sites}
@@ -206,6 +379,8 @@ def reconcile(name, sites, discovered, review, index):
         errors.append(f"{key}: unregistered {discovered[key]} candidate")
     for key in sorted(pending.keys() - discovered.keys()):
         errors.append(f"{key}: candidate disappeared")
+    if name == "identity":
+        errors += normalization_errors(registered, discovered, pending, index)
     return errors
 
 

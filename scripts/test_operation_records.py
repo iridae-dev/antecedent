@@ -145,6 +145,24 @@ class OperationRecordsTest(unittest.TestCase):
                 found = records.validate(case_src, case_data)
                 self.assertTrue(any(reason in e for e in found), f"not rejected for its reason: {found[:2]}")
 
+    def test_limitations_may_be_strings_or_structured_entries(self):
+        i = self.index(lambda op: op["limitations"])
+        text = self.ops[i]["limitations"][0]
+        text = text if isinstance(text, str) else text["text"]
+
+        def errors(entry):
+            data = self.broken(i, lambda op: op["limitations"].append(entry))
+            return [e for e in records.validate(self.src, data) if e not in baseline]
+
+        baseline = set(records.validate(self.src, self.data))
+
+        self.assertEqual(errors(dict(text="finite fixtures", disposition="bounded")), [])
+        self.assertEqual(errors(dict(text=text, disposition="assigned", owner="FA-14")), [])
+        for bad in (dict(text="x", disposition="waived"), dict(text="x", disposition="assigned"),
+                    dict(text=" ", disposition="external"), dict(text="x"), " "):
+            with self.subTest(bad):
+                self.assertTrue(errors(bad))
+
     def test_proof_and_test_justifications_are_never_merged(self):
         verified = records.verified_operations(self.src.assurance)
         both = [op for op in self.ops if op["id"] in verified and op.get("tests")]

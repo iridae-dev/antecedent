@@ -190,6 +190,8 @@ def generate(root, profiles, *, reusable=None):
     discovered = coverage.discover(root, index)
     relevant = {key for group in discovered.values() for key in group}
     relevant.update((s["file"], s["item"]) for data in reviews.values() for s in data["sites"])
+    # Record entry into the canonical primitives so class correspondence can be confirmed.
+    relevant.update(coverage.primitive_items(index))
     capture = execution.Capture(root)
     runs, executed = observations(index, profiles, relevant, capture)
     if reusable:

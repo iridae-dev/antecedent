@@ -1,7 +1,12 @@
 """Reconcile reviewed limitations with live Assurance inputs, without reading planning prose.
 
-Run python3 assurance/limitations.py [--json] [--owner FA-10]. A digest is a
+Run python3 assurance/limitations.py [--json] [--owner FA-10] [--summary]. A digest is a
 review checkpoint, never evidence that a property holds.
+
+Each obligation is dispositioned from evidence: execution entries, class
+correspondence, generated and campaign results, and structured bounds. States:
+resolved, bounded, external, inapplicable, assigned and open. An open row reports
+the work item that owns the gap and the machine-readable reasons it is open.
 """
 from __future__ import annotations
 
@@ -16,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import _paths  # noqa: E402, F401
+import limitation_entries
 import site_inventory as sites
 from _repo import REPO_ROOT, load_toml
 
@@ -24,6 +30,33 @@ REGISTER = "assurance/limitation_review.json"
 # Work ownership is policy, never a unit definition or assertion of coverage.
 # Remove a work item from this set when closing it. No open obligation may remain.
 OPEN_WORK = frozenset(f"FA-{n}" for n in range(10, 19)) | {"FC-6", "FC-12"}
+# The identity, standing and controls items own the evidence itself; a bound may not hand
+# a gap in that evidence back to them.
+SOURCE_OWNERS = {"identity": "FA-10", "collection": "FA-10", "standing": "FA-11"}
+CONTROLS_OWNER = "FA-12"
+EVIDENCE_OWNERS = frozenset({*SOURCE_OWNERS.values(), CONTROLS_OWNER})
+CAMPAIGN = "assurance/adversarial/adversarial_campaign.toml"
+# Primitive-level controls of the unordered classes.
+PRIMITIVE_FILES = frozenset({"crates/antecedent-core/src/identity.rs",
+                             "crates/antecedent-core/src/framing.rs",
+                             "crates/antecedent-core/src/canonical_order.rs"})
+PRIMITIVE_PROPERTIES = ("order", "multiplicity")
+PRIMITIVE_RECORD = "identity.canonical_framing_injective"
+UNORDERED = ("set", "multiset")
+STANDING_PROPERTIES = {"elevation", "premise", "stale_authority", "restoration", "propagation", "recomputation"}
+# Standing property a mutation must plant to be a control for an action or a facet.
+ACTION_PROPERTIES = {
+    "set": {"elevation"}, "transform": {"elevation"},
+    "compose": {"elevation", "premise", "propagation"},
+    "carry": {"propagation", "stale_authority"},
+    "restore": {"restoration"}, "check": {"premise", "admission"},
+}
+FACET_PROPERTIES = {
+    "kind": {"elevation"}, "identification": {"elevation", "premise"}, "domains": {"premise", "propagation"},
+    "support": {"elevation", "premise"}, "trust": {"stale_authority"}, "statement": {"propagation", "elevation"},
+    "calibration": {"stale_authority"}, "revalidation": {"recomputation", "propagation"},
+    "obligations": {"premise"},
+}
 
 
 
@@ -214,9 +247,9 @@ def operation_obligations(index, operations, proof_bindings):
                 raise ValueError(f"{oid}: empty limitations need a reason and a code-bound scope")
             yield f"operation_scope/{oid}", dict(reason=reason, checks=direct), binding
         for value in op["limitations"]:
-            if not isinstance(value, str) or not value.strip():
-                raise ValueError(f"{oid}: empty limitation")
-            yield (f"operation/{oid}/{digest(value)[:16]}",
+            if problems := limitation_entries.entry_problems(value, OPEN_WORK):
+                raise ValueError(f"{oid}: {'; '.join(problems)}")
+            yield (f"operation/{oid}/{digest(limitation_entries.text(value))[:16]}",
                    dict(limit=value, records=records, checks=checks), binding)
     missing = verified.keys() - seen
     if missing:
@@ -303,6 +336,12 @@ def direct_control_candidates(index, runs):
     return candidates
 
 
+class Live(dict):
+    """Live obligations plus the evidence they are dispositioned against."""
+
+    context = None
+
+
 def discover(root, *, index=None):
     index = index or sites.Index(root)
     return _discover_checked(root, index, sites.checked_snapshot(root, index))
@@ -310,7 +349,7 @@ def discover(root, *, index=None):
 
 def _discover_checked(root, index, snapshot):
     """Reuse the inventory gate's validated snapshot without re-profiling."""
-    result = {}
+    result = Live()
 
     def add(key, path, detail, binding=None):
         if key in result:
@@ -349,10 +388,14 @@ def _discover_checked(root, index, snapshot):
         for field in ("scope", "trusted", "limitations"):
             values = [record[field]] if field == "scope" else record[field]
             for value in values:
-                if not isinstance(value, str) or not value.strip():
+                if field == "limitations":
+                    if problems := limitation_entries.entry_problems(value, OPEN_WORK):
+                        raise ValueError(f"{key}: {'; '.join(problems)}")
+                elif not isinstance(value, str) or not value.strip():
                     raise ValueError(f"{key}: empty {field}")
-                add(f"{key}/{field}/{digest(value)[:16]}", "assurance/proof_records.toml",
-                    value, proof_binding)
+                # A string keeps its identifier when it becomes a structured entry.
+                add(f"{key}/{field}/{digest(limitation_entries.text(value))[:16]}",
+                    "assurance/proof_records.toml", value, proof_binding)
     operations = "assurance/operation_records.toml"
     for key, detail, binding in operation_obligations(
         index, load_toml(root / operations)["operations"], proof_bindings
@@ -391,6 +434,8 @@ def _discover_checked(root, index, snapshot):
                           follow_up=sites.coverage.follow_up(site, checks),
                           note=site.get("note"), reason=site.get("reason"),
                           concern=site.get("concern"))
+            if "bound" in site:
+                detail["bound"] = site["bound"]
             direct = controls.get((site["file"], site["item"]), [])
             if direct:
                 detail["direct_control_candidates"] = direct
@@ -399,7 +444,8 @@ def _discover_checked(root, index, snapshot):
                 add("review/" + key, review, blocks[kind, sid], binding)
             for c in site.get("collections", []):
                 if c["concern"]:
-                    add(f"collection/{sid}/{c['name']}", path, c["concern"], binding)
+                    detail = c["concern"] if "bound" not in c else dict(concern=c["concern"], bound=c["bound"])
+                    add(f"collection/{sid}/{c['name']}", path, detail, binding)
         for key, reason, token in review_annotations(kind, data, decisions, index):
             add(key, path if key.startswith("excluded/") else candidates, reason, token)
     campaign = "assurance/adversarial/adversarial_campaign.toml"
@@ -415,7 +461,19 @@ def _discover_checked(root, index, snapshot):
     for mutation in index.campaign["mutations"]:
         add("mutation/" + mutation["id"], campaign, mutation,
             [file_digest(mutation["file"]), [result["case/" + c].binding for c in mutation["caught_by"]]])
+    result.context = evidence_context(root, index, snapshot, inventories, decisions)
     return result
+
+
+def evidence_context(root, index, snapshot, inventories, decisions):
+    """Generated mutations and the results that match the current sources."""
+    import adversarial
+
+    generated = adversarial.generated_mutations(root)
+    results = adversarial.current_results(root, index.campaign, generated)
+    return Evidence(index=index, snapshot=snapshot, inventories=inventories, campaign=index.campaign,
+                    generated=generated, results=results, records=index.records["records"],
+                    decisions=decisions)
 
 
 def proof_owner(record):
@@ -433,25 +491,222 @@ def proof_owner(record):
     }.get(family)
 
 
-def disposition(key, row):
-    """Conservative follow-up by source and property. Execution alone resolves nothing."""
+@dataclass(frozen=True)
+class Disposition:
+    state: str
+    owners: tuple = ()
+    reasons: tuple = ()
+    reason: str | None = None
+    strength: str | None = None
+
+    def value(self):
+        """The part of the disposition a review checkpoint binds."""
+        if self.state == "assigned" and not self.reasons:
+            return list(self.owners)
+        if self.state == "open":
+            return dict(owners=list(self.owners), reasons=list(self.reasons))
+        if self.strength:
+            return dict(reason=self.reason, strength=self.strength)
+        if self.reasons:
+            return dict(reason=self.reason, owners=list(self.owners), reasons=list(self.reasons))
+        return self.reason
+
+
+def reason(code, detail, **extra):
+    return dict(code=code, detail=detail, **extra)
+
+
+def _detected(row, strength=None):
+    return bool(row) and row.get("outcome") == "detected" and (strength is None or row.get("strength") == strength)
+
+
+def _entry(site):
+    return site["file"], site["item"]
+
+
+class Evidence:
+    """The execution, generated-mutation and campaign evidence that dispositions read.
+
+    Everything is injected so a fixture can stand for the snapshot and the results.
+    """
+
+    def __init__(self, *, index, snapshot, inventories, campaign, generated, results, records,
+                 decisions=None, correspondence=None):
+        self.index = index
+        self.sites = {kind: {s["id"]: s for s in data["sites"]} for kind, data in inventories.items()}
+        self.entered = {}
+        self.selectors = {}
+        for ref, locations in snapshot["execution"].items():
+            self.selectors[ref] = {tuple(loc) for loc in locations}
+            for loc in self.selectors[ref]:
+                self.entered.setdefault(loc, set()).add(ref)
+        self.snapshot = snapshot
+        self.campaign = list(campaign["mutations"])
+        self.generated = {}
+        for mutation in generated:
+            self.generated.setdefault(mutation["site"], []).append(mutation)
+        self.results = results
+        self.records = {r["id"] for r in records}
+        self.decisions = decisions or {}
+        self._correspondence = correspondence
+        self._classes = None
+        self._memo = {}
+
+    # -- helpers
+    def correspondence(self, site):
+        if self._correspondence:
+            return self._correspondence(site)
+        if self._classes is None:
+            self._classes = sites.coverage.ClassMap(self.index, self.sites["identity"].values())
+        return sites.coverage.class_correspondence(site, self.index, self.snapshot, self._classes)
+
+    def sites_at(self, kind, file, item):
+        return [s for s in self.sites.get(kind, {}).values() if _entry(s) == (file, item)]
+
+    def excluded(self, kind, file, item):
+        return self.decisions.get(kind, {}).get("excluded", {}).get(file, {}).get(item)
+
+    def _bounded(self, bound, reasons, kind):
+        problems = limitation_entries.bound_problems(bound, OPEN_WORK, EVIDENCE_OWNERS)
+        if problems:
+            raise ValueError(f"{kind}: {'; '.join(problems)}")
+        owners = (bound["owner"],) if bound["kind"] == "assigned" else ()
+        return Disposition(bound["kind"], owners, tuple(reasons), bound["reason"])
+
+    def _primitive_controls(self):
+        """Reasons the primitive-level controls of the unordered classes fail."""
+        reasons = []
+        for prop in PRIMITIVE_PROPERTIES:
+            controls = [m for m in self.campaign if m["file"] in PRIMITIVE_FILES and m.get("property") == prop]
+            if not controls:
+                reasons.append(f"no campaign mutation with property {prop} in the primitives")
+                continue
+            missed = sorted(m["id"] for m in controls if not _detected(self.results.get(m["id"])))
+            if missed:
+                reasons.append(f"property {prop} controls not detected: {missed}")
+        if PRIMITIVE_RECORD not in self.records:
+            reasons.append(f"formal record {PRIMITIVE_RECORD} is absent")
+        return reasons
+
+    # -- sites
+    def site(self, kind, sid):
+        key = kind, sid
+        if key not in self._memo:
+            site = self.sites[kind][sid]
+            reasons = self._identity(site) if kind == "identity" else self._standing(site)
+            if not reasons:
+                self._memo[key] = Disposition("resolved", reason="evidence current")
+            elif "bound" in site:
+                self._memo[key] = self._bounded(site["bound"], reasons, sid)
+            else:
+                self._memo[key] = Disposition("open", (SOURCE_OWNERS[kind],), tuple(reasons))
+        return self._memo[key]
+
+    def _identity(self, site):
+        reasons = []
+        if not self.entered.get(_entry(site)):
+            reasons.append(reason("a", "no executed selector entered the item"))
+        reached, problems = self.correspondence(site)
+        if problems:
+            reasons.append(reason("b", "; ".join(sorted(problems))))
+        omissions = [m for m in self.generated.get("identity/" + site["id"], []) if m.get("generated") == "omission"]
+        weak = sorted(m["id"] for m in omissions if not _detected(self.results.get(m["id"]), "switch_hit"))
+        if weak:
+            reasons.append(reason("c", f"{len(weak)} of {len(omissions)} omission mutations not detected with switch_hit",
+                                  mutations=weak[:3]))
+        if set(reached) & set(UNORDERED):
+            if missing := self._primitive_controls():
+                reasons.append(reason("d", "; ".join(missing)))
+        return reasons
+
+    def _standing(self, site):
+        reasons = []
+        selectors = self.entered.get(_entry(site), set())
+        if not selectors:
+            reasons.append(reason("entered", "no executed selector entered the item"))
+        generated = self.generated.get("standing/" + site["id"], [])
+        if not generated:
+            reasons.append(reason("mutations", "no generated standing mutation exists for the site"))
+        else:
+            weak = sorted(m["id"] for m in generated if not _detected(self.results.get(m["id"]), "switch_hit"))
+            if weak:
+                reasons.append(reason("mutations", f"{len(weak)} of {len(generated)} generated mutations not detected with switch_hit",
+                                      mutations=weak[:3]))
+        executed = {file for ref in selectors for file, _ in self.selectors[ref]}
+        controls = {m.get("property") for m in [*self.campaign, *(g for gs in self.generated.values() for g in gs)]
+                    if m["file"] in executed and m.get("property") in STANDING_PROPERTIES | {"admission"}
+                    and _detected(self.results.get(m["id"]))}
+        missing = [] if ACTION_PROPERTIES[site["action"]] & controls else [f"action {site['action']}"]
+        missing += [f"facet {f}" for f in site["facets"] if not FACET_PROPERTIES[f] & controls]
+        if missing:
+            reasons.append(reason("controls", "no detected control of the matching standing property for " + ", ".join(missing)))
+        return reasons
+
+    def collection_bound(self, sid, name):
+        site = self.sites["identity"].get(sid, {})
+        return next((c.get("bound") for c in site.get("collections", []) if c["name"] == name), None)
+
+
+_RANK = {"open": 0, "assigned": 1, "external": 2, "bounded": 3, "resolved": 4, "inapplicable": 5}
+
+
+def _combine(parts):
+    """Several registered sites at one item: the weakest state, with every reason."""
+    parts = sorted(parts, key=lambda d: _RANK[d.state])
+    worst = parts[0]
+    if worst.state == "resolved" or len(parts) == 1:
+        return worst
+    reasons = tuple(r for d in parts if d.state == worst.state for r in d.reasons)
+    return Disposition(worst.state, worst.owners, reasons, worst.reason)
+
+
+def _owner(key, kind):
+    owner = SOURCE_OWNERS.get(kind)
+    if owner not in OPEN_WORK:
+        raise ValueError(f"{key}: no open assignment ({owner})")
+    return owner
+
+
+def _need(ctx, key):
+    if ctx is None:
+        raise ValueError(f"{key}: dispositioning needs an evidence context")
+    return ctx
+
+
+def _structured(key, entry):
+    """A limitation entry: a string defers to the record's owner logic, a table carries its own."""
+    if isinstance(entry, str):
+        return None
+    if problems := limitation_entries.entry_problems(entry, OPEN_WORK):
+        raise ValueError(f"{key}: {'; '.join(problems)}")
+    if entry["disposition"] == "assigned":
+        return Disposition("assigned", (entry["owner"],), reason=entry["text"])
+    return Disposition(entry["disposition"], reason=entry["text"])
+
+
+def evaluate(key, row, ctx=None):
+    """The disposition of one obligation from its evidence. Execution alone resolves nothing."""
     category, *path = key.split("/")
     if category == "excluded" or category == "candidate" and path[1] == "excluded":
         if not isinstance(row.detail, str) or not row.detail.strip():
             raise ValueError(f"{key}: exclusion needs a reason")
-        return "inapplicable", row.detail
+        return Disposition("inapplicable", reason=row.detail)
     if category == "proof":
         record, field, _ = path
         if field == "scope":
-            return "bounded", row.detail
+            return Disposition("bounded", reason=row.detail)
         if field == "trusted" and row.detail == "the Lean 4 kernel":
-            return "external", row.detail
+            return Disposition("external", reason=row.detail)
         if field not in {"limitations", "trusted"}:
             raise ValueError(f"{key}: unclassified proof field")
+        if field == "limitations" and (done := _structured(key, row.detail)):
+            return done
         owner = proof_owner(record)
     elif category == "operation_scope":
-        return "bounded", row.detail["reason"]
+        return Disposition("bounded", reason=row.detail["reason"])
     elif category == "operation":
+        if done := _structured(key, row.detail.get("limit", "")):
+            return done
         records = set(row.detail["records"])
         owners = {proof_owner(record) for record in records}
         if None in owners:
@@ -464,30 +719,102 @@ def disposition(key, row):
             owners.add("FA-18")
         if not owners <= OPEN_WORK:
             raise ValueError(f"{key}: no open assignment for {sorted(owners - OPEN_WORK)}")
-        return "assigned", sorted(owners)
-    elif category in {"case", "mutation"}:
-        owner = "FA-12"
-    elif category in {"identity", "standing", "collection", "candidate", "review", "source"}:
-        kind = path[0] if category in {"candidate", "review", "source"} else category
-        owner = {"identity": "FA-10", "collection": "FA-10", "standing": "FA-11"}.get(kind)
+        return Disposition("assigned", tuple(sorted(owners)))
+    elif category in {"identity", "standing"}:
+        _owner(key, category)
+        return _need(ctx, key).site(category, path[0])
+    elif category == "source":
+        ctx = _need(ctx, key)
+        kind = path[0]
+        owner = _owner(key, kind)
+        file = row.source
+        item = key[len(f"source/{kind}/{file}/"):]
+        found = ctx.sites_at(kind, file, item)
+        if found:
+            return _combine([ctx.site(kind, s["id"]) for s in found])
+        if why := ctx.excluded(kind, file, item):
+            return Disposition("inapplicable", reason=why)
+        return Disposition("open", (owner,), (reason("unregistered", "unregistered mechanism"),))
+    elif category == "review":
+        _owner(key, path[0])
+        site = _need(ctx, key).site(path[0], path[1])
+        if site.state != "resolved":
+            return site
+        lines = row.detail if isinstance(row.detail, list) else [row.detail]
+        limits = [re.sub(r"^- \*\*(?:Limits|Assumptions)\*\* *", "", line) for line in lines
+                  if re.match(r"- \*\*(?:Limits|Assumptions)\*\*", line)]
+        return Disposition("bounded", reason=" ".join(limits) or " ".join(lines))
+    elif category == "collection":
+        ctx = _need(ctx, key)
+        owner = _owner(key, "collection")
+        sid, name = path[0], "/".join(path[1:])
+        concern = row.detail["concern"] if isinstance(row.detail, dict) else row.detail
+        if (bound := ctx.collection_bound(sid, name)) is not None:
+            return ctx._bounded(bound, [reason("concern", concern)], key)
+        return Disposition("open", (owner,), (reason("concern", concern),))
+    elif category == "case":
+        found = _need(ctx, key).results.get(path[0])
+        if found is None:
+            return Disposition("open", (CONTROLS_OWNER,), (reason("stale", "not executed at current sources"),))
+        if found.get("outcome") != "passed":
+            return Disposition("open", (CONTROLS_OWNER,), (reason("baseline", f"baseline {found.get('outcome')}"),))
+        return Disposition("resolved", reason="baseline passed at current sources")
+    elif category == "mutation":
+        found = _need(ctx, key).results.get(path[0])
+        if found is None:
+            return Disposition("open", (CONTROLS_OWNER,), (reason("stale", "not executed at current sources"),))
+        outcome = found.get("outcome")
+        if outcome == "detected":
+            return Disposition("resolved", reason="detected", strength=found.get("strength"))
+        code = {"undetected": "survivor"}.get(outcome, outcome)
+        return Disposition("open", (CONTROLS_OWNER,), (reason(code, "survivor" if code == "survivor" else str(outcome)),))
+    elif category == "candidate":
+        return Disposition("open", (_owner(key, path[0]),), (reason("candidate", "unregistered candidate"),))
     else:
         owner = None
     if owner not in OPEN_WORK:
         raise ValueError(f"{key}: no open assignment ({owner})")
-    return "assigned", [owner]
+    return Disposition("assigned", (owner,))
+
+
+def disposition(key, row, ctx=None):
+    """(state, reason): the owners for an assigned or open row, otherwise the reason."""
+    found = evaluate(key, row, ctx)
+    return found.state, (list(found.owners) if found.state in {"assigned", "open"} else found.reason)
 
 
 def checkpoint(live):
     """One review digest per source class. No roster or verdict is stored."""
     groups = {}
+    ctx = getattr(live, "context", None)
     for key, row in sorted(live.items()):
-        state, reason = disposition(key, row)
+        found = evaluate(key, row, ctx)
+        if found.state in {"assigned", "open"} and not set(found.owners) <= OPEN_WORK:
+            raise ValueError(f"{key}: no open assignment for {sorted(set(found.owners) - OPEN_WORK)}")
         group = key.partition("/")[0]
         # Keep existing single-owner checkpoints stable.
-        value = reason[0] if state == "assigned" and len(reason) == 1 else reason
-        groups.setdefault(group, []).append((key, row.binding, state, value))
+        value = found.value()
+        if found.state == "assigned" and isinstance(value, list) and len(value) == 1:
+            value = value[0]
+        groups.setdefault(group, []).append((key, row.binding, found.state, value))
     return {group: {"count": len(rows), "sha256": digest(rows)}
             for group, rows in groups.items()}
+
+
+def summary(live):
+    """Counts per owner and state, and the most common reasons rows are open."""
+    ctx = getattr(live, "context", None)
+    by_state, by_owner, reasons = Counter(), {}, Counter()
+    for key, row in sorted(live.items()):
+        found = evaluate(key, row, ctx)
+        by_state[found.state] += 1
+        for owner in found.owners or ("-",):
+            by_owner.setdefault(owner, Counter())[found.state] += 1
+        if found.state == "open":
+            for why in found.reasons:
+                reasons[f"{key.partition('/')[0]}/{why['code']}"] += 1
+    return dict(by_state=dict(by_state), by_owner={o: dict(c) for o, c in sorted(by_owner.items())},
+                top_open_reasons=reasons.most_common(20))
 
 
 def validate(live, previous):
@@ -538,6 +865,7 @@ def main():
     parser.add_argument("--owner")
     parser.add_argument("--units", action="store_true", help="compare compiler units to generated evidence links")
     parser.add_argument("--checkpoint", action="store_true", help="print candidate review digests")
+    parser.add_argument("--summary", action="store_true", help="counts per owner and state, and the top open reasons")
     args = parser.parse_args()
     if args.units:
         rows = list(unit_report(REPO_ROOT))
@@ -551,15 +879,19 @@ def main():
     if args.checkpoint:
         print(json.dumps(checkpoint(live), indent=2, sort_keys=True))
         return 0
+    if args.summary:
+        print(json.dumps(summary(live), indent=2, sort_keys=True))
+        return 0
     counts = Counter()
     for key, row in sorted(live.items()):
-        state, reason = disposition(key, row)
-        owners = reason if state == "assigned" else []
+        found = evaluate(key, row, live.context)
+        owners = list(found.owners)
         if args.owner and args.owner not in owners:
             continue
-        counts.update(owners or [state])
+        counts.update(owners or [found.state])
         if args.json:
-            print(json.dumps(dict(id=key, state=state, owners=owners, reason=reason if not owners else None, **vars(row)), sort_keys=True))
+            print(json.dumps(dict(id=key, state=found.state, owners=owners, reasons=list(found.reasons),
+                                  reason=found.reason, strength=found.strength, **vars(row)), sort_keys=True))
         elif args.owner:
             print(key, row.detail)
     if not args.json:

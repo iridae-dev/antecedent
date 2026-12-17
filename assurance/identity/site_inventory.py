@@ -46,6 +46,15 @@ FACETS = {
 }
 ACTIONS = {"set", "transform", "compose", "carry", "restore", "check"}
 COLLECTION_KEYS = {"name", "class", "canonical", "concern"}
+COLLECTION_OPTIONAL = {"bound"}
+
+
+def bound_errors(sid, bound):
+    import limitation_entries
+    import limitations
+
+    return [f"{sid}: {problem}" for problem in
+            limitation_entries.bound_problems(bound, limitations.OPEN_WORK, limitations.EVIDENCE_OWNERS)]
 
 
 @dataclass(frozen=True)
@@ -62,13 +71,13 @@ INVENTORIES = {
     "identity": Inventory(
         "identity", Path("assurance/identity/identity_sites.toml"),
         frozenset({"id", "file", "item", "feeds", "released", "status", "checks", "collections"}),
-        frozenset({"reason", "note"}),
+        frozenset({"reason", "note", "bound"}),
         ("adversarial", "assurance", "kani", "unit"), unique_item=False,
     ),
     "standing": Inventory(
         "standing", Path("assurance/identity/standing_sites.toml"),
         frozenset({"id", "file", "item", "facets", "action", "released", "status", "checks"}),
-        frozenset({"reason", "note", "concern"}),
+        frozenset({"reason", "note", "concern", "bound"}),
         ("adversarial", "aeneas", "assurance", "kani", "unit"), unique_item=True,
     ),
 }
@@ -81,10 +90,12 @@ def _kind_specific(inventory: Inventory, site: dict) -> list[str]:
         if not site["collections"]:
             errors.append(f"{sid}: no collections")
         for collection in site["collections"]:
-            if set(collection) != COLLECTION_KEYS:
-                errors.append(f"{sid}: collection fields must be exactly {sorted(COLLECTION_KEYS)}")
+            if not COLLECTION_KEYS <= set(collection) <= COLLECTION_KEYS | COLLECTION_OPTIONAL:
+                errors.append(f"{sid}: collection fields must be exactly {sorted(COLLECTION_KEYS)} and optionally a bound")
             elif collection["class"] not in CLASSES:
                 errors.append(f"{sid}: class {collection['class']!r} is not one of {sorted(CLASSES)}")
+            elif "bound" in collection:
+                errors += bound_errors(f"{sid}/{collection['name']}", collection["bound"])
     else:
         if not site["facets"] or set(site["facets"]) - FACETS:
             errors.append(f"{sid}: facets must be a nonempty subset of {sorted(FACETS)}")
@@ -92,6 +103,8 @@ def _kind_specific(inventory: Inventory, site: dict) -> list[str]:
             errors.append(f"{sid}: action must be one of {sorted(ACTIONS)}")
     if not isinstance(site["released"], bool):
         errors.append(f"{sid}: released is true or false")
+    if "bound" in site:
+        errors += bound_errors(sid, site["bound"])
     return errors
 
 
@@ -181,12 +194,16 @@ def errors(root: Path = REPO_ROOT, names: tuple[str, ...] = tuple(INVENTORIES)) 
     index = Index(root)
     try:
         snapshot = checked_snapshot(root, index)
+        problems = []
+        if "identity" in names:
+            problems += [f"identity class correspondence: {error}" for error in coverage.correspondence_errors(
+                load(root, INVENTORIES["identity"], snapshot)["sites"], index, snapshot)]
         if set(names) == set(INVENTORIES):
             import limitations
-            return [f"formal limitations: {error}" for error in
-                    limitations._checked_errors(root, index, snapshot)]
+            return problems + [f"formal limitations: {error}" for error in
+                               limitations._checked_errors(root, index, snapshot)]
         checked_inventories(root, index, snapshot, names)
-        return []
+        return problems
     except (ValueError, KeyError, OSError, TypeError, IndexError, RuntimeError) as exc:
         return [f"cannot reconcile site inventories: {exc}"]
 

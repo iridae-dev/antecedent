@@ -64,6 +64,7 @@ from pathlib import Path
 import adversarial
 import check_retained_artifact_loaders
 import formal_receipts
+import limitation_entries
 import operation_records
 import rust_items
 import site_inventory
@@ -241,6 +242,11 @@ def validate(root: Path, data: dict, toolchain: dict) -> list[str]:
             errors.append(f"{rid}: `operations` lists each operation the record is about once, by Rust path")
         if not record["trusted"]:
             errors.append(f"{rid}: a check always trusts something; list it")
+        if not isinstance(record["limitations"], list):
+            errors.append(f"{rid}: `limitations` must be a list")
+        else:
+            for entry in record["limitations"]:
+                errors += [f"{rid}: {problem}" for problem in limitation_entries.entry_problems(entry)]
         if not record["checks"]:
             errors.append(f"{rid}: no checks")
         kinds_known = True
