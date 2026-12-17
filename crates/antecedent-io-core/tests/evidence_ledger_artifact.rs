@@ -209,6 +209,52 @@ fn a_fresh_consumer_replays_the_ledger_and_recomputes_the_syntheses() {
 }
 
 #[test]
+fn replayed_gls_tracks_the_joint_source_and_covariance_axes() {
+    let run = |reverse: bool, permute_covariance: bool| {
+        let mut ledger = EvidenceLedger::new();
+        let a = ledger.add_source(data("axis_a", 0..10)).unwrap();
+        let b = ledger.add_source(data("axis_b", 10..20)).unwrap();
+        let (sources, estimates) =
+            if reverse { (vec![b, a], vec![3.0, 1.0]) } else { (vec![a, b], vec![1.0, 3.0]) };
+        let covariance =
+            if permute_covariance { vec![4.0, 0.5, 0.5, 1.0] } else { vec![1.0, 0.5, 0.5, 4.0] };
+        let result = ledger
+            .combine(pooling(
+                "gls",
+                &sources,
+                PoolingDependence::DeclaredCovariance {
+                    covariance: covariance_digest(2, &covariance),
+                    has_cross_covariance: true,
+                },
+            ))
+            .unwrap();
+        let records = vec![SynthesisRecord {
+            result,
+            sources,
+            method: SynthesisMethod::FixedEffectGls { estimates, covariance },
+        }];
+        let bytes = EvidenceLedgerArtifact::to_bytes(&ledger, &records, "axis-check").unwrap();
+        let (sealed, _) = EvidenceLedgerArtifact::seal(&ledger, &records).unwrap();
+        let restored = EvidenceLedgerArtifact::from_bytes(&bytes, Some(sealed.identity())).unwrap();
+        restored.syntheses().iter().find(|row| row.result == result).unwrap().values.clone()
+    };
+    let original = run(false, false);
+    let permuted = run(true, true);
+    let unpaired = run(true, false);
+    // The normalized inverse-covariance row sums are 7/8 and 1/8.
+    close(original[3], 0.875, "first weight");
+    close(original[4], 0.125, "second weight");
+    close(permuted[3], 0.125, "reordered first weight");
+    close(permuted[4], 0.875, "reordered second weight");
+    for values in [&original, &permuted] {
+        close(values[0], 1.25, "paired GLS mean");
+        close(values[1], 0.9375, "paired GLS variance");
+    }
+    close(unpaired[0], 2.75, "changed source/axis association");
+    close(unpaired[1], 0.9375, "changed association variance");
+}
+
+#[test]
 fn withdrawal_and_supersession_survive_export_and_revalidate_dependents() {
     let mut f = fixture();
     // an external model built from the pooled result, then withdrawing a study

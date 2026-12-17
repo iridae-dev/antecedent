@@ -237,6 +237,58 @@ fn a_fresh_consumer_rederives_and_a_changed_input_moves_the_identity() {
 }
 
 #[test]
+fn replay_accepts_canonicalized_shift_sets_and_refuses_a_changed_selection_node() {
+    let bytes = fit(2.0);
+    let original = declaration();
+    let repeated =
+        SelectionShiftDeclaration::new("clinic_a", "clinic_b", "S", &["z", "z"], &["z", "z"]);
+    let first = transport_cohort_effect_from_result(
+        &bytes,
+        None,
+        "clinic_a",
+        &cohort(),
+        Some(&original),
+        &ctx(),
+    )
+    .unwrap();
+    let replayed = verify_cohort_transport(
+        &bytes,
+        None,
+        "clinic_a",
+        &cohort(),
+        Some(&repeated),
+        first.identity(),
+        &ctx(),
+    )
+    .unwrap();
+    close(replayed.mean_contrast(), 2.225, 1e-8);
+    assert_eq!(replayed.identity(), first.identity());
+    let changed = SelectionShiftDeclaration::new("clinic_a", "clinic_b", "S2", &["z"], &["z"]);
+    let other = transport_cohort_effect_from_result(
+        &bytes,
+        None,
+        "clinic_a",
+        &cohort(),
+        Some(&changed),
+        &ctx(),
+    )
+    .unwrap();
+    close(other.mean_contrast(), 2.225, 1e-8);
+    assert_ne!(other.identity(), first.identity());
+    let error = verify_cohort_transport(
+        &bytes,
+        None,
+        "clinic_a",
+        &cohort(),
+        Some(&changed),
+        first.identity(),
+        &ctx(),
+    )
+    .unwrap_err();
+    assert_eq!(error.detail, DETAIL_IDENTITY_MISMATCH);
+}
+
+#[test]
 fn every_unmet_premise_is_named() {
     let bytes = fit(2.0);
     let run = |source: &str, cohort: &CohortBinding, shift: Option<&SelectionShiftDeclaration>| {
