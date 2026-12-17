@@ -16,6 +16,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_core::identity::CanonicalWriter;
+
 /// Version of the descriptor semantics. Bumped whenever the meaning of a field
 /// changes, so a stored descriptor is never reread under newer semantics.
 pub const MECHANISM_DESCRIPTOR_VERSION: u32 = 1;
@@ -349,14 +351,120 @@ fn permute_square(values: &[f64], k: usize, perm: &[usize]) -> Vec<f64> {
     out
 }
 
-/// Sort `items` by `key`, ordering items that share a key by their whole content, so a tie
-/// never follows the listing. Items with distinct keys keep the order the key gives them.
+/// Domain-separated tag of the digest that breaks ties between items sharing a sort key.
+const TIE_BREAK_TAG: &str = "antecedent.compose.descriptor.tie_break.v1";
+
+/// Sort `items` by `key`, ordering items that share a key by `ord`, so a tie never follows the
+/// listing. Items with distinct keys keep the order the key gives them.
+fn sort_by_key_then_ord<T: Ord, K: Ord>(items: &mut [T], key: impl Fn(&T) -> K) {
+    items.sort_by(|a, b| key(a).cmp(&key(b)).then_with(|| a.cmp(b)));
+}
+
+/// Sort `items` by `key`, ordering items that share a key by their canonical encoding, so a
+/// tie never follows the listing. Items with distinct keys keep the order the key gives them.
 ///
-/// The content order is that of the items' `Debug` text, which prints every field and every
-/// real at full precision. It is a total order over what the item holds and is read only
-/// between items whose keys are equal.
-fn sort_by_key_then_content<T: core::fmt::Debug, K: Ord>(items: &mut [T], key: impl Fn(&T) -> K) {
-    items.sort_by_cached_key(|item| (key(item), format!("{item:?}")));
+/// The encoding is a digest of what `encode` writes, which covers every field, every real by
+/// its bits and every nested list in its own canonical class. It is a total order over the
+/// content, read only between items whose keys are equal.
+fn sort_by_key_then_encoding<T, K: Ord>(
+    items: &mut [T],
+    key: impl Fn(&T) -> K,
+    encode: impl Fn(&mut CanonicalWriter, &T),
+) {
+    items.sort_by_cached_key(|item| (key(item), tie_break_digest(item, &encode)));
+}
+
+fn tie_break_digest<T>(item: &T, encode: &impl Fn(&mut CanonicalWriter, &T)) -> [u8; 32] {
+    let mut writer = CanonicalWriter::new(TIE_BREAK_TAG);
+    encode(&mut writer, item);
+    writer.finish()
+}
+
+fn encode_domain(writer: &mut CanonicalWriter, domain: &Domain) {
+    match domain {
+        Domain::Real => {
+            writer.word(0);
+        }
+        Domain::Interval { lo, hi } => {
+            writer.word(1).real(*lo).real(*hi);
+        }
+        // The levels are sorted after the items holding them, so their listing order is not
+        // part of the content.
+        Domain::Levels(levels) => {
+            writer.word(2).text_multiset(levels);
+        }
+    }
+}
+
+fn encode_parent(writer: &mut CanonicalWriter, parent: &ParentBinding) {
+    writer.text(&parent.variable).text(&parent.units).text(&parent.transform);
+    encode_domain(writer, &parent.domain);
+}
+
+fn encode_latent(writer: &mut CanonicalWriter, latent: &LatentDependence) {
+    writer.text(&latent.latent).opt_real(latent.loading).text_multiset(&latent.shared_with);
+}
+
+fn encode_text_real(writer: &mut CanonicalWriter, entry: &(String, f64)) {
+    writer.text(&entry.0).real(entry.1);
+}
+
+fn encode_row(writer: &mut CanonicalWriter, row: &TabularRow) {
+    writer.sorted_multiset(row.parent_levels.clone(), |writer, (parent, level)| {
+        writer.text(parent).text(level);
+    });
+    writer.encoded_multiset(&row.probabilities, encode_text_real);
+}
+
+fn encode_term(writer: &mut CanonicalWriter, term: &ParameterTerm) {
+    match term {
+        ParameterTerm::Intercept => {
+            writer.word(0);
+        }
+        ParameterTerm::Coefficient(parent) => {
+            writer.word(1).text(parent);
+        }
+    }
+}
+
+fn encode_mechanism(writer: &mut CanonicalWriter, mechanism: &MechanismDescriptor) {
+    writer.text(&mechanism.variable);
+    match &mechanism.form {
+        MechanismForm::LinearGaussian { intercept, sigma, coefficients } => {
+            writer.word(0).real(*intercept).real(*sigma);
+            writer.encoded_multiset(coefficients, encode_text_real);
+        }
+        MechanismForm::Tabular { levels, rows } => {
+            writer.word(1).text_multiset(levels);
+            writer.encoded_multiset(rows, encode_row);
+        }
+    }
+    writer.encoded_multiset(&mechanism.parents, encode_parent);
+    writer.text_multiset(&mechanism.conditioning_set);
+    writer.text(&mechanism.output_units).text(&mechanism.output_transform);
+    encode_domain(writer, &mechanism.output_support);
+    writer.text(&mechanism.context.population).text(&mechanism.context.regime);
+    writer.word(match mechanism.provenance.origin {
+        MechanismOrigin::Fitted => 0,
+        MechanismOrigin::ExternalBinding => 1,
+        MechanismOrigin::Declared => 2,
+    });
+    writer.text(&mechanism.provenance.artifact_id).text(&mechanism.provenance.evidence_id);
+    writer.encoded_multiset(&mechanism.latents, encode_latent);
+    match &mechanism.uncertainty {
+        None => {
+            writer.presence(false);
+        }
+        Some(uncertainty) => {
+            writer.presence(true).word(match uncertainty.meaning {
+                UncertaintyMeaning::Posterior => 0,
+                UncertaintyMeaning::SamplingDistribution => 1,
+            });
+            // Parameters and covariance are already in canonical order together.
+            writer.ordered_items(&uncertainty.parameters, encode_term);
+            writer.reals(&uncertainty.covariance);
+        }
+    }
 }
 
 impl MechanismDescriptor {
@@ -367,23 +475,27 @@ impl MechanismDescriptor {
     #[must_use]
     pub fn canonical(&self) -> Self {
         let mut out = self.clone();
-        sort_by_key_then_content(&mut out.parents, |a| a.variable.clone());
+        sort_by_key_then_encoding(&mut out.parents, |a| a.variable.clone(), encode_parent);
         out.conditioning_set.sort();
-        sort_by_key_then_content(&mut out.latents, |a| a.latent.clone());
+        sort_by_key_then_encoding(&mut out.latents, |a| a.latent.clone(), encode_latent);
         for latent in &mut out.latents {
             latent.shared_with.sort();
         }
         match &mut out.form {
             MechanismForm::LinearGaussian { coefficients, .. } => {
-                sort_by_key_then_content(coefficients, |a| a.0.clone());
+                sort_by_key_then_encoding(coefficients, |a| a.0.clone(), encode_text_real);
             }
             MechanismForm::Tabular { levels, rows } => {
                 levels.sort();
                 for row in rows.iter_mut() {
                     row.parent_levels.sort();
-                    sort_by_key_then_content(&mut row.probabilities, |a| a.0.clone());
+                    sort_by_key_then_encoding(
+                        &mut row.probabilities,
+                        |a| a.0.clone(),
+                        encode_text_real,
+                    );
                 }
-                sort_by_key_then_content(rows, |a| a.parent_levels.clone());
+                sort_by_key_then_encoding(rows, |a| a.parent_levels.clone(), encode_row);
             }
         }
         if let Domain::Levels(levels) = &mut out.output_support {
@@ -408,7 +520,7 @@ impl MechanismDescriptor {
 }
 
 /// A declared selection node and the variables it points into.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct SelectionNodeDeclaration {
     /// Identity of the selection node.
     pub name: String,
@@ -421,7 +533,7 @@ pub struct SelectionNodeDeclaration {
 /// The transport theory is owned elsewhere; this only records which variables
 /// carry a selection arrow, so a mechanism of a variable no selection node
 /// points into can be admitted from the source population.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct SelectionDiagramDeclaration {
     /// Population the mechanisms were fitted in.
     pub source_population: String,
@@ -530,16 +642,16 @@ impl ComposedModelSpec {
     pub fn canonical(&self) -> Self {
         let mut out = self.clone();
         out.mechanisms = self.mechanisms.iter().map(MechanismDescriptor::canonical).collect();
-        sort_by_key_then_content(&mut out.mechanisms, |a| a.variable.clone());
+        sort_by_key_then_encoding(&mut out.mechanisms, |a| a.variable.clone(), encode_mechanism);
         out.edges.sort();
         out.invariances.sort();
         for diagram in &mut out.selection_diagrams {
             for node in &mut diagram.selection_nodes {
                 node.points_into.sort();
             }
-            sort_by_key_then_content(&mut diagram.selection_nodes, |a| a.name.clone());
+            sort_by_key_then_ord(&mut diagram.selection_nodes, |a| a.name.clone());
         }
-        sort_by_key_then_content(&mut out.selection_diagrams, |a| {
+        sort_by_key_then_ord(&mut out.selection_diagrams, |a| {
             (a.source_population.clone(), a.target_population.clone())
         });
         out.dependence = match &self.dependence {
@@ -725,6 +837,61 @@ mod tests {
         let mut backward = forward.clone();
         backward.mechanisms.reverse();
         backward.mechanisms[0].parents.reverse();
+        assert_eq!(forward.canonical(), backward.canonical());
+    }
+
+    #[test]
+    fn coefficients_rows_and_selection_entries_that_share_a_key_follow_their_content() {
+        let mut linear = mechanism("y", 1.0, vec![parent("x", "m")]);
+        linear.form = MechanismForm::LinearGaussian {
+            intercept: 1.0,
+            sigma: 1.0,
+            coefficients: vec![("x".into(), 0.5), ("x".into(), -0.5), ("x".into(), 0.25)],
+        };
+        let mut reversed = linear.clone();
+        if let MechanismForm::LinearGaussian { coefficients, .. } = &mut reversed.form {
+            coefficients.reverse();
+        }
+        assert_eq!(linear.canonical(), reversed.canonical());
+
+        let row = |probabilities: Vec<(&str, f64)>| TabularRow {
+            parent_levels: vec![("x".into(), "a".into())],
+            probabilities: probabilities.into_iter().map(|(l, p)| (l.into(), p)).collect(),
+        };
+        let mut table = mechanism("y", 1.0, vec![parent("x", "m")]);
+        table.form = MechanismForm::Tabular {
+            levels: vec!["0".into(), "1".into()],
+            rows: vec![row(vec![("0", 0.25), ("1", 0.75)]), row(vec![("0", 0.5), ("1", 0.5)])],
+        };
+        let mut flipped = table.clone();
+        if let MechanismForm::Tabular { rows, .. } = &mut flipped.form {
+            rows.reverse();
+            rows[0].probabilities.reverse();
+        }
+        assert_eq!(table.canonical(), flipped.canonical());
+
+        let node = |points: &[&str]| SelectionNodeDeclaration {
+            name: "s".into(),
+            points_into: points.iter().map(|p| (*p).into()).collect(),
+        };
+        let diagram = |nodes: Vec<SelectionNodeDeclaration>| SelectionDiagramDeclaration {
+            source_population: "a".into(),
+            target_population: "b".into(),
+            selection_nodes: nodes,
+        };
+        let spec = |diagrams: Vec<SelectionDiagramDeclaration>| ComposedModelSpec {
+            target: linear.context.clone(),
+            mechanisms: vec![],
+            edges: vec![],
+            invariances: vec![],
+            selection_diagrams: diagrams,
+            dependence: PosteriorDependence::Unknown,
+            admit_declared_mechanisms: true,
+        };
+        let forward =
+            spec(vec![diagram(vec![node(&["x"]), node(&["y"])]), diagram(vec![node(&["z"])])]);
+        let backward =
+            spec(vec![diagram(vec![node(&["z"])]), diagram(vec![node(&["y"]), node(&["x"])])]);
         assert_eq!(forward.canonical(), backward.canonical());
     }
 }
