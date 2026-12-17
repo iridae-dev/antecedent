@@ -36136,3 +36136,395 @@ crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_limitations.py"
 gates = ["inventory"]
+
+[[test]]
+id = "antecedent-prepared-supplied-calculations-test"
+crate = "antecedent"
+cargo_target = "prepared_analysis"
+path = "crates/antecedent/tests/prepared_supplied_calculations.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "audit-crates-antecedent-src-analysis-contract-compile-rs"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/contract/compile.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-src-inference-rs"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/inference.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-src-result-structural-rs"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/result/structural.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-contract-src-callback-protocol-query-rs"
+crate = "antecedent-contract"
+cargo_target = "lib"
+path = "crates/antecedent-contract/src/callback_protocol/query.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-contract-src-evidence-ledger-ledger-rs"
+crate = "antecedent-contract"
+cargo_target = "lib"
+path = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-contract-src-interface-contract-composition-rs"
+crate = "antecedent-contract"
+cargo_target = "lib"
+path = "crates/antecedent-contract/src/interface_contract/composition.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-core-src-canonical-primitive-laws-rs"
+crate = "antecedent-core"
+cargo_target = "lib"
+path = "crates/antecedent-core/src/canonical_primitive_laws.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-core-src-identity-collection-laws-rs"
+crate = "antecedent-core"
+cargo_target = "lib"
+path = "crates/antecedent-core/src/identity_collection_laws.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-core-src-query-average-rs"
+crate = "antecedent-core"
+cargo_target = "lib"
+path = "crates/antecedent-core/src/query/average.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-core-src-query-synthetic-control-rs"
+crate = "antecedent-core"
+cargo_target = "lib"
+path = "crates/antecedent-core/src/query/synthetic_control.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-counterfactual-src-temporal-cross-world-rs"
+crate = "antecedent-counterfactual"
+cargo_target = "lib"
+path = "crates/antecedent-counterfactual/src/temporal_cross_world.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-data-src-arrow-adapter-loading-benchmark-rs"
+crate = "antecedent-data"
+cargo_target = "lib"
+path = "crates/antecedent-data/src/arrow_adapter/loading_benchmark.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "audit-crates-antecedent-data-src-file-source-ipc-scan-rs"
+crate = "antecedent-data"
+cargo_target = "lib"
+path = "crates/antecedent-data/src/file_source/ipc_scan.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-design-src-decision-reliability-draws-rs"
+crate = "antecedent-design"
+cargo_target = "lib"
+path = "crates/antecedent-design/src/decision_reliability/draws.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-design-src-signal-rs"
+crate = "antecedent-design"
+cargo_target = "lib"
+path = "crates/antecedent-design/src/signal.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-io-core-src-analysis-result-artifact-graphless-rs"
+crate = "antecedent-io-core"
+cargo_target = "lib"
+path = "crates/antecedent-io-core/src/analysis_result_artifact/graphless.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-io-core-src-artifact-codec-serialization-benchmark-rs"
+crate = "antecedent-io-core"
+cargo_target = "lib"
+path = "crates/antecedent-io-core/src/artifact_codec/serialization_benchmark.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "audit-crates-antecedent-io-core-src-nowcast-artifact-compile-rs"
+crate = "antecedent-io-core"
+cargo_target = "lib"
+path = "crates/antecedent-io-core/src/nowcast_artifact/compile.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-io-core-src-observation-query-artifact-wire-rs"
+crate = "antecedent-io-core"
+cargo_target = "lib"
+path = "crates/antecedent-io-core/src/observation_query_artifact/wire.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-learn-src-relational-rs"
+crate = "antecedent-learn"
+cargo_target = "lib"
+path = "crates/antecedent-learn/src/relational.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-model-src-statespace-design-rs"
+crate = "antecedent-model"
+cargo_target = "lib"
+path = "crates/antecedent-model/src/statespace/design.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-model-src-statespace-forecast-rs"
+crate = "antecedent-model"
+cargo_target = "lib"
+path = "crates/antecedent-model/src/statespace/forecast.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-state-src-covariance-refresh-rs"
+crate = "antecedent-state"
+cargo_target = "lib"
+path = "crates/antecedent-state/src/covariance_refresh.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-state-src-weighted-refresh-rs"
+crate = "antecedent-state"
+cargo_target = "lib"
+path = "crates/antecedent-state/src/weighted_refresh.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-stats-src-measurement-error-latent-class-rs"
+crate = "antecedent-stats"
+cargo_target = "lib"
+path = "crates/antecedent-stats/src/measurement_error/latent_class.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "float-buffers-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_float_buffers.py"
+gates = ["inventory"]
+
+[[test]]
+id = "native-return-buffers-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_native_return_buffers.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-accepted-preferences-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_accepted_preferences.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-choice-ranking-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_choice_ranking.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-design-ranking-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_design_ranking.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-diagnostics-and-discovery-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_diagnostics_and_discovery.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-discovery-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_discovery.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-distribution-functional-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_distribution_functional.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-distribution-summary-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_distribution_summary.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-joint-law-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_joint_law.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-model-operations-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_model_operations.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-nested-pilot-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_nested_pilot.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-obligations-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_obligations.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-posterior-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_posterior.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-posterior-point-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_posterior_point.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-predictive-assessment-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_predictive_assessment.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-reliability-calculations-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_reliability_calculations.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-requests-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_requests.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-sensitivity-and-sessions-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_sensitivity_and_sessions.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-stability-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_stability.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-supplied-calculations-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_supplied_calculations.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-surface-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_surface.py"
+gates = ["inventory"]
+
+[[test]]
+id = "prepared-transport-terminals-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_prepared_transport_terminals.py"
+gates = ["inventory"]
+
+[[test]]
+id = "relational-learner-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_relational_learner.py"
+gates = ["inventory"]
+
+[[test]]
+id = "root-preparation-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_root_preparation.py"
+gates = ["inventory"]
+
+[[test]]
+id = "validation-buffers-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_validation_buffers.py"
+gates = ["inventory"]
+
+[[test]]
+id = "test-preparation-inventory-script"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_preparation_inventory.py"
+gates = ["inventory"]
+
+[[test]]
+id = "test-site-reuse-script"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_site_reuse.py"
+gates = ["inventory"]
+
+[[test]]
+id = "test-standing-operators-script"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_standing_operators.py"
+gates = ["inventory"]
+
+[[test]]
+id = "test-standing-structure-script"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_standing_structure.py"
+gates = ["inventory"]
