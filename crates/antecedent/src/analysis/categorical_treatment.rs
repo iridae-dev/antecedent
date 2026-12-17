@@ -339,10 +339,9 @@ impl crate::analysis::supplied_identity::Canonical for DeclaredIdentity<'_> {
         use crate::analysis::supplied_identity::Wire;
         let request = self.0;
         out.reals(&request.outcome).text(&request.row_snapshot);
-        out.word(request.adjustment.len() as u64);
-        for column in &request.adjustment {
+        out.ordered_items(&request.adjustment, |out, column| {
             out.text(&column.name).reals(&column.values);
-        }
+        });
         request.levels.encode(out);
         Wire(&request.spec).encode(out);
         match self.1 {

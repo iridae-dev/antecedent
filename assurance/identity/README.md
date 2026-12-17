@@ -193,6 +193,7 @@ retained declarations. Rehashing an old digest cannot recover omitted data.
 | Composition-boundary input lineage | The coordinate and support-status pairs carry a count ahead of the pairs, so the lineage digest of every input changes. Rebuild the input from its source to obtain the new digest. |
 | Mechanism composition plan built by hand | The plan identity orders mechanisms by output variable and then by every other field. A plan from the checked constructor keeps its identity; a hand-built plan listed out of order now hashes as its canonical form. |
 | First repeated value in a plan listing | The refusal names the least repeated value instead of the first repeated in listing order. Only the refusal text changes. |
+| Joint-panel source identity | The channel columns are now counted, under a new domain version, so the end of the channel list can no longer be read as the outcome, confounder or season column, or the start of the first unit record. Every source identity changes. Recompute it from the retained declarations; the old digest cannot be rebound. |
 
 Set normalization also affects duplicated or noncanonical inputs in the
 inventory. Membership alone does not determine every identity. For example,

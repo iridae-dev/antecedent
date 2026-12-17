@@ -124,16 +124,14 @@ struct ActionsIdentity<'a>(&'a [ComposedActionQuery]);
 
 impl Canonical for ActionsIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-        out.word(self.0.len() as u64);
-        for action in self.0 {
+        out.ordered_items(self.0, |out, action| {
             out.text(&action.action_id);
             action.coordinate.encode(out);
             Wire(&action.query).encode(out);
-            out.word(action.level_values.len() as u64);
-            for (level, value) in &action.level_values {
+            out.ordered_items(&action.level_values, |out, (level, value)| {
                 out.text(level).real(*value);
-            }
-        }
+            });
+        });
     }
 }
 

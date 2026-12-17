@@ -949,17 +949,14 @@ pub(super) fn judge(
 fn unit_factor(prefix: &str, namespace: &str, labels: impl Iterator<Item = String>) -> String {
     let labels: Vec<String> = labels.collect();
     let mut writer = CanonicalWriter::new(UNIT_FACTOR_TAG);
-    writer.text(namespace).texts(&labels);
+    writer.text(namespace).text_set(&labels);
     format!("{prefix}:{}", writer.finish_hex())
 }
 
 /// Digest naming a set of row indices of the source table `origin`.
 fn row_factor(prefix: &str, origin: &str, rows: &BTreeSet<u64>) -> String {
     let mut writer = CanonicalWriter::new(ROW_FACTOR_TAG);
-    writer.text(origin).word(u64::try_from(rows.len()).unwrap_or(u64::MAX));
-    for row in rows {
-        writer.word(*row);
-    }
+    writer.text(origin).word_set(rows.iter().copied().collect());
     format!("{prefix}:{}", writer.finish_hex())
 }
 

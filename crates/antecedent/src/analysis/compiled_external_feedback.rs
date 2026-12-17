@@ -127,8 +127,7 @@ fn question_digest(request: &ExternalFeedbackFitRequest) -> Result<[u8; 32], Cau
 /// the kernel when the program runs).
 fn source_digest(rows: &[RegimeRow]) -> [u8; 32] {
     let mut writer = CanonicalWriter::new("antecedent.external_feedback_fit.rows.v2");
-    writer.word(rows.len() as u64);
-    for row in rows {
+    writer.ordered_items(rows, |writer, row| {
         writer.reals(&row.values);
         writer.sorted_set(
             row.clamps.iter().map(|clamp| (clamp.variable, clamp.value.to_bits())).collect(),
@@ -136,7 +135,7 @@ fn source_digest(rows: &[RegimeRow]) -> [u8; 32] {
                 writer.word(variable as u64).real(f64::from_bits(value));
             },
         );
-    }
+    });
     writer.finish()
 }
 

@@ -1522,14 +1522,19 @@ impl CompiledGraphImputationWorldDecision {
         };
         let mut intervals = [(0.0, 0.0); 2];
         for (i, interval) in intervals.iter_mut().enumerate() {
-            let mut values: Vec<f64> = result.producer.worlds.iter().map(|pair| pair[i]).collect();
+            let values: Vec<f64> = result.producer.worlds.iter().map(|pair| pair[i]).collect();
             if values.len() < 40 || values.iter().any(|value| !value.is_finite()) {
                 return Err(GraphImputationEffectDecisionError::Invalid(
                     "world interval needs finite paired draws",
                 ));
             }
             *interval = if self.bootstrap.is_some() {
-                values.sort_by(f64::total_cmp);
+                let values: Vec<f64> = antecedent_core::canonical_order::multiset(
+                    values.into_iter().map(antecedent_core::canonical_order::TotalReal).collect(),
+                )
+                .into_iter()
+                .map(|value| value.0)
+                .collect();
                 order_statistic_interval_95(&values)
             } else {
                 imputation_pooled_interval_95(&values, parts.imputations as usize, df_complete)

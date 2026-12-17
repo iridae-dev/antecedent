@@ -484,14 +484,12 @@ impl Canonical for In<'_, TargetDesign> {
     fn encode(&self, out: &mut CanonicalWriter) {
         let target = self.0;
         Wire(&target.estimand).encode(out);
-        // A BTreeSet: already sorted and distinct.
+        // A set of variables, and a set of (key, value) tags: a map holds each key once.
         let variables: Vec<&str> = target.variables.iter().map(String::as_str).collect();
-        out.texts(&variables);
-        // A BTreeMap: sorted by key.
-        out.word(target.tags.len() as u64);
-        for (key, value) in &target.tags {
+        out.text_set(&variables);
+        out.sorted_set(target.tags.iter().collect(), |out, (key, value)| {
             out.text(key).text(value);
-        }
+        });
         target.allow_unidentified.encode(out);
     }
 }

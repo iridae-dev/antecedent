@@ -92,15 +92,13 @@ pub struct SmoothedDoseLearnersRun {
 
 fn source_digest(input: &SmoothedDoseInput) -> [u8; 32] {
     let mut writer = CanonicalWriter::new("antecedent.smoothed_dose_caller_learners.rows.v1");
-    writer.u32s(&input.features).word(input.covariates.len() as u64);
-    for column in &input.covariates {
+    writer.u32s(&input.features).ordered_items(&input.covariates, |writer, column| {
         writer.reals(column);
-    }
+    });
     writer.reals(&input.outcome).reals(&input.dose).reals(&input.dose_density);
-    writer.word(input.source.len() as u64);
-    for &member in &input.source {
+    writer.ordered_items(&input.source, |writer, &member| {
         writer.word(u64::from(member));
-    }
+    });
     writer.word(match input.sampling {
         TrialSampling::NestedCohort => 0,
         TrialSampling::IndependentSamples => 1,
@@ -131,7 +129,8 @@ fn question_digest(
     let mut writer = CanonicalWriter::new("antecedent.smoothed_dose_caller_learners.question.v2");
     Canonical::encode(diagram.causal_graph(), &mut writer);
     // A set: identification reads the selection targets as a node set.
-    Canonical::encode(&SetOf(diagram.selection_targets()), &mut writer);
+    let targets = antecedent_core::canonical_order::set(diagram.selection_targets().to_vec());
+    Canonical::encode(&SetOf(&targets[..]), &mut writer);
     Canonical::encode(&Wire(&SmoothedDoseQueryWire::from_query(query)), &mut writer);
     Canonical::encode(&Wire(options), &mut writer);
     Canonical::encode(&Wire(identification), &mut writer);

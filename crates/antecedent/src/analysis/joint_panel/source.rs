@@ -302,6 +302,22 @@ fn unit_quote(
     }
     Ok(bytes)
 }
+/// The channel list, counted, then the outcome, confounder and season columns. The channel list
+/// has a variable length and the unit records follow, so without its count a channel could be
+/// read as the outcome, or the first unit word as a role.
+fn write_roles(
+    writer: &mut CanonicalWriter,
+    channels: &[antecedent_core::VariableId],
+    fixed: [antecedent_core::VariableId; 3],
+) {
+    writer.ordered_items(channels, |writer, channel| {
+        writer.word(u64::from(channel.raw()));
+    });
+    for role in fixed {
+        writer.word(u64::from(role.raw()));
+    }
+}
+
 pub(super) fn adapt(
     source: &PanelData,
     request: &JointPanelRequest,
@@ -311,21 +327,21 @@ pub(super) fn adapt(
     let c = &request.columns;
     let mut roles = c.channels.clone();
     roles.extend([c.outcome, c.confounder, c.season]);
-    if roles.iter().copied().collect::<std::collections::BTreeSet<_>>().len() != roles.len()
+    if antecedent_core::canonical_order::by_unique_key(roles.clone(), |role| *role).is_err()
         || c.channels.is_empty()
     {
         return Err(JointPanelError::compile("panel roles must be distinct"));
     }
-    let mut writer = CanonicalWriter::new("antecedent.compiler.joint_panel.source.v1");
+    let mut writer = CanonicalWriter::new("antecedent.compiler.joint_panel.source.v2");
     // Full schema semantics are bound, independently of display-only program labels.
     writer.bytes(
         &antecedent_io::to_cbor(&antecedent_io::schema_to_wire(source.schema()))
             .map_err(JointPanelError::compile)?,
     );
-    for role in roles {
-        source.schema().get(role).map_err(JointPanelError::compile)?;
-        writer.word(u64::from(role.raw()));
+    for role in &roles {
+        source.schema().get(*role).map_err(JointPanelError::compile)?;
     }
+    write_roles(&mut writer, &c.channels, [c.outcome, c.confounder, c.season]);
     let prefix = request.lag_order;
     if !matches!(prefix, 0 | 2) {
         return Err(JointPanelError::compile("only lag orders zero and two are supported"));
@@ -604,10 +620,9 @@ fn adapt_group(
         missing_panel_rows(series, &channel_values, (&y, &z, &season), prefix);
     if !masked_rows.is_empty() || !missing_cells.is_empty() || policy != PanelMissingPolicy::Refuse
     {
-        writer.word(0x4d41_534b).word(masked_rows.len() as u64);
-        for &row in &masked_rows {
+        writer.word(0x4d41_534b).ordered_items(&masked_rows, |writer, &row| {
             writer.word(row as u64);
-        }
+        });
         writer.word(missing_cells.len() as u64);
     }
 
@@ -794,6 +809,34 @@ fn wire_nodes(
         ));
     }
     Ok(nodes)
+}
+
+#[cfg(test)]
+mod role_framing_tests {
+    use super::*;
+    use antecedent_core::VariableId;
+
+    fn id(raw: u32) -> VariableId {
+        VariableId::from_raw(raw)
+    }
+
+    #[test]
+    fn two_splits_of_the_same_columns_and_a_following_word_differ() {
+        // Channels 1, 2 with roles 3, 4, 5 followed by a word 6 write the same words as
+        // channels 1, 2, 3 with roles 4, 5, 6 when the channel list carries no count.
+        let digest = |channels: &[VariableId], fixed: [VariableId; 3], next: &[u64]| {
+            let mut writer = CanonicalWriter::new("test.joint_panel.source.roles");
+            write_roles(&mut writer, channels, fixed);
+            for word in next {
+                writer.word(*word);
+            }
+            writer.finish()
+        };
+        let short = digest(&[id(1), id(2)], [id(3), id(4), id(5)], &[6]);
+        let long = digest(&[id(1), id(2), id(3)], [id(4), id(5), id(6)], &[]);
+        assert_ne!(short, long);
+        assert_eq!(short, digest(&[id(1), id(2)], [id(3), id(4), id(5)], &[6]));
+    }
 }
 
 #[cfg(test)]

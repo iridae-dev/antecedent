@@ -740,10 +740,9 @@ fn contrast_question(counts: &[u64; 8], draws: &[([u64; 8], f64)]) -> [u8; 32] {
 
     impl Canonical for Draws<'_> {
         fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-            out.word(self.0.len() as u64);
-            for (draw, weight) in self.0 {
+            out.ordered_items(self.0, |out, (draw, weight)| {
                 out.words(draw).real(*weight);
-            }
+            });
         }
     }
 

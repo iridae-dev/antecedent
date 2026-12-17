@@ -124,12 +124,11 @@ impl Canonical for AdaptedIdentity<'_> {
             StructuralPolicy::BayesOverStructures => "bayes_over_structures",
             StructuralPolicy::ReportOnly => "report_only",
         });
-        out.word(claims.atoms.len() as u64);
-        for atom in &claims.atoms {
+        out.ordered_items(&claims.atoms, |out, atom| {
             out.text(&atom.id);
             atom.probability.encode(out);
             atom.evidence.encode(out);
-        }
+        });
         out.text(claims.profile.uncertainty.name());
         claims.profile.support.encode(out);
         claims.completion_counts.encode(out);

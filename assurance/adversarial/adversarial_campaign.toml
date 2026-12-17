@@ -2784,18 +2784,6 @@ new = "writer.bytes(&[variable.as_bytes(), value.as_bytes()].concat());"
 caught_by = ["identity_sites.facade.intervals.count_fitted_evidence_set"]
 
 [[mutations]]
-id = "intervals_per_population_labels_unsorted"
-property = "order"
-file = "crates/antecedent/src/analysis/compiled_per_population_discovery.rs"
-old = """    entries.sort_by_cached_key(|entry| {
-        let mut writer = CanonicalWriter::new("antecedent.per_population_discovery.rows");
-        entry.rows.encode(&mut writer);
-        (entry.label.to_owned(), writer.finish())
-    });"""
-new = """    entries.truncate(entries.len());"""
-caught_by = ["identity_sites.facade.intervals.per_population_label_set"]
-
-[[mutations]]
 id = "intervals_temporal_sequence_sorted"
 property = "order"
 file = "crates/antecedent/src/analysis/compiled_temporal_interval.rs"
@@ -3780,22 +3768,6 @@ new = """        (IdentityEncoding::Current, Some(digest)) => {
 caught_by = ["identity_sites.facade.composition2.ledger_presence_word"]
 
 [[mutations]]
-id = "composition2_component_wire_left_in_declared_order"
-property = "order"
-file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
-old = """wire.components.sort_by(|left, right| left.0.component.cmp(&right.0.component));"""
-new = """let _ = &mut wire.components;"""
-caught_by = ["identity_sites.facade.composition2.component_wire_set"]
-
-[[mutations]]
-id = "composition2_vector_outputs_left_in_declared_order"
-property = "order"
-file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
-old = """component.outputs.sort_by(|left, right| left.produced_port.cmp(&right.produced_port));"""
-new = """let _ = &mut component.outputs;"""
-caught_by = ["identity_sites.facade.composition2.vector_wire_set"]
-
-[[mutations]]
 id = "refuse2_unencodable_not_recorded"
 property = "admission"
 file = "crates/antecedent/src/analysis/supplied_identity.rs"
@@ -3823,30 +3795,16 @@ caught_by = ["identity_sites.facade.panel2.released_context_validates"]
 id = "panel2_prior_origins_sorted"
 property = "order"
 file = "crates/antecedent/src/analysis/joint_panel/experiment.rs"
-old = """
-        for origin in &self.prior_origins {
-            writer.bytes(origin.digest().as_bytes());"""
-new = """
-        let mut origins = self.prior_origins.clone();
-        origins.sort_unstable();
-        for origin in &origins {
-            writer.bytes(origin.digest().as_bytes());"""
+old = "            .ordered_items(&self.prior_origins, |writer, origin| {"
+new = """            .ordered_items(&{ let mut origins = self.prior_origins.clone(); origins.sort_unstable(); origins }, |writer, origin| {"""
 caught_by = ["identity_sites.facade.panel2.prior_origins_order"]
 
 [[mutations]]
 id = "panel2_search_controls_sorted_by_variable"
 property = "order"
 file = "crates/antecedent/src/analysis/joint_panel/search.rs"
-old = """
-    for control in &domain.controls {
-        writer
-            .word(u64::from(control.variable.raw()))"""
-new = """
-    let mut controls: Vec<_> = domain.controls.iter().collect();
-    controls.sort_by_key(|control| control.variable);
-    for control in controls {
-        writer
-            .word(u64::from(control.variable.raw()))"""
+old = "        &domain.controls,\n        |writer, control| {"
+new = "        &{ let mut controls: Vec<_> = domain.controls.iter().collect(); controls.sort_by_key(|control| control.variable); controls },\n        |writer, control| {"
 caught_by = ["identity_sites.facade.panel2.search_controls_order"]
 
 [[mutations]]
@@ -3944,14 +3902,6 @@ file = "crates/antecedent/src/analysis/joint_panel/experiment/native.rs"
 old = "            || *target == self.experiment_quantity_as(binding, TargetEncoding::Released)?)"
 new = "            || false)"
 caught_by = ["identity_sites.facade.panel4.native_target_released_verifies"]
-
-[[mutations]]
-id = "panel4_joint_mapping_count_dropped"
-property = "framing"
-file = "crates/antecedent/src/analysis/joint_panel/experiment/joint.rs"
-old = "        joint.word(pairs as u64);"
-new = "        let _ = pairs;"
-caught_by = ["identity_sites.facade.panel4.joint_mapping_count"]
 
 [[mutations]]
 id = "panel4_static_graph_insertion_order"

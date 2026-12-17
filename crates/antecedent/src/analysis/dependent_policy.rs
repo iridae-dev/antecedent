@@ -433,9 +433,26 @@ fn validate(request: &Request, ctx: &ExecutionContext) -> Result<Frame, Refusal>
         induced.push(per_unit);
         probability.push(policy.treatment_probability.clone());
     }
-    // Identity site antecedent.dependent_policy.validate.structure_identity
-    // (assurance/identity/identity_sites.toml): the edges are a set, so the identity must not
-    // depend on the order they were declared in.
+    let structure_identity = structure_identity(request, clusters, neighborhood)?;
+    Ok(Frame {
+        n,
+        cluster_of,
+        cluster_count,
+        observed,
+        probability,
+        induced,
+        quantities,
+        structure_identity,
+    })
+}
+
+/// The identity of the declared interference structure: the edges are a set, so the identity
+/// must not depend on the order they were declared in.
+fn structure_identity(
+    request: &Request,
+    clusters: &[u32],
+    neighborhood: &Neighborhood,
+) -> Result<String, Refusal> {
     let canonical_neighborhood = match neighborhood {
         Neighborhood::WithinCluster => Neighborhood::WithinCluster,
         Neighborhood::Edges(edges) => {
@@ -452,19 +469,9 @@ fn validate(request: &Request, ctx: &ExecutionContext) -> Result<Frame, Refusal>
         resampling: request.resampling,
     };
     let structure_bytes = antecedent_io::to_cbor(&structure).map_err(|e| invalid(e.to_string()))?;
-    let structure_identity = CanonicalWriter::new("antecedent.dependent_policy_structure.v1")
+    Ok(CanonicalWriter::new("antecedent.dependent_policy_structure.v1")
         .bytes(&structure_bytes)
-        .finish_hex();
-    Ok(Frame {
-        n,
-        cluster_of,
-        cluster_count,
-        observed,
-        probability,
-        induced,
-        quantities,
-        structure_identity,
-    })
+        .finish_hex())
 }
 
 struct Line {

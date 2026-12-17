@@ -274,10 +274,9 @@ impl Canonical for SummaryIdentity<'_> {
 
 /// Study summaries, in the order of any declared covariance.
 fn summaries_identity(out: &mut antecedent_core::CanonicalWriter, summaries: &[StudySummary]) {
-    out.word(summaries.len() as u64);
-    for summary in summaries {
+    out.ordered_items(summaries, |out, summary| {
         SummaryIdentity(summary).encode(out);
-    }
+    });
 }
 
 /// A pooling request: its label, the summaries in order and the result it replaces.
@@ -369,10 +368,9 @@ impl Canonical for EstimateIdentity<'_> {
 fn dependence_range_question(request: &DependenceRangeRequest) -> [u8; 32] {
     let mut studies =
         antecedent_core::CanonicalWriter::new("antecedent.evidence_ledger.studies.v1");
-    studies.word(request.studies.len() as u64);
-    for study in &request.studies {
-        EstimateIdentity(study).encode(&mut studies);
-    }
+    studies.ordered_items(&request.studies, |studies, study| {
+        EstimateIdentity(study).encode(studies);
+    });
     let mut d = Declaration::new("antecedent.evidence_ledger.dependence_range.v2");
     d.field("label", &request.label)
         .field("studies", &crate::analysis::supplied_identity::Digest(studies.finish()))

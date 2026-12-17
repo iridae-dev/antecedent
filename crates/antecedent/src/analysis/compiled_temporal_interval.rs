@@ -125,10 +125,9 @@ fn write_estimand(writer: &mut CanonicalWriter, estimand: &IntervalEstimand) {
                     InitialStatePopulation::Target => "target",
                 })
                 .text(law.snapshot_id())
-                .word(law.states().len() as u64);
-            for &(state, mass) in law.states() {
-                writer.word(u64::from(state)).real(mass);
-            }
+                .ordered_items(law.states(), |writer, &(state, mass)| {
+                    writer.word(u64::from(state)).real(mass);
+                });
         }
     }
 }
@@ -158,18 +157,16 @@ fn source_digest(request: &TemporalDependentIntervalRequest) -> [u8; 32] {
         writer.word(0);
         return writer.finish();
     };
-    writer.word(1).word(units.len() as u64);
-    for unit in units {
-        writer.word(unit.unit_id).word(unit.histories.len() as u64);
-        for history in &unit.histories {
+    writer.word(1).ordered_items(units, |writer, unit| {
+        writer.word(unit.unit_id).ordered_items(&unit.histories, |writer, history| {
             writer
                 .word(history.time_id)
                 .word(u64::from(history.s0))
                 .u32s(&history.actions)
                 .u32s(&history.covariates)
                 .real(history.y);
-        }
-    }
+        });
+    });
     writer.finish()
 }
 

@@ -94,46 +94,47 @@ fn numerical_digest(
         "antecedent.scientific_reference_decomposition.values.v1",
     );
     writer.bytes(question_identity.as_bytes());
-    for value in decomposition.point.hybrids {
+    // Each hybrid list is a fixed-size array, so its length is fixed by its type.
+    writer.ordered_items_uncounted(&decomposition.point.hybrids, |writer, value| {
         writer.word(value.to_bits());
-    }
-    writer.word(decomposition.draws.len() as u64);
-    for draw in &decomposition.draws {
-        match draw {
-            None => {
-                writer.word(0);
-            }
-            Some(draw) => {
-                writer.word(1);
-                for value in draw.hybrids {
-                    writer.word(value.to_bits());
-                }
-            }
+    });
+    writer.ordered_items(&decomposition.draws, |writer, draw| match draw {
+        None => {
+            writer.word(0);
         }
-    }
+        Some(draw) => {
+            writer.word(1);
+            writer.ordered_items_uncounted(&draw.hybrids, |writer, value| {
+                writer.word(value.to_bits());
+            });
+        }
+    });
     match &decomposition.weights {
         None => {
             writer.word(0);
         }
         Some(weights) => {
+            // One weight per draw, and the draw count is framed above.
             writer.word(1);
-            for weight in weights {
+            writer.ordered_items_uncounted(weights, |writer, weight| {
                 writer.word(weight.to_bits());
-            }
+            });
         }
     }
     if let Some(covariance) = covariance {
         writer.word(1);
         writer.word(covariance.total.to_bits());
-        for value in covariance
+        // The covariance blocks are fixed-size arrays, so the flattened length is fixed by type.
+        let values: Vec<&f64> = covariance
             .shapley
             .iter()
             .flatten()
             .chain(covariance.sequential.iter().flatten())
             .chain(covariance.by_order.iter().flatten().flatten())
-        {
+            .collect();
+        writer.ordered_items_uncounted(&values, |writer, value| {
             writer.word(value.to_bits());
-        }
+        });
     } else {
         writer.word(0);
     }

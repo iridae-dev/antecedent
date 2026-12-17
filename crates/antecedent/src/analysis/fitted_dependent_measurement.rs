@@ -231,10 +231,7 @@ impl PreparedMechanismComposition {
             .word(request.prior_alpha.to_bits())
             .word(u64::from(request.draws))
             .word(request.seed)
-            .word(request.counts.len() as u64);
-        for count in &request.counts {
-            writer.word(*count);
-        }
+            .words(&request.counts);
         let digest = writer.finish();
         let mut scientific = plug_in.lowered().scientific().clone();
         scientific.target = ProblemTarget::QueryFunctional {
@@ -375,22 +372,15 @@ impl CompiledFittedDependentMeasurement {
             ("measured", &observation.measured),
             ("interventions", &observation.interventions),
         ] {
-            writer.text(tag).word(cells.len() as u64);
-            for (variable, value) in cells {
+            writer.text(tag).ordered_items(cells, |writer, (variable, value)| {
                 writer.text(variable).text(value);
-            }
+            });
         }
-        writer.word(law.indicator_ids.len() as u64);
-        for (indicator, levels) in law.indicator_ids.iter().zip(&law.indicator_levels) {
-            writer.text(indicator).word(levels.len() as u64);
-            for value in levels {
-                writer.text(value);
-            }
-        }
-        writer.word(law.construct_levels.len() as u64);
-        for value in &law.construct_levels {
-            writer.text(value);
-        }
+        let indicators: Vec<_> = law.indicator_ids.iter().zip(&law.indicator_levels).collect();
+        writer.ordered_items(&indicators, |writer, (indicator, levels)| {
+            writer.text(indicator).texts(&levels[..]);
+        });
+        writer.texts(&law.construct_levels);
         let functional = format!(
             "conditional_outcome_probability:{}",
             SemanticDigest::from_bytes(writer.finish()).to_hex()

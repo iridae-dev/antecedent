@@ -2150,8 +2150,8 @@ struct DeclaredIdentity<'a>(&'a PropagationRequest);
 impl Canonical for DeclaredIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
         let request = self.0;
-        out.text(request.operation.as_str()).word(request.inputs.len() as u64);
-        for input in &request.inputs {
+        out.text(request.operation.as_str());
+        out.ordered_items(&request.inputs, |out, input| {
             out.text(&input.id).text(&input.evidence_id).text(input.role.as_str());
             match &input.alignment {
                 InputAlignment::Aligned { alignment_id } => {
@@ -2164,7 +2164,7 @@ impl Canonical for DeclaredIdentity<'_> {
                     out.text("moments_only");
                 }
             }
-        }
+        });
         match &request.dependence {
             PropagationDependence::Unknown => {
                 out.text("unknown");

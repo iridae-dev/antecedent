@@ -277,8 +277,8 @@ pub(super) fn declare(
     let plan = check_propagation_chain(&decl).map_err(|refusal| chain_refusal(&refusal))?;
     let chain = deferred_chain(studies, &factors, (draws, seed, cross), alignment, ctx)?;
     let mut writer = CanonicalWriter::new(DECLARATION_TAG);
-    writer.text(alignment).text(name).word(draws as u64).word(seed).word(inputs.len() as u64);
-    for input in &inputs {
+    writer.text(alignment).text(name).word(draws as u64).word(seed);
+    writer.ordered_items(&inputs, |writer, input| {
         writer
             .text(&input.source)
             .text(&input.stage)
@@ -296,12 +296,9 @@ pub(super) fn declare(
                 writer.word(0);
             }
         }
-    }
+    });
     writer.sorted_set(cross.iter().map(block_content).collect(), |writer, block| {
-        writer.word(block.0 as u64).word(block.1 as u64).word(block.2.len() as u64);
-        for term in &block.2 {
-            writer.real(f64::from_bits(*term));
-        }
+        writer.word(block.0 as u64).word(block.1 as u64).words(&block.2);
     });
     let pairs: Vec<(usize, usize, Arc<str>)> = overlaps.map_or_else(Vec::new, |overlaps| {
         overlaps
