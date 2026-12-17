@@ -371,7 +371,7 @@ def prepare(root: Path, runner: str, env: dict[str, str] | None = None) -> bool:
 def _environment(env: dict[str, str] | None) -> dict[str, str]:
     result = {**clean_environment(), **(env or {})}
     # Textual runs and builds must never inherit an active schemata switch.
-    for key in ("ANTECEDENT_MUTANT", "PYTEST_ADDOPTS", "PYTEST_PLUGINS"):
+    for key in ("ANTECEDENT_MUTANT", "ANTECEDENT_MUTANT_HIT", "PYTEST_ADDOPTS", "PYTEST_PLUGINS"):
         result.pop(key, None)
     return result
 
@@ -849,12 +849,17 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
 
 SCHEMATA_RUNNERS = frozenset({"rust", "facade", "kernel"})
 SCHEMATA_SWITCH = "ANTECEDENT_MUTANT"
+SCHEMATA_HIT = "ANTECEDENT_MUTANT_HIT"
 _SWITCH_FN = "__antecedent_mutant"
 SCHEMATA_HELPER = (
     "\n#[doc(hidden)] #[allow(dead_code)] #[inline] pub(crate) fn " + _SWITCH_FN + "(id: u64) -> bool "
     "{ static ACTIVE: ::std::sync::OnceLock<u64> = ::std::sync::OnceLock::new(); "
-    "*ACTIVE.get_or_init(|| ::std::env::var(\"" + SCHEMATA_SWITCH + "\").ok()"
-    ".and_then(|v| v.parse().ok()).unwrap_or(0)) == id }\n")
+    "let active = *ACTIVE.get_or_init(|| ::std::env::var(\"" + SCHEMATA_SWITCH + "\").ok()"
+    ".and_then(|v| v.parse().ok()).unwrap_or(0)) == id; "
+    "if active { static HIT: ::std::sync::OnceLock<()> = ::std::sync::OnceLock::new(); "
+    "HIT.get_or_init(|| { if let Some(path) = ::std::env::var_os(\"" + SCHEMATA_HIT + "\") { "
+    "if let Ok(mut f) = ::std::fs::OpenOptions::new().create_new(true).write(true).open(path) { "
+    "let _ = ::std::io::Write::write_all(&mut f, id.to_string().as_bytes()); } } }); } active }\n")
 _RAW_STRING = re.compile(r'[bc]?r(#*)"')
 _KEYWORDS = frozenset(["as", "break", "const", "continue", "crate", "else", "enum", "extern", "false", "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref", "return", "self", "Self", "static", "struct", "super", "trait", "true", "type", "unsafe", "use", "where", "while", "async", "await", "dyn"])
 
@@ -1487,11 +1492,21 @@ class SchemataBuild:
         return out
 
     def _invoke(self, exe: Path, package: Path, names: list[str], switch: int,
-                timeout: float) -> tuple[str, int]:
+                timeout: float, require_hit: bool = False) -> tuple[str, int]:
+        if not require_hit:
+            return self._invoke_binary(exe, package, names, switch, timeout, None)
+        with tempfile.TemporaryDirectory(prefix="adversarial-mutant-hit-") as temporary:
+            return self._invoke_binary(exe, package, names, switch, timeout, Path(temporary) / "hit")
+
+    @staticmethod
+    def _invoke_binary(exe: Path, package: Path, names: list[str], switch: int,
+                       timeout: float, hit_path: Path | None) -> tuple[str, int]:
         env = _environment({"CARGO_MANIFEST_DIR": str(package)})
         env.pop(SCHEMATA_SWITCH, None)
         if switch:
             env[SCHEMATA_SWITCH] = str(switch)
+        if hit_path is not None:
+            env[SCHEMATA_HIT] = str(hit_path)
         try:
             proc = subprocess.Popen([str(exe), *names], cwd=package, env=env, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, text=True, start_new_session=True)
@@ -1503,6 +1518,13 @@ class SchemataBuild:
             os.killpg(proc.pid, signal.SIGKILL)
             proc.communicate()
             return f"timed out after {timeout:.0f} s", -1
+        if hit_path is not None:
+            try:
+                hit = hit_path.read_text(encoding="ascii")
+            except (OSError, UnicodeError):
+                hit = ""
+            if not switch or hit != str(switch):
+                return "mutant guard was not observed for this invocation", -1
         return stdout + stderr, proc.returncode
 
     def run(self, case_ids: list[str], switch: int = 0, timeout: float = 3600.0) -> dict[str, str]:
@@ -1529,7 +1551,8 @@ class SchemataBuild:
                 continue
             output, code = "", 0
             for package, exe in executables:
-                text, returncode = self._invoke(exe, package, names, switch, timeout)
+                text, returncode = self._invoke(exe, package, names, switch, timeout,
+                                                require_hit=runner == "kernel" and bool(switch))
                 output += text
                 if returncode < 0:
                     code = returncode

@@ -645,6 +645,33 @@ class SchemataTest(unittest.TestCase):
     """Mutant schemata: with a mutation's switch set the rewritten file is that textual mutant,
     token for token; with no switch set it is the original; line numbers do not move."""
 
+    def test_kernel_guard_hit_is_per_invocation_and_must_match_switch(self):
+        build = adversarial.SchemataBuild(Path("."), {"cases": [], "runners": {}}, Path("."), set())
+        paths = []
+        def invoke(hit):
+            def start(*args, **kwargs):
+                path = Path(kwargs["env"][adversarial.SCHEMATA_HIT])
+                paths.append(path)
+                proc = mock.Mock(returncode=101)
+                def communicate(timeout):
+                    if hit is not None:
+                        path.write_text(hit)
+                    return "test target ... FAILED", ""
+                proc.communicate.side_effect = communicate
+                return proc
+            with mock.patch.object(adversarial.subprocess, "Popen", side_effect=start):
+                return build._invoke(Path("exe"), Path("."), ["target"], 42, 30, require_hit=True)
+        self.assertEqual(invoke("42")[1], 101)
+        self.assertEqual(invoke(None)[1], -1)
+        self.assertEqual(invoke("41")[1], -1)
+        self.assertEqual(len(set(paths)), 3)
+        self.assertTrue(all(not path.exists() for path in paths))
+
+    def test_unobserved_guard_cannot_be_a_detection(self):
+        self.assertEqual(adversarial._verdict({"target": "not run"}), ("unexecuted", []))
+        self.assertIn("create_new(true)", adversarial.SCHEMATA_HELPER)
+        self.assertIn(adversarial.SCHEMATA_HIT, adversarial.SCHEMATA_HELPER)
+
     def test_colliding_switches_are_both_refused(self):
         mutations = [{"id": name, "file": "crates/example/src/lib.rs", "caught_by": ["a"]}
                      for name in ("one", "two")]
