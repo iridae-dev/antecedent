@@ -443,14 +443,40 @@ class SiteInventoryTest(unittest.TestCase):
         found = self.correspondence(text, {"ord": ("ordered",), "raw": ("ordered",)})
         self.assertEqual(found["ord"], ({"ordered"}, []))
         self.assertEqual(found["raw"], (set(), []))
-        original = coverage.REQUIRE_ORDERED_PRIMITIVE
-        coverage.REQUIRE_ORDERED_PRIMITIVE = True
+        original = coverage.REQUIRE_COLLECTION_PRIMITIVES
+        coverage.REQUIRE_COLLECTION_PRIMITIVES = True
         try:
             found = self.correspondence(text, {"ord": ("ordered",), "raw": ("ordered",)})
         finally:
-            coverage.REQUIRE_ORDERED_PRIMITIVE = original
+            coverage.REQUIRE_COLLECTION_PRIMITIVES = original
         self.assertEqual(found["ord"][1], [])
         self.assertTrue(any("declared ordered collection but no ordered primitive" in p for p in found["raw"][1]))
+
+    def test_a_loop_writing_collection_elements_fails_behind_the_flag(self):
+        loop = "fn s(w: &mut CanonicalWriter, v: &[u64]) { w.word(v.len() as u64); for x in v { w.word(*x); } }"
+        primitive = "fn s(w: &mut CanonicalWriter, v: &[u64]) { w.words(v); }"
+        fixed = "fn s(w: &mut CanonicalWriter, p: &Pair) { for x in [p.a, p.b] { w.word(x); } for i in 0..3 { w.byte(i); } }"
+        lookup = ("fn s(w: &mut CanonicalWriter, v: &[u64]) { let mut seen = Vec::new(); "
+                  "for x in v { seen.push(*x); } w.words(&seen); }")
+        iterator = "fn s(w: &mut CanonicalWriter, v: &[u64]) { v.iter().for_each(|x| { w.word(*x); }); }"
+        original = coverage.REQUIRE_COLLECTION_PRIMITIVES
+        try:
+            for flag in (False, True):
+                coverage.REQUIRE_COLLECTION_PRIMITIVES = flag
+                found = {name: self.correspondence(text, {"s": ("ordered",)})["s"][1]
+                         for name, text in dict(loop=loop, primitive=primitive, fixed=fixed,
+                                                lookup=lookup, iterator=iterator).items()}
+                complaints = {n: [p for p in ps if "loop" in p] for n, ps in found.items()}
+                if not flag:
+                    self.assertFalse(any(complaints.values()), complaints)
+                    continue
+                self.assertTrue(complaints["loop"] and "use a collection primitive" in complaints["loop"][0])
+                self.assertIn("s writes", complaints["loop"][0])
+                self.assertTrue(complaints["iterator"])
+                for name in ("primitive", "fixed", "lookup"):
+                    self.assertEqual(complaints[name], [], name)
+        finally:
+            coverage.REQUIRE_COLLECTION_PRIMITIVES = original
 
     def test_sorting_then_refusing_repeats_is_a_set(self):
         found = self.correspondence(
