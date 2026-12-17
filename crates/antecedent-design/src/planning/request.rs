@@ -1259,10 +1259,9 @@ fn write_design(w: &mut CanonicalWriter, design: &PlannedDesign) {
     match design {
         PlannedDesign::Bernoulli | PlannedDesign::Complete => {}
         PlannedDesign::Stratified { strata } => {
-            w.word(strata.len() as u64);
-            for stratum in strata {
+            w.ordered_items(strata, |w, stratum| {
                 w.real(stratum.share).real(stratum.within);
-            }
+            });
         }
         PlannedDesign::Cluster { mean_cluster_size, icc, cluster_size_cv } => {
             w.real(*mean_cluster_size).real(*icc).real(*cluster_size_cv);

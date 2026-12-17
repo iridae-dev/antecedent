@@ -232,7 +232,10 @@ pub(crate) fn obligations_id(obligations: &[ObligationRef]) -> String {
         return "none_declared".to_owned();
     }
     let mut writer = CanonicalWriter::new(OBLIGATIONS_TAG);
-    for obligation in obligations {
+    // The obligations are the whole stream, each framed by its own lengths.
+    for obligation in
+        antecedent_core::canonical_order::ordered(obligations.iter().collect::<Vec<_>>())
+    {
         writer.bytes(obligation.digest().as_bytes()).text(obligation.kind());
     }
     SemanticDigest::from_bytes(writer.finish()).to_hex()

@@ -239,7 +239,8 @@ fn io_failure(kind: NodeKind, error: &IoError) -> NodeFailure {
 
 fn digest_parts(parts: &[&str]) -> String {
     let mut hasher = CanonicalWriter::new("antecedent.composition_verifiers.v1");
-    for part in parts {
+    // The parts are the whole stream, each framed by its length, so no count is needed.
+    for part in antecedent_core::canonical_order::set(parts.to_vec()) {
         hasher.text(part);
     }
     hasher.finish_hex()
@@ -284,7 +285,8 @@ fn content_identity(tag: &str, bytes: &[u8], limit: usize) -> Result<String, IoE
     let ids: Vec<String> = reader.manifest().sections.iter().map(|s| s.id.clone()).collect();
     let mut hasher = CanonicalWriter::new("antecedent.composition_verifiers.content.v1");
     hasher.text(tag);
-    for id in ids {
+    // The sections are the rest of the stream, each framed by its own lengths.
+    for id in antecedent_core::canonical_order::ordered(ids) {
         let section = reader.load_section(&id)?;
         hasher.text(&id).text(&blake3_hex(section.as_bytes()));
     }

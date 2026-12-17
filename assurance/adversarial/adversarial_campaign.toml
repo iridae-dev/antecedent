@@ -2356,8 +2356,8 @@ caught_by = ["identity_sites.design_a.evidence_plan_identity"]
 id = "joint_experiment_admits_a_second_adjustment"
 property = "admission"
 file = "crates/antecedent-design/src/decision_evidence/compile.rs"
-old = "        if !adjusted.insert(adjustment.component.as_str()) {"
-new = "        if false && !adjusted.insert(adjustment.component.as_str()) {"
+old = "            .any(|earlier| earlier.component == adjustment.component)"
+new = "            .any(|earlier| false && earlier.component == adjustment.component)"
 caught_by = ["identity_sites.design_b.compile_joint_experiment"]
 
 [[mutations]]
@@ -4151,7 +4151,7 @@ caught_by = ["surface.fit_options_refused"]
 id = "surface_draws_digest_follows_listing_order"
 property = "order"
 file = "crates/antecedent-design/src/decision_reliability/draws.rs"
-old = 'for &i in &self.canonical_order() {'
+old = 'for i in antecedent_core::canonical_order::ordered(self.canonical_order()) {'
 new = 'for i in 0..self.candidates.len() {'
 caught_by = ["surface.decision_draws_identity"]
 
@@ -8011,7 +8011,8 @@ property = "omission"
 file = "crates/antecedent-design/src/decision_artifact.rs"
 old = """    hasher.opt_word(source.metadata().weights.as_ref().map(|w| w.len() as u64));
     if let Some(weights) = &source.metadata().weights {
-        for &weight in weights {
+        // The count was written just above with the presence word.
+        for weight in antecedent_core::canonical_order::ordered(weights.clone()) {
             hasher.real(weight);
         }
     }"""

@@ -573,10 +573,9 @@ impl PreparedAdaptivePolicySearch {
     #[must_use]
     pub fn identity(&self) -> [u8; 32] {
         let mut w = CanonicalWriter::new("antecedent.adaptive_policy_search.v1");
-        w.word(self.families.len() as u64);
-        for f in &self.families {
+        w.ordered_items(&self.families, |w, f| {
             w.bytes(&f.identity());
-        }
+        });
         w.opt_word(self.baseline.map(|b| b as u64));
         let chance = |w: &mut CanonicalWriter, c: &Option<ChanceBound>| {
             w.opt_real(c.as_ref().map(|c| c.bound));
@@ -1227,18 +1226,15 @@ pub fn record_identity(
     families: &[FamilySearchResult],
 ) -> [u8; 32] {
     let mut w = CanonicalWriter::new("antecedent.adaptive_policy_search_record.v1");
-    w.bytes(&problem).text(source).word(families.len() as u64);
-    for f in families {
-        w.text(&f.family_id)
-            .reals(&f.theta)
-            .word(f.evaluations as u64)
-            .word(f.attempts.len() as u64);
-        for a in &f.attempts {
+    w.bytes(&problem).text(source);
+    w.ordered_items(families, |w, f| {
+        w.text(&f.family_id).reals(&f.theta).word(f.evaluations as u64);
+        w.ordered_items(&f.attempts, |w, a| {
             w.reals(&a.theta).opt_real(a.objective).real(a.excess_violation);
-        }
+        });
         w.real(f.in_sample.objective);
         w.opt_real(f.held_out.as_ref().map(|h| h.objective));
-    }
+    });
     w.finish()
 }
 

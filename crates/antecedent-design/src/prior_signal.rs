@@ -575,9 +575,14 @@ pub fn combine(
         let source_mean = antecedent_kernels::mean(values);
         let spread = 1.0 / source.prior_strength.sqrt();
         let shift = source.conflict_shrinkage * (source_mean - pooled);
-        let mut shrunk: Vec<f64> =
+        let shrunk: Vec<f64> =
             values.iter().map(|v| source_mean + spread * (v - source_mean) - shift).collect();
-        shrunk.sort_by(f64::total_cmp);
+        let shrunk: Vec<f64> = antecedent_core::canonical_order::multiset(
+            shrunk.into_iter().map(antecedent_core::canonical_order::TotalReal).collect(),
+        )
+        .into_iter()
+        .map(|value| value.0)
+        .collect();
         let len = shrunk.len();
         for j in 0..count {
             let index = ((2 * j + 1) * len / (2 * count)).min(len - 1);
@@ -588,10 +593,11 @@ pub fn combine(
         sources.iter().flat_map(|source| source.lineage.iter().cloned()).collect(),
     );
     let mut hasher = antecedent_core::CanonicalWriter::new("antecedent.prior_signal.v1");
-    hasher.word(sources.len() as u64);
-    for (source, weight) in sources.iter().zip(&weights) {
+    let weighted: Vec<(&PriorSourceInput, f64)> =
+        sources.iter().copied().zip(weights.iter().copied()).collect();
+    hasher.ordered_items(&weighted, |hasher, (source, weight)| {
         hasher.text(&source.artifact_id).real(*weight);
-    }
+    });
     hasher.reals(&draws);
     let diagnostics = PriorSignalDiagnostics {
         source_ids: sources.iter().map(|s| s.artifact_id.clone()).collect(),

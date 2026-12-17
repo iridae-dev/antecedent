@@ -107,10 +107,10 @@ impl CompiledScheduleEvidence {
                 if baseline.is_empty() {
                     return Err(ScheduleDecisionError::MissingJointEvidence);
                 }
-                raw.text("target").word(baseline.len() as u64);
-                for &marker in baseline {
+                raw.text("target");
+                raw.ordered_items(baseline, |raw, &marker| {
                     raw.word(u64::from(marker));
-                }
+                });
                 (
                     "independent_target_baseline_standardization_weights",
                     "iid_target_baseline;independent_source_and_target;transport_conditional_schedule_value_within_baseline_and_structure",
@@ -118,21 +118,19 @@ impl CompiledScheduleEvidence {
             }
             ScheduleEvidence::Declaration { problem } => {
                 problem.check()?;
-                raw.text("joint_preferences_and_structures").word(problem.schedules.len() as u64);
-                for &code in &problem.schedules {
+                raw.text("joint_preferences_and_structures");
+                raw.ordered_items(&problem.schedules, |raw, &code| {
                     raw.word(u64::from(code));
-                }
-                raw.word(problem.structures.len() as u64);
-                for structure in &problem.structures {
+                });
+                raw.ordered_items(&problem.structures, |raw, structure| {
                     raw.text(match structure {
                         super::ScheduleStructure::BothActionsCausal => "both_actions_causal",
                         super::ScheduleStructure::FirstActionOnly => "first_action_only",
                     });
-                }
-                raw.word(problem.preference_costs.len() as u64);
-                for costs in &problem.preference_costs {
+                });
+                raw.ordered_items(&problem.preference_costs, |raw, costs| {
                     raw.reals(costs);
-                }
+                });
                 raw.text(match problem.calibration_design {
                     Some(super::ScheduleCalibrationDesign::ExampleUniqueOptima) => {
                         "example_unique_optima"

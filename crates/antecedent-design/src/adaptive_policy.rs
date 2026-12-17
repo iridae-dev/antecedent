@@ -454,15 +454,15 @@ impl AdaptivePolicyFamily {
     #[must_use]
     pub fn identity(&self) -> [u8; 32] {
         let mut w = CanonicalWriter::new("antecedent.adaptive_policy_family.v1");
-        w.text(&self.id).word(self.features.len() as u64);
-        for f in &self.features {
+        w.text(&self.id);
+        w.ordered_items(&self.features, |w, f| {
             match f {
                 PolicyFeature::Current(v) => w.word(1).word(u64::from(v.raw())).word(0),
                 PolicyFeature::Lag { variable, lag } => {
                     w.word(2).word(u64::from(variable.raw())).word(u64::from(*lag))
                 }
             };
-        }
+        });
         match &self.rule {
             PolicyRule::Schedule { steps } => w.word(1).word(*steps as u64),
             PolicyRule::Threshold { feature } => w.word(2).word(*feature as u64),
@@ -470,22 +470,23 @@ impl AdaptivePolicyFamily {
                 w.word(3).word(*feature as u64).word(*cuts as u64)
             }
             PolicyRule::LinearFeedback { features } => {
-                w.word(4).word(features.len() as u64);
-                for f in features {
+                w.word(4);
+                w.ordered_items(features, |w, f| {
                     w.word(*f as u64);
-                }
+                });
                 &mut w
             }
             PolicyRule::Tree { splits } => {
-                w.word(5).word(splits.len() as u64);
-                for f in splits {
+                w.word(5);
+                w.ordered_items(splits, |w, f| {
                     w.word(*f as u64);
-                }
+                });
                 &mut w
             }
         };
         w.real(self.action_lower).real(self.action_upper);
-        for b in &self.bounds {
+        // The bounds are the last field and one per parameter of the rule, so no count is written.
+        for b in antecedent_core::canonical_order::ordered(self.bounds.iter().collect::<Vec<_>>()) {
             w.text(&b.name).real(b.lower).real(b.upper);
         }
         w.finish()

@@ -83,10 +83,9 @@ pub(crate) fn native_law_digest(family: &str, parameters: &[f64]) -> String {
 
 /// A count-prefixed table of rows, each a count-prefixed sequence of reals.
 fn rows(hasher: &mut CanonicalWriter, table: &[Vec<f64>]) {
-    hasher.word(table.len() as u64);
-    for row in table {
+    hasher.ordered_items(table, |hasher, row| {
         hasher.reals(row);
-    }
+    });
 }
 
 impl SignalRequest {

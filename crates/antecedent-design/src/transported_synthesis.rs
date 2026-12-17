@@ -279,10 +279,9 @@ fn classify(
             "contribute at least one claim from the evidence ledger",
         ));
     }
-    let mut seen: BTreeSet<SourceId> = BTreeSet::new();
     let mut out = Vec::with_capacity(contributions.len());
-    for c in contributions {
-        if !seen.insert(c.source) {
+    for (position, c) in contributions.iter().enumerate() {
+        if contributions[..position].iter().any(|earlier| earlier.source == c.source) {
             return Err(declaration(
                 DETAIL_SOURCE_LISTED_TWICE,
                 Some(c.source),

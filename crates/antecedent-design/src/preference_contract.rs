@@ -588,18 +588,16 @@ fn rewrite_constraint(
 
 fn encode_action(action: &PreferenceAction) -> [u8; 32] {
     let mut out = CanonicalWriter::new("antecedent.preference_contract.action.v1");
-    out.text(&action.id).word(u64::from(action.kind.tag())).word(action.inputs.len() as u64);
-    for input in &action.inputs {
-        match input {
-            ActionInput::Quantity(quantity) => {
-                out.word(1);
-                quantity.write_canonical(&mut out);
-            }
-            ActionInput::Fixed { value, units } => {
-                out.word(2).real(*value).text(units);
-            }
+    out.text(&action.id).word(u64::from(action.kind.tag()));
+    out.ordered_items(&action.inputs, |out, input| match input {
+        ActionInput::Quantity(quantity) => {
+            out.word(1);
+            quantity.write_canonical(out);
         }
-    }
+        ActionInput::Fixed { value, units } => {
+            out.word(2).real(*value).text(units);
+        }
+    });
     out.finish()
 }
 

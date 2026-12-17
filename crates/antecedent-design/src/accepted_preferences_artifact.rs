@@ -579,7 +579,10 @@ pub(crate) fn accepted_identity(
     version: u32,
     acknowledged: &[PendingReview],
 ) -> Result<String, IoError> {
-    let acknowledged: Vec<PendingWire> = acknowledged.iter().map(pending_wire).collect();
+    // The acknowledged items arrive in the order the review derives them, which is the
+    // order they are encoded in.
+    let acknowledged: Vec<PendingWire> =
+        antecedent_core::canonical_order::ordered(acknowledged.iter().map(pending_wire).collect());
     let mut out = CanonicalWriter::new("antecedent.accepted_preferences.v1");
     out.text(declared_identity)
         .bytes(&to_cbor(&basis_wire(basis))?)

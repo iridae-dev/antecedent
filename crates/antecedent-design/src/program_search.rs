@@ -640,37 +640,34 @@ fn candidate_set_identity(
     .map(|(_, _, _, candidate)| candidate.0)
     .collect();
     let mut writer = CanonicalWriter::new("antecedent.finite_program_set.v1");
-    writer.text(&contract.space.id).word(domain.controls.len() as u64);
-    for control in &domain.controls {
+    writer.text(&contract.space.id);
+    writer.ordered_items(&domain.controls, |writer, control| {
         writer
             .word(u64::from(control.variable.raw()))
             .bytes(&control.offset.to_le_bytes())
             .real(control.lower)
             .real(control.upper)
             .real(control.unit_cost);
-    }
+    });
     writer.word(u64::from(domain.budget.is_some()));
     if let Some(budget) = domain.budget {
         writer.real(budget);
     }
-    writer.word(domain.restrictions.len() as u64);
-    for restriction in &domain.restrictions {
-        writer
-            .text(&restriction.id)
-            .real(restriction.bound)
-            .word(restriction.coefficients.len() as u64);
-        for coefficient in &restriction.coefficients {
+    writer.ordered_items(&domain.restrictions, |writer, restriction| {
+        writer.text(&restriction.id).real(restriction.bound);
+        writer.ordered_items(&restriction.coefficients, |writer, coefficient| {
             writer.real(*coefficient);
-        }
-    }
+        });
+    });
     writer.ordered_items(&canonical, |writer, candidate| {
         writer.text(&candidate.id);
-        for value in &candidate.controls {
-            writer.real(*value);
+        // One value per control, and the count of controls was written with the domain.
+        for value in antecedent_core::canonical_order::ordered(candidate.controls.clone()) {
+            writer.real(value);
         }
-        for input in &candidate.inputs {
+        writer.ordered_items(&candidate.inputs, |writer, input| {
             input.write_canonical(writer);
-        }
+        });
     });
     writer.finish()
 }

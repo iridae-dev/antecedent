@@ -67,10 +67,9 @@ impl HistoryKey {
     }
 
     pub(crate) fn write(&self, writer: &mut CanonicalWriter) {
-        writer.word(self.0.len() as u64);
-        for step in &self.0 {
+        writer.ordered_items(&self.0, |writer, step| {
             writer.word(step.action as u64).word(step.observation as u64);
-        }
+        });
     }
 }
 
@@ -234,14 +233,15 @@ impl ContingentPolicy {
     pub fn identity_hex(&self) -> String {
         let mut writer = CanonicalWriter::new("antecedent.sequential_evaluation.policy");
         writer.word(SEQUENTIAL_EVALUATION_IDENTITY_VERSION).text(&self.version);
-        writer.word(self.decisions.len() as u64);
-        for (history, dist) in &self.decisions {
-            history.write(&mut writer);
-            writer.word(dist.len() as u64);
-            for (action, probability) in dist {
+        // Histories are unique keys, so the history alone orders the set; the action
+        // probabilities are the value that history maps to.
+        writer.sorted_set(self.decisions.keys().collect::<Vec<_>>(), |writer, history| {
+            history.write(writer);
+            let decision = self.decisions.get(*history).map(Vec::as_slice).unwrap_or_default();
+            writer.ordered_items(decision, |writer, (action, probability)| {
                 writer.word(*action as u64).real(*probability);
-            }
-        }
+            });
+        });
         writer.finish_hex()
     }
 }

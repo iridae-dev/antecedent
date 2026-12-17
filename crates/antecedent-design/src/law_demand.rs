@@ -636,9 +636,9 @@ fn assumption_obligation(
 ) -> ObligationRef {
     let mut writer = CanonicalWriter::new(ASSUMPTION_TAG);
     writer.bytes(parent.as_bytes()).text(kind);
-    for regime in regimes {
+    writer.ordered_items(regimes, |writer, regime| {
         writer.bytes(regime.identity().as_bytes());
-    }
+    });
     writer.digest_set(conditioning.iter().map(|event| *event.as_bytes()).collect());
     ObligationRef::new(SemanticDigest::from_bytes(writer.finish()), kind)
 }
@@ -695,7 +695,8 @@ pub fn declare_ignorability(
     ];
     let mut lineage = CanonicalWriter::new(ASSUMPTION_TAG);
     lineage.text("declare_ignorability");
-    for regime in &regimes {
+    // The regimes are the rest of the stream, each a digest of fixed width.
+    for regime in antecedent_core::canonical_order::ordered(regimes.iter().collect::<Vec<_>>()) {
         lineage.bytes(regime.identity().as_bytes());
     }
     let lineage = SemanticDigest::from_bytes(lineage.finish());
@@ -1212,7 +1213,10 @@ impl DemandSource for LawDemand<'_> {
             only.law.identity().to_hex()
         } else {
             let mut writer = CanonicalWriter::new(RECEIPT_TAG);
-            for member in &self.members {
+            // The members are the whole stream, each a digest of fixed width.
+            for member in
+                antecedent_core::canonical_order::ordered(self.members.iter().collect::<Vec<_>>())
+            {
                 writer.bytes(member.law.identity().as_bytes());
             }
             SemanticDigest::from_bytes(writer.finish()).to_hex()
@@ -2391,6 +2395,23 @@ mod tests {
                 required: ReadingKind::Counterfactual,
                 found: ReadingKind::Observational,
             }
+        );
+    }
+
+    #[test]
+    fn assumption_obligation_counts_the_regimes_it_binds() {
+        let parent = SemanticDigest::from_bytes([7; 32]);
+        let regimes = [regime_of("do(a=1)"), regime_of("do(a=2)")];
+        let conditioning = [SemanticDigest::from_bytes([9; 32])];
+        let mut expected = CanonicalWriter::new(ASSUMPTION_TAG);
+        expected.bytes(parent.as_bytes()).text(IGNORABILITY_KIND).word(2);
+        for regime in &regimes {
+            expected.bytes(regime.identity().as_bytes());
+        }
+        expected.digest_set(vec![*conditioning[0].as_bytes()]);
+        assert_eq!(
+            super::assumption_obligation(&parent, IGNORABILITY_KIND, &regimes, &conditioning),
+            ObligationRef::new(SemanticDigest::from_bytes(expected.finish()), IGNORABILITY_KIND),
         );
     }
 }

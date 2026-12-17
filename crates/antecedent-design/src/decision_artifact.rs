@@ -342,14 +342,14 @@ impl DecisionContractArtifact {
 #[must_use]
 pub fn source_digest(source: &DistributionArtifact) -> String {
     let mut hasher = CanonicalWriter::new("antecedent.decision_source.v1");
-    hasher.word(source.quantities().len() as u64);
-    for quantity in source.quantities() {
+    hasher.ordered_items(source.quantities(), |hasher, quantity| {
         hasher.bytes(&to_cbor(quantity).unwrap_or_default());
-    }
+    });
     hasher.word(source.n_draws() as u64).reals(source.draws());
     hasher.opt_word(source.metadata().weights.as_ref().map(|w| w.len() as u64));
     if let Some(weights) = &source.metadata().weights {
-        for &weight in weights {
+        // The count was written just above with the presence word.
+        for weight in antecedent_core::canonical_order::ordered(weights.clone()) {
             hasher.real(weight);
         }
     }

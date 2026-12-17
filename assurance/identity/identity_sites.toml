@@ -297,17 +297,17 @@ concern = ""
 [[sites.collections]]
 name = "operations"
 class = "set"
-canonical = "BTreeSet"
+canonical = "sorted_set over the operations"
 concern = ""
 [[sites.collections]]
 name = "evidence (EvidenceBasis::Declared via write_evidence)"
 class = "set"
-canonical = "BTreeSet"
+canonical = "sorted_set over the declared sources"
 concern = ""
 [[sites.collections]]
 name = "support Categorical levels (write_support)"
-class = "set"
-canonical = "admitted only strictly ascending (SupportDomain::is_well_formed)"
+class = "ordered"
+canonical = "texts in written order: admitted only strictly ascending (SupportDomain::is_well_formed), and the written order is visible to the identity"
 concern = ""
 
 [[sites]]
@@ -319,7 +319,7 @@ released = true
 [[sites.collections]]
 name = "input_digests"
 class = "set"
-canonical = "BTreeMap<String,String> iterated in key order (implicit; keys unique by construction)"
+canonical = "sorted_set over (name, digest) of the BTreeMap; names are unique"
 concern = ""
 
 [[sites]]
@@ -330,8 +330,8 @@ feeds = "CheckedWorldPoint::proof_identity (CanonicalWriter antecedent.checked_w
 released = true
 [[sites.collections]]
 name = "ordered_terms"
-class = "multiset"
-canonical = "canonical_order::multiset of (target identity, position); two parents on one world are refused (WitnessMismatch), so keys are unique and the position never decides an order"
+class = "set"
+canonical = "canonical_order::by_unique_key over the target identity of each term; two terms of one world share an identity and are refused (WitnessMismatch), so no listing order or position decides the order"
 concern = ""
 [[sites.collections]]
 name = "parent evidence"
@@ -382,13 +382,13 @@ feeds = "CompositionGraph::identity -> SemanticDigest (antecedent.composition_ve
 released = true
 [[sites.collections]]
 name = "nodes"
-class = "set"
-canonical = "BTreeMap<String,CompositionNode> by key (implicit; duplicates refused with DuplicateNode)"
+class = "ordered"
+canonical = "BTreeMap values in key order through ordered_items (one node per key; duplicates refused with DuplicateNode)"
 concern = ""
 [[sites.collections]]
 name = "edges"
 class = "set"
-canonical = "BTreeSet<CompositionEdge> (implicit; re-adding an edge is a no-op)"
+canonical = "sorted_set over the whole edge; re-adding an edge is a no-op"
 concern = ""
 
 [[sites]]
@@ -399,13 +399,13 @@ feeds = "GraphRevalidation::identity -> SemanticDigest (antecedent.composition_v
 released = true
 [[sites.collections]]
 name = "removed"
-class = "set"
+class = "ordered"
 canonical = "previous.nodes() iterates a BTreeMap, so keys are unique and ordered; texts() writes them"
 concern = ""
 [[sites.collections]]
 name = "claims; per-claim numerical and withdrawals"
 class = "set"
-canonical = "BTreeMap by key; numerical/withdrawals are BTreeSet collected into Vec (implicit dedup, derived Ord)"
+canonical = "claims: the BTreeMap values in key order through ordered_items; numerical and withdrawals: sorted_set of the sorted, distinct reasons"
 concern = ""
 
 [[sites]]
@@ -629,7 +629,7 @@ released = true
 [[sites.collections]]
 name = "ordered (cyclic declarations)"
 class = "set"
-canonical = "sorted_set over (component, program, cyclic solution); a repeated component is refused (duplicate_component) so the component alone orders the set"
+canonical = "sorted_set over (component, program, cyclic solution); a declaration naming no component or repeating one is refused (unknown_component, duplicate_component), so the component alone orders the set"
 concern = ""
 
 [[sites]]
@@ -641,7 +641,7 @@ released = true
 [[sites.collections]]
 name = "components (by_name)"
 class = "set"
-canonical = "BTreeMap by component name (duplicates refused)"
+canonical = "sorted_set over (component name, canonical identity text); component names are unique in by_name (duplicates refused)"
 concern = ""
 [[sites.collections]]
 name = "order"
@@ -657,8 +657,8 @@ feeds = "ComposedInterfaces.connections -> compose() identity (antecedent.interf
 released = true
 [[sites.collections]]
 name = "ordered (connections)"
-class = "multiset"
-canonical = "canonical_order::multiset of (consumer, consumed_port, position) then checked in that order; accepted connection identities written in that order; key is not the whole element; ties would be order-dependent, but resolve_connections refuses a consumed port fed twice (port_multiply_fed) before this runs, so no tie reaches the bytes"
+class = "set"
+canonical = "canonical_order::by_unique_key over (consumer, consumed_port); a consumed port fed twice is refused before this runs (port_multiply_fed) and again here, so no tie reaches the bytes; accepted connection identities are written in that order"
 concern = ""
 
 [[sites]]
@@ -680,17 +680,17 @@ concern = ""
 [[sites.collections]]
 name = "port operations, measurement_models, provenance (write_operations / write_set)"
 class = "set"
-canonical = "BTreeSet"
+canonical = "sorted_set over the operations; text_set over the measurement models and provenance"
 concern = ""
 [[sites.collections]]
 name = "port evidence"
 class = "set"
-canonical = "BTreeSet"
+canonical = "sorted_set over the declared sources"
 concern = ""
 [[sites.collections]]
 name = "support Categorical levels (write_support)"
-class = "set"
-canonical = "admitted only strictly ascending (SupportDomain::is_well_formed)"
+class = "ordered"
+canonical = "texts in written order: admitted only strictly ascending (SupportDomain::is_well_formed), and the written order is visible to the identity"
 concern = ""
 
 [[sites]]
@@ -707,7 +707,7 @@ concern = ""
 [[sites.collections]]
 name = "conditioning"
 class = "set"
-canonical = "admitted only strictly ascending by variable (validate lowers through ScientificQuantity::validate)"
+canonical = "sorted_set over whole (variable, value) conditions; admitted only strictly ascending by variable (validate lowers through ScientificQuantity::validate)"
 concern = ""
 
 [[sites]]
@@ -770,7 +770,7 @@ released = true
 [[sites.collections]]
 name = "mechanisms"
 class = "multiset"
-canonical = "canonical_order::multiset of (variable, position); a repeated variable is refused (IDENTITY_DUPLICATE_MECHANISM)"
+canonical = "canonical_order::multiset over the whole mechanism, ordered by output variable first and then every other field; a repeated variable is refused (IDENTITY_DUPLICATE_MECHANISM)"
 concern = ""
 [[sites.collections]]
 name = "edges"
@@ -797,7 +797,7 @@ released = true
 [[sites.collections]]
 name = "dose_grid"
 class = "set"
-canonical = "admitted only strictly increasing and finite; reals by bit pattern; -0.0 and 0.0 are distinct grid spellings (their regime labels differ too); never a collision"
+canonical = "real_set; admitted only strictly increasing and finite; reals by bit pattern; -0.0 and 0.0 are distinct grid spellings (their regime labels differ too); never a collision"
 concern = ""
 
 [[sites]]
@@ -973,7 +973,7 @@ note = "The projected reasons summarize the classification. The separately frame
 [[sites.collections]]
 name = "claims / reasons"
 class = "set"
-canonical = "claims BTreeMap by key; reasons BTreeSet<TransportReason> collected into Vec"
+canonical = "claims: the BTreeMap values in key order through ordered_items (one claim per key); reasons: sorted_set of the sorted, distinct reasons"
 concern = ""
 
 [[sites]]
@@ -1854,8 +1854,8 @@ released = true
 note = "A part that cannot be encoded is refused, never digested as empty bytes."
 [[sites.collections]]
 name = "acknowledged review items"
-class = "set"
-canonical = "canonical_acknowledged keeps the items in the order review_items derives them and refuses a repeated or non-pending item, so the order they were acknowledged in never reaches the identity"
+class = "ordered"
+canonical = "canonical_order::ordered: canonical_acknowledged keeps the items in the order review_items derives them and refuses a repeated or non-pending item, so the order they were acknowledged in never reaches the identity"
 concern = ""
 
 [[sites]]
@@ -2080,6 +2080,11 @@ name = "applies_to"
 class = "set"
 canonical = "text_set (text_multiset for the earlier release spelling)"
 concern = ""
+[[sites.collections]]
+name = "applies_to (earlier release spelling)"
+class = "multiset"
+canonical = "text_multiset of the actions a constraint applies to, repeats kept, for the earlier release spelling"
+concern = ""
 
 [[sites]]
 id = "design.decision_contract.search.ProgramSearchContract.identity"
@@ -2162,8 +2167,8 @@ canonical = "reals written in draw order (aligned with utilities)"
 concern = ""
 [[sites.collections]]
 name = "candidates"
-class = "set"
-canonical = "visited in canonical_order (id order); id, segment digest and utilities per candidate"
+class = "ordered"
+canonical = "visited in canonical_order (id order) through canonical_order::ordered; the candidate count is bound by candidate_set_digest, which is written first; id, segment digest and utilities per candidate"
 concern = ""
 
 [[sites]]
@@ -2363,7 +2368,7 @@ feeds = "CBOR body of the checksummed container written to disk (candidates in r
 released = true
 [[sites.collections]]
 name = "candidates"
-class = "ordered"
+class = "multiset"
 canonical = "canonical_order::multiset over (rank, semantic_id, candidate encoding); stored order is rank order by design"
 concern = ""
 
@@ -2447,8 +2452,8 @@ released = true
 note = "The released report sorted action_ids independently of its problem-order bayes_action index. It now returns action_ids in problem order; consumers that displayed the formerly sorted list should use the aligned order."
 [[sites.collections]]
 name = "rows"
-class = "ordered"
-canonical = "sort_by(key desc via total_cmp, then semantic_id); rank = position (ranking meaning, then hashed). The ordering explicitly distinguishes signed zeros before the id tie-break, while the tie tolerance reports them as tied."
+class = "set"
+canonical = "canonical_order::by_unique_key over (value descending by total order, semantic_id); rank = position (ranking meaning, then hashed). The total order distinguishes signed zeros before the id tie-break, while the tie tolerance reports them as tied; a repeated id was refused with the request."
 concern = ""
 [[sites.collections]]
 name = "action_ids"
@@ -2575,12 +2580,17 @@ note = "Results are reported in action order, so after the sorted per-action and
 [[sites.collections]]
 name = "actions"
 class = "ordered"
-canonical = "per-action digest through digest_multiset (sorted, count-prefixed), then the action ids in declaration order; validate refuses a repeated id"
+canonical = "the action ids in declaration order after the digest_multiset; validate refuses a repeated id"
 concern = ""
 [[sites.collections]]
 name = "constraints"
 class = "ordered"
-canonical = "per-constraint digest (constraint_digest) through digest_multiset (sorted, count-prefixed), then the constraint ids in declaration order; validate refuses a repeated id"
+canonical = "the constraint ids in declaration order after the digest_multiset; validate refuses a repeated id"
+concern = ""
+[[sites.collections]]
+name = "action and constraint digests"
+class = "multiset"
+canonical = "digest_multiset of the per-action and per-constraint digests"
 concern = ""
 
 [[sites]]
@@ -2843,7 +2853,7 @@ released = true
 [[sites.collections]]
 name = "declared candidates"
 class = "multiset"
-canonical = "canonical_order::multiset over (semantic_id, label); kept entries are all declared candidates, by_id (BTreeMap) is lookup only; two declared candidates with equal semantic id and label but differing in a field not in semantic_id (none today) would tie in input order"
+canonical = "canonical_order::multiset over (semantic_id, label); kept entries are all declared candidates and an outcome finds its candidate by a partition on that order; two declared candidates with equal semantic id and label but differing in a field not in semantic_id (none today) would tie in input order"
 concern = ""
 
 [[sites]]
@@ -2866,7 +2876,7 @@ concern = ""
 [[sites.collections]]
 name = "support.overrides"
 class = "set"
-canonical = "BTreeMap in key order, count-prefixed"
+canonical = "sorted_set over the histories that carry an override; histories are unique keys of the BTreeMap"
 concern = ""
 
 [[sites]]
@@ -3025,7 +3035,7 @@ released = true
 [[sites.collections]]
 name = "contributions"
 class = "set"
-canonical = "by_unique_key over source id; a repeated source is refused (SOURCE_LISTED_TWICE) before the sort"
+canonical = "a repeated source is refused (SOURCE_LISTED_TWICE) by comparing each contribution with the ones before it, before the by_unique_key order over source id"
 concern = ""
 
 [[sites]]
@@ -11626,7 +11636,12 @@ note = "576 admitted plans over three mechanism and edge permutations and three 
 [[sites.collections]]
 name = "plan mechanisms and edges"
 class = "set"
-canonical = "Mechanism and edge permutations preserve a checked plan while model roles remain distinct."
+canonical = "edges and admissions are a sorted_set over the whole entry; each mechanism's parents, conditions and latents are a sorted_set or text_set. Mechanism and edge permutations preserve a checked plan while model roles remain distinct."
+concern = ""
+[[sites.collections]]
+name = "plan mechanisms"
+class = "multiset"
+canonical = "sorted_multiset over the whole mechanism, output variable first; a repeated variable is refused when the plan is checked"
 concern = ""
 
 [[sites]]
@@ -11703,8 +11718,8 @@ released = true
 note = "Bounded keyed role/pair masks with reversed insertion."
 [[sites.collections]]
 name = "premise keys and associated values"
-class = "ordered"
-canonical = "Each premise key binds its own value independent of insertion order."
+class = "set"
+canonical = "sorted_set over (variable, premise) and (variable, coordinate, admission digests); keys are unique, so the key orders the set and each key binds its value"
 concern = ""
 [[sites.collections]]
 name = "admission digests per variable and coordinate"
@@ -11792,7 +11807,12 @@ note = "Production scenes with same-tag different reidentification classes yield
 [[sites.collections]]
 name = "claim classifications and reasons"
 class = "ordered"
-canonical = "Claim keys bind class and reason tags. The graph identity binds the withdrawal cause."
+canonical = "Claim keys bind class and reason tags; claims are the map values in key order. The graph identity binds the withdrawal cause."
+concern = ""
+[[sites.collections]]
+name = "claim reasons"
+class = "set"
+canonical = "sorted_set of each claim's sorted, distinct reasons"
 concern = ""
 
 [[sites]]
@@ -12267,6 +12287,11 @@ name = "monitored boundary states"
 class = "multiset"
 canonical = "Current boundary identity normalizes order (word_multiset, repeats kept) while legacy identity retains it (words)."
 concern = "Finite fixtures assume digest collision resistance."
+[[sites.collections]]
+name = "support overrides keyed by history"
+class = "set"
+canonical = "sorted_set over the histories that carry an override; histories are unique keys of the BTreeMap"
+concern = ""
 
 [[sites]]
 id = "stats.review.participant"
@@ -14345,8 +14370,8 @@ released = true
 note = "Finite comparison covers nonempty subsets of three ids, listing order, origin and two adaptive budgets; utility values are deliberately outside this digest. Duplicate ids are refused. Search generators, streams and selection rules are fixed; collision resistance and production adapter reachability remain separate."
 [[sites.collections]]
 name = "candidate ids"
-class = "set"
-canonical = "ids in canonical order, with duplicate ids refused by carrier validation"
+class = "multiset"
+canonical = "text_multiset of the ids in canonical order; duplicate ids are refused by carrier validation"
 concern = ""
 
 [[sites]]
@@ -15695,8 +15720,8 @@ released = true
 note = "All nonempty subsets of three labels are compared through connection admission."
 [[sites.collections]]
 name = "categorical levels"
-class = "set"
-canonical = "Nonempty levels must already be strictly sorted and unique. Admission rejects noncanonical spelling. The consumer must contain each produced level."
+class = "ordered"
+canonical = "Nonempty levels must already be strictly sorted and unique. Admission rejects noncanonical spelling and the writer keeps the order it is given. The consumer must contain each produced level."
 concern = ""
 
 [[sites]]

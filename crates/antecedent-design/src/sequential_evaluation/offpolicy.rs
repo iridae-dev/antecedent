@@ -633,16 +633,13 @@ pub fn bootstrap_off_policy(
     })?;
     let mut log_writer = CanonicalWriter::new("antecedent.sequential_evaluation.bootstrap_log.v1");
     log_writer.ordered_items(&ordered, |log_writer, trajectory| {
-        log_writer
-            .text(&trajectory.id)
-            .word(trajectory.outcome_utility.to_bits())
-            .word(trajectory.steps.len() as u64);
-        for step in &trajectory.steps {
+        log_writer.text(&trajectory.id).word(trajectory.outcome_utility.to_bits());
+        log_writer.ordered_items(&trajectory.steps, |log_writer, step| {
             log_writer
                 .word(step.action as u64)
                 .word(step.observation.map_or(u64::MAX, |value| value as u64))
                 .word(step.assignment_probability.to_bits());
-        }
+        });
     });
     let log_identity = log_writer.finish_hex();
     let mut values = Vec::with_capacity(targets.len());

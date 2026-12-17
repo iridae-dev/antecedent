@@ -621,10 +621,9 @@ impl ChoiceRecordSet {
     pub fn digest(&self) -> Result<String, ChoiceRecordError> {
         self.validate()?;
         let mut out = CanonicalWriter::new("antecedent.choice_records.v1");
-        out.word(self.attributes.len() as u64);
-        for attribute in &self.attributes {
+        out.ordered_items(&self.attributes, |out, attribute| {
             out.text(&attribute.id).text(&attribute.units);
-        }
+        });
         out.text(&self.population);
         match &self.pooling {
             Pooling::PerDecider => out.word(1),
@@ -850,8 +849,8 @@ fn validate_belief(
 
 fn encode_record(record: &ChoiceRecord) -> [u8; 32] {
     let mut out = CanonicalWriter::new("antecedent.choice_records.record.v1");
-    out.text(&record.id).text(&record.decider).word(record.options.len() as u64);
-    for option in &record.options {
+    out.text(&record.id).text(&record.decider);
+    out.ordered_items(&record.options, |out, option| {
         out.text(&option.id);
         match &option.belief {
             OptionBelief::Means(means) => {
@@ -868,7 +867,7 @@ fn encode_record(record: &ChoiceRecord) -> [u8; 32] {
                 out.word(3).text(constraint_id);
             }
         }
-    }
+    });
     out.text(&record.chosen);
     match &record.belief_source {
         BeliefSource::RecordedForecast { source_id } => out.word(1).text(source_id),
