@@ -14,9 +14,10 @@ for one exact declaration and request.
 
 A verified law can run as one mechanism of a composed model in the Rust library
 (`StudyBuilder::provider_composition`; see [Run a verified law inside a composed
-model](#run-a-verified-law-inside-a-composed-model)). No composition route in the Python
-package accepts a verified law as a mechanism yet; in Python, use verification to check a
-provider and to hold the receipt of that check.
+model](#run-a-verified-law-inside-a-composed-model)). Python has the same composition route:
+`provider_composition.compose_with_provider_laws` places a verified law beside declared
+linear-Gaussian mechanisms and samples, intervenes and queries that model. Verification still
+checks a provider and holds the receipt of that check.
 
 ## Declare the law
 

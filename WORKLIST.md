@@ -497,7 +497,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 99 | 19 | 0 | 40 | 8 | 10 | 12 | 120 | 4 | 3 |
+| Items | 98 | 19 | 0 | 40 | 8 | 10 | 12 | 121 | 4 | 3 |
 
 Items: 286 in total, including separately tracked milestones. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 18, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18, BE 18.
 
@@ -2828,12 +2828,13 @@ Status: `[ ]` · Depends on: O3 · Blocks: none
 - Notes: gates never read prose.
 
 ### DOC-2 Provider-law page says Python has no composition route
-Status: `[ ]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: now false; the page states Python has the composition route.
 - Why: accuracy.
 - Extends: `docs/provider-laws.md`.
 - Where: as listed.
 - Done when: corrected.
+- Done: `docs/provider-laws.md` states that Python has the composition route (`provider_composition.compose_with_provider_laws`).
 - Notes: none.
 
 ### DOC-3 The one-sentence description
