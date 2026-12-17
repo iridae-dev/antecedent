@@ -3709,14 +3709,14 @@ Status: [x] · Depends on: FA-2 · Blocks: FC-12, FA-9, FA-11
 - FA-7 and FA-8 reconciliation. Linked 84 additional checks across 21 identity and 59 standing sites. Exact profiles confirm entry for every added link at its updated digest. This supersedes the earlier scanner counts. Of the original 142 identity and 156 standing rows, 3 and 125 respectively still have only fixed assertions in the unit selector scan. The inventory totals are 24 and 126. The [scope report](assurance/identity/fixed_assertion_review.md) separates exhaustive comparisons from examples.
 
 #### FA-9 Formal limitation inventory and enforcement
-Status: [~] · Depends on: FA-2, FA-3, FA-7, FA-8 · Blocks: FA-10–18, FC-12
+Status: [x] · Depends on: FA-2, FA-3, FA-7, FA-8 · Blocks: FA-10–18, FC-12
 
 - What: reconcile proof scope, trust, limitations, operation evidence, site bindings, collection concerns, exclusions, replay bounds and the complete fixed assertion review. Track each property against its source and evidence.
 - Why: a resolved selector or executed adapter cannot establish its property's full domain.
 - Extends: FA-2 discovery, FA-5 receipts and FC-12 coverage. Keep the FA-7 and FA-8 closure baselines.
 - Where: extend Assurance inventory and proof checks with structured dispositions and a machine-readable report. No check parses this worklist.
 - Done when: each obligation is resolved with evidence, explicitly bounded, assigned to open work, externally assumed or justified inapplicable. Reject missing, stale, misclassified and orphaned rows, including assignments to closed work. Show future work separately and check unrelated receipt stability.
-- Progress: Source reconciliation and snapshot validation are in progress.
+- Progress: Inventory reconciliation and enforcement passed. Assigned obligations stay open under their named workstreams.
 - Reconciled 99 historical non-site notes to 155 production bodies, including split file descriptions, the renamed draw-column check and the order-preserving simplifier. All 186 exclusion and candidate references resolve. Body changes, moved or test-only targets and empty groups fail targeted controls. Unrelated functions do not alter the item binding.
 - The native scan found that parse_claim discarded program identity. A failing Python comparison reproduced missed invalidation on removal. FA-11 tracks the decoder correction.
 - Extended source discovery to native Python Rust adapters. Reviewed source claim restoration and excluded an unrelated measurement ParentSpec. Discovery, profiles and review checks now exclude standalone Rust test modules consistently. Twelve focused checks passed.
@@ -3754,6 +3754,7 @@ Status: [~] · Depends on: FA-2, FA-3, FA-7, FA-8 · Blocks: FA-10–18, FC-12
 - Progress: Describe the retained GLS replay and distinguish declared covariance pairing from external truth. Correct the result_sources explanation because derived lineage sorts the returned IDs again before hashing. The inventory rejected the previous review for exactly the collection, exclusion, proof and operation groups. Only those checkpoints changed.
 - Progress: Reuse the Rust and Python assertion dependency walkers for 431 operation selectors and the source fingerprinter for non-kernel Rust, facade, Kani and Python cases. Sort sibling Rust references for deterministic closure text. Two independent processes agreed on all operation tokens. Shared-helper and fixture edits invalidate the affected reviews while unrelated test edits preserve them. Only case, mutation and operation digests changed. All 63 gate tests and two helper-cache tests passed. The full report reconciles 4,543 obligations and 3,946 compiler units with zero index mismatches.
 - Progress: A caller-only change previously left a helper exclusion current. Bind same-file production references conservatively, including passed functions, without claiming dispatch resolution or cross-module coverage. Changes to tests, string literals or unrelated functions do not trigger this binding. Both exclusion groups changed as expected. All 63 gate tests and 30 formal-record and receipt regressions passed.
+- Progress: The gate reconciles 4,543 obligations across twelve source groups. Of these, 190 are inapplicable, 66 bounded, 28 external and 4,259 assigned to open FA or FC work. The group checks rejected stale and missing reviews during reconciliation. Negative tests reject orphaned, unsupported and closed assignments. The assignment count includes separately tracked sources, checks and controls and is not a defect count. FA-10 through FA-12 still require property-level evidence.
 
 #### FA-10 Scientific identity verification depth
 Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 assurance
@@ -3927,6 +3928,7 @@ Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Progress: Exercise actual claim decoding with distinct semantic digests, absent and null optional programs, independently supplied product and program layers, malformed program and missing required target. A well-formed alternate program is retained for consumer validation. Formatting passed. Native execution is pending the batch.
 - Progress: Exercise all 16 ordered pairs of four calibration statuses with test records through native report construction. Compare replay and refuse resealed promotion of the aggregate. This is a comparator fixture, not full source replay. Inspect the exported joint support mask and require exact decision refusal on a withheld coordinate. Development execution pending.
 - Progress: The unmodified baseline refused calibration on test records lacking the required validation marker. Added the marker to the three eligible records and kept an unmarked matching record as a negative control. The fixture now covers 25 ordered pairs. Both Bayesian mutations and the other 110 eligible faults were detected. Two calibration controls await a passing baseline.
+- Progress: The development extension passed its identity check and 163 Python engineering tests across six suites including fresh-process posterior restoration. One measurement-dependent test was deselected. Native parser execution and joint support refusal passed in the exact profile run.
 
 #### FA-12 Executed property-specific negative controls
 Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
@@ -3994,6 +3996,7 @@ Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 - Progress: At d4443a7c74 workspace formatting and Clippy passed. All 103 unmodified cases passed and 110 of 111 kernel faults were detected. The shared weakening fault hit the grid check before the summary check and received no credit. Split the fault by output with separate diagnostics. All 112 controls instrument statically. Execution remains required.
 - Progress: Fault the native aggregator by consulting only its first scalar and independently remove the consistency check on replay. The marked assertion now checks the exact refusal directly, so an unexpected success cannot be mistaken for an unrelated panic. All 114 kernel mutations instrument statically. Execution pending.
 - Progress: At 7b51d0e99b the isolated development campaign passed all 106 unmodified cases and detected all 114 kernel mutations across 77 files, with no fallbacks. Includes separate grid and summary weakening, both mixed calibration faults and both graph storage controls. The 54 runner regression tests passed. Other runner families and live profile reconciliation remain open.
+- Progress: The five Python adversarial baselines passed on the checkout's development extension. This diagnostic grants no mutation credit.
 
 #### FA-13 Composition declaration and admission correspondence
 Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Required for completion: BE-12a · Required before assurance: BE-12b, BE-14 · Blocks: FA-14, FA-17, FA-18, FC-8 and FC-12 assurance
