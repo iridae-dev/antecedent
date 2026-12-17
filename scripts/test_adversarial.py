@@ -515,39 +515,53 @@ class AdversarialCheckTest(unittest.TestCase):
             self.assertEqual(verdict(message="property_other"), "not run")
             self.assertEqual(verdict(message="called unwrap: property"), "not run")
 
-    def test_kernel_marker_must_not_match_a_longer_identifier(self):
-        header = ("test suite::target ... FAILED\n---- suite::target stdout ----\n"
-                  "thread 'suite::target' panicked at src/lib.rs:3:4:\n")
-        def outcome(message, marker="posterior_mass_projection"):
-            return adversarial._outcomes("kernel", header + message, 101, ["target"],
-                                         marker=marker)["target"]
-        self.assertEqual(outcome("assertion failed: unrelated", ""), "not run")
-        self.assertEqual(outcome("assertion failed: posterior_mass_projection"), "failed")
-        self.assertEqual(outcome("assertion failed: posterior_mass_projection: details"), "failed")
-        self.assertEqual(outcome("assertion failed: posterior_mass_projection_other"), "not run")
-        self.assertEqual(outcome("assertion failed: posterior_mass_projection2"), "not run")
-        self.assertEqual(outcome("assertion failed: posterior_mass_projection-other"), "not run")
-        self.assertEqual(outcome("assertion failed: posterior_mass_projection GraphDependent"), "failed")
+    def test_kernel_comparison_requires_the_compiled_assertion_and_literal_marker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "crates/example/src/lib.rs"
+            path.parent.mkdir(parents=True)
+            source = (
+                '#[test] fn target() { helper(); }\n'
+                'fn helper() {\n'
+                '    assert_eq!(f(1, 2), 3, "property: {detail}");\n'
+                '    panic!("assertion `left == right` failed: property");\n'
+                '    assert_eq!(0, 1, "{}", "property");\n'
+                '    assert_ne!(1, 1, "property");\n'
+                '}\n'
+            )
+            path.write_text(source)
+            relative = path.relative_to(root).as_posix()
+            selected = ("test target ... FAILED\n---- target stdout ----\n"
+                        "thread 'target' panicked at " + relative + ":{line}:5:\n"
+                        "assertion `left {op} right` failed: {message}\n")
 
-    def test_kernel_rejects_an_extra_passing_test_that_could_supply_the_guard_hit(self):
-        selected = ("test suite::target ... FAILED\n"
-                    "---- suite::target stdout ----\n"
-                    "thread 'suite::target' panicked at src/lib.rs:3:4:\n"
-                    "assertion failed: property\n")
-        self.assertEqual(adversarial._outcomes("kernel", selected, 101, ["target"],
-                                             marker="property"), {"target": "failed"})
-        extra = "test suite::target_helper ... ok\n"
-        self.assertEqual(adversarial._outcomes("kernel", extra + selected, 101, ["target"],
-                                             marker="property"), {"target": "not run"})
-        extra = "test suite::target_helper ... ignored\n"
-        self.assertEqual(adversarial._outcomes("kernel", extra + selected, 101, ["target"],
-                                             marker="property"), {"target": "not run"})
+            def verdict(line=3, op="==", message="property", extra="", compiled=None):
+                output = extra + selected.format(line=line, op=op, message=message)
+                return adversarial._outcomes("kernel", output, 101, ["target"],
+                    marker="property", kernel_root=root, compiled=compiled)["target"]
+
+            self.assertEqual(verdict(), "failed")
+            self.assertEqual(verdict(message="property: details"), "failed")
+            self.assertEqual(verdict(message="property GraphDependent"), "failed")
+            for suffix in ("_other", "2", "-other"):
+                self.assertEqual(verdict(message="property" + suffix), "not run")
+            for line in (4, 5, 6):
+                self.assertEqual(verdict(line), "not run")
+            self.assertEqual(verdict(6, "!="), "failed")
+            for status in ("ok", "ignored"):
+                self.assertEqual(verdict(extra=f"test target_helper ... {status}\n"), "not run")
+            shifted = {relative: "\n" + source}
+            self.assertEqual(verdict(3, compiled=shifted), "not run")
+            self.assertEqual(verdict(4, compiled=shifted), "failed")
+            output = selected.format(line=3, op="==", message="property")
+            self.assertEqual(adversarial._outcomes("kernel", output, 101, ["target"],
+                                                   marker="property"), {"target": "not run"})
 
     def test_kernel_runner_requires_unique_package_and_property_diagnostic(self):
         spec = {"command": ["cargo", "test"], "directory": ".", "case_args": ["--", "{test}"]}
         case = {"id": "test", "test": "target", "assertion": "ordered mismatch:"}
         report = ("test child::target ... FAILED\n---- child::target stdout ----\n"
-                  "thread 'child::target' panicked at src/lib.rs:3:4:\n"
+                  "thread 'child::target' panicked at crates/folder/src/lib.rs:3:4:\n"
                   "assertion `left == right` failed: ordered mismatch: rows")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -555,6 +569,10 @@ class AdversarialCheckTest(unittest.TestCase):
             package.mkdir(parents=True)
             (package / "Cargo.toml").write_text('[package]\nname = "real-package"\n')
             source = package / "src/lib.rs"
+            integration = package / "tests" / "nested.rs"
+            for path in (source, integration):
+                path.parent.mkdir(parents=True)
+                path.write_text('#[test]\nfn target() {\n   assert_eq!(0, 1, "ordered mismatch: rows");\n}')
             process = mock.Mock(returncode=101)
             with mock.patch.object(adversarial.subprocess, "Popen", return_value=process) as run, \
                  mock.patch.object(adversarial, "_case_files", return_value=(source,)) as resolve:
@@ -572,7 +590,7 @@ class AdversarialCheckTest(unittest.TestCase):
                 self.assertEqual(adversarial._run_group(root, "kernel", spec, [case]), {"test": "not run"})
                 run.assert_not_called()
 
-                integration = package / "tests" / "nested.rs"
+                report = report.replace("src/lib.rs", "tests/nested.rs")
                 resolve.return_value = (integration,)
                 process.communicate.return_value = (report, "")
                 with mock.patch.object(adversarial, "test_target", return_value=("suite", "nested::")):

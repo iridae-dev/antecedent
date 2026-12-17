@@ -197,43 +197,52 @@ def _marked(message: str, marker: str) -> bool:
     return not suffix or marker.endswith((":", " ")) or suffix.startswith((" ", ":"))
 
 
-def _custom_assertion(root: Path, full: str, location: str, marker: str) -> bool:
-    """Rust prints only the message for assert!(condition, "message").
+def _marked_assertion(root: Path, full: str, location: str, marker: str, macro: str,
+                      compiled: dict[str, str] | None = None) -> bool:
+    """Bind the marker to the actual macro, including shared comparison helpers.
 
-    Accept that form only at the selected test's actual assert! invocation.
-    Never read a path supplied by diagnostic text.
+    Resolve diagnostics only against discovered Rust files. Schemata can move
+    an assertion, so prefer the exact compiled source over restored originals.
     """
     import rust_items
 
     leaf = full.split("::")[-1]
     paths = _case_files(root, "kernel", leaf)
     match = re.fullmatch(r"(.+):([1-9]\d*):([1-9]\d*)", location)
-    if len(paths) != 1 or not match or match[1] != paths[0].relative_to(root).as_posix():
+    if len(paths) != 1 or not match:
         return False
     try:
-        source = rust_items.File(paths[0].read_text(encoding="utf-8"))
+        path = next(p for p, _ in _runner_sources(root, "kernel")
+                    if p.relative_to(root).as_posix() == match[1])
+        text = (compiled or {}).get(match[1])
+        source = rust_items.File(text if text is not None else path.read_text(encoding="utf-8"))
         offset = source.offset(int(match[2]), int(match[3]))
         node = source.innermost(offset)
-        if node.kind != "fn" or node.name != leaf or not any(
-            re.fullmatch(r"#\s*\[\s*test\s*\]", source.skel[a:b]) for a, b in node.attrs
-        ):
+        if node.kind != "fn":
             return False
+        # The selected test may call a shared helper, never credit a sibling test.
+        if any(re.fullmatch(r"#\s*\[\s*test\s*\]", source.skel[a:b]) for a, b in node.attrs):
+            if node.name != leaf or path != paths[0]:
+                return False
         tokens = lex(source.text[node.start:node.end])
         start = next(i for i, t in enumerate(tokens) if t.start + node.start == offset)
-        if [t.text for t in tokens[start:start + 3]] != ["assert", "!", "("]:
+        if [t.text for t in tokens[start:start + 3]] != [macro, "!", "("]:
             return False
         pairs = _pairs(tokens)
         i, end = start + 3, pairs[start + 2]
-        while i < end and tokens[i].text != ",":
-            i = pairs.get(i, i) + 1
+        for _ in range(1 if macro == "assert" else 2):
+            while i < end and tokens[i].text != ",":
+                i = pairs.get(i, i) + 1
+            i += 1
         # The format literal itself must carry the property, not an interpolated value.
-        return (i + 1 < end and tokens[i + 1].text.startswith('"')
-                and _marked(json.loads(tokens[i + 1].text), marker))
+        return (i < end and tokens[i].text.startswith('"')
+                and _marked(json.loads(tokens[i].text), marker))
     except (OSError, ValueError, IndexError, KeyError, StopIteration, rust_items.ParseError):
         return False
 
 
-def _rust_assertion(output: str, full: str, marker: str = "", root: Path | None = None) -> bool:
+def _rust_assertion(output: str, full: str, marker: str = "", root: Path | None = None,
+                    compiled: dict[str, str] | None = None) -> bool:
     """Require a captured assertion from the exact failing libtest case."""
     sections = re.findall(
         r"^---- (\S+) stdout ----\n(.*?)(?=^---- \S+ stdout ----|^failures:$|\Z)",
@@ -257,12 +266,22 @@ def _rust_assertion(output: str, full: str, marker: str = "", root: Path | None 
     _, location, message = panics[0]
     if diagnostic is None:
         return (root is not None and _marked(message, marker)
-                and _custom_assertion(root, full, location, marker))
-    return not marker or _marked(message[diagnostic.end():], marker)
+                and _marked_assertion(root, full, location, marker, "assert", compiled))
+    if not marker:
+        return True
+    if not _marked(message[diagnostic.end():], marker):
+        return False
+    if root is None:
+        return False
+    for operator, macro in (("==", "assert_eq"), ("!=", "assert_ne")):
+        if message.startswith(f"assertion `left {operator} right` failed:"):
+            return _marked_assertion(root, full, location, marker, macro, compiled)
+    return False
 
 
 def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, marker: str = "",
-              prefix: str = "", kernel_root: Path | None = None) -> dict[str, str]:
+              prefix: str = "", kernel_root: Path | None = None,
+              compiled: dict[str, str] | None = None) -> dict[str, str]:
     """passed / failed / not run, per required case name, from one runner's output."""
     if returncode < 0:
         return dict.fromkeys(names, "not run")
@@ -287,7 +306,7 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, ma
         if any(outcome == "FAILED" and (not returncode or full.split("::")[-1] not in names)
                for full, outcome in reports):
             return dict.fromkeys(names, "not run")
-        if any(status == "FAILED" and not _rust_assertion(output, full, marker, kernel_root if runner == "kernel" else None)
+        if any(status == "FAILED" and not _rust_assertion(output, full, marker, kernel_root if runner == "kernel" else None, compiled)
                for full, status in reports):
             return dict.fromkeys(names, "not run")
         result = {}
@@ -1508,6 +1527,7 @@ class SchemataBuild:
         self.env = {"CARGO_TARGET_DIR": str(copy / "target"), "CARGO_INCREMENTAL": "1"}
         self.executables: dict[str, list[tuple[Path, Path]]] = {}
         self.seconds: dict[str, float] = {}
+        self.compiled: dict[str, str] = {}
 
     def commands(self) -> list[tuple[str, list[str], Path]]:
         runners = self.campaign["runners"]
@@ -1712,7 +1732,7 @@ class SchemataBuild:
                 continue
             marker = case["assertion"] if runner == "kernel" else ""
             found = _outcomes(runner, output, code, [case["test"]], marker=marker,
-                              prefix=prefix, kernel_root=self.root)
+                              prefix=prefix, kernel_root=self.root, compiled=self.compiled)
             outcomes[cid] = found[case["test"]]
         return outcomes
 
@@ -1816,6 +1836,7 @@ def build_schemata(root: Path, head: str, campaign: dict, mutations: list[dict],
         say(f"adversarial: schemata build {number}: {len(plan.sites)} mutation(s) in "
             f"{len(plan.files)} file(s); {written} file(s) written")
         began = time.monotonic()
+        build.compiled = plan.files
         errors = build.build()
         say(f"adversarial: schemata build {number} took {time.monotonic() - began:.0f} s; "
             f"{len(errors)} error span(s)")
