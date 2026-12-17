@@ -15065,3 +15065,81 @@ name = "sampling covariance"
 class = "ordered"
 canonical = "Sampling covariance axes are indexed by sorted source identity, independently of the caller's contribution-list order."
 concern = "One nonzero covariance and one reversal do not exhaust source or covariance permutations; no independent numerical GLS oracle is asserted."
+
+[[sites]]
+id = "core.categorical_candidate.rows"
+file = "crates/antecedent-core/src/categorical_candidate_contract.rs"
+item = "impl:CategoricalCandidateSource#0/fn:new#0"
+feeds = "categorical candidate source, query and program"
+released = true
+note = "The first declared level is the reference. Duplicate subjects and mismatched row arrays are invalid."
+[[sites.collections]]
+name = "observations and declared levels"
+class = "ordered"
+canonical = "Outcome, level and subject share a row index. Reordering complete rows changes the recorded source even when the fitted contrast is invariant."
+concern = ""
+
+[[sites]]
+id = "design.transport_sensitivity.range"
+file = "crates/antecedent-design/src/transport_sensitivity.rs"
+item = "impl:TransportAssumptionRange#0/fn:identity#0"
+feeds = "transport sensitivity range"
+released = true
+note = "Version 2 binds role and conditioning through the scientific coordinate. A display label does not change it."
+[[sites.collections]]
+name = "shift grid and interval endpoints"
+class = "ordered"
+canonical = "Each strictly increasing shift indexes one lower and upper endpoint. Overflow and a shift lost to rounding cannot establish a valid range."
+concern = ""
+
+[[sites]]
+id = "io_core.bridge_distribution.table"
+file = "crates/antecedent-io-core/src/bridge_distribution.rs"
+item = "fn:table_digest#0"
+feeds = "posterior and predictive source and mapped draw claims"
+released = true
+note = "Version 2 binds distribution meaning and coordinate support. Absent support means every column is supported. Sampling uses its separate serialized-table digest."
+[[sites.collections]]
+name = "coordinates, aligned draws and optional weights"
+class = "ordered"
+canonical = "The column order selects the scientific coordinate of each row-major cell. Weight i belongs to draw i. A declared weight vector remains distinct from implicit equal weights."
+concern = ""
+
+[[sites]]
+id = "model.gaussian_linear.evidence_step"
+file = "crates/antecedent-model/src/compose/gaussian_linear.rs"
+item = "fn:evidence_step#0"
+feeds = "alignment after conditioning a draw law"
+released = true
+note = "The step binds the evidence operator. Source draw alignment is carried by the enclosing derivation."
+[[sites.collections]]
+name = "bounds or values and noise"
+class = "ordered"
+canonical = "Each operator row selects its observation and noise variance, or its interval endpoints. Moving only a value or a variance can change the likelihood."
+concern = ""
+
+[[sites]]
+id = "state.conjugate_refresh.block"
+file = "crates/antecedent-state/src/conjugate_refresh.rs"
+item = "fn:block_digest#0"
+feeds = "conjugate posterior update and reprior"
+released = true
+note = "The digest addresses sufficient statistics, not raw observations. The same label cannot admit either repeated or conflicting statistics."
+[[sites.collections]]
+name = "Gram matrix and response cross-products"
+class = "ordered"
+canonical = "Gram axes and cross-product positions follow coefficient order. Interchanging responses can preserve row count, Gram and response norm while changing the regression."
+concern = ""
+
+[[sites]]
+id = "model.reconcile.summing_structure"
+file = "crates/antecedent-model/src/reconcile.rs"
+item = "impl:SummingStructure#0/fn:finish#0"
+feeds = "hierarchical forecast reconciliation"
+released = true
+note = "A joint bottom-axis permutation preserves the all-level projection but changes the declared layout and bottom-vector order."
+[[sites.collections]]
+name = "hierarchy row and bottom names and matrix"
+class = "ordered"
+canonical = "Row names select forecast slots. Each bottom name indexes its corresponding matrix column, even if a different layout spans the same column space."
+concern = ""

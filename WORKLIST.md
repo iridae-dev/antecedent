@@ -3821,6 +3821,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Exercise the actual draw likelihood and linear update with independent normalized weights and conditional slopes. Reassign noise, evidence and sample partners separately and check malformed inputs. Development rerun pending.
 - Progress: Posterior and predictive draw digest v2 binds distribution meaning, ordered coordinates, effective support, cells and explicit row weights. Reconstruct older bridges from the original declarations and sources. Sampling digest unchanged. Added replay, resealing, reassignment and chain admission controls. Nonuniform weights cannot enter an unweighted chain. Development checkpoint pending.
 - Progress: Independently swap subject, outcome and level associations through categorical source decoding. Compare compiled G-formula prediction changes against a hand sum and check missing predictions. Other longitudinal estimators remain open. Development rerun pending.
+- Progress: Reviewed categorical rows, sensitivity endpoints, bridge coordinates and weights, Gaussian evidence, OLS blocks and summing structures. Discovery reconciles 660 identity and 192 standing mechanisms with 51 collection questions still open. These annotations convey semantics only. Execution links remain separate.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
