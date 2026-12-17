@@ -99,11 +99,10 @@ fn request_digest(
     let mut writer = CanonicalWriter::new("antecedent.kernel_program.sampled_observation_recovery");
     writer.text(derivation);
     writer.text(&input.snapshot_id);
-    writer.word(input.rows.len() as u64);
-    for row in &input.rows {
+    writer.ordered_items(&input.rows, |writer, row| {
         writer.word(row.id);
         writer.bytes(&[row.pattern.responses, row.pattern.proxies, row.pattern.fully]);
-    }
+    });
     writer
         .text(config.interval_method.name())
         .word(config.replicates as u64)

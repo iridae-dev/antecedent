@@ -59,10 +59,9 @@ pub struct CompiledGcmMechanismSelection<'a> {
 
 /// Write the families of a candidate list by their registry ids, in listing order.
 fn encode_families(writer: &mut CanonicalWriter, families: &[MechanismFamily]) {
-    writer.word(families.len() as u64);
-    for family in families {
+    writer.ordered_items(families, |writer, family| {
         writer.text(family.id());
-    }
+    });
 }
 
 /// The canonical bytes of the declared selection: the node labels and sorted directed edges
@@ -80,10 +79,9 @@ fn canonical(
     writer.word(u64::from(custom));
     writer.word(graph.node_count() as u64);
     let edges = graph.directed_edge_pairs_sorted();
-    writer.word(edges.len() as u64);
-    for (from, to) in edges {
+    writer.ordered_items(&edges, |writer, &(from, to)| {
         writer.word(u64::from(from)).word(u64::from(to));
-    }
+    });
     Canonical::encode(graph.nodes(), &mut writer);
     // The rows the selection scores candidates on: a different table is a different program.
     Canonical::encode(&Digest(table_identity(data)), &mut writer);

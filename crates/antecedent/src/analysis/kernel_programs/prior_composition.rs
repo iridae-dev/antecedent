@@ -363,29 +363,28 @@ impl Canonical for ConflictCompositionInput {
         Prior(&self.baseline).encode(out);
         out.real(self.policy.p_min).real(self.policy.kl_scale);
         // Ordered: the signals are aligned with the sources.
-        out.word(self.signals.len() as u64);
-        for signal in &self.signals {
+        out.ordered_items(&self.signals, |out, signal| {
             signal.p_value.encode(out);
             signal.kl.encode(out);
-        }
+        });
     }
 }
 
 impl Canonical for BetaCompositionInput {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.real(self.base.alpha).real(self.base.beta).word(self.sources.len() as u64);
-        for &(successes, trials, alpha) in &self.sources {
+        out.real(self.base.alpha).real(self.base.beta);
+        out.ordered_items(&self.sources, |out, &(successes, trials, alpha)| {
             out.word(successes).word(trials).real(alpha);
-        }
+        });
     }
 }
 
 impl Canonical for GammaCompositionInput {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.real(self.base.shape).real(self.base.rate).word(self.sources.len() as u64);
-        for &(total, exposure, alpha) in &self.sources {
+        out.real(self.base.shape).real(self.base.rate);
+        out.ordered_items(&self.sources, |out, &(total, exposure, alpha)| {
             out.word(total).real(exposure).real(alpha);
-        }
+        });
     }
 }
 

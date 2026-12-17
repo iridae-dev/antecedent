@@ -235,10 +235,7 @@ fn encode_claim(claim: &ClaimEnvelope, out: &mut CanonicalWriter) {
         .map(Arc::as_ref)
         .filter(|item| !is_alignment_evidence(item))
         .collect();
-    out.word(retained.len() as u64);
-    for item in retained {
-        item.encode(out);
-    }
+    out.ordered_items(&retained, |out, item| item.encode(out));
     encode_assumptions(claim, out);
 }
 

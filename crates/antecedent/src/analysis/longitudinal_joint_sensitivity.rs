@@ -260,8 +260,7 @@ pub fn compile_longitudinal_joint_sensitivity(
     let mut declaration = CanonicalWriter::new("antecedent.longitudinal.joint_sensitivity.v1");
     declaration.text(MODEL).text(CLAIM_METHOD).bytes(&antecedent_io::to_cbor(&spec)?);
     let mut source = CanonicalWriter::new("antecedent.longitudinal.joint_sensitivity.subjects.v1");
-    source.word(rows.len() as u64);
-    for row in rows.iter() {
+    source.ordered_items(&rows[..], |source, row| {
         source
             .word(row.subject)
             .word(u64::from(row.baseline))
@@ -269,7 +268,7 @@ pub fn compile_longitudinal_joint_sensitivity(
             .word(u64::from(row.intermediate))
             .word(u64::from(row.treatment[1]))
             .opt_word(row.outcome.map(f64::to_bits));
-    }
+    });
     let source = source.finish();
     declaration.bytes(&source);
     let question = declaration.finish();
