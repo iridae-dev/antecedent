@@ -998,7 +998,7 @@ note = "Live level sets normalize both zero spellings to positive zero before so
 [[sites.collections]]
 name = "levels"
 class = "set"
-canonical = "normalize signed zero, then total_cmp sort and numeric dedup at construction and encoding"
+canonical = "fold signed zero to positive zero, then canonical_order::set over TotalReal at construction and CanonicalWriter::real_set at encoding"
 concern = ""
 
 [[sites]]
@@ -1091,6 +1091,11 @@ concern = ""
 name = "through"
 class = "set"
 canonical = "CanonicalWriter::u32_set over the raw variable ids; the path filter tests membership. Ascending unique inputs retain their released bytes."
+concern = ""
+[[sites.collections]]
+name = "StructureChange comparison edges"
+class = "multiset"
+canonical = "CanonicalWriter::sorted_multiset over (from, to) raw ids; the comparison structure is an edge set, so listing order does not reach the bytes, and a repeated edge stays distinct. Edge lists already ascending retain their bytes."
 concern = ""
 
 [[sites]]
@@ -1536,12 +1541,12 @@ released = true
 [[sites.collections]]
 name = "environments"
 class = "set"
-canonical = "sort_by identity; distinct identities enforced by validate()"
+canonical = "canonical_order::by_unique_key on identity; EnvironmentIdentitiesNotDistinct"
 concern = ""
 [[sites.collections]]
 name = "env.variables"
 class = "set"
-canonical = "sort_by_key variable; unique by Environment::try_new/validate"
+canonical = "canonical_order::by_unique_key on variable; CoordinatesNotUnique"
 concern = ""
 [[sites.collections]]
 name = "env.selection_targets"
@@ -1551,7 +1556,7 @@ concern = ""
 [[sites.collections]]
 name = "regimes"
 class = "set"
-canonical = "sort_by_key id; RegimeIdsNotUnique rejected by validate()"
+canonical = "canonical_order::by_unique_key on id; RegimeIdsNotUnique"
 concern = ""
 [[sites.collections]]
 name = "regime.interventions / measured / conditioned_on"
@@ -1561,7 +1566,7 @@ concern = ""
 [[sites.collections]]
 name = "regime.intervention_values"
 class = "set"
-canonical = "sort_by_key variable; one assignment per variable enforced in try_new; Key is the variable only, which is the whole identity of an assignment slot, so ties are impossible after validation."
+canonical = "canonical_order::by_unique_key on variable; InterventionAssignment"
 concern = ""
 [[sites.collections]]
 name = "regime.selection.variables / distribution.variables"
@@ -1571,7 +1576,7 @@ concern = ""
 [[sites.collections]]
 name = "bindings"
 class = "set"
-canonical = "sort_by_key regime; validate_bindings rejects two bindings for one regime; Ties impossible only after validate (called first)."
+canonical = "canonical_order::by_unique_key on regime; BindingInvalid"
 concern = ""
 
 [[sites]]
@@ -1663,8 +1668,8 @@ feeds = "linear_terms order stored on the contrast; encode re-sorts by digest, s
 released = true
 [[sites.collections]]
 name = "terms"
-class = "multiset"
-canonical = "canonical_order::multiset of (world id, coefficient bits); ids distinct via require_ids"
+class = "set"
+canonical = "canonical_order::by_unique_key on world id; WorldsNotDistinct"
 concern = ""
 
 [[sites]]
@@ -1728,8 +1733,8 @@ feeds = "experiments order, written in stored order by HistoryIndexedTargetLaw::
 released = true
 [[sites.collections]]
 name = "experiments"
-class = "multiset"
-canonical = "canonical_order::multiset of (levels, mass bits), so sorted by the whole history; DuplicateHistory rejected; mass folded so 0.0 has one spelling"
+class = "set"
+canonical = "canonical_order::by_unique_key on levels (the whole key of the history); DuplicateHistory; mass folded so 0.0 has one spelling"
 concern = ""
 
 [[sites]]
@@ -1777,7 +1782,7 @@ released = true
 [[sites.collections]]
 name = "worlds"
 class = "set"
-canonical = "sort_by_key id; DuplicateWorldId rejected"
+canonical = "canonical_order::by_unique_key on the world id; a repeated id is refused as DuplicateWorldId"
 concern = ""
 
 [[sites]]
@@ -1790,7 +1795,7 @@ note = "min_target ties need two interventions with no target variable; target v
 [[sites.collections]]
 name = "interventions"
 class = "set"
-canonical = "sort_by_key min target variable (u32::MAX when none); target variables disjoint across interventions (DuplicateInterventionVariable); ensure_portable calls Intervention::validate first. Each leaf has one target and validation recursively refuses empty sequences. Disjoint validated target sets have distinct minima."
+canonical = "canonical_order::by_unique_key on the minimum target variable; a repeated key is refused as DuplicateInterventionVariable; target variables disjoint across interventions (DuplicateInterventionVariable); ensure_portable calls Intervention::validate first."
 concern = ""
 
 [[sites]]
@@ -1802,7 +1807,7 @@ released = true
 [[sites.collections]]
 name = "actions"
 class = "set"
-canonical = "sort_by_key (variable, canonical_tag); ties (same variable and kind) and clamp conflicts rejected; Key is (variable, kind), not the whole action, but equal keys are refused so no tie reaches the bytes."
+canonical = "canonical_order::by_unique_key on (variable, canonical_tag); a repeated key is refused as DuplicateInterventionVariable and clamp conflicts are rejected, so no tie reaches the bytes."
 concern = ""
 
 [[sites]]
@@ -3086,7 +3091,7 @@ concern = ""
 [[sites.collections]]
 name = "interventions"
 class = "set"
-canonical = "sorted by variable; construction refuses a repeated variable"
+canonical = "canonical_order::by_unique_key on the variable; construction refuses a repeated variable, and a law that carries one writes a marker word instead"
 concern = ""
 [[sites.collections]]
 name = "axes (variable, values)"
@@ -11876,7 +11881,7 @@ note = "Empirical scalar and joint draws sort complete rows and retain duplicate
 [[sites.collections]]
 name = "Empirical draws and joint rows"
 class = "multiset"
-canonical = "Complete draw rows are sorted and repetitions retained."
+canonical = "Scalar draws by CanonicalWriter::real_multiset; joint rows by sorted_multiset over rows of TotalReal, ordered lexicographically; repetitions retained."
 concern = ""
 [[sites.collections]]
 name = "Finite support and probability pairs"
@@ -12929,7 +12934,7 @@ note = "Direct generic result fixture tests keyed edge order and reassociation, 
 [[sites.collections]]
 name = "Evidence, separating sets and diagnostic records"
 class = "ordered"
-canonical = "Edge keys normalize order and equal keys retain tie order. Evidence and diagnostics retain their roles."
+canonical = "Evidence and scored links by sorted_multiset: link first, then the whole entry content, so entries for one link have a content order; separating sets by sorted_multiset over key and set. Diagnostics and iterations retain their roles."
 concern = ""
 
 [[sites]]

@@ -24,6 +24,8 @@
 
 use std::sync::Arc;
 
+use antecedent_core::canonical_order::TotalReal;
+
 use antecedent_core::{
     Assumption, AssumptionRecord, AssumptionScope, AssumptionSet, AssumptionSource,
     AssumptionStatus, CausalRng, IdentificationStatus, ParametricAssumption,
@@ -110,6 +112,13 @@ pub fn aggregate_effect_envelope(
 ///
 /// # Errors
 ///
+/// The sum of non-negative weights, added in ascending order from `+0.0`.
+fn canonical_sum(weights: impl Iterator<Item = f64>) -> f64 {
+    antecedent_core::canonical_order::multiset(weights.map(TotalReal).collect::<Vec<_>>())
+        .into_iter()
+        .fold(0.0, |sum, TotalReal(weight)| sum + weight)
+}
+
 /// As [`aggregate_effect_envelope`].
 ///
 /// Moments are exact for the supplied empirical component posteriors (up to
@@ -150,19 +159,29 @@ pub fn aggregate_effect_envelope_with_atom_status(
             return Err(EstimationError::stats_msg("duplicate per-graph effect draws"));
         }
     }
-    let total = graphs.total_weight();
+    // Every sum of weights adds its addends in ascending order, so the result does not depend
+    // on how the atoms were listed.
+    let total = canonical_sum(graphs.weights.iter().copied());
     if !total.is_finite() || total <= 0.0 {
         return Err(EstimationError::stats_msg("non-positive or non-finite total weight"));
     }
-    let unidentified_mass = graphs.unidentified_mass();
+    let unidentified_mass = canonical_sum(
+        graphs
+            .weights
+            .iter()
+            .zip(graphs.identified.iter())
+            .filter(|(_, flag)| **flag == GraphIdentFlag::Unidentified)
+            .map(|(weight, _)| *weight),
+    );
     // Sum directly: total - unidentified loses tiny positive identified mass.
-    let identified_mass: f64 = graphs
-        .weights
-        .iter()
-        .zip(graphs.identified.iter())
-        .filter(|(_, flag)| **flag == GraphIdentFlag::Identified)
-        .map(|(weight, _)| *weight)
-        .sum();
+    let identified_mass = canonical_sum(
+        graphs
+            .weights
+            .iter()
+            .zip(graphs.identified.iter())
+            .filter(|(_, flag)| **flag == GraphIdentFlag::Identified)
+            .map(|(weight, _)| *weight),
+    );
     if identified_mass <= 0.0 {
         return Err(EstimationError::stats_msg("no identified mass for effect envelope"));
     }
@@ -199,16 +218,17 @@ pub fn aggregate_effect_envelope_with_atom_status(
     // Canonicalize by graph key so the posterior is invariant to atom input order.
     // Repeated graph keys (for example, repeated MCMC samples) contribute their
     // combined posterior mass.
-    let mut identified_atoms = Vec::<(u64, f64)>::new();
+    let mut identified_atoms = Vec::<(u64, TotalReal)>::new();
     for i in 0..graphs.n_samples {
         if graphs.identified[i] != GraphIdentFlag::Identified || graphs.weights[i] == 0.0 {
             continue;
         }
-        identified_atoms.push((graphs.graph_keys[i], graphs.weights[i]));
+        identified_atoms.push((graphs.graph_keys[i], TotalReal(graphs.weights[i])));
     }
-    identified_atoms.sort_by_key(|(key, _)| *key);
+    // Ordered by key, then by weight, so the weights of one key are added in ascending order.
+    let identified_atoms = antecedent_core::canonical_order::multiset(identified_atoms);
     let mut combined = Vec::<(u64, f64)>::with_capacity(identified_atoms.len());
-    for (key, weight) in identified_atoms {
+    for (key, TotalReal(weight)) in identified_atoms {
         match combined.last_mut() {
             Some((last_key, last_weight)) if *last_key == key => *last_weight += weight,
             _ => combined.push((key, weight)),
@@ -832,6 +852,40 @@ mod tests {
 
         assert_eq!(a.draws.values.as_ref(), b.draws.values.as_ref());
         assert_eq!(a.unidentified_mass.to_bits(), b.unidentified_mass.to_bits());
+    }
+
+    /// The sums of weights add their addends in ascending order, so listing the atoms in any
+    /// order gives bit-identical output even when the rounding of a different order would not.
+    #[test]
+    fn atom_order_does_not_change_a_single_bit() {
+        use GraphIdentFlag::{Identified, Unidentified};
+        let per_graph =
+            vec![GraphEffectDraws { graph_key: 1, effect_draws: Arc::from(vec![1.0, 2.0, 3.0]) }];
+        let run = |weights: Vec<f64>, flags: Vec<GraphIdentFlag>, keys: Vec<u64>| {
+            let graphs = WeightedGraphSamples::new(weights, flags, keys).unwrap();
+            aggregate_effect_envelope(
+                &graphs,
+                &per_graph,
+                InferenceDiagnostics::analytic("order"),
+                EnvelopeOptions::default(),
+            )
+            .unwrap()
+        };
+        let forward = run(
+            vec![1e16, 1.0, 1.0, 1.0, 3.0],
+            vec![Identified, Identified, Identified, Identified, Unidentified],
+            vec![1, 1, 1, 1, 2],
+        );
+        let reversed = run(
+            vec![3.0, 1.0, 1.0, 1.0, 1e16],
+            vec![Unidentified, Identified, Identified, Identified, Identified],
+            vec![2, 1, 1, 1, 1],
+        );
+        // Ascending: 1 + 1 + 1 + 3 + 1e16 is exactly 1e16 + 6; the unidentified share is 3 of it.
+        let expected = 3.0 / (1e16 + 6.0);
+        assert_eq!(forward.unidentified_mass.to_bits(), expected.to_bits());
+        assert_eq!(reversed.unidentified_mass.to_bits(), expected.to_bits());
+        assert_eq!(forward.draws.values.as_ref(), reversed.draws.values.as_ref());
     }
 
     #[test]

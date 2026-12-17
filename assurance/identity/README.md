@@ -148,6 +148,9 @@ retained declarations. Rehashing an old digest cannot recover omitted data.
 | PAG problem | Edge orientation and edge order are normalized before hashing. Recompute from the original marked graph when the old wire was noncanonical. |
 | Composition coordinate | Recreate the v2 coordinate from the quantity and its conditioning set. It uses the full digest. Old 16-character IDs cannot be expanded. |
 | External mechanism spec | Dependencies are ordered by name, version and digest together. A valid spec has unique names and keeps its identity. A spec that lists one name twice no longer depends on the listing order of the two entries; validation refuses it, so recompute from the declarations rather than reusing a digest taken from such a spec. |
+| Attribution of a structure change | The comparison edges are written in ascending order. A list already ascending keeps its identity. An unsorted list changes it, so rebuild it from the declared comparison structure. |
+| Temporal counterfactual fit | The fit digest counts each mechanism's coefficients and is a new version. Recompute it from the retained mechanisms; the old digest cannot be rebound. |
+| Discovery result | Evidence entries, scored links and separating sets that share a link are ordered by their content. A result with distinct links keeps its identity. A result with two entries for one link may change it. |
 | Numeric frame | Recompute both sides of the comparison from rows under the same ledger implementation. The former numeric mixer admitted a concrete collision. The additive fingerprint remains a bounded comparison. |
 
 Set normalization also affects duplicated or noncanonical inputs in the

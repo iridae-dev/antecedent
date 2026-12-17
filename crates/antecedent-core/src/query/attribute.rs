@@ -357,10 +357,11 @@ impl CanonicalEncode for AttributeTarget {
             Self::StructureChange { change, comparison, measure, n_samples, seed } => {
                 writer.word(9);
                 change.encode(writer);
-                writer.word(count(comparison.len()));
-                for (from, to) in comparison.iter() {
-                    writer.word(u64::from(from.raw())).word(u64::from(to.raw()));
-                }
+                // The comparison structure is a set of directed edges; repeats stay distinct.
+                let edges = comparison.iter().map(|(from, to)| (from.raw(), to.raw())).collect();
+                writer.sorted_multiset(edges, |writer, &(from, to)| {
+                    writer.word(u64::from(from)).word(u64::from(to));
+                });
                 measure.encode(writer);
                 writer.word(count(*n_samples)).word(*seed);
             }

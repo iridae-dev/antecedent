@@ -745,29 +745,40 @@ fn digest_graph(graph: &TemporalGraph) -> String {
 }
 
 fn digest_fit(fit: &TemporalMechanismFit) -> String {
-    let mut d = digest("fit");
+    // Version 2 counts each mechanism's coefficients: without a count the list ran into the
+    // noise marker and the next mechanism, so a coefficient boundary was not part of the stream.
+    let mut d = CanonicalWriter::new("antecedent.counterfactual.temporal_cross_world.fit.v2");
     d.text(&fit.fit_id);
-    let mut mechs: Vec<&NodeMechanism> = fit.mechanisms.iter().collect();
-    mechs.sort_by_key(|m| m.node.index());
-    for mech in mechs {
+    // Compilation refuses a repeated node or parent; a fit that carries one is not valid, and
+    // the marker keeps the encoding total and distinct from every valid one.
+    let by_node = antecedent_core::canonical_order::by_unique_key(
+        fit.mechanisms.iter().collect::<Vec<&NodeMechanism>>(),
+        |mech| mech.node.index(),
+    );
+    let Ok(mechs) = by_node else {
+        d.word(u64::MAX);
+        return d.finish_hex();
+    };
+    d.ordered_items(&mechs, |d, mech| {
         d.word(mech.node.index() as u64);
         d.real(mech.intercept);
-        let mut coefs = mech.parent_coefficients.clone();
-        coefs.sort_by_key(|(p, _)| p.index());
-        for (p, c) in coefs {
-            d.word(p.index() as u64);
-            d.real(c);
-        }
-        match mech.noise_halfwidth {
-            Some(h) => {
-                d.word(1);
-                d.real(h);
+        let coefs = antecedent_core::canonical_order::by_unique_key(
+            mech.parent_coefficients.clone(),
+            |(p, _)| p.index(),
+        );
+        match coefs {
+            Ok(coefs) => {
+                d.ordered_items(&coefs, |d, (p, c)| {
+                    d.word(p.index() as u64);
+                    d.real(*c);
+                });
             }
-            None => {
-                d.word(0);
+            Err(_) => {
+                d.word(u64::MAX);
             }
         }
-    }
+        d.opt_real(mech.noise_halfwidth);
+    });
     d.finish_hex()
 }
 
@@ -938,4 +949,46 @@ pub fn evaluate_temporal_counterfactual(
         mean_contrast: (sum_plus - sum_minus) / n,
         receipt,
     })
+}
+
+#[cfg(test)]
+mod fit_digest_tests {
+    use super::*;
+
+    fn fit(mechanisms: Vec<NodeMechanism>) -> TemporalMechanismFit {
+        TemporalMechanismFit { fit_id: "fit".into(), mechanisms }
+    }
+
+    fn mech(
+        node: TemporalNode,
+        parents: &[(TemporalNode, f64)],
+        noise: Option<f64>,
+    ) -> NodeMechanism {
+        NodeMechanism {
+            node,
+            intercept: 0.5,
+            parent_coefficients: parents.to_vec(),
+            noise_halfwidth: noise,
+        }
+    }
+
+    /// The stream is counted: each mechanism writes its coefficient count, so a boundary between
+    /// coefficients and the noise marker is part of the digest, and listing order is not.
+    #[test]
+    fn fit_digest_counts_coefficients_and_ignores_listing_order() {
+        let a = mech(TemporalNode::Covariate0, &[], None);
+        let b = mech(TemporalNode::Covariate1, &[(TemporalNode::Covariate0, 2.0)], Some(1.5));
+        let forward = fit(vec![a.clone(), b.clone()]);
+        let reversed = fit(vec![b.clone(), a.clone()]);
+        assert_eq!(digest_fit(&forward), digest_fit(&reversed));
+
+        let mut expected =
+            CanonicalWriter::new("antecedent.counterfactual.temporal_cross_world.fit.v2");
+        expected.text("fit").word(2);
+        expected.word(TemporalNode::Covariate0.index() as u64).real(0.5).word(0).presence(false);
+        expected.word(TemporalNode::Covariate1.index() as u64).real(0.5).word(1);
+        expected.word(TemporalNode::Covariate0.index() as u64).real(2.0);
+        expected.presence(true).real(1.5);
+        assert_eq!(digest_fit(&forward), expected.finish_hex());
+    }
 }
