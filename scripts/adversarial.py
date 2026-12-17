@@ -466,14 +466,18 @@ def _kernel_target(root: Path, case: dict) -> tuple[str, str | None, str]:
     marker = case.get("assertion")
     if len(paths) != 1 or not isinstance(marker, str) or not marker.strip():
         raise ValueError(f"{case['id']}: cannot resolve kernel assertion")
-    parts = paths[0].relative_to(root).parts
+    return _crate_target(root, case, paths[0])
+
+
+def _crate_target(root: Path, case: dict, source: Path) -> tuple[str, str | None, str]:
+    parts = source.relative_to(root).parts
     crate = parts[1]
     package = load_toml(root / "crates" / crate / "Cargo.toml")["package"]["name"]
     if parts[2] == "src":
         return package, None, ""
     if parts[2] != "tests" or len(parts) != 4:
         raise ValueError(f"{case['id']}: cannot resolve integration target")
-    return package, *test_target(crate, paths[0].stem, root)
+    return package, *test_target(crate, source.stem, root)
 
 
 def _kernel_features(root: Path, case: dict) -> list[str]:
@@ -739,11 +743,24 @@ def build_environment(checkout: Path) -> dict[str, str]:
     return {"CARGO_TARGET_DIR": str(checkout / "target"), "CARGO_INCREMENTAL": "1"}
 
 
+def _facade_target(root: Path, case: dict) -> tuple[str | None, str]:
+    paths = _case_files(root, "facade", case["test"])
+    if len(paths) != 1:
+        raise ValueError(f"{case['id']}: ambiguous facade test source")
+    package, target, prefix = _crate_target(root, case, paths[0])
+    if package != "antecedent":
+        raise ValueError(f"{case['id']}: unsupported facade package")
+    return target, prefix
+
+
 def _binaries(root: Path, case: dict) -> tuple[str, ...]:
     """The test binary a case runs in: its integration test file for the rust runner, else the
     runner (one build serves every case of the other runners)."""
     if case["runner"] == "rust":
         return tuple(sorted(path.stem for path in _case_files(root, "rust", case["test"]))) or ("rust",)
+    if case["runner"] == "facade":
+        target, _ = _facade_target(root, case)
+        return ("test:" + target if target else "lib",)
     if case["runner"] == "kernel":
         package, target, _ = _kernel_target(root, case)
         return (f"{package}:{'test:' + target if target is not None else 'lib'}",)
@@ -1543,7 +1560,20 @@ class SchemataBuild:
                     continue
                 if message.get("reason") == "compiler-artifact" and message.get("executable"):
                     package = Path(message["manifest_path"]).parent
-                    key = runner if runner == "facade" else f"rust:{message['target']['name']}"
+                    target = message["target"]
+                    if runner == "rust":
+                        if package != directory.resolve() or "test" not in target["kind"]:
+                            continue
+                        key = f"rust:{target['name']}"
+                    elif runner == "facade":
+                        if package != (self.copy / "crates/antecedent").resolve():
+                            continue
+                        if "test" in target["kind"]:
+                            key = f"facade:test:{target['name']}"
+                        elif "lib" in target["kind"] and message.get("profile", {}).get("test"):
+                            key = "facade:lib"
+                        else:
+                            continue
                     if runner == "kernel":
                         name = load_toml(package / "Cargo.toml")["package"]["name"]
                         target = message["target"]
@@ -1627,40 +1657,63 @@ class SchemataBuild:
     def run(self, case_ids: list[str], switch: int = 0, timeout: float = 3600.0) -> dict[str, str]:
         """passed / failed / not run per case, as the runner's own command reports them."""
         outcomes: dict[str, str] = {}
-        rust = [self.cases[cid] for cid in case_ids if self.cases[cid]["runner"] == "rust"]
-        by_stem: dict[str, list[dict]] = {}
-        for case in rust:
-            for path in _case_files(self.root, "rust", case["test"]):
-                by_stem.setdefault(path.stem, []).append(case)
-        groups = [(self.executables.get(f"rust:{stem}", []), "rust", cases) for stem, cases in by_stem.items()]
-        facade = [self.cases[cid] for cid in case_ids if self.cases[cid]["runner"] == "facade"]
-        if facade:
-            groups.append((self.executables.get("facade", []), "facade", facade))
         for cid in case_ids:
             case = self.cases[cid]
-            if case["runner"] == "kernel":
+            runner = case["runner"]
+            if runner == "rust":
+                paths = _case_files(self.root, runner, case["test"])
+                if len(paths) != 1:
+                    outcomes[cid] = "not run"
+                    continue
+                key, prefix = "rust:" + paths[0].stem, ""
+            elif runner == "facade":
+                try:
+                    target, prefix = _facade_target(self.root, case)
+                except ValueError:
+                    outcomes[cid] = "not run"
+                    continue
+                key = "facade:" + ("test:" + target if target else "lib")
+            elif runner == "kernel":
                 key = "kernel:" + _binaries(self.root, case)[0]
-                groups.append((self.executables.get(key, []), "kernel", [case]))
-        for executables, runner, cases in groups:
-            names = sorted({case["test"] for case in cases})
-            if not executables or (runner == "kernel" and len(executables) != 1):
-                outcomes.update((case["id"], "not run") for case in cases)
+                prefix = _kernel_target(self.root, case)[2]
+            else:
+                outcomes[cid] = "not run"
                 continue
-            output, code = "", 0
-            for package, exe in executables:
-                text, returncode = self._invoke(exe, package, names, switch, timeout,
-                                                require_hit=runner == "kernel" and bool(switch))
-                output += text
-                if returncode < 0:
-                    code = returncode
-                    break
-                code = code or returncode
-            marker = cases[0]["assertion"] if runner == "kernel" else ""
-            prefix = _kernel_target(self.root, cases[0])[2] if runner == "kernel" else ""
-            found = _outcomes(runner, output, code, names, marker=marker, prefix=prefix, kernel_root=self.root)
-            if code != 0 and not any(v == "failed" for v in found.values()):
-                found = dict.fromkeys(found, "not run")
-            outcomes.update((case["id"], found[case["test"]]) for case in cases)
+            executables = self.executables.get(key, [])
+            if len(executables) != 1:
+                outcomes[cid] = "not run"
+                continue
+            package, exe = executables[0]
+            # Resolve the full libtest name from the selected binary, including
+            # proptest-generated tests and suite module prefixes.
+            try:
+                listing = subprocess.run([str(exe), "--list"], cwd=package,
+                    env=_environment({"CARGO_MANIFEST_DIR": str(package)}),
+                    capture_output=True, text=True, timeout=timeout)
+            except (OSError, subprocess.TimeoutExpired):
+                outcomes[cid] = "not run"
+                continue
+            names = [line[:-6] for line in listing.stdout.splitlines() if line.endswith(": test")]
+            if listing.returncode:
+                outcomes[cid] = "not run"
+                continue
+            from site_execution import select
+            try:
+                source, = _case_files(self.root, runner, case["test"])
+                full = select(names, prefix, case["test"], str(source))
+            except (ValueError, KeyError):
+                outcomes[cid] = "not run"
+                continue
+            output, code = self._invoke(exe, package, [full, "--exact"], switch, timeout,
+                                        require_hit=bool(switch))
+            reports = re.findall(r"^test (\S+) \.\.\. (ok|FAILED|ignored)\b", output, re.M)
+            if len(reports) != 1 or reports[0][0] != full:
+                outcomes[cid] = "not run"
+                continue
+            marker = case["assertion"] if runner == "kernel" else ""
+            found = _outcomes(runner, output, code, [case["test"]], marker=marker,
+                              prefix=prefix, kernel_root=self.root)
+            outcomes[cid] = found[case["test"]]
         return outcomes
 
     def baseline(self, jobs: int, progress: Progress, first_slot: int = 0) -> dict[str, str]:

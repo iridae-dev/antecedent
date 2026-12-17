@@ -76,6 +76,55 @@ class AdversarialCheckTest(unittest.TestCase):
         with mock.patch.object(adversarial, "clean_environment", return_value={"ANTECEDENT_MUTANT": "17"}):
             self.assertNotIn("ANTECEDENT_MUTANT", adversarial._environment({"ANTECEDENT_MUTANT": "42"}))
 
+    def test_facade_schemata_routes_suite_and_requires_exact_switch_hit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            package = root / "crates/antecedent"
+            tests = package / "tests"
+            tests.mkdir(parents=True)
+            (package / "Cargo.toml").write_text('[package]\nname = "antecedent"\n')
+            (tests / "suite_demo.rs").write_text('#[path = "member.rs"] mod member;')
+            (tests / "member.rs").write_text('proptest! { #[test] fn selected(x in 0..3) {} }')
+            case = {"id": "one", "runner": "facade", "test": "selected"}
+            campaign = {"cases": [case], "runners": {}}
+            build = adversarial.SchemataBuild(root, campaign, root, {"one"})
+            build.executables = {"facade:test:suite_demo": [(package, root / "exe")]}
+            listed = mock.Mock(returncode=0, stdout="member::selected: test\n")
+            with mock.patch.object(adversarial.subprocess, "run", return_value=listed), \
+                 mock.patch.object(build, "_invoke", return_value=("test member::selected ... ok\n", 0)) as invoke:
+                self.assertEqual(build.run(["one"], 42), {"one": "passed"})
+                self.assertEqual(invoke.call_args.args[2], ["member::selected", "--exact"])
+                self.assertTrue(invoke.call_args.kwargs["require_hit"])
+            with mock.patch.object(adversarial.subprocess, "run", return_value=listed), \
+                 mock.patch.object(build, "_invoke", return_value=("mutant guard was not observed", -1)):
+                self.assertEqual(build.run(["one"], 42), {"one": "not run"})
+            listed.stdout += "member::other::selected: test\n"
+            with mock.patch.object(adversarial.subprocess, "run", return_value=listed), \
+                 mock.patch.object(build, "_invoke") as invoke:
+                self.assertEqual(build.run(["one"], 42), {"one": "not run"})
+                invoke.assert_not_called()
+
+    def test_facade_schemata_ignores_other_package_and_non_test_artifacts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            package = root / "crates/antecedent"
+            artifacts = [
+                {"reason": "compiler-artifact", "manifest_path": str(path / "Cargo.toml"),
+                 "target": {"name": name, "kind": [kind]}, "profile": {"test": test},
+                 "executable": str(root / exe)}
+                for path, name, kind, test, exe in [
+                    (package, "suite_demo", "test", True, "suite"),
+                    (package, "antecedent", "lib", True, "lib"),
+                    (package, "antecedent", "bin", True, "bin"),
+                    (root / "crates/other", "suite_demo", "test", True, "other"),
+                ]]
+            build = adversarial.SchemataBuild(root, {"cases": [], "runners": {}}, root, set())
+            proc = mock.Mock(returncode=0, stdout="\n".join(map(json.dumps, artifacts)), stderr="")
+            with mock.patch.object(build, "commands", return_value=[("facade", ["cargo"], root)]), \
+                 mock.patch.object(adversarial.subprocess, "run", return_value=proc):
+                self.assertEqual(build.build(), [])
+            self.assertEqual(set(build.executables), {"facade:test:suite_demo", "facade:lib"})
+
     def test_kernel_schemata_routes_cargo_artifacts_by_package_and_target(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
