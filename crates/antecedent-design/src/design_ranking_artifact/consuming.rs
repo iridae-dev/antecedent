@@ -1,17 +1,17 @@
 //! Validate and consume sealed design-ranking artifacts.
 
 use super::{
-    AdjacentRank, BTreeMap, BTreeSet, Baseline, ConsumeExpectation, ConsumedCandidate,
-    ConsumedDesignRanking, CostToUtilityMap, DESIGN_RANKING_ARTIFACT_KIND,
-    DESIGN_RANKING_ARTIFACT_VERSION, DecisionWire, DeclaredObservations,
-    DesignRankingArtifactError, DesignRankingArtifactWire, DesignRankingBasis,
-    DesignRankingReadLimits, EvsiCandidateWire, EvsiRankRow, LawWire, ObservationOverlap,
-    PriorWire, ProviderObjectIdentity, RankingError, RankingRecord, Result, ScientificQuantity,
-    SearchReceipt, SignalLimits, SignalReceipt, SignalRequest, SignalTrustLabel, SignalUpdateMode,
-    UtilityWire, baseline, close, declared_overlap, evsi_bound_ok, is_blank, is_native,
-    parse_method, parse_mode, parse_trust, rank_basis, rank_rows, ranking_calibration, recompute,
-    rectangular,
+    AdjacentRank, BTreeMap, Baseline, ConsumeExpectation, ConsumedCandidate, ConsumedDesignRanking,
+    CostToUtilityMap, DESIGN_RANKING_ARTIFACT_KIND, DESIGN_RANKING_ARTIFACT_VERSION, DecisionWire,
+    DeclaredObservations, DesignRankingArtifactError, DesignRankingArtifactWire,
+    DesignRankingBasis, DesignRankingReadLimits, EvsiCandidateWire, EvsiRankRow, LawWire,
+    ObservationOverlap, PriorWire, ProviderObjectIdentity, RankingError, RankingRecord, Result,
+    ScientificQuantity, SearchReceipt, SignalLimits, SignalReceipt, SignalRequest,
+    SignalTrustLabel, SignalUpdateMode, UtilityWire, baseline, close, declared_overlap,
+    evsi_bound_ok, is_blank, is_native, parse_method, parse_mode, parse_trust, rank_basis,
+    rank_rows, ranking_calibration, recompute, rectangular,
 };
+use std::collections::BTreeSet;
 
 fn check_bounds(wire: &DesignRankingArtifactWire, limits: &DesignRankingReadLimits) -> Result<()> {
     if wire.candidates.is_empty() {

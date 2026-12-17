@@ -236,7 +236,7 @@ pub fn stacked_structures_identity(
     writer.word(labels.len() as u64).word(draws_per_structure);
     // The count was written just above, ahead of the draw count.
     for label in antecedent_core::canonical_order::ordered(labels.to_vec()) {
-        writer.text(label);
+        writer.text(&label);
     }
     writer.reals(weights).reals(states);
     writer.finish_hex()

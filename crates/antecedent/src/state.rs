@@ -58,10 +58,9 @@ pub fn apply_state_event(
 pub fn result_lineage_fingerprint(identities: &ContractIdentities) -> SemanticDigest {
     let mut stream = antecedent_core::CanonicalWriter::new("antecedent.state.result_lineage.v1");
     // The references end the stream and each is length-framed, so the list needs no count.
-    let references: Vec<_> = identities.refs().iter().collect();
-    for reference in antecedent_core::canonical_order::ordered(references) {
+    stream.ordered_items_uncounted(&identities.refs(), |stream, reference| {
         stream.text(reference.domain.as_str()).bytes(reference.digest.as_bytes());
-    }
+    });
     SemanticDigest::from_bytes(stream.finish())
 }
 

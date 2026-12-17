@@ -1515,7 +1515,7 @@ fn operator_error(error: &crate::error::ModelError) -> AggregateConditioningErro
     AggregateConditioningError::Operator(error.to_string())
 }
 
-fn variable_index(variables: &[String]) -> BTreeMap<&str, usize> {
+fn variable_positions(variables: &[String]) -> BTreeMap<&str, usize> {
     variables.iter().enumerate().map(|(i, v)| (v.as_str(), i)).collect()
 }
 
@@ -1631,7 +1631,7 @@ pub fn condition_law_on_aggregates(
             reason: format!("the law has {} coordinates for {n} variables", base.dimension()),
         });
     }
-    let index = variable_index(variables);
+    let index = variable_positions(variables);
 
     // Every evidence row, single-variable exact values first, then aggregates. Names are the
     // address of a row, so evidence is ordered by name and a repeated name is refused.
