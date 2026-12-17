@@ -502,6 +502,7 @@ impl<T> PreparedConstancyReview<T> {
     }
 }
 
+#[allow(clippy::needless_pass_by_value, reason = "used as a Result::map_err callback")]
 fn support_error(error: antecedent_core::NotSupported) -> ConstancyConsumerError {
     ConstancyConsumerError { code: error.code(), detail: error.detail, message: error.to_string() }
 }

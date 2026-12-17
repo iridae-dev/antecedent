@@ -454,6 +454,10 @@ fn fit_mediation_horizon(
     }
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "keeps one horizon's fitting and uncertainty assembly together"
+)]
 fn fit_frequentist_horizon(
     inputs: &TemporalMediationInputs<'_>,
     click: &MediationHorizonClick,

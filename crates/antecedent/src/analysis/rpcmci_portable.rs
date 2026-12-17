@@ -339,13 +339,13 @@ impl LearnedRpcmciRequest {
         let (execution, _) = crate::support::DeferredPublications::capture(|| {
             CompiledExecution::run(&study, &portable)
         });
-        self.seal_execution(source_schema, execution.map_err(search_error)?)
+        self.seal_execution(source_schema, &execution.map_err(search_error)?)
     }
 
     fn seal_execution(
         self,
         source_schema: Option<SourceSchema>,
-        execution: CompiledExecution,
+        execution: &CompiledExecution,
     ) -> Result<LearnedRpcmciArtifact, RpcmciReplayError> {
         let program_identity = execution
             .lowered_identity()
@@ -457,7 +457,7 @@ impl PreparedPortableRpcmci {
             CompiledExecution::run_prepared(std::sync::Arc::clone(&self.study), &portable)
         });
         publication.finish_without_interval(execution.map_err(search_error).and_then(|done| {
-            self.request.clone().seal_execution(Some(SourceSchema::ContinuousContextV1), done)
+            self.request.clone().seal_execution(Some(SourceSchema::ContinuousContextV1), &done)
         }))
     }
 }

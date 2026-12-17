@@ -961,6 +961,10 @@ pub fn prepare_latent_class(
 ///
 /// # Errors
 /// Returns the compiler's refusal if the program cannot be admitted.
+#[allow(
+    clippy::type_complexity,
+    reason = "the prepared result retains both coefficient vectors and the estimator error"
+)]
 pub fn prepare_mediation_coefficients(
     mediator: DesignSummary,
     outcome: DesignSummary,

@@ -162,6 +162,7 @@ fn grid_question(strata: &[MsmStratum], spec: &MsmSensitivitySpec) -> [u8; 32] {
     declaration.finish()
 }
 
+#[allow(clippy::needless_pass_by_value, reason = "used as an owned error conversion callback")]
 fn unsupported(error: antecedent_core::NotSupported) -> MsmSensitivityError {
     MsmSensitivityError { code: error.code(), detail: error.detail, message: error.to_string() }
 }
