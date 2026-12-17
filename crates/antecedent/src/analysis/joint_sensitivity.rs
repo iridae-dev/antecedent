@@ -104,12 +104,12 @@ pub(super) fn enter_joint_sensitivity(
         }
     }
     // Order does not change this query, but duplicate factors must reach the validator.
-    let mut factors: Vec<_> = spec
-        .factors
-        .iter()
-        .map(|bound| (bound.factor.name(), bound.max_fraction.to_bits()))
-        .collect();
-    factors.sort_unstable();
+    let factors: Vec<_> = antecedent_core::canonical_order::multiset(
+        spec.factors
+            .iter()
+            .map(|bound| (bound.factor.name(), bound.max_fraction.to_bits()))
+            .collect(),
+    );
     declaration
         .field("factors", &factors)
         .field("total_budget", &spec.total_budget)
