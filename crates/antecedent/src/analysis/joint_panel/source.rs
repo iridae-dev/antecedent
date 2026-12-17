@@ -620,10 +620,9 @@ fn adapt_group(
         missing_panel_rows(series, &channel_values, (&y, &z, &season), prefix);
     if !masked_rows.is_empty() || !missing_cells.is_empty() || policy != PanelMissingPolicy::Refuse
     {
-        writer.word(0x4d41_534b).word(masked_rows.len() as u64);
-        for &row in &masked_rows {
+        writer.word(0x4d41_534b).ordered_items(&masked_rows, |writer, &row| {
             writer.word(row as u64);
-        }
+        });
         writer.word(missing_cells.len() as u64);
     }
 
