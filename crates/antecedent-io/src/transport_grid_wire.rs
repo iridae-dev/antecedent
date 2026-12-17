@@ -127,12 +127,14 @@ pub struct SampleSummary {
 impl SampleSummary {
     pub fn from_sample(sample: &antecedent_estimate::RegimeSample) -> Result<Self, IoError> {
         let columns: Vec<_> = sample.columns.iter().map(|(v, xs)| (v.raw(), xs)).collect();
-        let mut interventions: Vec<_> = sample
-            .interventions
-            .iter()
-            .map(|a| (a.variable.raw(), ValueWire::from_value(&a.value)))
-            .collect();
-        interventions.sort_by_key(|a| a.0);
+        let interventions: Vec<_> = antecedent_io_core::identity::ordered_by_key(
+            sample
+                .interventions
+                .iter()
+                .map(|a| (a.variable.raw(), ValueWire::from_value(&a.value)))
+                .collect::<Vec<_>>(),
+            |a| a.0,
+        );
         Ok(Self {
             population: sample.population.to_string(),
             regime: sample.regime.raw(),

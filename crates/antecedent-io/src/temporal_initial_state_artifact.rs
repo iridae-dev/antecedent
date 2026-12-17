@@ -266,8 +266,9 @@ impl PanelSummaryWire {
                 cell.2 += history.y;
             }
         }
-        let mut unit_ids = panel.units().iter().map(|u| u.unit_id).collect::<Vec<_>>();
-        unit_ids.sort_unstable();
+        let unit_ids = antecedent_core::canonical_order::multiset(
+            panel.units().iter().map(|u| u.unit_id).collect::<Vec<_>>(),
+        );
         Self {
             snapshot_id: panel.snapshot_id().into(),
             panel_digest: hex64(panel.digest()),
@@ -300,7 +301,8 @@ impl PanelSummaryWire {
         if self.rows.len() > limits.max_summary_rows || self.unit_ids.len() > limits.max_units {
             return Err(mismatch(prefix, "limits_exceeded"));
         }
-        if self.snapshot_id.is_empty() || self.unit_ids.windows(2).any(|w| w[0] >= w[1]) {
+        if self.snapshot_id.is_empty() || !antecedent_core::canonical_order::is_set(&self.unit_ids)
+        {
             return Err(mismatch(prefix, "panel_summary_not_canonical"));
         }
         let ordered = self.rows.windows(2).all(|w| (w[0].s0, w[0].l2) < (w[1].s0, w[1].l2));

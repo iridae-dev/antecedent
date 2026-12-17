@@ -157,13 +157,10 @@ pub struct NestedGraphWire {
 
 impl NestedGraphWire {
     fn from_graph(graph: &AdmgDeclaration) -> Self {
-        let mut directed = graph.directed.clone();
-        directed.sort_unstable();
-        directed.dedup();
-        let mut bidirected: Vec<(usize, usize)> =
-            graph.bidirected.iter().map(|&(a, b)| (a.min(b), a.max(b))).collect();
-        bidirected.sort_unstable();
-        bidirected.dedup();
+        let directed = antecedent_core::canonical_order::set(graph.directed.clone());
+        let bidirected: Vec<(usize, usize)> = antecedent_core::canonical_order::set(
+            graph.bidirected.iter().map(|&(a, b)| (a.min(b), a.max(b))).collect::<Vec<_>>(),
+        );
         Self { variables: graph.variables.clone(), directed, bidirected }
     }
 

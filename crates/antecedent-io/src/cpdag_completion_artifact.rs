@@ -251,10 +251,9 @@ impl CompletionCpdagWire {
                 ));
             }
         }
-        let mut variables = dense;
-        variables.sort_unstable();
-        directed.sort_unstable();
-        undirected.sort_unstable();
+        let variables = antecedent_core::canonical_order::multiset(dense);
+        directed = antecedent_core::canonical_order::multiset(std::mem::take(&mut directed));
+        undirected = antecedent_core::canonical_order::multiset(std::mem::take(&mut undirected));
         Ok(Self { variables, directed, undirected })
     }
 
@@ -606,13 +605,15 @@ pub struct CpdagCompletionArtifactWire {
 
 fn premises_identity(wire: &CpdagCompletionArtifactWire) -> Result<String, IoError> {
     let mut cpdag = wire.cpdag.clone();
-    cpdag.variables.sort_unstable();
-    cpdag.directed.sort_unstable();
-    cpdag.undirected.sort_unstable();
-    let mut coordinates = wire.coordinates.clone();
-    coordinates.sort_by_key(|c| c.variable);
-    let mut request = wire.request.clone();
-    request.sort_by_key(|(v, _)| *v);
+    cpdag.variables =
+        antecedent_core::canonical_order::multiset(std::mem::take(&mut cpdag.variables));
+    cpdag.directed =
+        antecedent_core::canonical_order::multiset(std::mem::take(&mut cpdag.directed));
+    cpdag.undirected =
+        antecedent_core::canonical_order::multiset(std::mem::take(&mut cpdag.undirected));
+    let coordinates =
+        antecedent_io_core::identity::ordered_by_key(wire.coordinates.clone(), |c| c.variable);
+    let request = antecedent_io_core::identity::ordered_by_key(wire.request.clone(), |(v, _)| *v);
     let budget = (
         (wire.search_operations, wire.search_depth, wire.search_memory_bytes),
         (wire.operation_limit, wire.depth_limit, wire.max_support_rows),
@@ -625,7 +626,10 @@ fn premises_identity(wire: &CpdagCompletionArtifactWire) -> Result<String, IoErr
 
 fn data_identity(wire: &CpdagCompletionArtifactWire) -> Result<String, IoError> {
     let mut evidence = wire.evidence.clone();
-    evidence.bindings.sort_by(|a, b| a.completion.cmp(&b.completion));
+    evidence.bindings = antecedent_io_core::identity::ordered_by_key(
+        std::mem::take(&mut evidence.bindings),
+        |binding| binding.completion.clone(),
+    );
     crate::digest_hex(
         IdentityDomain::TransportCertificate,
         &("cpdag_completion_data_v1", &wire.provider, evidence, &wire.laws),

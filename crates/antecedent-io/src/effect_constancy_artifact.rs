@@ -24,7 +24,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_core::CanonicalWriter;
+use antecedent_core::{CanonicalWriter, canonical_order};
 use antecedent_estimate::effect_constancy::{
     ConstancyConclusion, ContrastFamily, EFFECT_CONSTANCY_INFERENCE_CLAIM,
     EFFECT_CONSTANCY_MAX_PARTITIONS, EFFECT_CONSTANCY_NULL, EffectConstancyResult,
@@ -424,8 +424,18 @@ fn identity_of(
     alpha: f64,
 ) -> EffectConstancyIdentity {
     let k = estimates.len();
-    let mut order: Vec<usize> = (0..k).collect();
-    order.sort_by(|&a, &b| estimates[a].label.cmp(&estimates[b].label).then(a.cmp(&b)));
+    // One permutation orders every partition-indexed block alike; the labels are distinct
+    // (a repeated label is refused before this runs), and position breaks any tie.
+    let order: Vec<usize> = canonical_order::multiset(
+        estimates
+            .iter()
+            .enumerate()
+            .map(|(position, estimate)| (estimate.label.as_str(), position))
+            .collect(),
+    )
+    .into_iter()
+    .map(|(_, position)| position)
+    .collect();
 
     let mut partitions = CanonicalWriter::new("effect_constancy_v1.partitions");
     partitions.word(k as u64);

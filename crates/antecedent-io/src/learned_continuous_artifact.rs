@@ -263,8 +263,10 @@ impl LearnedContinuousArtifactWire {
     /// Canonical encoding failure.
     pub fn expected_premises_digest(&self) -> Result<String, IoError> {
         let mut graph = self.graph.clone();
-        graph.directed.sort_unstable();
-        graph.bidirected.sort_unstable();
+        graph.directed =
+            antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.directed));
+        graph.bidirected =
+            antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.bidirected));
         crate::digest_hex(
             IdentityDomain::TransportCertificate,
             &PremisesView {

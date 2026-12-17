@@ -6,7 +6,7 @@ use antecedent_expr::ExactTransportData;
 use crate::{IoError, exact_law_wire::ExactLawWire};
 
 pub(crate) fn canonical_laws(data: &ExactTransportData) -> Result<Vec<ExactLawWire>, IoError> {
-    let mut laws = data
+    let laws = data
         .laws()
         .iter()
         .map(|law| {
@@ -15,15 +15,15 @@ pub(crate) fn canonical_laws(data: &ExactTransportData) -> Result<Vec<ExactLawWi
                 .map(|key| (key, wire))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    laws.sort_by(|a, b| a.0.cmp(&b.0));
-    Ok(laws.into_iter().map(|(_, law)| law).collect())
+    let (keys, laws): (Vec<_>, Vec<_>) = laws.into_iter().unzip();
+    Ok(antecedent_io_core::identity::ordered_with_keys(keys, laws))
 }
 
 type CatalogBindingIdentity = (u32, String, Option<String>);
 type LawSnapshotIdentity = (String, u32, String);
 
 pub(crate) fn sorted_catalog_bindings(catalog: &EvidenceCatalog) -> Vec<CatalogBindingIdentity> {
-    let mut bindings = catalog
+    let bindings = catalog
         .bindings
         .iter()
         .map(|binding| {
@@ -34,17 +34,15 @@ pub(crate) fn sorted_catalog_bindings(catalog: &EvidenceCatalog) -> Vec<CatalogB
             )
         })
         .collect::<Vec<_>>();
-    bindings.sort();
-    bindings
+    antecedent_core::canonical_order::multiset(bindings)
 }
 
 pub(crate) fn sorted_law_snapshots(laws: &[ExactLawWire]) -> Vec<LawSnapshotIdentity> {
-    let mut snapshots = laws
+    let snapshots = laws
         .iter()
         .map(|law| (law.population.clone(), law.regime, law.snapshot.clone()))
         .collect::<Vec<_>>();
-    snapshots.sort();
-    snapshots
+    antecedent_core::canonical_order::multiset(snapshots)
 }
 
 #[cfg(test)]

@@ -51,7 +51,6 @@
 
 use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use std::borrow::Cow;
-use std::collections::BTreeSet;
 
 use antecedent_core::{CanonicalWriter, ExecutionContext};
 use antecedent_estimate::vector_treatment::{
@@ -564,11 +563,7 @@ fn identity_of(
     snapshot.size(decl.n_rows);
 
     let mut adjustment = CanonicalWriter::new("vector_treatment_v1.adjustment_set");
-    let sorted: BTreeSet<&str> = decl.adjustment.iter().map(String::as_str).collect();
-    adjustment.size(sorted.len());
-    for name in sorted {
-        adjustment.text(name);
-    }
+    adjustment.text_set(&decl.adjustment);
 
     let mut treatment = CanonicalWriter::new("vector_treatment_v1.treatments");
     treatment.size(decl.treatments.len());
@@ -597,13 +592,19 @@ fn identity_of(
     contrasts.size(decl.contrasts.len());
     for contrast in &decl.contrasts {
         contrasts.text(&contrast.name);
-        let mut weights: Vec<&(String, f64)> = contrast.weights.iter().collect();
-        weights.sort_by(|a, b| a.0.cmp(&b.0));
-        contrasts.size(weights.len());
-        for (name, weight) in weights {
-            contrasts.text(name);
-            contrasts.real(*weight);
-        }
+        // A weight is ordered by its name and then its bit pattern, so no two distinct pairs tie and
+        // the listing order never reaches the digest; the estimator refuses a repeated name.
+        contrasts.sorted_multiset(
+            contrast
+                .weights
+                .iter()
+                .map(|(name, weight)| (name.as_str(), weight.to_bits()))
+                .collect::<Vec<(&str, u64)>>(),
+            |contrasts, (name, key)| {
+                contrasts.text(name);
+                contrasts.real(f64::from_bits(*key));
+            },
+        );
     }
 
     let mut outcome = CanonicalWriter::new("vector_treatment_v1.result");

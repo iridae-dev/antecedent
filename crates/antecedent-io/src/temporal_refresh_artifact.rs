@@ -58,7 +58,7 @@ fn invalid_replacement(message: &str) -> IoError {
 
 /// Strictly increasing strings as a set; anything else is not canonical.
 fn canonical_set(items: &[String]) -> Result<BTreeSet<String>, IoError> {
-    if items.windows(2).any(|w| w[0] >= w[1]) {
+    if !antecedent_core::canonical_order::is_set(items) {
         return Err(mismatch(PREFIX, "identity_not_canonical"));
     }
     Ok(items.iter().cloned().collect())

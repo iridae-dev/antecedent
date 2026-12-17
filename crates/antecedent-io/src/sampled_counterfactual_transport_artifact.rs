@@ -773,9 +773,8 @@ struct PremisesView<'a> {
 }
 
 fn sorted_cbor<T: Serialize>(items: &[T]) -> Result<Vec<Vec<u8>>, IoError> {
-    let mut out = items.iter().map(to_cbor).collect::<Result<Vec<_>, _>>()?;
-    out.sort();
-    Ok(out)
+    let out = items.iter().map(to_cbor).collect::<Result<Vec<_>, _>>()?;
+    Ok(antecedent_core::canonical_order::multiset(out))
 }
 
 impl SampledCounterfactualTransportArtifactWire {
@@ -976,8 +975,10 @@ pub fn sampled_counterfactual_transport_artifact(
 > {
     let estimate = estimate_sampled_counterfactual_transport(derivation, request, ctx)
         .map_err(|error| estimation_refusal(&error))?;
-    let mut tables: Vec<&SampledRegimeCounts> = request.tables.iter().collect();
-    tables.sort_by_key(|t| (t.key(), t.content_identity()));
+    let tables = antecedent_io_core::identity::ordered_by_key(
+        request.tables.iter().collect::<Vec<&SampledRegimeCounts>>(),
+        |t| (t.key(), t.content_identity()),
+    );
     let wire = SampledCounterfactualTransportArtifactWire {
         version: SAMPLED_COUNTERFACTUAL_TRANSPORT_ARTIFACT_VERSION,
         required_features: vec![SAMPLED_COUNTERFACTUAL_TRANSPORT_ARTIFACT_FEATURE.into()],

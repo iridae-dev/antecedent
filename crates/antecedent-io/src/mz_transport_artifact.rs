@@ -371,8 +371,10 @@ struct PremisesView<'a> {
 impl MzTransportArtifactWire {
     fn premises_view(&self) -> PremisesView<'_> {
         let mut graph = self.graph.clone();
-        graph.directed.sort_unstable();
-        graph.bidirected.sort_unstable();
+        graph.directed =
+            antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.directed));
+        graph.bidirected =
+            antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.bidirected));
         PremisesView {
             tag: "mz_transport_point_v1",
             graph,
@@ -389,9 +391,8 @@ impl MzTransportArtifactWire {
 
 /// Every CBOR-encoded element of `items`, sorted: an order-independent view.
 fn sorted_cbor<T: Serialize>(items: &[T]) -> Result<Vec<Vec<u8>>, IoError> {
-    let mut out = items.iter().map(crate::to_cbor).collect::<Result<Vec<_>, _>>()?;
-    out.sort();
-    Ok(out)
+    let out = items.iter().map(crate::to_cbor).collect::<Result<Vec<_>, _>>()?;
+    Ok(antecedent_core::canonical_order::multiset(out))
 }
 
 /// The whole evidence catalog (environments, regimes, and every binding with its

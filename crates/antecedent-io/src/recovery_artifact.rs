@@ -228,7 +228,7 @@ impl RecoveredEffectWire {
                 directed.push((var(d)?, var(*child)?));
             }
         }
-        directed.sort_unstable();
+        directed = antecedent_core::canonical_order::multiset(std::mem::take(&mut directed));
         Ok(Self {
             nodes,
             directed,
@@ -383,8 +383,10 @@ struct PremisesView<'a> {
 impl RecoveryArtifactWire {
     fn premises_view(&self) -> PremisesView<'_> {
         let mut graph = self.graph.clone();
-        graph.directed.sort_unstable();
-        graph.bidirected.sort_unstable();
+        graph.directed =
+            antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.directed));
+        graph.bidirected =
+            antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.bidirected));
         PremisesView {
             tag: "observation_recovery_point_v1",
             graph,

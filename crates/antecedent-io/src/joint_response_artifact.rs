@@ -474,7 +474,7 @@ fn problem_from_wire(
         || wire.selection.len() != wire.rows
         || wire.roles.len() != wire.columns
         || wire.coefficient_names.as_ref().is_some_and(|names| names.len() != wire.columns)
-        || wire.selection.windows(2).any(|pair| pair[0] >= pair[1])
+        || !antecedent_core::canonical_order::is_set(&wire.selection)
     {
         return Err(invalid("invalid retained design shape or row selection"));
     }
