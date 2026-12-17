@@ -213,7 +213,7 @@ impl TransportMean {
             "antecedent.counterfactual_transport.regime.v1",
             &(&event.worlds, &event.coupling),
         )?;
-        let mut conditioning = event
+        let conditioning = event
             .given
             .iter()
             .map(|(world, variable, value)| QuantityCondition {
@@ -221,7 +221,13 @@ impl TransportMean {
                 value_id: format!("{value:016x}"),
             })
             .collect::<Vec<_>>();
-        conditioning.sort_by(|left, right| left.variable_id.cmp(&right.variable_id));
+        // A repeated variable is the ambiguous conditioning the quantity check refuses.
+        let conditioning = antecedent_core::canonical_order::by_unique_key(conditioning, |c| {
+            c.variable_id.clone()
+        })
+        .map_err(|_| {
+            failure(BundleStage::TamperedQuantity, "invalid transport quantity coordinate")
+        })?;
         let quantity = ScientificQuantity {
             variable_id,
             variable_name: "counterfactual target event".into(),
