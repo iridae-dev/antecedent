@@ -202,17 +202,20 @@ impl CatalogDistribution {
         field("dataset", &optional_text(self.dataset.as_deref()));
         field("sampling", self.sampling.map_or("", SamplingDesign::as_str));
         field("dependence", self.dependence.map_or("", DependenceGroup::as_str));
-        let trail = self
-            .projections
-            .iter()
-            .map(|projection| match projection {
-                EvidenceProjection::Marginalize { drop } => format!("marginalize:{}", sorted(drop)),
-                EvidenceProjection::Condition { on } => format!("condition:{}", sorted(on)),
-                EvidenceProjection::Deintervene { variables } => {
-                    format!("deintervene:{}", sorted(variables))
-                }
-            })
-            .collect::<Vec<_>>();
+        let trail = crate::canonical_order::ordered(
+            self.projections
+                .iter()
+                .map(|projection| match projection {
+                    EvidenceProjection::Marginalize { drop } => {
+                        format!("marginalize:{}", sorted(drop))
+                    }
+                    EvidenceProjection::Condition { on } => format!("condition:{}", sorted(on)),
+                    EvidenceProjection::Deintervene { variables } => {
+                        format!("deintervene:{}", sorted(variables))
+                    }
+                })
+                .collect::<Vec<_>>(),
+        );
         field("projections", &trail.join(";"));
         out
     }

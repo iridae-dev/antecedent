@@ -4,14 +4,13 @@
 
 use crate::assumption::{AssumptionRecord, AssumptionSet};
 use crate::callback::Portability;
-use crate::canonical_encode::{CanonicalEncode, count, encode_variables};
+use crate::canonical_encode::{CanonicalEncode, encode_variables};
 use crate::identity::CanonicalWriter;
 use crate::ids::VariableId;
 use crate::intervention::{Intervention, TemporalPolicy};
 use crate::query::{OutcomeFunctional, TargetPopulation};
 use crate::text::is_blank;
 use crate::value::Value;
-use std::collections::BTreeSet;
 use std::fmt;
 use std::sync::Arc;
 
@@ -1308,13 +1307,15 @@ impl HistoryIndexedTargetLaw {
         experiments: impl IntoIterator<Item = (Vec<u32>, f64)>,
     ) -> Result<Self, ScientificTargetError> {
         let snapshot = snapshot.into();
-        let mut seen = BTreeSet::new();
-        let mut coordinates_vec = Vec::new();
-        for id in coordinates {
-            if !seen.insert(id) {
-                return Err(ScientificTargetError::DuplicateHistoryCoordinate { id });
-            }
-            coordinates_vec.push(id);
+        let coordinates_vec: Vec<VariableId> = coordinates.into_iter().collect();
+        if crate::canonical_order::by_unique_key(coordinates_vec.clone(), |id| *id).is_err() {
+            let repeat = coordinates_vec
+                .iter()
+                .enumerate()
+                .find(|(at, id)| coordinates_vec[..*at].contains(id))
+                .map(|(_, id)| *id);
+            let id = repeat.unwrap_or_else(|| VariableId::from_raw(0));
+            return Err(ScientificTargetError::DuplicateHistoryCoordinate { id });
         }
         if is_blank(&snapshot) || coordinates_vec.is_empty() {
             return Err(ScientificTargetError::EmptyHistoryIndexedLaw);
@@ -1456,10 +1457,8 @@ impl CanonicalEncode for StructuralAction {
                 writer.word(*level_bits);
             }
             StructuralKind::ReplaceMechanism { family, parameter_bits, .. } => {
-                writer.text(family).word(count(parameter_bits.len()));
-                for bits in parameter_bits.iter() {
-                    writer.word(*bits);
-                }
+                writer.text(family);
+                writer.words(parameter_bits);
             }
             StructuralKind::AdditiveShock { delta_bits, .. } => {
                 writer.word(*delta_bits);
@@ -1475,10 +1474,10 @@ impl CanonicalEncode for WorldAction {
     fn encode(&self, writer: &mut CanonicalWriter) {
         match &self.kind {
             ActionKind::Interventions(interventions) => {
-                writer.word(1).word(count(interventions.len()));
-                for intervention in interventions.as_ref() {
+                writer.word(1);
+                writer.ordered_items(interventions, |writer, intervention| {
                     intervention.encode(writer);
-                }
+                });
             }
             ActionKind::Schedule { intervention, policy } => {
                 writer.word(2);
@@ -1486,10 +1485,10 @@ impl CanonicalEncode for WorldAction {
                 policy.encode(writer);
             }
             ActionKind::Structural(actions) => {
-                writer.word(3).word(count(actions.len()));
-                for action in actions.iter() {
+                writer.word(3);
+                writer.ordered_items(actions, |writer, action| {
                     action.encode(writer);
-                }
+                });
             }
         }
     }
@@ -1540,13 +1539,9 @@ impl CanonicalEncode for HistoryIndexedTargetLaw {
         writer.word(1);
         writer.text(&self.snapshot);
         encode_variables(writer, &self.coordinates);
-        writer.word(count(self.experiments.len()));
-        for experiment in self.experiments.iter() {
-            writer.word(count(experiment.levels.len()));
-            for level in experiment.levels.iter() {
-                writer.word(u64::from(*level));
-            }
+        writer.ordered_items(&self.experiments, |writer, experiment| {
+            writer.u32s(&experiment.levels);
             writer.word(experiment.mass_bits);
-        }
+        });
     }
 }

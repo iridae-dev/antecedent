@@ -64,10 +64,9 @@ pub struct SyntheticRollout {
 /// Every field is written; adoptions keep their declared order.
 impl CanonicalEncode for SyntheticRollout {
     fn encode(&self, writer: &mut CanonicalWriter) {
-        writer.word(self.adoptions.len() as u64);
-        for (unit, period) in self.adoptions.iter() {
+        writer.ordered_items(&self.adoptions, |writer, (unit, period)| {
             writer.text(unit).word(i64_bits(*period));
-        }
+        });
         let interval = match self.interval {
             SyntheticInterval::Conformal => 1,
             SyntheticInterval::PlaceboVariance => 2,

@@ -80,10 +80,10 @@ impl CanonicalEncode for NoiseDeclaration {
                 writer.word(2);
             }
             Self::Structure { bidirected } => {
-                writer.word(3).word(count(bidirected.len()));
-                for (a, b) in bidirected.iter() {
+                writer.word(3);
+                writer.ordered_items(bidirected, |writer, (a, b)| {
                     writer.word(u64::from(a.raw())).word(u64::from(b.raw()));
-                }
+                });
             }
         }
     }
