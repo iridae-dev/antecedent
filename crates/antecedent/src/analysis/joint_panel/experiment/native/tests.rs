@@ -1117,7 +1117,7 @@ fn site_joint_panel_native_experiment_old_format_artifact_exports_and_replays() 
     let targets = &original.prepared().identification().targets;
     assert_eq!(targets.len(), binding.coefficients.len());
     assert_ne!(targets[0], targets[1]);
-    assert_ne!(binding.coefficients[0], binding.coefficients[1]);
+    assert_ne!(binding.coefficients[0].to_bits(), binding.coefficients[1].to_bits());
     let coordinates = original.experiment_quantities(&binding).unwrap();
     assert_eq!(
         coordinates.iter().map(|q| &q.variable_name).collect::<Vec<_>>(),

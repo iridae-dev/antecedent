@@ -1273,7 +1273,7 @@ fn multi_arm_authority_binds_assignment_and_outcome_unit_roles() {
             let query = RandomizedEffectQuery::with_design(
                 antecedent_core::RandomizationDesign::MultiArm {
                     assignment: assignment.clone(),
-                    probabilities: vec![vec![1.0 / 3.0; 3]; 6],
+                    probabilities: vec![vec![1.0 / 3.0; 3]; 6].into(),
                     arms: ["control", "low", "high"].map(Arc::<str>::from).into(),
                 },
                 VariableId::from_raw(0),

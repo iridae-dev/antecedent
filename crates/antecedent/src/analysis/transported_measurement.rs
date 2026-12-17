@@ -389,7 +389,7 @@ mod question_tests {
             &parameters,
         ));
         let carried = transport_measurement_in(
-            &[source.clone()],
+            std::slice::from_ref(&source),
             Some(&both),
             &target,
             &ExecutionContext::for_tests(1),
@@ -397,8 +397,13 @@ mod question_tests {
         .unwrap();
         let expected = carried.receipt().identity.to_hex();
         assert!(
-            verify_measurement_transport(&[source.clone()], Some(&both), &target, &expected)
-                .is_ok(),
+            verify_measurement_transport(
+                std::slice::from_ref(&source),
+                Some(&both),
+                &target,
+                &expected
+            )
+            .is_ok(),
             "measurement_replay"
         );
         let missing = PopulationErrorStructure::Invariant(InvarianceDeclaration::new(

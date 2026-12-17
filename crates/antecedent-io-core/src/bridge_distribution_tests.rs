@@ -1411,7 +1411,7 @@ fn restored_sampling_tables_retain_bridge_weights_and_row_associations() {
     let mut cases = Vec::new();
     for reverse_rows in [false, true] {
         for reverse_weights in [false, true] {
-            let mut rows = vec![(1.0, 2.0), (2.0, 5.0), (4.0, 8.0)];
+            let mut rows = [(1.0, 2.0), (2.0, 5.0), (4.0, 8.0)];
             let mut weights = vec![1.0, 2.0, 3.0];
             if reverse_rows {
                 rows.reverse();

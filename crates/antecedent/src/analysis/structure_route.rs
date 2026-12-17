@@ -1854,8 +1854,10 @@ mod sequence_program_label_review {
         let mut cases = Vec::new();
         for tokens in lists {
             for purge in [0, 1] {
-                let mut options = SelectionOptions::default();
-                options.splits = ValidationSplits::TimeOrdered { purge };
+                let options = SelectionOptions {
+                    splits: ValidationSplits::TimeOrdered { purge },
+                    ..SelectionOptions::default()
+                };
                 let program = MechanismProgram::from_candidates(tokens, options).unwrap();
                 cases.push(((tokens.to_vec(), purge), program.label()));
             }
