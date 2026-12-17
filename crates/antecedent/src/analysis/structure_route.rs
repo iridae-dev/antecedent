@@ -1837,3 +1837,39 @@ mod ges_schedule_identity_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod sequence_program_label_review {
+    use super::*;
+    use antecedent_model::ValidationSplits;
+
+    #[test]
+    fn candidate_tokens_and_selection_split_bind_the_program_label() {
+        let lists: &[&[&str]] = &[
+            &["linear", "additive_spline"],
+            &["additive_spline", "linear"],
+            &["linear", "linear"],
+            &["linear"],
+        ];
+        let mut cases = Vec::new();
+        for tokens in lists {
+            for purge in [0, 1] {
+                let mut options = SelectionOptions::default();
+                options.splits = ValidationSplits::TimeOrdered { purge };
+                let program = MechanismProgram::from_candidates(tokens, options).unwrap();
+                cases.push(((tokens.to_vec(), purge), program.label()));
+            }
+        }
+        for (key, label) in &cases {
+            for (other_key, other_label) in &cases {
+                assert_eq!(key == other_key, label == other_label);
+            }
+        }
+        assert!(MechanismProgram::from_candidates(&[], SelectionOptions::default()).is_err());
+        assert!(
+            MechanismProgram::from_candidates(&["unknown_family"], SelectionOptions::default())
+                .is_err()
+        );
+        assert_eq!(MechanismProgram::standard().label(), "gcm.registry.standard.best_score");
+    }
+}

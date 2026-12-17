@@ -1215,6 +1215,34 @@ mod question_tests {
     }
 
     #[test]
+    fn law_and_simulation_questions_bind_indexed_truth_and_simulation_request() {
+        use antecedent_stats::adaptive_inference::{OutcomeModelPrior, WeightScheme};
+        let mut cases = Vec::new();
+        for truth in [[0.2_f64, 0.8_f64], [0.8, 0.2]] {
+            for seed in [1_u64, 2] {
+                let request = SimulationRequest {
+                    replications: 20,
+                    seed,
+                    estimand: Estimand::Contrast { plus: 1, minus: 0 },
+                    scheme: WeightScheme::Uniform,
+                    outcome_prior: OutcomeModelPrior { mean: 0.5, strength: 2.0 },
+                    probability_floor: 0.01,
+                };
+                cases.push((
+                    (truth[0].to_bits(), truth[1].to_bits(), seed),
+                    simulation_question("p", &truth, &request),
+                ));
+            }
+        }
+        for (key, digest) in &cases {
+            for (other_key, other_digest) in &cases {
+                assert_eq!(key == other_key, digest == other_digest);
+            }
+        }
+        assert_ne!(law_question("p", &[0.2, 0.8]), law_question("p", &[0.8, 0.2]));
+    }
+
+    #[test]
     fn a_law_question_binds_the_procedure_and_every_truth_probability() {
         assert_eq!(law_question("p", &[0.2, 0.4]), law_question("p", &[0.2, 0.4]));
         assert_ne!(law_question("p", &[0.2, 0.4]), law_question("p", &[0.2, 0.5]));

@@ -645,6 +645,49 @@ fn the_simulated_weighted_estimate_recovers_the_contrast_and_replays() {
 }
 
 #[test]
+fn law_and_simulation_bind_the_truth_to_each_arm() {
+    let procedure = declare(
+        even(),
+        &[10, 10],
+        OutcomeObservation::COMPLETE,
+        StoppingRule::NoStopping,
+        FinalSelection::NoSelection,
+    )
+    .unwrap();
+    let exact = declare(
+        even(),
+        &[1],
+        OutcomeObservation::COMPLETE,
+        StoppingRule::NoStopping,
+        FinalSelection::NoSelection,
+    )
+    .unwrap();
+    for (truth, arm_zero_success, arm_one_success) in
+        [([1.0, 0.0], 0.5, 0.0), ([0.0, 1.0], 0.0, 0.5)]
+    {
+        let law = exact.law(&truth, &ctx()).unwrap();
+        let probability = |arm: usize| {
+            law.law
+                .atoms
+                .iter()
+                .filter(|atom| atom.cell_counts(arm).0 == 1)
+                .map(|atom| atom.probability)
+                .sum::<f64>()
+        };
+        assert!((probability(0) - arm_zero_success).abs() < TOL);
+        assert!((probability(1) - arm_one_success).abs() < TOL);
+    }
+    let request = weighting_request(32);
+    let a = procedure.simulate(&[1.0, 0.0], &request, &ctx()).unwrap();
+    let repeat = procedure.simulate(&[1.0, 0.0], &request, &ctx()).unwrap();
+    let b = procedure.simulate(&[0.0, 1.0], &request, &ctx()).unwrap();
+    assert_eq!(a.law, repeat.law);
+    assert_ne!(a.law.replicates, b.law.replicates);
+    assert!(procedure.law(&[0.5], &ctx()).is_err());
+    assert!(procedure.simulate(&[0.5], &request, &ctx()).is_err());
+}
+
+#[test]
 fn a_deterministic_rule_has_no_weighted_estimate() {
     let procedure = declare(
         AssignmentRule::UpperConfidenceBound { exploration: 2.0 },

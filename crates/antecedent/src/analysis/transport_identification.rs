@@ -956,6 +956,21 @@ mod tests {
     }
 
     #[test]
+    fn compiled_classical_queries_keep_outcome_and_treatment_roles() {
+        let ctx = ExecutionContext::for_tests(0);
+        let base = classical();
+        let mut changed = classical();
+        if let TransportIdentificationRequest::Classical { query, .. } = &mut changed {
+            std::mem::swap(&mut query.outcomes, &mut query.treatments);
+        }
+        let a = compile_transport_identification(base, &ctx).unwrap();
+        let b = compile_transport_identification(changed, &ctx).unwrap();
+        assert_ne!(a.lowered().identity(), b.lowered().identity());
+        assert!(matches!(a.identify(&ctx).unwrap(), TransportIdentificationOutcome::Classical(_)));
+        assert!(matches!(b.identify(&ctx).unwrap(), TransportIdentificationOutcome::Classical(_)));
+    }
+
+    #[test]
     fn the_question_identity_is_canonical() {
         let base = question(&classical_with(&[1, 2], &[2, 1]));
         assert_eq!(base, question(&classical_with(&[1, 2], &[2, 1])), "repeatable");

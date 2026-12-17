@@ -119,6 +119,17 @@ fn the_prepared_plan_records_the_identified_adjustment_set() {
 }
 
 #[test]
+fn plan_uses_compiled_program_identity_when_present() {
+    let prepared = prepare(table(&columns(600, 1, 0.0, 0.5)));
+    let plan = prepared.staleness_plan();
+    let program = prepared.contract().unwrap().identities.program.expect("compiled program");
+    assert_eq!(plan.plan_identity, program.to_hex());
+    assert_eq!(plan.treatment.as_deref(), Some("t"));
+    assert_eq!(plan.outcome.as_deref(), Some("y"));
+    assert_eq!(plan.adjustment, ["z"]);
+}
+
+#[test]
 fn a_refresh_names_exactly_what_recalculation_invalidates_and_refresh_then_runs() {
     let old = columns(1000, 3, 0.0, 0.5);
     let new = columns(900, 4, 0.4, 0.5);

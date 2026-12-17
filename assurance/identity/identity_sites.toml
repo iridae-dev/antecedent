@@ -14755,3 +14755,27 @@ name = "equations, coefficients, refits and shifts"
 class = "ordered"
 canonical = "model, variable, replicate and shift coordinate order"
 concern = "No controlled omission or reassignment of an internal equation or refit is exercised through retained fit construction."
+
+[[sites]]
+id = "antecedent.staleness.PreparedStudy.staleness_plan"
+file = "crates/antecedent/src/analysis/staleness.rs"
+item = "impl:PreparedStudy#0/fn:staleness_plan#0"
+feeds = "prepared study revalidation"
+released = true
+[[sites.collections]]
+name = "adjustment"
+class = "ordered"
+canonical = "query roles, schema and adjustment positions when compiled identity unavailable"
+concern = "The compiled path is checked separately. Fallback after contract failure remains open."
+
+[[sites]]
+id = "antecedent.structure_route.MechanismProgram.label"
+file = "crates/antecedent/src/analysis/structure_route.rs"
+item = "impl:MechanismProgram#0/fn:label#0"
+feeds = "mechanism selection label"
+released = true
+[[sites.collections]]
+name = "candidate tokens"
+class = "ordered"
+canonical = "declaration order and repetitions beside split options"
+concern = "The 64-bit label is truncated. Wrapped programs, prefit restoration and candidate registry normalization remain open."
