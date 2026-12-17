@@ -90,16 +90,23 @@ def facade_targets() -> dict[str, str]:
     return crate_targets(FACADE)
 
 
+def crate_dir(crate: str, root: Path | None = None) -> Path:
+    """The Python extension is a workspace package outside crates/."""
+    return (root or ROOT) / ("python" if crate == "antecedent-py" else f"crates/{crate}")
+
+
 @functools.cache
 def crate_targets(crate: str) -> dict[str, str]:
     """`crate`'s integration test targets and its `lib`, by name -> source path. A target of a
     crate below the facade is named `<crate>/<target>`."""
-    cargo = parse_toml((ROOT / "crates" / crate / "Cargo.toml").read_text(encoding="utf-8"))
+    base = crate_dir(crate)
+    rel = base.relative_to(ROOT).as_posix()
+    cargo = parse_toml((base / "Cargo.toml").read_text(encoding="utf-8"))
     prefix = "" if crate == FACADE else f"{crate}/"
-    out = {f"{prefix}{t['name']}": f"crates/{crate}/" + t.get("path", f"tests/{t['name']}.rs")
+    out = {f"{prefix}{t['name']}": f"{rel}/" + t.get("path", f"tests/{t['name']}.rs")
            for t in cargo.get("test", [])}
-    if (ROOT / "crates" / crate / "src/lib.rs").is_file():
-        out[f"{prefix}lib"] = f"crates/{crate}/src"
+    if (base / "src/lib.rs").is_file():
+        out[f"{prefix}lib"] = f"{rel}/src"
     return out
 
 
@@ -118,7 +125,7 @@ def target_features(target: str) -> tuple[str, ...]:
     crate = crate_of(target)
     name = binary_of(target)
     args = ["--lib"] if target.rpartition("/")[2] == "lib" else ["--test", name]
-    found = scientific_target_feature_args(ROOT / "crates" / crate / "Cargo.toml", args)
+    found = scientific_target_feature_args(crate_dir(crate) / "Cargo.toml", args)
     features = set(found[1].split(",")) if found else set()
     if crate != FACADE:
         features |= workspace_features(crate)
@@ -227,7 +234,7 @@ def build_test_binaries(group, members, jobs, profile, env) -> dict[str, str]:
             if message.get("reason") != "compiler-artifact" or not message.get("executable"):
                 continue
             target = message["target"]
-            name = "lib" if "lib" in target.get("kind", []) else target["name"]
+            name = "lib" if any(kind in target.get("kind", []) for kind in ("lib", "cdylib")) else target["name"]
             if name in names:
                 executables[names[name]] = message["executable"]
     return executables

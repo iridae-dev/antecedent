@@ -15,6 +15,7 @@ categories.workspace = true
 autotests = false
 
 [package.metadata.verification-test-features]
+lib = ["measurement-internal"]
 suite_01 = ["measurement-internal"]
 suite_06 = ["measurement-internal"]
 

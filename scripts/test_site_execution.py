@@ -14,6 +14,54 @@ from rust_items import File
 
 
 class ExecutionTest(unittest.TestCase):
+    def test_facade_library_includes_internal_calibration_tests(self):
+        features = execution.evidence_links.target_features("lib")
+        self.assertTrue({"development", "measurement-internal", "evidence-trace"} <= set(features))
+
+    def test_python_binding_selects_only_rust_library_tests(self):
+        ref = "unit:python/src/adaptive_procedure_api.rs::posterior_test"
+        self.assertEqual(execution.target(ref), ("antecedent-py", "", "", "posterior_test"))
+        self.assertEqual(execution.test_member("antecedent-py", ""), "antecedent-py/lib")
+        for path in ("python/tests/example.rs", "python/src/example.py", "python/src2/a.rs",
+                     "python/src/../tests/example.rs"):
+            self.assertIsNone(execution.target(f"unit:{path}::test"))
+        self.assertEqual(execution.evidence_links.crate_targets("antecedent-py")["antecedent-py/lib"], "python/src")
+
+    def test_python_test_selector_still_requires_exact_unique_libtest(self):
+        ref = "unit:python/src/adaptive_procedure_api.rs::posterior_test"
+        with self.assertRaises(ValueError):
+            execution.select(["tests::other"], "", "posterior_test", ref)
+        with self.assertRaises(ValueError):
+            execution.select(["one::posterior_test", "two::posterior_test"], "", "posterior_test", ref)
+
+    def test_python_discovery_requires_profiled_test_and_production_entry(self):
+        path = "python/src/adaptive_procedure_api.rs"
+        text = "fn hit() {}\nfn missed() {}\n#[test] fn checks() { hit(); }"
+        src = File(text)
+        ref = f"unit:{path}::checks"
+        profile_path = str((REPO_ROOT / path).resolve())
+        def observe(points):
+            result = (0, "test checks ... ok\n1 passed; 0 failed", {profile_path: points}, None)
+            with (patch.object(execution, "instrumented_run", return_value=result),
+                  patch.object(execution.Index, "parsed", return_value=src)):
+                return list(execution.observe("binary", REPO_ROOT, ref, None,
+                                              execution.Index(REPO_ROOT), {}, {}, ["checks"]))
+        rows = observe({(1, 1), (3, 9)})
+        self.assertEqual([(row["file"], row["item"]) for row in rows], [(path, "fn:hit#0")])
+        self.assertEqual(observe({(3, 9)}), [])
+        with self.assertRaisesRegex(ValueError, "named test source absent from profile"):
+            observe({(1, 1)})
+
+    def test_python_source_discovery_excludes_integration_directory(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for path in ("python/src/kept.rs", "python/tests/excluded.rs"):
+                file = root / path
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text("#[test] fn checks() {}")
+            refs = list(execution.test_sources(root, "antecedent-py", execution.Index(root)))
+            self.assertEqual(refs, ["unit:python/src/kept.rs::checks"])
+
     def test_target_uses_the_declared_module_alias_for_libtest(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

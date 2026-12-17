@@ -36,7 +36,11 @@ def attribution_key(root):
 def target(ref):
     path, leaf = ref.removeprefix("unit:").split("::")
     file = Path(path)
-    if file.parts[0] != "crates":
+    if ".." in file.parts or file.suffix != ".rs":
+        return None
+    if len(file.parts) >= 3 and file.parts[:2] == ("python", "src"):
+        return "antecedent-py", "", "", leaf
+    if len(file.parts) < 4 or file.parts[0] != "crates" or file.parts[2] not in {"src", "tests"}:
         return None
     crate = file.parts[1]
     suite, prefix = test_target(crate, file.stem) if file.parts[2] == "tests" else ("", "")
@@ -113,7 +117,7 @@ def observe(binary, cwd, ref, sites, index, env, tools, names):
         # Derive reachability from the run, including functions outside the review inventory.
         for path, points in sorted(regions.items()):
             file = Path(path)
-            if not file.is_relative_to(REPO_ROOT / "crates"):
+            if not file.is_relative_to(REPO_ROOT):
                 continue
             rel = file.relative_to(REPO_ROOT)
             if not site_coverage.production_file(rel):
@@ -141,8 +145,9 @@ def _source_tests(src, path):
 
 def test_sources(root, crate, index):
     """Discover unique source tests. Exact libtest and source hits are still required."""
-    base = root / "crates" / crate
-    for folder in ("src", "tests"):
+    base = evidence_links.crate_dir(crate, root)
+    folders = ("src",) if crate == "antecedent-py" else ("src", "tests")
+    for folder in folders:
         for path in sorted((base / folder).rglob("*.rs")):
             rel = str(path.relative_to(root))
             if not re.search(r"#\s*\[\s*test\s*\]", path.read_text(encoding="utf-8")):
@@ -173,13 +178,14 @@ def changed_tests(root, baseline):
     """
     def eligible(path):
         parts = Path(path).parts
-        return (len(parts) >= 4 and parts[0] == "crates" and parts[2] in {"src", "tests"}
-                and path.endswith(".rs"))
+        return (path.endswith(".rs") and (
+            len(parts) >= 4 and parts[0] == "crates" and parts[2] in {"src", "tests"}
+            or len(parts) >= 3 and parts[:2] == ("python", "src")))
 
     if baseline.startswith("-") or not baseline:
         raise ValueError("expected a Git revision")
     diff = subprocess.check_output(
-        ["git", "diff", "--name-status", "-z", "--find-renames", baseline, "--", "crates"], cwd=root)
+        ["git", "diff", "--name-status", "-z", "--find-renames", baseline, "--", "crates", "python/src"], cwd=root)
     fields = iter(diff.decode("utf-8").split("\0")[:-1])
     pairs = []
     for status in fields:
@@ -193,7 +199,7 @@ def changed_tests(root, baseline):
         else:
             pairs.append((old, old))
     untracked = subprocess.check_output(
-        ["git", "ls-files", "--others", "--exclude-standard", "-z", "--", "crates"], cwd=root)
+        ["git", "ls-files", "--others", "--exclude-standard", "-z", "--", "crates", "python/src"], cwd=root)
     pairs.extend((None, path) for path in untracked.decode("utf-8").split("\0") if path)
     before, after = {}, {}
     for old, new in pairs:
@@ -297,7 +303,7 @@ def main():
         capture = Capture(REPO_ROOT) if args.discover else None
         attribution = attribution_key(REPO_ROOT) if capture else None
         for group, members in evidence_links.batches(sorted(tasks), 12):
-            cwd = REPO_ROOT / "crates" / group[0]
+            cwd = evidence_links.crate_dir(group[0])
             if capture:
                 for member in members:
                     capture.key(member)
