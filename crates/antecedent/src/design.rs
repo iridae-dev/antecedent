@@ -2009,6 +2009,65 @@ mod question_tests {
     }
 
     #[test]
+    fn ranking_questions_bind_declared_model_order_and_candidate_roles() {
+        use antecedent_core::{EnvironmentId, ModelId};
+        use antecedent_design::{EnvironmentPlan, ExperimentPlan, SamplingPlan};
+        let cost = DesignCost { amount: 2.0, sample_budget: 4 };
+        let tag = 5;
+        let [x, y] = [0, 1].map(VariableId::from_raw);
+        let mut candidates = Vec::new();
+        for variables in [[x, y], [y, x]] {
+            candidates.push(CandidateDesign::Measure(MeasurementPlan {
+                variables: variables.into(),
+                cost,
+                tag,
+            }));
+            candidates.push(CandidateDesign::Intervene(ExperimentPlan {
+                targets: variables.into(),
+                cost,
+                tag,
+            }));
+        }
+        for environment in [0, 1].map(EnvironmentId::from_raw) {
+            for additional_rows in [4, 5] {
+                candidates.push(CandidateDesign::ObserveEnvironment(EnvironmentPlan {
+                    environment,
+                    additional_rows,
+                    cost,
+                    tag,
+                }));
+            }
+        }
+        for (additional_samples, sample_budget, tag) in [(4, 4, 5), (5, 4, 5), (4, 5, 5), (4, 4, 6)]
+        {
+            candidates.push(CandidateDesign::IncreaseSamplingRate(SamplingPlan {
+                additional_samples,
+                cost: DesignCost { sample_budget, ..cost },
+                tag,
+            }));
+        }
+        let mut cases = Vec::new();
+        for models in [[0, 1], [1, 0], [0, 2]] {
+            let objective =
+                DesignObjective::DistinguishModels { models: models.map(ModelId::from_raw).into() };
+            for (slot, candidate) in candidates.iter().enumerate() {
+                let active = std::slice::from_ref(candidate);
+                cases.push((
+                    (models, slot),
+                    contract_ranking_question(&identities(4), &objective, active, None),
+                    repair_ranking_question(&objective, active, None),
+                ));
+            }
+        }
+        for (key, left, right) in &cases {
+            for (other, a, b) in &cases {
+                assert_eq!(key == other, left == a, "contract_ranking_roles");
+                assert_eq!(key == other, right == b, "repair_ranking_roles");
+            }
+        }
+    }
+
+    #[test]
     fn fa7_ranking_candidate_pairing() {
         let cases: Vec<_> = (0_u8..16).collect();
         crate::identity_laws::injective(

@@ -188,8 +188,8 @@ impl StudyCandidateError {
     }
 }
 
-fn distinct(variables: &[VariableId]) -> bool {
-    variables.iter().collect::<BTreeSet<_>>().len() == variables.len()
+pub(crate) fn distinct<T: Ord>(ids: &[T]) -> bool {
+    ids.iter().collect::<BTreeSet<_>>().len() == ids.len()
 }
 
 fn set(variables: &[VariableId]) -> BTreeSet<VariableId> {

@@ -188,7 +188,7 @@ pub struct InterventionDesignEffect {
 
 /// Per-model log-likelihood draws for [`crate::DesignObjective::DistinguishModels`].
 ///
-/// `loglik[model_slot][draw]` — model slots align with `DesignObjective::DistinguishModels.models`.
+/// `loglik[model_slot][draw]` — each requested model is looked up by its unique row id.
 #[derive(Clone, Debug)]
 pub struct ModelLoglikDraws {
     /// Model ids (order matches rows).
@@ -379,6 +379,19 @@ impl DesignRanker {
         }
         if ctx_eval.graphs.n_samples == 0 {
             return Err(DesignError::EmptyPosterior);
+        }
+        // The reliability channel uses the number of distinct targets. Repeating
+        // a handle must not increase the information credited to the candidate.
+        for candidate in candidates {
+            let ids = match candidate {
+                CandidateDesign::Measure(plan) => &plan.variables,
+                CandidateDesign::Intervene(plan) => &plan.targets,
+                CandidateDesign::ObserveEnvironment(_)
+                | CandidateDesign::IncreaseSamplingRate(_) => continue,
+            };
+            if ids.len() > 1 && !crate::study_candidate::distinct(ids.as_ref()) {
+                return Err(DesignError::Config("a ranking candidate repeats a variable".into()));
+            }
         }
         self.validate_config()
     }
@@ -869,6 +882,14 @@ pub(crate) fn validate_channel_context<A, O>(
                     "DistinguishModels requires model_loglik context".into(),
                 ));
             };
+            if models.len() < 2 || ll.n_draws == 0 {
+                return Err(DesignError::Config(
+                    "DistinguishModels needs at least two models and one likelihood draw".into(),
+                ));
+            }
+            if !crate::study_candidate::distinct(ll.models.as_ref()) {
+                return Err(DesignError::Config("model_loglik has repeated model rows".into()));
+            }
             if ll.loglik.len() != ll.models.len().saturating_mul(ll.n_draws) {
                 return Err(DesignError::Shape(format!(
                     "model_loglik has {} values, expected {} models × {} draws",
@@ -2186,6 +2207,85 @@ mod tests {
         let pairs = model_pair_rows(&ll, &[m0, m1]);
         let got = model_distinguish_score(&candidate, &ll, 2, &pairs, &mut rng);
         assert!((got - expected).abs() < 1e-9, "got={got} expected={expected}");
+    }
+
+    #[test]
+    fn ranking_requires_unique_likelihood_rows_and_distinct_candidate_targets() {
+        let graphs = toy_graphs();
+        let [a, b, c] = [0, 1, 2].map(ModelId::from_raw);
+        let run =
+            |ids: &[ModelId], scores: &[f64], requested: &[ModelId], candidate: CandidateDesign| {
+                let table = ModelLoglikDraws {
+                    models: Arc::from(ids),
+                    loglik: Arc::from(scores),
+                    n_draws: usize::from(!scores.is_empty()),
+                };
+                let eval = DesignEvaluationContext::<(), ()> {
+                    graphs: &graphs,
+                    effect_width: None,
+                    model_loglik: Some(&table),
+                    decisions: None,
+                    query_id_unlock: None,
+                    env_id_unlock: None,
+                    identified_under_intervention: None,
+                    graph_features: None,
+                };
+                DesignRanker::new().rank_kernel(
+                    &DesignObjective::DistinguishModels { models: Arc::from(requested) },
+                    &[candidate],
+                    &eval,
+                    &ExecutionContext::for_tests(3),
+                )
+            };
+        let [x, y] = [0, 1].map(VariableId::from_raw);
+        let measure = |variables: [VariableId; 2]| {
+            CandidateDesign::Measure(MeasurementPlan {
+                variables: Arc::from(variables),
+                cost: DesignCost::zero(),
+                tag: 1,
+            })
+        };
+        let intervene = |targets: [VariableId; 2]| {
+            CandidateDesign::Intervene(ExperimentPlan {
+                targets: Arc::from(targets),
+                cost: DesignCost::zero(),
+                tag: 1,
+            })
+        };
+        for (ids, values, gap) in [
+            ([a, b, c], [2.0, 5.0, 12.0], 3.0),
+            ([c, b, a], [12.0, 5.0, 2.0], 3.0),
+            ([c, b, a], [2.0, 5.0, 12.0], 7.0),
+        ] {
+            for models in [[a, b], [b, a]] {
+                for variables in [[x, y], [y, x]] {
+                    let result = run(&ids, &values, &models, measure(variables)).unwrap();
+                    let expected = (1.0 - (-1.5_f64).exp()) * gap;
+                    assert!(
+                        (result.ranked[0].score - expected).abs() < 1e-10,
+                        "model_row_association"
+                    );
+                }
+            }
+        }
+        for ids in [[a, b, a], [a, a, b]] {
+            let bad = run(&ids, &[2.0, 5.0, 12.0], &[a, b], measure([x, y]));
+            assert!(matches!(bad, Err(DesignError::Config(_))), "ambiguous_model_rows");
+        }
+        for repeated in [measure([x, x]), intervene([y, y])] {
+            assert!(
+                matches!(run(&[a, b], &[2.0, 5.0], &[a, b], repeated), Err(DesignError::Config(_))),
+                "repeated_ranking_target"
+            );
+        }
+        assert!(
+            matches!(run(&[a, b], &[], &[a, b], measure([x, y])), Err(DesignError::Config(_))),
+            "missing_model_draws"
+        );
+        assert!(
+            matches!(run(&[a, b], &[2.0, 5.0], &[a], measure([x, y])), Err(DesignError::Config(_))),
+            "missing_model_pair"
+        );
     }
 
     #[test]
