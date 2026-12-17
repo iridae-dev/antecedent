@@ -930,15 +930,13 @@ fn identity_with(d: &ChoiceDesignDeclaration, version: u64) -> SemanticDigest {
         .text(d.cell.monitoring.as_str())
         .text(d.cell.stopping.as_str());
     w.texts(&d.option_labels).text(&d.meaning).text(&d.population);
-    w.word(d.respondents.len() as u64);
-    for r in &d.respondents {
+    w.ordered_items(&d.respondents, |w, r| {
         w.text(&r.id);
         let counts: Vec<u64> = r.counts.iter().map(|c| u64::from(*c)).collect();
         w.words(&counts);
-    }
+    });
     w.reals(&d.initial_prior);
-    w.word(d.retained_sources.len() as u64);
-    for s in &d.retained_sources {
+    w.ordered_items(&d.retained_sources, |w, s| {
         w.text(&s.label).texts(&s.option_labels).text(&s.meaning).text(&s.population);
         if version == CHOICE_DESIGN_VERSION_V1 {
             w.reals(&s.counts).texts(&s.observation_ids).real(s.discount);
@@ -953,13 +951,13 @@ fn identity_with(d: &ChoiceDesignDeclaration, version: u64) -> SemanticDigest {
             Some(p) => w.word(1).text(&p.expected_identity).bytes(&p.artifact),
             None => w.word(0),
         };
-    }
+    });
     match &d.looks {
         Some(looks) => {
-            w.word(1).word(looks.len() as u64);
-            for l in looks {
+            w.word(1);
+            w.ordered_items(looks, |w, l| {
                 w.word(u64::from(l.respondents));
-            }
+            });
         }
         None => {
             w.word(0);

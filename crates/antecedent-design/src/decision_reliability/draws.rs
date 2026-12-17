@@ -322,7 +322,7 @@ impl DecisionDraws {
         writer.opt_text(record.as_deref());
         let ids: Vec<&str> =
             self.canonical_order().iter().map(|&i| self.candidates[i].id.as_str()).collect();
-        writer.texts(&ids);
+        writer.text_multiset(&ids);
         writer.finish_hex()
     }
 
@@ -343,7 +343,9 @@ impl DecisionDraws {
             Some(weights) => writer.word(1).reals(weights),
             None => writer.word(0),
         };
-        for &i in &self.canonical_order() {
+        // The candidate count is bound by the candidate-set digest above, so each candidate
+        // follows without a count of its own.
+        for i in antecedent_core::canonical_order::ordered(self.canonical_order()) {
             let candidate = &self.candidates[i];
             writer
                 .text(&candidate.id)

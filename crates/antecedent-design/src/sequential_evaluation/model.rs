@@ -373,8 +373,7 @@ impl FiniteSequentialModel {
             .reals(&self.terminal_utility)
             .word(self.censoring.tag())
             .opt_real(self.resource_budget);
-        writer.word(self.actions.len() as u64);
-        for action in &self.actions {
+        writer.ordered_items(&self.actions, |writer, action| {
             writer
                 .text(&action.label)
                 .word(action.role.tag())
@@ -398,9 +397,8 @@ impl FiniteSequentialModel {
                     writer.word(0);
                 }
             }
-        }
-        writer.word(self.stopping.len() as u64);
-        for boundary in &self.stopping {
+        });
+        writer.ordered_items(&self.stopping, |writer, boundary| {
             let states: Vec<u64> = boundary.states.iter().map(|&state| state as u64).collect();
             writer.text(&boundary.label);
             if sorted_boundary_states {
@@ -412,19 +410,19 @@ impl FiniteSequentialModel {
                 .opt_real(boundary.upper)
                 .opt_real(boundary.lower)
                 .word(boundary.stop_action as u64);
-        }
-        writer.word(self.support.default_allowed.len() as u64);
-        for allowed in &self.support.default_allowed {
+        });
+        writer.ordered_items(&self.support.default_allowed, |writer, allowed| {
             writer.word(u64::from(*allowed));
-        }
-        writer.word(self.support.overrides.len() as u64);
-        for (history, allowed) in &self.support.overrides {
-            history.write(&mut writer);
-            writer.word(allowed.len() as u64);
-            for flag in allowed {
-                writer.word(u64::from(*flag));
-            }
-        }
+        });
+        writer.sorted_set(
+            self.support.overrides.iter().collect::<Vec<_>>(),
+            |writer, (history, allowed)| {
+                history.write(writer);
+                writer.ordered_items(allowed, |writer, flag| {
+                    writer.word(u64::from(*flag));
+                });
+            },
+        );
         writer.finish_hex()
     }
 

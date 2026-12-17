@@ -104,7 +104,8 @@ impl DerivedQuantity {
         let mut w = CanonicalWriter::new("antecedent.decision_evidence.derived_quantity.v1");
         w.text(&self.name).text(&self.units);
         hash_expr(&mut w, &self.expr);
-        for b in &self.inputs {
+        // The bindings are the rest of the stream, each starting with its own tag word.
+        for b in antecedent_core::canonical_order::ordered(self.inputs.iter().collect::<Vec<_>>()) {
             match b {
                 InputBinding::Measured(n) => {
                     w.word(0).text(n);
@@ -925,9 +926,7 @@ pub(super) fn derive_uncalibrated(
     };
 
     // Components read by the expression at all.
-    let mut read: Vec<usize> = slot.iter().flatten().copied().collect();
-    read.sort_unstable();
-    read.dedup();
+    let read = antecedent_core::canonical_order::set(slot.iter().flatten().copied().collect());
     let marginals_only_combination =
         matches!(evidence.dependence, Dependence::MarginalsOnly { .. }) && read.len() > 1;
 
@@ -980,10 +979,11 @@ pub(super) fn derive_uncalibrated(
     let range = if dims.is_empty() {
         None
     } else {
-        let read_once_per_component = {
-            let mut seen = std::collections::BTreeSet::new();
-            slot.iter().flatten().all(|c| seen.insert(*c))
-        };
+        let read_once_per_component = antecedent_core::canonical_order::by_unique_key(
+            slot.iter().flatten().copied().collect::<Vec<usize>>(),
+            |component| *component,
+        )
+        .is_ok();
         let exact = expr::is_multilinear(&quantity.expr) && read_once_per_component;
         let (lo, hi) = if exact {
             let mut lo = f64::INFINITY;

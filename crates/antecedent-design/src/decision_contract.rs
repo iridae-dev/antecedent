@@ -873,10 +873,10 @@ impl DecisionContract {
 
 fn encode_action(action: &DecisionAction) -> [u8; 32] {
     let mut out = CanonicalWriter::new("antecedent.decision_contract.action.v1");
-    out.text(&action.id).word(u64::from(action.kind.tag())).word(action.inputs.len() as u64);
-    for quantity in &action.inputs {
-        quantity.write_canonical(&mut out);
-    }
+    out.text(&action.id).word(u64::from(action.kind.tag()));
+    out.ordered_items(&action.inputs, |out, quantity| {
+        quantity.write_canonical(out);
+    });
     action.utility.encode(&mut out);
     out.finish()
 }

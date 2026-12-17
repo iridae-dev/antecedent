@@ -50,7 +50,7 @@ mod proxy;
 mod reuse;
 mod temporal;
 
-use antecedent_core::CanonicalWriter;
+use antecedent_core::{CanonicalWriter, canonical_order};
 
 pub use derive::{
     Arm, AssumedRange, DecisionFrame, DecisionResult, DerivedQuantity, DerivedResult, InputBinding,
@@ -1006,12 +1006,10 @@ impl JointExperimentEvidence {
         let mut w = CanonicalWriter::new("antecedent.decision_evidence.scientific.v1");
         w.text(&self.population_id).text(&self.treated_regime_id).text(&self.control_regime_id);
         w.word(u64::from(self.horizon)).text(&self.design.assignment_design);
-        for c in &self.components {
+        w.ordered_items(&self.components, |w, c| {
             w.text(&c.name).text(&c.variable_id).text(&c.units);
-        }
-        if let Some(id) = &self.design_contract_id {
-            w.text(id);
-        }
+        });
+        w.opt_text(self.design_contract_id.as_deref());
         match &self.design_details {
             Some(DesignDetails::MatchedPairs {
                 cluster_ids,
@@ -1028,17 +1026,19 @@ impl JointExperimentEvidence {
                     .text(preassignment_assumption_id)
                     .text(independent_pairs_assumption_id)
                     .text(consistency_assumption_id);
+                // Both counts come first, then the identifiers of both lists in turn.
                 w.word(cluster_ids.len() as u64).word(matching_variables.len() as u64);
-                for v in cluster_ids.iter().chain(matching_variables) {
+                let identifiers = cluster_ids.iter().chain(matching_variables).collect::<Vec<_>>();
+                for v in canonical_order::ordered(identifiers) {
                     w.text(v);
                 }
-                for (a, b) in pairs {
+                w.ordered_items(pairs, |w, (a, b)| {
                     w.word(*a as u64).word(*b as u64);
-                }
+                });
                 w.reals(treatment_probabilities);
-                for n in cluster_sizes {
+                w.ordered_items(cluster_sizes, |w, n| {
                     w.word(*n as u64);
-                }
+                });
             }
             Some(DesignDetails::TemporalExcursion {
                 unit_ids,
@@ -1061,14 +1061,12 @@ impl JointExperimentEvidence {
                     .text(administrative_followup_assumption_id)
                     .text(consistency_assumption_id)
                     .word(*paired_decisions as u64);
-                w.word(unit_ids.len() as u64);
-                for id in unit_ids {
+                w.ordered_items(unit_ids, |w, id| {
                     w.text(id);
-                }
-                w.word(periods.len() as u64);
-                for period in periods {
+                });
+                w.ordered_items(periods, |w, period| {
                     w.text(&period.to_string());
-                }
+                });
                 w.reals(treatment_probabilities);
             }
             Some(DesignDetails::AdaptiveRegime {
@@ -1088,19 +1086,17 @@ impl JointExperimentEvidence {
                     .text(exchangeability_assumption_id)
                     .text(consistency_assumption_id)
                     .text(followup_assumption_id);
-                for id in subject_ids {
+                w.ordered_items(subject_ids, |w, id| {
                     w.text(id);
-                }
-                for failure in failures {
-                    match failure {
-                        Some(v) => {
-                            w.word(1).text(v);
-                        }
-                        None => {
-                            w.word(0);
-                        }
+                });
+                w.ordered_items(failures, |w, failure| match failure {
+                    Some(v) => {
+                        w.word(1).text(v);
                     }
-                }
+                    None => {
+                        w.word(0);
+                    }
+                });
             }
             Some(DesignDetails::TemporalRegime {
                 unit_ids,
@@ -1135,25 +1131,21 @@ impl JointExperimentEvidence {
                         w.word(0);
                     }
                 }
-                w.word(unit_ids.len() as u64);
-                for id in unit_ids {
+                w.ordered_items(unit_ids, |w, id| {
                     w.text(id);
-                }
-                for period in periods {
+                });
+                w.ordered_items(periods, |w, period| {
                     w.text(&period.to_string());
-                }
-                w.word(confounder_ids.len() as u64);
-                for id in confounder_ids {
+                });
+                w.ordered_items(confounder_ids, |w, id| {
                     w.text(id);
-                }
-                w.word(active_path.len() as u64);
-                for a in active_path {
+                });
+                w.ordered_items(active_path, |w, a| {
                     w.word(u64::from(*a));
-                }
-                w.word(reference_path.len() as u64);
-                for a in reference_path {
+                });
+                w.ordered_items(reference_path, |w, a| {
                     w.word(u64::from(*a));
-                }
+                });
             }
             Some(DesignDetails::Switchback {
                 sequence_ids,
@@ -1172,8 +1164,10 @@ impl JointExperimentEvidence {
                     .word(*washout_periods as u64)
                     .text(independent_sequences_assumption_id)
                     .text(consistency_assumption_id);
+                // Both counts come first, then the identifiers of both lists in turn.
                 w.word(sequence_ids.len() as u64).word(period_ids.len() as u64);
-                for s in sequence_ids.iter().chain(period_ids) {
+                let identifiers = sequence_ids.iter().chain(period_ids).collect::<Vec<_>>();
+                for s in canonical_order::ordered(identifiers) {
                     w.text(s);
                 }
                 w.reals(treatment_probabilities);
@@ -1221,27 +1215,23 @@ impl JointExperimentEvidence {
                 | DesignDetails::TemporalExcursion { realized_assignment, .. }
                 | DesignDetails::TemporalRegime { realized_assignment, .. },
             ) => {
-                w.word(realized_assignment.len() as u64);
-                for assignment in realized_assignment {
+                w.ordered_items(realized_assignment, |w, assignment| {
                     w.word(u64::from(*assignment));
-                }
+                });
             }
             Some(DesignDetails::AdaptiveRegime { .. }) | None => {}
         }
         if let Some(DesignDetails::TemporalRegime { observed_minimum_probabilities, .. }) =
             &self.design_details
         {
-            w.word(observed_minimum_probabilities.len() as u64);
-            for p in observed_minimum_probabilities {
-                match p {
-                    Some(v) => {
-                        w.word(1).real(*v);
-                    }
-                    None => {
-                        w.word(0);
-                    }
+            w.ordered_items(observed_minimum_probabilities, |w, p| match p {
+                Some(v) => {
+                    w.word(1).real(*v);
                 }
-            }
+                None => {
+                    w.word(0);
+                }
+            });
         }
         w.word(self.design.treated_units as u64)
             .word(self.design.control_units as u64)
@@ -1617,6 +1607,50 @@ mod identity_collection_review {
         }
         assert_eq!(ids.len(), 16);
     }
+    #[test]
+    fn scientific_identity_counts_the_lists_it_writes_back_to_back() {
+        let assumption = || "assumption".to_owned();
+        // A subject list followed by a failure list: moving an empty subject into a missing
+        // failure leaves the written words unchanged unless each list carries its count.
+        let adaptive = |subject_ids: Vec<String>, failures: Vec<Option<String>>| {
+            let mut e = fixture();
+            e.design_details = Some(DesignDetails::AdaptiveRegime {
+                subject_ids,
+                periods: 2,
+                policy_prespecification_assumption_id: assumption(),
+                positivity_assumption_id: assumption(),
+                exchangeability_assumption_id: assumption(),
+                consistency_assumption_id: assumption(),
+                followup_assumption_id: assumption(),
+                failures,
+            });
+            e.scientific_identity()
+        };
+        assert_ne!(
+            adaptive(vec!["x".into(), String::new()], vec![]),
+            adaptive(vec!["x".into()], vec![None]),
+        );
+        // Pairs, assignment probabilities and cluster sizes follow each other the same way.
+        let paired = |pairs: Vec<(usize, usize)>,
+                      treatment_probabilities: Vec<f64>,
+                      cluster_sizes: Vec<usize>| {
+            let mut e = fixture();
+            e.design_details = Some(DesignDetails::MatchedPairs {
+                cluster_ids: vec!["a".into(), "b".into()],
+                pairs,
+                matching_variables: vec!["x".into()],
+                treatment_probabilities,
+                cluster_sizes,
+                realized_assignment: vec![false, true],
+                preassignment_assumption_id: assumption(),
+                independent_pairs_assumption_id: assumption(),
+                consistency_assumption_id: assumption(),
+            });
+            e.scientific_identity()
+        };
+        assert_ne!(paired(vec![(1, 0)], vec![], vec![]), paired(vec![], vec![0.0], vec![0]));
+    }
+
     #[test]
     fn site_estimate_assignment_mean_and_covariance_roles() {
         let mut ids = BTreeSet::new();

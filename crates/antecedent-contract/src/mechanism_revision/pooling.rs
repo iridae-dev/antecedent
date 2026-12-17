@@ -284,18 +284,15 @@ impl JointPoolingAdmission {
             .word(match self.between {
                 JointBetweenKind::Fixed => 0,
                 JointBetweenKind::EstimatedDiagonal => 1,
-            })
-            .word(self.coordinates.len() as u64);
-        for coordinate in &self.coordinates {
+            });
+        w.ordered_items(&self.coordinates, |w, coordinate| {
             w.text(&coordinate.variable).text(&coordinate.term);
-        }
-        w.word(self.versions.len() as u64);
-        for member in &self.versions {
-            w.word(member.len() as u64);
-            for version in member {
+        });
+        w.ordered_items(&self.versions, |w, member| {
+            w.ordered_items(member, |w, version| {
                 w.bytes(version.as_bytes());
-            }
-        }
+            });
+        });
         SemanticDigest::from_bytes(w.finish())
     }
 }

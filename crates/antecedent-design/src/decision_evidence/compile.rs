@@ -124,23 +124,26 @@ pub fn compile_joint_experiment(
     if spec.outcomes.is_empty() {
         return Err(EvidenceRefusal::Invalid("at least one outcome is required".into()));
     }
-    let names: std::collections::BTreeSet<_> =
-        spec.outcomes.iter().map(|o| o.name.as_str()).collect();
-    if names.len() != spec.outcomes.len() {
+    let Ok(names) = antecedent_core::canonical_order::by_unique_key(
+        spec.outcomes.iter().map(|o| o.name.as_str()).collect::<Vec<&str>>(),
+        |name| *name,
+    ) else {
         return Err(EvidenceRefusal::Invalid("outcome names must be unique".into()));
-    }
+    };
     // One adjustment per outcome, as `JointExperimentEvidence::new` requires: the identity
     // sorts adjustments by component, so two for one component would leave their order to the
     // caller.
-    let mut adjusted = std::collections::BTreeSet::new();
-    for adjustment in &spec.adjustments {
-        if !names.contains(adjustment.component.as_str()) {
+    for (position, adjustment) in spec.adjustments.iter().enumerate() {
+        if names.binary_search(&adjustment.component.as_str()).is_err() {
             return Err(EvidenceRefusal::Invalid(format!(
                 "adjustment names unknown outcome `{}`",
                 adjustment.component
             )));
         }
-        if !adjusted.insert(adjustment.component.as_str()) {
+        if spec.adjustments[..position]
+            .iter()
+            .any(|earlier| earlier.component == adjustment.component)
+        {
             return Err(EvidenceRefusal::Invalid(format!(
                 "outcome `{}` is adjusted more than once",
                 adjustment.component
@@ -220,9 +223,11 @@ pub fn compile_joint_experiment(
         .text(&compiled_spec.control_regime_id)
         .word(u64::from(compiled_spec.horizon))
         .text(&compiled_spec.assignment_design);
-    for o in &compiled_spec.outcomes {
+    writer.ordered_items(&compiled_spec.outcomes, |writer, o| {
         writer.text(&o.name).text(&o.variable_id).text(&o.units);
-    }
+    });
+    // A compiled experiment names no design contract: the evidence built from it may.
+    writer.opt_text(None);
     Ok(CompiledJointExperiment {
         adjustment_verdicts: adjustment_verdicts(&design),
         obligations,

@@ -153,10 +153,9 @@ fn write_capabilities(stream: &mut CanonicalWriter, capabilities: &[ExternalCapa
 }
 
 fn write_quantities(stream: &mut CanonicalWriter, quantities: &[crate::ScientificQuantity]) {
-    stream.word(quantities.len() as u64);
-    for quantity in quantities {
+    stream.ordered_items(quantities, |stream, quantity| {
         quantity.write_canonical(stream);
-    }
+    });
 }
 
 impl ExternalScientificObject {
@@ -221,14 +220,13 @@ impl ExternalScientificObject {
                     Some((lo, hi)) => stream.word(1).real(lo).real(hi),
                     None => stream.word(0),
                 };
-                stream.word(utility.monotonicity.len() as u64);
-                for monotonicity in &utility.monotonicity {
+                stream.ordered_items(&utility.monotonicity, |stream, monotonicity| {
                     stream.word(match monotonicity {
                         UtilityMonotonicity::Unspecified => 0,
                         UtilityMonotonicity::Nondecreasing => 1,
                         UtilityMonotonicity::Nonincreasing => 2,
                     });
-                }
+                });
                 write_capabilities(&mut stream, &utility.capabilities);
             }
         }
@@ -585,21 +583,18 @@ impl ProviderVerificationReceipt {
     #[must_use]
     pub fn digest(&self) -> String {
         let mut stream = CanonicalWriter::new(RECEIPT_TAG);
-        stream.opt_text(self.evidence_origin.as_deref()).word(self.requests.len() as u64);
-        for request in &self.requests {
-            write_identity(&mut stream, &request.identity);
-            stream
-                .text(request.kind.as_str())
-                .text(&request.contract_digest)
-                .word(request.probes.len() as u64);
-            for probe in &request.probes {
+        stream.opt_text(self.evidence_origin.as_deref());
+        stream.ordered_items(&self.requests, |stream, request| {
+            write_identity(stream, &request.identity);
+            stream.text(request.kind.as_str()).text(&request.contract_digest);
+            stream.ordered_items(&request.probes, |stream, probe| {
                 stream
                     .text(probe_name(probe.kind))
                     .real(probe.observed)
                     .real(probe.expected)
                     .real(probe.tolerance);
-            }
-        }
+            });
+        });
         stream.finish_hex()
     }
 }

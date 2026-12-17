@@ -48,7 +48,7 @@
     reason = "each receipt check is one linear pass kept in a single audited place"
 )]
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use antecedent_contract::{ExternalRefusal, ProviderObjectIdentity, ScientificQuantity};
 use antecedent_core::{CanonicalWriter, is_blank};
@@ -234,7 +234,8 @@ pub fn stacked_structures_identity(
         "antecedent.mechanism_revision.stacked_decision_prior",
     );
     writer.word(labels.len() as u64).word(draws_per_structure);
-    for label in labels {
+    // The count was written just above, ahead of the draw count.
+    for label in antecedent_core::canonical_order::ordered(labels.to_vec()) {
         writer.text(label);
     }
     writer.reals(weights).reals(states);
@@ -1075,12 +1076,14 @@ impl DesignRankingArtifactWire {
         .into_iter()
         .map(|(_, _, _, candidate)| candidate.0)
         .collect();
-        let mut seen_providers = BTreeSet::new();
         for candidate in candidates {
             let mut parents = vec![decision.clone()];
             if let Some(provider) = &candidate.provider {
                 let id = provider_link_id(provider);
-                if seen_providers.insert(id.clone()) {
+                let linked = links
+                    .iter()
+                    .any(|link| link.stage == CompositionStage::ExternalProvider && link.id == id);
+                if !linked {
                     links.push(link(id.clone(), CompositionStage::ExternalProvider, vec![]));
                 }
                 parents.push(id);

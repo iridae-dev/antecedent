@@ -31,7 +31,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use crate::plan_common::Carried;
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 mod wire;
@@ -744,10 +743,6 @@ impl RepairReportArtifact {
         .into_iter()
         .map(|(_, _, candidate)| candidate.0)
         .collect();
-        let mut by_id: BTreeMap<Arc<str>, &DurableStudyCandidate> = BTreeMap::new();
-        for candidate in &declared {
-            by_id.entry(candidate.semantic_id()).or_insert(candidate);
-        }
         let limits = report.receipt.limits;
         let (transport, backdoor, z_transport, identification, data) = match family {
             RepairFamilyRef::Transport(f) => {
@@ -895,7 +890,7 @@ impl RepairReportArtifact {
                 )
             }
         };
-        let outcomes = encode_repair_outcomes(owner, &report.outcomes, &by_id)?;
+        let outcomes = encode_repair_outcomes(owner, &report.outcomes, &declared)?;
         let receipt = &report.receipt;
         RepairReportArtifact {
             version: REPAIR_ARTIFACT_VERSION,
@@ -1190,7 +1185,7 @@ impl RepairReportArtifact {
 fn encode_repair_outcomes(
     owner: &dyn RepairFamily,
     outcomes_in: &[RepairOutcome],
-    by_id: &BTreeMap<Arc<str>, &DurableStudyCandidate>,
+    declared: &[&DurableStudyCandidate],
 ) -> Result<Vec<RepairOutcomeWire>, RepairArtifactError> {
     let mut outcomes = Vec::with_capacity(outcomes_in.len());
     for outcome in outcomes_in {
@@ -1201,11 +1196,17 @@ fn encode_repair_outcomes(
                     .candidates
                     .iter()
                     .map(|id| {
-                        by_id.get(id).copied().ok_or_else(|| {
-                            RepairArtifactError::invalid(format!(
-                                "an outcome names candidate {id}, which was not declared"
-                            ))
-                        })
+                        // `declared` is ordered by id, so the first candidate of an id is found
+                        // by partition.
+                        let first =
+                            declared.partition_point(|candidate| candidate.semantic_id() < *id);
+                        declared.get(first).copied().filter(|c| c.semantic_id() == *id).ok_or_else(
+                            || {
+                                RepairArtifactError::invalid(format!(
+                                    "an outcome names candidate {id}, which was not declared"
+                                ))
+                            },
+                        )
                     })
                     .collect::<Result<Vec<_>, _>>()?;
                 let regimes = owner

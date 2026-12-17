@@ -168,11 +168,10 @@ impl Lineage {
             }
             Self::RollingErrors { origins, content } => {
                 digest_word(writer, *content);
-                writer.word(origins.len() as u64);
-                for origin in origins {
+                writer.ordered_items(origins, |writer, origin| {
                     digest_word(writer, origin.training.digest());
                     digest_word(writer, origin.test.digest());
-                }
+                });
             }
         }
     }

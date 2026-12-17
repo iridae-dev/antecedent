@@ -734,7 +734,10 @@ fn evaluation_identity(body: &SequentialEvaluationBody) -> String {
         .word(body.exact.nodes_visited)
         .word(body.exact.histories.len() as u64)
         .word(body.exact.decisions.len() as u64);
-    for receipt in &body.exact.histories {
+    // The count of histories was written above.
+    for receipt in
+        antecedent_core::canonical_order::ordered(body.exact.histories.iter().collect::<Vec<_>>())
+    {
         writer.word(receipt.reach_bits).word(receipt.realized_bits).word(receipt.continuation_bits);
     }
     match &body.off_policy {

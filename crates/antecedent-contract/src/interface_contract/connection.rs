@@ -230,11 +230,10 @@ pub(super) fn check_ports(
         .text(&producer_identity.to_hex())
         .text(&out.name)
         .text(&consumer_identity.to_hex())
-        .text(&inp.name)
-        .word(inp.operations.len() as u64);
-    for operation in &inp.operations {
+        .text(&inp.name);
+    writer.sorted_set(inp.operations.iter().copied().collect::<Vec<_>>(), |writer, operation| {
         writer.word(operation.tag());
-    }
+    });
     writer.text(calibration.label());
     Ok(Connection {
         producer: producer.component.clone(),

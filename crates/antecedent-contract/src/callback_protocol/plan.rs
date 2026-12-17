@@ -94,10 +94,12 @@ impl CallbackRequest {
                 writer.word(1).word(self.seed);
             }
         }
-        writer.word(self.input_digests.len() as u64);
-        for (name, digest) in &self.input_digests {
-            writer.text(name).text(digest);
-        }
+        writer.sorted_set(
+            self.input_digests.iter().collect::<Vec<_>>(),
+            |writer, (name, digest)| {
+                writer.text(name).text(digest);
+            },
+        );
         writer.opt_text(self.idempotency_key.as_deref());
         SemanticDigest::from_bytes(writer.finish())
     }

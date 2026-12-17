@@ -854,18 +854,16 @@ impl ValueModel {
         let relations: Vec<[u8; 32]> =
             self.preferences.relations.iter().map(encode_relation).collect();
         let mut out = CanonicalWriter::new("antecedent.value_model.v1");
-        out.word(self.attributes.len() as u64);
-        for attribute in &self.attributes {
+        out.ordered_items(&self.attributes, |out, attribute| {
             out.text(&attribute.id).text(&attribute.units);
-        }
-        out.word(self.preferences.parameters.len() as u64);
-        for parameter in &self.preferences.parameters {
+        });
+        out.ordered_items(&self.preferences.parameters, |out, parameter| {
             out.text(&parameter.id)
                 .text(&parameter.units)
                 .real(parameter.lower)
                 .real(parameter.upper)
                 .text(&parameter.assumption_id);
-        }
+        });
         out.digest_set(relations);
         self.value.encode(&mut out);
         out.text(&self.utility_units);

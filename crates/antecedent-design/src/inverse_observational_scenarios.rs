@@ -418,20 +418,22 @@ fn identity_of(
         .text(&identity.rng_id);
     query.outcome.write_canonical(&mut writer);
     writer.word(query.event.tag()).real(query.event.threshold());
-    writer.word(query.scenarios.len() as u64);
-    for scenario in &query.scenarios {
-        writer.text(&scenario.id).word(scenario.conditions.len() as u64);
-        for condition in &scenario.conditions {
-            condition.coordinate.write_canonical(&mut writer);
+    writer.ordered_items(&query.scenarios, |writer, scenario| {
+        writer.text(&scenario.id);
+        writer.ordered_items(&scenario.conditions, |writer, condition| {
+            condition.coordinate.write_canonical(writer);
             writer.real(condition.lower).real(condition.upper);
-        }
-    }
+        });
+    });
     writer
         .real(values.event_mass)
         .real(values.covered)
         .real(values.effective_event_draws)
         .word(values.n_draws);
-    for report in &values.reports {
+    // The reports are the rest of the stream, one per scenario written above.
+    for report in
+        antecedent_core::canonical_order::ordered(values.reports.iter().collect::<Vec<_>>())
+    {
         writer
             .text(&report.id)
             .real(report.mass)

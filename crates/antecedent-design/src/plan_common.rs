@@ -51,10 +51,18 @@ impl<T> Ord for Carried<T> {
     }
 }
 
-/// The first value that occurs twice in `values`, for naming the repeat a keyed ordering refused.
-pub(crate) fn first_repeat<K: Ord + Clone>(values: impl IntoIterator<Item = K>) -> Option<K> {
-    let mut seen = BTreeSet::new();
-    values.into_iter().find(|value| !seen.insert(value.clone()))
+/// The least value that occurs twice in `values`, for naming the repeat a keyed ordering
+/// refused. The multiset order puts equal values side by side, so the listing order never
+/// decides which repeat is named.
+pub(crate) fn first_repeat<K: Ord>(values: impl IntoIterator<Item = K>) -> Option<K> {
+    let ordered = antecedent_core::canonical_order::multiset(values.into_iter().collect());
+    let mut ordered = ordered.into_iter().peekable();
+    while let Some(value) = ordered.next() {
+        if ordered.peek() == Some(&value) {
+            return Some(value);
+        }
+    }
+    None
 }
 
 /// A refusal of an artifact under the registered reason `code`: the message is `detail: message`.

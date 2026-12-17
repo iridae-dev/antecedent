@@ -381,19 +381,17 @@ pub fn node_digest(node: &BundleNode, mode: DigestMode) -> String {
             } else {
                 requires.write_v2(&mut hasher);
             }
-            hasher.word(node.facts.len() as u64);
-            for (key, value) in &node.facts {
+            hasher.sorted_set(node.facts.iter().collect::<Vec<_>>(), |hasher, (key, value)| {
                 hasher.text(key).text(value);
-            }
+            });
             let mut inspected: Vec<(&str, f64)> =
                 node.inspected.iter().map(|(key, value)| (key.as_str(), *value)).collect();
             if mode.sort_inspected {
                 canonicalize_inspected(&mut inspected);
             }
-            hasher.word(inspected.len() as u64);
-            for (key, value) in inspected {
-                hasher.text(key).real(value);
-            }
+            hasher.ordered_items(&inspected, |hasher, (key, value)| {
+                hasher.text(key).real(*value);
+            });
         }
     }
     hasher.finish_hex()
@@ -549,10 +547,9 @@ fn bundle_identity(nodes: &[BundleNode], derived: &Derived) -> String {
     {
         hasher.text(&node.id).text(node_digest).text(chain_digest);
     }
-    hasher.word(derived.edges.len() as u64);
-    for edge in &derived.edges {
+    hasher.ordered_items(&derived.edges, |hasher, edge| {
         hasher.text(&edge.from).text(&edge.to).text(&edge.upstream_digest);
-    }
+    });
     hasher.finish_hex()
 }
 

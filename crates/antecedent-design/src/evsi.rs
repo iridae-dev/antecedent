@@ -1181,7 +1181,7 @@ fn evaluate_in_context<A: Clone + Sync>(
     if ctx.cancellation.is_cancelled() {
         return Err(EvsiError::Cancelled);
     }
-    let report = assemble(prior, request, &ordered, &evaluated, search);
+    let report = assemble(prior, request, &ordered, &evaluated, search)?;
     let laws = evaluated.into_iter().map(|value| value.prepared).collect();
     Ok(EvaluatedEvsi { report, laws })
 }
@@ -1192,9 +1192,9 @@ fn assemble(
     ordered: &[&EvsiCandidate],
     evaluated: &[Evaluated],
     search: SearchReceipt,
-) -> EvsiReport {
+) -> Result<EvsiReport, EvsiError> {
     let map = request.cost_map.as_ref();
-    let mut rows: Vec<EvsiCandidateRow> = ordered
+    let rows: Vec<EvsiCandidateRow> = ordered
         .iter()
         .zip(evaluated)
         .map(|(candidate, e)| {
@@ -1219,7 +1219,15 @@ fn assemble(
         })
         .collect();
     let key = |row: &EvsiCandidateRow| row.net_value.unwrap_or(row.evsi);
-    rows.sort_by(|a, b| key(b).total_cmp(&key(a)).then_with(|| a.semantic_id.cmp(&b.semantic_id)));
+    // Rows are ordered by value (descending, signed zeros kept apart) and then by id. A repeated
+    // id was refused with the request, so no listing order can decide between two rows.
+    let mut rows = antecedent_core::canonical_order::by_unique_key(rows, |row| {
+        (
+            std::cmp::Reverse(antecedent_core::canonical_order::TotalReal(key(row))),
+            row.semantic_id.clone(),
+        )
+    })
+    .map_err(|_| EvsiError::InvalidRequest("duplicate candidate id"))?;
     let ranked = rank_rows(
         &rows
             .iter()
@@ -1237,7 +1245,7 @@ fn assemble(
         row.rank_uncertain = ranked.uncertain[i];
     }
     let first = evaluated.first();
-    EvsiReport {
+    Ok(EvsiReport {
         decision_contract_identity: request.decision_contract_identity.clone(),
         utility_unit: request.utility_unit.clone(),
         action_ids: request.action_ids.clone(),
@@ -1250,7 +1258,7 @@ fn assemble(
         candidates: rows,
         ties,
         search,
-    }
+    })
 }
 
 #[cfg(test)]
@@ -1656,14 +1664,16 @@ mod direct_identity_tests {
             &[&low, &high],
             &[evaluated(0.1, 1), evaluated(0.4, 1)],
             search.clone(),
-        );
+        )
+        .unwrap();
         let backward = assemble(
             &prior,
             &request(&["z-stay", "a-treat"], vec![low.clone(), high.clone()]),
             &[&high, &low],
             &[evaluated(0.4, 1), evaluated(0.1, 1)],
             search,
-        );
+        )
+        .unwrap();
         assert_eq!(forward.candidates[0].semantic_id, "high");
         assert_eq!(backward.candidates[0].semantic_id, "high");
         assert_eq!(forward.action_ids[forward.bayes_action], "a-treat");
@@ -1679,7 +1689,8 @@ mod direct_identity_tests {
                 truncated: false,
                 unevaluated_ids: Vec::new(),
             },
-        );
+        )
+        .unwrap();
         assert_eq!(swapped_ids.bayes_action, 1);
         assert_ne!(swapped_ids.action_ids[swapped_ids.bayes_action], "a-treat");
     }

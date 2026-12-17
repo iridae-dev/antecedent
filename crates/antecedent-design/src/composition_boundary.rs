@@ -425,10 +425,10 @@ fn lineage_digest(
             hasher.reals(&[claim.value]);
         }
     }
-    for (quantity, status) in coordinates {
-        quantity.write_canonical(&mut hasher);
+    hasher.ordered_items(coordinates, |hasher, (quantity, status)| {
+        quantity.write_canonical(hasher);
         hasher.text(status.as_str());
-    }
+    });
     hasher.text(kind.label());
     hasher.text(trust_label(trust));
     hasher.finish_hex()
@@ -1410,6 +1410,46 @@ mod identity_collection_review {
     use crate::decision_eval::MeanEstimate;
     use antecedent_contract::quantity::QuantityRole;
     use std::collections::BTreeSet;
+
+    #[test]
+    fn lineage_digest_counts_the_coordinates_it_lists() {
+        let quantity = |id: &str| ScientificQuantity {
+            variable_id: id.into(),
+            variable_name: id.into(),
+            role: QuantityRole::Outcome,
+            units: "unit".into(),
+            population_id: "pop".into(),
+            regime_id: "obs".into(),
+            horizon: 0,
+            functional_id: "mean".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        };
+        let claim = ScalarClaim {
+            coordinate: quantity("a"),
+            value: 1.0,
+            provider_id: "p".into(),
+            snapshot_id: "s".into(),
+            causal_contract_id: "c".into(),
+        };
+        let coordinates = [(quantity("a"), SupportStatus::Supported)];
+        let mut expected = CanonicalWriter::new("antecedent.composition_boundary.input.v1");
+        expected.text("scalar").text("p").text("s").text("c").reals(&[1.0]).word(1);
+        quantity("a").write_canonical(&mut expected);
+        expected
+            .text(SupportStatus::Supported.as_str())
+            .text(ProviderKind::Native.label())
+            .text(trust_label(DistributionTrust::NativeSupported));
+        assert_eq!(
+            lineage_digest(
+                &InputSource::Scalar(claim),
+                &coordinates,
+                ProviderKind::Native,
+                DistributionTrust::NativeSupported
+            ),
+            expected.finish_hex()
+        );
+    }
 
     #[test]
     fn site_lineage_coordinate_status_and_source_roles() {

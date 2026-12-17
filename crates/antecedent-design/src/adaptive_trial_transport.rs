@@ -574,10 +574,9 @@ pub fn transport_adaptive_trial(
         .reals(law)
         .word(request.treatment_arm as u64)
         .word(request.control_arm as u64);
-    writer.word(request.unit_strata.len() as u64);
-    for &stratum in request.unit_strata {
+    writer.ordered_items(request.unit_strata, |writer, &stratum| {
         writer.word(stratum as u64);
-    }
+    });
     writer.real(theta[0]).real(theta[1]);
     Ok(AdaptiveTransportEstimate {
         treatment_mean: theta[0],

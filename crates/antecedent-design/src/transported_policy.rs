@@ -253,9 +253,8 @@ impl TargetUtility {
             .word(TRANSPORTED_POLICY_IDENTITY_VERSION)
             .text(&self.provenance.source)
             .text(&self.provenance.digest)
-            .reals(&self.terminal)
-            .word(self.actions.len() as u64);
-        for action in &self.actions {
+            .reals(&self.terminal);
+        writer.ordered_items(&self.actions, |writer, action| {
             writer.real(action.cost).reals(&action.immediate);
             match &action.delayed {
                 Some(delayed) => {
@@ -265,7 +264,7 @@ impl TargetUtility {
                     writer.word(0);
                 }
             }
-        }
+        });
         writer.finish_hex()
     }
 

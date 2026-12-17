@@ -1069,10 +1069,9 @@ pub struct MeanSource {
 impl MeanSource {
     /// Ordered grid content, also used where only the supplied numbers are bound.
     pub(crate) fn write_grid(&self, writer: &mut antecedent_core::CanonicalWriter) {
-        writer.word(self.coordinates.len() as u64);
-        for coordinate in &self.coordinates {
+        writer.ordered_items(&self.coordinates, |writer, coordinate| {
             coordinate.write_canonical(writer);
-        }
+        });
         writer.reals(&self.means);
     }
 

@@ -156,10 +156,7 @@ pub(crate) fn write_support(writer: &mut CanonicalWriter, support: &SupportDomai
             writer.word(4).word(*lower_bits).word(*upper_bits);
         }
         SupportDomain::Categorical { levels } => {
-            writer.word(5).word(levels.len() as u64);
-            for level in levels {
-                writer.text(level);
-            }
+            writer.word(5).texts(levels);
         }
     }
 }
@@ -170,19 +167,18 @@ fn write_evidence(writer: &mut CanonicalWriter, evidence: &EvidenceBasis) {
             writer.word(0);
         }
         EvidenceBasis::Declared(sources) => {
-            writer.word(1).word(sources.len() as u64);
-            for source in sources {
+            writer.word(1);
+            writer.sorted_set(sources.iter().copied().collect::<Vec<_>>(), |writer, source| {
                 writer.text(&source.to_hex());
-            }
+            });
         }
     }
 }
 
 fn write_operations(writer: &mut CanonicalWriter, operations: &BTreeSet<ContractOperation>) {
-    writer.word(operations.len() as u64);
-    for operation in operations {
+    writer.sorted_set(operations.iter().copied().collect::<Vec<_>>(), |writer, operation| {
         writer.word(operation.tag());
-    }
+    });
 }
 
 // -- trust ------------------------------------------------------------------------------------------
@@ -746,10 +742,9 @@ impl TransportedClaimOffer {
         writer.opt_text(self.uncertainty.map(crate::quantity::meaning_tag));
         // The transport's populations and assumptions are sets, as the ledger reads them.
         writer.text(&self.transport.set_digest().to_hex());
-        writer.word(self.evidence.len() as u64);
-        for source in &self.evidence {
+        writer.sorted_set(self.evidence.iter().copied().collect::<Vec<_>>(), |writer, source| {
             writer.text(&source.to_hex());
-        }
+        });
         SemanticDigest::from_bytes(writer.finish())
     }
 

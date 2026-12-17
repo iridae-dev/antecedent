@@ -218,7 +218,10 @@ impl PreparedCertifiedSearch {
             {
                 return Err(invalid("invalid certified linear restriction"));
             }
-            for coefficient in &restriction.coefficients {
+            // One coefficient per control, and the control count was written above.
+            for coefficient in
+                antecedent_core::canonical_order::ordered(restriction.coefficients.clone())
+            {
                 writer.word(coefficient.to_bits());
             }
             writer.word(restriction.bound.to_bits());

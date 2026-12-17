@@ -212,20 +212,19 @@ impl JointEventQuantity {
     /// Write every identity field into `stream`, tagged so it never collides with a
     /// single-variable coordinate.
     pub fn write_canonical(&self, stream: &mut antecedent_core::identity::CanonicalWriter) {
-        stream.text("joint_event").text(&self.schema_id).word(self.variables.len() as u64);
-        for variable in &self.variables {
+        stream.text("joint_event").text(&self.schema_id);
+        stream.ordered_items(&self.variables, |stream, variable| {
             stream.text(&variable.name).text(&variable.units);
-        }
+        });
         stream
             .text(self.kind.functional_id())
             .text(&self.population_id)
             .text(&self.regime_id)
             .text(&self.transform_id)
-            .word(u64::from(self.horizon))
-            .word(self.conditioning.len() as u64);
-        for condition in &self.conditioning {
+            .word(u64::from(self.horizon));
+        stream.sorted_set(self.conditioning.clone(), |stream, condition| {
             stream.text(&condition.variable_id).text(&condition.value_id);
-        }
+        });
     }
 }
 

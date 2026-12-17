@@ -84,19 +84,17 @@ impl ScientificSourceProjection {
     #[must_use]
     pub fn identity(&self, target: &ScientificTarget) -> SemanticDigest {
         let mut writer = CanonicalWriter::new("antecedent.scientific_source.projection.v1");
-        writer.bytes(target.identity().as_bytes()).word(self.basis.len() as u64);
-        for basis in &self.basis {
+        writer.bytes(target.identity().as_bytes());
+        writer.ordered_items(&self.basis, |writer, basis| {
             writer.word(u64::from(basis.world.raw())).word(u64::from(basis.variable.raw()));
-            basis.quantity.write_canonical(&mut writer);
-        }
-        writer.word(self.outputs.len() as u64);
-        for output in &self.outputs {
-            output.quantity.write_canonical(&mut writer);
-            writer.word(output.terms.len() as u64);
-            for &(index, coefficient) in &output.terms {
+            basis.quantity.write_canonical(writer);
+        });
+        writer.ordered_items(&self.outputs, |writer, output| {
+            output.quantity.write_canonical(writer);
+            writer.ordered_items(&output.terms, |writer, &(index, coefficient)| {
                 writer.word(index as u64).word(coefficient.to_bits());
-            }
-        }
+            });
+        });
         SemanticDigest::from_bytes(writer.finish())
     }
     fn validate(

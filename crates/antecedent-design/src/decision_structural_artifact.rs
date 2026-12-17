@@ -210,8 +210,8 @@ struct StructuralBody {
 /// evaluated atom, the identity of the contract it was evaluated under.
 fn identity_binding(result: &StructuralDecisionResult) -> String {
     let mut out = CanonicalWriter::new("antecedent.decision_structural_result.identities");
-    out.text(&result.contract_identity).word(result.atoms.len() as u64);
-    for atom in &result.atoms {
+    out.text(&result.contract_identity);
+    out.ordered_items(&result.atoms, |out, atom| {
         out.text(&atom.id);
         match &atom.status {
             AtomStatus::Evaluated(inner) => {
@@ -221,7 +221,7 @@ fn identity_binding(result: &StructuralDecisionResult) -> String {
                 out.presence(false);
             }
         }
-    }
+    });
     out.finish_hex()
 }
 

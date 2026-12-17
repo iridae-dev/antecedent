@@ -36,7 +36,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use antecedent_contract::{EvidenceObligation, EvidenceObligationKind};
-use antecedent_core::{CanonicalWriter, reason_code};
+use antecedent_core::{CanonicalWriter, canonical_order, reason_code};
 
 use crate::evsi::CostToUtilityMap;
 use crate::ranking::{DesignRankingBasis, EvsiRankRow, RankingRecord};
@@ -681,8 +681,7 @@ impl EvidencePlan {
                 .real(map.utility_per_cost),
             None => writer.word(0),
         };
-        writer.word(self.routes.len() as u64);
-        for route in &self.routes {
+        writer.ordered_items(&self.routes, |writer, route| {
             writer
                 .text(route.family)
                 .text(&route.contract)
@@ -690,44 +689,49 @@ impl EvidencePlan {
                 .word(route.budget.unevaluated_total as u64)
                 .opt_text(route.budget.stop.as_deref())
                 .word(u64::from(route.budget.beyond_declared_depth));
-            for obligation in &route.obligations {
+            // The count sits with the route's other fields, so the ids follow it as a declared list.
+            for obligation in canonical_order::ordered(route.obligations.iter().collect::<Vec<_>>())
+            {
                 writer.text(&obligation.id);
             }
-        }
-        writer.word(self.unverified.len() as u64);
-        for route in &self.unverified {
+        });
+        writer.ordered_items(&self.unverified, |writer, route| {
             writer.text(&route.route).text(&route.reason);
             if framed {
-                writer.word(route.obligations.len() as u64);
+                writer.ordered_items(&route.obligations, |writer, id| {
+                    writer.text(id);
+                });
+            } else {
+                // The earlier scheme wrote these ids with no count; a stored identity of it
+                // still verifies through that form.
+                for id in canonical_order::ordered(route.obligations.iter().collect::<Vec<_>>()) {
+                    writer.text(id);
+                }
             }
-            for id in &route.obligations {
-                writer.text(id);
-            }
-        }
-        writer.word(self.options.len() as u64);
-        for option in &self.options {
+        });
+        writer.ordered_items(&self.options, |writer, option| {
             writer
                 .word(option.rank as u64)
                 .text(option.route)
                 .text(option.gate.as_str())
                 .word(option.cost.units)
                 .word(option.cost.sample_budget)
-                .word(u64::from(option.rank_uncertain))
-                .word(option.members.len() as u64);
-            for member in &option.members {
+                .word(u64::from(option.rank_uncertain));
+            writer.ordered_items(&option.members, |writer, member| {
                 writer.text(member);
-            }
+            });
             if framed {
                 writer.texts(&option.resolves).texts(&option.unresolved);
             } else {
-                for id in option.resolves.iter().chain(option.unresolved.iter()) {
+                // The earlier scheme wrote both lists with no counts between them.
+                let both = option.resolves.iter().chain(option.unresolved.iter());
+                for id in canonical_order::ordered(both.collect::<Vec<_>>()) {
                     writer.text(id);
                 }
             }
-            writer.word(option.reasons.len() as u64);
-            for reason in &option.reasons {
+            writer.ordered_items(&option.reasons, |writer, reason| {
                 writer.text(reason);
-            }
+            });
             match &option.value {
                 Some(value) => writer
                     .word(1)
@@ -738,7 +742,7 @@ impl EvidencePlan {
                     .opt_real(value.net_value),
                 None => writer.word(0),
             };
-        }
+        });
         writer.finish_hex()
     }
 }
