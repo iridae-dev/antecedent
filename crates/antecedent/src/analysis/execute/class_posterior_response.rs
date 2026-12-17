@@ -1215,12 +1215,13 @@ fn mix_class_posterior_responses(
     } = collect_class_response_atoms(identified, evals)?;
     bind_structural_atom_weights(&mut atoms, &identified.graphs);
 
+    let total = identified.graphs.total_weight();
     let (shares, failed_mass) = class_response_shares(
         identified_weight,
         unidentified_mass,
         unevaluable_weight,
         failed_mass,
-        identified.graphs.total_weight(),
+        total,
     );
     let (identified_mass, unidentified_mass, unevaluable_mass) =
         (shares.identified, shares.unidentified, shares.unevaluable);
