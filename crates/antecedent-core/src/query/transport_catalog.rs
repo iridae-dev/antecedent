@@ -1507,4 +1507,52 @@ mod tests {
                 .is_ok()
         );
     }
+    #[test]
+    fn admitted_binding_schema_order_stays_with_its_regime_and_snapshot() {
+        use crate::identity_collection_laws::compare_admission_cases;
+        let mut cases = Vec::new();
+        for reverse in [false, true] {
+            for weighted in [false, true] {
+                for snapshot in ["snapshot-a", "snapshot-b"] {
+                    let mut names = vec!["x", "y"];
+                    if reverse {
+                        names.reverse();
+                    }
+                    let key = (reverse, weighted, snapshot);
+                    cases.push(((names, weighted, snapshot, false), Ok(key)));
+                }
+            }
+        }
+        cases.push(cases[0].clone());
+        cases.push((
+            (vec!["x", "x"], false, "snapshot-a", false),
+            Err(QueryError::InvalidTransport(TransportFault::BindingInvalid)),
+        ));
+        cases.push((
+            (vec!["x", "y"], true, "snapshot-a", true),
+            Err(QueryError::InvalidTransport(TransportFault::BindingInvalid)),
+        ));
+        compare_admission_cases(&cases, |(names, weighted, snapshot, bad_weights)| {
+            let binding = RegimeBinding {
+                dataset_identity: None,
+                regime: RegimeId::from_raw(1),
+                snapshot_identity: Arc::from(*snapshot),
+                schema_names: names
+                    .iter()
+                    .map(|name| Arc::<str>::from(*name))
+                    .collect::<Vec<_>>()
+                    .into(),
+                sampling: SamplingDesign::Independent,
+                weights: weighted.then(|| SupportedWeights {
+                    snapshot_identity: Arc::from(if *bad_weights { "wrong" } else { *snapshot }),
+                }),
+                dependence: DependenceGroup::IndependentStudies,
+            };
+            let catalog =
+                EvidenceCatalog::try_new([], [experimental(1, "trial", &[0])], [binding], None)?;
+            let mut writer = CanonicalWriter::new("catalog_binding_review");
+            catalog.encode(&mut writer);
+            Ok(writer.finish())
+        });
+    }
 }

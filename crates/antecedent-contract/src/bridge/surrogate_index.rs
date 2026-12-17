@@ -530,6 +530,72 @@ mod tests {
     }
 
     #[test]
+    fn fitted_index_binds_coordinate_slopes_bounds_and_source_roles() {
+        let x = [0.0, 1.0, 2.0, 3.0];
+        let z = [10.0, 20.0, 10.0, 20.0];
+        let y = [31.0, 63.0, 35.0, 67.0]; // 1 + 2*x + 3*z
+        let mut ledger = EvidenceLedger::new();
+        let fit = source(&mut ledger, "fit", 0..4);
+        let validation = source(&mut ledger, "validation", 4..8);
+        let other_validation = source(&mut ledger, "other validation", 8..12);
+        let shared = source(&mut ledger, "shared validation", 2..6);
+        let original = fit_surrogate_index(&[&x, &z], &y, &ledger, fit, validation).unwrap();
+        let reversed = fit_surrogate_index(&[&z, &x], &y, &ledger, fit, validation).unwrap();
+        let other = fit_surrogate_index(&[&x, &z], &y, &ledger, fit, other_validation).unwrap();
+        let withheld = fit_surrogate_index(&[&x, &z], &y, &ledger, fit, shared).unwrap();
+        for (index, input) in [
+            (&original, [2.0, 10.0]),
+            (&reversed, [10.0, 2.0]),
+            (&other, [2.0, 10.0]),
+            (&withheld, [2.0, 10.0]),
+        ] {
+            assert!((index.predict(&input).unwrap() - 35.0).abs() < 1e-10);
+        }
+        assert!((original.slopes[0] - 2.0).abs() < 1e-10);
+        assert!((original.slopes[1] - 3.0).abs() < 1e-10);
+        assert!((reversed.slopes[0] - 3.0).abs() < 1e-10);
+        assert!((reversed.slopes[1] - 2.0).abs() < 1e-10);
+        assert_eq!(original.surrogate_min, [0.0, 10.0]);
+        assert_eq!(original.surrogate_max, [3.0, 20.0]);
+        assert_eq!(reversed.surrogate_min, [10.0, 0.0]);
+        assert_eq!(reversed.surrogate_max, [20.0, 3.0]);
+        let identity = original.identity(fit, validation);
+        assert_ne!(identity, reversed.identity(fit, validation));
+        assert_ne!(identity, other.identity(fit, other_validation));
+        assert_ne!(identity, withheld.identity(fit, shared));
+        assert!(original.decide(validation, fit, "act", 35.0, &[2.0, 10.0]).is_err());
+        assert!(original.decide(fit, other_validation, "act", 35.0, &[2.0, 10.0]).is_err());
+        let valid = original.decide(fit, validation, "act", 34.0, &[2.0, 10.0]).unwrap();
+        assert!(valid.validated && valid.clears_threshold);
+        assert_eq!(SurrogateIndexDecision::consume(&valid.store()).unwrap(), valid);
+        let open = withheld.decide(fit, shared, "act", 34.0, &[2.0, 10.0]).unwrap();
+        assert!(!open.validated && open.clears_threshold);
+        for changed in [
+            {
+                let mut index = original.clone();
+                index.slopes.swap(0, 1);
+                index
+            },
+            {
+                let mut index = original.clone();
+                index.surrogate_min.swap(0, 1);
+                index
+            },
+            {
+                let mut index = original.clone();
+                index.surrogate_max.swap(0, 1);
+                index
+            },
+        ] {
+            assert_ne!(changed.identity(fit, validation), identity);
+            assert_eq!(
+                changed.decide(fit, validation, "act", 34.0, &[2.0, 10.0]),
+                Err(SurrogateIndexError::Record)
+            );
+        }
+    }
+
+    #[test]
     fn a_decision_record_is_stored_and_consumed() {
         let surrogate = [0.0, 1.0, 2.0, 3.0];
         let outcome = [1.0, 3.0, 5.0, 7.0];

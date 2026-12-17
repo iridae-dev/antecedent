@@ -262,3 +262,33 @@ fn contrast_uncertainty_is_the_source_fit_variance_and_says_what_it_omits() {
     near(u.functional.standard_error, 0.1);
     assert_eq!(u.scope, UNCERTAINTY_SCOPE);
 }
+
+#[test]
+fn admitted_transport_binds_numeric_output_support_and_refuses_level_domains() {
+    use antecedent_model::compose::Domain;
+    let mut identities = Vec::new();
+    for (lo, hi) in [(-1.0, 1.0), (-2.0, 1.0), (-1.0, 2.0)] {
+        let mut request = request(Selection::TreatmentSelected);
+        request.source_mechanisms[1].output_support = Domain::Interval { lo, hi };
+        let transported = transport_linear_gaussian(&request).unwrap();
+        near(transported.mean_contrast(&effect_of_x()).unwrap(), 2.0);
+        identities.push(((lo.to_bits(), hi.to_bits()), transported.identity()));
+    }
+    for (a, left) in &identities {
+        for (b, right) in &identities {
+            assert_eq!(a == b, left == right, "transport_numeric_support_identity");
+        }
+    }
+    for levels in [vec!["a", "b"], vec!["b", "a"], vec!["a", "a"]] {
+        let mut request = request(Selection::TreatmentSelected);
+        request.source_mechanisms[1].output_support =
+            Domain::Levels(levels.into_iter().map(str::to_owned).collect());
+        let refused = transport_linear_gaussian(&request).unwrap_err();
+        assert!(
+            details(&refused).contains(
+                &antecedent_core::reason_details::mechanism_composition::SHAPE_INVALID_DOMAIN
+            ),
+            "transport_level_support_refusal: {refused:?}"
+        );
+    }
+}
