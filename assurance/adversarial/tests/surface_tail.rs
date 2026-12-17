@@ -131,13 +131,12 @@ fn refused<T, E>(what: &str, result: Result<T, E>) {
 }
 
 fn refused_with<T, E: Debug>(what: &str, result: Result<T, E>, needle: &str) {
-    match result {
-        Ok(_) => panic!("{what}: was admitted"),
-        Err(error) => {
-            let text = format!("{error:?}");
-            assert!(text.contains(needle), "{what}: refused without `{needle}`: {text}");
-        }
-    }
+    let refusal = result.err().map(|error| format!("{error:?}"));
+    assert_eq!(
+        refusal.as_deref().map(|text| text.contains(needle)),
+        Some(true),
+        "{what}: expected refusal containing `{needle}`, got {refusal:?}"
+    );
 }
 
 fn close(a: f64, b: f64) -> bool {
@@ -509,11 +508,14 @@ fn a_transport_sensitivity_spec_is_refused_outside_its_stated_domain() {
             TransportSensitivityRefusal::InvalidBound
         ));
     }
-    for points in [0, 1, 1_000_000_000] {
-        assert!(matches!(
-            err("a grid outside the bounds", &|s| s.grid_points = points),
-            TransportSensitivityRefusal::InvalidGrid { .. }
-        ));
+    // Probe the one-point boundary before zero so an omitted minimum
+    // check exposes the invalid range before any zero-length arithmetic.
+    for points in [1, 0, 1_000_000_000] {
+        assert_eq!(
+            with(&|s| s.grid_points = points).err(),
+            Some(TransportSensitivityRefusal::InvalidGrid { points }),
+            "sensitivity_grid_bounds"
+        );
     }
     assert!(matches!(
         err("a proportional shift of zero", &|s| {
