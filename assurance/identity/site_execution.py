@@ -2,6 +2,13 @@
 
 Run from the repository root with an output JSONL path. This is diagnostic
 execution evidence only. It never credits verification or creates units.
+
+Instrumented builds go to `target/site-execution`. That directory is retained
+between refreshes on purpose, so each refresh rebuilds only what changed. Delete
+it only to reclaim disk space. Each row of a profile is one function the test
+entered. Production functions are plain rows. Entered helpers outside the
+production boundary (test support, test files, test-only items) carry
+`support=True` so the reuse check can follow everything a test executed.
 """
 from __future__ import annotations
 
@@ -56,6 +63,8 @@ def test_member(crate, suite):
 # Concurrent selector runs per test binary; bounded so a profile run leaves the machine usable.
 JOBS = max(1, int(os.environ.get("SITE_EXECUTION_JOBS", "6")))
 
+RUSTFLAGS = "-Cinstrument-coverage"
+
 PROFILE = [arg for name in ("estimate", "stats", "kernels", "io-core", "io")
            for arg in ("--config", f"profile.test.package.antecedent-{name}.opt-level=0")]
 
@@ -76,7 +85,7 @@ class Capture:
                 source = source / "lib.rs"
             self.keys[member] = self.inputs.target_key(
                 crate, source, evidence_links.target_features(member), [], PROFILE,
-                {"RUSTFLAGS": "-Cinstrument-coverage"})
+                {"RUSTFLAGS": RUSTFLAGS})
         return self.keys[member]
 
 
@@ -119,20 +128,28 @@ def observe(binary, cwd, ref, sites, index, env, tools, names):
     if sites is None:
         test_source = test_src.digest(fn.locator, "full")
         # Derive reachability from the run, including functions outside the review inventory.
+        test_path = ref[5:].split("::")[0]
         for path, points in sorted(regions.items()):
             file = Path(path)
             if not file.is_relative_to(REPO_ROOT):
                 continue
             rel = file.relative_to(REPO_ROOT)
-            if not site_coverage.production_file(rel):
+            if rel.parts[0] == "target":
                 continue
             src = index.parsed(str(rel))
             if src is None:
                 continue
+            in_production = site_coverage.production_file(rel)
             for locator, node in src.by_locator.items():
-                if entered(src, locator, points) and site_coverage._production(src, node):
-                    yield dict(file=str(rel), item=locator, selector=ref, test=name,
-                               source=src.digest(locator, "full"), test_source=test_source, entered=True)
+                if not entered(src, locator, points):
+                    continue
+                row = dict(file=str(rel), item=locator, selector=ref, test=name,
+                           source=src.digest(locator, "full"), test_source=test_source, entered=True)
+                if in_production and site_coverage._production(src, node):
+                    yield row
+                elif (str(rel), locator) != (test_path, fn.locator):
+                    # Entered helper outside the production boundary: it can change behaviour.
+                    yield dict(row, support=True)
         return
     for group, site in sites:
         yield dict(inventory=group, site=site["id"], selector=ref, test=name,
@@ -298,7 +315,7 @@ def main():
         check_targets(tasks)
     except ValueError as error:
         parser.error(str(error))
-    env = dict(os.environ, RUSTFLAGS="-Cinstrument-coverage", LLVM_PROFILE_FILE=os.devnull,
+    env = dict(os.environ, RUSTFLAGS=RUSTFLAGS, LLVM_PROFILE_FILE=os.devnull,
                CARGO_TARGET_DIR=str(REPO_ROOT / "target/site-execution"))
     tools_dir = Path(subprocess.check_output(["rustc", "--print", "target-libdir"], text=True).strip()).parent / "bin"
     tools = {name: str(tools_dir / name) for name in ("llvm-cov", "llvm-profdata")}
