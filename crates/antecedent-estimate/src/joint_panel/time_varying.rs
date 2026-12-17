@@ -299,54 +299,46 @@ impl TemporalPanelSpec {
         let mut writer = antecedent_core::CanonicalWriter::new(
             "antecedent.estimate.temporal_joint_panel.spec.v2",
         );
-        writer.word(self.varying.len() as u64);
-        for coordinate in &self.varying {
-            match coordinate {
-                PanelMeanParameter::Intercept => {
-                    writer.word(0);
-                }
-                PanelMeanParameter::Channel { id } => {
-                    writer.word(1).text(id);
-                }
-                PanelMeanParameter::Interaction { id } => {
-                    writer.word(2).text(id);
-                }
-                PanelMeanParameter::Confounder => {
-                    writer.word(3);
-                }
-                PanelMeanParameter::Season { level } => {
-                    writer.word(4).word(*level as u64);
-                }
-                PanelMeanParameter::Lag { channel, coordinate } => {
-                    writer.word(5).text(channel).word(*coordinate as u64);
-                }
-                PanelMeanParameter::LogHalfSaturation => {
-                    writer.word(8);
-                }
-                PanelMeanParameter::GeometricDecay { channel } => {
-                    writer.word(9).text(channel);
-                }
-                PanelMeanParameter::HillShape { channel } => {
-                    writer.word(10).text(channel);
-                }
-                PanelMeanParameter::ClassLogHalfSaturation { class } => {
-                    writer.word(11).word(*class as u64);
-                }
+        writer.ordered_items(&self.varying, |w, coordinate| match coordinate {
+            PanelMeanParameter::Intercept => {
+                w.word(0);
             }
-        }
-        writer.word(self.change_points.len() as u64);
-        for &point in &self.change_points {
-            writer.word(point as u64);
-        }
+            PanelMeanParameter::Channel { id } => {
+                w.word(1).text(id);
+            }
+            PanelMeanParameter::Interaction { id } => {
+                w.word(2).text(id);
+            }
+            PanelMeanParameter::Confounder => {
+                w.word(3);
+            }
+            PanelMeanParameter::Season { level } => {
+                w.word(4).word(*level as u64);
+            }
+            PanelMeanParameter::Lag { channel, coordinate } => {
+                w.word(5).text(channel).word(*coordinate as u64);
+            }
+            PanelMeanParameter::LogHalfSaturation => {
+                w.word(8);
+            }
+            PanelMeanParameter::GeometricDecay { channel } => {
+                w.word(9).text(channel);
+            }
+            PanelMeanParameter::HillShape { channel } => {
+                w.word(10).text(channel);
+            }
+            PanelMeanParameter::ClassLogHalfSaturation { class } => {
+                w.word(11).word(*class as u64);
+            }
+        });
+        writer.ordered_items(&self.change_points, |w, point| {
+            w.word(*point as u64);
+        });
         writer.word(self.minimum_segment as u64).word(self.weak_change_gap.to_bits());
-        writer.word(self.smooth_knots.len() as u64);
-        for &knot in &self.smooth_knots {
-            writer.word(knot as u64);
-        }
-        writer.word(self.smoothing.len() as u64);
-        for &penalty in &self.smoothing {
-            writer.word(penalty.to_bits());
-        }
+        writer.ordered_items(&self.smooth_knots, |w, knot| {
+            w.word(*knot as u64);
+        });
+        writer.reals(&self.smoothing);
         writer.word(self.path_prior_sd.to_bits());
         Ok(SemanticDigest::from_bytes(writer.finish()))
     }

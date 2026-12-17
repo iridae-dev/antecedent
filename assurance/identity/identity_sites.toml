@@ -12715,7 +12715,7 @@ note = "64 variants across three tables. Compare checked and ordinary writers."
 [[sites.collections]]
 name = "Overlap pairs"
 class = "set"
-canonical = "Pair endpoints and insertion order normalize. The overlap relation belongs to the pair."
+canonical = "sorted_set of (endpoint, endpoint, relation) tuples ordered by their full content; pair endpoints and insertion order normalize and the relation belongs to the pair."
 concern = ""
 
 [[sites]]
@@ -12767,7 +12767,7 @@ note = "32 raw declarations versus the established basis. No claim that incomple
 [[sites.collections]]
 name = "Measurement invariance"
 class = "set"
-canonical = "Parameters normalize as a set within the declaration. Source and rebound model roles remain distinct."
+canonical = "sorted_set of the declared parameters in their enum order; source and rebound model roles remain distinct."
 concern = ""
 
 [[sites]]
@@ -14334,7 +14334,7 @@ note = "Check every nonconstant binary assignment on three rows under all six in
 [[sites.collections]]
 name = "row to fold mapping"
 class = "set"
-canonical = "Sort by row ID before encoding. Repeated row IDs are refused."
+canonical = "sorted_set of (row ID, fold) pairs: ordered by the full pair with repeats removed, count-prefixed. Repeated row IDs are refused at assignment."
 concern = ""
 [[sites.collections]]
 name = "held-out IDs"
@@ -15369,7 +15369,7 @@ note = "Replaying a permutation compares the selected penalty and fit under the 
 [[sites.collections]]
 name = "penalties"
 class = "set"
-canonical = "Construction sorts by total order and deduplicates before selection. The inner fold count remains a separate choice."
+canonical = "real_set of the penalties: ordered by total order with repeats removed, count-prefixed reals. Construction applies the same order before selection. The inner fold count remains a separate choice."
 concern = ""
 
 [[sites]]

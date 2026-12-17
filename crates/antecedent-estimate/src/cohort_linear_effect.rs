@@ -446,14 +446,10 @@ impl NativeFitRows {
         let mut writer =
             antecedent_core::CanonicalWriter::new("antecedent.cohort_linear_effect.training.v1");
         writer.text(FIT_PROCEDURE_ID).reals(&self.outcome).reals(&self.treatment);
-        writer.size(self.feature_ids.len());
-        for id in &self.feature_ids {
-            writer.text(id);
-        }
-        writer.size(self.features.len());
-        for column in &self.features {
-            writer.reals(column);
-        }
+        writer.texts(&self.feature_ids);
+        writer.ordered_items(&self.features, |w, column| {
+            w.reals(column);
+        });
         writer.finish_hex()
     }
 }

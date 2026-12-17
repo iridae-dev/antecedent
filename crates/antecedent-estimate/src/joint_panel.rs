@@ -676,19 +676,23 @@ impl PanelData {
         self.validate()?;
         let mut writer = CanonicalWriter::new("antecedent.estimate.joint_panel.source.v2");
         writer.word(self.seasons as u64).word(self.lag_order as u64).word(self.groups.len() as u64);
-        writer.word(self.channels.len() as u64);
-        for channel in &self.channels {
-            writer.text(&channel.id);
-        }
-        writer.word(self.interactions.len() as u64);
-        for interaction in &self.interactions {
-            writer.text(&interaction.id).word(0).bytes(
-                &antecedent_io_core::policy_program_artifact::value_expression_identity(
+        writer.ordered_items(&self.channels, |w, channel| {
+            w.text(&channel.id);
+        });
+        let features = self
+            .interactions
+            .iter()
+            .map(|interaction| {
+                antecedent_io_core::policy_program_artifact::value_expression_identity(
                     &interaction.expression.to_domain(),
                 )
-                .map_err(|error| invalid(&error.to_string()))?,
-            );
-        }
+                .map(|identity| (&interaction.id, identity))
+                .map_err(|error| invalid(&error.to_string()))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        writer.ordered_items(&features, |w, (id, identity)| {
+            w.text(id).word(0).bytes(identity);
+        });
         for group in &self.groups {
             writer.text(&group.id);
             for values in group
@@ -698,20 +702,20 @@ impl PanelData {
                 .chain(group.channels.iter().map(Vec::as_slice))
                 .chain([group.outcome.as_slice(), group.confounder.as_slice()])
             {
-                writer.word(values.len() as u64);
-                for value in values {
-                    // An excluded period has one canonical identity whatever NaN payload carries it.
-                    writer.word(if value.is_nan() {
-                        0x7ff8_0000_0000_0001
-                    } else {
-                        value.to_bits()
-                    });
-                }
+                // An excluded period has one canonical identity whatever NaN payload carries it.
+                let words: Vec<u64> = values
+                    .iter()
+                    .map(
+                        |value| {
+                            if value.is_nan() { 0x7ff8_0000_0000_0001 } else { value.to_bits() }
+                        },
+                    )
+                    .collect();
+                writer.words(&words);
             }
-            writer.word(group.season.len() as u64);
-            for &season in &group.season {
-                writer.word(season as u64);
-            }
+            writer.ordered_items(&group.season, |w, season| {
+                w.word(*season as u64);
+            });
         }
         if self.groups.iter().any(|group| !is_unit_weight(&group.weight)) {
             // Appended only for a weighted panel, so every unweighted identity is unchanged.
@@ -731,10 +735,10 @@ impl PanelData {
                     writer.word(0);
                 }
                 PanelSaturationScope::Classes { assignment } => {
-                    writer.word(1).word(assignment.len() as u64);
-                    for &class in assignment {
-                        writer.word(class as u64);
-                    }
+                    writer.word(1);
+                    writer.ordered_items(assignment, |w, class| {
+                        w.word(*class as u64);
+                    });
                 }
             }
             match &self.family.spatial {
@@ -742,10 +746,8 @@ impl PanelData {
                     writer.word(0);
                 }
                 Some(spatial) => {
-                    writer.word(1).word(spatial.kernel as u64).word(spatial.groups.len() as u64);
-                    for id in &spatial.groups {
-                        writer.text(id);
-                    }
+                    writer.word(1).word(spatial.kernel as u64);
+                    writer.texts(&spatial.groups);
                     for distance in &spatial.distances {
                         writer.word(distance.to_bits());
                     }
@@ -918,28 +920,24 @@ impl PanelFitOptions {
                     .word(sampler.proposal_scale.to_bits())
                     .word(sampler.max_rhat.to_bits())
                     .word(sampler.min_ess.to_bits());
-                for value in [
-                    prior.coefficient_sd,
-                    prior.log_half_saturation_mean,
-                    prior.log_half_saturation_sd,
-                    prior.innovation_scale,
-                    prior.group_scale,
-                ]
-                .iter()
-                .chain(prior.lag.iter().flatten())
-                {
+                writer
+                    .word(prior.coefficient_sd.to_bits())
+                    .word(prior.log_half_saturation_mean.to_bits())
+                    .word(prior.log_half_saturation_sd.to_bits())
+                    .word(prior.innovation_scale.to_bits())
+                    .word(prior.group_scale.to_bits());
+                for value in prior.lag.iter().flatten() {
                     writer.word(value.to_bits());
                 }
                 if !prior.family.is_default() {
                     let family = &prior.family;
-                    for value in family.geometric_decay.iter().chain([
-                        &family.log_hill_shape_mean,
-                        &family.log_hill_shape_sd,
-                        &family.class_log_saturation_sd,
-                        &family.log_spatial_range_sd,
-                    ]) {
-                        writer.word(value.to_bits());
-                    }
+                    writer
+                        .word(family.geometric_decay[0].to_bits())
+                        .word(family.geometric_decay[1].to_bits())
+                        .word(family.log_hill_shape_mean.to_bits())
+                        .word(family.log_hill_shape_sd.to_bits())
+                        .word(family.class_log_saturation_sd.to_bits())
+                        .word(family.log_spatial_range_sd.to_bits());
                     if let Some(value) = family.log_spatial_range_mean {
                         writer.word(1).word(value.to_bits());
                     } else {

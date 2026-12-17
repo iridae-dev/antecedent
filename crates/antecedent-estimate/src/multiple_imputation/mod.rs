@@ -541,35 +541,32 @@ impl ImputationAssumptions {
             .text(self.unit)
             .word(self.units as u64)
             .word(self.rows as u64)
-            .opt_text(self.design.map(DeclaredSamplingDesign::as_str))
-            .word(self.variables.len() as u64);
-        for variable in &self.variables {
-            writer.text(&variable.name).text(variable.kind.name()).word(variable.missing as u64);
-        }
+            .opt_text(self.design.map(DeclaredSamplingDesign::as_str));
+        writer.ordered_items(&self.variables, |w, variable| {
+            w.text(&variable.name).text(variable.kind.name()).word(variable.missing as u64);
+        });
         // Rows keep the digest they have always had; a lagged model is another analysis.
         if self.lags > 0 {
             writer.text("dynamics").word(self.lags as u64);
         }
         // An additive model keeps the digest it has always had; a product term is another analysis.
         if !self.interactions.is_empty() {
-            writer.text("interactions").word(self.interactions.len() as u64);
-            for (a, b) in &self.interactions {
-                writer.text(a).text(b);
-            }
+            writer.text("interactions");
+            writer.ordered_items(&self.interactions, |w, (a, b)| {
+                w.text(a).text(b);
+            });
         }
         if !self.domains.is_empty() {
-            writer.text("variable_domains_v1").word(self.domains.len() as u64);
-            for (name, domain) in &self.domains {
-                writer.text(name).text(domain.name());
-            }
+            writer.text("variable_domains_v1");
+            writer.ordered_items(&self.domains, |w, (name, domain)| {
+                w.text(name).text(domain.name());
+            });
         }
         if !self.binary_boundary_variables.is_empty() {
-            writer
-                .text("binary_single_class_empirical_boundary_v1")
-                .word(self.binary_boundary_variables.len() as u64);
-            for (name, value) in &self.binary_boundary_variables {
-                writer.text(name).word(u64::from(*value));
-            }
+            writer.text("binary_single_class_empirical_boundary_v1");
+            writer.ordered_items(&self.binary_boundary_variables, |w, (name, value)| {
+                w.text(name).word(u64::from(*value));
+            });
         }
         writer.finish_hex()
     }
