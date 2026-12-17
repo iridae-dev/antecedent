@@ -277,11 +277,10 @@ fn hash_quantity(canon: &mut CanonicalWriter, quantity: &ScientificQuantityWire)
     }
     canon.size(quantity.horizon as usize);
     canon.text(&quantity.functional_id);
-    canon.size(quantity.conditioning.len());
-    for condition in &quantity.conditioning {
+    canon.ordered_items(&quantity.conditioning, |canon, condition| {
         canon.text(&condition.variable_id);
         canon.text(&condition.value_id);
-    }
+    });
     canon.text(&quantity.transform_id);
 }
 
@@ -294,10 +293,7 @@ fn hash_support(canon: &mut CanonicalWriter, support: &InputSupport) {
         }
         InputSupport::Levels { levels } => {
             canon.text("levels");
-            canon.size(levels.len());
-            for level in levels {
-                canon.text(level);
-            }
+            canon.texts(levels);
         }
     }
 }
@@ -329,24 +325,18 @@ impl CompactExportBody {
         let mut canon = CanonicalWriter::new("antecedent.compact_export.v1.premises");
         canon.size(usize::from(self.version));
         hash_quantity(&mut canon, &self.response);
-        canon.size(self.inputs.len());
-        for input in &self.inputs {
-            hash_quantity(&mut canon, &input.quantity);
-            hash_support(&mut canon, &input.support);
-        }
-        canon.size(self.terms.len());
-        for term in &self.terms {
-            hash_term(&mut canon, term);
-        }
-        canon.size(self.mask.len());
-        for region in &self.mask {
+        canon.ordered_items(&self.inputs, |canon, input| {
+            hash_quantity(canon, &input.quantity);
+            hash_support(canon, &input.support);
+        });
+        canon.ordered_items(&self.terms, hash_term);
+        canon.ordered_items(&self.mask, |canon, region| {
             canon.text(&region.id);
-            canon.size(region.conditions.len());
-            for condition in &region.conditions {
+            canon.ordered_items(&region.conditions, |canon, condition| {
                 canon.text(&condition.quantity);
-                hash_support(&mut canon, &condition.within);
-            }
-        }
+                hash_support(canon, &condition.within);
+            });
+        });
         canon.text(&self.scope.point);
         canon.text(&self.scope.uncertainty);
         canon.text(&self.scope.calibration);
@@ -355,14 +345,8 @@ impl CompactExportBody {
 
     fn data_digest(&self) -> String {
         let mut canon = CanonicalWriter::new("antecedent.compact_export.v1.data");
-        canon.size(self.coefficients.len());
-        for value in &self.coefficients {
-            canon.real(*value);
-        }
-        canon.size(self.covariance.len());
-        for value in &self.covariance {
-            canon.real(*value);
-        }
+        canon.reals(&self.coefficients);
+        canon.reals(&self.covariance);
         canon.finish_hex()
     }
 

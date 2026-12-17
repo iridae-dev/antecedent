@@ -13,8 +13,24 @@ use super::{
     PROPAGATION_CHAIN_DEFERRED_TAG, PROPAGATION_CHAIN_JOINT_LAW_TAG,
     PROPAGATION_CHAIN_JOINT_LAW_VERSION, PROPAGATION_CHAIN_LAW_TAG, PROPAGATION_CHAIN_LAW_VERSION,
     PROPAGATION_CHAIN_TAG, PropagationChainDraftWire, PropagationChainRecordWire, operator_class,
-    parse, stage_op, word_of,
+    parse, stage_op,
 };
+
+/// [`CanonicalWriter::ordered_items`] for a writer that can fail: the first error stops the
+/// writing of later items and is returned.
+fn try_ordered_items<T>(
+    writer: &mut CanonicalWriter,
+    items: &[T],
+    mut write: impl FnMut(&mut CanonicalWriter, &T) -> Result<(), Error>,
+) -> Result<(), Error> {
+    let mut outcome = Ok(());
+    writer.ordered_items(items, |writer, item| {
+        if outcome.is_ok() {
+            outcome = write(writer, item);
+        }
+    });
+    outcome
+}
 
 fn write_factors(writer: &mut CanonicalWriter, factors: &[ChainFactorWire]) -> Result<(), Error> {
     let mut canonical: Vec<(u64, String)> = Vec::with_capacity(factors.len());
@@ -57,18 +73,14 @@ fn write_deferred(writer: &mut CanonicalWriter, deferred: &ChainDeferredTableWir
         .word(deferred.rows)
         .word(deferred.seed)
         .texts(&deferred.slots)
-        .word(word_of(deferred.within_blocks.len()));
-    for group in &deferred.within_blocks {
-        writer.texts(group);
-    }
+        .ordered_items(&deferred.within_blocks, |writer, group| {
+            writer.texts(group);
+        });
     // Repeats stay visible: a repeated pair of groups is refused when the plan is built.
     writer.sorted_multiset(
         deferred.declared_cross.iter().collect::<Vec<&ChainDeclaredBlockWire>>(),
         |writer, block| {
-            writer.word(block.first).word(block.second).word(word_of(block.terms.len()));
-            for term in &block.terms {
-                writer.word(*term);
-            }
+            writer.word(block.first).word(block.second).words(&block.terms);
         },
     );
 }
@@ -141,17 +153,16 @@ fn identity_of(
         }
     }
     if record.version == PROPAGATION_CHAIN_JOINT_LAW_VERSION {
-        writer.word(word_of(record.joint_outputs.len()));
-        for output in &record.joint_outputs {
+        try_ordered_items(&mut writer, &record.joint_outputs, |writer, output| {
             let quantity: ScientificQuantity =
                 output.quantity.clone().try_into().map_err(|message| {
                     Error::Malformed(format!("joint output quantity: {message}"))
                 })?;
             writer.text(&output.stage).text(&quantity.canonical_identity());
-        }
+            Ok(())
+        })?;
     }
-    writer.word(word_of(record.sources.len()));
-    for source in &record.sources {
+    try_ordered_items(&mut writer, &record.sources, |writer, source| {
         let representation = parse(
             Representation::from_name(&source.representation),
             "representation",
@@ -167,41 +178,33 @@ fn identity_of(
             .opt_word(meaning)
             .opt_text(source.alignment.as_deref())
             .word(u64::from(source.complete_disclosure));
-        write_factors(&mut writer, &source.factors)?;
-        writer.word(word_of(source.values.len()));
-        for value in &source.values {
-            writer.word(*value);
-        }
-    }
+        write_factors(writer, &source.factors)?;
+        writer.words(&source.values);
+        Ok(())
+    })?;
     if let Some(deferred) = deferred {
         write_deferred(&mut writer, deferred);
     }
-    writer.word(word_of(record.stages.len()));
-    for stage in &record.stages {
+    try_ordered_items(&mut writer, &record.stages, |writer, stage| {
         let kind = parse(StageKind::from_name(&stage.kind), "stage kind", &stage.kind)?;
         writer
             .text(&stage.id)
             .word(kind.tag())
             .word(operator_class(&stage.op).tag())
             .texts(&stage.inputs);
-        write_factors(&mut writer, &stage.own_factors)?;
-        stage_op(&stage.op)?.encode(&mut writer);
+        write_factors(writer, &stage.own_factors)?;
+        stage_op(&stage.op)?.encode(writer);
         writer.opt_word(stage.decision_reference);
-    }
-    writer.word(word_of(record.changes.len()));
-    for change in &record.changes {
-        match change {
-            ChainChangeWire::Withdraw { source } => {
-                writer.word(1).text(source);
-            }
-            ChainChangeWire::Reweight { source, log_weights } => {
-                writer.word(2).text(source).word(word_of(log_weights.len()));
-                for weight in log_weights {
-                    writer.word(*weight);
-                }
-            }
+        Ok(())
+    })?;
+    writer.ordered_items(&record.changes, |writer, change| match change {
+        ChainChangeWire::Withdraw { source } => {
+            writer.word(1).text(source);
         }
-    }
+        ChainChangeWire::Reweight { source, log_weights } => {
+            writer.word(2).text(source).words(log_weights);
+        }
+    });
     writer.text(&record.label);
     Ok(writer.finish_hex())
 }

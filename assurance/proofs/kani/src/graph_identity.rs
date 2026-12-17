@@ -5,9 +5,7 @@
 use antecedent_core::{NodeRef, VariableId};
 use antecedent_graph::DenseNodeId;
 #[cfg(kani)]
-use antecedent_io_core::identity::{
-    IdentityNodeWire, canonical_label_order, canonical_pair, schema_aligned, sort_identity_pairs,
-};
+use antecedent_io_core::identity::{IdentityNodeWire, canonical_pair, schema_aligned};
 
 const NODES: usize = 3;
 /// The edges `slot i -> slot j` with `i < j`; acyclic in any dense order.
@@ -33,6 +31,24 @@ fn any_labels() -> [u32; NODES] {
 #[cfg(kani)]
 fn any_edges() -> [bool; 3] {
     [kani::any(), kani::any(), kani::any()]
+}
+
+/// The dense indices in ascending label order and each dense node's position in it, from the
+/// shared keyed order the encoders use.
+#[cfg(kani)]
+fn label_order(nodes: &[IdentityNodeWire; NODES]) -> ([usize; NODES], [u32; NODES]) {
+    let sorted =
+        match antecedent_core::canonical_order::by_unique_key(vec![0usize, 1, 2], |&i| &nodes[i]) {
+            Ok(sorted) => sorted,
+            Err(_) => panic!("the labels are distinct"),
+        };
+    let mut order = [0; NODES];
+    let mut position = [0; NODES];
+    for (new, &old) in sorted.iter().enumerate() {
+        order[new] = old;
+        position[old] = new as u32;
+    }
+    (order, position)
 }
 
 /// Dense id of each slot when the slots are added in `order`.
@@ -160,9 +176,7 @@ fn check_parts(labels: [u32; 3], selected: [bool; 3], bidirected: bool) {
     let dense = dense_ids(dense_order);
     let labels_in_dense_order =
         dense_order.map(|i| IdentityNodeWire::Static { variable: labels[i] });
-    let mut order = [0, 1, 2];
-    let mut position = [0; 3];
-    canonical_label_order(&labels_in_dense_order, &mut order, &mut position).unwrap();
+    let (order, position) = label_order(&labels_in_dense_order);
     let sorted = sorted_variables(labels);
     let ordered_nodes = order.map(|i| labels_in_dense_order[i].clone());
     assert_sorted_nodes(&ordered_nodes, sorted);
@@ -178,15 +192,14 @@ fn check_parts(labels: [u32; 3], selected: [bool; 3], bidirected: bool) {
             n += 1;
         }
     }
-    let mut result = [(0, 0); 3];
-    sort_identity_pairs(&pairs[..n], &mut [(0, 0); 3][..n], &mut result[..n], &mut [0; 4]);
+    let result = antecedent_core::canonical_order::multiset(pairs[..n].to_vec());
     let mask = if bidirected {
         unordered_pairs(labels, selected)
     } else {
         directed_pairs(labels, selected)
     };
     let (expected, count) = endpoints(mask, sorted, bidirected);
-    assert_pair_list(&result[..n], expected, count);
+    assert_pair_list(&result, expected, count);
 }
 
 #[cfg(kani)]
@@ -203,9 +216,7 @@ fn dag_identity_binds_labels_and_edges() {
     let labels = any_labels();
     let dense = any_order();
     let nodes = dense.map(|i| IdentityNodeWire::Static { variable: labels[i] });
-    let mut order = [0, 1, 2];
-    let mut position = [0; 3];
-    canonical_label_order(&nodes, &mut order, &mut position).unwrap();
+    let (order, position) = label_order(&nodes);
     let a: u8 = kani::any();
     let b: u8 = kani::any();
     kani::assume(a < 3 && b < 3);
@@ -220,9 +231,7 @@ fn dag_identity_binds_labels_and_edges() {
 fn dag_identity_keeps_the_aligned_form() {
     let labels = any_labels();
     let nodes = labels.map(|variable| IdentityNodeWire::Static { variable });
-    let mut order = [0, 1, 2];
-    let mut position = [0; 3];
-    canonical_label_order(&nodes, &mut order, &mut position).unwrap();
+    let (order, position) = label_order(&nodes);
     let aligned = schema_aligned(&order.map(|i| nodes[i].clone()));
     assert_eq!(aligned, labels.iter().all(|&v| v < 3));
     if aligned {

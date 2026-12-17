@@ -45,9 +45,7 @@ use antecedent_design::transported_policy::{
 use antecedent_io_core::bound_identity::{
     BoundIdentity, ExpectedIdentity, IdentitySlot, bind, facet_digest,
 };
-use antecedent_io_core::identity::{
-    IdentityNodeWire, canonical_label_order, canonical_pair, schema_aligned, sort_identity_pairs,
-};
+use antecedent_io_core::identity::{IdentityNodeWire, canonical_pair, schema_aligned};
 use antecedent_io_core::observation_query_artifact::ObservationQueryWire;
 use antecedent_io_core::propagation_chain_record::{
     PropagationChainDraftWire, PropagationChainRecordWire, propagation_chain_draft_identity,
@@ -410,9 +408,7 @@ fn graph_identity(r: &mut Reader) {
         })
         .collect();
     let _ = schema_aligned(&labels);
-    let mut order: Vec<usize> = (0..count).collect();
-    let mut position = vec![0u32; count];
-    let _ = canonical_label_order(&labels, &mut order, &mut position);
+    let position: Vec<u32> = (0..count).filter_map(|at| u32::try_from(at).ok()).collect();
     let span = u32::try_from(count.max(1)).unwrap_or(1);
     let pairs: Vec<(u32, u32)> = (0..r.byte() % 8)
         .map(|_| (u32::from(r.byte()) % span, u32::from(r.byte()) % span))
@@ -420,10 +416,6 @@ fn graph_identity(r: &mut Reader) {
     for &pair in &pairs {
         let _ = canonical_pair(&position, pair, r.byte().is_multiple_of(2));
     }
-    let mut scratch = vec![(0, 0); pairs.len()];
-    let mut sorted = vec![(0, 0); pairs.len()];
-    let mut counts = vec![0; count.max(1) + 1];
-    sort_identity_pairs(&pairs, &mut scratch, &mut sorted, &mut counts);
 }
 
 fn wire_artifacts(selector: u8, bytes: &[u8]) {

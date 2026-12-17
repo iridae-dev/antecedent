@@ -3340,7 +3340,7 @@ note = "Identification aborts with the CBOR error if any atom cannot be encoded 
 [[sites.collections]]
 name = "atoms (keyed)"
 class = "multiset"
-canonical = "identity::multiset_by_encoding: canonical_order::multiset over the CBOR of each atom with execution_key cleared, read back; no dedup (a repeated atom is repeated posterior mass); two atoms tie only when their encodings are equal"
+canonical = "canonical_order::multiset over the CBOR of each atom with execution_key cleared, read back; no dedup (a repeated atom is repeated posterior mass); two atoms tie only when their encodings are equal"
 concern = ""
 
 [[sites]]
@@ -3352,17 +3352,17 @@ released = true
 [[sites.collections]]
 name = "nodes"
 class = "set"
-canonical = "labels sorted; schema-aligned graphs written unlabeled"
+canonical = "canonical_order::by_unique_key over the whole node label (a repeated label is refused); schema-aligned graphs written unlabeled in variable order"
 concern = ""
 [[sites.collections]]
 name = "directed"
 class = "set"
-canonical = "remapped, sort_unstable"
+canonical = "canonical_order::set over the remapped directed pairs"
 concern = ""
 [[sites.collections]]
 name = "bidirected"
 class = "set"
-canonical = "remapped, oriented a <= b, sort_unstable + dedup"
+canonical = "canonical_order::set over the remapped pairs oriented a <= b: a repeated pair is written once"
 concern = ""
 
 [[sites]]
@@ -3446,7 +3446,7 @@ note = "Labelled since this change: a schema-aligned CPDAG keeps the unlabelled 
 [[sites.collections]]
 name = "nodes"
 class = "set"
-canonical = "labels sorted; schema-aligned graphs written unlabelled in variable order"
+canonical = "canonical_order::by_unique_key over the whole node label (a repeated label is refused); schema-aligned graphs written unlabeled in variable order"
 concern = ""
 [[sites.collections]]
 name = "directed / marked edges"
@@ -3468,12 +3468,12 @@ released = true
 [[sites.collections]]
 name = "nodes"
 class = "set"
-canonical = "labels sorted (dense order among equal labels); schema-aligned graphs written unlabeled in variable order"
+canonical = "canonical_order::by_unique_key over the whole node label (a repeated label is refused); schema-aligned graphs written unlabeled in variable order"
 concern = ""
 [[sites.collections]]
 name = "directed"
 class = "set"
-canonical = "remapped into label order, sort_unstable; duplicates refused by Dag::insert_directed"
+canonical = "canonical_order::set over the remapped directed pairs; duplicates refused by Dag::insert_directed"
 concern = ""
 
 [[sites]]
@@ -3486,12 +3486,12 @@ note = "Labelled since this change: a schema-aligned PAG keeps the unlabelled Pa
 [[sites.collections]]
 name = "nodes"
 class = "set"
-canonical = "labels sorted; schema-aligned graphs written unlabelled in variable order"
+canonical = "canonical_order::by_unique_key over the whole node label (a repeated label is refused); schema-aligned graphs written unlabeled in variable order"
 concern = ""
 [[sites.collections]]
 name = "edges"
 class = "set"
-canonical = "remapped into label order, oriented a < b with marks swapped, sorted by (a, b); the key omits marks, which is a total order because the PAG holds one edge per pair"
+canonical = "canonical_order::set over the whole MarkedEdgeWire (derived Ord, endpoints first) after remapping into label order and orienting a <= b with marks swapped; the PAG holds one edge per pair"
 concern = ""
 
 [[sites]]
@@ -3594,7 +3594,7 @@ feeds = "ContractWire embedded in callback result, transport handoff and bridge 
 released = true
 [[sites.collections]]
 name = "produces"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset over the whole ProducedPortWire (derived Ord, port name first); duplicate port names are refused by InterfaceContract validation (duplicate_port) and by contract_from_wire (canonical_order::is_set over the names)"
 concern = ""
 [[sites.collections]]
@@ -3603,9 +3603,14 @@ class = "multiset"
 canonical = "canonical_order::multiset over the whole ConsumedPortWire (derived Ord, port name first); same validation as produces"
 concern = ""
 [[sites.collections]]
-name = "measurement_models, provenance, operations, evidence sources"
+name = "measurement_models, provenance, evidence sources"
 class = "set"
-canonical = "BTreeSet iteration (implicit dedup, ascending)"
+canonical = "measurement models, provenance and evidence sources: canonical_order::set (the contract holds each once); operations: the contract's own enumeration order of its BTreeSet, kept as the wire has always carried it"
+concern = ""
+[[sites.collections]]
+name = "operations"
+class = "ordered"
+canonical = "canonical_order::ordered over the operation names in the contract's enumeration order, which is not the order of the names"
 concern = ""
 
 [[sites]]
@@ -3794,8 +3799,8 @@ feeds = "factual histories handed to evaluate_general_temporal_counterfactual (r
 released = true
 [[sites.collections]]
 name = "request.factual"
-class = "set"
-canonical = "stable sort_by unit id; duplicates refused by the evaluator"
+class = "multiset"
+canonical = "canonical_order::multiset over the whole unit (unit id first, then history, times and TotalReal values), repeats kept; a repeated unit is refused by the evaluator"
 concern = ""
 
 [[sites]]
@@ -8010,11 +8015,11 @@ file = "crates/antecedent/src/planner/lowered.rs"
 item = "impl:NonGraphicalIdentification#0/fn:write#0"
 feeds = "IdentificationLayer::NonGraphical -> layer two of a cyclic-family or other feedback program identity"
 released = true
-note = "The writer writes the unresolved rows as given; their only producer, antecedent_io::cyclic_family_artifact::design_unresolved, builds them over the BTreeSet of retained units, so the canonical order is established before encoding. The set law is checked through that producer."
+note = "The writer orders the unresolved rows and each missing-clamp list as sets; their producer, antecedent_io::cyclic_family_artifact::design_unresolved, builds them over the BTreeSet of retained units, so a stored program keeps its identity."
 [[sites.collections]]
 name = "ExperimentalRecovery unresolved (target, missing clamps)"
 class = "set"
-canonical = "ascending targets, each missing-clamp list ascending and distinct, by construction in design_unresolved (BTreeSet of retained units); count-prefixed rows and lists"
+canonical = "sorted_set over (target, missing clamps), each missing-clamp list a sorted_set of variable ids; ascending and distinct, count-prefixed rows and lists"
 concern = ""
 [[sites.collections]]
 name = "variant (tag, digest)"
@@ -8277,12 +8282,12 @@ note = "The writer writes both lists as given; compile_decision::evsi_program bu
 [[sites.collections]]
 name = "candidates (semantic ids)"
 class = "set"
-canonical = "BTreeSet order with a repeated id refused before encoding, truncated to max_candidates; texts() count-prefixes and frames each id"
+canonical = "text_set: ascending with repeats removed (a repeated id is refused before encoding), truncated to max_candidates; count-prefixed and framed by text"
 concern = ""
 [[sites.collections]]
 name = "prior_observation_ids"
 class = "set"
-canonical = "BTreeSet order, repeats removed, before encoding; texts() count-prefixes and frames each id"
+canonical = "text_set: ascending with repeats removed; count-prefixed and framed by text"
 concern = ""
 
 [[sites]]
@@ -8426,12 +8431,12 @@ concern = ""
 [[sites.collections]]
 name = "stage sources"
 class = "set"
-canonical = "ChainPlan builds them from a BTreeSet (ascending, each once); written count-prefixed"
+canonical = "text_set: ascending with repeats removed; count-prefixed"
 concern = ""
 [[sites.collections]]
 name = "shared dependence factors (kind:id)"
 class = "set"
-canonical = "DependenceContract::assess collects them in a BTreeSet (sorted, each once); written count-prefixed after the status word"
+canonical = "text_set: ascending with repeats removed, written count-prefixed after the status word"
 concern = ""
 
 [[sites]]
@@ -9522,7 +9527,7 @@ concern = ""
 [[sites.collections]]
 name = "marginal available and required; conditional bucket and actions"
 class = "set"
-canonical = "graph.labels of a BTreeSet of dense ids, so dense-id order, written as each variable's raw id"
+canonical = "canonical_order::set over each obstruction's variable ids at seal: ascending, each variable once, written as raw ids"
 concern = ""
 [[sites.collections]]
 name = "conditional exchange path"
@@ -9616,12 +9621,12 @@ released = true
 [[sites.collections]]
 name = "assumptions"
 class = "multiset"
-canonical = "sort_by id before the contract CBOR (a trial-confidence contract and every TermWire); repeats kept; The sort is stable, so equal ids keep listing order. A valid contract's assumption ids are unique, so listing order stays out of that contract."
+canonical = "canonical_order::multiset over the whole AssumptionWire (id first, then kind, statement and evidence) before the contract CBOR, for a trial-confidence contract and every TermWire; repeats kept, and assumptions sharing an id are ordered by what they say, never by listing order"
 concern = ""
 [[sites.collections]]
 name = "independent-study surrogate effects"
 class = "multiset"
-canonical = "sort_by total order, then each effect's bits; repeats kept"
+canonical = "canonical_order::multiset over TotalReal of each effect, repeats kept; each effect then written by its bits"
 concern = ""
 [[sites.collections]]
 name = "joint-outcome terms"
@@ -9949,9 +9954,14 @@ feeds = "TransportIdentityWire selection graph; selection_nodes separately recor
 released = true
 note = "The hand-derived variable-space wire is compared over all six dense orders of three static labels and a changed directed edge. This does not exhaust graph topologies, invalid labels or duplicate rules; selection_nodes, not this wire, retains isolated membership. No hash comparison is involved."
 [[sites.collections]]
-name = "directed and bidirected graph edges"
+name = "directed graph edges"
+class = "multiset"
+canonical = "remapped to static variable IDs: canonical_order::multiset over the directed pairs"
+concern = ""
+[[sites.collections]]
+name = "bidirected graph edges"
 class = "set"
-canonical = "remapped to static variable IDs: directed canonical_order::multiset, bidirected oriented ascending then canonical_order::set"
+canonical = "remapped to static variable IDs, oriented ascending, then canonical_order::set"
 concern = ""
 
 [[sites]]
@@ -10164,11 +10174,11 @@ file = "crates/antecedent-io/src/joint_panel_experiment_artifact.rs"
 item = "fn:experiment_update_identity#0"
 feeds = "Panel experiment update identity"
 released = true
-note = "One aligned v1 wire and mismatched tails in each column. Replay refuses malformed axes. Valid row permutations and origin order require separate checks."
+note = "One aligned wire and mismatched tails in each column, all count-framed with the origins. Replay refuses malformed axes. Valid row permutations and origin order require separate checks."
 [[sites.collections]]
 name = "intercepts, slopes and weights"
 class = "ordered"
-canonical = "Aligned triples retain source positions. Mismatched public inputs frame each column in a separate invalid domain."
+canonical = "Aligned triples retain source positions, written through ordered_items; mismatched public inputs frame each column with reals in a separate invalid domain; the origins are counted texts."
 concern = ""
 
 [[sites]]
@@ -15398,6 +15408,11 @@ note = "Equal cell counts cannot grant empirical evidence the standing of a popu
 name = "patient rows"
 class = "ordered"
 canonical = "Source identity retains ordered patient records with unique IDs. Permutation preserves joint cell counts and empirical bounds."
+concern = ""
+[[sites.collections]]
+name = "patient ids (repeat check)"
+class = "set"
+canonical = "canonical_order::by_unique_key over the patient ids refuses a repeated id before any row is counted; the counts do not depend on row order"
 concern = ""
 
 [[sites]]

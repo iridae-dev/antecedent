@@ -392,28 +392,21 @@ fn compute_identity(meta: &SelectiveDiscoveryMeta) -> String {
         .texts(&meta.required_features)
         .text(&meta.inference)
         .text(&meta.route)
-        .word(meta.components.len() as u64);
-    for (name, digest) in &meta.components {
-        writer.text(name).text(digest);
-    }
-    writer
+        .ordered_items(&meta.components, |writer, (name, digest)| {
+            writer.text(name).text(digest);
+        })
         .text(&meta.contract_identity)
         .text(&meta.data_identity)
         .word(meta.rows)
-        .word(meta.variables.len() as u64);
-    for variable in &meta.variables {
-        writer.word(u64::from(*variable));
-    }
-    writer
+        .u32s(&meta.variables)
         .text(&meta.receipts_identity)
         .text(&meta.graph_identity)
         .text(&meta.result_identity)
         .word(u64::from(meta.search_incomplete))
         .word(u64::from(meta.orientation_conflict))
-        .word(meta.bounded_search_receipts.len() as u64);
-    for (code, message) in &meta.bounded_search_receipts {
-        writer.text(code).text(message);
-    }
+        .ordered_items(&meta.bounded_search_receipts, |writer, (code, message)| {
+            writer.text(code).text(message);
+        });
     let w = &meta.work;
     for word in [
         w.ci_tests_attempted,

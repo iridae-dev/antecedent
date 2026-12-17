@@ -72,10 +72,14 @@ fn write(
             stream.word(5).text(text);
         }
         Value::Array(items) => {
-            stream.word(6).word(items.len() as u64);
-            for item in items {
-                write(stream, item, depth + 1, max_depth)?;
-            }
+            stream.word(6);
+            let mut written = Ok(());
+            stream.ordered_items(items, |stream, item| {
+                if written.is_ok() {
+                    written = write(stream, item, depth + 1, max_depth);
+                }
+            });
+            written?;
         }
         Value::Object(map) => {
             let keys = canonical_order::set(map.keys().collect::<Vec<&String>>());

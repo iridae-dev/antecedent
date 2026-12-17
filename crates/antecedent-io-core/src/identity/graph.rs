@@ -123,12 +123,17 @@ impl GraphIdentityWire {
                     .map(|atom| PosteriorAtomIdentityWire { execution_key: 0, ..atom.clone() })
                     .collect();
                 // A repeated atom is repeated posterior mass: the multiset keeps it. The
-                // order is that of the atoms' whole encodings.
-                Self::GraphPosterior {
-                    graph_class: graph_class.clone(),
-                    n_atoms: *n_atoms,
-                    atoms: super::multiset_by_encoding(&atoms)?,
-                }
+                // atoms have no order of their own, so they are ordered by their whole
+                // encodings: two atoms tie only when they are the same atom.
+                let encoded = atoms
+                    .iter()
+                    .map(crate::convert::to_cbor)
+                    .collect::<Result<Vec<_>, IoError>>()?;
+                let atoms = canonical_order::multiset(encoded)
+                    .iter()
+                    .map(|bytes| crate::convert::from_cbor(bytes))
+                    .collect::<Result<Vec<PosteriorAtomIdentityWire>, IoError>>()?;
+                Self::GraphPosterior { graph_class: graph_class.clone(), n_atoms: *n_atoms, atoms }
             }
             other => other.clone(),
         })
@@ -325,7 +330,7 @@ impl LabeledMarkedGraphIdentityWire {
     }
 }
 
-/// Marked edges remapped into label order, oriented to `a < b` and sorted by `(a, b)`.
+/// Marked edges remapped into label order and oriented to `a <= b`, in the order given.
 fn remap_marked(
     order: &LabelOrder,
     edges: &[crate::wire::MarkedEdgeWire],
@@ -343,7 +348,7 @@ fn remap_marked(
             }
         })
         .collect();
-    Ok(canonical_order::multiset(out))
+    Ok(out)
 }
 
 /// Whether the graph's dense nodes are exactly `Static(0), Static(1), ...` in that order, so
@@ -369,75 +374,6 @@ struct LabelOrder {
     position: Vec<u32>,
 }
 
-/// Longest run [`sort_by_order`] orders by insertion.
-const INSERTION_SORT_MAX: usize = 32;
-
-/// Sort `order` by the strict total order `before`: a bounded insertion sort for a short run,
-/// a bottom-up merge sort beyond it. Both give the same order as the standard sort, and both
-/// are plain loops, so a bounded proof over small graphs never reasons about the library sort.
-fn sort_by_order(order: &mut [usize], before: impl Fn(usize, usize) -> bool) {
-    let len = order.len();
-    if len > INSERTION_SORT_MAX {
-        let mut scratch = order.to_vec();
-        let mut width = 1;
-        while width < len {
-            let mut start = 0;
-            while start < len {
-                let middle = (start + width).min(len);
-                let end = (start + 2 * width).min(len);
-                let (mut left, mut right, mut at) = (start, middle, start);
-                while left < middle && right < end {
-                    if before(order[right], order[left]) {
-                        scratch[at] = order[right];
-                        right += 1;
-                    } else {
-                        scratch[at] = order[left];
-                        left += 1;
-                    }
-                    at += 1;
-                }
-                while left < middle {
-                    scratch[at] = order[left];
-                    left += 1;
-                    at += 1;
-                }
-                while right < end {
-                    scratch[at] = order[right];
-                    right += 1;
-                    at += 1;
-                }
-                start = end;
-            }
-            order.copy_from_slice(&scratch);
-            width *= 2;
-        }
-        return;
-    }
-    for at in 1..len {
-        let value = order[at];
-        let mut hole = at;
-        while hole > 0 && before(value, order[hole - 1]) {
-            order[hole] = order[hole - 1];
-            hole -= 1;
-        }
-        order[hole] = value;
-    }
-}
-
-/// Sort the dense indices and write their inverse permutation. Caller supplies identity order.
-#[doc(hidden)]
-pub fn canonical_label_order(
-    labels: &[IdentityNodeWire],
-    order: &mut [usize],
-    position: &mut [u32],
-) -> Option<()> {
-    sort_by_order(order, |a, b| labels[a].cmp(&labels[b]).then(a.cmp(&b)).is_lt());
-    for (new, &old) in order.iter().enumerate() {
-        position[old] = u32::try_from(new).ok()?;
-    }
-    Some(())
-}
-
 /// Look up both dense endpoints and orient an unordered pair in label order.
 #[doc(hidden)]
 #[must_use]
@@ -451,9 +387,15 @@ impl LabelOrder {
     fn of(nodes: &[NodeRef]) -> Result<Self, IoError> {
         let labels: Vec<IdentityNodeWire> =
             nodes.iter().map(|&node| IdentityNodeWire::from_node(node)).collect();
-        let mut order: Vec<usize> = (0..labels.len()).collect();
+        let order =
+            canonical_order::by_unique_key((0..labels.len()).collect::<Vec<usize>>(), |&i| {
+                &labels[i]
+            })
+            .map_err(|_| IoError::Convert("graph identity requires distinct node labels".into()))?;
         let mut position = vec![0u32; labels.len()];
-        canonical_label_order(&labels, &mut order, &mut position).ok_or(IoError::TooLarge)?;
+        for (new, &old) in order.iter().enumerate() {
+            position[old] = u32::try_from(new).map_err(|_| IoError::TooLarge)?;
+        }
         Ok(Self { nodes: order.iter().map(|&index| labels[index].clone()).collect(), position })
     }
 
@@ -461,58 +403,15 @@ impl LabelOrder {
         pairs.iter().map(|&pair| self.map_pair(pair, false)).collect()
     }
 
+    /// [`Self::remap`], each pair oriented to `a <= b`.
+    fn remap_oriented(&self, pairs: &[(u32, u32)]) -> Result<Vec<(u32, u32)>, IoError> {
+        pairs.iter().map(|&pair| self.map_pair(pair, true)).collect()
+    }
+
     fn map_pair(&self, pair: (u32, u32), orient: bool) -> Result<(u32, u32), IoError> {
         canonical_pair(&self.position, pair, orient).ok_or_else(|| {
             IoError::Convert("graph edge references a node outside the graph".into())
         })
-    }
-
-    /// [`Self::remap`], each pair oriented to `a <= b` when `orient`, then sorted ascending.
-    ///
-    /// The sort is two stable counting passes over the label positions (by the second
-    /// component, then by the first), `O(nodes + pairs)`: no comparison sort, so the static
-    /// identity path runs no loop longer than the node or pair count and no recursion. The
-    /// result is the ascending order of the pairs, the same as any sort of them.
-    fn remap_sorted(&self, pairs: &[(u32, u32)], orient: bool) -> Result<Vec<(u32, u32)>, IoError> {
-        let mapped =
-            pairs.iter().map(|&pair| self.map_pair(pair, orient)).collect::<Result<Vec<_>, _>>()?;
-        let mut scratch = vec![(0, 0); pairs.len()];
-        let mut sorted = vec![(0, 0); pairs.len()];
-        let mut counts = vec![0; self.position.len() + 1];
-        sort_identity_pairs(&mapped, &mut scratch, &mut sorted, &mut counts);
-        Ok(sorted)
-    }
-}
-
-/// Sort valid label-space pairs. Both buffers have input length and counts has node count plus one slots.
-#[doc(hidden)]
-pub fn sort_identity_pairs(
-    pairs: &[(u32, u32)],
-    scratch: &mut [(u32, u32)],
-    sorted: &mut [(u32, u32)],
-    counts: &mut [usize],
-) {
-    counting_pass(pairs, scratch, counts, |pair| pair.1);
-    counting_pass(scratch, sorted, counts, |pair| pair.0);
-}
-
-fn counting_pass(
-    pairs: &[(u32, u32)],
-    sorted: &mut [(u32, u32)],
-    start: &mut [usize],
-    key: impl Fn((u32, u32)) -> u32,
-) {
-    start.fill(0);
-    for &pair in pairs {
-        start[key(pair) as usize + 1] += 1;
-    }
-    for index in 1..start.len() {
-        start[index] += start[index - 1];
-    }
-    for &pair in pairs {
-        let slot = &mut start[key(pair) as usize];
-        sorted[*slot] = pair;
-        *slot += 1;
     }
 }
 
@@ -674,7 +573,7 @@ pub fn canonical_temporal_dag_wire(graph: &TemporalDag) -> Result<TemporalGraphW
 pub fn dag_identity(dag: &Dag) -> Result<GraphIdentityWire, IoError> {
     let wire = dag_to_wire(dag)?;
     let order = LabelOrder::of(dag.nodes())?;
-    let directed = order.remap_sorted(&wire.edges, false)?;
+    let directed = canonical_order::set(order.remap(&wire.edges)?);
     if schema_aligned(&order.nodes) {
         return Ok(GraphIdentityWire::Dag(DagWire {
             node_count: wire.node_count,
@@ -699,9 +598,8 @@ pub fn dag_identity(dag: &Dag) -> Result<GraphIdentityWire, IoError> {
 pub fn admg_identity(admg: &Admg) -> Result<GraphIdentityWire, IoError> {
     let wire = admg_to_wire(admg)?;
     let order = LabelOrder::of(admg.nodes())?;
-    let directed = order.remap_sorted(&wire.directed, false)?;
-    let mut bidirected = order.remap_sorted(&wire.bidirected, true)?;
-    bidirected.dedup();
+    let directed = canonical_order::set(order.remap(&wire.directed)?);
+    let bidirected = canonical_order::set(order.remap_oriented(&wire.bidirected)?);
     if schema_aligned(&order.nodes) {
         return Ok(GraphIdentityWire::Admg(AdmgWire {
             node_count: wire.node_count,
@@ -813,7 +711,7 @@ pub fn cpdag_identity(cpdag: &Cpdag) -> Result<GraphIdentityWire, IoError> {
         .chain(wire.undirected.iter().map(|&pair| marked(pair, EndpointWire::Tail)))
         .collect();
     Ok(GraphIdentityWire::LabeledCpdag(LabeledMarkedGraphIdentityWire {
-        edges: remap_marked(&order, &edges)?,
+        edges: canonical_order::multiset(remap_marked(&order, &edges)?),
         nodes: order.nodes,
     }))
 }
@@ -830,7 +728,7 @@ pub fn cpdag_identity(cpdag: &Cpdag) -> Result<GraphIdentityWire, IoError> {
 pub fn pag_identity(pag: &Pag) -> Result<GraphIdentityWire, IoError> {
     let wire = pag_to_wire(pag)?;
     let order = LabelOrder::of(pag.nodes())?;
-    let edges = remap_marked(&order, &wire.edges)?;
+    let edges = canonical_order::set(remap_marked(&order, &wire.edges)?);
     if schema_aligned(&order.nodes) {
         return Ok(GraphIdentityWire::Pag(PagWire { node_count: wire.node_count, edges }));
     }
@@ -1597,29 +1495,6 @@ mod static_identity_bytes {
                 bidirected: vec![(0, 2), (1, 2)],
             })
         );
-    }
-}
-
-#[cfg(test)]
-mod sort_by_order_tests {
-    use super::{INSERTION_SORT_MAX, sort_by_order};
-
-    #[test]
-    fn sort_by_order_matches_the_standard_sort_on_short_and_long_runs() {
-        let mut state = 0x2545_f491_u32;
-        let mut next = move || {
-            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (state >> 24) as usize
-        };
-        for len in [0_usize, 1, 2, 5, INSERTION_SORT_MAX, INSERTION_SORT_MAX + 3, 90] {
-            let labels: Vec<usize> = (0..len).map(|_| next() % 5).collect();
-            let before = |a: usize, b: usize| (labels[a], a) < (labels[b], b);
-            let mut ours: Vec<usize> = (0..len).collect();
-            sort_by_order(&mut ours, before);
-            let mut theirs: Vec<usize> = (0..len).collect();
-            theirs.sort_by_key(|&index| (labels[index], index));
-            assert_eq!(ours, theirs, "length {len}");
-        }
     }
 }
 
