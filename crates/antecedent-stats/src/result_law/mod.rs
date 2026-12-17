@@ -85,7 +85,7 @@ pub use gaussian::{GaussianLaw, MomentsLaw, NormalityBasis};
 pub use identity::draws_identity;
 pub use law_set::{CLASS_AGREEMENT_KIND, DECLARED_PRIOR_KIND, LawSet, SetOperation};
 pub use location_scale::LocationScaleLaw;
-pub use mixture::{CertifiedQuantile, MixtureBasis, MixtureLaw};
+pub use mixture::{CertifiedQuantile, MixtureBasis, MixtureLaw, canonical_weight_sum};
 pub use obligation::{LawEvidence, ObligationRef};
 pub use premise::{Component, Premise, ReadingRequirement, Supply, Unmet};
 pub use product::{BetaFactor, ProductFactor, ProductLaw};

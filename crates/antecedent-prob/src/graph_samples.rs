@@ -86,30 +86,32 @@ impl WeightedGraphSamples {
     /// Total weight mass.
     #[must_use]
     pub fn total_weight(&self) -> f64 {
-        self.weights.iter().sum()
+        antecedent_stats::result_law::canonical_weight_sum(self.weights.iter().copied())
     }
 
     /// Weight mass on unidentified graphs; `+0.0` when there are none.
     ///
-    /// Folds from `+0.0`: `Iterator::sum` over no `f64`s returns `-0.0`, which
-    /// renders as a negative zero mass downstream.
+    /// Added in ascending order from `+0.0`, so neither the listing order of the graphs nor an
+    /// empty set (whose `Iterator::sum` is `-0.0`) reaches the value.
     #[must_use]
     pub fn unidentified_mass(&self) -> f64 {
-        self.weights
-            .iter()
-            .zip(self.identified.iter())
-            .filter(|(_, f)| **f == GraphIdentFlag::Unidentified)
-            .fold(0.0, |mass, (w, _)| mass + *w)
+        self.mass_where(GraphIdentFlag::Unidentified)
+    }
+
+    fn mass_where(&self, flag: GraphIdentFlag) -> f64 {
+        antecedent_stats::result_law::canonical_weight_sum(
+            self.weights
+                .iter()
+                .zip(self.identified.iter())
+                .filter(|(_, f)| **f == flag)
+                .map(|(w, _)| *w),
+        )
     }
 
     /// Weight mass on identified graphs; `+0.0` when there are none.
     #[must_use]
     pub fn identified_mass(&self) -> f64 {
-        self.weights
-            .iter()
-            .zip(self.identified.iter())
-            .filter(|(_, flag)| **flag == GraphIdentFlag::Identified)
-            .fold(0.0, |mass, (weight, _)| mass + *weight)
+        self.mass_where(GraphIdentFlag::Identified)
     }
 
     /// Return a copy with weights normalized to sum to 1 (if total > 0).
@@ -181,11 +183,12 @@ impl WeightedGraphSamples {
         antecedent_kernels::shuffle(rng, &mut identified_idx);
         identified_idx.sort_by(|&a, &b| self.weights[b].total_cmp(&self.weights[a]));
         let mut flags = self.identified.to_vec();
-        let mut leftover = 0.0;
         for &i in &identified_idx[max_identified..] {
-            leftover += self.weights[i];
             flags[i] = GraphIdentFlag::Unidentified;
         }
+        let leftover = antecedent_stats::result_law::canonical_weight_sum(
+            identified_idx[max_identified..].iter().map(|&i| self.weights[i]),
+        );
         let graphs = Self {
             n_samples: self.n_samples,
             weights: Arc::clone(&self.weights),
@@ -308,10 +311,46 @@ mod tests {
         assert_eq!(flags, vec![false, true, false, true]);
         assert!((sub.leftover_identified_mass - 0.3).abs() < 1e-12);
     }
+
+    /// Every mass adds its weights in ascending order, so listing the graphs in another order
+    /// gives the same bits. Ascending, 1 + 1 + 1 is 3 and 3 + 1e16 is the one rounded sum.
+    #[test]
+    fn masses_are_bit_identical_under_any_listing_order() {
+        use GraphIdentFlag::{Identified, Unidentified};
+        let samples = |weights: Vec<f64>, flags: Vec<GraphIdentFlag>| {
+            let keys = (0..weights.len() as u64).collect::<Vec<_>>();
+            WeightedGraphSamples::new(weights, flags, keys).unwrap()
+        };
+        let forward = samples(
+            vec![1e16, 1.0, 1.0, 1.0, 2e16],
+            vec![Unidentified, Unidentified, Unidentified, Unidentified, Identified],
+        );
+        let reversed = samples(
+            vec![2e16, 1.0, 1.0, 1.0, 1e16],
+            vec![Identified, Unidentified, Unidentified, Unidentified, Unidentified],
+        );
+        let unidentified = 3.0_f64 + 1e16;
+        let total = 3.0_f64 + 1e16 + 2e16;
+        for graphs in [&forward, &reversed] {
+            assert_eq!(graphs.unidentified_mass().to_bits(), unidentified.to_bits());
+            assert_eq!(graphs.total_weight().to_bits(), total.to_bits());
+            assert_eq!(graphs.identified_mass().to_bits(), 2e16_f64.to_bits());
+        }
+        // The retained set keeps the heaviest graph; the dropped weights add ascending.
+        let all = |weights: Vec<f64>| {
+            let flags = vec![Identified; weights.len()];
+            samples(weights, flags)
+        };
+        for weights in [vec![2e16, 1e16, 1.0, 1.0, 1.0], vec![1.0, 1.0, 1e16, 1.0, 2e16]] {
+            let mut rng = CausalRng::from_seed(3);
+            let sub = all(weights).stratified_interactive_subsample(1, &mut rng).unwrap();
+            assert_eq!(sub.leftover_identified_mass.to_bits(), unidentified.to_bits());
+        }
+    }
 }
 
 fn validate_weights(weights: &[f64]) -> Result<(), ProbError> {
-    let total: f64 = weights.iter().sum();
+    let total = antecedent_stats::result_law::canonical_weight_sum(weights.iter().copied());
     if weights.iter().any(|w| !w.is_finite() || *w < 0.0) || !total.is_finite() || total <= 0.0 {
         return Err(ProbError::Shape {
             message: "graph weights must be finite and nonnegative with positive finite total mass",

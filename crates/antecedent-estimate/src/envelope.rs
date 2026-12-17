@@ -25,6 +25,7 @@
 use std::sync::Arc;
 
 use antecedent_core::canonical_order::TotalReal;
+use antecedent_stats::result_law::canonical_weight_sum;
 
 use antecedent_core::{
     Assumption, AssumptionRecord, AssumptionScope, AssumptionSet, AssumptionSource,
@@ -112,13 +113,6 @@ pub fn aggregate_effect_envelope(
 ///
 /// # Errors
 ///
-/// The sum of non-negative weights, added in ascending order from `+0.0`.
-fn canonical_sum(weights: impl Iterator<Item = f64>) -> f64 {
-    antecedent_core::canonical_order::multiset(weights.map(TotalReal).collect::<Vec<_>>())
-        .into_iter()
-        .fold(0.0, |sum, TotalReal(weight)| sum + weight)
-}
-
 /// As [`aggregate_effect_envelope`].
 ///
 /// Moments are exact for the supplied empirical component posteriors (up to
@@ -161,11 +155,11 @@ pub fn aggregate_effect_envelope_with_atom_status(
     }
     // Every sum of weights adds its addends in ascending order, so the result does not depend
     // on how the atoms were listed.
-    let total = canonical_sum(graphs.weights.iter().copied());
+    let total = canonical_weight_sum(graphs.weights.iter().copied());
     if !total.is_finite() || total <= 0.0 {
         return Err(EstimationError::stats_msg("non-positive or non-finite total weight"));
     }
-    let unidentified_mass = canonical_sum(
+    let unidentified_mass = canonical_weight_sum(
         graphs
             .weights
             .iter()
@@ -174,7 +168,7 @@ pub fn aggregate_effect_envelope_with_atom_status(
             .map(|(weight, _)| *weight),
     );
     // Sum directly: total - unidentified loses tiny positive identified mass.
-    let identified_mass = canonical_sum(
+    let identified_mass = canonical_weight_sum(
         graphs
             .weights
             .iter()
@@ -401,7 +395,7 @@ pub fn aggregate_mixture_functional_envelope(
             "mixture-functional coupling needs a finite k×k correlation over the fitted atoms",
         ));
     }
-    let mut weights = vec![0.0; k];
+    let mut listed: Vec<Vec<f64>> = vec![Vec::new(); k];
     // First match, the same atom `position` returned. Duplicates are already refused.
     let mut key_at = std::collections::HashMap::with_capacity(k);
     for (pos, graph) in per_graph.iter().enumerate() {
@@ -412,10 +406,12 @@ pub fn aggregate_mixture_functional_envelope(
             continue;
         }
         if let Some(&pos) = key_at.get(&graphs.graph_keys[i]) {
-            weights[pos] += graphs.weights[i];
+            listed[pos].push(graphs.weights[i]);
         }
     }
-    let mass: f64 = weights.iter().sum();
+    // Each atom's weights, and then the atoms' masses, are added in ascending order.
+    let weights: Vec<f64> = listed.into_iter().map(canonical_weight_sum).collect();
+    let mass = canonical_weight_sum(weights.iter().copied());
     if mass <= 0.0 {
         return Err(EstimationError::stats_msg("no identified mass for effect envelope"));
     }
@@ -886,6 +882,32 @@ mod tests {
         assert_eq!(forward.unidentified_mass.to_bits(), expected.to_bits());
         assert_eq!(reversed.unidentified_mass.to_bits(), expected.to_bits());
         assert_eq!(forward.draws.values.as_ref(), reversed.draws.values.as_ref());
+    }
+
+    /// The frozen-weight mixture functional adds each atom's weights and the atoms' masses in
+    /// ascending order, so listing the sampled graphs in another order changes no bit.
+    #[test]
+    fn mixture_functional_atom_order_does_not_change_a_single_bit() {
+        use GraphIdentFlag::Identified;
+        let per_graph = vec![
+            GraphEffectDraws { graph_key: 1, effect_draws: Arc::from(vec![1.0, 2.0, 3.0, 4.0]) },
+            GraphEffectDraws { graph_key: 2, effect_draws: Arc::from(vec![7.0, 8.0, 9.0, 11.0]) },
+        ];
+        let run = |weights: Vec<f64>, keys: Vec<u64>| {
+            let flags = vec![Identified; weights.len()];
+            let graphs = WeightedGraphSamples::new(weights, flags, keys).unwrap();
+            aggregate_mixture_functional_envelope(
+                &graphs,
+                &per_graph,
+                &[1.0, 0.5, 0.5, 1.0],
+                InferenceDiagnostics::analytic("order"),
+            )
+            .unwrap()
+        };
+        let forward = run(vec![1e16, 1.0, 1.0, 1.0, 5.0], vec![1, 1, 1, 1, 2]);
+        let reversed = run(vec![5.0, 1.0, 1.0, 1.0, 1e16], vec![2, 1, 1, 1, 1]);
+        assert_eq!(forward.draws.values.as_ref(), reversed.draws.values.as_ref());
+        assert_eq!(forward.unidentified_mass.to_bits(), reversed.unidentified_mass.to_bits());
     }
 
     #[test]
