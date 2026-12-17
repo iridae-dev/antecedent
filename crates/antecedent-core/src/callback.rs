@@ -805,3 +805,46 @@ mod tests {
         assert!(Portability::Portable.export_refusal().is_none());
     }
 }
+
+#[cfg(test)]
+mod sequence_level_identity_review {
+    use super::*;
+    use crate::identity_collection_laws::compare_admission_cases;
+
+    #[test]
+    fn callback_level_membership_is_canonical_but_legacy_spelling_is_preserved() {
+        let mut cases = Vec::new();
+        for mask in 1u8..8 {
+            for reverse in [false, true] {
+                let mut values: Vec<f64> = [0.0, 1.0, 2.0]
+                    .into_iter()
+                    .enumerate()
+                    .filter_map(|(i, v)| (mask & (1 << i) != 0).then_some(v))
+                    .collect();
+                if reverse {
+                    values.reverse();
+                }
+                values.push(values[0]);
+                cases.push((values, Ok(mask)));
+            }
+        }
+        cases.push((vec![], Err("empty")));
+        compare_admission_cases(&cases, |values| {
+            let output = CallbackOutput::levels(values.iter().copied());
+            if !output.is_well_formed() {
+                return Err("empty");
+            }
+            let mut writer = CanonicalWriter::new("callback_levels_review");
+            output.encode(&mut writer);
+            Ok(writer.finish())
+        });
+        let mut negative_zero = CanonicalWriter::new("callback_levels_review");
+        CallbackOutput::levels([-0.0, 1.0]).encode(&mut negative_zero);
+        let mut positive_zero = CanonicalWriter::new("callback_levels_review");
+        CallbackOutput::levels([0.0, 1.0]).encode(&mut positive_zero);
+        assert_eq!(negative_zero.finish(), positive_zero.finish(), "callback_numeric_zero");
+        let mut released = CanonicalWriter::new("callback_levels_review");
+        CallbackOutput::ReleasedLevels(Arc::from([0.0, 1.0])).encode(&mut released);
+        assert_ne!(released.finish(), positive_zero.finish(), "callback_released_zero_tag");
+    }
+}

@@ -904,3 +904,50 @@ impl Observations {
         }
     }
 }
+
+#[cfg(test)]
+mod loading_sequence_review {
+    use super::*;
+    use antecedent_core::identity_collection_laws::compare_admission_cases;
+
+    #[test]
+    fn loading_series_and_state_axes_are_positioned() {
+        let mut cases = Vec::new();
+        for swap_series in [false, true] {
+            for swap_states in [false, true] {
+                let mut entries = vec![1.0_f64, 2.0, 3.0, 4.0];
+                if swap_series {
+                    entries.swap(0, 2);
+                    entries.swap(1, 3);
+                }
+                if swap_states {
+                    entries.swap(0, 1);
+                    entries.swap(2, 3);
+                }
+                let key = (2, 2, entries.iter().map(|x| x.to_bits()).collect::<Vec<_>>());
+                cases.push(((2, 2, entries), Ok(key)));
+            }
+        }
+        cases.push(cases[0].clone());
+        cases.push(((2, 2, vec![1.0, 2.0, 3.0]), Err("shape")));
+        cases.push(((1, 1, vec![f64::NAN]), Err("numerical")));
+        compare_admission_cases(&cases, |(series, states, entries)| {
+            LatentLoading::new(*series, *states, entries.clone())
+                .map(|loading| loading.identity())
+                .map_err(|error| match error {
+                    ModelError::Shape { .. } => "shape",
+                    ModelError::Numerical { .. } => "numerical",
+                    other => panic!("unexpected loading refusal: {other:?}"),
+                })
+        });
+        let loading = LatentLoading::new(2, 2, vec![1.0, 2.0, 3.0, 4.0]).unwrap();
+        assert_eq!(loading.row(0), &[1.0, 2.0], "loading_first_series");
+        assert_eq!(loading.row(1), &[3.0, 4.0], "loading_second_series");
+        let selection = LatentLoading::selection(2, &[1, 0]).unwrap();
+        assert_eq!(
+            selection.identity(),
+            LatentLoading::new(2, 2, vec![0.0, 1.0, 1.0, 0.0]).unwrap().identity(),
+            "loading_selection_equivalence"
+        );
+    }
+}

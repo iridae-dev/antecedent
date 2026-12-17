@@ -1798,3 +1798,44 @@ mod identity_property_tests {
         writer.finish()
     }
 }
+
+#[cfg(test)]
+mod covariance_sequence_review {
+    use super::*;
+    use antecedent_contract::summary_observation::SummaryCovariance;
+    use antecedent_core::identity_collection_laws::compare_admission_cases;
+
+    #[test]
+    fn covariance_digest_retains_study_axes_and_cross_associations() {
+        let mut cases = Vec::new();
+        for a in [1.0_f64, 2.0] {
+            for b in [3.0_f64, 4.0] {
+                for cross in [0.1_f64, 0.2] {
+                    let matrix = vec![a, cross, cross, b];
+                    let key = (2, matrix.iter().map(|x| x.to_bits()).collect::<Vec<_>>());
+                    cases.push(((2, matrix), Ok(key)));
+                }
+            }
+        }
+        cases.push(cases[0].clone());
+        cases.push(((2, vec![1.0, 2.0, 2.0, 1.0]), Err("invalid covariance")));
+        compare_admission_cases(&cases, |(dimension, matrix)| {
+            SummaryCovariance::matrix(*dimension, matrix.clone()).map_err(|e| {
+                assert_eq!(e.message(), "covariance is not symmetric positive semidefinite");
+                "invalid covariance"
+            })?;
+            Ok(covariance_digest(*dimension, matrix))
+        });
+        let matrix = [1.0, 0.1, 0.1, 3.0];
+        assert_ne!(
+            covariance_digest(1, &matrix),
+            covariance_digest(2, &matrix),
+            "covariance_dimension_framing"
+        );
+        assert!(covariance_has_cross_terms(2, &matrix), "covariance_cross_term_detection");
+        assert!(
+            !covariance_has_cross_terms(2, &[1.0, 0.0, 0.0, 3.0]),
+            "covariance_diagonal_control"
+        );
+    }
+}

@@ -1419,6 +1419,60 @@ mod tests {
         });
     }
 
+    #[test]
+    fn design_and_weights_keep_row_and_column_associations() {
+        let mut cases = Vec::new();
+        for swap_columns in [false, true] {
+            for swap_design_rows in [false, true] {
+                for swap_weights in [false, true] {
+                    let mut problem = Problem::base();
+                    problem.weights = Some((0..N).map(|i| (i + 1) as f64).collect());
+                    if swap_columns {
+                        for row in 0..N {
+                            problem.design.swap(row, N + row);
+                        }
+                    }
+                    if swap_design_rows {
+                        problem.design.swap(0, 1);
+                    }
+                    if swap_weights {
+                        problem.weights.as_mut().unwrap().swap(0, 1);
+                    }
+                    let key = (swap_columns, swap_design_rows, swap_weights);
+                    cases.push((key, problem.key(ReusableProduct::OutcomeFit)));
+                }
+            }
+        }
+        for (a, left) in &cases {
+            for (b, right) in &cases {
+                assert_eq!(a == b, left == right, "nuisance_matrix_weight_associations");
+            }
+        }
+        let values = [1.0, 2.0, 3.0, 4.0];
+        let matrix = DesignDependency::from_matrix(2, 2, &values).unwrap();
+        assert_eq!(
+            matrix,
+            DesignDependency::from_columns(&[&values[..2], &values[2..]]).unwrap(),
+            "nuisance_column_major_equivalence"
+        );
+        assert_ne!(
+            matrix,
+            DesignDependency::from_matrix(1, 4, &values).unwrap(),
+            "nuisance_matrix_shape_identity"
+        );
+        assert!(
+            matches!(
+                DesignDependency::from_matrix(2, 2, &values[..3]),
+                Err(NuisanceCacheError::ShapeMismatch {
+                    field: "design matrix",
+                    expected: 4,
+                    actual: 3
+                })
+            ),
+            "nuisance_matrix_shape_refusal"
+        );
+    }
+
     const N: usize = 12;
 
     struct Problem {

@@ -1399,3 +1399,85 @@ fn fa7_independent_trial_source_identity_matches_bounded_effect_multisets() {
         }
     }
 }
+
+#[test]
+fn restored_sampling_tables_retain_bridge_weights_and_row_associations() {
+    let declaration = contract(
+        BridgeMapping::Affine { intercept: 1.0, slope: 2.0 },
+        ValueKind::Bootstrap,
+        None,
+        None,
+    );
+    let mut cases = Vec::new();
+    for reverse_rows in [false, true] {
+        for reverse_weights in [false, true] {
+            let mut rows = vec![(1.0, 2.0), (2.0, 5.0), (4.0, 8.0)];
+            let mut weights = vec![1.0, 2.0, 3.0];
+            if reverse_rows {
+                rows.reverse();
+            }
+            if reverse_weights {
+                weights.reverse();
+            }
+            let source: Vec<_> = rows.iter().map(|row| row.0).collect();
+            let sibling: Vec<_> = rows.iter().map(|row| row.1).collect();
+            let initial =
+                table(&source, &sibling, DistributionMeaningWire::Bootstrap, DrawAlignment::Joint);
+            let mut metadata = initial.metadata().clone();
+            metadata.weights = Some(weights.clone());
+            let input = DistributionArtifact::new(metadata, initial.draws().to_vec()).unwrap();
+            let bytes = input.to_bytes("weighted-source").unwrap();
+            let restored =
+                DistributionArtifact::from_bytes(&bytes, &input.metadata().identity).unwrap();
+            assert_eq!(restored.draws(), input.draws(), "bridge_restored_rows");
+            assert_eq!(
+                restored.metadata().weights.as_deref(),
+                Some(weights.as_slice()),
+                "bridge_restored_weights"
+            );
+            let bridge = bridge_draws(&declaration, &restored, None, 7).unwrap();
+            let reference: Vec<_> = source.iter().map(|x| 1.0 + 2.0 * x).collect();
+            assert_eq!(bridge.mapped_column(), reference, "bridge_restored_mapping");
+            let mapped = bridge.distribution();
+            let mapped_bytes = mapped.to_bytes("weighted-output").unwrap();
+            let replay =
+                DistributionArtifact::from_bytes(&mapped_bytes, &mapped.metadata().identity)
+                    .unwrap();
+            assert_eq!(replay.draws(), mapped.draws(), "bridge_mapped_replay_draws");
+            assert_eq!(
+                replay.metadata().weights,
+                mapped.metadata().weights,
+                "bridge_mapped_replay_weights"
+            );
+            cases.push(((reverse_rows, reverse_weights), bridge.claim().source_claim_id));
+        }
+    }
+    for (a, left) in &cases {
+        for (b, right) in &cases {
+            assert_eq!(a == b, left == right, "bridge_sampling_weight_row_identity");
+        }
+    }
+    let incompatible = table(
+        &[1.0, 2.0],
+        &[3.0, 4.0],
+        DistributionMeaningWire::CausalFunctionalPosterior,
+        DrawAlignment::Joint,
+    );
+    let bytes = incompatible.to_bytes("wrong-meaning").unwrap();
+    let expected =
+        table(&[1.0, 2.0], &[3.0, 4.0], DistributionMeaningWire::Bootstrap, DrawAlignment::Joint);
+    let error =
+        DistributionArtifact::from_bytes(&bytes, &expected.metadata().identity).unwrap_err();
+    assert!(
+        matches!(error, crate::IoError::Refused { code: "quantity_semantics_mismatch", .. }),
+        "bridge_restore_semantic_refusal: {error:?}"
+    );
+    let restored =
+        DistributionArtifact::from_bytes(&bytes, &incompatible.metadata().identity).unwrap();
+    let refused = bridge_draws(&declaration, &restored, None, 7).unwrap_err();
+    assert_eq!(
+        refused.detail,
+        antecedent_core::reason_details::scientific_bridge::VALUE_KIND_SUBSTITUTION,
+        "bridge_restored_wrong_kind"
+    );
+}

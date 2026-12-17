@@ -434,3 +434,50 @@ pub fn validate_output(
     }
     Ok(ValidatedOutput { query: query.clone(), output })
 }
+
+#[cfg(test)]
+mod sequence_output_identity_review {
+    use super::*;
+    use antecedent_core::identity_collection_laws::compare_admission_cases;
+
+    #[test]
+    fn admitted_callback_output_positions_and_operations_are_framed() {
+        let mut cases = Vec::new();
+        for op in 0u8..3 {
+            for values in [[0.2_f64, 0.8], [0.3, 0.8], [0.2, 0.9]] {
+                cases.push(((op, values), Ok((op, values.map(f64::to_bits)))));
+            }
+        }
+        cases.push(((0, [0.8, 0.2]), Ok((0, [0.8_f64.to_bits(), 0.2_f64.to_bits()]))));
+        cases.push(((0, [0.2, 0.8]), Ok((0, [0.2_f64.to_bits(), 0.8_f64.to_bits()]))));
+        cases.push(((1, [0.8, 0.2]), Err("law")));
+        compare_admission_cases(&cases, |(op, values)| {
+            let (query, output) = match op {
+                0 => (
+                    CallbackQuery::Sample { draws: 2 },
+                    CallbackOutput::Sample { draws: values.to_vec() },
+                ),
+                1 => (
+                    CallbackQuery::Cdf { thresholds: vec![0.0, 1.0] },
+                    CallbackOutput::Cdf { values: values.to_vec() },
+                ),
+                _ => (
+                    CallbackQuery::Quantile { levels: vec![0.2, 0.8] },
+                    CallbackOutput::Quantile { values: values.to_vec() },
+                ),
+            };
+            let valid =
+                validate_output(&query, output, &SupportDomain::Real, 4).map_err(|error| {
+                    assert_eq!(
+                        error.detail,
+                        antecedent_core::reason_details::callback_protocol::OUTPUT_NOT_A_LAW,
+                        "callback_decreasing_cdf_refusal"
+                    );
+                    "law"
+                })?;
+            let mut writer = CanonicalWriter::new("callback_output_review");
+            valid.output().write_canonical(&mut writer);
+            Ok(writer.finish())
+        });
+    }
+}

@@ -407,3 +407,52 @@ fn a_nested_callback_declaration_survives_the_wire_with_its_inner_evidence() {
         EvidenceBasis::Declared([source].into_iter().collect())
     );
 }
+
+#[test]
+fn restored_sample_values_keep_order_and_resealed_laws_still_validate() {
+    let mut cases = Vec::new();
+    for values in [vec![0.2, 0.8, 0.5], vec![0.5, 0.8, 0.2], vec![0.2, 0.8, 0.5]] {
+        let record = computed(
+            declaration(),
+            CallbackQuery::Sample { draws: 3 },
+            CallbackOutput::Sample { draws: values.clone() },
+        );
+        let bytes = CallbackResultArtifact::to_bytes(&record, "sample").unwrap();
+        let restored = CallbackResultArtifact::from_bytes(&bytes, None).unwrap();
+        assert_eq!(restored.record(), &record, "callback_sample_record_restoration");
+        let identity = restored.identity().to_owned();
+        assert!(
+            CallbackResultArtifact::from_bytes(&bytes, Some(&identity)).is_ok(),
+            "callback_sample_retained_identity"
+        );
+        cases.push((values, identity));
+    }
+    for (a, left) in &cases {
+        for (b, right) in &cases {
+            assert_eq!(a == b, left == right, "callback_sample_order_identity");
+        }
+    }
+    let record = cdf_record();
+    let mut meta = sealed_meta(&record);
+    let mut decreasing = values(&record);
+    decreasing.reverse();
+    meta.output_digest = output_values_digest(&decreasing);
+    CallbackResultArtifact::reseal_identity(&mut meta);
+    let bytes = CallbackResultArtifact::meta_to_bytes(&meta, &decreasing, "edited-law").unwrap();
+    let error = CallbackResultArtifact::from_bytes(&bytes, None).unwrap_err();
+    assert!(
+        matches!(error, CallbackResultArtifactError::Refused { ref detail, .. } if detail == antecedent_core::reason_details::callback_protocol::OUTPUT_NOT_A_LAW),
+        "callback_resealed_decreasing_cdf: {error:?}"
+    );
+    let mut unsupported = sealed_meta(&record);
+    unsupported.required_features.push("unknown.future.feature".into());
+    CallbackResultArtifact::reseal_identity(&mut unsupported);
+    let bytes =
+        CallbackResultArtifact::meta_to_bytes(&unsupported, &values(&record), "future-feature")
+            .unwrap();
+    let error = CallbackResultArtifact::from_bytes(&bytes, None).unwrap_err();
+    assert!(
+        matches!(error, CallbackResultArtifactError::UnsupportedSemantics("required feature")),
+        "callback_unknown_required_feature: {error:?}"
+    );
+}
