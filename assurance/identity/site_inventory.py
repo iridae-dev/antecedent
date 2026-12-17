@@ -192,12 +192,17 @@ def checked_inventories(root, index, snapshot, names=tuple(INVENTORIES)):
 def errors(root: Path = REPO_ROOT, names: tuple[str, ...] = tuple(INVENTORIES)) -> list[str]:
     """Every problem of the named inventories, each prefixed with its inventory."""
     index = Index(root)
+    problems = []
+    try:
+        # Class correspondence reads source only, so a stale execution snapshot never hides it.
+        if "identity" in names:
+            raw = load_toml(root / site_links.BINDINGS)
+            problems += [f"identity class correspondence: {error}" for error in coverage.correspondence_errors(
+                load(root, INVENTORIES["identity"], raw)["sites"], index, raw)]
+    except (ValueError, KeyError, OSError, TypeError, IndexError, RuntimeError) as exc:
+        problems.append(f"cannot check identity class correspondence: {exc}")
     try:
         snapshot = checked_snapshot(root, index)
-        problems = []
-        if "identity" in names:
-            problems += [f"identity class correspondence: {error}" for error in coverage.correspondence_errors(
-                load(root, INVENTORIES["identity"], snapshot)["sites"], index, snapshot)]
         if set(names) == set(INVENTORIES):
             import limitations
             return problems + [f"formal limitations: {error}" for error in
@@ -205,7 +210,7 @@ def errors(root: Path = REPO_ROOT, names: tuple[str, ...] = tuple(INVENTORIES)) 
         checked_inventories(root, index, snapshot, names)
         return problems
     except (ValueError, KeyError, OSError, TypeError, IndexError, RuntimeError) as exc:
-        return [f"cannot reconcile site inventories: {exc}"]
+        return problems + [f"cannot reconcile site inventories: {exc}"]
 
 
 def check(root: Path = REPO_ROOT, names: tuple[str, ...] = tuple(INVENTORIES)) -> int:

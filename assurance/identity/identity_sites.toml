@@ -286,12 +286,12 @@ feeds = "CallbackDeclaration::canonical_identity -> SemanticDigest (TAG_DECLARAT
 released = true
 [[sites.collections]]
 name = "inputs"
-class = "set"
+class = "multiset"
 canonical = "sorted_multiset keyed by (name, digest of the input's own encoding, position); the key spans every written field, so the position only separates byte-identical inputs; validation refuses a repeated name"
 concern = ""
 [[sites.collections]]
 name = "dependencies (DependencyDeclaration::Complete)"
-class = "set"
+class = "multiset"
 canonical = "sorted_multiset over the whole dependency (kind, name, version); validation refuses a repeated (kind, name)"
 concern = ""
 [[sites.collections]]
@@ -330,7 +330,7 @@ feeds = "CheckedWorldPoint::proof_identity (CanonicalWriter antecedent.checked_w
 released = true
 [[sites.collections]]
 name = "ordered_terms"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset of (target identity, position); two parents on one world are refused (WitnessMismatch), so keys are unique and the position never decides an order"
 concern = ""
 [[sites.collections]]
@@ -416,12 +416,12 @@ feeds = "CompositionView::identity -> SemanticDigest (antecedent.composition_ver
 released = true
 [[sites.collections]]
 name = "edges"
-class = "set"
+class = "multiset"
 canonical = "filter then canonical_order::multiset on whole LineageEdge; graph edges are a BTreeSet so distinct"
 concern = ""
 [[sites.collections]]
 name = "shared_data"
-class = "set"
+class = "multiset"
 canonical = "filter then canonical_order::multiset on whole SharedDataRelation; pairs are unique by construction in shared_data_relations"
 concern = ""
 [[sites.collections]]
@@ -606,12 +606,12 @@ released = true
 note = "The unframed content is injective on every accepted spec: validation refuses a free-text field holding the separator followed by a later key, a slot holding `|`, and repeats. The stored eo1 ids are re-derived by validate(); a framed v2 would move every stored id for no accepted collision, so the encoding is kept and checked."
 [[sites.collections]]
 name = "required_slots"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset; validation refuses a repeat and the `|` join"
 concern = ""
 [[sites.collections]]
 name = "variables, regime.interventions, regime.conditioned_on (via sorted_ids / id_list)"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset of the raw ids; validation refuses a repeat"
 concern = ""
 [[sites.collections]]
@@ -669,12 +669,12 @@ feeds = "InterfaceContract::canonical_identity -> SemanticDigest (TAG_CONTRACT),
 released = true
 [[sites.collections]]
 name = "produced ports"
-class = "set"
+class = "multiset"
 canonical = "sorted_multiset keyed by (name, digest of the port's own encoding, position); the key spans every written field, so the position only separates byte-identical ports; validation refuses a repeated name"
 concern = ""
 [[sites.collections]]
 name = "consumed ports"
-class = "set"
+class = "multiset"
 canonical = "sorted_multiset keyed by (name, digest of the port's own encoding, position); the key spans every written field, so the position only separates byte-identical ports; validation refuses a repeated name"
 concern = ""
 [[sites.collections]]
@@ -769,7 +769,7 @@ feeds = "MechanismCompositionPlan::identity_hex (antecedent.mechanism_compositio
 released = true
 [[sites.collections]]
 name = "mechanisms"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset of (variable, position); a repeated variable is refused (IDENTITY_DUPLICATE_MECHANISM)"
 concern = ""
 [[sites.collections]]
@@ -1238,6 +1238,11 @@ concern = ""
 name = "soft_tiers"
 class = "ordered"
 canonical = "tiers in declared order; canonical_order::set per tier, retain each variable only in its earliest tier, then remove empty tiers. This matches the discovery prior's tier_index and retains released bytes for nonempty tiers with globally unique sorted members."
+concern = ""
+[[sites.collections]]
+name = "soft_tiers members"
+class = "set"
+canonical = "canonical_order::set over each tier's variables: order and repetition within one tier disappear."
 concern = ""
 
 [[sites]]
@@ -2346,7 +2351,7 @@ canonical = "canonical_order::set"
 concern = ""
 [[sites.collections]]
 name = "candidates"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset over (semantic_id, signal_identity, provider link); ids unique after verify_search"
 concern = ""
 
@@ -2675,7 +2680,7 @@ released = true
 note = "Candidates are a set keyed by their id, which validate_programs refuses to repeat, so the sort by id is total."
 [[sites.collections]]
 name = "candidates"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset over (id, controls, inputs digest), then ordered_items (count-prefixed); ids unique (validation rejects duplicate candidate ids)"
 concern = ""
 [[sites.collections]]
@@ -2820,12 +2825,12 @@ feeds = "searched candidate list and invalid outcomes of RepairReport (sealed in
 released = true
 [[sites.collections]]
 name = "valid candidates"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset over (semantic_id, label); repeated semantic ids are moved to invalid outcomes. Differently labeled duplicates now select the lexicographically first label independently of caller order."
 concern = ""
 [[sites.collections]]
 name = "invalid outcomes"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset over (candidates, reasons)"
 concern = ""
 
@@ -3138,7 +3143,7 @@ feeds = "ProtocolWire in CallbackResultMeta, covered by compute_identity (meta.i
 released = true
 [[sites.collections]]
 name = "inputs"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset over the whole InputWire (derived Ord, name first), repeats kept; names are unique by CallbackDeclaration::validate_inputs, so the order is by name; decode demands strictly ascending names"
 concern = ""
 [[sites.collections]]
@@ -3277,12 +3282,12 @@ feeds = "CrossWorldRequestWire in the persisted CrossWorldExecutionMeta (replaye
 released = true
 [[sites.collections]]
 name = "units"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset over the whole UnitWire (derived Ord: unit id first); repeats kept so validate_units still refuses a duplicate id"
 concern = ""
 [[sites.collections]]
 name = "units[].observed"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset over (variable, level); repeats kept so validate_units still refuses a repeated variable"
 concern = ""
 [[sites.collections]]
@@ -3369,7 +3374,7 @@ released = true
 note = "Now reached only through selection_graph_wire for schema-aligned selection graphs (dense index = variable); a non-aligned selection graph is written in variable space, and posterior ADMG atoms go through admg_identity."
 [[sites.collections]]
 name = "wire.directed"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset over (from, to); duplicates refused by the ADMG"
 concern = ""
 [[sites.collections]]
@@ -3387,7 +3392,7 @@ released = true
 note = "Public unlabelled DAG wire: names nodes by dense index, so it describes a schema-aligned DAG only. No identity in this crate uses it any more: identification uses dag_identity, posterior DAG atoms go through dag_identity and refuse a non-aligned graph."
 [[sites.collections]]
 name = "wire.edges"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset over (from, to) dense-index pairs; duplicates refused by Dag::insert_directed; dense indices only: callers must pass a schema-aligned DAG (identity callers now use dag_identity)"
 concern = ""
 
@@ -3405,7 +3410,7 @@ canonical = "canonical_order::by_unique_key over the node index, keyed by (varia
 concern = ""
 [[sites.collections]]
 name = "directed"
-class = "set"
+class = "multiset"
 canonical = "remapped, then canonical_order::multiset; duplicate edges refused by the graph"
 concern = ""
 [[sites.collections]]
@@ -3427,7 +3432,7 @@ canonical = "canonical_order::by_unique_key over the node index, keyed by (varia
 concern = ""
 [[sites.collections]]
 name = "directed"
-class = "set"
+class = "multiset"
 canonical = "edges remapped through the sorted node order, then canonical_order::multiset; duplicate edges refused by the graph"
 concern = ""
 
@@ -3445,12 +3450,12 @@ canonical = "labels sorted; schema-aligned graphs written unlabelled in variable
 concern = ""
 [[sites.collections]]
 name = "directed / marked edges"
-class = "set"
+class = "multiset"
 canonical = "aligned form: canonical_order::multiset over the remapped directed pairs; labelled form: canonical_order::multiset over the whole MarkedEdgeWire (derived Ord, endpoints first) after tail-arrow marked edges are oriented a < b"
 concern = ""
 [[sites.collections]]
 name = "undirected"
-class = "set"
+class = "multiset"
 canonical = "remapped and oriented (min, max), then canonical_order::multiset; one edge per pair"
 concern = ""
 
@@ -3539,7 +3544,7 @@ released = true
 note = "The graph is written in variable space and now carries explicit sorted node membership. Every graph-bearing transport identity changes; legacy graph wires lack membership and are noncanonical. Migrate by rebuilding from the independently retained graph, never by inferring membership from the old wire. A non-static node is refused."
 [[sites.collections]]
 name = "selection_targets"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset over the raw variable ids; SelectionDiagram::try_new refuses a repeated target; is_canonical requires strictly ascending"
 concern = ""
 [[sites.collections]]
@@ -3594,7 +3599,7 @@ canonical = "canonical_order::multiset over the whole ProducedPortWire (derived 
 concern = ""
 [[sites.collections]]
 name = "consumes"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset over the whole ConsumedPortWire (derived Ord, port name first); same validation as produces"
 concern = ""
 [[sites.collections]]
@@ -3612,12 +3617,12 @@ released = true
 note = "Fixed (regime naming v2, regime_id_of): a variable or level containing = , ( or ) is written as do[...] of JSON-quoted pairs; other names keep the v1 do(v=level,...) id. Replay accepts a stored alignment identity under the v1 naming (legacy_alignment)."
 [[sites.collections]]
 name = "conditions (conditioning)"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset over (variable, rendered value) pairs; repeated variables refused by the evaluator; values by shortest round trip (-0 distinct)"
 concern = ""
 [[sites.collections]]
 name = "regime interventions"
-class = "set"
+class = "multiset"
 canonical = "regime_id_of: canonical_order::multiset over the pairs (framed form) or over the rendered v=level texts (v1 text form); injective (framed when a separator occurs)"
 concern = ""
 
@@ -3685,7 +3690,7 @@ canonical = "as declared: the groups name the slots and the declared blocks inde
 concern = ""
 [[sites.collections]]
 name = "declared cross-study blocks"
-class = "set"
+class = "multiset"
 canonical = "CanonicalWriter::sorted_multiset over ChainDeclaredBlockWire (derived Ord: first, second, terms); the plan refuses a repeated pair; terms in row-major order by bits"
 concern = ""
 
@@ -3757,27 +3762,27 @@ released = true
 note = "Fixed (identity scheme v2, tag temporal_counterfactual_v2.spec): every list is length-prefixed. spec_id_v1 kept; identity_diff accepts a stored v1 spec_id on replay and against a retained expected identity."
 [[sites.collections]]
 name = "graph.edges"
-class = "set"
+class = "multiset"
 canonical = "CanonicalWriter::sorted_multiset over the (parent, child) pairs, count first (v2); the evaluator refuses a repeated edge"
 concern = ""
 [[sites.collections]]
 name = "fit.mechanisms"
-class = "set"
+class = "multiset"
 canonical = "CanonicalWriter::sorted_multiset over the whole written mechanism row (node, intercept, parent coefficients as a multiset, noise half-width; reals as canonical_order::TotalReal); the evaluator refuses two mechanisms for one node"
 concern = ""
 [[sites.collections]]
 name = "mechanism.parent_coefficients"
-class = "set"
+class = "multiset"
 canonical = "CanonicalWriter::sorted_multiset over (parent, coefficient bits); parents must equal the graph's"
 concern = ""
 [[sites.collections]]
 name = "factual"
-class = "set"
+class = "multiset"
 canonical = "ordered_factual: canonical_order::multiset over the whole written unit row (unit id, history, times, reals as canonical_order::TotalReal), written with CanonicalWriter::ordered_items; duplicates refused"
 concern = ""
 [[sites.collections]]
 name = "plus/minus world units"
-class = "set"
+class = "multiset"
 canonical = "CanonicalWriter::text_multiset; the evaluator refuses a repeated unit"
 concern = ""
 
@@ -3801,17 +3806,17 @@ feeds = "GeneralTemporalIdentity.spec_id (CanonicalWriter temporal_counterfactua
 released = true
 [[sites.collections]]
 name = "fit.mechanisms"
-class = "set"
+class = "multiset"
 canonical = "CanonicalWriter::sorted_multiset over the whole written mechanism row (node, intercept, parent coefficients as a multiset, noise half-width; reals as canonical_order::TotalReal); compile_fit refuses two mechanisms for one node"
 concern = ""
 [[sites.collections]]
 name = "mechanism.parent_coefficients"
-class = "set"
+class = "multiset"
 canonical = "CanonicalWriter::sorted_multiset over (parent, coefficient bits); compile_fit refuses a repeated parent"
 concern = ""
 [[sites.collections]]
 name = "factual"
-class = "set"
+class = "multiset"
 canonical = "ordered_factual: canonical_order::multiset over the whole written unit row (unit id, history, times, reals as canonical_order::TotalReal), written with CanonicalWriter::ordered_items; duplicates refused"
 concern = ""
 [[sites.collections]]
@@ -3821,7 +3826,7 @@ canonical = "caller order with a count (the action order)"
 concern = ""
 [[sites.collections]]
 name = "world units"
-class = "set"
+class = "multiset"
 canonical = "CanonicalWriter::text_multiset; a repeated unit is refused"
 concern = ""
 
@@ -3878,12 +3883,12 @@ feeds = "SceneWire (previous/current) in the revalidation meta; compute_identity
 released = true
 [[sites.collections]]
 name = "sources"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset over the whole SceneSourceWire (derived Ord, key first); TransportScene::graph refuses a repeated key"
 concern = ""
 [[sites.collections]]
 name = "claims"
-class = "set"
+class = "multiset"
 canonical = "canonical_order::multiset over the whole SceneClaimWire (derived Ord, key first); TransportScene::graph refuses a repeated key"
 concern = ""
 [[sites.collections]]
@@ -9499,7 +9504,7 @@ canonical = "validate refuses an unsorted, repeated or overlapping coordinate, t
 concern = ""
 [[sites.collections]]
 name = "edges"
-class = "set"
+class = "multiset"
 canonical = "validated PAG converted back to a wire with ascending endpoints, then canonical_order::multiset over the whole MarkedEdgeWire (derived Ord, endpoints first) before CBOR"
 concern = ""
 
@@ -11701,6 +11706,11 @@ name = "premise keys and associated values"
 class = "ordered"
 canonical = "Each premise key binds its own value independent of insertion order."
 concern = ""
+[[sites.collections]]
+name = "admission digests per variable and coordinate"
+class = "set"
+canonical = "CanonicalWriter::digest_set over each admission's digests; order and repetition disappear."
+concern = ""
 
 [[sites]]
 id = "contract.review.admission"
@@ -11752,6 +11762,11 @@ note = "Eight direct synthetic combinations of change order, kind and context; s
 name = "changes and contextual roles"
 class = "ordered"
 canonical = "Change order and kind remain associated with context."
+concern = ""
+[[sites.collections]]
+name = "source identities"
+class = "set"
+canonical = "CanonicalWriter::digest_set over the proposal's source digests; order and repetition disappear."
 concern = ""
 
 [[sites]]

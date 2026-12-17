@@ -6,6 +6,7 @@ Macros, aliases, indirect calls and unrecognised vocabularies need human review.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import re
@@ -195,9 +196,16 @@ PRIMITIVE_CLASS = {
     "word_multiset": "multiset", "u32_multiset": "multiset", "text_multiset": "multiset",
     "digest_multiset": "multiset", "sorted_multiset": "multiset", "encoded_multiset": "multiset",
     "is_multiset": "multiset", "encode_set": "multiset", "encode_variable_set": "multiset",
+    "by_unique_key": "set",
 }
-ORDER_FUNCTIONS = {"set": "set", "multiset": "multiset", "is_set": "set", "is_multiset": "multiset"}
-ORDERED_WRITES = re.compile(r"\.\s*(?:ordered_items|words|u32s|texts|digests|reals|mapped_words)\s*\(")
+ORDER_FUNCTIONS = {"set": "set", "multiset": "multiset", "is_set": "set", "is_multiset": "multiset",
+                   "by_unique_key": "set", "ordered": "ordered"}
+ORDERED_METHODS = {"ordered_items", "words", "u32s", "texts", "digests", "reals", "mapped_words"}
+ORDERED_WRITES = re.compile(
+    r"\.\s*(?:ordered_items|words|u32s|texts|digests|reals|mapped_words)\s*\(|"
+    r"\bcanonical_order\s*::\s*ordered\s*(?:::\s*<[^()]*?>)?\s*\(")
+# An ordered declaration owes an ordered collection primitive once writers have migrated to them.
+REQUIRE_ORDERED_PRIMITIVE = False
 _CALL = re.compile(r"(?<![\w])(?:(\w+)\s*::\s*)?(\w+)\s*(?:::\s*<[^()]*?>)?\s*\(")
 
 
@@ -208,7 +216,7 @@ def primitive_items(index):
     if src is not None:
         for locator, node in src.by_locator.items():
             if (node.kind == "fn" and node.parent is not None and node.parent.locator.startswith("impl:CanonicalWriter#")
-                    and (node.name in PRIMITIVE_CLASS or node.name == "ordered_items")):
+                    and (node.name in PRIMITIVE_CLASS or node.name in ORDERED_METHODS)):
                 found[CORE_PRIMITIVES, locator] = PRIMITIVE_CLASS.get(node.name, "ordered")
     src = index.parsed(ORDER_MODULE)
     if src is not None:
@@ -237,58 +245,463 @@ def _body_classes(body):
                 classes.add(ORDER_FUNCTIONS[name])
         elif name in PRIMITIVE_CLASS:
             classes.add(PRIMITIVE_CLASS[name])
-    if ORDERED_WRITES.search(body) or re.search(r"\bfor\b[^{};]+\bin\b", body):
+    if ORDERED_WRITES.search(body):
         classes.add("ordered")
+    if {"is_set", "is_multiset"} & names == {"is_set"} and "multiset" in classes:
+        # Sorting with repeats kept, then refusing any repeat, is the set of the unique items:
+        # no repeat reaches the identity.
+        classes.discard("multiset")
     return classes, names
 
 
+_UNORDERED = {"set", "multiset"}
+_TRACKED = {"set", "multiset", "ordered"}
+
+
+def _owed(site):
+    """The declared classes whose primitive the site owes."""
+    owed = {c["class"] for c in site["collections"]} & _UNORDERED
+    if REQUIRE_ORDERED_PRIMITIVE and any(c["class"] == "ordered" for c in site["collections"]):
+        owed.add("ordered")
+    return owed
+_TRANSPARENT = {"Box", "Arc", "Rc", "Cow", "Self"}
+_CALL_SITE = re.compile(r"\b((?:\w+\s*::\s*(?:<[^()<>]*>\s*::\s*)?)*)(\w+)\s*(?:::\s*<[^()]*?>\s*)?\(")
+
+
+_TEMPLATES = {
+    "param": r"\b@@\s*:\s*([^,)=]+)",
+    "let_typed": r"\blet\s+(?:mut\s+)?@@\s*:\s*([^=;]+)",
+    "let_built": r"\blet\s+(?:mut\s+)?@@\s*=\s*(?:&\s*)?(?:mut\s+)?([A-Z]\w*)\s*(?:::|\{)",
+    "let_bound": r"\blet\s+(?:mut\s+)?@@\b",
+    "field": r"\b@@\s*:\s*([^,{}]+)",
+}
+
+
+@functools.lru_cache(maxsize=None)
+def _pattern(kind, name):
+    return re.compile(_TEMPLATES[kind].replace("@@", re.escape(name)))
+
+
+def _search(kind, name, text):
+    return _pattern(kind, name).search(text)
+
+
+def _receiver(text):
+    """The simple receiver chain (`a.b.c`) that ends `text`, as names; empty when it is not simple."""
+    end = len(text.rstrip())
+    start = end
+    while start and (text[start - 1].isalnum() or text[start - 1] in "_."):
+        start -= 1
+    chain = text[start:end].strip(".")
+    return chain.split(".") if chain and not chain[0].isdigit() else []
+
+
+_USE_ITEM = re.compile(r"\s*(?P<path>[\w:]*?)(?:\s+as\s+(?P<alias>\w+))?\s*$")
+_KEYWORDS = {"if", "while", "for", "match", "return", "loop", "fn", "let", "in", "as", "else", "move", "mut", "ref",
+             "Some", "Ok", "Err", "Self", "self", "super", "crate", "where", "impl", "dyn", "pub", "use", "mod"}
+
+
+def _crate(file):
+    parts = Path(file).parts
+    return parts[1] if parts[0] == "crates" else "/".join(parts[:2])
+
+
+def _ident(crate):
+    return crate.replace("-", "_")
+
+
+def _module_path(file):
+    parts = list(Path(file).parts)
+    stem = parts[-1].removesuffix(".rs")
+    src = parts.index("src")
+    inner = parts[src + 1:-1]
+    return inner if stem in ("lib", "main", "mod") else inner + [stem]
+
+
+def _strip_generics(text):
+    """`text` without any `<...>` group, nested groups included."""
+    out, depth = [], 0
+    for ch in text:
+        if ch == "<":
+            depth += 1
+        elif ch == ">" and depth:
+            depth -= 1
+        elif not depth:
+            out.append(ch)
+    return "".join(out)
+
+
+def _impl_type(header):
+    """The type an impl header implements for: `<T> Trait for Type<T> where ...` gives `Type`."""
+    text = _strip_generics(header.split(" where ")[0])
+    text = text.split(" for ")[-1]
+    names = re.findall(r"\w+", text)
+    return names[-1] if names else ""
+
+
+def _use_paths(text):
+    """(alias, path) pairs and glob prefixes of one `use` item."""
+    pairs, globs = [], []
+
+    def walk(prefix, body):
+        body = body.strip()
+        depth, start, parts = 0, 0, []
+        for i, ch in enumerate(body):
+            depth += ch == "{"
+            depth -= ch == "}"
+            if ch == "," and not depth:
+                parts.append(body[start:i])
+                start = i + 1
+        parts.append(body[start:])
+        for part in parts:
+            part = part.strip()
+            if not part:
+                continue
+            if "{" in part:
+                head, _, rest = part.partition("{")
+                walk(prefix + [s for s in re.findall(r"\w+", head)], rest.rsplit("}", 1)[0])
+            elif part.endswith("*"):
+                globs.append(prefix + re.findall(r"\w+", part[:-1]))
+            else:
+                m = _USE_ITEM.fullmatch(part)
+                if not m:
+                    continue
+                path = prefix + [s for s in m["path"].split("::") if s]
+                if path and path[-1] == "self":
+                    path = path[:-1]
+                if path:
+                    pairs.append((m["alias"] or path[-1], path))
+
+    walk([], text.replace("::{", "::{").strip())
+    return pairs, globs
+
+
+class Fn:
+    """One production function: where it is, what it calls, which primitives it writes."""
+
+    __slots__ = ("file", "locator", "node", "name", "crate", "module", "impl", "owner", "classes", "calls",
+                 "src", "id")
+
+    def __init__(self, file, src, node):
+        self.file, self.src, self.node, self.locator, self.name = file, src, node, node.locator, node.name
+        self.crate = _crate(file)
+        mods, owner, parent = [], None, node.parent
+        while parent is not None and parent.kind != "root":
+            if parent.kind == "mod":
+                mods.append(parent.name)
+            elif parent.kind in ("impl", "trait") and owner is None:
+                owner = parent
+            parent = parent.parent
+        self.module = _module_path(file) + mods[::-1]
+        self.owner = owner
+        self.impl = (_impl_type(owner.name) if owner.kind == "impl" else owner.name) if owner else None
+        self.id = (file, node.locator)
+        body = src.skel[node.head_end:node.end]
+        self.classes, _ = _body_classes(body)
+        self.calls = None
+
+
+class Workspace:
+    """Every production function of the workspace, resolved by name, owner type, module and `use` path."""
+
+    def __init__(self, index):
+        self.index = index
+        self.fns = {}
+        self.by_name = {}
+        self.types = {}
+        self.structs = {}
+        self.imports = {}
+        self.globs = {}
+        self.crates = set()
+        self.words = {}
+        self.receivers = {}
+        root = index.root
+        paths = [*sorted((root / "crates").glob("*/src/**/*.rs")), *sorted((root / "python/src").rglob("*.rs"))]
+        for path in paths:
+            rel = path.relative_to(root)
+            if production_file(rel):
+                self._add(str(rel))
+
+    def _add(self, file):
+        src = self.index.parsed(file)
+        if src is None:
+            return
+        crate = _crate(file)
+        self.crates.add(crate)
+        imports, globs = {}, []
+        for node in src.by_locator.values():
+            if not _production(src, node):
+                continue
+            if node.kind == "use":
+                pairs, glob = _use_paths(node.name)
+                imports.update(pairs)
+                globs += glob
+            elif node.kind in ("struct", "enum"):
+                self.structs.setdefault((crate, node.name), []).append((src, node))
+            elif node.kind == "fn":
+                fn = Fn(file, src, node)
+                self.fns[fn.id] = fn
+                self.by_name.setdefault((crate, fn.name), []).append(fn)
+                if fn.impl:
+                    self.types.setdefault((crate, fn.impl), set()).add(fn.id)
+        self.imports[file], self.globs[file] = imports, globs
+
+    def _names(self, file):
+        if file not in self.words:
+            self.words[file] = set(re.findall(r"\b[A-Z]\w*", self.index.parsed(file).skel))
+        return self.words[file]
+
+    # -- calls of a function
+    def calls(self, fn):
+        if fn.calls is None:
+            body = fn.src.skel[fn.node.head_end:fn.node.end]
+            found = []
+            for m in _CALL_SITE.finditer(body):
+                name = m[2]
+                if name in _KEYWORDS or name in PRIMITIVE_CLASS or name in ORDER_FUNCTIONS and m[1]:
+                    continue
+                path = re.findall(r"\w+", re.sub(r"<[^()<>]*>", "", m[1]))
+                before = body[max(0, m.start() - 160):m.start()].rstrip()
+                method = before.endswith(".") and not before.endswith("..")
+                receiver = None
+                if method:
+                    receiver = _receiver(before[:-1])
+                found.append((name, path, method, receiver))
+            fn.calls = found
+        return fn.calls
+
+    # -- types
+    def _types_in(self, text, crate):
+        """Workspace types named by a field or parameter type, looking through transparent wrappers."""
+        names = [n for n in re.findall(r"\b[A-Z]\w*", re.sub(r"'\w+", "", text))]
+        names = [n for n in names if n not in _TRANSPARENT]
+        if len(names) == 1 and (crate, names[0]) in self.types:
+            outer = re.sub(r"[&\s]|\bmut\b|'\w+", "", text)
+            if re.fullmatch(r"(?:(?:Box|Arc|Rc|Cow)<)*\w+>*", outer):
+                return {names[0]}
+        return set()
+
+    def receiver_types(self, fn, chain):
+        """Owner types of a simple receiver (`self`, `self.a.b`, a typed parameter or let), else None."""
+        key = fn.id, tuple(chain)
+        if key not in self.receivers:
+            self.receivers[key] = self._receiver_types(fn, chain) if chain else None
+        return self.receivers[key]
+
+    def _receiver_types(self, fn, chain):
+        crate = fn.crate
+        head, rest = chain[0], chain[1:]
+        if head == "self":
+            current = {fn.impl} if fn.impl else set()
+        else:
+            head_text = fn.src.skel[fn.node.start:fn.node.head_end]
+            body = fn.src.skel[fn.node.head_end:fn.node.end]
+            m = (_search("param", head, head_text)
+                 or _search("let_typed", head, body))
+            if m:
+                current = self._types_in(m[1], crate)
+            else:
+                m = _search("let_built", head, body)
+                current = {m[1]} if m and (crate, m[1]) in self.types else set()
+        for field in rest:
+            nxt = set()
+            for ty in current:
+                for src, node in self.structs.get((crate, ty), ()):
+                    m = _search("field", field, src.skel[node.head_end:node.end])
+                    if m:
+                        nxt |= self._types_in(m[1], crate)
+            current = nxt
+        return current or None
+
+    # -- resolution
+    def _crate_of(self, fn, path):
+        """(crate, remaining path) a path leads to through `crate`, `use` aliases and crate names."""
+        crate = fn.crate
+        head = path[0] if path else None
+        if head in ("crate", "self", "super"):
+            return crate, [s for s in path[1:] if s not in ("super", "self")]
+        seen = 0
+        while head in self.imports.get(fn.file, {}) and seen < 8:
+            path = self.imports[fn.file][head] + path[1:]
+            head, seen = path[0], seen + 1
+        if head in ("crate", "self", "super"):
+            return crate, [s for s in path[1:] if s not in ("super", "self")]
+        for other in self.crates:
+            if _ident(other) == head:
+                return other, path[1:]
+        return crate, path
+
+    def _local_binding(self, fn, name):
+        """Whether `name(` calls a parameter or local closure of `fn` rather than a function."""
+        head = fn.src.skel[fn.node.start:fn.node.head_end]
+        body = fn.src.skel[fn.node.head_end:fn.node.end]
+        return bool(_search("param", name, head) or _search("let_bound", name, body))
+
+    def resolve(self, fn, call):
+        name, path, method, receiver = call
+        crate = fn.crate
+        if method:
+            owners = self.receiver_types(fn, receiver) if receiver else None
+            pool = [f for f in self.by_name.get((crate, name), ()) if f.owner is not None]
+            if owners:
+                typed = [f for f in pool if f.impl in owners]
+                if typed:
+                    return typed
+                return [f for f in pool if f.owner.kind == "trait"]
+            # An unknown receiver can only be a type its file can name.
+            known = self._names(fn.file)
+            return [f for f in pool if f.impl in known] or pool
+        if path:
+            owner = path[-1]
+            if owner == "Self" and fn.impl:
+                owner = fn.impl
+            if owner[:1].isupper():
+                target_crate, rest = self._crate_of(fn, path) if owner != fn.impl else (crate, [])
+                pool = [f for f in self.by_name.get((target_crate, name), ()) if f.impl == owner]
+                if not pool and target_crate == crate:
+                    pool = [f for f in self.by_name.get((crate, name), ()) if f.impl == owner]
+                return pool
+            target_crate, rest = self._crate_of(fn, path)
+            pool = [f for f in self.by_name.get((target_crate, name), ()) if f.owner is None]
+            narrowed = [f for f in pool if f.module[-len(rest):] == rest] if rest else pool
+            return narrowed or pool
+        if self._local_binding(fn, name):
+            return []
+        pool = [f for f in self.by_name.get((crate, name), ()) if f.owner is None]
+        same = [f for f in pool if f.file == fn.file and f.module == fn.module]
+        if same:
+            return same
+        imported = self.imports.get(fn.file, {}).get(name)
+        if imported:
+            target_crate, rest = self._crate_of(fn, imported)
+            found = [f for f in self.by_name.get((target_crate, name), ()) if f.owner is None]
+            narrowed = [f for f in found if f.module[-len(rest[:-1]):] == rest[:-1]] if len(rest) > 1 else found
+            if narrowed or found:
+                return narrowed or found
+        for glob in self.globs.get(fn.file, ()):
+            target_crate, rest = self._crate_of(fn, glob)
+            found = [f for f in self.by_name.get((target_crate, name), ()) if f.owner is None
+                     and (not rest or f.module[-len(rest):] == rest)]
+            if found and (target_crate != crate or found):
+                return found
+        same_file = [f for f in pool if f.file == fn.file]
+        return same_file or pool
+
+
 class ClassMap:
-    """Static class reach of registered identity sites, with delegation to registered callees."""
+    """Static class reach of identity sites through every production function of the workspace.
+
+    A site reaches the classes of the primitives its body writes and, transitively,
+    those of every production function it calls. Calls resolve by owner type,
+    module path and `use` path before name alone. A call that stays ambiguous
+    contributes only the classes all its candidates agree on and is reported when
+    it could have supplied a class the site declares.
+    """
 
     def __init__(self, index, sites):
         self.index = index
         self.sites = list(sites)
-        self.by_name = {}
-        for site in self.sites:
-            src = index.parsed(site["file"])
-            node = src.by_locator.get(site["item"]) if src else None
-            if node is not None:
-                self.by_name.setdefault((_crate(site["file"]), node.name), []).append(site)
-        self.memo = {}
+        self.workspace = Workspace(index)
+        self.graph = {}
+        self.reached = {}
+        self._solved = False
+
+    def _edges(self, fn):
+        if fn.id not in self.graph:
+            self.graph[fn.id] = [(call, tuple(f for f in self.workspace.resolve(fn, call) if f.id != fn.id))
+                                 for call in self.workspace.calls(fn)]
+        return self.graph[fn.id]
+
+    def _solve(self):
+        """Least fixpoint of reach over the call graph; cycles terminate because classes only grow."""
+        if self._solved:
+            return
+        fns = self.workspace.fns
+        for fn in fns.values():
+            self._edges(fn)
+        reach = {key: set(fn.classes & _TRACKED) for key, fn in fns.items()}
+        callers = {}
+        for key, edges in self.graph.items():
+            for _, candidates in edges:
+                for cand in candidates:
+                    callers.setdefault(cand.id, set()).add(key)
+        pending = list(fns)
+        while pending:
+            key = pending.pop()
+            gained = set(reach[key])
+            for _, candidates in self.graph[key]:
+                agreed = set.intersection(*(reach[c.id] for c in candidates)) if candidates else set()
+                gained |= agreed
+            if gained != reach[key]:
+                reach[key] = gained
+                pending.extend(callers.get(key, ()))
+        self.reached = reach
+        self._solved = True
+
+    def _fn(self, site):
+        return self.workspace.fns.get((site["file"], site["item"]))
 
     def direct(self, site):
         src = self.index.parsed(site["file"])
         node = src.by_locator[site["item"]]
         return _body_classes(src.skel[node.head_end:node.end]), src, node
 
-    def reach(self, site, stack=()):
+    def reach(self, site):
         """(direct classes, delegated classes, ambiguity problems)."""
-        key = site["id"]
-        if key in self.memo:
-            return self.memo[key]
-        (direct, names), src, node = self.direct(site)
-        delegated, problems = set(), []
-        for name in sorted(names):
-            candidates = [c for c in self.by_name.get((_crate(site["file"]), name), ())
-                          if c["id"] != site["id"] and c["id"] not in stack]
-            if not candidates:
-                continue
-            reaches = [self._unordered(c, stack + (site["id"],)) for c in candidates]
-            if all(r == reaches[0] for r in reaches):
-                delegated |= reaches[0]
-            else:
-                problems.append(f"ambiguous callee {name}: {sorted(c['id'] for c in candidates)} reach different classes")
-        result = self.memo[key] = (direct, delegated, problems)
-        return result
+        fn = self._fn(site)
+        (direct, _), _, _ = self.direct(site)
+        if fn is None:
+            return direct, set(), []
+        self._solve()
+        delegated = set()
+        for _, candidates in self._edges(fn):
+            if candidates:
+                delegated |= set.intersection(*(self.reached[c.id] for c in candidates))
+        missing = _owed(site) - (direct | delegated)
+        if not missing:
+            return direct, delegated, []
+        extra, problems = self._through_ambiguity(fn, missing)
+        return direct, delegated | extra, problems if missing - extra else []
 
-    def _unordered(self, site, stack):
-        direct, delegated, _ = self.reach(site, stack)
-        return (direct | delegated) & {"set", "multiset"}
+    def _mentions(self, fn):
+        key = "mentions", fn.id
+        if key not in self.reached:
+            self.reached[key] = set(re.findall(r"\b[A-Z]\w*", fn.src.skel[fn.node.start:fn.node.end]))
+        return self.reached[key]
 
+    def _through_ambiguity(self, start, missing):
+        """Classes reached through ambiguous calls and, for what stays ambiguous, its problems.
 
-def _crate(file):
-    parts = Path(file).parts
-    return parts[1] if parts[0] == "crates" else "/".join(parts[:2])
+        An ambiguous call dispatches to one of several same-named candidates. The types the
+        site (or the function making the call) names narrow them: a candidate for a type
+        neither names is not one the value can have. Every remaining candidate counts as
+        possible, so a class they reach is reached; a call no name narrows is reported.
+        """
+        named = self._mentions(start)
+        extra, problems = set(), []
+        level, seen = [start], {start.id}
+        while level and missing - extra:
+            following, here = [], []
+            for fn in level:
+                for call, candidates in self._edges(fn):
+                    reaches = [self.reached[c.id] for c in candidates]
+                    chosen = candidates
+                    if len(candidates) > 1 and any(r != reaches[0] for r in reaches):
+                        chosen = [c for c in candidates if c.impl in named | self._mentions(fn)]
+                        if chosen:
+                            for c in chosen:
+                                extra |= self.reached[c.id]
+                        elif missing & set().union(*reaches):
+                            where = "" if fn.id == start.id else f" (in {fn.name})"
+                            here.append(f"ambiguous callee {call[0]}{where}: "
+                                            f"{sorted(c.file + '::' + c.locator for c in candidates)} reach different classes")
+                    for cand in chosen:
+                        if cand.id not in seen:
+                            seen.add(cand.id)
+                            following.append(cand)
+            problems = problems or here
+            level = following
+        return extra, sorted(set(problems))
 
 
 def class_correspondence(site, index, snapshot=None, registry=None):
@@ -306,10 +719,10 @@ def class_correspondence(site, index, snapshot=None, registry=None):
     problems = list(problems)
     declared = {c["class"] for c in site["collections"]}
     reached = (direct | delegated)
-    for cls in ("set", "multiset"):
-        if cls in declared and cls not in reached:
+    for cls in ("set", "multiset", "ordered"):
+        if cls in declared and cls not in reached and (cls != "ordered" or REQUIRE_ORDERED_PRIMITIVE):
             problems.append(f"declared {cls} collection but no {cls} primitive is reached")
-        if cls in direct and cls not in declared:
+        if cls in direct and cls != "ordered" and cls not in declared:
             problems.append(f"{cls} primitive reached with no declared {cls} collection")
     if found := local_normalization(src, src.by_locator[site["item"]]):
         problems.append("local normalization: " + ", ".join(found))
