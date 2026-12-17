@@ -1115,3 +1115,69 @@ fn replaced_scientific_premises_withdraw_old_authority_and_descendants() {
 }
 
 // -- declaration checks and order invariance ----------------------------------------------------------
+
+#[test]
+fn a_restored_provider_trust_recomputes_its_dependents_and_keeps_no_old_authority() {
+    // trust was withdrawn and now holds again: nothing else moved, yet the numbers that were
+    // withdrawn or computed under the withdrawn standing are not valid again by default
+    let before = build(&Params { trust: TrustStanding::Withdrawn, ..params() });
+    let after = build(&params());
+    let r = revalidate(&before, &after, &no_effects()).expect("revalidate");
+    assert_eq!(
+        keys(&r, Revalidation::Recompute),
+        vec![
+            "decision",
+            "indicator_provider",
+            "measurement",
+            "mechanisms",
+            "reported_effect",
+            "result",
+            "transported"
+        ]
+    );
+    assert_eq!(
+        keys(&r, Revalidation::StillValid),
+        vec!["cohort", "sibling_claim", "sibling_data", "target"]
+    );
+    let provider = r.claim("indicator_provider").expect("claim");
+    assert_eq!(provider.numerical[0].cause, NumericalCause::TrustChanged);
+    assert_eq!(provider.authority, PriorAuthority::NotRetained);
+    assert!(r.claims().all(|c| c.withdrawals.is_empty()));
+    assert!(keys(&r, Revalidation::Withdrawn).is_empty());
+    for key in ["decision", "result", "transported"] {
+        assert_eq!(r.claim(key).expect("claim").authority, PriorAuthority::NotRetained, "{key}");
+    }
+}
+
+#[test]
+fn a_withdrawn_support_is_not_rescued_by_the_calibration_the_claim_still_holds() {
+    let graph = |unsupported: bool| {
+        let mut g = CompositionGraph::new();
+        let target = node("target", NodeKind::TargetPopulation, 60);
+        g.add_node(if unsupported {
+            target.with_unsupported(vec!["income above 200k".to_owned()])
+        } else {
+            target
+        })
+        .expect("node");
+        g.add_node(
+            node("interval_claim", NodeKind::Claim, 41).with_coordinate(d(100)).with_calibration(
+                CalibrationDeclaration::Held { record: d(90), coordinate: d(100) },
+            ),
+        )
+        .expect("node");
+        g.add_edge("interval_claim", "target", DependencyKind::Support).expect("edge");
+        g
+    };
+    let r = revalidate(&graph(false), &graph(true), &no_effects()).expect("revalidate");
+    let claim = r.claim("interval_claim").expect("claim");
+    // the record is unchanged and still stated, and the claim is withdrawn all the same
+    assert_eq!(claim.calibration.state, CalibrationState::Held);
+    assert_eq!(claim.class, Revalidation::Withdrawn);
+    assert!(claim.withdrawn_for(WithdrawalKind::Support));
+    assert!(claim.numerical.is_empty());
+    assert_eq!(
+        r.require_valid("interval_claim").expect_err("withdrawn").code,
+        "claim_support_withdrawn"
+    );
+}

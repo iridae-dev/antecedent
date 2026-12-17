@@ -8605,6 +8605,13 @@ runner = "kernel"
 test = "unit_trail_retains_every_occurrence_and_uses_declared_effects"
 assertion = "unit_trail_record_effect"
 
+[[cases]]
+id = "controls.result_law_declared_effect"
+kind = "changing"
+runner = "kernel"
+test = "unit_trail_retains_every_occurrence_and_uses_declared_effects"
+assertion = "declared_standing_effect"
+
 [[mutations]]
 id = "controls.result_law_preserves_to_breaks"
 file = "crates/antecedent-stats/src/result_law/standing.rs"

@@ -15,10 +15,11 @@ use super::kind::{BridgeKind, ValueKind};
 use super::mapping::{MappingKind, TrialLevelFit};
 use super::refusal::{
     BridgeRefusal, interval_not_supported, provenance_failed, quantity_mismatch, source_not_point,
-    units_mismatch,
+    standing_exceeds_source, units_mismatch,
 };
 use crate::claim::{
     ClaimDomains, ClaimEnvelope, ClaimFreshness, ClaimKind, DomainStatus, HandoffReceipt,
+    derived_exceeds_parents,
 };
 use crate::obligation::{ObligationCoordinate, ObligationKind, ObligationRecord, ObligationScope};
 use crate::provenance::{ProvenanceGraph, ProvenanceNode};
@@ -349,6 +350,10 @@ pub fn derive_bridged_claim_propagating(
         source.claim.execution,
         evidence,
     );
+    // The bridged claim answers to the one derivation rule: no standing its source lacks.
+    if derived_exceeds_parents(&[source.claim], &envelope).is_some() {
+        return Err(standing_exceeds_source());
+    }
 
     let mut provenance = ProvenanceGraph::new();
     let source_hex: Arc<str> = Arc::from(source_claim_id.to_hex());

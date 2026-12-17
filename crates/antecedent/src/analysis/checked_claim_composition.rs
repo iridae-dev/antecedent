@@ -11,7 +11,8 @@ use antecedent_contract::{
     AssumptionSlot, CheckedWorldPointError, CheckedWorldPointLimits, ClaimDomains, ClaimEnvelope,
     ClaimKind, ClaimOperation, DomainStatus, HandoffReceipt, ObligationKind, ObligationRecord,
     ObligationScope, ProvenanceGraph, ProvenanceNode, ReasoningView, SlotAvailability,
-    admit_composition_targets, composition_claim_premises_identity, quote_claim_premises,
+    admit_composition_targets, composition_claim_premises_identity, derived_exceeds_parents,
+    quote_claim_premises,
 };
 use antecedent_core::{
     AssumptionSource, AssumptionStatus, CanonicalWriter, ContractIdentities, ScientificTarget,
@@ -658,6 +659,11 @@ fn finish_checked_claim(
         None,
         parent_refs,
     );
+    // The checked claim answers to the one derivation rule: no standing a parent lacks.
+    let parent_claims: Vec<&ClaimEnvelope> = ordered.iter().map(|parent| parent.claim).collect();
+    if derived_exceeds_parents(&parent_claims, &claim).is_some() {
+        return Err(CheckedWorldPointError::IncompatibleParents);
+    }
     let mut provenance = ProvenanceGraph::new();
     for parent in ordered {
         provenance

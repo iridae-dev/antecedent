@@ -132,6 +132,14 @@ pub(super) fn provenance_failed() -> BridgeRefusal {
     )
 }
 
+/// A derived claim that asserts standing its source claim does not hold.
+pub(super) fn standing_exceeds_source() -> BridgeRefusal {
+    invalid(
+        antecedent_core::reason_details::scientific_bridge::PROVENANCE,
+        "derive a claim that asserts no standing its source claim does not hold",
+    )
+}
+
 pub(super) fn mapping_uncertainty_invalid(field: &str, remedy: &'static str) -> BridgeRefusal {
     invalid(antecedent_core::reason_details::scientific_bridge::MAPPING_UNCERTAINTY_INVALID, remedy)
         .with_offending(field)

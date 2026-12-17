@@ -29,10 +29,12 @@ use antecedent_contract::bridge::{
 };
 use antecedent_contract::bridge::{TransportabilityPremise, fit_trial_level_linear};
 use antecedent_contract::{
-    ClaimDomains, ClaimEnvelope, ClaimKind, DomainStatus, QuantityRole, ReasoningView,
-    ScientificQuantity, SlotAvailability,
+    AssumptionSlot, ClaimDomains, ClaimEnvelope, ClaimKind, DomainStatus, QuantityRole,
+    ReasoningView, ScientificQuantity, SlotAvailability,
 };
-use antecedent_contract::{ClaimOperation, DerivedClaimOutcome, SharedEvidenceRef, compose_claims};
+use antecedent_contract::{
+    ClaimOperation, DerivedClaimOutcome, SharedEvidenceRef, compose_claims, derived_exceeds_parents,
+};
 use antecedent_core::measurement_model::DifferentialAxis;
 use antecedent_core::measurement_model::{
     ArmBinding, BinaryArmRates, ErrorStructure, MeasurementBinding, MeasurementKind,
@@ -1463,6 +1465,52 @@ fn a_bridged_claim_shares_its_sources_evidence_and_is_not_poolable_with_it() {
         }
         other => panic!("expected a refusal, got {other:?}"),
     }
+}
+
+#[test]
+fn a_bridged_claim_never_states_standing_its_source_lacks() {
+    let source_claim = claim(1, 0.8, "mmol_per_l");
+    let source_quantity = surrogate_quantity("adults");
+    let source = BridgeSource { claim: &source_claim, quantity: &source_quantity };
+    let bridged = derive_bridged_claim(&surrogate_contract(4, 0.9), &source).unwrap();
+    // The bridged claim as built states nothing its source does not hold.
+    assert_eq!(derived_exceeds_parents(&[&source_claim], &bridged.claim), None);
+
+    // Each way the same claim could state more is named, against the same source.
+    let mut calibrated = bridged.claim.clone();
+    calibrated.calibration.status = Arc::from("calibrated");
+    assert_eq!(
+        derived_exceeds_parents(&[&source_claim], &calibrated),
+        Some("derived_upgrades_calibration")
+    );
+    let mut upgraded = bridged.claim.clone();
+    upgraded.domains.identification = DomainStatus::Supported;
+    assert_eq!(
+        derived_exceeds_parents(&[&source_claim], &upgraded),
+        Some("derived_upgrades_domain")
+    );
+    // The source's unreadable assumptions are owed an obligation, never read as none.
+    assert!(bridged.claim.reasoning.assumptions.as_ref().is_some_and(|slot| {
+        slot.obligations.iter().any(|record| &*record.id == SOURCE_ASSUMPTIONS_UNAVAILABLE)
+    }));
+    let mut forgetful = bridged.claim.clone();
+    forgetful.reasoning.assumptions = SlotAvailability::Available(AssumptionSlot::new(Vec::new()));
+    assert_eq!(
+        derived_exceeds_parents(&[&source_claim], &forgetful),
+        Some("derived_drops_parent_obligation")
+    );
+
+    // A source that holds less bounds the claim built from it: the evaluated status the
+    // bridged claim does not state would be an elevation over a source that never evaluated.
+    let mut unevaluated = source_claim.clone();
+    unevaluated.domains =
+        ClaimDomains::new(DomainStatus::Unknown, DomainStatus::Unknown, DomainStatus::Unknown);
+    let mut evaluated = bridged.claim.clone();
+    evaluated.domains.evaluated = DomainStatus::Evaluated;
+    assert_eq!(
+        derived_exceeds_parents(&[&unevaluated], &evaluated),
+        Some("derived_upgrades_domain")
+    );
 }
 
 #[test]

@@ -1337,11 +1337,24 @@ fn identification_strengthened(
     parents: &[&ClaimEnvelope],
     derived: &ClaimEnvelope,
 ) -> Option<&'static str> {
+    let has_parent_slot =
+        parents.iter().any(|parent| parent.reasoning.identification.is_available());
+    if !derived.reasoning.identification.is_available() {
+        return has_parent_slot.then_some("derived_drops_identification_slot");
+    }
+    identification_elevated(parents, derived)
+}
+
+/// Identification-slot elevations alone: malformed masses, more identified mass
+/// than a parent, or a stronger status than a parent. A derived claim that
+/// reports no slot, or parents that report none, elevates nothing here.
+fn identification_elevated(
+    parents: &[&ClaimEnvelope],
+    derived: &ClaimEnvelope,
+) -> Option<&'static str> {
     let parent_slots: Vec<_> =
         parents.iter().filter_map(|parent| parent.reasoning.identification.as_ref()).collect();
-    let Some(derived_slot) = derived.reasoning.identification.as_ref() else {
-        return (!parent_slots.is_empty()).then_some("derived_drops_identification_slot");
-    };
+    let derived_slot = derived.reasoning.identification.as_ref()?;
     if parent_slots.is_empty() {
         return None;
     }
@@ -1365,6 +1378,80 @@ fn identification_strengthened(
         return Some("derived_strengthens_identification_status");
     }
     None
+}
+
+/// Why `derived` asserts more standing than every claim it was derived from holds, if it does.
+///
+/// This is the one rule a derived claim answers to, whatever built it: it may state
+/// no stronger kind, identification status or mass, domain status or calibration than its
+/// parents, and it keeps every obligation a parent left open. A parent whose assumptions
+/// are unavailable is owed an obligation that stands for them, never read as owing none.
+/// A derived claim that reports less (an unavailable slot, an unknown domain) is not
+/// refused here: dropping standing is a departure ([`compose_claims`] refuses it for a
+/// relay), not an elevation.
+#[doc(hidden)]
+#[must_use]
+pub fn derived_exceeds_parents(
+    parents: &[&ClaimEnvelope],
+    derived: &ClaimEnvelope,
+) -> Option<&'static str> {
+    if parents.iter().any(|parent| associational_derives_causal(parent.kind, derived.kind)) {
+        return Some("associational_parent_derives_causal_claim");
+    }
+    if identification_slot_added(
+        parents.iter().all(|parent| parent.reasoning.identification.is_available()),
+        derived.reasoning.identification.is_available(),
+    ) {
+        return Some("derived_adds_identification_slot");
+    }
+    if let Some(restriction) = identification_elevated(parents, derived) {
+        return Some(restriction);
+    }
+    let upgrades =
+        [ClaimDomainAxis::Identification, ClaimDomainAxis::Support, ClaimDomainAxis::Evaluated]
+            .into_iter()
+            .any(|axis| {
+                parents
+                    .iter()
+                    .any(|parent| domain_upgraded(parent.domain(axis), derived.domain(axis)))
+            });
+    if upgrades {
+        return Some("derived_upgrades_domain");
+    }
+    if calibration_elevated(parents, derived) {
+        return Some("derived_upgrades_calibration");
+    }
+    obligations_lost(parents, derived).then_some("derived_drops_parent_obligation")
+}
+
+/// Whether a derived claim reads calibrated although some parent does not.
+fn calibration_elevated(parents: &[&ClaimEnvelope], derived: &ClaimEnvelope) -> bool {
+    const CALIBRATED: &str = "calibrated";
+    &*derived.calibration.status == CALIBRATED
+        && parents.iter().any(|parent| &*parent.calibration.status != CALIBRATED)
+}
+
+/// Whether a derived claim no longer holds an obligation a parent left open.
+///
+/// Obligations are compared by id, since a derivation re-binds the scope of one it
+/// passes on. A derived claim whose own assumptions are unavailable states no
+/// obligations, so it loses none that a parent stated only when some parent states one.
+fn obligations_lost(parents: &[&ClaimEnvelope], derived: &ClaimEnvelope) -> bool {
+    use crate::reasoning::SlotAvailability::{Available, Unavailable};
+    let Available(kept) = &derived.reasoning.assumptions else {
+        return parents.iter().any(|parent| match &parent.reasoning.assumptions {
+            Available(slot) => slot.obligations.iter().any(|record| record.is_unresolved()),
+            Unavailable { .. } => false,
+        });
+    };
+    parents.iter().any(|parent| match &parent.reasoning.assumptions {
+        Available(slot) => slot
+            .obligations
+            .iter()
+            .filter(|record| record.is_unresolved())
+            .any(|record| !kept.obligations.iter().any(|held| held.id == record.id)),
+        Unavailable { .. } => !kept.obligations.iter().any(|held| held.is_unresolved()),
+    })
 }
 
 /// Whether a relayed claim may report `to` at a domain coordinate where its parent
@@ -2783,6 +2870,167 @@ mod tests {
         assert_eq!(
             derived_departs_from_parents(&[&parent], &within, ClaimOperation::Aggregate),
             None
+        );
+    }
+
+    fn open_obligation(
+        id: &str,
+        scope: crate::obligation::ObligationScope,
+    ) -> crate::obligation::ObligationRecord {
+        use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
+        crate::obligation::ObligationRecord::new(
+            id,
+            scope,
+            AssumptionSource::UserDeclared,
+            crate::obligation::ObligationKind::CheckNotRun,
+            AssumptionStatus::Declared,
+            "an open premise",
+        )
+    }
+
+    fn with_assumptions(
+        mut claim: ClaimEnvelope,
+        records: Option<Vec<crate::obligation::ObligationRecord>>,
+    ) -> ClaimEnvelope {
+        use crate::reasoning::{AssumptionSlot, SlotAvailability};
+        claim.reasoning.assumptions = match records {
+            Some(records) => SlotAvailability::Available(AssumptionSlot::new(records)),
+            None => SlotAvailability::unavailable("not_read"),
+        };
+        claim
+    }
+
+    #[test]
+    fn a_derived_claim_is_refused_standing_stronger_than_any_parent_on_every_facet() {
+        use crate::obligation::ObligationScope;
+        use antecedent_core::identification::IdentificationStatus::{
+            NonparametricallyIdentified as Np, NotIdentified as No, PartiallyIdentified as Pi,
+        };
+        let parent = sample_claim(1, 0.4);
+        let derived = |edit: &dyn Fn(&mut ClaimEnvelope)| -> ClaimEnvelope {
+            let mut child = sample_claim(2, 0.4);
+            edit(&mut child);
+            child
+        };
+        // Equal and weaker standing is never refused here.
+        assert_eq!(derived_exceeds_parents(&[&parent], &derived(&|_| {})), None);
+        let weaker = derived(&|child: &mut ClaimEnvelope| {
+            child.domains = ClaimDomains::new(
+                DomainStatus::Unknown,
+                DomainStatus::Unknown,
+                DomainStatus::Unknown,
+            );
+            child.reasoning.identification =
+                crate::reasoning::SlotAvailability::unavailable("none");
+        });
+        assert_eq!(derived_exceeds_parents(&[&parent], &weaker), None);
+
+        // Each domain axis: a positive status the parent did not hold is an upgrade.
+        for (axis, status) in [
+            (ClaimDomainAxis::Identification, DomainStatus::Supported),
+            (ClaimDomainAxis::Support, DomainStatus::Supported),
+            (ClaimDomainAxis::Evaluated, DomainStatus::Identified),
+        ] {
+            let upgraded = derived(&|child: &mut ClaimEnvelope| match axis {
+                ClaimDomainAxis::Identification => child.domains.identification = status,
+                ClaimDomainAxis::Support => child.domains.support = status,
+                ClaimDomainAxis::Evaluated => child.domains.evaluated = status,
+            });
+            assert_eq!(
+                derived_exceeds_parents(&[&parent], &upgraded),
+                Some("derived_upgrades_domain"),
+                "{axis:?}"
+            );
+        }
+
+        // Identification: a larger identified mass and a stronger status are each refused.
+        let more_mass = with_identification(sample_claim(2, 0.4), Np, [0.9, 0.1, 0.0, 0.0]);
+        assert_eq!(
+            derived_exceeds_parents(&[&parent], &more_mass),
+            Some("parents_not_retroactively_strengthened")
+        );
+        let weak_parent = with_identification(sample_claim(1, 0.0), Pi, [0.0, 1.0, 0.0, 0.0]);
+        let stronger = with_identification(sample_claim(2, 0.0), Np, [0.0, 1.0, 0.0, 0.0]);
+        assert_eq!(
+            derived_exceeds_parents(&[&weak_parent], &stronger),
+            Some("derived_strengthens_identification_status")
+        );
+        // The weakest parent bounds the derived status, whatever order the parents come in.
+        let none = with_identification(sample_claim(3, 0.0), No, [0.0, 1.0, 0.0, 0.0]);
+        for parents in [[&parent, &none], [&none, &parent]] {
+            assert_eq!(
+                derived_exceeds_parents(&parents, &stronger),
+                Some("derived_strengthens_identification_status")
+            );
+        }
+        // A derived claim reporting a slot no parent reported adds identification.
+        let mut slotless = sample_claim(1, 0.0);
+        slotless.reasoning.identification = crate::reasoning::SlotAvailability::unavailable("none");
+        assert_eq!(
+            derived_exceeds_parents(&[&slotless], &sample_claim(2, 0.0)),
+            Some("derived_adds_identification_slot")
+        );
+
+        // Kind: an association never derives a causal claim.
+        assert_eq!(
+            derived_exceeds_parents(&[&associational_claim(4)], &sample_claim(5, 1.0)),
+            Some("associational_parent_derives_causal_claim")
+        );
+
+        // Calibration: calibrated only when every parent is.
+        let calibrated =
+            |child: &mut ClaimEnvelope| child.calibration.status = Arc::from("calibrated");
+        let mut calibrated_parent = parent.clone();
+        calibrated(&mut calibrated_parent);
+        assert_eq!(
+            derived_exceeds_parents(&[&parent], &derived(&calibrated)),
+            Some("derived_upgrades_calibration")
+        );
+        assert_eq!(
+            derived_exceeds_parents(&[&calibrated_parent, &parent], &derived(&calibrated)),
+            Some("derived_upgrades_calibration")
+        );
+        assert_eq!(derived_exceeds_parents(&[&calibrated_parent], &derived(&calibrated)), None);
+
+        // Obligations: an open obligation of any parent survives, by id and under a new scope.
+        let holder = with_assumptions(
+            sample_claim(1, 0.4),
+            Some(vec![open_obligation("premise_a", ObligationScope::Program)]),
+        );
+        let rebound = with_assumptions(
+            sample_claim(2, 0.4),
+            Some(vec![open_obligation("premise_a", ObligationScope::Factor)]),
+        );
+        assert_eq!(derived_exceeds_parents(&[&holder, &parent], &rebound), None);
+        let emptied = with_assumptions(sample_claim(2, 0.4), Some(Vec::new()));
+        assert_eq!(
+            derived_exceeds_parents(&[&holder, &parent], &emptied),
+            Some("derived_drops_parent_obligation")
+        );
+        let other = with_assumptions(
+            sample_claim(2, 0.4),
+            Some(vec![open_obligation("premise_b", ObligationScope::Program)]),
+        );
+        assert_eq!(
+            derived_exceeds_parents(&[&holder], &other),
+            Some("derived_drops_parent_obligation")
+        );
+        // An unreadable slot is owed an obligation that stands for it, never read as none.
+        let unreadable = with_assumptions(sample_claim(1, 0.4), None);
+        assert_eq!(
+            derived_exceeds_parents(&[&unreadable], &emptied),
+            Some("derived_drops_parent_obligation")
+        );
+        let stand_in = with_assumptions(
+            sample_claim(2, 0.4),
+            Some(vec![open_obligation("slot_unreadable", ObligationScope::Program)]),
+        );
+        assert_eq!(derived_exceeds_parents(&[&unreadable], &stand_in), None);
+        assert_eq!(derived_exceeds_parents(&[&unreadable], &unreadable.clone()), None);
+        // A derived claim that states no assumptions loses the open obligations parents hold.
+        assert_eq!(
+            derived_exceeds_parents(&[&holder], &unreadable),
+            Some("derived_drops_parent_obligation")
         );
     }
 }
