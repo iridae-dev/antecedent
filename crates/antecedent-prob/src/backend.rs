@@ -403,6 +403,31 @@ mod tests {
     }
 
     #[test]
+    fn gram_key_binds_columns_and_row_weights_by_position() {
+        let matrices = [[1.0, 2.0, 3.0, 4.0], [2.0, 1.0, 4.0, 3.0], [3.0, 4.0, 1.0, 2.0]];
+        let weights = [[1.0, 2.0], [2.0, 1.0]];
+        let mut cases = Vec::new();
+        for x in &matrices {
+            for w in &weights {
+                let design = BayesDesignRef {
+                    x_colmajor: x,
+                    y: &[0.0, 0.0],
+                    nrows: 2,
+                    ncols: 2,
+                    weights: Some(w),
+                    offsets: None,
+                };
+                cases.push(((x, w), ConjugateGramKey::from_design(&design)));
+            }
+        }
+        for (key, digest) in &cases {
+            for (other_key, other_digest) in &cases {
+                assert_eq!(key == other_key, digest == other_digest);
+            }
+        }
+    }
+
+    #[test]
     fn nuisance_workspace_owner_charges_exact_capacities_until_buffers_drop() {
         let ctx = ExecutionContext::for_tests(1).with_memory_limit(Some(4096));
         let owner = antecedent_core::numerical_admission::with_context(&ctx, || {

@@ -503,3 +503,51 @@ impl Spillable for CovarianceRefresh {
         Self::from_rows(source, dim, rows)
     }
 }
+
+#[cfg(test)]
+mod sequence_row_identity_tests {
+    use super::*;
+
+    #[test]
+    fn finite_row_fields_keep_their_roles_and_order() {
+        let mut cases = Vec::new();
+        for id in 1..=2 {
+            for (a, b) in [(1.0_f64, 2.0_f64), (2.0, 1.0), (1.0, 1.0), (2.0, 2.0)] {
+                for masked in [false, true] {
+                    let row = CovarianceRow { id, z: vec![a, b], masked };
+                    let mut writer = digest_start("source", 2);
+                    digest_row(&mut writer, &row);
+                    cases.push(((id, a.to_bits(), b.to_bits(), masked), writer.finish_hex()));
+                }
+            }
+        }
+        for (key, digest) in &cases {
+            for (other_key, other_digest) in &cases {
+                assert_eq!(
+                    key == other_key,
+                    digest == other_digest,
+                    "distinct indexed row fields require distinct digests"
+                );
+            }
+        }
+    }
+    #[test]
+    fn retained_row_identity_tracks_mask_and_eviction_and_refuses_bad_sources() {
+        let row = CovarianceRow::new(1, vec![1.0, 2.0]);
+        let mut summary = CovarianceRefresh::new("study", 2).unwrap();
+        summary.append_row("study", &row).unwrap();
+        let original = summary.snapshot().source_digest;
+        assert!(summary.append_row("study", &row).is_err());
+        assert!(summary.append_row("foreign", &row).is_err());
+        assert_eq!(summary.snapshot().source_digest, original);
+        summary.set_mask(1, true).unwrap();
+        let masked = summary.snapshot().source_digest;
+        assert_ne!(masked, original);
+        summary.set_mask(1, false).unwrap();
+        assert_eq!(summary.snapshot().source_digest, original);
+        summary.evict_row(1).unwrap();
+        let empty = CovarianceRefresh::new("study", 2).unwrap();
+        assert_eq!(summary.snapshot().source_digest, empty.snapshot().source_digest);
+        assert!(summary.evict_row(1).is_err());
+    }
+}

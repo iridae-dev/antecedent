@@ -1573,6 +1573,26 @@ mod tests {
         condition_gaussian_linear(&unit_pair(), &declaration(1), &sum, &[sum_value], noise, &ctx())
     }
 
+    // X=(X0,X1) has independent variances 1 and 4. Observing X0+X1=5
+    // gives mean (1,4) and covariance [[.8,-.8],[-.8,.8]].
+    #[test]
+    fn asymmetric_coordinate_weights_survive_gaussian_conditioning() {
+        let law = gaussian(&[0.0, 0.0], &[1.0, 0.0, 0.0, 4.0], NormalityBasis::DeclaredModelLaw);
+        let sum = functionals(2, &[("sum", &[(0, 1.0), (1, 1.0)])]);
+        let result = condition_gaussian_linear(&law, &declaration(1), &sum, &[5.0], None, &ctx())
+            .expect("conditions");
+        assert_eq!(result.mean().len(), 2);
+        assert_eq!(result.covariance().len(), 4);
+        for (actual, expected) in result.mean().iter().zip([1.0, 4.0]) {
+            close(*actual, expected, 1e-12);
+        }
+        for (actual, expected) in result.covariance().iter().zip([0.8, -0.8, -0.8, 0.8]) {
+            close(*actual, expected, 1e-12);
+        }
+        close(result.log_evidence_density(), normal_log_density(5.0, 0.0, 5.0), 1e-12);
+        assert!(condition_gaussian_linear(&law, &declaration(1), &sum, &[], None, &ctx()).is_err());
+    }
+
     // Catches a wrong gain: independent unit normals, S = 2, Sigma A' = (1, 1)'. With
     // X1 + X2 = s the mean is (s/2, s/2) and the covariance is I - (1,1)'(1,1)/2, that is
     // variance 1/2 and covariance -1/2. The density of s is N(0, 2).
