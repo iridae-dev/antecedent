@@ -481,6 +481,18 @@ fn standard_errors(
     Some(LatentClassStandardErrors { prevalence, response })
 }
 
+/// Validate fit controls before the multi-start loop allocates or indexes any runs.
+fn validate_settings(settings: &LatentClassSettings) -> Result<(), MeasurementErrorError> {
+    if settings.starts == 0
+        || settings.max_iterations == 0
+        || !(settings.tolerance.is_finite() && settings.tolerance > 0.0)
+        || !(settings.min_separation.is_finite() && (0.0..1.0).contains(&settings.min_separation))
+    {
+        return Err(MeasurementErrorError::InvalidParameter("invalid latent-class settings"));
+    }
+    Ok(())
+}
+
 /// Fit the latent-class model to repeat codings.
 ///
 /// # Errors
@@ -513,13 +525,7 @@ pub fn fit_latent_class(
             "a coding is outside the declared categories",
         ));
     }
-    if settings.starts == 0
-        || settings.max_iterations == 0
-        || !(settings.tolerance.is_finite() && settings.tolerance > 0.0)
-        || !(settings.min_separation.is_finite() && (0.0..1.0).contains(&settings.min_separation))
-    {
-        return Err(MeasurementErrorError::InvalidParameter("invalid latent-class settings"));
-    }
+    validate_settings(settings)?;
     if let Some(fixed) = &constraints.lowest_level
         && (fixed.len() != c
             || fixed.iter().any(|v| !(v.is_finite() && *v >= 0.0))
@@ -612,4 +618,70 @@ pub fn fit_latent_class(
             informative_codings: informative,
         },
     })
+}
+
+#[cfg(test)]
+mod validation_boundary_tests {
+    use super::*;
+
+    #[test]
+    fn latent_settings_validate_start_and_numeric_boundaries_before_fitting() {
+        let base = LatentClassSettings::default();
+        let invalid =
+            Some(MeasurementErrorError::InvalidParameter("invalid latent-class settings"));
+        assert_eq!(
+            validate_settings(&LatentClassSettings { starts: 0, ..base }).err(),
+            invalid,
+            "latent_starts_zero_refusal"
+        );
+        assert_eq!(
+            validate_settings(&LatentClassSettings { starts: 1, ..base }),
+            Ok(()),
+            "latent_starts_one_admitted"
+        );
+        assert_eq!(
+            validate_settings(&LatentClassSettings { max_iterations: 0, ..base }).err(),
+            invalid,
+            "latent_iterations_zero_refusal"
+        );
+        for tolerance in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            assert_eq!(
+                validate_settings(&LatentClassSettings { tolerance, ..base }).err(),
+                invalid,
+                "latent_tolerance_refusal"
+            );
+        }
+        for min_separation in [-0.1, 1.0, f64::NAN, f64::INFINITY] {
+            assert_eq!(
+                validate_settings(&LatentClassSettings { min_separation, ..base }).err(),
+                invalid,
+                "latent_separation_refusal"
+            );
+        }
+        assert_eq!(
+            validate_settings(&LatentClassSettings { min_separation: 0.0, ..base }),
+            Ok(()),
+            "latent_separation_zero_admitted"
+        );
+        let codings = [0_u8; 60];
+        let data = LatentClassData {
+            codings: &codings,
+            units: 20,
+            coding_count: 3,
+            categories: 2,
+            latent_levels: 2,
+        };
+        let no_starts = LatentClassSettings { starts: 0, ..base };
+        assert_eq!(
+            fit_latent_class(&data, &LatentClassConstraints::default(), &no_starts).err(),
+            invalid,
+            "latent_fit_zero_starts_refusal"
+        );
+        let bad_data = LatentClassData { codings: &codings[..59], ..data };
+        assert_eq!(
+            fit_latent_class(&bad_data, &LatentClassConstraints::default(), &no_starts).err(),
+            Some(MeasurementErrorError::Shape("codings do not form units x coding_count")),
+            "latent_shape_precedes_settings"
+        );
+    }
 }

@@ -325,6 +325,20 @@ pub struct MatchedSetBound {
     pub p_value: f64,
 }
 
+/// Validate set shape and values before a treated index is used to read its score.
+fn validate_matched_sets(sets: &[MatchedSet]) -> Result<(), ValidationError> {
+    if sets.is_empty()
+        || sets.iter().any(|s| s.outcomes.len() < 2 || s.treated >= s.outcomes.len())
+        || sets.iter().flat_map(|s| &s.outcomes).any(|y| !y.is_finite())
+    {
+        return Err(ValidationError::NotApplicable {
+            message: "matched sets need at least two finite outcomes each and a treated index \
+                      inside the set",
+        });
+    }
+    Ok(())
+}
+
 /// Bound the matched-set statistic under hidden bias at most `gamma`.
 ///
 /// # Errors
@@ -339,15 +353,7 @@ pub fn matched_sets_upper_p(
     if !(gamma.is_finite() && gamma >= 1.0) {
         return Err(ValidationError::NotApplicable { message: "gamma must be finite and >= 1" });
     }
-    if sets.is_empty()
-        || sets.iter().any(|s| s.outcomes.len() < 2 || s.treated >= s.outcomes.len())
-        || sets.iter().flat_map(|s| &s.outcomes).any(|y| !y.is_finite())
-    {
-        return Err(ValidationError::NotApplicable {
-            message: "matched sets need at least two finite outcomes each and a treated index \
-                      inside the set",
-        });
-    }
+    validate_matched_sets(sets)?;
     let scored = set_scores(sets, score);
     let (mut statistic, mut expectation, mut variance) = (0.0, 0.0, 0.0);
     for (set, scores) in sets.iter().zip(&scored) {
@@ -467,6 +473,48 @@ pub fn rosenbaum_range(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn matched_set_validation_checks_treated_index_before_scoring() {
+        let valid = MatchedSet { outcomes: vec![1.0, 3.0, 2.0], treated: 2 };
+        assert_eq!(
+            validate_matched_sets(std::slice::from_ref(&valid)),
+            Ok(()),
+            "matched_last_index_admitted"
+        );
+        let expected = Some(ValidationError::NotApplicable {
+            message: "matched sets need at least two finite outcomes each and a treated index inside the set",
+        });
+        for treated in [3, 4, usize::MAX] {
+            let set = MatchedSet { treated, ..valid.clone() };
+            assert_eq!(
+                validate_matched_sets(std::slice::from_ref(&set)).err(),
+                expected,
+                "matched_treated_index_refusal"
+            );
+            for score in [MatchedSetScore::Outcomes, MatchedSetScore::AlignedRanks] {
+                assert_eq!(
+                    matched_sets_upper_p(std::slice::from_ref(&set), score, 1.0).err(),
+                    expected,
+                    "matched_public_index_refusal"
+                );
+            }
+        }
+        let short = MatchedSet { outcomes: vec![1.0], treated: 0 };
+        assert_eq!(validate_matched_sets(&[short]).err(), expected, "matched_short_set_refusal");
+        let nonfinite = MatchedSet { outcomes: vec![1.0, f64::NAN], treated: 0 };
+        assert_eq!(
+            validate_matched_sets(&[nonfinite]).err(),
+            expected,
+            "matched_nonfinite_refusal"
+        );
+        let bad = MatchedSet { treated: 3, ..valid };
+        assert_eq!(
+            matched_sets_upper_p(&[bad], MatchedSetScore::Outcomes, 0.5).err(),
+            Some(ValidationError::NotApplicable { message: "gamma must be finite and >= 1" }),
+            "matched_gamma_precedes_set"
+        );
+    }
 
     /// Upper-bound p-value by brute force over all `2^n` sign vectors.
     fn brute_force(differences: &[f64], gamma: f64) -> f64 {

@@ -4061,8 +4061,8 @@ caught_by = ["surface.missing_column_refused"]
 [[mutations]]
 id = "surface_empty_column_set_unchecked"
 file = "crates/antecedent-data/src/dataset.rs"
-old = 'if collected.is_empty() {'
-new = 'if false && collected.is_empty() {'
+old = "collected.first().ok_or_else(|| DataError::empty(\"from_f64_columns columns\"))?.1.len()"
+new = "collected.first().map_or(0, |(_, values)| values.len())"
 caught_by = ["surface.empty_or_inconsistent_data_refused"]
 
 [[mutations]]
@@ -4359,8 +4359,8 @@ caught_by = ["surface.panel_matched_and_pooled_inputs_refused"]
 [[mutations]]
 id = "surface_uplift_bin_index_unchecked"
 file = "crates/antecedent-estimate/src/policy_value/ipw.rs"
-old = 'if score_bin[i] >= bin_count {'
-new = 'if false && score_bin[i] >= bin_count {'
+old = "values.get_mut(score_bin[i])"
+new = "values.get_mut(score_bin[i] % bin_count)"
 caught_by = ["surface.uplift_and_g_formula_inputs_refused"]
 
 [[mutations]]
@@ -4589,7 +4589,7 @@ id = "surface_matched_set_treated_index_unchecked"
 file = "crates/antecedent-validate/src/rosenbaum.rs"
 old = '|| s.treated >= s.outcomes.len()'
 new = '|| false && s.treated >= s.outcomes.len()'
-caught_by = ["surface.matched_set_scores_refused"]
+caught_by = ["controls.matched_treated_index_guard"]
 
 [[mutations]]
 id = "surface_matched_set_constant_scores_accepted"
@@ -4677,7 +4677,7 @@ id = "surface_latent_class_starts_unchecked"
 file = "crates/antecedent-stats/src/measurement_error/latent_class.rs"
 old = 'if settings.starts == 0'
 new = 'if false && settings.starts == 0'
-caught_by = ["surface.measurement_inputs_refused"]
+caught_by = ["controls.latent_starts_guard"]
 
 [[mutations]]
 id = "surface_exposure_identity_omits_recorded"
@@ -5409,9 +5409,9 @@ caught_by = ["surface.power_prior_selection_options_and_sources"]
 [[mutations]]
 id = "surface_power_prior_source_successes_unchecked"
 file = "crates/antecedent-prob/src/power_prior_alpha.rs"
-old = 'if self.successes > self.trials {'
-new = 'if false && self.successes > self.trials {'
-caught_by = ["surface.power_prior_selection_options_and_sources"]
+old = ".checked_sub(self.successes)"
+new = ".checked_sub(self.successes).or(Some(0))"
+caught_by = ["surface.power_prior_selection_options_and_sources", "controls.beta_excess_counts"]
 
 [[mutations]]
 id = "surface_derivative_no_points_admitted"
@@ -5598,9 +5598,9 @@ caught_by = ["surface.batch_retarget_family_declaration"]
 [[mutations]]
 id = "surface_batch_retarget_query_index_unchecked"
 file = "crates/antecedent/src/analysis/batch_retarget.rs"
-old = '.find(|c| c.query_index >= plans) {'
-new = '.find(|c| c.query_index >= plans + 1) {'
-caught_by = ["surface.batch_retarget_family_declaration"]
+old = ".find(|c| c.query_index >= plans) {"
+new = ".find(|c| c.query_index >= plans + 1) {"
+caught_by = ["controls.batch_query_index_guard"]
 
 [[mutations]]
 id = "surface_batch_retarget_contrast_repeat_admitted"
@@ -8716,3 +8716,31 @@ file = "crates/antecedent-contract/src/support_labels.rs"
 old = "if labels.len() != value_len {"
 new = "if false && labels.len() != value_len {"
 caught_by = ["controls.restored_static_support_count"]
+
+[[cases]]
+id = "controls.latent_starts_guard"
+kind = "changing"
+runner = "kernel"
+test = "latent_settings_validate_start_and_numeric_boundaries_before_fitting"
+assertion = "latent_starts_zero_refusal"
+
+[[cases]]
+id = "controls.matched_treated_index_guard"
+kind = "changing"
+runner = "kernel"
+test = "matched_set_validation_checks_treated_index_before_scoring"
+assertion = "matched_treated_index_refusal"
+
+[[cases]]
+id = "controls.batch_query_index_guard"
+kind = "invalid"
+runner = "kernel"
+test = "batch_query_index_validator_checks_the_upper_boundary"
+assertion = "batch query boundary: first absent plan"
+
+[[cases]]
+id = "controls.beta_excess_counts"
+kind = "invalid"
+runner = "kernel"
+test = "beta_source_rejects_excess_successes_before_discount_and_computes_failures"
+assertion = "beta prior counts: excess successes"

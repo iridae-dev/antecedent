@@ -101,10 +101,8 @@ impl TabularData {
     {
         let collected: Vec<(Arc<str>, &'a [f64])> =
             columns.into_iter().map(|(n, v)| (n.into(), v)).collect();
-        if collected.is_empty() {
-            return Err(DataError::empty("from_f64_columns columns"));
-        }
-        let n = collected[0].1.len();
+        let n =
+            collected.first().ok_or_else(|| DataError::empty("from_f64_columns columns"))?.1.len();
         let mut b = CausalSchemaBuilder::new();
         for (name, values) in &collected {
             if values.len() != n {

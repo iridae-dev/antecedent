@@ -1529,6 +1529,39 @@ mod tests {
     }
 
     #[test]
+    fn batch_query_index_validator_checks_the_upper_boundary() {
+        let mut request = BatchRetargetRequest {
+            claims: vec![claim("outcome", 0, &[1.0, 1.0])],
+            contrasts: Vec::new(),
+            expected_snapshot: None,
+        };
+        assert_eq!(validate_request(&request, 1), Ok(()), "batch query boundary: first plan");
+        request.claims[0].query_index = 1;
+        assert_eq!(validate_request(&request, 2), Ok(()), "batch query boundary: last plan");
+        let error = validate_request(&request, 1).err();
+        assert_eq!(
+            error.as_ref().map(|error| (error.code, error.detail, error.subject.as_deref())),
+            Some((
+                reason_code!("invalid_argument"),
+                antecedent_core::reason_details::batch_retarget::UNKNOWN_CLAIM,
+                Some("outcome"),
+            )),
+            "batch query boundary: first absent plan"
+        );
+        request.claims[0].query_index = 0;
+        let error = validate_request(&request, 0).err();
+        assert_eq!(
+            error.as_ref().map(|error| (error.code, error.detail, error.subject.as_deref())),
+            Some((
+                reason_code!("invalid_argument"),
+                antecedent_core::reason_details::batch_retarget::UNKNOWN_CLAIM,
+                Some("outcome"),
+            )),
+            "batch query boundary: empty batch"
+        );
+    }
+
+    #[test]
     fn the_family_id_is_order_invariant_and_binds_every_input() {
         let contrast = |name: &str, terms: &[(&str, f64)]| RetargetContrast {
             name: name.into(),

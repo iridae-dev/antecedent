@@ -157,7 +157,11 @@ fn a_query_naming_a_missing_column_is_refused() {
 #[test]
 fn empty_or_inconsistent_data_inputs_are_refused() {
     let none: Vec<(&str, &[f64])> = Vec::new();
-    assert!(TabularData::from_f64_columns(none.clone()).is_err(), "no columns");
+    assert_eq!(
+        TabularData::from_f64_columns(none.clone()).err(),
+        Some(antecedent_data::DataError::EmptyInput { what: "from_f64_columns columns" }),
+        "empty_tabular_columns"
+    );
     assert!(TimeSeriesData::from_f64_columns(none, 1).is_err(), "no series columns");
 
     let a = column(10, 0.3);

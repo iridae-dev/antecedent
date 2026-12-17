@@ -424,11 +424,9 @@ pub fn uplift_by_score_bin(
         if !outcome[i].is_finite() || !pi.is_finite() || pi <= 0.0 || pi >= 1.0 {
             return Err("outcomes must be finite and propensities in (0, 1)");
         }
-        if score_bin[i] >= bin_count {
-            return Err("score bin index is outside bin_count");
-        }
+        let bin = values.get_mut(score_bin[i]).ok_or("score bin index is outside bin_count")?;
         let score = if assignment[i] { outcome[i] / pi } else { -outcome[i] / (1.0 - pi) };
-        values[score_bin[i]].push(score);
+        bin.push(score);
     }
     values
         .into_iter()

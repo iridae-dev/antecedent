@@ -853,15 +853,16 @@ impl BetaSource {
     /// An invalid base, `successes > trials`, or `alpha` outside `[0, 1]`.
     pub fn power_prior(&self, alpha: f64) -> Result<BetaHyperparameters, ProbError> {
         self.base.validate()?;
-        if self.successes > self.trials {
-            return Err(ProbError::Shape { message: "source successes must not exceed trials" });
-        }
+        let failures = self
+            .trials
+            .checked_sub(self.successes)
+            .ok_or(ProbError::Shape { message: "source successes must not exceed trials" })?;
         if !(alpha.is_finite() && (0.0..=1.0).contains(&alpha)) {
             return Err(ProbError::InvalidPrior { message: "alpha must be finite and in [0, 1]" });
         }
         Ok(BetaHyperparameters {
             alpha: self.base.alpha + alpha * self.successes as f64,
-            beta: self.base.beta + alpha * (self.trials - self.successes) as f64,
+            beta: self.base.beta + alpha * failures as f64,
         })
     }
 }
@@ -1199,6 +1200,49 @@ pub fn compose_gamma_power_priors(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn beta_source_rejects_excess_successes_before_discount_and_computes_failures() {
+        let source = BetaSource {
+            base: BetaHyperparameters { alpha: 1.0, beta: 1.0 },
+            successes: 2,
+            trials: 6,
+        };
+        assert_eq!(
+            source.power_prior(0.5),
+            Ok(BetaHyperparameters { alpha: 2.0, beta: 3.0 }),
+            "beta prior counts: valid failures"
+        );
+        let at_boundary = BetaSource { successes: 6, ..source };
+        assert_eq!(
+            at_boundary.power_prior(0.5),
+            Ok(BetaHyperparameters { alpha: 4.0, beta: 1.0 }),
+            "beta prior counts: all successes"
+        );
+        let invalid = BetaSource { successes: 7, ..source };
+        assert_eq!(
+            invalid.power_prior(0.5),
+            Err(ProbError::Shape { message: "source successes must not exceed trials" }),
+            "beta prior counts: excess successes"
+        );
+        assert_eq!(
+            invalid.power_prior(f64::NAN),
+            Err(ProbError::Shape { message: "source successes must not exceed trials" }),
+            "beta prior counts: count refusal precedes discount"
+        );
+        let bad_base =
+            BetaSource { base: BetaHyperparameters { alpha: 0.0, beta: 1.0 }, ..invalid };
+        assert_eq!(
+            bad_base.power_prior(f64::NAN),
+            Err(ProbError::InvalidPrior { message: "Beta shapes must be finite and > 0" }),
+            "beta prior counts: base refusal precedes counts"
+        );
+        assert_eq!(
+            source.power_prior(f64::NAN),
+            Err(ProbError::InvalidPrior { message: "alpha must be finite and in [0, 1]" }),
+            "beta prior counts: invalid discount"
+        );
+    }
 
     #[test]
     fn a_discrepant_source_is_discounted() {
