@@ -495,6 +495,52 @@ mod tests {
     }
 
     #[test]
+    fn compiled_mean_pair_keeps_covariance_roles_and_missingness() {
+        let ctx = ExecutionContext::for_tests(0);
+        let compile = |covariance| {
+            compile_descriptive(
+                DescriptiveRequest::TransformMeanPair {
+                    pair: MeanPair::new(0.4, 0.2, covariance),
+                    scales: vec![ReportingScale::LogRiskRatio],
+                },
+                &ctx,
+            )
+            .unwrap()
+        };
+        let mut identities = Vec::new();
+        for (covariance, expected_variance) in [
+            ([0.01, 0.002, 0.004], 0.1125),
+            ([0.004, 0.002, 0.01], 0.225),
+            ([0.01, -0.002, 0.004], 0.2125),
+        ] {
+            let plan = compile(Some(covariance));
+            let DescriptiveOutcome::Transform(result) = plan.evaluate(&ctx).unwrap() else {
+                panic!("expected transform")
+            };
+            assert!((result.contrasts[0].value - 2.0_f64.ln()).abs() < 1e-12);
+            let Availability::Available(values) = result.covariance else {
+                panic!("expected covariance")
+            };
+            // (1/0.4, -1/0.2) Sigma (1/0.4, -1/0.2)'.
+            assert!((values[0] - expected_variance).abs() < 1e-12);
+            identities.push(plan.lowered().identity());
+        }
+        let missing = compile(None);
+        let DescriptiveOutcome::Transform(result) = missing.evaluate(&ctx).unwrap() else {
+            panic!("expected transform")
+        };
+        assert!(matches!(result.covariance, Availability::Unavailable(_)));
+        identities.push(missing.lowered().identity());
+        for (i, left) in identities.iter().enumerate() {
+            for right in &identities[i + 1..] {
+                assert_ne!(left, right);
+            }
+        }
+        let invalid = compile(Some([0.01, 0.02, 0.004]));
+        assert!(invalid.evaluate(&ctx).is_err());
+    }
+
+    #[test]
     fn the_matched_odds_ratio_lowers_to_its_own_family() {
         let ctx = ExecutionContext::for_tests(0);
         let request = DescriptiveRequest::MatchedOddsRatio {

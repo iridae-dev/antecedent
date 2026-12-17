@@ -330,6 +330,60 @@ fn site_design_planning_programs_evaluation_unlocks_are_sets_and_entries_ordered
     ordered_laws(&[1_u64, 2, 3], |keys| Some(evaluation(&graphs(keys)?, None, None)));
 }
 
+#[test]
+fn compiled_ranking_binds_graph_weight_flag_associations() {
+    let build = |weights, flags, keys| WeightedGraphSamples::new(weights, flags, keys).unwrap();
+    let id = GraphIdentFlag::Identified;
+    let un = GraphIdentFlag::Unidentified;
+    let base = build(vec![1.0, 3.0], vec![id, un], vec![1, 2]);
+    let paired = build(vec![3.0, 1.0], vec![un, id], vec![2, 1]);
+    let reassigned = build(vec![3.0, 1.0], vec![id, un], vec![1, 2]);
+    let flags = [id, id];
+    fn eval<'a>(
+        graphs: &'a WeightedGraphSamples,
+        flags: &'a [GraphIdentFlag],
+    ) -> DesignEvaluationContext<'a, (), ()> {
+        DesignEvaluationContext {
+            graphs,
+            effect_width: None,
+            model_loglik: None,
+            decisions: None,
+            query_id_unlock: None,
+            env_id_unlock: None,
+            identified_under_intervention: Some(flags),
+            graph_features: None,
+        }
+    }
+    let candidate = CandidateDesign::Intervene(ExperimentPlan {
+        targets: Arc::from([v(T)]),
+        cost: DesignCost::zero(),
+        tag: 1,
+    });
+    let compile = |graphs| {
+        compile_design_ranking(
+            &DesignRanker::new(),
+            DesignObjective::IncreaseIdentificationProbability { query: QueryId::from_raw(0) },
+            vec![candidate.clone()],
+            &eval(graphs, &flags),
+            &ctx(),
+        )
+        .unwrap()
+    };
+    let a = compile(&base);
+    let b = compile(&paired);
+    let c = compile(&reassigned);
+    let score = |plan: &CompiledDesignRanking, graphs| {
+        plan.execute(&eval(graphs, &flags), &ctx()).unwrap().ranked[0].score
+    };
+    assert!((score(&a, &base) - 0.75).abs() < 1e-12);
+    assert!((score(&b, &paired) - 0.75).abs() < 1e-12);
+    assert!((score(&c, &reassigned) - 0.25).abs() < 1e-12);
+    assert_ne!(a.identity(), b.identity());
+    assert_ne!(a.identity(), c.identity());
+    assert!(a.execute(&eval(&reassigned, &flags), &ctx()).is_err());
+    assert!(WeightedGraphSamples::new(vec![1.0], vec![id, un], vec![1, 2]).is_err());
+}
+
 fn utility(actions: usize) -> Arc<dyn antecedent_design::Utility<usize, f64>> {
     Arc::new(AffineUtility::new(vec![0.0; actions], vec![1.0; actions]).unwrap())
 }
