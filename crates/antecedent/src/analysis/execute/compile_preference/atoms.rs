@@ -259,14 +259,19 @@ fn digest_word(bytes: &[u8; 32]) -> u64 {
 fn class_keys(posterior: &GraphPosterior) -> Result<Vec<u64>, PreferenceRouteError> {
     let graph_key =
         |index: usize| posterior.graph_keys().get(index).copied().unwrap_or(index as u64);
-    let mut marks_of: BTreeMap<u64, BTreeSet<AdjacencyMask>> = BTreeMap::new();
-    for index in 0..posterior.n_graphs() {
-        marks_of.entry(graph_key(index)).or_default().insert(posterior.mark_atom(index));
-    }
+    let marks_of = antecedent_core::canonical_order::set(
+        (0..posterior.n_graphs())
+            .map(|index| (graph_key(index), posterior.mark_atom(index)))
+            .collect::<Vec<_>>(),
+    );
+    let marks_under = |key: u64| {
+        marks_of.partition_point(|(held, _)| *held <= key)
+            - marks_of.partition_point(|(held, _)| *held < key)
+    };
     let keys: Vec<u64> = (0..posterior.n_graphs())
         .map(|index| {
             let key = graph_key(index);
-            if marks_of.get(&key).is_some_and(|marks| marks.len() > 1) {
+            if marks_under(key) > 1 {
                 let mut writer = CanonicalWriter::new(CLASS_KEY_TAG);
                 writer.word(key).word(posterior.mark_atom(index).key());
                 digest_word(&writer.finish())
@@ -275,10 +280,15 @@ fn class_keys(posterior: &GraphPosterior) -> Result<Vec<u64>, PreferenceRouteErr
             }
         })
         .collect();
-    let mut owners = BTreeMap::new();
-    for (index, key) in keys.iter().copied().enumerate() {
-        let owner = (graph_key(index), posterior.mark_atom(index));
-        record_key(&mut owners, key, owner)?;
+    let owners = antecedent_core::canonical_order::set(
+        keys.iter()
+            .copied()
+            .enumerate()
+            .map(|(index, key)| (key, graph_key(index), posterior.mark_atom(index)))
+            .collect::<Vec<_>>(),
+    );
+    if owners.windows(2).any(|pair| pair[0].0 == pair[1].0) {
+        return Err(fingerprint_collision());
     }
     Ok(keys)
 }

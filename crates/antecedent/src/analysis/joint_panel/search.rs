@@ -463,22 +463,20 @@ fn write_search(
             writer.text("weighted_sum").reals(coefficients);
         }
     }
-    writer
-        .text(uncertainty_name(uncertainty))
-        .text(utility_units)
-        .word(domain.controls.len() as u64);
-    for control in &domain.controls {
-        writer
-            .word(u64::from(control.variable.raw()))
-            .bytes(&control.offset.to_le_bytes())
-            .real(control.lower)
-            .real(control.upper)
-            .real(control.unit_cost);
-    }
-    writer.opt_real(domain.budget).word(domain.restrictions.len() as u64);
-    for restriction in &domain.restrictions {
+    writer.text(uncertainty_name(uncertainty)).text(utility_units).ordered_items(
+        &domain.controls,
+        |writer, control| {
+            writer
+                .word(u64::from(control.variable.raw()))
+                .bytes(&control.offset.to_le_bytes())
+                .real(control.lower)
+                .real(control.upper)
+                .real(control.unit_cost);
+        },
+    );
+    writer.opt_real(domain.budget).ordered_items(&domain.restrictions, |writer, restriction| {
         writer.text(&restriction.id).real(restriction.bound).reals(&restriction.coefficients);
-    }
+    });
 }
 
 /// Bounded numerical next attempt after explicit finite-program evaluation.

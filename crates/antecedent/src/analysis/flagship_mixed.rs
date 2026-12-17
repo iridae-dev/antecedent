@@ -1140,10 +1140,9 @@ struct CostRequestIdentity<'a>(&'a BayesianRequest);
 impl Canonical for CostRequestIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
         let request = self.0;
-        out.word(request.columns.len() as u64);
-        for (name, values) in &request.columns {
+        out.ordered_items(request.columns.as_slice(), |out, (name, values)| {
             out.text(name).reals(values);
-        }
+        });
         request.edges.encode(out);
         request.treatment.encode(out);
         request.outcome.encode(out);

@@ -861,7 +861,6 @@ impl CompiledStructureIdentification {
 /// deduplicated.
 struct KernelOrdered<'a, T> {
     items: Vec<&'a T>,
-    kernel_keys: Vec<Arc<str>>,
     encode: fn(&T, &mut CanonicalWriter),
 }
 
@@ -871,27 +870,27 @@ impl<'a, T> KernelOrdered<'a, T> {
         key: impl Fn(&T) -> Arc<str>,
         encode: fn(&T, &mut CanonicalWriter),
     ) -> Self {
-        Self { items: items.iter().collect(), kernel_keys: items.iter().map(key).collect(), encode }
+        let keyed: Vec<_> = items
+            .iter()
+            .map(|item| {
+                let mut writer =
+                    CanonicalWriter::new("antecedent.design_planning.kernel_ordered_item");
+                encode(item, &mut writer);
+                ((key(item), writer.finish()), item)
+            })
+            .collect();
+        let items =
+            antecedent_core::canonical_order::multiset_by_key(keyed, |(key, _)| key.clone())
+                .into_iter()
+                .map(|(_, item)| item)
+                .collect();
+        Self { items, encode }
     }
 }
 
 impl<T> Canonical for KernelOrdered<'_, T> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        let keyed: Vec<_> = self
-            .items
-            .iter()
-            .zip(&self.kernel_keys)
-            .map(|(item, kernel_key)| {
-                let mut writer =
-                    CanonicalWriter::new("antecedent.design_planning.kernel_ordered_item");
-                (self.encode)(item, &mut writer);
-                crate::analysis::kernel_programs::ByKey {
-                    key: (Arc::clone(kernel_key), writer.finish()),
-                    item: *item,
-                }
-            })
-            .collect();
-        out.sorted_multiset(keyed, |out, keyed| (self.encode)(keyed.item, out));
+        out.ordered_items(&self.items, |out, item| (self.encode)(item, out));
     }
 }
 
@@ -909,17 +908,11 @@ fn search_limits(out: &mut CanonicalWriter, limits: SearchLimits) {
 }
 
 fn texts(out: &mut CanonicalWriter, values: &[Arc<str>]) {
-    out.word(values.len() as u64);
-    for value in values {
-        out.text(value);
-    }
+    out.texts(values);
 }
 
 fn variables(out: &mut CanonicalWriter, values: &[VariableId]) {
-    out.word(values.len() as u64);
-    for value in values {
-        value.encode(out);
-    }
+    out.ordered_items(values, |out, value| value.encode(out));
 }
 
 /// A DAG's canonical identity wire (sorted edge lists), or a recorded refusal ([`unencodable`]),
@@ -1154,10 +1147,7 @@ struct PlanSpecField<'a>(&'a ZTransportPlanSpec);
 
 impl Canonical for PlanSpecField<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.word(self.0.candidates.len() as u64);
-        for candidate in &self.0.candidates {
-            transport_candidate(out, candidate);
-        }
+        out.ordered_items(&self.0.candidates, transport_candidate);
         SidLimitsField(self.0.identification_limits).encode(out);
         out.word(self.0.max_evaluated as u64);
     }
@@ -1180,13 +1170,9 @@ fn study_candidate(candidate: &StudyCandidate, out: &mut CanonicalWriter) {
     variables(out, &candidate.measured);
     match &candidate.levels {
         Some(levels) => {
-            out.word(1).word(levels.len() as u64);
-            for level in levels.iter() {
-                out.word(level.len() as u64);
-                for assignment in level.iter() {
-                    intervention_assignment(out, assignment);
-                }
-            }
+            out.word(1).ordered_items(levels, |out, level| {
+                out.ordered_items(level, intervention_assignment);
+            });
         }
         None => {
             out.word(0);
@@ -1284,10 +1270,9 @@ impl Canonical for ObjectiveField<'_> {
                 variant(out, "reduce_effect_posterior_width").word(u64::from(query.raw()));
             }
             DesignObjective::DistinguishModels { models } => {
-                variant(out, "distinguish_models").word(models.len() as u64);
-                for model in models.iter() {
+                variant(out, "distinguish_models").ordered_items(models, |out, model| {
                     out.word(u64::from(model.raw()));
-                }
+                });
             }
             DesignObjective::ReduceDecisionRegret { decision } => {
                 variant(out, "reduce_decision_regret").word(u64::from(decision.raw()));
@@ -1313,13 +1298,12 @@ struct FlagsField<'a>(&'a [GraphIdentFlag]);
 
 impl Canonical for FlagsField<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.word(self.0.len() as u64);
-        for flag in self.0 {
+        out.ordered_items(self.0, |out, flag| {
             match flag {
                 GraphIdentFlag::Identified => variant(out, "identified"),
                 GraphIdentFlag::Unidentified => variant(out, "unidentified"),
             };
-        }
+        });
     }
 }
 
@@ -1340,13 +1324,12 @@ impl Canonical for EffectWidthField<'_> {
         }
         match &context.environment_grams {
             Some(grams) => {
-                out.word(1).word(grams.len() as u64);
-                for gram in grams.iter() {
+                out.word(1).ordered_items(grams, |out, gram| {
                     out.word(u64::from(gram.environment.raw()))
                         .word(gram.n)
                         .opt_real(gram.sigma2)
                         .reals(&gram.xtx);
-                }
+                });
             }
             None => {
                 out.word(0);
@@ -1354,11 +1337,10 @@ impl Canonical for EffectWidthField<'_> {
         }
         match &context.measure_columns {
             Some(columns) => {
-                out.word(1).word(columns.len() as u64);
-                for column in columns.iter() {
+                out.word(1).ordered_items(columns, |out, column| {
                     column.variable.encode(out);
                     out.real(column.self_dot).reals(&column.cross).opt_real(column.sigma2_after);
-                }
+                });
             }
             None => {
                 out.word(0);
@@ -1371,10 +1353,9 @@ struct ModelLoglikField<'a>(&'a antecedent_design::ModelLoglikDraws);
 
 impl Canonical for ModelLoglikField<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.word(self.0.models.len() as u64);
-        for model in self.0.models.iter() {
+        out.ordered_items(&self.0.models, |out, model| {
             out.word(u64::from(model.raw()));
-        }
+        });
         out.word(self.0.n_draws as u64).reals(&self.0.loglik);
     }
 }
@@ -1388,11 +1369,10 @@ struct QueryUnlockField<'a>(&'a [QueryUnlock]);
 
 impl Canonical for QueryUnlockField<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.word(self.0.len() as u64);
-        for (query, unlocked) in self.0 {
+        out.ordered_items(self.0, |out, (query, unlocked)| {
             out.word(u64::from(query.raw()));
             out.word_set(unlocked.iter().map(|variable| u64::from(variable.raw())).collect());
-        }
+        });
     }
 }
 
@@ -1402,13 +1382,12 @@ struct EnvironmentUnlockField<'a>(&'a [EnvironmentUnlock]);
 
 impl Canonical for EnvironmentUnlockField<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.word(self.0.len() as u64);
-        for (query, environments) in self.0 {
+        out.ordered_items(self.0, |out, (query, environments)| {
             out.word(u64::from(query.raw()));
             out.word_set(
                 environments.iter().map(|environment| u64::from(environment.raw())).collect(),
             );
-        }
+        });
     }
 }
 
@@ -1424,25 +1403,27 @@ fn registry_identity<A, O>(registry: &antecedent_design::DecisionRegistry<A, O>)
         .enumerate()
         .filter_map(|(index, problem)| problem.as_ref().map(|problem| (index, problem)))
         .collect();
-    out.word(registered.len() as u64);
-    for (index, problem) in registered {
+    out.ordered_items(&registered, |out, &(index, problem)| {
         out.word(index as u64)
             .word(problem.actions.len() as u64)
             .word(problem.constraints.len() as u64)
             .real(problem.chance_threshold);
         if !problem.statewise_constraints.is_empty() {
-            out.text("statewise_constraints").word(problem.statewise_constraints.len() as u64);
-            for constraint in &problem.statewise_constraints {
-                out.real(constraint.min_probability).word(constraint.holds.len() as u64);
-                for action in &constraint.holds {
-                    out.word(action.len() as u64);
-                    for &holds in action {
-                        out.word(u64::from(holds));
-                    }
-                }
-            }
+            out.text("statewise_constraints").ordered_items(
+                &problem.statewise_constraints,
+                |out, constraint| {
+                    out.real(constraint.min_probability).ordered_items(
+                        &constraint.holds,
+                        |out, action| {
+                            out.ordered_items(action, |out, &holds| {
+                                out.word(u64::from(holds));
+                            });
+                        },
+                    );
+                },
+            );
         }
-    }
+    });
     match &registry.prior {
         antecedent_design::DecisionPrior::Draws(draws) => {
             variant(&mut out, "draws").word(draws.len() as u64);
@@ -1470,10 +1451,9 @@ impl Canonical for ChoicePosterior {
                     .real(prior.log_concentration_mean)
                     .real(prior.log_concentration_sd);
                 // Respondents in declared order, each with its counts per option.
-                out.word(respondents.len() as u64);
-                for counts in respondents {
+                out.ordered_items(respondents, |out, counts| {
                     out.u32s(counts);
-                }
+                });
             }
         }
     }

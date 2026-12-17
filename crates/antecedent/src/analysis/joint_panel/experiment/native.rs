@@ -787,9 +787,11 @@ fn target_projection(
         TargetEncoding::Released => {
             let mut writer = CanonicalWriter::new("antecedent.native_experiment_target.v1");
             writer.bytes(dependency.as_bytes()).text(&binding.outcome_units);
-            for c in &binding.coefficients {
+            // The released encoding carries no coefficient count; the artifacts it binds keep
+            // replaying under it.
+            writer.ordered_items_uncounted(&binding.coefficients, |writer, c| {
                 writer.real(*c);
-            }
+            });
             if let Some(bounds) = &binding.local_ratio_regularization {
                 writer.text(
                     &serde_json::to_string(bounds)

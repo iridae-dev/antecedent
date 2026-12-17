@@ -101,10 +101,9 @@ impl PanelJointExperimentUpdate {
     pub(crate) fn evidence_identity(&self) -> SemanticDigest {
         let mut writer =
             CanonicalWriter::new("antecedent.joint_panel.joint_experiment_evidence.v1");
-        writer.word(self.components.len() as u64);
-        for component in &self.components {
+        writer.ordered_items(&self.components, |writer, component| {
             writer.bytes(component.evidence_identity().as_bytes());
-        }
+        });
         writer
             .reals(&self.observed_means)
             .reals(&self.sampling_covariance)
@@ -423,18 +422,20 @@ pub(super) fn joint_dependency(
     weights: &[f64],
 ) -> SemanticDigest {
     let mut joint = antecedent_core::CanonicalWriter::new("antecedent.joint_panel.joint_update.v2");
+    let indexed: Vec<_> = update.components.iter().enumerate().collect();
     joint.word(update.components.len() as u64).word(update.sample_size);
-    for (i, component) in update.components.iter().enumerate() {
+    // The component count is framed just above, so the components follow without a count.
+    joint.ordered_items_uncounted(&indexed, |joint, (i, component)| {
         joint
             .text(&component.bridge.identity().to_hex())
             .text(&component.bridge.target.quantity.functional_id)
-            .real(update.observed_means[i]);
-        let pairs = component.mapping.intercepts.len().min(component.mapping.slopes.len());
-        joint.word(pairs as u64);
-        for (a, b) in component.mapping.intercepts.iter().zip(&component.mapping.slopes) {
-            joint.real(*a).real(*b);
-        }
-    }
+            .real(update.observed_means[*i]);
+        let pairs: Vec<_> =
+            component.mapping.intercepts.iter().zip(&component.mapping.slopes).collect();
+        joint.ordered_items(&pairs, |joint, (a, b)| {
+            joint.real(**a).real(**b);
+        });
+    });
     joint.reals(&update.sampling_covariance);
     if let Some(bounds) = &update.contrast_bias_bounds {
         joint.word(1).reals(bounds);

@@ -800,10 +800,7 @@ fn response_functional_digest(
 ) -> antecedent_core::SemanticDigest {
     let mut writer =
         antecedent_core::CanonicalWriter::new("antecedent.panel.response_functional.v1");
-    writer.bytes(target.as_bytes()).word(values.len() as u64);
-    for value in values {
-        writer.word(value.to_bits());
-    }
+    writer.bytes(target.as_bytes()).reals(values);
     antecedent_core::SemanticDigest::from_bytes(writer.finish())
 }
 

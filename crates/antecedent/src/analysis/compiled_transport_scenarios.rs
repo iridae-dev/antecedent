@@ -23,6 +23,7 @@
 
 use std::sync::Arc;
 
+use antecedent_core::canonical_order::{self, by_unique_key};
 use antecedent_core::{
     CanonicalEncode, CanonicalWriter, ExecutionContext, SemanticDigest, VariableId,
 };
@@ -36,7 +37,7 @@ use antecedent_io::IoError;
 
 use super::compiled_point_program::PointProgram;
 use super::program_handle::{CompiledProgramHandle, gate_program};
-use super::supplied_identity::{Canonical, SetOf, encoded};
+use super::supplied_identity::{Canonical, SetOf, encoded, unencodable};
 use super::transport_scenarios::PreparedTransportScenarios;
 use crate::analysis::execute::Study;
 use crate::error::CausalError;
@@ -87,22 +88,29 @@ fn question_digest(
     plans: &[(Arc<str>, String)],
 ) -> [u8; 32] {
     let mut writer = CanonicalWriter::new("antecedent.transport_scenario_set.question.v2");
-    writer.word(set.scenarios().len() as u64);
-    for scenario in set.scenarios() {
-        writer.text(&scenario.name);
-        Canonical::encode(scenario.diagram.causal_graph(), &mut writer);
-        // A set: the identification reads selection targets as a set of nodes, so their order
-        // and repetitions do not enter the identity.
-        Canonical::encode(&SetOf(scenario.diagram.selection_targets()), &mut writer);
-        writer.opt_real(scenario.weight);
+    // A set keyed by name: the scenario set refuses a repeated name, and keeps name order.
+    match by_unique_key(set.scenarios().iter().collect::<Vec<_>>(), |scenario| {
+        scenario.name.clone()
+    }) {
+        Ok(scenarios) => {
+            writer.ordered_items(&scenarios, |writer, scenario| {
+                writer.text(&scenario.name);
+                Canonical::encode(scenario.diagram.causal_graph(), writer);
+                // A set: the identification reads selection targets as a set of nodes, so
+                // their order and repetitions do not enter the identity.
+                let targets = canonical_order::set(scenario.diagram.selection_targets().to_vec());
+                Canonical::encode(&SetOf(&targets[..]), writer);
+                writer.opt_real(scenario.weight);
+            });
+        }
+        Err(_) => unencodable(&mut writer, "scenario set repeating a name"),
     }
-    writer.word(set.schema().len() as u64);
-    for coordinate in set.schema() {
-        CanonicalEncode::encode(&coordinate.variable, &mut writer);
+    writer.ordered_items(set.schema(), |writer, coordinate| {
+        CanonicalEncode::encode(&coordinate.variable, writer);
         writer.text(&coordinate.name);
-        CanonicalEncode::encode(&coordinate.domain, &mut writer);
+        CanonicalEncode::encode(&coordinate.domain, writer);
         writer.opt_text(coordinate.unit.as_deref());
-    }
+    });
     // Ordered: outcomes, treatments and conditioned coordinates are kept in declared order.
     let ids = |writer: &mut CanonicalWriter, list: &[VariableId]| {
         writer.u32s(&list.iter().map(|id| id.raw()).collect::<Vec<_>>());
@@ -126,20 +134,25 @@ fn question_digest(
         .opt_word(decision_limits.memory_limit_bytes);
     write_assignment(&mut writer, request);
     writer.word(limits.operations as u64).word(limits.depth as u64).text(provider);
-    writer.word(plans.len() as u64);
-    for (scenario, plan) in plans {
+    writer.ordered_items(plans, |writer, (scenario, plan)| {
         writer.text(scenario).text(plan);
-    }
+    });
     writer.finish()
 }
 
 /// An assignment's entries in the order it keeps them (sorted by variable), each value by its
 /// canonical encoding.
 fn write_assignment(writer: &mut CanonicalWriter, assignment: &Assignment) {
-    writer.word(assignment.entries().len() as u64);
-    for (variable, value) in assignment.entries() {
-        CanonicalEncode::encode(variable, writer);
-        CanonicalEncode::encode(value, writer);
+    // A set keyed by variable: an assignment binds each variable once.
+    match by_unique_key(assignment.entries().iter().collect::<Vec<_>>(), |(variable, _)| *variable)
+    {
+        Ok(entries) => {
+            writer.ordered_items(&entries, |writer, entry| {
+                CanonicalEncode::encode(&entry.0, writer);
+                CanonicalEncode::encode(&entry.1, writer);
+            });
+        }
+        Err(_) => unencodable(writer, "assignment repeating a variable"),
     }
 }
 
@@ -211,26 +224,29 @@ fn source_digest(
         writer.word(0);
         return writer.finish();
     };
-    writer.word(1).word(input.supplied.len() as u64);
-    for law in &input.supplied {
+    writer.word(1);
+    writer.ordered_items(&input.supplied, |writer, law| {
         writer.bytes(law.content_identity().as_bytes());
-    }
-    writer.word(input.samples.len() as u64);
-    for sample in &input.samples {
+    });
+    writer.ordered_items(&input.samples, |writer, sample| {
         writer
             .text(&sample.population)
             .word(u64::from(sample.regime.raw()))
             .text(&sample.snapshot_identity);
-        write_world(&mut writer, &sample.interventions);
-        writer.word(sample.columns.len() as u64);
-        for (variable, column) in &sample.columns {
-            CanonicalEncode::encode(variable, &mut writer);
-            writer.word(column.len() as u64);
-            for cell in column {
-                writer.opt_real(*cell);
+        write_world(writer, &sample.interventions);
+        // A set keyed by variable: a map holds each variable once.
+        match by_unique_key(sample.columns.iter().collect::<Vec<_>>(), |(variable, _)| **variable) {
+            Ok(columns) => {
+                writer.ordered_items(&columns, |writer, (variable, column)| {
+                    CanonicalEncode::encode(*variable, writer);
+                    writer.ordered_items(column, |writer, cell| {
+                        writer.opt_real(*cell);
+                    });
+                });
             }
+            Err(_) => unencodable(writer, "sample repeating a column variable"),
         }
-    }
+    });
     writer.finish()
 }
 

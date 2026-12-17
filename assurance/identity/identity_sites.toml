@@ -5149,8 +5149,8 @@ released = true
 note = "Extracted from lower (bytes unchanged)."
 [[sites.collections]]
 name = "population row sets"
-class = "ordered"
-canonical = "in the question's label order (the labels themselves are bound by the question digest), count-prefixed"
+class = "set"
+canonical = "sorted_set of populations keyed by label then row-set identity, each written as its row-set encoding, count-prefixed"
 concern = ""
 
 [[sites]]
@@ -6129,11 +6129,6 @@ feeds = "question digest and lowered program identity of DecisionDrawsRanking"
 released = true
 note = "The draws enter by DecisionDraws::digest_hex (antecedent-design), which writes the candidates in canonical (id) order."
 [[sites.collections]]
-name = "candidates"
-class = "set"
-canonical = "canonical candidate order (by id, content breaking ties) inside the carrier digest; a repeated id is refused by DecisionDraws::validate, so a carrier with a repeat never ranks"
-concern = ""
-[[sites.collections]]
 name = "request.top_k"
 class = "ordered"
 canonical = "CBOR wire list as declared: one estimate is reported per size in that order"
@@ -6247,7 +6242,7 @@ released = true
 [[sites.collections]]
 name = "items"
 class = "multiset"
-canonical = "sorted_multiset keyed by the kernel's sort key then the item's own encoding (no listed-order tie-break), count-prefixed, repeats kept (the kernel refuses or reports a repeated id), never deduplicated"
+canonical = "canonical_order::multiset of items keyed by the kernel's sort key then the item's own encoding (no listed-order tie-break), repeats kept, never deduplicated (the kernel refuses or reports a repeated id)"
 concern = ""
 
 [[sites]]
@@ -6267,11 +6262,6 @@ name = "candidate interventions, measured, levels, requires, conflicts, feasibil
 class = "ordered"
 canonical = "declared order, count-prefixed: StudyPlanResult echoes each candidate as declared, and each level assigns the interventions in order"
 concern = ""
-[[sites.collections]]
-name = "catalog"
-class = "set"
-canonical = "EvidenceCatalog::canonicalized (environments, regimes, bindings and their variable lists sorted; duplicates refused by validate) by its io-core wire; a catalog that does not canonicalize is written in declared form under its own tag"
-concern = ""
 
 [[sites]]
 id = "antecedent.design_planning_programs.compile_z_transport_failure_snapshot"
@@ -6279,11 +6269,6 @@ file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "fn:compile_z_transport_failure_snapshot#0"
 feeds = "question digest of the ZTransportEvidencePlanning failure snapshot, hence its lowered program identity"
 released = true
-[[sites.collections]]
-name = "catalog"
-class = "set"
-canonical = "CatalogField: EvidenceCatalog::canonicalized by its io-core wire (environments sorted by identity, duplicates refused)"
-concern = ""
 [[sites.collections]]
 name = "parts (diagram, query, catalog, limits)"
 class = "ordered"
@@ -6309,8 +6294,8 @@ canonical = "declared order, count-prefixed: recorded with the proposal as decla
 concern = ""
 [[sites.collections]]
 name = "snapshot graph edges and selection targets"
-class = "set"
-canonical = "sort_unstable of the wire's directed, bidirected and selection-target lists"
+class = "multiset"
+canonical = "canonical_order::multiset of the wire's directed, bidirected and selection-target lists, repeats kept"
 concern = ""
 
 [[sites]]
@@ -6319,11 +6304,6 @@ file = "crates/antecedent/src/analysis/design_planning_programs.rs"
 item = "fn:evaluation_digest#0"
 feeds = "the evaluation field of the DesignRanking question digest, and the check that execute runs under the compiled evaluation context"
 released = true
-[[sites.collections]]
-name = "query and environment unlock lists (inner)"
-class = "set"
-canonical = "raw ids sorted and deduplicated, count-prefixed (the ranker only asks whether a candidate's variable or environment is contained)"
-concern = ""
 [[sites.collections]]
 name = "unlock entries (query, list)"
 class = "ordered"
@@ -6899,11 +6879,6 @@ class = "ordered"
 canonical = "row order in the request CBOR: the seeded standardization draws a target row by its index; unit ids are refused when repeated"
 concern = ""
 [[sites.collections]]
-name = "baseline indices"
-class = "set"
-canonical = "validate_frame refuses indices that are not strictly ascending, so only the canonical form is encoded"
-concern = ""
-[[sites.collections]]
 name = "parts (child posterior program identity, source digest, contract identity, seed)"
 class = "ordered"
 canonical = "fixed field order under the family's versioned tag"
@@ -6970,8 +6945,8 @@ canonical = "declared order in the input CBOR, ids aligned positionally (a repea
 concern = ""
 [[sites.collections]]
 name = "surrogate grid"
-class = "set"
-canonical = "validate refuses a grid that is not strictly increasing, so only the canonical form is encoded (bits)"
+class = "ordered"
+canonical = "declared order, and validate refuses a grid that is not strictly increasing, so the declared order is the canonical form (bits)"
 concern = ""
 
 [[sites]]
@@ -8500,6 +8475,11 @@ name = "units (id, interval, content digest, masked rows and cells, weight)"
 class = "ordered"
 canonical = "in PanelData order: the fit reads the groups by position (random effects and an order-dependent sum); masked rows ascending as the unit is scanned"
 concern = ""
+[[sites.collections]]
+name = "role columns (distinctness)"
+class = "set"
+canonical = "by_unique_key refuses a repeated role column; the roles are then written by position, as the ordered collection above"
+concern = ""
 
 [[sites]]
 id = "antecedent.joint_panel.source.fit_dependency"
@@ -8844,9 +8824,9 @@ feeds = "the graph part of the static empirical source binding of a joint panel 
 released = true
 note = "Versioned with static_binding: the released binding hashed dag_to_wire / admg_to_wire (dense ids, each node's children in insertion order, no labels), so the same proof graph built in another insertion order bound another source. It now hashes the canonical identity wire (dag_identity / admg_identity)."
 [[sites.collections]]
-name = "edges of the proof's graph"
-class = "set"
-canonical = "the graph's identity wire: nodes by label, directed (and bidirected) edges remapped and sorted; the graph refuses a repeated edge"
+name = "identity wire of the proof's graph"
+class = "ordered"
+canonical = "the graph's identity wire as io-core builds it (nodes by label, edge lists sorted there), written as its CBOR bytes"
 concern = ""
 
 [[sites]]
@@ -9101,11 +9081,6 @@ feeds = "question digest and lowered program identity of DecisionDrawsRanking (c
 released = true
 note = "Draws enter by DecisionDraws::digest_hex. Joint-law standing is a closed enum: tag one_shared_law, or tag marginal_only plus the reason text. A marginal-only carrier is a different program from one shared law even when the draws digest matches. expected_utility_only is private and is not a separate field: every public constructor ties it to the producer label inside the draws digest and to this standing."
 [[sites.collections]]
-name = "candidates"
-class = "set"
-canonical = "canonical candidate order (by id, content breaking ties) inside the carrier digest; a repeated id is refused by the carrier constructor, so a carrier with a repeat never ranks"
-concern = ""
-[[sites.collections]]
 name = "request.top_k"
 class = "ordered"
 canonical = "CBOR wire list as declared: one estimate is reported per size in that order"
@@ -9118,16 +9093,6 @@ item = "fn:compile_decision_reliability_assessment#0"
 feeds = "question digest and lowered program identity of DecisionReliabilityAssessment"
 released = true
 note = "Draws and validation draws enter by DecisionDraws::digest_hex. assess, and DecisionReliabilityArtifact::new, read each candidate set in canonical order and refuse a repeated id."
-[[sites.collections]]
-name = "candidates"
-class = "set"
-canonical = "canonical candidate order inside the draws digest; a repeated id is refused by DecisionDraws::validate, so those draws are never assessed"
-concern = ""
-[[sites.collections]]
-name = "validation candidates"
-class = "set"
-canonical = "same digest, present only when validation draws are supplied"
-concern = ""
 [[sites.collections]]
 name = "request.ranking.top_k"
 class = "ordered"
@@ -9142,11 +9107,6 @@ feeds = "question digest and lowered program identity of DecisionReliabilityAsse
 released = true
 note = "Same draws digest and the same joint-law tags as compile_producer_carrier_ranking. expected_utility_only is not a separate field; see that site."
 [[sites.collections]]
-name = "candidates"
-class = "set"
-canonical = "canonical candidate order inside the carrier's draws digest; a repeated id is refused by the carrier constructor"
-concern = ""
-[[sites.collections]]
 name = "request.ranking.top_k"
 class = "ordered"
 canonical = "CBOR wire list inside the request"
@@ -9159,11 +9119,6 @@ item = "fn:compile_decision_reliability_derivation#0"
 feeds = "question digest and lowered program identity of DecisionReliabilityDerivation"
 released = true
 note = "The program returns the whole DerivedUncertainty. Interval level is encoded by IEEE bits and multiplicity by the tags marginal and simultaneous. No coverage key is invented."
-[[sites.collections]]
-name = "candidates"
-class = "set"
-canonical = "canonical candidate order inside the draws digest; a repeated id is refused by DecisionDraws::validate"
-concern = ""
 [[sites.collections]]
 name = "request.ranking.top_k"
 class = "ordered"
@@ -9178,9 +9133,9 @@ feeds = "question digest and lowered program identity of DecisionReliabilityDeri
 released = true
 note = "Same draws digest, joint-law tags and interval encoding as the draws derivation. Returns the whole DerivedUncertainty."
 [[sites.collections]]
-name = "candidates"
-class = "set"
-canonical = "canonical candidate order inside the carrier's draws digest; a repeated id is refused by the carrier constructor"
+name = "request wire lists"
+class = "ordered"
+canonical = "the request wire (CBOR) as declared; the draws enter by their own digest, whose canonical candidate order belongs to DecisionDraws::digest_hex"
 concern = ""
 
 [[sites]]
@@ -9668,7 +9623,7 @@ concern = ""
 [[sites]]
 id = "antecedent.dependent_policy.validate.structure_identity"
 file = "crates/antecedent/src/analysis/dependent_policy.rs"
-item = "fn:validate#0"
+item = "fn:structure_identity#0"
 feeds = "dependent-policy structure identity -> evaluation source identity, bootstrap law provenance and the decision receipt's declared structure"
 released = true
 [[sites.collections]]
@@ -10108,8 +10063,8 @@ released = true
 note = "Shared comparison with antecedent.design_planning_programs.KernelOrdered.by. Scope is limited to the collection named here."
 [[sites.collections]]
 name = "candidates"
-class = "multiset"
-canonical = "sorted_multiset of items keyed by the kernel's sort key then their encoding. Search can refuse repeated IDs."
+class = "ordered"
+canonical = "written in the order KernelOrdered::by fixed (the kernel's sort key, then each item's own encoding, repeats kept), count-prefixed; the search can refuse repeated IDs"
 concern = ""
 
 [[sites]]
@@ -14880,6 +14835,11 @@ name = "claims and named contrasts"
 class = "set"
 canonical = "sorted_set of claims by name, query, weight bits and parent multiset, and of contrasts by name with each contrast's named terms a canonical_order::set written with ordered_items; validation refuses a repeated name or term"
 concern = "The fixture has three claims and two contrasts; it does not establish duplicate or permutation semantics for weight-parent dependencies."
+[[sites.collections]]
+name = "claim parents"
+class = "multiset"
+canonical = "each claim's parent variable ids as canonical_order::multiset, written through u32_multiset; repeats kept"
+concern = ""
 
 [[sites]]
 id = "facade.categorical_posterior_candidate.calibration_candidate"
@@ -14958,6 +14918,11 @@ name = "world quantities and target identifiers"
 class = "ordered"
 canonical = "world quantities and target fields in their retained order, bound to decision and source"
 concern = "The fixture compares route variants but does not independently reassign world quantities or permute multiple target coordinates."
+[[sites.collections]]
+name = "paired world draws feeding the bootstrap order-statistic interval"
+class = "multiset"
+canonical = "canonical_order::multiset of the draws by total order (repeats kept) before the order statistics are read"
+concern = ""
 
 [[sites]]
 id = "facade.prior_composition.GaussianCompositionInput.encode"

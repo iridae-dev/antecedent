@@ -52,14 +52,14 @@ pub struct CompiledCountFittedInterval {
 /// have probability zero and are refused when the program runs).
 fn question_digest(source: &CountFittedIntervalArtifactWire, level: f64) -> [u8; 32] {
     let mut writer = CanonicalWriter::new("antecedent.count_fitted_interval.question.v2");
-    writer.word(u64::from(source.version)).word(source.nodes.len() as u64);
-    for node in &source.nodes {
+    writer.word(u64::from(source.version));
+    writer.ordered_items(&source.nodes, |writer, node| {
         writer.text(&node.name).texts(&node.levels).u32s(&node.parents);
         match &node.declared_bits {
             Some(bits) => writer.word(1).words(bits),
             None => writer.word(0),
         };
-    }
+    });
     writer.text(&source.target).text(&source.target_level);
     writer.sorted_set(
         source
@@ -81,13 +81,13 @@ fn question_digest(source: &CountFittedIntervalArtifactWire, level: f64) -> [u8;
 
 fn source_digest(source: &CountFittedIntervalArtifactWire) -> [u8; 32] {
     let mut writer = CanonicalWriter::new("antecedent.count_fitted_interval.counts.v1");
-    writer.word(source.rows).word(source.nodes.len() as u64);
-    for node in &source.nodes {
+    writer.word(source.rows);
+    writer.ordered_items(&source.nodes, |writer, node| {
         match &node.counts {
             Some(counts) => writer.word(1).words(counts),
             None => writer.word(0),
         };
-    }
+    });
     writer.finish()
 }
 

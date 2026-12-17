@@ -8,7 +8,6 @@
 //! predictive or calibrated causal effect. The portable consumer replays the
 //! cyclic model and the chain decision independently.
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use antecedent_contract::dependence::SharedFactorKind;
@@ -211,25 +210,25 @@ fn compile_cyclic_action_world_decision_encoded(
             "this route requires specified mechanisms, paired disturbance rows and distinct hard-clamp worlds",
         ));
     }
-    let mut seen_worlds = BTreeSet::new();
-    let mut seen_regimes = BTreeSet::new();
-    for output in &outputs {
+    let mut seen_regimes: Vec<&str> = Vec::new();
+    for (position, output) in outputs.iter().enumerate() {
         let equation =
             request.model.equations.get(output.equation).ok_or(
                 CyclicActionDecisionError::Invalid("output equation is outside the model"),
             )?;
-        if !seen_worlds.insert(output.world)
+        if outputs[..position].iter().any(|earlier| earlier.world == output.world)
             || request.worlds.get(output.world).is_none()
             || equation.id != output.quantity.variable_id
             || output.quantity.role != "outcome"
             || output.quantity.population_id != contract.target_population
             || output.quantity.horizon != contract.horizon
-            || !seen_regimes.insert(output.quantity.regime_id.as_str())
+            || seen_regimes.contains(&output.quantity.regime_id.as_str())
         {
             return Err(CyclicActionDecisionError::Invalid(
                 "every world needs a distinct regime and a matching model outcome coordinate",
             ));
         }
+        seen_regimes.push(output.quantity.regime_id.as_str());
     }
     if request
         .worlds
@@ -239,11 +238,11 @@ fn compile_cyclic_action_world_decision_encoded(
     {
         return Err(CyclicActionDecisionError::Invalid("two action worlds have identical clamps"));
     }
-    let mut action_regimes = BTreeSet::new();
+    let mut action_regimes: Vec<&str> = Vec::new();
     for action in &contract.actions {
         if !matches!(action.kind, ActionKind::Intervention | ActionKind::Regime)
             || action.inputs.len() != 1
-            || !action_regimes.insert(action.inputs[0].regime_id.as_str())
+            || action_regimes.contains(&action.inputs[0].regime_id.as_str())
             || !outputs.iter().any(|output| {
                 let Ok(quantity) = ScientificQuantity::try_from(output.quantity.clone()) else {
                     return false;
@@ -255,8 +254,11 @@ fn compile_cyclic_action_world_decision_encoded(
                 "each action must read exactly one matching intervened outcome",
             ));
         }
+        action_regimes.push(action.inputs[0].regime_id.as_str());
     }
-    if action_regimes != seen_regimes {
+    if action_regimes.len() != seen_regimes.len()
+        || action_regimes.iter().any(|regime| !seen_regimes.contains(regime))
+    {
         return Err(CyclicActionDecisionError::Invalid(
             "the decision actions do not cover every distinct model world",
         ));
@@ -276,10 +278,9 @@ fn compile_cyclic_action_world_decision_encoded(
     if encoding == QuestionEncoding::Current {
         // The decision is taken over these disturbance rows draw by draw, so a different row
         // set is a different question even where the model and worlds are the same.
-        writer.word(noise.len() as u64);
-        for row in &noise {
+        writer.ordered_items(&noise, |writer, row| {
             writer.reals(row);
-        }
+        });
     }
     let digest = writer.finish();
     let mut scientific = source.lowered().scientific().clone();

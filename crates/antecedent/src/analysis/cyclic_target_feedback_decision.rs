@@ -508,21 +508,25 @@ impl CompiledCyclicTargetFeedbackDecision {
             .bytes(&antecedent_io::to_cbor(&source.initial)?)
             .bytes(&antecedent_io::to_cbor(&source.solve_policy)?)
             .text(&self.contract.identity().map_err(CyclicPosteriorDecisionError::Contract)?);
+        let mut rows = Vec::with_capacity(source.training.len());
         for row in &source.training {
             let fixed: Vec<_> = row
                 .clamps
                 .iter()
                 .filter(|clamp| !self.request.target.baseline_indices.contains(&clamp.variable))
                 .collect();
-            writer.bytes(&antecedent_io::to_cbor(&fixed)?);
             let baselines: Vec<_> = row
                 .clamps
                 .iter()
                 .filter(|clamp| self.request.target.baseline_indices.contains(&clamp.variable))
                 .map(|clamp| clamp.variable as u64)
                 .collect();
-            writer.words(&baselines);
+            rows.push((antecedent_io::to_cbor(&fixed)?, baselines));
         }
+        // The training row count is framed above, so the rows follow without a count of their own.
+        writer.ordered_items_uncounted(&rows, |writer, (fixed, baselines)| {
+            writer.bytes(fixed).words(baselines);
+        });
         Ok(SemanticDigest::from_bytes(writer.finish()))
     }
 

@@ -768,10 +768,9 @@ impl Canonical for EvidenceRequestIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
         use antecedent_design::repair::RepairObjective;
         let request = self.0;
-        out.word(request.candidates.len() as u64);
-        for candidate in &request.candidates {
+        out.ordered_items(&request.candidates, |out, candidate| {
             out.text(&candidate.label).text(&candidate.semantic_id());
-        }
+        });
         match request.objective {
             RepairObjective::MinimizeCost => out.text("minimize_cost"),
             RepairObjective::MinimizeSampleBudget => out.text("minimize_sample_budget"),
@@ -792,13 +791,12 @@ impl Canonical for EvidenceRequestIdentity<'_> {
             Some(value) => {
                 out.presence(true);
                 Wire(&value.decision).encode(out);
-                out.word(value.studies.len() as u64);
-                for study in &value.studies {
+                out.ordered_items(&value.studies, |out, study| {
                     out.text(&study.label);
                     Wire(&study.signal).encode(out);
                     Wire(&study.provider).encode(out);
                     out.texts(&study.reused_observation_ids);
-                }
+                });
                 value.cost_map.as_ref().map(Wire).encode(out);
                 out.word(u64::from(value.require_net_value));
                 out.texts(&value.prior_observation_ids).texts(&value.source_digests);

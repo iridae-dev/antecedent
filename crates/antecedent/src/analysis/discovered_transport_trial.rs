@@ -235,21 +235,20 @@ impl TrialCompatibilityProof {
             .word(self.alpha.to_bits())
             .word(self.p_value.to_bits());
         writer.text("completely_randomized_binary_trial");
-        for count in self.counts {
-            writer.word(count);
-        }
+        // The table is a fixed-size array, so its length is fixed by its type.
+        writer.ordered_items_uncounted(&self.counts, |writer, count| {
+            writer.word(*count);
+        });
         writer.bytes(&self.source_trial_identity);
-        writer.word(self.members.len() as u64);
-        for member in &self.members {
+        writer.ordered_items(&self.members, |writer, member| {
             writer
                 .word(u64::from(member.index))
                 .word(u64::from(member.has_directed_path))
-                .word(u64::from(member.retained))
-                .word(member.directed_edges.len() as u64);
-            for (from, to) in &member.directed_edges {
+                .word(u64::from(member.retained));
+            writer.ordered_items(&member.directed_edges, |writer, (from, to)| {
                 writer.word(u64::from(*from)).word(u64::from(*to));
-            }
-        }
+            });
+        });
         if self.estimation_strategy != LEGACY_ESTIMATION_STRATEGY {
             writer.text(&self.estimation_strategy);
         }
@@ -902,8 +901,9 @@ fn confidence_set_input_identity(
         if data.row_count() == 0 {
             return Err(confidence_set_invalid("empty confidence-set evidence"));
         }
+        let mut encoded = Vec::new();
         for variable in data.schema().variables() {
-            writer.word(u64::from(variable.id.raw())).text(&variable.name);
+            let mut bits = Vec::with_capacity(data.row_count());
             for value in &columns[&variable.id] {
                 let value = value.filter(|v| v.is_finite()).ok_or_else(|| {
                     confidence_set_invalid("confidence-set evidence requires complete finite rows")
@@ -921,9 +921,18 @@ fn confidence_set_input_identity(
                         "observed outcome lies outside declared potential-outcome support",
                     ));
                 }
-                writer.word(value.to_bits());
+                bits.push(value.to_bits());
             }
+            encoded.push((variable, bits));
         }
+        // The variable count and the row count are framed above, so each variable's id, name
+        // and values follow without counts of their own.
+        writer.ordered_items_uncounted(&encoded, |writer, (variable, bits)| {
+            writer.word(u64::from(variable.id.raw())).text(&variable.name);
+            writer.ordered_items_uncounted(bits, |writer, bits| {
+                writer.word(*bits);
+            });
+        });
     }
     Ok(writer.finish())
 }
@@ -1262,10 +1271,10 @@ fn has_directed_path(edges: &[(u32, u32)], treatment: u32, outcome: u32) -> bool
 
 fn trial_identity(treatment: u32, outcome: u32, rows: &[[u8; 2]]) -> [u8; 32] {
     let mut writer = CanonicalWriter::new("antecedent.discovered_transport.binary_trial.v1");
-    writer.word(u64::from(treatment)).word(u64::from(outcome)).word(rows.len() as u64);
-    for [x, y] in rows {
+    writer.word(u64::from(treatment)).word(u64::from(outcome));
+    writer.ordered_items(rows, |writer, [x, y]| {
         writer.word(u64::from(*x)).word(u64::from(*y));
-    }
+    });
     writer.finish()
 }
 

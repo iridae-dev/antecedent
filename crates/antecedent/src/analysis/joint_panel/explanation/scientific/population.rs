@@ -486,14 +486,15 @@ fn transport_identity(
         .bytes(question.as_bytes())
         .bytes(&bytes)
         .word_set(targets)
-        .word(u64::from(bindings.baseline.raw()))
-        .word(bindings.strata.len() as u64);
-    for (j, stratum) in bindings.strata.iter().enumerate() {
-        writer.real(*stratum).real(bindings.before_weights[j]).real(bindings.after_weights[j]);
-        for id in bindings.stratum_worlds[j] {
+        .word(u64::from(bindings.baseline.raw()));
+    let strata: Vec<_> = bindings.strata.iter().enumerate().collect();
+    writer.ordered_items(&strata, |writer, (j, stratum)| {
+        writer.real(**stratum).real(bindings.before_weights[*j]).real(bindings.after_weights[*j]);
+        // Each world basis is a fixed-size array, so its length is fixed by its type.
+        writer.ordered_items_uncounted(&bindings.stratum_worlds[*j], |writer, id| {
             writer.word(u64::from(id.raw()));
-        }
-    }
+        });
+    });
     Ok(SemanticDigest::from_bytes(writer.finish()))
 }
 
@@ -511,15 +512,17 @@ fn released_transport_identity(
     let mut writer =
         antecedent_core::CanonicalWriter::new("antecedent.reference.population.root_transport.v1");
     writer.bytes(question.as_bytes()).bytes(&bytes).word(u64::from(bindings.baseline.raw()));
-    for (j, stratum) in bindings.strata.iter().enumerate() {
+    // The released encoding carries no strata count and ends the stream with the strata.
+    let strata: Vec<_> = bindings.strata.iter().enumerate().collect();
+    writer.ordered_items_uncounted(&strata, |writer, (j, stratum)| {
         writer
             .word(stratum.to_bits())
-            .word(bindings.before_weights[j].to_bits())
-            .word(bindings.after_weights[j].to_bits());
-        for id in bindings.stratum_worlds[j] {
+            .word(bindings.before_weights[*j].to_bits())
+            .word(bindings.after_weights[*j].to_bits());
+        writer.ordered_items_uncounted(&bindings.stratum_worlds[*j], |writer, id| {
             writer.word(u64::from(id.raw()));
-        }
-    }
+        });
+    });
     Ok(SemanticDigest::from_bytes(writer.finish()))
 }
 

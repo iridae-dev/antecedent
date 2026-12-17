@@ -62,10 +62,9 @@ fn question_digest(export: &str, source: &str, level: f64) -> [u8; 32] {
 fn source_digest(rows: &NativeFitRows) -> [u8; 32] {
     let mut writer = CanonicalWriter::new("antecedent.cohort_mean_interval.rows.v1");
     writer.reals(&rows.outcome).reals(&rows.treatment).texts(&rows.feature_ids);
-    writer.word(rows.features.len() as u64);
-    for column in &rows.features {
+    writer.ordered_items(&rows.features, |writer, column| {
         writer.reals(column);
-    }
+    });
     writer.finish()
 }
 

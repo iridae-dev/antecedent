@@ -634,7 +634,7 @@ struct JointConfigIdentity<'a>(&'a FactorizedJointConfig);
 impl Canonical for JointConfigIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
         let config = self.0;
-        out.reals(config.tuning.lambdas()).word(config.tuning.inner_folds() as u64);
+        out.real_set(config.tuning.lambdas()).word(config.tuning.inner_folds() as u64);
         out.opt_text(config.learner.map(antecedent_learn::LearnerSpec::identity).as_deref());
         out.word(config.folds as u64)
             .word(config.seed)

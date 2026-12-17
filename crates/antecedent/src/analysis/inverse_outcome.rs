@@ -430,9 +430,10 @@ fn identity(
         })
         .collect();
     canon.sorted_set(rows, |canon, (point, mean, support, interval)| {
-        for bits in point {
+        // The dimension is framed above, so a point's coordinates follow without a count.
+        canon.ordered_items_uncounted(point, |canon, bits| {
             canon.word(*bits);
-        }
+        });
         canon.word(*mean).text(support);
         match interval {
             Some((lower, upper)) => {
@@ -454,10 +455,7 @@ fn identity(
             canon.flag(false);
         }
     }
-    canon.count(forward.assumptions.len());
-    for assumption in &forward.assumptions {
-        canon.text(assumption);
-    }
+    canon.texts(&forward.assumptions);
     // Actions are keyed by their unique label and each action's constraints by their unique
     // name; validation refuses a repeat of either.
     let actions: Vec<_> = actions
@@ -478,10 +476,9 @@ fn identity(
         })
         .collect();
     canon.sorted_set(actions, |canon, (label, point, cost, constraints)| {
-        canon.text(label).count(point.len());
-        for bits in point {
+        canon.text(label).ordered_items(point, |canon, bits| {
             canon.word(*bits);
-        }
+        });
         canon.word(*cost);
         canon.ordered_items(constraints, |canon, (name, satisfied)| {
             canon.text(name).flag(*satisfied);

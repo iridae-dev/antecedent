@@ -412,8 +412,7 @@ struct CatalogIdentity<'a>(&'a PriorCatalog);
 
 impl Canonical for CatalogIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-        out.word(self.0.sources.len() as u64);
-        for source in &self.0.sources {
+        out.ordered_items(&self.0.sources, |out, source| {
             Wire(&source.meta).encode(out);
             match &source.artifact {
                 None => {
@@ -430,7 +429,7 @@ impl Canonical for CatalogIdentity<'_> {
                     crate::analysis::supplied_identity::encode_path(out, path);
                 }
             }
-        }
+        });
     }
 }
 
@@ -441,11 +440,10 @@ impl Canonical for TargetIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
         Wire(&self.0.estimand).encode(out);
         let variables: Vec<&str> = self.0.variables.iter().map(String::as_str).collect();
-        out.texts(&variables);
-        out.word(self.0.tags.len() as u64);
-        for (key, value) in &self.0.tags {
+        out.text_set(&variables);
+        out.sorted_set(self.0.tags.iter().collect(), |out, (key, value)| {
             out.text(key).text(value);
-        }
+        });
         out.word(u64::from(self.0.allow_unidentified));
     }
 }
@@ -455,10 +453,9 @@ struct BindingsIdentity<'a>(&'a [PriorPartitionBinding]);
 
 impl Canonical for BindingsIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
-        out.word(self.0.len() as u64);
-        for binding in self.0 {
+        out.ordered_items(self.0, |out, binding| {
             out.text(&binding.artifact_id).text(&binding.partition);
-        }
+        });
     }
 }
 

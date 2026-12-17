@@ -37,7 +37,7 @@ use antecedent_discovery::selective::populations::{
 use antecedent_discovery::selective::{SelectiveDiscoveryError, StaticDiscoveryContract};
 
 use super::program_handle::{CompiledProgramHandle, gate_program};
-use super::supplied_identity::{Canonical, Declaration};
+use super::supplied_identity::Canonical;
 use crate::analysis::execute::Study;
 use crate::error::CausalError;
 use crate::planner::PlanView;
@@ -225,9 +225,9 @@ fn population_contract(contract: &StaticDiscoveryContract, label: &str) -> Stati
     search
 }
 
-/// Every population, in label order (the order the driver reports them in), then row-set identity.
+/// Every population, as the request lists them.
 fn entries(request: &PerPopulationSearchRequest) -> Vec<PopulationEntry<'_>> {
-    let mut entries: Vec<PopulationEntry<'_>> = request
+    request
         .populations
         .iter()
         .map(|(label, data)| PopulationEntry {
@@ -235,15 +235,48 @@ fn entries(request: &PerPopulationSearchRequest) -> Vec<PopulationEntry<'_>> {
             rows: RowSet::of(data, &request.contract.variables),
             search: population_contract(&request.contract, label),
         })
-        .collect();
-    // The driver refuses a repeated label when the program runs; entries of one label order by
-    // their row-set identity, so the listed order never reaches the identity through a tie.
-    entries.sort_by_cached_key(|entry| {
+        .collect()
+}
+
+/// A population ordered by its label and then by the identity of its row set (the search
+/// contract follows from the label), so the listed order never reaches the identity: the driver
+/// refuses a repeated label when the program runs, and two entries of one label order by their
+/// row sets.
+struct PopulationKey<'a, 'b> {
+    entry: &'b PopulationEntry<'a>,
+    rows_identity: [u8; 32],
+}
+
+impl<'a, 'b> PopulationKey<'a, 'b> {
+    fn of(entry: &'b PopulationEntry<'a>) -> Self {
         let mut writer = CanonicalWriter::new("antecedent.per_population_discovery.rows");
         entry.rows.encode(&mut writer);
-        (entry.label.to_owned(), writer.finish())
-    });
-    entries
+        Self { entry, rows_identity: writer.finish() }
+    }
+
+    fn key(&self) -> (&str, [u8; 32]) {
+        (self.entry.label, self.rows_identity)
+    }
+}
+
+impl PartialEq for PopulationKey<'_, '_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.key() == other.key()
+    }
+}
+
+impl Eq for PopulationKey<'_, '_> {}
+
+impl PartialOrd for PopulationKey<'_, '_> {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for PopulationKey<'_, '_> {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.key().cmp(&other.key())
+    }
 }
 
 /// The question: the declared contract's identity, then every population (label, row-set
@@ -253,16 +286,25 @@ fn question_digest(
     contract: &StaticDiscoveryContract,
     populations: &[PopulationEntry<'_>],
 ) -> [u8; 32] {
-    let mut question = Declaration::new(QUESTION_TAG);
-    question.field("search", &ContractIdentity(contract)).field("populations", populations);
+    let mut question = CanonicalWriter::new(QUESTION_TAG);
+    question.text("search");
+    ContractIdentity(contract).encode(&mut question);
+    question
+        .text("populations")
+        .sorted_set(populations.iter().map(PopulationKey::of).collect(), |writer, key| {
+            key.entry.encode(writer)
+        });
     question.finish()
 }
 
 /// The source: every population's row-set identity, in the label order of the question.
 fn source_digest(populations: &[PopulationEntry<'_>]) -> [u8; 32] {
-    let mut source = Declaration::new(SOURCE_TAG);
-    let rows: Vec<&RowSet> = populations.iter().map(|entry| &entry.rows).collect();
-    source.field("rows", rows.as_slice());
+    let mut source = CanonicalWriter::new(SOURCE_TAG);
+    source
+        .text("rows")
+        .sorted_set(populations.iter().map(PopulationKey::of).collect(), |writer, key| {
+            key.entry.rows.encode(writer)
+        });
     source.finish()
 }
 

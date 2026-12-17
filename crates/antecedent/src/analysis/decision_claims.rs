@@ -316,17 +316,14 @@ fn scenario_digest(result: &ScenarioResult) -> String {
     stream.text(&result.name).text(result.status).opt_real(result.weight);
     match &result.distribution {
         Some(law) => {
-            stream.word(1).word(law.outcomes.len() as u64);
-            for outcome in law.outcomes.iter() {
+            stream.word(1).ordered_items(&law.outcomes, |stream, outcome| {
                 stream.word(u64::from(outcome.raw()));
-            }
-            stream.word(law.atoms.len() as u64);
-            for atom in law.atoms.iter() {
-                stream.word(atom.len() as u64);
-                for value in atom.iter() {
-                    value.encode(&mut stream);
-                }
-            }
+            });
+            stream.ordered_items(&law.atoms, |stream, atom| {
+                stream.ordered_items(atom, |stream, value| {
+                    value.encode(stream);
+                });
+            });
             stream.reals(&law.probabilities);
         }
         None => {
@@ -355,10 +352,9 @@ fn source_identity(
         .text(cpdag_identity.unwrap_or(""))
         .text(premises_digest)
         .text(data_digest)
-        .word(scenarios.len() as u64);
-    for scenario in scenarios {
-        stream.text(&scenario.id).text(&scenario.status).text(&scenario.digest);
-    }
+        .ordered_items(scenarios, |stream, scenario| {
+            stream.text(&scenario.id).text(&scenario.status).text(&scenario.digest);
+        });
     stream.finish_hex()
 }
 

@@ -234,12 +234,10 @@ impl Canonical for FileIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
         let file = self.0;
         out.text(file.format().as_str());
-        out.word(file.paths().len() as u64);
-        for path in file.paths() {
+        out.ordered_items(file.paths(), |out, path| {
             encode_path(out, path);
-        }
-        out.word(file.columns().len() as u64);
-        for column in file.columns() {
+        });
+        out.ordered_items(file.columns(), |out, column| {
             out.text(&column.name);
             match &column.kind {
                 FileColumnKind::Float64 => {
@@ -262,11 +260,10 @@ impl Canonical for FileIdentity<'_> {
                 }
             }
             out.word(u64::from(column.nullable)).text(&column.arrow_type);
-        }
+        });
         out.opt_word(file.declared_rows().map(antecedent_data::GlobalId::get));
         let stamps = file.open_stamps();
-        out.word(stamps.len() as u64);
-        for (length, modified, rows) in stamps {
+        out.ordered_items(&stamps, |out, &(length, modified, rows)| {
             out.word(length);
             match modified {
                 Some(nanos) => {
@@ -282,7 +279,7 @@ impl Canonical for FileIdentity<'_> {
                 }
             }
             out.opt_word(rows);
-        }
+        });
     }
 }
 

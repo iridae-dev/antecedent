@@ -359,10 +359,9 @@ fn execution_hex(ctx: &ExecutionContext) -> Result<String, PreferenceRouteError>
 /// Identity of the measure over the preference set an execution read.
 fn measure_identity(measure: &PreferenceMeasure) -> String {
     let mut writer = CanonicalWriter::new(MEASURE_TAG);
-    writer.word(measure.points.len() as u64);
-    for point in &measure.points {
+    writer.ordered_items(&measure.points, |writer, point| {
         writer.reals(point);
-    }
+    });
     match &measure.weights {
         Some(weights) => {
             writer.word(1).reals(weights);

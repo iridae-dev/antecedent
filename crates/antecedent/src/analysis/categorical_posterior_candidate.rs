@@ -410,10 +410,9 @@ impl PreparedCategoricalPosteriorCandidate {
         }
         let mut writer = CanonicalWriter::new("antecedent.categorical_candidate.execution.v1");
         writer.bytes(&self.receipt.source).bytes(&self.receipt.program);
-        writer.word(intervals.len() as u64);
-        for (level, interval) in &intervals {
+        writer.ordered_items(&intervals, |writer, (level, interval)| {
             writer.text(level).reals(interval);
-        }
+        });
         writer
             .text(&basis.validation)
             .text(&basis.query)
