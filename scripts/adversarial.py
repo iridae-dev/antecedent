@@ -10,6 +10,10 @@ introduced into production code, each naming the cases that must catch it.
     python3 scripts/adversarial.py run --mutations      # then apply each mutation and rerun
     python3 scripts/adversarial.py run --runners rust   # only the cases of the named runners (CI)
     python3 scripts/adversarial.py python-dev-baseline  # diagnostic only; no evidence credit
+    python3 scripts/adversarial.py generated [--list]   # static: mutations derived from production code
+    python3 scripts/adversarial.py run --mutations --generated --record
+                                                        # run as the surfaces do, generated ones too,
+                                                        # and merge the results into control_results.json
 
 Records are per surface element: `python3 scripts/surfaces.py earn` runs each case and
 each mutation the surfaces it earns need once (`run_campaign`), never in the source checkout, and
@@ -70,6 +74,17 @@ from formal_receipts import clean_environment, committed_source
 
 CAMPAIGN = Path("assurance/adversarial/adversarial_campaign.toml")
 KINDS = {"preserving", "changing", "invalid", "bound"}
+# What a mutation breaks. Every mutation names exactly one; the check only rules out a property its
+# edit cannot be breaking (`property_errors`), it never infers one.
+IDENTITY_PROPERTIES = ("order", "multiplicity", "membership", "omission", "association",
+                       "representation", "framing", "graph", "comparator")
+STANDING_PROPERTIES = ("elevation", "premise", "stale_authority", "restoration", "propagation",
+                       "recomputation")
+SHARED_PROPERTIES = ("admission",)
+PROPERTIES = frozenset(IDENTITY_PROPERTIES + STANDING_PROPERTIES + SHARED_PROPERTIES)
+MUTATION_KEYS = frozenset({"id", "file", "old", "new", "caught_by", "property"})
+GENERATED_KEYS = MUTATION_KEYS | {"generated", "site"}
+GENERATED_CASE = "generated.case."
 # Where each runner's case names are declared, for the static check.
 SOURCES = {
     "kernel": ("crates", "**/*.rs", r"#\[test\][^{{]*?fn\s+{name}\b"),
@@ -110,6 +125,14 @@ def _case_files(root: Path, runner: str, name: str) -> tuple[Path, ...]:
                  if name in text and rx.search(text))
 
 
+def _case_sources(root: Path, case: dict, runner: str | None = None) -> tuple[Path, ...]:
+    """The source files declaring a case: the file a generated case names, else its declarations."""
+    if case.get("source"):
+        path = root / case["source"]
+        return (path,) if path.is_file() else ()
+    return _case_files(root, runner or case["runner"], case["test"])
+
+
 def _replay_errors(cases: list[dict], runners: dict) -> list[str]:
     """When the campaign accompanies formal records it must exercise every replay runner."""
     errors = []
@@ -137,6 +160,9 @@ def validate(root: Path, campaign: dict) -> list[str]:
             errors.append(f"{case['id']}: kind must be one of {sorted(KINDS)}")
         if case.get("runner") not in runners:
             errors.append(f"{case['id']}: unknown runner {case.get('runner')!r}")
+        elif case.get("generated"):
+            if case["runner"] != "kernel" or not _generated_case_declared(root, case):
+                errors.append(f"{case['id']}: a generated case is one #[test] of its source file, run by the kernel runner")
         elif not _case_files(root, case["runner"], case["test"]):
             errors.append(f"{case['id']}: test {case['test']} is not declared for runner {case['runner']}")
         elif case["runner"] == "kernel":
@@ -158,6 +184,8 @@ def validate(root: Path, campaign: dict) -> list[str]:
     by_id = {c["id"]: c for c in cases}
     for mutation in mutations:
         mid = mutation["id"]
+        generated = "generated" in mutation
+        errors.extend(_field_errors(mutation))
         if mutation["old"] == mutation["new"]:
             errors.append(f"{mid}: mutation does not change the source")
         path = root / mutation["file"]
@@ -165,8 +193,10 @@ def validate(root: Path, campaign: dict) -> list[str]:
             errors.append(f"{mid}: no file {mutation['file']}")
         elif path.read_text(encoding="utf-8").count(mutation["old"]) != 1:
             errors.append(f"{mid}: the text to mutate does not occur exactly once in {mutation['file']}")
+        else:
+            errors.extend(property_errors(root, mutation))
         unknown = set(mutation.get("caught_by", [])) - set(ids)
-        if unknown or not mutation.get("caught_by"):
+        if unknown or (not mutation.get("caught_by") and not generated):
             errors.append(f"{mid}: caught_by must name existing cases (unknown {sorted(unknown)})")
         if len(mutation.get("caught_by", [])) != len(set(mutation.get("caught_by", []))):
             errors.append(f"{mid}: duplicate catching cases")
@@ -177,6 +207,122 @@ def validate(root: Path, campaign: dict) -> list[str]:
                 if not isinstance(marker, str) or not marker.strip():
                     errors.append(f"{mid}: Python catcher {case['id']} needs an assertion marker")
     return errors
+
+
+# Mutation properties. A mutation names the one property it breaks (`PROPERTIES`). A property the
+# edit's own tokens decide is checked against them; the rest are accepted as declared.
+
+_ORDER_TOKEN = re.compile(
+    r"sort\w*|reverse|rev|swap\w*|\w*cmp\w*|Ordering|Equal|\w*order\w*|canonical\w*|min|max|"
+    r"min_by\w*|max_by\w*|windows|rotate\w*|position|binary_search\w*|BTree\w+|\w*Set\w*|"
+    r"(?:\w+_)?(?:multi)?set(?:_\w+)?")
+_MULTIPLICITY_TOKEN = re.compile(
+    r"dedup\w*|insert\w*|contains\w*|retain\w*|len|count\w*|distinct\w*|unique\w*|repeat\w*|"
+    r"windows|entry|HashSet|BTreeSet|\w*Set\w*|(?:\w+_)?(?:multi)?set(?:_\w+)?")
+# Calls an omitting edit may introduce: they build a neutral value, they write nothing.
+_NEUTRAL_CALLS = frozenset({"vec", "len", "Some", "None", "Ok", "from", "new", "default", "empty",
+                            "clone", "into", "to_vec", "as_bytes", "as_str", "iter", "collect"})
+_TEST_ATTRIBUTE = re.compile(r"#\s*\[\s*(?:test|cfg\s*\(\s*test\s*\))\s*\]")
+
+
+def _field_errors(mutation: dict) -> list[str]:
+    """A mutation carries its known fields and exactly one property of the vocabulary."""
+    mid = mutation.get("id", "?")
+    keys = GENERATED_KEYS if "generated" in mutation else MUTATION_KEYS
+    errors = []
+    for key in sorted(set(mutation) - keys):
+        errors.append(f"{mid}: unknown field {key!r}")
+    for key in sorted({"id", "file", "old", "new", "caught_by", "property"} - set(mutation)):
+        errors.append(f"{mid}: missing field {key!r}")
+    value = mutation.get("property")
+    if isinstance(value, list):
+        errors.append(f"{mid}: a mutation names one property, not {value!r}")
+    elif "property" in mutation and value not in PROPERTIES:
+        errors.append(f"{mid}: property {value!r} is not one of {sorted(PROPERTIES)}")
+    return errors
+
+
+def _changed_tokens(old: str, new: str) -> tuple[list[str], list[str]]:
+    """The tokens of `old` that `new` no longer holds and the tokens `new` adds, after the common
+    prefix and suffix are dropped."""
+    a, b = [t.text for t in lex(old)], [t.text for t in lex(new)]
+    prefix = 0
+    while prefix < min(len(a), len(b)) and a[prefix] == b[prefix]:
+        prefix += 1
+    suffix = 0
+    while suffix < min(len(a), len(b)) - prefix and a[-1 - suffix] == b[-1 - suffix]:
+        suffix += 1
+    return a[prefix:len(a) - suffix], b[prefix:len(b) - suffix]
+
+
+def _call_names(tokens: list[str]) -> set[str]:
+    return {name for name, after in zip(tokens, tokens[1:]) if after in {"(", "!"} and _is_ident(name)}
+
+
+def _in_test_code(root: Path, mutation: dict) -> bool:
+    """Whether the edit lies in a test file, a law helper file or an item marked as test code."""
+    import rust_items
+
+    path = Path(mutation["file"])
+    parts = path.parts
+    if "tests" in parts or any(word in path.stem for word in ("test", "laws")):
+        return True
+    text = (root / path).read_text(encoding="utf-8")
+    try:
+        source = rust_items.File(text)
+        node = source.innermost(text.index(mutation["old"]))
+    except (ValueError, rust_items.ParseError):
+        return False
+    while node is not None and node.kind != "root":
+        if any(_TEST_ATTRIBUTE.fullmatch(source.skel[a:b]) for a, b in node.attrs + node.inner):
+            return True
+        if node.kind == "mod" and node.name in {"tests", "test"}:
+            return True
+        node = node.parent
+    return False
+
+
+def _orders_in_function(root: Path, mutation: dict) -> bool:
+    """Whether the function the edit lies in orders something: an edit may change only the
+    condition that guards the sort."""
+    text = (root / mutation["file"]).read_text(encoding="utf-8")
+    try:
+        start, end = mutated_function_span(text, mutation["old"], mutation["new"])
+    except ValueError:
+        return False
+    return any(_ORDER_TOKEN.fullmatch(t.text) for t in lex(text[start:end]))
+
+
+def property_errors(root: Path, mutation: dict) -> list[str]:
+    """Why the edit cannot be breaking its declared property, from its tokens alone. Properties
+    these rules do not decide (membership, association, representation, framing, graph and the
+    standing properties) pass as declared. `order` touches an ordering token (sort, reverse, swap,
+    a comparison, an `Ordering`, a canonical order or a set primitive), `multiplicity` a
+    deduplication, set, membership or count token, `omission` removes tokens (or multiplies or
+    masks a value by zero) without a call that writes anything new, and `comparator` lies in test
+    or law-helper code."""
+    mid, declared = mutation["id"], mutation.get("property")
+    try:
+        removed, added = _changed_tokens(mutation["old"], mutation["new"])
+    except ValueError:
+        return []
+    if declared == "order" and not any(_ORDER_TOKEN.fullmatch(t) for t in removed + added) \
+            and not _orders_in_function(root, mutation):
+        return [f"{mid}: an order mutation must touch an ordering token, or lie in a function that orders (sort, reverse, "
+                "swap, comparison, Ordering, canonical order or a set primitive)"]
+    if declared == "multiplicity" and not any(_MULTIPLICITY_TOKEN.fullmatch(t) for t in removed + added):
+        return [f"{mid}: a multiplicity mutation must touch a deduplication, set, membership or count token"]
+    if declared == "omission":
+        neutralized = any(a in {"*", "&"} and b in {"0", "0.0"} for a, b in zip(added, added[1:]))
+        if not removed and not neutralized:
+            return [f"{mid}: an omission mutation must delete tokens of the original"]
+        introduced = _call_names([t.text for t in lex(mutation["new"])]) - _NEUTRAL_CALLS - _call_names(
+            [t.text for t in lex(mutation["old"])])
+        if introduced:
+            return [f"{mid}: an omission mutation adds no call, but this one adds {sorted(introduced)}"]
+    if declared == "comparator" and not _in_test_code(root, mutation):
+        return [f"{mid}: a comparator mutation must be planted in test or law-helper code"]
+    return []
 
 
 def check(root: Path = REPO_ROOT) -> int:
@@ -211,17 +357,23 @@ def _assertion_literal(tokens, start: int) -> str:
     return ""
 
 
-def _marked_assertion(root: Path, full: str, location: str, marker: str, macro: str,
-                      compiled: dict[str, str] | None = None) -> bool:
+ASSERTION_MACROS = ("assert", "assert_eq", "assert_ne")
+
+
+def _marked_assertion(root: Path, full: str, location: str, marker: str | None, macro: str | None,
+                      compiled: dict[str, str] | None = None, source: Path | None = None) -> bool:
     """Bind the marker to the actual macro, including shared comparison helpers.
 
     Resolve diagnostics only against discovered Rust files. Schemata can move
     an assertion, so prefer the exact compiled source over restored originals.
+    Without a marker (a generated case) the failure counts only when the panic location is the
+    start of an `assert!`, `assert_eq!` or `assert_ne!` invocation of the selected test or of a
+    helper it calls: a panic, an unwrap or a timeout is never an assertion.
     """
     import rust_items
 
     leaf = full.split("::")[-1]
-    paths = _case_files(root, "kernel", leaf)
+    paths = (source,) if source is not None else _case_files(root, "kernel", leaf)
     match = re.fullmatch(r"(.+):([1-9]\d*):([1-9]\d*)", location)
     if len(paths) != 1 or not match:
         return False
@@ -240,7 +392,10 @@ def _marked_assertion(root: Path, full: str, location: str, marker: str, macro: 
                 return False
         tokens = lex(source.text[node.start:node.end])
         start = next(i for i, t in enumerate(tokens) if t.start + node.start == offset)
-        if [t.text for t in tokens[start:start + 3]] != [macro, "!", "("]:
+        found = [t.text for t in tokens[start:start + 3]]
+        if marker is None:
+            return found[0] in ASSERTION_MACROS and found[1:] == ["!", "("]
+        if found != [macro, "!", "("]:
             return False
         return _marked(_assertion_literal(tokens, start), marker)
     except (OSError, ValueError, IndexError, KeyError, StopIteration, rust_items.ParseError):
@@ -384,8 +539,9 @@ def _legacy_assertion(root: Path, runner: str, full: str, location: str, message
         return False
 
 
-def _rust_assertion(output: str, full: str, marker: str = "", root: Path | None = None,
-                    compiled: dict[str, str] | None = None, *, runner: str = "kernel") -> bool:
+def _rust_assertion(output: str, full: str, marker: str | None = "", root: Path | None = None,
+                    compiled: dict[str, str] | None = None, *, runner: str = "kernel",
+                    source: Path | None = None) -> bool:
     """Require a captured assertion from the exact failing libtest case."""
     sections = re.findall(
         r"^---- (\S+) stdout ----\n(.*?)(?=^---- \S+ stdout ----|^failures:$|\Z)",
@@ -407,6 +563,8 @@ def _rust_assertion(output: str, full: str, marker: str = "", root: Path | None 
         panics[0][2],
     )
     _, location, message = panics[0]
+    if marker is None:
+        return root is not None and _marked_assertion(root, full, location, None, None, compiled, source)
     if runner in {"rust", "facade"}:
         return root is not None and _legacy_assertion(root, runner, full, location, message, bodies[0], compiled)
     if diagnostic is None:
@@ -424,13 +582,13 @@ def _rust_assertion(output: str, full: str, marker: str = "", root: Path | None 
     return False
 
 
-def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, marker: str = "",
+def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, marker: str | None = "",
               prefix: str = "", kernel_root: Path | None = None,
-              compiled: dict[str, str] | None = None) -> dict[str, str]:
+              compiled: dict[str, str] | None = None, source: Path | None = None) -> dict[str, str]:
     """passed / failed / not run, per required case name, from one runner's output."""
     if returncode < 0:
         return dict.fromkeys(names, "not run")
-    if runner == "kernel" and not marker.strip():
+    if runner == "kernel" and marker is not None and not marker.strip():
         return dict.fromkeys(names, "not run")
     if runner in {"rust", "facade", "kernel"}:
         # A filter may run similarly named tests, and multiple binaries can
@@ -451,7 +609,8 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, ma
         if any(outcome == "FAILED" and (not returncode or full.split("::")[-1] not in names)
                for full, outcome in reports):
             return dict.fromkeys(names, "not run")
-        if any(status == "FAILED" and not _rust_assertion(output, full, marker, kernel_root, compiled, runner=runner)
+        if any(status == "FAILED" and not _rust_assertion(output, full, marker, kernel_root, compiled, runner=runner,
+                                                source=source)
                for full, status in reports):
             return dict.fromkeys(names, "not run")
         result = {}
@@ -626,9 +785,9 @@ def setup(command: list[str], directory: Path, env: dict[str, str] | None = None
 
 def _kernel_target(root: Path, case: dict) -> tuple[str, str | None, str]:
     """Resolve the Cargo package, optional integration target and required module prefix."""
-    paths = _case_files(root, "kernel", case["test"])
+    paths = _case_sources(root, case, "kernel")
     marker = case.get("assertion")
-    if len(paths) != 1 or not isinstance(marker, str) or not marker.strip():
+    if len(paths) != 1 or (not case.get("generated") and (not isinstance(marker, str) or not marker.strip())):
         raise ValueError(f"{case['id']}: cannot resolve kernel assertion")
     return _crate_target(root, case, paths[0])
 
@@ -646,7 +805,7 @@ def _crate_target(root: Path, case: dict, source: Path) -> tuple[str, str | None
 
 def _kernel_features(root: Path, case: dict) -> list[str]:
     _, target, _ = _kernel_target(root, case)
-    crate = _case_files(root, "kernel", case["test"])[0].relative_to(root).parts[1]
+    crate = _case_sources(root, case, "kernel")[0].relative_to(root).parts[1]
     selection = ["--test", target] if target else ["--lib"]
     return scientific_target_feature_args(root / "crates" / crate / "Cargo.toml", selection)
 
@@ -932,6 +1091,13 @@ def _binaries(root: Path, case: dict) -> tuple[str, ...]:
     return (case["runner"],)
 
 
+def _schematized(mutation: dict, runner_of: dict[str, str]) -> bool:
+    """Whether every catcher runs in a compiled Rust runner (a generated mutation also needs one)."""
+    if "generated" in mutation and not mutation["caught_by"]:
+        return False
+    return all(runner_of[c] in SCHEMATA_RUNNERS for c in mutation["caught_by"])
+
+
 def mutated_crate(mutation: dict) -> str:
     parts = Path(mutation["file"]).parts
     return "/".join(parts[:2]) if parts[0] == "crates" else parts[0]
@@ -961,7 +1127,8 @@ def case_groups(root: Path, campaign: dict, ids: set[str]) -> list[list[str]]:
 def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str],
                  workers: int = 3, base: Path | None = None, keep: bool = True,
                  interval: float = 60.0, jobs: int | None = None,
-                 schemata: bool = True) -> tuple[dict[str, str], dict[str, tuple[str, list[str]]]]:
+                 schemata: bool = True, strengths: dict[str, str] | None = None
+                 ) -> tuple[dict[str, str], dict[str, tuple[str, list[str]]]]:
     """Run each case in `cases` and each mutation in `mutations` once.
 
     Nothing runs in the source checkout. A mutation whose catching cases all run in a compiled Rust
@@ -997,11 +1164,10 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
     jobs = jobs or default_jobs()
     runner_of = {case["id"]: case["runner"] for case in campaign["cases"]}
     eligible = [by_id[mid] for mid in sorted(mutations)
-                if schemata and all(runner_of[c] in SCHEMATA_RUNNERS for c in by_id[mid]["caught_by"])]
+                if schemata and _schematized(by_id[mid], runner_of)]
     # Every Rust mutation of the campaign is compiled in, whichever run; the copy's sources then
     # change only where the commit changed, and a later run rebuilds only that.
-    compiled = [m for m in campaign["mutations"]
-                if schemata and all(runner_of[c] in SCHEMATA_RUNNERS for c in m["caught_by"])]
+    compiled = [m for m in campaign["mutations"] if schemata and _schematized(m, runner_of)]
     schema_cases: set[str] = set()
     if eligible and SchemataPlan(root, eligible, campaign=campaign).sites:
         schema_cases = {case for case in baseline if runner_of[case] in SCHEMATA_RUNNERS}
@@ -1044,7 +1210,18 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
                 _in_worktrees(root, head, worktrees(), first, cases_in, progress)
             runnable = []
             for mutation in [by_id[mid] for mid in sorted(mutations)]:
-                if all(outcomes.get(case) == "passed" for case in mutation["caught_by"]):
+                if "generated" in mutation:
+                    # A generated mutation runs against the selectors that pass unmutated.
+                    passing = [c for c in mutation["caught_by"] if outcomes.get(c) == "passed"]
+                    if passing:
+                        runnable.append({**mutation, "caught_by": passing})
+                    else:
+                        reason = ("no test entered its site" if not mutation["caught_by"]
+                                  else "no entering test passed unmutated")
+                        print(f"adversarial: mutation {mutation['id']} not run: {reason}", file=sys.stderr)
+                        results[mutation["id"]] = ("unexecuted", [])
+                        progress.mutation_done()
+                elif all(outcomes.get(case) == "passed" for case in mutation["caught_by"]):
                     runnable.append(mutation)
                 else:
                     print(f"adversarial: mutation {mutation['id']} not run: a case that must catch "
@@ -1053,6 +1230,13 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
                     progress.mutation_done()
             schematized = [m for m in runnable if built and m["id"] in built[1].sites]
             textual = [m for m in runnable if not (built and m["id"] in built[1].sites)]
+            for mutation in [m for m in textual if "generated" in m]:
+                # Generated mutations run only as schemata with the switch hit observed.
+                print(f"adversarial: mutation {mutation['id']} not run: its schema was not built",
+                      file=sys.stderr)
+                results[mutation["id"]] = ("unexecuted", [])
+                progress.mutation_done()
+            textual = [m for m in textual if "generated" not in m]
             if built:
                 refused = {mid: why for mid, why in built[1].refused.items() if mid in mutations}
                 print(f"adversarial: {len(schematized)} mutation(s) run as schemata, {len(textual)} "
@@ -1091,6 +1275,10 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
         outcomes.setdefault(case, "not run")
     for mid in mutations:
         results.setdefault(mid, ("unexecuted", []))
+    if strengths is not None:
+        for mid in mutations:
+            strengths[mid] = execution_strength(
+                campaign, by_id[mid], results[mid][1], bool(built) and mid in built[1].sites)
     if (_git_text(root, "rev-parse", "HEAD") != head
             or _git_text(root, "status", "--porcelain", "--untracked-files=all")):
         raise ValueError("the source checkout changed during the campaign")
@@ -1486,7 +1674,7 @@ def source_reading_cases(root: Path, campaign: dict) -> set[str]:
     for case in campaign["cases"]:
         if case["runner"] not in SCHEMATA_RUNNERS:
             continue
-        for path in _case_files(root, case["runner"], case["test"]):
+        for path in _case_sources(root, case):
             text = path.read_text(encoding="utf-8")
             if "CARGO_MANIFEST_DIR" in text and re.search(r"read_to_string|read_dir|fs::read\b", text):
                 out.add(case["id"])
@@ -1870,7 +2058,7 @@ class SchemataBuild:
                 continue
             from site_execution import select
             try:
-                source, = _case_files(self.root, runner, case["test"])
+                source, = _case_sources(self.root, case)
                 full = select(names, prefix, case["test"], str(source))
             except (ValueError, KeyError):
                 outcomes[cid] = "not run"
@@ -1881,9 +2069,10 @@ class SchemataBuild:
             if len(reports) != 1 or reports[0][0] != full:
                 outcomes[cid] = "not run"
                 continue
-            marker = case["assertion"] if runner == "kernel" else ""
+            marker = (None if case.get("generated") else case["assertion"]) if runner == "kernel" else ""
             found = _outcomes(runner, output, code, [case["test"]], marker=marker,
-                              prefix=prefix, kernel_root=self.root, compiled=self.compiled)
+                              prefix=prefix, kernel_root=self.root, compiled=self.compiled,
+                              source=source if case.get("generated") else None)
             outcomes[cid] = found[case["test"]]
         return outcomes
 
@@ -1932,9 +2121,9 @@ class SchemataBuild:
                 cases = list(mutation["caught_by"])
                 timeout = max(300.0, 10 * sum(self.seconds.get(cid, 30.0) for cid in cases))
                 found = self.run(cases, plan.sites[mutation["id"]][1], timeout)
-                results[mutation["id"]] = _verdict(
-                    {case: found.get(case, "not run") for case in cases},
-                    required_markers(self.campaign, mutation))
+                outcome = {case: found.get(case, "not run") for case in cases}
+                results[mutation["id"]] = (_generated_verdict(outcome) if "generated" in mutation
+                                           else _verdict(outcome, required_markers(self.campaign, mutation)))
             finally:
                 progress.mutation_done()
                 progress.working(slot, None)
@@ -1969,6 +2158,20 @@ def _verdict(results: dict[str, str], required: set[str] | None = None) -> tuple
             return "undetected", []
     if any(v == "failed" for v in results.values()):
         return "detected", sorted(case for case, verdict in results.items() if verdict == "failed")
+    return "undetected", []
+
+
+def _generated_verdict(results: dict[str, str]) -> tuple[str, list[str]]:
+    """A generated mutation has many entering tests and no marker: it is detected when any of them
+    failed at an assertion, undetected when all passed, inconclusive when some did not run and none
+    failed."""
+    if not results:
+        return "unexecuted", []
+    failed = sorted(case for case, verdict in results.items() if verdict == "failed")
+    if failed:
+        return "detected", failed
+    if any(verdict != "passed" for verdict in results.values()):
+        return "inconclusive", []
     return "undetected", []
 
 
@@ -2281,6 +2484,428 @@ def python_dev_mutation(root: Path, checkout: Path, mutation_id: str) -> int:
         return 1
 
 
+# Generated mutations. A mutation derived from production code on every call, never stored in the
+# campaign: `GENERATED_OPERATORS` maps an operator name to a function of the repository root that
+# returns its mutations. `omission` deletes one statement of an identity site's body that writes to
+# the identity; its catchers are the unit tests the execution snapshot records as entering that site.
+
+SITE_BINDINGS = Path("assurance/identity/site_bindings.toml")
+IDENTITY_SITES = Path("assurance/identity/identity_sites.toml")
+_WRITER_SINK = re.compile(
+    r"\b(\w+)\s*(?::\s*&\s*mut\s+(?:impl\s+|dyn\s+)?(?:\w+::)*(?:CanonicalWriter|CanonicalSink|CanonicalEncoder)\b"
+    r"|=\s*(?:\w+::)*CanonicalWriter\s*::\s*new\b)")
+_BLOCK_STARTS = frozenset({"if", "for", "while", "loop", "match", "unsafe"})
+_NEVER_DELETED = frozenset({"let", "return", "break", "continue", "if", "for", "while", "loop", "match",
+                            "unsafe", "fn", "use", "const", "static", "struct", "enum", "impl", "mod"})
+_DEBUG_MACROS = re.compile(r"(?:debug_)?assert\w*|panic|unreachable|todo|unimplemented|dbg|e?println|"
+                           r"debug\w*|trace|log")
+_COLLECTING = frozenset({"push", "extend", "insert", "push_str", "extend_from_slice", "append"})
+_IDENTITY_WORDS = re.compile(r"identity|digest|encode|hash|fingerprint|canonical|writer|frame")
+
+
+def _statements(tokens: list[Token], pairs: dict[int, int], lo: int, hi: int,
+                skip: list[tuple[int, int]]) -> list[tuple[int, int, bool]]:
+    """(first token, last token, the statement ends in `;`) of each statement of the block whose
+    braces are tokens `lo` and `hi`, nested blocks included. Macro input and nested functions are
+    not searched."""
+    out: list[tuple[int, int, bool]] = []
+
+    def inner(a: int, b: int) -> None:
+        """Blocks inside a bracketed group (a closure's body)."""
+        j = a + 1
+        while j < b:
+            if tokens[j].text == "{" and not any(x < j < y for x, y in skip):
+                block(j, pairs[j])
+                j = pairs[j] + 1
+            elif tokens[j].text in "([":
+                inner(j, pairs[j])
+                j = pairs[j] + 1
+            else:
+                j += 1
+
+    def block(a: int, b: int) -> None:
+        i = a + 1
+        start = i
+        while i < b:
+            token = tokens[i].text
+            if token in "([{":
+                close = pairs[i]
+                if token == "{":
+                    if not any(x < i < y for x, y in skip):
+                        block(i, close)
+                    follows = tokens[close + 1].text if close + 1 < b else ""
+                    if tokens[start].text in _BLOCK_STARTS | {"{"} and follows not in {"else", ".", "?", ")", ",", ";"}:
+                        i = close + 1
+                        start = i
+                        continue
+                else:
+                    inner(i, close)
+                i = close + 1
+                continue
+            if token == ";":
+                out.append((start, i, True))
+                start = i + 1
+            i += 1
+
+    block(lo, hi)
+    return out
+
+
+def _write_sinks(head: str, body: str) -> set[str]:
+    return {match[1] for match in _WRITER_SINK.finditer(head + body)}
+
+
+def _qualifies(texts: list[str], sinks: set[str]) -> bool:
+    """Whether the statement (without its `;`) writes to the identity through a sink: a call chain
+    on it, a call that passes it on (`value.encode(writer)`, a helper taking the writer), or a
+    `CanonicalWriter` primitive named with its path."""
+    if not texts or texts[0] in _NEVER_DELETED or texts[0] == "#" or texts[0] == "'":
+        return False
+    if len(texts) > 1 and texts[1] == "!" and _DEBUG_MACROS.fullmatch(texts[0]):
+        return False
+    if texts[0] in sinks and len(texts) > 1 and texts[1] == ".":
+        return True
+    for i, text in enumerate(texts):
+        if text in sinks and i and texts[i - 1] in {"(", ",", "mut", "&"} and i + 1 < len(texts) \
+                and texts[i + 1] in {")", ","}:
+            return True
+        if text == "CanonicalWriter" and texts[i + 1:i + 2] == [":"]:
+            return True
+    return False
+
+
+def _later_use(texts: list[str], later: list[list[str]], sinks: set[str]) -> bool:
+    """A push or insert into a local the identity is written from afterwards."""
+    if len(texts) < 4 or not any(t in _COLLECTING for t in texts[:6]) or not _is_ident(texts[0]):
+        return False
+    target = texts[0]
+    return any(target in other and (_qualifies(other, sinks) or any(_IDENTITY_WORDS.search(t) for t in other))
+               for other in later)
+
+
+def _unique_edit(text: str, tokens: list[Token], first: int, last: int, floor: int,
+                 ceiling: int) -> tuple[str, str] | None:
+    """The `old` and `new` texts that delete tokens first..last: enough surrounding tokens that
+    `old` occurs once in the file, or `None`."""
+    start, end = tokens[first].start, tokens[last].end
+    for before in range(0, first - floor + 1):
+        a = tokens[first - before].start
+        old, new = text[a:end], text[a:start]
+        if text.count(old) == 1:
+            return old, new
+    for after in range(1, min(ceiling - last, 12) + 1):
+        b = tokens[last + after].end
+        for before in range(0, first - floor + 1):
+            a = tokens[first - before].start
+            old, new = text[a:b], text[a:start] + text[end:b]
+            if text.count(old) == 1:
+                return old, new
+    return None
+
+
+def omission_candidates(text: str, source, node) -> list[dict]:
+    """Every statement of the item's body that deletes cleanly and writes to the identity:
+    {"statement": its tokens, "old": ..., "new": ...}, in source order."""
+    tokens = lex(text)
+    pairs = _pairs(tokens)
+    brace = next((i for i, t in enumerate(tokens) if t.start >= node.head_end and t.text == "{"), None)
+    if brace is None or tokens[pairs[brace]].end > node.end + 1:
+        return []
+    close = pairs[brace]
+    floor = next(i for i, t in enumerate(tokens) if t.start >= node.start)
+    macros = _macro_spans(tokens, pairs)
+    nested = [(a, b) for a, b, _ in _functions(tokens, pairs) if brace < a and b < close]
+    statements = _statements(tokens, pairs, brace, close, macros + nested)
+    head = text[node.start:node.head_end]
+    sinks = _write_sinks(head, text[node.head_end:node.end])
+    if not sinks:
+        return []
+    texts = [[t.text for t in tokens[a:b]] for a, b, _ in statements]
+    found, seen = [], Counter()
+    for index, (a, b, _) in enumerate(statements):
+        if any(x < a < y for x, y in macros) or any(x < a < y for x, y in nested):
+            continue
+        if a and tokens[a - 1].text == "]":
+            continue  # an attributed statement (cfg, debug_assertions) is not production behaviour
+        if not (_qualifies(texts[index], sinks) or _later_use(texts[index], texts[index + 1:], sinks)):
+            continue
+        edit = _unique_edit(text, tokens, a, b, floor, close - 1)
+        if edit is None:
+            continue
+        key = "\0".join(texts[index] + [";"])
+        seen[key] += 1
+        found.append({"statement": texts[index] + [";"], "occurrence": seen[key] - 1, "old": edit[0], "new": edit[1]})
+    return found
+
+
+def _statement_digest(statement: list[str], occurrence: int) -> str:
+    material = " ".join(statement) + ("" if not occurrence else f"\0{occurrence}")
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()[:12]
+
+
+@cache
+def _bindings(root: Path) -> dict:
+    return load_toml(root / SITE_BINDINGS)
+
+
+def entering_selectors(root: Path, file: str, item: str) -> list[str]:
+    """Selectors (`unit:<file>::<test>`) whose recorded execution entered the item, in order."""
+    return sorted(selector for selector, entered in _bindings(root).get("execution", {}).items()
+                  if [file, item] in [list(pair) for pair in entered] and _kernel_selector(selector))
+
+
+def _kernel_selector(selector: str) -> bool:
+    path = selector.removeprefix("unit:").rpartition("::")[0]
+    parts = Path(path).parts
+    return (selector.startswith("unit:") and len(parts) >= 4 and parts[0] == "crates"
+            and parts[2] in {"src", "tests"} and path.endswith(".rs"))
+
+
+def generated_case(selector: str) -> dict:
+    """The kernel case that runs one selector: the named test of its source file, no marker."""
+    path, _, leaf = selector.removeprefix("unit:").rpartition("::")
+    return {"id": GENERATED_CASE + selector, "kind": "changing", "runner": "kernel", "test": leaf,
+            "source": path, "generated": True}
+
+
+def _generated_case_declared(root: Path, case: dict) -> bool:
+    path = root / case.get("source", "")
+    if not path.is_file() or not _kernel_selector("unit:" + case["source"] + "::" + case["test"]):
+        return False
+    return bool(re.search(r"#\[test\][^{{]*?fn\s+" + re.escape(case["test"]) + r"\b",
+                          path.read_text(encoding="utf-8"), re.S))
+
+
+@cache
+def _site_sources(root: Path, file: str):
+    import rust_items
+
+    text = (root / file).read_text(encoding="utf-8")
+    return text, rust_items.File(text)
+
+
+def omission_mutations(root: Path) -> list[dict]:
+    """Delete one writing statement of each identity site's body (property `omission`)."""
+    sites = load_toml(root / IDENTITY_SITES).get("sites", [])
+    out = []
+    for site in sites:
+        try:
+            text, source = _site_sources(root, site["file"])
+        except (OSError, ValueError):
+            continue
+        node = source.by_locator.get(site["item"])
+        if node is None or node.kind != "fn" or node.head_end >= node.end:
+            continue
+        selectors = entering_selectors(root, site["file"], site["item"])
+        for candidate in omission_candidates(text, source, node):
+            out.append({
+                "id": f"generated.omission.{site['id']}.{_statement_digest(candidate['statement'], candidate['occurrence'])}",
+                "file": site["file"], "old": candidate["old"], "new": candidate["new"],
+                "caught_by": [GENERATED_CASE + selector for selector in selectors],
+                "property": "omission", "generated": "omission", "site": f"identity/{site['id']}"})
+    return out
+
+
+GENERATED_OPERATORS: dict[str, Callable[[Path], list[dict]]] = {"omission": omission_mutations}
+
+
+def generated_mutations(root: Path = REPO_ROOT) -> list[dict]:
+    """The mutations every operator derives from the production code, by id."""
+    out = [mutation for name in sorted(GENERATED_OPERATORS) for mutation in GENERATED_OPERATORS[name](root)]
+    ids = Counter(mutation["id"] for mutation in out)
+    if duplicated := sorted(mid for mid, count in ids.items() if count > 1):
+        raise ValueError(f"generated mutation ids collide: {duplicated}")
+    return sorted(out, key=lambda mutation: mutation["id"])
+
+
+def generated_cases(root: Path, mutations: list[dict]) -> list[dict]:
+    """The kernel cases the generated mutations name, once each."""
+    selectors = sorted({cid.removeprefix(GENERATED_CASE) for m in mutations for cid in m["caught_by"]})
+    return [generated_case(selector) for selector in selectors]
+
+
+def with_generated(root: Path, campaign: dict, mutations: list[dict] | None = None) -> dict:
+    """The campaign with its generated cases and mutations added."""
+    mutations = generated_mutations(root) if mutations is None else mutations
+    return {**campaign, "cases": [*campaign["cases"], *generated_cases(root, mutations)],
+            "mutations": [*campaign["mutations"], *mutations]}
+
+
+def site_gaps(root: Path) -> list[str]:
+    """Identity sites no recorded test entered, whatever statements they hold: no generated
+    mutation of theirs can run, so each is a gap the campaign reports."""
+    sites = load_toml(root / IDENTITY_SITES).get("sites", [])
+    return sorted(site["id"] for site in sites if not entering_selectors(root, site["file"], site["item"]))
+
+
+def generated_report(root: Path, listing: bool = False) -> int:
+    mutations = generated_mutations(root)
+    per_crate = Counter(mutated_crate(m) for m in mutations)
+    unexecuted = [m for m in mutations if not m["caught_by"]]
+    print(f"adversarial: {len(mutations)} generated mutation(s) in {len(per_crate)} crate(s); "
+          f"{len(mutations) - len(unexecuted)} with an entering selector, {len(unexecuted)} unexecuted")
+    for crate, count in sorted(per_crate.items()):
+        print(f"  {count:5} {crate}")
+    if listing:
+        for mutation in mutations:
+            print(f"  {mutation['id']}  ({len(mutation['caught_by'])} selector(s))")
+    gaps = site_gaps(root)
+    print(f"adversarial: {len(gaps)} identity site(s) with no entering selector")
+    for gap in gaps:
+        print(f"  {gap}")
+    return 0
+
+
+# Execution strength and the results checkpoint. Every run result says how it was obtained and is
+# never upgraded: a schemata detection needs the observed switch hit, a textual rebuild is
+# `textual`, Kani, Lean and Aeneas are `formal`, pytest is `python`. The checkpoint records one
+# row per mutation bound to the sources it ran against; a row whose binding no longer matches is
+# stale and readers treat it as absent.
+
+RESULTS = Path("assurance/adversarial/control_results.json")
+RESULTS_SCHEMA = 1
+STRENGTHS = ("textual", "python", "formal", "switch_hit")  # weakest first
+
+
+def case_strength(runner: str, schematized: bool) -> str:
+    if runner == "python":
+        return "python"
+    if runner in {"kani", "lean", "aeneas"}:
+        return "formal"
+    return "switch_hit" if schematized and runner in SCHEMATA_RUNNERS else "textual"
+
+
+def execution_strength(campaign: dict, mutation: dict, detected: list[str], schematized: bool) -> str:
+    """The weakest strength among the cases that detected the mutation (all its catchers when none
+    did)."""
+    runner_of = {case["id"]: case["runner"] for case in campaign["cases"]}
+    pool = [cid for cid in (detected or mutation["caught_by"]) if cid in runner_of]
+    if not pool:
+        return STRENGTHS[0]
+    return min((case_strength(runner_of[cid], schematized) for cid in pool), key=STRENGTHS.index)
+
+
+def _digest_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else "missing"
+
+
+def case_binding(root: Path, case: dict) -> str:
+    """The case's declaration and the sources it is declared in."""
+    sources = _case_sources(root, case) if case.get("runner") in {*SOURCES, *LEAN_MODULES} else ()
+    material = json.dumps(case, sort_keys=True) + "".join(
+        f"\0{path.relative_to(root).as_posix()}:{_digest_file(path)}" for path in sources)
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
+def _case_index(root: Path, campaign: dict, mutations: list[dict]) -> dict[str, dict]:
+    index = {case["id"]: case for case in campaign["cases"]}
+    for mutation in mutations:
+        for cid in mutation.get("caught_by", []):
+            if cid not in index and cid.startswith(GENERATED_CASE):
+                index[cid] = generated_case(cid.removeprefix(GENERATED_CASE))
+    return index
+
+
+def mutation_binding(root: Path, mutation: dict, cases: dict[str, dict]) -> str:
+    """The mutated file's digest, the edit, the declared property and the input bindings of every
+    catching case."""
+    parts = [_digest_file(root / mutation["file"]), mutation["old"], mutation["new"],
+             str(mutation.get("property"))]
+    parts += [case_binding(root, cases[cid]) if cid in cases else "missing"
+              for cid in mutation.get("caught_by", [])]
+    return hashlib.sha256("\0".join(parts).encode("utf-8")).hexdigest()
+
+
+def load_results(root: Path) -> dict:
+    try:
+        document = json.loads((root / RESULTS).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return document if isinstance(document, dict) and document.get("schema") == RESULTS_SCHEMA else {}
+
+
+def current_results(root: Path, campaign: dict, generated: list[dict] | None = None) -> dict[str, dict]:
+    """The checkpoint's rows whose binding matches the current sources, by mutation id. A row for a
+    mutation that changed, whose catching cases changed or whose file changed is absent."""
+    mutations = [*campaign["mutations"], *(generated or [])]
+    cases = _case_index(root, campaign, mutations)
+    stored = load_results(root).get("results", {})
+    out = {}
+    for mutation in mutations:
+        row = stored.get(mutation["id"])
+        if (isinstance(row, dict) and row.get("binding") == mutation_binding(root, mutation, cases)
+                and row.get("outcome") in {"detected", "undetected", "unexecuted", "inconclusive"}
+                and row.get("strength") in STRENGTHS):
+            out[mutation["id"]] = row
+    return out
+
+
+def results_document(root: Path, campaign: dict, mutations: list[dict], outcomes: dict[str, str],
+                     results: dict[str, tuple[str, list[str]]], strengths: dict[str, str],
+                     existing: dict | None = None, prune_generated: bool = False) -> dict:
+    """The checkpoint after a run: the existing rows, those of the mutations that ran replaced by
+    new ones, and the rows of mutations that no longer exist dropped."""
+    cases = _case_index(root, campaign, mutations)
+    document = existing if existing and existing.get("schema") == RESULTS_SCHEMA else {}
+    rows = dict(document.get("results", {}))
+    baselines = dict(document.get("baselines", {}))
+    for mutation in mutations:
+        mid = mutation["id"]
+        if mid not in results:
+            continue
+        verdict, detected = results[mid]
+        rows[mid] = {"outcome": verdict, "strength": strengths.get(mid, STRENGTHS[0]),
+                     "catchers": sorted(detected), "property": mutation.get("property"),
+                     "binding": mutation_binding(root, mutation, cases)}
+    for cid, outcome in outcomes.items():
+        if outcome in {"passed", "failed"} and cid in cases:
+            baselines[cid] = {"outcome": outcome, "binding": case_binding(root, cases[cid])}
+    live = {m["id"] for m in mutations}
+    rows = {mid: row for mid, row in rows.items()
+            if mid in live or (mid.startswith("generated.") and not prune_generated)}
+    live_cases = set(cases)
+    baselines = {cid: row for cid, row in baselines.items()
+                 if cid in live_cases or (cid.startswith(GENERATED_CASE) and not prune_generated)}
+    digest = hashlib.sha256((root / CAMPAIGN).read_bytes()).hexdigest()
+    return {"schema": RESULTS_SCHEMA, "campaign": digest,
+            "results": dict(sorted(rows.items())), "baselines": dict(sorted(baselines.items()))}
+
+
+def record(root: Path, document: dict) -> None:
+    (root / RESULTS).write_text(json.dumps(document, indent=1, sort_keys=False) + "\n", encoding="utf-8")
+
+
+def run_recorded(root: Path = REPO_ROOT, generated: bool = False, write: bool = False,
+                 base: Path | None = None, jobs: int | None = None) -> int:
+    """Run every case and mutation (the generated ones too) as the surface runs do, and with
+    `write` merge their results into the checkpoint."""
+    campaign = load(root)
+    extra = generated_mutations(root) if generated else []
+    campaign = with_generated(root, campaign, extra) if generated else campaign
+    if problems := validate(root, campaign):
+        for problem in problems:
+            print(f"adversarial: {problem}", file=sys.stderr)
+        return 1
+    mutations = campaign["mutations"]
+    strengths: dict[str, str] = {}
+    outcomes, results = run_campaign(root, campaign, {c["id"] for c in campaign["cases"]},
+                                     {m["id"] for m in mutations}, base=base, jobs=jobs,
+                                     strengths=strengths)
+    if write:
+        record(root, results_document(root, campaign, mutations, outcomes, results, strengths,
+                                      load_results(root), prune_generated=generated))
+    bad = sorted(cid for cid, outcome in outcomes.items() if outcome != "passed")
+    tally = Counter(verdict for verdict, _ in results.values())
+    print(f"adversarial: {len(outcomes) - len(bad)} of {len(outcomes)} case(s) passed; mutations "
+          f"{dict(sorted(tally.items()))}")
+    for cid in bad[:50]:
+        print(f"  case did not pass: {cid}")
+    missed = sorted(mid for mid, (verdict, _) in results.items() if verdict != "detected")
+    for mid in missed[:50]:
+        print(f"  {results[mid][0]:12} {mid}")
+    return int(bool(bad or missed))
+
+
 def main(argv: list[str]) -> int:
     if argv == ["python-dev-baseline"]:
         return python_dev_baseline(REPO_ROOT)
@@ -2294,8 +2919,15 @@ def main(argv: list[str]) -> int:
         base = Path(rest[rest.index("--base") + 1]) if "--base" in rest else None
         return schemata_report(REPO_ROOT, build="--build" in rest, sample=sample, base=base,
                                keep="--keep" in rest, kernel_only="--kernel-only" in rest)
+    if argv[:1] == ["generated"]:
+        return generated_report(REPO_ROOT, listing="--list" in argv[1:])
     if argv[:1] == ["run"]:
         rest = argv[1:]
+        if "--generated" in rest or "--record" in rest:
+            if "--runners" in rest or "--disposable-checkout" in rest:
+                print("adversarial: --generated and --record run every runner as the surfaces do", file=sys.stderr)
+                return 2
+            return run_recorded(generated="--generated" in rest, write="--record" in rest)
         runners = None
         if "--runners" in rest:
             index = rest.index("--runners")
