@@ -395,19 +395,16 @@ impl FiniteScm {
     pub fn digest(&self) -> String {
         let mut w = CanonicalWriter::new("antecedent.counterfactual.selective.finite_scm.v1");
         w.text(&self.population).text(&self.history);
-        w.word(self.exogenous.len() as u64);
-        for exo in &self.exogenous {
+        w.ordered_items(&self.exogenous, |w, exo| {
             w.text(&exo.name).reals(&exo.pmf);
-        }
-        w.word(self.variables.len() as u64);
-        for var in &self.variables {
+        });
+        w.ordered_items(&self.variables, |w, var| {
             w.text(&var.name).word(var.levels as u64).word(var.exogenous as u64);
-            w.word(var.parents.len() as u64);
-            for p in &var.parents {
-                w.word(*p as u64);
-            }
+            w.ordered_items(&var.parents, |w, &p| {
+                w.word(p as u64);
+            });
             w.bytes(&var.table);
-        }
+        });
         w.finish_hex()
     }
 }
@@ -635,10 +632,10 @@ impl FiniteQuantity {
                 w.word(minus.0 as u64).word(minus.1 as u64);
             }
             Self::JointProbability(atoms) => {
-                w.word(2).word(atoms.len() as u64);
-                for a in atoms {
+                w.word(2);
+                w.ordered_items(atoms, |w, a| {
                     w.word(a.world as u64).word(a.variable as u64).word(u64::from(a.level));
-                }
+                });
             }
         }
         w.finish_hex()

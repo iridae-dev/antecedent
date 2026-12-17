@@ -71,10 +71,9 @@ fn write_link(writer: &mut CanonicalWriter, link: &crate::result::LaggedLink) {
 }
 
 fn write_lagged_parents(writer: &mut CanonicalWriter, parents: &[crate::result::LaggedParent]) {
-    writer.word(parents.len() as u64);
-    for (variable, lag) in parents {
-        writer.word(u64::from(variable.raw())).word(u64::from(lag.raw()));
-    }
+    writer.ordered_items(parents, |w, (variable, lag)| {
+        w.word(u64::from(variable.raw())).word(u64::from(lag.raw()));
+    });
 }
 
 fn write_edge_content(w: &mut CanonicalWriter, edge: &crate::result::EdgeEvidence) {
@@ -150,14 +149,12 @@ fn result_identity<G, R>(result: &DiscoveryResult<G, R>, structure: Digest) -> D
         write_lagged_parents(w, set);
     });
 
-    w.word(result.diagnostics.len() as u64);
-    for d in &result.diagnostics {
+    w.ordered_items(&result.diagnostics, |w, d| {
         w.text(&d.code).text(&d.message);
-    }
-    w.word(result.iterations.len() as u64);
-    for it in &result.iterations {
+    });
+    w.ordered_items(&result.iterations, |w, it| {
         w.text(&it.label).word(it.ci_tests);
-    }
+    });
     w.finish()
 }
 

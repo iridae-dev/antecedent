@@ -191,21 +191,61 @@ LOCAL_NORMALIZATION = re.compile(
 CORE_PRIMITIVES = "crates/antecedent-core/src/identity.rs"
 ORDER_MODULE = "crates/antecedent-core/src/canonical_order.rs"
 PRIMITIVE_CLASS = {
-    "word_set": "set", "u32_set": "set", "text_set": "set", "digest_set": "set",
+    "word_set": "set", "u32_set": "set", "text_set": "set", "digest_set": "set", "real_set": "set", "real_multiset": "multiset",
     "sorted_set": "set", "encoded_set": "set", "is_set": "set",
     "word_multiset": "multiset", "u32_multiset": "multiset", "text_multiset": "multiset",
     "digest_multiset": "multiset", "sorted_multiset": "multiset", "encoded_multiset": "multiset",
     "is_multiset": "multiset", "encode_set": "multiset", "encode_variable_set": "multiset",
-    "by_unique_key": "set",
+    "by_unique_key": "set", "ordered_items_uncounted": "ordered", "ordered_stream": "ordered",
 }
 ORDER_FUNCTIONS = {"set": "set", "multiset": "multiset", "is_set": "set", "is_multiset": "multiset",
                    "by_unique_key": "set", "ordered": "ordered"}
-ORDERED_METHODS = {"ordered_items", "words", "u32s", "texts", "digests", "reals", "mapped_words"}
+ORDERED_METHODS = {"ordered_items", "ordered_items_uncounted", "ordered_stream", "words", "u32s", "texts", "digests", "reals", "mapped_words"}
 ORDERED_WRITES = re.compile(
-    r"\.\s*(?:ordered_items|words|u32s|texts|digests|reals|mapped_words)\s*\(|"
+    r"\.\s*(?:ordered_items_uncounted|ordered_stream|ordered_items|words|u32s|texts|digests|reals|mapped_words)\s*\(|"
     r"\bcanonical_order\s*::\s*ordered\s*(?:::\s*<[^()]*?>)?\s*\(")
-# An ordered declaration owes an ordered collection primitive once writers have migrated to them.
-REQUIRE_ORDERED_PRIMITIVE = False
+# Every collection goes through a collection primitive once writers have migrated to them: an
+# ordered declaration owes an ordered primitive, and a registered site may not write elements in a loop.
+REQUIRE_COLLECTION_PRIMITIVES = False
+ELEMENT_WRITE = re.compile(
+    r"\.\s*(?:word|text|real|bytes|byte|presence|encode|u32|u8|u16|u64|digest|bool|tag|str|string|float|int)\s*\(")
+_LOOP = re.compile(r"(?<![\w.])(?:for\b(?P<for>[^{;]*?)\bin\b(?P<iter>[^{;]*)|while\b[^{;]*)\{|\.\s*for_each\s*\(")
+_FIXED_ITER = re.compile(r"^\s*(?:&\s*)?(?:\[[^\]]*\]|\d+\s*\.\.=?\s*\d+)\s*$")
+
+
+def _matching(text, start, open_char, close_char):
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == open_char:
+            depth += 1
+        elif text[i] == close_char:
+            depth -= 1
+            if depth == 0:
+                return i
+    return None
+
+
+def raw_collection_loops(body):
+    """Loops in `body` whose iteration writes elements through the writer, bypassing a primitive.
+
+    A loop over an array literal or a literal range has its count fixed by the code, so it is a
+    fixed-arity record and not a collection.
+    """
+    found = []
+    for m in _LOOP.finditer(body):
+        if m.group(0).startswith("."):
+            start = m.end() - 1
+            end = _matching(body, start, "(", ")")
+            kind = "for_each"
+        else:
+            start = m.end() - 1
+            end = _matching(body, start, "{", "}")
+            kind = "while" if m.group("iter") is None and not m.group("for") else "for"
+            if m.group("iter") is not None and _FIXED_ITER.match(m.group("iter")):
+                continue
+        if end is not None and ELEMENT_WRITE.search(body[start:end]):
+            found.append(kind)
+    return found
 _CALL = re.compile(r"(?<![\w])(?:(\w+)\s*::\s*)?(\w+)\s*(?:::\s*<[^()]*?>)?\s*\(")
 
 
@@ -261,7 +301,7 @@ _TRACKED = {"set", "multiset", "ordered"}
 def _owed(site):
     """The declared classes whose primitive the site owes."""
     owed = {c["class"] for c in site["collections"]} & _UNORDERED
-    if REQUIRE_ORDERED_PRIMITIVE and any(c["class"] == "ordered" for c in site["collections"]):
+    if REQUIRE_COLLECTION_PRIMITIVES and any(c["class"] == "ordered" for c in site["collections"]):
         owed.add("ordered")
     return owed
 _TRANSPARENT = {"Box", "Arc", "Rc", "Cow", "Self"}
@@ -720,12 +760,17 @@ def class_correspondence(site, index, snapshot=None, registry=None):
     declared = {c["class"] for c in site["collections"]}
     reached = (direct | delegated)
     for cls in ("set", "multiset", "ordered"):
-        if cls in declared and cls not in reached and (cls != "ordered" or REQUIRE_ORDERED_PRIMITIVE):
+        if cls in declared and cls not in reached and (cls != "ordered" or REQUIRE_COLLECTION_PRIMITIVES):
             problems.append(f"declared {cls} collection but no {cls} primitive is reached")
         if cls in direct and cls != "ordered" and cls not in declared:
             problems.append(f"{cls} primitive reached with no declared {cls} collection")
     if found := local_normalization(src, src.by_locator[site["item"]]):
         problems.append("local normalization: " + ", ".join(found))
+    if REQUIRE_COLLECTION_PRIMITIVES:
+        node = src.by_locator[site["item"]]
+        if loops := raw_collection_loops(src.skel[node.head_end:node.end]):
+            problems.append(f"{site['id']} writes collection elements in a {loops[0]} loop "
+                            f"({len(loops)} loop(s)); use a collection primitive")
     return reached, problems
 
 

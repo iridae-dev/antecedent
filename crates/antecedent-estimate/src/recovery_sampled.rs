@@ -444,35 +444,32 @@ impl SampledRecoveryReceipt {
         digest.real(self.interval.lower);
         digest.real(self.interval.upper);
         digest.text(self.interval.calibration);
-        digest.word(to_u64(self.replicates.len()));
-        for record in &self.replicates {
-            digest.word(u64::from(record.id));
-            digest.text(&record.selection_digest);
+        let bca_method = self.config.interval_method == SampledIntervalMethod::Bca;
+        digest.ordered_items(&self.replicates, |w, record| {
+            w.word(u64::from(record.id));
+            w.text(&record.selection_digest);
             match record.effect {
                 Some(effect) => {
-                    digest.bytes(&[1]);
-                    digest.real(effect);
+                    w.bytes(&[1]);
+                    w.real(effect);
                 }
                 None => {
-                    digest.bytes(&[0]);
+                    w.bytes(&[0]);
                 }
             }
-            if self.config.interval_method == SampledIntervalMethod::Bca {
+            if bca_method {
                 match &record.failure {
                     Some(reason) => {
-                        digest.bytes(&[1]);
-                        digest.text(reason);
+                        w.bytes(&[1]);
+                        w.text(reason);
                     }
                     None => {
-                        digest.bytes(&[0]);
+                        w.bytes(&[0]);
                     }
                 }
             }
-            digest.word(to_u64(record.zero_patterns.len()));
-            for pattern in &record.zero_patterns {
-                write_pattern(&mut digest, *pattern);
-            }
-        }
+            w.ordered_items(&record.zero_patterns, |w, pattern| write_pattern(w, *pattern));
+        });
         if self.config.interval_method == SampledIntervalMethod::Bca {
             digest.text(self.config.interval_method.name());
             digest.text("midrank_exact_ties:type7:delete_one_row");
@@ -481,15 +478,11 @@ impl SampledRecoveryReceipt {
                     digest.bytes(&[1]);
                     digest.real(bca.bias_correction);
                     digest.real(bca.acceleration);
-                    for p in bca.adjusted_probabilities {
-                        digest.real(p);
-                    }
-                    digest.word(to_u64(bca.jackknife.len()));
-                    for row in &bca.jackknife {
-                        write_pattern(&mut digest, row.pattern);
-                        digest.word(row.multiplicity);
-                        digest.real(row.effect);
-                    }
+                    digest.real(bca.adjusted_probabilities[0]).real(bca.adjusted_probabilities[1]);
+                    digest.ordered_items(&bca.jackknife, |w, row| {
+                        write_pattern(w, row.pattern);
+                        w.word(row.multiplicity).real(row.effect);
+                    });
                 }
                 None => {
                     digest.bytes(&[0]);
@@ -899,11 +892,10 @@ fn check_input(
 fn input_digest(input: &SampledObservationInput) -> String {
     let mut digest = CanonicalWriter::new("sampled_recovery.input.v1");
     digest.text(&input.snapshot_id);
-    digest.word(to_u64(input.rows.len()));
-    for row in &input.rows {
-        digest.word(row.id);
-        write_pattern(&mut digest, row.pattern);
-    }
+    digest.ordered_items(&input.rows, |w, row| {
+        w.word(row.id);
+        write_pattern(w, row.pattern);
+    });
     digest.finish_hex()
 }
 

@@ -372,17 +372,16 @@ fn compare(
 
 fn set_identity(results: &[PopulationDiscovery]) -> Digest {
     let mut writer = CanonicalWriter::new(POPULATIONS_TAG);
-    writer.word(SELECTIVE_IDENTITY_VERSION).word(results.len() as u64);
-    for result in results {
-        writer
-            .text(&result.population)
+    writer.word(SELECTIVE_IDENTITY_VERSION);
+    writer.ordered_items(results, |w, result| {
+        w.text(&result.population)
             .bytes(&result.data_identity.digest)
             .bytes(&result.result_identity);
         match &result.receipts_identity {
-            Some(identity) => writer.word(1).bytes(identity),
-            None => writer.word(0),
+            Some(identity) => w.word(1).bytes(identity),
+            None => w.word(0),
         };
-    }
+    });
     writer.finish()
 }
 

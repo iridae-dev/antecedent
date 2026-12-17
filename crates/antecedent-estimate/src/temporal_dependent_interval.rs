@@ -816,10 +816,11 @@ impl DependentInterval {
 fn replicate_set_digest(seed: u64, panel_digest: u64, replicates: &[ReplicateRecord]) -> u64 {
     let mut digest = CanonicalWriter::new(REPLICATE_SET_TAG);
     digest.word(seed).word(panel_digest);
-    for record in replicates {
-        digest.word(record.replicate_id).word(record.selection_digest);
-        digest.word(record.point.map_or(u64::MAX, f64::to_bits));
-    }
+    // The replicate records end the stream, so their count is not framed.
+    digest.ordered_items_uncounted(replicates, |w, record| {
+        w.word(record.replicate_id).word(record.selection_digest);
+        w.word(record.point.map_or(u64::MAX, f64::to_bits));
+    });
     crate::util::canonical_word(&digest)
 }
 

@@ -25,6 +25,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_core::canonical_order::TotalReal;
 use antecedent_core::identity::{CanonicalWriter, SemanticDigest};
 use antecedent_stats::result_law::LinearFunctional;
 
@@ -695,15 +696,19 @@ impl AggregateOperator {
     #[must_use]
     pub fn identity(&self) -> SemanticDigest {
         let mut w = CanonicalWriter::new(TAG_IDENTITY);
-        w.word(self.n_inputs as u64).word(self.n_rows() as u64);
-        for &i in &self.order {
-            w.text(&self.names[i]).word(self.kinds[i].code()).word(u64::from(self.complete[i]));
-            let terms = self.row_ptr[i + 1] - self.row_ptr[i];
-            w.word(terms as u64);
-            for (column, weight) in self.row(i) {
-                w.word(column as u64).real(weight);
-            }
-        }
+        w.word(self.n_inputs as u64);
+        // Rows are the set of (name, position); names are unique, so the name addresses a row
+        // and declaration order never reaches the digest.
+        let rows: Vec<(&str, usize)> =
+            self.names.iter().enumerate().map(|(i, name)| (name.as_str(), i)).collect();
+        w.sorted_set(rows, |w, &(name, i)| {
+            w.text(name).word(self.kinds[i].code()).word(u64::from(self.complete[i]));
+            let terms: Vec<(usize, TotalReal)> =
+                self.row(i).map(|(column, weight)| (column, TotalReal(weight))).collect();
+            w.sorted_set(terms, |w, &(column, weight)| {
+                w.word(column as u64).real(weight.0);
+            });
+        });
         SemanticDigest::from_bytes(w.finish())
     }
 }

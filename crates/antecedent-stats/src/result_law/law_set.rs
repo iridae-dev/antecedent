@@ -105,12 +105,12 @@ impl LawSet {
     #[must_use]
     pub fn identity(&self) -> SemanticDigest {
         let mut writer = CanonicalWriter::new(SET_TAG);
-        writer
-            .bytes(self.class.as_bytes())
-            .word(u64::try_from(self.members.len()).unwrap_or(u64::MAX));
-        for (key, member) in &self.members {
-            writer.bytes(key.as_bytes()).bytes(member.identity().as_bytes());
-        }
+        writer.bytes(self.class.as_bytes());
+        let members: Vec<(SemanticDigest, SemanticDigest)> =
+            self.members.iter().map(|(key, member)| (*key, member.identity())).collect();
+        writer.sorted_set(members, |w, (key, identity)| {
+            w.bytes(key.as_bytes()).bytes(identity.as_bytes());
+        });
         SemanticDigest::from_bytes(writer.finish())
     }
 

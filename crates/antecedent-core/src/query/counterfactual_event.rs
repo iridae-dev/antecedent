@@ -96,6 +96,7 @@ impl CounterfactualEventQuery {
     ) -> Result<Self, QueryError> {
         let event = crate::canonical_order::set(event.into_iter().collect());
         let given = crate::canonical_order::set(given.into_iter().collect());
+        let worlds = crate::canonical_order::ordered(worlds);
         let query = Self { worlds, coupling, event, given };
         query.validate()?;
         Ok(query)

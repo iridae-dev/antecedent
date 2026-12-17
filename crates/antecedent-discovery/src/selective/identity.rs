@@ -112,8 +112,7 @@ fn identity_of<T: TableView>(
     let schema = view.schema();
     let rows = view.row_count();
     let mut columns = Vec::with_capacity(variables.len());
-    let mut writer = CanonicalWriter::new(DATA_TAG);
-    writer.word(SELECTIVE_IDENTITY_VERSION).word(rows as u64).word(variables.len() as u64);
+    let mut described = Vec::with_capacity(variables.len());
     for &variable in variables {
         let spec = schema
             .variables()
@@ -125,16 +124,19 @@ fn identity_of<T: TableView>(
             return Err(DiscoveryError::data_msg("column length differs from the row count"));
         }
         let digest = column_digest(&values);
-        let (tag, width, element) = value_type_words(&spec.value_type);
-        writer
-            .word(u64::from(variable.raw()))
-            .text(&spec.name)
-            .word(tag)
-            .word(width)
-            .word(element)
-            .bytes(&digest);
+        described.push((variable, spec.name.clone(), value_type_words(&spec.value_type), digest));
         columns.push((variable, digest));
     }
+    let mut writer = CanonicalWriter::new(DATA_TAG);
+    writer.word(SELECTIVE_IDENTITY_VERSION).word(rows as u64);
+    writer.ordered_items(&described, |w, (variable, name, (tag, width, element), digest)| {
+        w.word(u64::from(variable.raw()))
+            .text(name)
+            .word(*tag)
+            .word(*width)
+            .word(*element)
+            .bytes(digest);
+    });
     match storage.analysis_mask() {
         Some(mask) => {
             let bits: Vec<u8> = (0..mask.len()).map(|i| u8::from(mask.is_valid(i))).collect();

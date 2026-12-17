@@ -279,19 +279,15 @@ impl CanonicalEncode for StructurePriorSpec {
             writer.word(u64::from(*from)).word(u64::from(*to)).word(*bits);
         });
         writer.opt_real(self.default_edge);
-        let mut seen = std::collections::BTreeSet::new();
-        let mut tiers = Vec::new();
+        let mut tiers: Vec<Vec<VariableId>> = Vec::new();
         for tier in self.soft_tiers.iter() {
             let mut members = crate::canonical_order::set(tier.to_vec());
-            members.retain(|member| seen.insert(*member));
+            members.retain(|member| !tiers.iter().any(|earlier| earlier.contains(member)));
             if !members.is_empty() {
                 tiers.push(members);
             }
         }
-        writer.word(count(tiers.len()));
-        for members in &tiers {
-            encode_variables(writer, members);
-        }
+        writer.ordered_items(&tiers, |writer, members| encode_variables(writer, members));
         writer.opt_real(self.soft_tier_log_penalty);
     }
 }

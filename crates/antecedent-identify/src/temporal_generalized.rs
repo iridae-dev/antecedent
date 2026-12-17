@@ -62,10 +62,11 @@ impl TemporalCompletionGraph {
             Self::Dag(graph) => (0, graph.nodes(), graph.edges().collect()),
             Self::Mag(graph) => (1, graph.nodes(), graph.edges()),
         };
-        let mut vertices: Vec<_> = nodes.iter().map(coordinate).collect();
-        vertices.sort_unstable();
-        let mut edges: Vec<_> = marked.iter().map(|edge| edge_record(nodes, edge)).collect();
-        edges.sort_unstable();
+        let vertices =
+            antecedent_core::canonical_order::multiset(nodes.iter().map(coordinate).collect());
+        let edges = antecedent_core::canonical_order::multiset(
+            marked.iter().map(|edge| edge_record(nodes, edge)).collect(),
+        );
         digest_stream(kind, vertices.len(), edges.len(), vertices, edges)
     }
 
@@ -174,16 +175,16 @@ fn digest_stream(
     let mut stream =
         antecedent_core::CanonicalWriter::new("antecedent.identify.temporal_completion_graph.v1");
     stream.word(kind);
-    stream.word(vertex_count as u64);
-    for (variable, lag) in vertices {
-        stream.word(variable).word(lag);
-    }
-    stream.word(edge_count as u64);
-    for (a, b, at_a, at_b, middle) in edges {
-        for word in [a.0, a.1, b.0, b.1, at_a, at_b, middle] {
-            stream.word(word);
-        }
-    }
+    // A traversal that was told to stop yields fewer records than declared and its digest is
+    // discarded, so the shortfall is padded; a complete traversal yields exactly the count.
+    let vertices = vertices.into_iter().chain(std::iter::repeat(Coordinate::default()));
+    let edges = edges.into_iter().chain(std::iter::repeat(EdgeRecord::default()));
+    stream.ordered_stream(vertex_count, vertices.take(vertex_count), |w, (variable, lag)| {
+        w.word(variable).word(lag);
+    });
+    stream.ordered_stream(edge_count, edges.take(edge_count), |w, (a, b, at_a, at_b, middle)| {
+        w.word(a.0).word(a.1).word(b.0).word(b.1).word(at_a).word(at_b).word(middle);
+    });
     stream.finish()
 }
 

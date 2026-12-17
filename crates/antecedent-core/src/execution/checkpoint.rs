@@ -297,7 +297,8 @@ impl UnitCheckpoint {
         bytes.extend_from_slice(&self.binding.digest);
         bytes.extend_from_slice(&self.binding.total.to_le_bytes());
         bytes.extend_from_slice(&(self.units.len() as u64).to_le_bytes());
-        for (unit, payload) in &self.units {
+        let held = crate::canonical_order::set(self.units.iter().collect::<Vec<_>>());
+        for (unit, payload) in held {
             bytes.extend_from_slice(&unit.to_le_bytes());
             bytes.extend_from_slice(&(payload.len() as u64).to_le_bytes());
             bytes.extend_from_slice(payload);

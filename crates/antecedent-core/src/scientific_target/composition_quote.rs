@@ -333,9 +333,8 @@ pub fn composition_assumptions_identity(
     use crate::canonical_encode::CanonicalEncode;
     use crate::identity::{CanonicalWriter, SemanticDigest};
     let mut writer = CanonicalWriter::new("antecedent.composition.assumption_premises.v1");
-    writer.word(records.len() as u64);
-    for record in &records.entries {
-        record.assumption.encode(&mut writer);
+    writer.ordered_items(&records.entries, |writer, record| {
+        record.assumption.encode(writer);
         match &record.scope {
             AssumptionScope::Global => {
                 writer.word(1);
@@ -350,10 +349,10 @@ pub fn composition_assumptions_identity(
                 writer.word(4);
             }
             AssumptionScope::Variables { variables } => {
-                writer.word(5).word(variables.len() as u64);
-                for variable in variables.iter() {
+                writer.word(5);
+                writer.ordered_items(variables, |writer, variable| {
                     writer.word(u64::from(variable.raw()));
-                }
+                });
             }
         }
         match &record.source {
@@ -371,6 +370,6 @@ pub fn composition_assumptions_identity(
             }
         }
         writer.text(record.status.as_str());
-    }
+    });
     SemanticDigest::from_bytes(writer.finish())
 }

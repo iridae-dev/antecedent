@@ -562,10 +562,8 @@ impl CanonicalEncode for StageOp {
                 study.encode(writer);
             }
             Self::Expression(terms) => {
-                writer.word(7).word(index_word(terms.len()));
-                for term in terms {
-                    term.encode(writer);
-                }
+                writer.word(7);
+                writer.ordered_items(terms, |w, term| term.encode(w));
             }
         }
     }
@@ -584,10 +582,9 @@ pub struct StageSpec {
 
 impl CanonicalEncode for StageSpec {
     fn encode(&self, writer: &mut CanonicalWriter) {
-        writer.word(index_word(self.inputs.len()));
-        for input in &self.inputs {
-            writer.word(index_word(*input));
-        }
+        writer.ordered_items(&self.inputs, |w, input| {
+            w.word(index_word(*input));
+        });
         self.op.encode(writer);
     }
 }

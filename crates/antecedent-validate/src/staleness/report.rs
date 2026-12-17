@@ -188,15 +188,13 @@ impl StalenessFinding {
             .opt_real(self.p_value)
             .opt_real(self.adjusted_p_value)
             .word(u64::from(self.exceeded))
-            .text(self.forces.label())
-            .word(self.keys.len() as u64);
-        for key in &self.keys {
+            .text(self.forces.label());
+        writer.ordered_items(&self.keys, |writer, key| {
             writer.text(&key.label());
-        }
-        writer.word(self.auxiliary.len() as u64);
-        for (name, value) in &self.auxiliary {
+        });
+        writer.ordered_items(&self.auxiliary, |writer, (name, value)| {
             writer.text(name).real(*value);
-        }
+        });
     }
 }
 
@@ -267,19 +265,14 @@ impl StalenessReport {
             .text(&self.policy_identity)
             .word(self.new_rows)
             .text(self.recommendation.label())
-            .text(&self.next_attempt)
-            .word(self.evaluations.len() as u64);
-        for finding in &self.evaluations {
-            finding.write(&mut writer);
-        }
-        writer.word(self.not_evaluated.len() as u64);
-        for (what, why) in &self.not_evaluated {
+            .text(&self.next_attempt);
+        writer.ordered_items(&self.evaluations, |writer, finding| finding.write(writer));
+        writer.ordered_items(&self.not_evaluated, |writer, (what, why)| {
             writer.text(what).text(why);
-        }
-        writer.word(self.changed_keys.len() as u64);
-        for key in &self.changed_keys {
+        });
+        writer.ordered_items(&self.changed_keys, |writer, key| {
             writer.text(&key.label());
-        }
+        });
         writer.finish_hex()
     }
 }

@@ -126,11 +126,10 @@ pub enum SimulationTarget {
 }
 
 fn encode_schedule(writer: &mut CanonicalWriter, schedule: &InterventionSequence) {
-    writer.word(count(schedule.steps.len()));
-    for step in schedule.steps.iter() {
+    writer.ordered_items(&schedule.steps, |writer, step| {
         step.intervention.encode(writer);
         step.temporal.encode(writer);
-    }
+    });
 }
 
 fn validate_interventions(interventions: &[Intervention]) -> Result<(), QueryError> {

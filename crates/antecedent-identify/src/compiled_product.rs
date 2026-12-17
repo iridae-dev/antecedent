@@ -49,7 +49,7 @@ use {
         write_factors, write_obligations, write_worlds,
     },
     validate::{
-        check_coherence, claim_code, count, is_bounded_search, nth_raw, numerically_feasible,
+        check_coherence, claim_code, is_bounded_search, nth_raw, numerically_feasible,
         outcome_code, same_estimands, states_identified_claim,
     },
 };

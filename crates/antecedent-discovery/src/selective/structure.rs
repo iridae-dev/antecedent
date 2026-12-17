@@ -423,16 +423,12 @@ impl DiscoveredStructure {
     pub fn identity(&self) -> Digest {
         let mut writer = CanonicalWriter::new(STRUCTURE_TAG);
         writer.word(super::identity::SELECTIVE_IDENTITY_VERSION).word(self.class.tag());
-        writer.word(self.nodes.len() as u64);
-        for node in &self.nodes {
-            write_node(&mut writer, *node);
-        }
-        writer.word(self.edges.len() as u64);
-        for edge in &self.edges {
-            write_node(&mut writer, edge.a);
-            write_node(&mut writer, edge.b);
-            writer.word(edge.at_a.tag()).word(edge.at_b.tag()).word(u64::from(edge.middle));
-        }
+        writer.ordered_items(&self.nodes, |w, node| write_node(w, *node));
+        writer.ordered_items(&self.edges, |w, edge| {
+            write_node(w, edge.a);
+            write_node(w, edge.b);
+            w.word(edge.at_a.tag()).word(edge.at_b.tag()).word(u64::from(edge.middle));
+        });
         writer.finish()
     }
 }

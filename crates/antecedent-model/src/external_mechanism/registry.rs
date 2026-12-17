@@ -310,10 +310,9 @@ impl ExternalMechanismSpec {
         w.sorted_multiset(deps, |w, &(name, version, digest)| {
             w.text(name).text(version).text(digest);
         });
-        w.word(self.reads.len() as u64);
-        for &r in &self.reads {
+        w.ordered_items(&self.reads, |w, &r| {
             w.word(r as u64);
-        }
+        });
         w.texts(&self.parameter_names);
         match self.derivative {
             DerivativeDeclaration::Analytic => {

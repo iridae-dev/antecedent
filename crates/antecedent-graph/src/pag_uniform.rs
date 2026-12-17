@@ -104,9 +104,13 @@ pub fn mag_fingerprint(mag: &Pag) -> u64 {
             edges.push((a.raw(), b.raw(), endpoint_code(at_a), endpoint_code(at_b)));
         }
     }
-    for (a, b, at_a, at_b) in antecedent_core::canonical_order::set(edges) {
-        writer.word(u64::from(a)).word(u64::from(b)).word(at_a).word(at_b);
-    }
+    // The edge list ends the stream, and the node count is framed above, so no count is written.
+    writer.ordered_items_uncounted(
+        &antecedent_core::canonical_order::set(edges),
+        |w, &(a, b, at_a, at_b)| {
+            w.word(u64::from(a)).word(u64::from(b)).word(at_a).word(at_b);
+        },
+    );
     first_word(&writer.finish())
 }
 

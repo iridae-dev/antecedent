@@ -194,7 +194,7 @@ impl RidgeTuning {
     }
 
     fn write_identity(&self, stream: &mut CanonicalWriter) {
-        stream.word(self.inner_folds as u64).reals(&self.lambdas);
+        stream.word(self.inner_folds as u64).real_set(&self.lambdas);
     }
 
     /// Human-readable grid for a calibration label (shortest round-trip spelling).

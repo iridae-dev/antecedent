@@ -390,10 +390,7 @@ const WEIGHT_FINGERPRINT_TAG: &str = "antecedent.estimate.bayesian_robust_ate.we
 /// Fingerprint of one draw's row-weight vector, recorded on each refit of the draw.
 fn fingerprint(values: &[f64]) -> u64 {
     let mut writer = antecedent_core::CanonicalWriter::new(WEIGHT_FINGERPRINT_TAG);
-    writer.word(values.len() as u64);
-    for &v in values {
-        writer.real(v);
-    }
+    writer.reals(values);
     crate::util::canonical_word(&writer)
 }
 /// Equal-tailed posterior interval of the draws under the crate's exchangeable-rank rule

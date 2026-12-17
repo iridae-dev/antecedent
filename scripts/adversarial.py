@@ -2775,7 +2775,10 @@ def _entered_by_selectors(operator: Callable[[Path], list[dict]]) -> Callable[[P
 COLLECTION_PRIMITIVE_FILES = ("crates/antecedent-core/src/identity.rs",
                               "crates/antecedent-core/src/canonical_order.rs",
                               "crates/antecedent-core/src/canonical_probe.rs")
-COLLECTION_ORDERED_WRITERS = frozenset({"words", "u32s", "reals", "digests", "texts", "ordered_items"})
+COLLECTION_ORDERED_WRITERS = frozenset({"words", "u32s", "reals", "digests", "texts", "ordered_items",
+                                      "ordered_items_uncounted", "ordered_stream"})
+# A stream is consumed in order, so reversing it does not apply.
+COLLECTION_NO_REVERSE = frozenset({"ordered_stream"})
 COLLECTION_SET_WRITERS = frozenset({"word_set", "u32_set", "digest_set", "text_set", "real_set",
                                     "sorted_set", "encoded_set"})
 COLLECTION_MULTISET_WRITERS = frozenset({"word_multiset", "u32_multiset", "digest_multiset",
@@ -2896,6 +2899,8 @@ def collection_class_mutations(root: Path) -> list[dict]:
                 statement = text.splitlines()[call["line"] - 1].strip()
             location = f"{site['file']}:{call['line']}:{call['column']}"
             for operator in COLLECTION_OPERATORS[call["class"]]:
+                if operator == "reverse" and call["primitive"] in COLLECTION_NO_REVERSE:
+                    continue
                 out.append({
                     "id": f"generated.collection.{site['id']}.{operator}.{call['line']}:{call['column']}",
                     "file": site["file"], "site": f"identity/{site['id']}",

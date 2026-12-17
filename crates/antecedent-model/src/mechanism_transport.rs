@@ -468,23 +468,21 @@ fn write_domain(w: &mut CanonicalWriter, domain: &Domain) {
 fn write_mechanism_body(w: &mut CanonicalWriter, m: &MechanismDescriptor) {
     match &m.form {
         MechanismForm::LinearGaussian { intercept, sigma, coefficients } => {
-            w.word(1).real(*intercept).real(*sigma).word(coefficients.len() as u64);
-            for (name, coefficient) in coefficients {
+            w.word(1).real(*intercept).real(*sigma);
+            w.ordered_items(coefficients, |w, (name, coefficient)| {
                 w.text(name).real(*coefficient);
-            }
+            });
         }
         MechanismForm::Tabular { levels, rows } => {
-            w.word(2).texts(levels).word(rows.len() as u64);
-            for row in rows {
-                w.word(row.parent_levels.len() as u64);
-                for (parent, level) in &row.parent_levels {
+            w.word(2).texts(levels);
+            w.ordered_items(rows, |w, row| {
+                w.ordered_items(&row.parent_levels, |w, (parent, level)| {
                     w.text(parent).text(level);
-                }
-                w.word(row.probabilities.len() as u64);
-                for (level, probability) in &row.probabilities {
+                });
+                w.ordered_items(&row.probabilities, |w, (level, probability)| {
                     w.text(level).real(*probability);
-                }
-            }
+                });
+            });
         }
     }
     w.text(&m.output_units).text(&m.output_transform);
@@ -495,31 +493,20 @@ fn write_mechanism_body(w: &mut CanonicalWriter, m: &MechanismDescriptor) {
             w.word(0);
         }
         Some(u) => {
-            w.word(1).word(u.meaning as u64).word(u.parameters.len() as u64);
-            for parameter in &u.parameters {
-                match parameter {
-                    ParameterTerm::Intercept => {
-                        w.word(0);
-                    }
-                    ParameterTerm::Coefficient(name) => {
-                        w.word(1).text(name);
-                    }
-                }
-            }
+            w.word(1).word(u.meaning as u64);
+            w.ordered_items(&u.parameters, write_parameter_term);
             w.reals(&u.covariance);
         }
     }
     w.text(&m.context.population).text(&m.context.regime);
     w.text(&m.provenance.artifact_id).text(&m.provenance.evidence_id);
-    w.word(m.parents.len() as u64);
-    for p in &m.parents {
+    w.ordered_items(&m.parents, |w, p| {
         w.text(&p.variable).text(&p.units).text(&p.transform);
         write_domain(w, &p.domain);
-    }
-    w.word(m.latents.len() as u64);
-    for l in &m.latents {
+    });
+    w.ordered_items(&m.latents, |w, l| {
         w.text(&l.latent).opt_real(l.loading).texts(&l.shared_with);
-    }
+    });
 }
 
 fn write_parameter_term(w: &mut CanonicalWriter, term: &ParameterTerm) {
@@ -542,26 +529,21 @@ fn write_dependence(w: &mut CanonicalWriter, dependence: &PosteriorDependence) {
             w.word(1).text(justification);
         }
         PosteriorDependence::Joint { meaning, parameters, covariance } => {
-            w.word(2).word(*meaning as u64).word(parameters.len() as u64);
-            for parameter in parameters {
+            w.word(2).word(*meaning as u64);
+            w.ordered_items(parameters, |w, parameter| {
                 w.text(&parameter.mechanism);
                 write_parameter_term(w, &parameter.term);
-            }
+            });
             w.reals(covariance);
         }
         PosteriorDependence::CrossCovariance { blocks } => {
-            w.word(3).word(blocks.len() as u64);
-            for block in blocks {
-                w.text(&block.first).text(&block.second).word(block.first_parameters.len() as u64);
-                for term in &block.first_parameters {
-                    write_parameter_term(w, term);
-                }
-                w.word(block.second_parameters.len() as u64);
-                for term in &block.second_parameters {
-                    write_parameter_term(w, term);
-                }
+            w.word(3);
+            w.ordered_items(blocks, |w, block| {
+                w.text(&block.first).text(&block.second);
+                w.ordered_items(&block.first_parameters, write_parameter_term);
+                w.ordered_items(&block.second_parameters, write_parameter_term);
                 w.reals(&block.values);
-            }
+            });
         }
     }
 }
@@ -571,8 +553,7 @@ fn identity_of(spec: &ComposedModelSpec, dispositions: &[MechanismDisposition]) 
     let mut w = CanonicalWriter::new(TAG_IDENTITY);
     w.word(u64::from(MECHANISM_TRANSPORT_VERSION));
     w.text(&spec.target.population).text(&spec.target.regime);
-    w.word(spec.mechanisms.len() as u64);
-    for m in &spec.mechanisms {
+    w.ordered_items(&spec.mechanisms, |w, m| {
         w.text(&m.variable);
         let role =
             dispositions.iter().find(|d| d.variable == m.variable).map_or(0, |d| match d.role {
@@ -580,25 +561,21 @@ fn identity_of(spec: &ComposedModelSpec, dispositions: &[MechanismDisposition]) 
                 MechanismRole::NativeInTarget => 2,
             });
         w.word(role);
-        write_mechanism_body(&mut w, m);
-    }
-    w.word(spec.edges.len() as u64);
-    for (parent, child) in &spec.edges {
+        write_mechanism_body(w, m);
+    });
+    w.ordered_items(&spec.edges, |w, (parent, child)| {
         w.text(parent).text(child);
-    }
-    w.word(spec.invariances.len() as u64);
-    for i in &spec.invariances {
+    });
+    w.ordered_items(&spec.invariances, |w, i| {
         w.text(&i.variable).word(i.coordinate as u64).text(&i.source).text(&i.target);
         w.text(&i.assumption_id);
-    }
-    w.word(spec.selection_diagrams.len() as u64);
-    for diagram in &spec.selection_diagrams {
+    });
+    w.ordered_items(&spec.selection_diagrams, |w, diagram| {
         w.text(&diagram.source_population).text(&diagram.target_population);
-        w.word(diagram.selection_nodes.len() as u64);
-        for node in &diagram.selection_nodes {
+        w.ordered_items(&diagram.selection_nodes, |w, node| {
             w.text(&node.name).texts(&node.points_into);
-        }
-    }
+        });
+    });
     write_dependence(&mut w, &spec.dependence);
     w.finish()
 }

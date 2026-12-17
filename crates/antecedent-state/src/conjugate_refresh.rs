@@ -109,10 +109,11 @@ impl ConjugateOlsPrior {
     pub fn digest(&self) -> String {
         let mut writer = CanonicalWriter::new(PRIOR_TAG);
         writer.reals(&self.mean).reals(&self.precision).real(self.shape).real(self.rate);
-        writer.word(self.used.len() as u64);
-        for (label, digest) in &self.used {
-            writer.text(label).text(digest);
-        }
+        // The map is keyed by label; its key order is the written order.
+        let used: Vec<(&Arc<str>, &String)> = self.used.iter().collect();
+        writer.ordered_items(&used, |w, &(label, digest)| {
+            w.text(label).text(digest);
+        });
         writer.finish_hex()
     }
 

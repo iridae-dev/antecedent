@@ -591,30 +591,32 @@ impl ExactDiscreteLaw {
             |assignment| assignment.variable,
         ) {
             Ok(interventions) => {
-                writer.word(interventions.len() as u64);
-                for (index, assignment) in interventions.iter().enumerate() {
-                    if index % 1024 == 0 {
-                        check()?;
+                let mut failure = None;
+                writer.ordered_items(&interventions, |w, assignment| {
+                    if failure.is_none() {
+                        failure = check().err();
                     }
-                    assignment.variable.encode(writer);
-                    assignment.value.encode(writer);
+                    assignment.variable.encode(w);
+                    assignment.value.encode(w);
+                });
+                if let Some(error) = failure {
+                    return Err(error);
                 }
             }
             Err(_) => {
                 writer.word(u64::MAX);
             }
         }
-        writer.word(self.axes.len() as u64);
-        for axis in self.axes.iter() {
-            check()?;
-            axis.variable.encode(writer);
-            writer.word(axis.values.len() as u64);
-            for (index, value) in axis.values.iter().enumerate() {
-                if index % 1024 == 0 {
-                    check()?;
-                }
-                value.encode(writer);
+        let mut failure = None;
+        writer.ordered_items(&self.axes, |w, axis| {
+            if failure.is_none() {
+                failure = check().err();
             }
+            axis.variable.encode(w);
+            w.ordered_items(&axis.values, |w, value| value.encode(w));
+        });
+        if let Some(error) = failure {
+            return Err(error);
         }
         writer.text(&self.snapshot_identity);
         writer.real(self.tolerance.absolute).real(self.tolerance.relative);
@@ -624,22 +626,12 @@ impl ExactDiscreteLaw {
                 writer.word(0);
             }
             Some(counts) => {
-                writer.word(1).word(counts.len() as u64);
-                for chunk in counts.chunks(1024) {
-                    check()?;
-                    for &count in chunk {
-                        writer.word(count);
-                    }
-                }
+                check()?;
+                writer.word(1).words(counts);
             }
         }
-        writer.word(self.probabilities.len() as u64);
-        for chunk in self.probabilities.chunks(1024) {
-            check()?;
-            for &probability in chunk {
-                writer.real(probability);
-            }
-        }
+        check()?;
+        writer.reals(&self.probabilities);
         check()
     }
 

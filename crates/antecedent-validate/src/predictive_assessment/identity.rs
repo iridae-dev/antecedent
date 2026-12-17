@@ -107,10 +107,11 @@ fn law(writer: &mut CanonicalWriter, value: &ForecastLaw) {
                 .map(|row| row.iter().copied().map(TotalReal).collect())
                 .collect();
             writer.word(*dimension as u64);
+            // Each row has the framed dimension, so a row carries no count.
             writer.sorted_multiset(rows, |writer, row| {
-                for value in row {
+                writer.ordered_items_uncounted(row, |writer, value| {
                     writer.real(value.0);
-                }
+                });
             });
         }
     }
@@ -127,13 +128,12 @@ pub(crate) fn observations_digest(
     let mut writer = CanonicalWriter::new("antecedent.predictive_assessment.observations");
     writer.word(IDENTITY_VERSION);
     target(&mut writer, observed);
-    writer.word(order.len() as u64);
-    for &i in order {
+    writer.ordered_items(order, |writer, &i| {
         let (Some(key), Some(outcome)) = (keys.get(i), outcomes.get(i)) else {
             // A case without its identity or outcome is not a valid assessment; the marker
             // keeps the encoding total and distinct from every valid one.
             writer.word(u64::MAX);
-            continue;
+            return;
         };
         writer.bytes(key.as_bytes());
         match outcome {
@@ -147,12 +147,12 @@ pub(crate) fn observations_digest(
                 writer.word(2).reals(values);
             }
         }
-    }
+    });
     if bind_provenance && keys.iter().any(super::law::ObservationKey::is_caller_minted) {
-        writer.text("caller_minted_provenance_v2").word(order.len() as u64);
-        for &i in order {
+        writer.text("caller_minted_provenance_v2");
+        writer.ordered_items(order, |writer, &i| {
             writer.word(keys.get(i).map_or(u64::MAX, |key| u64::from(key.is_caller_minted())));
-        }
+        });
     }
     writer.finish_hex()
 }
@@ -189,49 +189,46 @@ pub(crate) fn predictor_digest(
             writer.word(3).text(reason);
         }
         FitDeclaration::PerCase(fits) => {
-            writer.word(4).word(order.len() as u64);
-            for &index in order {
-                match fits.get(index) {
-                    Some(FitDeclaration::FittedOn(keys)) => {
-                        let sorted = super::overlap::sorted_distinct(keys);
-                        writer.word(1).word(sorted.len() as u64);
-                        for key in sorted {
-                            writer.bytes(key.as_bytes());
-                            if bind_provenance {
-                                writer.word(u64::from(key.is_caller_minted()));
-                            }
+            writer.word(4);
+            writer.ordered_items(order, |writer, &index| match fits.get(index) {
+                Some(FitDeclaration::FittedOn(keys)) => {
+                    let sorted = super::overlap::sorted_distinct(keys);
+                    writer.word(1);
+                    writer.ordered_items(&sorted, |writer, key| {
+                        writer.bytes(key.as_bytes());
+                        if bind_provenance {
+                            writer.word(u64::from(key.is_caller_minted()));
                         }
-                    }
-                    Some(FitDeclaration::NotFitted) => {
-                        writer.word(2);
-                    }
-                    Some(FitDeclaration::Undeclared { reason }) => {
-                        writer.word(3).text(reason);
-                    }
-                    Some(FitDeclaration::PerCase(_)) | None => {
-                        writer.word(0);
-                    }
+                    });
                 }
-            }
+                Some(FitDeclaration::NotFitted) => {
+                    writer.word(2);
+                }
+                Some(FitDeclaration::Undeclared { reason }) => {
+                    writer.word(3).text(reason);
+                }
+                Some(FitDeclaration::PerCase(_)) | None => {
+                    writer.word(0);
+                }
+            });
         }
     }
-    writer.word(order.len() as u64);
-    for &i in order {
+    writer.ordered_items(order, |writer, &i| {
         match predictor.laws.get(i) {
-            Some(value) => law(&mut writer, value),
+            Some(value) => law(writer, value),
             // A missing law is not a valid assessment; the marker keeps the encoding total.
             None => {
                 writer.word(u64::MAX);
             }
         }
-    }
+    });
     if bind_provenance && let FitDeclaration::FittedOn(keys) = &predictor.fit {
         let sorted = super::overlap::sorted_distinct(keys);
         if sorted.iter().any(super::law::ObservationKey::is_caller_minted) {
-            writer.text("caller_minted_fit_provenance_v2").word(sorted.len() as u64);
-            for key in sorted {
+            writer.text("caller_minted_fit_provenance_v2");
+            writer.ordered_items(&sorted, |writer, key| {
                 writer.word(u64::from(key.is_caller_minted()));
-            }
+            });
         }
     }
     writer.finish_hex()
@@ -254,9 +251,9 @@ pub(crate) fn design_digest(
             writer.text(stream);
         }
     }
-    for fold in &resolved.fold_of {
+    writer.ordered_items(&resolved.fold_of, |writer, fold| {
         writer.opt_word(*fold);
-    }
+    });
     match dependence {
         None => {
             writer.text("undeclared");
@@ -267,14 +264,12 @@ pub(crate) fn design_digest(
                 DependenceDeclaration::Iid => {}
                 DependenceDeclaration::Serial { truncation_lag, .. } => {
                     writer.word(u64::from(*truncation_lag));
-                    for t in resolved.time.iter().flatten() {
-                        writer.word(*t);
-                    }
+                    let time: Vec<u64> = resolved.time.iter().flatten().copied().collect();
+                    writer.words(&time);
                 }
                 DependenceDeclaration::Cluster { .. } => {
-                    for label in resolved.cluster.iter().flatten() {
-                        writer.word(u64::from(*label));
-                    }
+                    let labels: Vec<u32> = resolved.cluster.iter().flatten().copied().collect();
+                    writer.u32s(&labels);
                 }
             }
         }
@@ -297,18 +292,16 @@ pub(crate) struct ConfigurationRef<'a> {
 pub(crate) fn configuration_digest(configuration: &ConfigurationRef<'_>) -> String {
     let mut writer = CanonicalWriter::new("antecedent.predictive_assessment.configuration");
     writer.word(IDENTITY_VERSION);
-    writer.word(configuration.scores.len() as u64);
-    for score in configuration.scores {
+    writer.ordered_items(configuration.scores, |writer, score| {
         writer.text(score.name());
-    }
+    });
     writer.text(configuration.ensemble_crps.name());
     writer.word(configuration.pit_bins as u64);
     writer.word(configuration.reliability_bins as u64);
     writer.reals(configuration.interval_levels);
-    writer.word(configuration.comparisons.len() as u64);
-    for (candidate, reference) in configuration.comparisons {
+    writer.ordered_items(configuration.comparisons, |writer, (candidate, reference)| {
         writer.text(candidate).text(reference);
-    }
+    });
     writer.text(match configuration.overlap_policy {
         OverlapPolicy::LabelOnly => "label_only",
         OverlapPolicy::RequireHeldOut => "require_held_out",
@@ -325,10 +318,9 @@ pub(crate) fn whole_digest(
 ) -> String {
     let mut writer = CanonicalWriter::new("antecedent.predictive_assessment.identity");
     writer.word(IDENTITY_VERSION).text(observations);
-    writer.word(predictors.len() as u64);
-    for (name, digest) in predictors {
+    writer.ordered_items(predictors, |writer, (name, digest)| {
         writer.text(name).text(digest);
-    }
+    });
     writer.text(design).text(configuration);
     writer.finish_hex()
 }
@@ -535,6 +527,45 @@ mod fa7_design_predictor_tests {
         }
         let bad = ValidationDesign::Blocked { blocks: vec![1, 2] };
         assert!(resolve_design(&bad, None, &keys).is_err());
+    }
+
+    #[test]
+    fn design_digest_counts_folds_times_and_cluster_labels() {
+        let design = ValidationDesign::HeldOutSplit;
+        let expected = |dependence: &DependenceDeclaration, tail: &dyn Fn(&mut CanonicalWriter)| {
+            let mut writer = CanonicalWriter::new("antecedent.predictive_assessment.design");
+            writer.word(IDENTITY_VERSION).text(design.name());
+            writer.word(2).presence(true).word(3).presence(false);
+            writer.text(dependence.name());
+            tail(&mut writer);
+            writer.finish_hex()
+        };
+        let serial = DependenceDeclaration::Serial { time_index: vec![], truncation_lag: 2 };
+        let resolved = ResolvedDesign {
+            order: vec![0, 1],
+            fold_of: vec![Some(3), None],
+            time: Some(vec![5, 6]),
+            cluster: None,
+        };
+        assert_eq!(
+            design_digest(&design, Some(&serial), &resolved),
+            expected(&serial, &|writer| {
+                writer.word(2).word(2).word(5).word(6);
+            })
+        );
+        let cluster = DependenceDeclaration::Cluster { labels: vec![] };
+        let resolved = ResolvedDesign {
+            order: vec![0, 1],
+            fold_of: vec![Some(3), None],
+            time: None,
+            cluster: Some(vec![7, 8]),
+        };
+        assert_eq!(
+            design_digest(&design, Some(&cluster), &resolved),
+            expected(&cluster, &|writer| {
+                writer.word(2).word(7).word(8);
+            })
+        );
     }
 
     #[test]

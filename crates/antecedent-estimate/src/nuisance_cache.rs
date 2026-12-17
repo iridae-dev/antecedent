@@ -752,8 +752,7 @@ impl FoldIdentity {
     pub fn of_assignment(folds: &FoldAssignment) -> Self {
         Self::from_parts(
             folds.fold_count,
-            folds.rows.len(),
-            folds.rows.iter().map(|row| (row.row_id, row.fold)),
+            folds.rows.iter().map(|row| (row.row_id, row.fold)).collect(),
             &folds.held_out,
         )
     }
@@ -783,27 +782,22 @@ impl FoldIdentity {
         }
         Ok(Self::from_parts(
             fold_count,
-            folds.len(),
-            folds.iter().enumerate().map(|(row, &fold)| (row as u64, fold)),
+            folds.iter().enumerate().map(|(row, &fold)| (row as u64, fold)).collect(),
             &[],
         ))
     }
 
-    fn from_parts(
-        fold_count: u32,
-        assigned: usize,
-        rows: impl Iterator<Item = (u64, u32)>,
-        held_out: &[u64],
-    ) -> Self {
+    fn from_parts(fold_count: u32, rows: Vec<(u64, u32)>, held_out: &[u64]) -> Self {
+        let assigned = rows.len() as u64;
         let mut writer = CanonicalWriter::new("antecedent.nuisance.folds");
-        writer.word(u64::from(fold_count)).word(assigned as u64);
-        for (row, fold) in rows {
-            writer.word(row).word(u64::from(fold));
-        }
+        writer.word(u64::from(fold_count));
+        writer.sorted_set(rows, |w, (row, fold)| {
+            w.word(*row).word(u64::from(*fold));
+        });
         writer.words(held_out);
         Self {
             fold_count,
-            assigned: assigned as u64,
+            assigned,
             held_out: held_out.len() as u64,
             digest: SemanticDigest::from_bytes(writer.finish()),
         }

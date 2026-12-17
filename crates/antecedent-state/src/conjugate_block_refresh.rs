@@ -295,9 +295,14 @@ impl ConjugateBlockRefresh {
     pub fn identity(&self) -> String {
         let mut writer = CanonicalWriter::new(IDENTITY_TAG);
         writer.text(&self.prior.digest());
-        for (label, block) in &self.blocks {
-            writer.text(label).text(&block.snapshot().source_digest);
-        }
+        let sources: Vec<(&str, String)> = self
+            .blocks
+            .iter()
+            .map(|(label, block)| (label.as_ref(), block.snapshot().source_digest))
+            .collect();
+        writer.sorted_set(sources, |w, (label, digest)| {
+            w.text(label).text(digest);
+        });
         writer.finish_hex()
     }
 
@@ -308,9 +313,14 @@ impl ConjugateBlockRefresh {
     pub fn fresh_identity(&self) -> Result<String, StateError> {
         let mut writer = CanonicalWriter::new(IDENTITY_TAG);
         writer.text(&self.prior.digest());
-        for (label, block) in &self.blocks {
-            writer.text(label).text(&block.fresh_snapshot()?.source_digest);
-        }
+        let sources = self
+            .blocks
+            .iter()
+            .map(|(label, block)| Ok((label.as_ref(), block.fresh_snapshot()?.source_digest)))
+            .collect::<Result<Vec<(&str, String)>, StateError>>()?;
+        writer.sorted_set(sources, |w, (label, digest)| {
+            w.text(label).text(digest);
+        });
         Ok(writer.finish_hex())
     }
 
@@ -498,6 +508,25 @@ mod identity_collection_review {
             }
         }
         assert_eq!(identities.len(), 4);
+    }
+
+    #[test]
+    fn identity_counts_its_labelled_sources() {
+        let prior = ConjugateOlsPrior::isotropic(1, 1.0, 2.0, 2.0).unwrap();
+        let mut refresh = ConjugateBlockRefresh::new(prior.clone());
+        let empty = refresh.identity();
+        let mut expected = CanonicalWriter::new(IDENTITY_TAG);
+        expected.text(&prior.digest()).word(0);
+        assert_eq!(empty, expected.finish_hex());
+        refresh.add_block("a", "a", vec![RefreshRow::new(1, vec![1.0], 1.0)]).unwrap();
+        refresh.add_block("b", "b", vec![RefreshRow::new(1, vec![1.0], 2.0)]).unwrap();
+        let mut expected = CanonicalWriter::new(IDENTITY_TAG);
+        expected.text(&prior.digest()).word(2);
+        for label in ["a", "b"] {
+            expected.text(label).text(&refresh.block(label).unwrap().snapshot().source_digest);
+        }
+        assert_eq!(refresh.identity(), expected.finish_hex());
+        assert_eq!(refresh.fresh_identity().unwrap(), expected.finish_hex());
     }
 
     #[test]

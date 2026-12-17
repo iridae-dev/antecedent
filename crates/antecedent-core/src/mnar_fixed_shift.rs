@@ -290,8 +290,8 @@ impl FixedShiftSource {
     pub fn source_digest(&self) -> [u8; 32] {
         let mut writer = CanonicalWriter::new("antecedent.mnar.fixed_shift.source.v3");
         writer.text(&self.population).word(u64::from(self.treatment)).word(u64::from(self.outcome));
-        writer.real(self.treated_shift).word(self.rows.len() as u64);
-        for row in &self.rows {
+        writer.real(self.treated_shift);
+        writer.ordered_items(&self.rows, |writer, row| {
             writer.word(row.subject_id).word(u64::from(u8::from(row.treated)));
             match row.outcome {
                 Some(value) => {
@@ -301,7 +301,7 @@ impl FixedShiftSource {
                     writer.word(0);
                 }
             }
-        }
+        });
         writer.finish()
     }
 

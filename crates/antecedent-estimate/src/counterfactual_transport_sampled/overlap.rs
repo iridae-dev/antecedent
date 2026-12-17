@@ -153,19 +153,24 @@ impl OverlapDeclaration {
         self.pairs.iter().find(|p| &p.a == a && &p.b == b).map_or(self.default, |p| p.relation)
     }
 
+    /// The pairs as written: endpoints and relation, ascending. Ordering the tuples
+    /// compares exactly the content that is framed.
+    fn pair_items(&self) -> Vec<(&SampledTableKey, &SampledTableKey, u64)> {
+        self.pairs.iter().map(|pair| (&pair.a, &pair.b, pair.relation.word())).collect()
+    }
+
+    fn write_pairs(&self, w: &mut CanonicalWriter) {
+        w.sorted_set(self.pair_items(), |w, (a, b, relation)| {
+            write_key(w, a);
+            write_key(w, b);
+            w.word(*relation);
+        });
+    }
+
     #[cfg(test)]
     pub(crate) fn write_identity(&self, w: &mut CanonicalWriter) {
-        w.word(self.default.word()).word(self.pairs.len() as u64);
-        for pair in &self.pairs {
-            for key in [&pair.a, &pair.b] {
-                w.text(&key.population).word(u64::from(key.regime.raw()));
-                w.word(key.interventions.len() as u64);
-                for (v, bits) in &key.interventions {
-                    w.word(u64::from(v.raw())).word(*bits);
-                }
-            }
-            w.word(pair.relation.word());
-        }
+        w.word(self.default.word());
+        self.write_pairs(w);
     }
 
     pub(crate) fn write_identity_checked(
@@ -174,25 +179,27 @@ impl OverlapDeclaration {
         work: &mut SampledWork<'_>,
     ) -> Result<(), EstimationError> {
         work.charge(1)?;
-        w.word(self.default.word()).word(self.pairs.len() as u64);
+        let mut pair_work = 0usize;
         for pair in &self.pairs {
+            pair_work = pair_work.saturating_add(1);
             for key in [&pair.a, &pair.b] {
-                work.charge(key.population.len())?;
-                w.try_bytes(key.population.as_bytes(), || work.charge(0))?
-                    .word(u64::from(key.regime.raw()));
-                w.word(key.interventions.len() as u64);
-                for chunk in key.interventions.chunks(512) {
-                    work.charge(chunk.len().saturating_mul(2))?;
-                    for (v, bits) in chunk {
-                        w.word(u64::from(v.raw())).word(*bits);
-                    }
-                }
+                pair_work = pair_work
+                    .saturating_add(key.population.len())
+                    .saturating_add(key.interventions.len().saturating_mul(2));
             }
-            work.charge(1)?;
-            w.word(pair.relation.word());
         }
+        work.charge(pair_work)?;
+        w.word(self.default.word());
+        self.write_pairs(w);
         work.charge(1)
     }
+}
+
+fn write_key(w: &mut CanonicalWriter, key: &SampledTableKey) {
+    w.text(&key.population).word(u64::from(key.regime.raw()));
+    w.ordered_items(&key.interventions, |w, (v, bits)| {
+        w.word(u64::from(v.raw())).word(*bits);
+    });
 }
 
 /// Tables grouped into datasets: tables of one group hold the same units and are

@@ -321,21 +321,21 @@ impl Skeleton {
     fn cpdag_identity(&self) -> Arc<str> {
         let mut stream = CanonicalWriter::new("antecedent.cpdag_completion.cpdag.v1");
         self.hash_variables(&mut stream);
-        for (tag, edges) in [(0_u64, &self.fixed), (1_u64, &self.undirected)] {
-            stream.word(tag).word(edges.len() as u64);
-            for (a, b) in edges {
-                stream.word(u64::from(self.variables[*a].raw()));
-                stream.word(u64::from(self.variables[*b].raw()));
-            }
-        }
+        let write_edge = |w: &mut CanonicalWriter, &(a, b): &(usize, usize)| {
+            w.word(u64::from(self.variables[a].raw()));
+            w.word(u64::from(self.variables[b].raw()));
+        };
+        stream.word(0);
+        stream.ordered_items(&self.fixed, write_edge);
+        stream.word(1);
+        stream.ordered_items(&self.undirected, write_edge);
         Arc::from(stream.finish_hex())
     }
 
     fn hash_variables(&self, stream: &mut CanonicalWriter) {
-        stream.word(self.variables.len() as u64);
-        for variable in &self.variables {
-            stream.word(u64::from(variable.raw()));
-        }
+        stream.ordered_items(&self.variables, |w, variable| {
+            w.word(u64::from(variable.raw()));
+        });
     }
 
     /// The completion an orientation mask names: bit `k` set orients
@@ -345,16 +345,15 @@ impl Skeleton {
         for (k, (a, b)) in self.undirected.iter().enumerate() {
             edges.push(if mask.contains(node(k)) { (*a, *b) } else { (*b, *a) });
         }
-        let mut edges: Vec<(VariableId, VariableId)> =
+        let edges: Vec<(VariableId, VariableId)> =
             edges.into_iter().map(|(p, c)| (self.variables[p], self.variables[c])).collect();
-        edges.sort_unstable();
+        let edges = antecedent_core::canonical_order::multiset(edges);
         let mut stream = CanonicalWriter::new("antecedent.cpdag_completion.dag.v1");
         self.hash_variables(&mut stream);
-        stream.word(edges.len() as u64);
-        for (parent, child) in &edges {
-            stream.word(u64::from(parent.raw()));
-            stream.word(u64::from(child.raw()));
-        }
+        stream.ordered_items(&edges, |w, (parent, child)| {
+            w.word(u64::from(parent.raw()));
+            w.word(u64::from(child.raw()));
+        });
         CompletionDag { identity: Arc::from(stream.finish_hex()), edges: edges.into() }
     }
 }

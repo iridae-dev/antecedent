@@ -487,31 +487,22 @@ impl SampledRegimeCounts {
         work.charge(self.population.len())?;
         w.try_bytes(self.population.as_bytes(), || work.charge(0))?
             .word(u64::from(self.regime.raw()));
-        w.word(self.interventions.len() as u64);
-        for chunk in self.interventions.chunks(512) {
-            work.charge(chunk.len().saturating_mul(2))?;
-            for (v, l) in chunk {
-                w.word(u64::from(v.raw())).word(level_bits(*l));
-            }
-        }
-        w.word(self.axes.len() as u64);
-        for axis in &self.axes {
-            work.charge(2)?;
-            w.word(u64::from(axis.variable.raw())).word(axis.levels.len() as u64);
-            for chunk in axis.levels.chunks(512) {
-                work.charge(chunk.len())?;
-                for level in chunk {
-                    w.word(level_bits(*level));
-                }
-            }
-        }
-        w.word(self.counts.len() as u64);
-        for chunk in self.counts.chunks(512) {
-            work.charge(chunk.len())?;
-            for count in chunk {
-                w.word(*count);
-            }
-        }
+        work.charge(self.interventions.len().saturating_mul(2))?;
+        w.ordered_items(&self.interventions, |w, (v, l)| {
+            w.word(u64::from(v.raw())).word(level_bits(*l));
+        });
+        let axis_work = self.axes.iter().fold(self.axes.len().saturating_mul(2), |sum, axis| {
+            sum.saturating_add(axis.levels.len())
+        });
+        work.charge(axis_work)?;
+        w.ordered_items(&self.axes, |w, axis| {
+            w.word(u64::from(axis.variable.raw()));
+            w.ordered_items(&axis.levels, |w, level| {
+                w.word(level_bits(*level));
+            });
+        });
+        work.charge(self.counts.len())?;
+        w.words(&self.counts);
         work.charge(self.snapshot_identity.len())?;
         w.try_bytes(self.snapshot_identity.as_bytes(), || work.charge(0))?;
         match &self.design {
@@ -519,59 +510,47 @@ impl SampledRegimeCounts {
                 w.word(0);
             }
             SamplingDesign::Stratified { variables } => {
-                w.word(1).word(variables.len() as u64);
-                for chunk in variables.chunks(512) {
-                    work.charge(chunk.len())?;
-                    for v in chunk {
-                        w.word(u64::from(v.raw()));
-                    }
-                }
+                w.word(1);
+                work.charge(variables.len())?;
+                w.ordered_items(variables, |w, v| {
+                    w.word(u64::from(v.raw()));
+                });
             }
         }
-        w.word(self.structural_zeros.len() as u64);
-        for chunk in self.structural_zeros.chunks(512) {
-            work.charge(chunk.len())?;
-            for cell in chunk {
-                w.word(*cell as u64);
-            }
-        }
+        work.charge(self.structural_zeros.len())?;
+        w.ordered_items(&self.structural_zeros, |w, cell| {
+            w.word(*cell as u64);
+        });
         work.charge(1)
     }
 
     pub(crate) fn write_identity(&self, w: &mut CanonicalWriter) {
         w.text(&self.population).word(u64::from(self.regime.raw()));
-        w.word(self.interventions.len() as u64);
-        for (v, l) in &self.interventions {
+        w.ordered_items(&self.interventions, |w, (v, l)| {
             w.word(u64::from(v.raw())).word(level_bits(*l));
-        }
-        w.word(self.axes.len() as u64);
-        for axis in &self.axes {
+        });
+        w.ordered_items(&self.axes, |w, axis| {
             w.word(u64::from(axis.variable.raw()));
-            w.word(axis.levels.len() as u64);
-            for level in &axis.levels {
+            w.ordered_items(&axis.levels, |w, level| {
                 w.word(level_bits(*level));
-            }
-        }
-        w.word(self.counts.len() as u64);
-        for count in &self.counts {
-            w.word(*count);
-        }
+            });
+        });
+        w.words(&self.counts);
         w.text(&self.snapshot_identity);
         match &self.design {
             SamplingDesign::IndependentUnits => {
                 w.word(0);
             }
             SamplingDesign::Stratified { variables } => {
-                w.word(1).word(variables.len() as u64);
-                for v in variables {
+                w.word(1);
+                w.ordered_items(variables, |w, v| {
                     w.word(u64::from(v.raw()));
-                }
+                });
             }
         }
-        w.word(self.structural_zeros.len() as u64);
-        for cell in &self.structural_zeros {
+        w.ordered_items(&self.structural_zeros, |w, cell| {
             w.word(*cell as u64);
-        }
+        });
     }
 
     /// Stratum index of every cell for a stratified design (all cells in stratum

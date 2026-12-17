@@ -335,18 +335,17 @@ impl StatisticStore {
     #[must_use]
     pub fn receipts_identity(receipts: &[StatisticReceipt]) -> Digest {
         let mut writer = CanonicalWriter::new(RECEIPTS_TAG);
-        writer.word(SELECTIVE_IDENTITY_VERSION).word(receipts.len() as u64);
-        for receipt in receipts {
-            writer
-                .bytes(&receipt.coordinate)
+        writer.word(SELECTIVE_IDENTITY_VERSION);
+        writer.ordered_items(receipts, |w, receipt| {
+            w.bytes(&receipt.coordinate)
                 .real(receipt.statistic)
                 .real(receipt.p_value)
                 .real(receipt.df);
             match receipt.interval {
-                Some((lo, hi)) => writer.word(1).real(lo).real(hi),
-                None => writer.word(0),
+                Some((lo, hi)) => w.word(1).real(lo).real(hi),
+                None => w.word(0),
             };
-        }
+        });
         writer.finish()
     }
 
