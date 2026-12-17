@@ -147,9 +147,14 @@ impl MixtureLaw {
         }
         // Accumulation order must not depend on the caller's permutation of weighted
         // components: otherwise rounding changes the normalized values and their identity.
-        let mut summands = weights.clone();
-        summands.sort_by(f64::total_cmp);
-        let total: f64 = summands.iter().sum();
+        let summands = antecedent_core::canonical_order::multiset(
+            weights
+                .iter()
+                .copied()
+                .map(antecedent_core::canonical_order::TotalReal)
+                .collect::<Vec<_>>(),
+        );
+        let total: f64 = summands.iter().map(|weight| weight.0).sum();
         if (total - 1.0).abs() > PROBABILITY_SUM_TOLERANCE {
             return Err(invalid(LawForm::Mixture, "the weights must sum to one"));
         }

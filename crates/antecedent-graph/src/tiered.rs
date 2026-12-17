@@ -68,12 +68,7 @@ impl CanonicalEncode for TieredBackground {
         };
         writer.word(within_tier).word(self.tiers.len() as u64);
         for tier in self.tiers.iter() {
-            let mut sorted = tier.to_vec();
-            sorted.sort_unstable();
-            writer.word(sorted.len() as u64);
-            for variable in &sorted {
-                variable.encode(writer);
-            }
+            writer.u32_set(tier.iter().map(|variable| variable.raw()).collect());
         }
     }
 }

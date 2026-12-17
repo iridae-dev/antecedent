@@ -538,8 +538,7 @@ pub fn admit(
     if !missing.is_empty() {
         return Err(AdmissionRefusal::AssumptionRequired { assumptions: missing });
     }
-    assumed.sort();
-    assumed.dedup();
+    let assumed = antecedent_core::canonical_order::set(assumed);
     Ok(Admission {
         predictor: first_source,
         calibration_identity,

@@ -72,7 +72,7 @@ impl WorldSpec {
         interventions: impl IntoIterator<Item = (VariableId, f64)>,
         routes: impl IntoIterator<Item = EdgeRoute>,
     ) -> Result<Self, QueryError> {
-        let mut interventions: Vec<(VariableId, u64)> = interventions
+        let interventions: Vec<(VariableId, u64)> = interventions
             .into_iter()
             .map(|(variable, value)| {
                 if value.is_finite() {
@@ -85,14 +85,14 @@ impl WorldSpec {
                 }
             })
             .collect::<Result<_, _>>()?;
-        interventions.sort_unstable();
+        let interventions = crate::canonical_order::multiset(interventions);
         if interventions.windows(2).any(|w| w[0].0 == w[1].0) {
             return Err(QueryError::InvalidIntervention(
                 InterventionFault::VariableIntervenedTwice,
             ));
         }
-        let mut routes: Vec<EdgeRoute> = routes.into_iter().collect();
-        routes.sort_unstable();
+        let routes =
+            crate::canonical_order::multiset(routes.into_iter().collect::<Vec<EdgeRoute>>());
         if routes.iter().any(|r| r.parent == r.child) {
             return Err(QueryError::InvalidIntervention(InterventionFault::SelfEdgeRoute));
         }

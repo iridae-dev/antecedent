@@ -477,32 +477,22 @@ fn identity_of(
                 .presence(check.rejected);
         }
     }
-    w.word(request.invariances.len() as u64);
-    let mut invariances: Vec<&InvarianceDeclaration> = request.invariances.iter().collect();
-    invariances.sort();
-    for i in invariances {
+    w.sorted_multiset(request.invariances.iter().collect(), |w, i: &&InvarianceDeclaration| {
         w.text(&i.variable).word(i.coordinate as u64).text(&i.source).text(&i.target);
         w.text(&i.assumption_id);
-    }
+    });
     w.text(&request.diagram.source_population).text(&request.diagram.target_population);
-    let mut nodes: Vec<(&String, Vec<&String>)> = request
+    let nodes: Vec<(&String, Vec<&String>)> = request
         .diagram
         .selection_nodes
         .iter()
         .map(|n| {
-            let mut into: Vec<&String> = n.points_into.iter().collect();
-            into.sort();
-            (&n.name, into)
+            (&n.name, antecedent_core::canonical_order::multiset(n.points_into.iter().collect()))
         })
         .collect();
-    nodes.sort();
-    w.word(nodes.len() as u64);
-    for (name, into) in nodes {
-        w.text(name).word(into.len() as u64);
-        for v in into {
-            w.text(v);
-        }
-    }
+    w.sorted_multiset(nodes, |w, (name, into)| {
+        w.text(name).text_multiset(into);
+    });
     match &request.dependence {
         ParameterDependence::Unknown => {
             w.word(0);

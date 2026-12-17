@@ -177,9 +177,7 @@ impl Conditioning {
     /// Condition on these variables. Duplicates collapse.
     #[must_use]
     pub fn on(variables: impl IntoIterator<Item = VariableId>) -> Self {
-        let mut on: Vec<VariableId> = variables.into_iter().collect();
-        on.sort_unstable();
-        on.dedup();
+        let on = crate::canonical_order::set(variables.into_iter().collect::<Vec<_>>());
         Self { on: Arc::from(on) }
     }
 
@@ -855,15 +853,20 @@ impl StructuralAction {
 fn canonical_structural(
     actions: impl IntoIterator<Item = StructuralAction>,
 ) -> Result<Arc<[StructuralAction]>, ScientificTargetError> {
-    let mut actions: Vec<StructuralAction> = actions.into_iter().collect();
-    actions.sort_by_key(|action| (action.variable(), action.canonical_tag()));
+    let key = |action: &StructuralAction| (action.variable(), action.canonical_tag());
+    let actions: Vec<StructuralAction> = actions.into_iter().collect();
+    let keys: Vec<_> = actions.iter().map(key).collect();
+    let actions = crate::canonical_order::by_unique_key(actions, key).map_err(|_| {
+        let (id, _) = repeated_key(keys).unwrap_or((VariableId::from_raw(0), 0));
+        ScientificTargetError::DuplicateInterventionVariable { id }
+    })?;
     for pair in actions.windows(2) {
         let (left, right) = (&pair[0], &pair[1]);
         if left.variable() != right.variable() {
             continue;
         }
         let clamp = |action: &StructuralAction| action.canonical_tag() == 1;
-        if left.canonical_tag() == right.canonical_tag() || clamp(left) || clamp(right) {
+        if clamp(left) || clamp(right) {
             return Err(ScientificTargetError::DuplicateInterventionVariable {
                 id: left.variable(),
             });
@@ -960,10 +963,16 @@ impl WorldAction {
     }
 }
 
+/// The first key that occurs twice, in ascending order.
+fn repeated_key<K: Ord + Copy>(mut keys: Vec<K>) -> Option<K> {
+    keys.sort_unstable();
+    keys.windows(2).find(|pair| pair[0] == pair[1]).map(|pair| pair[0])
+}
+
 fn canonical_interventions(
     interventions: impl IntoIterator<Item = Intervention>,
 ) -> Result<Arc<[Intervention]>, ScientificTargetError> {
-    let mut interventions: Vec<Intervention> =
+    let interventions: Vec<Intervention> =
         interventions.into_iter().map(canonical_intervention).collect();
     if interventions.is_empty() {
         return Err(ScientificTargetError::InvalidAction { reason: ActionFault::NoIntervention });
@@ -978,7 +987,13 @@ fn canonical_interventions(
             seen.push(variable);
         }
     }
-    interventions.sort_by_key(min_target);
+    let keys: Vec<u32> = interventions.iter().map(min_target).collect();
+    let interventions =
+        crate::canonical_order::by_unique_key(interventions, min_target).map_err(|_| {
+            ScientificTargetError::DuplicateInterventionVariable {
+                id: VariableId::from_raw(repeated_key(keys).unwrap_or(u32::MAX)),
+            }
+        })?;
     Ok(Arc::from(interventions))
 }
 
@@ -1177,14 +1192,17 @@ impl WorldCollection {
     pub fn new(
         worlds: impl IntoIterator<Item = InterventionWorld>,
     ) -> Result<Self, ScientificTargetError> {
-        let mut worlds: Vec<InterventionWorld> = worlds.into_iter().collect();
+        let worlds: Vec<InterventionWorld> = worlds.into_iter().collect();
         if worlds.is_empty() {
             return Err(ScientificTargetError::EmptyWorlds);
         }
-        worlds.sort_by_key(InterventionWorld::id);
-        if let Some(pair) = worlds.windows(2).find(|pair| pair[0].id() == pair[1].id()) {
-            return Err(ScientificTargetError::DuplicateWorldId { id: pair[0].id() });
-        }
+        let ids: Vec<ScientificWorldId> = worlds.iter().map(InterventionWorld::id).collect();
+        let worlds =
+            crate::canonical_order::by_unique_key(worlds, InterventionWorld::id).map_err(|_| {
+                ScientificTargetError::DuplicateWorldId {
+                    id: repeated_key(ids).unwrap_or_else(|| ScientificWorldId::from_raw(0)),
+                }
+            })?;
         let anchor = &worlds[0].binding;
         for world in &worlds[1..] {
             if let Some(field) = binding_mismatch(anchor, &world.binding) {
@@ -1315,10 +1333,9 @@ impl HistoryIndexedTargetLaw {
         if stored.is_empty() {
             return Err(ScientificTargetError::EmptyHistoryIndexedLaw);
         }
-        stored.sort_by(|left, right| left.levels.as_ref().cmp(right.levels.as_ref()));
-        if stored.windows(2).any(|pair| pair[0].levels == pair[1].levels) {
-            return Err(ScientificTargetError::DuplicateHistory);
-        }
+        let stored =
+            crate::canonical_order::by_unique_key(stored, |experiment| experiment.levels.clone())
+                .map_err(|_| ScientificTargetError::DuplicateHistory)?;
         let mut total = 0.0;
         for experiment in &stored {
             total += experiment.mass();
@@ -1498,13 +1515,7 @@ impl InterventionWorld {
 /// A collection is the set of its worlds' contents, so world order and labels do not enter.
 impl CanonicalEncode for WorldCollection {
     fn encode(&self, writer: &mut CanonicalWriter) {
-        let mut digests: Vec<[u8; 32]> =
-            self.worlds.iter().map(InterventionWorld::content_digest).collect();
-        digests.sort_unstable();
-        writer.word(count(digests.len()));
-        for digest in &digests {
-            writer.bytes(digest);
-        }
+        writer.digest_multiset(self.worlds.iter().map(InterventionWorld::content_digest).collect());
     }
 }
 
@@ -1513,11 +1524,7 @@ impl CanonicalEncode for ModelAssumptions {
         writer.word(self.graph.canonical_tag());
         // What is assumed, and where, is the target. How it entered, whether a diagnostic
         // has since supported it, record order, and repeats are not.
-        let records: BTreeSet<[u8; 32]> = self.records.entries.iter().map(record_digest).collect();
-        writer.word(count(records.len()));
-        for digest in records {
-            writer.bytes(&digest);
-        }
+        writer.digest_set(self.records.entries.iter().map(record_digest).collect());
     }
 }
 

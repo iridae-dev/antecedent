@@ -584,15 +584,25 @@ impl ExactDiscreteLaw {
     ) -> Result<(), E> {
         check()?;
         writer.text(&self.population).word(u64::from(self.regime.raw()));
-        let mut interventions: Vec<&InterventionAssignment> = self.interventions.iter().collect();
-        interventions.sort_by_key(|assignment| assignment.variable);
-        writer.word(interventions.len() as u64);
-        for (index, assignment) in interventions.iter().enumerate() {
-            if index % 1024 == 0 {
-                check()?;
+        // Construction refuses a repeated variable. A law that somehow carries one is not a
+        // valid law; the marker keeps the encoding total and distinct from every valid one.
+        match antecedent_core::canonical_order::by_unique_key(
+            self.interventions.iter().collect::<Vec<&InterventionAssignment>>(),
+            |assignment| assignment.variable,
+        ) {
+            Ok(interventions) => {
+                writer.word(interventions.len() as u64);
+                for (index, assignment) in interventions.iter().enumerate() {
+                    if index % 1024 == 0 {
+                        check()?;
+                    }
+                    assignment.variable.encode(writer);
+                    assignment.value.encode(writer);
+                }
             }
-            assignment.variable.encode(writer);
-            assignment.value.encode(writer);
+            Err(_) => {
+                writer.word(u64::MAX);
+            }
         }
         writer.word(self.axes.len() as u64);
         for axis in self.axes.iter() {

@@ -46,10 +46,7 @@ impl ObligationRef {
 pub(super) fn merge_obligations<'a>(
     lists: impl IntoIterator<Item = &'a [ObligationRef]>,
 ) -> Vec<ObligationRef> {
-    let mut all: Vec<ObligationRef> = lists.into_iter().flatten().cloned().collect();
-    all.sort();
-    all.dedup();
-    all
+    antecedent_core::canonical_order::set(lists.into_iter().flatten().cloned().collect())
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -83,10 +80,8 @@ impl LawEvidence {
 
     /// The law rests on exactly these ledger identities; order and repeats do not matter.
     #[must_use]
-    pub fn declared(mut identities: Vec<SemanticDigest>) -> Self {
-        identities.sort();
-        identities.dedup();
-        Self { state: EvidenceState::Declared(identities) }
+    pub fn declared(identities: Vec<SemanticDigest>) -> Self {
+        Self { state: EvidenceState::Declared(antecedent_core::canonical_order::set(identities)) }
     }
 
     /// Whether the producer declared the evidence (possibly as the empty set).
@@ -111,8 +106,7 @@ impl LawEvidence {
     pub fn with(mut self, identity: SemanticDigest) -> Self {
         if let EvidenceState::Declared(identities) = &mut self.state {
             identities.push(identity);
-            identities.sort();
-            identities.dedup();
+            *identities = antecedent_core::canonical_order::set(std::mem::take(identities));
         }
         self
     }

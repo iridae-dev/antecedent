@@ -134,12 +134,12 @@ impl SampledRegimeCounts {
         let SampledRegimeCountsParts {
             population,
             regime,
-            mut interventions,
+            interventions,
             axes,
             counts,
             snapshot_identity,
             design,
-            mut structural_zeros,
+            structural_zeros,
         } = parts;
         if population.is_empty() || snapshot_identity.is_empty() {
             return Err(invalid_counts("a count table names its population and its snapshot"));
@@ -170,10 +170,15 @@ impl SampledRegimeCounts {
                     ))
                 })?;
         }
-        interventions.sort_by_key(|(v, _)| *v);
-        if interventions.windows(2).any(|w| w[0].0 == w[1].0)
-            || interventions.iter().any(|(v, l)| !l.is_finite() || seen.contains(v))
-        {
+        let refused = || {
+            invalid_counts(
+                "an intervention repeats a variable, is non-finite, or intervenes on a measured axis",
+            )
+        };
+        let interventions =
+            antecedent_core::canonical_order::by_unique_key(interventions, |(v, _)| *v)
+                .map_err(|_| refused())?;
+        if interventions.iter().any(|(v, l)| !l.is_finite() || seen.contains(v)) {
             return Err(invalid_counts(
                 "an intervention repeats a variable, is non-finite, or intervenes on a measured axis",
             ));
@@ -191,8 +196,7 @@ impl SampledRegimeCounts {
         if total == 0 {
             return Err(invalid_counts("a count table with no observations carries no evidence"));
         }
-        structural_zeros.sort_unstable();
-        structural_zeros.dedup();
+        let structural_zeros = antecedent_core::canonical_order::set(structural_zeros);
         for &cell in &structural_zeros {
             if cell >= cells || counts[cell] != 0 {
                 return Err(invalid_counts(

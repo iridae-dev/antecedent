@@ -2,7 +2,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::canonical_encode::{CanonicalEncode, count, encode_variables};
+use crate::canonical_encode::{CanonicalEncode, encode_variables};
 use crate::identity::CanonicalWriter;
 use crate::ids::VariableId;
 use crate::intervention::{Intervention, TemporalPolicy};
@@ -100,9 +100,7 @@ impl MediationArms {
         active: Intervention,
         component: MediationComponent,
     ) -> Result<Self, ScientificTargetError> {
-        let mut mediators: Vec<VariableId> = mediators.into_iter().collect();
-        mediators.sort_unstable();
-        mediators.dedup();
+        let mediators = crate::canonical_order::set(mediators.into_iter().collect::<Vec<_>>());
         if mediators.is_empty() {
             return Err(ScientificTargetError::EmptyMediators);
         }
@@ -299,11 +297,6 @@ impl CanonicalEncode for MediationTarget {
         self.arms.control.encode(writer);
         self.arms.active.encode(writer);
         writer.word(self.arms.component.canonical_tag());
-        let mut tags: Vec<u64> = self.premises.iter().map(|premise| premise.tag()).collect();
-        tags.sort_unstable();
-        writer.word(count(tags.len()));
-        for tag in tags {
-            writer.word(tag);
-        }
+        writer.word_set(self.premises.iter().map(|premise| premise.tag()).collect());
     }
 }

@@ -11,6 +11,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_core::CanonicalWriter;
+use antecedent_core::canonical_order::TotalReal;
 
 use crate::fci::StaticPagDiscoveryResult;
 use crate::pc::StaticCpdagDiscoveryResult;
@@ -76,52 +77,78 @@ fn write_lagged_parents(writer: &mut CanonicalWriter, parents: &[crate::result::
     }
 }
 
+fn write_edge_content(w: &mut CanonicalWriter, edge: &crate::result::EdgeEvidence) {
+    w.opt_real(edge.statistic).opt_real(edge.p_value).opt_real(edge.adjusted_p_value);
+    match edge.interval {
+        Some((lo, hi)) => w.word(1).real(lo).real(hi),
+        None => w.word(0),
+    };
+    match &edge.separating_set {
+        Some(set) => {
+            w.word(1);
+            write_lagged_parents(w, set);
+        }
+        None => {
+            w.word(0);
+        }
+    }
+    let tags: Vec<&str> = edge.provenance.iter().map(|tag| &**tag).collect();
+    w.texts(&tags);
+}
+
+/// The digest of everything an entry writes after its link, which orders entries that share one.
+fn edge_content(edge: &crate::result::EdgeEvidence) -> Digest {
+    let mut w = CanonicalWriter::new("antecedent.selective.edge_evidence_order");
+    write_edge_content(&mut w, edge);
+    w.finish()
+}
+
 fn result_identity<G, R>(result: &DiscoveryResult<G, R>, structure: Digest) -> Digest {
     let mut w = CanonicalWriter::new(RESULT_TAG);
     w.word(SELECTIVE_IDENTITY_VERSION).bytes(&structure);
     w.text(&result.algorithm.id).text(&result.algorithm.config);
 
-    let mut edges: Vec<_> = result.evidence.edge_evidence.iter().collect();
-    edges.sort_by_key(|e| e.link);
-    w.word(edges.len() as u64);
-    for edge in edges {
-        write_link(&mut w, &edge.link);
-        w.opt_real(edge.statistic).opt_real(edge.p_value).opt_real(edge.adjusted_p_value);
-        match edge.interval {
-            Some((lo, hi)) => w.word(1).real(lo).real(hi),
-            None => w.word(0),
-        };
-        match &edge.separating_set {
-            Some(set) => {
-                w.word(1);
-                write_lagged_parents(&mut w, set);
-            }
-            None => {
-                w.word(0);
-            }
-        }
-        let tags: Vec<&str> = edge.provenance.iter().map(|tag| &**tag).collect();
-        w.texts(&tags);
-    }
+    // Entries are ordered by link and then by their whole content, so two entries for one link
+    // have an order that does not depend on how the result listed them.
+    let edges: Vec<(crate::result::LaggedLink, Digest, usize)> = result
+        .evidence
+        .edge_evidence
+        .iter()
+        .enumerate()
+        .map(|(index, edge)| (edge.link, edge_content(edge), index))
+        .collect();
+    w.sorted_multiset(edges, |w, &(_, _, index)| {
+        let edge = &result.evidence.edge_evidence[index];
+        write_link(w, &edge.link);
+        write_edge_content(w, edge);
+    });
 
-    let mut links: Vec<_> = result.evidence.links.iter().collect();
-    links.sort_by_key(|l| l.link);
-    w.word(links.len() as u64);
-    for scored in links {
-        write_link(&mut w, &scored.link);
-        w.real(scored.statistic).real(scored.p_value).opt_real(scored.adjusted_p_value);
-    }
+    let links: Vec<_> = result
+        .evidence
+        .links
+        .iter()
+        .map(|scored| {
+            (
+                scored.link,
+                TotalReal(scored.statistic),
+                TotalReal(scored.p_value),
+                scored.adjusted_p_value.map(TotalReal),
+            )
+        })
+        .collect();
+    w.sorted_multiset(links, |w, (link, statistic, p_value, adjusted)| {
+        write_link(w, link);
+        w.real(statistic.0).real(p_value.0).opt_real(adjusted.map(|value| value.0));
+    });
 
-    let mut sepsets: Vec<_> = result.sepsets.iter().collect();
-    sepsets.sort_by_key(|(key, _)| **key);
-    w.word(sepsets.len() as u64);
-    for ((x, lx, y, ly), set) in sepsets {
+    let sepsets: Vec<_> = result.sepsets.iter().map(|(key, set)| (*key, set.to_vec())).collect();
+    w.sorted_multiset(sepsets, |w, ((x, lx, y, ly), set)| {
         w.word(u64::from(x.raw()))
             .word(u64::from(lx.raw()))
             .word(u64::from(y.raw()))
             .word(u64::from(ly.raw()));
-        write_lagged_parents(&mut w, set);
-    }
+        write_lagged_parents(w, set);
+    });
 
     w.word(result.diagnostics.len() as u64);
     for d in &result.diagnostics {
@@ -282,6 +309,8 @@ mod fa7_result_identity_tests {
         ties.evidence.edge_evidence = Arc::from([a.clone(), tied_a.clone()]);
         let mut reversed_ties = base.clone();
         reversed_ties.evidence.edge_evidence = Arc::from([tied_a, a]);
-        assert_ne!(digest(&ties), digest(&reversed_ties));
+        // Entries for one link are ordered by content, so their listing order is not identity.
+        assert_eq!(digest(&ties), digest(&reversed_ties));
+        assert_ne!(digest(&ties), digest(&base));
     }
 }

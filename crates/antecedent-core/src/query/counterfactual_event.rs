@@ -94,14 +94,8 @@ impl CounterfactualEventQuery {
         event: impl IntoIterator<Item = CounterfactualEvent>,
         given: impl IntoIterator<Item = CounterfactualEvent>,
     ) -> Result<Self, QueryError> {
-        let canonical = |atoms: &mut Vec<CounterfactualEvent>| {
-            atoms.sort_unstable();
-            atoms.dedup();
-        };
-        let mut event: Vec<_> = event.into_iter().collect();
-        let mut given: Vec<_> = given.into_iter().collect();
-        canonical(&mut event);
-        canonical(&mut given);
+        let event = crate::canonical_order::set(event.into_iter().collect());
+        let given = crate::canonical_order::set(given.into_iter().collect());
         let query = Self { worlds, coupling, event, given };
         query.validate()?;
         Ok(query)

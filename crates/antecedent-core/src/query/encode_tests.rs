@@ -2185,3 +2185,31 @@ fn admitted_custom_derivative_weights_keep_row_positions() {
         Ok(digest(&query))
     });
 }
+
+/// The comparison structure of a structure-change attribution is a set of edges: listing order is
+/// not identity, a changed edge is, and sorted input keeps its bytes.
+#[test]
+fn structure_change_comparison_edges_are_a_set() {
+    let query = |edges: &[(u32, u32)]| {
+        AttributeQuery::new(AttributeTarget::StructureChange {
+            change: change(),
+            comparison: edges.iter().map(|&(from, to)| (v(from), v(to))).collect(),
+            measure: ChangeMeasure::MeanDifference,
+            n_samples: 8,
+            seed: 1,
+        })
+    };
+    let sorted = digest(&query(&[(0, 1), (1, 2), (2, 3)]));
+    assert_eq!(sorted, digest(&query(&[(2, 3), (0, 1), (1, 2)])));
+    assert_ne!(sorted, digest(&query(&[(0, 1), (1, 2), (3, 2)])));
+    assert_ne!(sorted, digest(&query(&[(0, 1), (1, 2), (2, 3), (2, 3)])));
+    // Independent expectation: the count, then each edge as two words in ascending order.
+    let mut expected = CanonicalWriter::new("t");
+    expected.word(9);
+    change().encode(&mut expected);
+    expected.word(3).word(0).word(1).word(1).word(2).word(2).word(3);
+    ChangeMeasure::MeanDifference.encode(&mut expected);
+    expected.word(8).word(1);
+    let AttributeQuery { target } = query(&[(2, 3), (0, 1), (1, 2)]);
+    assert_eq!(digest(&target), expected.finish());
+}

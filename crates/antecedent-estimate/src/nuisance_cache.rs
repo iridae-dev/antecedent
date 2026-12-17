@@ -466,15 +466,17 @@ impl NumericalDependencies {
         policy: NumericalPolicy,
         dependencies: &[NumericalDependency],
     ) -> Result<Self, NuisanceCacheError> {
-        let mut dependencies = dependencies.to_vec();
-        dependencies.sort_unstable_by(|left, right| left.name.cmp(&right.name));
-        for pair in dependencies.windows(2) {
-            if pair[0].name == pair[1].name {
-                return Err(NuisanceCacheError::DuplicateNumericalDependency {
-                    name: pair[0].name.clone(),
-                });
-            }
-        }
+        let dependencies =
+            antecedent_core::canonical_order::by_unique_key(dependencies.to_vec(), |dependency| {
+                dependency.name.clone()
+            })
+            .map_err(|_| {
+                let mut names: Vec<&String> = dependencies.iter().map(|d| &d.name).collect();
+                names.sort_unstable();
+                let name =
+                    names.windows(2).find(|pair| pair[0] == pair[1]).map(|pair| pair[0].clone());
+                NuisanceCacheError::DuplicateNumericalDependency { name: name.unwrap_or_default() }
+            })?;
         Ok(Self { policy, dependencies: dependencies.into_boxed_slice() })
     }
 

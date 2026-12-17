@@ -860,6 +860,11 @@ pub struct UnmetDependency {
     pub variables: Arc<[VariableId]>,
 }
 
+/// A variable list as a set: ascending, one entry per variable.
+fn canonical_variables(variables: &[VariableId]) -> Arc<[VariableId]> {
+    Arc::from(crate::canonical_order::set(variables.to_vec()))
+}
+
 /// Supplied evidence for one transport query. Multiple sources are first-class.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EvidenceCatalog {
@@ -895,30 +900,48 @@ impl EvidenceCatalog {
     /// Invalid catalog entries or references.
     pub fn canonicalized(&self) -> Result<Self, QueryError> {
         self.validate()?;
+        let fault = |fault: TransportFault| QueryError::InvalidTransport(fault);
         let mut result = self.clone();
-        let environments = Arc::make_mut(&mut result.environments);
-        environments.sort_by(|a, b| a.identity.cmp(&b.identity));
-        for env in environments {
-            Arc::make_mut(&mut env.variables).sort_by_key(|v| v.variable);
-            Arc::make_mut(&mut env.selection_targets).sort_unstable();
+        let mut environments =
+            crate::canonical_order::by_unique_key(result.environments.to_vec(), |environment| {
+                environment.identity.clone()
+            })
+            .map_err(|_| fault(TransportFault::EnvironmentIdentitiesNotDistinct))?;
+        for env in &mut environments {
+            env.variables =
+                crate::canonical_order::by_unique_key(env.variables.to_vec(), |v| v.variable)
+                    .map_err(|_| fault(TransportFault::CoordinatesNotUnique))?
+                    .into();
+            env.selection_targets = canonical_variables(&env.selection_targets);
         }
-        let regimes = Arc::make_mut(&mut result.regimes);
-        regimes.sort_by_key(|r| r.id);
-        for regime in regimes {
-            Arc::make_mut(&mut regime.interventions).sort_unstable();
-            Arc::make_mut(&mut regime.intervention_values).sort_by_key(|a| a.variable);
-            Arc::make_mut(&mut regime.measured).sort_unstable();
-            Arc::make_mut(&mut regime.conditioned_on).sort_unstable();
+        result.environments = environments.into();
+        let mut regimes =
+            crate::canonical_order::by_unique_key(result.regimes.to_vec(), |regime| regime.id)
+                .map_err(|_| fault(TransportFault::RegimeIdsNotUnique))?;
+        for regime in &mut regimes {
+            regime.interventions = canonical_variables(&regime.interventions);
+            regime.intervention_values = crate::canonical_order::by_unique_key(
+                regime.intervention_values.to_vec(),
+                |assignment| assignment.variable,
+            )
+            .map_err(|_| fault(TransportFault::InterventionAssignment))?
+            .into();
+            regime.measured = canonical_variables(&regime.measured);
+            regime.conditioned_on = canonical_variables(&regime.conditioned_on);
             if let SamplingSelection::SelectedOn { variables } = &mut regime.selection {
-                Arc::make_mut(variables).sort_unstable();
+                *variables = canonical_variables(variables);
             }
             if let DistributionAvailability::SeparateMarginals { variables } =
                 &mut regime.distribution
             {
-                Arc::make_mut(variables).sort_unstable();
+                *variables = canonical_variables(variables);
             }
         }
-        Arc::make_mut(&mut result.bindings).sort_by_key(|b| b.regime);
+        result.regimes = regimes.into();
+        result.bindings =
+            crate::canonical_order::by_unique_key(result.bindings.to_vec(), |b| b.regime)
+                .map_err(|_| fault(TransportFault::BindingInvalid))?
+                .into();
         Ok(result)
     }
 

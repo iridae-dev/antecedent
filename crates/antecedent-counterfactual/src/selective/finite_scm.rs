@@ -542,19 +542,14 @@ impl FiniteWorld {
         self.validate_unique_routes()?;
         let mut w = CanonicalWriter::new("antecedent.counterfactual.selective.world.v1");
         w.text(&self.name);
-        let mut interventions = self.interventions.clone();
-        interventions.sort_unstable();
-        w.word(interventions.len() as u64);
-        for (variable, level) in interventions {
+        w.sorted_multiset(self.interventions.clone(), |w, &(variable, level)| {
             w.word(variable as u64).word(u64::from(level));
-        }
-        let mut routes: Vec<(usize, usize, usize)> =
+        });
+        let routes: Vec<(usize, usize, usize)> =
             self.routes.iter().map(|r| (r.parent, r.child, r.source)).collect();
-        routes.sort_unstable();
-        w.word(routes.len() as u64);
-        for (p, c, s) in routes {
+        w.sorted_set(routes, |w, &(p, c, s)| {
             w.word(p as u64).word(c as u64).word(s as u64);
-        }
+        });
         Ok(w.finish_hex())
     }
 }
@@ -563,13 +558,11 @@ impl FactualUnit {
     /// Canonical digest of the unit's factual evidence (order independent).
     #[must_use]
     pub fn digest(&self) -> String {
-        let mut observed = self.observed.clone();
-        observed.sort_unstable();
         let mut w = CanonicalWriter::new("antecedent.counterfactual.selective.evidence.v1");
-        w.text(&self.unit).word(observed.len() as u64);
-        for (variable, level) in observed {
+        w.text(&self.unit);
+        w.sorted_multiset(self.observed.clone(), |w, &(variable, level)| {
             w.word(variable as u64).word(u64::from(level));
-        }
+        });
         w.finish_hex()
     }
 }

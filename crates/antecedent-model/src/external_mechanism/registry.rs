@@ -306,12 +306,10 @@ impl ExternalMechanismSpec {
     pub fn identity(&self) -> String {
         let mut w = CanonicalWriter::new("antecedent.external_cyclic_mechanism.identity.v1");
         w.text(&self.implementation_id).text(&self.version).text(&self.content_digest);
-        let mut deps: Vec<_> = self.dependencies.iter().collect();
-        deps.sort_by(|a, b| a.name.cmp(&b.name));
-        w.word(deps.len() as u64);
-        for d in deps {
-            w.text(&d.name).text(&d.version).text(&d.digest);
-        }
+        let deps = self.dependencies.iter().map(|d| (&d.name, &d.version, &d.digest)).collect();
+        w.sorted_multiset(deps, |w, &(name, version, digest)| {
+            w.text(name).text(version).text(digest);
+        });
         w.word(self.reads.len() as u64);
         for &r in &self.reads {
             w.word(r as u64);
@@ -474,11 +472,16 @@ pub fn verify_resolution(
         ));
     }
     let sorted = |d: &[ExternalDependency]| {
-        let mut v = d.to_vec();
-        v.sort_by(|a, b| a.name.cmp(&b.name));
-        v
+        antecedent_core::canonical_order::by_unique_key(d.to_vec(), |dependency| {
+            dependency.name.clone()
+        })
     };
-    if sorted(&resolved.dependencies) != sorted(&recorded.dependencies) {
+    // A list that repeats a name is not a valid declaration and matches nothing.
+    let same_dependencies = match (sorted(&resolved.dependencies), sorted(&recorded.dependencies)) {
+        (Ok(resolved), Ok(recorded)) => resolved == recorded,
+        _ => false,
+    };
+    if !same_dependencies {
         return Err(ExternalMechanismRefusal::changed(
             recorded,
             "declared dependencies",
@@ -550,5 +553,31 @@ mod fa7_identity_tests {
         let mut duplicate = base;
         duplicate.dependencies[1].name = duplicate.dependencies[0].name.clone();
         assert!(duplicate.validate().is_err());
+    }
+
+    /// Dependencies are ordered by their whole content: two declarations that share a name
+    /// have the same identity in either listing order, and a changed digest still differs.
+    #[test]
+    fn external_spec_identity_ignores_listing_order_of_same_named_dependencies() {
+        let mut spec = ExternalMechanismSpec::for_content(
+            "provider:rule",
+            "1",
+            b"implementation",
+            vec![0],
+            vec![],
+            DerivativeDeclaration::Analytic,
+        );
+        let dependency = |digest: &str| ExternalDependency {
+            name: "lib".into(),
+            version: "1".into(),
+            digest: digest.into(),
+        };
+        spec.dependencies = vec![dependency("d1"), dependency("d2")];
+        let mut reversed = spec.clone();
+        reversed.dependencies.reverse();
+        assert_eq!(spec.identity(), reversed.identity());
+        let mut changed = spec.clone();
+        changed.dependencies[1] = dependency("d3");
+        assert_ne!(spec.identity(), changed.identity());
     }
 }

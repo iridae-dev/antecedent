@@ -983,12 +983,8 @@ const UNIT_DIGEST_TAG: &str = "antecedent.estimate.cluster_dml_aipw.units";
 /// BLAKE3 of the sorted distinct labels (hex). Names the set of clusters a receipt covers;
 /// the estimator identity digests the full label vector.
 fn unit_digest(ids: &[u32]) -> String {
-    let distinct: BTreeSet<u32> = ids.iter().copied().collect();
     let mut writer = antecedent_core::CanonicalWriter::new(UNIT_DIGEST_TAG);
-    writer.word(distinct.len() as u64);
-    for id in distinct {
-        writer.word(u64::from(id));
-    }
+    writer.u32_set(ids.to_vec());
     writer.finish_hex()
 }
 

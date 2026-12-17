@@ -219,23 +219,11 @@ fn write_link(writer: &mut CanonicalWriter, link: &LaggedLink) {
 #[must_use]
 pub fn background_knowledge_digest(c: &DiscoveryConstraints) -> Digest {
     component("background_knowledge", |w| {
-        let required = sorted_links(&c.required);
-        w.word(required.len() as u64);
-        for link in &required {
-            write_link(w, link);
-        }
-        let forbidden = sorted_links(&c.forbidden);
-        w.word(forbidden.len() as u64);
-        for link in &forbidden {
-            write_link(w, link);
-        }
+        w.sorted_set(c.required.to_vec(), write_link);
+        w.sorted_set(c.forbidden.to_vec(), write_link);
         w.word(c.tiers.len() as u64);
         for tier in c.tiers.iter() {
-            let members: BTreeSet<u32> = tier.iter().map(|v| v.raw()).collect();
-            w.word(members.len() as u64);
-            for member in members {
-                w.word(u64::from(member));
-            }
+            w.u32_set(tier.iter().map(|v| v.raw()).collect());
         }
         let groups = c.vector_groups.groups();
         w.word(groups.len() as u64);
@@ -295,13 +283,6 @@ fn write_significance(writer: &mut CanonicalWriter, significance: SignificanceMe
             writer.word(1).word(u64::from(replicates)).word(block_size as u64);
         }
     }
-}
-
-fn sorted_links(links: &[LaggedLink]) -> Vec<LaggedLink> {
-    let mut out = links.to_vec();
-    out.sort_unstable();
-    out.dedup();
-    out
 }
 
 /// Settings shared by the two contract types, as the digests the stages declare.

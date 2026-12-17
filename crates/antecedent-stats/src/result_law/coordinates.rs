@@ -183,8 +183,7 @@ impl ColumnCoordinate {
     #[must_use]
     pub fn with_conditioning(mut self, event: SemanticDigest) -> Self {
         self.conditioning.push(event);
-        self.conditioning.sort();
-        self.conditioning.dedup();
+        self.conditioning = antecedent_core::canonical_order::set(self.conditioning);
         self
     }
 

@@ -83,16 +83,15 @@ impl CanonicalEncode for TransportWeightedTarget {
                 && kernel.scale_bits.len() == self.covariates.len()
         });
         let mut coordinates = aligned.map(|kernel| {
-            let mut coordinates: Vec<_> = self
-                .covariates
-                .iter()
-                .copied()
-                .zip(kernel.center_bits.iter().copied())
-                .zip(kernel.scale_bits.iter().copied())
-                .map(|((variable, center), scale)| (variable, center, scale))
-                .collect();
-            coordinates.sort_unstable();
-            coordinates
+            crate::canonical_order::multiset(
+                self.covariates
+                    .iter()
+                    .copied()
+                    .zip(kernel.center_bits.iter().copied())
+                    .zip(kernel.scale_bits.iter().copied())
+                    .map(|((variable, center), scale)| (variable, center, scale))
+                    .collect::<Vec<_>>(),
+            )
         });
         if let Some(coordinates) = &coordinates {
             encode_variables(writer, &coordinates.iter().map(|(v, _, _)| *v).collect::<Vec<_>>());

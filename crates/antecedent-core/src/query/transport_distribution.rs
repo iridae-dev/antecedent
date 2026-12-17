@@ -177,15 +177,15 @@ impl CatalogDistribution {
             },
         );
         field("interventions", &sorted(&self.interventions));
-        let mut values = self
-            .intervention_values
-            .iter()
-            .map(|a| {
-                let value = canonical_value(&a.value);
-                format!("{}:{}:{}", a.variable.raw(), value.len(), value)
-            })
-            .collect::<Vec<_>>();
-        values.sort_unstable();
+        let values = crate::canonical_order::set(
+            self.intervention_values
+                .iter()
+                .map(|a| {
+                    let value = canonical_value(&a.value);
+                    format!("{}:{}:{}", a.variable.raw(), value.len(), value)
+                })
+                .collect::<Vec<_>>(),
+        );
         field("values", &values.join(","));
         field("measured", &sorted(&self.measured));
         field(
@@ -272,9 +272,7 @@ impl EvidenceCatalog {
 }
 
 fn sorted(variables: &[VariableId]) -> String {
-    let mut raw = variables.iter().map(|v| v.raw()).collect::<Vec<_>>();
-    raw.sort_unstable();
-    raw.dedup();
+    let raw = crate::canonical_order::set(variables.iter().map(|v| v.raw()).collect::<Vec<_>>());
     raw.iter().map(u32::to_string).collect::<Vec<_>>().join(",")
 }
 

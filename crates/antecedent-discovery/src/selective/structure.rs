@@ -282,21 +282,19 @@ fn collect_edges(
     nodes: &[NodeRef],
     edges: impl IntoIterator<Item = MarkedEdge>,
 ) -> Vec<StructureEdge> {
-    let mut out: Vec<StructureEdge> = edges
-        .into_iter()
-        .filter_map(|e| canonical_edge(nodes, e.a, e.b, e.at_a, e.at_b, e.middle))
-        .collect();
-    out.sort_unstable();
-    out.dedup();
-    out
+    antecedent_core::canonical_order::set(
+        edges
+            .into_iter()
+            .filter_map(|e| canonical_edge(nodes, e.a, e.b, e.at_a, e.at_b, e.middle))
+            .collect(),
+    )
 }
 
 impl DiscoveredStructure {
     fn finish(class: StructureClass, nodes: &[NodeRef], edges: Vec<StructureEdge>) -> Self {
-        let mut keys: Vec<StructureNode> =
-            nodes.iter().map(|n| StructureNode::from_node_ref(*n)).collect();
-        keys.sort_unstable();
-        keys.dedup();
+        let keys = antecedent_core::canonical_order::set(
+            nodes.iter().map(|n| StructureNode::from_node_ref(*n)).collect::<Vec<_>>(),
+        );
         Self { class, nodes: keys, edges }
     }
 

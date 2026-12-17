@@ -985,7 +985,7 @@ released = true
 [[sites.collections]]
 name = "variables"
 class = "set"
-canonical = "to_vec + sort_unstable + dedup (explicit), then encode_variables"
+canonical = "CanonicalWriter::u32_set over the raw variable ids: ascending, repeats removed, so listing order and repeats do not change the encoding"
 concern = ""
 
 [[sites]]
@@ -998,7 +998,7 @@ note = "Live level sets normalize both zero spellings to positive zero before so
 [[sites.collections]]
 name = "levels"
 class = "set"
-canonical = "normalize signed zero, then total_cmp sort and numeric dedup at construction and encoding"
+canonical = "fold signed zero to positive zero, then canonical_order::set over TotalReal at construction and CanonicalWriter::real_set at encoding"
 concern = ""
 
 [[sites]]
@@ -1061,7 +1061,7 @@ note = "Set of offsets: TemporalPolicy::dynamic sorts and deduplicates, and vali
 [[sites.collections]]
 name = "active_at"
 class = "set"
-canonical = "sort_unstable + dedup in the constructor and at the identity boundary; Validation refuses an empty, unsorted, or repeated schedule before execution."
+canonical = "canonical_order::set in the constructor (ascending, repeats removed) and sorted_set at the identity boundary; validate() refuses an empty, unsorted, or repeated schedule before execution."
 concern = ""
 
 [[sites]]
@@ -1090,7 +1090,12 @@ concern = ""
 [[sites.collections]]
 name = "through"
 class = "set"
-canonical = "sort and deduplicate before encode_variables; the path filter tests membership. Ascending unique inputs retain their released bytes."
+canonical = "CanonicalWriter::u32_set over the raw variable ids; the path filter tests membership. Ascending unique inputs retain their released bytes."
+concern = ""
+[[sites.collections]]
+name = "StructureChange comparison edges"
+class = "multiset"
+canonical = "CanonicalWriter::sorted_multiset over (from, to) raw ids; the comparison structure is an edge set, so listing order does not reach the bytes, and a repeated edge stays distinct. Edge lists already ascending retain their bytes."
 concern = ""
 
 [[sites]]
@@ -1127,7 +1132,7 @@ released = true
 [[sites.collections]]
 name = "entries"
 class = "multiset"
-canonical = "map to (group &str, dose.to_bits()), sort_unstable on the whole tuple, group text length-framed; Duplicates impossible only after validate() (every baseline group named exactly once); encode itself does not validate. Dose bits keep -0.0 distinct from 0.0 (validate only requires finite)."
+canonical = "CanonicalWriter::sorted_multiset over (group text, dose.to_bits()) tuples, group text length-framed; Duplicates impossible only after validate() (every baseline group named exactly once); encode itself does not validate. Dose bits keep -0.0 distinct from 0.0 (validate only requires finite)."
 concern = ""
 
 [[sites]]
@@ -1151,12 +1156,12 @@ released = true
 [[sites.collections]]
 name = "event"
 class = "set"
-canonical = "sort_unstable + dedup (explicit) of CounterfactualEvent; level folded with + 0.0 so -0.0 == 0.0"
+canonical = "canonical_order::set of CounterfactualEvent (world, variable, level bits); level folded with + 0.0 so -0.0 == 0.0"
 concern = ""
 [[sites.collections]]
 name = "given"
 class = "set"
-canonical = "sort_unstable + dedup (explicit); same fold"
+canonical = "canonical_order::set of CounterfactualEvent; same fold"
 concern = ""
 [[sites.collections]]
 name = "worlds"
@@ -1172,13 +1177,13 @@ feeds = "WorldSpec interventions and routes inside CounterfactualEventQuery iden
 released = true
 [[sites.collections]]
 name = "interventions"
-class = "set"
-canonical = "(variable, value bits) sort_unstable; duplicates rejected (VariableIntervenedTwice); value folded with + 0.0"
+class = "multiset"
+canonical = "canonical_order::multiset of (variable, value bits), then a repeated variable is rejected (VariableIntervenedTwice); value folded with + 0.0"
 concern = ""
 [[sites.collections]]
 name = "routes"
-class = "set"
-canonical = "EdgeRoute sort_unstable; duplicate (parent, child) rejected (EdgeRoutedTwice)"
+class = "multiset"
+canonical = "canonical_order::multiset of EdgeRoute, then a repeated (parent, child) is rejected (EdgeRoutedTwice)"
 concern = ""
 
 [[sites]]
@@ -1214,7 +1219,7 @@ released = true
 [[sites.collections]]
 name = "focus"
 class = "multiset"
-canonical = "sorted before encode_variables; the breadth-first screen treats focus ordering as immaterial, but admission checks the listed count, so repeats remain distinct. Already sorted inputs retain released bytes."
+canonical = "CanonicalWriter::u32_multiset over the raw variable ids; the breadth-first screen treats focus ordering as immaterial, but admission checks the listed count, so repeats remain distinct. Already sorted inputs retain released bytes."
 concern = ""
 
 [[sites]]
@@ -1226,13 +1231,13 @@ released = true
 note = "Fixed: edges sort by (from, to, probability bits); validation refuses a repeated (from, to), so no valid map's bytes change."
 [[sites.collections]]
 name = "edges"
-class = "set"
-canonical = "to_vec + sort_by_key (from.raw, to.raw, probability bits); probability written per edge; Repeated endpoint pairs are refused by is_valid_over."
+class = "multiset"
+canonical = "CanonicalWriter::sorted_multiset over (from, to, probability bits) tuples, each written as three words; Repeated endpoint pairs are refused by is_valid_over, so repeats stay distinct rather than aliasing a refused map to an accepted one."
 concern = ""
 [[sites.collections]]
 name = "soft_tiers"
 class = "ordered"
-canonical = "tiers in declared order; sort and deduplicate each tier, retain each variable only in its earliest tier, then remove empty tiers. This matches the discovery prior's tier_index and retains released bytes for nonempty tiers with globally unique sorted members."
+canonical = "tiers in declared order; canonical_order::set per tier, retain each variable only in its earliest tier, then remove empty tiers. This matches the discovery prior's tier_index and retains released bytes for nonempty tiers with globally unique sorted members."
 concern = ""
 
 [[sites]]
@@ -1329,7 +1334,7 @@ released = true
 [[sites.collections]]
 name = "frozen"
 class = "set"
-canonical = "sort and dedup before encode_list; ascending unique inputs retain released bytes"
+canonical = "CanonicalWriter::u32_set over the raw variable ids; ascending unique inputs retain released bytes"
 concern = ""
 [[sites.collections]]
 name = "outer / inner"
@@ -1495,7 +1500,7 @@ note = "Kernel center and scale are indexed by the covariate list, so complete c
 [[sites.collections]]
 name = "covariates"
 class = "multiset"
-canonical = "complete kernel targets: sort (variable, center, scale) together and write each aligned column; incomplete kernels preserve declared order; explicit-weight targets: sorted variables, repeats retained"
+canonical = "complete kernel targets: canonical_order::multiset of (variable, center, scale) triples together, then each aligned column written; incomplete kernels preserve declared order; explicit-weight targets: encode_variable_set (u32_multiset), repeats retained"
 concern = ""
 
 [[sites]]
@@ -1536,42 +1541,42 @@ released = true
 [[sites.collections]]
 name = "environments"
 class = "set"
-canonical = "sort_by identity; distinct identities enforced by validate()"
+canonical = "canonical_order::by_unique_key on identity; EnvironmentIdentitiesNotDistinct"
 concern = ""
 [[sites.collections]]
 name = "env.variables"
 class = "set"
-canonical = "sort_by_key variable; unique by Environment::try_new/validate"
+canonical = "canonical_order::by_unique_key on variable; CoordinatesNotUnique"
 concern = ""
 [[sites.collections]]
 name = "env.selection_targets"
 class = "set"
-canonical = "sort_unstable; unique_variables"
+canonical = "canonical_order::set via canonical_variables; unique_variables"
 concern = ""
 [[sites.collections]]
 name = "regimes"
 class = "set"
-canonical = "sort_by_key id; RegimeIdsNotUnique rejected by validate()"
+canonical = "canonical_order::by_unique_key on id; RegimeIdsNotUnique"
 concern = ""
 [[sites.collections]]
 name = "regime.interventions / measured / conditioned_on"
 class = "set"
-canonical = "sort_unstable each; unique_variables in try_new and validate"
+canonical = "canonical_order::set via canonical_variables each; unique_variables in try_new and validate"
 concern = ""
 [[sites.collections]]
 name = "regime.intervention_values"
 class = "set"
-canonical = "sort_by_key variable; one assignment per variable enforced in try_new; Key is the variable only, which is the whole identity of an assignment slot, so ties are impossible after validation."
+canonical = "canonical_order::by_unique_key on variable; InterventionAssignment"
 concern = ""
 [[sites.collections]]
 name = "regime.selection.variables / distribution.variables"
 class = "set"
-canonical = "sort_unstable; unique_variables for both"
+canonical = "canonical_order::set via canonical_variables; unique_variables for both"
 concern = ""
 [[sites.collections]]
 name = "bindings"
 class = "set"
-canonical = "sort_by_key regime; validate_bindings rejects two bindings for one regime; Ties impossible only after validate (called first)."
+canonical = "canonical_order::by_unique_key on regime; BindingInvalid"
 concern = ""
 
 [[sites]]
@@ -1625,12 +1630,12 @@ released = true
 [[sites.collections]]
 name = "values (intervention_values)"
 class = "set"
-canonical = "per-value string var:len:value, sort_unstable, joined with ','; value length-framed, floats as bits; Sorted strings are lexicographic, which is fine for canonicalization; one assignment per variable by regime validation. Descriptor is a '|name=value' string with escape() of backslash, bar and equals, so framing is injective."
+canonical = "per-value string var:len:value, canonical_order::set, joined with ','; value length-framed, floats as bits; Sorted strings are lexicographic, which is fine for canonicalization; one assignment per variable by regime validation. Descriptor is a '|name=value' string with escape() of backslash, bar and equals, so framing is injective."
 concern = ""
 [[sites.collections]]
 name = "interventions / measured / conditioned_on / selection / marginals / projection variable lists"
 class = "set"
-canonical = "sorted() helper: raw IDs sorted and deduplicated before joining. Projection membership is set-valued; unique declarations retain released bytes. Previously retained identities with repeated projection IDs need recomputation from the retained projection."
+canonical = "sorted() helper: canonical_order::set over the raw IDs before joining. Projection membership is set-valued; unique declarations retain released bytes. Previously retained identities with repeated projection IDs need recomputation from the retained projection."
 concern = ""
 [[sites.collections]]
 name = "projections"
@@ -1647,7 +1652,7 @@ released = true
 [[sites.collections]]
 name = "terms (Linear form)"
 class = "multiset"
-canonical = "per-term digest of (coefficient bits, world content), sort_unstable on [u8;32], repeats kept; World labels/ids are dropped by design. Two terms with identical content and coefficient are kept (sum semantics), so multiset is right. Coefficients are finite and nonzero, so -0.0 cannot occur."
+canonical = "per-term digest of (coefficient bits, world content) under the term tag, written by CanonicalWriter::digest_multiset (sorted, repeats kept); World labels/ids are dropped by design. Two terms with identical content and coefficient are kept (sum semantics), so multiset is right. Coefficients are finite and nonzero, so -0.0 cannot occur."
 concern = ""
 [[sites.collections]]
 name = "terms (Difference/Interaction forms)"
@@ -1664,7 +1669,7 @@ released = true
 [[sites.collections]]
 name = "terms"
 class = "set"
-canonical = "sort_by_key world id; ids distinct via require_ids"
+canonical = "canonical_order::by_unique_key on world id; WorldsNotDistinct"
 concern = ""
 
 [[sites]]
@@ -1676,7 +1681,7 @@ released = true
 [[sites.collections]]
 name = "mediators"
 class = "set"
-canonical = "sort_unstable + dedup (explicit) at construction, then written in stored (sorted) order"
+canonical = "canonical_order::set at construction, then written in stored (sorted) order"
 concern = ""
 
 [[sites]]
@@ -1688,7 +1693,7 @@ released = true
 [[sites.collections]]
 name = "premises"
 class = "set"
-canonical = "BTreeSet<CrossWorldPremise> (implicit dedup), tags collected and sort_unstable; Sorted tags are unique only if CrossWorldPremise::tag is injective (exhaustive match)."
+canonical = "BTreeSet<CrossWorldPremise> holds the declared premises; their tags are written by CanonicalWriter::word_set; Sorted tags are unique only if CrossWorldPremise::tag is injective (exhaustive match)."
 concern = ""
 
 [[sites]]
@@ -1700,7 +1705,7 @@ released = true
 [[sites.collections]]
 name = "on"
 class = "set"
-canonical = "sort_unstable + dedup (explicit) at construction"
+canonical = "canonical_order::set at construction"
 concern = ""
 
 [[sites]]
@@ -1729,7 +1734,7 @@ released = true
 [[sites.collections]]
 name = "experiments"
 class = "set"
-canonical = "sort_by levels (whole key of the history); DuplicateHistory rejected; mass folded so 0.0 has one spelling"
+canonical = "canonical_order::by_unique_key on levels (the whole key of the history); DuplicateHistory; mass folded so 0.0 has one spelling"
 concern = ""
 
 [[sites]]
@@ -1741,7 +1746,7 @@ released = true
 [[sites.collections]]
 name = "records"
 class = "set"
-canonical = "BTreeSet<[u8;32]> of record digests (implicit dedup); how/status/order dropped by design"
+canonical = "CanonicalWriter::digest_set over the per-record digests; how/status/order dropped by design"
 concern = ""
 
 [[sites]]
@@ -1765,7 +1770,7 @@ released = true
 [[sites.collections]]
 name = "worlds"
 class = "multiset"
-canonical = "per-world content digest (labels and reference flag dropped), sort_unstable, repeats kept; Ids and labels are dropped, so two collections whose worlds have equal content but differently wired ids share bytes; contrast terms are likewise digested by content, so the id wiring is not in the identity. Intentional per the doc comment."
+canonical = "per-world content digest (labels and reference flag dropped) written by CanonicalWriter::digest_multiset, repeats kept; Ids and labels are dropped, so two collections whose worlds have equal content but differently wired ids share bytes; contrast terms are likewise digested by content, so the id wiring is not in the identity. Intentional per the doc comment."
 concern = ""
 
 [[sites]]
@@ -1777,7 +1782,7 @@ released = true
 [[sites.collections]]
 name = "worlds"
 class = "set"
-canonical = "sort_by_key id; DuplicateWorldId rejected"
+canonical = "canonical_order::by_unique_key on the world id; a repeated id is refused as DuplicateWorldId"
 concern = ""
 
 [[sites]]
@@ -1790,7 +1795,7 @@ note = "min_target ties need two interventions with no target variable; target v
 [[sites.collections]]
 name = "interventions"
 class = "set"
-canonical = "sort_by_key min target variable (u32::MAX when none); target variables disjoint across interventions (DuplicateInterventionVariable); ensure_portable calls Intervention::validate first. Each leaf has one target and validation recursively refuses empty sequences. Disjoint validated target sets have distinct minima."
+canonical = "canonical_order::by_unique_key on the minimum target variable; a repeated key is refused as DuplicateInterventionVariable; target variables disjoint across interventions (DuplicateInterventionVariable); ensure_portable calls Intervention::validate first."
 concern = ""
 
 [[sites]]
@@ -1802,7 +1807,7 @@ released = true
 [[sites.collections]]
 name = "actions"
 class = "set"
-canonical = "sort_by_key (variable, canonical_tag); ties (same variable and kind) and clamp conflicts rejected; Key is (variable, kind), not the whole action, but equal keys are refused so no tie reaches the bytes."
+canonical = "canonical_order::by_unique_key on (variable, canonical_tag); a repeated key is refused as DuplicateInterventionVariable and clamp conflicts are rejected, so no tie reaches the bytes."
 concern = ""
 
 [[sites]]
@@ -1827,12 +1832,12 @@ note = "PolicyReads::encode sorts and deduplicates both sets when a caller uses 
 [[sites.collections]]
 name = "current"
 class = "set"
-canonical = "sort_unstable + dedup in constructor and at identity boundary"
+canonical = "canonical_order::set in the constructor and CanonicalWriter::u32_set at the identity boundary"
 concern = ""
 [[sites.collections]]
 name = "history"
 class = "set"
-canonical = "sort_unstable + dedup of (variable, lag) in constructor and at identity boundary"
+canonical = "canonical_order::set of (variable, lag) in the constructor and CanonicalWriter::sorted_set at the identity boundary"
 concern = ""
 
 [[sites]]
@@ -3086,7 +3091,7 @@ concern = ""
 [[sites.collections]]
 name = "interventions"
 class = "set"
-canonical = "sorted by variable; construction refuses a repeated variable"
+canonical = "canonical_order::by_unique_key on the variable; construction refuses a repeated variable, and a law that carries one writes a marker word instead"
 concern = ""
 [[sites.collections]]
 name = "axes (variable, values)"
@@ -3122,7 +3127,7 @@ note = "This public value is a bounded 64-bit fingerprint, not an injective grap
 [[sites.collections]]
 name = "edges with their two marks"
 class = "set"
-canonical = "for each node in ascending order, its higher neighbours sorted by node (a PAG holds one edge per pair), each edge as (a, b, mark at a, mark at b); only 64 digest bits are retained. The random-hash-model union bound is n(n-1)/2^65 for n members."
+canonical = "every edge (a, b, mark at a, mark at b) with a below b, gathered over all nodes and ordered by canonical_order::set (a PAG holds one edge per pair), written flat after the node count; only 64 digest bits are retained. The random-hash-model union bound is n(n-1)/2^65 for n members."
 concern = ""
 
 [[sites]]
@@ -9977,7 +9982,7 @@ note = "An independent counted-map model is compared against digest equality acr
 [[sites.collections]]
 name = "factual (variable, level) pairs"
 class = "multiset"
-canonical = "sorted tuples, repeats preserved where the direct digest permits them"
+canonical = "CanonicalWriter::sorted_multiset over the tuples, repeats preserved where the direct digest permits them"
 concern = ""
 
 [[sites]]
@@ -9990,12 +9995,12 @@ note = "An independent counted-map model is compared against digest equality acr
 [[sites.collections]]
 name = "intervention tuples"
 class = "multiset"
-canonical = "sorted tuples; repeated variables are rejected by validate_worlds"
+canonical = "CanonicalWriter::sorted_multiset over the tuples; repeated variables are rejected by validate_worlds"
 concern = ""
 [[sites.collections]]
 name = "routed (parent, child, source) tuples"
 class = "set"
-canonical = "sorted tuples; digest rejects repeated parent-child routes"
+canonical = "CanonicalWriter::sorted_set over the tuples; digest rejects repeated parent-child routes"
 concern = ""
 
 [[sites]]
@@ -10093,7 +10098,7 @@ note = "Shared comparison with core.intervention.TemporalPolicy.dynamic. Scope i
 [[sites.collections]]
 name = "dynamic offsets"
 class = "set"
-canonical = "Sort and deduplicate even for hand-built unvalidated dynamic schedules. Validation separately rejects unsorted or repeated offsets."
+canonical = "CanonicalWriter::sorted_set over the offsets, each written as its two's-complement word, even for hand-built unvalidated dynamic schedules. Validation separately rejects unsorted or repeated offsets."
 concern = ""
 
 [[sites]]
@@ -11863,7 +11868,7 @@ note = "Empirical scalar and joint draws sort complete rows and retain duplicate
 [[sites.collections]]
 name = "Empirical draws and joint rows"
 class = "multiset"
-canonical = "Complete draw rows are sorted and repetitions retained."
+canonical = "Scalar draws by CanonicalWriter::real_multiset; joint rows by sorted_multiset over rows of TotalReal, ordered lexicographically; repetitions retained."
 concern = ""
 [[sites.collections]]
 name = "Finite support and probability pairs"
@@ -12400,7 +12405,7 @@ note = "All sequences length at most two on three indices; encoder sorts repeats
 [[sites.collections]]
 name = "Explicit discovery rows"
 class = "multiset"
-canonical = "The writer sorts indices with multiplicity. Assignment refuses repeated indices."
+canonical = "CanonicalWriter::word_multiset over the indices, with multiplicity. Assignment refuses repeated indices."
 concern = ""
 [[sites]]
 id = "antecedent_estimate.fa7.bayesian.robust.ate.fingerprint"
@@ -12425,7 +12430,7 @@ note = "All sequences length at most three over labels 0,1,2, compared to indepe
 [[sites.collections]]
 name = "Cluster labels"
 class = "set"
-canonical = "Only distinct cluster membership contributes."
+canonical = "CanonicalWriter::u32_set over the labels; only distinct cluster membership contributes."
 concern = ""
 [[sites]]
 id = "antecedent_graph.fa7.tiered.encode"
@@ -12437,7 +12442,7 @@ note = "Four valid tiers plus within-tier mode and duplicate rejection; members 
 [[sites.collections]]
 name = "Tier member variables"
 class = "set"
-canonical = "Duplicate members are refused. Within-tier order is irrelevant."
+canonical = "CanonicalWriter::u32_set over each tier's raw variable ids. Duplicate members are refused. Within-tier order is irrelevant."
 concern = ""
 [[sites.collections]]
 name = "Tier sequence"
@@ -12485,7 +12490,7 @@ concern = ""
 [[sites.collections]]
 name = "training keys"
 class = "set"
-canonical = "Each training list is sorted and deduplicated independently."
+canonical = "A flat fit list is written by CanonicalWriter::digest_set over the key digests; each per-case list is ordered by overlap::sorted_distinct, which merges equal digests and treats a conflicting provenance as caller-minted."
 concern = ""
 
 [[sites]]
@@ -12916,7 +12921,7 @@ note = "Direct generic result fixture tests keyed edge order and reassociation, 
 [[sites.collections]]
 name = "Evidence, separating sets and diagnostic records"
 class = "ordered"
-canonical = "Edge keys normalize order and equal keys retain tie order. Evidence and diagnostics retain their roles."
+canonical = "Evidence and scored links by sorted_multiset: link first, then the whole entry content, so entries for one link have a content order; separating sets by sorted_multiset over key and set. Diagnostics and iterations retain their roles."
 concern = ""
 
 [[sites]]
@@ -13006,8 +13011,8 @@ released = true
 note = "Seven valid specs test dependency sorting and digest reassociation, input/bound alignment, ordered parameter names and version. Duplicate dependency names are refused."
 [[sites.collections]]
 name = "dependencies"
-class = "set"
-canonical = "Sort by unique dependency name, keeping version and digest paired."
+class = "multiset"
+canonical = "CanonicalWriter::sorted_multiset over (name, version, digest) tuples, so version and digest stay paired and equal names order by their whole content. Duplicate dependency names are refused by validate."
 concern = ""
 [[sites.collections]]
 name = "inputs, bounds and parameter names"
@@ -13194,7 +13199,7 @@ note = "Actual admitted native-fit transport: equal-key distinct assumption perm
 [[sites.collections]]
 name = "Invariance declarations"
 class = "multiset"
-canonical = "Sort by variable, coordinate, source, target and assumption id, retaining repeats."
+canonical = "CanonicalWriter::sorted_multiset over the declarations by their whole content (variable, coordinate, source, target and assumption id), retaining repeats; selection-node targets use text_multiset per node under sorted_multiset."
 concern = ""
 
 [[sites]]
@@ -13716,12 +13721,12 @@ note = "ScopeReceipt::new fixture exercises paired fixed-edge roles, endpoint/li
 [[sites.collections]]
 name = "affected variables"
 class = "set"
-canonical = "ScopeReceipt::new sorts and deduplicates affected variables."
+canonical = "ScopeReceipt::new applies canonical_order::set to the affected variables; the digest writes them with u32_set."
 concern = ""
 [[sites.collections]]
 name = "fixed pairs and separating sets"
 class = "set"
-canonical = "Endpoint pairs are normalized and sorted; duplicate pairs and duplicate separating-set variables are refused. Each separating set is sorted for the digest."
+canonical = "Endpoint pairs are normalized and sorted by pair; duplicate pairs and duplicate separating-set variables are refused. Each separating set is written by CanonicalWriter::u32_set."
 concern = ""
 
 [[sites]]

@@ -18,7 +18,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use crate::callback::{CallbackCall, Portability};
-use crate::canonical_encode::{CanonicalEncode, count, encode_variables};
+use crate::canonical_encode::CanonicalEncode;
 use crate::identity::CanonicalWriter;
 use crate::ids::VariableId;
 
@@ -352,16 +352,11 @@ pub struct PolicyReads {
 
 impl CanonicalEncode for PolicyReads {
     fn encode(&self, writer: &mut CanonicalWriter) {
-        let canonical = (!self.current.windows(2).all(|pair| pair[0] < pair[1])
-            || !self.history.windows(2).all(|pair| pair[0] < pair[1]))
-        .then(|| Self::new(self.current.iter().copied(), self.history.iter().copied()));
-        let reads = canonical.as_ref().unwrap_or(self);
-        encode_variables(writer, &reads.current);
-        writer.word(count(reads.history.len()));
-        for &(variable, lag) in reads.history.as_ref() {
+        writer.u32_set(self.current.iter().map(|variable| variable.raw()).collect());
+        writer.sorted_set(self.history.to_vec(), |writer, &(variable, lag)| {
             variable.encode(writer);
             writer.word(u64::from(lag));
-        }
+        });
     }
 }
 
@@ -372,12 +367,8 @@ impl PolicyReads {
         current: impl IntoIterator<Item = VariableId>,
         history: impl IntoIterator<Item = (VariableId, u32)>,
     ) -> Self {
-        let mut current: Vec<_> = current.into_iter().collect();
-        current.sort_unstable();
-        current.dedup();
-        let mut history: Vec<_> = history.into_iter().collect();
-        history.sort_unstable();
-        history.dedup();
+        let current = crate::canonical_order::set(current.into_iter().collect::<Vec<_>>());
+        let history = crate::canonical_order::set(history.into_iter().collect::<Vec<_>>());
         Self { current: current.into(), history: history.into() }
     }
 
