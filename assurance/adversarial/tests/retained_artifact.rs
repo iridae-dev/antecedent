@@ -155,12 +155,13 @@ proptest! {
         let mismatched = RetainedArtifactIdentity::of_bytes(&other);
         for (name, unbound, bound) in loaders() {
             let plain = unbound(&bytes);
-            prop_assert!(!is_binding_refusal(&plain), "{name}: unbound form refused as unretained");
-            prop_assert_eq!(bound(&bytes, &matching), plain, "{}: matching identity", name);
-            prop_assert!(
-                is_binding_refusal(&bound(&bytes, &mismatched)),
-                "{name}: mismatched identity was not refused as unretained"
+            let stale = bound(&bytes, &mismatched);
+            prop_assert_eq!(
+                (is_binding_refusal(&plain), is_binding_refusal(&stale)),
+                (false, true),
+                "{}: plain {:?}, stale {:?}", name, plain, stale
             );
+            prop_assert_eq!(bound(&bytes, &matching), plain, "{}: matching identity", name);
         }
     }
 }

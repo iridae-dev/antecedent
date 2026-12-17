@@ -311,16 +311,12 @@ fn a_retained_identity_of_other_bytes_is_refused_and_the_matching_one_admitted()
             other.push(0x5A);
             let stale = RetainedArtifactIdentity::of_bytes(&other);
             let refused = (loader.bound)(bytes, &stale);
-            assert!(
-                is_binding_refusal(&refused),
-                "{}: bytes of another artifact were not refused as such: {refused:?}",
-                loader.name
-            );
             let matching = RetainedArtifactIdentity::of_bytes(bytes);
             let admitted = (loader.bound)(bytes, &matching);
-            assert!(
-                !is_binding_refusal(&admitted),
-                "{}: the retained bytes were refused as another artifact: {admitted:?}",
+            assert_eq!(
+                (is_binding_refusal(&refused), is_binding_refusal(&admitted)),
+                (true, false),
+                "{}: other={refused:?}, retained={admitted:?}",
                 loader.name
             );
         }
@@ -373,9 +369,9 @@ fn unreadable_and_kind_swapped_bytes_are_refused_by_every_decoder() {
     assert_eq!(container_kind(&foreign).as_deref(), Some("foreign_artifact_kind"));
     let back = retag(&foreign, &kind);
     assert!(FrozenScoreTable::from_bytes(&back, None).is_ok(), "retagging is lossless");
-    assert!(
-        FrozenScoreTable::from_bytes(&foreign, None).is_err(),
-        "a valid payload under another kind is not admitted"
+    assert_eq!(
+        FrozenScoreTable::from_bytes(&foreign, None).err(),
+        Some(FrozenScoresArtifactError::Malformed("unsupported container layout".into()))
     );
 
     let noise: Vec<u8> = (0..4096_u32).map(|i| (i.wrapping_mul(31) % 251) as u8).collect();
@@ -498,12 +494,9 @@ fn a_stale_expected_identity_is_refused_and_a_flipped_byte_never_admits_another_
 
     assert!(FrozenScoreTable::from_bytes(&bytes_a, Some(a.identity())).is_ok());
     assert!(FrozenScoreTable::from_bytes(&bytes_a, None).is_ok());
-    assert!(
-        matches!(
-            FrozenScoreTable::from_bytes(&bytes_b, Some(a.identity())),
-            Err(FrozenScoresArtifactError::IdentityMismatch { .. })
-        ),
-        "the artifact of another run under the retained identity of this one"
+    assert_eq!(
+        FrozenScoreTable::from_bytes(&bytes_b, Some(a.identity())).err(),
+        Some(FrozenScoresArtifactError::IdentityMismatch { field: "retained_identity" })
     );
     assert!(FrozenScoreTable::from_bytes(&bytes_b, Some(b.identity())).is_ok());
     let retained = RetainedArtifactIdentity::of_bytes(&bytes_a);
@@ -570,7 +563,12 @@ fn malformed_frozen_score_tables_are_refused_at_seal() {
         FrozenScoreTable::seal(parts)
     };
     assert!(seal(30, wire()).is_ok(), "the control seals");
-    assert!(seal(20, wire()).is_err(), "row ids reach 22 but the input has 20 rows");
+    assert_eq!(
+        seal(20, wire()).err(),
+        Some(FrozenScoresArtifactError::Malformed(
+            "row ids must lie inside the input row count".into()
+        ))
+    );
     assert!(seal(0, wire()).is_err(), "no input rows");
 
     let mut unsorted = wire();
@@ -654,13 +652,6 @@ fn sealed_sensitivity(
     (artifact, bytes)
 }
 
-fn refusal_slot(error: antecedent_io::IoError) -> String {
-    match error {
-        antecedent_io::IoError::Refused { message, .. } => message,
-        other => panic!("expected a typed refusal, got {other:?}"),
-    }
-}
-
 /// A marginal sensitivity artifact is read back under the identity its consumer retained; a
 /// stale identity, unreadable or truncated bytes, a sensitivity artifact another producer wrote,
 /// and one resealed with another coordinate scale, an unevaluated grid point or a tipping result
@@ -711,17 +702,27 @@ fn a_marginal_sensitivity_artifact_is_read_only_in_its_own_shape() {
     for row in &mut tipping.provenance.source_tipping {
         row.factor = "gamma".into();
     }
+    use antecedent_core::reason_details::sensitivity_decision_composition::{
+        INVALID_SURFACE, WRONG_CONTRACT,
+    };
+    let wrong = ("decision_contract_unsatisfied", WRONG_CONTRACT);
+    let invalid = ("invalid_argument", INVALID_SURFACE);
     for (label, parts, slot) in [
-        ("another producer", producer, "wrong_contract"),
-        ("another coordinate scale", scale, "invalid_surface"),
-        ("an unevaluated grid point", support, "invalid_surface"),
-        ("a tipping result on another coordinate", tipping, "wrong_contract"),
+        ("another producer", producer, wrong),
+        ("another coordinate scale", scale, invalid),
+        ("an unevaluated grid point", support, invalid),
+        ("a tipping result on another coordinate", tipping, wrong),
     ] {
         let (_, edited) = sealed_sensitivity(parts);
         antecedent_io::sensitivity_artifact::SensitivityArtifact::from_bytes(&edited, None)
             .expect("the generic consumer admits a well-formed surface");
-        let message =
-            refusal_slot(msm_sensitivity_artifact_from_bytes(&edited, None).expect_err(label));
-        assert!(message.contains(slot), "{label}: {message}");
+        let error = msm_sensitivity_artifact_from_bytes(&edited, None).err();
+        let observed = match &error {
+            Some(antecedent_io::IoError::Refused { code, message }) => {
+                message.split_once(':').map(|(detail, _)| (*code, detail))
+            }
+            _ => None,
+        };
+        assert_eq!(observed, Some(slot), "{label}: {error:?}");
     }
 }
