@@ -805,6 +805,21 @@ fn adaptive_replay_contract_retains_assignment_outcomes_priors_decisions() {
     let distinct: std::collections::BTreeSet<_> =
         epochs.iter().map(|e| format!("{:?}", e.policy_identity)).collect();
     assert_eq!(distinct.len(), 12, "each look updates the policy state");
+    // The retained epoch states are deterministic for the replayed history.
+    let repeated = p.retained_declaration("trial", labels(4), history, &ctx()).unwrap();
+    assert_eq!(declaration.policy_history, repeated.policy_history);
+    // Assignment probabilities are arm-indexed and must replay at each row.
+    let mut invalid = history.clone();
+    let row =
+        invalid.assignment.iter_mut().find(|row| row.iter().any(|v| !bits_eq(*v, row[0]))).unwrap();
+    let other = row.iter().position(|v| !bits_eq(*v, row[0])).unwrap();
+    row.swap(0, other);
+    let refusal = p.retained_declaration("trial", labels(4), &invalid, &ctx()).unwrap_err();
+    assert_eq!(
+        refusal.detail,
+        antecedent_core::reason_details::adaptive_inference::ASSIGNMENT_NOT_REPLAYED
+    );
+
     // The decisions: the declared rule and that no rule ended the run.
     assert!(!declaration.stopping_rule.as_ref().unwrap().ended_by_rule);
 

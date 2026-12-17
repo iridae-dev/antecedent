@@ -493,6 +493,41 @@ fn verify_experiment_artifacts(
         prepared.with_experiment(changed_update, ledger).unwrap().estimate(ledger, ctx).unwrap();
     assert!(changed.consume_current(&artifact, ledger, ctx).is_err());
 
+    // Compare the actual lowered evidence binding before a changed mapping
+    // can fail the later moment check against the original bridge.
+    let mut programs = Vec::new();
+    for swap_slope in [false, true] {
+        for swap_intercept in [false, true] {
+            for reverse_periods in [false, true] {
+                let mut changed = update.clone();
+                changed.mapping.intercepts[0] = 0.125;
+                if swap_slope {
+                    changed.mapping.slopes.swap(0, 1);
+                }
+                if swap_intercept {
+                    changed.mapping.intercepts.swap(0, 1);
+                }
+                let mut coefficients = vec![0.25, 0.75];
+                if reverse_periods {
+                    coefficients.reverse();
+                }
+                changed.functional = JointPanelResponseFunctional::WeightedSum { coefficients };
+                let compiled = prepared.with_experiment(changed, ledger).unwrap();
+                programs.push((
+                    (swap_slope, swap_intercept, reverse_periods),
+                    compiled.program_identity(),
+                ));
+            }
+        }
+    }
+    for (a, left) in &programs {
+        for (b, right) in &programs {
+            assert_eq!(a == b, left == right, "panel_mapping_period_roles");
+        }
+    }
+    let mut bad_length = update.clone();
+    bad_length.mapping.slopes.pop();
+    assert!(prepared.with_experiment(bad_length, ledger).is_err());
     artifact
 }
 

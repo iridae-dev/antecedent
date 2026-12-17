@@ -3832,6 +3832,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Hand calculations distinguish paired perturbation permutations from noise reassignment and named forecast reordering from error variance reassignment. Includes malformed inputs and derived identity checks. Pending development run.
 - Progress: Varied refutation labels, quadrant and source, and compiled reconciliation plans with paired and unpaired error coordinates. Added empirical patient replay with exact improver mass 3/4 and conditional endpoints 2/3 and 1, plus authority and duplicate refusals. Development rerun pending.
 - Progress: Use the study candidate distinctness rule for repeated measurement or intervention handles and repeated likelihood rows. Model distinction also refuses missing draws and fewer than two requested models. Test row and objective reordering against the pairwise score and compare 36 declared question variants across contract and repair rankings. Development checkpoint pending.
+- Progress: Added pooled validation count variants and empty margin refusal, an arm reassignment preserving probability mass, and eight panel mapping and weighted-period variants compared at lowering. Panel lowering does not establish admission of changed moments for numerical update. Pending targeted development run.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

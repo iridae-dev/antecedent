@@ -248,6 +248,31 @@ fn compiled_pooled_differential_transport_equals_the_kernel_under_the_same_seed(
     }
 }
 
+#[test]
+fn pooled_validation_count_roles_change_the_compiled_request() {
+    let ctx = ExecutionContext::for_tests(3);
+    let sources =
+        vec![validation("north", [180, 20, 170, 30]), validation("south", [164, 36, 172, 28])];
+    let compile = |target| {
+        antecedent::analysis::compiled_measurement_transport::CompiledPooledDifferentialTransport::compile(
+        PooledDifferentialTransportRequest::new(sources.clone(), "east", 400, 1000, 4000)
+            .with_target_validation(target)).unwrap()
+    };
+    let base = compile(validation("east", [172, 28, 171, 29]));
+    let se = compile(validation("east", [152, 48, 171, 29]));
+    let sp = compile(validation("east", [172, 28, 151, 49]));
+    assert_ne!(base.lowered().identity(), se.lowered().identity());
+    assert_ne!(base.lowered().identity(), sp.lowered().identity());
+    let b = base.execute(&ctx).unwrap().correction;
+    let s = se.execute(&ctx).unwrap().correction;
+    let p = sp.execute(&ctx).unwrap().correction;
+    assert!(b.sensitivity.target_rate > s.sensitivity.target_rate);
+    assert!(b.specificity.target_rate > p.specificity.target_rate);
+    assert!(b.prevalence.is_finite() && s.prevalence.is_finite() && p.prevalence.is_finite());
+    let bad = compile(validation("east", [0, 0, 171, 29]));
+    assert!(bad.execute(&ctx).is_err());
+}
+
 // ---- cohort transport (fixture of tests/transported_cohort_facade.rs) ------------------------
 
 mod cohort {
