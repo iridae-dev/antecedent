@@ -892,11 +892,11 @@ fn validate_fit_inputs_that_cannot_be_analysed_are_refused() {
         (0.05, 0.1, 1.0, 0.0),
         (0.05, 0.1, 1.0, f64::NAN),
     ] {
-        assert!(
-            refused_with(
-                validate::benchmark_bound(r2d, r2y, kd, ky),
-                "partial R2 values must lie in [0, 1)"
-            ),
+        assert_eq!(
+            validate::benchmark_bound(r2d, r2y, kd, ky).err(),
+            Some(antecedent_validate::ValidationError::NotApplicable {
+                message: "benchmark partial R2 values must lie in [0, 1) and multipliers must be positive",
+            }),
             "({r2d}, {r2y}, {kd}, {ky})"
         );
     }
@@ -920,11 +920,11 @@ fn validate_fit_inputs_that_cannot_be_analysed_are_refused() {
         );
     }
     for floor in [0.0, -1e-9, f64::NAN] {
-        assert!(
-            refused_with(
-                validate::target_native::local_linearity(linear, &points, 0.1, 1e-6, floor),
-                "positive slope floor"
-            ),
+        assert_eq!(
+            validate::target_native::local_linearity(linear, &points, 0.1, 1e-6, floor).err(),
+            Some(antecedent_validate::ValidationError::NotApplicable {
+                message: "local linearity needs a positive slope floor",
+            }),
             "floor {floor}"
         );
     }
@@ -986,13 +986,12 @@ fn proper_scores_follow_their_definitions() {
 
     // What is not a law, or not a realized value, has no score: each is refused with the
     // invalid-law or invalid-observation detail, and the control above differs in that value only.
-    let detail =
-        |result: Result<
-            f64,
-            antecedent_validate::predictive_assessment::PredictiveAssessmentError,
-        >| { result.expect_err("an input outside the score's domain was scored").detail };
+    let detail = |result: Result<
+        f64,
+        antecedent_validate::predictive_assessment::PredictiveAssessmentError,
+    >| { result.err().map(|error| error.detail) };
     for sd in [0.0, -1.0, f64::NAN, f64::INFINITY] {
-        let law = "predictive_assessment.invalid_law";
+        let law = Some("predictive_assessment.invalid_law");
         assert_eq!(
             detail(predictive_assessment::proper_score_log_gaussian(at_mean, sd, at_mean, &ctx)),
             law
@@ -1004,12 +1003,12 @@ fn proper_scores_follow_their_definitions() {
     }
     assert_eq!(
         detail(predictive_assessment::proper_score_crps_gaussian(at_mean, sd, f64::NAN, &ctx)),
-        "predictive_assessment.invalid_observations"
+        Some("predictive_assessment.invalid_observations")
     );
     for probability in [-0.1, 1.1, f64::NAN] {
         assert_eq!(
             detail(predictive_assessment::proper_score_brier(probability, true, &ctx)),
-            "predictive_assessment.invalid_law"
+            Some("predictive_assessment.invalid_law")
         );
     }
     for (label, weights) in [("summing to 0.9", [0.5, 0.4]), ("negative", [1.5, -0.5])] {
@@ -1021,7 +1020,7 @@ fn proper_scores_follow_their_definitions() {
                 &[0.0, 0.0],
                 &ctx
             )),
-            "predictive_assessment.invalid_law",
+            Some("predictive_assessment.invalid_law"),
             "weights {label}"
         );
     }
@@ -1110,18 +1109,30 @@ fn split_sources_that_are_not_canonical_or_complete_are_refused_by_measure() {
     let ctx = ctx();
     let split = SplitEffectSource::new(two_column_names(), two_columns(), 0, 1, 1, 1);
     let split_bytes = split.to_bytes().expect("a source encodes");
-    assert!(
-        refused_with(
-            sample_split_effect::measure_source(&split_bytes, &ctx),
-            "at least one more searched variable"
-        ),
+    assert_eq!(
+        measured_refusal(sample_split_effect::measure_source(&split_bytes, &ctx)),
+        Some((antecedent_core::reason_code!("invalid_argument"),
+              "split_effect.source_invalid: a treatment, an outcome and at least one more searched variable are needed".to_owned())),
         "two variables leave nothing to search"
     );
     assert!(sample_split_effect::measure_source(&[], &ctx).is_err(), "no bytes");
-    let mut trailing = split_bytes.clone();
+    let valid_split = SplitEffectSource::new(
+        vec!["t".into(), "y".into(), "x".into()],
+        vec![wave(20, 0.31), wave(20, 0.77), wave(20, 0.51)],
+        0,
+        1,
+        1,
+        1,
+    );
+    let mut trailing = valid_split.to_bytes().expect("a three-column source encodes");
     trailing.push(0);
-    assert!(
-        refused_with(sample_split_effect::measure_source(&trailing, &ctx), "trailing"),
+    let trailing_fault = match sample_split_effect::measure_source(&trailing, &ctx).err() {
+        Some(antecedent_io_core::IoError::Cbor(error)) => Some(error.fault()),
+        _ => None,
+    };
+    assert_eq!(
+        trailing_fault,
+        Some(antecedent_io_core::CborFault::TrailingBytes),
         "bytes after the canonical item"
     );
 
@@ -1467,8 +1478,9 @@ fn regime_histories_and_censoring_grids_refuse_what_they_declare_impossible() {
     let flat = [0.0, 1.0, 1.0, 3.0];
     let not_increasing = KnownCensoring { times: &flat, ..grid };
     assert!(refused_with(summarize(&rows, &not_increasing, 3.0), "increase from zero through tau"));
-    assert!(
-        refused_with(summarize(&rows, &grid, 2.5), "increase from zero through tau"),
+    assert_eq!(
+        summarize(&rows, &grid, 2.5).err(),
+        Some("censoring times must increase from zero through tau"),
         "a horizon the grid does not end at"
     );
     let short_survival = KnownCensoring { survival: &survival[..survival.len() - 1], ..grid };
@@ -1587,8 +1599,11 @@ fn matched_set_scores_refuse_invalid_sets_and_aligned_ranks_ignore_a_set_shift()
         assert!(matched_sets_upper_p(&not_finite, score, 1.0).is_err(), "{score:?} NaN outcome");
         let constant: Vec<MatchedSet> =
             (0..3).map(|_| MatchedSet { outcomes: vec![2.0, 2.0, 2.0], treated: 0 }).collect();
-        assert!(
-            refused_with(matched_sets_upper_p(&constant, score, 1.0), "constant scores"),
+        assert_eq!(
+            matched_sets_upper_p(&constant, score, 1.0).err(),
+            Some(antecedent_validate::ValidationError::NotApplicable {
+                message: "every matched set has constant scores; the test is undefined",
+            }),
             "{score:?} sets with no spread"
         );
     }
@@ -1635,15 +1650,17 @@ fn msm_strata_refuse_invalid_laws_and_ignore_the_order_a_law_lists_its_values_in
     assert!(close(same.lower, bounds.lower) && close(same.upper, bounds.upper));
 
     for bad in [0.0, 1.0, -0.1, 1.5, f64::NAN] {
-        let error = msm_ate_bounds_at(&[stratum(0.5, 0.5), stratum(0.5, bad)], 2.0)
-            .expect_err("a propensity outside (0, 1)");
-        assert_eq!(error.detail, detail, "propensity {bad}");
+        let error = msm_ate_bounds_at(&[stratum(0.5, 0.5), stratum(0.5, bad)], 2.0).err();
+        assert_eq!(error.as_ref().map(|error| error.detail), Some(detail), "propensity {bad}");
     }
     let mass = antecedent_core::reason_details::msm_sensitivity::STRATUM_MASS;
     for (first, second) in [(0.5, 0.4), (0.0, 1.0), (-0.5, 1.5), (f64::NAN, 0.5)] {
-        let error = msm_ate_bounds_at(&[stratum(first, 0.5), stratum(second, 0.5)], 2.0)
-            .expect_err("masses that are not positive and do not sum to one");
-        assert_eq!(error.detail, mass, "masses {first} and {second}");
+        let error = msm_ate_bounds_at(&[stratum(first, 0.5), stratum(second, 0.5)], 2.0).err();
+        assert_eq!(
+            error.as_ref().map(|error| error.detail),
+            Some(mass),
+            "masses {first} and {second}"
+        );
     }
     let outcome_law = antecedent_core::reason_details::msm_sensitivity::OUTCOME_LAW;
     let broken = [
@@ -1656,8 +1673,8 @@ fn msm_strata_refuse_invalid_laws_and_ignore_the_order_a_law_lists_its_values_in
     for treated in broken {
         let mut with_broken = strata.clone();
         with_broken[1].treated = treated;
-        let error = msm_ate_bounds_at(&with_broken, 2.0).expect_err("an invalid outcome law");
-        assert_eq!(error.detail, outcome_law);
+        let error = msm_ate_bounds_at(&with_broken, 2.0).err();
+        assert_eq!(error.as_ref().map(|error| error.detail), Some(outcome_law));
     }
     assert!(msm_ate_bounds_at(&[], 2.0).is_err(), "no strata");
     let lambda = antecedent_core::reason_details::msm_sensitivity::LAMBDA_BELOW_ONE;
