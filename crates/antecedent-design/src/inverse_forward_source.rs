@@ -234,10 +234,7 @@ impl ForwardOrigin {
             .text(self.representation.as_str())
             .text(&self.support)
             .opt_text(self.transport.as_ref().map(TransportReceipt::canonical_identity).as_deref());
-        let mut assumed = self.assumed_mechanisms.clone();
-        assumed.sort_unstable();
-        assumed.dedup();
-        writer.texts(&assumed).text(&self.provider_id).text(&self.claim_digest);
+        writer.text_set(&self.assumed_mechanisms).text(&self.provider_id).text(&self.claim_digest);
         writer.finish_hex()
     }
 
@@ -656,17 +653,16 @@ fn bits(value: u64) -> f64 {
 #[doc(hidden)]
 #[must_use]
 pub fn combined_identity(response: &ComposedResponse) -> String {
-    let mut rows: Vec<(&str, &str)> = response
+    let rows: Vec<(&str, &str)> = response
         .actions
         .iter()
         .map(|a| (a.action_id.as_str(), a.premises_digest.as_str()))
         .collect();
-    rows.sort_unstable();
     let mut writer = CanonicalWriter::new(TAG_COMPOSED);
-    writer.text(response.family.as_str()).word(rows.len() as u64);
-    for (action, digest) in rows {
+    writer.text(response.family.as_str());
+    writer.sorted_multiset(rows, |writer, (action, digest)| {
         writer.text(action).text(digest);
-    }
+    });
     writer.finish_hex()
 }
 
@@ -964,12 +960,17 @@ pub fn composed_forward_source_accepting(
         SourceClaims::Single(claim) => forward_claim_digest(claim).map_err(|e| encoding(&e))?,
         SourceClaims::PerAction(per_action) => {
             let mut writer = CanonicalWriter::new(TAG_CLAIM);
-            writer.text("per_action").word(per_action.len() as u64);
-            let mut rows: Vec<&(String, ForwardClaim)> = per_action.iter().collect();
-            rows.sort_by(|a, b| a.0.cmp(&b.0));
-            for (action, claim) in rows {
-                writer.text(action).text(&forward_claim_digest(claim).map_err(|e| encoding(&e))?);
+            writer.text("per_action");
+            let mut rows: Vec<(&str, String)> = Vec::with_capacity(per_action.len());
+            for (action, claim) in per_action {
+                rows.push((
+                    action.as_str(),
+                    forward_claim_digest(claim).map_err(|e| encoding(&e))?,
+                ));
             }
+            writer.sorted_set(rows, |writer, (action, digest)| {
+                writer.text(action).text(digest);
+            });
             writer.finish_hex()
         }
     };

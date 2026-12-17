@@ -21,9 +21,20 @@ use antecedent_core::{
 /// Raw ids of `variables`, ascending and comma-joined: the order-independent text of a variable
 /// list in labels, contract ids and receipts (repeats are kept).
 pub(crate) fn id_list(variables: &[VariableId]) -> String {
-    let mut ids: Vec<u32> = variables.iter().map(|v| v.raw()).collect();
-    ids.sort_unstable();
+    let ids =
+        antecedent_core::canonical_order::multiset(variables.iter().map(|v| v.raw()).collect());
     ids.iter().map(ToString::to_string).collect::<Vec<_>>().join(",")
+}
+
+/// `items` ordered ascending by `key`, every item kept. Items with equal keys keep the order they
+/// were given in, so the key must hold everything that distinguishes two items that reach an
+/// identity or wire.
+pub(crate) fn ordered_by_key<T, K: Ord>(items: Vec<T>, key: impl Fn(&T) -> K) -> Vec<T> {
+    let order = antecedent_core::canonical_order::multiset(
+        items.iter().enumerate().map(|(index, item)| (key(item), index)).collect(),
+    );
+    let mut slots: Vec<Option<T>> = items.into_iter().map(Some).collect();
+    order.into_iter().filter_map(|(_, index)| slots[index].take()).collect()
 }
 
 /// A refusal of an artifact under the registered reason `code`: the message is `detail: message`.

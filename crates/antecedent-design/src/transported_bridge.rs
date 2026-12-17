@@ -77,14 +77,11 @@ impl BridgeSelectionDiagram {
     /// Identity: populations and the sorted, distinct selection targets.
     #[must_use]
     pub fn identity_hex(&self) -> String {
-        let mut targets = self.selection_targets.clone();
-        targets.sort();
-        targets.dedup();
         let mut w = CanonicalWriter::new(TAG_DIAGRAM);
         w.word(u64::from(TRANSPORTED_BRIDGE_VERSION))
             .text(&self.source_population)
             .text(&self.target_population)
-            .texts(&targets);
+            .text_set(&self.selection_targets);
         antecedent_core::identity::to_hex(&w.finish())
     }
 

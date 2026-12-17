@@ -401,13 +401,12 @@ impl FiniteSequentialModel {
         }
         writer.word(self.stopping.len() as u64);
         for boundary in &self.stopping {
-            let mut states = boundary.states.clone();
+            let states: Vec<u64> = boundary.states.iter().map(|&state| state as u64).collect();
+            writer.text(&boundary.label);
             if sorted_boundary_states {
-                states.sort_unstable();
-            }
-            writer.text(&boundary.label).word(states.len() as u64);
-            for state in &states {
-                writer.word(*state as u64);
+                writer.word_multiset(states);
+            } else {
+                writer.words(&states);
             }
             writer
                 .opt_real(boundary.upper)

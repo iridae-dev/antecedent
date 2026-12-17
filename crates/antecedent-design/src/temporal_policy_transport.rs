@@ -120,13 +120,10 @@ impl TimeInvariance {
             .text(&self.source_period)
             .text(&self.target_period)
             .word(self.horizon as u64);
-        let mut rows = self.mechanisms.clone();
-        rows.sort();
-        writer.word(rows.len() as u64);
-        for (mechanism, status) in rows {
-            mechanism.write(&mut writer);
+        writer.sorted_multiset(self.mechanisms.clone(), |writer, (mechanism, status)| {
+            mechanism.write(writer);
             writer.word(status.tag());
-        }
+        });
         writer.finish_hex()
     }
 }

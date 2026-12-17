@@ -310,24 +310,21 @@ pub fn coordinate_id(quantity: &ScientificQuantityWire) -> String {
         writer.text(field);
     }
     writer.word(u64::from(quantity.horizon));
-    let mut conditions: Vec<_> = quantity.conditioning.iter().collect();
-    conditions
-        .sort_unstable_by(|a, b| (&a.variable_id, &a.value_id).cmp(&(&b.variable_id, &b.value_id)));
-    conditions.dedup();
-    writer.word(conditions.len() as u64);
-    for condition in conditions {
-        writer.text(&condition.variable_id).text(&condition.value_id);
-    }
+    let conditions: Vec<(&str, &str)> = quantity
+        .conditioning
+        .iter()
+        .map(|condition| (condition.variable_id.as_str(), condition.value_id.as_str()))
+        .collect();
+    writer.sorted_set(conditions, |writer, (variable_id, value_id)| {
+        writer.text(variable_id).text(value_id);
+    });
     writer.finish_hex()
 }
 
 fn coordinate_ids<'a>(
     quantities: impl IntoIterator<Item = &'a ScientificQuantityWire>,
 ) -> Vec<String> {
-    let mut ids: Vec<String> = quantities.into_iter().map(coordinate_id).collect();
-    ids.sort();
-    ids.dedup();
-    ids
+    antecedent_core::canonical_order::set(quantities.into_iter().map(coordinate_id).collect())
 }
 
 fn publish(facts: &mut BTreeMap<String, String>, key: &str, value: impl Into<String>) {

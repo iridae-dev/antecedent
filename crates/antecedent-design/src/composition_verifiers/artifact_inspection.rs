@@ -153,9 +153,9 @@ pub(crate) fn evidence_digest(
 ) -> String {
     let mut parts: Vec<String> = vec!["evidence.v2".to_owned()];
     for ids in [evidence_ids, assumption_ids, equivalence_ids] {
-        let set: std::collections::BTreeSet<&String> = ids.iter().collect();
+        let set = antecedent_core::canonical_order::set(ids.to_vec());
         parts.push(set.len().to_string());
-        parts.extend(set.into_iter().cloned());
+        parts.extend(set);
     }
     let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
     digest_parts(&parts)

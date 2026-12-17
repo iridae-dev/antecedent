@@ -611,8 +611,11 @@ fn candidate_set_identity(
     domain: &FiniteProgramDomain,
     candidates: &[ProgramCandidate],
 ) -> [u8; 32] {
-    let mut canonical: Vec<_> = candidates.iter().collect();
-    canonical.sort_by(|a, b| a.id.cmp(&b.id));
+    // Candidates are keyed by their id, which validation refuses to repeat.
+    let canonical = crate::plan_common::ordered_by_key(
+        candidates.iter().collect::<Vec<&ProgramCandidate>>(),
+        |candidate| candidate.id.clone(),
+    );
     let mut writer = CanonicalWriter::new("antecedent.finite_program_set.v1");
     writer.text(&contract.space.id).word(domain.controls.len() as u64);
     for control in &domain.controls {
@@ -637,16 +640,15 @@ fn candidate_set_identity(
             writer.real(*coefficient);
         }
     }
-    writer.word(canonical.len() as u64);
-    for candidate in canonical {
+    writer.ordered_items(&canonical, |writer, candidate| {
         writer.text(&candidate.id);
         for value in &candidate.controls {
             writer.real(*value);
         }
         for input in &candidate.inputs {
-            input.write_canonical(&mut writer);
+            input.write_canonical(writer);
         }
-    }
+    });
     writer.finish()
 }
 fn source_identity(source: &ProgramSearchSource<'_>) -> String {

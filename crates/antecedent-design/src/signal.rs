@@ -128,9 +128,7 @@ impl SignalRequest {
         self.state_quantity.write_canonical(&mut hasher);
         self.observation_quantity.write_canonical(&mut hasher);
         hasher.word(self.sample_size).word(self.rng_seed);
-        let mut lineage = self.evidence_lineage.clone();
-        lineage.sort();
-        hasher.texts(&lineage);
+        hasher.text_multiset(&self.evidence_lineage);
         hasher
             .text(&self.conditional_independence)
             .word(self.limits.max_sample_size)
@@ -632,8 +630,7 @@ fn native_prepared(
     law_digest: String,
 ) -> PreparedSignal {
     let wrapped = Arc::new(FixedSizeSignal { inner: signal, n: request.sample_size });
-    let mut lineage = request.evidence_lineage.clone();
-    lineage.sort();
+    let lineage = antecedent_core::canonical_order::multiset(request.evidence_lineage.clone());
     PreparedSignal {
         law: PreparedLaw::Likelihood(wrapped),
         receipt: SignalReceipt {
@@ -1272,8 +1269,7 @@ impl SignalProvider for ExternalSignal {
             }
         };
         let (trust, attestor) = self.trust_label();
-        let mut lineage = request.evidence_lineage.clone();
-        lineage.sort();
+        let lineage = antecedent_core::canonical_order::multiset(request.evidence_lineage.clone());
         Ok(PreparedSignal {
             law,
             receipt: SignalReceipt {

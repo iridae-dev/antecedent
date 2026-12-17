@@ -123,12 +123,9 @@ impl TrialSelectionDiagram {
             .word(ADAPTIVE_TRANSPORT_IDENTITY_VERSION)
             .text(&self.source_population)
             .text(&self.target_population);
-        let mut rows = self.mechanisms.clone();
-        rows.sort();
-        writer.word(rows.len() as u64);
-        for (mechanism, status) in rows {
+        writer.sorted_multiset(self.mechanisms.clone(), |writer, (mechanism, status)| {
             writer.word(mechanism.tag()).word(status.tag());
-        }
+        });
         writer.finish_hex()
     }
 }

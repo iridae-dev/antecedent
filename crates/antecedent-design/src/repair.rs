@@ -686,7 +686,11 @@ pub fn prepare<'a>(
             Ok(()) => valid.push((id, candidate)),
         }
     }
-    valid.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.label.cmp(&b.1.label)));
+    // The semantic id covers every field but the label, so (id, label) holds a candidate's whole
+    // identity and no caller order survives the sort.
+    let valid = crate::plan_common::ordered_by_key(valid, |(id, candidate)| {
+        (Arc::clone(id), Arc::clone(&candidate.label))
+    });
     let mut distinct: Vec<(Arc<str>, &DurableStudyCandidate)> = Vec::with_capacity(valid.len());
     for (id, candidate) in valid {
         if distinct.last().is_some_and(|(last, _)| last == &id) {
@@ -695,7 +699,9 @@ pub fn prepare<'a>(
             distinct.push((id, candidate));
         }
     }
-    invalid.sort_by(|a, b| a.candidates.cmp(&b.candidates).then_with(|| a.reasons.cmp(&b.reasons)));
+    let invalid = crate::plan_common::ordered_by_key(invalid, |outcome| {
+        (outcome.candidates.clone(), outcome.reasons.clone())
+    });
     (distinct, invalid)
 }
 

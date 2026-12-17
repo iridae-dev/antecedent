@@ -357,8 +357,7 @@ fn classify(
             source_populations,
         });
     }
-    out.sort_by_key(|c| c.source);
-    Ok(out)
+    Ok(crate::plan_common::ordered_by_key(out, |c| c.source))
 }
 
 fn covariance_digest(covariance: &[f64]) -> SemanticDigest {
@@ -577,12 +576,9 @@ fn synthesize_checked(
 ) -> Result<TransportedSynthesis, TransportedSynthesisRefusal> {
     let classified = classify(ledger, contributions)?;
     let target_population = target_population_of(&classified, native_population)?;
-    let source_populations: Vec<String> = classified
-        .iter()
-        .flat_map(|c| c.source_populations.iter().cloned())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect();
+    let source_populations: Vec<String> = antecedent_core::canonical_order::set(
+        classified.iter().flat_map(|c| c.source_populations.iter().cloned()).collect(),
+    );
     let ids: Vec<SourceId> = classified.iter().map(|c| c.source).collect();
     let summaries: Vec<TransportAwareSummary> =
         classified.iter().map(|c| c.summary.clone()).collect();
@@ -604,12 +600,12 @@ fn synthesize_checked(
     })?;
     let mut native_sources = Vec::new();
     let mut transported_sources = Vec::new();
-    let mut identities: BTreeSet<SemanticDigest> = BTreeSet::new();
+    let mut identities: Vec<SemanticDigest> = Vec::new();
     for c in &classified {
         match c.transport_digest {
             Some(digest) => {
                 transported_sources.push(c.source);
-                identities.insert(digest);
+                identities.push(digest);
             }
             None => native_sources.push(c.source),
         }
@@ -623,7 +619,7 @@ fn synthesize_checked(
         transport_variance_added,
         native_sources,
         transported_sources,
-        transport_identities: identities.into_iter().collect(),
+        transport_identities: antecedent_core::canonical_order::set(identities),
         target_population,
         source_populations,
         native_population: native_population.map(str::to_owned),

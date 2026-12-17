@@ -590,10 +590,9 @@ fn graph_digest(diagram: &SelectionDiagram) -> Result<String, ZTransportPlanning
         ));
     }
     let mut wire = antecedent_io_core::admg_to_wire(diagram.causal_graph())?;
-    wire.directed.sort_unstable();
-    wire.bidirected.sort_unstable();
-    let mut selections = ids(diagram.selection_targets());
-    selections.sort_unstable();
+    wire.directed = antecedent_core::canonical_order::set(std::mem::take(&mut wire.directed));
+    wire.bidirected = antecedent_core::canonical_order::set(std::mem::take(&mut wire.bidirected));
+    let selections = antecedent_core::canonical_order::set(ids(diagram.selection_targets()));
     Ok(antecedent_io_core::digest_hex(IdentityDomain::Identification, &(wire, selections))?)
 }
 
@@ -601,10 +600,11 @@ fn failure_snapshot_digest(
     wire: &ZTransportFailureSnapshotWire,
 ) -> Result<String, ZTransportPlanningError> {
     let mut graph = wire.graph.clone();
-    graph.directed.sort_unstable();
-    graph.bidirected.sort_unstable();
-    let mut selections = wire.selection_targets.clone();
-    selections.sort_unstable();
+    graph.directed =
+        antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.directed));
+    graph.bidirected =
+        antecedent_core::canonical_order::multiset(std::mem::take(&mut graph.bidirected));
+    let selections = antecedent_core::canonical_order::multiset(wire.selection_targets.clone());
     Ok(antecedent_io_core::digest_hex(
         IdentityDomain::Claim,
         &(

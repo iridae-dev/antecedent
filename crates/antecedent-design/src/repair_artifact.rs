@@ -730,10 +730,12 @@ impl RepairReportArtifact {
                 "a repair stopped by cancellation cannot be replayed; repair again to export it",
             ));
         }
-        let mut declared: Vec<&DurableStudyCandidate> = candidates.iter().collect();
-        declared.sort_by(|a, b| {
-            a.semantic_id().cmp(&b.semantic_id()).then_with(|| a.label.cmp(&b.label))
-        });
+        // The semantic id covers every field but the label, so (id, label) holds a candidate's
+        // whole identity and no caller order survives the sort.
+        let declared = crate::plan_common::ordered_by_key(
+            candidates.iter().collect::<Vec<&DurableStudyCandidate>>(),
+            |candidate| (candidate.semantic_id(), Arc::clone(&candidate.label)),
+        );
         let mut by_id: BTreeMap<Arc<str>, &DurableStudyCandidate> = BTreeMap::new();
         for candidate in &declared {
             by_id.entry(candidate.semantic_id()).or_insert(candidate);

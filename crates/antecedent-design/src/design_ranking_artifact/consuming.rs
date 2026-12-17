@@ -332,8 +332,8 @@ pub fn check_signal(candidate: &EvsiCandidateWire) -> Result<(SignalTrustLabel, 
             return Err(inconsistent("provider"));
         }
     }
-    let mut lineage = candidate.request.evidence_lineage.clone();
-    lineage.sort();
+    let lineage =
+        antecedent_core::canonical_order::multiset(candidate.request.evidence_lineage.clone());
     let receipt = SignalReceipt {
         request_fingerprint: candidate.request_fingerprint.clone(),
         candidate_id: candidate.request.candidate_id.clone(),
@@ -553,10 +553,9 @@ pub fn rebuild_ranking(wire: &DesignRankingArtifactWire) -> Result<RankingRecord
     for c in &wire.candidates {
         entries.push(EvsiRankRow::try_from(c)?);
     }
-    entries.sort_by(|a, b| a.rank.cmp(&b.rank).then_with(|| a.semantic_id.cmp(&b.semantic_id)));
-    let mut digests = wire.source_digests.clone();
-    digests.sort();
-    digests.dedup();
+    let entries =
+        crate::plan_common::ordered_by_key(entries, |row| (row.rank, row.semantic_id.clone()));
+    let digests = antecedent_core::canonical_order::set(wire.source_digests.clone());
     Ok(RankingRecord {
         basis,
         decision_contract_identity: Some(wire.decision.contract_identity.clone()),

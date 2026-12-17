@@ -71,8 +71,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::BTreeSet;
-
 use antecedent_contract::bridge::BridgedClaim;
 use antecedent_contract::{ExternalRefusal, ScientificQuantity};
 use antecedent_core::{CanonicalWriter, SupportStatus};
@@ -345,17 +343,11 @@ impl TransportReceipt {
             .word(u64::from(TRANSPORTED_RESPONSE_VERSION))
             .text(self.route.as_str())
             .text(&self.source_identity);
-        let sorted = |values: &[String]| {
-            let mut out = values.to_vec();
-            out.sort_unstable();
-            out.dedup();
-            out
-        };
         writer
-            .texts(&sorted(&self.source_populations))
+            .text_set(&self.source_populations)
             .text(&self.target_population)
-            .texts(&sorted(&self.transport_identities))
-            .texts(&sorted(&self.assumptions))
+            .text_set(&self.transport_identities)
+            .text_set(&self.assumptions)
             .text(&self.support)
             .text(self.representation.as_str())
             .opt_real(self.uncalibrated_standard_error);
@@ -417,7 +409,7 @@ fn finalize(
     representation: TransportedRepresentation,
 ) -> TransportReceipt {
     let sorted = |values: &[String]| -> Vec<String> {
-        values.iter().cloned().collect::<BTreeSet<_>>().into_iter().collect()
+        antecedent_core::canonical_order::set(values.to_vec())
     };
     TransportReceipt {
         route: declaration.route,
@@ -862,12 +854,10 @@ impl TransportedResponse {
         // The members are a multiset: each is written with its values, in sorted order, so
         // the merge does not depend on the order responses were passed and two merges of the
         // same member identities with different values never share an identity.
-        members.sort_unstable();
         let mut writer = CanonicalWriter::new(TAG_MERGE);
-        writer.word(members.len() as u64);
-        for (identity, member_coordinates, member_means) in &members {
+        writer.sorted_multiset(members, |writer, (identity, member_coordinates, member_means)| {
             writer.text(identity).texts(member_coordinates).words(member_means);
-        }
+        });
         let merged = writer.finish_hex();
         let TransportedValue::Means(head) = &first.value else {
             return Err(TransportedRefusal::InvalidValue("only transported points merge"));

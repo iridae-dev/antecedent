@@ -128,7 +128,7 @@ impl ContingentPolicy {
         history: HistoryKey,
         distribution: Vec<(usize, f64)>,
     ) -> SequentialResult<Self> {
-        let mut entries: Vec<(usize, f64)> =
+        let entries: Vec<(usize, f64)> =
             distribution.into_iter().filter(|(_, p)| *p != 0.0).collect();
         if entries.is_empty() {
             return Err(refusal!(
@@ -140,7 +140,7 @@ impl ContingentPolicy {
                 "give the history at least one action with positive probability",
             ));
         }
-        entries.sort_by_key(|(action, _)| *action);
+        let entries = crate::plan_common::ordered_by_key(entries, |&(action, _)| action);
         if entries.windows(2).any(|pair| pair[0].0 == pair[1].0) {
             return Err(refusal!(
                 "invalid_argument",

@@ -617,11 +617,14 @@ pub fn bootstrap_off_policy(
         estimates.push(estimate);
     }
     let compiled = model.compile()?;
-    let mut ordered: Vec<&LoggedTrajectory> = log.iter().collect();
-    ordered.sort_by(|a, b| a.id.cmp(&b.id));
+    // Trajectories are keyed by identity (`evaluate_off_policy` refused a repeated one), so the
+    // identity, not the log's order, fixes both the digest and the resampling order.
+    let ordered: Vec<&LoggedTrajectory> = crate::plan_common::ordered_by_key(
+        log.iter().collect::<Vec<&LoggedTrajectory>>(),
+        |trajectory| trajectory.id.clone(),
+    );
     let mut log_writer = CanonicalWriter::new("antecedent.sequential_evaluation.bootstrap_log.v1");
-    log_writer.word(ordered.len() as u64);
-    for trajectory in &ordered {
+    log_writer.ordered_items(&ordered, |log_writer, trajectory| {
         log_writer
             .text(&trajectory.id)
             .word(trajectory.outcome_utility.to_bits())
@@ -632,7 +635,7 @@ pub fn bootstrap_off_policy(
                 .word(step.observation.map_or(u64::MAX, |value| value as u64))
                 .word(step.assignment_probability.to_bits());
         }
-    }
+    });
     let log_identity = log_writer.finish_hex();
     let mut values = Vec::with_capacity(targets.len());
     for target in targets {

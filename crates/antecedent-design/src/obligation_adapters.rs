@@ -413,7 +413,7 @@ pub fn identification_failure_obligations(
         for obligation in family.unresolved_obligations() {
             if obligation.kind == EvidenceObligationKind::ProvideJointLaw {
                 for variable in obligation.variables.iter() {
-                    if !observed.contains(variable) && !unmeasured.contains(variable) {
+                    if !observed.contains(variable) {
                         unmeasured.push(*variable);
                     }
                 }
@@ -461,7 +461,7 @@ pub fn identification_failure_obligations(
         out.extend(family.unresolved_obligations());
     }
     if !unmeasured.is_empty() {
-        unmeasured.sort_unstable_by_key(|v| v.raw());
+        let unmeasured = antecedent_core::canonical_order::set(unmeasured);
         out.extend(panel_obligations(treatment, outcome, &population, &unmeasured)?);
     }
     Ok(out)

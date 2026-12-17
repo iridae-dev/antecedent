@@ -313,9 +313,10 @@ impl ConfounderValueFrame {
     /// sensitivity artifact and the declared prior.
     #[must_use]
     pub fn source_digests(&self) -> Vec<String> {
-        let mut digests = vec![self.artifact_identity.clone(), self.prior.identity()];
-        digests.sort();
-        digests
+        antecedent_core::canonical_order::multiset(vec![
+            self.artifact_identity.clone(),
+            self.prior.identity(),
+        ])
     }
 }
 
