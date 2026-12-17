@@ -366,3 +366,83 @@ fn rolling_reconciliation_checks_each_error_row_against_its_training_origin() {
         [antecedent_core::reason_details::evidence_ledger::SOURCE_WITHDRAWN],
     );
 }
+
+#[test]
+fn nowcast_plan_identity_matches_evidence_set_and_reconciliation_seed() {
+    use std::collections::BTreeSet;
+    let a = "11".repeat(32);
+    let b = "22".repeat(32);
+    let lists = [
+        vec![],
+        vec![a.clone()],
+        vec![b.clone()],
+        vec![a.clone(), b.clone()],
+        vec![b.clone(), a.clone()],
+        vec![a.clone(), a.clone()],
+    ];
+    let mut cases = Vec::new();
+    for evidence in lists {
+        for seed in [11, 12] {
+            for reverse in [false, true] {
+                let mut rec = plan(ErrorCovarianceDeclaration::Identity);
+                rec.seed = seed;
+                let mut request = declaration(Some(rec));
+                request.scope.evidence = evidence.clone();
+                if reverse {
+                    request.latent.reverse();
+                }
+                let prepared = Study::prepare_nowcast(&request, &ctx()).unwrap();
+                cases.push((
+                    (evidence.iter().cloned().collect::<BTreeSet<_>>(), seed, reverse),
+                    prepared.plan_identity(),
+                ));
+            }
+        }
+    }
+    for (left_key, left) in &cases {
+        for (right_key, right) in &cases {
+            assert_eq!(left_key == right_key, left == right, "nowcast plan evidence set");
+        }
+    }
+    let mut invalid = declaration(None);
+    invalid.scope.evidence = vec!["not-a-digest".into()];
+    assert!(refusal_details(&invalid).iter().any(|d| d == details::PARAMETER_INVALID));
+}
+
+#[test]
+fn reconciliation_wire_binds_both_draw_matrices_and_replays() {
+    let mut cases = Vec::new();
+    for seed in [11, 12] {
+        let mut rec = plan(ErrorCovarianceDeclaration::Identity);
+        rec.seed = seed;
+        let result = run(&declaration(Some(rec)));
+        let reconciled = result.reconciliation().unwrap();
+        let wire = reconciled.to_wire();
+        let all = reconciled.draws().values();
+        let bottom = reconciled.bottom_draws().values();
+        let mut expected =
+            antecedent_core::CanonicalWriter::new("antecedent.nowcast.reconciliation.content.v1");
+        // Check the bulk writer against scalar word framing of the retained draws.
+        for matrix in [all, bottom] {
+            expected.word(matrix.len() as u64);
+            for &value in matrix {
+                expected.word(value.to_bits());
+            }
+        }
+        assert_eq!(wire.content_digest, expected.finish_hex(), "reconciliation content");
+        assert_eq!(wire.row_names, reconciled.row_names());
+        assert_eq!(wire.bottom_names, reconciled.bottom_names());
+        let bytes = result.export().unwrap();
+        let restored = consume_in(&bytes, &ctx()).unwrap();
+        assert_eq!(restored.reconciliation().unwrap().to_wire(), wire);
+        cases.push((
+            (
+                all.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                bottom.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+            ),
+            wire.content_digest,
+        ));
+    }
+    assert_ne!(cases[0].0, cases[1].0, "different seeds must exercise different retained draws");
+    assert_ne!(cases[0].1, cases[1].1, "different draw matrices must change the content digest");
+}

@@ -14440,3 +14440,47 @@ name = "coordinates and values"
 class = "ordered"
 canonical = "The ith mean describes the ith coordinate. Each sequence keeps count and order."
 concern = ""
+
+[[sites]]
+id = "io.choice_inference_result.compute_identity"
+file = "crates/antecedent-io/src/choice_inference_result_artifact.rs"
+item = "fn:compute_identity#0"
+feeds = "Choice inference result artifact identity"
+released = true
+note = "Four admitted posterior and stopping requests compare two look indices and restore from bytes. The legacy identity maps absent and empty unsupported_claim to the same bytes; replay rejects the empty claim when the recomputed claim is absent. Other result kinds, fields and collision resistance remain separate."
+[[sites.collections]]
+name = "request and result numeric bits"
+class = "ordered"
+canonical = "shape, parameter and result value bit vectors retain their declared order"
+concern = ""
+
+[[sites]]
+id = "io.nowcast.plan_identity"
+file = "crates/antecedent-io-core/src/nowcast_artifact/compile.rs"
+item = "fn:plan_identity#0"
+feeds = "Compiled nowcast plan identity"
+released = false
+note = "Admitted finite fixtures vary a two-digest evidence set, permutation, repetition and reconciliation seed; malformed evidence refuses. Reverse the latent declaration while keeping observation and target labels fixed. Hash collisions and other plan branches remain separate."
+[[sites.collections]]
+name = "latent names and loadings"
+class = "ordered"
+canonical = "Series names index the ordered latent loading rows."
+concern = ""
+[[sites.collections]]
+name = "scope evidence"
+class = "set"
+canonical = "sorted unique evidence digests"
+concern = ""
+
+[[sites]]
+id = "io.nowcast.reconciliation.to_wire"
+file = "crates/antecedent-io-core/src/nowcast_artifact/result.rs"
+item = "impl:Reconciliation#0/fn:to_wire#0"
+feeds = "Reconciliation result wire and retained content digest"
+released = false
+note = "Two admitted seeded reconstructions compare both complete draw matrices with the content framing and replay the artifact. Other estimators, matrix shapes and collision resistance remain separate."
+[[sites.collections]]
+name = "all-level and bottom draws"
+class = "ordered"
+canonical = "all-level draws then bottom draws, each in retained row-major order"
+concern = ""

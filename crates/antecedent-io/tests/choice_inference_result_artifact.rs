@@ -612,3 +612,42 @@ fn a_live_seal_and_a_stored_replay_agree_on_every_value_bit() {
     assert_eq!(bits(&live.result().values), bits(&stored.result().values));
     assert_eq!(live.identity(), stored.identity());
 }
+
+#[test]
+fn admitted_choice_result_identities_bind_request_and_refuse_empty_unsupported_claim() {
+    let c = contract(categorical(true));
+    let mut cases = Vec::new();
+    let mut checked_empty = false;
+    for (kind, look, spec) in [
+        (0u8, 0u32, ChoiceResultSpec::Posterior { look: 0 }),
+        (0, 1, ChoiceResultSpec::Posterior { look: 1 }),
+        (1, 0, ChoiceResultSpec::Stopping { look: 0 }),
+        (1, 1, ChoiceResultSpec::Stopping { look: 1 }),
+    ] {
+        let meta = sealed(&c, &spec);
+        let bytes = Artifact::to_bytes(&c, &spec, "choice-comparison", &ctx()).unwrap();
+        let restored = Artifact::from_bytes(&bytes, None, &ctx()).unwrap();
+        assert_eq!(restored.identity(), meta.identity);
+        assert!(Artifact::from_meta(&meta, None, &ctx()).is_ok());
+        if meta.unsupported_claim.is_none() {
+            let mut empty = meta.clone();
+            empty.unsupported_claim = Some(String::new());
+            Artifact::reseal_identity(&mut empty);
+            checked_empty = true;
+            // Legacy identity framing maps absent and empty to the same bytes;
+            // replay still refuses the distinct, unsupported declaration.
+            assert_eq!(empty.identity, meta.identity);
+            assert!(matches!(
+                Artifact::from_meta(&empty, None, &ctx()),
+                Err(Error::ResultMismatch("method or unsupported claim"))
+            ));
+        }
+        cases.push(((kind, look), meta.identity));
+    }
+    assert!(checked_empty, "fixture needs a result without an unsupported claim");
+    for (left_key, left) in &cases {
+        for (right_key, right) in &cases {
+            assert_eq!(left_key == right_key, left == right, "choice result request identity");
+        }
+    }
+}
