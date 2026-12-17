@@ -1083,6 +1083,49 @@ fn rederive_reproduces_primary_and_secondary_slots() {
 }
 
 #[test]
+fn rederive_keeps_every_secondary_when_a_basis_is_missing() {
+    let mut second = basis();
+    second.key.interval_method = "identified_set".into();
+    let mut third = basis();
+    third.key.interval_method = "simultaneous_band".into();
+    let bases = [basis(), second, third];
+    for missing in 0..3 {
+        let mut stored = calibration_slots(&bases);
+        if missing == 0 {
+            stored.basis = None;
+        } else {
+            stored.secondary[missing - 1].basis = None;
+        }
+        let restored = rederive_calibration(&stored);
+        assert_eq!(
+            restored.secondary.len(),
+            2,
+            "rederive_retains_secondary_count: missing={missing}"
+        );
+        let all: Vec<_> = std::iter::once(&restored).chain(restored.secondary.iter()).collect();
+        for (index, slot) in all.iter().enumerate() {
+            if index == missing {
+                assert_eq!(
+                    slot.status, "not_measured",
+                    "rederive_missing_basis_status: missing={missing}"
+                );
+                assert_eq!(
+                    slot.reason.as_deref(),
+                    Some(BASIS_MISSING),
+                    "rederive_missing_basis_reason: missing={missing}"
+                );
+            } else {
+                assert_eq!(
+                    slot.basis.as_ref(),
+                    Some(&bases[index]),
+                    "rederive_retains_basis: missing={missing} index={index}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn calibrated_requires_a_fresh_attesting_record() {
     let fresh = record("cov.fresh");
     let mut stale = record("cov.stale");

@@ -1,7 +1,7 @@
 //! Resolve measured coverage ranges from existing records.
 
 use super::{
-    BASIS_MISSING, CalibrationSlotWire, CoverageGridPoint, CoverageRecord, calibration_slots,
+    BASIS_MISSING, CalibrationSlotWire, CoverageGridPoint, CoverageRecord, calibration_slot,
 };
 
 /// Row-count range a record measured: the span of its sample-size grid points
@@ -211,23 +211,30 @@ pub(super) fn worst<'a>(records: &[&'a CoverageRecord], rows: u64) -> Option<&'a
 /// uncalibrated by construction, not a missing match key.
 #[must_use]
 pub fn rederive_calibration(slot: &CalibrationSlotWire) -> CalibrationSlotWire {
-    let Some(primary) = slot.basis.as_ref() else {
-        if slot.status == "not_measured"
-            && slot.reason.as_deref()
-                == Some(antecedent_core::reason_code!("attested_not_reverifiable"))
-        {
-            return CalibrationSlotWire::not_measured("attested_not_reverifiable");
-        }
-        return CalibrationSlotWire::not_measured(BASIS_MISSING);
-    };
-    let mut bases = vec![primary.clone()];
-    for secondary in &slot.secondary {
-        let Some(reported) = secondary.basis.as_ref() else {
-            let mut out = calibration_slots(&bases);
-            out.secondary.push(CalibrationSlotWire::not_measured(BASIS_MISSING));
-            return out;
-        };
-        bases.push(reported.clone());
-    }
-    calibration_slots(&bases)
+    // Rebuild each reported interval independently. A missing basis cannot
+    // erase evidence for later intervals or move it to a different position.
+    let mut primary = slot.basis.as_ref().map_or_else(
+        || {
+            if slot.status == "not_measured"
+                && slot.reason.as_deref()
+                    == Some(antecedent_core::reason_code!("attested_not_reverifiable"))
+            {
+                CalibrationSlotWire::not_measured("attested_not_reverifiable")
+            } else {
+                CalibrationSlotWire::not_measured(BASIS_MISSING)
+            }
+        },
+        calibration_slot,
+    );
+    primary.secondary = slot
+        .secondary
+        .iter()
+        .map(|secondary| {
+            secondary
+                .basis
+                .as_ref()
+                .map_or_else(|| CalibrationSlotWire::not_measured(BASIS_MISSING), calibration_slot)
+        })
+        .collect();
+    primary
 }
