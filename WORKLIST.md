@@ -3808,6 +3808,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Crossed both row coordinates independently with masks, ids and applicable response, count and weight fields in three refresh implementations. Added public duplicate and foreign-source refusals, mask reversal and eviction comparisons, position-sensitive Gram keys and an asymmetric Gaussian conditioning oracle. Pending centralized execution. Candidate annotations remain open.
 - Progress: Added weighted bridge round trips, callback sample ordering and independently resealed invalid law and feature refusals. Crossed nuisance design axes, loading axes, covariance entries, callback operations and level-set spelling. Development execution and profiling pending.
 - Progress: Converted the six-row fixture to the production ProbabilityRows type, removed unnecessary clones and allocations, and compared reassigned coefficients by representation. These checkpoint corrections leave numerical implementations unchanged.
+- Progress: Checked custom derivative row weights through query admission and the current Riesz estimator’s explicit unsupported-weighting refusal. Reordered transported contributions independently of a covariance matrix indexed by sorted sources and challenged diagonal consistency. Runtime confirmation pending.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance

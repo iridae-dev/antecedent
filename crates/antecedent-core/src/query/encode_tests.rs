@@ -2082,3 +2082,33 @@ fn a_weighted_target_without_covariates_or_with_a_bad_floor_is_refused() {
 
 #[path = "identity_site_tests.rs"]
 mod identity_sites;
+
+#[test]
+fn admitted_custom_derivative_weights_keep_row_positions() {
+    use crate::identity_collection_laws::compare_admission_cases;
+    let mut cases = Vec::new();
+    for first in [1.0_f64, 2.0] {
+        for second in [3.0_f64, 4.0] {
+            for reverse in [false, true] {
+                let mut weights = vec![first, second];
+                if reverse {
+                    weights.reverse();
+                }
+                let key = weights.iter().map(|value| value.to_bits()).collect::<Vec<_>>();
+                cases.push((weights, Ok(key)));
+            }
+        }
+    }
+    cases.push(cases[0].clone());
+    cases.push((vec![0.0, 0.0], Err(QueryError::InvalidResponse(ResponseFault::CustomWeights))));
+    cases.push((vec![1.0, -1.0], Err(QueryError::InvalidResponse(ResponseFault::CustomWeights))));
+    compare_admission_cases(&cases, |weights| {
+        let query = ResponseQuery::new(ResponseFunctional::AverageDerivative {
+            outcome: v(1),
+            treatment: v(0),
+            weighting: DerivativeWeighting::Custom(weights.clone().into()),
+        });
+        query.validate()?;
+        Ok(digest(&query))
+    });
+}

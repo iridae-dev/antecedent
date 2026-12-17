@@ -746,4 +746,73 @@ mod identity_tests {
             )
         });
     }
+    #[test]
+    fn sampling_covariance_uses_sorted_sources_not_caller_order() {
+        let (ledger, ids) = sources();
+        let original = contributions(&ids);
+        let covariance = vec![1.0, 0.1, 0.2, 0.1, 1.0, 0.3, 0.2, 0.3, 1.0];
+        let method =
+            TransportedSynthesisMethod::Pool { sampling_covariance: Some(covariance.clone()) };
+        let mut baseline_ledger = ledger.clone();
+        let baseline =
+            super::synthesize_transported(&mut baseline_ledger, "pool", &original, &method)
+                .unwrap();
+        let mut reversed = original.clone();
+        reversed.reverse();
+        let mut reordered_ledger = ledger.clone();
+        let reordered =
+            super::synthesize_transported(&mut reordered_ledger, "pool", &reversed, &method)
+                .unwrap();
+        assert_eq!(
+            baseline.estimate.to_bits(),
+            reordered.estimate.to_bits(),
+            "synthesis_contribution_permutation_mean"
+        );
+        assert_eq!(
+            baseline.variance.to_bits(),
+            reordered.variance.to_bits(),
+            "synthesis_contribution_permutation_variance"
+        );
+        assert_eq!(
+            baseline.result, reordered.result,
+            "synthesis_contribution_permutation_ledger_identity"
+        );
+        // Axes always address sorted source IDs. Permuting this matrix with the caller's
+        // list changes the source associations instead of following that list.
+        let order = [2, 1, 0];
+        let reassigned: Vec<f64> = order
+            .iter()
+            .flat_map(|&i| {
+                order.iter().map({
+                    let cov = &covariance;
+                    move |&j| cov[i * 3 + j]
+                })
+            })
+            .collect();
+        let mut changed_ledger = ledger.clone();
+        let changed = super::synthesize_transported(
+            &mut changed_ledger,
+            "pool",
+            &reversed,
+            &TransportedSynthesisMethod::Pool { sampling_covariance: Some(reassigned) },
+        )
+        .unwrap();
+        assert_ne!(
+            (baseline.estimate.to_bits(), baseline.variance.to_bits()),
+            (changed.estimate.to_bits(), changed.variance.to_bits()),
+            "synthesis_covariance_reassigned"
+        );
+        assert_ne!(baseline.result, changed.result, "synthesis_covariance_ledger_identity");
+        let mut bad = covariance;
+        bad[0] = 2.0;
+        let mut refused_ledger = ledger;
+        let error = super::synthesize_transported(
+            &mut refused_ledger,
+            "pool",
+            &original,
+            &TransportedSynthesisMethod::Pool { sampling_covariance: Some(bad) },
+        )
+        .unwrap_err();
+        assert!(matches!(error, super::TransportedSynthesisRefusal::Numeric(antecedent_stats::synthesis_transport::TransportedSynthesisError::SamplingCovarianceDiagonalMismatch { index: 0 })), "synthesis_covariance_diagonal_refusal: {error:?}");
+    }
 }

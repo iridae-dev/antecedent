@@ -185,12 +185,19 @@ fn estimate_response_riesz_ade_refuses_other_weightings_and_excess_folds() {
     for weighting in [
         DerivativeWeighting::Uniform { lower: -0.5, upper: 0.5 },
         DerivativeWeighting::Custom(Arc::from(vec![1.0; 60])),
+        DerivativeWeighting::Custom(Arc::from(
+            (0..60).map(|row| f64::from(row + 1)).collect::<Vec<_>>(),
+        )),
+        DerivativeWeighting::Custom(Arc::from(
+            (0..60).rev().map(|row| f64::from(row + 1)).collect::<Vec<_>>(),
+        )),
     ] {
         let other = ResponseQuery::new(ResponseFunctional::AverageDerivative {
             outcome: VariableId::from_raw(1),
             treatment: VariableId::from_raw(0),
             weighting,
         });
+        other.validate().expect("custom row weights pass query admission");
         let error = estimator
             .estimate_identified(
                 &data,
