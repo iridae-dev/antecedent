@@ -8858,3 +8858,17 @@ file = "crates/antecedent-estimate/src/measurement_transport.rs"
 old = 'target_population: declaration.target_population.clone(),'
 new = 'target_population: source.binding.population_id.clone(),'
 caught_by = ["controls.measurement_receipt_target"]
+
+[[cases]]
+id = "controls.file_summary_content"
+kind = "changing"
+runner = "kernel"
+test = "fa7_same_stamp_replacement_reaches_file_summary_and_content_receipt"
+assertion = "file_summary_content_binding"
+
+[[mutations]]
+id = "controls.file_summary_omits_contents"
+file = "crates/antecedent-data/src/file_source/identity.rs"
+old = 'hasher.update(&column.digest);'
+new = 'hasher.update(&[0; 32]);'
+caught_by = ["controls.file_summary_content"]

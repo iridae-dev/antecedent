@@ -1104,6 +1104,69 @@ mod question_tests {
     }
 
     #[test]
+    fn fa7_same_stamp_replacement_reaches_file_summary_and_content_receipt() {
+        let root = Fa7Scratch::new();
+        let path = root.0.join("weighted.ipc");
+        let x = [-3.0_f64, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0, 4.0];
+        let residual = [0.1_f64, -0.1, -0.1, 0.1, 0.1, -0.1, -0.1, 0.1];
+        let write = |slope: f64| {
+            let y: Vec<f64> = x.iter().zip(residual).map(|(&v, e)| 1.0 + slope * v + e).collect();
+            let data = antecedent_data::TabularData::from_f64_columns([
+                ("x", x.as_slice()),
+                ("y", y.as_slice()),
+            ])
+            .unwrap();
+            write_table_file(
+                &path,
+                TableFileFormat::ArrowIpcFile,
+                &data,
+                WriteOptions { rows_per_group: 8 },
+            )
+            .unwrap();
+            fa7_set_file_time(&path);
+        };
+        let spec = GaussianSummarySpec::new(vec!["x".into()], "y");
+        let options = CapacityOptions::new(8, 1 << 20, OutputRetention::SummaryOnly);
+        let ctx = ExecutionContext::for_tests(1);
+        write(2.0);
+        let retained = TableFile::open(&path).unwrap();
+        let question = weighted_gaussian_question(&retained, &spec, CapacityControl::Glm, &options);
+        let before =
+            summarize_weighted_gaussian(&retained, &spec, CapacityControl::Glm, &options, &ctx)
+                .unwrap();
+        let first_identity = before.file_identity;
+        let first = before.output.into_resident().unwrap();
+        assert_eq!(first.coefficients.len(), 2);
+        assert!((first.coefficients[0] - 1.0).abs() < 1e-10);
+        assert!((first.coefficients[1] - 2.0).abs() < 1e-10);
+        write(3.0);
+        let reopened = TableFile::open(&path).unwrap();
+        assert_eq!(retained.open_stamps(), reopened.open_stamps());
+        assert_eq!(
+            question,
+            weighted_gaussian_question(&reopened, &spec, CapacityControl::Glm, &options)
+        );
+        // Both the original handle and a freshly opened handle see the replacement when its
+        // open-time stamp is unchanged; the completed projected-content receipt distinguishes it.
+        let after =
+            summarize_weighted_gaussian(&retained, &spec, CapacityControl::Glm, &options, &ctx)
+                .unwrap();
+        let restored =
+            summarize_weighted_gaussian(&reopened, &spec, CapacityControl::Glm, &options, &ctx)
+                .unwrap();
+        assert_ne!(first_identity, after.file_identity, "file_summary_content_binding");
+        assert_eq!(after.file_identity, restored.file_identity);
+        let after = after.output.into_resident().unwrap();
+        let restored = restored.output.into_resident().unwrap();
+        assert_eq!(after.coefficients.len(), 2);
+        assert_eq!(restored.coefficients.len(), 2);
+        for fit in [&after, &restored] {
+            assert!((fit.coefficients[0] - 1.0).abs() < 1e-10);
+            assert!((fit.coefficients[1] - 3.0).abs() < 1e-10);
+        }
+    }
+
+    #[test]
     fn fa7_same_stamp_replacement_needs_the_scan_content_identity() {
         let root = Fa7Scratch::new();
         let path = root.0.join("data.ipc");

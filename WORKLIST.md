@@ -3865,6 +3865,7 @@ Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Progress: Checked 72 syntheses against analytic three-coordinate pooling and variance expectations across input orders and shared versus distinct sources. The covariance identity assertion detected omitted entries in the development campaign.
 - Progress: A balanced fitted cohort checks analytic contrasts, set invariance, distinct child memberships, reassigned columns and retained identity refusals. Replacing selection children with modifiers triggered the intended assertion. Combined development diagnostics passed 334 baselines and reported 492 switchable detections. Text edits, mixed runners and stronger assertion attribution remain separate FA-12 checks.
 - Progress: Four compiled fits cover parent order crossed with reassignment of named data. Check standardized coefficients, scaling, the full covariance, prediction and distinct compiled and fitted digests. Both column reversal and omitted question parents hit their intended assertions in development.
+- Progress: A same-path, equal-stamp IPC replacement preserves the pre-scan question but changes the fitted slope from two to three and the projected content identity. Both retained and reopened handles read the replacement. Omission of column contents was detected. Consumers must compare completed scan identities to establish content equality.
 
 #### FA-11 Standing preservation verification depth
 Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
