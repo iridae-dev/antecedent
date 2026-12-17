@@ -1097,3 +1097,32 @@ fn compiled_repair_does_not_promote_an_unresolved_assumption() {
         }
     }
 }
+
+#[test]
+fn kernel_ordered_candidates_sharing_an_id_do_not_take_the_listed_order() {
+    use antecedent_design::study_planner::StudyCost;
+    let candidate = |population: &str, units: u64| StudyCandidate {
+        id: Arc::from("study"),
+        population: Arc::from(population),
+        interventions: vars(&[]),
+        measured: vars(&[2]),
+        levels: None,
+        recruitment: Arc::from("sample"),
+        cost: StudyCost { units, sample_budget: 10 },
+        requires: Arc::from([]),
+        conflicts: Arc::from([]),
+        feasibility_constraints: Arc::from([]),
+    };
+    let digest = |items: &[StudyCandidate]| {
+        fa7_digest(&KernelOrdered::by(
+            items,
+            |c: &StudyCandidate| Arc::clone(&c.id),
+            study_candidate,
+        ))
+    };
+    let (a, b) = (candidate("north", 1), candidate("south", 2));
+    assert_eq!(digest(&[a.clone(), b.clone()]), digest(&[b.clone(), a.clone()]));
+    // A repeat is kept, and a different pair is a different identity.
+    assert_ne!(digest(&[a.clone(), b.clone()]), digest(&[a.clone(), a.clone(), b.clone()]));
+    assert_ne!(digest(&[a.clone(), b]), digest(&[a.clone(), candidate("south", 3)]));
+}

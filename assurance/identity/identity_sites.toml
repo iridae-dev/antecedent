@@ -6220,7 +6220,7 @@ note = "The contract (impl Canonical for RepairContract) writes the family id an
 [[sites.collections]]
 name = "candidates"
 class = "multiset"
-canonical = "KernelOrdered: stable sort by DurableStudyCandidate::semantic_id (the order the search reads them in), each written as (semantic id, label), count-prefixed; a repeat is kept because the search refuses it as a duplicate"
+canonical = "KernelOrdered: sorted_multiset keyed by DurableStudyCandidate::semantic_id then encoding (the search orders by id and then label), each written as (semantic id, label), count-prefixed; a repeat is kept because the search refuses it as a duplicate"
 concern = ""
 [[sites.collections]]
 name = "unresolved obligations"
@@ -6237,7 +6237,7 @@ released = true
 [[sites.collections]]
 name = "items"
 class = "multiset"
-canonical = "stable sort by the kernel's own sort key, count-prefixed, repeats kept (the kernel refuses or reports a repeated id), never deduplicated"
+canonical = "sorted_multiset keyed by the kernel's sort key then the item's own encoding (no listed-order tie-break), count-prefixed, repeats kept (the kernel refuses or reports a repeated id), never deduplicated"
 concern = ""
 
 [[sites]]
@@ -6250,7 +6250,7 @@ note = "plan_studies sorts the candidates by id (stable) before compiling them; 
 [[sites.collections]]
 name = "candidates"
 class = "multiset"
-canonical = "KernelOrdered by candidate id (the planner's own stable sort), repeats kept"
+canonical = "KernelOrdered by candidate id then candidate encoding (the planner sorts by id and allocates regimes in that order), repeats kept"
 concern = ""
 [[sites.collections]]
 name = "candidate interventions, measured, levels, requires, conflicts, feasibility constraints"
@@ -10119,7 +10119,7 @@ note = "Shared comparison with antecedent.design_planning_programs.KernelOrdered
 [[sites.collections]]
 name = "candidates"
 class = "multiset"
-canonical = "Write each item in the key order chosen by KernelOrdered::by. Search can refuse repeated IDs."
+canonical = "sorted_multiset of items keyed by the kernel's sort key then their encoding. Search can refuse repeated IDs."
 concern = ""
 
 [[sites]]
