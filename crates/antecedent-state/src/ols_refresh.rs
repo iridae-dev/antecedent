@@ -701,6 +701,50 @@ mod sequence_row_identity_tests {
             }
         }
     }
+
+    #[test]
+    fn multiple_rows_keep_response_count_and_order_through_refresh() {
+        let rows = vec![
+            RefreshRow { id: 1, x: vec![1.0, 0.0], y: 1.0, count: 2, masked: false },
+            RefreshRow { id: 2, x: vec![1.0, 1.0], y: 3.0, count: 1, masked: false },
+            RefreshRow { id: 3, x: vec![1.0, 2.0], y: 5.0, count: 1, masked: true },
+        ];
+        let mut state = OlsRefresh::new("study", 2).unwrap();
+        state.append_window("study", &rows).unwrap();
+        let original = state.snapshot();
+        assert_eq!(original, state.fresh_snapshot().unwrap());
+        assert_eq!(original.n, 3);
+        assert_eq!(original.xtx, vec![3.0, 1.0, 1.0, 1.0]);
+        assert_eq!(original.xty, vec![5.0, 3.0]);
+        assert_eq!(original.yty.to_bits(), 11.0_f64.to_bits());
+        state.set_mask(3, false).unwrap();
+        let live = state.snapshot();
+        assert_eq!(live, state.fresh_snapshot().unwrap());
+        assert_eq!(live.n, 4);
+        assert_eq!(live.xtx, vec![4.0, 3.0, 3.0, 5.0]);
+        assert_eq!(live.xty, vec![10.0, 13.0]);
+        assert_eq!(live.yty.to_bits(), 36.0_f64.to_bits());
+        assert_ne!(original.source_digest, live.source_digest);
+        state.set_count(1, 1).unwrap();
+        let changed = state.snapshot();
+        assert_eq!(changed, state.fresh_snapshot().unwrap());
+        assert_eq!(changed.xtx, vec![3.0, 3.0, 3.0, 5.0]);
+        assert_eq!(changed.xty, vec![9.0, 13.0]);
+        assert_ne!(changed.source_digest, live.source_digest);
+        let mut reversed = rows.clone();
+        reversed.reverse();
+        let reordered = OlsRefresh::from_rows("study", 2, reversed).unwrap().snapshot();
+        assert_eq!(reordered.xtx, original.xtx);
+        assert_eq!(reordered.xty, original.xty);
+        assert_ne!(reordered.source_digest, original.source_digest);
+        let mut swapped = rows;
+        swapped[0].y = 3.0;
+        swapped[1].y = 1.0;
+        let swapped = OlsRefresh::from_rows("study", 2, swapped).unwrap().snapshot();
+        assert_eq!(swapped.xty, vec![7.0, 1.0]);
+        assert_ne!(swapped.source_digest, original.source_digest);
+    }
+
     #[test]
     fn ols_retained_row_identity_tracks_mask_and_eviction() {
         let row = RefreshRow::new(1, vec![1.0, 2.0], 3.0);
