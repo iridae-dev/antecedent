@@ -3034,3 +3034,36 @@ facets = ["kind", "domains", "identification", "calibration", "revalidation"]
 action = "restore"
 released = true
 note = "Carry the supplied claim kind, evaluated domain and all identity layers across the Python boundary. Optional identification product and program must remain separately comparable. The two undeclared domains remain unknown and the declaration supplies no calibration record."
+
+[[sites]]
+id = "contract.claim.derived_exceeds_parents"
+file = "crates/antecedent-contract/src/claim.rs"
+item = "fn:derived_exceeds_parents#0"
+facets = ["kind", "identification", "domains", "calibration", "obligations"]
+action = "check"
+released = false
+note = "The one rule a derived claim answers to: it states no stronger kind, identification, domain or calibration than any parent and keeps every open obligation a parent held. The bridge and the checked study composition call it on the claim they build."
+
+[[sites]]
+id = "contract.claim.identification_elevated"
+file = "crates/antecedent-contract/src/claim.rs"
+item = "fn:identification_elevated#0"
+facets = ["identification"]
+action = "check"
+released = false
+
+[[sites]]
+id = "contract.claim.calibration_elevated"
+file = "crates/antecedent-contract/src/claim.rs"
+item = "fn:calibration_elevated#0"
+facets = ["calibration"]
+action = "check"
+released = false
+
+[[sites]]
+id = "contract.claim.obligations_lost"
+file = "crates/antecedent-contract/src/claim.rs"
+item = "fn:obligations_lost#0"
+facets = ["obligations"]
+action = "check"
+released = false
