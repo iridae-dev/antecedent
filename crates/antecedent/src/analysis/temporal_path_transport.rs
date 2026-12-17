@@ -358,7 +358,7 @@ fn lower(
     });
     let source_digest = source_writer.finish();
     let catalog_bytes = antecedent_io::to_cbor(&EvidenceCatalogWire::from_catalog(catalog))?;
-    let spec_bytes = spec_bytes(spec, version)?;
+    let spec_cbor = spec_bytes(spec, version)?;
     let options_bytes = antecedent_io::to_cbor(options)?;
     let mut writer = CanonicalWriter::new(match version {
         Question::Current => "antecedent.temporal_path_transport.question.v2",
@@ -369,7 +369,7 @@ fn lower(
         .text(&active.canonical_text())
         .text(&baseline.canonical_text())
         .bytes(&catalog_bytes)
-        .bytes(&spec_bytes)
+        .bytes(&spec_cbor)
         .bytes(&options_bytes)
         .bytes(&source_digest);
     let query = writer.finish();
@@ -887,7 +887,7 @@ fn lower_sampled(
 ) -> Result<Arc<LoweredProgram>, TemporalPathTransportError> {
     let request_bytes = antecedent_io::to_cbor(request)?;
     let catalog_bytes = antecedent_io::to_cbor(&EvidenceCatalogWire::from_catalog(catalog))?;
-    let spec_bytes = spec_bytes(spec, version)?;
+    let spec_cbor = spec_bytes(spec, version)?;
     let options_bytes = antecedent_io::to_cbor(options)?;
     let mut source_writer = CanonicalWriter::new("antecedent.sampled_temporal_path.evidence.v1");
     source_writer.bytes(&request_bytes);
@@ -901,7 +901,7 @@ fn lower_sampled(
         .text(&active.canonical_text())
         .text(&baseline.canonical_text())
         .bytes(&catalog_bytes)
-        .bytes(&spec_bytes)
+        .bytes(&spec_cbor)
         .bytes(&options_bytes)
         .bytes(&source_digest);
     let query = writer.finish();
@@ -1573,7 +1573,7 @@ pub fn compile_continuous_chain_transport(
             .any(|(active, exists)| *active && !*exists)
         || request.mediator_parents.iter().enumerate().any(|(node, parents)| {
             parents.iter().any(|&parent| parent >= node)
-                || parents.windows(2).any(|pair| pair[0] >= pair[1])
+                || !antecedent_core::canonical_order::is_set(parents)
         })
     {
         return Err(TemporalPathTransportError::Invalid(

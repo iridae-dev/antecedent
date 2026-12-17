@@ -195,7 +195,7 @@ impl SequenceIdentity {
         use antecedent_io::transport_scenario_artifact::ScenarioCoordinateWire;
         let decision = prepared.decision();
         let slots = decision.spec.slots();
-        let coordinates = super::transport_common::ordered_coordinates(
+        let coordinates = antecedent_core::canonical_order::multiset(
             decision.spec.schema().iter().map(ScenarioCoordinateWire::from_coordinate).collect(),
         );
         let mut writer = antecedent_core::CanonicalWriter::new(
@@ -232,10 +232,7 @@ impl Canonical for SequenceIdentity {
         self.graph.encode(out);
         SetOf(&self.selections).encode(out);
         SetOf(&self.baseline).encode(out);
-        out.word(self.covariates.len() as u64);
-        for group in &self.covariates {
-            SetOf(group).encode(out);
-        }
+        out.ordered_items(&self.covariates, |out, group| SetOf(group).encode(out));
         self.actions.encode(out);
         self.outcome.encode(out);
         Wire(&self.coordinates).encode(out);

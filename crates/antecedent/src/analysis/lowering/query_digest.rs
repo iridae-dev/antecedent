@@ -235,17 +235,14 @@ fn graph_posterior(
         .text(posterior.atom_kind().as_str())
         .opt_word(posterior.max_lag().map(u64::from))
         .reals(posterior.weights());
-    writer.word(posterior.graph_keys().len() as u64);
-    for key in posterior.graph_keys().iter() {
-        writer.word(*key);
-    }
+    writer.words(posterior.graph_keys());
     if let Some(marks) = posterior.mark_atoms()
         && marks.iter().any(|mark| !mark.is_empty())
     {
-        writer.text(POSTERIOR_MARKS_TAG).word(marks.len() as u64);
-        for mark in marks.iter() {
+        writer.text(POSTERIOR_MARKS_TAG);
+        writer.ordered_items(marks, |writer, mark| {
             writer.word(mark.key());
-        }
+        });
     }
 }
 
@@ -253,10 +250,8 @@ fn graph_posterior(
 /// variables a schema declares, never the values.
 fn data(writer: &mut CanonicalWriter, data: &DataInput) {
     let (modality, schema) = data_schema(data);
-    writer.text(modality).word(schema.variables().len() as u64);
-    for variable in schema.variables() {
-        variable.id.encode(writer);
-    }
+    writer.text(modality);
+    writer.ordered_items(schema.variables(), |writer, variable| variable.id.encode(writer));
 }
 
 pub(super) fn data_schema(data: &DataInput) -> (&'static str, &antecedent_core::CausalSchema) {

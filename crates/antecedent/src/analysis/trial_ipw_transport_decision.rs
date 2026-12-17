@@ -4,7 +4,6 @@
 //! rows, conditional on supplied selection and assignment probabilities and
 //! target sample size. It is an average-effect law, not future-outcome risk.
 //! Neither interval coverage nor final decision reliability is earned.
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use antecedent_contract::dependence::SharedFactorKind;
@@ -273,7 +272,6 @@ fn compile_trial_ipw_transport_decision_as(
     }
     let rows = &request.rows;
     let n = rows.unit_ids.len();
-    let mut ids = BTreeSet::new();
     if !(3..=1_000_000).contains(&n)
         || !(40..=100_000).contains(&rows.draws)
         || n.checked_mul(rows.draws).is_none_or(|work| work > 50_000_000)
@@ -286,7 +284,12 @@ fn compile_trial_ipw_transport_decision_as(
         ]
         .iter()
         .any(|&len| len != n)
-        || rows.unit_ids.iter().any(|id| id.trim().is_empty() || id.len() > 256 || !ids.insert(id))
+        || rows.unit_ids.iter().any(|id| id.trim().is_empty() || id.len() > 256)
+        || antecedent_core::canonical_order::by_unique_key(
+            rows.unit_ids.iter().collect::<Vec<_>>(),
+            |id| *id,
+        )
+        .is_err()
         || rows.outcomes.iter().any(|x| !x.is_finite())
         || rows.selection_probability.iter().any(|x| !x.is_finite() || *x <= 0.0 || *x >= 1.0)
         || rows

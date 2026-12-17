@@ -222,7 +222,7 @@ fn question_digest(
     let mut question = CanonicalWriter::new("antecedent.transport_response_grid.question.v2");
     Canonical::encode(diagram.causal_graph(), &mut question);
     // A set: identification reads the selection targets as a node set.
-    Canonical::encode(&SetOf(diagram.selection_targets()), &mut question);
+    SetOf(diagram.selection_targets()).encode(&mut question);
     CanonicalEncode::encode(query, &mut question);
     question
         .words(&[u64::from(trial.trial.raw()), u64::from(trial.selection_probability.raw())])

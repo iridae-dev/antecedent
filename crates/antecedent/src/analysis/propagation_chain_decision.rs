@@ -505,10 +505,8 @@ fn transported_law_input(
     } else {
         let mut writer =
             CanonicalWriter::new("antecedent.transported_law.positive_row_alignment.v1");
-        writer.text(&alignment).word(retained_rows.len() as u64);
-        for &row in &retained_rows {
-            writer.word(row as u64);
-        }
+        // The retained rows are the positive-mass rows in ascending order, each once.
+        writer.text(&alignment).word_set(retained_rows.iter().map(|&row| row as u64).collect());
         SemanticDigest::from_bytes(writer.finish()).to_hex()
     };
     let receipt = format!("transport_receipt:{}", response.receipt().canonical_identity());

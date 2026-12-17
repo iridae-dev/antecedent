@@ -56,11 +56,9 @@ fn model_digest(source: &OperationSource<'_>) -> [u8; 32] {
     let mut writer = CanonicalWriter::new(MODEL_TAG);
     writer.text(source.mechanism_program);
     writer.word(source.graph.node_count() as u64);
-    let edges = source.graph.directed_edge_pairs_sorted();
-    writer.word(edges.len() as u64);
-    for (from, to) in edges {
+    writer.sorted_set(source.graph.directed_edge_pairs_sorted(), |writer, &(from, to)| {
         writer.word(u64::from(from)).word(u64::from(to));
-    }
+    });
     // The edges index dense nodes; each dense node's label names the variable it fits.
     Canonical::encode(source.graph.nodes(), &mut writer);
     writer.finish()

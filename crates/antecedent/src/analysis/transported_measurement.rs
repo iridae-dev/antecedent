@@ -225,10 +225,13 @@ impl crate::analysis::supplied_identity::Canonical for StructureIdentity<'_> {
             Some(PopulationErrorStructure::Invariant(declaration)) => {
                 out.text("invariant").text(&declaration.source_population);
                 out.text(&declaration.target_population).text(&declaration.declarer);
-                // A set: the names in sorted order.
-                let invariant: Vec<&str> =
-                    declaration.invariant.iter().map(|parameter| parameter.as_str()).collect();
-                out.texts(&invariant);
+                // A set ordered by the parameter's own order, which its name identifies.
+                out.sorted_set(
+                    declaration.invariant.iter().copied().collect(),
+                    |out, parameter| {
+                        out.text(parameter.as_str());
+                    },
+                );
             }
             Some(PopulationErrorStructure::Differential { declarer }) => {
                 out.text("differential").text(declarer);

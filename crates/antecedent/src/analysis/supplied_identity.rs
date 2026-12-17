@@ -45,18 +45,16 @@ pub(crate) fn encode_exact_transport_data(
     out: &mut CanonicalWriter,
     data: &antecedent_expr::ExactTransportData,
 ) {
-    let identities = data.law_identities();
-    out.word(identities.len() as u64);
-    for identity in identities {
+    out.ordered_items(data.law_identities(), |out, identity| {
         out.bytes(identity.as_bytes());
-    }
+    });
     out.word(data.max_support_rows() as u64);
     match data.world_bound_regimes() {
         Some(regimes) => {
-            out.word(1).word(regimes.len() as u64);
-            for regime in regimes {
+            out.word(1);
+            out.ordered_items(regimes, |out, regime| {
                 out.word(u64::from(regime.raw()));
-            }
+            });
         }
         None => {
             out.word(0);
@@ -300,10 +298,7 @@ impl<T: Canonical> Canonical for Option<T> {
 
 impl<T: Canonical> Canonical for [T] {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.word(self.len() as u64);
-        for item in self {
-            item.encode(out);
-        }
+        out.ordered_items(self, |out, item| item.encode(out));
     }
 }
 

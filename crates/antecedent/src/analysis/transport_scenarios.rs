@@ -15,7 +15,7 @@ use super::transport_common::{EvidenceSearch, assignments, estimate_err, law_wir
 use crate::analysis::supplied_identity::{Canonical, Declaration, Wire, unencodable};
 use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
-use antecedent_core::{EvidenceCatalog, ExecutionContext, SearchLimits};
+use antecedent_core::{EvidenceCatalog, ExecutionContext, SearchLimits, canonical_order};
 use antecedent_estimate::StatisticalTransportInput;
 use antecedent_estimate::transport_scenarios::{
     PreparedScenarioSet, ScenarioSetReport, prepare_empirical_transport_scenarios,
@@ -310,18 +310,24 @@ impl Canonical for PreparedIdentity<'_> {
         };
         let prepared = self.0;
         let decision = prepared.decision();
-        let scenarios = decision.set.scenarios();
-        out.word(scenarios.len() as u64);
-        for scenario in scenarios {
-            out.text(&scenario.name);
-            scenario.weight.encode(out);
-            DiagramIdentity(&scenario.diagram).encode(out);
+        // The scenarios are a set keyed by name: the set refuses a repeated name, so no two
+        // scenarios tie and the listing order cannot reach the identity.
+        match canonical_order::by_unique_key(
+            decision.set.scenarios().iter().collect::<Vec<_>>(),
+            |s| s.name.clone(),
+        ) {
+            Ok(scenarios) => {
+                out.ordered_items(&scenarios, |out, scenario| {
+                    out.text(&scenario.name);
+                    scenario.weight.encode(out);
+                    DiagramIdentity(&scenario.diagram).encode(out);
+                });
+            }
+            Err(_) => unencodable(out, "scenario names"),
         }
-        let schema = decision.set.schema();
-        out.word(schema.len() as u64);
-        for coordinate in schema {
+        out.ordered_items(decision.set.schema(), |out, coordinate| {
             Wire(&ScenarioCoordinateWire::from_coordinate(coordinate)).encode(out);
-        }
+        });
         let question = &decision.question;
         let base = question.base();
         Wire(&ScenarioQueryWire {
@@ -351,13 +357,13 @@ impl Canonical for PreparedIdentity<'_> {
                 out.presence(false);
             }
             Some(input) => {
-                out.presence(true).word(input.samples.len() as u64);
-                for sample in &input.samples {
+                out.presence(true);
+                out.ordered_items(&input.samples, |out, sample| {
                     match antecedent_io::transport_grid_wire::SampleSummary::from_sample(sample) {
                         Ok(summary) => Wire(&summary).encode(out),
                         Err(_) => unencodable(out, "sample summary"),
                     }
-                }
+                });
             }
         }
     }
@@ -371,8 +377,17 @@ impl Canonical for ReportIdentity<'_> {
     #[allow(clippy::too_many_lines, reason = "every field of the report is written in order")]
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
         let report = self.0;
-        out.word(report.scenarios.len() as u64);
-        for scenario in &report.scenarios {
+        // Scenario results are a set keyed by name: a repeated name is refused, so no two
+        // results tie.
+        let Ok(scenarios) =
+            canonical_order::by_unique_key(report.scenarios.iter().collect::<Vec<_>>(), |s| {
+                s.name.clone()
+            })
+        else {
+            unencodable(out, "scenario result names");
+            return;
+        };
+        out.ordered_items(&scenarios, |out, scenario| {
             out.text(&scenario.name);
             scenario.weight.encode(out);
             out.text(scenario.status);
@@ -382,10 +397,10 @@ impl Canonical for ReportIdentity<'_> {
                     out.presence(false);
                 }
                 Some(distribution) => {
-                    out.presence(true).word(distribution.outcomes.len() as u64);
-                    for outcome in distribution.outcomes.iter() {
+                    out.presence(true);
+                    out.ordered_items(&distribution.outcomes, |out, outcome| {
                         out.word(u64::from(outcome.raw()));
-                    }
+                    });
                     let atoms: Vec<Vec<antecedent_io::query_wire::ValueWire>> = distribution
                         .atoms
                         .iter()
@@ -397,48 +412,45 @@ impl Canonical for ReportIdentity<'_> {
                         .collect();
                     Wire(&atoms).encode(out);
                     out.reals(&distribution.probabilities);
-                    out.word(distribution.support.len() as u64);
-                    for record in distribution.support.iter() {
+                    out.ordered_items(&distribution.support, |out, record| {
                         out.word(u64::from(record.expression.raw())).text(record.status);
                         record.denominator.encode(out);
-                        out.word(record.assignment.len() as u64);
-                        for (variable, value) in record.assignment.iter() {
+                        out.ordered_items(&record.assignment, |out, (variable, value)| {
                             out.word(u64::from(variable.raw()));
                             Wire(&antecedent_io::query_wire::ValueWire::from_value(value))
                                 .encode(out);
-                        }
-                    }
+                        });
+                    });
                 }
             }
-        }
-        out.word(report.masses.len() as u64);
-        for mass in &report.masses {
+        });
+        out.ordered_items(&report.masses, |out, mass| {
             out.text(mass.status).word(mass.count as u64);
             mass.mass.encode(out);
-        }
+        });
         report.residual_mass.encode(out);
         match &report.envelope {
             None => {
                 out.presence(false);
             }
             Some(envelope) => {
-                out.presence(true).texts(&envelope.scenarios).word(envelope.means.len() as u64);
-                for mean in &envelope.means {
+                out.presence(true).texts(&envelope.scenarios);
+                out.ordered_items(&envelope.means, |out, mean| {
                     out.word(u64::from(mean.outcome.raw()))
                         .real(mean.lower)
                         .real(mean.upper)
                         .text(&mean.lower_scenario)
                         .text(&mean.upper_scenario);
-                }
+                });
                 match &envelope.atoms {
                     None => {
                         out.presence(false);
                     }
                     Some(atoms) => {
-                        out.presence(true).word(atoms.len() as u64);
-                        for (lower, upper) in atoms {
+                        out.presence(true);
+                        out.ordered_items(atoms, |out, (lower, upper)| {
                             out.real(*lower).real(*upper);
-                        }
+                        });
                     }
                 }
                 out.text(envelope.interpretation);
@@ -449,22 +461,19 @@ impl Canonical for ReportIdentity<'_> {
                 out.presence(false);
             }
             Some(weighted) => {
-                out.presence(true)
-                    .real(weighted.identified_mass)
-                    .real(weighted.unaccounted_mass)
-                    .word(weighted.identified_weighted_sums.len() as u64);
-                for (outcome, sum) in &weighted.identified_weighted_sums {
+                out.presence(true).real(weighted.identified_mass).real(weighted.unaccounted_mass);
+                out.ordered_items(&weighted.identified_weighted_sums, |out, (outcome, sum)| {
                     out.word(u64::from(outcome.raw())).real(*sum);
-                }
+                });
                 match &weighted.ranges {
                     None => {
                         out.presence(false);
                     }
                     Some(ranges) => {
-                        out.presence(true).word(ranges.len() as u64);
-                        for (outcome, lower, upper) in ranges {
+                        out.presence(true);
+                        out.ordered_items(ranges, |out, (outcome, lower, upper)| {
                             out.word(u64::from(outcome.raw())).real(*lower).real(*upper);
-                        }
+                        });
                     }
                 }
                 out.text(weighted.interpretation);
