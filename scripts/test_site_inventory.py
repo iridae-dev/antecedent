@@ -69,7 +69,7 @@ class SiteInventoryTest(unittest.TestCase):
 
     def test_release_flag_requires_a_boolean_in_both_reviews(self):
         for name, inventory in sites.INVENTORIES.items():
-            site = sites.load_toml(self.root / inventory.path)["sites"][0]
+            site = load_toml(self.root / inventory.path)["sites"][0]
             with self.subTest(name):
                 self.assertEqual(sites._kind_specific(inventory, site), [])
                 site = dict(site, released="false")
@@ -192,7 +192,7 @@ class SiteInventoryTest(unittest.TestCase):
                     rows.sort();
                     out.texts(rows);
                 }
-            """ + "".join(f"fn put_{m}(w: &mut CanonicalWriter) {{ w.{m}(xs); }}" for m in methods))
+            """ + "".join(f"fn put_{m}(w: &mut CanonicalWriter) {{ w.{m}(xs); }}" for m in methods), encoding="utf-8")
             found = coverage.discover(root, Index(root))["identity"]
             self.assertEqual({item: kind for (_, item), kind in found.items()},
                              {"fn:build#0": "collection", "fn:sorted#0": "canonical_form",

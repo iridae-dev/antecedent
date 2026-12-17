@@ -28,7 +28,7 @@ def public_plans():
     """
     snapshot = ROOT / "release/public_api/antecedent.txt"
     receivers = {}
-    for line in snapshot.read_text().splitlines():
+    for line in snapshot.read_text(encoding="utf-8").splitlines():
         if not line.startswith("pub fn <"):
             continue
         receiver, sep, signature = line[len("pub fn <") :].partition(">::fn ")
@@ -50,7 +50,7 @@ def public_plans():
 
 
 def inventory():
-    units = json.loads((ROOT / "assurance/unit_index.json").read_text())["units"]
+    units = json.loads((ROOT / "assurance/unit_index.json").read_text(encoding="utf-8"))["units"]
     separators = {
         "matrix": "/",
         "construction": "/",
@@ -62,7 +62,7 @@ def inventory():
     )
     registry = (
         (ANALYSIS / "prepared/execution.rs")
-        .read_text()
+        .read_text(encoding="utf-8")
         .split("sealed_executions! {", 1)[1]
         .split("\n}", 1)[0]
     )
@@ -70,14 +70,14 @@ def inventory():
     bindings = {}
     for p in (ROOT / "python/src").rglob("*.rs"):
         for symbol in set(
-            re.findall(r"\b((?:compile|prepare)_\w+)\s*\(", p.read_text())
+            re.findall(r"\b((?:compile|prepare)_\w+)\s*\(", p.read_text(encoding="utf-8"))
         ):
             bindings.setdefault(symbol, []).append(str(p.relative_to(ROOT)))
     compilers = []
     generic = []
     terminals = []
     for p in sorted(FACADE.rglob("*.rs")):
-        source = p.read_text()
+        source = p.read_text(encoding="utf-8")
         path = str(p.relative_to(ROOT))
         for block in re.findall(r"compiled_terminal!\s*\{(.*?)\n\}", source, re.DOTALL):
             terminals.extend(
@@ -93,7 +93,7 @@ def inventory():
     python = []
     families_with_compilers = {}
     for p in sorted(PYTHON.rglob("*.py")):
-        for node in ast.parse(p.read_text()).body:
+        for node in ast.parse(p.read_text(encoding="utf-8")).body:
             if isinstance(node, ast.ClassDef):
                 methods = [
                     m.name

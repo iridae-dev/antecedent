@@ -28,7 +28,7 @@ class PreparationInventoryTests(unittest.TestCase):
         self.assertEqual(names - public, set())
 
     def test_terminal_audit_covers_every_facade_terminal_once(self):
-        audit = (ROOT / "docs/architecture/preparation-audit.md").read_text()
+        audit = (ROOT / "docs/architecture/preparation-audit.md").read_text(encoding="utf-8")
         table = audit.split("| Terminal types | Python boundary | Status |\n", 1)[1]
         rows = table.split("\n\n", 1)[0].splitlines()[1:]
         names = []

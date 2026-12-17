@@ -82,9 +82,9 @@ class AdversarialCheckTest(unittest.TestCase):
             package = root / "crates/antecedent"
             tests = package / "tests"
             tests.mkdir(parents=True)
-            (package / "Cargo.toml").write_text('[package]\nname = "antecedent"\n')
-            (tests / "suite_demo.rs").write_text('#[path = "member.rs"] mod member;')
-            (tests / "member.rs").write_text('proptest! { #[test] fn selected(x in 0..3) {} }')
+            (package / "Cargo.toml").write_text('[package]\nname = "antecedent"\n', encoding="utf-8")
+            (tests / "suite_demo.rs").write_text('#[path = "member.rs"] mod member;', encoding="utf-8")
+            (tests / "member.rs").write_text('proptest! { #[test] fn selected(x in 0..3) {} }', encoding="utf-8")
             case = {"id": "one", "runner": "facade", "test": "selected"}
             campaign = {"cases": [case], "runners": {}}
             build = adversarial.SchemataBuild(root, campaign, root, {"one"})
@@ -131,7 +131,7 @@ class AdversarialCheckTest(unittest.TestCase):
             for name in ("one", "two"):
                 package = root / "crates" / name
                 package.mkdir(parents=True)
-                (package / "Cargo.toml").write_text(f'[package]\nname = "{name}"\n')
+                (package / "Cargo.toml").write_text(f'[package]\nname = "{name}"\n', encoding="utf-8")
             artifacts = [
                 {"reason": "compiler-artifact", "manifest_path": str(root / "crates" / package / "Cargo.toml"),
                  "target": {"name": target, "kind": [kind]}, "executable": str(root / executable)}
@@ -160,9 +160,9 @@ class AdversarialCheckTest(unittest.TestCase):
             package = root / "crates" / "example"
             tests = package / "tests"
             tests.mkdir(parents=True)
-            (package / "Cargo.toml").write_text('[package]\nname = "real"\n')
-            (tests / "suite_small.rs").write_text('#[path = "member.rs"] mod member;')
-            (tests / "member.rs").write_text('#[test] fn check_scope() {}')
+            (package / "Cargo.toml").write_text('[package]\nname = "real"\n', encoding="utf-8")
+            (tests / "suite_small.rs").write_text('#[path = "member.rs"] mod member;', encoding="utf-8")
+            (tests / "member.rs").write_text('#[test] fn check_scope() {}', encoding="utf-8")
             case = {"id": "test", "test": "check_scope", "assertion": "property"}
             self.assertEqual(adversarial._kernel_target(root, case), ("real", "suite_small", "member::"))
 
@@ -174,9 +174,9 @@ class AdversarialCheckTest(unittest.TestCase):
             tests.mkdir(parents=True)
             (package / "Cargo.toml").write_text(
                 '[package]\nname = "real"\n[features]\ndevelopment = []\nspecial = []\n'
-                '[[test]]\nname = "suite_small"\nrequired-features = ["special"]\n')
-            (tests / "suite_small.rs").write_text('#[path = "member.rs"] mod member;')
-            (tests / "member.rs").write_text('#[test] fn check_scope() {}')
+                '[[test]]\nname = "suite_small"\nrequired-features = ["special"]\n', encoding="utf-8")
+            (tests / "suite_small.rs").write_text('#[path = "member.rs"] mod member;', encoding="utf-8")
+            (tests / "member.rs").write_text('#[test] fn check_scope() {}', encoding="utf-8")
             case = {"id": "test", "runner": "kernel", "test": "check_scope", "assertion": "property"}
             spec = {"command": ["cargo", "test"], "directory": ".", "case_args": ["--", "{test}"]}
             self.assertEqual(adversarial._kernel_features(root, case), ["--features", "development,special"])
@@ -396,7 +396,7 @@ class AdversarialCheckTest(unittest.TestCase):
                 report.write_text(
                     f'<testsuite><testcase classname="{module}" name="{case["test"]}">'
                     f'<failure message="AssertionError: {case["assertion"]}"/></testcase></testsuite>'
-                )
+                , encoding="utf-8")
             reports.append(report)
             proc = mock.Mock(returncode=1)
             proc.communicate.return_value = ("E   assert fake", "")
@@ -413,7 +413,7 @@ class AdversarialCheckTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "report.xml"
             def read(body, code, marker="property:"):
-                path.write_text(f'<testsuites><testsuite>{body}</testsuite></testsuites>')
+                path.write_text(f'<testsuites><testsuite>{body}</testsuite></testsuites>', encoding="utf-8")
                 return adversarial._pytest_outcomes(path, code, ["target"], "tests.example", marker)["target"]
             ok = '<testcase classname="tests.example" name="target"/>'
             failed = '<testcase classname="tests.example" name="target"><failure message="AssertionError: property:">trace</failure></testcase>'
@@ -429,9 +429,9 @@ class AdversarialCheckTest(unittest.TestCase):
                                (failed.replace('name="target"', 'name="other"'), 1)]:
                 self.assertEqual(read(body, code), "not run", body)
             self.assertEqual(read(failed, 1, ""), "not run")
-            path.write_text("invalid XML")
+            path.write_text("invalid XML", encoding="utf-8")
             self.assertEqual(adversarial._pytest_outcomes(path, 1, ["target"], "tests.example"), {"target": "not run"})
-            path.write_text('<testsuite><testcase classname="tests.other" name="target"/></testsuite>')
+            path.write_text('<testsuite><testcase classname="tests.other" name="target"/></testsuite>', encoding="utf-8")
             self.assertEqual(adversarial._pytest_outcomes(path, 0, ["target"], "tests.example"),
                              {"target": "not run"})
             self.assertEqual(adversarial._outcomes("python", "E assert fake\nFAILED x::target", 1, ["target"]),
@@ -498,7 +498,7 @@ class AdversarialCheckTest(unittest.TestCase):
                     '    panic!("assertion failed: spoof");\n'
                     '}\n#[test]\nfn sibling() {\n'
                     '    assert_eq!(1, 2);\n}\n'
-                )
+                , encoding="utf-8")
                 def classify(location, message="assertion `left == right` failed", compiled=None):
                     output = ("test suite::target ... FAILED\n---- suite::target stdout ----\n"
                               f"thread 'suite::target' panicked at {location}:\n{message}\n")
@@ -518,7 +518,7 @@ class AdversarialCheckTest(unittest.TestCase):
                           "assertion `left == right` failed\n")
                 self.assertEqual(adversarial._outcomes(runner, output, 101, ["target"],
                                                        kernel_root=root), {"target": "not run"})
-                shifted = {f"{directory}/tests/law.rs": "\n" + path.read_text()}
+                shifted = {f"{directory}/tests/law.rs": "\n" + path.read_text(encoding="utf-8")}
                 self.assertEqual(classify("tests/law.rs:3:5", compiled=shifted), "not run")
                 self.assertEqual(classify("tests/law.rs:4:5", compiled=shifted), "failed")
 
@@ -529,9 +529,9 @@ class AdversarialCheckTest(unittest.TestCase):
             src.mkdir(parents=True)
             (src / "lib.rs").write_text(
                 '#[cfg(test)] mod helper;\nmod implementation;\n'
-                '#[test] fn target() { helper::compare(); }')
+                '#[test] fn target() { helper::compare(); }', encoding="utf-8")
             for module in ("helper", "implementation"):
-                (src / f"{module}.rs").write_text('pub fn compare() { assert!(false); }')
+                (src / f"{module}.rs").write_text('pub fn compare() { assert!(false); }', encoding="utf-8")
             for module, expected in (("helper", "failed"), ("implementation", "not run")):
                 panic = (f"test target ... FAILED\n---- target stdout ----\n"
                          f"thread 'target' panicked at src/{module}.rs:1:20:\nassertion failed: false")
@@ -548,7 +548,7 @@ class AdversarialCheckTest(unittest.TestCase):
                 '    assert!(items.is_empty(), "unexpected demands: {items:#?}");\n'
                 '    assert!(false, "{}", label);\n'
                 '    panic!("unexpected demands: {items:#?}");\n'
-                '    assert!(false, "fixed label");\n}\n')
+                '    assert!(false, "fixed label");\n}\n', encoding="utf-8")
             def classify(line, message):
                 output = ("test target ... FAILED\n---- target stdout ----\n"
                           f"thread 'target' panicked at tests/law.rs:{line}:5:\n{message}\n")
@@ -574,7 +574,7 @@ class AdversarialCheckTest(unittest.TestCase):
                     '        prop_assert_eq!(x, 1);\n'
                     '    }\n    #[test]\n    fn sibling(x in 0..3) {\n'
                     '        prop_assert_eq!(x, 2);\n    }\n}\n'
-                )
+                , encoding="utf-8")
                 def classify(inner="tests/law.rs:4", outer="tests/law.rs:1:1"):
                     output = ("test suite::target ... FAILED\n---- suite::target stdout ----\n"
                               f"thread 'suite::target' panicked at {outer}:\n"
@@ -603,7 +603,7 @@ class AdversarialCheckTest(unittest.TestCase):
                 '    assert!(false, "{}", "property");\n'
                 '    assert!(false, "property_other");\n'
                 '}\n#[test]\nfn sibling() { assert!(false, "property"); }\n'
-            )
+            , encoding="utf-8")
 
             def verdict(line=3, column=5, file="crates/example/src/lib.rs", message="property: detail"):
                 output = ("test target ... FAILED\n---- target stdout ----\n"
@@ -634,7 +634,7 @@ class AdversarialCheckTest(unittest.TestCase):
                 '    assert_ne!(1, 1, "property");\n'
                 '}\n'
             )
-            path.write_text(source)
+            path.write_text(source, encoding="utf-8")
             relative = path.relative_to(root).as_posix()
             selected = ("test target ... FAILED\n---- target stdout ----\n"
                         "thread 'target' panicked at " + relative + ":{line}:5:\n"
@@ -672,12 +672,12 @@ class AdversarialCheckTest(unittest.TestCase):
             root = Path(tmp)
             package = root / "crates" / "folder"
             package.mkdir(parents=True)
-            (package / "Cargo.toml").write_text('[package]\nname = "real-package"\n')
+            (package / "Cargo.toml").write_text('[package]\nname = "real-package"\n', encoding="utf-8")
             source = package / "src/lib.rs"
             integration = package / "tests" / "nested.rs"
             for path in (source, integration):
                 path.parent.mkdir(parents=True)
-                path.write_text('#[test]\nfn target() {\n   assert_eq!(0, 1, "ordered mismatch: rows");\n}')
+                path.write_text('#[test]\nfn target() {\n   assert_eq!(0, 1, "ordered mismatch: rows");\n}', encoding="utf-8")
             process = mock.Mock(returncode=101)
             with mock.patch.object(adversarial.subprocess, "Popen", return_value=process) as run, \
                  mock.patch.object(adversarial, "_case_files", return_value=(source,)) as resolve:
@@ -827,7 +827,7 @@ class CampaignRunTest(unittest.TestCase):
         def dirty(root, campaign, only=None, env=None, done=None):
             result = original(root, campaign, only, env, done)
             if result.get("a") == "failed":
-                (root / "crates/two/src/lib.rs").write_text("unexpected edit\n")
+                (root / "crates/two/src/lib.rs").write_text("unexpected edit\n", encoding="utf-8")
             return result
         with mock.patch.object(adversarial, "run_cases", side_effect=dirty), \
              contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -939,7 +939,7 @@ class SchemataTest(unittest.TestCase):
                 proc = mock.Mock(returncode=101)
                 def communicate(timeout):
                     if hit is not None:
-                        path.write_text(hit)
+                        path.write_text(hit, encoding="utf-8")
                     return "test target ... FAILED", ""
                 proc.communicate.side_effect = communicate
                 return proc
@@ -1410,7 +1410,7 @@ class GeneratedMutationTest(unittest.TestCase):
                             '    let _ = None::<u8>.unwrap();\n'
                             '    assert!(false);\n'
                             '    debug_assert!(false);\n'
-                            '}\n')
+                            '}\n', encoding="utf-8")
             report = ("test target ... FAILED\n---- target stdout ----\n"
                       "thread 'target' panicked at crates/example/src/lib.rs:{line}:{column}:\n{message}\n")
 

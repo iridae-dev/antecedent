@@ -58,7 +58,7 @@ class ExecutionTest(unittest.TestCase):
             for path in ("python/src/kept.rs", "python/tests/excluded.rs"):
                 file = root / path
                 file.parent.mkdir(parents=True, exist_ok=True)
-                file.write_text("#[test] fn checks() {}")
+                file.write_text("#[test] fn checks() {}", encoding="utf-8")
             refs = list(execution.test_sources(root, "antecedent-py", execution.Index(root)))
             self.assertEqual(refs, ["unit:python/src/kept.rs::checks"])
 
@@ -68,11 +68,11 @@ class ExecutionTest(unittest.TestCase):
             crate = root / "crates/example"
             (crate / "tests").mkdir(parents=True)
             (crate / "Cargo.toml").write_text(
-                '[package]\nautotests=false\n[[test]]\nname="engineering"\n')
+                '[package]\nautotests=false\n[[test]]\nname="engineering"\n', encoding="utf-8")
             target = crate / "tests/engineering.rs"
-            target.write_text('#[path = "source.rs"]\nmod renamed;')
+            target.write_text('#[path = "source.rs"]\nmod renamed;', encoding="utf-8")
             self.assertEqual(resolve_target("example", "source", root), ("engineering", "renamed::"))
-            target.write_text('#[path = "source.rs"]\nmod shorter;')
+            target.write_text('#[path = "source.rs"]\nmod shorter;', encoding="utf-8")
             self.assertEqual(resolve_target("example", "source", root), ("engineering", "shorter::"))
 
     def test_nested_alias_binds_both_runtime_prefixes_and_tracks_parent_edits(self):
@@ -81,12 +81,12 @@ class ExecutionTest(unittest.TestCase):
             crate = root / "crates/example"
             (crate / "tests").mkdir(parents=True)
             (crate / "Cargo.toml").write_text(
-                '[package]\nautotests=false\n[[test]]\nname="suite_one"\n')
-            (crate / "tests/suite_one.rs").write_text('#[path = "outer.rs"] mod group;')
+                '[package]\nautotests=false\n[[test]]\nname="suite_one"\n', encoding="utf-8")
+            (crate / "tests/suite_one.rs").write_text('#[path = "outer.rs"] mod group;', encoding="utf-8")
             outer = crate / "tests/outer.rs"
-            outer.write_text('#[path = "inner.rs"] mod child;')
+            outer.write_text('#[path = "inner.rs"] mod child;', encoding="utf-8")
             self.assertEqual(resolve_target("example", "inner", root), ("suite_one", "group::child::"))
-            outer.write_text('#[path = "other.rs"] mod changed;')
+            outer.write_text('#[path = "other.rs"] mod changed;', encoding="utf-8")
             self.assertEqual(resolve_target("example", "inner", root), ("inner", ""))
 
     def test_missing_targets_are_reported_together_before_build(self):
@@ -103,14 +103,14 @@ class ExecutionTest(unittest.TestCase):
             root = Path(tmp)
             path = root / "crates/example/src/lib.rs"
             path.parent.mkdir(parents=True)
-            path.write_text("#[test] fn same() {}")
+            path.write_text("#[test] fn same() {}", encoding="utf-8")
             ref = "unit:crates/example/src/lib.rs::same"
             with patch.object(execution.subprocess, "check_output", return_value=before), \
                  patch.object(execution, "load_toml", return_value=current), \
                  patch.object(execution, "Index") as index:
                 self.assertEqual(execution.changed_kernel_campaign_tests(root, "base"), {ref})
                 index.assert_not_called()
-                path.write_text("#[test] #[ignore] fn same() {}")
+                path.write_text("#[test] #[ignore] fn same() {}", encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, "ignored kernel test"):
                     execution.changed_kernel_campaign_tests(root, "base")
 
@@ -122,7 +122,7 @@ class ExecutionTest(unittest.TestCase):
             src = root / "crates/example/src"
             src.mkdir()
             for filename in ["one.rs", "two.rs"]:
-                (src / filename).write_text("#[test] fn same() {}")
+                (src / filename).write_text("#[test] fn same() {}", encoding="utf-8")
             with patch.object(execution.subprocess, "check_output", return_value=b""), \
                  patch.object(execution, "load_toml", return_value=current), \
                  self.assertRaisesRegex(ValueError, "expected one source"):
@@ -138,7 +138,7 @@ class ExecutionTest(unittest.TestCase):
                                ("renamed.rs", renamed), ("new.rs", '#[test] fn fresh() {}\n#[test] #[ignore = "timing"] fn bench() {}')]:
                 path = root / base / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(text)
+                path.write_text(text, encoding="utf-8")
             diff = (f"M\0{base}changed.rs\0R100\0{base}old.rs\0{base}renamed.rs\0"
                     f"D\0{base}deleted.rs\0").encode()
             def git(command, cwd):
@@ -224,7 +224,7 @@ class ExecutionTest(unittest.TestCase):
                 shard = root / "trace.jsonl"
                 for field in ("attribution_key", "test_source", "target_key", "test", "entered"):
                     stale = {**row, field: "stale"}
-                    shard.write_text(json.dumps(row) + "\n" + json.dumps(stale))
+                    shard.write_text(json.dumps(row) + "\n" + json.dumps(stale), encoding="utf-8")
                     with self.subTest(field=field), self.assertRaisesRegex(ValueError, "inconsistent"):
                         site_links.observations(index, [shard], set(), capture)
                 capture.key.return_value = "helper changed"

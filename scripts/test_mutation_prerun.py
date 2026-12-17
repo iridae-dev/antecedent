@@ -158,11 +158,11 @@ class RunTests(unittest.TestCase):
         path.parent.mkdir(parents=True)
         row = dict(id="m_b", file="src/b.rs", caught_by=["c1"], verdict="detected",
                    detected_by=["c1"], head="old")
-        path.write_text(json.dumps(row) + "\n")
+        path.write_text(json.dumps(row) + "\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "stale"):
             mp.verified_results(path, "abc123", CAMPAIGN)
         row.update(id="removed", head="abc123")
-        path.write_text(json.dumps(row) + "\n")
+        path.write_text(json.dumps(row) + "\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "orphaned"):
             mp.verified_results(path, "abc123", CAMPAIGN)
 
@@ -172,7 +172,7 @@ class RunTests(unittest.TestCase):
                    detected_by=["c1"], head="abc123")
         for invalid in ([], ["c2"], ["c1", "c1"]):
             with self.subTest(detected_by=invalid):
-                path.write_text(json.dumps(dict(row, detected_by=invalid)) + "\n" + json.dumps(row))
+                path.write_text(json.dumps(dict(row, detected_by=invalid)) + "\n" + json.dumps(row), encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, "malformed"):
                     mp.verified_results(path, "abc123", CAMPAIGN)
 
@@ -184,14 +184,14 @@ class RunTests(unittest.TestCase):
         path = self.root / "results.jsonl"
         row = dict(id="m_a1", file="src/a.rs", caught_by=["c1", "c2"],
                    verdict="detected", detected_by=["c1"], head="abc123")
-        path.write_text(json.dumps(row))
+        path.write_text(json.dumps(row), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "malformed"):
             mp.verified_results(path, "abc123", campaign)
         row["detected_by"] = ["c2"]
-        path.write_text(json.dumps(row))
+        path.write_text(json.dumps(row), encoding="utf-8")
         self.assertEqual(mp.verified_results(path, "abc123", campaign)["m_a1"], row)
         row.update(verdict="undetected", detected_by=[])
-        path.write_text(json.dumps(row))
+        path.write_text(json.dumps(row), encoding="utf-8")
         self.assertEqual(mp.verified_results(path, "abc123", campaign)["m_a1"], row)
 
     def test_report_rejects_duplicate_shard_results(self):
@@ -200,7 +200,7 @@ class RunTests(unittest.TestCase):
         for shard in (1, 2):
             path = self.root / f"out/shard-{shard}-of-2/results.jsonl"
             path.parent.mkdir(parents=True)
-            path.write_text(json.dumps(row))
+            path.write_text(json.dumps(row), encoding="utf-8")
         with patch.object(adversarial, "load", return_value=CAMPAIGN), \
              patch.object(adversarial, "_git_text", side_effect=["abc123", ""]), \
              self.assertRaisesRegex(ValueError, "duplicate mutation"):
@@ -209,12 +209,12 @@ class RunTests(unittest.TestCase):
     def test_recovery_refuses_concurrent_edits_and_wrong_checkout(self):
         directory = self.root / "out/shard-1-of-1"
         directory.mkdir(parents=True)
-        (directory / "in_flight.orig").write_text("fn a() { x }\n")
+        (directory / "in_flight.orig").write_text("fn a() { x }\n", encoding="utf-8")
         marker = directory / "in_flight.json"
         state = {"id": "m_a1", "file": "src/a.rs", "head": "abc123",
                  "checkout": str(self.checkout.resolve())}
-        marker.write_text(json.dumps(state))
-        (self.checkout / "src/a.rs").write_text("concurrent change\n")
+        marker.write_text(json.dumps(state), encoding="utf-8")
+        (self.checkout / "src/a.rs").write_text("concurrent change\n", encoding="utf-8")
         def git(root, *args):
             return b"fn a() { x }\n" if args[0] == "show" else b" M src/a.rs\0"
         with patch.object(adversarial, "_git_text", side_effect=lambda root, *args: "abc123" if args[0] == "rev-parse" else ""), \
@@ -222,27 +222,27 @@ class RunTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unexpected changes"):
                 mp.restore_in_flight(self.root, self.checkout, directory, "abc123", CAMPAIGN)
             state["checkout"] = "/wrong"
-            marker.write_text(json.dumps(state))
+            marker.write_text(json.dumps(state), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "checkout"):
                 mp.restore_in_flight(self.root, self.checkout, directory, "abc123", CAMPAIGN)
-        self.assertEqual((self.checkout / "src/a.rs").read_text(), "concurrent change\n")
+        self.assertEqual((self.checkout / "src/a.rs").read_text(encoding="utf-8"), "concurrent change\n")
 
     def test_recovery_refuses_other_dirty_files_and_preserves_mutant(self):
         directory = self.root / "out/shard-1-of-1"
         directory.mkdir(parents=True)
-        (directory / "in_flight.orig").write_text("fn a() { x }\n")
+        (directory / "in_flight.orig").write_text("fn a() { x }\n", encoding="utf-8")
         (directory / "in_flight.json").write_text(json.dumps({
             "id": "m_a1", "file": "src/a.rs", "head": "abc123",
             "checkout": str(self.checkout.resolve()),
-        }))
-        (self.checkout / "src/a.rs").write_text("fn a() { y }\n")
+        }), encoding="utf-8")
+        (self.checkout / "src/a.rs").write_text("fn a() { y }\n", encoding="utf-8")
         def git(root, *args):
             return b"fn a() { x }\n" if args[0] == "show" else b" M src/a.rs\0 M src/b.rs\0"
         with patch.object(adversarial, "_git_text", side_effect=lambda root, *args: "abc123" if args[0] == "rev-parse" else ""), \
              patch.object(adversarial.formal_receipts, "git", side_effect=git), \
              self.assertRaisesRegex(ValueError, "unexpected changes"):
             mp.restore_in_flight(self.root, self.checkout, directory, "abc123", CAMPAIGN)
-        self.assertEqual((self.checkout / "src/a.rs").read_text(), "fn a() { y }\n")
+        self.assertEqual((self.checkout / "src/a.rs").read_text(encoding="utf-8"), "fn a() { y }\n")
 
 
 if __name__ == "__main__":

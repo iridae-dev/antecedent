@@ -290,8 +290,8 @@ class StructuredLimitationTest(unittest.TestCase):
 
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "impl.rs").write_text("fn combine() {}")
-            (root / "test.py").write_text("def selected(): assert 1 == 1")
+            (root / "impl.rs").write_text("fn combine() {}", encoding="utf-8")
+            (root / "test.py").write_text("def selected(): assert 1 == 1", encoding="utf-8")
             record = {"id": "identity.combine", "operations": ["combine"], "checks": []}
             index = limits.sites.Index(root, records={"records": [record]})
             text = "finite fixtures"
@@ -331,10 +331,10 @@ class LimitationsTest(unittest.TestCase):
             helper.parent.mkdir()
             fixture = tests / "common/expected.txt"
             unrelated = tests / "unrelated.rs"
-            target.write_text('mod common; #[test] fn selected() { common::check(); }')
-            helper.write_text('pub fn check() { assert_eq!(include_str!("expected.txt"), "ok"); }')
-            fixture.write_text("ok")
-            unrelated.write_text("fn unused() {}")
+            target.write_text('mod common; #[test] fn selected() { common::check(); }', encoding="utf-8")
+            helper.write_text('pub fn check() { assert_eq!(include_str!("expected.txt"), "ok"); }', encoding="utf-8")
+            fixture.write_text("ok", encoding="utf-8")
+            unrelated.write_text("fn unused() {}", encoding="utf-8")
             case = {"id": "case", "runner": "rust", "test": "selected"}
 
             def binding():
@@ -345,12 +345,12 @@ class LimitationsTest(unittest.TestCase):
 
             with patch.object(adversarial, "_case_files", return_value=(target,)):
                 original = binding()
-                unrelated.write_text("fn changed() {}")
+                unrelated.write_text("fn changed() {}", encoding="utf-8")
                 self.assertEqual(original, binding())
-                helper.write_text('pub fn check() { let _ = include_str!("expected.txt"); }')
+                helper.write_text('pub fn check() { let _ = include_str!("expected.txt"); }', encoding="utf-8")
                 changed_helper = binding()
                 self.assertNotEqual(original, changed_helper)
-                fixture.write_text("changed")
+                fixture.write_text("changed", encoding="utf-8")
                 self.assertNotEqual(changed_helper, binding())
 
     def test_real_campaign_shared_oracle_and_generator_are_bound(self):
@@ -418,7 +418,7 @@ class LimitationsTest(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = root / "impl.rs"
-            path.write_text("fn combine() {}")
+            path.write_text("fn combine() {}", encoding="utf-8")
             item = {"file": "impl.rs", "items": ["fn:combine#0"]}
             check = {"kind": "verified_implementation", "tool": "aeneas",
                      "theorems": ["combine"], "rust_items": [item]}
@@ -451,8 +451,8 @@ class LimitationsTest(unittest.TestCase):
 
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "impl.rs").write_text("fn combine() {}")
-            (root / "test.py").write_text("def selected(): assert 1 == 1")
+            (root / "impl.rs").write_text("fn combine() {}", encoding="utf-8")
+            (root / "test.py").write_text("def selected(): assert 1 == 1", encoding="utf-8")
             record = {"id": "identity.combine", "operations": ["combine"], "checks": []}
             index = limits.sites.Index(root, records={"records": [record]})
             op = dict(id="combine", file="impl.rs", item="fn:combine#0", implementation={},
@@ -467,7 +467,7 @@ class LimitationsTest(unittest.TestCase):
             before = binding()
             self.assertEqual(before, binding(unrelated="two"))
             self.assertNotEqual(before, binding(linked="two"))
-            (root / "test.py").write_text("def selected(): assert 1 != 1")
+            (root / "test.py").write_text("def selected(): assert 1 != 1", encoding="utf-8")
             self.assertNotEqual(before, binding())
             with self.assertRaisesRegex(ValueError, "duplicate operation"):
                 list(limits.operation_obligations(index, [op, op], {"identity.combine": "one"}))
@@ -480,7 +480,7 @@ class LimitationsTest(unittest.TestCase):
                 ("test.rs", "unit", "#[test] fn selected() { assert!(1 == 1); } #[test] fn other() { assert!(2 == 2); }"),
             ):
                 def binding(text, filename=filename, kind=kind):
-                    (root / filename).write_text(text)
+                    (root / filename).write_text(text, encoding="utf-8")
                     return limits.operation_test_binding(limits.sites.Index(root), f"{kind}:{filename}::selected")
 
                 original = binding(body)
@@ -498,7 +498,7 @@ class LimitationsTest(unittest.TestCase):
                     "def unused(): return 2\ndef selected(): assert helper() == 1\n")
 
             def binding(source):
-                path.write_text(source)
+                path.write_text(source, encoding="utf-8")
                 return limits.operation_test_binding(limits.sites.Index(root), ref)
 
             original = binding(text)
@@ -516,7 +516,7 @@ class LimitationsTest(unittest.TestCase):
                     "#[test] fn selected() { assert!(helper()); }")
 
             def binding(source):
-                path.write_text(source)
+                path.write_text(source, encoding="utf-8")
                 return limits.operation_test_binding(limits.sites.Index(root), ref)
 
             original = binding(text)
@@ -560,20 +560,20 @@ class LimitationsTest(unittest.TestCase):
             package = root / "crates/example"
             src = package / "src"
             src.mkdir(parents=True)
-            (package / "Cargo.toml").write_text('[package]\nname = "real"\n[features]\ndevelopment = []\n')
+            (package / "Cargo.toml").write_text('[package]\nname = "real"\n[features]\ndevelopment = []\n', encoding="utf-8")
             adapter = src / "lib.rs"
-            adapter.write_text("#[test] fn selected() { check(); }")
+            adapter.write_text("#[test] fn selected() { check(); }", encoding="utf-8")
             helper = src / "compare.rs"
-            helper.write_text('fn check() { assert_eq!(a,b,"coordinates: role"); }')
+            helper.write_text('fn check() { assert_eq!(a,b,"coordinates: role"); }', encoding="utf-8")
             other = root / "crates/other/src"
             other.mkdir(parents=True)
-            (other / "lib.rs").write_text(helper.read_text())
+            (other / "lib.rs").write_text(helper.read_text(encoding="utf-8"), encoding="utf-8")
             case = dict(id="case", runner="kernel", test="selected", assertion="coordinates:")
             files, selection = limits.campaign_inputs(root, case)
             self.assertEqual(set(files), {adapter, helper})
             self.assertEqual(selection, (("real", None, ""), ["--features", "development"]))
             manifest = package / "Cargo.toml"
-            manifest.write_text(manifest.read_text() + '[dev-dependencies]\nother = { path = "../other" }\n')
+            manifest.write_text(manifest.read_text(encoding="utf-8") + '[dev-dependencies]\nother = { path = "../other" }\n', encoding="utf-8")
             self.assertEqual(set(limits.campaign_inputs(root, case)[0]), {adapter, helper, other / "lib.rs"})
             with self.assertRaisesRegex(ValueError, "missing kernel assertion"):
                 limits.campaign_inputs(root, dict(case, assertion="absent:"))
@@ -585,7 +585,7 @@ class LimitationsTest(unittest.TestCase):
             path = root / file
             path.parent.mkdir(parents=True)
             path.write_text("fn first() { bind(1); } fn second() { bind(2); } "
-                            "#[test] fn selected() { first(); second(); }")
+                            "#[test] fn selected() { first(); second(); }", encoding="utf-8")
             case = dict(id="case", runner="kernel", test="selected")
             mutation = dict(id="omit", file=file, old="bind(1)", new="bind(0)", caught_by=["case"])
             index = limits.sites.Index(root, campaign=dict(cases=[case], mutations=[mutation]))
@@ -603,7 +603,7 @@ class LimitationsTest(unittest.TestCase):
             path = root / file
             path.parent.mkdir(parents=True)
             original = "fn outer() { fn writer() { bind(1); } writer(); }"
-            path.write_text(original + " #[test] fn selected() { outer(); }")
+            path.write_text(original + " #[test] fn selected() { outer(); }", encoding="utf-8")
             case = dict(id="case", runner="kernel", test="selected")
             mutation = dict(id="omit", file=file, old=original,
                             new=original.replace("bind(1)", "bind(0)"), caught_by=["case"])
@@ -628,7 +628,7 @@ class LimitationsTest(unittest.TestCase):
                                (comparator, "fn compare() { assert!(true); }")]:
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(text)
+                path.write_text(text, encoding="utf-8")
             case = dict(id="case", runner="kernel", test="selected")
             mutant = dict(id="omit", file=source, old="encode(1)", new="encode(0)", caught_by=["case"])
             index = limits.sites.Index(root, campaign=dict(cases=[case], mutations=[mutant]))
@@ -645,7 +645,7 @@ class LimitationsTest(unittest.TestCase):
             file = "crates/example/src/lib.rs"
             path = root / file
             path.parent.mkdir(parents=True)
-            path.write_text("fn writer() { encode(1); } #[test] fn selected() { writer(); }")
+            path.write_text("fn writer() { encode(1); } #[test] fn selected() { writer(); }", encoding="utf-8")
             ref = f"unit:{file}::selected"
             case = dict(id="case", runner="kernel", test="selected")
             mutant = dict(id="omit", file=file, old="encode(1)", new="encode(0)", caught_by=["case"])

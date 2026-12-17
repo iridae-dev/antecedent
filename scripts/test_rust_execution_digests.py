@@ -152,7 +152,7 @@ class WriteAuditTests(unittest.TestCase):
             _rust_digest, "_TABLE", dict(self.table)
         ):
             self.assertEqual(rust_execution_digests.write_table(["alpha"], self.root), 0)
-        written = json.loads((self.root / "engineering" / "rust_execution_digests.json").read_text())
+        written = json.loads((self.root / "engineering" / "rust_execution_digests.json").read_text(encoding="utf-8"))
         self.assertEqual(written["alpha.one"], self.table["alpha.one"])
 
     def test_pins_of_one_unedited_text_all_refresh(self):
