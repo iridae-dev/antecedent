@@ -269,6 +269,31 @@ impl CanonicalWriter {
         self
     }
 
+    /// A set of reals: ordered by [`f64::total_cmp`] with bit-identical repeats removed, then
+    /// written as [`Self::reals`].
+    pub fn real_set(&mut self, values: &[f64]) -> &mut Self {
+        let ordered = crate::canonical_order::set(
+            values.iter().copied().map(crate::canonical_order::TotalReal).collect(),
+        );
+        self.sorted_items_as_reals(&ordered)
+    }
+
+    /// A multiset of reals: ordered by [`f64::total_cmp`] with repeats kept, then written as
+    /// [`Self::reals`].
+    pub fn real_multiset(&mut self, values: &[f64]) -> &mut Self {
+        let ordered = crate::canonical_order::multiset(
+            values.iter().copied().map(crate::canonical_order::TotalReal).collect(),
+        );
+        self.sorted_items_as_reals(&ordered)
+    }
+
+    fn sorted_items_as_reals(
+        &mut self,
+        ordered: &[crate::canonical_order::TotalReal],
+    ) -> &mut Self {
+        self.mapped_words(ordered, |real| real.0.to_bits())
+    }
+
     /// A set of texts: sorted by their UTF-8 bytes with repeats removed, then written as
     /// [`Self::texts`].
     pub fn text_set<S: AsRef<str>>(&mut self, values: &[S]) -> &mut Self {
