@@ -156,11 +156,9 @@ pub(crate) fn intersection(a: &[ObservationId], b: &[ObservationId]) -> Vec<Obse
 pub(crate) fn union_sorted<'a>(
     sets: impl IntoIterator<Item = &'a [ObservationId]>,
 ) -> Vec<ObservationId> {
-    let mut all: Vec<ObservationId> =
-        sets.into_iter().flat_map(<[ObservationId]>::to_vec).collect();
-    all.sort_unstable();
-    all.dedup();
-    all
+    antecedent_core::canonical_order::set(
+        sets.into_iter().flat_map(<[ObservationId]>::to_vec).collect(),
+    )
 }
 
 /// Whether sorted `sub` is contained in sorted `sup`.

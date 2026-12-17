@@ -68,9 +68,8 @@ pub struct RevisionClassification {
 
 impl RevisionClassification {
     fn from_classes(classes: impl IntoIterator<Item = RevisionClass>) -> Self {
-        let mut classes: Vec<RevisionClass> = classes.into_iter().collect();
-        classes.sort_unstable();
-        classes.dedup();
+        let mut classes: Vec<RevisionClass> =
+            antecedent_core::canonical_order::set(classes.into_iter().collect());
         if classes.is_empty() {
             classes.push(RevisionClass::StatisticalRealization);
         }
@@ -116,10 +115,7 @@ impl RevisionClassification {
         if self.retired {
             return vec![TransformEffect::Invalidates];
         }
-        let mut effects: Vec<TransformEffect> = self.classes.iter().map(|c| c.effect()).collect();
-        effects.sort_unstable();
-        effects.dedup();
-        effects
+        antecedent_core::canonical_order::set(self.classes.iter().map(|c| c.effect()).collect())
     }
 }
 

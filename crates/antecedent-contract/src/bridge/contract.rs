@@ -684,20 +684,21 @@ impl BridgeContract {
                 .text(&assumption.statement)
                 .opt_text(assumption.evidence.as_deref());
         };
-        let mut assumptions: Vec<(&str, [u8; 32], &BridgeAssumption)> = self
+        // The key is (id, digest of the assumption's own encoding), so it spans every
+        // written field; the position only separates items that are byte-identical.
+        let assumptions: Vec<(&str, [u8; 32], usize)> = self
             .assumptions
             .iter()
-            .map(|assumption| {
+            .enumerate()
+            .map(|(index, assumption)| {
                 let mut own = CanonicalWriter::new(TAG_CONTRACT);
                 encode(&mut own, assumption);
-                (assumption.id.as_str(), own.finish(), assumption)
+                (assumption.id.as_str(), own.finish(), index)
             })
             .collect();
-        assumptions.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
-        out.word(assumptions.len() as u64);
-        for (_, _, assumption) in assumptions {
-            encode(&mut out, assumption);
-        }
+        out.sorted_multiset(assumptions, |out, &(_, _, index)| {
+            encode(out, &self.assumptions[index]);
+        });
         match &self.transport {
             None => {
                 out.word(0);

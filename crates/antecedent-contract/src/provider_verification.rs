@@ -148,9 +148,8 @@ fn write_identity(stream: &mut CanonicalWriter, identity: &ProviderObjectIdentit
 /// verification digest is used; `contract_digest` itself is infallible and
 /// is only an identity of validated declarations.
 fn write_capabilities(stream: &mut CanonicalWriter, capabilities: &[ExternalCapability]) {
-    let mut names: Vec<&str> = capabilities.iter().map(|c| capability_name(*c)).collect();
-    names.sort_unstable();
-    stream.texts(&names);
+    let names: Vec<&str> = capabilities.iter().map(|c| capability_name(*c)).collect();
+    stream.text_multiset(&names);
 }
 
 fn write_quantities(stream: &mut CanonicalWriter, quantities: &[crate::ScientificQuantity]) {

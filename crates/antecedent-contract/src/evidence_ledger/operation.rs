@@ -99,18 +99,8 @@ pub enum SynthesisOperation {
     },
 }
 
-fn sorted_digests(ids: &[SourceId]) -> Vec<SemanticDigest> {
-    let mut out: Vec<SemanticDigest> = ids.iter().map(SourceId::digest).collect();
-    out.sort_unstable();
-    out
-}
-
 fn write_ids(writer: &mut CanonicalWriter, ids: &[SourceId]) {
-    let sorted = sorted_digests(ids);
-    writer.word(sorted.len() as u64);
-    for digest in sorted {
-        digest_word(writer, digest);
-    }
+    writer.digest_multiset(ids.iter().map(|id| *id.digest().as_bytes()).collect());
 }
 
 impl SynthesisOperation {

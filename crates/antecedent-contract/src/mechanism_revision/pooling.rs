@@ -135,9 +135,9 @@ pub fn check_pooling_admission(
             ));
         }
     }
-    let mut sources: Vec<SourceId> =
-        std::iter::once(parent).chain(children).flat_map(|m| m.evidence.iter().copied()).collect();
-    sources.sort();
+    let sources: Vec<SourceId> = antecedent_core::canonical_order::multiset(
+        std::iter::once(parent).chain(children).flat_map(|m| m.evidence.iter().copied()).collect(),
+    );
     if refusals.is_empty() {
         let mut scratch = ledger.clone();
         let request = CombinationRequest {
@@ -184,8 +184,8 @@ pub fn check_pooling_admission(
     if !refusals.is_empty() {
         return Err(refusals);
     }
-    let mut children: Vec<MechanismVersionId> = children.iter().map(|c| c.version).collect();
-    children.sort();
+    let children: Vec<MechanismVersionId> =
+        antecedent_core::canonical_order::multiset(children.iter().map(|c| c.version).collect());
     Ok(PoolingAdmission { parent: parent.version, children, evidence: sources, assumption_id })
 }
 
@@ -435,9 +435,7 @@ pub fn check_joint_pooling_admission(
         }
     }
     let scalar = |member: &JointPoolingMember| {
-        let mut evidence = member.evidence.clone();
-        evidence.sort();
-        evidence.dedup();
+        let evidence = antecedent_core::canonical_order::set(member.evidence.clone());
         PoolingMember {
             version: member.versions.first().copied().unwrap_or(parent.versions[0]),
             output: member.outputs.first().cloned().unwrap_or_else(|| parent.outputs[0].clone()),

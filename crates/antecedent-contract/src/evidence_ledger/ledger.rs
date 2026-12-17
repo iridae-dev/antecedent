@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use antecedent_core::{CanonicalWriter, SemanticDigest};
+use antecedent_core::{CanonicalWriter, SemanticDigest, canonical_order};
 
 use crate::claim::EvidenceDependence;
 
@@ -294,26 +294,26 @@ impl EvidenceLedger {
     pub fn state_digest(&self) -> SemanticDigest {
         let mut writer = CanonicalWriter::new("antecedent.evidence_ledger.state");
         writer.word(LEDGER_IDENTITY_VERSION);
-        let mut sources: Vec<&EvidenceSource> = self.sources.iter().collect();
-        sources.sort_by_key(|s| s.id);
-        writer.word(sources.len() as u64);
-        for source in sources {
-            digest_word(&mut writer, source.id.digest());
-            source.status.encode(&mut writer);
-        }
-        let mut results: Vec<&ResultRecord> = self.results.iter().collect();
-        results.sort_by_key(|r| r.id);
-        writer.word(results.len() as u64);
-        for result in results {
-            digest_word(&mut writer, result.id.digest());
-            result.status.encode(&mut writer);
+        // Ids are unique in a ledger, so (id, position) orders by id alone.
+        let sources: Vec<(SourceId, usize)> =
+            self.sources.iter().enumerate().map(|(index, s)| (s.id, index)).collect();
+        writer.sorted_set(sources, |writer, &(id, index)| {
+            digest_word(writer, id.digest());
+            self.sources[index].status.encode(writer);
+        });
+        let results: Vec<(ResultId, usize)> =
+            self.results.iter().enumerate().map(|(index, r)| (r.id, index)).collect();
+        writer.sorted_set(results, |writer, &(id, index)| {
+            let result = &self.results[index];
+            digest_word(writer, id.digest());
+            result.status.encode(writer);
             writer.text(result.claim_class.as_str());
             writer.word(result.mass.sources);
             writer.word(result.mass.declared_slots);
             writer.word(result.mass.distinct_observations);
             writer.word(u64::from(result.data_reuse));
             writer.word(u64::from(result.dependence_declared));
-        }
+        });
         digest_word(&mut writer, self.head.digest());
         finish(&writer)
     }
@@ -619,9 +619,7 @@ impl EvidenceLedger {
     /// # Errors
     /// An id that is not in the ledger.
     pub fn mass_account(&self, sources: &[SourceId]) -> Result<MassAccount, LedgerError> {
-        let mut ids: Vec<SourceId> = sources.to_vec();
-        ids.sort_unstable();
-        ids.dedup();
+        let ids: Vec<SourceId> = canonical_order::set(sources.to_vec());
         let mut known: Vec<&[ObservationId]> = Vec::new();
         let mut unknown = Vec::new();
         let mut slots = 0_u64;
@@ -706,8 +704,8 @@ impl EvidenceLedger {
         let mut declaration = declaration.clone();
         // Observation rows: canonical order, no repeated observation inside one set.
         if let ObservationBasis::Declared(rows) = &mut declaration.observations {
-            rows.sort_unstable();
-            if rows.windows(2).any(|w| w[0] == w[1]) {
+            *rows = canonical_order::multiset(std::mem::take(rows));
+            if !canonical_order::is_set(rows) {
                 return Err(double_counted!(
                     antecedent_core::reason_details::evidence_ledger::DUPLICATE_ROW,
                     "an observation appears more than once inside one source; declare each observation once"
@@ -727,8 +725,8 @@ impl EvidenceLedger {
                         "a derived source names the sources it was built from"
                     ));
                 }
-                inputs.sort_unstable();
-                if inputs.windows(2).any(|w| w[0] == w[1]) {
+                *inputs = canonical_order::multiset(std::mem::take(inputs));
+                if !canonical_order::is_set(inputs) {
                     return Err(double_counted!(
                         antecedent_core::reason_details::evidence_ledger::REPEATED_SOURCE,
                         "a source is listed more than once among the inputs"
@@ -783,10 +781,10 @@ impl EvidenceLedger {
                     "raw observations are not transported; transport a claim or model"
                 ));
             }
-            transport.source_populations.sort_unstable();
-            transport.source_populations.dedup();
-            transport.assumptions.sort_unstable();
-            transport.assumptions.dedup();
+            transport.source_populations =
+                canonical_order::set(std::mem::take(&mut transport.source_populations));
+            transport.assumptions =
+                canonical_order::set(std::mem::take(&mut transport.assumptions));
             if transport.source_populations.is_empty()
                 || transport.source_populations.iter().any(|p| !text_ok(p))
                 || transport.assumptions.iter().any(|p| !text_ok(p))
@@ -922,8 +920,7 @@ impl EvidenceLedger {
     // -- combination policy ---------------------------------------------------------------
 
     fn check_listed(&self, ids: &[SourceId]) -> Result<Vec<SourceId>, LedgerError> {
-        let mut sorted = ids.to_vec();
-        sorted.sort_unstable();
+        let sorted = canonical_order::multiset(ids.to_vec());
         if let Some(window) = sorted.windows(2).find(|w| w[0] == w[1]) {
             return Err(double_counted!(
                 antecedent_core::reason_details::evidence_ledger::REPEATED_SOURCE,
@@ -1051,16 +1048,12 @@ impl EvidenceLedger {
                 transports.push(transport.digest());
             }
         }
-        transports.sort_unstable();
-        transports.dedup();
+        let transports = canonical_order::set(transports);
         let digest = mass.unknown_sources.is_empty().then(|| {
             let rows = union_sorted(known);
             let mut writer = CanonicalWriter::new("antecedent.evidence_ledger.observations");
             writer.word(LEDGER_IDENTITY_VERSION);
-            writer.word(rows.len() as u64);
-            for row in rows {
-                digest_word(&mut writer, row.digest());
-            }
+            writer.digest_set(rows.iter().map(|row| *row.digest().as_bytes()).collect());
             finish(&writer)
         });
         Ok((mass, digest, transports))
@@ -1428,9 +1421,7 @@ impl EvidenceLedger {
             match &record.operation {
                 SynthesisOperation::EvidenceReuse { of } => current = *of,
                 other => {
-                    let mut ids = other.direct_sources();
-                    ids.sort_unstable();
-                    return ids;
+                    return canonical_order::multiset(other.direct_sources());
                 }
             }
         }

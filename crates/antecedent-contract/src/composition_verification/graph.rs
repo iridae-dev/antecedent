@@ -11,7 +11,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use antecedent_core::{CanonicalWriter, SemanticDigest};
+use antecedent_core::{CanonicalWriter, SemanticDigest, canonical_order};
 
 use crate::evidence_ledger::SourceId;
 use antecedent_core::named_variants;
@@ -546,8 +546,7 @@ impl CompositionGraph {
             for coordinate in coordinates.iter() {
                 text(coordinate, "unsupported coordinate")?;
             }
-            coordinates.sort_unstable();
-            coordinates.dedup();
+            *coordinates = canonical_order::set(std::mem::take(coordinates));
             if coordinates.is_empty() {
                 return Err(GraphError::EmptyUnsupported(node.key));
             }
@@ -555,10 +554,8 @@ impl CompositionGraph {
         if let CalibrationDeclaration::Inherited { from, .. } = &node.calibration {
             text(from, "calibration source")?;
         }
-        node.assumptions.sort_unstable();
-        node.assumptions.dedup();
-        node.evidence.sort_unstable();
-        node.evidence.dedup();
+        node.assumptions = canonical_order::set(std::mem::take(&mut node.assumptions));
+        node.evidence = canonical_order::set(std::mem::take(&mut node.evidence));
         if self.nodes.contains_key(&node.key) {
             return Err(GraphError::DuplicateNode(node.key));
         }

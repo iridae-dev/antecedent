@@ -91,7 +91,7 @@ impl TransformEffect {
 }
 
 /// Effects recorded for one semantic layer.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct LayerEffect {
     /// Layer these effects apply to.
     pub layer: SemanticLayer,
@@ -103,9 +103,7 @@ impl LayerEffect {
     /// Construct from an iterator of effects (deduplicated and sorted).
     #[must_use]
     pub fn new(layer: SemanticLayer, effects: impl IntoIterator<Item = TransformEffect>) -> Self {
-        let mut effects: Vec<TransformEffect> = effects.into_iter().collect();
-        effects.sort_unstable();
-        effects.dedup();
+        let effects = antecedent_core::canonical_order::set(effects.into_iter().collect());
         Self { layer, effects: Arc::from(effects) }
     }
 
@@ -211,8 +209,9 @@ impl TransformationReport {
         layer_effects: impl IntoIterator<Item = LayerEffect>,
         obligations: impl Into<Arc<[ObligationRecord]>>,
     ) -> Self {
-        let mut layer_effects: Vec<LayerEffect> = layer_effects.into_iter().collect();
-        layer_effects.sort_by_key(|layer| layer.layer);
+        // Ordered by the whole layer entry, so two entries of one layer never keep caller order.
+        let layer_effects =
+            antecedent_core::canonical_order::multiset(layer_effects.into_iter().collect());
         let refused = layer_effects.iter().any(LayerEffect::is_refused);
         Self {
             intent,
@@ -238,8 +237,7 @@ impl TransformationReport {
                 None => layers.push(refused),
             }
         }
-        layers.sort_by_key(|layer| layer.layer);
-        self.layer_effects = Arc::from(layers);
+        self.layer_effects = Arc::from(antecedent_core::canonical_order::multiset(layers));
         self.refused = true;
         self.refusal = Some(refusal.into());
         self
@@ -394,11 +392,24 @@ impl ObligationBook {
     }
 
     /// Records in canonical order: by key, then status, then a stable order.
-    fn into_records(mut self) -> Vec<ObligationRecord> {
-        for records in self.groups.values_mut() {
-            records.sort_by(|a, b| record_order(a).cmp(&record_order(b)));
+    fn into_records(self) -> Vec<ObligationRecord> {
+        let mut out = Vec::new();
+        for records in self.groups.into_values() {
+            // Ordered by every field, so records that differ in any field never keep
+            // insertion order; identical records were skipped on insertion.
+            let order: Vec<usize> = antecedent_core::canonical_order::multiset(
+                records
+                    .iter()
+                    .enumerate()
+                    .map(|(position, record)| (record_order(record), position))
+                    .collect(),
+            )
+            .into_iter()
+            .map(|(_, position)| position)
+            .collect();
+            out.extend(order.into_iter().map(|position| records[position].clone()));
         }
-        self.groups.into_values().flatten().collect()
+        out
     }
 }
 
@@ -414,17 +425,40 @@ fn differs_only_in_description(a: &ObligationRecord, b: &ObligationRecord) -> bo
         && a.assumption == b.assumption
 }
 
-/// Order of records that share a key: status, kind, evidence, required check,
-/// description. Records equal on all of these keep their insertion order.
-fn record_order(
-    record: &ObligationRecord,
-) -> (&'static str, &'static str, Option<&str>, Option<&str>, &str) {
+/// What orders records that share a key: status, kind, evidence, required check, description,
+/// then how the assumption entered and the assumption itself.
+type RecordOrder<'a> = (
+    &'static str,
+    &'static str,
+    Option<&'a str>,
+    Option<&'a str>,
+    &'a str,
+    (u8, &'a str),
+    Option<[u8; 32]>,
+);
+
+fn record_order(record: &ObligationRecord) -> RecordOrder<'_> {
+    use antecedent_core::CanonicalEncode;
+    use antecedent_core::assumption::AssumptionSource;
+    let source = match &record.source {
+        AssumptionSource::UserDeclared => (1, ""),
+        AssumptionSource::AlgorithmDefault { algorithm } => (2, &**algorithm),
+        AssumptionSource::Artifact => (3, ""),
+        AssumptionSource::Derived { from } => (4, &**from),
+    };
+    let assumption = record.assumption.as_ref().map(|assumption| {
+        let mut writer = antecedent_core::CanonicalWriter::new("antecedent.transform.record_order");
+        assumption.encode(&mut writer);
+        writer.finish()
+    });
     (
         record.status.as_str(),
         record.kind.as_str(),
         record.evidence.as_deref(),
         record.required_check.as_deref(),
         &*record.description,
+        source,
+        assumption,
     )
 }
 
@@ -1213,5 +1247,46 @@ mod tests {
             layer.effects.contains(&TransformEffect::Preserves)
                 && !layer.effects.contains(&TransformEffect::Refused)
         }));
+    }
+
+    #[test]
+    fn records_differing_only_in_source_compose_to_one_order() {
+        let record = |source| {
+            ObligationRecord::new(
+                "overlap",
+                ObligationScope::Program,
+                source,
+                ObligationKind::EmpiricalDiagnostic,
+                AssumptionStatus::Supported,
+                "checked",
+            )
+        };
+        let user = record(AssumptionSource::UserDeclared);
+        let artifact = record(AssumptionSource::Artifact);
+        let forward = compose_obligation_records([&user, &artifact]).expect("one binding");
+        let backward = compose_obligation_records([&artifact, &user]).expect("one binding");
+        assert_eq!(forward.len(), 2, "both resolved records are kept");
+        assert_eq!(forward, backward, "the order of equal-keyed records follows content");
+        assert!(matches!(forward[0].source, AssumptionSource::UserDeclared));
+    }
+
+    #[test]
+    fn layer_entries_of_one_layer_report_in_one_order() {
+        let input = [IdentityRef::new(IdentityDomain::Program, digest(1))];
+        let preserves = LayerEffect::new(SemanticLayer::Data, [TransformEffect::Preserves]);
+        let weakens = LayerEffect::new(SemanticLayer::Data, [TransformEffect::Weakens]);
+        let forward = TransformationReport::new(
+            TransformIntent::DisplayPrecision,
+            input,
+            [preserves.clone(), weakens.clone()],
+            [],
+        );
+        let backward = TransformationReport::new(
+            TransformIntent::DisplayPrecision,
+            input,
+            [weakens, preserves],
+            [],
+        );
+        assert_eq!(forward.layer_effects, backward.layer_effects);
     }
 }

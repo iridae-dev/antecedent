@@ -154,6 +154,7 @@ retained declarations. Rehashing an old digest cannot recover omitted data.
 | Finite program set listing one candidate id twice | The candidate-set identity orders candidates by id, controls and the digest of their inputs. Validation refuses a repeated id, so only an unvalidated list could have had an order-dependent identity. Validated sets keep their identity. |
 | Design-ranking container listing candidates that share a rank and an id | The container writes such candidates in the order of their encodings. Sealed artifacts, whose ids are unique, keep their bytes. |
 | Study expected evidence assigning one variable two levels | The v2 digest orders levels by variable and then by the encoded value. `check_against` refuses two levels of one variable, so only an unvalidated law could have had an order-dependent digest. Validated laws keep their digest. |
+| Composed transformation report | Obligation records that share an id and scope are ordered by every field, including how the assumption entered and the assumption itself; layer entries are ordered by layer and then by their effects. Two records that differed only in source, or two entries of one layer, used to keep caller order. Recompose a retained chain from its reports; the kept set is unchanged and only its order moves. |
 
 Set normalization also affects duplicated or noncanonical inputs in the
 inventory. Membership alone does not determine every identity. For example,

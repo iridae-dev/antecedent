@@ -31,19 +31,16 @@ impl ComposedCoordinate {
     /// The coordinate of a checked composition.
     #[must_use]
     pub fn of(request: &PropagationRequest, plan: &PropagationPlan) -> Self {
-        let mut roles: Vec<&'static str> =
-            request.inputs.iter().map(|input| input.role.as_str()).collect();
-        roles.sort_unstable();
+        let roles: Vec<&'static str> = antecedent_core::canonical_order::multiset(
+            request.inputs.iter().map(|input| input.role.as_str()).collect(),
+        );
         Self { operation: plan.operation, route: plan.route, roles, horizons: Vec::new() }
     }
 
     /// The coordinate over the horizons of one temporal claim.
     #[must_use]
     pub fn over_horizons(mut self, horizons: &[u32]) -> Self {
-        let mut horizons = horizons.to_vec();
-        horizons.sort_unstable();
-        horizons.dedup();
-        self.horizons = horizons;
+        self.horizons = antecedent_core::canonical_order::set(horizons.to_vec());
         self
     }
 
@@ -118,11 +115,8 @@ pub fn check_horizon_composition(
     alignment_id: &str,
     reading: RequestedReading,
 ) -> Result<(PropagationPlan, ComposedCoordinate), ExternalRefusal> {
-    let mut sorted = horizons.to_vec();
-    sorted.sort_unstable();
-    let before = sorted.len();
-    sorted.dedup();
-    if sorted.is_empty() || sorted.len() != before {
+    let sorted = antecedent_core::canonical_order::multiset(horizons.to_vec());
+    if sorted.is_empty() || !antecedent_core::canonical_order::is_set(&sorted) {
         return Err(invalid("horizons", "name each horizon of the claim once, and at least one"));
     }
     let request = PropagationRequest {

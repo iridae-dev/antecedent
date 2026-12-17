@@ -753,31 +753,30 @@ impl CallbackDeclaration {
         // have distinct names (validation refuses repeats), so their order and
         // identity are by name alone; an unvalidated repeat is still
         // independent of listing order.
-        let mut inputs: Vec<(&str, [u8; 32], &CallbackInput)> = self
+        // The key spans every written field (the digest of the input's own encoding), so the
+        // position only separates items that are byte-identical.
+        let inputs: Vec<(&str, [u8; 32], usize)> = self
             .inputs
             .iter()
-            .map(|input| {
+            .enumerate()
+            .map(|(index, input)| {
                 let mut own = CanonicalWriter::new(TAG_DECLARATION);
                 write_input(&mut own, input);
-                (input.name.as_str(), own.finish(), input)
+                (input.name.as_str(), own.finish(), index)
             })
             .collect();
-        inputs.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
-        writer.word(inputs.len() as u64);
-        for (_, _, input) in inputs {
-            write_input(&mut writer, input);
-        }
+        writer.sorted_multiset(inputs, |writer, &(_, _, index)| {
+            write_input(writer, &self.inputs[index]);
+        });
         match &self.dependencies {
             DependencyDeclaration::Complete(dependencies) => {
-                let mut sorted: Vec<&CallbackDependency> = dependencies.iter().collect();
-                sorted.sort();
-                writer.word(1).word(sorted.len() as u64);
-                for dependency in sorted {
+                writer.word(1);
+                writer.sorted_multiset(dependencies.iter().collect(), |writer, dependency| {
                     writer
                         .word(dependency.kind.tag())
                         .text(&dependency.name)
                         .text(&dependency.version);
-                }
+                });
             }
             DependencyDeclaration::Opaque => {
                 writer.word(2);

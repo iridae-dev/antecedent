@@ -140,8 +140,7 @@ pub fn shared_data_relations(
             }
         }
     }
-    out.sort();
-    Ok(out)
+    Ok(antecedent_core::canonical_order::multiset(out))
 }
 
 /// One upstream object in a claim's lineage.
@@ -256,7 +255,7 @@ impl CompositionView {
         let mut transformations = Vec::new();
         let mut assumptions = Vec::new();
         let mut unsupported = Vec::new();
-        let mut evidence: BTreeSet<SourceId> = BTreeSet::new();
+        let mut evidence: Vec<SourceId> = Vec::new();
         for k in graph.topological_order() {
             if !members.contains(k) {
                 continue;
@@ -287,7 +286,7 @@ impl CompositionView {
             }
             evidence.extend(node.evidence.iter().copied());
         }
-        let mut edges: Vec<LineageEdge> = graph
+        let edges: Vec<LineageEdge> = graph
             .edges()
             .filter(|e| members.contains(e.downstream.as_str()))
             .map(|e| LineageEdge {
@@ -296,18 +295,18 @@ impl CompositionView {
                 kind: e.kind,
             })
             .collect();
-        edges.sort();
-        let mut shared_data: Vec<SharedDataRelation> = shared
+        let edges = antecedent_core::canonical_order::multiset(edges);
+        let shared_data: Vec<SharedDataRelation> = shared
             .iter()
             .filter(|r| members.contains(r.first.as_str()) && members.contains(r.second.as_str()))
             .cloned()
             .collect();
-        shared_data.sort();
+        let shared_data = antecedent_core::canonical_order::multiset(shared_data);
         Ok(Self {
             claim: entry(&focus.key)?,
             upstream,
             edges,
-            evidence: evidence.into_iter().collect(),
+            evidence: antecedent_core::canonical_order::set(evidence),
             transformations,
             shared_data,
             unsupported,

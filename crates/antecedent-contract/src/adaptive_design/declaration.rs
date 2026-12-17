@@ -299,9 +299,11 @@ fn check_shapes(declaration: &AdaptiveDesignDeclaration, refusals: &mut Vec<Exte
     let units = declaration.assigned_arm.len();
     let remedy = "declare at least 2 distinct arm labels, and as many per-unit records as units";
     let distinct = {
-        let mut labels: Vec<&str> = declaration.arm_labels.iter().map(String::as_str).collect();
-        labels.sort_unstable();
-        labels.windows(2).all(|w| w[0] != w[1]) && labels.iter().all(|l| !l.trim().is_empty())
+        let labels: Vec<&str> = antecedent_core::canonical_order::multiset(
+            declaration.arm_labels.iter().map(String::as_str).collect(),
+        );
+        antecedent_core::canonical_order::is_set(&labels)
+            && labels.iter().all(|l| !l.trim().is_empty())
     };
     if arms < 2 || u32::try_from(arms).is_err() || !distinct {
         refusals.push(invalid(

@@ -24,7 +24,7 @@ pub enum QuantityRole {
 }
 
 /// A condition bound by stable variable and value IDs.
-#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct QuantityCondition {
     /// Stable variable identity, not its display label.
     pub variable_id: String,
@@ -111,19 +111,13 @@ impl ScientificQuantity {
     }
 
     fn canonical_conditions(&self) -> Vec<&QuantityCondition> {
-        let mut conditions: Vec<_> = self.conditioning.iter().collect();
-        conditions.sort_unstable_by(|left, right| {
-            (&left.variable_id, &left.value_id).cmp(&(&right.variable_id, &right.value_id))
-        });
-        conditions.dedup();
-        conditions
+        antecedent_core::canonical_order::set(self.conditioning.iter().collect())
     }
 
     /// Write every identity field into `stream`: each id as text, the role as a tag word
     /// (never its `Debug` name, so a derive change cannot move a digest), the horizon, then
     /// the conditioning count and each condition.
     pub fn write_canonical(&self, stream: &mut antecedent_core::identity::CanonicalWriter) {
-        let conditions = self.canonical_conditions();
         stream
             .text(&self.variable_id)
             .text(&self.variable_name)
@@ -140,11 +134,10 @@ impl ScientificQuantity {
                 QuantityRole::Selection => 5,
                 QuantityRole::Utility => 6,
             })
-            .word(u64::from(self.horizon))
-            .word(conditions.len() as u64);
-        for condition in conditions {
+            .word(u64::from(self.horizon));
+        stream.sorted_set(self.conditioning.iter().collect(), |stream, condition| {
             stream.text(&condition.variable_id).text(&condition.value_id);
-        }
+        });
     }
 
     /// Validate required identities and canonical conditioning before binding.

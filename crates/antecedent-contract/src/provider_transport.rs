@@ -423,10 +423,7 @@ impl AdmittedProviderSource {
         writer.text(&source.semantic_identity);
         write_support(&mut writer, &source.support);
         write_operations(&mut writer, &self.operations());
-        let mut assumptions = source.assumptions.clone();
-        assumptions.sort_unstable();
-        assumptions.dedup();
-        writer.texts(&assumptions);
+        writer.text_set(&source.assumptions);
         write_evidence(&mut writer, &source.evidence);
         match &source.trust {
             ExternalTrustState::ExternallyAttested { attestor } => {

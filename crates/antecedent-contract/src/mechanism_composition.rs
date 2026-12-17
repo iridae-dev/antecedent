@@ -24,6 +24,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use antecedent_core::canonical_order;
 use antecedent_core::identity::CanonicalWriter;
 
 use crate::evidence_ledger::{EvidenceKey, EvidenceLedger, Overlap, evidence_key};
@@ -66,7 +67,7 @@ impl MechanismOriginKind {
 }
 
 /// A declared dependence of a mechanism on an unobserved shared cause.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct LatentCauseDeclaration {
     /// Stable identity of the latent cause.
     pub latent_id: String,
@@ -103,7 +104,7 @@ pub enum AdmissionCoordinate {
 }
 
 /// The basis on which a mechanism from another context is admitted.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub enum AdmissionBasis {
     /// A declared selection diagram between the populations. `targets` lists
     /// every variable that carries a selection arrow; the mechanism of a
@@ -120,7 +121,7 @@ pub enum AdmissionBasis {
 }
 
 /// A declared admission of one mechanism from another population or regime.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct TransportAdmission {
     /// Variable whose mechanism is admitted.
     pub variable_id: String,
@@ -605,7 +606,7 @@ fn plan_quantity_identity(q: &ScientificQuantity) -> String {
 }
 
 fn canonical_mechanism(m: &MechanismDeclaration) -> PlannedMechanism {
-    let mut parents: Vec<PlannedParent> = m
+    let parents: Vec<PlannedParent> = m
         .parents
         .iter()
         .map(|p| PlannedParent {
@@ -617,22 +618,15 @@ fn canonical_mechanism(m: &MechanismDeclaration) -> PlannedMechanism {
         .collect();
     // Parents, conditioning variables and each latent's peers are sets: the checks compare
     // them as sets, so a repeat is the same declaration and never reaches the identity.
-    parents.sort();
-    parents.dedup();
-    let mut conditioning = m.conditioning_variable_ids.clone();
-    conditioning.sort();
-    conditioning.dedup();
+    let parents = canonical_order::set(parents);
+    let conditioning = canonical_order::set(m.conditioning_variable_ids.clone());
     let mut latents: Vec<LatentCauseDeclaration> = m.latent_causes.clone();
     for l in &mut latents {
-        l.shared_with_variable_ids.sort();
-        l.shared_with_variable_ids.dedup();
+        l.shared_with_variable_ids =
+            canonical_order::set(std::mem::take(&mut l.shared_with_variable_ids));
     }
     // Ordered by the whole declaration, so two latents with one id never keep caller order.
-    latents.sort_by(|a, b| {
-        (&a.latent_id, &a.shared_with_variable_ids)
-            .cmp(&(&b.latent_id, &b.shared_with_variable_ids))
-    });
-    latents.dedup();
+    let latents = canonical_order::set(latents);
     PlannedMechanism {
         semantic_identity: plan_quantity_identity(&m.output),
         variable_id: m.output.variable_id.clone(),
@@ -890,36 +884,31 @@ fn check_declared_independence(decl: &MechanismCompositionDeclaration, c: &mut C
     }
 }
 
-/// The total order of admissions in a plan: every field, the basis last.
-fn admission_key(
-    a: &TransportAdmission,
-) -> (&str, AdmissionCoordinate, &str, &str, u8, &[String], &str) {
-    let (tag, targets, assumption): (u8, &[String], &str) = match &a.basis {
-        AdmissionBasis::SelectionDiagram { targets } => (1, targets.as_slice(), ""),
-        AdmissionBasis::DeclaredInvariance { assumption_id } => (2, &[], assumption_id.as_str()),
-    };
-    (&a.variable_id, a.coordinate, &a.source_id, &a.target_id, tag, targets, assumption)
-}
-
 /// The plan of a declaration that passed every check, in canonical order.
 fn canonical_plan(decl: &MechanismCompositionDeclaration) -> MechanismCompositionPlan {
-    let mut mechanisms: Vec<PlannedMechanism> =
-        decl.mechanisms.iter().map(canonical_mechanism).collect();
-    mechanisms.sort_by(|a, b| a.variable_id.cmp(&b.variable_id));
-    let mut edges = decl.edges.clone();
-    edges.sort();
-    edges.dedup();
+    let planned: Vec<PlannedMechanism> = decl.mechanisms.iter().map(canonical_mechanism).collect();
+    // Each output variable is declared once (checked before this runs), so the variable alone
+    // orders the mechanisms and the position never decides an order.
+    let mut slots: Vec<Option<PlannedMechanism>> = planned.into_iter().map(Some).collect();
+    let keyed: Vec<(String, usize)> = slots
+        .iter()
+        .enumerate()
+        .filter_map(|(position, m)| m.as_ref().map(|m| (m.variable_id.clone(), position)))
+        .collect();
+    let mechanisms: Vec<PlannedMechanism> = canonical_order::multiset(keyed)
+        .into_iter()
+        .filter_map(|(_, position)| slots[position].take())
+        .collect();
+    let edges = canonical_order::set(decl.edges.clone());
     let mut admissions = decl.admissions.clone();
     for a in &mut admissions {
         if let AdmissionBasis::SelectionDiagram { targets } = &mut a.basis {
-            targets.sort();
-            targets.dedup();
+            *targets = canonical_order::set(std::mem::take(targets));
         }
     }
     // Ordered by the whole admission, basis included, and a repeated admission is one: two
     // admissions that differ only in their basis never keep caller order.
-    admissions.sort_by(|a, b| admission_key(a).cmp(&admission_key(b)));
-    admissions.dedup();
+    let admissions = canonical_order::set(admissions);
     MechanismCompositionPlan {
         target_population_id: decl.target_population_id.clone(),
         target_regime_id: decl.target_regime_id.clone(),
