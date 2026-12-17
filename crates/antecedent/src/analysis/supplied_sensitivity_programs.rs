@@ -1514,10 +1514,7 @@ impl Canonical for MatchedDesign {
             }
             Self::Sets { sets, score, gammas, alpha } => {
                 variant(out, "sets").text(score_tag(*score));
-                out.word(sets.len() as u64);
-                for set in sets {
-                    Set(set).encode(out);
-                }
+                out.ordered_items(sets, |out, set| Set(set).encode(out));
                 gammas.encode(out);
                 alpha.encode(out);
             }
@@ -1567,10 +1564,7 @@ impl Canonical for SuppliedEstimate {
                 // Ordered: one coordinate per target label, in label order.
                 variant(out, "vector").text(scale.as_str()).text(model_tag(*model));
                 Target(target).encode(out);
-                out.word(coordinates.len() as u64);
-                for coordinate in coordinates {
-                    Interval(coordinate).encode(out);
-                }
+                out.ordered_items(coordinates, |out, coordinate| Interval(coordinate).encode(out));
             }
             Self::Posterior { target, draws, scale, level, model } => {
                 // Ordered: draws are aligned across coordinates, and the joint retention
@@ -1606,12 +1600,11 @@ impl Canonical for SuppliedOvb {
                 alpha.encode(out);
                 r2yz_extreme.encode(out);
                 // Ordered: results follow the benchmark order.
-                out.word(benchmarks.len() as u64);
-                for benchmark in benchmarks {
+                out.ordered_items(benchmarks, |out, benchmark| {
                     benchmark.covariate.encode(out);
                     benchmark.r2_treatment.encode(out);
                     benchmark.r2_outcome.encode(out);
-                }
+                });
                 kd.encode(out);
                 ky.encode(out);
             }
@@ -1619,10 +1612,7 @@ impl Canonical for SuppliedOvb {
                 // Ordered: one summary per target label, in label order.
                 variant(out, "vector").text(model_tag(*model));
                 Target(target).encode(out);
-                out.word(summaries.len() as u64);
-                for summary in summaries {
-                    Summary(summary).encode(out);
-                }
+                out.ordered_items(summaries, |out, summary| Summary(summary).encode(out));
                 q.encode(out);
                 alpha.encode(out);
                 r2yz_extreme.encode(out);
@@ -1700,21 +1690,19 @@ impl Canonical for SuppliedMediation {
                 // Ordered: one set of summaries per target label, in label order.
                 variant(out, "components").text(component_tag(*component));
                 Target(target).encode(out);
-                out.word(coordinates.len() as u64);
-                for coordinate in coordinates {
+                out.ordered_items(coordinates, |out, coordinate| {
                     Components(coordinate).encode(out);
-                }
+                });
             }
             Self::Paths { target, coordinates, path, q, alpha, r2yz_extreme } => {
                 // Ordered: one set of path summaries per target label, in label order.
                 variant(out, "paths").text(path_tag(*path));
                 Target(target).encode(out);
-                out.word(coordinates.len() as u64);
-                for paths in coordinates {
+                out.ordered_items(coordinates, |out, paths| {
                     Summary(&paths.treatment_mediator).encode(out);
                     Summary(&paths.mediator_outcome).encode(out);
                     Summary(&paths.treatment_outcome).encode(out);
-                }
+                });
                 q.encode(out);
                 alpha.encode(out);
                 r2yz_extreme.encode(out);
@@ -1743,11 +1731,10 @@ impl Canonical for SuppliedPriorSensitivity {
         // order and a tie in the shift is resolved by the first.
         Target(&self.target).encode(out);
         self.baseline.encode(out);
-        out.word(self.alternatives.len() as u64);
-        for (label, draws) in &self.alternatives {
+        out.ordered_items(&self.alternatives, |out, (label, draws)| {
             label.encode(out);
             draws.encode(out);
-        }
+        });
         self.tolerance.encode(out);
     }
 }

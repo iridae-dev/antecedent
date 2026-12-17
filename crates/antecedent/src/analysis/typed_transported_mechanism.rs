@@ -924,10 +924,10 @@ struct ColumnsIdentity<'a>(&'a BTreeMap<String, Vec<f64>>);
 
 impl Canonical for ColumnsIdentity<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.word(self.0.len() as u64);
-        for (name, values) in self.0 {
+        let columns: Vec<(&String, &Vec<f64>)> = self.0.iter().collect();
+        out.ordered_items(&columns, |out, &(name, values)| {
             out.text(name).reals(values);
-        }
+        });
     }
 }
 
@@ -940,20 +940,17 @@ impl Canonical for RequestIdentity<'_> {
         let request = self.0;
         ContextIdentity(&request.target).encode(out);
         let diagram = &request.diagram;
-        out.text(&diagram.source_population)
-            .text(&diagram.target_population)
-            .word(diagram.selection_nodes.len() as u64);
-        for node in &diagram.selection_nodes {
+        out.text(&diagram.source_population).text(&diagram.target_population);
+        out.ordered_items(&diagram.selection_nodes, |out, node| {
             out.text(&node.name).texts(&node.points_into);
-        }
+        });
         let source: Vec<FittedIdentity<'_>> =
             request.source_mechanisms.iter().map(FittedIdentity).collect();
         let target: Vec<FittedIdentity<'_>> =
             request.target_mechanisms.iter().map(FittedIdentity).collect();
         source.encode(out);
         target.encode(out);
-        out.word(request.invariances.len() as u64);
-        for invariance in &request.invariances {
+        out.ordered_items(&request.invariances, |out, invariance| {
             let coordinate = match invariance.coordinate {
                 ContextCoordinate::Population => "population",
                 ContextCoordinate::Regime => "regime",
@@ -963,7 +960,7 @@ impl Canonical for RequestIdentity<'_> {
                 .text(&invariance.source)
                 .text(&invariance.target)
                 .text(&invariance.assumption_id);
-        }
+        });
         match &request.dependence {
             ParameterDependence::Unknown => {
                 variant(out, "unknown");
@@ -975,10 +972,10 @@ impl Canonical for RequestIdentity<'_> {
                 variant(out, "joint").texts(variables).reals(covariance);
             }
             ParameterDependence::CrossCovariance { blocks } => {
-                variant(out, "cross_covariance").word(blocks.len() as u64);
-                for block in blocks {
+                variant(out, "cross_covariance");
+                out.ordered_items(blocks, |out, block| {
                     out.text(&block.first).text(&block.second).reals(&block.values);
-                }
+                });
             }
         }
         out.real(request.invariance_level);
@@ -990,13 +987,13 @@ struct ContrastIdentity<'a>(&'a MeanContrast);
 
 impl Canonical for ContrastIdentity<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.text(&self.0.outcome).word(self.0.arms.len() as u64);
-        for arm in &self.0.arms {
-            out.real(arm.weight).word(arm.interventions.len() as u64);
-            for (variable, value) in &arm.interventions {
+        out.text(&self.0.outcome);
+        out.ordered_items(&self.0.arms, |out, arm| {
+            out.real(arm.weight);
+            out.ordered_items(&arm.interventions, |out, (variable, value)| {
                 out.text(variable).real(*value);
-            }
-        }
+            });
+        });
     }
 }
 

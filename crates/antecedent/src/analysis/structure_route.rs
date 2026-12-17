@@ -717,10 +717,10 @@ impl DiscoverySpec {
         }
         match &self.regimes {
             Some(assignment) => {
-                writer.word(1).word(assignment.regimes.len() as u64);
-                for regime in assignment.regimes.iter() {
+                writer.word(1);
+                writer.ordered_items(&assignment.regimes[..], |writer, regime| {
                     writer.word(u64::from(regime.raw()));
-                }
+                });
             }
             None => {
                 writer.word(0);
@@ -949,10 +949,7 @@ impl MechanismProgram {
         let mut writer = CanonicalWriter::new("antecedent.mechanism_program");
         match &self.candidates {
             Some(tokens) => {
-                writer.word(tokens.len() as u64);
-                for token in tokens.iter() {
-                    writer.text(token);
-                }
+                writer.texts(&tokens[..]);
             }
             None => {
                 writer.word(0);
@@ -1304,11 +1301,10 @@ pub fn declared_temporal_law(
     let draws = DrawsLaw::new(values, step.n_nodes, None, AlignmentKey::Unaligned).ok()?;
     let schedule_digest = schedule.filter(|schedule| !schedule.is_empty()).map(|schedule| {
         let mut writer = CanonicalWriter::new("antecedent.temporal_rollout.schedule.v1");
-        writer.word(schedule.steps.len() as u64);
-        for step in schedule.steps.iter() {
-            step.intervention.encode(&mut writer);
-            step.temporal.encode(&mut writer);
-        }
+        writer.ordered_items(&schedule.steps[..], |writer, step| {
+            step.intervention.encode(writer);
+            step.temporal.encode(writer);
+        });
         SemanticDigest::from_bytes(writer.finish())
     });
     let regime = match schedule_digest {

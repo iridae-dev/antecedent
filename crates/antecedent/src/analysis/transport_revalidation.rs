@@ -45,7 +45,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use antecedent_contract::{ExternalRefusal, ProviderTrust};
 use antecedent_core::{CanonicalWriter, SemanticDigest, StateVersion, SupportStatus};
@@ -258,10 +258,9 @@ fn claim_digests(
     identity.text(&receipt.canonical_identity()).text(&value_digest);
     let mut quantity = CanonicalWriter::new(TAG_QUANTITY);
     let coordinates = response.coordinates();
-    quantity.word(coordinates.len() as u64);
-    for coordinate in &coordinates {
-        coordinate.write_canonical(&mut quantity);
-    }
+    quantity.ordered_items(&coordinates, |quantity, coordinate| {
+        coordinate.write_canonical(quantity);
+    });
     Ok((digest_of(&identity), digest_of(&quantity)))
 }
 
@@ -340,7 +339,7 @@ pub struct TransportSceneBuilder {
     target_support: SupportStanding,
     sources: BTreeMap<String, SemanticDigest>,
     claims: Vec<SceneClaim>,
-    diagrams: BTreeSet<String>,
+    diagrams: Vec<String>,
     refusal: Option<TransportRevalidationRefusal>,
 }
 
@@ -355,7 +354,7 @@ impl TransportSceneBuilder {
             target_support: SupportStanding::Supported,
             sources: BTreeMap::new(),
             claims: Vec::new(),
-            diagrams: BTreeSet::new(),
+            diagrams: Vec::new(),
             refusal: None,
         }
     }
@@ -519,7 +518,7 @@ impl TransportSceneBuilder {
         }
         let target = self.target_identity();
         let mut diagram = CanonicalWriter::new(TAG_DIAGRAM);
-        diagram.text_set(&self.diagrams.into_iter().collect::<Vec<_>>());
+        diagram.text_set(&self.diagrams);
         let scene = TransportScene {
             target: SceneTarget { identity: target, support: self.target_support },
             selection_diagram: digest_of(&diagram),

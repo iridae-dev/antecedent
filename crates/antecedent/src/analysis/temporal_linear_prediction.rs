@@ -325,10 +325,9 @@ fn encode_design(
 ) {
     w.bytes(&series_digest(data));
     w.word(u64::from(target.raw()));
-    w.word(parents.len() as u64);
-    for parent in parents {
+    w.ordered_items(parents, |w, parent| {
         w.word(u64::from(parent.variable.raw())).word(u64::from(parent.lag.raw()));
-    }
+    });
     // The policy selects the kernel arithmetic (scalar or vectorized), so it is part of the
     // question; each of its flags is written as a word.
     w.word(u64::from(policy.allow_portable_optimized))

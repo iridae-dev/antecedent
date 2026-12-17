@@ -806,10 +806,7 @@ impl Canonical for ResultIdentity {
             Some((family, labels, values)) => {
                 out.presence(true);
                 out.text(family.as_str());
-                out.word(labels.len() as u64);
-                for label in labels {
-                    out.text(label);
-                }
+                out.texts(labels);
                 values.encode(out);
             }
         }

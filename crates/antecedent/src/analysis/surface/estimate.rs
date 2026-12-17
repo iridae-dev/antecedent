@@ -1761,8 +1761,7 @@ pub mod nested_markov_binary {
             graph.variables.encode(out);
             SetOf(directed.as_slice()).encode(out);
             SetOf(bidirected.as_slice()).encode(out);
-            out.word(self.0.regimes.len() as u64);
-            for counts in &self.0.regimes {
+            out.ordered_items(&self.0.regimes, |out, counts| {
                 match &counts.regime {
                     Regime::Observational => {
                         out.text("observational");
@@ -1774,7 +1773,7 @@ pub mod nested_markov_binary {
                 }
                 counts.levels.encode(out);
                 out.reals(&counts.cells);
-            }
+            });
         }
     }
 
