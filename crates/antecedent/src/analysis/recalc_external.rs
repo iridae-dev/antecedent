@@ -447,10 +447,7 @@ fn response_bounded(
 /// Digest of ordered quantity coordinates, by their canonical field encoding.
 fn quantities_digest(quantities: &[ScientificQuantity]) -> [u8; 32] {
     let mut stream = antecedent_core::CanonicalWriter::new("antecedent.callback.quantities.v1");
-    stream.word(quantities.len() as u64);
-    for quantity in quantities {
-        quantity.write_canonical(&mut stream);
-    }
+    stream.ordered_items(quantities, |stream, quantity| quantity.write_canonical(stream));
     stream.finish()
 }
 const fn meaning_tag(meaning: DistributionMeaning) -> &'static str {
@@ -527,10 +524,7 @@ impl ExternalCallbackRequest {
         for (name, values) in &self.columns {
             parts.push(name.as_bytes().to_vec());
             let mut hash = antecedent_core::CanonicalWriter::new("antecedent.callback.column.v1");
-            hash.word(u64::try_from(values.len()).unwrap_or(u64::MAX));
-            for value in values {
-                hash.real(*value);
-            }
+            hash.reals(values);
             parts.push(hash.finish().to_vec());
         }
         for (name, value) in &self.model_parameters {

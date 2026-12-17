@@ -456,10 +456,10 @@ pub fn closed_form_digest(form: &ProviderClosedForm) -> String {
             stream.word(1).real(*intercept).real(*variance).reals(coefficients);
         }
         FormKind::Table { levels, rows } => {
-            stream.word(2).texts(levels.as_slice()).word(rows.len() as u64);
-            for (parent_levels, probabilities) in rows {
+            stream.word(2).texts(levels.as_slice());
+            stream.ordered_items(rows, |stream, (parent_levels, probabilities)| {
                 stream.texts(parent_levels.as_slice()).reals(probabilities);
-            }
+            });
         }
     }
     stream.finish_hex()

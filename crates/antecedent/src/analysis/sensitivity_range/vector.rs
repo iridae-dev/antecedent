@@ -202,10 +202,9 @@ fn vector_range_question(
     d.field("request", &RequestIdentity(request));
     let mut list =
         CanonicalWriter::new("antecedent.sensitivity.retained_vector_range.coordinates.v1");
-    list.word(coordinates.len() as u64);
-    for (_, result) in coordinates {
-        CoordinateIdentity(result).encode(&mut list);
-    }
+    list.ordered_items(coordinates, |list, (_, result)| {
+        CoordinateIdentity(result).encode(list);
+    });
     d.field("coordinates", &crate::analysis::supplied_identity::Digest(list.finish()));
     d.finish()
 }

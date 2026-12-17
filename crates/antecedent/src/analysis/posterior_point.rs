@@ -110,10 +110,9 @@ struct Columns<'a>(&'a [NamedColumn<'a>]);
 
 impl Canonical for Columns<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.word(self.0.len() as u64);
-        for column in self.0 {
+        out.ordered_items(self.0, |out, column| {
             out.text(&column.name).reals(&column.values);
-        }
+        });
     }
 }
 
@@ -122,15 +121,11 @@ struct Treatments<'a>(&'a [TreatmentColumn<'a>]);
 
 impl Canonical for Treatments<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.word(self.0.len() as u64);
-        for column in self.0 {
+        out.ordered_items(self.0, |out, column| {
             out.text(&column.name).reals(&column.values);
-            out.word(column.adjustment_set.len() as u64);
-            for name in &column.adjustment_set {
-                out.text(name);
-            }
+            out.texts(&column.adjustment_set);
             out.text(&column.row_snapshot);
-        }
+        });
     }
 }
 
@@ -154,10 +149,9 @@ impl Canonical for Mechanism<'_> {
         out.text(&summary.measurement.node)
             .text(&summary.measurement.node_unit)
             .text(&summary.measurement.protocol_id);
-        out.word(summary.measurement.parents.len() as u64);
-        for parent in &summary.measurement.parents {
+        out.ordered_items(&summary.measurement.parents, |out, parent| {
             out.text(&parent.name).text(&parent.unit);
-        }
+        });
         out.word(summary.n as u64);
         out.reals(&summary.xtx).reals(&summary.xty).real(summary.yty);
     }
@@ -168,12 +162,11 @@ struct Strata<'a>(&'a [MsmStratum]);
 
 impl Canonical for Strata<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.word(self.0.len() as u64);
-        for stratum in self.0 {
+        out.ordered_items(self.0, |out, stratum| {
             out.real(stratum.mass).real(stratum.propensity);
             out.reals(&stratum.treated.values).reals(&stratum.treated.probabilities);
             out.reals(&stratum.control.values).reals(&stratum.control.probabilities);
-        }
+        });
     }
 }
 
@@ -329,10 +322,7 @@ struct Designs<'a>(&'a [DesignSummary]);
 
 impl Canonical for Designs<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        out.word(self.0.len() as u64);
-        for design in self.0 {
-            Design(design).encode(out);
-        }
+        out.ordered_items(self.0, |out, design| Design(design).encode(out));
     }
 }
 

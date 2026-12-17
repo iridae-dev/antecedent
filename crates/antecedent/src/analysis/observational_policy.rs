@@ -721,21 +721,12 @@ fn policy_request_digest_as(
         PolicyDigest::Current => POLICY_PROGRAM_TAG,
         PolicyDigest::V1 => POLICY_PROGRAM_V1_TAG,
     });
-    writer.word(seed).word(request.outcome.len() as u64);
-    for value in &request.outcome {
-        writer.word(value.to_bits());
-    }
-    writer.word(request.treatment.len() as u64);
-    for value in &request.treatment {
-        writer.word(value.to_bits());
-    }
-    writer.word(request.adjustment.len() as u64);
-    for column in &request.adjustment {
-        writer.text(&column.name).word(column.values.len() as u64);
-        for value in &column.values {
-            writer.word(value.to_bits());
-        }
-    }
+    writer.word(seed);
+    writer.reals(&request.outcome);
+    writer.reals(&request.treatment);
+    writer.ordered_items(&request.adjustment, |writer, column| {
+        writer.text(&column.name).reals(&column.values);
+    });
     match version {
         PolicyDigest::Current => write_policy_spec(&mut writer, &request.spec),
         PolicyDigest::V1 => {
@@ -749,10 +740,7 @@ fn policy_request_digest_as(
 fn opt_reals(writer: &mut CanonicalWriter, values: Option<&[f64]>) {
     match values {
         Some(values) => {
-            writer.word(1).word(values.len() as u64);
-            for value in values {
-                writer.real(*value);
-            }
+            writer.word(1).reals(values);
         }
         None => {
             writer.word(0);
@@ -787,10 +775,9 @@ fn write_policy_spec(writer: &mut CanonicalWriter, spec: &ObservationalPolicySpe
     opt_reals(writer, spec.known_propensity.as_deref());
     match &spec.known_propensity_columns {
         Some(columns) => {
-            writer.word(1).word(columns.len() as u64);
-            for column in columns {
+            writer.word(1).ordered_items(columns, |writer, column| {
                 opt_reals(writer, Some(column));
-            }
+            });
         }
         None => {
             writer.word(0);

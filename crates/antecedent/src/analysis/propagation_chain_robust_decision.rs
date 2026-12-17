@@ -480,24 +480,22 @@ fn result_fingerprint(result: &ChainRobustDecisionResult) -> String {
         .text(result.chain.identity())
         .bytes(result.lowered_program_identity.as_bytes())
         .text(&result.contract_identity)
-        .opt_text(result.dominant_action.as_deref())
-        .word(result.actions.len() as u64);
-    for action in &result.actions {
+        .opt_text(result.dominant_action.as_deref());
+    writer.ordered_items(&result.actions, |writer, action| {
         writer
             .text(&action.id)
             .word(action.utility_lower.to_bits())
             .word(action.utility_upper.to_bits())
             .word(u64::from(action.certainly_admissible))
-            .word(u64::from(action.certainly_excluded))
-            .word(action.constraints.len() as u64);
-        for constraint in &action.constraints {
+            .word(u64::from(action.certainly_excluded));
+        writer.ordered_items(&action.constraints, |writer, constraint| {
             writer
                 .text(&constraint.id)
                 .word(constraint.probability_lower.to_bits())
                 .word(constraint.probability_upper.to_bits())
                 .word(constraint.required.to_bits());
-        }
-    }
+        });
+    });
     writer.finish_hex()
 }
 

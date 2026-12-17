@@ -1192,11 +1192,10 @@ pub fn analysis_result_identity(input: &NativeDecisionInput) -> String {
                 .text(&means.provider_id)
                 .text(&means.snapshot_id)
                 .text(&means.causal_contract_id)
-                .text(&means.rng_id)
-                .word(means.coordinates.len() as u64);
-            for coordinate in &means.coordinates {
+                .text(&means.rng_id);
+            writer.ordered_items(&means.coordinates, |writer, coordinate| {
                 writer.text(&coordinate.canonical_identity());
-            }
+            });
             writer.reals(&means.means);
         }
         NativeDecisionSource::JointLaw(law) => {
