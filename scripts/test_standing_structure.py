@@ -50,9 +50,15 @@ class TableTest(unittest.TestCase):
         self.assertEqual([row["id"] for row in self.table], [item["id"] for item in sites])
         self.assertTrue(all(row["class"] in structure.CLASS_ORDER for row in self.table))
 
-    def test_the_written_table_is_current(self):
-        path = REPO_ROOT / structure.OUTPUT
-        self.assertEqual(path.read_text(encoding="utf-8"), structure.render(self.table))
+    def test_the_report_summarises_every_site_and_lists_a_class(self):
+        summary = structure.summary(self.table)
+        self.assertTrue(summary.endswith(f"total {len(self.table):>7}") or str(len(self.table)) in summary)
+        listing = structure.listing(self.table, "derivation")
+        self.assertIn("contract.claim.compose_claims", listing)
+        self.assertEqual(len(structure.listing(self.table, None).splitlines()), len(self.table))
+
+    def test_nothing_is_written_to_the_repository(self):
+        self.assertFalse((REPO_ROOT / "assurance/identity/standing_structure.md").exists())
 
     def test_the_production_callers_of_the_derivation_rule_are_derivations(self):
         by_id = {row["id"]: row for row in self.table}
