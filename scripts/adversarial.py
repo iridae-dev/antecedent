@@ -241,8 +241,135 @@ def _marked_assertion(root: Path, full: str, location: str, marker: str, macro: 
         return False
 
 
+@cache
+def _test_helpers(package: Path) -> frozenset[Path]:
+    """Collect out-of-line test modules declared at the library root."""
+    import rust_items
+
+    lib = package / "src/lib.rs"
+    if not lib.is_file():
+        return frozenset()
+    source = rust_items.File(lib.read_text(encoding="utf-8"))
+    return frozenset(lib.parent / f"{node.name}.rs" for node in source.root.children
+                     if node.kind == "mod" and source.skel[node.start:node.end].rstrip().endswith(";")
+                     and any(re.fullmatch(r"#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]", source.skel[a:b])
+                             for a, b in node.attrs))
+
+
+def _legacy_assertion(root: Path, runner: str, full: str, location: str, message: str,
+                      body: str, compiled: dict[str, str] | None = None) -> bool:
+    """Resolve an unmarked legacy panic to a source assertion macro, not a property.
+
+    Shared test helpers are allowed, as in `_marked_assertion`. Unknown source
+    files, multiple matching macros, and macros outside the selected test in
+    the selected file fail closed. Proptest reports its inner assertion line
+    after a possibly multiline diagnostic, not at the outer panic location.
+    """
+    import rust_items
+
+    leaf = full.split("::")[-1]
+    selected = _case_files(root, runner, leaf)
+    if len(selected) != 1:
+        return False
+    package = root / ("assurance/adversarial" if runner == "rust" else "crates/antecedent")
+    is_proptest = message.startswith("Test failed: assertion failed:")
+    location_match = re.fullmatch(r"(.+):([1-9]\d*):([1-9]\d*)", location)
+    if not location_match:
+        return False
+
+    def resolve(name: str) -> Path | None:
+        # Match only known, package-bounded sources; never open a diagnostic path.
+        paths = {selected[0], *_test_helpers(package)}
+        paths.update((package / "tests").rglob("*.rs"))
+        matches = [p for p in paths
+                   if name in {p.relative_to(root).as_posix(), p.relative_to(package).as_posix()}
+                   and p.resolve().is_relative_to(package.resolve())]
+        return matches[0] if len(matches) == 1 else None
+
+    try:
+        path = resolve(location_match[1])
+        line, column = int(location_match[2]), int(location_match[3])
+        if is_proptest:
+            if path != selected[0]:
+                return False
+            inner = re.findall(r" at ([^\s]+):([1-9]\d*)\.\nminimal failing input:", body)
+            if len(inner) != 1:
+                return False
+            path, line = resolve(inner[0][0]), int(inner[0][1])
+        if path is None:
+            return False
+        rel = path.relative_to(root).as_posix()
+        text = (compiled or {}).get(rel)
+        source = rust_items.File(text if text is not None else path.read_text(encoding="utf-8"))
+        lines = source.text.splitlines(keepends=True)
+        if line > len(lines):
+            return False
+        start = sum(map(len, lines[:line - 1]))
+        end = start + len(lines[line - 1])
+        tokens = lex(source.text)
+        if is_proptest:
+            candidates = [i for i, t in enumerate(tokens[:-1])
+                          if start <= t.start < end and t.text in {"prop_assert", "prop_assert_eq", "prop_assert_ne"}
+                          and tokens[i + 1].text == "!"]
+        else:
+            offset = source.offset(line, column)
+            candidates = [i for i, t in enumerate(tokens[:-1]) if t.start == offset
+                          and t.text in {"assert", "assert_eq", "assert_ne"} and tokens[i + 1].text == "!"]
+        if len(candidates) != 1:
+            return False
+        token = tokens[candidates[0]]
+        if is_proptest:
+            # The outer panic must be the selected file's proptest invocation,
+            # not an arbitrary panic that prints a forged inner location.
+            outer_rel = selected[0].relative_to(root).as_posix()
+            outer_text = (compiled or {}).get(outer_rel)
+            outer_source = rust_items.File(outer_text if outer_text is not None else selected[0].read_text(encoding="utf-8"))
+            outer_tokens = lex(outer_source.text)
+            outer_offset = outer_source.offset(int(location_match[2]), column)
+            outer_macros = [i for i, t in enumerate(outer_tokens[:-1])
+                            if t.start == outer_offset and t.text == "proptest" and outer_tokens[i + 1].text == "!"]
+            if len(outer_macros) != 1:
+                return False
+            pairs = _pairs(outer_tokens)
+            invocation = outer_macros[0] + 2
+            functions = []
+            for i in range(invocation + 1, pairs[invocation] - 2):
+                if outer_tokens[i].text == "fn" and outer_tokens[i + 1].text == leaf:
+                    opening = pairs[i + 2] + 1
+                    if outer_tokens[opening].text == "{":
+                        functions.append((opening, pairs[opening]))
+            if len(functions) != 1:
+                return False
+            if path == selected[0] and source.innermost(token.start).kind == "macro" and not (
+                    functions[0][0] < candidates[0] < functions[0][1]):
+                return False
+            expected = "prop_assert"
+            for op, kind in (("==", "prop_assert_eq"), ("!=", "prop_assert_ne")):
+                if message.startswith(f"Test failed: assertion failed: `(left {op} right)`"):
+                    expected = kind
+            if token.text != expected:
+                return False
+        else:
+            prefix = {"assert": "assertion failed:", "assert_eq": "assertion `left == right` failed",
+                      "assert_ne": "assertion `left != right` failed"}[token.text]
+            if not message.startswith(prefix):
+                return False
+        node = source.innermost(token.start)
+        if node.kind == "fn" and any(re.fullmatch(r"#\s*\[\s*test\s*\]", source.skel[a:b]) for a, b in node.attrs):
+            return path == selected[0] and node.name == leaf
+        # Proptest item macros enclose their generated test functions.
+        if is_proptest and node.kind == "macro":
+            return path == selected[0]
+        # A non-test helper may be used, but only from test sources or the
+        # selected facade file, never arbitrary production code.
+        return node.kind == "fn" and (path == selected[0] or path.is_relative_to(package / "tests")
+                                      or path in _test_helpers(package))
+    except (OSError, ValueError, IndexError, KeyError, rust_items.ParseError):
+        return False
+
+
 def _rust_assertion(output: str, full: str, marker: str = "", root: Path | None = None,
-                    compiled: dict[str, str] | None = None) -> bool:
+                    compiled: dict[str, str] | None = None, *, runner: str = "kernel") -> bool:
     """Require a captured assertion from the exact failing libtest case."""
     sections = re.findall(
         r"^---- (\S+) stdout ----\n(.*?)(?=^---- \S+ stdout ----|^failures:$|\Z)",
@@ -264,6 +391,8 @@ def _rust_assertion(output: str, full: str, marker: str = "", root: Path | None 
         panics[0][2],
     )
     _, location, message = panics[0]
+    if runner in {"rust", "facade"}:
+        return root is not None and _legacy_assertion(root, runner, full, location, message, bodies[0], compiled)
     if diagnostic is None:
         return (root is not None and _marked(message, marker)
                 and _marked_assertion(root, full, location, marker, "assert", compiled))
@@ -306,7 +435,7 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, ma
         if any(outcome == "FAILED" and (not returncode or full.split("::")[-1] not in names)
                for full, outcome in reports):
             return dict.fromkeys(names, "not run")
-        if any(status == "FAILED" and not _rust_assertion(output, full, marker, kernel_root if runner == "kernel" else None, compiled)
+        if any(status == "FAILED" and not _rust_assertion(output, full, marker, kernel_root, compiled, runner=runner)
                for full, status in reports):
             return dict.fromkeys(names, "not run")
         result = {}
@@ -1350,8 +1479,13 @@ def source_reading_cases(root: Path, campaign: dict) -> set[str]:
 def _included_sources(root: Path) -> set[str]:
     """Files some Rust source embeds as text or bytes (`include_str!`, `include_bytes!`): a schema
     there would change the embedded text, so those files are not schematized."""
-    found = subprocess.run(["git", "grep", "-n", "-E", r"include_(str|bytes)!\(", "--", "*.rs"], cwd=root,
-                           capture_output=True, text=True).stdout
+    scan = subprocess.run(["git", "grep", "-n", "-E", r"include_(str|bytes)!\(", "--", "*.rs"], cwd=root,
+                           capture_output=True, text=True)
+    # Git grep reports one for a successful scan with no matches. A missing
+    # index or other failure must not make embedded sources look switchable.
+    if scan.returncode not in (0, 1):
+        raise ValueError(f"cannot check embedded Rust sources: {scan.stderr.strip()}")
+    found = scan.stdout
     out = set()
     for line in found.splitlines():
         name = line.split(":", 1)[0]

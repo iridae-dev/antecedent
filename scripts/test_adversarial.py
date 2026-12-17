@@ -468,22 +468,86 @@ class AdversarialCheckTest(unittest.TestCase):
             with self.subTest(output=output):
                 self.assertEqual(adversarial._outcomes("rust", output, code, ["target"]),
                                  {"target": "not run"})
-    def test_rust_detection_requires_the_failing_cases_own_assertion(self):
-        report = "test suite::target ... FAILED\n"
-        header = "---- suite::target stdout ----\n"
-        panic = "thread 'suite::target' (431) panicked at src/lib.rs:1:1:\n"
-        for runner in ("rust", "facade"):
-            def classify(output, runner=runner):
-                return adversarial._outcomes(runner, output, 101, ["target"])["target"]
+    def test_legacy_rust_assertions_bind_to_selected_source(self):
+        for runner, directory in (("rust", "assurance/adversarial"),
+                                  ("facade", "crates/antecedent")):
+            with self.subTest(runner=runner), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                path = root / directory / "tests/law.rs"
+                path.parent.mkdir(parents=True)
+                path.write_text(
+                    '#[test]\nfn target() {\n'
+                    '    assert_eq!(1, 2);\n'
+                    '    panic!("assertion failed: spoof");\n'
+                    '}\n#[test]\nfn sibling() {\n'
+                    '    assert_eq!(1, 2);\n}\n'
+                )
+                def classify(location, message="assertion `left == right` failed", compiled=None):
+                    output = ("test suite::target ... FAILED\n---- suite::target stdout ----\n"
+                              f"thread 'suite::target' panicked at {location}:\n{message}\n")
+                    return adversarial._outcomes(runner, output, 101, ["target"],
+                                                 kernel_root=root, compiled=compiled)["target"]
 
-            for message in ("assertion failed: valid", "assertion `left != right` failed",
-                            "Test failed: assertion failed: preserve at tests/law.rs:9."):
-                self.assertEqual(classify(report + header + panic + message), "failed")
-            failed = panic + "assertion failed: valid\n"
-            for diagnostic in ("", panic + "called unwrap", "assertion failed: valid\n" + panic + "setup",
-                               failed.replace("suite::", "other::"), failed + failed, failed + header + failed):
-                self.assertEqual(classify(report + header + diagnostic), "not run")
-            self.assertEqual(classify(report + header.replace("suite::", "other::") + failed), "not run")
+                self.assertEqual(classify("tests/law.rs:3:5"), "failed")
+                self.assertEqual(classify(f"{directory}/tests/law.rs:3:5"), "failed")
+                self.assertEqual(classify("tests/law.rs:4:5", "assertion failed: spoof"), "not run")
+                self.assertEqual(classify("tests/law.rs:8:5"), "not run")
+                self.assertEqual(classify("tests/law.rs:3:6"), "not run")
+                self.assertEqual(classify("../tests/law.rs:3:5"), "not run")
+                self.assertEqual(classify("tests/missing.rs:3:5"), "not run")
+                self.assertEqual(classify("tests/law.rs:3:5", "called unwrap"), "not run")
+                output = ("test suite::target ... FAILED\n---- suite::target stdout ----\n"
+                          "thread 'other::target' panicked at tests/law.rs:3:5:\n"
+                          "assertion `left == right` failed\n")
+                self.assertEqual(adversarial._outcomes(runner, output, 101, ["target"],
+                                                       kernel_root=root), {"target": "not run"})
+                shifted = {f"{directory}/tests/law.rs": "\n" + path.read_text()}
+                self.assertEqual(classify("tests/law.rs:3:5", compiled=shifted), "not run")
+                self.assertEqual(classify("tests/law.rs:4:5", compiled=shifted), "failed")
+
+    def test_legacy_facade_allows_test_only_library_helpers_and_rejects_production(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "crates/antecedent/src"
+            src.mkdir(parents=True)
+            (src / "lib.rs").write_text(
+                '#[cfg(test)] mod helper;\nmod implementation;\n'
+                '#[test] fn target() { helper::compare(); }')
+            for module in ("helper", "implementation"):
+                (src / f"{module}.rs").write_text('pub fn compare() { assert!(false); }')
+            for module, expected in (("helper", "failed"), ("implementation", "not run")):
+                panic = (f"test target ... FAILED\n---- target stdout ----\n"
+                         f"thread 'target' panicked at src/{module}.rs:1:20:\nassertion failed: false")
+                self.assertEqual(adversarial._outcomes("facade", panic, 101, ["target"],
+                                                      kernel_root=root), {"target": expected})
+
+    def test_legacy_proptest_assertion_uses_inner_location(self):
+        for runner, directory in (("rust", "assurance/adversarial"),
+                                  ("facade", "crates/antecedent")):
+            with self.subTest(runner=runner), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                path = root / directory / "tests/law.rs"
+                path.parent.mkdir(parents=True)
+                path.write_text(
+                    'proptest! {\n    #[test]\n    fn target(x in 0..3) {\n'
+                    '        prop_assert_eq!(x, 1);\n'
+                    '    }\n    #[test]\n    fn sibling(x in 0..3) {\n'
+                    '        prop_assert_eq!(x, 2);\n    }\n}\n'
+                )
+                def classify(inner="tests/law.rs:4", outer="tests/law.rs:1:1"):
+                    output = ("test suite::target ... FAILED\n---- suite::target stdout ----\n"
+                              f"thread 'suite::target' panicked at {outer}:\n"
+                              "Test failed: assertion failed: `(left == right)`\n"
+                              f"  left: `0`,\n right: `1` at {inner}.\n"
+                              "minimal failing input: x = 0\n")
+                    return adversarial._outcomes(runner, output, 101, ["target"],
+                                                 kernel_root=root)["target"]
+
+                self.assertEqual(classify(), "failed")
+                self.assertEqual(classify(inner="tests/law.rs:8"), "not run")
+                self.assertEqual(classify(inner="tests/law.rs:3"), "not run")
+                self.assertEqual(classify(inner="../tests/law.rs:4"), "not run")
+                self.assertEqual(classify(outer="tests/missing.rs:1:1"), "not run")
 
     def test_kernel_custom_message_requires_the_selected_assertion_location(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -912,6 +976,14 @@ class SchemataTest(unittest.TestCase):
         self.assertEqual(adversarial.one_line('"a \\\n     b"'), '"a b"')
         self.assertEqual(adversarial.one_line('"a\\\\"'), '"a\\\\"')
         self.assertEqual(adversarial.one_line('r"a\nb"'), 'r"a\nb"')
+
+    def test_missing_source_index_does_not_allow_switches(self):
+        with mock.patch.object(adversarial.subprocess, "run") as grep:
+            grep.return_value = mock.Mock(returncode=128, stderr="no repository")
+            with self.assertRaisesRegex(ValueError, "cannot check embedded"):
+                adversarial._included_sources(Path("."))
+            grep.return_value = mock.Mock(returncode=1, stdout="")
+            self.assertEqual(adversarial._included_sources(Path(".")), set())
 
     def test_every_committed_rust_mutation_schematizes_exactly(self):
         campaign = adversarial.load(REPO_ROOT)
