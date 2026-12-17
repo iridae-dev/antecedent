@@ -1363,6 +1363,38 @@ mod identity_site_tests {
         }
     }
 
+    #[test]
+    fn callback_output_digest_preserves_order_and_raw_words_across_batches() {
+        // The digest accepts raw bits independently of the callback admission policy.
+        // Generate indices over words so that NaNs and signed zero have bit equality.
+        let words = [
+            0.0_f64.to_bits(),
+            (-0.0_f64).to_bits(),
+            f64::INFINITY.to_bits(),
+            0x7ff8_0000_0000_0001,
+            0x7ff8_0000_0000_0002,
+        ];
+        crate::identity_site_laws::ordered_laws(&words, |bits| {
+            Some(output_values_digest(
+                &bits.iter().copied().map(f64::from_bits).collect::<Vec<_>>(),
+            ))
+        });
+        for n in [0, 1, 31, 32, 33, 1023, 1024, 1025, 2049] {
+            let values: Vec<_> =
+                words.iter().cycle().take(n).copied().map(f64::from_bits).collect();
+            let mut scalar = CanonicalWriter::new(CALLBACK_OUTPUT_DIGEST_TAG);
+            scalar.word(n as u64);
+            for &value in &values {
+                scalar.word(value.to_bits());
+            }
+            assert_eq!(
+                output_values_digest(&values),
+                scalar.finish_hex(),
+                "callback_output_batch length={n}"
+            );
+        }
+    }
+
     /// Site `io_core.callback_result_artifact.protocol_to_wire`: complete dependencies and
     /// operations are sets (a repeated dependency name is refused by validation).
     #[test]

@@ -14212,3 +14212,29 @@ name = "checker steps"
 class = "ordered"
 canonical = "Preserve the proof step sequence with length framing, including repeated steps and empty strings."
 concern = ""
+
+[[sites]]
+id = "io.period_refresh_artifact.PriorWire.digest"
+file = "crates/antecedent-io/src/period_refresh_artifact.rs"
+item = "impl:PriorWire#0/fn:digest#0"
+feeds = "Period refresh posterior prior binding"
+released = true
+note = "The retained-prior check varies the two-coordinate mean and positive-definite precision, shape and rate. Reuse under a changed prior requires rebuilding from retained blocks."
+[[sites.collections]]
+name = "intercept and lag prior mean and precision"
+class = "ordered"
+canonical = "Mean position names the intercept or lag. Row-major precision binds both coefficient axes."
+concern = ""
+
+[[sites]]
+id = "io_core.callback_result_artifact.output_values_digest"
+file = "crates/antecedent-io-core/src/callback_result_artifact.rs"
+item = "fn:output_values_digest#0"
+feeds = "Stored callback output and nested callback request binding"
+released = true
+note = "The raw digest comparison includes non-finite bit patterns without asserting that callback validation admits them. The scalar word comparison assumes the common framing and hash implementation."
+[[sites.collections]]
+name = "output value words"
+class = "ordered"
+canonical = "Count followed by ordered binary64 bit patterns, including repeated words and signed zero."
+concern = ""

@@ -963,6 +963,47 @@ mod prior_precision_tests {
         assert!((posterior.rate - 1e-3).abs() < 1e-6, "rate {}", posterior.rate);
     }
 
+    fn check_prior_coordinates(artifact: &PeriodRefreshArtifactWire) {
+        use antecedent_core::identity_collection_laws::compare_admission_cases;
+        let mut cases = Vec::new();
+        for mask in 0u8..32 {
+            let mut prior = PriorWire {
+                mean: vec![0.0, 1.0],
+                precision: vec![2.0, 0.25, 0.25, 3.0],
+                shape: if mask & 8 == 0 { 2.0 } else { 3.0 },
+                rate: if mask & 16 == 0 { 1.0 } else { 2.0 },
+            };
+            if mask & 1 != 0 {
+                prior.mean.swap(0, 1);
+            }
+            if mask & 2 != 0 {
+                prior.precision.swap(0, 3);
+            }
+            if mask & 4 != 0 {
+                prior.precision[1] = -0.25;
+                prior.precision[2] = -0.25;
+            }
+            cases.push((prior, Ok::<_, ()>(mask)));
+        }
+        cases.push(cases[0].clone());
+        let mut retained = artifact.clone();
+        retained.prior = cases[0].0.clone();
+        retained.prior_digest = retained.prior.digest();
+        compare_admission_cases(&cases, |prior| {
+            let mut candidate = retained.clone();
+            candidate.prior = prior.clone();
+            candidate.prior_digest = prior.digest();
+            assert_eq!(candidate.check_prior().unwrap(), 2);
+            if prior == &retained.prior {
+                retained.require_prior(prior).unwrap();
+            } else {
+                assert!(matches!(retained.require_prior(prior),
+                    Err(super::IoError::Refused { message, .. }) if message.starts_with("period_refresh.prior_changed:")));
+            }
+            Ok(candidate.prior_digest)
+        });
+    }
+
     #[test]
     fn prior_precision_requires_symmetric_positive_definite_matrix() {
         assert!(!prior_precision_is_spd(&[1.0, 0.5, 0.0, 1.0], 2));
@@ -999,6 +1040,7 @@ mod prior_precision_tests {
             seal: String::new(),
         };
         assert!(artifact.check_prior().is_ok());
+        check_prior_coordinates(&artifact);
         for precision in
             [vec![1.0, 0.5, 0.0, 1.0], vec![1.0, 2.0, 2.0, 1.0], vec![1.0, 1.0, 1.0, 1.0]]
         {
