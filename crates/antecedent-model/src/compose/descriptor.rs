@@ -349,6 +349,16 @@ fn permute_square(values: &[f64], k: usize, perm: &[usize]) -> Vec<f64> {
     out
 }
 
+/// Sort `items` by `key`, ordering items that share a key by their whole content, so a tie
+/// never follows the listing. Items with distinct keys keep the order the key gives them.
+///
+/// The content order is that of the items' `Debug` text, which prints every field and every
+/// real at full precision. It is a total order over what the item holds and is read only
+/// between items whose keys are equal.
+fn sort_by_key_then_content<T: core::fmt::Debug, K: Ord>(items: &mut [T], key: impl Fn(&T) -> K) {
+    items.sort_by_cached_key(|item| (key(item), format!("{item:?}")));
+}
+
 impl MechanismDescriptor {
     /// This descriptor with every list in canonical order.
     ///
@@ -357,23 +367,23 @@ impl MechanismDescriptor {
     #[must_use]
     pub fn canonical(&self) -> Self {
         let mut out = self.clone();
-        out.parents.sort_by(|a, b| a.variable.cmp(&b.variable));
+        sort_by_key_then_content(&mut out.parents, |a| a.variable.clone());
         out.conditioning_set.sort();
-        out.latents.sort_by(|a, b| a.latent.cmp(&b.latent));
+        sort_by_key_then_content(&mut out.latents, |a| a.latent.clone());
         for latent in &mut out.latents {
             latent.shared_with.sort();
         }
         match &mut out.form {
             MechanismForm::LinearGaussian { coefficients, .. } => {
-                coefficients.sort_by(|a, b| a.0.cmp(&b.0));
+                sort_by_key_then_content(coefficients, |a| a.0.clone());
             }
             MechanismForm::Tabular { levels, rows } => {
                 levels.sort();
                 for row in rows.iter_mut() {
                     row.parent_levels.sort();
-                    row.probabilities.sort_by(|a, b| a.0.cmp(&b.0));
+                    sort_by_key_then_content(&mut row.probabilities, |a| a.0.clone());
                 }
-                rows.sort_by(|a, b| a.parent_levels.cmp(&b.parent_levels));
+                sort_by_key_then_content(rows, |a| a.parent_levels.clone());
             }
         }
         if let Domain::Levels(levels) = &mut out.output_support {
@@ -520,18 +530,17 @@ impl ComposedModelSpec {
     pub fn canonical(&self) -> Self {
         let mut out = self.clone();
         out.mechanisms = self.mechanisms.iter().map(MechanismDescriptor::canonical).collect();
-        out.mechanisms.sort_by(|a, b| a.variable.cmp(&b.variable));
+        sort_by_key_then_content(&mut out.mechanisms, |a| a.variable.clone());
         out.edges.sort();
         out.invariances.sort();
         for diagram in &mut out.selection_diagrams {
             for node in &mut diagram.selection_nodes {
                 node.points_into.sort();
             }
-            diagram.selection_nodes.sort_by(|a, b| a.name.cmp(&b.name));
+            sort_by_key_then_content(&mut diagram.selection_nodes, |a| a.name.clone());
         }
-        out.selection_diagrams.sort_by(|a, b| {
-            (&a.source_population, &a.target_population)
-                .cmp(&(&b.source_population, &b.target_population))
+        sort_by_key_then_content(&mut out.selection_diagrams, |a| {
+            (a.source_population.clone(), a.target_population.clone())
         });
         out.dependence = match &self.dependence {
             PosteriorDependence::Joint { meaning, parameters, covariance } => {
@@ -663,5 +672,59 @@ mod tests {
         assert_eq!(canon.values, vec![1.0, 2.0]);
         assert_eq!(canon.first_parameters.len(), 2);
         assert_eq!(canon.second_parameters.len(), 1);
+    }
+
+    fn parent(variable: &str, units: &str) -> ParentBinding {
+        ParentBinding {
+            variable: variable.into(),
+            units: units.into(),
+            transform: "identity".into(),
+            domain: Domain::Real,
+        }
+    }
+
+    fn mechanism(
+        variable: &str,
+        intercept: f64,
+        parents: Vec<ParentBinding>,
+    ) -> MechanismDescriptor {
+        MechanismDescriptor {
+            variable: variable.into(),
+            form: MechanismForm::LinearGaussian { intercept, sigma: 1.0, coefficients: vec![] },
+            conditioning_set: parents.iter().map(|p| p.variable.clone()).collect(),
+            parents,
+            output_units: "u".into(),
+            output_transform: "identity".into(),
+            output_support: Domain::Real,
+            context: MechanismContext { population: "p".into(), regime: "r".into() },
+            provenance: MechanismProvenance {
+                origin: MechanismOrigin::Declared,
+                artifact_id: "a".into(),
+                evidence_id: "e".into(),
+            },
+            latents: vec![],
+            uncertainty: None,
+        }
+    }
+
+    #[test]
+    fn items_that_share_a_key_are_ordered_by_their_content() {
+        // Two parents of one variable and two mechanisms of one variable: the listing order
+        // used to decide which came first.
+        let one = mechanism("y", 1.0, vec![parent("x", "m"), parent("x", "cm")]);
+        let two = mechanism("y", 2.0, vec![parent("x", "cm"), parent("x", "m")]);
+        let forward = ComposedModelSpec {
+            target: one.context.clone(),
+            mechanisms: vec![one.clone(), two.clone()],
+            edges: vec![],
+            invariances: vec![],
+            selection_diagrams: vec![],
+            dependence: PosteriorDependence::Unknown,
+            admit_declared_mechanisms: true,
+        };
+        let mut backward = forward.clone();
+        backward.mechanisms.reverse();
+        backward.mechanisms[0].parents.reverse();
+        assert_eq!(forward.canonical(), backward.canonical());
     }
 }
