@@ -500,7 +500,10 @@ fn verify_experiment_artifacts(
         for swap_intercept in [false, true] {
             for reverse_periods in [false, true] {
                 let mut changed = update.clone();
+                // Distinct values in the first two slots, so each swap moves a value whatever
+                // the fixture's own mapping (a fixture may give every slot the same slope).
                 changed.mapping.intercepts[0] = 0.125;
+                changed.mapping.slopes[0] = 0.875;
                 if swap_slope {
                     changed.mapping.slopes.swap(0, 1);
                 }
