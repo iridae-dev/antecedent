@@ -217,7 +217,7 @@ fn shape(data: &ExactTransportData, legacy: bool) -> Result<String, IoError> {
         )
         .map_err(|_| err("a law repeats an axis variable"))?;
         for (_, values) in &mut law.axes {
-            let mut keyed = values
+            let keyed = values
                 .iter()
                 .cloned()
                 .map(|value| Ok((antecedent_io::to_cbor(&value)?, value)))

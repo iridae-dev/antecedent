@@ -52,10 +52,7 @@ impl<T> Ord for Carried<T> {
 }
 
 /// The first value that occurs twice in `values`, for naming the repeat a keyed ordering refused.
-pub(crate) fn first_repeat<K: Ord>(values: impl IntoIterator<Item = K>) -> Option<K>
-where
-    K: Clone,
-{
+pub(crate) fn first_repeat<K: Ord + Clone>(values: impl IntoIterator<Item = K>) -> Option<K> {
     let mut seen = BTreeSet::new();
     values.into_iter().find(|value| !seen.insert(value.clone()))
 }

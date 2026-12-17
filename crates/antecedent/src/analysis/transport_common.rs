@@ -127,7 +127,7 @@ pub(super) fn evaluate_plans<P, D>(
 pub(super) fn ordered_laws(
     laws: impl Iterator<Item = ExactLawWire>,
 ) -> Result<Vec<ExactLawWire>, IoError> {
-    let mut laws = laws
+    let laws = laws
         .map(|law| {
             Ok((
                 antecedent_io::to_cbor(&(law.population.clone(), law.regime, &law.interventions))?,

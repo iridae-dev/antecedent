@@ -988,11 +988,11 @@ impl DesignRankingArtifactWire {
     /// and each stored id list sorted with repeats kept.
     #[must_use]
     pub fn canonical(&self) -> Self {
-        let mut body = self.clone();
-        body.digest = String::new();
         fn multiset_of<T: Ord>(items: &mut Vec<T>) {
             *items = antecedent_core::canonical_order::multiset(std::mem::take(items));
         }
+        let mut body = self.clone();
+        body.digest = String::new();
         for candidate in &mut body.candidates {
             multiset_of(&mut candidate.request.evidence_lineage);
             multiset_of(&mut candidate.reused_observation_ids);

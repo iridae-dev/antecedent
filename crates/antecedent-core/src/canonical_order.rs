@@ -78,7 +78,7 @@ pub fn by_unique_key<T, K: Ord>(
     mut items: Vec<T>,
     key: impl Fn(&T) -> K,
 ) -> Result<Vec<T>, DuplicateKey> {
-    items.sort_by(|a, b| key(a).cmp(&key(b)));
+    items.sort_by_key(&key);
     if items.windows(2).any(|pair| key(&pair[0]) == key(&pair[1])) {
         return Err(DuplicateKey);
     }

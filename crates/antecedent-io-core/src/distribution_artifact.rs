@@ -1542,6 +1542,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::float_cmp, reason = "the restored moments are the exact stored values")]
     fn restored_calibration_never_unmasks_distribution_coordinates() {
         let source = fixture(DrawAlignment::Joint);
         let masks = [

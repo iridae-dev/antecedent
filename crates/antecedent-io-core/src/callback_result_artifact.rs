@@ -534,10 +534,10 @@ fn protocol_to_wire(declaration: &CallbackDeclaration) -> ProtocolWire {
 }
 
 fn sorted_distinct(values: &[&str], what: &'static str) -> Result<(), Failure> {
-    if !canonical_order::is_set(values) {
-        Err(malformed(format!("{what} are not sorted and distinct")))
-    } else {
+    if canonical_order::is_set(values) {
         Ok(())
+    } else {
+        Err(malformed(format!("{what} are not sorted and distinct")))
     }
 }
 

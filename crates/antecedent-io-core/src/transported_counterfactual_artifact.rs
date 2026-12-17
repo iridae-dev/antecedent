@@ -469,7 +469,7 @@ fn affine_key(affine: &AffineWire) -> AffineKey {
     )
 }
 
-fn affine_of((constant, slopes): AffineKey) -> AffineWire {
+fn affine_from_key((constant, slopes): AffineKey) -> AffineWire {
     AffineWire {
         constant: constant.0,
         covariate_slopes: slopes.into_iter().map(|(name, value)| (name, value.0)).collect(),
@@ -482,17 +482,17 @@ fn canonical_affine(affine: &mut AffineWire) {
 
 /// Parents as a multiset in the order of the whole written pair (name first), so a parent listed
 /// twice is ordered by what is written and never by its position.
-fn canonical_parents(parents: Vec<(String, AffineWire)>) -> Vec<(String, AffineWire)> {
+fn canonical_parents(parents: &[(String, AffineWire)]) -> Vec<(String, AffineWire)> {
     canonical_order::multiset(
         parents.iter().map(|(name, affine)| (name.clone(), affine_key(affine))).collect::<Vec<_>>(),
     )
     .into_iter()
-    .map(|(name, key)| (name, affine_of(key)))
+    .map(|(name, key)| (name, affine_from_key(key)))
     .collect()
 }
 
 /// Mechanisms as a multiset in the order of the whole written mechanism (node first).
-fn canonical_mechanisms(mechanisms: Vec<MechanismWire>) -> Vec<MechanismWire> {
+fn canonical_mechanisms(mechanisms: &[MechanismWire]) -> Vec<MechanismWire> {
     canonical_order::multiset(
         mechanisms
             .iter()
@@ -505,8 +505,8 @@ fn canonical_mechanisms(mechanisms: Vec<MechanismWire>) -> Vec<MechanismWire> {
     .into_iter()
     .map(|(node, intercept, parents)| MechanismWire {
         node,
-        intercept: affine_of(intercept),
-        parents: parents.into_iter().map(|(name, key)| (name, affine_of(key))).collect(),
+        intercept: affine_from_key(intercept),
+        parents: parents.into_iter().map(|(name, key)| (name, affine_from_key(key))).collect(),
     })
     .collect()
 }
@@ -558,9 +558,9 @@ fn canonical_v1(
         for (_, coefficient) in &mut mechanism.parents {
             canonical_affine(coefficient);
         }
-        mechanism.parents = canonical_parents(std::mem::take(&mut mechanism.parents));
+        mechanism.parents = canonical_parents(&mechanism.parents);
     }
-    out.model.mechanisms = canonical_mechanisms(std::mem::take(&mut out.model.mechanisms));
+    out.model.mechanisms = canonical_mechanisms(&out.model.mechanisms);
     canonical_law(&mut out.source_law);
     canonical_law(&mut out.target_law);
     out.selections = canonical_order::multiset(std::mem::take(&mut out.selections));
@@ -1687,18 +1687,18 @@ mod identity_site_tests {
                 parents: vec![("p".into(), affine(coefficient)), ("p".into(), affine(0.5))],
             })
             .collect();
-        let reference = canonical_mechanisms(mechanisms.clone());
+        let reference = canonical_mechanisms(&mechanisms);
         for permuted in permutations(&mechanisms) {
-            assert_eq!(canonical_mechanisms(permuted), reference);
+            assert_eq!(canonical_mechanisms(&permuted), reference);
         }
         let parents = vec![
             ("p".to_owned(), affine(2.0)),
             ("p".to_owned(), affine(1.0)),
             ("p".to_owned(), affine(3.0)),
         ];
-        let reference = canonical_parents(parents.clone());
+        let reference = canonical_parents(&parents);
         for permuted in permutations(&parents) {
-            assert_eq!(canonical_parents(permuted), reference);
+            assert_eq!(canonical_parents(&permuted), reference);
         }
         let points: Vec<SupportPointWire> = [0.5, 0.25, 0.75]
             .iter()

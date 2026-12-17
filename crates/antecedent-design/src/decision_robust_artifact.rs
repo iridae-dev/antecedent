@@ -873,9 +873,10 @@ pub fn result_wire(result: &RobustDecisionResult) -> ResultWire {
     // Actions are keyed by id; the rest of the entry (ranges by bit pattern) follows, so a
     // repeated id never keeps caller order.
     type Range = Option<(u64, u64)>;
+    type Entry = (String, Option<String>, Range, Range, Vec<String>);
     let bits = |range: Option<(f64, f64)>| range.map(|(lo, hi)| (lo.to_bits(), hi.to_bits()));
     let real = |range: Range| range.map(|(lo, hi)| (f64::from_bits(lo), f64::from_bits(hi)));
-    let actions: Vec<(String, Option<String>, Range, Range, Vec<String>)> = result
+    let actions: Vec<Entry> = result
         .actions
         .iter()
         .map(|a| {

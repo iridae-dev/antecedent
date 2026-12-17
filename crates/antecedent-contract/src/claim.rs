@@ -1440,7 +1440,9 @@ fn obligations_lost(parents: &[&ClaimEnvelope], derived: &ClaimEnvelope) -> bool
     use crate::reasoning::SlotAvailability::{Available, Unavailable};
     let Available(kept) = &derived.reasoning.assumptions else {
         return parents.iter().any(|parent| match &parent.reasoning.assumptions {
-            Available(slot) => slot.obligations.iter().any(|record| record.is_unresolved()),
+            Available(slot) => {
+                slot.obligations.iter().any(crate::obligation::ObligationRecord::is_unresolved)
+            }
             Unavailable { .. } => false,
         });
     };
@@ -1450,7 +1452,9 @@ fn obligations_lost(parents: &[&ClaimEnvelope], derived: &ClaimEnvelope) -> bool
             .iter()
             .filter(|record| record.is_unresolved())
             .any(|record| !kept.obligations.iter().any(|held| held.id == record.id)),
-        Unavailable { .. } => !kept.obligations.iter().any(|held| held.is_unresolved()),
+        Unavailable { .. } => {
+            !kept.obligations.iter().any(crate::obligation::ObligationRecord::is_unresolved)
+        }
     })
 }
 
@@ -2901,6 +2905,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines)]
     fn a_derived_claim_is_refused_standing_stronger_than_any_parent_on_every_facet() {
         use crate::obligation::ObligationScope;
         use antecedent_core::identification::IdentificationStatus::{

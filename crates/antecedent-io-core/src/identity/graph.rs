@@ -1375,8 +1375,9 @@ mod static_identity_bytes {
     use super::{
         Admg, AdmgWire, Dag, DagWire, GraphIdentityWire, IdentityNodeWire, IoError, LabelOrder,
         LabeledStaticGraphIdentityWire, NodeRef, VariableId, admg_identity, admg_to_wire,
-        dag_identity, dag_to_wire, schema_aligned, to_cbor,
+        dag_identity, dag_to_wire, schema_aligned,
     };
+    use crate::to_cbor;
 
     fn reference_dag(dag: &Dag) -> Result<GraphIdentityWire, IoError> {
         let wire = dag_to_wire(dag)?;

@@ -1068,7 +1068,7 @@ mod tests {
         out
     }
 
-    /// Every metadata-only entry PriorCatalog can reach, plus the other public
+    /// Every metadata-only entry `PriorCatalog` can reach, plus the other public
     /// metadata decoders, must refuse. Full numerical decoding refuses too.
     fn assert_admission_refuses(label: &str, bytes: &[u8]) {
         use std::io::Cursor;
