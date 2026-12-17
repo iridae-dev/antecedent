@@ -363,7 +363,12 @@ def test_consumer_limits_cancellation_and_replay_refusals_are_typed():
     artifact = bytes(require_success(study.estimate()).export())
     roomy = ac.Execution(limits=ac.ResourceLimits(memory_bytes=512 * 1024 * 1024))
     assert advanced.consume_smoothed_dose(artifact, execution=roomy).grid
-    tight = ac.Execution(limits=ac.ResourceLimits(memory_bytes=1024))
+    # The memory limit also bounds admission of untrusted bytes: well below the artifact's size
+    # it is refused before replay, and one that admits the bytes leaves too little for the replay.
+    below = ac.Execution(limits=ac.ResourceLimits(memory_bytes=len(artifact) // 2))
+    with pytest.raises(CausalSerializationError, match="untrusted artifact ceiling"):
+        advanced.consume_smoothed_dose(artifact, execution=below)
+    tight = ac.Execution(limits=ac.ResourceLimits(memory_bytes=len(artifact)))
     with pytest.raises(CausalResourceError, match="replay workspace above the memory limit"):
         advanced.consume_smoothed_dose(artifact, execution=tight)
     with pytest.raises(CausalValueError, match="memory_bytes"):
@@ -560,8 +565,12 @@ def test_posterior_consumer_runs_under_the_callers_execution():
     artifact = bytes(require_success(study.posterior(posterior_model(draws=500))).export())
     roomy = ac.Execution(limits=ac.ResourceLimits(memory_bytes=512 * 1024 * 1024))
     assert advanced.consume_smoothed_dose_posterior(artifact, execution=roomy).posterior
-    # A memory limit below the replay's admitted allocation is a coded resource refusal.
-    tight = ac.Execution(limits=ac.ResourceLimits(memory_bytes=1))
+    # A memory limit well below the artifact's size refuses its untrusted bytes at admission.
+    below = ac.Execution(limits=ac.ResourceLimits(memory_bytes=len(artifact) // 2))
+    with pytest.raises(CausalSerializationError, match="untrusted artifact ceiling"):
+        advanced.consume_smoothed_dose_posterior(artifact, execution=below)
+    # A limit that admits the bytes but not the replay's allocation is a coded resource refusal.
+    tight = ac.Execution(limits=ac.ResourceLimits(memory_bytes=len(artifact)))
     with pytest.raises((CausalResourceError, CausalCancelledError)) as limited:
         advanced.consume_smoothed_dose_posterior(artifact, execution=tight)
     assert limited.value.reason_code == "transport_budget_cancel"
