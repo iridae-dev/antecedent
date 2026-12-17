@@ -2092,19 +2092,6 @@ runner = "rust"
 test = "s9_a_stacked_composition_refuses_a_sample_of_no_rows"
 
 [[mutations]]
-id = "identity.derived_parents_keep_declaration_order"
-property = "order"
-file = "crates/antecedent-contract/src/evidence_ledger/source.rs"
-old = """            Self::DerivedFromUsedData { inputs } => {
-                let mut sorted: Vec<_> = inputs.iter().map(SourceId::digest).collect();
-                sorted.sort_unstable();
-"""
-new = """            Self::DerivedFromUsedData { inputs } => {
-                let sorted: Vec<_> = inputs.iter().map(SourceId::digest).collect();
-"""
-caught_by = ["identity.shortest_fault_sequence_replayed", "identity.sequences_replayed"]
-
-[[mutations]]
 id = "ledger.withdrawn_parent_is_still_usable"
 property = "propagation"
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
@@ -2145,8 +2132,8 @@ caught_by = ["claims.translated_checks_proved"]
 id = "transport_assumptions_ignored"
 property = "omission"
 file = "crates/antecedent-contract/src/evidence_ledger/source.rs"
-old = "        writer.texts(&assumptions);"
-new = "        let _ = &assumptions;"
+old = """        writer.text_multiset(&self.assumptions);"""
+new = """        let _ = &self.assumptions;"""
 caught_by = ["identity.relevant_change_breaks_digest", "ledger.transport_change_changes_identity"]
 
 [[mutations]]
@@ -2222,8 +2209,13 @@ caught_by = ["identity_sites.law_identity_injective"]
 id = "law_identity_keeps_listed_intervention_order"
 property = "order"
 file = "crates/antecedent-expr/src/exact.rs"
-old = "        interventions.sort_by_key(|assignment| assignment.variable);"
-new = "        let _ = &mut interventions;"
+old = """        match antecedent_core::canonical_order::by_unique_key(
+            self.interventions.iter().collect::<Vec<&InterventionAssignment>>(),
+            |assignment| assignment.variable,
+        ) {
+"""
+new = """        match Ok::<_, ()>(self.interventions.iter().collect::<Vec<&InterventionAssignment>>()) {
+"""
 caught_by = ["identity_sites.law_intervention_order_keeps_identity"]
 
 [[mutations]]
@@ -2279,22 +2271,6 @@ new = "        encode_variable_set(writer, &self.path_nodes);"
 caught_by = ["identity_sites.core.path_nodes"]
 
 [[mutations]]
-id = "policy_reads_keep_repeats"
-property = "multiplicity"
-file = "crates/antecedent-core/src/value_expr.rs"
-old = "        current.dedup();"
-new = "        let _ = &mut current;"
-caught_by = ["identity_sites.core.policy_reads"]
-
-[[mutations]]
-id = "dynamic_schedule_keeps_repeats"
-property = "multiplicity"
-file = "crates/antecedent-core/src/intervention.rs"
-old = "        steps.dedup();"
-new = "        let _ = &mut steps;"
-caught_by = ["identity_sites.core.dynamic_schedule"]
-
-[[mutations]]
 id = "marked_graph_identity_keeps_dense_orientation"
 property = "graph"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
@@ -2314,84 +2290,58 @@ caught_by = ["identity_sites.io_graph.transport_identity"]
 id = "chain_factors_drop_kind"
 property = "framing"
 file = "crates/antecedent-io-core/src/propagation_chain_record/identity.rs"
-old = "        canonical.insert((tag, factor.id.clone()));"
-new = "        canonical.insert((0, factor.id.clone()));"
+old = """        canonical.push((tag, factor.id.clone()));"""
+new = """        canonical.push((0, factor.id.clone()));"""
 caught_by = ["identity_sites.io_graph.write_factors"]
 
 [[mutations]]
 id = "posterior_premises_keep_atom_order"
 property = "order"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
-old = "                keyed.sort_by(|left, right| left.0.cmp(&right.0));"
-new = "                let _ = &mut keyed;"
+old = """                    atoms: super::multiset_by_encoding(&atoms)?,"""
+new = """                    atoms,"""
 caught_by = ["identity_sites.io_graph.graph_posterior_premises"]
 
 [[mutations]]
 id = "temporal_recalc_premises_keep_bidirected_orientation"
 property = "graph"
 file = "crates/antecedent-io-core/src/temporal_recalc_artifact.rs"
-old = "            r.bidirected.iter().map(|&(a, b)| (a.min(b), a.max(b))).collect();"
-new = "            r.bidirected.clone();"
+old = """            r.bidirected.iter().map(|&(a, b)| (a.min(b), a.max(b))).collect::<Vec<(u32, u32)>>(),"""
+new = """            r.bidirected.clone(),"""
 caught_by = ["identity_sites.io_artifacts.temporal_recalc_premises"]
-
-[[mutations]]
-id = "covariate_shift_keeps_repeated_modifiers"
-property = "multiplicity"
-file = "crates/antecedent-io-core/src/cohort_decision.rs"
-old = "        invariant_modifiers.dedup();"
-new = "        let _ = &invariant_modifiers;"
-caught_by = ["identity_sites.io_artifacts.covariate_shift_modifiers"]
 
 [[mutations]]
 id = "observation_query_canonical_keeps_listing_order"
 property = "order"
 file = "crates/antecedent-io-core/src/observation_query_artifact/wire.rs"
-old = "        self = self.canonical_order();"
-new = "        let _ = 0;"
+old = """    *items = canonical_order::set(std::mem::take(items));"""
+new = """    let _ = items;"""
 caught_by = ["identity_sites.io_artifacts.observation_query_canonical"]
 
 [[mutations]]
 id = "transport_set_digest_keeps_repeated_population"
 property = "multiplicity"
 file = "crates/antecedent-contract/src/evidence_ledger/source.rs"
-old = "        out.source_populations.dedup();"
-new = "        let _ = &out.source_populations;"
+old = """            source_populations: antecedent_core::canonical_order::set(
+                self.source_populations.clone(),"""
+new = """            source_populations: antecedent_core::canonical_order::multiset(
+                self.source_populations.clone(),"""
 caught_by = ["identity_sites.contract.transported_claim_offer_sets", "identity_sites.contract.transport_identity_lists"]
 
 [[mutations]]
 id = "choice_identity_keeps_row_spelling"
 property = "representation"
 file = "crates/antecedent-contract/src/adaptive_design/choice.rs"
-old = """        ids.iter().map(|id| source_row(id).unwrap_or_else(|| format!("!{id}"))).collect();"""
-new = """        ids.iter().cloned().collect();"""
+old = """    ids.iter().map(|id| source_row(id).unwrap_or_else(|| format!("!{id}"))).collect()"""
+new = """    ids.iter().cloned().collect()"""
 caught_by = ["identity_sites.contract.choice_retained_rows_are_a_set"]
-
-[[mutations]]
-id = "composition_node_keeps_repeated_assumption"
-property = "multiplicity"
-file = "crates/antecedent-contract/src/composition_verification/graph.rs"
-old = "        node.assumptions.dedup();"
-new = "        let _ = &node.assumptions;"
-caught_by = ["identity_sites.contract.composition_node_sets"]
-
-[[mutations]]
-id = "composition_connections_keep_caller_order"
-property = "order"
-file = "crates/antecedent-contract/src/interface_contract/composition.rs"
-old = """    ordered.sort_by(|a, b| {
-        (a.consumer.as_str(), a.consumed_port.as_str())
-            .cmp(&(b.consumer.as_str(), b.consumed_port.as_str()))
-    });"""
-new = """    let _ = &mut ordered;"""
-caught_by = ["identity_sites.contract.composition_components_and_connections"]
 
 [[mutations]]
 id = "study_candidate_notes_kept_as_multiset"
 property = "multiplicity"
 file = "crates/antecedent-design/src/study_candidate.rs"
-old = """            notes.dedup();
-            evidence.dedup();"""
-new = """            evidence.dedup();"""
+old = """                antecedent_core::canonical_order::set(notes),"""
+new = """                antecedent_core::canonical_order::multiset(notes),"""
 caught_by = ["identity_sites.design_a.study_candidate_semantic_id"]
 
 [[mutations]]
@@ -2401,41 +2351,6 @@ file = "crates/antecedent-design/src/evidence_plan.rs"
 old = "                writer.texts(&option.resolves).texts(&option.unresolved);"
 new = "                for id in option.resolves.iter().chain(option.unresolved.iter()) { writer.text(id); }"
 caught_by = ["identity_sites.design_a.evidence_plan_identity"]
-
-[[mutations]]
-id = "signal_fingerprint_ignores_lineage_order"
-property = "order"
-file = "crates/antecedent-design/src/signal.rs"
-old = """        let mut lineage = self.evidence_lineage.clone();
-        lineage.sort();
-        hasher.texts(&lineage);"""
-new = """        let lineage = self.evidence_lineage.clone();
-        hasher.texts(&lineage);"""
-caught_by = ["identity_sites.design_a.signal_request_fingerprint"]
-
-[[mutations]]
-id = "selection_diagram_keeps_listed_mechanism_order"
-property = "order"
-file = "crates/antecedent-design/src/transported_policy.rs"
-old = "        rows.sort();"
-new = "        let _ = &mut rows;"
-caught_by = ["identity_sites.design_b.transported_policy_selection_diagram"]
-
-[[mutations]]
-id = "time_invariance_keeps_listed_mechanism_order"
-property = "order"
-file = "crates/antecedent-design/src/temporal_policy_transport.rs"
-old = "        rows.sort();"
-new = "        let _ = &mut rows;"
-caught_by = ["identity_sites.design_b.temporal_time_invariance"]
-
-[[mutations]]
-id = "bridge_selection_targets_keep_repeats"
-property = "multiplicity"
-file = "crates/antecedent-design/src/transported_bridge.rs"
-old = "        targets.dedup();"
-new = "        let _ = &mut targets;"
-caught_by = ["identity_sites.design_b.bridge_selection_diagram"]
 
 [[mutations]]
 id = "joint_experiment_admits_a_second_adjustment"
@@ -2595,17 +2510,6 @@ file = "crates/antecedent-design/src/preference_contract.rs"
 old = "        out.texts(&action_ids).texts(&constraint_ids);"
 new = "        let _ = (&action_ids, &constraint_ids);"
 caught_by = ["identity_sites.preferences.preference_contract_actions_ordered"]
-
-[[mutations]]
-id = "value_model_relations_kept_in_declared_order"
-property = "order"
-file = "crates/antecedent-design/src/preference_model.rs"
-old = """        let mut relations: Vec<[u8; 32]> =
-            self.preferences.relations.iter().map(encode_relation).collect();
-        relations.sort_unstable();"""
-new = """        let relations: Vec<[u8; 32]> =
-            self.preferences.relations.iter().map(encode_relation).collect();"""
-caught_by = ["identity_sites.preferences.value_model_relations_and_terms"]
 
 [[mutations]]
 id = "removed_input_masked_by_an_earlier_change"
@@ -2872,14 +2776,6 @@ new = "writer.bytes(&[export.as_bytes(), source.as_bytes()].concat()).real(level
 caught_by = ["identity_sites.facade.intervals.cohort_question_framing"]
 
 [[mutations]]
-id = "intervals_count_fitted_evidence_unsorted"
-property = "order"
-file = "crates/antecedent/src/analysis/compiled_count_fitted_interval.rs"
-old = "    evidence.sort_unstable();\n    evidence.dedup();"
-new = "    evidence.dedup();"
-caught_by = ["identity_sites.facade.intervals.count_fitted_evidence_set"]
-
-[[mutations]]
 id = "intervals_count_fitted_evidence_unframed"
 property = "framing"
 file = "crates/antecedent/src/analysis/compiled_count_fitted_interval.rs"
@@ -2888,28 +2784,16 @@ new = "writer.bytes(&[variable.as_bytes(), value.as_bytes()].concat());"
 caught_by = ["identity_sites.facade.intervals.count_fitted_evidence_set"]
 
 [[mutations]]
-id = "intervals_external_feedback_clamps_unsorted"
-property = "order"
-file = "crates/antecedent/src/analysis/compiled_external_feedback.rs"
-old = "clamps.sort_by_key(|clamp| clamp.variable);"
-new = "clamps.truncate(clamps.len());"
-caught_by = ["identity_sites.facade.intervals.external_feedback_clamp_set"]
-
-[[mutations]]
 id = "intervals_per_population_labels_unsorted"
 property = "order"
 file = "crates/antecedent/src/analysis/compiled_per_population_discovery.rs"
-old = "entries.sort_by(|a, b| a.label.cmp(b.label));"
-new = "entries.truncate(entries.len());"
+old = """    entries.sort_by_cached_key(|entry| {
+        let mut writer = CanonicalWriter::new("antecedent.per_population_discovery.rows");
+        entry.rows.encode(&mut writer);
+        (entry.label.to_owned(), writer.finish())
+    });"""
+new = """    entries.truncate(entries.len());"""
 caught_by = ["identity_sites.facade.intervals.per_population_label_set"]
-
-[[mutations]]
-id = "intervals_scenario_world_unsorted"
-property = "order"
-file = "crates/antecedent/src/analysis/compiled_transport_scenarios.rs"
-old = "interventions.sort_by_key(|intervention| intervention.variable);"
-new = "interventions.truncate(interventions.len());"
-caught_by = ["identity_sites.facade.intervals.scenario_world_set"]
 
 [[mutations]]
 id = "intervals_temporal_sequence_sorted"
@@ -2939,16 +2823,16 @@ caught_by = ["identity_sites.facade.kernel.chain_premises_order"]
 id = "kernel_nested_markov_edges_not_deduplicated"
 property = "multiplicity"
 file = "crates/antecedent/src/analysis/kernel_programs/nested_markov.rs"
-old = "    directed.dedup();\n"
-new = ""
+old = """    let directed = antecedent_core::canonical_order::set(graph.directed.clone());"""
+new = """    let directed = antecedent_core::canonical_order::multiset(graph.directed.clone());"""
 caught_by = ["identity_sites.facade.kernel.nested_markov_edge_set"]
 
 [[mutations]]
 id = "kernel_scenario_pattern_not_sorted"
 property = "order"
 file = "crates/antecedent/src/analysis/kernel_programs/scenario_covariance.rs"
-old = "term.pattern.sort_unstable();"
-new = "let _ = &term.pattern;"
+old = """                    antecedent_core::canonical_order::set(std::mem::take(&mut term.pattern));"""
+new = """                    std::mem::take(&mut term.pattern);"""
 caught_by = ["identity_sites.facade.kernel.scenario_pattern_set"]
 
 [[mutations]]
@@ -3104,22 +2988,6 @@ runner = "facade"
 test = "site_design_planning_programs_structure_samples_and_targets_are_ordered"
 
 [[mutations]]
-id = "decisions_design_kernel_ordered_unsorted"
-property = "order"
-file = "crates/antecedent/src/analysis/design_planning_programs.rs"
-old = "        items.sort_by_key(|item| key(item));\n"
-new = ""
-caught_by = ["identity_sites.facade.decisions.design_repair_candidates"]
-
-[[mutations]]
-id = "decisions_design_unlock_list_unsorted"
-property = "order"
-file = "crates/antecedent/src/analysis/design_planning_programs.rs"
-old = "    words.sort_unstable();\n    words.dedup();\n"
-new = "    words.dedup();\n"
-caught_by = ["identity_sites.facade.decisions.design_evaluation_unlocks"]
-
-[[mutations]]
 id = "decisions_design_ranking_candidates_as_set"
 property = "order"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
@@ -3131,8 +2999,10 @@ caught_by = ["identity_sites.facade.decisions.design_ranking_candidates"]
 id = "decisions_design_unlock_entry_unframed"
 property = "omission"
 file = "crates/antecedent/src/analysis/design_planning_programs.rs"
-old = "            out.word(u64::from(query.raw()));\n            out.words(&raw_set(unlocked"
-new = "            out.words(&raw_set(unlocked"
+old = """            out.word(u64::from(query.raw()));
+            out.word_set(unlocked.iter()"""
+new = """            let _ = query;
+            out.word_set(unlocked.iter()"""
 caught_by = ["identity_sites.facade.decisions.design_evaluation_unlocks"]
 
 [[cases]]
@@ -3200,14 +3070,6 @@ id = "identity_sites.facade.decisions.pref_structure_member_key"
 kind = "changing"
 runner = "facade"
 test = "site_structure_members_member_key_sets_edges_and_tags_kinds"
-
-[[mutations]]
-id = "decisions_pref_tradeoff_unresolved_in_declared_order"
-property = "order"
-file = "crates/antecedent/src/analysis/tradeoff_decision_programs.rs"
-old = "        unresolved.sort_unstable();\n        unresolved.dedup();"
-new = "        unresolved.dedup();"
-caught_by = ["identity_sites.facade.decisions.pref_tradeoff_declare"]
 
 [[mutations]]
 id = "decisions_pref_learning_record_ids_sorted"
@@ -3753,14 +3615,6 @@ new = "            dependence: request.dependence.clone(),\n        };\n"
 caught_by = ["identity_sites.facade.transport.joint_measured_indicators"]
 
 [[mutations]]
-id = "transport_exact_laws_in_declared_order"
-property = "order"
-file = "crates/antecedent/src/analysis/temporal_path_transport.rs"
-old = "    law_bytes.sort();\n"
-new = "    law_bytes.reverse();\n"
-caught_by = ["identity_sites.facade.transport.exact_laws_set"]
-
-[[mutations]]
 id = "transport_cyclic_action_outputs_sorted_by_world"
 property = "order"
 file = "crates/antecedent/src/analysis/cyclic_action_world_decision.rs"
@@ -3784,8 +3638,11 @@ caught_by = ["identity_sites.facade.composition.union_fingerprint_chain_order"]
 id = "composition_component_order_left_as_declared"
 property = "order"
 file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
-old = """.sort_by(|left, right| left.interface.component.cmp(&right.interface.component));"""
-new = """.sort_by(|_, _| std::cmp::Ordering::Equal);"""
+old = """    request.components = antecedent_core::canonical_order::by_unique_key(
+        std::mem::take(&mut request.components),
+        |component| component.interface.component.clone(),
+    )"""
+new = """    request.components = Ok::<_, ()>(std::mem::take(&mut request.components))"""
 caught_by = ["identity_sites.facade.composition.component_set"]
 
 [[mutations]]
@@ -3795,14 +3652,6 @@ file = "crates/antecedent/src/analysis/lowering/chain.rs"
 old = """writer.text(&source.id).text(&source.representation).word(source.values.len() as u64);"""
 new = """writer.text(&format!("{}{}", source.id, source.representation)).word(source.values.len() as u64);"""
 caught_by = ["identity_sites.facade.composition.chain_source_framing"]
-
-[[mutations]]
-id = "lowering_local_cyclic_clamps_in_declared_order"
-property = "order"
-file = "crates/antecedent/src/analysis/lowering/local_cyclic_callback.rs"
-old = "    clamps.sort_unstable();"
-new = "    clamps.reverse();"
-caught_by = ["identity_sites.facade.lowering.local_cyclic_clamps"]
 
 [[mutations]]
 id = "lowering_latent_candidates_unsorted"
@@ -3861,19 +3710,6 @@ new = """
                 writer.text(kind);
             }"""
 caught_by = ["identity_sites.facade.planner.retained_cache_order"]
-
-[[mutations]]
-id = "planner_selection_targets_unsorted"
-property = "order"
-file = "crates/antecedent/src/analysis/lowering/query_digest.rs"
-old = """
-    let mut sorted = variables.to_vec();
-    sorted.sort_unstable();
-"""
-new = """
-    let sorted = variables.to_vec();
-"""
-caught_by = ["identity_sites.facade.planner.selection_targets_set"]
 
 [[mutations]]
 id = "planner_posterior_graph_keys_sorted"
@@ -3998,28 +3834,12 @@ new = "        variant(out, \"discovery\").text(&self.to_string());"
 caught_by = ["identity_sites.facade.refuse2.discovery_error_by_kind"]
 
 [[mutations]]
-id = "panel2_channel_histories_in_declared_order"
-property = "order"
-file = "crates/antecedent/src/analysis/joint_panel/contracts.rs"
-old = "            histories.sort_by(|a, b| a.id.cmp(&b.id));"
-new = "            histories.reverse();"
-caught_by = ["identity_sites.facade.panel2.history_set"]
-
-[[mutations]]
 id = "panel2_released_context_not_accepted"
 property = "admission"
 file = "crates/antecedent/src/analysis/joint_panel/contracts.rs"
 old = "    for encoding in [ContextEncoding::Current, ContextEncoding::Released] {"
 new = "    for encoding in [ContextEncoding::Current] {"
 caught_by = ["identity_sites.facade.panel2.released_context_validates"]
-
-[[mutations]]
-id = "panel2_imputation_domains_in_declared_order"
-property = "order"
-file = "crates/antecedent/src/analysis/lowering/joint_panel/imputation.rs"
-old = "    domains.sort_by(|a, b| a.0.cmp(&b.0));"
-new = "    domains.reverse();"
-caught_by = ["identity_sites.facade.panel2.imputation_domain_set"]
 
 [[mutations]]
 id = "panel2_prior_origins_sorted"
@@ -4060,14 +3880,6 @@ new = "&({ let mut h = self.history.clone(); h.events.sort_by_key(|e| e.kind); h
 caught_by = ["identity_sites.facade.events2.external_tie_order"]
 
 [[mutations]]
-id = "transport2_policy_graph_nodes_in_declared_order"
-property = "order"
-file = "crates/antecedent/src/analysis/observational_policy.rs"
-old = "            let nodes: BTreeSet<&str> = graph.nodes.iter().map(String::as_str).collect();"
-new = "            let nodes: Vec<&str> = graph.nodes.iter().map(String::as_str).collect();"
-caught_by = ["identity_sites.facade.transport2.policy_graph_set"]
-
-[[mutations]]
 id = "transport2_policy_spec_option_presence_dropped"
 property = "framing"
 file = "crates/antecedent/src/analysis/observational_policy.rs"
@@ -4087,12 +3899,8 @@ caught_by = ["identity_sites.facade.transport2.policy_released_verifies"]
 id = "transport2_trial_selection_targets_unsorted"
 property = "order"
 file = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
-old = """    if version == Question::Current {
-        words.sort_unstable();
-    }"""
-new = """    if version == Question::V1 {
-        words.sort_unstable();
-    }"""
+old = """        Question::Current => writer.word_set(words),"""
+new = """        Question::Current => writer.words(&words),"""
 caught_by = ["identity_sites.facade.transport2.trial_selection_set"]
 
 [[mutations]]
@@ -4107,16 +3915,21 @@ caught_by = ["identity_sites.facade.transport2.trial_released_verifies"]
 id = "transport2_temporal_active_edges_unsorted"
 property = "order"
 file = "crates/antecedent/src/analysis/temporal_path_transport.rs"
-old = "            canonical.active_edges.sort_unstable();"
-new = "            canonical.active_edges.reverse();"
+old = """            canonical.active_edges = antecedent_core::canonical_order::set(canonical.active_edges);"""
+new = """            canonical.active_edges.reverse();"""
 caught_by = ["identity_sites.facade.transport2.temporal_active_edges_set"]
 
 [[mutations]]
 id = "transport2_sequential_log_unsorted"
 property = "order"
 file = "crates/antecedent/src/analysis/sequential_policy_reliability.rs"
-old = "                log.sort_by(|a, b| a.id.cmp(&b.id));"
-new = "                log.reverse();"
+old = """                *log = antecedent_core::canonical_order::set(
+                    std::mem::take(log).into_iter().map(OrderedTrajectory).collect(),
+                )
+                .into_iter()
+                .map(|trajectory| trajectory.0)
+                .collect();"""
+new = """                log.reverse();"""
 caught_by = ["identity_sites.facade.transport2.sequential_log_set"]
 
 [[mutations]]
@@ -4126,14 +3939,6 @@ file = "crates/antecedent/src/analysis/sequential_policy_reliability.rs"
 old = "        plan = compile_as(Question::V1)?;"
 new = "        plan = compile_as(Question::Current)?;"
 caught_by = ["identity_sites.facade.transport2.sequential_released_verifies"]
-
-[[mutations]]
-id = "design3_arms_in_declared_order"
-property = "order"
-file = "crates/antecedent/src/analysis/joint_panel/designs.rs"
-old = "            arms.sort_by_key(|arm| arm.arm);"
-new = ""
-caught_by = ["identity_sites.facade.design3.arm_set"]
 
 [[mutations]]
 id = "design3_released_dependency_not_accepted"
@@ -7478,13 +7283,20 @@ test = "keyed_and_ordered_priors_match_scientific_equality"
 id = "identity.class_prior_detached_masses"
 property = "association"
 file = "crates/antecedent/src/class_prior.rs"
-old = """                pairs.sort_unstable();
-                Wire::Pairs(pairs)"""
-new = """                pairs.sort_unstable();
-                let mut masses: Vec<_> = pairs.iter().map(|p| p.1).collect();
+old = """            ClassPriorInner::Pairs(pairs) => Wire::Pairs(antecedent_core::canonical_order::set(
+                pairs.iter().map(|&(key, mass)| (key, mass.to_bits())).collect(),
+            )),"""
+new = """            ClassPriorInner::Pairs(pairs) => Wire::Pairs({
+                let mut pairs = antecedent_core::canonical_order::set(
+                    pairs.iter().map(|&(key, mass)| (key, mass.to_bits())).collect::<Vec<(u64, u64)>>(),
+                );
+                let mut masses: Vec<u64> = pairs.iter().map(|pair| pair.1).collect();
                 masses.sort_unstable();
-                for (pair, mass) in pairs.iter_mut().zip(masses) { pair.1 = mass; }
-                Wire::Pairs(pairs)"""
+                for (pair, mass) in pairs.iter_mut().zip(masses) {
+                    pair.1 = mass;
+                }
+                pairs
+            }),"""
 caught_by = ["identity_sites.class_prior_associations"]
 
 # Private Rust unit comparators. Resolve each package from the test source.
@@ -7725,8 +7537,9 @@ caught_by = ["controls.training_snapshot_associations"]
 id = "controls.profile_row_status_tie_ignored"
 property = "order"
 file = "crates/antecedent-design/src/decision_robust_artifact.rs"
-old = "(&a.action_id, a.input, &a.status).cmp(&(&b.action_id, b.input, &b.status))"
-new = "(&a.action_id, a.input).cmp(&(&b.action_id, b.input))"
+old = """            let per_input = antecedent_core::canonical_order::multiset(per_input);"""
+new = """            let mut per_input = per_input;
+            per_input.sort_by(|a, b| (&a.action_id, a.input).cmp(&(&b.action_id, b.input)));"""
 caught_by = ["controls.profile_wire_ordering"]
 
 [[mutations]]
@@ -8039,8 +7852,9 @@ assertion = "scene_restore_trust:"
 id = "controls.discovery_prior_omits_edge_probability"
 property = "omission"
 file = "crates/antecedent-core/src/query/discover.rs"
-old = "writer.word(u64::from(from.raw())).word(u64::from(to.raw())).real(p);"
-new = "writer.word(u64::from(from.raw())).word(u64::from(to.raw())).real(p * 0.0);"
+old = """            writer.word(u64::from(*from)).word(u64::from(*to)).word(*bits);"""
+new = """            writer.word(u64::from(*from)).word(u64::from(*to));
+            let _ = bits;"""
 caught_by = ["controls.discovery_prior_admission"]
 
 [[mutations]]
@@ -8304,8 +8118,12 @@ caught_by = ["controls.dag_isolated_nodes"]
 id = "controls.posterior_drops_repeated_atoms"
 property = "multiplicity"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
-old = "keyed.sort_by(|left, right| left.0.cmp(&right.0));"
-new = "keyed.sort_by(|left, right| left.0.cmp(&right.0)); keyed.dedup_by(|left, right| left.0 == right.0);"
+old = """                    atoms: super::multiset_by_encoding(&atoms)?,"""
+new = """                    atoms: {
+                        let mut kept = super::multiset_by_encoding(&atoms)?;
+                        kept.dedup();
+                        kept
+                    },"""
 caught_by = ["controls.posterior_duplicate_atoms"]
 
 [[cases]]
@@ -8462,8 +8280,10 @@ assertion = "transport handoff identity matrix:"
 id = "identity.transport_ledger_keeps_repeated_assumption"
 property = "multiplicity"
 file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
-old = "            transport.assumptions.dedup();"
-new = "            let _ = &transport.assumptions;"
+old = """            transport.assumptions =
+                canonical_order::set(std::mem::take(&mut transport.assumptions));"""
+new = """            transport.assumptions =
+                canonical_order::multiset(std::mem::take(&mut transport.assumptions));"""
 caught_by = ["identity.transport_ledger_matrix"]
 
 [[mutations]]

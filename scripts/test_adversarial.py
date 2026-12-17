@@ -1290,6 +1290,7 @@ def fixture_repository(root: Path, source: str = FIXTURE_SITE, entered=("unit:cr
         "assurance/identity/identity_sites.toml": (
             '[[sites]]\nid = "demo.write_it"\nfile = "crates/demo/src/lib.rs"\nitem = "fn:write_it#0"\n'
             '[[sites]]\nid = "demo.no_writer"\nfile = "crates/demo/src/lib.rs"\nitem = "fn:no_writer#0"\n'),
+        "assurance/identity/standing_sites.toml": "sites = []\n",
         "assurance/identity/site_bindings.toml": "[execution]\n" + "".join(
             f'"{selector}" = [["crates/demo/src/lib.rs", "fn:write_it#0"]]\n' for selector in entered)
             + '"unit:crates/demo/tests/t.rs::misses" = [["crates/demo/src/lib.rs", "fn:unrelated#0"]]\n'

@@ -657,7 +657,7 @@ feeds = "ComposedInterfaces.connections -> compose() identity (antecedent.interf
 released = true
 [[sites.collections]]
 name = "ordered (connections)"
-class = "ordered"
+class = "multiset"
 canonical = "canonical_order::multiset of (consumer, consumed_port, position) then checked in that order; accepted connection identities written in that order; key is not the whole element; ties would be order-dependent, but resolve_connections refuses a consumed port fed twice (port_multiply_fed) before this runs, so no tie reaches the bytes"
 concern = ""
 
