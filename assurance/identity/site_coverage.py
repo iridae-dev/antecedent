@@ -37,7 +37,31 @@ TEST = re.compile(r"#\s*\[\s*(?:test|cfg\s*\(\s*test\s*\))\s*\]")
 DEMAND_SCAN = "crates/antecedent/tests/standing_demand.rs"
 
 
-def identity_mechanism(node, head, body):
+_WRITER_CALL = re.compile(r"\s*\.\s*(\w+)\s*\(")
+_SEQUENCES = {"mapped_words", "reals", "words", "u32s", "texts", "digests"}
+
+
+def _sequence_write(node, body, sink, source):
+    """Follow receiver calls, skipping their arguments with the Rust item parser."""
+    for match in re.finditer(rf"(?<![.\w]){re.escape(sink)}\b", body):
+        position = match.end()
+        while call := _WRITER_CALL.match(body, position):
+            if call[1] in _SEQUENCES:
+                # A sort elsewhere (e.g. quantiles) says nothing about these values.
+                arg = re.match(r"\s*&?\s*(\w+)\s*[,)]", body[call.end():])
+                if arg and re.search(rf"(?<![.\w]){re.escape(arg[1])}\s*{SORT.pattern}", body[:match.start()]):
+                    return "canonical_form"
+                return "collection"
+            if source is None:
+                break
+            close = source.close.get(node.head_end + call.end() - 1)
+            if close is None:
+                break
+            position = close + 1 - node.head_end
+    return None
+
+
+def identity_mechanism(node, head, body, source=None):
     if node.name == "is_canonical" and "IdentityWire" in node.locator and CANONICAL.search(body):
         return "canonical_form"
     if re.search(r"\b(?:GraphIdentityWire|DagWire|AdmgWire|LabeledStaticGraphIdentityWire)\b", head) and (
@@ -45,20 +69,21 @@ def identity_mechanism(node, head, body):
         return "labelled_graph"
     if node.name == "sorted_digests" and SORT.search(body):
         return "collection"
-    # A writer parameter is a framing implementation. For a local writer,
-    # require the function itself to return or define an identity. A caller
-    # constructing another object and passing through a digest is out of scope.
-    if not (SINK.search(head) or re.search(r"->[^{}]*(?:Digest|Identity|\[u8;\s*32\])", head)
-            or re.search(r"(?:^|_)(?:identity|digest|fingerprint)(?:_|$)", node.name)):
-        return None
+    # A bulk write can select collection semantics inside a constructor even
+    # when its return type and name never mention the embedded identity.
+    identifies = (SINK.search(head) or re.search(r"->[^{}]*(?:Digest|Identity|\[u8;\s*32\])", head)
+                  or re.search(r"(?:^|_)(?:identity|digest|fingerprint)(?:_|$)", node.name))
     for sink in SINK.findall(head + body):
+        sequence = _sequence_write(node, body, sink, source)
+        if not identifies and not sequence:
+            continue
         receiver = rf"\b{re.escape(sink)}\s*\."
         if re.search(receiver + r"\s*(?:digest_set|digest_multiset|u32_multiset)\s*\(", body):
             return "canonical_form"
+        if sequence:
+            return sequence
         if SORT.search(body) and re.search(receiver, body):
             return "canonical_form"
-        if re.search(receiver + r"\s*mapped_words\s*\(", body):
-            return "collection"
         if re.search(r"\bfor\b[^{};]+\bin\b[^{};]*\{[^{}]*" + receiver, body):
             return "collection"
         if re.search(receiver + r"\s*word\s*\([^;{}]*?\.len\s*\(", body) and "for " in body:
@@ -121,7 +146,7 @@ def discover(root: Path, index: Index):
             key = str(rel), locator
             head = src.skel[node.start:node.head_end]
             body = src.skel[node.head_end:node.end]
-            if kind := identity_mechanism(node, head, body):
+            if kind := identity_mechanism(node, head, body, src):
                 found["identity"][key] = kind
             if kind := standing_mechanism(node, head, body):
                 found["standing"][key] = kind

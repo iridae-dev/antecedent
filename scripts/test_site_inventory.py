@@ -160,6 +160,35 @@ class SiteInventoryTest(unittest.TestCase):
                 for kind in found[name].values():
                     self.assertTrue(any(f"unregistered {kind}" in e for e in errors))
 
+    def test_bulk_writes_follow_the_receiver_through_calls_only(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "crates/mock/src/lib.rs"
+            path.parent.mkdir(parents=True)
+            methods = ["texts", "words", "u32s", "mapped_words", "reals", "digests"]
+            path.write_text("""
+                fn build() -> Frame {
+                    let mut out = CanonicalWriter::new("x");
+                    samples.sort();
+                    out.text(name(a(b()))).word(1).reals(values);
+                    values.sort();
+                    Frame(out.finish())
+                }
+                fn other(out: &mut CanonicalWriter) {
+                    out.word(table.reals(xs).len());
+                    unrelated.texts(words);
+                    state.out.digests(bytes);
+                }
+                fn sorted(out: &mut CanonicalWriter) {
+                    rows.sort();
+                    out.texts(rows);
+                }
+            """ + "".join(f"fn put_{m}(w: &mut CanonicalWriter) {{ w.{m}(xs); }}" for m in methods))
+            found = coverage.discover(root, Index(root))["identity"]
+            self.assertEqual({item: kind for (_, item), kind in found.items()},
+                             {"fn:build#0": "collection", "fn:sorted#0": "canonical_form",
+                              **{f"fn:put_{m}#0": "collection" for m in methods}})
+
     def test_mapped_words_is_a_collection_and_parent_spec_exclusion_is_explicit(self):
         node = type("Node", (), {"name": "encode_flags", "locator": "fn:encode_flags#0"})
         head = "fn encode_flags(writer: &mut CanonicalWriter, values: &[bool])"
