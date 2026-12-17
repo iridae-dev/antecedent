@@ -1007,12 +1007,14 @@ fn posterior_mass(
             message: "temporal mediation proof posterior mass cannot be normalized".into(),
         });
     }
+    let shares =
+        crate::result::StructuralMasses::shares(identified, unidentified, 0.0, 0.0, total)?;
     Ok(CheckedTemporalMediationProofMass {
         horizon,
         atom_count: graphs.n_samples,
         basis: TemporalMediationProofMassBasis::PosteriorProbability,
-        identified_mass: identified / total,
-        unidentified_mass: unidentified / total,
+        identified_mass: shares.identified,
+        unidentified_mass: shares.unidentified,
         truncated_completions: truncated,
     })
 }

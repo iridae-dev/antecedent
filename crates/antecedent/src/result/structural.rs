@@ -166,3 +166,125 @@ pub struct StructuralResponseMixture {
     /// combined under a policy.
     pub aggregation_policy: Option<StructuralAggregationPolicy>,
 }
+
+/// The four structural masses of a [`StructuralResponseMixture`], each a share of one
+/// total weight.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct StructuralMasses {
+    pub(crate) identified: f64,
+    pub(crate) unidentified: f64,
+    pub(crate) unevaluable: f64,
+    pub(crate) subsampled_out: f64,
+}
+
+/// Why raw structural weights could not be turned into masses.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct StructuralMassesError {
+    total: f64,
+}
+
+impl std::fmt::Display for StructuralMassesError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "structural weights need a finite positive total and finite non-negative parts (total {})",
+            self.total
+        )
+    }
+}
+
+impl std::error::Error for StructuralMassesError {}
+
+impl From<StructuralMassesError> for crate::CausalError {
+    fn from(error: StructuralMassesError) -> Self {
+        Self::Compile { message: error.to_string() }
+    }
+}
+
+impl StructuralMasses {
+    /// No examined mass: every share zero, for an ensemble with no usable total.
+    pub(crate) const NONE: Self =
+        Self { identified: 0.0, unidentified: 0.0, unevaluable: 0.0, subsampled_out: 0.0 };
+
+    /// Each raw weight sum as its share of `total`, clamped to `[0, 1]`.
+    ///
+    /// Nothing is redistributed: unidentified, unevaluable and subsampled-out weight keep
+    /// their own share. A share of a sum taken in a different order than `total` can round
+    /// one ulp above one (or a part one ulp below zero), so it is clamped rather than
+    /// refused. A non-finite or non-positive `total`, or a non-finite part, is refused.
+    pub(crate) fn shares(
+        identified: f64,
+        unidentified: f64,
+        unevaluable: f64,
+        subsampled_out: f64,
+        total: f64,
+    ) -> Result<Self, StructuralMassesError> {
+        let parts = [identified, unidentified, unevaluable, subsampled_out];
+        if !total.is_finite() || total <= 0.0 || parts.iter().any(|part| !part.is_finite()) {
+            return Err(StructuralMassesError { total });
+        }
+        let share = |part: f64| (part / total).clamp(0.0, 1.0);
+        Ok(Self {
+            identified: share(identified),
+            unidentified: share(unidentified),
+            unevaluable: share(unevaluable),
+            subsampled_out: share(subsampled_out),
+        })
+    }
+}
+
+#[cfg(test)]
+mod structural_masses_tests {
+    use super::{StructuralMasses, StructuralMassesError};
+
+    const WEIGHTS: [f64; 5] = [
+        0.4389616300445631,
+        0.5084264882499818,
+        0.7784426150001458,
+        0.5209384176131452,
+        0.39325509496422606,
+    ];
+
+    #[test]
+    fn a_share_that_rounds_above_one_is_clamped_and_valid() {
+        let sum = antecedent_stats::result_law::canonical_weight_sum(WEIGHTS);
+        let weights: Vec<f64> = WEIGHTS.iter().map(|w| w / sum).collect();
+        let total = antecedent_stats::result_law::canonical_weight_sum(weights.iter().copied());
+        let forward: f64 = weights.iter().sum();
+        // One ulp above the total: the share rounds above one before the clamp.
+        let above = total * (1.0 + f64::EPSILON);
+        assert!(above / total > 1.0);
+        for identified in [forward, above, total] {
+            let masses = StructuralMasses::shares(identified, 0.0, 0.0, 0.0, total)
+                .expect("finite positive total");
+            assert!(masses.identified <= 1.0 && masses.identified > 1.0 - 1e-12);
+            antecedent_io::validate_mixture_masses(
+                masses.identified,
+                masses.unidentified,
+                masses.unevaluable,
+                masses.subsampled_out,
+            )
+            .unwrap();
+        }
+    }
+
+    #[test]
+    fn shares_keep_every_mass_separate() {
+        let masses = StructuralMasses::shares(2.0, 1.0, 0.5, 0.5, 4.0).unwrap();
+        assert_eq!(masses.identified, 0.5);
+        assert_eq!(masses.unidentified, 0.25);
+        assert_eq!(masses.unevaluable, 0.125);
+        assert_eq!(masses.subsampled_out, 0.125);
+    }
+
+    #[test]
+    fn a_degenerate_total_or_part_is_refused() {
+        for total in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            assert!(matches!(
+                StructuralMasses::shares(1.0, 0.0, 0.0, 0.0, total),
+                Err(StructuralMassesError { .. })
+            ));
+        }
+        assert!(StructuralMasses::shares(f64::NAN, 0.0, 0.0, 0.0, 1.0).is_err());
+    }
+}

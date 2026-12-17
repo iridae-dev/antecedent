@@ -576,7 +576,10 @@ fn panel_sequential_structural_mixture(
     );
     let total: f64 = structural.atoms.iter().map(|atom| atom.weight).sum();
     if total > 0.0 {
-        structural.unevaluable_mass = unevaluable_weight / total;
+        structural.unevaluable_mass =
+            crate::result::StructuralMasses::shares(0.0, 0.0, unevaluable_weight, 0.0, total)
+                .unwrap_or(crate::result::StructuralMasses::NONE)
+                .unevaluable;
         structural.unidentified_mass =
             (structural.unidentified_mass - structural.unevaluable_mass).max(0.0);
     }

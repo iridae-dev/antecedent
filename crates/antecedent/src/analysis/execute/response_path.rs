@@ -142,8 +142,7 @@ struct GraphPosteriorPooled {
     estimate: EffectEstimate,
     scalar: f64,
     standard_error: f64,
-    identified_mass: f64,
-    total_mass: f64,
+    masses: crate::result::StructuralMasses,
     structural_set: Option<antecedent_core::ResponseEnvelope>,
     aggregation_policy: crate::result::StructuralAggregationPolicy,
 }
@@ -1140,22 +1139,29 @@ fn structural_class_response<G>(
     weighted: &[(u64, f64, CausalResponse)],
     total_w: f64,
     unestimated_id_mass: f64,
-) -> crate::result::StructuralResponseMixture {
+) -> Result<crate::result::StructuralResponseMixture, CausalError> {
     let total_mass = envelope.identified_weight.0 + envelope.unidentified_weight.0;
-    crate::result::StructuralResponseMixture {
+    let masses = crate::result::StructuralMasses::shares(
+        total_w,
+        envelope.unidentified_weight.0,
+        unestimated_id_mass,
+        0.0,
+        total_mass,
+    )?;
+    Ok(crate::result::StructuralResponseMixture {
         weight_basis: crate::result::StructuralWeightBasis::CompletionEnumeration,
         atoms: structural_atoms,
-        identified_mass: total_w / total_mass.max(f64::EPSILON),
-        unidentified_mass: envelope.unidentified_weight.0 / total_mass.max(f64::EPSILON),
-        unevaluable_mass: unestimated_id_mass / total_mass.max(f64::EPSILON),
-        subsampled_out_mass: 0.0,
+        identified_mass: masses.identified,
+        unidentified_mass: masses.unidentified,
+        unevaluable_mass: masses.unevaluable,
+        subsampled_out_mass: masses.subsampled_out,
         identified_set: response_envelope_from_weighted(weighted),
         identified_set_interval: None,
         conditional_on_identified: None,
         full_mass_scope: envelope.truncated_completions == 0,
         truncated_atoms: envelope.truncated_completions,
         aggregation_policy: None,
-    }
+    })
 }
 
 /// Per-completion results of a class-aware response, in envelope order.

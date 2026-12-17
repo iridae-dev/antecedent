@@ -549,13 +549,21 @@ impl super::Study {
             .map_or(0.0, |posterior| posterior.outside.iter().map(|(_, weight)| *weight).sum());
         let total: f64 =
             class.members.iter().map(|member| member.weight).sum::<f64>() + outside_weight;
-        let mass = |indices: &mut dyn Iterator<Item = usize>| -> f64 {
-            indices.map(|index| class.members[index].weight).sum::<f64>() / total
+        let weight_of = |indices: &mut dyn Iterator<Item = usize>| -> f64 {
+            indices.map(|index| class.members[index].weight).sum::<f64>()
         };
-        let identified_mass = mass(&mut identified.iter().map(|(index, _)| *index));
-        let unidentified_mass =
-            mass(&mut hedged.iter().map(|(index, _)| *index)) + outside_weight / total;
-        let unevaluable_mass = mass(&mut failed.iter().map(|(index, _)| *index));
+        let crate::result::StructuralMasses {
+            identified: identified_mass,
+            unidentified: unidentified_mass,
+            unevaluable: unevaluable_mass,
+            ..
+        } = crate::result::StructuralMasses::shares(
+            weight_of(&mut identified.iter().map(|(index, _)| *index)),
+            weight_of(&mut hedged.iter().map(|(index, _)| *index)) + outside_weight,
+            weight_of(&mut failed.iter().map(|(index, _)| *index)),
+            0.0,
+            total,
+        )?;
 
         // One member and nothing left out: the member's own result.
         if identified.len() == 1

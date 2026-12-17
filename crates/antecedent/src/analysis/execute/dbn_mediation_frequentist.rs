@@ -177,10 +177,17 @@ impl super::Study {
             horizon,
             ctx,
         );
+        let shares = crate::result::StructuralMasses::shares(
+            identified_mass,
+            unidentified_mass,
+            failed_mass,
+            0.0,
+            total_mass,
+        )?;
         let masses = DbnMediationMasses {
-            identified: identified_mass / total_mass,
-            unidentified: unidentified_mass / total_mass,
-            failed: failed_mass / total_mass,
+            identified: shares.identified,
+            unidentified: shares.unidentified,
+            failed: shares.unevaluable,
         };
         let mut diagnostics = dbn_mediation_diagnostics(
             identification.diagnostics.clone(),

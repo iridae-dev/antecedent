@@ -73,7 +73,7 @@ impl super::Study {
             message: "temporal class graph-posterior response has no evaluable identified atom"
                 .into(),
         })?;
-        let masses = ClassPosteriorMasses::of(&weighted, gp, (unidentified_mass, failed_mass));
+        let masses = ClassPosteriorMasses::of(&weighted, gp, (unidentified_mass, failed_mass))?;
         let mixed = Self::mix_temporal_class_posterior_atoms(
             &inputs,
             (&weighted, &atoms, &contributing),
@@ -374,14 +374,21 @@ impl ClassPosteriorMasses {
         weighted: &[(u64, f64, CausalResponse)],
         gp: &GraphPosterior,
         (unidentified_mass, failed_mass): (f64, f64),
-    ) -> Self {
+    ) -> Result<Self, CausalError> {
         let identified_mass = weighted.iter().map(|(_, weight, _)| *weight).sum::<f64>();
         let total_mass = gp.weights().iter().sum::<f64>();
-        Self {
-            identified: identified_mass / total_mass,
-            unidentified: unidentified_mass / total_mass,
-            failed: failed_mass / total_mass,
-        }
+        let shares = crate::result::StructuralMasses::shares(
+            identified_mass,
+            unidentified_mass,
+            failed_mass,
+            0.0,
+            total_mass,
+        )?;
+        Ok(Self {
+            identified: shares.identified,
+            unidentified: shares.unidentified,
+            failed: shares.unevaluable,
+        })
     }
 }
 

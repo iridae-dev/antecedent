@@ -899,9 +899,16 @@ impl PosteriorAtomMasses {
     {
         let total = self.weight + graph_unidentified;
         let (identified, unidentified, subsampled, unevaluable) = if total > 0.0 {
-            let identified = self.identified / total;
-            let unidentified = (self.unidentified + graph_unidentified) / total;
-            let subsampled = self.subsampled / total;
+            let shares = crate::result::StructuralMasses::shares(
+                self.identified,
+                self.unidentified + graph_unidentified,
+                0.0,
+                self.subsampled,
+                total,
+            )
+            .unwrap_or(crate::result::StructuralMasses::NONE);
+            let (identified, unidentified, subsampled) =
+                (shares.identified, shares.unidentified, shares.subsampled_out);
             // The remainder, so the four masses conserve exactly under division.
             let unevaluable = (1.0 - identified - unidentified - subsampled).max(0.0);
             (identified, unidentified, subsampled, unevaluable)

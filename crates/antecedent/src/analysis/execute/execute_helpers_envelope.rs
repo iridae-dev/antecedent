@@ -869,11 +869,19 @@ fn mix_graph_posterior_atoms_with(
     }
     atom_mix::bind_structural_atom_weights(&mut structural_atoms, graphs);
     let total = graphs.total_weight();
-    let fraction = |weight| if total.is_finite() && total > 0.0 { weight / total } else { 0.0 };
-    let identified_mass = fraction(identified_weight);
-    let unidentified_mass = fraction(unidentified_mass);
-    let unevaluable_mass = fraction(unevaluable_mass);
-    let subsampled_out_mass = fraction(subsampled_out_mass);
+    let crate::result::StructuralMasses {
+        identified: identified_mass,
+        unidentified: unidentified_mass,
+        unevaluable: unevaluable_mass,
+        subsampled_out: subsampled_out_mass,
+    } = crate::result::StructuralMasses::shares(
+        identified_weight,
+        unidentified_mass,
+        unevaluable_mass,
+        subsampled_out_mass,
+        total,
+    )
+    .unwrap_or(crate::result::StructuralMasses::NONE);
     let accounted = identified_mass + unidentified_mass + unevaluable_mass + subsampled_out_mass;
     let tolerance = antecedent_core::POSTERIOR_MASS_TOLERANCE;
     let full_mass_scope = total.is_finite() && total > 0.0 && (1.0 - accounted).abs() <= tolerance;

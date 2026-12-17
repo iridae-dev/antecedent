@@ -85,20 +85,12 @@ impl super::super::Study {
             conditional,
             response,
             estimate,
-            identified_mass,
-            total_mass,
+            masses,
             structural_set,
             aggregation_policy,
             ..
         } = pooled;
-        let GraphPosteriorResponseFits {
-            atoms,
-            estimand,
-            unidentified_mass,
-            failed_mass,
-            subsampled_out_mass,
-            ..
-        } = fits;
+        let GraphPosteriorResponseFits { atoms, estimand, .. } = fits;
         Ok(self.finish_identified_execute(
             IdentifiedExecuteFinish::new(
                 physical,
@@ -117,10 +109,10 @@ impl super::super::Study {
                 structural_response: Some(crate::result::StructuralResponseMixture {
                     weight_basis: crate::result::StructuralWeightBasis::PosteriorProbability,
                     atoms,
-                    identified_mass: identified_mass / total_mass,
-                    unidentified_mass: unidentified_mass / total_mass,
-                    unevaluable_mass: failed_mass / total_mass,
-                    subsampled_out_mass: subsampled_out_mass / total_mass,
+                    identified_mass: masses.identified,
+                    unidentified_mass: masses.unidentified,
+                    unevaluable_mass: masses.unevaluable,
+                    subsampled_out_mass: masses.subsampled_out,
                     identified_set: structural_set,
                     identified_set_interval: None,
                     conditional_on_identified: conditional,
@@ -353,6 +345,13 @@ impl super::super::Study {
         // ensemble's unidentified mass is the structural one.
         let unidentified_mass = fits.unidentified_mass;
         let subsampled_out_mass = fits.subsampled_out_mass;
+        let masses = crate::result::StructuralMasses::shares(
+            identified_mass,
+            unidentified_mass,
+            failed_mass,
+            subsampled_out_mass,
+            total_mass,
+        )?;
         let conditional_values = weighted
             .iter()
             .filter_map(|(_, weight, response)| {
@@ -436,8 +435,7 @@ impl super::super::Study {
             estimate,
             scalar,
             standard_error,
-            identified_mass,
-            total_mass,
+            masses,
             structural_set,
             aggregation_policy,
         })
@@ -449,11 +447,7 @@ impl super::super::Study {
         fits: &GraphPosteriorResponseFits,
         pooled: &GraphPosteriorPooled,
     ) -> Vec<Diagnostic> {
-        let GraphPosteriorPooled { conditional, mixed_if_se, identified_mass, total_mass, .. } =
-            pooled;
-        let (identified_mass, total_mass) = (*identified_mass, *total_mass);
-        let (unidentified_mass, failed_mass, subsampled_out_mass) =
-            (fits.unidentified_mass, fits.failed_mass, fits.subsampled_out_mass);
+        let GraphPosteriorPooled { conditional, mixed_if_se, masses, .. } = pooled;
         let weighted = &fits.weighted;
         let mut diagnostics = vec![
             Diagnostic::new(
@@ -465,16 +459,13 @@ impl super::super::Study {
                  unevaluable_mass={}; subsampled_out_mass={}; failed estimation and \
                  atoms the Interactive tier did not evaluate are not mixed into \
                  unidentified mass",
-                    identified_mass / total_mass,
-                    unidentified_mass / total_mass,
-                    failed_mass / total_mass,
-                    subsampled_out_mass / total_mass
+                    masses.identified,
+                    masses.unidentified,
+                    masses.unevaluable,
+                    masses.subsampled_out
                 ),
             )
-            .with_fields(super::super::mass_fields(
-                Some(identified_mass / total_mass),
-                unidentified_mass / total_mass,
-            )),
+            .with_fields(super::super::mass_fields(Some(masses.identified), masses.unidentified)),
         ];
         if weighted.len() > 1 && mixed_if_se.is_none() {
             diagnostics.push(Diagnostic::new(

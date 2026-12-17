@@ -460,7 +460,10 @@ pub(super) fn fit_class_sequential(
         atom.posterior = run.atom_posteriors.remove(&atom.graph_key);
     }
     let total: f64 = structural.atoms.iter().map(|atom| atom.weight).sum();
-    structural.unevaluable_mass = if total > 0.0 { run.unevaluable_weight / total } else { 0.0 };
+    structural.unevaluable_mass =
+        crate::result::StructuralMasses::shares(0.0, 0.0, run.unevaluable_weight, 0.0, total)
+            .unwrap_or(crate::result::StructuralMasses::NONE)
+            .unevaluable;
     structural.unidentified_mass =
         (structural.unidentified_mass - structural.unevaluable_mass).max(0.0);
     let missing_data = if run.windows.is_empty() {

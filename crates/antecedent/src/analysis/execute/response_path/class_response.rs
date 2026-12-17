@@ -471,7 +471,7 @@ detail = antecedent_core::reason_details::bayesian_prior_transfer::RESPONSE_MAPP
             &weighted,
             total_w,
             unestimated_id_mass,
-        );
+        )?;
         let identification =
             envelope_to_identification_result_for(envelope, CausalQuery::Response(query.clone()));
         // A multi-completion envelope must not keep a single atom's plugin

@@ -374,7 +374,7 @@ impl super::super::Study {
             &atoms.contexts,
             &atoms.atom_estimates,
             point,
-        );
+        )?;
         let missing_data =
             gaps.then(|| shared_gap_report(data, &vars, &atoms.windows)).transpose()?;
         let mut result = self.finish_identified_execute(
@@ -1160,7 +1160,7 @@ fn dbn_frequentist_structural_mixture(
     evaluated: &[(&crate::analysis::prepared::CachedDbnPosteriorAtomIdentification, f64)],
     estimates: &[EffectEstimate],
     point: f64,
-) -> crate::result::StructuralResponseMixture {
+) -> Result<crate::result::StructuralResponseMixture, CausalError> {
     let values: std::collections::HashMap<u64, (IdentificationStatus, f64)> = evaluated
         .iter()
         .zip(estimates)
@@ -1198,13 +1198,20 @@ fn dbn_frequentist_structural_mixture(
         .iter()
         .map(|estimate| estimate.ate)
         .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), v| (lo.min(v), hi.max(v)));
-    crate::result::StructuralResponseMixture {
+    let masses = crate::result::StructuralMasses::shares(
+        identified_mass,
+        unidentified_mass,
+        0.0,
+        0.0,
+        total,
+    )?;
+    Ok(crate::result::StructuralResponseMixture {
         weight_basis: crate::result::StructuralWeightBasis::PosteriorProbability,
         atoms,
-        identified_mass: identified_mass / total,
-        unidentified_mass: unidentified_mass / total,
-        unevaluable_mass: 0.0,
-        subsampled_out_mass: 0.0,
+        identified_mass: masses.identified,
+        unidentified_mass: masses.unidentified,
+        unevaluable_mass: masses.unevaluable,
+        subsampled_out_mass: masses.subsampled_out,
         identified_set: (lo.is_finite() && hi.is_finite()).then(|| {
             antecedent_core::ResponseEnvelope {
                 grid: Arc::from([0.0]),
@@ -1220,5 +1227,5 @@ fn dbn_frequentist_structural_mixture(
         aggregation_policy: Some(
             crate::result::StructuralAggregationPolicy::SameEstimandWeightedMean,
         ),
-    }
+    })
 }

@@ -1193,10 +1193,20 @@ fn mix_class_posterior_responses(
     bind_structural_atom_weights(&mut atoms, &identified.graphs);
 
     let total = identified.graphs.total_weight();
-    let fraction = |weight: f64| if total > 0.0 { weight / total } else { 0.0 };
-    let (identified_mass, unevaluable_mass) =
-        (fraction(identified_weight), fraction(unevaluable_weight));
-    let (failed_mass, unidentified_mass) = (fraction(failed_mass), fraction(unidentified_mass));
+    let shares = crate::result::StructuralMasses::shares(
+        identified_weight,
+        unidentified_mass,
+        unevaluable_weight,
+        0.0,
+        total,
+    )
+    .unwrap_or(crate::result::StructuralMasses::NONE);
+    // Failed estimation is reported beside the four structural masses, not among them.
+    let failed_mass = crate::result::StructuralMasses::shares(failed_mass, 0.0, 0.0, 0.0, total)
+        .unwrap_or(crate::result::StructuralMasses::NONE)
+        .identified;
+    let (identified_mass, unidentified_mass, unevaluable_mass) =
+        (shares.identified, shares.unidentified, shares.unevaluable);
     let policy = class_response_policy(&contributing, any_partial);
 
     let conditional_values = weighted

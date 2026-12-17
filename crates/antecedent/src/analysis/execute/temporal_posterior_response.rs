@@ -1016,6 +1016,13 @@ fn mix_dbn_posterior_atoms(
         interaction_structurally_zero: first.interaction_structurally_zero,
     };
     identification.status = response.identification_status;
+    let shares = crate::result::StructuralMasses::shares(
+        identified_mass,
+        unidentified_mass,
+        failed_mass,
+        0.0,
+        total_mass,
+    )?;
     Ok(DbnMixedResponse {
         response,
         identification,
@@ -1023,9 +1030,9 @@ fn mix_dbn_posterior_atoms(
         structural_set,
         aggregation_policy,
         masses: DbnMasses {
-            identified: identified_mass / total_mass,
-            unidentified: unidentified_mass / total_mass,
-            failed: failed_mass / total_mass,
+            identified: shares.identified,
+            unidentified: shares.unidentified,
+            failed: shares.unevaluable,
         },
     })
 }

@@ -714,13 +714,20 @@ impl super::super::Study {
                 run.full_mass_scope,
             )
         });
-        let identified_mass = run
+        let identified_weight = run
             .structural_atoms
             .iter()
             .filter(|atom| atom.value.is_some())
             .map(|atom| atom.weight)
-            .sum::<f64>()
-            / query.horizons.len() as f64;
+            .sum::<f64>();
+        let identified_mass = crate::result::StructuralMasses::shares(
+            identified_weight,
+            0.0,
+            0.0,
+            0.0,
+            query.horizons.len() as f64,
+        )?
+        .identified;
         Ok(crate::result::StructuralResponseMixture {
             weight_basis: if self.declared.class_prior.is_some() {
                 crate::result::StructuralWeightBasis::CallerSuppliedClassPrior

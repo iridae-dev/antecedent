@@ -559,17 +559,20 @@ pub(super) fn slot_from_graph_samples(
     // Public sample fields may have been changed after construction. A malformed
     // ensemble supplies no examined mass and must not hide missing cases.
     let normalized = graphs.normalized();
+    let shared = normalized.as_ref().ok().and_then(|samples| {
+        // Normalized weights add up to one only within rounding, so each mass is a share of
+        // their own total, clamped to a probability.
+        crate::result::StructuralMasses::shares(
+            samples.identified_mass(),
+            samples.unidentified_mass(),
+            0.0,
+            0.0,
+            samples.total_weight(),
+        )
+        .ok()
+    });
     let (identified_mass, unidentified_mass, incomplete_mass) =
-        normalized.as_ref().map_or((0.0, 0.0, 1.0), |samples| {
-            // Normalized weights add up to one only within rounding, so a share is taken of
-            // their own total and capped: a probability mass never exceeds one.
-            let total = samples.total_weight();
-            (
-                (samples.identified_mass() / total).min(1.0),
-                (samples.unidentified_mass() / total).min(1.0),
-                0.0,
-            )
-        });
+        shared.map_or((0.0, 0.0, 1.0), |masses| (masses.identified, masses.unidentified, 0.0));
     IdentificationSlot::new(
         status,
         identified_mass,

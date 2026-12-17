@@ -62,9 +62,7 @@ struct AdmgPosteriorPooled {
     aggregation_policy: StructuralAggregationPolicy,
     conditional: ResponseValue,
     structural_set: Option<antecedent_core::ResponseEnvelope>,
-    identified_mass: f64,
-    unidentified_mass: f64,
-    total_mass: f64,
+    masses: crate::result::StructuralMasses,
 }
 
 struct AdmgPosteriorResponseAtom {
@@ -145,11 +143,9 @@ impl super::Study {
             aggregation_policy,
             conditional,
             structural_set,
-            identified_mass,
-            unidentified_mass,
-            total_mass,
+            masses,
         } = pooled;
-        let AdmgPosteriorFits { atoms, estimand, failed_mass, posterior, .. } = fits;
+        let AdmgPosteriorFits { atoms, estimand, posterior, .. } = fits;
         if !scalar.is_finite() {
             diagnostics.push(Diagnostic::new(
                 "estimate.response.no_scalar_summary",
@@ -193,10 +189,10 @@ impl super::Study {
                 structural_response: Some(StructuralResponseMixture {
                     weight_basis: crate::result::StructuralWeightBasis::PosteriorProbability,
                     atoms,
-                    identified_mass: identified_mass / total_mass,
-                    unidentified_mass: unidentified_mass / total_mass,
-                    unevaluable_mass: failed_mass / total_mass,
-                    subsampled_out_mass: 0.0,
+                    identified_mass: masses.identified,
+                    unidentified_mass: masses.unidentified,
+                    unevaluable_mass: masses.unevaluable,
+                    subsampled_out_mass: masses.subsampled_out,
                     identified_set: structural_set,
                     identified_set_interval: None,
                     conditional_on_identified: Some(conditional),
@@ -369,6 +365,13 @@ impl super::Study {
         let identified_mass = weighted.iter().map(|(_, weight, _)| weight).sum::<f64>();
         let total_mass = identified.graphs.total_weight();
         let unidentified_mass = identified.graphs.unidentified_mass();
+        let masses = crate::result::StructuralMasses::shares(
+            identified_mass,
+            unidentified_mass,
+            failed_mass,
+            0.0,
+            total_mass,
+        )?;
         let contributing: Vec<&IdentifiedEstimand> =
             evals.iter().map(|eval| &eval.estimand).collect();
         let any_partial = weighted.iter().any(|(key, _, response)| {
@@ -444,9 +447,7 @@ impl super::Study {
             aggregation_policy,
             conditional,
             structural_set,
-            identified_mass,
-            unidentified_mass,
-            total_mass,
+            masses,
         })
     }
 
@@ -457,15 +458,8 @@ impl super::Study {
         pooled: &AdmgPosteriorPooled,
         identify_cached: bool,
     ) -> Vec<Diagnostic> {
-        let AdmgPosteriorPooled {
-            aggregation_policy,
-            identified_mass,
-            unidentified_mass,
-            total_mass,
-            ..
-        } = *pooled;
+        let AdmgPosteriorPooled { aggregation_policy, masses, .. } = *pooled;
         let weighted = &fits.weighted;
-        let failed_mass = fits.failed_mass;
         let mut diagnostics = vec![
             Diagnostic::new(
                 "estimate.response.admg_graph_posterior",
@@ -476,15 +470,10 @@ impl super::Study {
                      functional.effect; outer weights are posterior probabilities; ADMG atoms are \
                      single graphs, not MEC completions; identified_mass={}; \
                      unidentified_mass={}; unevaluable_mass={}",
-                    identified_mass / total_mass,
-                    unidentified_mass / total_mass,
-                    failed_mass / total_mass,
+                    masses.identified, masses.unidentified, masses.unevaluable,
                 ),
             )
-            .with_fields(mass_fields(
-                Some(identified_mass / total_mass),
-                unidentified_mass / total_mass,
-            )),
+            .with_fields(mass_fields(Some(masses.identified), masses.unidentified)),
             Diagnostic::new(
                 "identify.response.general_id",
                 DiagnosticKind::Scientific,
@@ -515,10 +504,10 @@ impl super::Study {
         push_graph_posterior_structural_aggregation_diagnostic(
             &mut diagnostics,
             aggregation_policy,
-            identified_mass / total_mass,
-            unidentified_mass / total_mass,
-            failed_mass / total_mass,
-            0.0,
+            masses.identified,
+            masses.unidentified,
+            masses.unevaluable,
+            masses.subsampled_out,
         );
         diagnostics
     }

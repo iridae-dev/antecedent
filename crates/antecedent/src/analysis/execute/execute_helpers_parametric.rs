@@ -255,11 +255,16 @@ pub(super) fn class_structural_mixture<G>(
     }
     let total = identified_weight + unidentified_weight + unevaluable_weight + subsampled_weight;
     let positive = total > 0.0;
-    let (identified_mass, unidentified_mass, subsampled_out_mass) = if positive {
-        (identified_weight / total, unidentified_weight / total, subsampled_weight / total)
-    } else {
-        (0.0, 0.0, 0.0)
-    };
+    let shares = crate::result::StructuralMasses::shares(
+        identified_weight,
+        unidentified_weight,
+        unevaluable_weight,
+        subsampled_weight,
+        total,
+    )
+    .unwrap_or(crate::result::StructuralMasses::NONE);
+    let (identified_mass, unidentified_mass, subsampled_out_mass) =
+        (shares.identified, shares.unidentified, shares.subsampled_out);
     // The remainder, so the four masses conserve exactly under division.
     let unevaluable_mass = if positive {
         (1.0 - identified_mass - unidentified_mass - subsampled_out_mass).max(0.0)

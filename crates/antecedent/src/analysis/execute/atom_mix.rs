@@ -305,9 +305,19 @@ where
     bind_structural_atom_weights(&mut atoms, input.graphs);
 
     let total = input.graphs.total_weight();
-    let identified_mass = if total > 0.0 { identified_weight / total } else { 0.0 };
-    let unevaluable_mass = if total > 0.0 { unevaluable_weight / total } else { 0.0 };
-    let unidentified_mass = if total > 0.0 { input.unidentified_mass / total } else { 0.0 };
+    let crate::result::StructuralMasses {
+        identified: identified_mass,
+        unidentified: unidentified_mass,
+        unevaluable: unevaluable_mass,
+        ..
+    } = crate::result::StructuralMasses::shares(
+        identified_weight,
+        input.unidentified_mass,
+        unevaluable_weight,
+        0.0,
+        total,
+    )
+    .unwrap_or(crate::result::StructuralMasses::NONE);
     let unreported = 1.0 - (identified_mass + unevaluable_mass + unidentified_mass);
     let tolerance = antecedent_core::POSTERIOR_MASS_TOLERANCE;
     let full_mass_scope = input.full_mass_scope && unreported.abs() <= tolerance;

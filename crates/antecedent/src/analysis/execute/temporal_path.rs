@@ -536,11 +536,10 @@ fn temporal_class_response_masses(
             unevaluable += atom.weight;
         }
     }
-    if total > 0.0 {
-        (identified / total, unidentified / total, unevaluable / total)
-    } else {
-        (0.0, 0.0, 0.0)
-    }
+    let shares =
+        crate::result::StructuralMasses::shares(identified, unidentified, unevaluable, 0.0, total)
+            .unwrap_or(crate::result::StructuralMasses::NONE);
+    (shares.identified, shares.unidentified, shares.unevaluable)
 }
 
 pub(super) fn temporal_class_response_mean(
