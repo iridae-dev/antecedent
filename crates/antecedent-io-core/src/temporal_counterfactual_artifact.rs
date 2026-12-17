@@ -627,9 +627,10 @@ fn spec_id(request: &TemporalCounterfactualRequestWire) -> String {
         c.text(&f.history);
         c.word(u64::from(f.times[0]));
         c.word(u64::from(f.times[1]));
-        for v in f.values {
-            c.real(v);
-        }
+        // Five values: the length is fixed by the array type.
+        c.ordered_items_uncounted(&f.values, |c, v| {
+            c.real(*v);
+        });
     });
     for w in [&request.plus, &request.minus] {
         c.text(&w.name);

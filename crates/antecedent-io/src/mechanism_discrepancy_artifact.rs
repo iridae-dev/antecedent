@@ -452,9 +452,9 @@ fn evidence_digest(tag: &str, s: &MechanismSummary) -> String {
     // The matrix and the vector end the stream with the response term: their sizes are fixed
     // by one another, so neither carries a count.
     let moments: Vec<f64> = s.xtx.iter().chain(&s.xty).copied().collect();
-    for v in antecedent_core::canonical_order::ordered(moments) {
-        canon.real(v);
-    }
+    canon.ordered_items_uncounted(&moments, |canon, v| {
+        canon.real(*v);
+    });
     canon.real(s.yty);
     canon.finish_hex()
 }
@@ -478,9 +478,9 @@ fn identity_of(
     design.text(result.alignment);
     design.text(result.dependence_assumption);
     // The nodes end this stream, so the list needs no count to be unambiguous.
-    for node in antecedent_core::canonical_order::ordered(result.informs_selection_on.clone()) {
-        design.text(&node);
-    }
+    design.ordered_items_uncounted(&result.informs_selection_on, |design, node| {
+        design.text(node);
+    });
 
     let measurement_id = measurement.finish_hex();
     let source_evidence_id = evidence_digest("mechanism_discrepancy_v1.source", source);

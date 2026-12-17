@@ -239,10 +239,13 @@ fn io_failure(kind: NodeKind, error: &IoError) -> NodeFailure {
 
 fn digest_parts(parts: &[&str]) -> String {
     let mut hasher = CanonicalWriter::new("antecedent.composition_verifiers.v1");
-    // The parts are the whole stream, each framed by its length, so no count is needed.
-    for part in antecedent_core::canonical_order::set(parts.to_vec()) {
-        hasher.text(part);
-    }
+    // The parts end the stream, each framed by its length, so no count is needed.
+    hasher.ordered_items_uncounted(
+        &antecedent_core::canonical_order::set(parts.to_vec()),
+        |hasher, part| {
+            hasher.text(part);
+        },
+    );
     hasher.finish_hex()
 }
 

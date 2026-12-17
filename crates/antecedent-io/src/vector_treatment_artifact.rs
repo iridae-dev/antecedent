@@ -603,23 +603,20 @@ fn identity_of(
     let mut outcome = CanonicalWriter::new("vector_treatment_v1.result");
     // The coefficient, covariance and contrast lists are sized by the treatment, adjustment and
     // contrast declarations bound in the other digests of the identity, so none carries a count.
-    for c in
-        antecedent_core::canonical_order::ordered(result.coefficients.iter().collect::<Vec<_>>())
-    {
+    outcome.ordered_items_uncounted(&result.coefficients, |outcome, c| {
         outcome.text(&c.name);
         outcome.real(c.estimate);
         outcome.real(c.standard_error);
-    }
-    for value in antecedent_core::canonical_order::ordered(result.covariance.clone()) {
-        outcome.real(value);
-    }
-    for c in antecedent_core::canonical_order::ordered(result.contrasts.iter().collect::<Vec<_>>())
-    {
+    });
+    outcome.ordered_items_uncounted(&result.covariance, |outcome, value| {
+        outcome.real(*value);
+    });
+    outcome.ordered_items_uncounted(&result.contrasts, |outcome, c| {
         outcome.text(&c.name);
         outcome.real(c.estimate);
         outcome.real(c.standard_error);
         outcome.real(c.p_holm);
-    }
+    });
     outcome.real(result.joint_wald.statistic);
     outcome.real(result.joint_wald.p_value);
     outcome.real(result.residual_variance);
