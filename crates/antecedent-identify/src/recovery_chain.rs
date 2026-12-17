@@ -241,10 +241,7 @@ impl ChainRecoveryPlan {
         stream.word(self.head as u64);
         stream.word(u64::from(self.tail_depends_on_head_variable));
         stream.text(self.rule_version);
-        stream.word(self.premises.len() as u64);
-        for premise in &self.premises {
-            stream.text(premise);
-        }
+        stream.texts(&self.premises);
         stream.text(&self.formula);
         stream.word(self.operations_consumed as u64);
         stream.finish()

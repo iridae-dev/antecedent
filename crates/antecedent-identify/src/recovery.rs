@@ -584,48 +584,38 @@ fn derivation_identity(record: &RecoveryDerivationRecord) -> String {
     // Every field except the budget accounting: the provenance names what was
     // derived, not how much work the producer's budget recorded. Strings and
     // sequences are length-delimited, so no field value can alias a neighbour.
-    let words = |stream: &mut CanonicalWriter, values: &[u32]| {
-        stream.word(values.len() as u64);
-        for &v in values {
-            stream.word(u64::from(v));
-        }
-    };
     let mut stream = CanonicalWriter::new(DERIVATION_IDENTITY_DOMAIN);
     stream.text(&record.rule_version).text(&record.graph_signature).text(&record.population);
     stream.word(u64::from(record.observed_regime)).text(&record.observed_identity);
-    stream.word(record.partially_observed.len() as u64);
-    for &(variable, response, proxy) in &record.partially_observed {
-        stream.word(u64::from(variable)).word(u64::from(response)).word(u64::from(proxy));
-    }
-    words(&mut stream, &record.fully_observed);
+    stream.ordered_items(&record.partially_observed, |w, &(variable, response, proxy)| {
+        w.word(u64::from(variable)).word(u64::from(response)).word(u64::from(proxy));
+    });
+    stream.u32s(&record.fully_observed);
     stream.texts(&record.premises);
     stream.word(u64::from(record.numerator));
-    stream.word(record.factors.len() as u64);
-    for f in &record.factors {
-        stream.word(u64::from(f.response));
-        words(&mut stream, &f.parents);
-        words(&mut stream, &f.conditioning);
-        stream.word(u64::from(f.expression));
-    }
+    stream.ordered_items(&record.factors, |w, f| {
+        w.word(u64::from(f.response));
+        w.u32s(&f.parents);
+        w.u32s(&f.conditioning);
+        w.word(u64::from(f.expression));
+    });
     stream.word(u64::from(record.root));
-    stream.word(record.margins.len() as u64);
-    for m in &record.margins {
-        stream.word(u64::from(m.expression));
-        words(&mut stream, &m.variables);
-        stream.text(&m.identity);
-    }
+    stream.ordered_items(&record.margins, |w, m| {
+        w.word(u64::from(m.expression));
+        w.u32s(&m.variables);
+        w.text(&m.identity);
+    });
     match &record.effect {
         None => {
             stream.word(0);
         }
         Some(e) => {
             stream.word(1);
-            words(&mut stream, &e.outcomes);
-            words(&mut stream, &e.treatments);
-            stream.word(e.edges.len() as u64);
-            for &(from, to) in &e.edges {
-                stream.word(u64::from(from)).word(u64::from(to));
-            }
+            stream.u32s(&e.outcomes);
+            stream.u32s(&e.treatments);
+            stream.ordered_items(&e.edges, |w, &(from, to)| {
+                w.word(u64::from(from)).word(u64::from(to));
+            });
             stream.word(u64::from(e.root));
             stream.texts(&e.rules);
         }

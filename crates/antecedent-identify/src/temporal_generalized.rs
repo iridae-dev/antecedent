@@ -180,9 +180,7 @@ fn digest_stream(
     }
     stream.word(edge_count as u64);
     for (a, b, at_a, at_b, middle) in edges {
-        for word in [a.0, a.1, b.0, b.1, at_a, at_b, middle] {
-            stream.word(word);
-        }
+        stream.word(a.0).word(a.1).word(b.0).word(b.1).word(at_a).word(at_b).word(middle);
     }
     stream.finish()
 }
