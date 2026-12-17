@@ -878,7 +878,7 @@ mod tests {
             vec![2, 1, 1, 1, 1],
         );
         // Ascending: 1 + 1 + 1 + 3 + 1e16 is exactly 1e16 + 6; the unidentified share is 3 of it.
-        let expected = 3.0 / (1e16 + 6.0);
+        let expected: f64 = 3.0 / (1e16 + 6.0);
         assert_eq!(forward.unidentified_mass.to_bits(), expected.to_bits());
         assert_eq!(reversed.unidentified_mass.to_bits(), expected.to_bits());
         assert_eq!(forward.draws.values.as_ref(), reversed.draws.values.as_ref());
