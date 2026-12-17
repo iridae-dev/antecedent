@@ -1584,6 +1584,12 @@ fn law_failure(error: ResultLawError) -> AggregateConditioningError {
     }
 }
 
+/// One evidence row in aggregate conditioning: an exact value or an interval.
+enum Evidence {
+    Value(EvidenceRow, f64, Option<f64>),
+    Interval(EvidenceRow, f64, f64),
+}
+
 /// Condition the joint law `base` of `variables` on single-variable values, aggregate values and
 /// intervals.
 ///
@@ -1635,10 +1641,6 @@ pub fn condition_law_on_aggregates(
 
     // Every evidence row, single-variable exact values first, then aggregates. Names are the
     // address of a row, so evidence is ordered by name and a repeated name is refused.
-    enum Evidence {
-        Value(EvidenceRow, f64, Option<f64>),
-        Interval(EvidenceRow, f64, f64),
-    }
     let name_of = |evidence: &Evidence| match evidence {
         Evidence::Value(row, ..) | Evidence::Interval(row, ..) => row.name.clone(),
     };

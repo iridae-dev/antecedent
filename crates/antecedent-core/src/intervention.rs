@@ -17,7 +17,7 @@ pub use capability::{
 use std::sync::Arc;
 
 use crate::callback::Portability;
-use crate::canonical_encode::{CanonicalEncode, count, i32_bits};
+use crate::canonical_encode::{CanonicalEncode, i32_bits};
 use crate::identity::CanonicalWriter;
 use crate::ids::{DynamicRuleId, VariableId};
 use crate::value::Value;

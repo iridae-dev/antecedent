@@ -624,7 +624,7 @@ pub fn compose_checked_world_points(
     }
     let witnessed: Vec<_> = parents.iter().map(|p| p.target.identity()).collect();
     let mut keyed_terms = Vec::with_capacity(terms.len());
-    for term in terms.iter() {
+    for term in &terms {
         let world =
             contrast.worlds().get(term.world).ok_or(CheckedWorldPointError::WorldNotFound)?;
         let expected = ScientificTarget::new(
