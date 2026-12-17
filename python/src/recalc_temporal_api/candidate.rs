@@ -268,6 +268,11 @@ fn consume_checked_temporal_interval_candidate(
     let max_histories = max_histories.map(crate::bridge::Limit::get);
     let max_replicates = max_replicates.map(crate::bridge::Limit::get);
     before_copy(artifact.len(), memory_limit_bytes, cancel.as_ref())?;
+    if artifact.len() > crate::transport_common::active_artifact_ceiling(memory_limit_bytes) {
+        return Err(crate::recalc_api::memory_budget_exceeded(
+            "checked temporal interval artifact exceeds the untrusted artifact ceiling",
+        ));
+    }
     let bytes = artifact.to_vec();
     let expected_identity: ExpectedIdentity =
         parse_json(expected_identity_json, "expected checked temporal interval identity")?;

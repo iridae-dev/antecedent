@@ -1,7 +1,7 @@
 //! Python bindings for bounded multi-source limited-experiment (`TR^mz`) transport.
 use crate::transport_common::{
     RegimeCheck, assignment_from_pairs, error, execution_context, frame_named_artifact, parse_laws,
-    resolve, resolve_variable_ids, serialization_error, unframe_named_artifact,
+    resolve, resolve_variable_ids, serialization_error, unframe_named_artifact_within,
 };
 use crate::transport_z_api::{intervention_assignments, to_py_json};
 use crate::{graphs::Admg, transport_interference_api::parse_catalog};
@@ -647,7 +647,8 @@ fn consume_multi_source_z_transport_artifact(
     let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
     let max_laws = max_laws.map(crate::bridge::Limit::get);
     let max_law_cells = max_law_cells.map(crate::bridge::Limit::get);
-    let (names, bytes) = unframe_named_artifact(MZ_TRANSPORT_PREFIX, artifact, "mz-transport")?;
+    let (names, bytes) =
+        unframe_named_artifact_within(MZ_TRANSPORT_PREFIX, artifact, "mz-transport", memory_bytes)?;
     let defaults = MzTransportConsumeLimits::default();
     let limits = MzTransportConsumeLimits {
         search: SearchLimits { operations: max_search_operations, depth: max_search_depth },

@@ -408,7 +408,7 @@ fn consume_transport_grid(
     let bytes = artifact
         .strip_prefix(b"ANTECEDENT-TRANSPORT-GRID\x01")
         .ok_or_else(|| error("invalid grid framing"))?;
-    if memory_bytes.is_some_and(|n| bytes.len() as u64 > n) {
+    if bytes.len() > crate::transport_common::active_artifact_ceiling(memory_bytes) {
         return Err(error("grid artifact memory budget"));
     }
     let (names, bytes): (Vec<String>, Vec<u8>) = antecedent::io::from_cbor(bytes).map_err(error)?;

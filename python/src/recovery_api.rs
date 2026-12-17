@@ -2,7 +2,7 @@
 //! graph-supported recovery, not MAR/IPCW.
 use crate::graphs::Admg;
 use crate::transport_common::{
-    execution_context, frame_named_artifact, resolve, unframe_named_artifact,
+    execution_context, frame_named_artifact, resolve, unframe_named_artifact_within,
 };
 use crate::transport_interference_api::parse_catalog;
 use crate::transport_z_api::to_py_json;
@@ -877,7 +877,12 @@ fn consume_observation_recovery_artifact(
     let max_operations = crate::bridge::default_operations(max_operations);
     let max_depth = crate::bridge::default_depth(max_depth);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
-    let (names, bytes) = unframe_named_artifact(RECOVERY_PREFIX, artifact, "observation-recovery")?;
+    let (names, bytes) = unframe_named_artifact_within(
+        RECOVERY_PREFIX,
+        artifact,
+        "observation-recovery",
+        memory_bytes,
+    )?;
     let limits = RecoveryConsumeLimits {
         decision: RecoveryLimits {
             search: SearchLimits { operations: max_search_operations, depth: max_search_depth },

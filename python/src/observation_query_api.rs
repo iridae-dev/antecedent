@@ -919,6 +919,11 @@ fn count_fitted_of(
     use antecedent::analysis::count_fitted_observation::{
         CountFittedIntervalArtifactWire, CountFittedObservation,
     };
+    crate::transport_common::refuse_untrusted_artifact(
+        bytes.len(),
+        None,
+        "count-fitted observation",
+    )?;
     let wire: CountFittedIntervalArtifactWire =
         antecedent::io::from_cbor(bytes).map_err(crate::transport_common::error)?;
     Ok(CountFittedObservation::from_source(wire))

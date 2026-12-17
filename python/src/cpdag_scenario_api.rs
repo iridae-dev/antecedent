@@ -10,7 +10,7 @@ use crate::bridge::{RefusalJson, check_declared_size};
 use crate::graphs::{Admg, Cpdag};
 use crate::transport_common::{
     RegimeCheck, assignment_from_pairs, error, execution_context, frame_named_artifact, parse_laws,
-    resolve, resolve_variable_ids, serialization_error, unframe_named_artifact,
+    resolve, resolve_variable_ids, serialization_error, unframe_named_artifact_within,
 };
 use crate::transport_interference_api::parse_catalog;
 use antecedent::analysis::kernel_programs::scenario_covariance::CovarianceStep;
@@ -435,7 +435,8 @@ fn consume_cpdag_scenarios_artifact(
     let max_depth = crate::bridge::default_depth(max_depth);
     let max_steps = crate::bridge::default_steps(max_steps);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
-    let (names, bytes) = unframe_named_artifact(CPDAG_PREFIX, artifact, "cpdag scenario")?;
+    let (names, bytes) =
+        unframe_named_artifact_within(CPDAG_PREFIX, artifact, "cpdag scenario", memory_bytes)?;
     let limits = CpdagConsumeLimits {
         search_budget: SearchLimits { operations: max_steps, depth: max_depth },
         evaluation: ExactEvaluationLimits {

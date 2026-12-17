@@ -109,6 +109,32 @@ impl ContainerLimits {
             max_total_uncompressed_bytes: 4 * max_section_bytes as u64,
         }
     }
+
+    /// Bounds for one untrusted artifact whose caller did not pass an explicit limit.
+    ///
+    /// Section and aggregate caps are [`crate::artifact_admission::DEFAULT_UNTRUSTED_ARTIFACT_BYTES`].
+    /// A caller that passes [`Self`] to a `*_with_limits` reader keeps that value, including
+    /// one larger than this ceiling. [`Self::default`] stays the larger bound trusted
+    /// in-process readers and writers may still use.
+    #[must_use]
+    pub const fn untrusted() -> Self {
+        Self::for_byte_ceiling(crate::artifact_admission::DEFAULT_UNTRUSTED_ARTIFACT_BYTES)
+    }
+
+    /// Section and aggregate caps of `ceiling` bytes. The manifest cap stays the format
+    /// maximum when `ceiling` is larger than that maximum.
+    #[must_use]
+    pub const fn for_byte_ceiling(ceiling: usize) -> Self {
+        Self {
+            max_manifest_bytes: if ceiling < MAX_MANIFEST_BYTES {
+                ceiling
+            } else {
+                MAX_MANIFEST_BYTES
+            },
+            max_section_bytes: ceiling,
+            max_total_uncompressed_bytes: ceiling as u64,
+        }
+    }
 }
 
 /// Artifact manifest (canonical CBOR).
@@ -426,7 +452,7 @@ impl EncodedArtifact {
     ///
     /// Bad magic, version, CBOR, length, or checksum.
     pub fn read_from<R: Read>(r: R) -> Result<Self, IoError> {
-        Self::read_from_with_limits(r, &ContainerLimits::default())
+        Self::read_from_with_limits(r, &ContainerLimits::untrusted())
     }
 
     /// [`Self::read_from`] under the caller's container bounds.
@@ -440,8 +466,9 @@ impl EncodedArtifact {
     ) -> Result<Self, IoError> {
         let (manifest, mut r) = read_header_and_manifest_with(&mut r, limits)?;
         let mut sections = Vec::with_capacity(manifest.sections.len());
+        let mut retained = 0u64;
         for desc in &manifest.sections {
-            let logical = read_section_logical(&mut r, desc, limits)?;
+            let logical = read_section_logical(&mut r, desc, limits, &mut retained)?;
             sections.push(SectionBytes::new(desc.id.clone(), logical));
         }
         Ok(Self { manifest, sections })
@@ -458,7 +485,7 @@ impl EncodedArtifact {
     ///
     /// Bad magic, version, CBOR, length, or checksum.
     pub fn read_selective<R: Read>(r: R, want: &HashSet<&str>) -> Result<Self, IoError> {
-        Self::read_selective_with_limits(r, want, &ContainerLimits::default())
+        Self::read_selective_with_limits(r, want, &ContainerLimits::untrusted())
     }
 
     /// [`Self::read_selective`] under the caller's container bounds.
@@ -474,9 +501,10 @@ impl EncodedArtifact {
         let (manifest, mut r) = read_header_and_manifest_with(&mut r, limits)?;
         let mut sections = Vec::new();
         let mut scratch = vec![0u8; SKIP_SCRATCH];
+        let mut retained = 0u64;
         for desc in &manifest.sections {
             if want.contains(desc.id.as_str()) {
-                let logical = read_section_logical(&mut r, desc, limits)?;
+                let logical = read_section_logical(&mut r, desc, limits, &mut retained)?;
                 sections.push(SectionBytes::new(desc.id.clone(), logical));
             } else {
                 skip_section_verified(&mut r, desc, &mut scratch, limits)?;
@@ -543,6 +571,7 @@ fn read_section_logical<R: Read>(
     r: &mut R,
     desc: &SectionDescriptor,
     limits: &ContainerLimits,
+    retained: &mut u64,
 ) -> Result<Vec<u8>, IoError> {
     let mut len_buf = [0u8; 4];
     r.read_exact(&mut len_buf)?;
@@ -551,9 +580,25 @@ fn read_section_logical<R: Read>(
     if len != expected_comp {
         return Err(IoError::ManifestMismatch { message: "section size mismatch" });
     }
-    if len > limits.max_section_bytes {
+    // The framed length is untrusted. Refuse it before `read_exact_len` allocates it when
+    // it exceeds the section cap or the aggregate cap on its own.
+    admit_framed_length(len, limits)?;
+    let claim = if desc.compression.is_none() {
+        let framed = u64::try_from(len).map_err(|_| IoError::TooLarge)?;
+        if framed != desc.uncompressed_size {
+            return Err(IoError::ManifestMismatch { message: "section logical size mismatch" });
+        }
+        framed
+    } else if desc.uncompressed_size > crate::error::lossless_u64(limits.max_section_bytes) {
         return Err(IoError::TooLarge);
-    }
+    } else {
+        desc.uncompressed_size
+    };
+    // Charge the bytes this section will retain (the framed buffer when it is already
+    // logical, the declared uncompressed size when decompression still has to run). A
+    // near-zero declaration cannot authorize a larger framed payload: that payload either
+    // mismatches or pushes this running total over the aggregate cap before it is read.
+    let next = reserve_retained(*retained, claim, limits)?;
     let on_wire = read_exact_len(r, len)?;
     let hash = blake3::hash(&on_wire);
     if hash.as_bytes() != &desc.blake3 {
@@ -561,15 +606,45 @@ fn read_section_logical<R: Read>(
     }
     // An uncompressed section is already the logical payload: move it instead of copying.
     if desc.compression.is_none() {
+        *retained = next;
         return Ok(on_wire);
     }
-    decode_on_wire_with(
+    let logical = decode_on_wire_with(
         &on_wire,
         desc.compression.as_deref(),
         &desc.id,
         desc.uncompressed_size,
         limits.max_section_bytes,
-    )
+    )?;
+    if crate::error::lossless_u64(logical.len()) != claim {
+        return Err(IoError::Decompress {
+            section: desc.id.clone(),
+            message: format!("logical size {} != uncompressed_size {claim}", logical.len()),
+        });
+    }
+    *retained = next;
+    Ok(logical)
+}
+
+/// Refuse a framed section whose on-wire length exceeds the section or aggregate cap.
+fn admit_framed_length(len: usize, limits: &ContainerLimits) -> Result<(), IoError> {
+    if len > limits.max_section_bytes {
+        return Err(IoError::TooLarge);
+    }
+    let len = u64::try_from(len).map_err(|_| IoError::TooLarge)?;
+    if len > limits.max_total_uncompressed_bytes {
+        return Err(IoError::TooLarge);
+    }
+    Ok(())
+}
+
+/// `retained + add` when that sum is within the aggregate cap.
+fn reserve_retained(retained: u64, add: u64, limits: &ContainerLimits) -> Result<u64, IoError> {
+    let next = retained.checked_add(add).ok_or(IoError::TooLarge)?;
+    if next > limits.max_total_uncompressed_bytes {
+        return Err(IoError::TooLarge);
+    }
+    Ok(next)
 }
 
 /// Read exactly `len` bytes without reserving `len` up front.
@@ -608,9 +683,7 @@ fn skip_section_verified<R: Read>(
     if len != expected_comp {
         return Err(IoError::ManifestMismatch { message: "section size mismatch" });
     }
-    if len > limits.max_section_bytes {
-        return Err(IoError::TooLarge);
-    }
+    admit_framed_length(len, limits)?;
     if scratch.len() < SKIP_SCRATCH {
         scratch.resize(SKIP_SCRATCH, 0);
     }
@@ -766,7 +839,13 @@ pub(crate) fn decode_on_wire_with(
     max_section_bytes: usize,
 ) -> Result<Vec<u8>, IoError> {
     match compression {
-        None => Ok(on_wire.to_vec()),
+        None => {
+            let max = decode_size_cap(uncompressed_size, max_section_bytes)?;
+            if on_wire.len() != max {
+                return Err(IoError::ManifestMismatch { message: "section logical size mismatch" });
+            }
+            Ok(on_wire.to_vec())
+        }
         Some(COMPRESSION_ZSTD) => {
             let max = decode_size_cap(uncompressed_size, max_section_bytes)?;
             let logical = decode_zstd_bounded(on_wire, max, section)?;
@@ -792,7 +871,13 @@ pub(crate) fn decode_on_wire_arc(
     max_section_bytes: usize,
 ) -> Result<(Arc<[u8]>, bool), IoError> {
     match compression {
-        None => Ok((Arc::<[u8]>::from(on_wire), false)),
+        None => {
+            let max = decode_size_cap(uncompressed_size, max_section_bytes)?;
+            if on_wire.len() != max {
+                return Err(IoError::ManifestMismatch { message: "section logical size mismatch" });
+            }
+            Ok((Arc::<[u8]>::from(on_wire), false))
+        }
         Some(COMPRESSION_ZSTD) => {
             let v = decode_on_wire_with(
                 on_wire,
@@ -818,7 +903,13 @@ pub(crate) fn decode_on_wire_arc_owned(
     max_section_bytes: usize,
 ) -> Result<(Arc<[u8]>, bool), IoError> {
     match compression {
-        None => Ok((Arc::from(on_wire), false)),
+        None => {
+            let max = decode_size_cap(uncompressed_size, max_section_bytes)?;
+            if on_wire.len() != max {
+                return Err(IoError::ManifestMismatch { message: "section logical size mismatch" });
+            }
+            Ok((Arc::from(on_wire), false))
+        }
         _ => {
             decode_on_wire_arc(&on_wire, compression, section, uncompressed_size, max_section_bytes)
         }
@@ -1259,6 +1350,83 @@ mod tests {
         assert_eq!(ok, logical);
     }
 
+    /// A correctly checksummed uncompressed section whose framed length is the payload
+    /// and whose declared `uncompressed_size` is near zero. The aggregate cap is the
+    /// bytes retained, so the framed payload is refused before it is kept.
+    #[test]
+    fn uncompressed_framed_length_is_capped_when_the_declared_size_is_near_zero() {
+        let payload = vec![0xABu8; 64];
+        let (mut desc, _) =
+            pack_section("s", "application/octet-stream", payload.clone(), CompressPolicy::Never);
+        desc.uncompressed_size = 1;
+        let mut manifest = tiny_artifact(Vec::new()).manifest;
+        manifest.sections = vec![desc];
+        let mut container = header_bytes(&manifest, &[]);
+        container.extend_from_slice(&u32::try_from(payload.len()).unwrap().to_le_bytes());
+        container.extend_from_slice(&payload);
+        let limits = ContainerLimits {
+            max_manifest_bytes: 1024 * 1024,
+            max_section_bytes: 1024,
+            max_total_uncompressed_bytes: 8,
+        };
+        let err =
+            EncodedArtifact::read_from_with_limits(container.as_slice(), &limits).unwrap_err();
+        assert!(matches!(err, IoError::TooLarge | IoError::ManifestMismatch { .. }), "{err:?}");
+        let honest = {
+            let (desc, sec) = pack_section(
+                "s",
+                "application/octet-stream",
+                b"ok".to_vec(),
+                CompressPolicy::Never,
+            );
+            let art = tiny_artifact(vec![(desc, sec)]);
+            let mut buf = Vec::new();
+            art.write_to(&mut buf).unwrap();
+            buf
+        };
+        let decoded = EncodedArtifact::read_from_with_limits(honest.as_slice(), &limits).unwrap();
+        assert_eq!(&*decoded.sections[0].data, b"ok");
+    }
+
+    #[test]
+    fn an_untrusted_read_uses_the_artifact_ceiling_and_an_explicit_limit_is_kept() {
+        use crate::artifact_admission::DEFAULT_UNTRUSTED_ARTIFACT_BYTES;
+        let untrusted = ContainerLimits::untrusted();
+        assert_eq!(untrusted.max_section_bytes, DEFAULT_UNTRUSTED_ARTIFACT_BYTES);
+        assert_eq!(
+            untrusted.max_total_uncompressed_bytes,
+            u64::try_from(DEFAULT_UNTRUSTED_ARTIFACT_BYTES).unwrap()
+        );
+        assert!(ContainerLimits::default().max_section_bytes > DEFAULT_UNTRUSTED_ARTIFACT_BYTES);
+        assert!(
+            ContainerLimits::default().max_total_uncompressed_bytes
+                > untrusted.max_total_uncompressed_bytes
+        );
+        let payload = vec![7u8; 32];
+        let (desc, sec) =
+            pack_section("s", "application/octet-stream", payload.clone(), CompressPolicy::Never);
+        let art = tiny_artifact(vec![(desc, sec)]);
+        let mut buf = Vec::new();
+        art.write_to(&mut buf).unwrap();
+        let tight = ContainerLimits {
+            max_manifest_bytes: 1024 * 1024,
+            max_section_bytes: 8,
+            max_total_uncompressed_bytes: 8,
+        };
+        assert!(matches!(
+            EncodedArtifact::read_from_with_limits(buf.as_slice(), &tight),
+            Err(IoError::TooLarge)
+        ));
+        let raised = ContainerLimits {
+            max_manifest_bytes: 1024 * 1024,
+            max_section_bytes: 64,
+            max_total_uncompressed_bytes: 64,
+        };
+        let decoded = EncodedArtifact::read_from_with_limits(buf.as_slice(), &raised).unwrap();
+        assert_eq!(&*decoded.sections[0].data, payload.as_slice());
+        assert!(EncodedArtifact::read_from(buf.as_slice()).is_ok());
+    }
+
     mod streamed {
         use std::io::Cursor;
         use std::sync::atomic::{AtomicU64, Ordering};
@@ -1635,6 +1803,45 @@ mod tests {
             .unwrap_err();
             assert!(matches!(refused, IoError::Decompress { .. }), "{refused}");
             assert!(delivered <= 1000, "output past the declared size never reaches the sink");
+        }
+
+        #[test]
+        fn a_short_logical_payload_does_not_invoke_on_chunk() {
+            let pool = AdmissionPool::fixed(1, 64 << 20);
+            let ctx = study(&pool);
+            let work = StreamWork::new(&ctx).with_chunk_bytes(4096);
+            let payload = b"ab".to_vec();
+            let (mut descriptor, _) = pack_section(
+                "s",
+                "application/octet-stream",
+                payload.clone(),
+                CompressPolicy::Never,
+            );
+            descriptor.uncompressed_size = 10;
+            assert_eq!(descriptor.compressed_size, payload.len() as u64);
+            let manifest = manifest_of(vec![descriptor]);
+            let mut container = Vec::new();
+            container.extend_from_slice(MAGIC);
+            container.extend_from_slice(&CONTAINER_VERSION.to_le_bytes());
+            let mut cbor = Vec::new();
+            ciborium::into_writer(&manifest, &mut cbor).unwrap();
+            container.extend_from_slice(&u32::try_from(cbor.len()).unwrap().to_le_bytes());
+            container.extend_from_slice(&cbor);
+            container.extend_from_slice(&u32::try_from(payload.len()).unwrap().to_le_bytes());
+            container.extend_from_slice(&payload);
+            let mut calls = 0usize;
+            let refused = read_streaming(
+                Cursor::new(&container),
+                &work,
+                |_| true,
+                |_, _| {
+                    calls += 1;
+                    Ok(())
+                },
+            )
+            .unwrap_err();
+            assert!(matches!(refused, IoError::Decompress { .. }), "{refused}");
+            assert_eq!(calls, 0, "a short logical payload runs no caller effect");
         }
 
         #[test]

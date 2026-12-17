@@ -457,7 +457,10 @@ impl EncodedArtifact {
 /// Every section is hashed in chunks before it is decoded, so a wanted section is
 /// delivered only after its on-wire checksum verified, and an unwanted one is verified
 /// and skipped. Zstandard decoding is capped by the descriptor's `uncompressed_size`
-/// and by [`StreamWork::decoder_window_log_max`]. No section is held whole.
+/// and by [`StreamWork::decoder_window_log_max`]. One section's logical bytes are
+/// buffered up to that cap and handed to `on_chunk` only after the payload is complete
+/// and its length equals the cap. A short or over-long payload is refused with no
+/// `on_chunk` call, and the buffer never grows past the cap.
 ///
 /// # Errors
 ///
@@ -534,45 +537,57 @@ fn decode_pass<R: Read>(
     on_chunk: &mut impl FnMut(&SectionDescriptor, &[u8]) -> Result<(), IoError>,
 ) -> Result<(), IoError> {
     let cap = desc.uncompressed_size;
-    let mut delivered = 0u64;
+    let cap_len = usize::try_from(cap).map_err(|_| IoError::TooLarge)?;
+    if cap_len > work.max_section_bytes {
+        return Err(IoError::TooLarge);
+    }
     let decompress = |error: std::io::Error| IoError::Decompress {
         section: desc.id.clone(),
         message: error.to_string(),
     };
-    let mut deliver = |source: &mut dyn Read| -> Result<(), IoError> {
+    // Hold at most `cap` logical bytes. `on_chunk` runs only after the payload is complete
+    // and its length equals the declared cap, so a short or over-long section cannot run a
+    // caller effect.
+    let mut logical = Vec::new();
+    let mut fill = |source: &mut dyn Read| -> Result<(), IoError> {
         loop {
             work.tick()?;
             let taken = source.read(buffer)?;
             if taken == 0 {
                 return Ok(());
             }
-            delivered += crate::error::lossless_u64(taken);
-            if delivered > cap {
+            let next = logical.len().checked_add(taken).ok_or(IoError::TooLarge)?;
+            if next > cap_len {
                 return Err(IoError::Decompress {
                     section: desc.id.clone(),
                     message: format!("decompressed size exceeds declared uncompressed_size {cap}"),
                 });
             }
-            on_chunk(desc, &buffer[..taken])?;
-            receipt.chunks += 1;
-            receipt.largest_read = receipt.largest_read.max(taken);
-            receipt.logical_bytes += crate::error::lossless_u64(taken);
+            logical.extend_from_slice(&buffer[..taken]);
         }
     };
     match desc.compression.as_deref() {
-        None => deliver(on_wire)?,
+        None => fill(on_wire)?,
         Some(COMPRESSION_ZSTD) => {
             let mut decoder = zstd::Decoder::new(on_wire).map_err(decompress)?;
             decoder.window_log_max(work.decoder_window_log_max).map_err(decompress)?;
-            deliver(&mut decoder)?;
+            fill(&mut decoder)?;
         }
         Some(other) => return Err(IoError::UnsupportedCompression { algo: other.into() }),
     }
-    if delivered != cap {
+    if logical.len() != cap_len {
         return Err(IoError::Decompress {
             section: desc.id.clone(),
-            message: format!("logical size {delivered} != uncompressed_size {cap}"),
+            message: format!("logical size {} != uncompressed_size {cap}", logical.len()),
         });
+    }
+    let piece = work.chunk_bytes.max(1);
+    for chunk in logical.chunks(piece) {
+        work.tick()?;
+        on_chunk(desc, chunk)?;
+        receipt.chunks += 1;
+        receipt.largest_read = receipt.largest_read.max(chunk.len());
+        receipt.logical_bytes += crate::error::lossless_u64(chunk.len());
     }
     Ok(())
 }

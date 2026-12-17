@@ -655,7 +655,7 @@ fn consume_transport_certificate(
     let bytes = artifact
         .strip_prefix(b"ANTECEDENT-TRANSPORT-CERTIFICATE\x01")
         .ok_or_else(|| error("invalid certificate framing"))?;
-    if memory_bytes.is_some_and(|n| bytes.len() as u64 > n) {
+    if bytes.len() > crate::transport_common::active_artifact_ceiling(memory_bytes) {
         return Err(error("certificate memory budget"));
     }
     let (names, bytes): (Vec<String>, Vec<u8>) = antecedent::io::from_cbor(bytes).map_err(error)?;
@@ -1107,12 +1107,12 @@ fn consume_exact_transport(
     let max_support_rows = crate::bridge::default_support_rows(max_support_rows);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::detach_catch(py, move || {
-        if memory_bytes.is_some_and(|n| bytes.len() as u64 > n) {
-            return Err(error("artifact memory budget"));
-        }
         let payload = bytes
             .strip_prefix(b"ANTECEDENT-EXACT-TRANSPORT\x01")
             .ok_or_else(|| error("invalid exact transport artifact format"))?;
+        if payload.len() > crate::transport_common::active_artifact_ceiling(memory_bytes) {
+            return Err(error("artifact memory budget"));
+        }
         let (names, artifact): (Vec<String>, Vec<u8>) =
             antecedent::io::from_cbor(payload).map_err(error)?;
         let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);

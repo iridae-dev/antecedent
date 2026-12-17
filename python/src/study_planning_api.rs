@@ -1,7 +1,8 @@
 //! Python bindings for study planning over the mz and mixed-source
 //! catalogs.
 use crate::transport_common::{
-    execution_context, frame_named_artifact, resolve, serialization_error, unframe_named_artifact,
+    execution_context, frame_named_artifact, resolve, serialization_error,
+    unframe_named_artifact_within,
 };
 use crate::transport_z_api::{intervention_assignments, to_py_json};
 use crate::{graphs::Admg, transport_interference_api::parse_catalog};
@@ -454,7 +455,8 @@ fn replay_study_plan(
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
-    let (names, bytes) = unframe_named_artifact(STUDY_PLAN_PREFIX, artifact, "study-plan")?;
+    let (names, bytes) =
+        unframe_named_artifact_within(STUDY_PLAN_PREFIX, artifact, "study-plan", memory_bytes)?;
     let wire: StudyPlanArtifactWire =
         antecedent::io::from_cbor(&bytes).map_err(serialization_error)?;
     let limits = StudyPlanConsumeLimits {

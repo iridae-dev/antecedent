@@ -1,7 +1,7 @@
 //! Python bindings for bounded mixed-source proof search.
 use crate::transport_common::{
     RegimeCheck, assignment_from_pairs, error, execution_context, frame_named_artifact, parse_laws,
-    resolve, serialization_error, unframe_named_artifact,
+    resolve, serialization_error, unframe_named_artifact_within,
 };
 use crate::transport_z_api::{intervention_assignments, to_py_json};
 use crate::{graphs::Admg, transport_interference_api::parse_catalog};
@@ -634,7 +634,8 @@ fn consume_mixed_source_artifact(
     let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
     let max_laws = max_laws.map(crate::bridge::Limit::get);
     let max_law_cells = max_law_cells.map(crate::bridge::Limit::get);
-    let (names, bytes) = unframe_named_artifact(MIXED_SOURCE_PREFIX, artifact, "mixed-source")?;
+    let (names, bytes) =
+        unframe_named_artifact_within(MIXED_SOURCE_PREFIX, artifact, "mixed-source", memory_bytes)?;
     let defaults = MixedSourceConsumeLimits::default();
     let limits = MixedSourceConsumeLimits {
         search: SearchLimits { operations: max_search_operations, depth: max_search_depth },

@@ -421,6 +421,11 @@ fn sampling_assumption_union_consume(
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<Refused<String>> {
     let expected = crate::digest::digest(expected_identity, "expected_identity")?;
+    crate::transport_common::refuse_untrusted_artifact(
+        artifact.len(),
+        None,
+        "sampling assumption union",
+    )?;
     let probe: FeatureProbe = antecedent::io::from_cbor(artifact).map_err(crate::py_err)?;
     let Some(scheme) = Scheme::from_feature(&probe.required_feature) else {
         return Ok((

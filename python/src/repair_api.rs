@@ -8,7 +8,8 @@
 //! stable detail in the message.
 use crate::graphs::{Admg, Dag};
 use crate::transport_common::{
-    execution_context, frame_named_artifact, resolve, serialization_error, unframe_named_artifact,
+    execution_context, frame_named_artifact, resolve, serialization_error,
+    unframe_named_artifact_within,
 };
 use crate::transport_interference_api::parse_catalog;
 use crate::transport_z_api::{intervention_assignments, to_py_json};
@@ -784,7 +785,8 @@ fn consume_repair_artifact(
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_operations = max_operations.map(crate::bridge::Limit::get);
     let max_depth = max_depth.map(crate::bridge::Limit::get);
-    let (names, bytes) = unframe_named_artifact(REPAIR_PREFIX, artifact, "repair")?;
+    let (names, bytes) =
+        unframe_named_artifact_within(REPAIR_PREFIX, artifact, "repair", memory_bytes)?;
     // Built on the calling thread: the Execution's policy (fit work limit, memory, progress) is
     // thread-local and does not follow the detached call.
     let ctx = execution_context(0, memory_bytes, cancel);

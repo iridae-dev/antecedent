@@ -702,6 +702,11 @@ fn verified_joint_measurement(
         .map_err(|e| crate::value_err(e.to_string()))?;
     antecedent::io::bind_retained_artifact(bytes, &retained)
         .map_err(|e| crate::value_err(e.to_string()))?;
+    crate::transport_common::refuse_untrusted_artifact(
+        bytes.len(),
+        None,
+        "measurement bridge receipt",
+    )?;
     let wire: MeasurementBridgeWire = antecedent::io::convert::from_cbor(bytes)
         .map_err(|e| crate::serialization_err(e.to_string()))?;
     if wire.claim_identity.is_empty() {
@@ -1010,6 +1015,11 @@ fn finite_joint_decision_consume(
         .map_err(|e| crate::value_err(e.to_string()))?;
     antecedent::io::bind_retained_artifact(bytes, &retained)
         .map_err(|e| crate::value_err(e.to_string()))?;
+    if bytes.len() > antecedent::io::artifact_admission::artifact_byte_ceiling(&ctx) {
+        return Err(crate::CausalResourceError::new_err(
+            "finite joint receipt exceeds the untrusted artifact ceiling",
+        ));
+    }
     let envelope: FiniteJointEnvelope = antecedent::io::convert::from_cbor(bytes)
         .map_err(|e| crate::serialization_err(e.to_string()))?;
     if envelope.version != 1 {
@@ -1267,6 +1277,11 @@ impl PreparedBridgeHandle {
             .map_err(|e| crate::value_err(e.to_string()))?;
         antecedent::io::bind_retained_artifact(receipt, &retained)
             .map_err(|e| crate::value_err(e.to_string()))?;
+        crate::transport_common::refuse_untrusted_artifact(
+            receipt.len(),
+            None,
+            "measurement bridge receipt",
+        )?;
         let wire: MeasurementBridgeWire = antecedent::io::convert::from_cbor(receipt)
             .map_err(|e| crate::serialization_err(e.to_string()))?;
         if wire.claim_identity.is_empty() {

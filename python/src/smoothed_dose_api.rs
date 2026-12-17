@@ -1,6 +1,7 @@
 //! Python bindings for the smoothed dose-response transport grid.
 use crate::transport_common::{
-    error, execution_context, frame_named_artifact, serialization_error, unframe_named_artifact,
+    error, execution_context, frame_named_artifact, serialization_error,
+    unframe_named_artifact_within,
 };
 use antecedent::estimate::{SmoothedDoseInput, SmoothedDoseOptions};
 use antecedent::io::smoothed_dose_artifact::SmoothedDoseConsumeLimits;
@@ -335,7 +336,8 @@ fn consume_smoothed_dose(
     let max_memory_bytes = max_memory_bytes.map(crate::bridge::Limit::get);
     let max_rows = max_rows.map(crate::bridge::Limit::get);
     let max_features = max_features.map(crate::bridge::Limit::get);
-    let (names, bytes) = unframe_named_artifact(PREFIX, artifact, "smoothed dose")?;
+    let (names, bytes) =
+        unframe_named_artifact_within(PREFIX, artifact, "smoothed dose", max_memory_bytes)?;
     let defaults = SmoothedDoseConsumeLimits::default();
     let limits = SmoothedDoseConsumeLimits {
         max_rows: max_rows.unwrap_or(defaults.max_rows),
@@ -368,8 +370,12 @@ fn consume_smoothed_dose_posterior(
     let max_memory_bytes = max_memory_bytes.map(crate::bridge::Limit::get);
     let max_rows = max_rows.map(crate::bridge::Limit::get);
     let max_points = max_points.map(crate::bridge::Limit::get);
-    let (names, bytes) =
-        unframe_named_artifact(POSTERIOR_PREFIX, artifact, "smoothed dose posterior")?;
+    let (names, bytes) = unframe_named_artifact_within(
+        POSTERIOR_PREFIX,
+        artifact,
+        "smoothed dose posterior",
+        max_memory_bytes,
+    )?;
     let limits = antecedent::analysis::bayesian_posterior_row::PosteriorRowConsumeLimits {
         max_rows,
         max_points,

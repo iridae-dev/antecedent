@@ -188,7 +188,7 @@ impl<R: Read + Seek> ArtifactReader<R> {
     ///
     /// IO / framing / CBOR failures.
     pub fn open_seek(inner: R) -> Result<Self, IoError> {
-        Self::open_seek_with_limits(inner, ContainerLimits::default())
+        Self::open_seek_with_limits(inner, ContainerLimits::untrusted())
     }
 
     /// [`Self::open_seek`] under the caller's container bounds, which also bound every later
@@ -225,7 +225,7 @@ impl<R: Read + Seek> ArtifactReader<R> {
         inner: R,
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        Self::open_seek_with_limits_expecting(inner, ContainerLimits::default(), retained)
+        Self::open_seek_with_limits_expecting(inner, ContainerLimits::untrusted(), retained)
     }
 
     /// As [`Self::open_seek_with_limits`], admitting only the artifact the consumer retained.
@@ -300,7 +300,9 @@ impl<R: Read + Seek> ArtifactReader<R> {
         let SectionIndexEntry { file_offset, on_wire_len, .. } = self.index[pos];
         self.inner.seek(SeekFrom::Start(file_offset)).map_err(IoError::from)?;
         let len = usize::try_from(on_wire_len).map_err(|_| IoError::TooLarge)?;
-        if len > self.limits.max_section_bytes {
+        if len > self.limits.max_section_bytes
+            || u64::try_from(len).unwrap_or(u64::MAX) > self.limits.max_total_uncompressed_bytes
+        {
             return Err(IoError::TooLarge);
         }
         let on_wire = crate::container::read_exact_len(&mut self.inner, len)?;
@@ -377,7 +379,7 @@ impl MappedArtifactReader {
     ///
     /// IO, bad magic, or manifest errors.
     pub fn open_path(path: impl AsRef<Path>) -> Result<Self, IoError> {
-        Self::open_path_with_limits(path, ContainerLimits::default())
+        Self::open_path_with_limits(path, ContainerLimits::untrusted())
     }
 
     /// [`Self::open_path`] under the caller's container bounds.
@@ -389,9 +391,13 @@ impl MappedArtifactReader {
         path: impl AsRef<Path>,
         limits: ContainerLimits,
     ) -> Result<Self, IoError> {
-        // `Arc<Vec<u8>>` adopts the file buffer as is; `Arc<[u8]>::from(Vec)` would
-        // allocate and copy the whole artifact a second time.
-        let bytes = std::fs::read(path.as_ref()).map_err(IoError::from)?;
+        // Bound the read before any parse. A file past the container caps is
+        // [`IoError::TooLarge`] after at most one byte beyond the cap, not after
+        // `std::fs::read` has resident the whole file.
+        let bytes = read_bounded_artifact_input(
+            File::open(path.as_ref()).map_err(IoError::from)?,
+            &limits,
+        )?;
         Self::from_backing(ArtifactBacking::OwnedVec(Arc::new(bytes)), limits)
     }
 
@@ -408,7 +414,7 @@ impl MappedArtifactReader {
         path: impl AsRef<Path>,
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        Self::open_path_with_limits_expecting(path, ContainerLimits::default(), retained)
+        Self::open_path_with_limits_expecting(path, ContainerLimits::untrusted(), retained)
     }
 
     /// As [`Self::open_path_with_limits`], admitting only the artifact the consumer retained.
@@ -447,7 +453,7 @@ impl MappedArtifactReader {
     )]
     pub unsafe fn open_path_mapped(path: impl AsRef<Path>) -> Result<Self, IoError> {
         // SAFETY: the caller upholds the file-immutability contract of this function.
-        unsafe { Self::open_path_mapped_with_limits(path, ContainerLimits::default()) }
+        unsafe { Self::open_path_mapped_with_limits(path, ContainerLimits::untrusted()) }
     }
 
     /// [`Self::open_path_mapped`] under the caller's container bounds.
@@ -498,7 +504,11 @@ impl MappedArtifactReader {
     ) -> Result<Self, IoError> {
         // SAFETY: the caller upholds the file-immutability contract of this function.
         unsafe {
-            Self::open_path_mapped_with_limits_expecting(path, ContainerLimits::default(), retained)
+            Self::open_path_mapped_with_limits_expecting(
+                path,
+                ContainerLimits::untrusted(),
+                retained,
+            )
         }
     }
 
@@ -538,7 +548,7 @@ impl MappedArtifactReader {
     ///
     /// Bad magic, version, CBOR, or section framing.
     pub fn from_bytes(bytes: Arc<[u8]>) -> Result<Self, IoError> {
-        Self::from_bytes_with_limits(bytes, ContainerLimits::default())
+        Self::from_bytes_with_limits(bytes, ContainerLimits::untrusted())
     }
 
     /// [`Self::from_bytes`] under the caller's container bounds.
@@ -566,7 +576,7 @@ impl MappedArtifactReader {
         bytes: Arc<[u8]>,
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        Self::from_bytes_with_limits_expecting(bytes, ContainerLimits::default(), retained)
+        Self::from_bytes_with_limits_expecting(bytes, ContainerLimits::untrusted(), retained)
     }
 
     /// As [`Self::from_bytes_with_limits`], admitting only the artifact the consumer retained.
@@ -603,7 +613,7 @@ impl MappedArtifactReader {
     )]
     pub unsafe fn from_mmap(mmap: Arc<Mmap>) -> Result<Self, IoError> {
         // SAFETY: forwarded; the caller upholds the same contract.
-        unsafe { Self::from_mmap_with_limits(mmap, ContainerLimits::default()) }
+        unsafe { Self::from_mmap_with_limits(mmap, ContainerLimits::untrusted()) }
     }
 
     /// [`Self::from_mmap`] under the caller's container bounds.
@@ -648,7 +658,9 @@ impl MappedArtifactReader {
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
         // SAFETY: forwarded; the caller upholds the same contract.
-        unsafe { Self::from_mmap_with_limits_expecting(mmap, ContainerLimits::default(), retained) }
+        unsafe {
+            Self::from_mmap_with_limits_expecting(mmap, ContainerLimits::untrusted(), retained)
+        }
     }
 
     /// As [`Self::from_mmap_with_limits`], admitting only the artifact the consumer retained.
@@ -1170,5 +1182,50 @@ mod tests {
             matches!(err, IoError::Io(_)),
             "truncated mapped compressed section must be Err, got {err:?}"
         );
+    }
+
+    #[test]
+    fn open_path_with_limits_refuses_a_file_past_the_cap_without_reading_it_all() {
+        let limits = ContainerLimits {
+            max_manifest_bytes: 64,
+            max_section_bytes: 32,
+            max_total_uncompressed_bytes: 32,
+        };
+        let cap = (limits.max_manifest_bytes as u64)
+            .saturating_add(limits.max_total_uncompressed_bytes)
+            .saturating_add(SEEK_FRAMING_ALLOWANCE);
+        let path = std::env::temp_dir().join(format!(
+            "causal-bounded-open-{}-{}.bin",
+            std::process::id(),
+            cap
+        ));
+        {
+            let mut file = File::create(&path).unwrap();
+            // One byte past the bounded read. The reader must stop at the cap
+            // (`TooLarge`) rather than parse a fully resident copy.
+            file.write_all(&vec![0u8; usize::try_from(cap).unwrap() + 1]).unwrap();
+        }
+        let err = match MappedArtifactReader::open_path_with_limits(&path, limits) {
+            Ok(_opened) => panic!("a file past the cap must be refused"),
+            Err(err) => err,
+        };
+        assert!(matches!(err, IoError::TooLarge), "{err:?}");
+        let _ = std::fs::remove_file(&path);
+
+        let art = artifact_with_blob();
+        let under = std::env::temp_dir()
+            .join(format!("causal-bounded-open-under-{}.bin", std::process::id()));
+        {
+            let mut file = File::create(&under).unwrap();
+            art.write_to(&mut file).unwrap();
+        }
+        let wide = ContainerLimits {
+            max_manifest_bytes: 1024 * 1024,
+            max_section_bytes: 1024 * 1024,
+            max_total_uncompressed_bytes: 4 * 1024 * 1024,
+        };
+        let mut opened = MappedArtifactReader::open_path_with_limits(&under, wide).unwrap();
+        assert_eq!(opened.load_section_mapped("meta").unwrap().as_bytes(), b"meta");
+        let _ = std::fs::remove_file(&under);
     }
 }

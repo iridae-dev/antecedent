@@ -1066,6 +1066,12 @@ fn route_of(data: &[u8]) -> Result<Route, String> {
 }
 
 fn consume(data: &[u8], program: SemanticDigest, ctx: &ExecutionContext) -> Result<String, String> {
+    if data.len() > antecedent::io::artifact_admission::artifact_byte_ceiling(ctx) {
+        return Err(invalid(
+            graph_imputation::EXECUTION_REFUSED,
+            "the artifact exceeds the untrusted artifact ceiling",
+        ));
+    }
     let route = route_of(data)?;
     let detail = graph_imputation::EXECUTION_REFUSED;
     let executed = match route {

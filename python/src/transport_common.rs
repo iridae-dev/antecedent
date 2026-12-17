@@ -657,15 +657,57 @@ pub(crate) fn frame_named_artifact(
     Ok(framed)
 }
 
+/// The byte ceiling for an untrusted artifact payload.
+///
+/// A function argument (`memory_bytes` / `memory_limit_bytes`) is the ceiling when the caller
+/// passed one, smaller or larger. Otherwise the ceiling is the active workflow's
+/// [`antecedent::io::artifact_admission::artifact_byte_ceiling_ambient`], which is
+/// [`antecedent::io::artifact_admission::DEFAULT_UNTRUSTED_ARTIFACT_BYTES`] outside a workflow.
+pub(crate) fn active_artifact_ceiling(memory_limit_bytes: Option<u64>) -> usize {
+    memory_limit_bytes
+        .map_or_else(antecedent::io::artifact_admission::artifact_byte_ceiling_ambient, |limit| {
+            usize::try_from(limit).unwrap_or(usize::MAX)
+        })
+}
+
+/// Refuse `len` before a public route decodes caller bytes into an owned value.
+pub(crate) fn refuse_untrusted_artifact(
+    len: usize,
+    memory_limit_bytes: Option<u64>,
+    what: &str,
+) -> PyResult<()> {
+    let ceiling = active_artifact_ceiling(memory_limit_bytes);
+    if len > ceiling {
+        return Err(serialization_error(format!(
+            "{what} exceeds the untrusted artifact ceiling of {ceiling} bytes"
+        )));
+    }
+    Ok(())
+}
+
 /// Undo [`frame_named_artifact`], refusing bytes that do not carry the prefix.
 pub(crate) fn unframe_named_artifact(
     prefix: &[u8],
     bytes: &[u8],
     what: &str,
 ) -> PyResult<(Vec<String>, Vec<u8>)> {
+    unframe_named_artifact_within(prefix, bytes, what, None)
+}
+
+/// [`unframe_named_artifact`] under the caller's memory argument.
+///
+/// `memory_limit_bytes` of `None` uses the active artifact ceiling. An explicit limit is
+/// enforced as given, including one above [`antecedent::io::artifact_admission::DEFAULT_UNTRUSTED_ARTIFACT_BYTES`].
+pub(crate) fn unframe_named_artifact_within(
+    prefix: &[u8],
+    bytes: &[u8],
+    what: &str,
+    memory_limit_bytes: Option<u64>,
+) -> PyResult<(Vec<String>, Vec<u8>)> {
     let payload = bytes
         .strip_prefix(prefix)
         .ok_or_else(|| serialization_error(format!("invalid {what} artifact format")))?;
+    refuse_untrusted_artifact(payload.len(), memory_limit_bytes, what)?;
     antecedent::io::from_cbor(payload).map_err(serialization_error)
 }
 

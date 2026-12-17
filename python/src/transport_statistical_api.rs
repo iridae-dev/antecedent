@@ -18,7 +18,7 @@ type StatisticalStagePayload = (Vec<Vec<f64>>, Vec<f64>, String, Vec<String>, St
 
 use crate::transport_common::{
     RegimeCheck, assignment_from_pairs, error, execution_context, frame_named_artifact,
-    parse_law_table, resolve, unframe_named_artifact,
+    parse_law_table, resolve, unframe_named_artifact_within,
 };
 
 const STATISTICAL_PREFIX: &[u8] = b"ANTECEDENT-STATISTICAL-TRANSPORT\x01";
@@ -607,11 +607,15 @@ fn consume_statistical_transport(
     let max_support_rows = crate::bridge::default_support_rows(max_support_rows);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::detach_catch(py, move || {
-        if memory_bytes.is_some_and(|n| bytes.len() as u64 > n) {
+        if bytes.len() > crate::transport_common::active_artifact_ceiling(memory_bytes) {
             return Err(error("artifact memory budget"));
         }
-        let (names, artifact) =
-            unframe_named_artifact(STATISTICAL_PREFIX, bytes, "statistical transport")?;
+        let (names, artifact) = unframe_named_artifact_within(
+            STATISTICAL_PREFIX,
+            bytes,
+            "statistical transport",
+            memory_bytes,
+        )?;
         let ctx = execution_context(seed, memory_bytes, cancel);
         let (inner, result, bound) =
             antecedent::PreparedStudy::<antecedent::StatisticalPreparedState>::consume_named(

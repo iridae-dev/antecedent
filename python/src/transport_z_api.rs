@@ -1,7 +1,7 @@
 //! Python bindings for bounded single-source point-only z-transport.
 use crate::transport_common::{
     RegimeCheck, assignment_from_pairs, error, execution_context, frame_named_artifact, parse_laws,
-    resolve, serialization_error, unframe_named_artifact,
+    resolve, serialization_error, unframe_named_artifact_within,
 };
 use crate::{graphs::Admg, transport_interference_api::parse_catalog};
 use antecedent::analysis::design_planning_programs::{
@@ -1247,7 +1247,8 @@ fn consume_z_transport_artifact(
     let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
     let max_laws = max_laws.map(crate::bridge::Limit::get);
     let max_law_cells = max_law_cells.map(crate::bridge::Limit::get);
-    let (names, bytes) = unframe_named_artifact(Z_TRANSPORT_PREFIX, artifact, "z-transport")?;
+    let (names, bytes) =
+        unframe_named_artifact_within(Z_TRANSPORT_PREFIX, artifact, "z-transport", memory_bytes)?;
     let limits =
         consume_limits(max_operations, max_depth, max_support_rows, max_laws, max_law_cells);
     crate::detach_catch(py, move || {

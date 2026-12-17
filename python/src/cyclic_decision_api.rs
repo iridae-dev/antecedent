@@ -235,7 +235,10 @@ struct FeaturePeek {
 }
 
 /// The feature a portable artifact declares; the selected consumer checks everything else.
-fn declared_feature(bytes: &[u8]) -> Result<String, Failure> {
+fn declared_feature(bytes: &[u8], ceiling: usize) -> Result<String, Failure> {
+    if bytes.len() > ceiling {
+        return Err(fail(antecedent::io::IoError::TooLarge));
+    }
     let peek: FeaturePeek = antecedent::io::from_cbor(bytes).map_err(fail)?;
     Ok(peek.required_feature.or(peek.feature).unwrap_or_default())
 }
@@ -1050,7 +1053,8 @@ fn consume_outcome(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<(&'static str, Outcome), Failure> {
-    let feature = declared_feature(bytes)?;
+    let feature =
+        declared_feature(bytes, antecedent::io::artifact_admission::artifact_byte_ceiling(ctx))?;
     Ok(match feature.as_str() {
         ACTION_WORLD => (
             ACTION_WORLD,
@@ -1393,7 +1397,12 @@ fn cyclic_bundle_consume(
         let ctx = context(seed, max_bytes, cancel);
         let (feature, receipt) = py
             .detach(|| -> Result<(&'static str, CyclicPosteriorBundleReceipt), Failure> {
-                match declared_feature(data)?.as_str() {
+                match declared_feature(
+                    data,
+                    antecedent::io::artifact_admission::artifact_byte_ceiling(&ctx),
+                )?
+                .as_str()
+                {
                     BUNDLE => consume_portable_cyclic_posterior_bundle_recomputation(
                         data,
                         expected_bundle,

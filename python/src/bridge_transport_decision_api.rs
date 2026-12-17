@@ -1096,6 +1096,11 @@ fn bridge_transport_decision_consume(
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<Refused<BridgeTransportDecisionResultHandle>> {
     check_declared_len(artifact.len(), "bridge transport decision artifact")?;
+    crate::transport_common::refuse_untrusted_artifact(
+        artifact.len(),
+        None,
+        "bridge transport decision artifact",
+    )?;
     let expected = crate::digest::digest(expected_identity, "expected_identity")?;
     let probe: FeatureProbe = antecedent::io::from_cbor(artifact)
         .map_err(|error| crate::serialization_err(error.to_string()))?;

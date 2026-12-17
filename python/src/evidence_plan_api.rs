@@ -10,7 +10,7 @@
 use crate::graphs::{Admg, Dag};
 use crate::repair_api::{obligation_json, parse_candidates};
 use crate::transport_common::{
-    execution_context, frame_named_artifact, resolve, unframe_named_artifact,
+    execution_context, frame_named_artifact, resolve, unframe_named_artifact_within,
 };
 use antecedent::analysis::design_planning_programs::{
     TerminalError, compile_graph_identification, compile_structure_identification,
@@ -733,7 +733,12 @@ fn consume_evidence_plan(
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_operations = max_operations.map(crate::bridge::Limit::get);
     let max_depth = max_depth.map(crate::bridge::Limit::get);
-    let (names, bytes) = unframe_named_artifact(EVIDENCE_PLAN_PREFIX, artifact, "evidence plan")?;
+    let (names, bytes) = unframe_named_artifact_within(
+        EVIDENCE_PLAN_PREFIX,
+        artifact,
+        "evidence plan",
+        memory_bytes,
+    )?;
     crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_bytes, cancel);
         let limits = RepairConsumeLimits {

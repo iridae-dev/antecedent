@@ -1,7 +1,7 @@
 //! Python bindings for finite graph/selection transport scenario sets.
 use crate::transport_common::{
     RegimeCheck, assignment_from_pairs, error, execution_context, frame_named_artifact, parse_laws,
-    resolve, serialization_error, unframe_named_artifact,
+    resolve, serialization_error, unframe_named_artifact_within,
 };
 use crate::transport_statistical_api::parse_statistical_input;
 use crate::{graphs::Admg, transport_interference_api::parse_catalog};
@@ -469,7 +469,12 @@ fn consume_transport_scenarios_artifact(
     let max_depth = crate::bridge::default_depth(max_depth);
     let max_steps = crate::bridge::default_steps(max_steps);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
-    let (names, bytes) = unframe_named_artifact(SCENARIO_PREFIX, artifact, "transport scenario")?;
+    let (names, bytes) = unframe_named_artifact_within(
+        SCENARIO_PREFIX,
+        artifact,
+        "transport scenario",
+        memory_bytes,
+    )?;
     let limits = TransportScenarioConsumeLimits {
         scenario_budget: SearchLimits { operations: max_steps, depth: max_depth },
         evaluation: ExactEvaluationLimits {

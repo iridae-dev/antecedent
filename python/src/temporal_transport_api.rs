@@ -1,7 +1,7 @@
 //! Python bindings for one finite two-step temporal transport sequence.
 use crate::transport_common::{
     RegimeCheck, error, execution_context, frame_named_artifact, parse_laws, resolve,
-    serialization_error, unframe_named_artifact,
+    serialization_error, unframe_named_artifact_within,
 };
 use crate::{graphs::Admg, transport_interference_api::parse_catalog};
 use antecedent::estimate::ExactEvaluationLimits;
@@ -348,7 +348,12 @@ fn consume_temporal_transport_artifact(
     let max_depth = crate::bridge::default_depth(max_depth);
     let max_steps = crate::bridge::default_steps(max_steps);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
-    let (names, bytes) = unframe_named_artifact(TEMPORAL_PREFIX, artifact, "temporal transport")?;
+    let (names, bytes) = unframe_named_artifact_within(
+        TEMPORAL_PREFIX,
+        artifact,
+        "temporal transport",
+        memory_bytes,
+    )?;
     let limits = TemporalTransportConsumeLimits {
         budget: SearchLimits { operations: max_steps, depth: max_depth },
         evaluation: ExactEvaluationLimits {

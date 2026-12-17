@@ -364,7 +364,8 @@ pub fn read_bounded_transport_artifact(
     {
         return Err(err("invalid transport container/cancellation"));
     }
-    if ctx.memory_limit_bytes().is_some_and(|limit| bytes.len() as u64 > limit) {
+    let ceiling = crate::artifact_admission::artifact_byte_ceiling(ctx);
+    if bytes.len() > ceiling {
         return Err(err("transport artifact decode memory budget"));
     }
     let length = u32::from_le_bytes(bytes[12..16].try_into().map_err(err)?) as usize;
@@ -385,10 +386,13 @@ pub fn read_bounded_transport_artifact(
         .iter()
         .try_fold(bytes.len() as u64, |n, s| n.checked_add(s.uncompressed_size.checked_mul(4)?))
         .ok_or_else(|| err("transport artifact memory overflow"))?;
-    if ctx.memory_limit_bytes().is_some_and(|limit| logical > limit) {
+    if logical > u64::try_from(ceiling).unwrap_or(u64::MAX) {
         return Err(err("transport artifact decode memory budget"));
     }
-    crate::container::EncodedArtifact::read_from(bytes)
+    crate::container::EncodedArtifact::read_from_with_limits(
+        bytes,
+        &crate::container::ContainerLimits::for_byte_ceiling(ceiling),
+    )
 }
 
 /// As [`read_bounded_transport_artifact`], admitting only the artifact the consumer retained.

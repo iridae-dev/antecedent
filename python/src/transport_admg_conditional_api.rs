@@ -1,7 +1,7 @@
 //! Python bindings for ADMG conditional transport.
 use crate::transport_common::{
     RegimeCheck, assignment_from_pairs, error, execution_context, frame_named_artifact, parse_laws,
-    resolve, serialization_error, unframe_named_artifact,
+    resolve, serialization_error, unframe_named_artifact, unframe_named_artifact_within,
 };
 use crate::transport_z_api::to_py_json;
 use crate::{graphs::Admg, transport_interference_api::parse_catalog};
@@ -656,7 +656,12 @@ fn consume_admg_conditional_transport_artifact(
     let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
     let max_laws = max_laws.map(crate::bridge::Limit::get);
     let max_law_cells = max_law_cells.map(crate::bridge::Limit::get);
-    let (names, bytes) = unframe_named_artifact(PREFIX, artifact, "admg conditional transport")?;
+    let (names, bytes) = unframe_named_artifact_within(
+        PREFIX,
+        artifact,
+        "admg conditional transport",
+        memory_bytes,
+    )?;
     let defaults = AdmgConditionalConsumeLimits::default();
     let limits = AdmgConditionalConsumeLimits {
         search: SearchLimits { operations: max_search_operations, depth: max_search_depth },
