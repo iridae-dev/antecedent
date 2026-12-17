@@ -252,7 +252,7 @@ fn compile_sequential_policy_reliability_as(
         SequentialReliabilityMode::Rollout(_) => {}
     }
     let ids: Vec<_> = policies.iter().map(ContingentPolicy::identity_hex).collect();
-    if canonical_order::by_unique_key(ids, |id| id.clone()).is_err() {
+    if canonical_order::by_unique_key(ids, std::clone::Clone::clone).is_err() {
         return Err(SequentialReliabilityError::Invalid("policy identities must be unique"));
     }
     let mode_wire = match &mode {

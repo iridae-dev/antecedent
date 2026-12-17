@@ -955,7 +955,7 @@ fn structure_prior_name(posterior: &GraphPosterior) -> String {
     match posterior.lag_masks() {
         Some(masks) => {
             writer.word(1);
-            writer.words(&masks.iter().map(|mask| mask.key()).collect::<Vec<_>>());
+            writer.words(&masks.iter().map(antecedent_discovery::AdjacencyMask::key).collect::<Vec<_>>());
         }
         None => {
             writer.word(0);
@@ -965,12 +965,12 @@ fn structure_prior_name(posterior: &GraphPosterior) -> String {
     // a posterior without them writes nothing here.
     if let Some(masks) = posterior.lag_bidirected_masks() {
         writer.word(2);
-        writer.words(&masks.iter().map(|mask| mask.key()).collect::<Vec<_>>());
+        writer.words(&masks.iter().map(antecedent_discovery::AdjacencyMask::key).collect::<Vec<_>>());
     }
     match posterior.mark_atoms() {
         Some(marks) => {
             writer.word(1);
-            writer.words(&marks.iter().map(|mark| mark.key()).collect::<Vec<_>>());
+            writer.words(&marks.iter().map(antecedent_discovery::AdjacencyMask::key).collect::<Vec<_>>());
         }
         None => {
             writer.word(0);

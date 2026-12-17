@@ -46,7 +46,7 @@ impl crate::analysis::supplied_identity::Canonical for QueryIdentity<'_> {
                 });
             }
             Err(_) => {
-                crate::analysis::supplied_identity::unencodable(out, "query repeating an input")
+                crate::analysis::supplied_identity::unencodable(out, "query repeating an input");
             }
         }
     }

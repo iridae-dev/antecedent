@@ -292,7 +292,7 @@ fn question_digest(
     question
         .text("populations")
         .sorted_set(populations.iter().map(PopulationKey::of).collect(), |writer, key| {
-            key.entry.encode(writer)
+            key.entry.encode(writer);
         });
     question.finish()
 }
@@ -303,7 +303,7 @@ fn source_digest(populations: &[PopulationEntry<'_>]) -> [u8; 32] {
     source
         .text("rows")
         .sorted_set(populations.iter().map(PopulationKey::of).collect(), |writer, key| {
-            key.entry.rows.encode(writer)
+            key.entry.rows.encode(writer);
         });
     source.finish()
 }

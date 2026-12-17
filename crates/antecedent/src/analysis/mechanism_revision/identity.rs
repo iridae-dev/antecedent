@@ -432,7 +432,7 @@ impl Canonical for super::PooledMechanismSet {
                 self.pooled.parent().form().encode(out);
                 self.pooled.parent().uncertainty().encode(out);
                 // Children follow the parent in pooling order, with no count of their own.
-                let children: Vec<_> = self.pooled.children().into_iter().collect();
+                let children: Vec<_> = self.pooled.children().iter().collect();
                 for child in antecedent_core::canonical_order::ordered(children) {
                     child.form().encode(out);
                     child.uncertainty().encode(out);

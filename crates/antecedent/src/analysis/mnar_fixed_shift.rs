@@ -287,7 +287,7 @@ fn result_digest(result: &MnarSensitivityResult) -> [u8; 32] {
         .word(result.treated_rows as u64)
         .word(result.treated_missing as u64)
         .word(result.control_missing as u64);
-    w.ordered_items(&result.grid, |w, p| point(w, p));
+    w.ordered_items(&result.grid, point);
     let range = result.assumption_range;
     w.real(range.parameter_lower)
         .real(range.parameter_upper)
@@ -295,7 +295,7 @@ fn result_digest(result: &MnarSensitivityResult) -> [u8; 32] {
         .real(range.effect_upper)
         .word(u64::from(u8::from(range.is_confidence_interval)))
         .word(u64::from(u8::from(range.empirically_established)));
-    w.ordered_items(&result.tipping, |w, t| tipping(w, t));
+    w.ordered_items(&result.tipping, tipping);
     w.ordered_items(&result.decisions, |w, d| {
         w.text(&d.name)
             .real(d.threshold)
