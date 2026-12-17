@@ -1,46 +1,50 @@
 {
   "candidate": {
-    "count": 31,
-    "sha256": "24244cc0eaef1a72149146015f3697c8f5a0c93895dc339e43d96fc93238454f"
+    "count": 35,
+    "sha256": "c87012ad3a0b4dba306c5b82d471372b6750960ee3bdd0fd5e39c8b1a8d29b16"
   },
   "case": {
-    "count": 644,
-    "sha256": "ef71598b5670abaa4e30b2693832203705472afc5c30021b89b99ffde68d47c1"
+    "count": 750,
+    "sha256": "6ce6a3dc5e0f1caa9595b0e6212a082a1626404b5ed7cfed6975ce2471785237"
   },
   "collection": {
-    "count": 51,
-    "sha256": "781ad3ca83565b417b5b09c54c922919844c68afd6e219f08a7c2934a7f76163"
+    "count": 99,
+    "sha256": "828e39825f79eca6c193a7db0f05b3fc3365b6692bff04c861e8525941c33f24"
   },
   "excluded": {
     "count": 155,
     "sha256": "7f032249863ef434d24c482c156f2761b09d7023c331240bf6326470e97b0199"
   },
   "identity": {
-    "count": 882,
-    "sha256": "5dac555ff8f0e56a51e2b5cf367a91c92007e2ca2b6a5a144d978c193d172362"
+    "count": 1016,
+    "sha256": "ce74990ccd290f986d7a17b916e592ed5a688cb3cbfc5c411fb3e96536da2439"
   },
   "mutation": {
-    "count": 425,
-    "sha256": "8affcdb387f65d595dd25f7837ff5e9bda309f1376e8d24da780ec51fed2b2c6"
+    "count": 539,
+    "sha256": "4b3036adc5dcf76e53e763c3dcf8377ab01563ede1bf93092ac345064f1051b6"
   },
   "operation": {
     "count": 169,
-    "sha256": "a9d0d5a2872a97d47359ea2b80ac70636980d0f816340a2f8719e8b478950a8e"
+    "sha256": "5b123e66d03d4264375b20c6a01c815989bf22c8822dd952a708f68e5f314296"
+  },
+  "operation_scope": {
+    "count": 32,
+    "sha256": "c77b2da6f30c74306f3fc838c6b8be304a9c728e821b8106f26accc399cf9233"
   },
   "proof": {
     "count": 211,
-    "sha256": "e41944be70936f731101149fffd6ef1c79567a5c153fe3d7773b24045073aea5"
+    "sha256": "e9a75393e02b62482e51deac19bda168697c9805033190da5d3a7f2704707337"
   },
   "review": {
     "count": 321,
-    "sha256": "341cd7cad753be3bfa2d0a404f320ac7682422864bccaa351bfac1285249b094"
+    "sha256": "1da9fcce8ec12a34a97e373b87303f5076b6214b74720f3c25bb068b119da0b9"
   },
   "source": {
-    "count": 679,
-    "sha256": "2ace37782f5996244dc78d18f0852372c07547b10b4f511d4f5abdedaf6f106e"
+    "count": 851,
+    "sha256": "5328e8f7aa12b4687756bdd6003e80c10080e1fe02cb127c8a79e98eebebf9b0"
   },
   "standing": {
     "count": 365,
-    "sha256": "4ae44fc404cc2dcaacad5b83445f2db087a0fd8e1d78a92cca94252d07298ad3"
+    "sha256": "98b15bc18a71f4a5a74be10bae5c40f8d004c03618c6f6f39c9d69de0b0f0c35"
   }
 }
