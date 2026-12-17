@@ -522,7 +522,12 @@ fn verify_experiment_artifacts(
     }
     for (a, left) in &programs {
         for (b, right) in &programs {
-            assert_eq!(a == b, left == right, "panel_mapping_period_roles");
+            assert_eq!(
+                a == b,
+                left == right,
+                "panel_mapping_period_roles: (swap_slope, swap_intercept, reverse_periods) \
+                 {a:?} against {b:?}"
+            );
         }
     }
     let mut bad_length = update.clone();
