@@ -740,7 +740,11 @@ impl CompiledTrialIpwPredictiveDecision {
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(Error::Invalid("trial IPW artifact too large"));
         }
-        Ok(crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -753,7 +757,8 @@ pub fn consume_trial_ipw_predictive_decision(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<TrialIpwPredictiveDecisionResult, Error> {
-    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
+    let bytes =
+        &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(Error::Invalid("trial IPW artifact too large"));
     }
@@ -922,15 +927,18 @@ mod tests {
         assert_eq!(replay.predictive_draws, candidate.result.predictive_draws);
         assert_eq!(replay.decision.decision, candidate.result.decision.decision);
         let mut wire: Wire = antecedent_io::from_cbor(
-            &crate::analysis::family_container::unwrap(&bytes, FAMILY_KIND).unwrap(),
+            &antecedent_io_core::compiled_study::open_family_artifact(&bytes, FAMILY_KIND)
+                .unwrap()
+                .bytes,
         )
         .unwrap();
         wire.rows.outcomes[0] += 1.0;
         assert!(
             consume_trial_ipw_predictive_decision(
-                &crate::analysis::family_container::wrap(
+                &antecedent_io_core::compiled_study::export_family_artifact(
                     FAMILY_KIND,
-                    &antecedent_io::to_cbor(&wire).unwrap(),
+                    &["test"],
+                    antecedent_io::to_cbor(&wire).unwrap()
                 )
                 .unwrap(),
                 candidate.result.lowered_program_identity,

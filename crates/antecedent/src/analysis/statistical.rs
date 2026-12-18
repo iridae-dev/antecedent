@@ -1210,7 +1210,23 @@ impl PreparedStudy<StatisticalPreparedState> {
                 .map(|rows| rows.iter().map(|row| row.to_vec()).collect()),
             reasoning: super::contract::reasoning_section(&result.reasoning),
         })
-        .and_then(|bytes| crate::analysis::family_container::wrap(FAMILY_KIND, &bytes))
+        .and_then(|bytes| {
+            let ids = &self.state.identities;
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[
+                    &ids.target,
+                    &ids.observation,
+                    &ids.inference_binding,
+                    &ids.identification,
+                    &ids.identification_product,
+                    &ids.program,
+                    &ids.snapshot,
+                    &ids.execution,
+                ],
+                bytes,
+            )
+        })
     }
 
     /// Independently consume a statistical artifact. Recomputes the point from
@@ -1236,7 +1252,8 @@ impl PreparedStudy<StatisticalPreparedState> {
         limits: ExactEvaluationLimits,
         ctx: &ExecutionContext,
     ) -> Result<(Self, StatisticalStudyResult, Vec<String>), IoError> {
-        let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
+        let bytes =
+            &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
         if ctx.cancellation.is_cancelled()
             || ctx.memory_limit_bytes().is_some_and(|limit| bytes.len() as u64 > limit)
         {
@@ -2221,7 +2238,9 @@ mod tests {
         let result = study.estimate(&ctx).unwrap();
         let bytes = study.export(&result).unwrap();
         let original: StatisticalExecutionWire = antecedent_io::from_cbor(
-            &crate::analysis::family_container::unwrap(&bytes, FAMILY_KIND).unwrap(),
+            &antecedent_io_core::compiled_study::open_family_artifact(&bytes, FAMILY_KIND)
+                .unwrap()
+                .bytes,
         )
         .unwrap();
         let mut variants = Vec::new();
@@ -2264,9 +2283,10 @@ mod tests {
         for wire in variants {
             assert!(
                 PreparedStudy::<StatisticalPreparedState>::consume(
-                    &crate::analysis::family_container::wrap(
+                    &antecedent_io_core::compiled_study::export_family_artifact(
                         FAMILY_KIND,
-                        &antecedent_io::to_cbor(&wire).unwrap(),
+                        &["test"],
+                        antecedent_io::to_cbor(&wire).unwrap()
                     )
                     .unwrap(),
                     ExactEvaluationLimits::default(),

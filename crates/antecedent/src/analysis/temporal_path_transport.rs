@@ -615,7 +615,11 @@ impl CompiledTemporalPathTransport {
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(TemporalPathTransportError::Invalid("path artifact exceeds its bound"));
         }
-        Ok(crate::analysis::family_container::wrap(FAMILY_KIND_TEMPORAL_PATH_TRANSPORT, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND_TEMPORAL_PATH_TRANSPORT,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -630,8 +634,11 @@ pub fn consume_temporal_path_transport(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<TemporalPathTransportResult, TemporalPathTransportError> {
-    let bytes =
-        &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND_TEMPORAL_PATH_TRANSPORT)?;
+    let bytes = &antecedent_io_core::compiled_study::open_family_artifact(
+        bytes,
+        FAMILY_KIND_TEMPORAL_PATH_TRANSPORT,
+    )?
+    .bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(TemporalPathTransportError::Invalid("path artifact exceeds its bound"));
     }
@@ -1243,9 +1250,10 @@ impl CompiledSampledTemporalPathTransport {
                 "sampled path artifact exceeds its bound",
             ));
         }
-        Ok(crate::analysis::family_container::wrap(
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
             FAMILY_KIND_SAMPLED_TEMPORAL_PATH_TRANSPORT,
-            &bytes,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
         )?)
     }
 }
@@ -1260,10 +1268,11 @@ pub fn consume_sampled_temporal_path_transport(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SampledTemporalPathTransportResult, TemporalPathTransportError> {
-    let bytes = &crate::analysis::family_container::unwrap(
+    let bytes = &antecedent_io_core::compiled_study::open_family_artifact(
         bytes,
         FAMILY_KIND_SAMPLED_TEMPORAL_PATH_TRANSPORT,
-    )?;
+    )?
+    .bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(TemporalPathTransportError::Invalid("sampled path artifact exceeds its bound"));
     }
@@ -1843,7 +1852,11 @@ impl CompiledContinuousChainTransport {
                 "continuous chain artifact exceeds its byte bound",
             ));
         }
-        Ok(crate::analysis::family_container::wrap(FAMILY_KIND_CONTINUOUS_CHAIN_TRANSPORT, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND_CONTINUOUS_CHAIN_TRANSPORT,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -1856,8 +1869,11 @@ pub fn consume_continuous_chain_transport(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<ContinuousChainTransportResult, TemporalPathTransportError> {
-    let bytes =
-        &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND_CONTINUOUS_CHAIN_TRANSPORT)?;
+    let bytes = &antecedent_io_core::compiled_study::open_family_artifact(
+        bytes,
+        FAMILY_KIND_CONTINUOUS_CHAIN_TRANSPORT,
+    )?
+    .bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(TemporalPathTransportError::Invalid(
             "continuous chain artifact exceeds its byte bound",

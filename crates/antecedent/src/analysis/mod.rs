@@ -210,7 +210,6 @@ pub mod evidence_plan;
 mod exact;
 mod execute;
 pub mod fallback;
-pub(crate) mod family_container;
 /// Fuzz-only entries into crate-private lowering and execution modules that no public item
 /// names, so a fuzz target can drive them with inputs built from its bytes.
 #[cfg(feature = "fuzzing")]

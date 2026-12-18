@@ -677,7 +677,11 @@ impl CompiledTrialIpwTransportDecision {
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(Error::Invalid("trial IPW artifact too large"));
         }
-        Ok(crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -690,7 +694,8 @@ pub fn consume_trial_ipw_transport_decision(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<TrialIpwTransportDecisionResult, Error> {
-    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
+    let bytes =
+        &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(Error::Invalid("trial IPW artifact too large"));
     }
@@ -845,13 +850,16 @@ mod tests {
         assert_eq!(replay.effect_draws, result.effect_draws);
         assert_eq!(replay.decision.decision, result.decision.decision);
         let mut wire: Wire = antecedent_io::from_cbor(
-            &crate::analysis::family_container::unwrap(&bytes, FAMILY_KIND).unwrap(),
+            &antecedent_io_core::compiled_study::open_family_artifact(&bytes, FAMILY_KIND)
+                .unwrap()
+                .bytes,
         )
         .unwrap();
         wire.rows.outcomes[0] += 1.0;
-        let altered = crate::analysis::family_container::wrap(
+        let altered = antecedent_io_core::compiled_study::export_family_artifact(
             FAMILY_KIND,
-            &antecedent_io::to_cbor(&wire).unwrap(),
+            &["test"],
+            antecedent_io::to_cbor(&wire).unwrap(),
         )
         .unwrap();
         assert!(
@@ -1056,16 +1064,19 @@ mod tests {
         let live = plan.calibration_candidate(&ctx).unwrap().result;
         let bytes = plan.export(&live, "trial-ipw-decision", &ctx).unwrap();
         let mut stored: Wire = antecedent_io::from_cbor(
-            &crate::analysis::family_container::unwrap(&bytes, FAMILY_KIND).unwrap(),
+            &antecedent_io_core::compiled_study::open_family_artifact(&bytes, FAMILY_KIND)
+                .unwrap()
+                .bytes,
         )
         .unwrap();
 
         // The reviewed v1 writer recorded the capability's historical calibration
         // annotation at this field. The semantic program identity does not cover the annotation.
         "calibrated".clone_into(&mut stored.calibration);
-        let historical = crate::analysis::family_container::wrap(
+        let historical = antecedent_io_core::compiled_study::export_family_artifact(
             FAMILY_KIND,
-            &antecedent_io::to_cbor(&stored).unwrap(),
+            &["test"],
+            antecedent_io::to_cbor(&stored).unwrap(),
         )
         .unwrap();
         let retained = RetainedArtifactIdentity::of_bytes(&historical);
@@ -1078,9 +1089,10 @@ mod tests {
         assert_eq!(replayed.effect_draws, live.effect_draws);
         assert_eq!(replayed.calibration, crate::support::NOT_MEASURED);
         "measured_below_nominal".clone_into(&mut stored.calibration);
-        let mutated = crate::analysis::family_container::wrap(
+        let mutated = antecedent_io_core::compiled_study::export_family_artifact(
             FAMILY_KIND,
-            &antecedent_io::to_cbor(&stored).unwrap(),
+            &["test"],
+            antecedent_io::to_cbor(&stored).unwrap(),
         )
         .unwrap();
         let refused = consume(&mutated).err().expect("the retained bytes refuse changed metadata");

@@ -204,7 +204,11 @@ impl SourceBackedSensitivity {
                 antecedent_core::reason_details::sensitivity_source::LIMITS_EXCEEDED,
             ));
         }
-        crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)
+        antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.original.premises_digest, &self.original.data_digest],
+            bytes,
+        )
     }
     /// Independently replay the original source and verify the entire scientific surface.
     /// # Errors
@@ -220,7 +224,8 @@ impl SourceBackedSensitivity {
         ctx: &ExecutionContext,
         limits: SourceLimits,
     ) -> Result<Self, IoError> {
-        let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
+        let bytes =
+            &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
         if bytes.len() > limits.max_bytes {
             return Err(sensitivity_invalid(
                 antecedent_core::reason_details::sensitivity_source::LIMITS_EXCEEDED,

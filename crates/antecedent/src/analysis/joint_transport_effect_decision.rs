@@ -561,7 +561,11 @@ impl CompiledJointTransportEffectDecision {
                 "combined artifact exceeds its byte bound",
             ));
         }
-        Ok(super::family_container::wrap(FAMILY_KIND, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -577,7 +581,8 @@ pub fn consume_joint_transport_effect_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<JointTransportEffectDecisionResult, JointTransportEffectDecisionError> {
-    let bytes = &super::family_container::unwrap(bytes, FAMILY_KIND)?;
+    let bytes =
+        &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(JointTransportEffectDecisionError::Invalid(
             "combined artifact exceeds its byte bound",

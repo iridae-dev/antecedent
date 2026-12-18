@@ -532,7 +532,11 @@ impl SequentialPolicyReliabilityPlan {
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(SequentialReliabilityError::Invalid("artifact too large"));
         }
-        Ok(crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 fn report_digest(report: &ReliabilityReport) -> Result<String, SequentialReliabilityError> {
@@ -550,7 +554,8 @@ pub fn consume_sequential_policy_reliability(
     expected: Option<SemanticDigest>,
     ctx: &ExecutionContext,
 ) -> Result<SequentialPolicyReliabilityResult, SequentialReliabilityError> {
-    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
+    let bytes =
+        &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SequentialReliabilityError::Invalid("artifact too large"));
     }

@@ -687,7 +687,11 @@ impl CompiledSamplingAssumptionUnion {
                 "sampling union artifact exceeds its bound",
             ));
         }
-        Ok(crate::analysis::family_container::wrap(FAMILY_KIND_SAMPLING_ASSUMPTION_UNION, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND_SAMPLING_ASSUMPTION_UNION,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -701,8 +705,11 @@ pub fn consume_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-    let bytes =
-        &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND_SAMPLING_ASSUMPTION_UNION)?;
+    let bytes = &antecedent_io_core::compiled_study::open_family_artifact(
+        bytes,
+        FAMILY_KIND_SAMPLING_ASSUMPTION_UNION,
+    )?
+    .bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "sampling union artifact exceeds its bound",
@@ -1159,9 +1166,10 @@ impl CompiledIidSamplingAssumptionUnion {
                 "IID bootstrap artifact exceeds its byte bound",
             ));
         }
-        Ok(crate::analysis::family_container::wrap(
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
             FAMILY_KIND_IID_SAMPLING_ASSUMPTION_UNION,
-            &bytes,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
         )?)
     }
 }
@@ -1176,10 +1184,11 @@ pub fn consume_iid_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-    let bytes = &crate::analysis::family_container::unwrap(
+    let bytes = &antecedent_io_core::compiled_study::open_family_artifact(
         bytes,
         FAMILY_KIND_IID_SAMPLING_ASSUMPTION_UNION,
-    )?;
+    )?
+    .bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "IID bootstrap artifact exceeds its byte bound",
@@ -1572,9 +1581,10 @@ impl CompiledClusterSamplingAssumptionUnion {
                 "cluster bootstrap artifact exceeds its byte bound",
             ));
         }
-        Ok(crate::analysis::family_container::wrap(
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
             FAMILY_KIND_CLUSTER_SAMPLING_ASSUMPTION_UNION,
-            &bytes,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
         )?)
     }
 }
@@ -1589,10 +1599,11 @@ pub fn consume_cluster_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-    let bytes = &crate::analysis::family_container::unwrap(
+    let bytes = &antecedent_io_core::compiled_study::open_family_artifact(
         bytes,
         FAMILY_KIND_CLUSTER_SAMPLING_ASSUMPTION_UNION,
-    )?;
+    )?
+    .bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "cluster bootstrap artifact exceeds its byte bound",
@@ -2025,9 +2036,10 @@ impl CompiledStratifiedClusterSamplingAssumptionUnion {
                 "cluster bootstrap artifact exceeds its byte bound",
             ));
         }
-        Ok(crate::analysis::family_container::wrap(
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
             FAMILY_KIND_STRATIFIED_CLUSTER_SAMPLING_ASSUMPTION_UNION,
-            &bytes,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
         )?)
     }
 }
@@ -2042,10 +2054,11 @@ pub fn consume_stratified_cluster_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-    let bytes = &crate::analysis::family_container::unwrap(
+    let bytes = &antecedent_io_core::compiled_study::open_family_artifact(
         bytes,
         FAMILY_KIND_STRATIFIED_CLUSTER_SAMPLING_ASSUMPTION_UNION,
-    )?;
+    )?
+    .bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "cluster bootstrap artifact exceeds its byte bound",
@@ -2427,9 +2440,10 @@ impl CompiledMovingBlockSamplingAssumptionUnion {
                 "moving-block bootstrap artifact exceeds its byte bound",
             ));
         }
-        Ok(crate::analysis::family_container::wrap(
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
             FAMILY_KIND_MOVING_BLOCK_SAMPLING_ASSUMPTION_UNION,
-            &bytes,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
         )?)
     }
 }
@@ -2444,10 +2458,11 @@ pub fn consume_moving_block_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-    let bytes = &crate::analysis::family_container::unwrap(
+    let bytes = &antecedent_io_core::compiled_study::open_family_artifact(
         bytes,
         FAMILY_KIND_MOVING_BLOCK_SAMPLING_ASSUMPTION_UNION,
-    )?;
+    )?
+    .bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "moving-block bootstrap artifact exceeds its byte bound",
@@ -2875,9 +2890,10 @@ impl CompiledStratifiedMovingBlockSamplingAssumptionUnion {
                 "moving-block bootstrap artifact exceeds its byte bound",
             ));
         }
-        Ok(crate::analysis::family_container::wrap(
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
             FAMILY_KIND_STRATIFIED_MOVING_BLOCK_SAMPLING_ASSUMPTION_UNION,
-            &bytes,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
         )?)
     }
 }
@@ -2892,10 +2908,11 @@ pub fn consume_stratified_moving_block_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-    let bytes = &crate::analysis::family_container::unwrap(
+    let bytes = &antecedent_io_core::compiled_study::open_family_artifact(
         bytes,
         FAMILY_KIND_STRATIFIED_MOVING_BLOCK_SAMPLING_ASSUMPTION_UNION,
-    )?;
+    )?
+    .bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "moving-block bootstrap artifact exceeds its byte bound",
@@ -3316,9 +3333,10 @@ impl CompiledPanelBlockSamplingAssumptionUnion {
                 "moving-block bootstrap artifact exceeds its byte bound",
             ));
         }
-        Ok(crate::analysis::family_container::wrap(
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
             FAMILY_KIND_PANEL_BLOCK_SAMPLING_ASSUMPTION_UNION,
-            &bytes,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
         )?)
     }
 }
@@ -3333,10 +3351,11 @@ pub fn consume_panel_block_sampling_assumption_union(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-    let bytes = &crate::analysis::family_container::unwrap(
+    let bytes = &antecedent_io_core::compiled_study::open_family_artifact(
         bytes,
         FAMILY_KIND_PANEL_BLOCK_SAMPLING_ASSUMPTION_UNION,
-    )?;
+    )?
+    .bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "moving-block bootstrap artifact exceeds its byte bound",
@@ -4148,17 +4167,19 @@ mod tests {
         assert!(plan.export(&forged, &ctx).is_err());
 
         let mut historical: SamplingAssumptionUnionWire = antecedent_io::from_cbor(
-            &crate::analysis::family_container::unwrap(
+            &antecedent_io_core::compiled_study::open_family_artifact(
                 &artifact,
                 FAMILY_KIND_SAMPLING_ASSUMPTION_UNION,
             )
-            .unwrap(),
+            .unwrap()
+            .bytes,
         )
         .unwrap();
         historical.result_fingerprint = fingerprint_with_status(&result, "calibrated");
-        let historical = crate::analysis::family_container::wrap(
+        let historical = antecedent_io_core::compiled_study::export_family_artifact(
             FAMILY_KIND_SAMPLING_ASSUMPTION_UNION,
-            &antecedent_io::to_cbor(&historical).unwrap(),
+            &["test"],
+            antecedent_io::to_cbor(&historical).unwrap(),
         )
         .unwrap();
         let replay =

@@ -1289,7 +1289,11 @@ impl CompiledObservationalPolicy {
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(policy_compiler_refusal("compiled policy artifact exceeds its byte limit"));
         }
-        Ok(crate::analysis::family_container::wrap(FAMILY_KIND_POLICY, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND_POLICY,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -1863,7 +1867,11 @@ impl CompiledPolicySubsampling {
                 "policy subsampling artifact exceeds its byte bound",
             ));
         }
-        Ok(crate::analysis::family_container::wrap(FAMILY_KIND_SUBSAMPLING, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND_SUBSAMPLING,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -1876,7 +1884,9 @@ pub fn consume_policy_subsampling(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<CrossFittedPolicyValueCandidate, CausalError> {
-    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND_SUBSAMPLING)?;
+    let bytes =
+        &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND_SUBSAMPLING)?
+            .bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(policy_compiler_refusal("policy subsampling artifact exceeds its byte bound"));
     }
@@ -1936,7 +1946,8 @@ pub fn consume_compiled_observational_policy(
     expected_program: Option<SemanticDigest>,
     ctx: &ExecutionContext,
 ) -> Result<ObservationalPolicyReportWire, CausalError> {
-    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND_POLICY)?;
+    let bytes =
+        &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND_POLICY)?.bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(policy_compiler_refusal("compiled policy artifact exceeds its byte limit"));
     }

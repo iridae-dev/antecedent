@@ -800,7 +800,11 @@ impl CompiledJointTransportPredictiveDecision {
                 "predictive artifact exceeds its byte bound",
             ));
         }
-        Ok(crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -814,7 +818,8 @@ pub fn consume_joint_transport_predictive_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<JointTransportPredictiveDecisionResult, JointTransportPredictiveDecisionError> {
-    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
+    let bytes =
+        &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(JointTransportPredictiveDecisionError::Invalid(
             "predictive artifact exceeds its byte bound",

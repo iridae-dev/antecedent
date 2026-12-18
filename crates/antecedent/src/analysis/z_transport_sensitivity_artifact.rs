@@ -165,7 +165,11 @@ impl ZTransportSensitivityArtifactWire {
     ///
     /// Returns an error if serialization fails.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::analysis::family_container::wrap(FAMILY_KIND, &to_cbor(self)?)
+        antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.baseline_premises_digest],
+            to_cbor(self)?,
+        )
     }
 
     /// Validate bindings and independently recompute the response range under
@@ -190,7 +194,8 @@ impl ZTransportSensitivityArtifactWire {
         limits: ZTransportConsumeLimits,
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
-        let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
+        let bytes =
+            &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
         let wire: Self = decode_with_version(bytes, |version: u32| {
             if version == Z_TRANSPORT_SENSITIVITY_ARTIFACT_VERSION {
                 Ok(())
