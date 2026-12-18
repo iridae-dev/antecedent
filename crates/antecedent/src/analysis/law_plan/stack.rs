@@ -19,7 +19,9 @@ use antecedent_stats::result_law::{
 use antecedent_stats::stacking::{StackingError, StackingInput, StackingOptions, stacking_weights};
 use serde::{Deserialize, Serialize};
 
-use super::runner::{cancelled, derive_law, ensure_active, ensure_work, resource_limit};
+use super::runner::{
+    cancelled, derive_law, ensure_active, ensure_work, reserve_cells, resource_limit,
+};
 use super::{NowcastRefusal, details, invalid, refusal};
 use crate::analysis::supplied_identity::{Declaration, Wire};
 
@@ -322,7 +324,7 @@ fn sampled_stack(
         .checked_add(draws)
         .and_then(|n| n.checked_add(weights.len().checked_mul(2)?))
         .ok_or_else(limit)?;
-    let _lease = ctx.acquire_admission_product(0, slots as u64, 8).map_err(|_| limit())?;
+    let _lease = reserve_cells(ctx, slots as u64, 8)?;
     let mut values = vec![0.0; cells];
     // Bucket row indices by component, then sample each component once.
     // Scatter into the original order to keep rows exchangeable.
@@ -601,9 +603,7 @@ fn fit_weights(
     let dimension = laws[0].law().dimension() as u64;
     let work = cells.saturating_mul(dimension.saturating_pow(2));
     ensure_work(ctx, work, "scoring the stack exceeds the composition work limit")?;
-    let _lease = ctx
-        .acquire_admission_product(0, cells, 8)
-        .map_err(|error| resource_limit(error.to_string()))?;
+    let _lease = reserve_cells(ctx, cells, 8)?;
     let mut scores = Vec::with_capacity(
         usize::try_from(cells)
             .map_err(|_| resource_limit("stack scoring capacity exceeds platform limits"))?,
