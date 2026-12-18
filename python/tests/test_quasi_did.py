@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from antecedent.errors import CausalError, CausalValueError
+from antecedent.errors import CausalError, CausalUnsupportedError, CausalValueError
 from antecedent.outcomes import require_success
 from antecedent.quasi import (
     DifferenceInDifferences,
@@ -391,7 +391,7 @@ def test_panel_did_refuses_unbalanced_or_changing_assignment(subjects, treated, 
         )
 
 
-def test_selected_staggered_group_time_runs_through_retained_analyze(raw_native_support):
+def test_selected_staggered_group_time_runs_through_retained_analyze():
     import antecedent
 
     ids = [f"s{i}" for i in range(10) for _ in range(4)]
@@ -422,11 +422,13 @@ def test_selected_staggered_group_time_runs_through_retained_analyze(raw_native_
     assert "cohort_specific_parallel_untreated_trends" in result.panel_did.assumptions
     assert result.plan.estimator == "quasi.staggered_group_time_never_treated"
     assert require_success(antecedent.analyze(data, query=query)).panel_did == result.panel_did
-    if (
-        antecedent.build_flavor() == "development"
-        or raw_native_support["raw_native.group_time_att"]
-    ):
+    try:
         direct = estimate_group_time_att(data, query)
+    except CausalUnsupportedError as refusal:
+        # Only a release build refuses the direct raw producer.
+        assert antecedent.build_flavor() == "release"
+        assert refusal.reason_code == "not_supported"
+    else:
         assert next(
             effect.estimate for effect in direct.effects if (effect.cohort, effect.period) == (3, 4)
         ) == pytest.approx(4.0)

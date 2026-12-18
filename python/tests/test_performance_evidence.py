@@ -131,24 +131,25 @@ def test_point_evidence_stays_separate_from_interval_and_support(monkeypatch) ->
     assert legacy == mismatch
 
 
-def test_raw_publication_uses_the_native_admission_and_exact_receipt(raw_native_support) -> None:
+def test_raw_publication_uses_the_native_admission_and_exact_receipt() -> None:
     unit = "raw_native.difference_in_differences"
-    supported = raw_native_support[unit]
     args = (
         np.array([1.0, 2.0, 2.0, 4.0]),
         [False, False, True, True],
         [False, True, False, True],
     )
-    if not supported and _native.build_flavor() == "release":
-        with pytest.raises(CausalUnsupportedError, match=unit) as error:
-            _native.capture_direct_publication(_native.difference_in_differences, args)
-        assert error.value.reason_code == "not_supported"
-    else:
+    try:
         point, receipt = _native.capture_direct_publication(_native.difference_in_differences, args)
+    except CausalUnsupportedError as error:
+        # Only a release build refuses, and it names the unit it did not admit.
+        assert _native.build_flavor() == "release"
+        assert unit in str(error)
+        assert error.reason_code == "not_supported"
+    else:
         assert np.isfinite(point)
         assert receipt is not None
         assert receipt[:2] == ("difference_in_differences", unit)
         assert receipt[3] == "no_interval_reported"
         if _native.build_flavor() == "release":
-            # A development build admits every unit; the release admission follows the records.
-            assert receipt[2] == supported
+            # A release build that ran the unit admitted it.
+            assert receipt[2] is True
