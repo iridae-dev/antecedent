@@ -1027,6 +1027,7 @@ class EvidenceArchiveTest(unittest.TestCase):
             with (
                 patch.object(groups, "measurement_source_sha", return_value="a" * 40),
                 patch.object(groups, "formal_decision_environment", return_value={}),
+                patch.object(groups, "interim_nsim", return_value=0),
                 patch.dict(
                     groups.os.environ,
                     {
@@ -1063,6 +1064,7 @@ class EvidenceArchiveTest(unittest.TestCase):
             with (
                 patch.object(groups, "measurement_source_sha", return_value="a" * 40),
                 patch.object(groups, "formal_decision_environment", return_value={}),
+                patch.object(groups, "interim_nsim", return_value=0),
                 patch.object(
                     groups,
                     "last_durations",
@@ -1107,6 +1109,7 @@ class EvidenceArchiveTest(unittest.TestCase):
             with (
                 patch.object(groups, "measurement_source_sha", return_value="a" * 40),
                 patch.object(groups, "formal_decision_environment", return_value={}),
+                patch.object(groups, "interim_nsim", return_value=0),
                 patch.object(groups, "archive_logs"),
                 patch.object(groups, "estimated_durations", return_value={}),
                 patch.object(groups, "PILOT_TIMINGS", root / "pilot.tsv"),
@@ -1429,6 +1432,7 @@ class ResumeTest(unittest.TestCase):
         with (
             patch.object(groups, "measurement_source_sha", return_value="a" * 40),
             patch.object(groups, "formal_decision_environment", return_value={}),
+            patch.object(groups, "interim_nsim", return_value=0),
             patch.object(groups, "last_durations", return_value={}),
             patch.object(groups, "archive_logs") as archive,
             patch("measurement_runner.execute", return_value={}) as execute,
@@ -1444,16 +1448,10 @@ class ResumeTest(unittest.TestCase):
 
 class FormalDecisionEnvironmentTest(unittest.TestCase):
     def test_followup_foreign_group_stops_before_archiving_build_or_draws(self):
-        import json
-
         import measurement_decision as decision
         import measurement_family as family
 
-        roster = json.loads(
-            family.read_source(
-                groups.ROOT, family.MANIFEST_PATH, family.allocations.ORIGINAL_SOURCE
-            )
-        )["groups"]
+        roster = [{"label": "suite: one"}, {"label": "suite: two"}]
         config = decision.config_for_manifest(
             {"groups": roster, "validation_domain": decision.PAG_CONFIDENCE_SET_DOMAIN}
         )
