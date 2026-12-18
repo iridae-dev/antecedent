@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+import importlib
+import inspect
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import wraps
 from types import MappingProxyType
@@ -73,6 +75,142 @@ class Decide:
     shared: Mapping[tuple[int, int], Any] | None = None
     refits: int | None = None
     sampling: str | None = None
+
+
+class _FamilyMeta(type):
+    """Expose the retained family's own signature as the declaration's signature."""
+
+    @property
+    def __signature__(cls) -> inspect.Signature | None:  # type: ignore[override]
+        target = getattr(cls, "_target", None)
+        return None if target is None else cls._declared_signature()
+
+
+class _Family(metaclass=_FamilyMeta):
+    """A single-operation declaration prepared by the family's retained program.
+
+    The arguments are exactly those of the family's own ``prepare`` function, except the
+    execution policy, which is given to ``ant.prepare``. Preparation calls that function, so the
+    prepared handle, its result, its refusals and its repeated runs are the family's own.
+    """
+
+    __slots__ = ("args", "options")
+    _target: tuple[str, str]
+    args: tuple[Any, ...]
+    options: Mapping[str, Any]
+
+    def __init__(self, *args: Any, **options: Any) -> None:
+        type(self)._declared_signature().bind(*args, **options)
+        object.__setattr__(self, "args", args)
+        object.__setattr__(self, "options", MappingProxyType(options))
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        raise AttributeError(f"{type(self).__name__} is immutable")
+
+    @classmethod
+    def _resolve(cls) -> Callable[..., Any]:
+        module, function = cls._target
+        resolved: Callable[..., Any] = getattr(
+            importlib.import_module(f"antecedent.{module}"), function
+        )
+        return resolved
+
+    @classmethod
+    def _declared_signature(cls) -> inspect.Signature:
+        signature = inspect.signature(cls._resolve())
+        return signature.replace(
+            parameters=[p for p in signature.parameters.values() if p.name != "execution"]
+        )
+
+    def _prepare(self, **kwargs: Any) -> Any:
+        return type(self)._resolve()(*self.args, **self.options, **kwargs)
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(...)"
+
+
+class CompareLevels(_Family):
+    """Declare a categorical-treatment comparison (``categorical_treatment.prepare``)."""
+
+    _target = ("categorical_treatment", "prepare")
+
+
+class JointTreatments(_Family):
+    """Declare a joint vector-treatment estimate (``vector_treatment.prepare``)."""
+
+    _target = ("vector_treatment", "prepare")
+
+
+class MultiLevelEffect(_Family):
+    """Declare a multi-level treatment effect (``multi_level_treatment.prepare``)."""
+
+    _target = ("multi_level_treatment", "prepare")
+
+
+class SurvivalEffect(_Family):
+    """Declare an observational survival effect (``observational_survival.prepare``)."""
+
+    _target = ("observational_survival", "prepare")
+
+
+class LatentClasses(_Family):
+    """Declare a latent-class effect estimate (``latent_class.prepare``)."""
+
+    _target = ("latent_class", "prepare")
+
+
+class Mediate(_Family):
+    """Declare a nonlinear mediation estimate (``nonlinear_mediation.prepare``)."""
+
+    _target = ("nonlinear_mediation", "prepare")
+
+
+class DoseResponse(_Family):
+    """Declare a smoothed dose-response functional (``dose_grid.prepare``)."""
+
+    _target = ("dose_grid", "prepare")
+
+
+class QuadraticDoseResponse(_Family):
+    """Declare a quadratic dose-response functional (``dose_grid.prepare_quadratic``)."""
+
+    _target = ("dose_grid", "prepare_quadratic")
+
+
+class CheckConstancy(_Family):
+    """Declare an effect-constancy test over partitions (``temporal.prepare_effect_constancy``)."""
+
+    _target = ("temporal", "prepare_effect_constancy")
+
+
+class FixedPopulation(_Family):
+    """Declare a temporal counterfactual on a fixed population."""
+
+    _target = ("temporal_counterfactual", "prepare_fixed_population")
+
+
+class ReviewTransport(_Family):
+    """Declare a transport diagnostic over an effect-constancy source."""
+
+    _target = ("effect_constancy_review", "prepare_transport_diagnostic")
+
+
+class RankPriors(_Family):
+    """Declare a prior-source ranking over an effect-constancy source."""
+
+    _target = ("effect_constancy_review", "prepare_prior_ranking")
+
+
+class ReviewPolicy(_Family):
+    """Declare a policy review over an effect-constancy source."""
+
+    _target = ("effect_constancy_review", "prepare_policy_review")
+
+
+class RankDesigns(_Family):
+    """Declare a design ranking (``design.prepare_ranking``)."""
+
+    _target = ("design", "prepare_ranking")
 
 
 def _prepare_decision(request: Decide, *, execution: Any = None) -> Any:
@@ -170,6 +308,8 @@ def _law_plan(output: Forecast | Reconcile | Decide) -> LawPlan:
 def prepare(*args: Any, **kwargs: Any) -> Any:
     if len(args) == 1 and "query" not in kwargs:
         declaration = args[0]
+        if isinstance(declaration, _Family):
+            return declaration._prepare(**kwargs)
         if isinstance(declaration, Decide):
             return _prepare_decision(declaration, **kwargs)
         if isinstance(declaration, (Forecast, Reconcile)):
