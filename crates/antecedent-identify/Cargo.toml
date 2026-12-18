@@ -51,10 +51,6 @@ name = "suite_01"
 path = "tests/suite_01.rs"
 
 [[test]]
-name = "scenario_invariance_numeric"
-path = "tests/scenario_invariance_numeric.rs"
-
-[[test]]
 name = "counterfactual_transport_decisions"
 path = "tests/counterfactual_transport_decisions.rs"
 

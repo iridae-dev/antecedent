@@ -14,5 +14,9 @@ mod dense_v0_sequential;
 mod external_prior_quadrature;
 #[path = "finite_belief_reference.rs"]
 mod finite_belief_reference;
+#[path = "mcmc_arviz_oracle.rs"]
+mod mcmc_arviz_oracle;
+#[path = "prior_support_oracle.rs"]
+mod prior_support_oracle;
 #[path = "prior_support_oracle_engineering.rs"]
 mod prior_support_oracle_engineering;

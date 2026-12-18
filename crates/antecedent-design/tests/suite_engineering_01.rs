@@ -28,8 +28,12 @@ mod composition_boundary;
 mod composition_bridge_nodes;
 #[path = "composition_bundle.rs"]
 mod composition_bundle;
+#[path = "composition_bundle_exact.rs"]
+mod composition_bundle_exact;
 #[path = "composition_bundle_exact_engineering.rs"]
 mod composition_bundle_exact_engineering;
+#[path = "composition_exact.rs"]
+mod composition_exact;
 #[path = "composition_exact_engineering.rs"]
 mod composition_exact_engineering;
 #[path = "coordinate_parity.rs"]
@@ -44,6 +48,8 @@ mod decision_adapters_engineering;
 mod decision_artifact;
 #[path = "decision_contract_eval.rs"]
 mod decision_contract_eval;
+#[path = "decision_exact.rs"]
+mod decision_exact;
 #[path = "decision_exact_engineering.rs"]
 mod decision_exact_engineering;
 #[path = "decision_exact_reference.rs"]
@@ -64,31 +70,3 @@ mod decision_reliability_resources;
 mod decision_robust_artifact;
 #[path = "decision_robustness.rs"]
 mod decision_robustness;
-#[path = "decision_structural.rs"]
-mod decision_structural;
-#[path = "decision_structural_artifact.rs"]
-mod decision_structural_artifact;
-#[path = "decision_transported_source.rs"]
-mod decision_transported_source;
-#[path = "decision_transported_source_engineering.rs"]
-mod decision_transported_source_engineering;
-#[path = "design_oracle_engineering.rs"]
-mod design_oracle_engineering;
-#[path = "design_ranking.rs"]
-mod design_ranking;
-#[path = "design_ranking_artifact.rs"]
-mod design_ranking_artifact;
-#[path = "design_ranking_replay_reference.rs"]
-mod design_ranking_replay_reference;
-#[path = "effect_width_reference.rs"]
-mod effect_width_reference;
-#[path = "evsi_conjugate_reference.rs"]
-mod evsi_conjugate_reference;
-#[path = "evsi_engineering.rs"]
-mod evsi_engineering;
-#[path = "external_provider_exact.rs"]
-mod external_provider_exact;
-#[path = "external_provider_exact_engineering.rs"]
-mod external_provider_exact_engineering;
-#[path = "graph_entropy_channel_reference.rs"]
-mod graph_entropy_channel_reference;

@@ -1134,16 +1134,8 @@ name = "horizon_composition"
 path = "tests/horizon_composition.rs"
 
 [[test]]
-name = "temporal_design_routes"
-path = "tests/temporal_design_routes.rs"
-
-[[test]]
 name = "staleness_facade"
 path = "tests/staleness_facade.rs"
-
-[[test]]
-name = "mediation_decomposition_validation"
-path = "tests/mediation_decomposition_validation.rs"
 
 [[test]]
 name = "file_table_capacity"
@@ -1181,10 +1173,6 @@ path = "../../examples/rust/reference_host.rs"
 [[bench]]
 name = "transport_measured"
 harness = false
-
-[[test]]
-name = "period_refresh_reference"
-path = "tests/period_refresh_reference.rs"
 
 [[test]]
 name = "smoothed_dose_reference"
@@ -1448,9 +1436,6 @@ name = "bounds_association_measurement"
 
 [[test]]
 name = "local_designs_measurement"
-
-[[test]]
-name = "local_design_support_routes"
 
 [[test]]
 name = "measurement_composition_measurement"
@@ -2364,6 +2349,11 @@ path = "tests/aligned_arrival_posterior_exact.rs"
 name = "aligned_arrival_posterior_measurement"
 path = "tests/aligned_arrival_posterior_measurement.rs"
 
+[[example]]
+name = "comparative"
+path = "../../benchmarks/comparative/native.rs"
+required-features = ["development", "measurement-internal"]
+
 [[test]]
 name = "suite_engineering_01"
 path = "tests/suite_engineering_01.rs"
@@ -2411,8 +2401,3 @@ path = "tests/suite_engineering_11.rs"
 [[test]]
 name = "suite_engineering_12"
 path = "tests/suite_engineering_12.rs"
-
-[[example]]
-name = "comparative"
-path = "../../benchmarks/comparative/native.rs"
-required-features = ["development", "measurement-internal"]

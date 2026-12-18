@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "bootstrap_stability_reference.rs"]
+mod bootstrap_stability_reference;
 #[path = "ci_screened_posterior_reference.rs"]
 mod ci_screened_posterior_reference;
 #[path = "ci_search_threads.rs"]
@@ -18,6 +20,8 @@ mod discovery_notears_chain;
 mod discovery_pc_parcorr;
 #[path = "discovery_pcmci_multivar.rs"]
 mod discovery_pcmci_multivar;
+#[path = "edge_prior_reference.rs"]
+mod edge_prior_reference;
 #[path = "edge_prior_reference_engineering.rs"]
 mod edge_prior_reference_engineering;
 #[path = "exact_marginals_reference.rs"]
@@ -56,3 +60,5 @@ mod selective_populations_and_split;
 mod selective_populations_and_split_engineering;
 #[path = "static_discovery_oracle_engineering.rs"]
 mod static_discovery_oracle_engineering;
+#[path = "wide_structure_posterior_acceptance.rs"]
+mod wide_structure_posterior_acceptance;

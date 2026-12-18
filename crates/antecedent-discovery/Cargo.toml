@@ -66,17 +66,5 @@ name = "suite_01"
 path = "tests/suite_01.rs"
 
 [[test]]
-name = "edge_prior_reference"
-path = "tests/edge_prior_reference.rs"
-
-[[test]]
-name = "wide_structure_posterior_acceptance"
-path = "tests/wide_structure_posterior_acceptance.rs"
-
-[[test]]
-name = "bootstrap_stability_reference"
-path = "tests/bootstrap_stability_reference.rs"
-
-[[test]]
 name = "suite_engineering_01"
 path = "tests/suite_engineering_01.rs"

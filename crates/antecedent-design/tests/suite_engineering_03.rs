@@ -1,0 +1,70 @@
+//! Engineering integration tests: one binary for this group of files, each
+//! included in place so its path, helpers and registry citations are unchanged.
+//! Laid out by `scripts/consolidate_tests.py`.
+#![allow(clippy::all, reason = "each included file carries its own lint scope")]
+// consolidated-suite
+
+#[path = "preference_evaluation.rs"]
+mod preference_evaluation;
+#[path = "preference_model.rs"]
+mod preference_model;
+#[path = "preference_set_learning_engineering.rs"]
+mod preference_set_learning_engineering;
+#[path = "preference_shape_learning_engineering.rs"]
+mod preference_shape_learning_engineering;
+#[path = "proposal_receipt.rs"]
+mod proposal_receipt;
+#[path = "proposal_receipt_exact.rs"]
+mod proposal_receipt_exact;
+#[path = "proposal_receipt_exact_engineering.rs"]
+mod proposal_receipt_exact_engineering;
+#[path = "ranking_statement_reference.rs"]
+mod ranking_statement_reference;
+#[path = "repair_artifact.rs"]
+mod repair_artifact;
+#[path = "repair_facade.rs"]
+mod repair_facade;
+#[path = "repair_search_exact.rs"]
+mod repair_search_exact;
+#[path = "repair_search_exact_engineering.rs"]
+mod repair_search_exact_engineering;
+#[path = "route_evidence_sequential_evaluation.rs"]
+mod route_evidence_sequential_evaluation;
+#[path = "sequential_evaluation_engineering.rs"]
+mod sequential_evaluation_engineering;
+#[path = "sequential_evaluation_interval_construction.rs"]
+mod sequential_evaluation_interval_construction;
+#[path = "sequential_off_policy_interval_measurement_engineering.rs"]
+mod sequential_off_policy_interval_measurement_engineering;
+#[path = "signal_provider.rs"]
+mod signal_provider;
+#[path = "signal_provider_bayes_exact.rs"]
+mod signal_provider_bayes_exact;
+#[path = "signal_provider_bayes_exact_engineering.rs"]
+mod signal_provider_bayes_exact_engineering;
+#[path = "structured_refusals.rs"]
+mod structured_refusals;
+#[path = "structured_refusals_exact.rs"]
+mod structured_refusals_exact;
+#[path = "structured_refusals_exact_engineering.rs"]
+mod structured_refusals_exact_engineering;
+#[path = "study_candidate.rs"]
+mod study_candidate;
+#[path = "study_candidate_exact.rs"]
+mod study_candidate_exact;
+#[path = "study_candidate_exact_engineering.rs"]
+mod study_candidate_exact_engineering;
+#[path = "transported_decision_artifact_exact.rs"]
+mod transported_decision_artifact_exact;
+#[path = "transported_decision_artifact_exact_engineering.rs"]
+mod transported_decision_artifact_exact_engineering;
+#[path = "transported_route_variants.rs"]
+mod transported_route_variants;
+#[path = "transported_synthesis_engineering.rs"]
+mod transported_synthesis_engineering;
+#[path = "transported_verify_replay.rs"]
+mod transported_verify_replay;
+#[path = "value_of_information.rs"]
+mod value_of_information;
+#[path = "winners_curse_reference.rs"]
+mod winners_curse_reference;

@@ -6,14 +6,22 @@
 
 #[path = "adaptive_decision_stopping_posterior_reference.rs"]
 mod adaptive_decision_stopping_posterior_reference;
+#[path = "adaptive_inference.rs"]
+mod adaptive_inference;
 #[path = "adaptive_inference_engineering.rs"]
 mod adaptive_inference_engineering;
+#[path = "adaptive_interval_exact.rs"]
+mod adaptive_interval_exact;
 #[path = "adaptive_interval_exact_engineering.rs"]
 mod adaptive_interval_exact_engineering;
 #[path = "adaptive_repeated_measures_weighting_reference.rs"]
 mod adaptive_repeated_measures_weighting_reference;
 #[path = "adjusted_contrast_reference.rs"]
 mod adjusted_contrast_reference;
+#[path = "admg_conditional_posterior_exact.rs"]
+mod admg_conditional_posterior_exact;
+#[path = "admg_conditional_transport_scm.rs"]
+mod admg_conditional_transport_scm;
 #[path = "aipw_reference.rs"]
 mod aipw_reference;
 #[path = "ancova_reference.rs"]
@@ -42,12 +50,18 @@ mod bayesian_panel_did_reference;
 mod bayesian_rd_reference;
 #[path = "bayesian_robust_ate_reference.rs"]
 mod bayesian_robust_ate_reference;
+#[path = "bayesian_route_exact.rs"]
+mod bayesian_route_exact;
+#[path = "bayesian_score_route_exact.rs"]
+mod bayesian_score_route_exact;
 #[path = "bayesian_synthetic_control_reference.rs"]
 mod bayesian_synthetic_control_reference;
 #[path = "bayesian_temporal_regime_survival_reference.rs"]
 mod bayesian_temporal_regime_survival_reference;
 #[path = "bootstrap_effect_precision_engineering.rs"]
 mod bootstrap_effect_precision_engineering;
+#[path = "cancellation_expansion_cells.rs"]
+mod cancellation_expansion_cells;
 #[path = "cancellation_expansion_cells_engineering.rs"]
 mod cancellation_expansion_cells_engineering;
 #[path = "categorical_declared_reference.rs"]
@@ -56,12 +70,22 @@ mod categorical_declared_reference;
 mod categorical_regression_reference;
 #[path = "categorical_treatment.rs"]
 mod categorical_treatment;
+#[path = "categorical_treatment_posterior.rs"]
+mod categorical_treatment_posterior;
 #[path = "categorical_treatment_posterior_engineering.rs"]
 mod categorical_treatment_posterior_engineering;
 #[path = "cells_01_staggered_serial_reference.rs"]
 mod cells_01_staggered_serial_reference;
+#[path = "choice_interval_construction.rs"]
+mod choice_interval_construction;
+#[path = "cluster_dml_aipw.rs"]
+mod cluster_dml_aipw;
 #[path = "cluster_dml_known_truth_engineering.rs"]
 mod cluster_dml_known_truth_engineering;
+#[path = "clustered_score_posterior_exact.rs"]
+mod clustered_score_posterior_exact;
+#[path = "cohort_linear_effect.rs"]
+mod cohort_linear_effect;
 #[path = "complier_posterior_reference.rs"]
 mod complier_posterior_reference;
 #[path = "conditional_reference.rs"]
@@ -82,12 +106,16 @@ mod dependence_aipw_hac;
 mod dependence_aware_interval_reference;
 #[path = "dependence_aware_interval_reference_engineering.rs"]
 mod dependence_aware_interval_reference_engineering;
+#[path = "descriptive_comparison.rs"]
+mod descriptive_comparison;
 #[path = "descriptive_comparison_engineering.rs"]
 mod descriptive_comparison_engineering;
 #[path = "discrete_treatment_contrast.rs"]
 mod discrete_treatment_contrast;
 #[path = "distance_matching_reference.rs"]
 mod distance_matching_reference;
+#[path = "dml_outcome_prior_reference.rs"]
+mod dml_outcome_prior_reference;
 #[path = "dml_outcome_prior_reference_engineering.rs"]
 mod dml_outcome_prior_reference_engineering;
 #[path = "dml_reference.rs"]
@@ -100,107 +128,3 @@ mod dose_grid_functional_bayesian_reference;
 mod dose_grid_functional_engineering;
 #[path = "dose_grid_local_quadratic_reference.rs"]
 mod dose_grid_local_quadratic_reference;
-#[path = "dose_posterior_reference.rs"]
-mod dose_posterior_reference;
-#[path = "dr_learner_reference.rs"]
-mod dr_learner_reference;
-#[path = "effect_constancy_reference.rs"]
-mod effect_constancy_reference;
-#[path = "envelope_reference.rs"]
-mod envelope_reference;
-#[path = "estimate_association_reference.rs"]
-mod estimate_association_reference;
-#[path = "estimate_causal_forest_reference.rs"]
-mod estimate_causal_forest_reference;
-#[path = "estimate_policy_continuous_dose_reference.rs"]
-mod estimate_policy_continuous_dose_reference;
-#[path = "estimate_policy_continuous_dose_reference_engineering.rs"]
-mod estimate_policy_continuous_dose_reference_engineering;
-#[path = "estimate_response_bayesian_reference.rs"]
-mod estimate_response_bayesian_reference;
-#[path = "estimate_response_gam_derivative_reference_engineering.rs"]
-mod estimate_response_gam_derivative_reference_engineering;
-#[path = "estimate_response_intervention_gcomp_reference.rs"]
-mod estimate_response_intervention_gcomp_reference;
-#[path = "estimate_response_kennedy_dr_reference.rs"]
-mod estimate_response_kennedy_dr_reference;
-#[path = "estimate_response_kennedy_dr_simultaneous_reference.rs"]
-mod estimate_response_kennedy_dr_simultaneous_reference;
-#[path = "estimate_response_observation_adjusted_reference.rs"]
-mod estimate_response_observation_adjusted_reference;
-#[path = "estimate_response_point_derivative_reference.rs"]
-mod estimate_response_point_derivative_reference;
-#[path = "estimate_response_riesz_ade_reference.rs"]
-mod estimate_response_riesz_ade_reference;
-#[path = "estimate_response_temporal_bayesian_reference.rs"]
-mod estimate_response_temporal_bayesian_reference;
-#[path = "estimator_degeneracy.rs"]
-mod estimator_degeneracy;
-#[path = "estimator_dependence_axes.rs"]
-mod estimator_dependence_axes;
-#[path = "frontdoor_functional_reference.rs"]
-mod frontdoor_functional_reference;
-#[path = "frontdoor_two_stage_reference.rs"]
-mod frontdoor_two_stage_reference;
-#[path = "functional_distribution_reference.rs"]
-mod functional_distribution_reference;
-#[path = "gam_derivative_band_construction.rs"]
-mod gam_derivative_band_construction;
-#[path = "glm_adjustment_reference.rs"]
-mod glm_adjustment_reference;
-#[path = "graphless_interference_saturation_known_truth.rs"]
-mod graphless_interference_saturation_known_truth;
-#[path = "graphless_interference_saturation_known_truth_engineering.rs"]
-mod graphless_interference_saturation_known_truth_engineering;
-#[path = "graphless_local_polynomial_ratio_known_truth.rs"]
-mod graphless_local_polynomial_ratio_known_truth;
-#[path = "graphless_local_polynomial_ratio_known_truth_engineering.rs"]
-mod graphless_local_polynomial_ratio_known_truth_engineering;
-#[path = "graphless_published_intervals_known_truth.rs"]
-mod graphless_published_intervals_known_truth;
-#[path = "graphless_randomized_cuped_known_truth.rs"]
-mod graphless_randomized_cuped_known_truth;
-#[path = "graphless_randomized_cuped_known_truth_engineering.rs"]
-mod graphless_randomized_cuped_known_truth_engineering;
-#[path = "graphless_survival_bootstrap_known_truth.rs"]
-mod graphless_survival_bootstrap_known_truth;
-#[path = "history_match_variance_reference.rs"]
-mod history_match_variance_reference;
-#[path = "history_outcome_model_reference.rs"]
-mod history_outcome_model_reference;
-#[path = "influence_se_reference.rs"]
-mod influence_se_reference;
-#[path = "intervention_support.rs"]
-mod intervention_support;
-#[path = "ipw_weighting_reference.rs"]
-mod ipw_weighting_reference;
-#[path = "iv_bounds_interval_reference.rs"]
-mod iv_bounds_interval_reference;
-#[path = "iv_reference.rs"]
-mod iv_reference;
-#[path = "joint_bayesian_transport_engineering.rs"]
-mod joint_bayesian_transport_engineering;
-#[path = "joint_bayesian_transport_measurement_engineering.rs"]
-mod joint_bayesian_transport_measurement_engineering;
-#[path = "joint_bayesian_transport_reference.rs"]
-mod joint_bayesian_transport_reference;
-#[path = "joint_cell_factorized_engineering.rs"]
-mod joint_cell_factorized_engineering;
-#[path = "joint_design_reference.rs"]
-mod joint_design_reference;
-#[path = "joint_if_reference.rs"]
-mod joint_if_reference;
-#[path = "knn_distance_matching_reference.rs"]
-mod knn_distance_matching_reference;
-#[path = "knn_matching_measurement_engineering.rs"]
-mod knn_matching_measurement_engineering;
-#[path = "lagged_instrument_ratio_reference.rs"]
-mod lagged_instrument_ratio_reference;
-#[path = "lagged_instrument_wald_reference.rs"]
-mod lagged_instrument_wald_reference;
-#[path = "latent_class_effects.rs"]
-mod latent_class_effects;
-#[path = "latent_class_reference.rs"]
-mod latent_class_reference;
-#[path = "learned_continuous_interval_construction.rs"]
-mod learned_continuous_interval_construction;

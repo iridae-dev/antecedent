@@ -4,10 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "multilevel_interval_measurement_engineering.rs"]
-mod multilevel_interval_measurement_engineering;
-#[path = "mz_transport_lifecycle.rs"]
-mod mz_transport_lifecycle;
 #[path = "named_composed_prior_engineering.rs"]
 mod named_composed_prior_engineering;
 #[path = "nan_cell_ingest.rs"]
@@ -68,6 +64,8 @@ mod patient_surrogate_engineering;
 mod period_refresh_contract;
 #[path = "period_refresh_lifecycle.rs"]
 mod period_refresh_lifecycle;
+#[path = "period_refresh_reference.rs"]
+mod period_refresh_reference;
 #[path = "period_refresh_reference_engineering.rs"]
 mod period_refresh_reference_engineering;
 #[path = "plan_view.rs"]
@@ -116,3 +114,5 @@ mod preference_decision_compiled_chain_binding_engineering;
 mod preference_decision_compiled_class_marks;
 #[path = "preference_decision_compiled_design_engineering.rs"]
 mod preference_decision_compiled_design_engineering;
+#[path = "preference_decision_compiled_evidence_basis.rs"]
+mod preference_decision_compiled_evidence_basis;

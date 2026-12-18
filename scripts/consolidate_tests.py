@@ -10,12 +10,18 @@ registries do not move. The layout follows from what each file holds:
   measurement, verification or timing work) stays in the binary that compiles it now:
   verification and measurement records pin its tests as `binary::module::name`. An
   assurance file no binary compiles yet becomes its own binary.
-* An assurance file stays one: a file other than `<stem>_engineering.rs` that its own
-  binary or a `suite_NN` binary compiles now keeps that binary, whether or not a record or
-  the evidence trace currently names its tests. The layout is what says a file is an
-  assurance file, and `verification_tests.py` derives no verification test from a file a
-  `suite_engineering_NN` binary compiles, whatever it declares, so a test changes lane by
-  moving between an assurance file and its `<stem>_engineering.rs` sibling.
+* An assurance file stays one: a file other than `<stem>_engineering.rs` that a `suite_NN`
+  binary compiles now keeps that binary, whether or not a record or the evidence trace
+  currently names its tests. The layout is what says a file is an assurance file, and
+  `verification_tests.py` derives no verification test from a file a `suite_engineering_NN`
+  binary compiles, whatever it declares, so a test changes lane by moving between an
+  assurance file and its `<stem>_engineering.rs` sibling.
+* A file with a `[[test]]` entry of its own keeps that binary only when the binary is
+  pinned (`pinned_binary`): a script, workflow or instruction names it with `--test`, or a
+  record, registry or nextest filter cites one of its tests as `<binary>::<module>::<test>`
+  or `binary(=<binary>)`. Citations by file path (`crates/<crate>/tests/<stem>.rs`) are
+  not pins: the paths do not move. An own entry nothing pins is only history of how the
+  file was compiled, so the file is folded like any other engineering file.
 * `suite_NN` binaries keep only the assurance files they already hold.
 * A file named `<stem>_engineering.rs` is engineering, whatever its tests declare or the
   filter excludes: engineering tests are never verification tests
@@ -58,8 +64,10 @@ if str(ROOT / "scripts") not in sys.path:
 # shorten the longest compile and link; fewer cut the per-binary link of the crate graph.
 ENGINEERING_SUITES = {
     "antecedent": 12,
-    "antecedent-estimate": 2,
-    "antecedent-design": 2,
+    "antecedent-estimate": 4,
+    "antecedent-design": 3,
+    "antecedent-model": 2,
+    "antecedent-stats": 2,
 }
 ENGINEERING_PREFIX = "suite_engineering_"
 ENGINEERING_SUFFIX = "_engineering"
@@ -72,19 +80,102 @@ OWN_BINARY = re.compile(r"#\[global_allocator\]")
 PATH_INCLUDE = re.compile(r'((?:[ \t]*#\[[^\]]*\][ \t]*\n)*)[ \t]*#\[path\s*=\s*"([^"]+)"\]\s*\n\s*mod\s+(\w+)\s*;')
 
 
-def named_by_scripts() -> set[str]:
-    """Test targets that a script or workflow selects by name (`--test <name>` or a (crate, target) pair)."""
-    names: set[str] = set()
-    for pattern in ("scripts/*.sh", "scripts/*.py", ".github/workflows/*.yml"):
-        for path in ROOT.glob(pattern):
-            if path.name == "consolidate_tests.py":
+# Where a test binary is named by something that runs or reads it. Instructions
+# (markdown) are read only for `--test`; everything else is read for every pin form.
+PIN_ROOTS = ("assurance", "engineering", "release", "contract", "scripts", ".config", ".github", "benchmarks", "tools")
+PIN_SUFFIXES = {".toml", ".json", ".yml", ".yaml", ".sh", ".py", ".txt"}
+# Generated listings that name every binary or only restate paths and digests.
+PIN_SKIP = (
+    "engineering/test_registry.toml",
+    "assurance/evidence_objects/",
+    "scripts/consolidate_tests.py",
+)
+INSTRUCTION_ROOTS = ("docs", "assurance")
+
+
+@functools.cache
+def pin_texts() -> tuple[tuple[str, str], ...]:
+    """(repo path, text) of every file that selects or cites a test binary by name."""
+    found = []
+    for root in PIN_ROOTS:
+        base = ROOT / root
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*")):
+            rel = path.relative_to(ROOT).as_posix()
+            if not path.is_file() or path.suffix not in PIN_SUFFIXES or "/target/" in rel:
                 continue
-            text = path.read_text(encoding="utf-8", errors="ignore")
-            names.update(re.findall(r"--test\s+([A-Za-z0-9_]+)", text))
-            names.update(re.findall(r'"--test",\s*"([A-Za-z0-9_]+)"', text))
-            # (crate, target) pairs a registry runs as `cargo test -p <crate> --test <target>`
-            names.update(re.findall(r'\("antecedent[a-z-]*",\s*"([A-Za-z0-9_]+)"\)', text))
+            if any(rel == skip or rel.startswith(skip) for skip in PIN_SKIP):
+                continue
+            found.append((rel, path.read_text(encoding="utf-8", errors="ignore")))
+    return tuple(found)
+
+
+@functools.cache
+def instruction_texts() -> tuple[str, ...]:
+    """Markdown that tells a reader to run `cargo test --test <binary>`."""
+    out = []
+    for root in INSTRUCTION_ROOTS:
+        base = ROOT / root
+        if base.is_dir():
+            out += [p.read_text(encoding="utf-8", errors="ignore") for p in sorted(base.rglob("*.md"))]
+    return tuple(out)
+
+
+def named_by_scripts() -> set[str]:
+    """Test targets that a script, workflow or instruction selects by name (`--test <name>`
+    or a (crate, target) pair)."""
+    names: set[str] = set()
+    for rel, text in pin_texts():
+        if not rel.startswith(("scripts/", ".github/")):
+            continue
+        names.update(re.findall(r"--test\s+([A-Za-z0-9_]+)", text))
+        names.update(re.findall(r"""["']--test["'],\s*["']([A-Za-z0-9_]+)["']""", text))
+        # (crate, target) pairs a registry runs as `cargo test -p <crate> --test <target>`
+        names.update(re.findall(r'\("antecedent[a-z-]*",\s*"([A-Za-z0-9_]+)"\)', text))
+    for text in instruction_texts():
+        names.update(re.findall(r"--test\s+([A-Za-z0-9_]+)", text))
     return names
+
+
+NAMED = re.compile(
+    r"""--test[ =\"',]+(\w+)|binary\(\s*=?\s*(\w+)\s*\)|cargo_target[\"']?\s*[=:]\s*[\"'](\w+)[\"']"""
+)
+TEST_ID = re.compile(r"(?<![\w/.:-])(\w+)::((?:\w+::)*\w+)")
+
+
+@functools.cache
+def pin_index() -> tuple[dict[str, str], dict[str, dict[str, str]]]:
+    """One pass over every pin file: (binary -> first file naming it as a binary, binary ->
+    {last segment of a `binary::path::to::item` id -> first file citing it})."""
+    named: dict[str, str] = {}
+    ids: dict[str, dict[str, str]] = {}
+    for rel, text in pin_texts():
+        if "--test" in text or "binary(" in text or "cargo_target" in text:
+            for match in NAMED.finditer(text):
+                named.setdefault(next(g for g in match.groups() if g), rel)
+        if "::" in text:
+            for binary, path in TEST_ID.findall(text):
+                ids.setdefault(binary, {}).setdefault(path.rsplit("::", 1)[-1], rel)
+    for text in instruction_texts():
+        for match in NAMED.finditer(text):
+            named.setdefault(next(g for g in match.groups() if g), "instructions")
+    return named, ids
+
+
+def pinned_binary(name: str, test_fns: set[str]) -> str | None:
+    """The first file that pins the test binary `name`, else None.
+
+    Derived, not listed. A binary is pinned when a record, registry, nextest filter or
+    script names it as a binary: `--test <name>`, `binary(=<name>)`, a `cargo_target`
+    field, or a test id `<name>::<module path>::<test>` whose last segment is a test
+    function of the binary (a bare `<name>::` is also a module path of the crate, which
+    pins nothing). Citations by file path do not pin: the files do not move."""
+    named, ids = pin_index()
+    if name in named:
+        return named[name]
+    cited = ids.get(name, {})
+    return next((cited[fn] for fn in sorted(test_fns) if fn in cited), None)
 
 
 def is_suite(name: str) -> bool:
@@ -261,6 +352,22 @@ def declaration_attrs(crate: Crate, stem: str) -> str:
     return suites[0][1] if suites else ""
 
 
+def is_pinned(own: Target, path: Path) -> bool:
+    """True when something outside the test file pins its own binary (`pinned_binary`)."""
+    from test_evidence import rust_items
+
+    if own.name not in pin_index()[0] and own.name not in pin_index()[1]:
+        return False
+    key = path.as_posix()
+    if key not in _pinned:
+        _masked, items = rust_items(path)
+        _pinned[key] = pinned_binary(own.name, {it.name for it in items if it.kind == "fn"}) is not None
+    return _pinned[key]
+
+
+_pinned: dict[str, bool] = {}
+
+
 def plan(crate: Crate, excluded: dict, named: set[str]) -> Layout:
     tests = crate.directory / "tests"
     helpers = included_elsewhere(crate)
@@ -283,15 +390,17 @@ def plan(crate: Crate, excluded: dict, named: set[str]) -> Layout:
             rel = f"tests/{path.name}"
             standalone.append(own or Target(stem, rel, {"name": stem, "path": rel}))
         elif not stem.endswith(ENGINEERING_SUFFIX) and (
-            own is not None
+            (own is not None and is_pinned(own, path))
             or (suites and not suites[0][0].startswith(ENGINEERING_PREFIX))
             or holds_assurance(crate, path, excluded)
         ):
-            if own is not None:
+            if own is not None and is_pinned(own, path):
                 standalone.append(own)
             elif suites and not suites[0][0].startswith(ENGINEERING_PREFIX):
                 assurance.setdefault(suites[0][0], []).append(stem)
                 attrs[stem] = suites[0][1]
+            elif own is not None:
+                standalone.append(own)  # holds an assurance test: keeps the binary that compiles it
             else:
                 # No binary compiles it as assurance yet (an engineering suite never holds an
                 # assurance test): it becomes its own binary.

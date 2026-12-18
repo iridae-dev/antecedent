@@ -246,3 +246,18 @@ reason = "Comparative wall time for refitted and retained Gaussian conditioning.
 path = "crates/antecedent-stats/src/twosls.rs"
 name = "measure_shared_iv_factors"
 reason = "Comparative wall time for separate and shared IV factorizations."
+
+[[other]]
+path = "crates/antecedent/tests/prepared_supplied_calculations.rs"
+name = "posterior_reuse"
+reason = "A local benchmark of posterior reuse across prepared supplied calculations."
+
+[[other]]
+path = "crates/antecedent-io-core/src/artifact_codec/serialization_benchmark.rs"
+name = "serialization_benchmark"
+reason = "Native serialization microbenchmarks."
+
+[[other]]
+path = "crates/antecedent-io-core/src/posterior.rs"
+name = "serialization_benchmark_posterior"
+reason = "Native posterior serialization microbenchmark."
