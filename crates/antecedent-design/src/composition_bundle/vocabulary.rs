@@ -4,8 +4,6 @@ use super::BundleStage;
 use antecedent_contract::CompositionStage;
 use antecedent_core::named_variants;
 use antecedent_stats::result_law::{ReadingChange, TableOperation};
-use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
 
 // ---------------------------------------------------------------------------
 // Vocabulary
@@ -177,158 +175,12 @@ named_variants! {
     }
 }
 
-/// What a reference node needs the consumer to supply.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ProviderOrData {
-    /// A provider or callback at an exact request.
-    Provider {
-        /// Provider service identity.
-        provider_id: String,
-        /// Provider input or model snapshot.
-        snapshot_id: String,
-        /// Exact request fingerprint the provider must answer.
-        request_fingerprint: String,
-    },
-    /// A data snapshot with the digest it must have.
-    Data {
-        /// Snapshot identity.
-        snapshot_id: String,
-        /// Expected content digest.
-        digest: String,
-    },
-}
-
-impl ProviderOrData {
-    /// The fields in order, after the kind.
-    fn fields(&self) -> Vec<&str> {
-        match self {
-            Self::Provider { provider_id, snapshot_id, request_fingerprint } => {
-                vec![provider_id.as_str(), snapshot_id.as_str(), request_fingerprint.as_str()]
-            }
-            Self::Data { snapshot_id, digest } => vec![snapshot_id.as_str(), digest.as_str()],
-        }
-    }
-
-    /// Whether the v1 `|`-joined form is unambiguous: no field contains `|`.
-    pub(super) fn is_v1_plain(&self) -> bool {
-        self.fields().iter().all(|field| !field.contains('|'))
-    }
-
-    /// The v2 form: the kind and every field framed, so a `|` inside a field cannot move
-    /// content to the next field.
-    pub(super) fn write_v2(&self, writer: &mut antecedent_core::CanonicalWriter) {
-        let kind = match self {
-            Self::Provider { .. } => "provider",
-            Self::Data { .. } => "data",
-        };
-        writer.text("requires.v2").text(kind).texts(&self.fields());
-    }
-
-    pub(super) fn canonical(&self) -> String {
-        match self {
-            Self::Provider { provider_id, snapshot_id, request_fingerprint } => {
-                format!("provider|{provider_id}|{snapshot_id}|{request_fingerprint}")
-            }
-            Self::Data { snapshot_id, digest } => format!("data|{snapshot_id}|{digest}"),
-        }
-    }
-}
-
-/// Where a node's content lives.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum NodeSource {
-    /// An artifact the consumer can decode and verify independently.
-    Embedded {
-        /// The artifact's container bytes.
-        bytes: Vec<u8>,
-    },
-    /// An artifact held elsewhere: it needs a supplied provider or data source
-    /// and is never claimed replayed.
-    Reference {
-        /// Identity of the referenced artifact.
-        identity: String,
-        /// What must be supplied to resolve it.
-        requires: ProviderOrData,
-    },
-}
+// The node record, its sources and its edges are the saved-study container's, so a bundle node
+// and a study node are one shape. Only the kind vocabulary above is the bundle's own.
+pub use antecedent_io_core::study_node::{NodeEdge as BundleEdge, NodeSource, ProviderOrData};
 
 /// One node of the composed result.
-#[derive(Clone, Debug, PartialEq)]
-pub struct BundleNode {
-    /// Identity within the bundle.
-    pub id: String,
-    /// What the node stands for.
-    pub kind: NodeKind,
-    /// Declared identity of the node's artifact (for an embedded node, the
-    /// identity its verifier must recompute; for a reference, the referenced one).
-    pub identity: String,
-    /// Embedded bytes or an external reference.
-    pub source: NodeSource,
-    /// Declared facts of a reference node (embedded nodes publish theirs through
-    /// their verifier). Unverified.
-    pub facts: BTreeMap<String, String>,
-    /// Declared, unverified values of a reference node, kept so an inspected
-    /// result survives when execution is unavailable.
-    pub inspected: Vec<(String, f64)>,
-}
-
-impl BundleNode {
-    /// An embedded node.
-    #[must_use]
-    pub fn embedded(id: &str, kind: NodeKind, identity: &str, bytes: Vec<u8>) -> Self {
-        Self {
-            id: id.to_owned(),
-            kind,
-            identity: identity.to_owned(),
-            source: NodeSource::Embedded { bytes },
-            facts: BTreeMap::new(),
-            inspected: Vec::new(),
-        }
-    }
-
-    /// A reference node.
-    #[must_use]
-    pub fn reference(id: &str, kind: NodeKind, identity: &str, requires: ProviderOrData) -> Self {
-        Self {
-            id: id.to_owned(),
-            kind,
-            identity: identity.to_owned(),
-            source: NodeSource::Reference { identity: identity.to_owned(), requires },
-            facts: BTreeMap::new(),
-            inspected: Vec::new(),
-        }
-    }
-
-    /// Declare a fact on a reference node (ignored on an embedded node).
-    #[must_use]
-    pub fn with_fact(mut self, key: &str, value: &str) -> Self {
-        if matches!(self.source, NodeSource::Reference { .. }) {
-            self.facts.insert(key.to_owned(), value.to_owned());
-        }
-        self
-    }
-
-    /// Declare an inspected value on a reference node (ignored on an embedded node).
-    #[must_use]
-    pub fn with_inspected(mut self, key: &str, value: f64) -> Self {
-        if matches!(self.source, NodeSource::Reference { .. }) {
-            self.inspected.push((key.to_owned(), value));
-        }
-        self
-    }
-}
-
-/// A dependency carrying the upstream node's Merkle digest.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct BundleEdge {
-    /// Upstream node.
-    pub from: String,
-    /// Dependent node.
-    pub to: String,
-    /// Merkle digest of the upstream node (lowercase hex).
-    pub upstream_digest: String,
-}
+pub type BundleNode = antecedent_io_core::study_node::NodeRecord<NodeKind>;
 
 /// Bounds on a bundle, checked before any decode allocation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

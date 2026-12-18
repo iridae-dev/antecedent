@@ -126,6 +126,7 @@ pub mod selective_discovery_artifact;
 pub mod sensitivity_artifact;
 pub mod source_witness;
 pub mod staleness_artifact;
+pub mod study_node;
 pub mod structure_query_wire;
 pub mod temporal_design_query_wire;
 pub mod temporal_recalc_artifact;
