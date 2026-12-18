@@ -575,6 +575,20 @@ pub fn family_node(opened: &OpenedStudy) -> Option<&StudyNode> {
         .filter(|node| node.id == FAMILY_NODE_ID)
 }
 
+/// The study container a per-family `export` returns for the encoding `artifact` of family
+/// `kind`: [`wrap_family_artifact`] with the content digest of the encoding as the identity the
+/// node declares, returning the container bytes. A reader opens it with
+/// [`open_family_artifact`]; the caller who retains the container's expectation
+/// ([`family_invariant`]) retains that content identity.
+///
+/// # Errors
+/// As [`wrap_family_artifact`].
+#[doc(hidden)]
+pub fn export_family_artifact(kind: &str, artifact: &[u8]) -> Result<Vec<u8>, IoError> {
+    let identity = antecedent_core::blake3_hex(artifact);
+    wrap_family_artifact(kind, &identity, artifact).map(|written| written.bytes)
+}
+
 /// The family artifact a study container holds as its one embedded node.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FamilyArtifact {
