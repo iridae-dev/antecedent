@@ -2,14 +2,14 @@
 //!
 //! SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_core::execution::AdmissionError;
 use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest, reason_details};
 use antecedent_model::aggregate::{AggregateOperator, RowKind, RowSpec};
 use antecedent_stats::result_law::{
-    ColumnCoordinate, Coordinates, DeclaredLaw, OperationOrigin, TableOperation, VariableRole,
+    ColumnCoordinate, Coordinates, DeclaredLaw, LawDeclaration, VariableRole,
 };
 
-use super::{NowcastRefusal, admit_operation, details, invalid, refusal};
+use super::runner::{derive_law, ensure_work, reserve_cells};
+use super::{NowcastRefusal, invalid, refusal};
 use crate::analysis::nowcast::StructureRow;
 
 pub(super) fn compile(
@@ -40,7 +40,6 @@ pub(super) fn execute(
     base: &DeclaredLaw,
     ctx: &ExecutionContext,
 ) -> Result<DeclaredLaw, NowcastRefusal> {
-    admit_operation(TableOperation::Aggregate, base)?;
     let source_coordinates = base.declaration().coordinates();
     let mut population_regime = None;
     let columns = operator
@@ -93,33 +92,13 @@ pub(super) fn execute(
         || n_input.saturating_add(n_output),
         |draws| (draws.values().len() / draws.dimension()) as u64,
     ));
-    if work > ctx.composition_work_limit() {
-        return Err(refusal(
-            antecedent_core::reason_code!("execution_resource_limit"),
-            details::RESOURCE_LIMIT,
-            "linear aggregation exceeds the composition work limit",
-        ));
-    }
-    let _lease =
-        ctx.acquire_admission_product(0, n_input.saturating_mul(n_output), 8).map_err(|error| {
-            match error {
-                AdmissionError::Cancelled => refusal(
-                    antecedent_core::reason_code!("cancelled_no_claim"),
-                    details::CANCELLED,
-                    error.to_string(),
-                ),
-                _ => refusal(
-                    antecedent_core::reason_code!("execution_resource_limit"),
-                    details::RESOURCE_LIMIT,
-                    error.to_string(),
-                ),
-            }
-        })?;
+    ensure_work(ctx, work, "linear aggregation exceeds the composition work limit")?;
+    let _lease = reserve_cells(ctx, n_input.saturating_mul(n_output), 8)?;
     let data = base
         .law()
         .linear_map(&operator.dense(), operator.n_rows(), None, ctx)
         .map_err(|error| invalid(error.to_string()))?;
-    let declaration = antecedent_stats::result_law::LawDeclaration::derived(
+    let declaration = LawDeclaration::derived(
         (base.declaration(), &base.identity()),
         &[],
         &operator.identity(),
@@ -127,8 +106,7 @@ pub(super) fn execute(
     )
     .with_coordinates(Coordinates::per_column(columns).map_err(|error| invalid(error.to_string()))?)
     .map_err(|error| invalid(error.to_string()))?;
-    DeclaredLaw::new(data, declaration, OperationOrigin::Form)
-        .map_err(|error| invalid(error.to_string()))
+    derive_law(data, declaration)
 }
 
 fn coordinates_refused(row: &str) -> NowcastRefusal {

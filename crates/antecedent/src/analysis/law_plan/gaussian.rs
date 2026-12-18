@@ -16,10 +16,11 @@ use antecedent_model::mechanism_transport::{
 use antecedent_stats::result_law::{
     Basis, ColumnCoordinate, Coordinates, DeclaredLaw, GaussianLaw, LawDeclaration, LawEvidence,
     LawParts, NormalityBasis, ObligationRef, OperationOrigin, ProviderSource, QuantityCoordinates,
-    Reading, Regime, ResultLaw, Subject, TableOperation, TransportRecord,
+    Reading, Regime, ResultLaw, Subject, TransportRecord,
 };
 
-use super::{NowcastRefusal, admit_operation, details, invalid, refusal};
+use super::runner::{ensure_active, ensure_work};
+use super::{NowcastRefusal, invalid, refusal};
 use crate::analysis::supplied_identity::{Declaration, Wire};
 use crate::analysis::transported_mechanism::model_error;
 
@@ -244,7 +245,6 @@ pub(super) fn transport(
     target: &ComposedModelSpec,
     ctx: &ExecutionContext,
 ) -> Result<(DeclaredLaw, GaussianModel), NowcastRefusal> {
-    admit_operation(TableOperation::Transport, base)?;
     let [diagram] = target.selection_diagrams.as_slice() else {
         return Err(invalid("declare exactly one transport selection diagram"));
     };
@@ -399,21 +399,12 @@ fn law(
 }
 
 fn reserve_work(width: usize, ctx: &ExecutionContext) -> Result<(), NowcastRefusal> {
-    if ctx.cancellation.is_cancelled() {
-        return Err(refusal(
-            antecedent_core::reason_code!("cancelled_no_claim"),
-            details::CANCELLED,
-            "Gaussian law evaluation cancelled",
-        ));
-    }
-    if (width as u64).saturating_pow(3) > ctx.composition_work_limit() {
-        return Err(refusal(
-            antecedent_core::reason_code!("execution_resource_limit"),
-            details::RESOURCE_LIMIT,
-            "Gaussian law exceeds the composition work limit",
-        ));
-    }
-    Ok(())
+    ensure_active(ctx, "Gaussian law evaluation cancelled")?;
+    ensure_work(
+        ctx,
+        (width as u64).saturating_pow(3),
+        "Gaussian law exceeds the composition work limit",
+    )
 }
 
 fn model_refusal(error: antecedent_model::compose::CompositionError) -> NowcastRefusal {

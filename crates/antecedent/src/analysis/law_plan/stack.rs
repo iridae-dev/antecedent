@@ -14,12 +14,15 @@ use antecedent_core::{ExecutionContext, SemanticDigest, digest_from_hex, reason_
 use antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact;
 use antecedent_stats::result_law::{
     Basis, DeclaredLaw, LawDeclaration, MixtureBasis, MixtureLaw, ObligationRef, Operation,
-    OperationOrigin, ResultLaw, TableOperation,
+    ResultLaw, TableOperation,
 };
 use antecedent_stats::stacking::{StackingError, StackingInput, StackingOptions, stacking_weights};
 use serde::{Deserialize, Serialize};
 
-use super::{NowcastRefusal, admit_operation, details, invalid, refusal};
+use super::runner::{
+    admit_operation, cancelled, derive_law, ensure_active, ensure_work, resource_limit,
+};
+use super::{NowcastRefusal, details, invalid, refusal};
 use crate::analysis::supplied_identity::{Declaration, Wire};
 
 /// A validation row identified in the retained ledger.
@@ -242,9 +245,7 @@ impl StackDeclaration {
         if let Some(validation) = validation {
             declaration = declaration.with_evidence(validation);
         }
-        DeclaredLaw::new(stacked, declaration, OperationOrigin::Form)
-            .map(|law| (law, weights))
-            .map_err(|error| invalid(error.to_string()))
+        derive_law(stacked, declaration).map(|law| (law, weights))
     }
 }
 
@@ -315,19 +316,11 @@ fn sampled_stack(
             "a sampled stack requires every positive-weight component to declare sampling",
         ));
     }
-    let limit = || {
-        refusal(
-            antecedent_core::reason_code!("execution_resource_limit"),
-            details::RESOURCE_LIMIT,
-            "sampled stack exceeds the execution budget",
-        )
-    };
+    let limit = || resource_limit("sampled stack exceeds the execution budget");
     let cells = draws.checked_mul(dimension).ok_or_else(limit)?;
     let work = (draws as u64)
         .saturating_mul((dimension as u64).saturating_pow(2).saturating_add(weights.len() as u64));
-    if work > ctx.composition_work_limit() {
-        return Err(limit());
-    }
+    ensure_work(ctx, work, "sampled stack exceeds the execution budget")?;
     let slots = cells
         .checked_add(draws)
         .and_then(|n| n.checked_add(weights.len().checked_mul(2)?))
@@ -343,13 +336,7 @@ fn sampled_stack(
         .rposition(|weight| *weight > 0.0)
         .ok_or_else(|| invalid("stack has no positive weight"))?;
     for (row, link) in next.iter_mut().enumerate() {
-        if ctx.cancellation.is_cancelled() {
-            return Err(refusal(
-                antecedent_core::reason_code!("cancelled_no_claim"),
-                details::CANCELLED,
-                "stack sampling cancelled",
-            ));
-        }
+        ensure_active(ctx, "stack sampling cancelled")?;
         let pick = rng.next_f64();
         let mut threshold = 0.0;
         let chosen = weights
@@ -616,35 +603,16 @@ fn fit_weights(
     let cells = (rows.len() as u64).saturating_mul(laws.len() as u64);
     let dimension = laws[0].law().dimension() as u64;
     let work = cells.saturating_mul(dimension.saturating_pow(2));
-    if work > ctx.composition_work_limit() {
-        return Err(refusal(
-            antecedent_core::reason_code!("execution_resource_limit"),
-            details::RESOURCE_LIMIT,
-            "scoring the stack exceeds the composition work limit",
-        ));
-    }
-    let _lease = ctx.acquire_admission_product(0, cells, 8).map_err(|error| {
-        refusal(
-            antecedent_core::reason_code!("execution_resource_limit"),
-            details::RESOURCE_LIMIT,
-            error.to_string(),
-        )
-    })?;
-    let mut scores = Vec::with_capacity(usize::try_from(cells).map_err(|_| {
-        refusal(
-            antecedent_core::reason_code!("execution_resource_limit"),
-            details::RESOURCE_LIMIT,
-            "stack scoring capacity exceeds platform limits",
-        )
-    })?);
+    ensure_work(ctx, work, "scoring the stack exceeds the composition work limit")?;
+    let _lease = ctx
+        .acquire_admission_product(0, cells, 8)
+        .map_err(|error| resource_limit(error.to_string()))?;
+    let mut scores = Vec::with_capacity(
+        usize::try_from(cells)
+            .map_err(|_| resource_limit("stack scoring capacity exceeds platform limits"))?,
+    );
     for row in rows {
-        if ctx.cancellation.is_cancelled() {
-            return Err(refusal(
-                antecedent_core::reason_code!("cancelled_no_claim"),
-                details::CANCELLED,
-                "stack scoring cancelled",
-            ));
-        }
+        ensure_active(ctx, "stack scoring cancelled")?;
         if row.values.iter().any(|value| !value.is_finite()) {
             return Err(invalid("validation outcomes must be finite"));
         }
@@ -662,16 +630,8 @@ fn fit_weights(
 
 fn stacking_error(error: &StackingError) -> NowcastRefusal {
     match error {
-        StackingError::Cancelled => refusal(
-            antecedent_core::reason_code!("cancelled_no_claim"),
-            details::CANCELLED,
-            error.to_string(),
-        ),
-        StackingError::Search { .. } => refusal(
-            antecedent_core::reason_code!("execution_resource_limit"),
-            details::RESOURCE_LIMIT,
-            error.to_string(),
-        ),
+        StackingError::Cancelled => cancelled(error.to_string()),
+        StackingError::Search { .. } => resource_limit(error.to_string()),
         _ => invalid(error.to_string()),
     }
 }
@@ -683,8 +643,8 @@ mod tests {
     use antecedent_core::{CanonicalWriter, ExecutionContext};
     use antecedent_stats::result_law::{
         ColumnCoordinate, Coordinates, GaussianLaw, LawDeclaration, LawEvidence, LawParts,
-        NormalityBasis, ProviderSource, QuantityCoordinates, Reading, Regime, Subject, TableLaw,
-        VariableRole,
+        NormalityBasis, OperationOrigin, ProviderSource, QuantityCoordinates, Reading, Regime,
+        Subject, TableLaw, VariableRole,
     };
 
     fn coordinate(name: &str) -> SemanticDigest {
