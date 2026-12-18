@@ -46,14 +46,15 @@ def _assessment_fingerprint(root) -> bool:
         ".word(result.target_fit.intercept.to_bits()).word(result.target_fit.slope.to_bits())"
         ".word(u64::from(result.equivalence_screen_passed)).text(calibration)"
         ".bytes(result.lowered_program_identity.as_bytes());",
-        "forpointin&result.grid{writer.word(point.surrogate_effect.to_bits()).word(point.difference.to_bits())"
-        ".word(point.standard_error.to_bits()).word(point.lower.to_bits()).word(point.upper.to_bits());}",
+        "writer.ordered_items_uncounted(&result.grid,|writer,point|{writer.word(point.surrogate_effect.to_bits())"
+        ".word(point.difference.to_bits()).word(point.standard_error.to_bits()).word(point.lower.to_bits())"
+        ".word(point.upper.to_bits());});",
         "writer.finish()",
     ), """
         .bytes .text .word CanonicalWriter::new point.difference.to_bits point.lower.to_bits
         point.standard_error.to_bits point.surrogate_effect.to_bits point.upper.to_bits
         result.lowered_program_identity.as_bytes result.source_fit.intercept.to_bits result.source_fit.slope.to_bits
-        result.target_fit.intercept.to_bits result.target_fit.slope.to_bits u64::from writer.finish writer.word
+        result.target_fit.intercept.to_bits result.target_fit.slope.to_bits u64::from writer.finish writer.ordered_items_uncounted writer.word
     """)
 
 
@@ -254,7 +255,7 @@ def _transported_law(body: str) -> bool:
         .any .answers_interventional_outcome_threshold .canonical_identity .clone .cloned .collect .enumerate
         .filter .is_some_and .law.n_draws .ln .map
         .ok_or .support_status .supported.as_ref .to_hex .weights.is_some .weights.len .with_factor
-        .with_output_quantity .word CanonicalWriter::new ChainChangeWire::reweight ChainCoefficientWire::fixed
+        .with_output_quantity .word_set CanonicalWriter::new ChainChangeWire::reweight ChainCoefficientWire::fixed
         ChainCoefficientWire::input ChainDecisionError::Coordinate ChainOpWire::affine ChainSourceWire::draws
         ChainStageWire::new DistributionMeaning::from Err Ok PropagationChainRecordWire::draft
         SemanticDigest::from_bytes Some
@@ -264,7 +265,7 @@ def _transported_law(body: str) -> bool:
         mask.iter outputs.len outputs.push policy.weakest_support.severity quantities.is_empty quantities.iter
         quantities.len quantity.clone response.receipt response.value retained_rows.iter retained_rows.len
         source_id.as_str sources.push stages.push support.severity usize::from weight.is_finite weights.iter
-        weights.len writer.finish writer.text writer.word
+        weights.len writer.finish writer.text
     """, {"format", "vec"})
 
 
