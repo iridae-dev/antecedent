@@ -20,6 +20,8 @@ The record closure fails when:
   * a cell declares a `measurement_reason`: it is derived from the cell's interval
     declaration and records (`unit_index.measurement_reason`);
   * an interval publisher has no measurement record or reason, or states no_interval_reported;
+  * an `IntervalMethod` has neither a coverage record nor an `interval_method_reasons` reason in
+    the shipped coverage table;
   * crate source that can read `antecedent_io_core::unit_calibration` states a measurement
     as a literal (`measurement: "not_measured"`, a `&str` constant of it, or a comparison
     with it) instead of reading its unit's state.
@@ -121,6 +123,7 @@ def problems() -> list[str]:
         {key: unit.get("measurement_reason") for key, unit in index.items()}, published,
         {key for key, unit in index.items() if set(unit["measurement"]) & interval_records}))
     out.extend(measurement_literal_problems())
+    out.extend(interval_method_problems())
     return out
 
 
@@ -312,6 +315,27 @@ def interval_problems(reasons: dict[tuple[str, str], str | None],
         elif measured is not None and key in reasons and not reason and key not in measured:
             out.append(f"{kind}:{ident}: publishes an interval and owes a measurement record or reason")
     return out
+
+
+INTERVAL_METHOD_SOURCE = "crates/antecedent-core/src/interval.rs"
+COVERAGE_TABLE = "crates/antecedent-io-core/data/coverage_records.json"
+INTERVAL_METHOD_NAME = re.compile(r'Self::(\w+)\s*=>\s*"(\w+)"')
+
+
+def interval_method_problems(source: str | None = None, table: dict | None = None) -> list[str]:
+    """Every `IntervalMethod` has a coverage record or a stated reason in the shipped table."""
+    if source is None:
+        source = (ROOT / INTERVAL_METHOD_SOURCE).read_text(encoding="utf-8")
+    if table is None:
+        table = json.loads((ROOT / COVERAGE_TABLE).read_text(encoding="utf-8"))
+    body = source.split("fn as_str", 1)[-1].split("#[cfg(test)]", 1)[0]
+    methods = dict(INTERVAL_METHOD_NAME.findall(body))
+    recorded = {record.get("interval_method") for record in table.get("records", [])}
+    reasoned = {row["method"] for row in table.get("interval_method_reasons", [])
+                if row.get("reason")}
+    return [f"IntervalMethod::{variant}: needs a coverage record or an interval_method_reasons "
+            "reason" for variant, name in sorted(methods.items())
+            if name not in recorded and variant not in reasoned]
 
 
 def compiled_routes() -> tuple[set[str], dict[str, str]]:
