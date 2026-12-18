@@ -28,10 +28,10 @@ pub use antecedent_estimate::effect_constancy::CalibrationStatus;
 #[allow(deprecated, reason = "re-exports the deprecated accessor at its earlier path")]
 pub use antecedent_io::categorical_treatment_artifact::categorical_treatment_calibration;
 pub use antecedent_io::categorical_treatment_artifact::{
-    AdjacentStepWire, CATEGORICAL_DECLARED_ROWS_FORMAT, CATEGORICAL_HC_ROW_CAP,
-    CATEGORICAL_TREATMENT_ARTIFACT_VERSION, CategoricalPosteriorDeclaration,
-    CategoricalPosteriorWire, CategoricalResultWire, CategoricalRowsRequest, CategoricalSpecWire,
-    CategoricalTreatmentArtifact, CategoricalTreatmentArtifactError, CategoricalTreatmentIdentity,
+    AdjacentStepWire, CATEGORICAL_DECLARED_ROWS_FORMAT, CATEGORICAL_TREATMENT_ARTIFACT_VERSION,
+    CategoricalPosteriorDeclaration, CategoricalPosteriorWire, CategoricalResultWire,
+    CategoricalRowsRequest, CategoricalSpecWire, CategoricalTreatmentArtifact,
+    CategoricalTreatmentArtifactError, CategoricalTreatmentIdentity,
     CategoricalTreatmentReportWire, CategoricalTreatmentRequest, CovarianceKindWire,
     DeclaredRowsWire, LevelContrastWire, LevelCountWire, LevelScaleWire, MonotonicityDirectionWire,
     MonotonicityWire, PairContrastWire, PosteriorContrastWire, PosteriorMonotonicityWire,

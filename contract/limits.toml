@@ -141,14 +141,6 @@ refusal = { path = "crates/antecedent-io/src/vector_treatment_artifact.rs", patt
 scope_fixture = { path = "crates/antecedent-estimate/tests/vector_treatment.rs", pattern = '\bvector_refuses_different_adjustment_sets\b' }
 
 [[bound]]
-record = "design_based.categorical_treatment_declared"
-key = "hc_replay_row_cap"
-implementation = [{ path = "crates/antecedent-io/src/categorical_treatment_artifact.rs", constant = "CATEGORICAL_HC_ROW_CAP" }]
-guard = { path = "crates/antecedent-io/src/categorical_treatment_artifact.rs", pattern = "if\\ decl\\.n_rows\\ >\\ CATEGORICAL_HC_ROW_CAP\\ \\{" }
-refusal = { path = "crates/antecedent-io/src/categorical_treatment_artifact.rs", pattern = "if\\ decl\\.n_rows\\ >\\ CATEGORICAL_HC_ROW_CAP\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-estimate/tests/categorical_treatment.rs", pattern = "\\bcategorical_sparse_level_is_refused_by_name_never_dropped\\b" }
-
-[[bound]]
 record = "propagation_chain.bundle_recomputation"
 key = "max_nodes"
 implementation = [{ path = "crates/antecedent-design/src/composition_bundle/vocabulary.rs", pattern = "max_nodes: (1_024)," }]
