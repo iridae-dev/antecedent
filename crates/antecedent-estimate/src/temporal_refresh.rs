@@ -63,7 +63,9 @@ use crate::util::refuse;
 /// Inference claim of the route.
 pub const TEMPORAL_REFRESH_INFERENCE_CLAIM: &str = "point_only";
 
-/// The horizon every refreshable result has.
+/// The horizon every refreshable result has. This is the shape of the prepared two-slice route
+/// (its proof and layout are two slices), not a size limit: a result of another horizon is a
+/// different route and refuses as `horizon_changed`.
 pub const TEMPORAL_REFRESH_HORIZON: usize = 2;
 
 /// Half-open observation period `[start, end)` in an integer time index.

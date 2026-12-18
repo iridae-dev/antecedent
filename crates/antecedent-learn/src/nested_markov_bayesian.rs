@@ -550,9 +550,18 @@ fn validate(counts: &[u64; 16], prior: &Prior, o: &Options) -> Result<(), Bayesi
             "positive integer counts whose total is exact in f64 (at most 2^53)",
         ));
     }
-    if prior.alpha.iter().chain(&prior.beta).any(|v| !v.is_finite() || *v < 1.0 || *v > 1_000_000.0)
+    // A Beta shape is a prior pseudo-count: at least one, and, like the counts, exact in `f64`
+    // together with them. The posterior shapes are the prior shapes plus the counts, so the sum
+    // of the counts and every prior shape must stay at most `EXACT_COUNT_TOTAL`.
+    let shape_total: f64 = prior.alpha.iter().chain(&prior.beta).sum();
+    let count_total: f64 = counts.iter().map(|n| *n as f64).sum();
+    if prior.alpha.iter().chain(&prior.beta).any(|v| !v.is_finite() || *v < 1.0)
+        || !shape_total.is_finite()
+        || shape_total + count_total > EXACT_COUNT_TOTAL as f64
     {
-        return Err(BayesianRefusal::Invalid("Beta shapes in [1,1000000]"));
+        return Err(BayesianRefusal::Invalid(
+            "finite Beta shapes of at least 1 whose total with the counts is exact in f64 (at most 2^53)",
+        ));
     }
     // The minimums are the diagnostics': the split R-hat compares at least two chains, and the
     // split effective-sample-size estimate needs eight retained sweeps per chain.

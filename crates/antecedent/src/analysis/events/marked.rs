@@ -14,11 +14,14 @@ use antecedent_core::ExecutionContext;
 use serde::{Deserialize, Serialize};
 
 use super::hawkes::{self, horizon_factor};
-use super::{EventError, EventWindow, OPERATION_BUDGET, dense_types_for};
+use super::{EventError, EventWindow, dense_types_for, operation_budget};
 use crate::planner::lowered::EventProcessRoute::Marked;
 
-/// Largest prototype set whose spectral witness (`P³`) fits in half the operation budget.
-pub const MAX_PROTOTYPES: usize = max_prototypes(OPERATION_BUDGET);
+/// Largest prototype set whose spectral witness (`P³`) fits in half the operation budget. The
+/// 10 000 stop only ends the search; the budget decides the bound.
+fn max_prototypes_for_budget() -> usize {
+    max_prototypes(operation_budget())
+}
 
 const fn max_prototypes(budget: usize) -> usize {
     let allowance = budget / 2;
@@ -151,7 +154,7 @@ impl MarkedHistory {
         self.window.validate()?;
         let valid_name = |name: &str| !name.trim().is_empty() && name.len() <= 256;
         let prototypes = self.prototypes.len();
-        if !(1..=MAX_PROTOTYPES).contains(&prototypes)
+        if !(1..=max_prototypes_for_budget()).contains(&prototypes)
             || [&self.time_unit, &self.origin, &self.source].iter().any(|name| !valid_name(name))
             || !self.empty_origin.is_finite()
             || self.empty_origin > self.window.start

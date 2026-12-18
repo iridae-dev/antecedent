@@ -33,7 +33,7 @@ BetaKernel = tuple[float, float]
 class NestedMarkovPrior:
     """Named Beta kernels on the ORIGINAL eleven Möbius coordinates.
 
-    Each pair is (alpha,beta), finite in [1,1000000]. The product density is
+    Each pair is (alpha,beta), finite and at least 1 (their total with the counts must stay exact in float64). The product density is
     restricted to the positive feasible c-factor polytope, without conditional
     interval-width division. a is P(X1=0); c_t is P(X3=0|X2=t); q2_i and q4_j
     are zero-level district margins conditional on X1=i and X3=j; g_ij is their
@@ -85,11 +85,11 @@ class NestedMarkovPrior:
                     value = float(shape)
                 except OverflowError as error:
                     raise CausalValueError(
-                        "prior shapes must lie in [1,1000000]", reason_code="invalid_argument"
+                        "prior shapes must be finite and at least 1", reason_code="invalid_argument"
                     ) from error
-                if not math.isfinite(value) or not 1 <= value <= 1_000_000:
+                if not math.isfinite(value) or value < 1:
                     raise CausalValueError(
-                        "prior shapes must lie in [1,1000000]", reason_code="invalid_argument"
+                        "prior shapes must be finite and at least 1", reason_code="invalid_argument"
                     )
                 converted.append(value)
             coerce_fields(self, **{coordinate: tuple(converted)})

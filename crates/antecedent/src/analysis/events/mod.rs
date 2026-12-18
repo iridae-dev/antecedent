@@ -45,9 +45,8 @@ pub use hawkes::{
     BaselineFeature, ExcitationOffspring, HawkesFit, HawkesFitSpec, HawkesParameters,
 };
 pub use marked::{
-    MAX_PROTOTYPES, MarkPrototype, MarkedArrival, MarkedFit, MarkedFitSpec, MarkedHistory,
-    MarkedOffspring, MarkedParameters, PreparedMarkedDraw, PreparedMarkedFit,
-    PreparedMarkedLikelihood,
+    MarkPrototype, MarkedArrival, MarkedFit, MarkedFitSpec, MarkedHistory, MarkedOffspring,
+    MarkedParameters, PreparedMarkedDraw, PreparedMarkedFit, PreparedMarkedLikelihood,
 };
 pub use offspring::{PreparedExcitationOffspring, PreparedMarkedOffspring};
 pub use question::{
@@ -82,8 +81,11 @@ pub(crate) const EXCITATION_UNIT: &str =
 /// The support unit of the parameter-intervention bridge and what it composes.
 pub(crate) const BRIDGE_UNIT: &str =
     crate::support::units_generated::STRUCTURAL_HAWKES_PARAMETER_BRIDGE.as_str();
-/// Operation charges for one event-process invocation, shared with the Hawkes work counter.
-pub(super) const OPERATION_BUDGET: usize = 250_000_000;
+/// Operations one event-process invocation may charge, shared with the Hawkes work counter: the
+/// fit work limit of the active workflow (its finite default outside one).
+pub(super) fn operation_budget() -> usize {
+    usize::try_from(antecedent_core::numerical_admission::fit_work_limit()).unwrap_or(usize::MAX)
+}
 
 /// The dense catalog size the operation budget admits for a history of `events` arrivals.
 ///
@@ -91,7 +93,7 @@ pub(super) const OPERATION_BUDGET: usize = 250_000_000;
 /// bound is the dense per-pair kernel's arithmetic, not a property of the Hawkes process, so
 /// it follows the arrivals the history actually holds rather than a fixed count.
 pub(super) fn dense_types_for(events: usize) -> usize {
-    max_dense_types(events, OPERATION_BUDGET)
+    max_dense_types(events, operation_budget())
 }
 
 /// Largest `n` with `(max_events + 1) * n² <= budget / 2`; the search stops at 4096 types.
@@ -1077,7 +1079,16 @@ impl PreparedEventLikelihood {
 
 #[cfg(test)]
 mod limits {
-    use super::{EventHistory, EventWindow, OPERATION_BUDGET, dense_types_for, max_dense_types};
+    use super::{EventHistory, EventWindow, dense_types_for, max_dense_types, operation_budget};
+    use antecedent_core::ExecutionContext;
+
+    /// A workflow whose fit work limit is the reference budget the arithmetic below checks.
+    const REFERENCE_BUDGET: u64 = 250_000_000;
+
+    fn reference<T>(run: impl FnOnce() -> T) -> T {
+        let ctx = ExecutionContext::for_tests(1).with_fit_work_limit(REFERENCE_BUDGET);
+        antecedent_core::numerical_admission::with_context(&ctx, run)
+    }
 
     const EVENTS: usize = 100_000;
 
@@ -1097,30 +1108,36 @@ mod limits {
 
     #[test]
     fn dense_catalog_cap_is_half_the_likelihood_build() {
-        let n = max_dense_types(EVENTS, OPERATION_BUDGET);
-        let build = (EVENTS + 1) * n * n;
-        assert!(build <= OPERATION_BUDGET / 2, "{build}");
-        let next = (EVENTS + 1) * (n + 1) * (n + 1);
-        assert!(next > OPERATION_BUDGET / 2, "{next}");
-        assert!(n > 16);
-        assert_eq!(n, dense_types_for(EVENTS));
+        reference(|| {
+            let budget = operation_budget();
+            assert_eq!(budget, 250_000_000);
+            let n = max_dense_types(EVENTS, budget);
+            let build = (EVENTS + 1) * n * n;
+            assert!(build <= budget / 2, "{build}");
+            let next = (EVENTS + 1) * (n + 1) * (n + 1);
+            assert!(next > budget / 2, "{next}");
+            assert!(n > 16);
+            assert_eq!(n, dense_types_for(EVENTS));
+        });
     }
 
     #[test]
     fn dense_catalog_cap_follows_the_arrivals_the_history_holds() {
         // With no arrivals a catalog the full-size history would refuse is admitted; with
         // arrivals it is refused at the size those arrivals make dense.
-        let n = max_dense_types(EVENTS, OPERATION_BUDGET);
-        history(n + 1).validate(true).unwrap();
-        history(17).validate(true).unwrap();
-        let mut busy = history(n + 1);
-        let count = u32::try_from(EVENTS).unwrap();
-        busy.window = EventWindow { start: 0.0, end: f64::from(count) + 2.0 };
-        busy.events =
-            (0..count).map(|i| super::Arrival { time: f64::from(i) + 0.5, kind: 0 }).collect();
-        assert!(busy.validate(true).is_err());
-        busy.catalog.truncate(n);
-        busy.validate(true).unwrap();
+        reference(|| {
+            let n = max_dense_types(EVENTS, operation_budget());
+            history(n + 1).validate(true).unwrap();
+            history(17).validate(true).unwrap();
+            let mut busy = history(n + 1);
+            let count = u32::try_from(EVENTS).unwrap();
+            busy.window = EventWindow { start: 0.0, end: f64::from(count) + 2.0 };
+            busy.events =
+                (0..count).map(|i| super::Arrival { time: f64::from(i) + 0.5, kind: 0 }).collect();
+            assert!(busy.validate(true).is_err());
+            busy.catalog.truncate(n);
+            busy.validate(true).unwrap();
+        });
     }
 
     #[test]
