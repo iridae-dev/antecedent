@@ -634,7 +634,13 @@ impl RecoveryChainArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest],
+                &bytes,
+            )
+        })
     }
 
     /// Decode, refusing any other version before the payload is interpreted.
@@ -642,6 +648,8 @@ impl RecoveryChainArtifactWire {
     /// # Errors
     /// [`IoError::UnsupportedVersion`], or a decoding or shape failure.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if version == RECOVERY_CHAIN_ARTIFACT_VERSION {
                 Ok(())
@@ -664,7 +672,7 @@ impl RecoveryChainArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// Decode and recheck everything, then recompute the recovered law or re-verify
@@ -688,7 +696,9 @@ impl RecoveryChainArtifactWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<ConsumedRecoveryChain, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| Self::consume(bytes, ctx))
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
+            Self::consume(bytes, ctx)
+        })
     }
 
     /// [`Self::consume`] with the typed refusal kind, for callers and tests that
@@ -795,6 +805,9 @@ impl RecoveryChainArtifactWire {
     }
 }
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "recovery_chain";
+
 #[cfg(test)]
 mod retained_tests {
     use super::*;
@@ -804,31 +817,34 @@ mod retained_tests {
         use crate::retained_test_support as support;
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
-            RecoveryChainArtifactWire::consume(support::BYTES, &ctx),
+            RecoveryChainArtifactWire::consume(support::bytes(), &ctx),
             RecoveryChainArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
-            RecoveryChainArtifactWire::consume_expecting(support::BYTES, &ctx, &support::other()),
+            RecoveryChainArtifactWire::consume_expecting(support::bytes(), &ctx, &support::other()),
         );
         support::assert_binds(
-            RecoveryChainArtifactWire::consume_typed(support::BYTES, &ctx),
+            RecoveryChainArtifactWire::consume_typed(support::bytes(), &ctx),
             RecoveryChainArtifactWire::consume_typed_expecting(
-                support::BYTES,
+                support::bytes(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             RecoveryChainArtifactWire::consume_typed_expecting(
-                support::BYTES,
+                support::bytes(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            RecoveryChainArtifactWire::decode(support::BYTES),
-            RecoveryChainArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            RecoveryChainArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            RecoveryChainArtifactWire::decode(support::bytes()),
+            RecoveryChainArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            RecoveryChainArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

@@ -488,7 +488,13 @@ impl TemporalSequenceArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest, &self.evidence_digest],
+                &bytes,
+            )
+        })
     }
 
     /// Decode, refusing any other version first.
@@ -496,6 +502,8 @@ impl TemporalSequenceArtifactWire {
     /// # Errors
     /// [`IoError::UnsupportedVersion`], a decoding failure, or a foreign feature.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if version == TEMPORAL_TRANSPORT_ARTIFACT_VERSION
                 || version == TEMPORAL_TRANSPORT_HORIZON_ARTIFACT_VERSION
@@ -525,7 +533,7 @@ impl TemporalSequenceArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     fn check_limits(
@@ -674,11 +682,14 @@ impl TemporalSequenceArtifactWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<(Self, TemporalSequenceReport), IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_with_limits(bytes, limits, ctx)
         })
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "temporal_transport";
 
 #[cfg(test)]
 mod retained_tests {
@@ -690,27 +701,30 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
             TemporalSequenceArtifactWire::consume_with_limits(
-                support::BYTES,
+                support::bytes(),
                 TemporalTransportConsumeLimits::default(),
                 &ctx,
             ),
             TemporalSequenceArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 TemporalTransportConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             TemporalSequenceArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 TemporalTransportConsumeLimits::default(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            TemporalSequenceArtifactWire::decode(support::BYTES),
-            TemporalSequenceArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            TemporalSequenceArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            TemporalSequenceArtifactWire::decode(support::bytes()),
+            TemporalSequenceArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            TemporalSequenceArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

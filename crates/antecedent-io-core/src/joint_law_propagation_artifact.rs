@@ -992,7 +992,9 @@ impl JointLawPropagationArtifactWire {
             return Err(Error::UnsupportedVersion { version: self.version });
         }
         check_bounds(self, limits)?;
-        crate::to_cbor(self).map_err(|e| Error::Encode(e.to_string()))
+        let bytes = crate::to_cbor(self).map_err(|e| Error::Encode(e.to_string()))?;
+        crate::compiled_study::export_family_artifact(FAMILY_KIND, &[], &bytes)
+            .map_err(|e| Error::Encode(e.to_string()))
     }
 
     /// Decode, refusing any other version or feature before the payload is
@@ -1033,7 +1035,7 @@ impl JointLawPropagationArtifactWire {
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
         ctx: &ExecutionContext,
     ) -> Result<Self, Error> {
-        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+        crate::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::decode_in(bytes, ctx)
         })
     }
@@ -1051,7 +1053,7 @@ impl JointLawPropagationArtifactWire {
         bytes: &[u8],
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, Error> {
-        crate::retained_artifact::load_expecting(bytes, retained, Self::decode)
+        crate::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// [`Self::decode`] under the caller's bounds instead of the defaults.
@@ -1059,6 +1061,8 @@ impl JointLawPropagationArtifactWire {
     /// # Errors
     /// As [`Self::decode`]; a bound of `limits` exceeded is `LimitsExceeded`.
     pub fn decode_within(bytes: &[u8], limits: &JointLawPropagationLimits) -> Result<Self, Error> {
+        let family = crate::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         if bytes.len() > limits.max_bytes {
             return Err(Error::LimitsExceeded("artifact bytes"));
         }
@@ -1090,7 +1094,7 @@ impl JointLawPropagationArtifactWire {
         limits: &JointLawPropagationLimits,
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, Error> {
-        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+        crate::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::decode_within(bytes, limits)
         })
     }
@@ -1186,6 +1190,9 @@ pub fn float_bits(values: &[f64]) -> Vec<u64> {
     bits_of(values)
 }
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "joint_law_propagation";
+
 #[cfg(test)]
 mod memory_limit_tests {
     use super::*;
@@ -1204,8 +1211,9 @@ mod retained_tests {
 
     #[test]
     fn joint_law_propagation_artifact_expecting_binds_the_retained_bytes() {
-        let bytes: &[u8] = b"not an artifact";
-        let retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         // JointLawPropagationArtifactWire::decode_expecting
         assert_eq!(
@@ -1253,8 +1261,9 @@ mod retained_tests {
     #[test]
     fn joint_law_propagation_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes()
      {
-        let bytes: &[u8] = b"not an artifact";
-        let _retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, _retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         let ctx = antecedent_core::ExecutionContext::production_default(0);
         let refused = JointLawPropagationArtifactWire::decode_expecting_in(bytes, &other, &ctx)

@@ -333,7 +333,7 @@ impl PreparedDiscretizedComposition {
     /// # Errors
     /// A source mechanism the format cannot carry.
     pub fn export(&self) -> Result<Vec<u8>, DiscretizationRefusal> {
-        export_discretized_scm(&self.bridge).map_err(DiscretizationRefusal::Artifact)
+        export_discretized_bridge(&self.bridge)
     }
 
     /// Plain-data summary for inspection.
@@ -378,7 +378,41 @@ pub fn consume_discretized_composition(
     expected_identity: Option<[u8; 32]>,
     ctx: &ExecutionContext,
 ) -> Result<DiscretizedLinearGaussian, DiscretizationRefusal> {
-    consume_discretized_scm(bytes, expected_identity, ctx).map_err(DiscretizationRefusal::Artifact)
+    let Ok(family) =
+        antecedent_io::compiled_study::open_family_artifact(bytes, DISCRETIZED_SCM_FAMILY_KIND)
+    else {
+        return Err(container_refusal());
+    };
+    consume_discretized_scm(&family.bytes, expected_identity, ctx)
+        .map_err(DiscretizationRefusal::Artifact)
+}
+
+/// Serialize a discretization as the study container: its premises, plan and claimed numbers.
+///
+/// # Errors
+/// A source mechanism the format cannot carry.
+pub fn export_discretized_bridge(
+    bridge: &DiscretizedLinearGaussian,
+) -> Result<Vec<u8>, DiscretizationRefusal> {
+    let bytes = export_discretized_scm(bridge).map_err(DiscretizationRefusal::Artifact)?;
+    antecedent_io::compiled_study::export_family_artifact(
+        DISCRETIZED_SCM_FAMILY_KIND,
+        &[&bridge.identity_hex()],
+        &bytes,
+    )
+    .map_err(|_| container_refusal())
+}
+
+/// Kind of the study-container node that holds the encoding.
+const DISCRETIZED_SCM_FAMILY_KIND: &str = "discretized_scm";
+
+/// The model crate's own refusal for bytes it cannot read, used for bytes that are no container.
+fn container_refusal() -> DiscretizationRefusal {
+    let ctx = ExecutionContext::production_default(0);
+    match consume_discretized_scm(&[], None, &ctx) {
+        Err(refusal) => DiscretizationRefusal::Artifact(refusal),
+        Ok(_) => unreachable!("empty bytes are not an artifact"),
+    }
 }
 
 #[cfg(test)]

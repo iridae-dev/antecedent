@@ -740,7 +740,13 @@ impl CpdagCompletionArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest],
+                &bytes,
+            )
+        })
     }
 
     /// Decode, refusing any other version first.
@@ -748,6 +754,8 @@ impl CpdagCompletionArtifactWire {
     /// # Errors
     /// [`IoError::UnsupportedVersion`], a decoding failure, or a foreign feature.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if version == CPDAG_COMPLETION_ARTIFACT_VERSION {
                 Ok(())
@@ -772,7 +780,7 @@ impl CpdagCompletionArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     fn check_limits(
@@ -923,11 +931,14 @@ impl CpdagCompletionArtifactWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<(Self, CpdagScenarioReport), IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_with_limits(bytes, limits, ctx)
         })
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "cpdag_completion";
 
 #[cfg(test)]
 mod reconstruction_budget_tests {
@@ -965,27 +976,30 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
             CpdagCompletionArtifactWire::consume_with_limits(
-                support::BYTES,
+                support::bytes(),
                 CpdagConsumeLimits::default(),
                 &ctx,
             ),
             CpdagCompletionArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 CpdagConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             CpdagCompletionArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 CpdagConsumeLimits::default(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            CpdagCompletionArtifactWire::decode(support::BYTES),
-            CpdagCompletionArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            CpdagCompletionArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            CpdagCompletionArtifactWire::decode(support::bytes()),
+            CpdagCompletionArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            CpdagCompletionArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

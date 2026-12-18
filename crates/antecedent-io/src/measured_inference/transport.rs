@@ -466,7 +466,11 @@ mod native_lifecycle_tests {
                     forged.report.scalars[0].point += 0.1;
                     forged.report.identity.seal =
                         crate::measured_inference::report_seal(&forged.report).unwrap();
-                    let forged_bytes = crate::to_cbor(&forged).unwrap();
+                    let forged_bytes = crate::measured_inference::container(
+                        &crate::to_cbor(&forged).unwrap(),
+                        &forged.report,
+                    )
+                    .unwrap();
                     assert!(crate::joint_bayesian_transport_artifact::JointBayesianArtifactWire::consume_measured(&forged_bytes,&forged.report.identity,crate::joint_bayesian_transport_artifact::JointBayesianConsumeLimits::default(),&ctx).is_err());
 
                     if count == 1 {
@@ -517,7 +521,11 @@ mod native_lifecycle_tests {
                         swapped.report.identity.data_digest = changed_wire.data_digest;
                         swapped.report.identity.seal =
                             crate::measured_inference::report_seal(&swapped.report).unwrap();
-                        let bytes = crate::to_cbor(&swapped).unwrap();
+                        let bytes = crate::measured_inference::container(
+                            &crate::to_cbor(&swapped).unwrap(),
+                            &swapped.report,
+                        )
+                        .unwrap();
                         assert!(crate::joint_bayesian_transport_artifact::JointBayesianArtifactWire::consume_measured(&bytes,&swapped.report.identity,crate::joint_bayesian_transport_artifact::JointBayesianConsumeLimits::default(),&ctx).is_err());
                     }
                 }
@@ -666,7 +674,11 @@ mod native_lifecycle_tests {
                     forged.report.scalars[0].calibration.calibration_sha = Some("0".repeat(40));
                     forged.report.identity.seal =
                         crate::measured_inference::report_seal(&forged.report).unwrap();
-                    let forged_bytes = crate::to_cbor(&forged).unwrap();
+                    let forged_bytes = crate::measured_inference::container(
+                        &crate::to_cbor(&forged).unwrap(),
+                        &forged.report,
+                    )
+                    .unwrap();
                     assert!(crate::learned_joint_transport_artifact::LearnedJointArtifactWire::consume_measured(&forged_bytes,&forged.report.identity,crate::learned_joint_transport_artifact::LearnedJointConsumeLimits::default(),&ctx).is_err());
                 }
                 Err(error) => {

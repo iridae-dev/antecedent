@@ -233,7 +233,7 @@ impl MeasuredInference {
         ctx: &antecedent_core::ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume(bytes, expected, ctx)
         })
     }
@@ -399,6 +399,22 @@ pub fn build_report_for(
     Ok(report)
 }
 
+/// Kind of the study-container node that holds the measured envelope.
+const FAMILY_KIND: &str = "measured_inference";
+
+/// The study container a measured envelope is exported as: one family node declaring the
+/// envelope's seal as its identity.
+pub(crate) fn container(
+    envelope: &[u8],
+    report: &MeasuredInferenceReport,
+) -> Result<Vec<u8>, IoError> {
+    antecedent_io_core::compiled_study::export_family_artifact(
+        FAMILY_KIND,
+        &[&report.identity.seal],
+        envelope,
+    )
+}
+
 /// Encode readable DTOs without constructing any native inference authority.
 /// # Errors
 /// Invalid identities or canonical serialization failure. No fixed byte ceiling applies: the
@@ -543,7 +559,7 @@ fn authorize_for(
     executions: Vec<ScalarExecution>,
 ) -> Result<MeasuredInference, IoError> {
     let report = build_report_for(owner, route, &source, premises, data, scope, executions)?;
-    let bytes = encode_report(&source, &report)?;
+    let bytes = container(&encode_report(&source, &report)?, &report)?;
     Ok(MeasuredInference { report, source: Arc::from(source), bytes: Arc::from(bytes) })
 }
 
@@ -588,7 +604,9 @@ pub fn decode_expecting_within(
     retained: &antecedent_io_core::RetainedArtifactIdentity,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<MeasuredEnvelopeWire, IoError> {
-    antecedent_io_core::load_expecting(bytes, retained, |bytes| decode_within(bytes, expected, ctx))
+    antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
+        decode_within(bytes, expected, ctx)
+    })
 }
 
 fn decode_ceiling(
@@ -602,6 +620,8 @@ fn decode_ceiling(
             "measured envelope exceeds the byte ceiling",
         ));
     }
+    let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+    let bytes = family.bytes.as_slice();
     let wire: MeasuredEnvelopeWire = crate::from_cbor(bytes)?;
     if wire.version != 1
         || wire.required_features != [FEATURE]
@@ -633,7 +653,9 @@ pub fn decode_expecting(
     expected: &MeasuredExpectation,
     retained: &antecedent_io_core::RetainedArtifactIdentity,
 ) -> Result<MeasuredEnvelopeWire, IoError> {
-    antecedent_io_core::load_expecting(bytes, retained, |bytes| decode(bytes, expected))
+    antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
+        decode(bytes, expected)
+    })
 }
 /// Compare to fresh native authorization after the original independent replay.
 pub(crate) fn compare_replay(
@@ -748,13 +770,13 @@ mod tests {
             };
             report.identity.seal = report_seal(&report).unwrap();
             let expected = report.identity.clone();
-            let bytes = crate::to_cbor(&MeasuredEnvelopeWire {
+            let envelope = MeasuredEnvelopeWire {
                 version: 1,
                 required_features: vec![FEATURE.into()],
                 source: source.clone(),
                 report,
-            })
-            .unwrap();
+            };
+            let bytes = container(&crate::to_cbor(&envelope).unwrap(), &envelope.report).unwrap();
             // A valid checksum is only an untrusted declaration, not a native factory.
             assert!(decode(&bytes, &expected).is_ok());
             let ctx = antecedent_core::ExecutionContext::for_tests(1);
@@ -917,7 +939,8 @@ mod tests {
                         let mut forged = wire;
                         forged.report.calibration = "calibrated".into();
                         forged.report.identity.seal = report_seal(&forged.report).unwrap();
-                        let bytes = crate::to_cbor(&forged).unwrap();
+                        let bytes =
+                            container(&crate::to_cbor(&forged).unwrap(), &forged.report).unwrap();
                         let wire = decode(&bytes, &forged.report.identity).unwrap();
                         assert!(
                             matches!(compare_replay(&wire, &measured), Err(IoError::Refused { message, .. }) if message.starts_with("measured_inference.artifact_mismatch:")),
@@ -1030,32 +1053,32 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
             MeasuredInference::consume(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
                 &ctx,
             ),
             MeasuredInference::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             MeasuredInference::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            decode(support::BYTES, &crate::retained_test_support::measured_expectation()),
+            decode(support::bytes(), &crate::retained_test_support::measured_expectation()),
             decode_expecting(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
-                &support::matching(),
+                &support::matching_container(),
             ),
             decode_expecting(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
                 &support::other(),
             ),
@@ -1068,9 +1091,14 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         let expected = support::measured_expectation();
         support::assert_binds(
-            decode_within(support::BYTES, &expected, &ctx),
-            decode_expecting_within(support::BYTES, &expected, &support::matching(), &ctx),
-            decode_expecting_within(support::BYTES, &expected, &support::other(), &ctx),
+            decode_within(support::bytes(), &expected, &ctx),
+            decode_expecting_within(
+                support::bytes(),
+                &expected,
+                &support::matching_container(),
+                &ctx,
+            ),
+            decode_expecting_within(support::bytes(), &expected, &support::other(), &ctx),
         );
     }
 }

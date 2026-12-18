@@ -284,7 +284,13 @@ impl ZTransportArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.evidence_digest],
+                &bytes,
+            )
+        })
     }
 
     /// Decode an artifact, refusing any version other than the accepted one
@@ -294,6 +300,8 @@ impl ZTransportArtifactWire {
     /// [`IoError::UnsupportedVersion`] for another format version; a decoding
     /// failure otherwise.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if version == Z_TRANSPORT_ARTIFACT_VERSION {
                 Ok(())
@@ -316,7 +324,7 @@ impl ZTransportArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// Rebuild checked proof and provider objects under the consumer's limits
@@ -429,7 +437,7 @@ impl ZTransportArtifactWire {
         ),
         IoError,
     > {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::reconstruct(bytes, limits, ctx)
         })
     }
@@ -510,7 +518,7 @@ impl ZTransportArtifactWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<ConsumedZTransport, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_with_limits(bytes, limits, ctx)
         })
     }
@@ -539,7 +547,9 @@ impl ZTransportArtifactWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<(SelectionDiagram, ExactDistribution), IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| Self::consume(bytes, ctx))
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
+            Self::consume(bytes, ctx)
+        })
     }
 }
 
@@ -589,6 +599,9 @@ fn validate_functional_program(
     Ok(())
 }
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "z_transport";
+
 #[cfg(test)]
 mod retained_tests {
     use super::*;
@@ -598,48 +611,55 @@ mod retained_tests {
         use crate::retained_test_support as support;
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
-            ZTransportArtifactWire::consume(support::BYTES, &ctx),
-            ZTransportArtifactWire::consume_expecting(support::BYTES, &ctx, &support::matching()),
-            ZTransportArtifactWire::consume_expecting(support::BYTES, &ctx, &support::other()),
+            ZTransportArtifactWire::consume(support::bytes(), &ctx),
+            ZTransportArtifactWire::consume_expecting(
+                support::bytes(),
+                &ctx,
+                &support::matching_container(),
+            ),
+            ZTransportArtifactWire::consume_expecting(support::bytes(), &ctx, &support::other()),
         );
         support::assert_binds(
             ZTransportArtifactWire::consume_with_limits(
-                support::BYTES,
+                support::bytes(),
                 ZTransportConsumeLimits::default(),
                 &ctx,
             ),
             ZTransportArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 ZTransportConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             ZTransportArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 ZTransportConsumeLimits::default(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            ZTransportArtifactWire::decode(support::BYTES),
-            ZTransportArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            ZTransportArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            ZTransportArtifactWire::decode(support::bytes()),
+            ZTransportArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            ZTransportArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
         support::assert_binds(
             ZTransportArtifactWire::reconstruct(
-                support::BYTES,
+                support::bytes(),
                 ZTransportConsumeLimits::default(),
                 &ctx,
             ),
             ZTransportArtifactWire::reconstruct_expecting(
-                support::BYTES,
+                support::bytes(),
                 ZTransportConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             ZTransportArtifactWire::reconstruct_expecting(
-                support::BYTES,
+                support::bytes(),
                 ZTransportConsumeLimits::default(),
                 &ctx,
                 &support::other(),

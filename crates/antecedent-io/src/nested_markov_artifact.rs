@@ -571,7 +571,13 @@ impl NestedMarkovArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest],
+                &bytes,
+            )
+        })
     }
 
     /// Decode, refusing any other version before the payload is interpreted.
@@ -579,6 +585,8 @@ impl NestedMarkovArtifactWire {
     /// # Errors
     /// [`IoError::UnsupportedVersion`], a decoding failure or a foreign feature or claim.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if version == NESTED_MARKOV_ARTIFACT_VERSION {
                 Ok(())
@@ -613,7 +621,7 @@ impl NestedMarkovArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     fn check_limits(
@@ -670,7 +678,7 @@ impl NestedMarkovArtifactWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<(Self, PilotReport), IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_with_limits(bytes, limits, ctx)
         })
     }
@@ -738,7 +746,7 @@ impl NestedMarkovArtifactWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<(Self, PilotReport), IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_expecting(bytes, expected, limits, ctx)
         })
     }
@@ -831,7 +839,13 @@ impl NestedFisherArtifact {
     /// # Errors
     /// CBOR encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(
+                CANDIDATE_FAMILY_KIND,
+                &[],
+                &bytes,
+            )
+        })
     }
 
     /// Independently replay the bound point fit and the entire information propagation.
@@ -861,7 +875,7 @@ impl NestedFisherArtifact {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume(bytes, expected, limits, ctx)
         })
     }
@@ -878,7 +892,9 @@ impl NestedFisherArtifact {
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(NestedMarkovArtifactError::LimitsExceeded("candidate byte size").into());
         }
-        let wire: Self = crate::from_cbor(bytes)?;
+        let family =
+            antecedent_io_core::compiled_study::open_family_artifact(bytes, CANDIDATE_FAMILY_KIND)?;
+        let wire: Self = crate::from_cbor(&family.bytes)?;
         if wire.version != 1 {
             return Err(IoError::UnsupportedVersion { version: wire.version });
         }
@@ -916,6 +932,11 @@ impl NestedFisherArtifact {
     }
 }
 
+/// Kind of the study-container node that holds the point fit.
+const FAMILY_KIND: &str = "nested_markov";
+/// Kind of the study-container node that holds the candidate evidence.
+const CANDIDATE_FAMILY_KIND: &str = "nested_markov_candidate";
+
 #[cfg(test)]
 mod retained_tests {
     use super::*;
@@ -926,20 +947,20 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
             NestedFisherArtifact::consume(
-                support::BYTES,
+                support::bytes(),
                 &NestedMarkovExpectation::default(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
             ),
             NestedFisherArtifact::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &NestedMarkovExpectation::default(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             NestedFisherArtifact::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &NestedMarkovExpectation::default(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
@@ -948,20 +969,20 @@ mod retained_tests {
         );
         support::assert_binds(
             NestedMarkovArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &NestedMarkovExpectation::default(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
             ),
             NestedMarkovArtifactWire::consume_expecting_retained(
-                support::BYTES,
+                support::bytes(),
                 &NestedMarkovExpectation::default(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             NestedMarkovArtifactWire::consume_expecting_retained(
-                support::BYTES,
+                support::bytes(),
                 &NestedMarkovExpectation::default(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
@@ -970,27 +991,30 @@ mod retained_tests {
         );
         support::assert_binds(
             NestedMarkovArtifactWire::consume_with_limits(
-                support::BYTES,
+                support::bytes(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
             ),
             NestedMarkovArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             NestedMarkovArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 NestedMarkovConsumeLimits::default(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            NestedMarkovArtifactWire::decode(support::BYTES),
-            NestedMarkovArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            NestedMarkovArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            NestedMarkovArtifactWire::decode(support::bytes()),
+            NestedMarkovArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            NestedMarkovArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

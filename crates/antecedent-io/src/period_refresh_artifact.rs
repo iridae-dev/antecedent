@@ -432,7 +432,13 @@ impl PeriodRefreshArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(
+                PERIOD_REFRESH_ARTIFACT_KIND,
+                &[&self.seal],
+                &bytes,
+            )
+        })
     }
 
     /// Decode, refusing any other version, feature or kind first.
@@ -440,6 +446,11 @@ impl PeriodRefreshArtifactWire {
     /// # Errors
     /// An unsupported version, a decoding failure, or a foreign feature or kind.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(
+            bytes,
+            PERIOD_REFRESH_ARTIFACT_KIND,
+        )?;
+        let bytes = family.bytes.as_slice();
         let decoded: Result<Self, IoError> = crate::decode_with_version(bytes, |version| {
             if version == PERIOD_REFRESH_ARTIFACT_VERSION {
                 Ok(())
@@ -484,7 +495,7 @@ impl PeriodRefreshArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// Decode and verify.
@@ -508,7 +519,7 @@ impl PeriodRefreshArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<(Self, PeriodRefreshReplay), IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::consume)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::consume)
     }
 
     /// Refuse a ledger whose prior is not the one the caller holds now. A posterior answers
@@ -811,7 +822,13 @@ impl PeriodRefreshSummaryWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(
+                PERIOD_REFRESH_SUMMARY_KIND,
+                &[&self.seal],
+                &bytes,
+            )
+        })
     }
 
     /// Decode, refusing any other version, feature or kind first.
@@ -820,6 +837,11 @@ impl PeriodRefreshSummaryWire {
     /// An unsupported version, a decoding failure (a full ledger does not decode as a summary),
     /// or a foreign feature or kind.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(
+            bytes,
+            PERIOD_REFRESH_SUMMARY_KIND,
+        )?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if version == PERIOD_REFRESH_SUMMARY_VERSION {
                 Ok(())
@@ -846,7 +868,7 @@ impl PeriodRefreshSummaryWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// Decode and verify.
@@ -870,7 +892,7 @@ impl PeriodRefreshSummaryWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::consume)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::consume)
     }
 
     /// Check the seal, the stated retention, the shapes, the ledger, and that the stored
@@ -1065,24 +1087,36 @@ mod retained_tests {
     fn period_refresh_artifact_expecting_binds_the_retained_bytes() {
         use crate::retained_test_support as support;
         support::assert_binds(
-            PeriodRefreshSummaryWire::consume(support::BYTES),
-            PeriodRefreshSummaryWire::consume_expecting(support::BYTES, &support::matching()),
-            PeriodRefreshSummaryWire::consume_expecting(support::BYTES, &support::other()),
+            PeriodRefreshSummaryWire::consume(support::bytes()),
+            PeriodRefreshSummaryWire::consume_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            PeriodRefreshSummaryWire::consume_expecting(support::bytes(), &support::other()),
         );
         support::assert_binds(
-            PeriodRefreshArtifactWire::consume(support::BYTES),
-            PeriodRefreshArtifactWire::consume_expecting(support::BYTES, &support::matching()),
-            PeriodRefreshArtifactWire::consume_expecting(support::BYTES, &support::other()),
+            PeriodRefreshArtifactWire::consume(support::bytes()),
+            PeriodRefreshArtifactWire::consume_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            PeriodRefreshArtifactWire::consume_expecting(support::bytes(), &support::other()),
         );
         support::assert_binds(
-            PeriodRefreshSummaryWire::decode(support::BYTES),
-            PeriodRefreshSummaryWire::decode_expecting(support::BYTES, &support::matching()),
-            PeriodRefreshSummaryWire::decode_expecting(support::BYTES, &support::other()),
+            PeriodRefreshSummaryWire::decode(support::bytes()),
+            PeriodRefreshSummaryWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            PeriodRefreshSummaryWire::decode_expecting(support::bytes(), &support::other()),
         );
         support::assert_binds(
-            PeriodRefreshArtifactWire::decode(support::BYTES),
-            PeriodRefreshArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            PeriodRefreshArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            PeriodRefreshArtifactWire::decode(support::bytes()),
+            PeriodRefreshArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            PeriodRefreshArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

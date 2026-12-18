@@ -974,7 +974,10 @@ impl MechanismCompositionArtifactWire {
     pub fn export(&self) -> Result<Vec<u8>, MechanismCompositionArtifactError> {
         check_premises_bounds(&self.premises)?;
         check_query_bounds(&self.query)?;
-        crate::to_cbor(self).map_err(|e| MechanismCompositionArtifactError::Encode(e.to_string()))
+        let bytes = crate::to_cbor(self)
+            .map_err(|e| MechanismCompositionArtifactError::Encode(e.to_string()))?;
+        crate::compiled_study::export_family_artifact(FAMILY_KIND, &[&self.premises_digest], &bytes)
+            .map_err(|e| MechanismCompositionArtifactError::Encode(e.to_string()))
     }
 
     /// Decode, refusing any other version or feature before the payload is
@@ -983,6 +986,8 @@ impl MechanismCompositionArtifactWire {
     /// # Errors
     /// A decoding failure, another version or a foreign feature.
     pub fn decode(bytes: &[u8]) -> Result<Self, MechanismCompositionArtifactError> {
+        let family = crate::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if version == MECHANISM_COMPOSITION_ARTIFACT_VERSION {
                 Ok(())
@@ -1011,7 +1016,7 @@ impl MechanismCompositionArtifactWire {
         bytes: &[u8],
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, MechanismCompositionArtifactError> {
-        crate::retained_artifact::load_expecting(bytes, retained, Self::decode)
+        crate::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// Verify and replay.
@@ -1222,6 +1227,9 @@ pub fn lower_plan(
     })
 }
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "mechanism_composition";
+
 #[cfg(test)]
 mod retained_tests {
     use super::*;
@@ -1229,8 +1237,9 @@ mod retained_tests {
 
     #[test]
     fn mechanism_composition_artifact_expecting_binds_the_retained_bytes() {
-        let bytes: &[u8] = b"not an artifact";
-        let retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         // MechanismCompositionArtifactWire::decode_expecting
         assert_eq!(

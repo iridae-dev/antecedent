@@ -1640,7 +1640,10 @@ impl ObservationQueryArtifactWire {
             check_premises_bounds(p)?;
         }
         check_query_bounds(&self.query)?;
-        crate::to_cbor(self).map_err(|e| ObservationQueryArtifactError::Encode(e.to_string()))
+        let bytes = crate::to_cbor(self)
+            .map_err(|e| ObservationQueryArtifactError::Encode(e.to_string()))?;
+        crate::compiled_study::export_family_artifact(FAMILY_KIND, &[&self.identity], &bytes)
+            .map_err(|e| ObservationQueryArtifactError::Encode(e.to_string()))
     }
 
     /// Decode, refusing any other version or feature before the payload is
@@ -1649,6 +1652,8 @@ impl ObservationQueryArtifactWire {
     /// # Errors
     /// A decoding failure, another version or a foreign feature.
     pub fn decode(bytes: &[u8]) -> Result<Self, ObservationQueryArtifactError> {
+        let family = crate::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version: u32| {
             if version == OBSERVATION_QUERY_ARTIFACT_VERSION
                 || version == OBSERVATION_QUERY_GENERAL_ARTIFACT_VERSION
@@ -1703,7 +1708,7 @@ impl ObservationQueryArtifactWire {
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
         ctx: &ExecutionContext,
     ) -> Result<Self, ObservationQueryArtifactError> {
-        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+        crate::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::decode_in(bytes, ctx)
         })
     }
@@ -1733,7 +1738,7 @@ impl ObservationQueryArtifactWire {
         bytes: &[u8],
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, ObservationQueryArtifactError> {
-        crate::retained_artifact::load_expecting(bytes, retained, Self::decode)
+        crate::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// The version, the feature marker and the query variant must agree: a
@@ -1809,6 +1814,9 @@ impl ObservationQueryArtifactWire {
         })
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "observation_query";
 
 #[cfg(test)]
 mod identity_site_tests {
@@ -1939,8 +1947,9 @@ mod retained_tests {
 
     #[test]
     fn observation_query_artifact_expecting_binds_the_retained_bytes() {
-        let bytes: &[u8] = b"not an artifact";
-        let retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         // ObservationQueryArtifactWire::decode_expecting
         assert_eq!(

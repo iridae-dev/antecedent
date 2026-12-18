@@ -479,7 +479,13 @@ impl TemporalIntervalArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.seal],
+                &bytes,
+            )
+        })
     }
 
     /// Decode, refusing any other version, feature or kind first.
@@ -487,6 +493,8 @@ impl TemporalIntervalArtifactWire {
     /// # Errors
     /// An unsupported version, a decoding failure, or a foreign feature or kind.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if version == TEMPORAL_INTERVAL_ARTIFACT_VERSION
                 || version == TEMPORAL_INTERVAL_HORIZON_ARTIFACT_VERSION
@@ -518,7 +526,7 @@ impl TemporalIntervalArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     fn check_limits(&self, limits: &TemporalIntervalConsumeLimits) -> Result<(), IoError> {
@@ -629,11 +637,14 @@ impl TemporalIntervalArtifactWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<(Self, DependentInterval), IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume(bytes, limits, ctx)
         })
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "temporal_interval";
 
 #[cfg(test)]
 mod retained_tests {
@@ -645,27 +656,30 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
             TemporalIntervalArtifactWire::consume(
-                support::BYTES,
+                support::bytes(),
                 &TemporalIntervalConsumeLimits::default(),
                 &ctx,
             ),
             TemporalIntervalArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &TemporalIntervalConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             TemporalIntervalArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &TemporalIntervalConsumeLimits::default(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            TemporalIntervalArtifactWire::decode(support::BYTES),
-            TemporalIntervalArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            TemporalIntervalArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            TemporalIntervalArtifactWire::decode(support::bytes()),
+            TemporalIntervalArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            TemporalIntervalArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

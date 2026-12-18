@@ -187,12 +187,17 @@ pub fn export_transported_decision(
         decision_identity: decision.identity.clone(),
         outcomes: outcome_wires(&decision),
     };
-    encode_section(
+    let bytes = encode_section(
         TRANSPORTED_DECISION_ARTIFACT_KIND,
         BODY_SECTION,
         artifact_id,
         "transported_decision",
         &to_cbor(&body)?,
+    )?;
+    antecedent_io_core::compiled_study::export_family_artifact(
+        FAMILY_KIND,
+        &[&body.decision_identity],
+        &bytes,
     )
 }
 
@@ -302,7 +307,7 @@ pub fn consume_transported_decision_expecting_within(
     retained: &antecedent_io_core::RetainedArtifactIdentity,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<ConsumedTransportedDecision, IoError> {
-    antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+    antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
         consume_transported_decision_within(bytes, expected_identity, ctx)
     })
 }
@@ -312,8 +317,13 @@ fn consume_bounded(
     expected_identity: Option<&str>,
     max: usize,
 ) -> Result<ConsumedTransportedDecision, IoError> {
-    let body: Body =
-        decode_section_bounded(bytes, TRANSPORTED_DECISION_ARTIFACT_KIND, BODY_SECTION, max)?;
+    let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+    let body: Body = decode_section_bounded(
+        &family.bytes,
+        TRANSPORTED_DECISION_ARTIFACT_KIND,
+        BODY_SECTION,
+        max,
+    )?;
     check_bounds(&body)?;
     if body.coordinates.len() != body.mean_bits.len() {
         return Err(invalid("one mean per coordinate"));
@@ -389,21 +399,22 @@ pub fn consume_transported_decision_expecting(
     expected_identity: Option<&str>,
     retained: &antecedent_io_core::RetainedArtifactIdentity,
 ) -> Result<ConsumedTransportedDecision, IoError> {
-    antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+    antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
         consume_transported_decision(bytes, expected_identity)
     })
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "transported_decision";
 
 #[cfg(test)]
 mod retained_tests {
     use super::{consume_transported_decision, consume_transported_decision_expecting};
     use crate::retained_test_support::{other_artifact, refused_as_not_retained, same_outcome};
-    use antecedent_io_core::RetainedArtifactIdentity;
 
     #[test]
     fn transported_decision_artifact_expecting_binds_the_retained_bytes() {
-        let bytes = b"not an artifact".to_vec();
-        let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let (bytes, retained) = antecedent_io_core::compiled_study::retained_fixture();
         same_outcome(
             &consume_transported_decision(&bytes, None),
             &consume_transported_decision_expecting(&bytes, None, &retained),
@@ -418,8 +429,7 @@ mod retained_tests {
     #[test]
     fn transported_decision_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes()
      {
-        let bytes = b"not an artifact".to_vec();
-        let _retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let (bytes, _retained) = antecedent_io_core::compiled_study::retained_fixture();
         let ctx = antecedent_core::ExecutionContext::production_default(0);
         refused_as_not_retained(&super::consume_transported_decision_expecting_within(
             &bytes,

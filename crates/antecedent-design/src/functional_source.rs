@@ -217,7 +217,7 @@ impl LawFunctionalArtifact {
                     )
                 })?,
         })?);
-        Ok(bytes)
+        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &[], &bytes)
     }
     /// Independently consume full original law and recompute the entire functional result.
     /// # Errors
@@ -235,7 +235,7 @@ impl LawFunctionalArtifact {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::consume)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::consume)
     }
     /// Require an independently retained complete source-and-request identity before replay.
     /// # Errors
@@ -246,6 +246,8 @@ impl LawFunctionalArtifact {
                 antecedent_core::reason_details::functional_source::LIMITS_EXCEEDED,
             ));
         }
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         if expected.is_some_and(|id| id != blake3_hex(bytes).as_str()) {
             return Err(functional_invalid(
                 antecedent_core::reason_details::functional_source::EXPECTED_IDENTITY_MISMATCH,
@@ -293,22 +295,23 @@ impl LawFunctionalArtifact {
         expected: Option<&str>,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_expected(bytes, expected)
         })
     }
 }
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "functional_source";
+
 #[cfg(test)]
 mod retained_tests {
     use super::LawFunctionalArtifact;
     use crate::retained_test_support::{other_artifact, refused_as_not_retained, same_outcome};
-    use antecedent_io_core::RetainedArtifactIdentity;
 
     #[test]
     fn functional_source_expecting_binds_the_retained_bytes() {
-        let bytes = b"not an artifact".to_vec();
-        let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let (bytes, retained) = antecedent_io_core::compiled_study::retained_fixture();
         same_outcome(
             &LawFunctionalArtifact::consume(&bytes),
             &LawFunctionalArtifact::consume_expecting(&bytes, &retained),

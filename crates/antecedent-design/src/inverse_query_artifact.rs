@@ -129,29 +129,18 @@ const ORIGIN_INVALID: &str =
 const KIND_MISMATCH: &str =
     antecedent_core::reason_details::functional_inverse_query::ARTIFACT_KIND_MISMATCH;
 
-/// The kind of bytes that are a recognised artifact: a container's own kind, or the
-/// bare-CBOR joint-law propagation and mechanism-composition artifacts, decoded
-/// by their own readers. `None` for anything else.
+/// The kind of bytes that are a recognised artifact: the kind of the family node of a study
+/// container (the propagation and mechanism-composition families are named by their `_v1`
+/// kinds). `None` for anything else, including a bare manifest that is no study container and
+/// bare family bytes, which are never recognised.
 #[must_use]
 pub fn recognised_artifact_kind(bytes: &[u8]) -> Option<String> {
-    if let Some(kind) = antecedent_io_core::container_kind(bytes) {
-        return Some(kind);
-    }
-    if antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationArtifactWire::decode(
-        bytes,
-    )
-    .is_ok()
-    {
-        return Some("joint_law_propagation_v1".to_owned());
-    }
-    if antecedent_io_core::mechanism_composition_artifact::MechanismCompositionArtifactWire::decode(
-        bytes,
-    )
-    .is_ok()
-    {
-        return Some("mechanism_composition_v1".to_owned());
-    }
-    None
+    let kind = antecedent_io_core::compiled_study::family_artifact_kind(bytes)?;
+    Some(match kind.as_str() {
+        "joint_law_propagation" => "joint_law_propagation_v1".to_owned(),
+        "mechanism_composition" => "mechanism_composition_v1".to_owned(),
+        _ => kind,
+    })
 }
 
 /// What to do with a recognised artifact kind that a consumer does not read: the

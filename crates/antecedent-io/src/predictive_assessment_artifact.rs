@@ -395,7 +395,7 @@ fn encode_scope_record(scope: &ScopedAssessment, artifact_id: &str) -> Result<Ve
         feature: PREDICTIVE_ASSESSMENT_SCOPE_FEATURE.to_owned(),
         record: scope_wire(scope),
     };
-    crate::artifact_codec::encode_sectioned(
+    let bytes = crate::artifact_codec::encode_sectioned(
         &crate::ArtifactContainer {
             kind: SCOPE_ARTIFACT_KIND,
             note: "predictive_assessment_scope_record",
@@ -406,10 +406,19 @@ fn encode_scope_record(scope: &ScopedAssessment, artifact_id: &str) -> Result<Ve
         SCOPE_SECTION,
         &document,
         &[],
+    )?;
+    antecedent_io_core::compiled_study::export_family_artifact(
+        SCOPE_FAMILY_KIND,
+        &[artifact_id],
+        &bytes,
     )
+    .map_err(|error| Error::Malformed(error.to_string()))
 }
 
 fn decode_scope_record(bytes: &[u8], ceiling: usize) -> Result<ScopedAssessment, Error> {
+    let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, SCOPE_FAMILY_KIND)
+        .map_err(|error| Error::Malformed(error.to_string()))?;
+    let bytes = family.bytes.as_slice();
     let (document, _payloads) =
         crate::artifact_codec::decode_sectioned::<Error, ScopeRecordDocument>(
             SCOPE_ARTIFACT_KIND,
@@ -1365,7 +1374,7 @@ impl PredictiveAssessmentArtifact {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<ScopedAssessment, Error> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             self.bind_scope_record(bytes, ctx)
         })
     }
@@ -1445,7 +1454,13 @@ impl PredictiveAssessmentArtifact {
                 .flat_map(|key| key[..LEGACY_KEY_BYTES].iter().copied())
                 .collect();
         }
-        encode_container(&meta, &numbers, &keys, artifact_id)
+        let bytes = encode_container(&meta, &numbers, &keys, artifact_id)?;
+        antecedent_io_core::compiled_study::export_family_artifact(
+            ASSESSMENT_FAMILY_KIND,
+            &[&self.identity().digest],
+            &bytes,
+        )
+        .map_err(|error| Error::Malformed(error.to_string()))
     }
 
     /// Consume an artifact by recomputation under the default limits.
@@ -1478,7 +1493,7 @@ impl PredictiveAssessmentArtifact {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, Error> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::from_bytes(bytes, expected, ctx)
         })
     }
@@ -1528,7 +1543,7 @@ impl PredictiveAssessmentArtifact {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, Error> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::from_bytes_with_limits(bytes, expected, limits, ctx)
         })
     }
@@ -1562,7 +1577,10 @@ impl PredictiveAssessmentArtifact {
         ctx: &ExecutionContext,
     ) -> Result<Self, Error> {
         let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes)?;
-        let (meta, number_bytes, keys) = decode_container(bytes, ceiling)?;
+        let family =
+            antecedent_io_core::compiled_study::open_family_artifact(bytes, ASSESSMENT_FAMILY_KIND)
+                .map_err(|error| Error::Malformed(error.to_string()))?;
+        let (meta, number_bytes, keys) = decode_container(&family.bytes, ceiling)?;
         check_claims(&meta)?;
         if meta.version == 1
             && meta.result_texts.iter().any(|(key, value)| {
@@ -1648,7 +1666,7 @@ impl PredictiveAssessmentArtifact {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, Error> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::from_bytes_with_replay_operations(
                 bytes,
                 expected,
@@ -1660,6 +1678,12 @@ impl PredictiveAssessmentArtifact {
     }
 }
 
+/// Kind of the study-container node that holds a scope record.
+const SCOPE_FAMILY_KIND: &str = "predictive_assessment_scope";
+
+/// Kind of the study-container node that holds an assessment.
+const ASSESSMENT_FAMILY_KIND: &str = "predictive_assessment";
+
 #[cfg(test)]
 mod retained_tests {
     use super::*;
@@ -1669,15 +1693,15 @@ mod retained_tests {
         use crate::retained_test_support as support;
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
-            PredictiveAssessmentArtifact::from_bytes(support::BYTES, None, &ctx),
+            PredictiveAssessmentArtifact::from_bytes(support::bytes(), None, &ctx),
             PredictiveAssessmentArtifact::from_bytes_expecting(
-                support::BYTES,
+                support::bytes(),
                 None,
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             PredictiveAssessmentArtifact::from_bytes_expecting(
-                support::BYTES,
+                support::bytes(),
                 None,
                 &ctx,
                 &support::other(),
@@ -1685,20 +1709,20 @@ mod retained_tests {
         );
         support::assert_binds(
             PredictiveAssessmentArtifact::from_bytes_with_limits(
-                support::BYTES,
+                support::bytes(),
                 None,
                 PredictiveAssessmentConsumeLimits::default(),
                 &ctx,
             ),
             PredictiveAssessmentArtifact::from_bytes_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 None,
                 PredictiveAssessmentConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             PredictiveAssessmentArtifact::from_bytes_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 None,
                 PredictiveAssessmentConsumeLimits::default(),
                 &ctx,
@@ -1707,22 +1731,22 @@ mod retained_tests {
         );
         support::assert_binds(
             PredictiveAssessmentArtifact::from_bytes_with_replay_operations(
-                support::BYTES,
+                support::bytes(),
                 None,
                 PredictiveAssessmentConsumeLimits::default(),
                 1_000_000,
                 &ctx,
             ),
             PredictiveAssessmentArtifact::from_bytes_with_replay_operations_expecting(
-                support::BYTES,
+                support::bytes(),
                 None,
                 PredictiveAssessmentConsumeLimits::default(),
                 1_000_000,
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             PredictiveAssessmentArtifact::from_bytes_with_replay_operations_expecting(
-                support::BYTES,
+                support::bytes(),
                 None,
                 PredictiveAssessmentConsumeLimits::default(),
                 1_000_000,

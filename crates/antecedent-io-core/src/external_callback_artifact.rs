@@ -61,7 +61,7 @@ impl ExternalCallbackArtifact {
     #[must_use]
     pub fn recognizes(bytes: &[u8]) -> bool {
         bytes.starts_with(LEGACY_MAGIC)
-            || crate::container_kind(bytes).is_some_and(|kind| kind == ARTIFACT_KIND)
+            || crate::compiled_study::open_family_artifact(bytes, FAMILY_KIND).is_ok()
     }
 
     /// Encode a validated original claim and execution envelope.
@@ -71,7 +71,7 @@ impl ExternalCallbackArtifact {
         // The claim bytes are already resident; validating them applies no further ceiling.
         self.validate(self.artifact.len())?;
         let artifact_id = self.artifact_id();
-        crate::artifact_codec::encode_sectioned_io(
+        let bytes = crate::artifact_codec::encode_sectioned_io(
             &crate::ArtifactContainer {
                 kind: ARTIFACT_KIND,
                 note: "external_callback",
@@ -93,7 +93,8 @@ impl ExternalCallbackArtifact {
                 bytes: &self.artifact,
             }],
             "unsupported external callback layout",
-        )
+        )?;
+        crate::compiled_study::export_family_artifact(FAMILY_KIND, &[&self.artifact_id()], &bytes)
     }
 
     /// Decode and independently validate the existing scientific claim.
@@ -145,7 +146,7 @@ impl ExternalCallbackArtifact {
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, IoError> {
-        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+        crate::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_in(bytes, request, provider, ctx)
         })
     }
@@ -165,7 +166,7 @@ impl ExternalCallbackArtifact {
         provider: &[u8; 32],
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+        crate::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume(bytes, request, provider)
         })
     }
@@ -202,7 +203,7 @@ impl ExternalCallbackArtifact {
         max_bytes: usize,
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+        crate::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_within(bytes, request, provider, max_bytes)
         })
     }
@@ -246,6 +247,8 @@ impl ExternalCallbackArtifact {
         if bytes.len() > max_bytes {
             return Err(IoError::Convert("invalid callback artifact envelope".into()));
         }
+        let family = crate::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let value = if bytes.starts_with(LEGACY_MAGIC) {
             Self::decode_legacy(bytes)?
         } else {
@@ -305,6 +308,9 @@ impl ExternalCallbackArtifact {
     }
 }
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "external_callback";
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -335,8 +341,9 @@ mod retained_tests {
 
     #[test]
     fn external_callback_artifact_expecting_binds_the_retained_bytes() {
-        let bytes: &[u8] = b"not an artifact";
-        let retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         // ExternalCallbackArtifact::consume_expecting
         assert_eq!(
@@ -387,8 +394,9 @@ mod retained_tests {
     #[test]
     fn external_callback_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes()
      {
-        let bytes: &[u8] = b"not an artifact";
-        let _retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let (fixture, _retained) = crate::compiled_study::retained_fixture();
+        let bytes: &[u8] = &fixture;
+
         let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
         let ctx = antecedent_core::ExecutionContext::production_default(0);
         let refused =

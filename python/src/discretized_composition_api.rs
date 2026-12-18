@@ -18,9 +18,9 @@ use antecedent::analysis::discretized_composition::{
     BRIDGE_CALIBRATION, BRIDGE_ERROR_SCOPE, BRIDGE_INFERENCE, DiscreteArm, DiscreteContrast,
     DiscretizationMethod, DiscretizationPlan, DiscretizationRefusal, DiscretizedLinearGaussian,
     InferenceParadigm, PreparedDiscretizedComposition, consume_discretized_composition,
+    export_discretized_bridge,
 };
 use antecedent::contract::evidence_ledger::parse_digest_hex;
-use antecedent::gcm::discretized_scm_artifact::export_discretized_scm;
 use antecedent::prelude::ExecutionContext;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
@@ -284,9 +284,7 @@ impl DiscretizedCompositionHandle {
     fn export(&self, py: Python<'_>) -> Refused<Py<PyBytes>> {
         let written = match &self.held {
             Held::Prepared(prepared) => prepared.export(),
-            Held::Consumed { bridge } => {
-                export_discretized_scm(bridge).map_err(DiscretizationRefusal::Artifact)
-            }
+            Held::Consumed { bridge } => export_discretized_bridge(bridge),
         };
         match written {
             Ok(bytes) => (Some(PyBytes::new(py, &bytes).unbind()), None),

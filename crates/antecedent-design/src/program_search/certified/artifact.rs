@@ -174,7 +174,13 @@ impl PreparedCertifiedSearch {
             proof: Proof::from(&certificate),
         };
         // Writing what was computed is always allowed; `replay` admits against the context.
-        to_cbor(&document).map_err(|e| invalid(e.to_string()))
+        let bytes = to_cbor(&document).map_err(|e| invalid(e.to_string()))?;
+        antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.identity().to_hex()],
+            &bytes,
+        )
+        .map_err(|e| invalid(e.to_string()))
     }
     /// Independently reconstruct the objective and repeat all region/shape/dual
     /// calculations. Current consumption supplies an expected domain identity;
@@ -192,7 +198,9 @@ impl PreparedCertifiedSearch {
         let _input = ctx
             .acquire_admission(0, (bytes.len() as u64).saturating_mul(16))
             .map_err(crate::program_search::admission_error)?;
-        let d: Document = from_cbor(bytes).map_err(|e| invalid(e.to_string()))?;
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)
+            .map_err(|e| invalid(e.to_string()))?;
+        let d: Document = from_cbor(&family.bytes).map_err(|e| invalid(e.to_string()))?;
         if d.version != 1 {
             return Err(invalid("unsupported certificate artifact version"));
         }
@@ -227,11 +235,14 @@ impl PreparedCertifiedSearch {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<(Self, GlobalProgramCertificate), ProgramSearchError> {
-        antecedent_io_core::bind_retained_artifact(bytes, retained)
+        antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
             .map_err(|error| ProgramSearchError::Invalid(error.to_string()))?;
         Self::replay(bytes, expected, ctx)
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "program_search_certificate";
 
 #[cfg(test)]
 mod tests {
@@ -266,12 +277,25 @@ mod tests {
             )
             .is_err()
         );
-        let mut forged: Document = from_cbor(&bytes).unwrap();
+        let inner = antecedent_io_core::compiled_study::open_family_artifact(&bytes, FAMILY_KIND)
+            .unwrap()
+            .bytes;
+        let wrap = |raw: &[u8]| {
+            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &[], raw)
+                .unwrap()
+        };
+        let mut forged: Document = from_cbor(&inner).unwrap();
         forged.proof.global_upper = 0.1;
-        assert!(PreparedCertifiedSearch::replay(&to_cbor(&forged).unwrap(), None, &ctx).is_err());
-        let mut trailing = bytes;
+        assert!(
+            PreparedCertifiedSearch::replay(&wrap(&to_cbor(&forged).unwrap()), None, &ctx).is_err()
+        );
+        assert!(
+            PreparedCertifiedSearch::replay(&inner, None, &ctx).is_err(),
+            "bare bytes are not a container"
+        );
+        let mut trailing = inner;
         trailing.push(0);
-        assert!(PreparedCertifiedSearch::replay(&trailing, None, &ctx).is_err());
+        assert!(PreparedCertifiedSearch::replay(&wrap(&trailing), None, &ctx).is_err());
     }
 
     #[test]

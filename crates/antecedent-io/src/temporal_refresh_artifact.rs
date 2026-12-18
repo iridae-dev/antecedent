@@ -421,7 +421,13 @@ impl TemporalRefreshArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.seal],
+                &bytes,
+            )
+        })
     }
 
     /// Decode, refusing any other version, feature or kind first.
@@ -429,6 +435,8 @@ impl TemporalRefreshArtifactWire {
     /// # Errors
     /// An unsupported version, a decoding failure, or a foreign feature or kind.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if version == TEMPORAL_REFRESH_ARTIFACT_VERSION {
                 Ok(())
@@ -455,7 +463,7 @@ impl TemporalRefreshArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// Re-decide the refresh and replay every stored value.
@@ -602,7 +610,9 @@ impl TemporalRefreshArtifactWire {
         limits: &TemporalInitialStateConsumeLimits,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<(Self, RefreshReplay), IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| Self::consume(bytes, limits))
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
+            Self::consume(bytes, limits)
+        })
     }
 
     /// Digest of the new window's identity, as the receipt records it.
@@ -627,6 +637,9 @@ fn refreshed_wire(effect: &MarginalizedEffect) -> RefreshedResultWire {
     }
 }
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "temporal_refresh";
+
 #[cfg(test)]
 mod retained_tests {
     use super::*;
@@ -636,24 +649,27 @@ mod retained_tests {
         use crate::retained_test_support as support;
         support::assert_binds(
             TemporalRefreshArtifactWire::consume(
-                support::BYTES,
+                support::bytes(),
                 &TemporalInitialStateConsumeLimits::default(),
             ),
             TemporalRefreshArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &TemporalInitialStateConsumeLimits::default(),
-                &support::matching(),
+                &support::matching_container(),
             ),
             TemporalRefreshArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &TemporalInitialStateConsumeLimits::default(),
                 &support::other(),
             ),
         );
         support::assert_binds(
-            TemporalRefreshArtifactWire::decode(support::BYTES),
-            TemporalRefreshArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            TemporalRefreshArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            TemporalRefreshArtifactWire::decode(support::bytes()),
+            TemporalRefreshArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            TemporalRefreshArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

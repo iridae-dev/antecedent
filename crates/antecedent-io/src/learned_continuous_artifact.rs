@@ -369,7 +369,13 @@ impl LearnedContinuousArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest, &self.evidence_digest],
+                &bytes,
+            )
+        })
     }
 
     /// Decode, refusing any other version before the payload is interpreted.
@@ -378,6 +384,8 @@ impl LearnedContinuousArtifactWire {
     /// [`IoError::UnsupportedVersion`], or a decoding failure (an artifact carrying an
     /// interval field fails here).
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         crate::decode_with_version(bytes, |version| {
             if version == LEARNED_CONTINUOUS_ARTIFACT_VERSION
                 || version == LEARNED_CONTINUOUS_INTERVAL_ARTIFACT_VERSION
@@ -400,7 +408,7 @@ impl LearnedContinuousArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// Decode and independently verify without fitting or resampling.
@@ -428,7 +436,9 @@ impl LearnedContinuousArtifactWire {
         limits: LearnedContinuousConsumeLimits,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<ConsumedLearnedContinuous, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| Self::consume(bytes, limits))
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
+            Self::consume(bytes, limits)
+        })
     }
 
     fn check_shape(&self, limits: &LearnedContinuousConsumeLimits) -> Result<(), Refusal> {
@@ -627,6 +637,9 @@ impl LearnedContinuousArtifactWire {
     }
 }
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "learned_continuous";
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -646,24 +659,27 @@ mod retained_tests {
         use crate::retained_test_support as support;
         support::assert_binds(
             LearnedContinuousArtifactWire::consume(
-                support::BYTES,
+                support::bytes(),
                 LearnedContinuousConsumeLimits::default(),
             ),
             LearnedContinuousArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 LearnedContinuousConsumeLimits::default(),
-                &support::matching(),
+                &support::matching_container(),
             ),
             LearnedContinuousArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 LearnedContinuousConsumeLimits::default(),
                 &support::other(),
             ),
         );
         support::assert_binds(
-            LearnedContinuousArtifactWire::decode(support::BYTES),
-            LearnedContinuousArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            LearnedContinuousArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            LearnedContinuousArtifactWire::decode(support::bytes()),
+            LearnedContinuousArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            LearnedContinuousArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }

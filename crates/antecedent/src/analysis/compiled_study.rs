@@ -23,13 +23,14 @@ use crate::estimator_spec::EstimatorSpec;
 use crate::{CausalError, EstimatorId, InferenceMode, RefuteSuite, Study};
 
 pub use antecedent_io::compiled_study::{
-    CATALOG_SECTION, CATALOG_VERSION, CLAIM_SECTION, FAMILY_NODE_ID, FORMAT, GRAPH_SECTION,
-    INVARIANT_SECTION, KIND, NodeConsumer, OpenedStudy, PLAN_SECTION, Placement, RETIRED_KIND,
-    SEALS_SECTION, STATEMENTS_SECTION, SealWire, StatementWire, StoredNode, StudyBody, StudyExtras,
-    StudyInvariant, StudyNode, StudyParts, StudySource, UnresolvedBody, WrittenStudy,
-    accept_source_body, body_section, embedded_section, family_invariant, family_node,
-    layer5_quote, node_digests, node_section, open_expecting_in, open_expecting_within,
-    source_content_digest, source_section, wrap_family_artifact, write, write_study,
+    CATALOG_SECTION, CATALOG_VERSION, CLAIM_SECTION, FAMILY_NODE_ID, FORMAT, FamilyArtifact,
+    GRAPH_SECTION, INVARIANT_SECTION, KIND, NodeConsumer, OpenedStudy, PLAN_SECTION, Placement,
+    RETIRED_KIND, SEALS_SECTION, STATEMENTS_SECTION, SealWire, StatementWire, StoredNode,
+    StudyBody, StudyExtras, StudyInvariant, StudyNode, StudyParts, StudySource, UnresolvedBody,
+    WrittenStudy, accept_source_body, body_section, embedded_section, family_invariant,
+    family_node, layer5_quote, node_digests, node_section, open_expecting_in,
+    open_expecting_within, open_family_artifact, source_content_digest, source_section,
+    wrap_family_artifact, write, write_study,
 };
 
 const CONTINUATION_VERSION: u16 = 1;

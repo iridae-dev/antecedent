@@ -575,6 +575,193 @@ pub fn family_node(opened: &OpenedStudy) -> Option<&StudyNode> {
         .filter(|node| node.id == FAMILY_NODE_ID)
 }
 
+/// The study container a per-family `export` returns for the encoding `artifact` of family
+/// `kind`: [`wrap_family_artifact`], returning the container bytes.
+///
+/// `identity` holds the family's own sealed identities (its seal, or its premises and data
+/// digests): one part is declared as a JSON string, several as a JSON array of strings, the form
+/// the Python wrapper reads back. A family that has no identity of its own passes an empty list
+/// and is identified by the content digest of its encoding. The container-byte digest and the
+/// expected identity stay distinct checks.
+///
+/// # Errors
+/// As [`wrap_family_artifact`].
+#[doc(hidden)]
+pub fn export_family_artifact(
+    kind: &str,
+    identity: &[&str],
+    artifact: &[u8],
+) -> Result<Vec<u8>, IoError> {
+    let declared = match identity {
+        [] => serde_json::to_string(&antecedent_core::blake3_hex(artifact)),
+        [one] => serde_json::to_string(one),
+        many => serde_json::to_string(many),
+    }
+    .map_err(|error| IoError::Convert(error.to_string()))?;
+    wrap_family_artifact(kind, &declared, artifact).map(|written| written.bytes)
+}
+
+/// A study container and the identity a consumer retains for it, for tests of the `*_expecting`
+/// loaders: the container holds a node of a kind no family reads, so a loader refuses it with its
+/// own refusal once the retained identity binds.
+#[doc(hidden)]
+#[must_use]
+pub fn retained_fixture() -> (Vec<u8>, RetainedArtifactIdentity) {
+    let written = wrap_family_artifact("retained_fixture", "\"fixture\"", b"not an artifact")
+        .expect("the fixture container encodes");
+    let retained = RetainedArtifactIdentity::from_hex(&written.expected_identity)
+        .expect("the written identity is hex");
+    (written.bytes, retained)
+}
+
+/// The kind of the family artifact a single-node study container holds, for recognising what
+/// bytes are. `None` for anything else: bare family bytes and a manifest that is no study
+/// container are never recognised.
+#[must_use]
+pub fn family_artifact_kind(bytes: &[u8]) -> Option<String> {
+    open_family(bytes, None, None).ok().map(|family| family.kind)
+}
+
+/// The family artifact a study container holds as its one embedded node.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FamilyArtifact {
+    /// The family kind the node declares, as passed to [`wrap_family_artifact`].
+    pub kind: String,
+    /// The identity the family declares for the artifact.
+    pub identity: String,
+    /// The family's own artifact bytes, as its reader takes them.
+    pub bytes: Vec<u8>,
+}
+
+fn retired_family_refusal(detail: &str) -> IoError {
+    IoError::Refused {
+        code: antecedent_core::reason_code!("invalid_argument"),
+        message: format!(
+            "{} {detail}; a saved family artifact is a `{KIND}` container written by export, so \
+             export it again with the current release",
+            antecedent_core::reason_details::compiled_study::RETIRED_FORMAT
+        ),
+    }
+}
+
+/// Open the single-node study container a per-family `export` returns and hand back the family
+/// artifact it embeds. This is the first step of every reader of exported bytes: the family's
+/// own reader then takes [`FamilyArtifact::bytes`] as before.
+///
+/// The container is read under the ambient artifact byte ceiling
+/// ([`crate::artifact_admission::artifact_byte_ceiling_ambient`]). The node's kind must equal
+/// `kind`, and its kind and identity must be the ones the container's invariant covers, so
+/// the node cannot be edited apart from the retained expectation. The family reader still
+/// binds the identity it recomputes.
+///
+/// # Errors
+/// Bare family bytes, a container of another top-level kind, a container that is not a single
+/// family node, or a node of another family is refused with `compiled_study.retired_format`;
+/// an edited kind or identity, an unreadable container, or a size beyond the ceiling is
+/// refused as the container reader refuses it.
+pub fn open_family_artifact(bytes: &[u8], kind: &str) -> Result<FamilyArtifact, IoError> {
+    open_family(bytes, Some(kind), None)
+}
+
+/// [`open_family_artifact`], admitting only the container whose invariant is the one the
+/// consumer retained ([`WrittenStudy::expected_identity`], or the identity of
+/// [`family_invariant`]): the invariant binds to `retained` before the node is read.
+///
+/// # Errors
+/// As [`open_family_artifact`], and `external_binding_mismatch` when the container is not the
+/// retained one.
+pub fn open_family_artifact_expecting(
+    bytes: &[u8],
+    kind: &str,
+    retained: &RetainedArtifactIdentity,
+) -> Result<FamilyArtifact, IoError> {
+    open_family(bytes, Some(kind), Some(retained))
+}
+
+/// Admit `bytes` only as the container the consumer retained: the container's invariant binds
+/// to `retained`. Bytes that are no study container are refused as the retired format; the
+/// conversion of an earlier file is never a fallback inside a reader.
+///
+/// # Errors
+/// `compiled_study.retired_format` for bytes that are no study container, and
+/// `external_binding_mismatch` when the container is not the retained one.
+pub fn bind_family_container(
+    bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+) -> Result<(), IoError> {
+    let limits = crate::container::ContainerLimits::for_byte_ceiling(
+        crate::artifact_admission::artifact_byte_ceiling_ambient(),
+    );
+    let artifact = match EncodedArtifact::read_from_with_limits(bytes, &limits) {
+        Ok(artifact) => artifact,
+        Err(error @ IoError::TooLarge) => return Err(error),
+        Err(_) => return Err(retired_family_refusal("these bytes are not a study container")),
+    };
+    if artifact.manifest.artifact_kind != ArtifactKind::Other(KIND.into()) {
+        return Err(retired_family_refusal("these bytes are not a study container"));
+    }
+    bind_retained_artifact(invariant_section(&artifact)?, retained)
+}
+
+/// Run `load` on the container `bytes` only after it binds to the retained identity
+/// ([`bind_family_container`]); the `*_expecting` loaders of exported family bytes share this
+/// body, as the loaders of bare bytes shared `load_expecting`. `load` takes the container bytes
+/// and opens them itself, refusing bytes that are no container as the retired format.
+///
+/// # Errors
+/// `external_binding_mismatch` (converted into the loader's error) when the bytes are not the
+/// retained artifact; otherwise whatever `load` returns.
+pub fn load_family_expecting<T, E: From<IoError>>(
+    bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+    load: impl FnOnce(&[u8]) -> Result<T, E>,
+) -> Result<T, E> {
+    bind_family_container(bytes, retained).map_err(E::from)?;
+    load(bytes)
+}
+
+fn open_family(
+    bytes: &[u8],
+    kind: Option<&str>,
+    retained: Option<&RetainedArtifactIdentity>,
+) -> Result<FamilyArtifact, IoError> {
+    let limits = crate::container::ContainerLimits::for_byte_ceiling(
+        crate::artifact_admission::artifact_byte_ceiling_ambient(),
+    );
+    let artifact = match EncodedArtifact::read_from_with_limits(bytes, &limits) {
+        Ok(artifact) => artifact,
+        Err(error @ IoError::TooLarge) => return Err(error),
+        Err(_) => return Err(retired_family_refusal("these bytes are not a study container")),
+    };
+    if artifact.manifest.artifact_kind != ArtifactKind::Other(KIND.into()) {
+        return Err(retired_family_refusal("these bytes are not a study container"));
+    }
+    validate_container(&artifact)?;
+    let invariant = invariant_section(&artifact)?;
+    if let Some(retained) = retained {
+        bind_retained_artifact(invariant, retained).map_err(invariant_identity_refusal)?;
+    }
+    let echo = |_: &str, identity: &str, _: &[u8]| Some(Ok(identity.to_owned()));
+    let (opened, _) = open_bound_study(&artifact, invariant, &|_| None, false, &echo)?;
+    let node = family_node(&opened)
+        .ok_or_else(|| retired_family_refusal("this study is not one family artifact"))?;
+    if kind.is_some_and(|kind| node.kind != kind) {
+        return Err(retired_family_refusal(&format!(
+            "this study holds a `{}` artifact, not a `{}` one",
+            node.kind,
+            kind.unwrap_or_default()
+        )));
+    }
+    let NodeSource::Embedded { bytes } = &node.source else {
+        return Err(retired_family_refusal("the family node holds no artifact"));
+    };
+    Ok(FamilyArtifact {
+        kind: node.kind.clone(),
+        identity: node.identity.clone(),
+        bytes: bytes.clone(),
+    })
+}
+
 fn section(id: &str, bytes: &[u8]) -> (crate::wire::SectionDescriptor, SectionBytes) {
     pack_section_shared(id, "application/octet-stream", bytes.into(), CompressPolicy::Auto)
 }
@@ -1760,6 +1947,92 @@ mod tests {
         for body in &bodies {
             assert_eq!(opened.bodies.get(&body.role), Some(&body.bytes));
         }
+    }
+
+    #[test]
+    fn family_artifact_round_trips_through_the_container() {
+        let written = wrap_family_artifact("demo_kind", "demo-id", b"payload").unwrap();
+        let opened = open_family_artifact(&written.bytes, "demo_kind").unwrap();
+        assert_eq!(opened.kind, "demo_kind");
+        assert_eq!(opened.identity, "demo-id");
+        assert_eq!(opened.bytes, b"payload");
+        let invariant = family_invariant("demo_kind", "demo-id").unwrap();
+        assert_eq!(
+            RetainedArtifactIdentity::of_bytes(&invariant).to_hex(),
+            written.expected_identity
+        );
+    }
+
+    #[test]
+    fn family_artifact_expecting_binds_the_retained_invariant() {
+        let written = wrap_family_artifact("demo_kind", "demo-id", b"payload").unwrap();
+        let retained = RetainedArtifactIdentity::from_hex(&written.expected_identity).unwrap();
+        assert!(open_family_artifact_expecting(&written.bytes, "demo_kind", &retained).is_ok());
+        let other = RetainedArtifactIdentity::of_bytes(b"other");
+        assert!(open_family_artifact_expecting(&written.bytes, "demo_kind", &other).is_err());
+        let loaded: Result<usize, IoError> =
+            load_family_expecting(&written.bytes, &retained, |bytes| Ok(bytes.len()));
+        assert_eq!(loaded, Ok(written.bytes.len()));
+        let bare: Result<(), IoError> = load_family_expecting(
+            b"bare bytes",
+            &RetainedArtifactIdentity::of_bytes(b"bare bytes"),
+            |_| Ok(()),
+        );
+        let error = bare.unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains(antecedent_core::reason_details::compiled_study::RETIRED_FORMAT),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn exported_family_bytes_open_with_their_content_identity() {
+        let container = export_family_artifact("demo_kind", &["seal"], b"payload").unwrap();
+        let opened = open_family_artifact(&container, "demo_kind").unwrap();
+        assert_eq!(opened.bytes, b"payload");
+        assert_eq!(opened.identity, "\"seal\"");
+        let pair = export_family_artifact("demo_kind", &["a", "b"], b"payload").unwrap();
+        assert_eq!(open_family_artifact(&pair, "demo_kind").unwrap().identity, "[\"a\",\"b\"]");
+    }
+
+    #[test]
+    fn family_artifact_kind_reads_the_node_and_never_recognises_bare_bytes() {
+        let written = wrap_family_artifact("demo_kind", "demo-id", b"payload").unwrap();
+        assert_eq!(family_artifact_kind(&written.bytes).as_deref(), Some("demo_kind"));
+        assert_eq!(family_artifact_kind(b"payload"), None);
+    }
+
+    #[test]
+    fn family_artifact_of_another_kind_is_refused() {
+        let written = wrap_family_artifact("demo_kind", "demo-id", b"payload").unwrap();
+        let error = open_family_artifact(&written.bytes, "other_kind").unwrap_err();
+        assert!(error.to_string().contains("other_kind"), "{error}");
+    }
+
+    #[test]
+    fn bare_family_bytes_are_refused_as_the_retired_format() {
+        let error = open_family_artifact(b"ANTFAMILY bare bytes", "demo_kind").unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains(antecedent_core::reason_details::compiled_study::RETIRED_FORMAT),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn family_artifact_with_a_tampered_invariant_is_refused() {
+        let invariant = family_invariant("demo_kind", "another-id").unwrap();
+        let nodes =
+            [StudyNode::embedded(FAMILY_NODE_ID, "demo_kind".to_owned(), "demo-id", vec![1])];
+        let written = write_study(
+            StudyParts { invariant: &invariant, bodies: &[], claim: None },
+            StudyExtras { nodes: &nodes, ..StudyExtras::default() },
+        )
+        .unwrap();
+        assert!(open_family_artifact(&written.bytes, "demo_kind").is_err());
     }
 
     #[test]

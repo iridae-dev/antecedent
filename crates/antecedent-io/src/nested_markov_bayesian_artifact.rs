@@ -342,7 +342,13 @@ impl Artifact {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest],
+                &bytes,
+            )
+        })
     }
     /// Independently replay checked identification/fit and the ENTIRE posterior.
     ///
@@ -364,7 +370,9 @@ impl Artifact {
             if bytes.len() > limits.bytes.min(ceiling) {
                 return Err(invalid("consumer byte limit"));
             }
-            crate::from_cbor(bytes)?
+            let family =
+                antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+            crate::from_cbor(&family.bytes)?
         };
         if wire.version != VERSION
             || wire.feature != FEATURE
@@ -426,11 +434,14 @@ impl Artifact {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume(bytes, expected, limits, ctx)
         })
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "nested_markov_bayesian";
 
 #[cfg(test)]
 mod retained_tests {
@@ -441,16 +452,16 @@ mod retained_tests {
         use crate::retained_test_support as support;
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
-            Artifact::consume(support::BYTES, &Expectation::default(), Limits::default(), &ctx),
+            Artifact::consume(support::bytes(), &Expectation::default(), Limits::default(), &ctx),
             Artifact::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &Expectation::default(),
                 Limits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             Artifact::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &Expectation::default(),
                 Limits::default(),
                 &ctx,

@@ -324,6 +324,12 @@ impl ExternalCyclicRequest {
             &[crate::OutSection { id: SECTION, content_type: crate::CONTENT_BYTES, bytes: &bytes }],
         )
         .map_err(|e| invalid(e.into_io("external cyclic artifact layout")))?;
+        let container = antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.identity()?],
+            &container,
+        )
+        .map_err(invalid)?;
         Ok((report, container))
     }
 }
@@ -332,6 +338,9 @@ fn decode_record(bytes: &[u8], ceiling: usize) -> Result<Record, ExternalCyclicA
     if bytes.len() > ceiling {
         return Err(invalid("byte limit"));
     }
+    let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)
+        .map_err(invalid)?;
+    let bytes = family.bytes.as_slice();
     let parts = crate::decode_container(KIND, ceiling, &[SECTION], bytes)
         .map_err(|e| invalid(e.into_io("external cyclic artifact layout")))?;
     let payload = parts.first().ok_or_else(|| invalid("missing section"))?;
@@ -463,10 +472,13 @@ pub fn consume_external_cyclic_artifact_expecting(
     ctx: &ExecutionContext,
     retained: &antecedent_io_core::RetainedArtifactIdentity,
 ) -> Result<ExternalCyclicReport, ExternalCyclicArtifactError> {
-    antecedent_io_core::bind_retained_artifact(bytes, retained)
+    antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
         .map_err(|error| ExternalCyclicArtifactError::Invalid(error.to_string()))?;
     consume_external_cyclic_artifact(bytes, expected_identity, resolver, ctx)
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "external_cyclic";
 
 #[cfg(test)]
 #[allow(deprecated)]
@@ -685,16 +697,16 @@ mod retained_tests {
         use crate::retained_test_support as support;
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
-            consume_external_cyclic_artifact(support::BYTES, "0", None, &ctx),
+            consume_external_cyclic_artifact(support::bytes(), "0", None, &ctx),
             consume_external_cyclic_artifact_expecting(
-                support::BYTES,
+                support::bytes(),
                 "0",
                 None,
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             consume_external_cyclic_artifact_expecting(
-                support::BYTES,
+                support::bytes(),
                 "0",
                 None,
                 &ctx,

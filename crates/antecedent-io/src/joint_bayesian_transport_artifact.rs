@@ -703,7 +703,13 @@ impl JointBayesianArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(
+                FAMILY_KIND,
+                &[&self.premises_digest, &self.data_digest],
+                &bytes,
+            )
+        })
     }
 
     /// Decode, refusing any other version before the payload is interpreted.
@@ -711,6 +717,8 @@ impl JointBayesianArtifactWire {
     /// # Errors
     /// [`IoError::UnsupportedVersion`], a decoding failure or a foreign feature or claim.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if version == JOINT_BAYESIAN_ARTIFACT_VERSION {
                 Ok(())
@@ -744,7 +752,7 @@ impl JointBayesianArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     fn check_limits(
@@ -840,7 +848,7 @@ impl JointBayesianArtifactWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<(Self, JointTransportFit), IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_with_limits(bytes, limits, ctx)
         })
     }
@@ -916,7 +924,7 @@ impl JointBayesianArtifactWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<(Self, JointTransportFit), IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_expecting(bytes, expected, limits, ctx)
         })
     }
@@ -1143,7 +1151,7 @@ impl JointBayesianArtifactWire {
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<(Self, JointTransportFit, crate::measured_inference::MeasuredInference), IoError>
     {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_measured(bytes, expected, limits, ctx)
         })
     }
@@ -1232,6 +1240,9 @@ pub fn prior_data_overlap_from_ledger(
     fold_pair_overlap(ledger, pairs)
 }
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "joint_bayesian_transport";
+
 #[cfg(test)]
 mod shared_refusal_tests {
     use super::{IoError, JointTransportRefusal, engine_refusal};
@@ -1287,20 +1298,20 @@ mod retained_tests {
         let ctx = antecedent_core::ExecutionContext::for_tests(0);
         support::assert_binds(
             JointBayesianArtifactWire::consume_expecting(
-                support::BYTES,
+                support::bytes(),
                 &JointBayesianExpectation::default(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
             ),
             JointBayesianArtifactWire::consume_expecting_retained(
-                support::BYTES,
+                support::bytes(),
                 &JointBayesianExpectation::default(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             JointBayesianArtifactWire::consume_expecting_retained(
-                support::BYTES,
+                support::bytes(),
                 &JointBayesianExpectation::default(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
@@ -1309,20 +1320,20 @@ mod retained_tests {
         );
         support::assert_binds(
             JointBayesianArtifactWire::consume_measured(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
             ),
             JointBayesianArtifactWire::consume_measured_expecting(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             JointBayesianArtifactWire::consume_measured_expecting(
-                support::BYTES,
+                support::bytes(),
                 &crate::retained_test_support::measured_expectation(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
@@ -1331,27 +1342,30 @@ mod retained_tests {
         );
         support::assert_binds(
             JointBayesianArtifactWire::consume_with_limits(
-                support::BYTES,
+                support::bytes(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
             ),
             JointBayesianArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
-                &support::matching(),
+                &support::matching_container(),
             ),
             JointBayesianArtifactWire::consume_with_limits_expecting(
-                support::BYTES,
+                support::bytes(),
                 JointBayesianConsumeLimits::default(),
                 &ctx,
                 &support::other(),
             ),
         );
         support::assert_binds(
-            JointBayesianArtifactWire::decode(support::BYTES),
-            JointBayesianArtifactWire::decode_expecting(support::BYTES, &support::matching()),
-            JointBayesianArtifactWire::decode_expecting(support::BYTES, &support::other()),
+            JointBayesianArtifactWire::decode(support::bytes()),
+            JointBayesianArtifactWire::decode_expecting(
+                support::bytes(),
+                &support::matching_container(),
+            ),
+            JointBayesianArtifactWire::decode_expecting(support::bytes(), &support::other()),
         );
     }
 }
