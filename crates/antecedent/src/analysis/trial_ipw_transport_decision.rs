@@ -844,9 +844,16 @@ mod tests {
                 .unwrap();
         assert_eq!(replay.effect_draws, result.effect_draws);
         assert_eq!(replay.decision.decision, result.decision.decision);
-        let mut wire: Wire = antecedent_io::from_cbor(&bytes).unwrap();
+        let mut wire: Wire = antecedent_io::from_cbor(
+            &crate::analysis::family_container::unwrap(&bytes, FAMILY_KIND).unwrap(),
+        )
+        .unwrap();
         wire.rows.outcomes[0] += 1.0;
-        let altered = antecedent_io::to_cbor(&wire).unwrap();
+        let altered = crate::analysis::family_container::wrap(
+            FAMILY_KIND,
+            &antecedent_io::to_cbor(&wire).unwrap(),
+        )
+        .unwrap();
         assert!(
             consume_trial_ipw_transport_decision(&altered, result.lowered_program_identity, &ctx)
                 .is_err()
@@ -1048,12 +1055,19 @@ mod tests {
         }
         let live = plan.calibration_candidate(&ctx).unwrap().result;
         let bytes = plan.export(&live, "trial-ipw-decision", &ctx).unwrap();
-        let mut stored: Wire = antecedent_io::from_cbor(&bytes).unwrap();
+        let mut stored: Wire = antecedent_io::from_cbor(
+            &crate::analysis::family_container::unwrap(&bytes, FAMILY_KIND).unwrap(),
+        )
+        .unwrap();
 
         // The reviewed v1 writer recorded the capability's historical calibration
         // annotation at this field. The semantic program identity does not cover the annotation.
         "calibrated".clone_into(&mut stored.calibration);
-        let historical = antecedent_io::to_cbor(&stored).unwrap();
+        let historical = crate::analysis::family_container::wrap(
+            FAMILY_KIND,
+            &antecedent_io::to_cbor(&stored).unwrap(),
+        )
+        .unwrap();
         let retained = RetainedArtifactIdentity::of_bytes(&historical);
         let consume = |input: &[u8]| {
             load_expecting(input, &retained, |verified| {
@@ -1064,7 +1078,11 @@ mod tests {
         assert_eq!(replayed.effect_draws, live.effect_draws);
         assert_eq!(replayed.calibration, crate::support::NOT_MEASURED);
         "measured_below_nominal".clone_into(&mut stored.calibration);
-        let mutated = antecedent_io::to_cbor(&stored).unwrap();
+        let mutated = crate::analysis::family_container::wrap(
+            FAMILY_KIND,
+            &antecedent_io::to_cbor(&stored).unwrap(),
+        )
+        .unwrap();
         let refused = consume(&mutated).err().expect("the retained bytes refuse changed metadata");
         assert!(
             refused

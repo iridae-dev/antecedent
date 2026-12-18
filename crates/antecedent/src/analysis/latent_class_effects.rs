@@ -45,9 +45,6 @@ use crate::analysis::supplied_terminal::enter_family;
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
 
-/// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "latent-class-effects";
-
 /// A sealed or consumed latent-class answer.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LatentClassEffects {
@@ -180,7 +177,6 @@ impl LatentClassEffects {
         bytes: &[u8],
         expected: Option<&LatentClassIdentity>,
     ) -> Result<Self, LatentClassArtifactError> {
-        let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
         Ok(Self { artifact: LatentClassArtifact::from_bytes(bytes, expected)? })
     }
 
@@ -197,7 +193,6 @@ impl LatentClassEffects {
         data: Option<&LatentClassDataWire>,
         ctx: &ExecutionContext,
     ) -> Result<Self, LatentClassArtifactError> {
-        let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
         Ok(Self { artifact: LatentClassArtifact::from_bytes_with(bytes, expected, data, ctx)? })
     }
 
@@ -206,8 +201,7 @@ impl LatentClassEffects {
     /// # Errors
     /// An empty id or an oversized payload.
     pub fn export(&self, artifact_id: &str) -> Result<Vec<u8>, LatentClassArtifactError> {
-        let bytes = self.artifact.to_bytes(artifact_id)?;
-        Ok(crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)?)
+        self.artifact.to_bytes(artifact_id)
     }
 
     /// Export, embedding the dataset, within `export_budget` bytes. A refusal
@@ -220,8 +214,7 @@ impl LatentClassEffects {
         artifact_id: &str,
         export_budget: usize,
     ) -> Result<Vec<u8>, LatentClassArtifactError> {
-        let bytes = self.artifact.to_bytes_within(artifact_id, export_budget)?;
-        Ok(crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)?)
+        self.artifact.to_bytes_within(artifact_id, export_budget)
     }
 
     /// Export the record without its dataset, bound to it by the digest `identity().data_id`.
@@ -232,8 +225,7 @@ impl LatentClassEffects {
         &self,
         artifact_id: &str,
     ) -> Result<Vec<u8>, LatentClassArtifactError> {
-        let bytes = self.artifact.to_bytes_digest_bound(artifact_id)?;
-        Ok(crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)?)
+        self.artifact.to_bytes_digest_bound(artifact_id)
     }
 
     /// The core result, with the full responsibilities matrix.

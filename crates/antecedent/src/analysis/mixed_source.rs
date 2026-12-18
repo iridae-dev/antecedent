@@ -23,9 +23,6 @@ use antecedent_io::mixed_source_artifact::{
     MixedSourceArtifactInput, MixedSourceArtifactWire, MixedSourceConsumeLimits,
 };
 
-/// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "mixed-source";
-
 /// A prepared mixed-source formula: frozen proof, bound catalog, laws and compiled plans.
 #[derive(Clone, Debug)]
 pub struct PreparedMixedSource {
@@ -88,7 +85,6 @@ impl MixedSourceResult {
             results: &self.distributions,
         })?
         .export()
-        .and_then(|bytes| crate::analysis::family_container::wrap(FAMILY_KIND, &bytes))
     }
 }
 
@@ -103,7 +99,6 @@ pub fn consume_mixed_source_artifact(
     limits: MixedSourceConsumeLimits,
     ctx: &ExecutionContext,
 ) -> Result<MixedSourceResult, IoError> {
-    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
     let consumed = MixedSourceArtifactWire::consume_with_limits(bytes, limits, ctx)?;
     Ok(MixedSourceResult { distributions: consumed.distributions })
 }

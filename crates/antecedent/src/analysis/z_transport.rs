@@ -23,9 +23,6 @@ use std::sync::Arc;
 
 use super::transport_common::{PERCENTILE_FLOOR, err, estimate_err, is_valid_exact_law};
 
-/// Kind of the study-container node that holds the encoding.
-pub(crate) const FAMILY_KIND: &str = "z-transport";
-
 /// Refuse under a registered reason code with a registered refusal detail and what failed.
 fn refused(code: &'static str, detail: &str, explanation: &str) -> IoError {
     IoError::Refused { code, message: format!("{detail}: {explanation}") }
@@ -258,7 +255,7 @@ impl ZTransportResult {
             &prepared.program,
             variable_names,
         )?;
-        wire.export().and_then(|bytes| crate::analysis::family_container::wrap(FAMILY_KIND, &bytes))
+        wire.export()
     }
 }
 
@@ -286,7 +283,6 @@ pub fn consume_z_transport_artifact_with_limits(
     limits: ZTransportConsumeLimits,
     ctx: &ExecutionContext,
 ) -> Result<(SelectionDiagram, ZTransportResult), IoError> {
-    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
     let consumed = ZTransportArtifactWire::consume_with_limits(bytes, limits, ctx)?;
     Ok((
         consumed.diagram,

@@ -158,9 +158,6 @@ use super::mechanism_composition::{
     model_refusal as composition_refusal, publish_mechanism_in,
 };
 
-/// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "mechanism-revision";
-
 type Refusal = MechanismCompositionRefusal;
 
 const STACKED_CELL: crate::planner::lowered::ProgramCell =
@@ -2538,12 +2535,6 @@ impl StackedMechanismComposition {
                 )
                 .map_err(|e| artifact_refusal(&e))?;
                 let bytes = wire.export().map_err(|e| artifact_refusal(&e))?;
-                let bytes = crate::analysis::family_container::wrap_as(
-                    FAMILY_KIND,
-                    &wire.premises_digest,
-                    &bytes,
-                )
-                .map_err(|e| artifact_refusal(&MechanismRevisionArtifactError::from(e)))?;
                 Ok(MechanismRevisionExport { bytes, premises_digest: wire.premises_digest })
             },
         )
@@ -2752,12 +2743,6 @@ impl PooledMechanismSet {
                 }
                 .map_err(|e| artifact_refusal(&e))?;
                 let bytes = wire.export().map_err(|e| artifact_refusal(&e))?;
-                let bytes = crate::analysis::family_container::wrap_as(
-                    FAMILY_KIND,
-                    &wire.premises_digest,
-                    &bytes,
-                )
-                .map_err(|e| artifact_refusal(&MechanismRevisionArtifactError::from(e)))?;
                 Ok(MechanismRevisionExport { bytes, premises_digest: wire.premises_digest })
             },
         )
@@ -2782,18 +2767,6 @@ impl PooledMechanismSet {
 /// retained one, a lineage that breaks a rule, weights or pooled mechanisms or a result that
 /// does not replay, and a ledger that no longer admits the memberships.
 pub fn consume_mechanism_revision_artifact(
-    bytes: &[u8],
-    expected_premises_digest: Option<&str>,
-    ledger: Option<&EvidenceLedgerSession>,
-    ctx: &ExecutionContext,
-) -> Result<ConsumedMechanismRevision, Refusal> {
-    check_cancelled(ctx)?;
-    let encoding = crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)
-        .map_err(|e| artifact_refusal(&MechanismRevisionArtifactError::from(e)))?;
-    consume_revision_encoding(&encoding, expected_premises_digest, ledger, ctx)
-}
-
-fn consume_revision_encoding(
     bytes: &[u8],
     expected_premises_digest: Option<&str>,
     ledger: Option<&EvidenceLedgerSession>,
@@ -2908,18 +2881,15 @@ pub fn consume_mechanism_revision_artifact_expecting(
     ctx: &ExecutionContext,
     retained: &antecedent_io_core::RetainedArtifactIdentity,
 ) -> Result<ConsumedMechanismRevision, Refusal> {
-    let encoding =
-        crate::analysis::family_container::unwrap_expecting(bytes, FAMILY_KIND, retained).map_err(
-            |error| {
-                refusal_of(
-                    antecedent_core::reason_code!("external_binding_mismatch"),
-                    "consume",
-                    antecedent_core::reason_details::mechanism_revision::ARTIFACT_UNREPLAYABLE,
-                    error.to_string(),
-                )
-            },
-        )?;
-    consume_revision_encoding(&encoding, expected_premises_digest, ledger, ctx)
+    antecedent_io_core::bind_retained_artifact(bytes, retained).map_err(|error| {
+        refusal_of(
+            antecedent_core::reason_code!("external_binding_mismatch"),
+            "consume",
+            antecedent_core::reason_details::mechanism_revision::ARTIFACT_UNREPLAYABLE,
+            error.to_string(),
+        )
+    })?;
+    consume_mechanism_revision_artifact(bytes, expected_premises_digest, ledger, ctx)
 }
 
 // ---------------------------------------------------------------------------- verification

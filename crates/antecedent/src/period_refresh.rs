@@ -52,12 +52,6 @@ use antecedent_state::{
     TemporalFactor, merge_within_tolerance,
 };
 
-/// Kind of the study-container node that holds the encoding.
-pub(crate) const PERIOD_REFRESH_KIND: &str = "period-refresh";
-
-/// Kind of the study-container node that holds a summary-only fit.
-const SUMMARY_KIND: &str = "period-refresh-summary";
-
 /// How a period refresh reached the cached results.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PeriodRefreshOutcome {
@@ -722,9 +716,7 @@ impl PeriodRefresh {
     /// # Errors
     /// See [`Self::ledger_wire`].
     pub fn export_ledger(&self) -> Result<Vec<u8>, StateError> {
-        let bytes = self.ledger_wire()?.export().map_err(|error| estimation(&error))?;
-        crate::analysis::family_container::wrap(PERIOD_REFRESH_KIND, &bytes)
-            .map_err(|error| estimation(&error))
+        self.ledger_wire()?.export().map_err(|error| estimation(&error))
     }
 
     /// Export the least-squares fit of this mechanism in its summary-only form, which keeps no
@@ -817,9 +809,7 @@ impl SummaryOnlyFit {
     /// # Errors
     /// An encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, StateError> {
-        let bytes = self.wire.export().map_err(|error| estimation(&error))?;
-        crate::analysis::family_container::wrap(SUMMARY_KIND, &bytes)
-            .map_err(|error| estimation(&error))
+        self.wire.export().map_err(|error| estimation(&error))
     }
 
     /// Decode and verify a summary-only artifact: the seal, the stated retention, the shapes and
@@ -828,9 +818,7 @@ impl SummaryOnlyFit {
     /// # Errors
     /// Any tamper, a full ledger, or a malformed summary.
     pub fn consume(bytes: &[u8]) -> Result<Self, StateError> {
-        let encoding = crate::analysis::family_container::unwrap(bytes, SUMMARY_KIND)
-            .map_err(|error| estimation(&error))?;
-        PeriodRefreshSummaryWire::consume(&encoding)
+        PeriodRefreshSummaryWire::consume(bytes)
             .map(|wire| Self { wire })
             .map_err(|error| estimation(&error))
     }

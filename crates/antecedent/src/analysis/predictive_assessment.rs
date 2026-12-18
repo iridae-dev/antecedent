@@ -587,10 +587,6 @@ impl PreparedPredictiveAssessment {
         self.artifact
             .export_scope_record(artifact_id)
             .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error))
-            .and_then(|bytes| {
-                crate::analysis::family_container::wrap(SCOPE_KIND, &bytes)
-                    .map_err(PredictiveAssessmentRefusal::from_binding)
-            })
     }
 
     /// Bind the independently retained record, then verify its scope against this assessment.
@@ -603,7 +599,7 @@ impl PreparedPredictiveAssessment {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, PredictiveAssessmentRefusal> {
-        crate::analysis::family_container::unwrap_expecting(bytes, SCOPE_KIND, retained)
+        antecedent_io::bind_retained_artifact(bytes, retained)
             .map_err(PredictiveAssessmentRefusal::from_binding)?;
         self.bind_scope_record(bytes, ctx)
     }
@@ -621,11 +617,9 @@ impl PreparedPredictiveAssessment {
         bytes: &[u8],
         ctx: &ExecutionContext,
     ) -> Result<Self, PredictiveAssessmentRefusal> {
-        let encoding = crate::analysis::family_container::unwrap(bytes, SCOPE_KIND)
-            .map_err(PredictiveAssessmentRefusal::from_binding)?;
         let scope = self
             .artifact
-            .bind_scope_record(&encoding, ctx)
+            .bind_scope_record(bytes, ctx)
             .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error))?;
         self.scope = scope;
         Ok(self)
@@ -657,10 +651,6 @@ impl PreparedPredictiveAssessment {
         self.artifact
             .to_bytes(artifact_id)
             .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error))
-            .and_then(|bytes| {
-                crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)
-                    .map_err(PredictiveAssessmentRefusal::from_binding)
-            })
     }
 
     /// The interval of one predictor's expected score, or of the expected difference of
@@ -771,12 +761,6 @@ impl PreparedPredictiveAssessment {
 
 use crate::analysis::supplied_identity::{Canonical, Declaration, variant};
 use antecedent_core::CanonicalWriter;
-
-/// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "predictive-assessment";
-
-/// Kind of the study-container node that holds a scope record.
-const SCOPE_KIND: &str = "predictive-assessment-scope";
 
 /// A predictive law by its variant and every field.
 struct LawIdentity<'a>(&'a ForecastLaw);
@@ -1208,9 +1192,7 @@ pub fn consume_predictive_assessment_artifact(
     limits: PredictiveAssessmentConsumeLimits,
     ctx: &ExecutionContext,
 ) -> Result<PreparedPredictiveAssessment, PredictiveAssessmentRefusal> {
-    let encoding = crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)
-        .map_err(PredictiveAssessmentRefusal::from_binding)?;
-    PredictiveAssessmentArtifact::from_bytes_with_limits(&encoding, expected, limits, ctx)
+    PredictiveAssessmentArtifact::from_bytes_with_limits(bytes, expected, limits, ctx)
         .map(|artifact| {
             // An artifact that carries its scope attests for exactly the law, population,
             // horizon, quantity and scores it names. One written without a scope attests
@@ -1238,7 +1220,7 @@ pub fn consume_predictive_assessment_artifact_expecting(
     limits: PredictiveAssessmentConsumeLimits,
     ctx: &ExecutionContext,
 ) -> Result<PreparedPredictiveAssessment, PredictiveAssessmentRefusal> {
-    crate::analysis::family_container::unwrap_expecting(bytes, FAMILY_KIND, retained)
+    antecedent_io::bind_retained_artifact(bytes, retained)
         .map_err(PredictiveAssessmentRefusal::from_binding)?;
     consume_predictive_assessment_artifact(bytes, expected, limits, ctx)
 }

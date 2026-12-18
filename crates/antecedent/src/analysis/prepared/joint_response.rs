@@ -35,9 +35,6 @@ use super::PreparedStudy;
 use crate::analysis::builder::DataInput;
 use crate::{AcceptedGraph, CausalError, GraphClass, InferenceMode};
 
-/// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "joint-response";
-
 const LINEAR_ASSUMPTION: &str = "response.joint.gaussian_linear";
 
 /// Retained joint-world program lowered from an existing prepared response.
@@ -361,8 +358,7 @@ impl PreparedJointResponse {
         self.identification
             .validate_target(&self.target)
             .map_err(|error| JointResponseArtifactError::Invalid(error.to_string()))?;
-        let encoding = crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
-        let historical = consume_joint_response(&encoding, ctx)?;
+        let historical = consume_joint_response(bytes, ctx)?;
         if historical.identity() != joint_response_identity(self.artifact_source())? {
             return Err(JointResponseArtifactError::Mismatch);
         }
@@ -482,12 +478,11 @@ impl JointResponseResult {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, antecedent_io::joint_response_artifact::JointResponseArtifactError> {
-        let bytes = antecedent_io::joint_response_artifact::encode_joint_response(
+        antecedent_io::joint_response_artifact::encode_joint_response(
             self.program.artifact_source(),
             &self.evaluation,
             ctx,
-        )?;
-        Ok(crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)?)
+        )
     }
 
     /// Export supported mean-functional coordinates for the existing affine decision engine.

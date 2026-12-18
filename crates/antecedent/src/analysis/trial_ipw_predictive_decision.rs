@@ -921,11 +921,18 @@ mod tests {
         .unwrap();
         assert_eq!(replay.predictive_draws, candidate.result.predictive_draws);
         assert_eq!(replay.decision.decision, candidate.result.decision.decision);
-        let mut wire: Wire = antecedent_io::from_cbor(&bytes).unwrap();
+        let mut wire: Wire = antecedent_io::from_cbor(
+            &crate::analysis::family_container::unwrap(&bytes, FAMILY_KIND).unwrap(),
+        )
+        .unwrap();
         wire.rows.outcomes[0] += 1.0;
         assert!(
             consume_trial_ipw_predictive_decision(
-                &antecedent_io::to_cbor(&wire).unwrap(),
+                &crate::analysis::family_container::wrap(
+                    FAMILY_KIND,
+                    &antecedent_io::to_cbor(&wire).unwrap(),
+                )
+                .unwrap(),
                 candidate.result.lowered_program_identity,
                 &ctx
             )

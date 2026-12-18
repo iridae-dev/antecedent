@@ -29,9 +29,6 @@ use antecedent_io::learned_continuous_artifact::{
     LearnedContinuousArtifactInput, LearnedContinuousArtifactWire, LearnedContinuousConsumeLimits,
 };
 
-/// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "learned-continuous";
-
 const CONTINUOUS_POINT: UnitId = UnitId::new("design_based.learned_continuous_trial_point");
 const CONTINUOUS_ANALYTIC: UnitId = UnitId::new("design_based.learned_continuous_trial_analytic");
 const CONTINUOUS_BOOTSTRAP: UnitId = UnitId::new("design_based.learned_continuous_trial_bootstrap");
@@ -140,7 +137,7 @@ impl LearnedContinuousResult {
     /// Verification or encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         self.wire.verify(LearnedContinuousConsumeLimits::default())?;
-        crate::analysis::family_container::wrap(FAMILY_KIND, &self.wire.export()?)
+        self.wire.export()
     }
 }
 
@@ -154,7 +151,6 @@ pub fn consume_learned_continuous_artifact(
     bytes: &[u8],
     limits: LearnedContinuousConsumeLimits,
 ) -> Result<LearnedContinuousResult, IoError> {
-    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
     let consumed = LearnedContinuousArtifactWire::consume(bytes, limits)?;
     let identity = consumed.wire.identity()?;
     Ok(LearnedContinuousResult { wire: consumed.wire, identity, publication_unit: None })

@@ -32,9 +32,6 @@ use antecedent_io_core::calibration::{
 };
 use antecedent_io_core::contract_section::CalibrationSlotWire;
 
-/// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "mz-transport";
-
 /// Bootstrap replicates of the multi-source interval (the measured independent-study design).
 pub const MZ_INTERVAL_REPLICATES: u32 = 999;
 /// Nominal level of the multi-source interval.
@@ -277,7 +274,6 @@ impl MzTransportResult {
             ctx,
         )?
         .export()
-        .and_then(|bytes| crate::analysis::family_container::wrap(FAMILY_KIND, &bytes))
     }
 }
 
@@ -292,7 +288,6 @@ pub fn consume_mz_transport_artifact(
     limits: MzTransportConsumeLimits,
     ctx: &ExecutionContext,
 ) -> Result<MzTransportResult, IoError> {
-    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
     let consumed = MzTransportArtifactWire::consume_with_limits(bytes, limits, ctx)?;
     let calibration = CalibrationSlotWire::not_measured(if consumed.wire.uncertainty.available() {
         CONSTRUCTION_NOT_MEASURED

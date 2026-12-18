@@ -114,12 +114,6 @@ use antecedent_io::propagation_chain_record::PropagationChainRecordWire;
 use super::propagation_chain::{PropagationChainPlan, compile_propagation_chain};
 use crate::analysis::supplied_identity::{Canonical, Declaration};
 
-/// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "scientific-bridge";
-
-/// Kind of the study-container node that holds a bridge distribution encoding.
-const DISTRIBUTION_KIND: &str = "scientific-bridge-distribution";
-
 /// The source claim as far as a derivation depends on it: its kind, identity, value, units,
 /// identities, evaluated status, evidence and lineage, and the quantity it is about.
 struct SourceField<'a, 'b>(&'a BridgeSource<'b>);
@@ -822,11 +816,6 @@ impl ScientificBridgeResult {
             .map_err(|e| ScientificBridgeRefusal::from_artifact(&e))?;
         let bytes = ScientificBridgeArtifact::to_bytes(&self.bridged, &source, artifact_id)
             .map_err(|e| ScientificBridgeRefusal::from_artifact(&e))?;
-        let bytes =
-            crate::analysis::family_container::wrap_as(FAMILY_KIND, sealed.identity(), &bytes)
-                .map_err(|e| {
-                    ScientificBridgeRefusal::from_artifact(&ScientificBridgeArtifactError::from(e))
-                })?;
         Ok(ScientificBridgeExport { bytes, identity: sealed.identity().to_owned() })
     }
 }
@@ -856,10 +845,7 @@ pub fn consume_scientific_bridge_artifact(
     bytes: &[u8],
     expected_identity: Option<&str>,
 ) -> Result<ConsumedScientificBridge, ScientificBridgeRefusal> {
-    let encoding = crate::analysis::family_container::unwrap(bytes, FAMILY_KIND).map_err(|e| {
-        ScientificBridgeRefusal::from_artifact(&ScientificBridgeArtifactError::from(e))
-    })?;
-    let artifact = ScientificBridgeArtifact::from_bytes(&encoding, expected_identity)
+    let artifact = ScientificBridgeArtifact::from_bytes(bytes, expected_identity)
         .map_err(|e| ScientificBridgeRefusal::from_artifact(&e))?;
     Ok(ConsumedScientificBridge {
         bridged: artifact.bridged().clone(),
@@ -1334,14 +1320,6 @@ impl ScientificBridgeDistributionResult {
             .map_err(|e| ScientificBridgeRefusal::from_artifact(&e))?;
         let bytes = ScientificBridgeDrawsArtifact::to_bytes(&self.bridged, artifact_id)
             .map_err(|e| ScientificBridgeRefusal::from_artifact(&e))?;
-        let bytes = crate::analysis::family_container::wrap_as(
-            DISTRIBUTION_KIND,
-            sealed.identity(),
-            &bytes,
-        )
-        .map_err(|e| {
-            ScientificBridgeRefusal::from_artifact(&ScientificBridgeArtifactError::from(e))
-        })?;
         Ok(ScientificBridgeExport { bytes, identity: sealed.identity().to_owned() })
     }
 }
@@ -1369,11 +1347,7 @@ pub fn consume_scientific_bridge_distribution_artifact(
     bytes: &[u8],
     expected_identity: Option<&str>,
 ) -> Result<ConsumedScientificBridgeDistribution, ScientificBridgeRefusal> {
-    let encoding =
-        crate::analysis::family_container::unwrap(bytes, DISTRIBUTION_KIND).map_err(|e| {
-            ScientificBridgeRefusal::from_artifact(&ScientificBridgeArtifactError::from(e))
-        })?;
-    let artifact = ScientificBridgeDrawsArtifact::from_bytes(&encoding, expected_identity)
+    let artifact = ScientificBridgeDrawsArtifact::from_bytes(bytes, expected_identity)
         .map_err(|e| ScientificBridgeRefusal::from_artifact(&e))?;
     Ok(ConsumedScientificBridgeDistribution {
         bridged: artifact.bridged().clone(),

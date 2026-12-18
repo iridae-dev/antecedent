@@ -119,10 +119,10 @@ fn contrasts_run_through_prepare_estimate_refresh_export_and_consume() {
         consume_mz_transport_artifact(&bytes, MzTransportConsumeLimits::default(), &ctx).unwrap();
     assert_eq!(consumed.distributions().len(), 2);
     assert_eq!(consumed.contrasts()[0].estimate.to_bits(), contrast.estimate.to_bits());
-    let mut wire = MzTransportArtifactWire::decode(&payload(&bytes)).unwrap();
+    let mut wire = MzTransportArtifactWire::decode(&bytes).unwrap();
     wire.contrasts[0].estimate += 1e-12;
     assert!(matches!(refused(&wire.export().unwrap()), MzTransportArtifactError::ContrastMismatch));
-    let mut wire = MzTransportArtifactWire::decode(&payload(&bytes)).unwrap();
+    let mut wire = MzTransportArtifactWire::decode(&bytes).unwrap();
     wire.results[1].probabilities[0] += 1e-9;
     assert!(matches!(refused(&wire.export().unwrap()), MzTransportArtifactError::PointMismatch));
 }
@@ -139,7 +139,7 @@ fn exported_point_is_recomputed_by_an_independent_consumer() {
         consume_mz_transport_artifact(&bytes, MzTransportConsumeLimits::default(), &ctx).unwrap();
     assert_eq!(consumed.distribution().probabilities, result.distribution().probabilities);
     // The artifact names the source of every cited regime and the search receipt.
-    let wire = MzTransportArtifactWire::decode(&payload(&bytes)).unwrap();
+    let wire = MzTransportArtifactWire::decode(&bytes).unwrap();
     let populations = wire.bindings.iter().map(|(_, p)| p.as_str()).collect::<Vec<_>>();
     assert!(populations.contains(&"a") && populations.contains(&"b"));
     assert_eq!(wire.proof.route, "combined");
@@ -153,7 +153,7 @@ fn exported_point_is_recomputed_by_an_independent_consumer() {
 
 fn refused(bytes: &[u8]) -> MzTransportArtifactError {
     match consume_mz_transport_artifact(
-        &contained(bytes),
+        bytes,
         MzTransportConsumeLimits::default(),
         &ExecutionContext::for_tests(3),
     ) {
@@ -175,7 +175,7 @@ fn a_mutated_artifact_fails_independent_consumption() {
     let ctx = ExecutionContext::for_tests(4);
     let names = ["z1", "x", "z2", "y"].map(String::from);
     let bytes = prepared.estimate(&ctx).unwrap().export_named(&prepared, &names, &ctx).unwrap();
-    let original = MzTransportArtifactWire::decode(&payload(&bytes)).unwrap();
+    let original = MzTransportArtifactWire::decode(&bytes).unwrap();
     let mutate = |edit: &dyn Fn(&mut MzTransportArtifactWire)| {
         let mut wire = original.clone();
         edit(&mut wire);
@@ -241,7 +241,7 @@ fn a_mutated_artifact_fails_independent_consumption() {
         w.data_digest = w.expected_data_digest().unwrap();
     });
     assert!(matches!(
-        consume_mz_transport_artifact(&contained(&rebound), MzTransportConsumeLimits::default(), &ctx),
+        consume_mz_transport_artifact(&rebound, MzTransportConsumeLimits::default(), &ctx),
         Err(IoError::Refused { .. })
     ));
     // Catalog contents beyond the snapshot ids are bound by the data digest too:
@@ -336,7 +336,7 @@ fn a_consumer_that_cannot_afford_the_stored_memory_cap_refuses_with_a_limits_err
     let prepared = prepare(&catalog, data, false);
     let ctx = ExecutionContext::for_tests(4);
     let bytes = prepared.estimate(&ctx).unwrap().export(&prepared, &ctx).unwrap();
-    let stored = MzTransportArtifactWire::decode(&payload(&bytes)).unwrap().proof.search.memory_limit_bytes;
+    let stored = MzTransportArtifactWire::decode(&bytes).unwrap().proof.search.memory_limit_bytes;
     let mut tight = ExecutionContext::for_tests(4);
     tight.set_memory_limit(Some(stored - 1));
     // The replay runs under the producer's cap; the consumer's own hard limit is
@@ -403,7 +403,7 @@ fn counted_laws_report_the_interval_with_its_calibration_annotation() {
     assert_eq!(consumed.calibration().status, CalibrationStatus::NotMeasured);
     assert_eq!(consumed.publication_unit(), None);
     // Moved bounds, another seed or another replicate count do not recompute.
-    let original = MzTransportArtifactWire::decode(&payload(&bytes)).unwrap();
+    let original = MzTransportArtifactWire::decode(&bytes).unwrap();
     let rejects = |edit: &dyn Fn(&mut MzUncertaintyWire)| {
         let mut wire = original.clone();
         edit(&mut wire.uncertainty);
@@ -456,7 +456,7 @@ fn shared_dataset_regimes_always_return_the_point() {
         // The consumer re-derives the same dependence reason.
         let bytes = result.export(&prepared, &ctx).unwrap();
         consume_mz_transport_artifact(&bytes, MzTransportConsumeLimits::default(), &ctx).unwrap();
-        let mut wire = MzTransportArtifactWire::decode(&payload(&bytes)).unwrap();
+        let mut wire = MzTransportArtifactWire::decode(&bytes).unwrap();
         wire.uncertainty.reason = "estimator_grid_not_measured_tampered".into();
         assert!(matches!(
             refused(&wire.export().unwrap()),
@@ -650,13 +650,13 @@ fn another_format_version_or_an_unknown_required_feature_is_refused() {
     let ctx = ExecutionContext::for_tests(4);
     let names = ["z1", "x", "z2", "y"].map(String::from);
     let bytes = prepared.estimate(&ctx).unwrap().export_named(&prepared, &names, &ctx).unwrap();
-    let original = MzTransportArtifactWire::decode(&payload(&bytes)).unwrap();
+    let original = MzTransportArtifactWire::decode(&bytes).unwrap();
     for version in [0, antecedent_io::mz_transport_artifact::MZ_TRANSPORT_ARTIFACT_VERSION + 1] {
         let mut wire = original.clone();
         wire.version = version;
         assert!(matches!(
             consume_mz_transport_artifact(
-                &contained(&wire.export().unwrap()),
+                &wire.export().unwrap(),
                 MzTransportConsumeLimits::default(),
                 &ctx
             ),
@@ -681,7 +681,7 @@ fn another_format_version_or_an_unknown_required_feature_is_refused() {
     // Cross-format: the mz artifact (version 2) is refused by the
     // z-transport reader (version 4) by version, before its payload is read.
     assert!(matches!(
-        antecedent_io::z_transport_artifact::ZTransportArtifactWire::decode(&payload(&bytes)),
+        antecedent_io::z_transport_artifact::ZTransportArtifactWire::decode(&bytes),
         Err(IoError::UnsupportedVersion { version: 2 })
     ));
     assert!(antecedent::consume_z_transport_artifact(&bytes, &ctx).is_err());
@@ -696,7 +696,7 @@ fn resealed_source_identity_and_result_mutations_fail_replay() {
     let ctx = ExecutionContext::for_tests(4);
     let names = ["z1", "x", "z2", "y"].map(String::from);
     let bytes = prepared.estimate(&ctx).unwrap().export_named(&prepared, &names, &ctx).unwrap();
-    let original = MzTransportArtifactWire::decode(&payload(&bytes)).unwrap();
+    let original = MzTransportArtifactWire::decode(&bytes).unwrap();
     let resealed = |edit: &dyn Fn(&mut MzTransportArtifactWire)| {
         let mut wire = original.clone();
         edit(&mut wire);
@@ -708,20 +708,4 @@ fn resealed_source_identity_and_result_mutations_fail_replay() {
     assert_ne!(source, MzTransportArtifactError::PremisesMismatch, "{source:?}");
     let point = refused(&resealed(&|w| w.results[0].probabilities[0] += 1e-9));
     assert_eq!(point, MzTransportArtifactError::PointMismatch);
-}
-
-const FAMILY_KIND: &str = "mz-transport";
-
-/// The family encoding held by an exported study container.
-fn payload(bytes: &[u8]) -> Vec<u8> {
-    antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)
-        .expect("an exported study container")
-        .bytes
-}
-
-/// A family encoding as the study container its consumer reads.
-fn contained(encoding: &[u8]) -> Vec<u8> {
-    antecedent_io_core::compiled_study::wrap_family_artifact(FAMILY_KIND, "test", encoding)
-        .expect("a study container")
-        .bytes
 }

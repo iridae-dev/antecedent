@@ -53,9 +53,6 @@ pub use super::design_exports::design_crate::sequential_evaluation_artifact::{
 };
 pub use antecedent_contract::evidence_ledger::EvidenceLedger;
 
-/// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "sequential-evaluation";
-
 /// Evaluate a fixed policy by exact enumeration of its reachable histories.
 ///
 /// # Errors
@@ -262,7 +259,7 @@ pub fn export(
     artifact: &SequentialEvaluationArtifact,
     artifact_id: &str,
 ) -> Result<Vec<u8>, IoError> {
-    crate::analysis::family_container::wrap(FAMILY_KIND, &artifact.to_bytes(artifact_id)?)
+    artifact.to_bytes(artifact_id)
 }
 
 /// Consume an artifact by re-evaluating it; `expected` holds identities the
@@ -277,9 +274,5 @@ pub fn consume(
     expected: Option<&ExpectedEvaluation>,
     ctx: &ExecutionContext,
 ) -> Result<SequentialEvaluationArtifact, IoError> {
-    antecedent_design::sequential_evaluation_artifact::consume(
-        &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?,
-        expected,
-        ctx,
-    )
+    antecedent_design::sequential_evaluation_artifact::consume(bytes, expected, ctx)
 }

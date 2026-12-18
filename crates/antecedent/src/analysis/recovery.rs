@@ -23,9 +23,6 @@ use antecedent_io::recovery_artifact::{
     recovery_io_error,
 };
 
-/// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "observation-recovery";
-
 /// A prepared recovery: frozen derivation, catalog, observed law and requests.
 #[derive(Clone, Debug)]
 pub struct PreparedObservationRecovery {
@@ -116,7 +113,6 @@ impl ObservationRecoveryResult {
             variable_names,
         })?
         .export()
-        .and_then(|bytes| crate::analysis::family_container::wrap(FAMILY_KIND, &bytes))
     }
 }
 
@@ -131,7 +127,6 @@ pub fn consume_observation_recovery_artifact(
     limits: RecoveryConsumeLimits,
     ctx: &ExecutionContext,
 ) -> Result<ObservationRecoveryResult, IoError> {
-    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
     let consumed = RecoveryArtifactWire::consume_with_limits(bytes, limits, ctx)?;
     Ok(ObservationRecoveryResult { recovered: consumed.recovered, effects: consumed.effects })
 }

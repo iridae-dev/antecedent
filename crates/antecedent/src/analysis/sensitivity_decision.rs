@@ -51,9 +51,6 @@ use antecedent_design::decision_contract::DecisionContract;
 
 use super::PreparedZTransport;
 
-/// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "sensitivity-decision";
-
 /// Evaluate `contract` over the surface of `artifact`.
 ///
 /// Every evaluated grid point and range-vertex scenario becomes one structural atom of
@@ -180,7 +177,7 @@ pub fn decide(
 ///
 /// An empty id, an encoding failure or an oversized payload.
 pub fn export(artifact: &SensitivityArtifact, artifact_id: &str) -> Result<Vec<u8>, IoError> {
-    crate::analysis::family_container::wrap(FAMILY_KIND, &artifact.to_bytes(artifact_id)?)
+    artifact.to_bytes(artifact_id)
 }
 
 /// Consume an artifact by recomputation; `expected` is an identity the consumer
@@ -194,8 +191,5 @@ pub fn consume(
     bytes: &[u8],
     expected: Option<&SensitivityIdentity>,
 ) -> Result<SensitivityArtifact, IoError> {
-    SensitivityArtifact::from_bytes(
-        &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?,
-        expected,
-    )
+    SensitivityArtifact::from_bytes(bytes, expected)
 }

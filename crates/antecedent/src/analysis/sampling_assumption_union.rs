@@ -4147,10 +4147,20 @@ mod tests {
         forged.chain_identities.swap(1, 2);
         assert!(plan.export(&forged, &ctx).is_err());
 
-        let mut historical: SamplingAssumptionUnionWire =
-            antecedent_io::from_cbor(&artifact).unwrap();
+        let mut historical: SamplingAssumptionUnionWire = antecedent_io::from_cbor(
+            &crate::analysis::family_container::unwrap(
+                &artifact,
+                FAMILY_KIND_SAMPLING_ASSUMPTION_UNION,
+            )
+            .unwrap(),
+        )
+        .unwrap();
         historical.result_fingerprint = fingerprint_with_status(&result, "calibrated");
-        let historical = antecedent_io::to_cbor(&historical).unwrap();
+        let historical = crate::analysis::family_container::wrap(
+            FAMILY_KIND_SAMPLING_ASSUMPTION_UNION,
+            &antecedent_io::to_cbor(&historical).unwrap(),
+        )
+        .unwrap();
         let replay =
             consume_sampling_assumption_union(&historical, plan.lowered().identity(), &ctx)
                 .expect("historical standing does not interfere with replay");

@@ -53,12 +53,6 @@ use crate::analysis::supplied_terminal::enter_family;
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
 
-/// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "temporal-counterfactual";
-
-/// Kind of the study-container node that holds a general temporal counterfactual.
-const GENERAL_KIND: &str = "general-temporal-counterfactual";
-
 /// The question of one temporal request under the family `tag`: the request by its wire.
 fn request_question(tag: &str, request: &TemporalCounterfactualRequestWire) -> [u8; 32] {
     let mut declaration = Declaration::new(tag);
@@ -213,7 +207,6 @@ impl TemporalCounterfactual {
         expected: Option<&TemporalCounterfactualIdentity>,
         ctx: &ExecutionContext,
     ) -> Result<Self, TemporalCounterfactualArtifactError> {
-        let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
         Ok(Self { artifact: TemporalCounterfactualArtifact::from_bytes_in(bytes, expected, ctx)? })
     }
 
@@ -225,8 +218,7 @@ impl TemporalCounterfactual {
         &self,
         artifact_id: &str,
     ) -> Result<Vec<u8>, TemporalCounterfactualArtifactError> {
-        let bytes = self.artifact.to_bytes(artifact_id)?;
-        Ok(crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)?)
+        self.artifact.to_bytes(artifact_id)
     }
 
     /// The core result.
@@ -300,7 +292,6 @@ impl GeneralTemporalCounterfactual {
         expected: Option<&GeneralTemporalIdentity>,
         ctx: &ExecutionContext,
     ) -> Result<Self, GeneralTemporalCounterfactualArtifactError> {
-        let bytes = &crate::analysis::family_container::unwrap(bytes, GENERAL_KIND)?;
         Ok(Self {
             artifact: GeneralTemporalCounterfactualArtifact::from_bytes_in(bytes, expected, ctx)?,
         })
@@ -314,8 +305,7 @@ impl GeneralTemporalCounterfactual {
         &self,
         artifact_id: &str,
     ) -> Result<Vec<u8>, GeneralTemporalCounterfactualArtifactError> {
-        let bytes = self.artifact.to_bytes(artifact_id)?;
-        Ok(crate::analysis::family_container::wrap(GENERAL_KIND, &bytes)?)
+        self.artifact.to_bytes(artifact_id)
     }
 
     /// The core result.

@@ -427,10 +427,7 @@ impl ObservationClaim {
         ctx: &ExecutionContext,
     ) -> Result<Self, ObservationQueryRefusal> {
         check_cancelled(ctx)?;
-        let encoding = crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)
-            .map_err(|error| artifact_refusal(ObservationQueryArtifactError::from(error)))?;
-        let wire =
-            ObservationQueryArtifactWire::decode_in(&encoding, ctx).map_err(artifact_refusal)?;
+        let wire = ObservationQueryArtifactWire::decode_in(bytes, ctx).map_err(artifact_refusal)?;
         replay(&wire, expected_identity, ctx)?;
         Ok(Self { wire })
     }
@@ -447,16 +444,14 @@ impl ObservationClaim {
         expected_identity: Option<&str>,
         ctx: &ExecutionContext,
     ) -> Result<Self, ObservationQueryRefusal> {
-        crate::analysis::family_container::unwrap_expecting(bytes, FAMILY_KIND, retained).map_err(
-            |error| {
-                ObservationQueryRefusal::of(
-                    antecedent_core::reason_code!("external_binding_mismatch"),
-                    "consume",
-                    antecedent_core::reason_details::observation_query::RETAINED_ARTIFACT_MISMATCH,
-                    error.to_string(),
-                )
-            },
-        )?;
+        antecedent_io::bind_retained_artifact(bytes, retained).map_err(|error| {
+            ObservationQueryRefusal::of(
+                antecedent_core::reason_code!("external_binding_mismatch"),
+                "consume",
+                antecedent_core::reason_details::observation_query::RETAINED_ARTIFACT_MISMATCH,
+                error.to_string(),
+            )
+        })?;
         Self::from_artifact(bytes, expected_identity, ctx)
     }
 
@@ -477,9 +472,7 @@ impl ObservationClaim {
     /// # Errors
     /// A bound exceeded or an encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, ObservationQueryRefusal> {
-        let bytes = self.wire.export().map_err(artifact_refusal)?;
-        crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)
-            .map_err(|error| artifact_refusal(ObservationQueryArtifactError::from(error)))
+        self.wire.export().map_err(artifact_refusal)
     }
 
     /// An interval for any observation-conditioned value.
@@ -887,9 +880,6 @@ use antecedent_stats::result_law::{
     AlignmentKey, DrawsLaw, EmpiricalMean, EmpiricalSettings, GaussianLaw, LinearFunctional,
     NormalityBasis, ResultLaw, ResultLawError,
 };
-
-/// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "observation-query";
 
 /// The draws evidence is applied to when it is not an exact value on a Gaussian law: interval
 /// evidence needs them. The count and the seed fix the draw set; neither enters the identity of
@@ -2227,9 +2217,7 @@ pub fn consume_observation_query_artifact(
     ctx: &ExecutionContext,
 ) -> Result<ConsumedObservationClaim, ObservationQueryRefusal> {
     check_cancelled(ctx)?;
-    let encoding = crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)
-        .map_err(|error| artifact_refusal(ObservationQueryArtifactError::from(error)))?;
-    let wire = ObservationQueryArtifactWire::decode_in(&encoding, ctx).map_err(artifact_refusal)?;
+    let wire = ObservationQueryArtifactWire::decode_in(bytes, ctx).map_err(artifact_refusal)?;
     let consumed = replay(&wire, expected_identity, ctx)?;
     Ok(ConsumedObservationClaim {
         identity: consumed.identity,
@@ -2251,16 +2239,14 @@ pub fn consume_observation_query_artifact_expecting(
     expected_identity: Option<&str>,
     ctx: &ExecutionContext,
 ) -> Result<ConsumedObservationClaim, ObservationQueryRefusal> {
-    crate::analysis::family_container::unwrap_expecting(bytes, FAMILY_KIND, retained).map_err(
-        |error| {
-            ObservationQueryRefusal::of(
-                antecedent_core::reason_code!("external_binding_mismatch"),
-                "consume",
-                antecedent_core::reason_details::observation_query::RETAINED_ARTIFACT_MISMATCH,
-                error.to_string(),
-            )
-        },
-    )?;
+    antecedent_io::bind_retained_artifact(bytes, retained).map_err(|error| {
+        ObservationQueryRefusal::of(
+            antecedent_core::reason_code!("external_binding_mismatch"),
+            "consume",
+            antecedent_core::reason_details::observation_query::RETAINED_ARTIFACT_MISMATCH,
+            error.to_string(),
+        )
+    })?;
     consume_observation_query_artifact(bytes, expected_identity, ctx)
 }
 

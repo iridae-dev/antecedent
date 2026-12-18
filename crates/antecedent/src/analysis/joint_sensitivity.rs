@@ -521,12 +521,8 @@ impl JointSensitivityArtifactWire {
         limits: ZTransportConsumeLimits,
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
-        let baseline_encoding = crate::analysis::family_container::unwrap(
-            &baseline_artifact,
-            super::z_transport::FAMILY_KIND,
-        )?;
         let consumed =
-            ZTransportArtifactWire::consume_with_limits(&baseline_encoding, limits, ctx)?;
+            ZTransportArtifactWire::consume_with_limits(&baseline_artifact, limits, ctx)?;
         let result = z_transport_joint_mechanism_sensitivity(
             &consumed.diagram,
             &consumed.functional,
@@ -740,12 +736,8 @@ impl JointSensitivityArtifactWire {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<JointMechanismSensitivityResult, IoError> {
-        let baseline_encoding = crate::analysis::family_container::unwrap(
-            &self.baseline_artifact,
-            super::z_transport::FAMILY_KIND,
-        )?;
         let baseline = ZTransportArtifactWire::consume_with_limits(
-            &baseline_encoding,
+            &self.baseline_artifact,
             ZTransportConsumeLimits::default(),
             ctx,
         )?;

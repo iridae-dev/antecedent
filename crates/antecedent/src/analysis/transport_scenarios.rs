@@ -268,9 +268,7 @@ impl PreparedTransportScenarios {
     /// # Errors
     /// The premises do not encode, or the report was truncated by cancellation.
     pub fn export(&self, report: &ScenarioSetReport) -> Result<Vec<u8>, IoError> {
-        TransportScenarioArtifactWire::checked(&self.inner, &self.catalog, report)?
-            .export()
-            .and_then(|bytes| crate::analysis::family_container::wrap(FAMILY_KIND, &bytes))
+        TransportScenarioArtifactWire::checked(&self.inner, &self.catalog, report)?.export()
     }
 }
 
@@ -283,7 +281,6 @@ pub fn consume_transport_scenarios_artifact(
     limits: TransportScenarioConsumeLimits,
     ctx: &ExecutionContext,
 ) -> Result<ScenarioSetReport, IoError> {
-    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)?;
     Ok(TransportScenarioArtifactWire::consume_with_limits(bytes, limits, ctx)?.1)
 }
 
@@ -567,9 +564,6 @@ mod question_tests {
 
 #[cfg(test)]
 use crate as facade;
-
-/// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "transport-scenarios";
 #[cfg(test)]
 #[path = "../../tests/common/transport_scenario_fixture.rs"]
 mod scenario_fixture;

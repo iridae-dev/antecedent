@@ -41,9 +41,6 @@ use super::transport_identification::{
 use crate::error::CausalError;
 use crate::support::DeferredPublications;
 
-/// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "recovery-chain";
-
 /// Decide whether `P(X1, X2)` is recoverable from the observed pattern law of the
 /// ordered-response m-graph, with a verified witness when it is not.
 ///
@@ -242,9 +239,7 @@ impl RecoveryChain {
         bytes: &[u8],
         ctx: &ExecutionContext,
     ) -> Result<Self, RecoveryChainArtifactError> {
-        let encoding = crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)
-            .map_err(|error| RecoveryChainArtifactError::Undecodable(error.to_string()))?;
-        let consumed = RecoveryChainArtifactWire::consume_typed(&encoding, ctx)?;
+        let consumed = RecoveryChainArtifactWire::consume_typed(bytes, ctx)?;
         let graph = consumed
             .wire
             .graph
@@ -300,9 +295,7 @@ impl RecoveryChain {
             }
         }
         .map_err(CausalError::Serialization)?;
-        let bytes = wire.export().map_err(CausalError::Serialization)?;
-        crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)
-            .map_err(CausalError::Serialization)
+        wire.export().map_err(CausalError::Serialization)
     }
 
     /// The decision.

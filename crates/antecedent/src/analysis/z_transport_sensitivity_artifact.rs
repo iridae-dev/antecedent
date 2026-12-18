@@ -111,14 +111,8 @@ impl ZTransportSensitivityArtifactWire {
         ctx: &ExecutionContext,
         publish: bool,
     ) -> Result<Self, IoError> {
-        let consumed = ZTransportArtifactWire::consume_with_limits(
-            &crate::analysis::family_container::unwrap(
-                &baseline_artifact,
-                super::z_transport::FAMILY_KIND,
-            )?,
-            limits,
-            ctx,
-        )?;
+        let consumed =
+            ZTransportArtifactWire::consume_with_limits(&baseline_artifact, limits, ctx)?;
         let provider_snapshots =
             consumed.data.laws().iter().map(|law| law.snapshot_identity().to_owned()).collect();
         let program = compile_z_transport_mechanism_sensitivity(

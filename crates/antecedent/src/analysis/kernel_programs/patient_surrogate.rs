@@ -17,9 +17,6 @@ use crate::planner::{
     lowered::{EvidenceRole, FunctionalKind, LoweredProgram, ProgramCell, UncertaintyReading},
 };
 
-/// Kind of the study-container node that holds the encoding.
-const FAMILY_KIND: &str = "patient-surrogate";
-
 /// A refusal of the compiled patient-surrogate identification or its replay.
 #[derive(Debug, thiserror::Error)]
 pub enum PatientSurrogateProgramError {
@@ -121,8 +118,6 @@ impl CompiledPatientSurrogate {
     ) -> Result<(Vec<u8>, SemanticDigest), PatientSurrogateProgramError> {
         let result = self.execute(ctx)?;
         let bytes = self.0.input().export(&result, self.lowered().identity(), artifact_id, ctx)?;
-        let bytes = crate::analysis::family_container::wrap(FAMILY_KIND, &bytes)
-            .map_err(PatientSurrogateError::from)?;
         Ok((bytes, result.identity()))
     }
 }
@@ -137,8 +132,6 @@ pub fn consume_patient_surrogate(
     result: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<PatientSurrogateResult, PatientSurrogateProgramError> {
-    let bytes = &crate::analysis::family_container::unwrap(bytes, FAMILY_KIND)
-        .map_err(PatientSurrogateError::from)?;
     let _lease = ctx.admit_scratch(1, (bytes.len() as u64).saturating_mul(4)).map_err(|_| {
         if ctx.cancellation.is_cancelled() {
             PatientSurrogateError::Cancelled

@@ -2220,7 +2220,10 @@ mod tests {
         let study = prepared("one", [20, 5, 10, 15]);
         let result = study.estimate(&ctx).unwrap();
         let bytes = study.export(&result).unwrap();
-        let original: StatisticalExecutionWire = antecedent_io::from_cbor(&bytes).unwrap();
+        let original: StatisticalExecutionWire = antecedent_io::from_cbor(
+            &crate::analysis::family_container::unwrap(&bytes, FAMILY_KIND).unwrap(),
+        )
+        .unwrap();
         let mut variants = Vec::new();
         let mut wire = original.clone();
         wire.identities.snapshot = "00".repeat(32);
@@ -2261,7 +2264,11 @@ mod tests {
         for wire in variants {
             assert!(
                 PreparedStudy::<StatisticalPreparedState>::consume(
-                    &antecedent_io::to_cbor(&wire).unwrap(),
+                    &crate::analysis::family_container::wrap(
+                        FAMILY_KIND,
+                        &antecedent_io::to_cbor(&wire).unwrap(),
+                    )
+                    .unwrap(),
                     ExactEvaluationLimits::default(),
                     &ctx
                 )
