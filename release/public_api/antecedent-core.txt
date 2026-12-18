@@ -8544,6 +8544,8 @@ pub const antecedent_core::reason_details::compiled_categorical_posterior::CANDI
 pub const antecedent_core::reason_details::compiled_categorical_posterior::EXECUTION_REFUSED: &str
 pub const antecedent_core::reason_details::compiled_categorical_posterior::RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::compiled_categorical_posterior::SOURCE_INVALID: &str
+pub const antecedent_core::reason_details::compiled_study::PLAN_REPLAY_UNAVAILABLE: &str
+pub const antecedent_core::reason_details::compiled_study::RETIRED_FORMAT: &str
 pub const antecedent_core::reason_details::complier_posterior::WEAK_FIRST_STAGE: &str
 pub const antecedent_core::reason_details::composite_recalc::DECISION_RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::composite_recalc::INVALID_REQUEST: &str
@@ -8580,6 +8582,7 @@ pub const antecedent_core::reason_details::composition_bundle::NODE_NOT_FOUND: &
 pub const antecedent_core::reason_details::composition_bundle::OVERSIZED: &str
 pub const antecedent_core::reason_details::composition_bundle::PROVIDER_REQUEST_CHANGED: &str
 pub const antecedent_core::reason_details::composition_bundle::RESOURCE_REFUSED: &str
+pub const antecedent_core::reason_details::composition_bundle::RETIRED_FORMAT: &str
 pub const antecedent_core::reason_details::composition_bundle::SWAPPED_EVIDENCE: &str
 pub const antecedent_core::reason_details::composition_bundle::TAMPERED_QUANTITY: &str
 pub const antecedent_core::reason_details::composition_bundle::UNKNOWN_NODE_KIND: &str
@@ -8851,6 +8854,7 @@ pub const antecedent_core::reason_details::decision_reliability::DEPENDENCE_UNKN
 pub const antecedent_core::reason_details::decision_reliability::DRAWS_DIGEST_MISMATCH: &str
 pub const antecedent_core::reason_details::decision_reliability::EFFECTIVE_SAMPLE_SIZE_TOO_SMALL: &str
 pub const antecedent_core::reason_details::decision_reliability::IDENTITY_MISMATCH: &str
+pub const antecedent_core::reason_details::decision_reliability::INPUT_TOO_LARGE: &str
 pub const antecedent_core::reason_details::decision_reliability::INVALID_INPUT: &str
 pub const antecedent_core::reason_details::decision_reliability::JOINT_LAW_REQUIRED: &str
 pub const antecedent_core::reason_details::decision_reliability::MEMORY_BUDGET_EXCEEDED: &str
@@ -9439,6 +9443,7 @@ pub const antecedent_core::reason_details::joint_law_propagation::HORIZON_DRAWS_
 pub const antecedent_core::reason_details::joint_law_propagation::HORIZON_DRAWS_MEAN_CURVE: &str
 pub const antecedent_core::reason_details::joint_law_propagation::HORIZON_DRAWS_NOT_JOINT: &str
 pub const antecedent_core::reason_details::joint_law_propagation::INDEX_PAIRING_REFUSED: &str
+pub const antecedent_core::reason_details::joint_law_propagation::INPUT_TOO_LARGE: &str
 pub const antecedent_core::reason_details::joint_law_propagation::INVALID_REQUEST: &str
 pub const antecedent_core::reason_details::joint_law_propagation::MIXTURE_WEIGHTS_UNKNOWN: &str
 pub const antecedent_core::reason_details::joint_law_propagation::NONLINEAR_NEEDS_ALIGNED_JOINT_LAW: &str
@@ -14488,6 +14493,7 @@ pub mod antecedent_core::reason_details::clustered_posterior
 pub mod antecedent_core::reason_details::cohort_decision
 pub mod antecedent_core::reason_details::compact_export
 pub mod antecedent_core::reason_details::compiled_categorical_posterior
+pub mod antecedent_core::reason_details::compiled_study
 pub mod antecedent_core::reason_details::complier_posterior
 pub mod antecedent_core::reason_details::composite_recalc
 pub mod antecedent_core::reason_details::composition_boundary

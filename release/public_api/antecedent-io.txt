@@ -11677,6 +11677,7 @@ pub use antecedent_io::stored_law_bounds = antecedent_io_core::stored_law_bounds
 pub use antecedent_io::stream_artifact::LogicalSource = antecedent_io_core::container::LogicalSource
 pub use antecedent_io::stream_artifact::StreamReceipt = antecedent_io_core::container::StreamReceipt
 pub use antecedent_io::stream_artifact::StreamWork = antecedent_io_core::container::StreamWork
+pub use antecedent_io::study_node = antecedent_io_core::study_node
 pub use antecedent_io::support_empirical = antecedent_io_core::support_empirical
 pub use antecedent_io::target_weights_digest = antecedent_io_core::target_weights_digest
 pub use antecedent_io::temporal_admg_identity = antecedent_io_core::temporal_admg_identity

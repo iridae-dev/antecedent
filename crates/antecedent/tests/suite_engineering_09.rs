@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "preference_decision_compiled_joint_law_engineering.rs"]
-mod preference_decision_compiled_joint_law_engineering;
 #[path = "preference_decision_compiled_outcomes.rs"]
 mod preference_decision_compiled_outcomes;
 #[path = "preference_decision_compiled_plan_facts.rs"]
@@ -114,3 +112,5 @@ mod response_cells_known_truth;
 mod response_curve_posterior_validation_truth_engineering;
 #[path = "response_curve_validation_known_truth_engineering.rs"]
 mod response_curve_validation_known_truth_engineering;
+#[path = "response_curve_validation_routes_known_truth_engineering.rs"]
+mod response_curve_validation_routes_known_truth_engineering;

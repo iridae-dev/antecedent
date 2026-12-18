@@ -74,10 +74,6 @@ name = "sampled_counterfactual_transport_artifact"
 path = "tests/sampled_counterfactual_transport_artifact.rs"
 
 [[test]]
-name = "saved_study_container"
-path = "tests/saved_study_container.rs"
-
-[[test]]
 name = "suite_01"
 path = "tests/suite_01.rs"
 

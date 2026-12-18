@@ -115,3 +115,5 @@ mod msm_sensitivity_decision;
 mod multilevel_interval_measurement_engineering;
 #[path = "mz_transport_lifecycle.rs"]
 mod mz_transport_lifecycle;
+#[path = "named_composed_prior_engineering.rs"]
+mod named_composed_prior_engineering;

@@ -447,10 +447,8 @@ impl core::clone::Clone for antecedent_design::composition_boundary::TrustRequir
 impl core::clone::Clone for antecedent_design::composition_boundary::UnevaluatedReason
 impl core::clone::Clone for antecedent_design::composition_boundary::UnsupportedActionPolicy
 impl core::clone::Clone for antecedent_design::composition_boundary::UnsupportedReason
-impl core::clone::Clone for antecedent_design::composition_bundle::BundleEdge
 impl core::clone::Clone for antecedent_design::composition_bundle::BundleError
 impl core::clone::Clone for antecedent_design::composition_bundle::BundleLimits
-impl core::clone::Clone for antecedent_design::composition_bundle::BundleNode
 impl core::clone::Clone for antecedent_design::composition_bundle::BundleStage
 impl core::clone::Clone for antecedent_design::composition_bundle::ClaimLabel
 impl core::clone::Clone for antecedent_design::composition_bundle::CompositionBundle
@@ -460,10 +458,8 @@ impl core::clone::Clone for antecedent_design::composition_bundle::DigestMode
 impl core::clone::Clone for antecedent_design::composition_bundle::EvidenceRelationship
 impl core::clone::Clone for antecedent_design::composition_bundle::NodeFailure
 impl core::clone::Clone for antecedent_design::composition_bundle::NodeKind
-impl core::clone::Clone for antecedent_design::composition_bundle::NodeSource
 impl core::clone::Clone for antecedent_design::composition_bundle::NodeStatus
 impl core::clone::Clone for antecedent_design::composition_bundle::ProducerCheck
-impl core::clone::Clone for antecedent_design::composition_bundle::ProviderOrData
 impl core::clone::Clone for antecedent_design::composition_bundle::SuppliedData
 impl core::clone::Clone for antecedent_design::composition_bundle::SuppliedProducer
 impl core::clone::Clone for antecedent_design::composition_bundle::SuppliedProvider
@@ -1255,7 +1251,6 @@ impl core::cmp::Eq for antecedent_design::composition_boundary::TrustRequirement
 impl core::cmp::Eq for antecedent_design::composition_boundary::UnevaluatedReason
 impl core::cmp::Eq for antecedent_design::composition_boundary::UnsupportedActionPolicy
 impl core::cmp::Eq for antecedent_design::composition_boundary::UnsupportedReason
-impl core::cmp::Eq for antecedent_design::composition_bundle::BundleEdge
 impl core::cmp::Eq for antecedent_design::composition_bundle::BundleError
 impl core::cmp::Eq for antecedent_design::composition_bundle::BundleLimits
 impl core::cmp::Eq for antecedent_design::composition_bundle::BundleStage
@@ -1264,9 +1259,7 @@ impl core::cmp::Eq for antecedent_design::composition_bundle::DigestMode
 impl core::cmp::Eq for antecedent_design::composition_bundle::EvidenceRelationship
 impl core::cmp::Eq for antecedent_design::composition_bundle::NodeFailure
 impl core::cmp::Eq for antecedent_design::composition_bundle::NodeKind
-impl core::cmp::Eq for antecedent_design::composition_bundle::NodeSource
 impl core::cmp::Eq for antecedent_design::composition_bundle::ProducerCheck
-impl core::cmp::Eq for antecedent_design::composition_bundle::ProviderOrData
 impl core::cmp::Eq for antecedent_design::composition_bundle::SuppliedData
 impl core::cmp::Eq for antecedent_design::composition_bundle::SuppliedProducer
 impl core::cmp::Eq for antecedent_design::composition_bundle::SuppliedProvider
@@ -1707,10 +1700,8 @@ impl core::cmp::PartialEq for antecedent_design::composition_boundary::TrustRequ
 impl core::cmp::PartialEq for antecedent_design::composition_boundary::UnevaluatedReason
 impl core::cmp::PartialEq for antecedent_design::composition_boundary::UnsupportedActionPolicy
 impl core::cmp::PartialEq for antecedent_design::composition_boundary::UnsupportedReason
-impl core::cmp::PartialEq for antecedent_design::composition_bundle::BundleEdge
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::BundleError
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::BundleLimits
-impl core::cmp::PartialEq for antecedent_design::composition_bundle::BundleNode
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::BundleStage
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::ClaimLabel
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::CompositionBundle
@@ -1720,10 +1711,8 @@ impl core::cmp::PartialEq for antecedent_design::composition_bundle::DigestMode
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::EvidenceRelationship
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::NodeFailure
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::NodeKind
-impl core::cmp::PartialEq for antecedent_design::composition_bundle::NodeSource
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::NodeStatus
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::ProducerCheck
-impl core::cmp::PartialEq for antecedent_design::composition_bundle::ProviderOrData
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::SuppliedData
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::SuppliedProducer
 impl core::cmp::PartialEq for antecedent_design::composition_bundle::SuppliedProvider
@@ -2744,10 +2733,8 @@ impl core::fmt::Debug for antecedent_design::composition_boundary::TrustRequirem
 impl core::fmt::Debug for antecedent_design::composition_boundary::UnevaluatedReason
 impl core::fmt::Debug for antecedent_design::composition_boundary::UnsupportedActionPolicy
 impl core::fmt::Debug for antecedent_design::composition_boundary::UnsupportedReason
-impl core::fmt::Debug for antecedent_design::composition_bundle::BundleEdge
 impl core::fmt::Debug for antecedent_design::composition_bundle::BundleError
 impl core::fmt::Debug for antecedent_design::composition_bundle::BundleLimits
-impl core::fmt::Debug for antecedent_design::composition_bundle::BundleNode
 impl core::fmt::Debug for antecedent_design::composition_bundle::BundleStage
 impl core::fmt::Debug for antecedent_design::composition_bundle::ClaimLabel
 impl core::fmt::Debug for antecedent_design::composition_bundle::CompositionBundle
@@ -2757,10 +2744,8 @@ impl core::fmt::Debug for antecedent_design::composition_bundle::DigestMode
 impl core::fmt::Debug for antecedent_design::composition_bundle::EvidenceRelationship
 impl core::fmt::Debug for antecedent_design::composition_bundle::NodeFailure
 impl core::fmt::Debug for antecedent_design::composition_bundle::NodeKind
-impl core::fmt::Debug for antecedent_design::composition_bundle::NodeSource
 impl core::fmt::Debug for antecedent_design::composition_bundle::NodeStatus
 impl core::fmt::Debug for antecedent_design::composition_bundle::ProducerCheck
-impl core::fmt::Debug for antecedent_design::composition_bundle::ProviderOrData
 impl core::fmt::Debug for antecedent_design::composition_bundle::SuppliedData
 impl core::fmt::Debug for antecedent_design::composition_bundle::SuppliedProducer
 impl core::fmt::Debug for antecedent_design::composition_bundle::SuppliedProvider
@@ -4031,10 +4016,8 @@ impl core::marker::Freeze for antecedent_design::composition_boundary::Unevaluat
 impl core::marker::Freeze for antecedent_design::composition_boundary::UnsupportedActionPolicy [auto]
 impl core::marker::Freeze for antecedent_design::composition_boundary::UnsupportedReason [auto]
 impl core::marker::Freeze for antecedent_design::composition_bundle::BundleConsumer [auto]
-impl core::marker::Freeze for antecedent_design::composition_bundle::BundleEdge [auto]
 impl core::marker::Freeze for antecedent_design::composition_bundle::BundleError [auto]
 impl core::marker::Freeze for antecedent_design::composition_bundle::BundleLimits [auto]
-impl core::marker::Freeze for antecedent_design::composition_bundle::BundleNode [auto]
 impl core::marker::Freeze for antecedent_design::composition_bundle::BundleStage [auto]
 impl core::marker::Freeze for antecedent_design::composition_bundle::ClaimLabel [auto]
 impl core::marker::Freeze for antecedent_design::composition_bundle::CompositionBundle [auto]
@@ -4043,10 +4026,8 @@ impl core::marker::Freeze for antecedent_design::composition_bundle::ConsumedNod
 impl core::marker::Freeze for antecedent_design::composition_bundle::EvidenceRelationship [auto]
 impl core::marker::Freeze for antecedent_design::composition_bundle::NodeFailure [auto]
 impl core::marker::Freeze for antecedent_design::composition_bundle::NodeKind [auto]
-impl core::marker::Freeze for antecedent_design::composition_bundle::NodeSource [auto]
 impl core::marker::Freeze for antecedent_design::composition_bundle::NodeStatus [auto]
 impl core::marker::Freeze for antecedent_design::composition_bundle::ProducerCheck [auto]
-impl core::marker::Freeze for antecedent_design::composition_bundle::ProviderOrData [auto]
 impl core::marker::Freeze for antecedent_design::composition_bundle::SuppliedData [auto]
 impl core::marker::Freeze for antecedent_design::composition_bundle::SuppliedProducer [auto]
 impl core::marker::Freeze for antecedent_design::composition_bundle::SuppliedProvider [auto]
@@ -4969,10 +4950,8 @@ impl core::marker::Send for antecedent_design::composition_boundary::TrustRequir
 impl core::marker::Send for antecedent_design::composition_boundary::UnevaluatedReason [auto]
 impl core::marker::Send for antecedent_design::composition_boundary::UnsupportedActionPolicy [auto]
 impl core::marker::Send for antecedent_design::composition_boundary::UnsupportedReason [auto]
-impl core::marker::Send for antecedent_design::composition_bundle::BundleEdge [auto]
 impl core::marker::Send for antecedent_design::composition_bundle::BundleError [auto]
 impl core::marker::Send for antecedent_design::composition_bundle::BundleLimits [auto]
-impl core::marker::Send for antecedent_design::composition_bundle::BundleNode [auto]
 impl core::marker::Send for antecedent_design::composition_bundle::BundleStage [auto]
 impl core::marker::Send for antecedent_design::composition_bundle::ClaimLabel [auto]
 impl core::marker::Send for antecedent_design::composition_bundle::CompositionBundle [auto]
@@ -4981,10 +4960,8 @@ impl core::marker::Send for antecedent_design::composition_bundle::ConsumedNode 
 impl core::marker::Send for antecedent_design::composition_bundle::EvidenceRelationship [auto]
 impl core::marker::Send for antecedent_design::composition_bundle::NodeFailure [auto]
 impl core::marker::Send for antecedent_design::composition_bundle::NodeKind [auto]
-impl core::marker::Send for antecedent_design::composition_bundle::NodeSource [auto]
 impl core::marker::Send for antecedent_design::composition_bundle::NodeStatus [auto]
 impl core::marker::Send for antecedent_design::composition_bundle::ProducerCheck [auto]
-impl core::marker::Send for antecedent_design::composition_bundle::ProviderOrData [auto]
 impl core::marker::Send for antecedent_design::composition_bundle::SuppliedData [auto]
 impl core::marker::Send for antecedent_design::composition_bundle::SuppliedProducer [auto]
 impl core::marker::Send for antecedent_design::composition_bundle::SuppliedProvider [auto]
@@ -5871,10 +5848,8 @@ impl core::marker::StructuralPartialEq for antecedent_design::composition_bounda
 impl core::marker::StructuralPartialEq for antecedent_design::composition_boundary::UnevaluatedReason
 impl core::marker::StructuralPartialEq for antecedent_design::composition_boundary::UnsupportedActionPolicy
 impl core::marker::StructuralPartialEq for antecedent_design::composition_boundary::UnsupportedReason
-impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::BundleEdge
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::BundleError
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::BundleLimits
-impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::BundleNode
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::BundleStage
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::ClaimLabel
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::CompositionBundle
@@ -5884,10 +5859,8 @@ impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::EvidenceRelationship
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::NodeFailure
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::NodeKind
-impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::NodeSource
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::NodeStatus
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::ProducerCheck
-impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::ProviderOrData
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::SuppliedData
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::SuppliedProducer
 impl core::marker::StructuralPartialEq for antecedent_design::composition_bundle::SuppliedProvider
@@ -6722,10 +6695,8 @@ impl core::marker::Sync for antecedent_design::composition_boundary::TrustRequir
 impl core::marker::Sync for antecedent_design::composition_boundary::UnevaluatedReason [auto]
 impl core::marker::Sync for antecedent_design::composition_boundary::UnsupportedActionPolicy [auto]
 impl core::marker::Sync for antecedent_design::composition_boundary::UnsupportedReason [auto]
-impl core::marker::Sync for antecedent_design::composition_bundle::BundleEdge [auto]
 impl core::marker::Sync for antecedent_design::composition_bundle::BundleError [auto]
 impl core::marker::Sync for antecedent_design::composition_bundle::BundleLimits [auto]
-impl core::marker::Sync for antecedent_design::composition_bundle::BundleNode [auto]
 impl core::marker::Sync for antecedent_design::composition_bundle::BundleStage [auto]
 impl core::marker::Sync for antecedent_design::composition_bundle::ClaimLabel [auto]
 impl core::marker::Sync for antecedent_design::composition_bundle::CompositionBundle [auto]
@@ -6734,10 +6705,8 @@ impl core::marker::Sync for antecedent_design::composition_bundle::ConsumedNode 
 impl core::marker::Sync for antecedent_design::composition_bundle::EvidenceRelationship [auto]
 impl core::marker::Sync for antecedent_design::composition_bundle::NodeFailure [auto]
 impl core::marker::Sync for antecedent_design::composition_bundle::NodeKind [auto]
-impl core::marker::Sync for antecedent_design::composition_bundle::NodeSource [auto]
 impl core::marker::Sync for antecedent_design::composition_bundle::NodeStatus [auto]
 impl core::marker::Sync for antecedent_design::composition_bundle::ProducerCheck [auto]
-impl core::marker::Sync for antecedent_design::composition_bundle::ProviderOrData [auto]
 impl core::marker::Sync for antecedent_design::composition_bundle::SuppliedData [auto]
 impl core::marker::Sync for antecedent_design::composition_bundle::SuppliedProducer [auto]
 impl core::marker::Sync for antecedent_design::composition_bundle::SuppliedProvider [auto]
@@ -7661,10 +7630,8 @@ impl core::marker::Unpin for antecedent_design::composition_boundary::Unevaluate
 impl core::marker::Unpin for antecedent_design::composition_boundary::UnsupportedActionPolicy [auto]
 impl core::marker::Unpin for antecedent_design::composition_boundary::UnsupportedReason [auto]
 impl core::marker::Unpin for antecedent_design::composition_bundle::BundleConsumer [auto]
-impl core::marker::Unpin for antecedent_design::composition_bundle::BundleEdge [auto]
 impl core::marker::Unpin for antecedent_design::composition_bundle::BundleError [auto]
 impl core::marker::Unpin for antecedent_design::composition_bundle::BundleLimits [auto]
-impl core::marker::Unpin for antecedent_design::composition_bundle::BundleNode [auto]
 impl core::marker::Unpin for antecedent_design::composition_bundle::BundleStage [auto]
 impl core::marker::Unpin for antecedent_design::composition_bundle::ClaimLabel [auto]
 impl core::marker::Unpin for antecedent_design::composition_bundle::CompositionBundle [auto]
@@ -7673,10 +7640,8 @@ impl core::marker::Unpin for antecedent_design::composition_bundle::ConsumedNode
 impl core::marker::Unpin for antecedent_design::composition_bundle::EvidenceRelationship [auto]
 impl core::marker::Unpin for antecedent_design::composition_bundle::NodeFailure [auto]
 impl core::marker::Unpin for antecedent_design::composition_bundle::NodeKind [auto]
-impl core::marker::Unpin for antecedent_design::composition_bundle::NodeSource [auto]
 impl core::marker::Unpin for antecedent_design::composition_bundle::NodeStatus [auto]
 impl core::marker::Unpin for antecedent_design::composition_bundle::ProducerCheck [auto]
-impl core::marker::Unpin for antecedent_design::composition_bundle::ProviderOrData [auto]
 impl core::marker::Unpin for antecedent_design::composition_bundle::SuppliedData [auto]
 impl core::marker::Unpin for antecedent_design::composition_bundle::SuppliedProducer [auto]
 impl core::marker::Unpin for antecedent_design::composition_bundle::SuppliedProvider [auto]
@@ -8599,10 +8564,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_boundary::UnevaluatedReason [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_boundary::UnsupportedActionPolicy [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_boundary::UnsupportedReason [auto]
-impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::BundleEdge [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::BundleError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::BundleLimits [auto]
-impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::BundleNode [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::BundleStage [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::ClaimLabel [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::CompositionBundle [auto]
@@ -8611,10 +8574,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::EvidenceRelationship [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::NodeFailure [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::NodeKind [auto]
-impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::NodeSource [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::NodeStatus [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::ProducerCheck [auto]
-impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::ProviderOrData [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::SuppliedData [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::SuppliedProducer [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::composition_bundle::SuppliedProvider [auto]
@@ -9525,10 +9486,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bou
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_boundary::UnevaluatedReason [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_boundary::UnsupportedActionPolicy [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_boundary::UnsupportedReason [auto]
-impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::BundleEdge [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::BundleError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::BundleLimits [auto]
-impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::BundleNode [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::BundleStage [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::ClaimLabel [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::CompositionBundle [auto]
@@ -9537,10 +9496,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bun
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::EvidenceRelationship [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::NodeFailure [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::NodeKind [auto]
-impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::NodeSource [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::NodeStatus [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::ProducerCheck [auto]
-impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::ProviderOrData [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::SuppliedData [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::SuppliedProducer [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::composition_bundle::SuppliedProvider [auto]
@@ -10263,7 +10220,6 @@ impl serde_core::ser::Serialize for antecedent_design::Tail
 impl serde_core::ser::Serialize for antecedent_design::ZTransportFailureSnapshotWire
 impl serde_core::ser::Serialize for antecedent_design::ZTransportFailureStatus
 impl serde_core::ser::Serialize for antecedent_design::ZTransportProposalWire
-impl serde_core::ser::Serialize for antecedent_design::composition_bundle::ProviderOrData
 impl serde_core::ser::Serialize for antecedent_design::decision_eval::MeanEstimate
 impl serde_core::ser::Serialize for antecedent_design::decision_reliability::BatchPlan
 impl serde_core::ser::Serialize for antecedent_design::decision_reliability::BoundKind
@@ -10646,7 +10602,6 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::Tail
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::ZTransportFailureSnapshotWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::ZTransportFailureStatus
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::ZTransportProposalWire
-impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::composition_bundle::ProviderOrData
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::decision_eval::MeanEstimate
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::decision_reliability::BatchPlan
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_design::decision_reliability::BoundKind
@@ -11169,10 +11124,8 @@ pub enum antecedent_design::composition_bundle::BundleStage
 pub enum antecedent_design::composition_bundle::ClaimLabel
 pub enum antecedent_design::composition_bundle::EvidenceRelationship
 pub enum antecedent_design::composition_bundle::NodeKind
-pub enum antecedent_design::composition_bundle::NodeSource
 pub enum antecedent_design::composition_bundle::NodeStatus
 pub enum antecedent_design::composition_bundle::ProducerCheck
-pub enum antecedent_design::composition_bundle::ProviderOrData
 pub enum antecedent_design::decision_adapters::AdapterError
 pub enum antecedent_design::decision_adapters::ClaimKind
 pub enum antecedent_design::decision_adapters::ClaimProbability
@@ -12005,19 +11958,10 @@ pub field antecedent_design::composition_boundary::SupportedDecision::verdict: a
 pub field antecedent_design::composition_boundary::UnsupportedReason::coordinate: usize
 pub field antecedent_design::composition_boundary::UnsupportedReason::input_id: alloc::string::String
 pub field antecedent_design::composition_boundary::UnsupportedReason::issue: antecedent_design::composition_boundary::CoordinateIssue
-pub field antecedent_design::composition_bundle::BundleEdge::from: alloc::string::String
-pub field antecedent_design::composition_bundle::BundleEdge::to: alloc::string::String
-pub field antecedent_design::composition_bundle::BundleEdge::upstream_digest: alloc::string::String
 pub field antecedent_design::composition_bundle::BundleLimits::max_bundle_bytes: usize
 pub field antecedent_design::composition_bundle::BundleLimits::max_edges: usize
 pub field antecedent_design::composition_bundle::BundleLimits::max_embedded_bytes: usize
 pub field antecedent_design::composition_bundle::BundleLimits::max_nodes: usize
-pub field antecedent_design::composition_bundle::BundleNode::facts: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>
-pub field antecedent_design::composition_bundle::BundleNode::id: alloc::string::String
-pub field antecedent_design::composition_bundle::BundleNode::identity: alloc::string::String
-pub field antecedent_design::composition_bundle::BundleNode::inspected: alloc::vec::Vec<(alloc::string::String, f64)>
-pub field antecedent_design::composition_bundle::BundleNode::kind: antecedent_design::composition_bundle::NodeKind
-pub field antecedent_design::composition_bundle::BundleNode::source: antecedent_design::composition_bundle::NodeSource
 pub field antecedent_design::composition_bundle::ConsumedNode::chain_digest: alloc::string::String
 pub field antecedent_design::composition_bundle::ConsumedNode::claim_label: core::option::Option<antecedent_design::composition_bundle::ClaimLabel>
 pub field antecedent_design::composition_bundle::ConsumedNode::facts: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>
@@ -14581,16 +14525,12 @@ pub fn <antecedent_design::composition_bundle::BundleConsumer>::fn register(self
 pub fn <antecedent_design::composition_bundle::BundleError>::fn stage(&self) -> core::option::Option<antecedent_design::composition_bundle::BundleStage>
 pub fn <antecedent_design::composition_bundle::BundleError>::fn to_refusal(&self) -> core::option::Option<antecedent_contract::external_refusal::ExternalRefusal>
 pub fn <antecedent_design::composition_bundle::BundleLimits>::fn within(ctx: &antecedent_core::execution::context::ExecutionContext) -> Self
-pub fn <antecedent_design::composition_bundle::BundleNode>::fn embedded(id: &str, kind: antecedent_design::composition_bundle::NodeKind, identity: &str, bytes: alloc::vec::Vec<u8>) -> Self
-pub fn <antecedent_design::composition_bundle::BundleNode>::fn reference(id: &str, kind: antecedent_design::composition_bundle::NodeKind, identity: &str, requires: antecedent_design::composition_bundle::ProviderOrData) -> Self
-pub fn <antecedent_design::composition_bundle::BundleNode>::fn with_fact(self, key: &str, value: &str) -> Self
-pub fn <antecedent_design::composition_bundle::BundleNode>::fn with_inspected(self, key: &str, value: f64) -> Self
 pub fn <antecedent_design::composition_bundle::BundleStage>::const fn as_str(self) -> &'static str
 pub fn <antecedent_design::composition_bundle::BundleStage>::const fn detail(self) -> &'static str
 pub fn <antecedent_design::composition_bundle::BundleStage>::fn code(self) -> &'static str
 pub fn <antecedent_design::composition_bundle::ClaimLabel>::const fn as_str(self) -> &'static str
 pub fn <antecedent_design::composition_bundle::CompositionBundle>::fn chain_digest(&self, id: &str) -> core::option::Option<&str>
-pub fn <antecedent_design::composition_bundle::CompositionBundle>::fn edges(&self) -> &[antecedent_design::composition_bundle::BundleEdge]
+pub fn <antecedent_design::composition_bundle::CompositionBundle>::fn edges(&self) -> &[antecedent_io_core::study_node::NodeEdge]
 pub fn <antecedent_design::composition_bundle::CompositionBundle>::fn from_bytes(bytes: &[u8], expected_identity: &str, limits: &antecedent_design::composition_bundle::BundleLimits) -> core::result::Result<Self, antecedent_design::composition_bundle::BundleError>
 pub fn <antecedent_design::composition_bundle::CompositionBundle>::fn from_bytes_expecting(bytes: &[u8], expected_identity: &str, limits: &antecedent_design::composition_bundle::BundleLimits, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_design::composition_bundle::BundleError>
 pub fn <antecedent_design::composition_bundle::CompositionBundle>::fn identity(&self) -> &str
@@ -14599,7 +14539,7 @@ pub fn <antecedent_design::composition_bundle::CompositionBundle>::fn nodes(&sel
 pub fn <antecedent_design::composition_bundle::CompositionBundle>::fn to_bytes(&self, artifact_id: &str, limits: &antecedent_design::composition_bundle::BundleLimits) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_design::composition_bundle::BundleError>
 pub fn <antecedent_design::composition_bundle::ConsumedBundle>::fn all_replayed(&self) -> bool
 pub fn <antecedent_design::composition_bundle::ConsumedBundle>::fn all_verified(&self) -> bool
-pub fn <antecedent_design::composition_bundle::ConsumedBundle>::fn edges(&self) -> &[antecedent_design::composition_bundle::BundleEdge]
+pub fn <antecedent_design::composition_bundle::ConsumedBundle>::fn edges(&self) -> &[antecedent_io_core::study_node::NodeEdge]
 pub fn <antecedent_design::composition_bundle::ConsumedBundle>::fn identity(&self) -> &str
 pub fn <antecedent_design::composition_bundle::ConsumedBundle>::fn node(&self, id: &str) -> core::option::Option<&antecedent_design::composition_bundle::ConsumedNode>
 pub fn <antecedent_design::composition_bundle::ConsumedBundle>::fn node_replayed(&self, id: &str) -> bool
@@ -15865,9 +15805,7 @@ pub struct antecedent_design::composition_boundary::SupportedDecision
 pub struct antecedent_design::composition_boundary::UnsupportedReason
 pub struct antecedent_design::composition_bundle::BundleConsumer
 pub struct antecedent_design::composition_bundle::BundleConsumer has private fields
-pub struct antecedent_design::composition_bundle::BundleEdge
 pub struct antecedent_design::composition_bundle::BundleLimits
-pub struct antecedent_design::composition_bundle::BundleNode
 pub struct antecedent_design::composition_bundle::CompositionBundle
 pub struct antecedent_design::composition_bundle::CompositionBundle has private fields
 pub struct antecedent_design::composition_bundle::ConsumedBundle
@@ -16515,6 +16453,7 @@ pub trait type antecedent_design::ObjectiveScorer::Prepared: core::marker::Sync
 pub trait type antecedent_design::program_search::selection::procedure::ProgramSelectionProcedure::Action
 pub trait type antecedent_design::program_search::selection::procedure::ProgramSelectionProcedure::Candidates
 pub trait type antecedent_design::program_search::selection::procedure::ProgramSelectionProcedure::Fit
+pub type antecedent_design::composition_bundle::BundleNode = antecedent_io_core::study_node::NodeRecord<antecedent_design::composition_bundle::NodeKind>
 pub type antecedent_design::sequential_evaluation::SequentialResult<T> = core::result::Result<T, antecedent_design::sequential_evaluation::SequentialEvaluationError>
 pub use antecedent_design::StudyPlan = antecedent_identify::StudyPlan
 pub use antecedent_design::StudyPlanLimits = antecedent_identify::StudyPlanLimits
@@ -16535,6 +16474,9 @@ pub use antecedent_design::candidate_generation::StudyDeclarations = antecedent_
 pub use antecedent_design::candidate_generation::UnmatchedObligation = antecedent_design::UnmatchedObligation
 pub use antecedent_design::candidate_generation::UnverifiedStudy = antecedent_design::UnverifiedStudy
 pub use antecedent_design::candidate_generation::VerifiedUnlocks = antecedent_design::VerifiedUnlocks
+pub use antecedent_design::composition_bundle::BundleEdge = vocabulary::BundleEdge
+pub use antecedent_design::composition_bundle::NodeSource = vocabulary::NodeSource
+pub use antecedent_design::composition_bundle::ProviderOrData = vocabulary::ProviderOrData
 pub use antecedent_design::confounder_value::ConfounderPriorDeclaration = antecedent_design::ConfounderPriorDeclaration
 pub use antecedent_design::confounder_value::ConfounderValueError = antecedent_design::ConfounderValueError
 pub use antecedent_design::confounder_value::ConfounderValueFrame = antecedent_design::ConfounderValueFrame
@@ -17213,16 +17155,12 @@ pub variant antecedent_design::composition_bundle::NodeKind::SupportTrustCalibra
 pub variant antecedent_design::composition_bundle::NodeKind::Transformation
 pub variant antecedent_design::composition_bundle::NodeKind::TrialIpwPredictiveFit
 pub variant antecedent_design::composition_bundle::NodeKind::TrialIpwTransportFit
-pub variant antecedent_design::composition_bundle::NodeSource::Embedded { bytes: alloc::vec::Vec<u8> }
-pub variant antecedent_design::composition_bundle::NodeSource::Reference { identity: alloc::string::String, requires: antecedent_design::composition_bundle::ProviderOrData }
 pub variant antecedent_design::composition_bundle::NodeStatus::Failed { stage: antecedent_design::composition_bundle::BundleStage, reason: alloc::string::String }
-pub variant antecedent_design::composition_bundle::NodeStatus::ReferenceUnresolved { requires: antecedent_design::composition_bundle::ProviderOrData }
+pub variant antecedent_design::composition_bundle::NodeStatus::ReferenceUnresolved { requires: antecedent_io_core::study_node::ProviderOrData }
 pub variant antecedent_design::composition_bundle::NodeStatus::Verified
 pub variant antecedent_design::composition_bundle::ProducerCheck::Match
 pub variant antecedent_design::composition_bundle::ProducerCheck::Missing
 pub variant antecedent_design::composition_bundle::ProducerCheck::Refused { stage: antecedent_design::composition_bundle::BundleStage, reason: alloc::string::String }
-pub variant antecedent_design::composition_bundle::ProviderOrData::Data { snapshot_id: alloc::string::String, digest: alloc::string::String }
-pub variant antecedent_design::composition_bundle::ProviderOrData::Provider { provider_id: alloc::string::String, snapshot_id: alloc::string::String, request_fingerprint: alloc::string::String }
 pub variant antecedent_design::decision_adapters::AdapterError::Admissibility(antecedent_design::decision_contract::AdmissibilityError)
 pub variant antecedent_design::decision_adapters::AdapterError::BayesOverIdentifiedSet
 pub variant antecedent_design::decision_adapters::AdapterError::CompletionCountNotProbability(alloc::string::String)

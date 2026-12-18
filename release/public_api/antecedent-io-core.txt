@@ -103,7 +103,6 @@
 #[doc(hidden)] pub fn <antecedent_io_core::interface_contract_artifact::InterfaceContractArtifact>::fn from_meta(meta: &antecedent_io_core::interface_contract_artifact::InterfaceContractMeta, expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::interface_contract_artifact::InterfaceContractArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::interface_contract_artifact::InterfaceContractArtifact>::fn meta_to_bytes(meta: &antecedent_io_core::interface_contract_artifact::InterfaceContractMeta, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::interface_contract_artifact::InterfaceContractArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::interface_contract_artifact::InterfaceContractArtifact>::fn reseal_identity(meta: &mut antecedent_io_core::interface_contract_artifact::InterfaceContractMeta)
-#[doc(hidden)] pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn replay_in(&self, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 #[doc(hidden)] pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn reconcile(&self, plan: &antecedent_io_core::nowcast_artifact::ReconciliationDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::Reconciliation, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 #[doc(hidden)] pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn reconcile_rolling(&self, plan: &antecedent_io_core::nowcast_artifact::ReconciliationDeclaration, ledger: &antecedent_contract::evidence_ledger::ledger::EvidenceLedger, source: antecedent_contract::evidence_ledger::ids::SourceId, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::Reconciliation, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 #[doc(hidden)] pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn set_measurement_unit(&mut self, unit: core::option::Option<(&str, &str)>)
@@ -114,6 +113,9 @@
 #[doc(hidden)] pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn from_meta(meta: &antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryMeta, expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn meta_to_bytes(meta: &antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryMeta, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn reseal_identity(meta: &mut antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryMeta)
+#[doc(hidden)] pub fn <antecedent_io_core::study_node::ProviderOrData>::fn canonical(&self) -> alloc::string::String
+#[doc(hidden)] pub fn <antecedent_io_core::study_node::ProviderOrData>::fn is_v1_plain(&self) -> bool
+#[doc(hidden)] pub fn <antecedent_io_core::study_node::ProviderOrData>::fn write_v2(&self, writer: &mut antecedent_core::identity::CanonicalWriter)
 #[doc(hidden)] pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn seal_kernel(request: &antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::temporal_recalc_artifact::TemporalRecalcArtifactWire>::fn premises_digest_v1(&self) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 #[doc(hidden)] pub fn <antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifact>::fn from_meta(meta: &antecedent_io_core::transport_handoff_artifact::TransportHandoffMeta, expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifactError>
@@ -133,8 +135,11 @@
 #[doc(hidden)] pub fn antecedent_io_core::calibration::calibration_slot_from_owned_records(basis: &antecedent_io_core::calibration::CalibrationBasisWire, candidates: &[antecedent_io_core::coverage_records_data::CoverageRecord], owned: &[alloc::string::String], attests: impl core::ops::function::Fn(&antecedent_io_core::coverage_records_data::CoverageRecord) -> bool) -> antecedent_io_core::CalibrationSlotWire
 #[doc(hidden)] pub fn antecedent_io_core::calibration::historical_slot_matches(slot: &antecedent_io_core::CalibrationSlotWire) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::capacity_account::quote_borrowed_weighted_capacity(ncols: usize, batch_rows: usize, input_ownership_bytes: u64) -> core::result::Result<antecedent_io_core::capacity_account::CeilingCharges, antecedent_io_core::capacity_account::WeightedCapacityError>
+#[doc(hidden)] pub fn antecedent_io_core::compiled_study::export_family_artifact(kind: &str, identity: &[&str], artifact: impl core::convert::AsRef<[u8]>) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 #[doc(hidden)] pub fn antecedent_io_core::compiled_study::open_expecting_with_source(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity, resolve: &dyn core::ops::function::Fn(&str) -> core::option::Option<alloc::vec::Vec<u8>>, caller_supplied: bool) -> core::result::Result<(antecedent_io_core::compiled_study::OpenedStudy, core::option::Option<antecedent_data::storage::OwnedColumnarStorage>), antecedent_io_core::IoError>
 #[doc(hidden)] pub fn antecedent_io_core::compiled_study::open_with_source(bytes: &[u8], expected_identity: &str, resolve: &dyn core::ops::function::Fn(&str) -> core::option::Option<alloc::vec::Vec<u8>>, caller_supplied: bool) -> core::result::Result<(antecedent_io_core::compiled_study::OpenedStudy, core::option::Option<antecedent_data::storage::OwnedColumnarStorage>), antecedent_io_core::IoError>
+#[doc(hidden)] pub fn antecedent_io_core::compiled_study::retained_fixture() -> (alloc::vec::Vec<u8>, antecedent_io_core::RetainedArtifactIdentity)
+#[doc(hidden)] pub fn antecedent_io_core::compiled_study::unbound_invariant_identity(bytes: &[u8]) -> core::result::Result<antecedent_io_core::RetainedArtifactIdentity, antecedent_io_core::IoError>
 #[doc(hidden)] pub fn antecedent_io_core::counterfactual_id_artifact::counterfactual_id_data_digest(law: &antecedent_io_core::counterfactual_id_artifact::CounterfactualIdLawWire) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 #[doc(hidden)] pub fn antecedent_io_core::counterfactual_transport_wire::counterfactual_transport_data_digest(catalog: &antecedent_io_core::transport_catalog_wire::EvidenceCatalogWire, laws: &[antecedent_io_core::exact_law_wire::ExactLawWire]) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 #[doc(hidden)] pub fn antecedent_io_core::cross_world_artifact::cross_world_data_digest(names: &[alloc::string::String], columns: &[alloc::vec::Vec<f64>]) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
@@ -154,10 +159,7 @@
 #[doc(hidden)] pub fn antecedent_io_core::identity::temporal_observation_binding_matches(binding: &serde_json::value::Value, periods: usize, subject_ids: &[alloc::string::String], censoring_probabilities: &[f64], outcome_observed: &[bool], observation_history: &[bool]) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::identity::temporal_sequential_binding_matches(declaration: &serde_json::value::Value, outcome: &str, first_treatment: &str, second_treatment: &str, baseline: &[&str], intermediate: &[&str]) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::identity::temporal_survival_binding_matches(declaration: &serde_json::value::Value, duration: &str, event: &str, treatment: &str, tau: f64, delayed_entry: bool) -> bool
-#[doc(hidden)] pub fn antecedent_io_core::nowcast_artifact::consume_expecting_in(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
-#[doc(hidden)] pub fn antecedent_io_core::nowcast_artifact::consume_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
-#[doc(hidden)] pub fn antecedent_io_core::nowcast_artifact::consume_with_identity_in(bytes: &[u8], expected_identity: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
-#[doc(hidden)] pub fn antecedent_io_core::nowcast_artifact::reconcile_law(law: &antecedent_stats::result_law::ResultLaw, declaration: &antecedent_stats::result_law::declaration::LawDeclaration, names: &[alloc::string::String], plan: &antecedent_io_core::nowcast_artifact::ReconciliationDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::Reconciliation, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+#[doc(hidden)] pub fn antecedent_io_core::nowcast_artifact::artifact_refused(subject: impl core::convert::Into<alloc::string::String>) -> antecedent_io_core::nowcast_artifact::NowcastRefusal
 #[doc(hidden)] pub fn antecedent_io_core::observation_query_artifact::bayes_factor_range_status(factor: f64) -> &'static str
 #[doc(hidden)] pub fn antecedent_io_core::recalc_receipt_artifact::decode_parts(bytes: &[u8]) -> core::result::Result<antecedent_io_core::recalc_receipt_artifact::RecalcReceiptMeta, antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError>
 #[doc(hidden)] pub fn antecedent_io_core::unit_support::unit_measurement_refusals(kind: &str, record_id: &str) -> alloc::vec::Vec<&'static str>
@@ -231,6 +233,7 @@
 #[non_exhaustive] pub enum antecedent_io_core::unit_measurement::MeasurementKind
 #[non_exhaustive] pub enum antecedent_io_core::unit_measurement::NotMeasuredReason
 impl !core::marker::Freeze for antecedent_io_core::admitted_json::AdmittedJson [auto]
+impl !core::marker::Freeze for antecedent_io_core::artifact_admission::AdmittedArtifact [auto]
 impl !core::marker::Freeze for antecedent_io_core::bridge_image_artifact::BridgeImageReplayBinding [auto]
 impl !core::marker::Freeze for antecedent_io_core::bridge_image_artifact::StoredBridgeImage [auto]
 impl !core::marker::Freeze for antecedent_io_core::capacity_account::SpillHandle [auto]
@@ -238,6 +241,8 @@ impl !core::marker::Freeze for antecedent_io_core::capacity_account::SpilledCapa
 impl !core::marker::Freeze for antecedent_io_core::capacity_account::WeightedCapacityOutput [auto]
 impl !core::marker::Freeze for antecedent_io_core::container::StreamLease [auto]
 impl !core::marker::Freeze for antecedent_io_core::staleness_artifact::AdmittedStalenessBaseline [auto]
+impl !core::marker::Send for antecedent_io_core::artifact_admission::AdmittedArtifact [auto]
+impl !core::marker::Sync for antecedent_io_core::artifact_admission::AdmittedArtifact [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::capacity_account::WeightedCapacityError [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent_io_core::capacity_account::WeightedCapacityError [auto]
 impl antecedent_io_core::artifact_codec::ArtifactFamilyError for antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError
@@ -768,10 +773,15 @@ impl core::clone::Clone for antecedent_io_core::compact_export::PointWithSe
 impl core::clone::Clone for antecedent_io_core::compact_export::QueryValue
 impl core::clone::Clone for antecedent_io_core::compact_export::TermSpec
 impl core::clone::Clone for antecedent_io_core::compiled_identification_wire::CompiledIdentificationWire
+impl core::clone::Clone for antecedent_io_core::compiled_study::FamilyArtifact
 impl core::clone::Clone for antecedent_io_core::compiled_study::OpenedStudy
 impl core::clone::Clone for antecedent_io_core::compiled_study::Placement
+impl core::clone::Clone for antecedent_io_core::compiled_study::SealWire
+impl core::clone::Clone for antecedent_io_core::compiled_study::StatementWire
+impl core::clone::Clone for antecedent_io_core::compiled_study::StoredNode
 impl core::clone::Clone for antecedent_io_core::compiled_study::StudyBody
 impl core::clone::Clone for antecedent_io_core::compiled_study::StudyInvariant
+impl core::clone::Clone for antecedent_io_core::compiled_study::StudySource
 impl core::clone::Clone for antecedent_io_core::compiled_study::UnresolvedBody
 impl core::clone::Clone for antecedent_io_core::compiled_study::WrittenStudy
 impl core::clone::Clone for antecedent_io_core::composition_verification_artifact::CalibrationDeclarationWire
@@ -1142,6 +1152,9 @@ impl core::clone::Clone for antecedent_io_core::staleness_artifact::RecordedChec
 impl core::clone::Clone for antecedent_io_core::staleness_artifact::StalenessBaselineWire
 impl core::clone::Clone for antecedent_io_core::staleness_artifact::StalenessColumnWire
 impl core::clone::Clone for antecedent_io_core::structure_query_wire::StructurePriorWire
+impl core::clone::Clone for antecedent_io_core::study_node::NodeEdge
+impl core::clone::Clone for antecedent_io_core::study_node::NodeSource
+impl core::clone::Clone for antecedent_io_core::study_node::ProviderOrData
 impl core::clone::Clone for antecedent_io_core::temporal_counterfactual_artifact::ActionHistoryWire
 impl core::clone::Clone for antecedent_io_core::temporal_counterfactual_artifact::CounterfactualTemporalGraphWire
 impl core::clone::Clone for antecedent_io_core::temporal_counterfactual_artifact::FactualUnitWire
@@ -1516,7 +1529,11 @@ impl core::cmp::Eq for antecedent_io_core::compact_export::ExportLimits
 impl core::cmp::Eq for antecedent_io_core::compact_export::ExportRefusal
 impl core::cmp::Eq for antecedent_io_core::compact_export::ExportScope
 impl core::cmp::Eq for antecedent_io_core::compact_export::TermSpec
+impl core::cmp::Eq for antecedent_io_core::compiled_study::FamilyArtifact
 impl core::cmp::Eq for antecedent_io_core::compiled_study::Placement
+impl core::cmp::Eq for antecedent_io_core::compiled_study::SealWire
+impl core::cmp::Eq for antecedent_io_core::compiled_study::StatementWire
+impl core::cmp::Eq for antecedent_io_core::compiled_study::StoredNode
 impl core::cmp::Eq for antecedent_io_core::compiled_study::StudyInvariant
 impl core::cmp::Eq for antecedent_io_core::compiled_study::UnresolvedBody
 impl core::cmp::Eq for antecedent_io_core::compiled_study::WrittenStudy
@@ -1729,6 +1746,9 @@ impl core::cmp::Eq for antecedent_io_core::sensitivity_artifact::SensitivityIden
 impl core::cmp::Eq for antecedent_io_core::sensitivity_artifact::SensitivityLimits
 impl core::cmp::Eq for antecedent_io_core::staleness_artifact::LevelCountWire
 impl core::cmp::Eq for antecedent_io_core::staleness_artifact::MissingPatternWire
+impl core::cmp::Eq for antecedent_io_core::study_node::NodeEdge
+impl core::cmp::Eq for antecedent_io_core::study_node::NodeSource
+impl core::cmp::Eq for antecedent_io_core::study_node::ProviderOrData
 impl core::cmp::Eq for antecedent_io_core::temporal_counterfactual_artifact::CounterfactualTemporalGraphWire
 impl core::cmp::Eq for antecedent_io_core::temporal_counterfactual_artifact::ReceiptWire
 impl core::cmp::Eq for antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualIdentity
@@ -2279,7 +2299,11 @@ impl core::cmp::PartialEq for antecedent_io_core::compact_export::MaskRegion
 impl core::cmp::PartialEq for antecedent_io_core::compact_export::PointWithSe
 impl core::cmp::PartialEq for antecedent_io_core::compact_export::QueryValue
 impl core::cmp::PartialEq for antecedent_io_core::compact_export::TermSpec
+impl core::cmp::PartialEq for antecedent_io_core::compiled_study::FamilyArtifact
 impl core::cmp::PartialEq for antecedent_io_core::compiled_study::Placement
+impl core::cmp::PartialEq for antecedent_io_core::compiled_study::SealWire
+impl core::cmp::PartialEq for antecedent_io_core::compiled_study::StatementWire
+impl core::cmp::PartialEq for antecedent_io_core::compiled_study::StoredNode
 impl core::cmp::PartialEq for antecedent_io_core::compiled_study::StudyInvariant
 impl core::cmp::PartialEq for antecedent_io_core::compiled_study::UnresolvedBody
 impl core::cmp::PartialEq for antecedent_io_core::compiled_study::WrittenStudy
@@ -2626,6 +2650,9 @@ impl core::cmp::PartialEq for antecedent_io_core::staleness_artifact::RecordedCh
 impl core::cmp::PartialEq for antecedent_io_core::staleness_artifact::StalenessBaselineWire
 impl core::cmp::PartialEq for antecedent_io_core::staleness_artifact::StalenessColumnWire
 impl core::cmp::PartialEq for antecedent_io_core::structure_query_wire::StructurePriorWire
+impl core::cmp::PartialEq for antecedent_io_core::study_node::NodeEdge
+impl core::cmp::PartialEq for antecedent_io_core::study_node::NodeSource
+impl core::cmp::PartialEq for antecedent_io_core::study_node::ProviderOrData
 impl core::cmp::PartialEq for antecedent_io_core::temporal_counterfactual_artifact::ActionHistoryWire
 impl core::cmp::PartialEq for antecedent_io_core::temporal_counterfactual_artifact::CounterfactualTemporalGraphWire
 impl core::cmp::PartialEq for antecedent_io_core::temporal_counterfactual_artifact::FactualUnitWire
@@ -3335,6 +3362,7 @@ impl core::fmt::Debug for antecedent_io_core::analysis_wire::OriginalRefutationS
 impl core::fmt::Debug for antecedent_io_core::analysis_wire::RefutationScopeWire
 impl core::fmt::Debug for antecedent_io_core::analysis_wire::RefutationTargetWire
 impl core::fmt::Debug for antecedent_io_core::analysis_wire::WholeTargetDiagnosticWire
+impl core::fmt::Debug for antecedent_io_core::artifact_admission::AdmittedArtifact
 impl core::fmt::Debug for antecedent_io_core::bayesian_prior_recalc_artifact::BoundBayesianPriorWire
 impl core::fmt::Debug for antecedent_io_core::bayesian_prior_recalc_artifact::BoundPriorSpecWire
 impl core::fmt::Debug for antecedent_io_core::bound_identity::BoundIdentity
@@ -3461,10 +3489,15 @@ impl core::fmt::Debug for antecedent_io_core::compact_export::PointWithSe
 impl core::fmt::Debug for antecedent_io_core::compact_export::QueryValue
 impl core::fmt::Debug for antecedent_io_core::compact_export::TermSpec
 impl core::fmt::Debug for antecedent_io_core::compiled_identification_wire::CompiledIdentificationWire
+impl core::fmt::Debug for antecedent_io_core::compiled_study::FamilyArtifact
 impl core::fmt::Debug for antecedent_io_core::compiled_study::OpenedStudy
 impl core::fmt::Debug for antecedent_io_core::compiled_study::Placement
+impl core::fmt::Debug for antecedent_io_core::compiled_study::SealWire
+impl core::fmt::Debug for antecedent_io_core::compiled_study::StatementWire
+impl core::fmt::Debug for antecedent_io_core::compiled_study::StoredNode
 impl core::fmt::Debug for antecedent_io_core::compiled_study::StudyBody
 impl core::fmt::Debug for antecedent_io_core::compiled_study::StudyInvariant
+impl core::fmt::Debug for antecedent_io_core::compiled_study::StudySource
 impl core::fmt::Debug for antecedent_io_core::compiled_study::UnresolvedBody
 impl core::fmt::Debug for antecedent_io_core::compiled_study::WrittenStudy
 impl core::fmt::Debug for antecedent_io_core::composition_verification_artifact::CalibrationDeclarationWire
@@ -3839,6 +3872,9 @@ impl core::fmt::Debug for antecedent_io_core::staleness_artifact::RecordedCheckW
 impl core::fmt::Debug for antecedent_io_core::staleness_artifact::StalenessBaselineWire
 impl core::fmt::Debug for antecedent_io_core::staleness_artifact::StalenessColumnWire
 impl core::fmt::Debug for antecedent_io_core::structure_query_wire::StructurePriorWire
+impl core::fmt::Debug for antecedent_io_core::study_node::NodeEdge
+impl core::fmt::Debug for antecedent_io_core::study_node::NodeSource
+impl core::fmt::Debug for antecedent_io_core::study_node::ProviderOrData
 impl core::fmt::Debug for antecedent_io_core::temporal_counterfactual_artifact::ActionHistoryWire
 impl core::fmt::Debug for antecedent_io_core::temporal_counterfactual_artifact::CounterfactualTemporalGraphWire
 impl core::fmt::Debug for antecedent_io_core::temporal_counterfactual_artifact::FactualUnitWire
@@ -4692,10 +4728,15 @@ impl core::marker::Freeze for antecedent_io_core::compact_export::PointWithSe [a
 impl core::marker::Freeze for antecedent_io_core::compact_export::QueryValue [auto]
 impl core::marker::Freeze for antecedent_io_core::compact_export::TermSpec [auto]
 impl core::marker::Freeze for antecedent_io_core::compiled_identification_wire::CompiledIdentificationWire [auto]
+impl core::marker::Freeze for antecedent_io_core::compiled_study::FamilyArtifact [auto]
 impl core::marker::Freeze for antecedent_io_core::compiled_study::OpenedStudy [auto]
 impl core::marker::Freeze for antecedent_io_core::compiled_study::Placement [auto]
+impl core::marker::Freeze for antecedent_io_core::compiled_study::SealWire [auto]
+impl core::marker::Freeze for antecedent_io_core::compiled_study::StatementWire [auto]
+impl core::marker::Freeze for antecedent_io_core::compiled_study::StoredNode [auto]
 impl core::marker::Freeze for antecedent_io_core::compiled_study::StudyBody [auto]
 impl core::marker::Freeze for antecedent_io_core::compiled_study::StudyInvariant [auto]
+impl core::marker::Freeze for antecedent_io_core::compiled_study::StudySource [auto]
 impl core::marker::Freeze for antecedent_io_core::compiled_study::UnresolvedBody [auto]
 impl core::marker::Freeze for antecedent_io_core::compiled_study::WrittenStudy [auto]
 impl core::marker::Freeze for antecedent_io_core::composition_verification_artifact::CalibrationDeclarationWire [auto]
@@ -5064,6 +5105,9 @@ impl core::marker::Freeze for antecedent_io_core::staleness_artifact::RecordedCh
 impl core::marker::Freeze for antecedent_io_core::staleness_artifact::StalenessBaselineWire [auto]
 impl core::marker::Freeze for antecedent_io_core::staleness_artifact::StalenessColumnWire [auto]
 impl core::marker::Freeze for antecedent_io_core::structure_query_wire::StructurePriorWire [auto]
+impl core::marker::Freeze for antecedent_io_core::study_node::NodeEdge [auto]
+impl core::marker::Freeze for antecedent_io_core::study_node::NodeSource [auto]
+impl core::marker::Freeze for antecedent_io_core::study_node::ProviderOrData [auto]
 impl core::marker::Freeze for antecedent_io_core::temporal_counterfactual_artifact::ActionHistoryWire [auto]
 impl core::marker::Freeze for antecedent_io_core::temporal_counterfactual_artifact::CounterfactualTemporalGraphWire [auto]
 impl core::marker::Freeze for antecedent_io_core::temporal_counterfactual_artifact::FactualUnitWire [auto]
@@ -5688,10 +5732,15 @@ impl core::marker::Send for antecedent_io_core::compact_export::PointWithSe [aut
 impl core::marker::Send for antecedent_io_core::compact_export::QueryValue [auto]
 impl core::marker::Send for antecedent_io_core::compact_export::TermSpec [auto]
 impl core::marker::Send for antecedent_io_core::compiled_identification_wire::CompiledIdentificationWire [auto]
+impl core::marker::Send for antecedent_io_core::compiled_study::FamilyArtifact [auto]
 impl core::marker::Send for antecedent_io_core::compiled_study::OpenedStudy [auto]
 impl core::marker::Send for antecedent_io_core::compiled_study::Placement [auto]
+impl core::marker::Send for antecedent_io_core::compiled_study::SealWire [auto]
+impl core::marker::Send for antecedent_io_core::compiled_study::StatementWire [auto]
+impl core::marker::Send for antecedent_io_core::compiled_study::StoredNode [auto]
 impl core::marker::Send for antecedent_io_core::compiled_study::StudyBody [auto]
 impl core::marker::Send for antecedent_io_core::compiled_study::StudyInvariant [auto]
+impl core::marker::Send for antecedent_io_core::compiled_study::StudySource [auto]
 impl core::marker::Send for antecedent_io_core::compiled_study::UnresolvedBody [auto]
 impl core::marker::Send for antecedent_io_core::compiled_study::WrittenStudy [auto]
 impl core::marker::Send for antecedent_io_core::composition_verification_artifact::CalibrationDeclarationWire [auto]
@@ -6062,6 +6111,9 @@ impl core::marker::Send for antecedent_io_core::staleness_artifact::RecordedChec
 impl core::marker::Send for antecedent_io_core::staleness_artifact::StalenessBaselineWire [auto]
 impl core::marker::Send for antecedent_io_core::staleness_artifact::StalenessColumnWire [auto]
 impl core::marker::Send for antecedent_io_core::structure_query_wire::StructurePriorWire [auto]
+impl core::marker::Send for antecedent_io_core::study_node::NodeEdge [auto]
+impl core::marker::Send for antecedent_io_core::study_node::NodeSource [auto]
+impl core::marker::Send for antecedent_io_core::study_node::ProviderOrData [auto]
 impl core::marker::Send for antecedent_io_core::temporal_counterfactual_artifact::ActionHistoryWire [auto]
 impl core::marker::Send for antecedent_io_core::temporal_counterfactual_artifact::CounterfactualTemporalGraphWire [auto]
 impl core::marker::Send for antecedent_io_core::temporal_counterfactual_artifact::FactualUnitWire [auto]
@@ -6640,7 +6692,11 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::compact_export::M
 impl core::marker::StructuralPartialEq for antecedent_io_core::compact_export::PointWithSe
 impl core::marker::StructuralPartialEq for antecedent_io_core::compact_export::QueryValue
 impl core::marker::StructuralPartialEq for antecedent_io_core::compact_export::TermSpec
+impl core::marker::StructuralPartialEq for antecedent_io_core::compiled_study::FamilyArtifact
 impl core::marker::StructuralPartialEq for antecedent_io_core::compiled_study::Placement
+impl core::marker::StructuralPartialEq for antecedent_io_core::compiled_study::SealWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::compiled_study::StatementWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::compiled_study::StoredNode
 impl core::marker::StructuralPartialEq for antecedent_io_core::compiled_study::StudyInvariant
 impl core::marker::StructuralPartialEq for antecedent_io_core::compiled_study::UnresolvedBody
 impl core::marker::StructuralPartialEq for antecedent_io_core::compiled_study::WrittenStudy
@@ -6986,6 +7042,9 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::staleness_artifac
 impl core::marker::StructuralPartialEq for antecedent_io_core::staleness_artifact::StalenessBaselineWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::staleness_artifact::StalenessColumnWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::structure_query_wire::StructurePriorWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::study_node::NodeEdge
+impl core::marker::StructuralPartialEq for antecedent_io_core::study_node::NodeSource
+impl core::marker::StructuralPartialEq for antecedent_io_core::study_node::ProviderOrData
 impl core::marker::StructuralPartialEq for antecedent_io_core::temporal_counterfactual_artifact::ActionHistoryWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::temporal_counterfactual_artifact::CounterfactualTemporalGraphWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::temporal_counterfactual_artifact::FactualUnitWire
@@ -7602,10 +7661,15 @@ impl core::marker::Sync for antecedent_io_core::compact_export::PointWithSe [aut
 impl core::marker::Sync for antecedent_io_core::compact_export::QueryValue [auto]
 impl core::marker::Sync for antecedent_io_core::compact_export::TermSpec [auto]
 impl core::marker::Sync for antecedent_io_core::compiled_identification_wire::CompiledIdentificationWire [auto]
+impl core::marker::Sync for antecedent_io_core::compiled_study::FamilyArtifact [auto]
 impl core::marker::Sync for antecedent_io_core::compiled_study::OpenedStudy [auto]
 impl core::marker::Sync for antecedent_io_core::compiled_study::Placement [auto]
+impl core::marker::Sync for antecedent_io_core::compiled_study::SealWire [auto]
+impl core::marker::Sync for antecedent_io_core::compiled_study::StatementWire [auto]
+impl core::marker::Sync for antecedent_io_core::compiled_study::StoredNode [auto]
 impl core::marker::Sync for antecedent_io_core::compiled_study::StudyBody [auto]
 impl core::marker::Sync for antecedent_io_core::compiled_study::StudyInvariant [auto]
+impl core::marker::Sync for antecedent_io_core::compiled_study::StudySource [auto]
 impl core::marker::Sync for antecedent_io_core::compiled_study::UnresolvedBody [auto]
 impl core::marker::Sync for antecedent_io_core::compiled_study::WrittenStudy [auto]
 impl core::marker::Sync for antecedent_io_core::composition_verification_artifact::CalibrationDeclarationWire [auto]
@@ -7976,6 +8040,9 @@ impl core::marker::Sync for antecedent_io_core::staleness_artifact::RecordedChec
 impl core::marker::Sync for antecedent_io_core::staleness_artifact::StalenessBaselineWire [auto]
 impl core::marker::Sync for antecedent_io_core::staleness_artifact::StalenessColumnWire [auto]
 impl core::marker::Sync for antecedent_io_core::structure_query_wire::StructurePriorWire [auto]
+impl core::marker::Sync for antecedent_io_core::study_node::NodeEdge [auto]
+impl core::marker::Sync for antecedent_io_core::study_node::NodeSource [auto]
+impl core::marker::Sync for antecedent_io_core::study_node::ProviderOrData [auto]
 impl core::marker::Sync for antecedent_io_core::temporal_counterfactual_artifact::ActionHistoryWire [auto]
 impl core::marker::Sync for antecedent_io_core::temporal_counterfactual_artifact::CounterfactualTemporalGraphWire [auto]
 impl core::marker::Sync for antecedent_io_core::temporal_counterfactual_artifact::FactualUnitWire [auto]
@@ -8472,6 +8539,7 @@ impl core::marker::Unpin for antecedent_io_core::analysis_wire::OriginalRefutati
 impl core::marker::Unpin for antecedent_io_core::analysis_wire::RefutationScopeWire [auto]
 impl core::marker::Unpin for antecedent_io_core::analysis_wire::RefutationTargetWire [auto]
 impl core::marker::Unpin for antecedent_io_core::analysis_wire::WholeTargetDiagnosticWire [auto]
+impl core::marker::Unpin for antecedent_io_core::artifact_admission::AdmittedArtifact [auto]
 impl core::marker::Unpin for antecedent_io_core::bayesian_prior_recalc_artifact::BoundBayesianPriorWire [auto]
 impl core::marker::Unpin for antecedent_io_core::bayesian_prior_recalc_artifact::BoundPriorSpecWire [auto]
 impl core::marker::Unpin for antecedent_io_core::bound_identity::BoundIdentity [auto]
@@ -8600,10 +8668,15 @@ impl core::marker::Unpin for antecedent_io_core::compact_export::PointWithSe [au
 impl core::marker::Unpin for antecedent_io_core::compact_export::QueryValue [auto]
 impl core::marker::Unpin for antecedent_io_core::compact_export::TermSpec [auto]
 impl core::marker::Unpin for antecedent_io_core::compiled_identification_wire::CompiledIdentificationWire [auto]
+impl core::marker::Unpin for antecedent_io_core::compiled_study::FamilyArtifact [auto]
 impl core::marker::Unpin for antecedent_io_core::compiled_study::OpenedStudy [auto]
 impl core::marker::Unpin for antecedent_io_core::compiled_study::Placement [auto]
+impl core::marker::Unpin for antecedent_io_core::compiled_study::SealWire [auto]
+impl core::marker::Unpin for antecedent_io_core::compiled_study::StatementWire [auto]
+impl core::marker::Unpin for antecedent_io_core::compiled_study::StoredNode [auto]
 impl core::marker::Unpin for antecedent_io_core::compiled_study::StudyBody [auto]
 impl core::marker::Unpin for antecedent_io_core::compiled_study::StudyInvariant [auto]
+impl core::marker::Unpin for antecedent_io_core::compiled_study::StudySource [auto]
 impl core::marker::Unpin for antecedent_io_core::compiled_study::UnresolvedBody [auto]
 impl core::marker::Unpin for antecedent_io_core::compiled_study::WrittenStudy [auto]
 impl core::marker::Unpin for antecedent_io_core::composition_verification_artifact::CalibrationDeclarationWire [auto]
@@ -8974,6 +9047,9 @@ impl core::marker::Unpin for antecedent_io_core::staleness_artifact::RecordedChe
 impl core::marker::Unpin for antecedent_io_core::staleness_artifact::StalenessBaselineWire [auto]
 impl core::marker::Unpin for antecedent_io_core::staleness_artifact::StalenessColumnWire [auto]
 impl core::marker::Unpin for antecedent_io_core::structure_query_wire::StructurePriorWire [auto]
+impl core::marker::Unpin for antecedent_io_core::study_node::NodeEdge [auto]
+impl core::marker::Unpin for antecedent_io_core::study_node::NodeSource [auto]
+impl core::marker::Unpin for antecedent_io_core::study_node::ProviderOrData [auto]
 impl core::marker::Unpin for antecedent_io_core::temporal_counterfactual_artifact::ActionHistoryWire [auto]
 impl core::marker::Unpin for antecedent_io_core::temporal_counterfactual_artifact::CounterfactualTemporalGraphWire [auto]
 impl core::marker::Unpin for antecedent_io_core::temporal_counterfactual_artifact::FactualUnitWire [auto]
@@ -9471,6 +9547,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::analysis_wi
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::analysis_wire::RefutationScopeWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::analysis_wire::RefutationTargetWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::analysis_wire::WholeTargetDiagnosticWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::artifact_admission::AdmittedArtifact [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::bayesian_prior_recalc_artifact::BoundBayesianPriorWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::bayesian_prior_recalc_artifact::BoundPriorSpecWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::bound_identity::BoundIdentity [auto]
@@ -9598,10 +9675,15 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compact_exp
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compact_export::QueryValue [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compact_export::TermSpec [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compiled_identification_wire::CompiledIdentificationWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compiled_study::FamilyArtifact [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compiled_study::OpenedStudy [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compiled_study::Placement [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compiled_study::SealWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compiled_study::StatementWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compiled_study::StoredNode [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compiled_study::StudyBody [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compiled_study::StudyInvariant [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compiled_study::StudySource [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compiled_study::UnresolvedBody [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compiled_study::WrittenStudy [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::composition_verification_artifact::CalibrationDeclarationWire [auto]
@@ -9972,6 +10054,9 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::staleness_a
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::staleness_artifact::StalenessBaselineWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::staleness_artifact::StalenessColumnWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::structure_query_wire::StructurePriorWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::study_node::NodeEdge [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::study_node::NodeSource [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::study_node::ProviderOrData [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::temporal_counterfactual_artifact::ActionHistoryWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::temporal_counterfactual_artifact::CounterfactualTemporalGraphWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::temporal_counterfactual_artifact::FactualUnitWire [auto]
@@ -10468,6 +10553,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::analysis_wire:
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::analysis_wire::RefutationScopeWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::analysis_wire::RefutationTargetWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::analysis_wire::WholeTargetDiagnosticWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::artifact_admission::AdmittedArtifact [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::bayesian_prior_recalc_artifact::BoundBayesianPriorWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::bayesian_prior_recalc_artifact::BoundPriorSpecWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::bound_identity::BoundIdentity [auto]
@@ -10595,10 +10681,15 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compact_export
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compact_export::QueryValue [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compact_export::TermSpec [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compiled_identification_wire::CompiledIdentificationWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compiled_study::FamilyArtifact [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compiled_study::OpenedStudy [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compiled_study::Placement [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compiled_study::SealWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compiled_study::StatementWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compiled_study::StoredNode [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compiled_study::StudyBody [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compiled_study::StudyInvariant [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compiled_study::StudySource [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compiled_study::UnresolvedBody [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compiled_study::WrittenStudy [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::composition_verification_artifact::CalibrationDeclarationWire [auto]
@@ -10969,6 +11060,9 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::staleness_arti
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::staleness_artifact::StalenessBaselineWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::staleness_artifact::StalenessColumnWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::structure_query_wire::StructurePriorWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::study_node::NodeEdge [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::study_node::NodeSource [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::study_node::ProviderOrData [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::temporal_counterfactual_artifact::ActionHistoryWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::temporal_counterfactual_artifact::CounterfactualTemporalGraphWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::temporal_counterfactual_artifact::FactualUnitWire [auto]
@@ -11463,6 +11557,8 @@ impl serde_core::ser::Serialize for antecedent_io_core::compact_export::MaskCond
 impl serde_core::ser::Serialize for antecedent_io_core::compact_export::MaskRegion
 impl serde_core::ser::Serialize for antecedent_io_core::compact_export::TermSpec
 impl serde_core::ser::Serialize for antecedent_io_core::compiled_identification_wire::CompiledIdentificationWire
+impl serde_core::ser::Serialize for antecedent_io_core::compiled_study::SealWire
+impl serde_core::ser::Serialize for antecedent_io_core::compiled_study::StatementWire
 impl serde_core::ser::Serialize for antecedent_io_core::compiled_study::StudyInvariant
 impl serde_core::ser::Serialize for antecedent_io_core::composition_verification_artifact::CalibrationDeclarationWire
 impl serde_core::ser::Serialize for antecedent_io_core::composition_verification_artifact::ClaimWire
@@ -11735,6 +11831,7 @@ impl serde_core::ser::Serialize for antecedent_io_core::staleness_artifact::Reco
 impl serde_core::ser::Serialize for antecedent_io_core::staleness_artifact::StalenessBaselineWire
 impl serde_core::ser::Serialize for antecedent_io_core::staleness_artifact::StalenessColumnWire
 impl serde_core::ser::Serialize for antecedent_io_core::structure_query_wire::StructurePriorWire
+impl serde_core::ser::Serialize for antecedent_io_core::study_node::ProviderOrData
 impl serde_core::ser::Serialize for antecedent_io_core::temporal_counterfactual_artifact::ActionHistoryWire
 impl serde_core::ser::Serialize for antecedent_io_core::temporal_counterfactual_artifact::CounterfactualTemporalGraphWire
 impl serde_core::ser::Serialize for antecedent_io_core::temporal_counterfactual_artifact::FactualUnitWire
@@ -11834,6 +11931,7 @@ impl<'a> core::clone::Clone for antecedent_io_core::ScoreTableKey<'a>
 impl<'a> core::clone::Clone for antecedent_io_core::StackedCandidateInput<'a>
 impl<'a> core::clone::Clone for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a>
 impl<'a> core::clone::Clone for antecedent_io_core::capacity_account::ResidentWeightedRows<'a>
+impl<'a> core::clone::Clone for antecedent_io_core::compiled_study::StudyExtras<'a>
 impl<'a> core::clone::Clone for antecedent_io_core::compiled_study::StudyParts<'a>
 impl<'a> core::clone::Clone for antecedent_io_core::container::StreamWork<'a>
 impl<'a> core::clone::Clone for antecedent_io_core::feature_version::RequestedVersion<'a>
@@ -11842,6 +11940,7 @@ impl<'a> core::cmp::Eq for antecedent_io_core::feature_version::RequestedVersion
 impl<'a> core::cmp::Eq for antecedent_io_core::graphless_support::GraphlessSupportKey<'a>
 impl<'a> core::cmp::PartialEq for antecedent_io_core::feature_version::RequestedVersion<'a>
 impl<'a> core::cmp::PartialEq for antecedent_io_core::graphless_support::GraphlessSupportKey<'a>
+impl<'a> core::default::Default for antecedent_io_core::compiled_study::StudyExtras<'a>
 impl<'a> core::fmt::Debug for antecedent_io_core::ScoreTableKey<'a>
 impl<'a> core::fmt::Debug for antecedent_io_core::StackedCandidateInput<'a>
 impl<'a> core::fmt::Debug for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a>
@@ -11851,6 +11950,7 @@ impl<'a> core::fmt::Debug for antecedent_io_core::feature_version::RequestedVers
 impl<'a> core::fmt::Debug for antecedent_io_core::graphless_support::GraphlessSupportKey<'a>
 impl<'a> core::marker::Copy for antecedent_io_core::ScoreTableKey<'a>
 impl<'a> core::marker::Copy for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a>
+impl<'a> core::marker::Copy for antecedent_io_core::compiled_study::StudyExtras<'a>
 impl<'a> core::marker::Copy for antecedent_io_core::compiled_study::StudyParts<'a>
 impl<'a> core::marker::Copy for antecedent_io_core::container::StreamWork<'a>
 impl<'a> core::marker::Copy for antecedent_io_core::feature_version::RequestedVersion<'a>
@@ -11862,6 +11962,7 @@ impl<'a> core::marker::Freeze for antecedent_io_core::StackedCandidateInput<'a> 
 impl<'a> core::marker::Freeze for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_io_core::analysis_wire::BorrowedIdentificationWire<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_io_core::capacity_account::ResidentWeightedRows<'a> [auto]
+impl<'a> core::marker::Freeze for antecedent_io_core::compiled_study::StudyExtras<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_io_core::compiled_study::StudyParts<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_io_core::container::StreamWork<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_io_core::expr_wire::BorrowedExprArenaWire<'a> [auto]
@@ -11877,6 +11978,7 @@ impl<'a> core::marker::Send for antecedent_io_core::StackedCandidateInput<'a> [a
 impl<'a> core::marker::Send for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a> [auto]
 impl<'a> core::marker::Send for antecedent_io_core::analysis_wire::BorrowedIdentificationWire<'a> [auto]
 impl<'a> core::marker::Send for antecedent_io_core::capacity_account::ResidentWeightedRows<'a> [auto]
+impl<'a> core::marker::Send for antecedent_io_core::compiled_study::StudyExtras<'a> [auto]
 impl<'a> core::marker::Send for antecedent_io_core::compiled_study::StudyParts<'a> [auto]
 impl<'a> core::marker::Send for antecedent_io_core::container::StreamWork<'a> [auto]
 impl<'a> core::marker::Send for antecedent_io_core::expr_wire::BorrowedExprArenaWire<'a> [auto]
@@ -11894,6 +11996,7 @@ impl<'a> core::marker::Sync for antecedent_io_core::StackedCandidateInput<'a> [a
 impl<'a> core::marker::Sync for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_io_core::analysis_wire::BorrowedIdentificationWire<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_io_core::capacity_account::ResidentWeightedRows<'a> [auto]
+impl<'a> core::marker::Sync for antecedent_io_core::compiled_study::StudyExtras<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_io_core::compiled_study::StudyParts<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_io_core::container::StreamWork<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_io_core::expr_wire::BorrowedExprArenaWire<'a> [auto]
@@ -11909,6 +12012,7 @@ impl<'a> core::marker::Unpin for antecedent_io_core::StackedCandidateInput<'a> [
 impl<'a> core::marker::Unpin for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_io_core::analysis_wire::BorrowedIdentificationWire<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_io_core::capacity_account::ResidentWeightedRows<'a> [auto]
+impl<'a> core::marker::Unpin for antecedent_io_core::compiled_study::StudyExtras<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_io_core::compiled_study::StudyParts<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_io_core::container::StreamWork<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_io_core::expr_wire::BorrowedExprArenaWire<'a> [auto]
@@ -11924,6 +12028,7 @@ impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::Stacked
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::analysis_wire::BorrowedIdentificationWire<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::capacity_account::ResidentWeightedRows<'a> [auto]
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compiled_study::StudyExtras<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::compiled_study::StudyParts<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::expr_wire::BorrowedExprArenaWire<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::feature_version::RequestedVersion<'a> [auto]
@@ -11938,6 +12043,7 @@ impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::StackedCan
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::analysis_wire::BorrowedIdentificationWire<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::capacity_account::ResidentWeightedRows<'a> [auto]
+impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compiled_study::StudyExtras<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::compiled_study::StudyParts<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::expr_wire::BorrowedExprArenaWire<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::feature_version::RequestedVersion<'a> [auto]
@@ -12332,6 +12438,8 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::compact_expor
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::compact_export::MaskRegion
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::compact_export::TermSpec
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::compiled_identification_wire::CompiledIdentificationWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::compiled_study::SealWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::compiled_study::StatementWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::compiled_study::StudyInvariant
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::composition_verification_artifact::CalibrationDeclarationWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::composition_verification_artifact::ClaimWire
@@ -12611,6 +12719,7 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::staleness_art
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::staleness_artifact::StalenessBaselineWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::staleness_artifact::StalenessColumnWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::structure_query_wire::StructurePriorWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::study_node::ProviderOrData
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::temporal_counterfactual_artifact::ActionHistoryWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::temporal_counterfactual_artifact::CounterfactualTemporalGraphWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::temporal_counterfactual_artifact::FactualUnitWire
@@ -12687,6 +12796,16 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::transported_c
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::unit_calibration::PerformanceEvidence
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::wire::GraphCpdagWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::wire::ScalarTypeWire
+impl<K: core::clone::Clone> core::clone::Clone for antecedent_io_core::study_node::NodeRecord<K>
+impl<K: core::cmp::PartialEq> core::cmp::PartialEq for antecedent_io_core::study_node::NodeRecord<K>
+impl<K: core::fmt::Debug> core::fmt::Debug for antecedent_io_core::study_node::NodeRecord<K>
+impl<K> core::marker::Freeze for antecedent_io_core::study_node::NodeRecord<K> where K: core::marker::Freeze [auto]
+impl<K> core::marker::Send for antecedent_io_core::study_node::NodeRecord<K> where K: core::marker::Send [auto]
+impl<K> core::marker::StructuralPartialEq for antecedent_io_core::study_node::NodeRecord<K>
+impl<K> core::marker::Sync for antecedent_io_core::study_node::NodeRecord<K> where K: core::marker::Sync [auto]
+impl<K> core::marker::Unpin for antecedent_io_core::study_node::NodeRecord<K> where K: core::marker::Unpin [auto]
+impl<K> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::study_node::NodeRecord<K> where K: core::panic::unwind_safe::RefUnwindSafe [auto]
+impl<K> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::study_node::NodeRecord<K> where K: core::panic::unwind_safe::UnwindSafe [auto]
 impl<R> core::marker::Freeze for antecedent_io_core::ArtifactReader<R> where R: core::marker::Freeze [auto]
 impl<R> core::marker::Send for antecedent_io_core::ArtifactReader<R> where R: core::marker::Send [auto]
 impl<R> core::marker::Sync for antecedent_io_core::ArtifactReader<R> where R: core::marker::Sync [auto]
@@ -12785,6 +12904,7 @@ pub const antecedent_io_core::adaptive_monitoring_contract_artifact::PROCEDURE_K
 pub const antecedent_io_core::analysis_result_artifact::rollout_support::STUDENT_REFERENCE_DIAGNOSTIC: &str
 pub const antecedent_io_core::analysis_result_artifact::stated_section_rows::HISTORY_MATCH_FIXED_B_UNCERTAINTY: &str
 pub const antecedent_io_core::artifact_admission::DEFAULT_UNTRUSTED_ARTIFACT_BYTES: usize
+pub const antecedent_io_core::artifact_admission::PARSED_FORM_FACTOR: u64
 pub const antecedent_io_core::bayesian_prior_recalc_artifact::BOUND_PRIOR_MAGIC: &[u8]
 pub const antecedent_io_core::bound_identity::CYCLIC_SOLUTION_CONTRACT: &str
 pub const antecedent_io_core::bridge_artifact::MAX_SOURCE_EVIDENCE_ITEMS: usize
@@ -12824,6 +12944,7 @@ pub const antecedent_io_core::catalog_role::CONTINUATION_ROLES: [&str; 11]
 pub const antecedent_io_core::catalog_role::DISCOVERY: &str
 pub const antecedent_io_core::catalog_role::DISCOVERY_STATISTICS: &str
 pub const antecedent_io_core::catalog_role::FROZEN_SCORES: &str
+pub const antecedent_io_core::catalog_role::KIND_CATEGORIES: [&str; 5]
 pub const antecedent_io_core::catalog_role::KIND_INVENTORY: &[antecedent_io_core::catalog_role::KindRow]
 pub const antecedent_io_core::catalog_role::LEDGER: &str
 pub const antecedent_io_core::catalog_role::MEASUREMENT: &str
@@ -12862,9 +12983,15 @@ pub const antecedent_io_core::compact_export::UNCERTAINTY_SCOPE: &str
 pub const antecedent_io_core::compiled_study::CATALOG_SECTION: &str
 pub const antecedent_io_core::compiled_study::CATALOG_VERSION: u16
 pub const antecedent_io_core::compiled_study::CLAIM_SECTION: &str
+pub const antecedent_io_core::compiled_study::FAMILY_NODE_ID: &str
 pub const antecedent_io_core::compiled_study::FORMAT: antecedent_io_core::FormatVersion
+pub const antecedent_io_core::compiled_study::GRAPH_SECTION: &str
 pub const antecedent_io_core::compiled_study::INVARIANT_SECTION: &str
 pub const antecedent_io_core::compiled_study::KIND: &str
+pub const antecedent_io_core::compiled_study::PLAN_SECTION: &str
+pub const antecedent_io_core::compiled_study::RETIRED_KIND: &str
+pub const antecedent_io_core::compiled_study::SEALS_SECTION: &str
+pub const antecedent_io_core::compiled_study::STATEMENTS_SECTION: &str
 pub const antecedent_io_core::composition_verification_artifact::COMPOSITION_VERIFICATION_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::composition_verification_artifact::COMPOSITION_VERIFICATION_ARTIFACT_VERSION: u16
 pub const antecedent_io_core::composition_verification_artifact::MAX_COMPOSITION_VERIFICATION_ARTIFACT_BYTES: usize
@@ -13225,6 +13352,8 @@ pub enum antecedent_io_core::sensitivity_artifact::PointSupport
 pub enum antecedent_io_core::sensitivity_artifact::SamplingStatus
 pub enum antecedent_io_core::sensitivity_artifact::SensitivityOutcome
 pub enum antecedent_io_core::sensitivity_artifact::UtilityTerm
+pub enum antecedent_io_core::study_node::NodeSource
+pub enum antecedent_io_core::study_node::ProviderOrData
 pub enum antecedent_io_core::temporal_recalc_artifact::TemporalFunctionalWire
 pub enum antecedent_io_core::transport_certificate::CertificateOutcome
 pub enum antecedent_io_core::unit_calibration::PerformanceEvidence
@@ -15413,6 +15542,8 @@ pub field antecedent_io_core::capacity_account::WeightedCapacityResult::residual
 pub field antecedent_io_core::capacity_account::WeightedCapacityResult::retention: antecedent_core::execution_facts::OutputRetention
 pub field antecedent_io_core::capacity_account::WeightedCapacityResult::robust_covariance: alloc::vec::Vec<f64>
 pub field antecedent_io_core::capacity_account::WeightedCapacityResult::source_passes: u64
+pub field antecedent_io_core::catalog_role::KindRow::bundle: core::option::Option<&'static str>
+pub field antecedent_io_core::catalog_role::KindRow::category: &'static str
 pub field antecedent_io_core::catalog_role::KindRow::continuation: core::option::Option<&'static str>
 pub field antecedent_io_core::catalog_role::KindRow::kind: &'static str
 pub field antecedent_io_core::catalog_role::KindRow::producer: core::option::Option<&'static str>
@@ -15493,29 +15624,60 @@ pub field antecedent_io_core::compact_export::PointWithSe::export_identity: allo
 pub field antecedent_io_core::compact_export::PointWithSe::model_based_se: f64
 pub field antecedent_io_core::compact_export::PointWithSe::point: f64
 pub field antecedent_io_core::compact_export::PointWithSe::se_basis: &'static str
+pub field antecedent_io_core::compiled_study::FamilyArtifact::bytes: alloc::vec::Vec<u8>
+pub field antecedent_io_core::compiled_study::FamilyArtifact::identity: alloc::string::String
+pub field antecedent_io_core::compiled_study::FamilyArtifact::kind: alloc::string::String
 pub field antecedent_io_core::compiled_study::OpenedStudy::bodies: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::vec::Vec<u8>>
 pub field antecedent_io_core::compiled_study::OpenedStudy::callback_live: bool
 pub field antecedent_io_core::compiled_study::OpenedStudy::callback_requires_caller: bool
 pub field antecedent_io_core::compiled_study::OpenedStudy::claim: core::option::Option<antecedent_io_core::AnalysisResultLoad>
+pub field antecedent_io_core::compiled_study::OpenedStudy::digest_scheme: core::option::Option<alloc::string::String>
+pub field antecedent_io_core::compiled_study::OpenedStudy::edges: alloc::vec::Vec<antecedent_io_core::study_node::NodeEdge>
 pub field antecedent_io_core::compiled_study::OpenedStudy::estimate: core::option::Option<f64>
 pub field antecedent_io_core::compiled_study::OpenedStudy::invariant: alloc::vec::Vec<u8>
 pub field antecedent_io_core::compiled_study::OpenedStudy::layer5_bytes: core::option::Option<u64>
+pub field antecedent_io_core::compiled_study::OpenedStudy::node_values: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::vec::Vec<u8>>
+pub field antecedent_io_core::compiled_study::OpenedStudy::nodes: alloc::vec::Vec<antecedent_io_core::compiled_study::StudyNode>
+pub field antecedent_io_core::compiled_study::OpenedStudy::plan: core::option::Option<alloc::vec::Vec<u8>>
 pub field antecedent_io_core::compiled_study::OpenedStudy::refit_refused: core::option::Option<alloc::string::String>
 pub field antecedent_io_core::compiled_study::OpenedStudy::resumable: bool
+pub field antecedent_io_core::compiled_study::OpenedStudy::seals: alloc::vec::Vec<antecedent_io_core::compiled_study::SealWire>
 pub field antecedent_io_core::compiled_study::OpenedStudy::source_names: core::option::Option<alloc::vec::Vec<alloc::string::String>>
+pub field antecedent_io_core::compiled_study::OpenedStudy::sources: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::vec::Vec<u8>>
+pub field antecedent_io_core::compiled_study::OpenedStudy::statements: alloc::vec::Vec<antecedent_io_core::compiled_study::StatementWire>
 pub field antecedent_io_core::compiled_study::OpenedStudy::unresolved: alloc::vec::Vec<antecedent_io_core::compiled_study::UnresolvedBody>
+pub field antecedent_io_core::compiled_study::SealWire::content_digest: alloc::string::String
+pub field antecedent_io_core::compiled_study::SealWire::law_identity: alloc::string::String
+pub field antecedent_io_core::compiled_study::SealWire::node: alloc::string::String
+pub field antecedent_io_core::compiled_study::SealWire::terminal: bool
+pub field antecedent_io_core::compiled_study::StatementWire::node: alloc::string::String
+pub field antecedent_io_core::compiled_study::StatementWire::standing: alloc::string::String
+pub field antecedent_io_core::compiled_study::StatementWire::text: alloc::string::String
+pub field antecedent_io_core::compiled_study::StoredNode::bytes: alloc::vec::Vec<u8>
+pub field antecedent_io_core::compiled_study::StoredNode::id: alloc::string::String
 pub field antecedent_io_core::compiled_study::StudyBody::bytes: alloc::vec::Vec<u8>
 pub field antecedent_io_core::compiled_study::StudyBody::external_uri: core::option::Option<alloc::string::String>
 pub field antecedent_io_core::compiled_study::StudyBody::names: alloc::vec::Vec<alloc::string::String>
 pub field antecedent_io_core::compiled_study::StudyBody::required: bool
 pub field antecedent_io_core::compiled_study::StudyBody::role: alloc::string::String
 pub field antecedent_io_core::compiled_study::StudyBody::summary_only: bool
+pub field antecedent_io_core::compiled_study::StudyExtras::digest_scheme: core::option::Option<&'a str>
+pub field antecedent_io_core::compiled_study::StudyExtras::edges: &'a [antecedent_io_core::study_node::NodeEdge]
+pub field antecedent_io_core::compiled_study::StudyExtras::nodes: &'a [antecedent_io_core::compiled_study::StudyNode]
+pub field antecedent_io_core::compiled_study::StudyExtras::plan: core::option::Option<&'a [u8]>
+pub field antecedent_io_core::compiled_study::StudyExtras::seals: &'a [antecedent_io_core::compiled_study::SealWire]
+pub field antecedent_io_core::compiled_study::StudyExtras::sources: &'a [antecedent_io_core::compiled_study::StudySource]
+pub field antecedent_io_core::compiled_study::StudyExtras::statements: &'a [antecedent_io_core::compiled_study::StatementWire]
+pub field antecedent_io_core::compiled_study::StudyExtras::values: &'a [antecedent_io_core::compiled_study::StoredNode]
 pub field antecedent_io_core::compiled_study::StudyInvariant::continuation: alloc::vec::Vec<u8>
 pub field antecedent_io_core::compiled_study::StudyInvariant::data_snapshot: [u8; 32]
+pub field antecedent_io_core::compiled_study::StudyInvariant::plan_schema: u16
 pub field antecedent_io_core::compiled_study::StudyInvariant::program: [u8; 32]
 pub field antecedent_io_core::compiled_study::StudyParts::bodies: &'a [antecedent_io_core::compiled_study::StudyBody]
 pub field antecedent_io_core::compiled_study::StudyParts::claim: core::option::Option<&'a [u8]>
 pub field antecedent_io_core::compiled_study::StudyParts::invariant: &'a [u8]
+pub field antecedent_io_core::compiled_study::StudySource::body: antecedent_io_core::compiled_study::StudyBody
+pub field antecedent_io_core::compiled_study::StudySource::id: alloc::string::String
 pub field antecedent_io_core::compiled_study::UnresolvedBody::role: alloc::string::String
 pub field antecedent_io_core::compiled_study::UnresolvedBody::uri: core::option::Option<alloc::string::String>
 pub field antecedent_io_core::compiled_study::WrittenStudy::bytes: alloc::vec::Vec<u8>
@@ -17062,6 +17224,15 @@ pub field antecedent_io_core::structure_query_wire::StructurePriorWire::edge_inc
 pub field antecedent_io_core::structure_query_wire::StructurePriorWire::edges: alloc::vec::Vec<(u32, u32, f64)>
 pub field antecedent_io_core::structure_query_wire::StructurePriorWire::soft_tier_log_penalty: core::option::Option<f64>
 pub field antecedent_io_core::structure_query_wire::StructurePriorWire::soft_tiers: alloc::vec::Vec<alloc::vec::Vec<u32>>
+pub field antecedent_io_core::study_node::NodeEdge::from: alloc::string::String
+pub field antecedent_io_core::study_node::NodeEdge::to: alloc::string::String
+pub field antecedent_io_core::study_node::NodeEdge::upstream_digest: alloc::string::String
+pub field antecedent_io_core::study_node::NodeRecord::facts: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>
+pub field antecedent_io_core::study_node::NodeRecord::id: alloc::string::String
+pub field antecedent_io_core::study_node::NodeRecord::identity: alloc::string::String
+pub field antecedent_io_core::study_node::NodeRecord::inspected: alloc::vec::Vec<(alloc::string::String, f64)>
+pub field antecedent_io_core::study_node::NodeRecord::kind: K
+pub field antecedent_io_core::study_node::NodeRecord::source: antecedent_io_core::study_node::NodeSource
 pub field antecedent_io_core::temporal_counterfactual_artifact::ActionHistoryWire::actions: [f64; 2]
 pub field antecedent_io_core::temporal_counterfactual_artifact::ActionHistoryWire::name: alloc::string::String
 pub field antecedent_io_core::temporal_counterfactual_artifact::ActionHistoryWire::times: [u32; 2]
@@ -17950,7 +18121,6 @@ pub fn <antecedent_io_core::capacity_account::AccountedKind>::const fn as_str(se
 pub fn <antecedent_io_core::capacity_account::AccountedOperation>::const fn as_str(self) -> &'static str
 pub fn <antecedent_io_core::capacity_account::CapacityAccount>::const fn budget(&self) -> u64
 pub fn <antecedent_io_core::capacity_account::CapacityAccount>::const fn decompression_cap(&self) -> usize
-pub fn <antecedent_io_core::capacity_account::CapacityAccount>::const fn new(budget: u64) -> Self
 pub fn <antecedent_io_core::capacity_account::CapacityAccount>::const fn require(&self, operation: antecedent_io_core::capacity_account::AccountedOperation) -> core::result::Result<(), antecedent_io_core::capacity_account::CapacityError>
 pub fn <antecedent_io_core::capacity_account::CapacityAccount>::const fn retention(&self) -> antecedent_core::execution_facts::OutputRetention
 pub fn <antecedent_io_core::capacity_account::CapacityAccount>::fn admit(&mut self, kind: antecedent_io_core::capacity_account::AccountedKind, bytes: alloc::sync::Arc<[u8]>) -> core::result::Result<u64, antecedent_io_core::capacity_account::CapacityError>
@@ -17960,6 +18130,7 @@ pub fn <antecedent_io_core::capacity_account::CapacityAccount>::fn is_empty(&sel
 pub fn <antecedent_io_core::capacity_account::CapacityAccount>::fn kind(&self, id: u64) -> core::option::Option<antecedent_io_core::capacity_account::AccountedKind>
 pub fn <antecedent_io_core::capacity_account::CapacityAccount>::fn len(&self) -> usize
 pub fn <antecedent_io_core::capacity_account::CapacityAccount>::fn materialize(&mut self, id: u64, bytes: &alloc::sync::Arc<[u8]>) -> core::result::Result<(), antecedent_io_core::capacity_account::CapacityError>
+pub fn <antecedent_io_core::capacity_account::CapacityAccount>::fn new(budget: u64) -> Self
 pub fn <antecedent_io_core::capacity_account::CapacityAccount>::fn read_disk_artifact(&self, id: u64) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::capacity_account::CapacityError>
 pub fn <antecedent_io_core::capacity_account::CapacityAccount>::fn release_decompression(&mut self, buffer: antecedent_io_core::capacity_account::DecompressionBuffer) -> core::result::Result<(), antecedent_io_core::capacity_account::CapacityError>
 pub fn <antecedent_io_core::capacity_account::CapacityAccount>::fn reserve_decompression(&mut self, declared: u64) -> core::result::Result<antecedent_io_core::capacity_account::DecompressionBuffer, antecedent_io_core::capacity_account::CapacityError>
@@ -18060,6 +18231,7 @@ pub fn <antecedent_io_core::compact_export::ExportQuery>::fn with_number(self, q
 pub fn <antecedent_io_core::compact_export::ExportScope>::fn declared() -> Self
 pub fn <antecedent_io_core::compiled_identification_wire::CompiledIdentificationWire>::fn from_domain(proof: &antecedent_identify::compiled_product::product::CompiledIdentificationProduct, target: &antecedent_core::scientific_target::identity::ScientificTarget) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::compiled_identification_wire::CompiledIdentificationWire>::fn to_domain(&self, target: &antecedent_core::scientific_target::identity::ScientificTarget) -> core::result::Result<antecedent_identify::compiled_product::product::CompiledIdentificationProduct, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::compiled_study::OpenedStudy>::fn replay_plan(&self) -> core::result::Result<(), antecedent_io_core::IoError>
 pub fn <antecedent_io_core::compiled_study::StudyInvariant>::fn decode(bytes: &[u8]) -> core::result::Result<core::option::Option<Self>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::compiled_study::StudyInvariant>::fn decode_expecting(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<core::option::Option<Self>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::compiled_study::StudyInvariant>::fn encode(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
@@ -18089,11 +18261,11 @@ pub fn <antecedent_io_core::container::DomainDigest>::fn new(tag: &str, len: u64
 pub fn <antecedent_io_core::container::DomainDigest>::fn update(&mut self, bytes: &[u8])
 pub fn <antecedent_io_core::container::StreamLease>::const fn bytes(&self) -> u64
 pub fn <antecedent_io_core::container::StreamLease>::fn buffer(&mut self) -> &mut [u8]
-pub fn <antecedent_io_core::container::StreamWork<'a>>::const fn new(ctx: &'a antecedent_core::execution::context::ExecutionContext) -> Self
 pub fn <antecedent_io_core::container::StreamWork<'a>>::const fn with_chunk_bytes(self, chunk_bytes: usize) -> Self
 pub fn <antecedent_io_core::container::StreamWork<'a>>::const fn with_max_section_bytes(self, max_section_bytes: usize) -> Self
 pub fn <antecedent_io_core::container::StreamWork<'a>>::fn admit(&self, codec_bytes: u64) -> core::result::Result<antecedent_io_core::container::StreamLease, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::container::StreamWork<'a>>::fn decoder_workspace_bytes(&self) -> u64
+pub fn <antecedent_io_core::container::StreamWork<'a>>::fn new(ctx: &'a antecedent_core::execution::context::ExecutionContext) -> Self
 pub fn <antecedent_io_core::container::StreamWork<'a>>::fn tick(&self) -> core::result::Result<(), antecedent_io_core::IoError>
 pub fn <antecedent_io_core::contract_section::CyclicContractWire>::fn contract_identities(&self) -> antecedent_core::identity::ContractIdentities
 pub fn <antecedent_io_core::contract_section::CyclicContractWire>::fn payloads(&self) -> antecedent_io_core::contract_section::CyclicContractPayloads
@@ -18529,6 +18701,10 @@ pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn expec
 pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn sealed(self) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn verify(&self) -> core::result::Result<(), antecedent_io_core::IoError>
+pub fn <antecedent_io_core::study_node::NodeRecord<K>>::fn embedded(id: &str, kind: K, identity: &str, bytes: alloc::vec::Vec<u8>) -> Self
+pub fn <antecedent_io_core::study_node::NodeRecord<K>>::fn reference(id: &str, kind: K, identity: &str, requires: antecedent_io_core::study_node::ProviderOrData) -> Self
+pub fn <antecedent_io_core::study_node::NodeRecord<K>>::fn with_fact(self, key: &str, value: &str) -> Self
+pub fn <antecedent_io_core::study_node::NodeRecord<K>>::fn with_inspected(self, key: &str, value: f64) -> Self
 pub fn <antecedent_io_core::temporal_counterfactual_artifact::SelectiveTemporalReport>::const fn declared_law_reason() -> &'static str
 pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifact>::const fn declared_law_reason() -> &'static str
 pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifact>::fn from_bytes(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
@@ -18752,7 +18928,7 @@ pub fn antecedent_io_core::analysis_wire::identification_to_wire(r: &antecedent_
 pub fn antecedent_io_core::analysis_wire::identification_to_wire_with_registry(r: &antecedent_identify::result::IdentificationResult, registry: core::option::Option<&antecedent_core::query::population::PopulationRegistry>) -> core::result::Result<antecedent_io_core::IdentificationResultWire, antecedent_io_core::IoError>
 pub fn antecedent_io_core::analysis_wire::validate_refutation_scope(scope: &antecedent_io_core::analysis_wire::RefutationScopeWire) -> core::result::Result<(), antecedent_io_core::IoError>
 pub fn antecedent_io_core::artifact_admission::admission_bytes(bytes: &[u8]) -> u64
-pub fn antecedent_io_core::artifact_admission::admit_artifact(ctx: &antecedent_core::execution::context::ExecutionContext, bytes: &[u8]) -> core::result::Result<antecedent_core::execution::admission::AdmissionLease, antecedent_io_core::IoError>
+pub fn antecedent_io_core::artifact_admission::admit_artifact(ctx: &antecedent_core::execution::context::ExecutionContext, bytes: &[u8]) -> core::result::Result<antecedent_io_core::artifact_admission::AdmittedArtifact, antecedent_io_core::IoError>
 pub fn antecedent_io_core::artifact_admission::admit_artifact_bytes(ctx: &antecedent_core::execution::context::ExecutionContext, len: usize) -> core::result::Result<antecedent_core::execution::admission::AdmissionLease, antecedent_io_core::IoError>
 pub fn antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx: &antecedent_core::execution::context::ExecutionContext) -> usize
 pub fn antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient() -> usize
@@ -18843,12 +19019,28 @@ pub fn antecedent_io_core::claim_kind_name(body: &antecedent_io_core::AnalysisRe
 pub fn antecedent_io_core::claim_kind_name_of_section(body: &antecedent_io_core::AnalysisResultWire, identification: &antecedent_io_core::SlotSectionWire<antecedent_io_core::IdentificationSlotWire>) -> &'static str
 pub fn antecedent_io_core::claim_kind_of_section(body: &antecedent_io_core::AnalysisResultWire, identification: &antecedent_io_core::SlotSectionWire<antecedent_io_core::IdentificationSlotWire>) -> antecedent_contract::claim::ClaimKind
 pub fn antecedent_io_core::compiled_study::accept_source_body(bytes: &[u8], names: &[alloc::string::String], declared: &[u8; 32]) -> core::result::Result<[u8; 32], antecedent_io_core::IoError>
+pub fn antecedent_io_core::compiled_study::bind_family_container(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<(), antecedent_io_core::IoError>
 pub fn antecedent_io_core::compiled_study::body_section(role: &str) -> alloc::string::String
+pub fn antecedent_io_core::compiled_study::embedded_section(id: &str) -> alloc::string::String
+pub fn antecedent_io_core::compiled_study::family_artifact_kind(bytes: &[u8]) -> core::option::Option<alloc::string::String>
+pub fn antecedent_io_core::compiled_study::family_invariant(kind: &str, identity: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
+pub fn antecedent_io_core::compiled_study::family_node(opened: &antecedent_io_core::compiled_study::OpenedStudy) -> core::option::Option<&antecedent_io_core::compiled_study::StudyNode>
+pub fn antecedent_io_core::compiled_study::graph_digest_scheme(bytes: &[u8]) -> core::result::Result<core::option::Option<alloc::string::String>, antecedent_io_core::IoError>
 pub fn antecedent_io_core::compiled_study::layer5_quote(rows: u64, columns: u64) -> core::result::Result<u64, antecedent_io_core::IoError>
+pub fn antecedent_io_core::compiled_study::load_family_expecting<T, E: core::convert::From<antecedent_io_core::IoError>>(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity, load: impl core::ops::function::FnOnce(&[u8]) -> core::result::Result<T, E>) -> core::result::Result<T, E>
+pub fn antecedent_io_core::compiled_study::node_digests(nodes: &[antecedent_io_core::compiled_study::StudyNode], edges: &[antecedent_io_core::study_node::NodeEdge]) -> core::result::Result<alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>, antecedent_io_core::IoError>
+pub fn antecedent_io_core::compiled_study::node_section(id: &str) -> alloc::string::String
 pub fn antecedent_io_core::compiled_study::open(bytes: &[u8], expected_identity: &str, resolve: &dyn core::ops::function::Fn(&str) -> core::option::Option<alloc::vec::Vec<u8>>, caller_supplied: bool) -> core::result::Result<antecedent_io_core::compiled_study::OpenedStudy, antecedent_io_core::IoError>
 pub fn antecedent_io_core::compiled_study::open_expecting(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity, resolve: &dyn core::ops::function::Fn(&str) -> core::option::Option<alloc::vec::Vec<u8>>, caller_supplied: bool) -> core::result::Result<antecedent_io_core::compiled_study::OpenedStudy, antecedent_io_core::IoError>
+pub fn antecedent_io_core::compiled_study::open_expecting_in(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity, resolve: &dyn core::ops::function::Fn(&str) -> core::option::Option<alloc::vec::Vec<u8>>, caller_supplied: bool, ctx: &antecedent_core::execution::context::ExecutionContext, consumers: &antecedent_io_core::compiled_study::NodeConsumer<'_>) -> core::result::Result<antecedent_io_core::compiled_study::OpenedStudy, antecedent_io_core::IoError>
+pub fn antecedent_io_core::compiled_study::open_expecting_within(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity, resolve: &dyn core::ops::function::Fn(&str) -> core::option::Option<alloc::vec::Vec<u8>>, caller_supplied: bool, limits: &antecedent_io_core::ContainerLimits, consumers: &antecedent_io_core::compiled_study::NodeConsumer<'_>) -> core::result::Result<antecedent_io_core::compiled_study::OpenedStudy, antecedent_io_core::IoError>
+pub fn antecedent_io_core::compiled_study::open_family_artifact(bytes: &[u8], kind: &str) -> core::result::Result<antecedent_io_core::compiled_study::FamilyArtifact, antecedent_io_core::IoError>
+pub fn antecedent_io_core::compiled_study::open_family_artifact_expecting(bytes: &[u8], kind: &str, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<antecedent_io_core::compiled_study::FamilyArtifact, antecedent_io_core::IoError>
 pub fn antecedent_io_core::compiled_study::source_content_digest(bytes: &[u8], names: &[alloc::string::String]) -> core::result::Result<[u8; 32], antecedent_io_core::IoError>
+pub fn antecedent_io_core::compiled_study::source_section(id: &str) -> alloc::string::String
+pub fn antecedent_io_core::compiled_study::wrap_family_artifact(kind: &str, identity: &str, artifact: &[u8]) -> core::result::Result<antecedent_io_core::compiled_study::WrittenStudy, antecedent_io_core::IoError>
 pub fn antecedent_io_core::compiled_study::write(parts: antecedent_io_core::compiled_study::StudyParts<'_>) -> core::result::Result<antecedent_io_core::compiled_study::WrittenStudy, antecedent_io_core::IoError>
+pub fn antecedent_io_core::compiled_study::write_study(parts: antecedent_io_core::compiled_study::StudyParts<'_>, extras: antecedent_io_core::compiled_study::StudyExtras<'_>) -> core::result::Result<antecedent_io_core::compiled_study::WrittenStudy, antecedent_io_core::IoError>
 pub fn antecedent_io_core::container::describe_streaming(id: impl core::convert::Into<alloc::string::String>, content_type: impl core::convert::Into<alloc::string::String>, source: &dyn antecedent_io_core::container::LogicalSource, policy: antecedent_io_core::CompressPolicy, work: &antecedent_io_core::container::StreamWork<'_>) -> core::result::Result<(antecedent_io_core::SectionDescriptor, antecedent_io_core::container::StreamReceipt), antecedent_io_core::IoError>
 pub fn antecedent_io_core::container::pack_section(id: impl core::convert::Into<alloc::string::String>, content_type: impl core::convert::Into<alloc::string::String>, logical: alloc::vec::Vec<u8>, policy: antecedent_io_core::CompressPolicy) -> (antecedent_io_core::SectionDescriptor, antecedent_io_core::SectionBytes)
 pub fn antecedent_io_core::container::pack_section_shared(id: impl core::convert::Into<alloc::string::String>, content_type: impl core::convert::Into<alloc::string::String>, logical: alloc::sync::Arc<[u8]>, policy: antecedent_io_core::CompressPolicy) -> (antecedent_io_core::SectionDescriptor, antecedent_io_core::SectionBytes)
@@ -18893,6 +19085,7 @@ pub fn antecedent_io_core::convert::dag_from_wire(wire: &antecedent_io_core::Dag
 pub fn antecedent_io_core::convert::dag_from_wire_with_limits(wire: &antecedent_io_core::DagWire, limits: &antecedent_io_core::convert::GraphLimits) -> core::result::Result<antecedent_graph::dag::Dag, antecedent_io_core::IoError>
 pub fn antecedent_io_core::convert::dag_to_wire(dag: &antecedent_graph::dag::Dag) -> core::result::Result<antecedent_io_core::DagWire, antecedent_io_core::IoError>
 pub fn antecedent_io_core::convert::from_cbor<T: serde_core::de::DeserializeOwned>(bytes: &[u8]) -> core::result::Result<T, antecedent_io_core::IoError>
+pub fn antecedent_io_core::convert::from_cbor_admitted<T: serde_core::de::DeserializeOwned>(bytes: &[u8]) -> core::result::Result<T, antecedent_io_core::IoError>
 pub fn antecedent_io_core::convert::pag_from_wire(wire: &antecedent_io_core::PagWire) -> core::result::Result<antecedent_graph::pag::Pag, antecedent_io_core::IoError>
 pub fn antecedent_io_core::convert::pag_from_wire_with_limits(wire: &antecedent_io_core::PagWire, limits: &antecedent_io_core::convert::GraphLimits) -> core::result::Result<antecedent_graph::pag::Pag, antecedent_io_core::IoError>
 pub fn antecedent_io_core::convert::pag_to_wire(pag: &antecedent_graph::pag::Pag) -> core::result::Result<antecedent_io_core::PagWire, antecedent_io_core::IoError>
@@ -19177,6 +19370,7 @@ pub fn antecedent_io_core::selective_discovery_artifact::structure_to_wire(struc
 pub fn antecedent_io_core::sensitivity_artifact::classify_decision_points(points: &[antecedent_io_core::sensitivity_artifact::PointLeaders]) -> antecedent_io_core::sensitivity_artifact::SensitivityOutcome
 pub fn antecedent_io_core::source_witness::verify_source_witness(witness: &antecedent_io_core::SourceWitnessWire, variable_names: &[alloc::string::String], snapshot: &antecedent_io_core::DataSnapshotIdentityWire, limits: &antecedent_io_core::SourceWitnessLimits) -> core::result::Result<(), antecedent_io_core::SourceWitnessError>
 pub fn antecedent_io_core::source_witness::verify_source_witness_schema(witness: &antecedent_io_core::SourceWitnessWire, variable_names: &[alloc::string::String], observation: &antecedent_io_core::ObservationIdentityWire) -> core::result::Result<(), antecedent_io_core::SourceWitnessError>
+pub fn antecedent_io_core::study_node::node_digest<K: core::convert::AsRef<str>>(record: &antecedent_io_core::study_node::NodeRecord<K>, upstream: &[&str]) -> alloc::string::String
 pub fn antecedent_io_core::temporal_counterfactual_artifact::execute_selective(executor: &mut antecedent_counterfactual::temporal_cross_world::staged::TemporalExecutor, request: &antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::temporal_counterfactual_artifact::SelectiveTemporalReport, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
 pub fn antecedent_io_core::trace::assumptions_from_wire(records: &[antecedent_io_core::AssumptionRecordWire]) -> core::result::Result<antecedent_core::assumption::AssumptionSet, antecedent_io_core::IoError>
 pub fn antecedent_io_core::transport_certificate::read_bounded_transport_artifact(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::EncodedArtifact, antecedent_io_core::IoError>
@@ -19298,6 +19492,7 @@ pub mod antecedent_io_core::sensitivity_artifact
 pub mod antecedent_io_core::source_witness
 pub mod antecedent_io_core::staleness_artifact
 pub mod antecedent_io_core::structure_query_wire
+pub mod antecedent_io_core::study_node
 pub mod antecedent_io_core::temporal_counterfactual_artifact
 pub mod antecedent_io_core::temporal_counterfactual_general_artifact
 pub mod antecedent_io_core::temporal_design_query_wire
@@ -19626,6 +19821,8 @@ pub struct antecedent_io_core::analysis_wire::BorrowedIdentificationWire<'a>
 pub struct antecedent_io_core::analysis_wire::HedgeProblemWire
 pub struct antecedent_io_core::analysis_wire::RefutationTargetWire
 pub struct antecedent_io_core::analysis_wire::WholeTargetDiagnosticWire
+pub struct antecedent_io_core::artifact_admission::AdmittedArtifact
+pub struct antecedent_io_core::artifact_admission::AdmittedArtifact has private fields
 pub struct antecedent_io_core::bayesian_prior_recalc_artifact::BoundBayesianPriorWire
 pub struct antecedent_io_core::bound_identity::BoundIdentity
 pub struct antecedent_io_core::bound_identity::ExpectedIdentity
@@ -19740,10 +19937,16 @@ pub struct antecedent_io_core::compact_export::MaskRegion
 pub struct antecedent_io_core::compact_export::PointWithSe
 pub struct antecedent_io_core::compiled_identification_wire::CompiledIdentificationWire
 pub struct antecedent_io_core::compiled_identification_wire::CompiledIdentificationWire has private fields
+pub struct antecedent_io_core::compiled_study::FamilyArtifact
 pub struct antecedent_io_core::compiled_study::OpenedStudy
+pub struct antecedent_io_core::compiled_study::SealWire
+pub struct antecedent_io_core::compiled_study::StatementWire
+pub struct antecedent_io_core::compiled_study::StoredNode
 pub struct antecedent_io_core::compiled_study::StudyBody
+pub struct antecedent_io_core::compiled_study::StudyExtras<'a>
 pub struct antecedent_io_core::compiled_study::StudyInvariant
 pub struct antecedent_io_core::compiled_study::StudyParts<'a>
+pub struct antecedent_io_core::compiled_study::StudySource
 pub struct antecedent_io_core::compiled_study::UnresolvedBody
 pub struct antecedent_io_core::compiled_study::VerifiedSourceBody has private fields
 pub struct antecedent_io_core::compiled_study::WrittenStudy
@@ -20070,6 +20273,8 @@ pub struct antecedent_io_core::staleness_artifact::RecordedCheckWire
 pub struct antecedent_io_core::staleness_artifact::StalenessBaselineWire
 pub struct antecedent_io_core::staleness_artifact::StalenessColumnWire
 pub struct antecedent_io_core::structure_query_wire::StructurePriorWire
+pub struct antecedent_io_core::study_node::NodeEdge
+pub struct antecedent_io_core::study_node::NodeRecord<K>
 pub struct antecedent_io_core::temporal_counterfactual_artifact::ActionHistoryWire
 pub struct antecedent_io_core::temporal_counterfactual_artifact::CounterfactualTemporalGraphWire
 pub struct antecedent_io_core::temporal_counterfactual_artifact::FactualUnitWire
@@ -20184,6 +20389,8 @@ pub trait fn fn antecedent_io_core::container::LogicalSource::logical_len(&self)
 pub trait fn fn antecedent_io_core::container::LogicalSource::open(&self) -> std::io::error::Result<alloc::boxed::Box<dyn std::io::Read + '_>>
 pub type antecedent_io_core::CpdagWire = antecedent_io_core::wire::GraphCpdagWire
 pub type antecedent_io_core::TemporalGraphWire = antecedent_io_core::discovery_wire::DiscoveryTemporalGraphWire
+pub type antecedent_io_core::compiled_study::NodeConsumer<'a> = dyn core::ops::function::Fn(&str, &str, &[u8]) -> core::option::Option<core::result::Result<alloc::string::String, antecedent_io_core::IoError>> + 'a
+pub type antecedent_io_core::compiled_study::StudyNode = antecedent_io_core::study_node::NodeRecord<alloc::string::String>
 pub type antecedent_io_core::counterfactual_id_artifact::CounterfactualIdSearchWire = antecedent_identify::counterfactual_id::CounterfactualIdSearchRecord
 pub type antecedent_io_core::external_binding_wire::RefusalWire = antecedent_io_core::external_binding_wire::ExternalBindingRefusalWire
 pub type antecedent_io_core::frozen_scores_artifact::ScoreColumnPlain = antecedent_io_core::score_wire::ScoreColumn
@@ -22329,6 +22536,10 @@ pub variant antecedent_io_core::sensitivity_artifact::UtilityTerm::Mul(alloc::bo
 pub variant antecedent_io_core::sensitivity_artifact::UtilityTerm::Neg(alloc::boxed::Box<antecedent_io_core::sensitivity_artifact::UtilityTerm>)
 pub variant antecedent_io_core::sensitivity_artifact::UtilityTerm::Quantity(alloc::string::String)
 pub variant antecedent_io_core::sensitivity_artifact::UtilityTerm::Sub(alloc::boxed::Box<antecedent_io_core::sensitivity_artifact::UtilityTerm>, alloc::boxed::Box<antecedent_io_core::sensitivity_artifact::UtilityTerm>)
+pub variant antecedent_io_core::study_node::NodeSource::Embedded { bytes: alloc::vec::Vec<u8> }
+pub variant antecedent_io_core::study_node::NodeSource::Reference { identity: alloc::string::String, requires: antecedent_io_core::study_node::ProviderOrData }
+pub variant antecedent_io_core::study_node::ProviderOrData::Data { snapshot_id: alloc::string::String, digest: alloc::string::String }
+pub variant antecedent_io_core::study_node::ProviderOrData::Provider { provider_id: alloc::string::String, snapshot_id: alloc::string::String, request_fingerprint: alloc::string::String }
 pub variant antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError::Cancelled
 pub variant antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError::Container(antecedent_io_core::IoError)
 pub variant antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError::Decode(alloc::string::String)

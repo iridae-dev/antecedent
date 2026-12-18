@@ -88,6 +88,8 @@ mod sample_split_effect_reference;
 mod sample_split_parent_set_effect_reference;
 #[path = "sampled_recovery_artifact.rs"]
 mod sampled_recovery_artifact;
+#[path = "saved_study_container.rs"]
+mod saved_study_container;
 #[path = "scenario_covariance_artifact.rs"]
 mod scenario_covariance_artifact;
 #[path = "sensitivity_artifact.rs"]

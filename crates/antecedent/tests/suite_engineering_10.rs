@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "response_curve_validation_routes_known_truth_engineering.rs"]
-mod response_curve_validation_routes_known_truth_engineering;
 #[path = "response_facade_engineering.rs"]
 mod response_facade_engineering;
 #[path = "retained_score_precision_engineering.rs"]

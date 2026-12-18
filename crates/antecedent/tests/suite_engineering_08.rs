@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "named_composed_prior_engineering.rs"]
-mod named_composed_prior_engineering;
 #[path = "nan_cell_ingest.rs"]
 mod nan_cell_ingest;
 #[path = "native_claim_support_and_horizon_draws.rs"]
@@ -116,3 +114,5 @@ mod preference_decision_compiled_class_marks;
 mod preference_decision_compiled_design_engineering;
 #[path = "preference_decision_compiled_evidence_basis.rs"]
 mod preference_decision_compiled_evidence_basis;
+#[path = "preference_decision_compiled_joint_law_engineering.rs"]
+mod preference_decision_compiled_joint_law_engineering;

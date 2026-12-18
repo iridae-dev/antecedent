@@ -675,7 +675,6 @@ impl !core::marker::Freeze for antecedent::analysis::graph_imputation_transport_
 impl !core::marker::Freeze for antecedent::analysis::graph_imputation_transport_decision::GraphImputationTransportDecisionResult [auto]
 impl !core::marker::Freeze for antecedent::analysis::latent_soft_intervention::FittedLatentSoftIntervention [auto]
 impl !core::marker::Freeze for antecedent::analysis::law_plan::LawPlanResult [auto]
-impl !core::marker::Freeze for antecedent::analysis::nowcast::PreparedNowcast [auto]
 impl !core::marker::Freeze for antecedent::analysis::preference_decision::CompiledStructure [auto]
 impl !core::marker::Freeze for antecedent::analysis::sample_split_analysis::SplitDiscovery [auto]
 impl !core::marker::Freeze for antecedent::analysis::selective_discovery::SelectiveDiscoverySession [auto]
@@ -3819,6 +3818,11 @@ impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::ana
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::bridge_transport_premise_assessment::BridgeTransportPremiseAssessmentError
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::composition::BridgeBundleRecomputeError
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::composition::ChainBundleRecomputeError
+impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::composition::CyclicPosteriorBundleError
+impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::composition::GraphImputationTransportBundleError
+impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::composition::JointTransportEffectBundleError
+impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::composition::PredictiveFitDecisionBundleError
+impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::composition::TrialIpwBundleError
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::composition_decision_terminal::DecisionBundleRecomputeError
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::conformal_interval::ConformalIntervalRefusal
 impl core::convert::From<antecedent_io_core::error::IoError> for antecedent::analysis::cyclic_action_world_decision::CyclicActionDecisionError
@@ -7218,6 +7222,7 @@ impl core::marker::Freeze for antecedent::analysis::native_claims::NativeRespons
 impl core::marker::Freeze for antecedent::analysis::native_claims::WithheldCoordinate [auto]
 impl core::marker::Freeze for antecedent::analysis::nonlinear_mediation::NonlinearMediation [auto]
 impl core::marker::Freeze for antecedent::analysis::nonlinear_mediation::PreparedNonlinearMediation [auto]
+impl core::marker::Freeze for antecedent::analysis::nowcast::PreparedNowcast [auto]
 impl core::marker::Freeze for antecedent::analysis::observation_posterior::FiniteBayesInput [auto]
 impl core::marker::Freeze for antecedent::analysis::observation_query::AggregateObservationRequest [auto]
 impl core::marker::Freeze for antecedent::analysis::observation_query::AggregateSampling [auto]
@@ -25019,7 +25024,7 @@ pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_joint_transpor
 pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_joint_transport_predictive_fit(&mut self, id: &str, artifact: &[u8], program: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(), antecedent::analysis::composition::PredictiveFitDecisionBundleError>
 pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_predictive_chain_decision(&mut self, id: &str, artifact: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(), antecedent::analysis::composition::PredictiveFitDecisionBundleError>
 pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_producer_reference(&mut self, node_id: &str, role: &str, bytes: &[u8]) -> core::result::Result<(), antecedent_design::composition_bundle::BundleError>
-pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_reference(&mut self, node_id: &str, kind: antecedent_design::composition_bundle::vocabulary::NodeKind, identity: &str, requires: antecedent_design::composition_bundle::vocabulary::ProviderOrData) -> core::result::Result<(), antecedent_design::composition_bundle::BundleError>
+pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_reference(&mut self, node_id: &str, kind: antecedent_design::composition_bundle::vocabulary::NodeKind, identity: &str, requires: antecedent_io_core::study_node::ProviderOrData) -> core::result::Result<(), antecedent_design::composition_bundle::BundleError>
 pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_sequential_decision_draws_in(&mut self, id: &str, draws: &antecedent_design::decision_reliability::draws::DecisionDraws, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(), antecedent::analysis::composition::SequentialReliabilityBundleError>
 pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_sequential_policy_reliability_fit(&mut self, id: &str, artifact: &[u8], program: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(), antecedent::analysis::composition::SequentialReliabilityBundleError>
 pub fn <antecedent::analysis::composition::BundleBuilder>::fn add_sequential_reliability_diagnostic(&mut self, id: &str, draws: &antecedent_design::decision_reliability::draws::DecisionDraws, report: &antecedent_design::decision_reliability::report::ReliabilityReport, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(), antecedent::analysis::composition::SequentialReliabilityBundleError>
@@ -26294,11 +26299,12 @@ pub fn <antecedent::analysis::nonlinear_mediation::NonlinearMediation>::fn repor
 pub fn <antecedent::analysis::nonlinear_mediation::NonlinearMediation>::fn result(&self) -> &antecedent_estimate::nonlinear_mediation::NonlinearMediationEstimate
 pub fn <antecedent::analysis::nonlinear_mediation::PreparedNonlinearMediation>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::nonlinear_mediation::PreparedNonlinearMediation>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::nonlinear_mediation::NonlinearMediation, antecedent_io::nonlinear_mediation_artifact::NonlinearMediationArtifactError>
-pub fn <antecedent::analysis::nowcast::PreparedNowcast>::const fn declaration(&self) -> &antecedent_io_core::nowcast_artifact::declaration::NowcastDeclaration
-pub fn <antecedent::analysis::nowcast::PreparedNowcast>::const fn plan_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::nowcast::PreparedNowcast>::const fn plan(&self) -> &antecedent::analysis::law_plan::CompiledLawPlan
+pub fn <antecedent::analysis::nowcast::PreparedNowcast>::fn declaration(&self) -> &antecedent_io_core::nowcast_artifact::declaration::NowcastDeclaration
 pub fn <antecedent::analysis::nowcast::PreparedNowcast>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::result::NowcastResult, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
 pub fn <antecedent::analysis::nowcast::PreparedNowcast>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::nowcast::PreparedNowcast>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::nowcast::PreparedNowcast>::fn plan_identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::nowcast::PreparedNowcast>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::nowcast::PreparedNowcast>::fn target_names(&self) -> &[alloc::string::String]
 pub fn <antecedent::analysis::observation_query::ConditionalLaw>::const fn law(&self) -> &antecedent_stats::result_law::ResultLaw
@@ -27930,6 +27936,7 @@ pub fn antecedent::analysis::discovered_transport_trial::verify_trial_compatible
 pub fn antecedent::analysis::discovered_transport_trial::verify_trial_compatible_transport_estimate_within(bytes: &[u8], limits: antecedent_expr::exact_plan::ExactEvaluationLimits, budget: antecedent::analysis::discovered_transport_trial::TrialArtifactBudget, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent::analysis::discovered_transport_trial::TrialCompatibilityProof, antecedent::analysis::discovered_transport_estimate::VerifiedEstimate), antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::discovery_validation::validate_synthetic_null(params: antecedent::discovery::DiscoverParams, ci_label: impl core::convert::Into<alloc::sync::Arc<str>>, n_sim: u32, n_obs: usize, n_vars: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::discovery_validation::DiscoveryValidation, antecedent::CausalError>
 pub fn antecedent::analysis::discretized_composition::consume_discretized_composition(bytes: &[u8], expected_identity: core::option::Option<[u8; 32]>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::discretized_scm::DiscretizedLinearGaussian, antecedent::analysis::discretized_composition::DiscretizationRefusal>
+pub fn antecedent::analysis::discretized_composition::export_discretized_bridge(bridge: &antecedent_model::discretized_scm::DiscretizedLinearGaussian) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::discretized_composition::DiscretizationRefusal>
 pub fn antecedent::analysis::effect_constancy_consumers::published_policy_review(consumers: &antecedent::analysis::effect_constancy_consumers::ConstancyConsumers, contract: &antecedent_design::decision_contract::DecisionContract, effect: &antecedent_contract::quantity::ScientificQuantity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::effect_constancy_consumers::ConstancyPolicyReview, antecedent::analysis::effect_constancy_consumers::ConstancyConsumerError>
 pub fn antecedent::analysis::effect_constancy_consumers::published_prior_ranking(consumers: &antecedent::analysis::effect_constancy_consumers::ConstancyConsumers, catalog: &antecedent_io_core::prior_bank::PriorCatalog, target: &antecedent_io_core::prior_bank::TargetDesign, target_partition: &str, bindings: &[antecedent::analysis::effect_constancy_consumers::PriorPartitionBinding], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::effect_constancy_consumers::ConstancyPriorRanking, antecedent::analysis::effect_constancy_consumers::ConstancyConsumerError>
 pub fn antecedent::analysis::effect_constancy_consumers::published_transport_diagnostic(consumers: &antecedent::analysis::effect_constancy_consumers::ConstancyConsumers, left: &str, right: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::effect_constancy_consumers::TransportConstancyDiagnostic, antecedent::analysis::effect_constancy_consumers::ConstancyConsumerError>
@@ -28984,6 +28991,7 @@ pub mod antecedent::io::selective_discovery_artifact
 pub mod antecedent::io::smoothed_dose_artifact
 pub mod antecedent::io::smoothed_dose_posterior_artifact
 pub mod antecedent::io::staleness_artifact
+pub mod antecedent::io::study_node
 pub mod antecedent::io::temporal_initial_state_artifact
 pub mod antecedent::io::temporal_interval_artifact
 pub mod antecedent::io::temporal_refresh_artifact
@@ -35513,6 +35521,7 @@ pub use antecedent::io::artifact_admission::DEFAULT_UNTRUSTED_ARTIFACT_BYTES = a
 pub use antecedent::io::artifact_admission::admit_artifact = antecedent_io_core::artifact_admission::admit_artifact
 pub use antecedent::io::artifact_admission::artifact_byte_ceiling = antecedent_io_core::artifact_admission::artifact_byte_ceiling
 pub use antecedent::io::artifact_admission::artifact_byte_ceiling_ambient = antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient
+pub use antecedent::io::artifact_admission::artifact_byte_ceiling_for = antecedent_io_core::artifact_admission::artifact_byte_ceiling_for
 pub use antecedent::io::artifact_identity = antecedent_io::artifact_identity
 pub use antecedent::io::assumptions_to_wire = antecedent_io::assumptions_to_wire
 pub use antecedent::io::bayesian_prior_recalc_artifact::BOUND_PRIOR_MAGIC = antecedent_io::bayesian_prior_recalc_artifact::BOUND_PRIOR_MAGIC
@@ -35536,23 +35545,51 @@ pub use antecedent::io::compiled_identification_wire::CompiledIdentificationWire
 pub use antecedent::io::compiled_study::CATALOG_SECTION = antecedent_io::compiled_study::CATALOG_SECTION
 pub use antecedent::io::compiled_study::CATALOG_VERSION = antecedent_io::compiled_study::CATALOG_VERSION
 pub use antecedent::io::compiled_study::CLAIM_SECTION = antecedent_io::compiled_study::CLAIM_SECTION
+pub use antecedent::io::compiled_study::FAMILY_NODE_ID = antecedent_io::compiled_study::FAMILY_NODE_ID
 pub use antecedent::io::compiled_study::FORMAT = antecedent_io::compiled_study::FORMAT
+pub use antecedent::io::compiled_study::FamilyArtifact = antecedent_io::compiled_study::FamilyArtifact
+pub use antecedent::io::compiled_study::GRAPH_SECTION = antecedent_io::compiled_study::GRAPH_SECTION
 pub use antecedent::io::compiled_study::INVARIANT_SECTION = antecedent_io::compiled_study::INVARIANT_SECTION
 pub use antecedent::io::compiled_study::KIND = antecedent_io::compiled_study::KIND
+pub use antecedent::io::compiled_study::NodeConsumer = antecedent_io::compiled_study::NodeConsumer
 pub use antecedent::io::compiled_study::OpenedStudy = antecedent_io::compiled_study::OpenedStudy
+pub use antecedent::io::compiled_study::PLAN_SECTION = antecedent_io::compiled_study::PLAN_SECTION
 pub use antecedent::io::compiled_study::Placement = antecedent_io::compiled_study::Placement
+pub use antecedent::io::compiled_study::RETIRED_KIND = antecedent_io::compiled_study::RETIRED_KIND
+pub use antecedent::io::compiled_study::SEALS_SECTION = antecedent_io::compiled_study::SEALS_SECTION
+pub use antecedent::io::compiled_study::STATEMENTS_SECTION = antecedent_io::compiled_study::STATEMENTS_SECTION
+pub use antecedent::io::compiled_study::SealWire = antecedent_io::compiled_study::SealWire
+pub use antecedent::io::compiled_study::StatementWire = antecedent_io::compiled_study::StatementWire
+pub use antecedent::io::compiled_study::StoredNode = antecedent_io::compiled_study::StoredNode
 pub use antecedent::io::compiled_study::StudyBody = antecedent_io::compiled_study::StudyBody
+pub use antecedent::io::compiled_study::StudyExtras = antecedent_io::compiled_study::StudyExtras
 pub use antecedent::io::compiled_study::StudyInvariant = antecedent_io::compiled_study::StudyInvariant
+pub use antecedent::io::compiled_study::StudyNode = antecedent_io::compiled_study::StudyNode
 pub use antecedent::io::compiled_study::StudyParts = antecedent_io::compiled_study::StudyParts
+pub use antecedent::io::compiled_study::StudySource = antecedent_io::compiled_study::StudySource
 pub use antecedent::io::compiled_study::UnresolvedBody = antecedent_io::compiled_study::UnresolvedBody
 pub use antecedent::io::compiled_study::WrittenStudy = antecedent_io::compiled_study::WrittenStudy
 pub use antecedent::io::compiled_study::accept_source_body = antecedent_io::compiled_study::accept_source_body
 pub use antecedent::io::compiled_study::body_section = antecedent_io::compiled_study::body_section
+pub use antecedent::io::compiled_study::embedded_section = antecedent_io::compiled_study::embedded_section
+pub use antecedent::io::compiled_study::family_invariant = antecedent_io::compiled_study::family_invariant
+pub use antecedent::io::compiled_study::family_node = antecedent_io::compiled_study::family_node
+pub use antecedent::io::compiled_study::graph_digest_scheme = antecedent_io::compiled_study::graph_digest_scheme
 pub use antecedent::io::compiled_study::layer5_quote = antecedent_io::compiled_study::layer5_quote
+pub use antecedent::io::compiled_study::node_digests = antecedent_io::compiled_study::node_digests
+pub use antecedent::io::compiled_study::node_section = antecedent_io::compiled_study::node_section
+pub use antecedent::io::compiled_study::open_expecting_in = antecedent_io::compiled_study::open_expecting_in
+pub use antecedent::io::compiled_study::open_expecting_within = antecedent_io::compiled_study::open_expecting_within
+pub use antecedent::io::compiled_study::open_family_artifact = antecedent_io::compiled_study::open_family_artifact
 pub use antecedent::io::compiled_study::source_content_digest = antecedent_io::compiled_study::source_content_digest
+pub use antecedent::io::compiled_study::source_section = antecedent_io::compiled_study::source_section
+pub use antecedent::io::compiled_study::unbound_invariant_identity = antecedent_io::compiled_study::unbound_invariant_identity
+pub use antecedent::io::compiled_study::wrap_family_artifact = antecedent_io::compiled_study::wrap_family_artifact
 pub use antecedent::io::compiled_study::write = antecedent_io::compiled_study::write
+pub use antecedent::io::compiled_study::write_study = antecedent_io::compiled_study::write_study
 pub use antecedent::io::composition_verification_artifact::CompositionVerificationArtifact = antecedent_io::composition_verification_artifact::CompositionVerificationArtifact
 pub use antecedent::io::composition_verification_artifact::CompositionVerificationArtifactError = antecedent_io::composition_verification_artifact::CompositionVerificationArtifactError
+pub use antecedent::io::container::ContainerLimits = antecedent_io_core::container::ContainerLimits
 pub use antecedent::io::container::MAGIC = antecedent_io::container::MAGIC
 pub use antecedent::io::contract_section::CalibrationSlotWire = antecedent_io::contract_section::CalibrationSlotWire
 pub use antecedent::io::contract_section::CalibrationStatus = antecedent_io_core::contract_section::CalibrationStatus
@@ -37157,22 +37194,27 @@ pub variant antecedent::analysis::composition::ChainBundleRecomputeError::Chain(
 pub variant antecedent::analysis::composition::ChainBundleRecomputeError::Invalid(&'static str)
 pub variant antecedent::analysis::composition::ChainBundleRecomputeError::Io(antecedent_io_core::error::IoError)
 pub variant antecedent::analysis::composition::CyclicPosteriorBundleError::Bundle(antecedent::analysis::composition::ChainBundleRecomputeError)
+pub variant antecedent::analysis::composition::CyclicPosteriorBundleError::Container(antecedent_io_core::error::IoError)
 pub variant antecedent::analysis::composition::CyclicPosteriorBundleError::Invalid(&'static str)
 pub variant antecedent::analysis::composition::CyclicPosteriorBundleError::NotSupported(antecedent_core::support_gate::NotSupported)
 pub variant antecedent::analysis::composition::CyclicPosteriorBundleError::Producer(antecedent::analysis::cyclic_posterior_action_decision::CyclicPosteriorDecisionError)
 pub variant antecedent::analysis::composition::GraphImputationTransportBundleError::Bundle(antecedent::analysis::composition::ChainBundleRecomputeError)
+pub variant antecedent::analysis::composition::GraphImputationTransportBundleError::Container(antecedent_io_core::error::IoError)
 pub variant antecedent::analysis::composition::GraphImputationTransportBundleError::Invalid(&'static str)
 pub variant antecedent::analysis::composition::GraphImputationTransportBundleError::NotSupported(antecedent_core::support_gate::NotSupported)
 pub variant antecedent::analysis::composition::JointTransportEffectBundleError::Bundle(antecedent::analysis::composition::ChainBundleRecomputeError)
+pub variant antecedent::analysis::composition::JointTransportEffectBundleError::Container(antecedent_io_core::error::IoError)
 pub variant antecedent::analysis::composition::JointTransportEffectBundleError::Invalid(&'static str)
 pub variant antecedent::analysis::composition::JointTransportEffectBundleError::NotSupported(antecedent_core::support_gate::NotSupported)
 pub variant antecedent::analysis::composition::PredictiveFitDecisionBundleError::Bundle(antecedent::analysis::composition::ChainBundleRecomputeError)
+pub variant antecedent::analysis::composition::PredictiveFitDecisionBundleError::Container(antecedent_io_core::error::IoError)
 pub variant antecedent::analysis::composition::PredictiveFitDecisionBundleError::Invalid(&'static str)
 pub variant antecedent::analysis::composition::PredictiveFitDecisionBundleError::NotSupported(antecedent_core::support_gate::NotSupported)
 pub variant antecedent::analysis::composition::SequentialReliabilityBundleError::Bundle(antecedent::analysis::composition::ChainBundleRecomputeError)
 pub variant antecedent::analysis::composition::SequentialReliabilityBundleError::Invalid(&'static str)
 pub variant antecedent::analysis::composition::SequentialReliabilityBundleError::NotSupported(antecedent_core::support_gate::NotSupported)
 pub variant antecedent::analysis::composition::TrialIpwBundleError::Bundle(antecedent::analysis::composition::ChainBundleRecomputeError)
+pub variant antecedent::analysis::composition::TrialIpwBundleError::Container(antecedent_io_core::error::IoError)
 pub variant antecedent::analysis::composition::TrialIpwBundleError::Invalid(&'static str)
 pub variant antecedent::analysis::composition::TrialIpwBundleError::NotSupported(antecedent_core::support_gate::NotSupported)
 pub variant antecedent::analysis::composition_decision_terminal::DecisionBundleRecomputeError::Bundle(antecedent_design::composition_bundle::BundleError)

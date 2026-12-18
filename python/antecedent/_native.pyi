@@ -7472,7 +7472,7 @@ def write_compiled_study(
 ) -> tuple[bytes, str]: ...
 def open_compiled_study(
     data: bytes,
-    expected_identity: str,
+    expected_identity: str | None,
     resolved_uris: Sequence[str] | None = None,
     resolved_bodies: Sequence[bytes] | None = None,
     caller_supplied: bool = False,
