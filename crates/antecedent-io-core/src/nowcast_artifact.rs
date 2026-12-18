@@ -16,14 +16,14 @@
 //! Format version 1, feature `nowcast_v1`, bytes `ANTNOWCAST1` followed by CBOR. The artifact
 //! keeps the whole declaration (parameters, data and targets as IEEE bit patterns), the plan
 //! identity and the stored result (the law's moments and identities, the filter summaries, the
-//! lineage and checks of the reconciliation). A consumer trusts none of it: it verifies the
-//! seal, recompiles the declaration under the context's budgets, recomputes the plan identity,
-//! reruns the route and accepts only a result whose every stored bit equals the rerun. The
-//! reconciled draws are reproduced by seed and compared by content digest.
+//! lineage and checks of the reconciliation). This layer decodes and seals the artifact. A
+//! consumer trusts none of it: the facade verifies the seal, recompiles the declaration under
+//! the context's budgets as a single-node plan, recomputes the plan identity, reruns the route
+//! and accepts only a result whose every stored bit equals the rerun. The reconciled draws are
+//! reproduced by seed and compared by content digest.
 //!
 //! The expected identity is established separately from the bytes: a
-//! [`RetainedArtifactIdentity`] of the artifact bytes ([`consume_expecting_in`]) or the plan
-//! identity ([`consume_with_identity_in`]).
+//! [`RetainedArtifactIdentity`] of the artifact bytes or the plan identity.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -38,7 +38,7 @@ use antecedent_core::{CanonicalWriter, ExecutionContext};
 
 use crate::IoError;
 use crate::artifact_admission::{admit_artifact, artifact_byte_ceiling};
-use crate::retained_artifact::{RetainedArtifactIdentity, bind_retained_artifact};
+use crate::retained_artifact::RetainedArtifactIdentity;
 
 pub use compile::{CompiledNowcast, CompiledReconciliation, compile};
 pub use declaration::{
@@ -46,15 +46,15 @@ pub use declaration::{
     ObservedSeries, ReconciliationDeclaration, StateSpaceDeclaration, StructureRow, StructureTerm,
     TargetTerm, WindowKind,
 };
-pub use refusal::{NowcastRefusal, details};
 #[doc(hidden)]
-pub use result::reconcile_law;
+pub use refusal::artifact_refused;
+pub use refusal::{NowcastRefusal, details};
 pub use result::{
     InconsistentScalar, InconsistentScalarWire, NowcastResult, NowcastResultWire, Reconciliation,
     ReconciliationResultWire,
 };
 
-use refusal::{artifact_invalid, artifact_refused, from_io, resource};
+use refusal::{artifact_invalid, from_io, resource};
 
 /// Byte marker ahead of the encoded artifact.
 pub const NOWCAST_ARTIFACT_MAGIC: &[u8] = b"ANTNOWCAST1";
@@ -189,57 +189,6 @@ impl NowcastArtifactWire {
             Self::decode_in(bytes, ctx)
         })
     }
-
-    /// Replay the artifact: bound the declared draw counts by the context's byte ceiling,
-    /// recompile the declaration, recompute the plan identity, rerun the route and require the
-    /// stored result to equal the rerun in every bit.
-    ///
-    /// `expected_identity` is the plan identity the consumer holds independently of the bytes.
-    ///
-    /// # Errors
-    /// A typed refusal when the declaration no longer compiles, the identity is not the stored
-    /// or the expected one, a budget is exceeded, or the stored result is not the replay.
-    #[doc(hidden)]
-    pub fn replay_in(
-        &self,
-        expected_identity: Option<&str>,
-        ctx: &ExecutionContext,
-    ) -> Result<NowcastResult, NowcastRefusal> {
-        if let Some(plan) = &self.declaration.reconciliation {
-            let width = self
-                .declaration
-                .targets
-                .len()
-                .saturating_add(plan.aggregates.len())
-                .saturating_add(plan.bottom.len().saturating_mul(2));
-            let bytes = (plan.draws as u128).saturating_mul(width as u128).saturating_mul(24);
-            let ceiling = artifact_byte_ceiling(ctx);
-            if bytes > ceiling as u128 {
-                return Err(resource(format!(
-                    "{} reconciled draws of {width} coordinates need {bytes} bytes, above the \
-                     byte ceiling of {ceiling} the context admits",
-                    plan.draws
-                )));
-            }
-        }
-        let compiled = compile(&self.declaration, ctx)?;
-        let identity = compiled.identity().to_hex();
-        if identity != self.identity {
-            return Err(artifact_refused(
-                "the declaration does not hash to the stored plan identity",
-            ));
-        }
-        if expected_identity.is_some_and(|expected| expected != identity) {
-            return Err(artifact_refused(
-                "the plan identity is not the identity the consumer retained",
-            ));
-        }
-        let result = compiled.execute(ctx)?;
-        if result.to_wire() != self.result {
-            return Err(artifact_refused("the stored result is not the replay of the declaration"));
-        }
-        Ok(result)
-    }
 }
 
 impl NowcastResult {
@@ -252,46 +201,6 @@ impl NowcastResult {
             .and_then(|wire| wire.encode())
             .map_err(|error| artifact_invalid(error.to_string()))
     }
-}
-
-/// Independently consume a nowcast artifact: verify the seal, recompile the declaration,
-/// recompute the plan identity and replay the route to identical result bits.
-///
-/// # Errors
-/// A typed refusal for bytes that are not an artifact, a declaration that no longer compiles, a
-/// stored result that is not the replay, or a budget or cancellation refusal.
-#[doc(hidden)]
-pub fn consume_in(bytes: &[u8], ctx: &ExecutionContext) -> Result<NowcastResult, NowcastRefusal> {
-    NowcastArtifactWire::decode_in(bytes, ctx)?.replay_in(None, ctx)
-}
-
-/// [`consume_in`], admitting only the artifact the consumer retained: the bytes bind to
-/// `retained` before they are read.
-///
-/// # Errors
-/// As [`consume_in`], and `external_binding_mismatch` when the bytes are not the retained
-/// artifact.
-#[doc(hidden)]
-pub fn consume_expecting_in(
-    bytes: &[u8],
-    retained: &RetainedArtifactIdentity,
-    ctx: &ExecutionContext,
-) -> Result<NowcastResult, NowcastRefusal> {
-    bind_retained_artifact(bytes, retained).map_err(|error| from_io(&error))?;
-    consume_in(bytes, ctx)
-}
-
-/// [`consume_in`], requiring the plan identity the consumer holds independently of the bytes.
-///
-/// # Errors
-/// As [`consume_in`], and a refusal when the plan identity is not `expected_identity`.
-#[doc(hidden)]
-pub fn consume_with_identity_in(
-    bytes: &[u8],
-    expected_identity: &str,
-    ctx: &ExecutionContext,
-) -> Result<NowcastResult, NowcastRefusal> {
-    NowcastArtifactWire::decode_in(bytes, ctx)?.replay_in(Some(expected_identity), ctx)
 }
 
 #[cfg(test)]

@@ -14,12 +14,13 @@
 //!   is declared under;
 //! * optionally a reconciliation of the predictive law over a declared aggregation structure.
 //!
-//! [`Study::prepare_nowcast`] compiles the declaration under the execution context, lowers it to
-//! a program of the `Nowcast` family and returns a [`PreparedNowcast`] whose plan identity covers
-//! the model, the observation design, the latent loading, the data, the targets, the scope and
-//! the reconciliation, each by the identity its kernel object exposes. [`PreparedNowcast::execute`]
-//! runs the filter and the predictive law as that program, under the context's budgets (admitted
-//! before allocating, cancellation polled), publishes under the family's unit and returns a
+//! [`Study::prepare_nowcast`] compiles the declaration under the execution context as a plan of
+//! one node on the shared law-plan runner and returns a [`PreparedNowcast`] whose plan identity
+//! covers the model, the observation design, the latent loading, the data, the targets, the
+//! scope and the reconciliation, each by the identity its kernel object exposes, and whose
+//! program identity is the one-node plan's. [`PreparedNowcast::execute`] runs the filter and the
+//! predictive law as that plan, under the context's budgets (admitted by the runner before
+//! allocating, cancellation polled), publishes under the family's unit and returns a
 //! [`NowcastResult`]: the Gaussian predictive law of the targets with its declaration and law
 //! identity, the filtered and smoothed state summaries, the scalar observations the model
 //! contradicts, and draws on request under a draw-index alignment key. The result's
@@ -41,25 +42,27 @@
 //! one result and one artifact.
 //!
 //! A law that declares sampling is reconciled after the fact by [`reconcile_law`], and the
-//! predictive law of a nowcast result by [`reconcile_nowcast`]. Each is a program of the
-//! `LawReconciliation` family: the reconciliation of a law is an operation on a law, whatever
-//! produced it, and publishes under its own unit.
+//! predictive law of a nowcast result by [`reconcile_nowcast`]. Each is a plan of one node of
+//! the `LawReconciliation` family run by the shared runner: the reconciliation of a law is an
+//! operation on a law, whatever produced it, the law is admitted to it as inside a graph, and it
+//! publishes under its own unit.
 //!
 //! # Artifact
 //!
-//! [`NowcastResult::export`] seals the declaration, the plan identity and the result.
+//! [`NowcastResult::export`] seals the declaration, the plan identity and the result;
+//! [`PreparedNowcast::plan`] runs the same one-node plan whose export is a study container.
 //! [`consume_in`], [`consume_expecting_in`] and [`consume_with_identity_in`] verify the seal,
-//! bound every declared size by the context, recompile, recompute the identity and replay the
-//! route under the program the plan lowers to; the stored result must equal the replay in every
-//! bit. The expected identity is established separately from the bytes.
+//! bound every declared size by the context, recompile the declaration as that one-node plan,
+//! recompute the identity and replay it on the runner; the stored result must equal the replay
+//! in every bit. The expected identity is established separately from the bytes.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::ExternalRefusal;
 use antecedent_contract::evidence_ledger::{EvidenceLedger, SourceId};
-use antecedent_core::execution::{AdmissionError, AdmissionLease};
 use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_io::RetainedArtifactIdentity;
+use antecedent_io_core::artifact_admission::artifact_byte_ceiling;
 use antecedent_stats::result_law::{LawDeclaration, ResultLaw};
 
 pub use antecedent_io::nowcast_artifact::{
@@ -70,25 +73,11 @@ pub use antecedent_io::nowcast_artifact::{
     StructureRow, StructureTerm, TargetTerm, WindowKind, details,
 };
 
-use antecedent_io::nowcast_artifact::{CompiledNowcast, reconcile_law as run_reconcile_law};
+use antecedent_io::nowcast_artifact::{CompiledNowcast, artifact_refused};
 
+use super::law_plan::CompiledLawPlan;
+use super::law_plan::standalone;
 use crate::Study;
-use crate::analysis::supplied_identity::{Declaration, Wire};
-use crate::analysis::supplied_terminal::{
-    FamilyPublication, compiled_terminal, enter_family, family_unit, lower_family,
-};
-use crate::planner::lowered::ProgramCell;
-
-/// Tag of the declared inputs of a nowcast program.
-const NOWCAST_QUESTION_TAG: &str = "antecedent.nowcast.program.v1";
-/// Tag of the declared inputs of a reconciliation program.
-const RECONCILIATION_QUESTION_TAG: &str = "antecedent.law_reconciliation.program.v1";
-/// The evaluator a nowcast program names.
-const NOWCAST_EVALUATOR: &str = "nowcast_artifact::CompiledNowcast::execute";
-/// The evaluator a reconciliation of a law names.
-const RECONCILIATION_EVALUATOR: &str = "nowcast_artifact::reconcile_law";
-/// The evaluator a reconciliation of a nowcast result names.
-const RESULT_RECONCILIATION_EVALUATOR: &str = "nowcast_artifact::NowcastResult::reconcile";
 
 impl From<NowcastRefusal> for crate::CausalError {
     fn from(refusal: NowcastRefusal) -> Self {
@@ -96,91 +85,17 @@ impl From<NowcastRefusal> for crate::CausalError {
     }
 }
 
-/// The refusal of the compiler itself: the support gate of the route's unit, before the kernel
-/// runs.
-fn compiler_refusal(
-    code: &'static str,
-    stage: &'static str,
-    detail: &'static str,
-    what: &impl std::fmt::Display,
-) -> NowcastRefusal {
-    NowcastRefusal {
-        refusals: vec![
-            ExternalRefusal::new(code, stage, detail)
-                .with_offending(what.to_string())
-                .with_remedy("run with a build whose unit for this route is supported"),
-        ],
-    }
-}
-
-fn nowcast_compile_error(error: &crate::CausalError) -> NowcastRefusal {
-    let (code, detail) = match error {
-        crate::CausalError::Support { id, .. } => {
-            (id.as_str(), antecedent_core::reason_details::nowcast::UNIT_NOT_SUPPORTED)
-        }
-        _ => (antecedent_core::reason_code!("invalid_argument"), details::PARAMETER_INVALID),
-    };
-    compiler_refusal(code, "execute", detail, error)
-}
-
-fn nowcast_gate(refusal: &antecedent_core::NotSupported) -> NowcastRefusal {
-    compiler_refusal(
-        refusal.code(),
-        "execute",
-        antecedent_core::reason_details::nowcast::UNIT_NOT_SUPPORTED,
-        refusal,
-    )
-}
-
-fn reconciliation_gate(refusal: &antecedent_core::NotSupported) -> NowcastRefusal {
-    compiler_refusal(
-        refusal.code(),
-        "reconcile",
-        antecedent_core::reason_details::reconciliation::UNIT_NOT_SUPPORTED,
-        refusal,
-    )
-}
-
-fn admission_refusal(error: &AdmissionError) -> NowcastRefusal {
-    if matches!(error, AdmissionError::Cancelled) {
-        return NowcastRefusal {
-            refusals: vec![
-                ExternalRefusal::new(
-                    antecedent_core::reason_code!("cancelled_no_claim"),
-                    "prepare",
-                    details::CANCELLED,
-                )
-                .with_offending("cancelled before the nowcast was compiled".to_owned()),
-            ],
-        };
-    }
-    NowcastRefusal {
-        refusals: vec![
-            ExternalRefusal::new(
-                antecedent_core::reason_code!("execution_resource_limit"),
-                "prepare",
-                details::RESOURCE_LIMIT,
-            )
-            .with_offending(error.to_string())
-            .with_remedy("raise the context's memory limit or declare a smaller nowcast"),
-        ],
-    }
-}
-
-/// The declared inputs of a nowcast program: the identity of its plan, which covers the model,
-/// the observation design, the latent loading, the data, the targets, the scope and the
+/// A compiled nowcast: the plan of one node its declaration compiles to, run by the shared
+/// law-plan runner. Its program identity is the plan's; its plan identity covers the model, the
+/// observation design, the latent loading, the data, the targets, the scope and the
 /// reconciliation.
-fn nowcast_question(plan_identity: &str) -> [u8; 32] {
-    Declaration::new(NOWCAST_QUESTION_TAG).field("plan", plan_identity).finish()
+pub struct PreparedNowcast {
+    plan: CompiledLawPlan,
 }
 
-compiled_terminal! {
-    /// A compiled nowcast: the program its declaration lowers to, the kernel objects of the
-    /// declaration, the identity of the plan they form, and the admission of the bytes it
-    /// retains.
-    PreparedNowcast {
-        compiled: CompiledNowcast,
-        _lease: AdmissionLease,
+impl crate::analysis::program_handle::CompiledProgramHandle for PreparedNowcast {
+    fn program(&self) -> &std::sync::Arc<crate::planner::lowered::LoweredProgram> {
+        crate::analysis::program_handle::CompiledProgramHandle::program(&self.plan)
     }
 }
 
@@ -202,86 +117,125 @@ impl Study {
         declaration: &NowcastDeclaration,
         ctx: &ExecutionContext,
     ) -> Result<PreparedNowcast, NowcastRefusal> {
-        let compiled = antecedent_io::nowcast_artifact::compile(declaration, ctx)?;
-        let retained = (declaration.clock as u64)
-            .saturating_mul(64)
-            .saturating_mul(
-                (declaration.latent.len()
-                    + declaration.observed.len()
-                    + declaration.targets.len()
-                    + 1) as u64,
-            )
-            .saturating_add(1024);
-        let lease =
-            ctx.acquire_admission(0, retained).map_err(|error| admission_refusal(&error))?;
-        let question = nowcast_question(&compiled.identity().to_hex());
-        let lowered = lower_family(ProgramCell::Nowcast, NOWCAST_EVALUATOR, question)
-            .map_err(|error| nowcast_compile_error(&error))?;
-        Ok(PreparedNowcast { lowered, compiled, _lease: lease })
+        standalone::compile_nowcast(declaration, ctx).map(|plan| PreparedNowcast { plan })
     }
 }
 
-/// Stamp the unit the nowcast family publishes under on a result the program produced.
-fn stamp_nowcast(mut result: NowcastResult) -> NowcastResult {
-    result.set_measurement_unit(Some(("capability", family_unit(ProgramCell::Nowcast).as_str())));
-    result
-}
-
-/// Stamp the unit the reconciliation family publishes under on a result the program produced.
-fn stamp_reconciliation(mut result: Reconciliation) -> Reconciliation {
-    result.set_measurement_unit(Some((
-        "capability",
-        family_unit(ProgramCell::LawReconciliation).as_str(),
-    )));
-    result
-}
-
 impl PreparedNowcast {
+    /// Every layer of the compiled program.
+    #[must_use]
+    pub fn lowered(&self) -> &crate::planner::lowered::LoweredProgram {
+        self.plan.lowered()
+    }
+
+    /// The plan view of the compiled program, with its route and the support decision of the
+    /// route's unit. Reading it runs nothing.
+    #[must_use]
+    pub fn plan_view(&self) -> crate::planner::PlanView {
+        self.plan.plan_view()
+    }
+
+    /// Identity of the compiled program: the identity of the plan of one node the declaration
+    /// compiles to.
+    #[must_use]
+    pub fn identity(&self) -> SemanticDigest {
+        self.plan.identity()
+    }
+
+    /// The plan of one node this nowcast runs as. Running it and exporting its result writes a
+    /// study container; [`Self::execute`] returns the nowcast itself.
+    #[must_use]
+    pub const fn plan(&self) -> &CompiledLawPlan {
+        &self.plan
+    }
+
+    fn compiled(&self) -> &CompiledNowcast {
+        self.plan.nowcast().expect("a prepared nowcast holds a nowcast node")
+    }
+
     /// The identity of the plan: the model, observation design, latent loading, data, targets,
     /// scope and reconciliation, each by the identity its kernel object exposes. Every result
     /// and artifact of the plan carries it.
     #[must_use]
-    pub const fn plan_identity(&self) -> SemanticDigest {
-        self.compiled.identity()
+    pub fn plan_identity(&self) -> SemanticDigest {
+        self.compiled().identity()
     }
 
     /// The declaration the plan was compiled from.
     #[must_use]
-    pub const fn declaration(&self) -> &NowcastDeclaration {
-        self.compiled.declaration()
+    pub fn declaration(&self) -> &NowcastDeclaration {
+        self.compiled().declaration()
     }
 
     /// The names of the target functionals, in declared order.
     #[must_use]
     pub fn target_names(&self) -> &[String] {
-        self.compiled.target_names()
+        self.compiled().target_names()
     }
 
-    /// Run the plan as its program under the context and publish the result under the unit of
-    /// the `Nowcast` family.
+    /// Run the plan of one node on the shared runner under the context and publish the result
+    /// under the unit of the `Nowcast` family.
     ///
     /// # Errors
     /// A typed refusal for a budget the context does not admit, cancellation, a numerical
     /// failure or an incoherent reconciliation, and, in a release build, the support gate of
     /// the family's unit.
     pub fn execute(&self, ctx: &ExecutionContext) -> Result<NowcastResult, NowcastRefusal> {
-        let (scoped, publication) =
-            self.enter(ctx).map_err(|error| nowcast_compile_error(&error))?;
-        publication.finish(self.compiled.execute(&scoped).map(stamp_nowcast))
+        self.plan
+            .execute(ctx)?
+            .into_nowcast()
+            .ok_or_else(|| artifact_refused("the nowcast plan published no nowcast"))
     }
 }
 
-/// Replay a decoded artifact as the program its plan lowers to, and publish the replay.
+/// Replay a decoded artifact as the plan of one node its declaration compiles to.
 fn replay(
     wire: &NowcastArtifactWire,
     expected_identity: Option<&str>,
     ctx: &ExecutionContext,
 ) -> Result<NowcastResult, NowcastRefusal> {
-    let question = nowcast_question(&wire.identity);
-    let (scoped, publication) =
-        enter_family(ctx, ProgramCell::Nowcast, NOWCAST_EVALUATOR, question)
-            .map_err(|error| nowcast_gate(&error))?;
-    publication.finish(wire.replay_in(expected_identity, &scoped).map(stamp_nowcast))
+    if let Some(plan) = &wire.declaration.reconciliation {
+        let width = wire
+            .declaration
+            .targets
+            .len()
+            .saturating_add(plan.aggregates.len())
+            .saturating_add(plan.bottom.len().saturating_mul(2));
+        let bytes = (plan.draws as u128).saturating_mul(width as u128).saturating_mul(24);
+        let ceiling = artifact_byte_ceiling(ctx);
+        if bytes > ceiling as u128 {
+            return Err(NowcastRefusal {
+                refusals: vec![
+                    ExternalRefusal::new(
+                        antecedent_core::reason_code!("execution_resource_limit"),
+                        "execute",
+                        details::RESOURCE_LIMIT,
+                    )
+                    .with_offending(format!(
+                        "{} reconciled draws of {width} coordinates need {bytes} bytes, above \
+                         the byte ceiling of {ceiling} the context admits",
+                        plan.draws
+                    ))
+                    .with_remedy("raise the context's memory limit or declare fewer draws"),
+                ],
+            });
+        }
+    }
+    let prepared = Study::prepare_nowcast(&wire.declaration, ctx)?;
+    let identity = prepared.plan_identity().to_hex();
+    if identity != wire.identity {
+        return Err(artifact_refused("the declaration does not hash to the stored plan identity"));
+    }
+    if expected_identity.is_some_and(|expected| expected != identity) {
+        return Err(artifact_refused(
+            "the plan identity is not the identity the consumer retained",
+        ));
+    }
+    let result = prepared.execute(ctx)?;
+    if result.to_wire() != wire.result {
+        return Err(artifact_refused("the stored result is not the replay of the declaration"));
+    }
+    Ok(result)
 }
 
 /// Independently consume a nowcast artifact: verify the seal, recompile the declaration,
@@ -339,28 +293,19 @@ pub fn consume_with_identity_expecting_in(
     })
 }
 
-/// Enter the reconciliation family for one reconciliation over `question`.
-fn enter_reconciliation(
-    evaluator: &'static str,
-    question: [u8; 32],
-    ctx: &ExecutionContext,
-) -> Result<(ExecutionContext, FamilyPublication), NowcastRefusal> {
-    enter_family(ctx, ProgramCell::LawReconciliation, evaluator, question)
-        .map_err(|error| reconciliation_gate(&error))
-}
-
-/// Reconcile any law with named coordinates over a declared aggregation structure, as the
-/// program of the `LawReconciliation` family.
+/// Reconcile any law with named coordinates over a declared aggregation structure, as a plan of
+/// one node of the `LawReconciliation` family run by the shared runner.
 ///
-/// A law of retained joint draws is reconciled as it is. Any other law is sampled `draws`
-/// times from `seed` when it declares the sample operation, and refused naming the law and the
-/// operation when it does not: nothing is approximated from another operation. The coordinates
-/// of the law must be exactly the rows of the structure, by name. The program's declared inputs
-/// are the law's identity under its declaration and its content digest, the names, and the
-/// structure with its draw count and seed.
+/// The law is admitted to the reconciliation as it is inside a graph. A law of retained joint
+/// draws is reconciled as it is. Any other law is sampled `draws` times from `seed` when it
+/// declares the sample operation, and refused naming the law and the operation when it does
+/// not: nothing is approximated from another operation. The coordinates of the law must be
+/// exactly the rows of the structure, by name. The program's declared inputs are the plan, the
+/// law's identity under its declaration and its content digest, and the names.
 ///
 /// # Errors
-/// A typed refusal: a law that does not declare sampling, a structure row or law coordinate
+/// A typed refusal: a law the reconciliation does not admit, a law that does not declare
+/// sampling, a structure row or law coordinate
 /// without a counterpart, a rank-deficient or incoherent structure, a covariance that is not
 /// positive definite, unaligned draws, a budget or cancellation refusal, or, in a release
 /// build, the support gate of the family's unit.
@@ -371,17 +316,7 @@ pub fn reconcile_law(
     plan: &ReconciliationDeclaration,
     ctx: &ExecutionContext,
 ) -> Result<Reconciliation, NowcastRefusal> {
-    let mut question = Declaration::new(RECONCILIATION_QUESTION_TAG);
-    question
-        .field("source", "law")
-        .field("law", &law.law_identity(declaration))
-        .field("content", &law.content_digest())
-        .field("names", names)
-        .field("plan", &Wire(plan));
-    let (scoped, publication) =
-        enter_reconciliation(RECONCILIATION_EVALUATOR, question.finish(), ctx)?;
-    publication
-        .finish(run_reconcile_law(law, declaration, names, plan, &scoped).map(stamp_reconciliation))
+    standalone::reconcile_law(law, declaration, names, plan, ctx)
 }
 
 /// Reconcile the predictive law of a nowcast result over a declared aggregation structure,
@@ -424,20 +359,5 @@ fn reconcile_nowcast_with_source(
     errors: Option<(&EvidenceLedger, SourceId)>,
     ctx: &ExecutionContext,
 ) -> Result<Reconciliation, NowcastRefusal> {
-    let mut question = Declaration::new(RECONCILIATION_QUESTION_TAG);
-    question
-        .field("source", "nowcast")
-        .field("plan_identity", &result.plan_identity())
-        .field("law", &result.law_identity())
-        .field("plan", &Wire(plan));
-    if let Some((_, source)) = errors {
-        question.field("rolling_error_source", &source.digest());
-    }
-    let (scoped, publication) =
-        enter_reconciliation(RESULT_RECONCILIATION_EVALUATOR, question.finish(), ctx)?;
-    let reconciled = match errors {
-        Some((ledger, source)) => result.reconcile_rolling(plan, ledger, source, &scoped),
-        None => result.reconcile(plan, &scoped),
-    };
-    publication.finish(reconciled.map(stamp_reconciliation))
+    standalone::reconcile_nowcast(result, plan, errors, ctx)
 }

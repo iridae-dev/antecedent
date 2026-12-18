@@ -186,6 +186,11 @@ pub(super) trait PlanOperation {
         Ok(())
     }
 
+    /// The work the operation quotes against the context's composition limit before it runs.
+    fn quoted_work(&self) -> u64 {
+        0
+    }
+
     /// The science: resolved input laws to a node value.
     ///
     /// # Errors
@@ -203,6 +208,8 @@ pub(super) fn run_operation<O: PlanOperation + ?Sized>(
     results: &[LawPlanNodeResult],
     ctx: &ExecutionContext,
 ) -> Result<NodeValue, NowcastRefusal> {
+    ensure_active(ctx, "law plan cancelled")?;
+    ensure_work(ctx, operation.quoted_work(), "the operation exceeds the composition work limit")?;
     let inputs = Inputs::new(results, operation.parents());
     operation.resolve(&inputs)?;
     if let Some(table) = operation.admission() {
@@ -224,6 +231,36 @@ pub(super) fn stamp_terminal(report: &mut TerminalReport, cell: ProgramCell) {
     if let TerminalReport::Decision(decision) = report {
         decision.result.set_measurement_unit(Some(("capability", unit_of(cell))));
     }
+}
+
+/// The program a standalone route runs as a single-node plan.
+pub(super) struct SingleNode {
+    /// The identity of the lowered program the context is scoped to.
+    pub(super) program: antecedent_core::SemanticDigest,
+    /// The cell the node publishes under.
+    pub(super) cell: ProgramCell,
+    /// The detail a unit that is not supported is refused under.
+    pub(super) unit_detail: &'static str,
+    /// The bytes the node retains.
+    pub(super) retained_bytes: u64,
+}
+
+/// Run one operation as a single-node plan over the laws `inputs` already published: scope the
+/// context to the program, reserve what the plan retains, open the node's publication, run the
+/// operation through [`run_operation`] and close the publication.
+pub(super) fn run_single<O: PlanOperation + ?Sized>(
+    single: &SingleNode,
+    operation: &O,
+    inputs: &[LawPlanNodeResult],
+    ctx: &ExecutionContext,
+) -> Result<NodeValue, NowcastRefusal> {
+    let scoped = ctx.enter_lowered_dispatch(single.program);
+    let _lease = reserve_plan(&scoped, single.retained_bytes)?;
+    let publication = nested_family(Some(&scoped), single.cell)
+        .map_err(|error| refusal(error.code(), single.unit_detail, error.to_string()))?;
+    let value = run_operation(operation, inputs, &scoped)?;
+    publication.finish(Ok::<_, NowcastRefusal>(()))?;
+    Ok(value)
 }
 
 /// Open one nested publication per step, refusing when a step's unit is not supported.

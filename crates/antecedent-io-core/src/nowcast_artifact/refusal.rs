@@ -226,7 +226,8 @@ pub(super) fn artifact_invalid(subject: impl Into<String>) -> NowcastRefusal {
 }
 
 /// An artifact that does not bind to the expected identity or does not replay.
-pub(super) fn artifact_refused(subject: impl Into<String>) -> NowcastRefusal {
+#[doc(hidden)]
+pub fn artifact_refused(subject: impl Into<String>) -> NowcastRefusal {
     NowcastRefusal::of(
         antecedent_core::reason_code!("invalid_argument"),
         "consume",

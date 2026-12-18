@@ -14,18 +14,15 @@ use antecedent_model::statespace::{
     FilterOptions, PredictiveLaw, SmootherOptions, predictive_law, smooth,
 };
 use antecedent_stats::result_law::{
-    AlignmentKey, DrawsLaw, LawDeclaration, ObligationRef, Operation, ResultLaw,
+    AlignmentKey, DrawsLaw, LawDeclaration, ObligationRef, ResultLaw,
 };
 use serde::{Deserialize, Serialize};
 
 use super::compile::{
-    CompiledNowcast, CompiledReconciliation, compile_reconciliation, poll, quote, quote_run,
+    CompiledNowcast, CompiledReconciliation, compile_reconciliation, poll, quote_run,
 };
 use super::declaration::{NowcastDeclaration, ReconciliationDeclaration};
-use super::refusal::{
-    NowcastRefusal, details, from_law, from_model, from_reconcile, operation_undeclared, parameter,
-    reconciled as reconcile_refusal,
-};
+use super::refusal::{NowcastRefusal, from_law, from_model, from_reconcile};
 
 const TAG_CONTENT: &str = "antecedent.nowcast.reconciliation.content.v1";
 const TAG_RUN: &str = "antecedent.nowcast.reconciliation.base_draws.run.v1";
@@ -480,19 +477,19 @@ impl NowcastResult {
     /// outcome is not part of this result's artifact; declare the reconciliation in the plan
     /// for one study that replays from one artifact.
     ///
+    /// The plan's runner admits the law, quotes its draws against the context and polls
+    /// cancellation before this runs.
+    ///
     /// # Errors
-    /// As [`reconcile_law`].
+    /// A structure that does not compile against the targets, unaligned draws, or a refusal of
+    /// the reconciliation.
     #[doc(hidden)]
     pub fn reconcile(
         &self,
         plan: &ReconciliationDeclaration,
         ctx: &ExecutionContext,
     ) -> Result<Reconciliation, NowcastRefusal> {
-        poll(ctx)?;
         let compiled = compile_reconciliation(plan, self.predictive.names())?;
-        check_draw_cells(compiled.draws, self.predictive.dim())?;
-        let cells = (compiled.draws as u128).saturating_mul(self.predictive.dim() as u128);
-        quote(ctx, cells.saturating_mul(self.predictive.dim() as u128), cells.saturating_mul(24))?;
         let draws = self
             .predictive
             .draws(compiled.draws, compiled.seed, ctx)
@@ -519,7 +516,6 @@ impl NowcastResult {
         source: SourceId,
         ctx: &ExecutionContext,
     ) -> Result<Reconciliation, NowcastRefusal> {
-        poll(ctx)?;
         plan.covariance.admit_rolling_errors(ledger, source)?;
         self.reconcile(plan, ctx).map(|result| result.with_rolling_error_source(source))
     }
@@ -586,37 +582,6 @@ fn run_reconciliation(
     })
 }
 
-/// Reconcile any law with named coordinates over a declared aggregation structure.
-///
-/// A law of retained joint draws is reconciled as it is. Any other law is sampled `draws`
-/// times from `seed` when it declares the sample operation, and refused naming the law and the
-/// operation when it does not: nothing is approximated from another operation. The coordinates
-/// of the law must be exactly the rows of the structure, by name.
-///
-/// # Errors
-/// A typed refusal: a law that does not declare sampling, a structure row or law coordinate
-/// without a counterpart, a rank-deficient or incoherent structure, a covariance that is not
-/// positive definite, unaligned draws, or a budget or cancellation refusal.
-#[doc(hidden)]
-pub fn reconcile_law(
-    law: &ResultLaw,
-    declaration: &LawDeclaration,
-    names: &[String],
-    plan: &ReconciliationDeclaration,
-    ctx: &ExecutionContext,
-) -> Result<Reconciliation, NowcastRefusal> {
-    poll(ctx)?;
-    if names.len() != law.dimension() {
-        return Err(reconcile_refusal(
-            format!("{} names for a law of {} coordinates", names.len(), law.dimension()),
-            details::SERIES_MISMATCH,
-            antecedent_core::reason_code!("invalid_argument"),
-            "name every coordinate of the law",
-        ));
-    }
-    CompiledReconciliation::for_law(plan, names)?.execute_law(law, declaration, names, ctx)
-}
-
 impl CompiledReconciliation {
     /// Compile the structure against the input's column names.
     ///
@@ -635,10 +600,14 @@ impl CompiledReconciliation {
         self.structure.row_names()
     }
 
-    /// Reconcile a law with the compiled structure.
+    /// Reconcile a law with the compiled structure. A law of retained joint draws is reconciled
+    /// as it is; any other law is sampled `draws` times from `seed`. The plan's runner has
+    /// admitted the law to the operation (including its sampling), quoted its draws against the
+    /// context and polled cancellation before this runs.
     ///
     /// # Errors
-    /// As [`reconcile_law`] after the structure has been compiled.
+    /// A coordinate of the law without a counterpart in the structure, a covariance that is not
+    /// positive definite, unaligned draws, or a refusal of the reconciliation.
     pub fn execute_law(
         &self,
         law: &ResultLaw,
@@ -646,22 +615,11 @@ impl CompiledReconciliation {
         names: &[String],
         ctx: &ExecutionContext,
     ) -> Result<Reconciliation, NowcastRefusal> {
-        poll(ctx)?;
         let source_identity = law.law_identity(declaration);
         let sampled;
         let base: &ResultLaw = if law.as_draws().is_some() {
             law
         } else {
-            if !law.declares(Operation::Sample) {
-                return Err(operation_undeclared(format!(
-                    "the {} law does not declare {}",
-                    law.form(),
-                    Operation::Sample
-                )));
-            }
-            check_draw_cells(self.draws, law.dimension())?;
-            let cells = (self.draws as u128).saturating_mul(law.dimension() as u128);
-            quote(ctx, cells.saturating_mul(law.dimension() as u128), cells.saturating_mul(24))?;
             let mut rng = CausalRng::from_seed(self.seed);
             let drawn = law.sample(self.draws, &mut rng, ctx).map_err(|error| from_law(&error))?;
             let mut run = CanonicalWriter::new(TAG_RUN);
@@ -690,7 +648,6 @@ impl CompiledNowcast {
     /// A typed refusal for a budget the context does not admit, cancellation, a numerical
     /// failure or an incoherent reconciliation.
     pub fn execute(&self, ctx: &ExecutionContext) -> Result<NowcastResult, NowcastRefusal> {
-        poll(ctx)?;
         quote_run(self, ctx)?;
         let options = FilterOptions::default();
         let smoothed_means = if self.declaration.smooth {
@@ -719,7 +676,6 @@ impl CompiledNowcast {
         let predictive = predictive.with_obligations(nowcast_premises(fit));
         let reconciliation = match &self.reconciliation {
             Some(plan) => {
-                check_draw_cells(plan.draws, predictive.dim())?;
                 let draws = predictive
                     .draws(plan.draws, plan.seed, ctx)
                     .map_err(|error| from_model(&error))?;
@@ -764,16 +720,5 @@ impl CompiledNowcast {
             reconciliation,
             measurement_unit: None,
         })
-    }
-}
-
-/// A count of `draws` joint draws of `dimension` coordinates, checked to fit the address space
-/// before any allocation.
-pub(super) fn check_draw_cells(draws: usize, dimension: usize) -> Result<(), NowcastRefusal> {
-    match draws.checked_mul(dimension).and_then(|cells| cells.checked_mul(8)) {
-        Some(bytes) if isize::try_from(bytes).is_ok() => Ok(()),
-        _ => Err(parameter(format!(
-            "{draws} draws of {dimension} coordinates do not fit the address space"
-        ))),
     }
 }

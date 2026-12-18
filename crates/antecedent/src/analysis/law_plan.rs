@@ -12,6 +12,7 @@ mod runner;
 #[cfg(test)]
 mod runner_tests;
 mod stack;
+pub(crate) mod standalone;
 
 pub use self::attribute::{AttributionDeclaration, AttributionLayer};
 pub use self::decision::{DecisionLawBinding, LawDecisionDeclaration};
@@ -51,7 +52,8 @@ use self::runner::{
     run_operation, stack_bytes, stamp_terminal, unit_of,
 };
 use super::nowcast::{
-    NowcastDeclaration, NowcastRefusal, ReconciliationDeclaration, StructureRow, details,
+    NowcastDeclaration, NowcastRefusal, NowcastResult, Reconciliation, ReconciliationDeclaration,
+    StructureRow, details,
 };
 use super::supplied_identity::{Declaration, Wire};
 use super::supplied_terminal::{compiled_terminal, lower_family_graph};
@@ -254,6 +256,8 @@ enum Step {
     Reconcile {
         parent: usize,
         operation: CompiledReconciliation,
+        // The draws the reconciliation works over: the input's own, or the declared count.
+        draws: u64,
     },
 }
 
@@ -263,6 +267,10 @@ enum Step {
 enum Backing {
     Gaussian(Arc<GaussianModel>),
     Stack(Arc<[f64]>),
+    // The filtered states and checks of a nowcast beside its published law.
+    Nowcast(Arc<NowcastResult>),
+    // A reconciliation a standalone route returns beside its published law.
+    Reconciliation(Arc<Reconciliation>),
     None,
 }
 
@@ -413,7 +421,8 @@ impl PlanOperation for Step {
             }
             Self::Nowcast(nowcast) => {
                 let result = nowcast.execute(ctx)?;
-                Ok((derive_law(result.law(), result.declaration().clone())?, Backing::None))
+                let law = derive_law(result.law(), result.declaration().clone())?;
+                Ok((law, Backing::Nowcast(Arc::new(result))))
             }
             Self::RollForward { declaration, .. } => {
                 Ok((declaration.execute(inputs.law(0), ctx)?, Backing::None))
@@ -432,17 +441,37 @@ impl PlanOperation for Step {
             }
             Self::Terminal { .. } => Err(invalid("the operation publishes a terminal report")),
             Self::Reconcile { operation, .. } => {
-                let parent = inputs.node(0);
-                let base = parent.law();
-                require_sampling(base)?;
-                let result =
-                    operation.execute_law(base.law(), base.declaration(), parent.names(), ctx)?;
-                let declaration =
-                    reconcile_declaration(self.names(), parent, base, result.declaration())?;
-                Ok((derive_law(result.law(), declaration)?, Backing::None))
+                let (law, _) = reconcile_node(operation, inputs.node(0), ctx)?;
+                Ok((law, Backing::None))
             }
         }
     }
+
+    fn quoted_work(&self) -> u64 {
+        match self {
+            Self::Reconcile { operation, draws, .. } => {
+                let width = operation.row_names().len() as u64;
+                draws.saturating_mul(width).saturating_mul(width)
+            }
+            _ => 0,
+        }
+    }
+}
+
+/// Reconcile the law of `parent`: sample it unless it holds draws, apply the structure and
+/// publish the reconciled law under the input's coordinates in the structure's order. The
+/// reconciliation itself is returned for a standalone route to hand back whole.
+fn reconcile_node(
+    operation: &CompiledReconciliation,
+    parent: &LawPlanNodeResult,
+    ctx: &ExecutionContext,
+) -> Result<(DeclaredLaw, Reconciliation), NowcastRefusal> {
+    let base = parent.law();
+    require_sampling(base)?;
+    let result = operation.execute_law(base.law(), base.declaration(), parent.names(), ctx)?;
+    let declaration =
+        reconcile_declaration(operation.row_names(), parent, base, result.declaration())?;
+    Ok((derive_law(result.law(), declaration)?, result))
 }
 
 // A law of retained draws is reconciled as it is. Any other law must declare sampling.
@@ -558,11 +587,21 @@ impl LawPlan {
     /// # Errors
     /// Invalid nodes, unknown or forward references, nested nowcast reconciliation, or a
     /// refusal from a node's compiler.
+    pub fn compile(&self, ctx: &ExecutionContext) -> Result<CompiledLawPlan, NowcastRefusal> {
+        self.compile_with(ctx, false)
+    }
+
+    // A standalone nowcast keeps the reconciliation its declaration carries inside its one node;
+    // a graph declares reconciliation as its own node.
     #[allow(
         clippy::too_many_lines,
         reason = "dispatches the law-plan declarations and binds their dependencies in node order"
     )]
-    pub fn compile(&self, ctx: &ExecutionContext) -> Result<CompiledLawPlan, NowcastRefusal> {
+    fn compile_with(
+        &self,
+        ctx: &ExecutionContext,
+        standalone: bool,
+    ) -> Result<CompiledLawPlan, NowcastRefusal> {
         super::lowering::refuse_reentry(ctx).map_err(|error| invalid(error.to_string()))?;
         ensure_work(ctx, self.nodes.len() as u64, "the graph exceeds the composition work limit")?;
         let slots = GraphSlots::new(self.nodes.iter().map(|node| node.id.as_str()))
@@ -593,11 +632,12 @@ impl LawPlan {
                     (Step::Transport { parent, target: Box::new(target), names }, None)
                 }
                 LawPlanOperation::Nowcast { declaration } => {
-                    if declaration.reconciliation.is_some() {
+                    if declaration.reconciliation.is_some() && !standalone {
                         return Err(invalid("declare reconciliation as its own graph node"));
                     }
+                    let draws = declaration.reconciliation.as_ref().map(|plan| plan.draws as u64);
                     let compiled = antecedent_io::nowcast_artifact::compile(declaration, ctx)?;
-                    (Step::Nowcast(Box::new(compiled)), None)
+                    (Step::Nowcast(Box::new(compiled)), draws)
                 }
                 LawPlanOperation::Condition { input, evidence } => {
                     let parent = earlier(input)?;
@@ -745,10 +785,8 @@ impl LawPlan {
                     let parent = earlier(input)?;
                     let compiled =
                         CompiledReconciliation::for_law(declaration, steps[parent].names())?;
-                    (
-                        Step::Reconcile { parent, operation: compiled },
-                        Some(draw_counts[parent].unwrap_or(declaration.draws as u64)),
-                    )
+                    let draws = draw_counts[parent].unwrap_or(declaration.draws as u64);
+                    (Step::Reconcile { parent, operation: compiled, draws }, Some(draws))
                 }
             };
             let width = step.names().len() as u64;
@@ -1010,6 +1048,14 @@ pub struct LawPlanResult {
 }
 
 impl CompiledLawPlan {
+    /// The compiled nowcast of a standalone nowcast plan.
+    pub(crate) fn nowcast(&self) -> Option<&antecedent_io::nowcast_artifact::CompiledNowcast> {
+        self.steps.iter().find_map(|step| match step {
+            Step::Nowcast(nowcast) => Some(nowcast.as_ref()),
+            _ => None,
+        })
+    }
+
     /// Run all nodes under the graph identity. Publish the node results only after every
     /// operation succeeds.
     ///
@@ -1118,6 +1164,20 @@ struct PlanWire {
 }
 
 impl LawPlanResult {
+    /// The nowcast of a standalone nowcast plan, stamped with the unit its node published under.
+    pub(crate) fn into_nowcast(self) -> Option<NowcastResult> {
+        let node = self.nodes.into_iter().next()?;
+        let unit = node.unit;
+        match node.backing {
+            Backing::Nowcast(result) => {
+                let mut result = Arc::unwrap_or_clone(result);
+                result.set_measurement_unit(Some(("capability", unit)));
+                Some(result)
+            }
+            _ => None,
+        }
+    }
+
     /// The graph's compiled identity.
     #[must_use]
     pub const fn identity(&self) -> SemanticDigest {
