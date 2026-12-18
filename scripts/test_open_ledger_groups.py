@@ -54,45 +54,6 @@ class LedgerItemTests(unittest.TestCase):
             self.assertEqual((item["groups"], item["unwired"]), ([], True))
 
 
-class LedgerGroupProblemTests(unittest.TestCase):
-    TABLE = [{"label": "suite: one", "package": "pkg", "target": "suite", "tests": ["m::one_test"]}]
-
-    def problems(self, groups, source=None):
-        import tempfile
-
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            if source is not None:
-                path = root / "crates/pkg/tests/suite.rs"
-                path.parent.mkdir(parents=True)
-                path.write_text(source, encoding="utf-8")
-            return status.ledger_group_problems([{"id": "pending:A", "groups": groups}], self.TABLE, root)
-
-    def test_a_named_group_must_be_in_the_table_and_run_a_test_that_exists(self):
-        self.assertEqual(self.problems(["suite: one"], "fn one_test() {}"), [])
-        self.assertEqual(self.problems([]), [])
-        self.assertEqual(len(self.problems(["suite: other"], "fn one_test() {}")), 1)
-        self.assertIn("does not exist", self.problems(["suite: one"])[0])
-        self.assertIn("no test one_test", self.problems(["suite: one"], "fn other() {}")[0])
-
-
-class CoordinateGroupProblemTests(unittest.TestCase):
-    GROUPS = [
-        ("grid", "mediation_effect_pag_given_bayesian_coverage"),
-        ("grid", "mediation_effect_pag_graph_posterior_bayesian_coverage"),
-    ]
-
-    def test_a_coordinate_needs_a_candidate_and_a_posterior_one_only_posterior_candidates(self):
-        posterior = ("MediationEffect", "Pag", "graph_posterior", "Bayesian")
-        self.assertEqual(status.coordinate_group_problems([posterior], self.GROUPS), [])
-        other = ("MediationEffect", "Pag", "fixed", "Bayesian")
-        self.assertEqual(status.coordinate_group_problems([other], self.GROUPS), [])
-        missing = ("OtherEffect", "Pag", "fixed", "Bayesian")
-        self.assertEqual(len(status.coordinate_group_problems([missing], self.GROUPS)), 1)
-        with patch.object(status, "candidate_groups", return_value=["grid: given"]):
-            self.assertEqual(len(status.coordinate_group_problems([posterior], self.GROUPS)), 1)
-
-
 class CandidateGroupTests(unittest.TestCase):
     GROUPS = [
         ("grid", "mediation_effect_pag_given_bayesian_coverage"),

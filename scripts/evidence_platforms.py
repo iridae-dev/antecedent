@@ -725,28 +725,6 @@ def _resolving_as(target: str):
                 os.environ["RUSTC"] = previous
 
 
-def registry_agreement_problems(root: Path) -> list[str]:
-    """Where a unit reviewed on two platforms has two review states.
-
-    One package, checksum and feature set is one source, so its review state is one finding."""
-    reviewed = {}
-    path = root / DARWIN.registry
-    if path.is_file():
-        reviewed = {_signature(row): row for row in json.loads(path.read_bytes())["units"]}
-    problems = []
-    for platform in PLATFORMS.values():
-        if platform is DARWIN or not (root / platform.registry).is_file():
-            continue
-        for row in json.loads((root / platform.registry).read_bytes())["units"]:
-            other = reviewed.get(_signature(row))
-            if other is not None and other["checksum"] == row["checksum"] \
-                    and other["source_projection"] != row["source_projection"]:
-                problems.append(f"{platform.registry}: {row['name']} {row['version']} is "
-                                f"{row['source_projection']}, but {DARWIN.registry} reviews it as "
-                                f"{other['source_projection']}")
-    return problems
-
-
 def _evidence_graphs(root: Path, platform: Platform | None = None) -> list[dict]:
     """The compiler graph, as `platform`'s host resolves it (this host's by default), of
     every verification and measurement target and of the extension."""

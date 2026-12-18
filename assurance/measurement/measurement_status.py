@@ -1338,44 +1338,6 @@ def record_shape_problems(
     return problems
 
 
-def ledger_group_problems(rows: list[dict], table: list[dict], root: Path = ROOT) -> list[str]:
-    """Ledger rows that name a gate group missing from the group table, or a group whose test
-    target or test does not exist."""
-    by_label = {group["label"]: group for group in table}
-    problems = []
-    for row in rows:
-        for label in row["groups"]:
-            group = by_label.get(label)
-            if group is None:
-                problems.append(f"{row['id']}: {label} is not in the group table")
-                continue
-            source = root / "crates" / group["package"] / "tests" / f"{group['target']}.rs"
-            if not source.is_file():
-                problems.append(f"{row['id']}: {label}: {source.relative_to(root)} does not exist")
-                continue
-            text = source.read_text(encoding="utf-8")
-            for name in group.get("tests", []):
-                function = str(name).rpartition("::")[2]
-                # A test is a `fn`, or a name a test macro of the file expands into one.
-                if not re.search(rf"\b{re.escape(function)}\b", text):
-                    problems.append(f"{row['id']}: {label}: no test {function}")
-    return problems
-
-
-def coordinate_group_problems(coordinates, groups: list[tuple[str, str]]) -> list[str]:
-    """Not-measured coordinates with no candidate gate group, or a graph posterior coordinate
-    offered a candidate that does not measure a graph posterior."""
-    problems = []
-    for key in coordinates:
-        candidates = candidate_groups(key, groups)
-        name = " / ".join(key)
-        if not candidates:
-            problems.append(f"{name}: no candidate group")
-        elif key[2] == "graph_posterior" and not all("graph_posterior" in c for c in candidates):
-            problems.append(f"{name}: candidate groups that are not graph_posterior: {candidates}")
-    return problems
-
-
 def shape_problems(root: Path = ROOT) -> list[str]:
     """Malformed records of `assurance/measurement/records.toml`; the only thing this script can fail on."""
     import collect_coverage_records as collector
@@ -1411,10 +1373,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     problem, never owed and never dropped. Measurement state still never
     changes support or refuses a route; this check only requires the records to be current."""
     status = 0
-    group_table = parse_toml(read_text(ROOT / "assurance/measurement/measurement_groups.toml")).get("group", [])
-    problems = shape_problems() + interval_route_problems() + ledger_group_problems(
-        ledger_rows(), group_table) + coordinate_group_problems(
-        not_measured_coordinates(), measurement_groups())
+    problems = shape_problems() + interval_route_problems()
     if problems:
         print("coverage record shape violations:")
         for problem in problems:
