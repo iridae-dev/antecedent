@@ -75,7 +75,6 @@ from antecedent import _reason_details
 from . import _native, _retained
 from ._artifact_protocol import (
     ArtifactAcceptance,
-    ArtifactExpectation,
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
@@ -1824,7 +1823,16 @@ class BundleRecomputation(ScientificResult):
             plan, run = self._handle
             policy = resolve_execution(execution)
             data = _recomputed(policy._call(plan.export_portable, run, **_controls(policy)))
-        return ExportedArtifact(bytes(data), kind, ArtifactExpectation(kind, self.program_identity))
+        # The recomputation is one family node in the study container the Rust export wrote; the
+        # kind it is held under is the node's own, so the container is sealed again under the
+        # identity this receipt retains and never under a second kind.
+        from ._artifact_protocol import _is_study
+        from .compiled_study import open_family_payload
+
+        found = open_family_payload(bytes(data), None) if _is_study(bytes(data)) else None
+        if found is not None:
+            kind = found[0]
+        return ExportedArtifact(bytes(data), kind)
 
 
 def _recomputation_of(run: Any, *, plan: Any) -> BundleRecomputation:
@@ -2157,22 +2165,18 @@ class SequentialReliabilityBundleReceipt(ScientificResult):
         :func:`consume_portable_sequential_reliability_node_bundle`.
 
         The bundle is recomputed again and must reproduce this receipt before it is sealed. A
-        replayed receipt exports the bytes it was consumed from. The expectation carries the
+        replayed receipt exports the bytes it was consumed from. The container's node carries the
         bundle identity and :attr:`program_identity`.
         """
-        expectation = ArtifactExpectation(
-            _SEQUENTIAL_KIND,
-            {"bundle_identity": self.bundle_identity, "program_identity": self.program_identity},
-        )
         if self._native is None:
             if self._artifact_bytes is None:
                 raise CausalValueError("this receipt holds neither a program nor its artifact")
-            return ExportedArtifact(self._artifact_bytes, _SEQUENTIAL_KIND, expectation)
+            return ExportedArtifact(self._artifact_bytes, _SEQUENTIAL_KIND)
         execution = resolve_execution(execution)
         data, refusal = execution._call(self._native.export, execution.cancel)
         raise_refusal(refusal, _refusal_type)
         assert data is not None
-        return ExportedArtifact(bytes(data), _SEQUENTIAL_KIND, expectation)
+        return ExportedArtifact(bytes(data), _SEQUENTIAL_KIND)
 
 
 def _sequential_receipt(text: str, native: Any = None) -> SequentialReliabilityBundleReceipt:

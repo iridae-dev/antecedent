@@ -81,7 +81,6 @@ from ._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
-    artifact_from_receipt,
     container_bytes,
 )
 from ._columns import encode_identifier
@@ -719,7 +718,7 @@ class SelectiveDiscovery(ScientificResult):
     def export(
         self, artifact_id: str = "selective_discovery"
     ) -> ExportedArtifact[ConsumedSelectiveDiscovery]:
-        return artifact_from_receipt(self, self.export_state(artifact_id).artifact)
+        return ExportedArtifact(self.export_state(artifact_id).artifact, "selective_discovery_v1")
 
     def export_state(self, artifact_id: str = "selective_discovery") -> ExportedState:
         """Export the retained run as a ``selective_discovery_v1`` artifact (no raw data).

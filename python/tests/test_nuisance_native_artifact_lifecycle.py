@@ -50,7 +50,8 @@ def test_native_owner_no_eager_encoding_or_refit_on_views_and_export():
     assert artifact.kind == "array_fit_replay_v1"
     assert artifact.family_identity == product.request_digest
     assert bytes(product.export()) == bytes(artifact)
-    inspected = ant.artifacts.inspect(artifact)
+    # The export is a study container; the family encoding it holds is what names its kind.
+    inspected = ant.artifacts.inspect(artifact.family_data)
     assert inspected.kind == "array_fit_replay_v1"
     assert "body" not in inspected.metadata
     assert inspected.metadata["validation"] == "requires_independent_refit"

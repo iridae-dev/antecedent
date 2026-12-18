@@ -339,14 +339,21 @@ def _verify_embedded(node: Mapping[str, Any], data: bytes) -> None:
         ) from None
 
 
-def open_family_payload(data: bytes, expected_identity: str | None) -> tuple[str, Any, bytes] | None:
+def open_family_payload(
+    data: bytes, expected_identity: str | None
+) -> tuple[str, Any, bytes] | None:
     """The kind, identity and bytes of the one family artifact a study container wraps.
 
     Opens the container under the retained invariant identity (so an edited node is refused; with
     none retained, only the container's own consistency is checked) and returns ``None`` for any
     other study.
     """
-    status, sections = open_study_container(data, expected_identity, None, None, None)
+    try:
+        status, sections = open_study_container(data, expected_identity, None, None, None)
+    except ValueError as error:
+        # An identity that is not the container's, like a damaged container, is a refusal of
+        # the artifact bytes: a serialization failure, as ``load`` documents.
+        raise CausalSerializationError(str(error)) from error
     family = json.loads(status)["family"]
     if family is None:
         return None
@@ -405,7 +412,5 @@ def consume_study(
         sources=held("source:"),
         bodies=held("body:"),
         unresolved=unresolved,
-        acceptance=ArtifactAcceptance(
-            "loaded", True, False, False, True, None, unresolved
-        ),
+        acceptance=ArtifactAcceptance("loaded", True, False, False, True, None, unresolved),
     )

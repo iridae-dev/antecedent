@@ -11,7 +11,6 @@ from . import _native, _retained
 from ._artifact_protocol import (
     ExportedArtifact,
     artifact_export,
-    artifact_from_receipt,
     container_bytes,
 )
 from ._panel_execution import run_panel
@@ -23,6 +22,10 @@ from .measurement import Measurement, measurement_of
 
 def _json(value: Any) -> str:
     return json.dumps(value, allow_nan=False, separators=(",", ":"))
+
+
+#: The kind of every design export: version-only CBOR, inspected as ``unregistered_cbor``.
+_DESIGN_KIND = "unregistered_cbor"
 
 
 @dataclass(frozen=True)
@@ -254,7 +257,7 @@ class JointDesignResult:
                 raise CausalTypeError(
                     "execution export does not accept a reference declaration or execution overrides"
                 )
-            return artifact_from_receipt(self, bytes(self._handle.export()))
+            return ExportedArtifact(bytes(self._handle.export()), _DESIGN_KIND)
         if declaration is None:
             raise CausalTypeError("reference export requires declaration")
         if quantity == "reference_decomposition":
@@ -263,7 +266,7 @@ class JointDesignResult:
             data = self._export_population_reference(declaration, execution=execution)
         else:
             raise CausalTypeError("unknown joint design export quantity")
-        return artifact_from_receipt(self, data)
+        return ExportedArtifact(data, _DESIGN_KIND)
 
     def posterior_quantities(self) -> list[dict[str, Any]]:
         """Exact quantity bindings; frequentist covariance is never called a posterior."""
@@ -434,7 +437,7 @@ class NativeJointDesignResult:
 
     @artifact_export
     def export(self) -> ExportedArtifact:
-        return artifact_from_receipt(self, bytes(self._handle.export()))
+        return ExportedArtifact(bytes(self._handle.export()), _DESIGN_KIND)
 
 
 @dataclass(frozen=True)

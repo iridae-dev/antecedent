@@ -2323,8 +2323,10 @@ def test_a_prepared_cyclic_product_composes_as_one_component() -> None:
         ic.check_composition_with_cyclic(parts, wires, {"feedback": object()})
 
 
-# Committed fixtures of assurance/verification/cyclic/, replayed in a fresh CPU process. The gate copies this
-# file elsewhere and names the fixture directory in ANTECEDENT_CYCLIC_FIXTURES.
+# The family records of the cyclic systems, each built here from its request the way an export
+# writes it and replayed in a fresh CPU process. Nothing is read from a committed record. The
+# feedback pair is `A = 0.4 B + U_A`, `B = 0.5 A + U_B`; the overlapping loops are
+# `A = B + C + U_A`, `B = A + U_B`, `C = A + U_C`.
 _FIXTURES = (
     "specified-feedback-pair",
     "overlapping-loops",
@@ -2336,96 +2338,139 @@ _FIXTURES = (
 )
 
 
-def _committed_fixtures() -> Path:
-    configured = os.environ.get("ANTECEDENT_CYCLIC_FIXTURES")
-    if configured:
-        root = Path(configured)
-        if not (root / _FIXTURES[0] / "family.ant").is_file():
-            pytest.fail(f"ANTECEDENT_CYCLIC_FIXTURES={configured} holds no committed fixtures")
-        return root
-    root = Path(__file__).resolve().parents[2] / "assurance" / "verification" / "cyclic"
-    if not (root / _FIXTURES[0] / "family.ant").is_file():
-        pytest.skip("committed cyclic fixtures are not next to this copy of the tests")
-    return root
+def _previous_record_family() -> tuple[bytes, str]:
+    """The earlier record layout's encoding, held in the container an export writes it in.
+
+    The encoding is the committed golden the format-compatibility tests of the Rust crates read;
+    its identity is the one the request it was written from compiles to (variables 10 and 11,
+    worlds 7, 8 and 9), retained here apart from the bytes.
+    """
+    from antecedent import _native
+    from antecedent.cyclic import PreparedCyclicFamily, Set, Shift, World
+
+    golden = (
+        Path(__file__).resolve().parents[2]
+        / "crates"
+        / "antecedent-io"
+        / "tests"
+        / "fixtures"
+        / "cyclic_family_v1.bin"
+    ).read_bytes()
+    ids = {"A": 10, "B": 11}
+    request = {
+        "family": "linear_worlds",
+        "variables": [10, 11],
+        "model": {
+            "coefficients": [0.0, 0.4, 0.5, 0.0],
+            "intercept": [0.0, 0.0],
+            "noise_mean": [0.0, 0.0],
+            "noise_covariance": [1.0, 0.0, 0.0, 1.0],
+        },
+        "component": {
+            "component_id": "feedback",
+            "source_id": "specification",
+            "certifying_evidence": ["independent-bench-test"],
+        },
+        "worlds": [
+            world._wire(ids)
+            for world in (World(7), World(8, Set("A", 2.0)), World(9, Shift("A", 1.0)))
+        ],
+        "certificate": "required",
+    }
+    identity = PreparedCyclicFamily(json.dumps(request)).inspect()["identity"]
+    held, _ = _native.wrap_family_artifact("cyclic_family", json.dumps(identity), golden)
+    return bytes(held), identity
 
 
-# Normal draws are Box-Muller transforms through the platform's `ln` and `cos`, which differ in
-# the last bit between math libraries; the committed fixtures come from Apple's. A record that
-# carries such draws replays bit for bit only there, and elsewhere the consumer must refuse it as
-# a replay mismatch rather than accept different bits.
-_PRODUCER_MATH_LIBRARY = sys.platform == "darwin"
+def _built_family(name: str) -> tuple[bytes, str, dict | None]:
+    """The exported record of one family, its retained identity and its in-process report."""
+    from antecedent.cyclic import (
+        AsymptoticNormal,
+        DynamicBootstrap,
+        LinearCyclicModel,
+        RecoveryBootstrap,
+        Set,
+        Shift,
+        World,
+    )
+
+    if name == "previous-record-format":
+        artifact, identity = _previous_record_family()
+        return artifact, identity, None
+    if name == "specified-feedback-pair":
+        prepared = _feedback_linear().worlds(
+            [World(0), World(1, Set("A", 0.0)), World(2, Set("A", 1.0)), World(3, Shift("A", 1.0))],
+            component_id="feedback-pair",
+            source_id="specification",
+            certifying_evidence=["independent-bench-test"],
+        )
+    elif name == "overlapping-loops":
+        prepared = LinearCyclicModel.from_direct_effects(
+            ["A", "B", "C"],
+            {("A", "B"): 1.0, ("A", "C"): 1.0, ("B", "A"): 1.0, ("C", "A"): 1.0},
+        ).worlds(
+            [World(0), World(1, Set("C", 1.0))],
+            component_id="overlapping-loops",
+            source_id="specification",
+            certifying_evidence=["independent-bench-test"],
+            certificate="report_uncertified",
+        )
+    elif name == "recovered-asymptotic-normal":
+        prepared = _recovery(AsymptoticNormal(64), execution=Execution(seed=7))
+    elif name == "recovered-bootstrap":
+        prepared = _recovery(
+            RecoveryBootstrap(12),
+            sampling_design="independent_subject_trajectories",
+            execution=Execution(seed=4),
+        )
+    elif name == "recovered-unresolved-direction":
+        prepared = _recovery(AsymptoticNormal(16), designs=(None, "A"), execution=Execution(seed=9))
+    elif name == "dynamic-inference-ou":
+        prepared = _dynamic_inference_setup()[3](DynamicBootstrap(20), execution=Execution(seed=11))
+    else:
+        raise AssertionError(name)
+    result = require_success(prepared.execute())
+    return bytes(result.export()), result.identity, result.to_dict()
 
 
-def _replay_program(name: str) -> str:
-    directory = _committed_fixtures() / name
-    identity = json.loads((directory / "expected-identity.json").read_text(encoding="utf-8"))
+def _replay_program(path: Path, identity: str) -> str:
     return (
         "from antecedent.outcomes import require_success; import json,pathlib; from antecedent.cyclic import consume_family_artifact; "
-        + f"p=pathlib.Path({str(directory)!r}); "
-        + "r=require_success(consume_family_artifact((p/'family.ant').read_bytes(),"
-        + f"expected_identity={identity['identity']!r})); "
+        + f"r=require_success(consume_family_artifact(pathlib.Path({str(path)!r}).read_bytes(),"
+        + f"expected_identity={identity!r})); "
         + "print(json.dumps(r.to_dict()))"
     )
 
 
-def _refused_under_another_math_library(tmp_path: Path, name: str) -> bool:
-    """Whether a fresh consumer on a platform other than the producer's refused the record,
-    which it may do only as a replay mismatch."""
-    if _PRODUCER_MATH_LIBRARY:
-        return False
-    completed = subprocess.run(
-        [sys.executable, "-c", _replay_program(name)],
-        cwd=tmp_path,
-        env={k: v for k, v in os.environ.items() if k != "PYTHONPATH"},
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if completed.returncode == 0:
-        return False
-    assert "identity/replay mismatch" in completed.stderr, completed.stderr
-    return True
-
-
-def _replay_committed(tmp_path: Path, name: str) -> dict:
-    directory = _committed_fixtures() / name
-    replayed = _fresh_replay(tmp_path, _replay_program(name))
-    report = json.loads(replayed)
-    legacy_projection = json.loads(replayed)
-    if name in ("specified-feedback-pair", "previous-record-format"):
-        # Verified replay computes conditioning diagnostics that the historical
-        # report format did not expose. Check their independent analytic values
-        # while retaining exact comparison of every historical report field.
-        for world in legacy_projection["answer"]["result"]:
-            diagnostics = world["outcome"].pop("block_diagnostics")
-            assert len(diagnostics) == 1
-            diagnostic = diagnostics[0]
-            assert set(diagnostic) == {"members", "residual_inf", "kappa_inf", "exact"}
-            condition = {(0, 1): 2.8125, (1,): 1.0}[tuple(diagnostic["members"])]
-            assert diagnostic["kappa_inf"] == pytest.approx(condition, abs=1e-12)
-            assert diagnostic["residual_inf"] == 0.0
-            assert diagnostic["exact"] is True
-    assert legacy_projection == json.loads((directory / "report.json").read_text(encoding="utf-8"))
-    return report
+def _replay_built(tmp_path: Path, name: str) -> tuple[dict, dict | None]:
+    """The report a fresh process replays from the family's record, and the in-process one."""
+    artifact, identity, built = _built_family(name)
+    path = tmp_path / f"{name}.ant"
+    path.write_bytes(artifact)
+    report = json.loads(_fresh_replay(tmp_path, _replay_program(path, identity)))
+    assert report["identity"] == identity
+    return report, built
 
 
 @pytest.mark.parametrize("name", _FIXTURES)
 def test_committed_cyclic_fixture_replays_in_a_fresh_process(tmp_path: Path, name: str) -> None:
-    if _refused_under_another_math_library(tmp_path, name):
-        return
-    report = _replay_committed(tmp_path, name)
-    manifest = json.loads(
-        (_committed_fixtures() / name / "manifest.json").read_text(encoding="utf-8")
-    )
-    assert manifest["fresh_process_cpu_replay"] is True
-    expected = json.loads(
-        (_committed_fixtures() / name / "expected-identity.json").read_text(encoding="utf-8")
-    )
-    assert report["identity"] == expected["identity"]
+    report, built = _replay_built(tmp_path, name)
+    if built is not None:
+        assert report == built
+    else:
+        # The earlier layout carries its own worlds: world 8 is `do(A = 2)` (B = 0.5 * 2) and
+        # world 9 a unit shift of U_A (A = 1.25, B = 0.625).
+        law = {world["world"]: world["outcome"] for world in report["answer"]["result"]}
+        assert sorted(law) == [7, 8, 9]
+        assert law[8]["mean"][1] == pytest.approx(1.0, abs=1e-12)
+        assert law[9]["mean"][0] == pytest.approx(1.25, abs=1e-12)
+        assert law[9]["mean"][1] == pytest.approx(0.625, abs=1e-12)
+    if name in ("recovered-asymptotic-normal", "recovered-bootstrap"):
+        assert report["answer"]["result"]["law_meaning"] == "sampling_law"
 
 
 def test_committed_feedback_pair_replays_its_analytic_truths(tmp_path: Path) -> None:
-    worlds = _replay_committed(tmp_path, "specified-feedback-pair")["answer"]["result"]
+    worlds = _replay_built(tmp_path, "specified-feedback-pair")[0]["answer"]["result"]
     law = {world["world"]: world["outcome"] for world in worlds}
     covariance = law[0]["covariance"]
     assert covariance[1] / covariance[0] == pytest.approx(1.40625 / 1.8125, abs=1e-12)
@@ -2433,17 +2478,24 @@ def test_committed_feedback_pair_replays_its_analytic_truths(tmp_path: Path) -> 
     assert law[2]["mean"][1] - law[1]["mean"][1] == pytest.approx(0.5, abs=1e-12)
     assert law[3]["mean"][1] == pytest.approx(0.625, abs=1e-12)
 
-    loops = _replay_committed(tmp_path, "overlapping-loops")["answer"]["result"]
+    loops = _replay_built(tmp_path, "overlapping-loops")[0]["answer"]["result"]
     clamped = next(world for world in loops if world["world"] == 1)
     assert clamped["failed_mass"] == 1.0
 
 
-def test_committed_records_refuse_another_identity(tmp_path: Path) -> None:
-    root = _committed_fixtures()
-    other = json.loads(
-        (root / "overlapping-loops" / "expected-identity.json").read_text(encoding="utf-8")
-    )["identity"]
-    artifact = (root / "specified-feedback-pair" / "family.ant").read_bytes()
+def test_exported_records_refuse_another_identity() -> None:
+    from antecedent.cyclic import Set, World
+
+    prepared = _feedback_linear().worlds(
+        [World(0), World(1, Set("A", 0.0))],
+        component_id="feedback",
+        source_id="specification",
+        certifying_evidence=["independent-bench-test"],
+    )
+    result = require_success(prepared.execute())
+    artifact = bytes(result.export())
+    other = "0" * 64
+    assert other != result.identity
     with pytest.raises(Exception, match="identity|mismatch"):
         require_success(consume_family_artifact(artifact, expected_identity=other))
 

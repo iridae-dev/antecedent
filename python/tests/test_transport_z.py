@@ -16,6 +16,8 @@ from antecedent.execution import Execution, ResourceLimits
 from antecedent.outcomes import require_success
 from antecedent.transport import advanced as transport
 
+from container_edit import edit_family, edit_nested
+
 Z_PREFIX = b"ANTECEDENT-Z-TRANSPORT\x01"
 
 
@@ -23,20 +25,25 @@ def _cbor_f64(value: float) -> bytes:
     return b"\xfb" + struct.pack(">d", value)
 
 
-def _cbor_byte_array(raw: bytes) -> bytes:
-    """``raw`` as serde-CBOR spells a ``Vec<u8>``: an array of small unsigned ints."""
-    return b"".join(bytes([b]) if b < 24 else b"\x18" + bytes([b]) for b in raw)
-
-
 def _rewrite_f64(blob: bytes, value: float, replacement: float, *, last: bool = False) -> bytes:
-    """Re-encode one CBOR float64 field with another value, whether the field
-    sits at the top level of the wire or inside an embedded byte vector."""
-    for encode in (bytes, _cbor_byte_array):
-        pattern = encode(_cbor_f64(value))
-        if pattern in blob:
-            index = blob.rfind(pattern) if last else blob.find(pattern)
-            return blob[:index] + encode(_cbor_f64(replacement)) + blob[index + len(pattern) :]
-    raise AssertionError("the semantic field is not encoded as a CBOR float64")
+    """Re-encode one CBOR float64 field with another value, wherever in the artifact's nested
+    layers (frame, embedded container, family wire) the field sits."""
+    pattern = _cbor_f64(value)
+
+    def edit(data: bytes) -> bytes:
+        if pattern not in data:
+            raise LookupError(value)
+        index = data.rfind(pattern) if last else data.find(pattern)
+        return data[:index] + _cbor_f64(replacement) + data[index + len(pattern) :]
+
+    return edit_nested(blob, edit)
+
+
+def _family_of(container: bytes) -> bytes:
+    """The frame a one-family container wraps."""
+    from antecedent.compiled_study import open_family_payload
+
+    return open_family_payload(container, None)[2]
 
 
 def _assert_interval_brackets_the_true_mass(mean, true_mass):
@@ -772,7 +779,7 @@ def test_z_transport_artifact_tamper_is_refused_by_the_consumer():
     _, _, _, prepared, laws = fixture(False)
     result = json.loads(require_success(prepared.estimate()))
     artifact = bytes(prepared.export())
-    assert artifact.startswith(Z_PREFIX)
+    assert _family_of(artifact).startswith(Z_PREFIX)
     consumed = transport.consume_z_transport_artifact(artifact).to_dict()
     assert consumed["outcomes"] == ["y"]
     assert consumed["proof"]["rules"] == ["ztr.surrogate_factorization"]
@@ -787,7 +794,9 @@ def test_z_transport_artifact_tamper_is_refused_by_the_consumer():
     # Foreign framing is refused before any byte is trusted.
     with pytest.raises(CausalSerializationError, match="invalid z-transport artifact format"):
         transport.consume_z_transport_artifact(
-            b"ANTECEDENT-EXACT-TRANSPORT\x01" + artifact[len(Z_PREFIX) :]
+            edit_family(
+                artifact, lambda frame: b"ANTECEDENT-EXACT-TRANSPORT\x01" + frame[len(Z_PREFIX) :]
+            )
         )
 
 
@@ -798,7 +807,7 @@ def test_z_transport_consumer_rechecks_the_embedded_point_after_builder_disposal
     assert program["rules"] == ["ztr.surrogate_factorization"]
     result = json.loads(require_success(prepared.estimate()))
     artifact = bytes(prepared.export())
-    assert artifact.startswith(Z_PREFIX)
+    assert _family_of(artifact).startswith(Z_PREFIX)
     del builder, graph_builder, prepared
     consumed = transport.consume_z_transport_artifact(artifact).to_dict()
     assert consumed["outcomes"] == ["y"]
@@ -950,19 +959,20 @@ def test_z_transport_estimate_reports_its_seed_and_limits_are_inherited():
 
 
 def _rewrite_version(blob: bytes, current: int, replacement: int) -> bytes:
-    """Re-encode the first top-level CBOR ``version`` field of a wire, whether
-    the wire is bare or embedded as a byte vector inside the Python frame."""
+    """Re-encode the first top-level CBOR ``version`` field of a wire, wherever in the artifact's
+    nested layers (frame, embedded container, family wire) the wire sits."""
     assert 0 <= current < 24 and 0 <= replacement < 24
-    for encode in (bytes, _cbor_byte_array):
-        pattern = encode(b"\x67version" + bytes([current]))
-        if pattern in blob:
-            index = blob.find(pattern)
-            return (
-                blob[:index]
-                + encode(b"\x67version" + bytes([replacement]))
-                + blob[index + len(pattern) :]
-            )
-    raise AssertionError("the wire does not carry a small-integer version field")
+    pattern = b"\x67version" + bytes([current])
+
+    def edit(data: bytes) -> bytes:
+        if pattern not in data:
+            raise LookupError(current)
+        index = data.find(pattern)
+        return data[:index] + b"\x67version" + bytes([replacement]) + data[index + len(pattern) :]
+
+    if current == replacement:
+        return blob
+    return edit_nested(blob, edit)
 
 
 def test_z_transport_older_artifacts_are_refused_by_the_consumers():

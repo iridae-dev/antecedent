@@ -36,9 +36,9 @@ decompose a causal effect.
   description; the description answers none of what the refusal declined to claim.
 
 ``DescriptiveComparison.export()`` writes a JSON artifact carrying the arm sufficient
-statistics and a digest; :func:`replay_descriptive_comparison` recomputes the raw contrast, its
-Welch standard error and the gap from them in pure Python and compares them with the stored
-values.
+statistics and a digest, sealed in a study container; :func:`replay_descriptive_comparison`
+recomputes the raw contrast, its Welch standard error and the gap from them natively and
+compares them with the stored values.
 """
 
 from __future__ import annotations
@@ -56,19 +56,18 @@ from ._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
-    artifact_from_receipt,
     container_bytes,
 )
 from ._deprecation import fields_deprecated
-from ._digest import canonical_digest
 from ._native import attribute_gap_to_columns as _attribute_gap_to_columns
-from ._native import raw_contrast_from_arms as _raw_contrast_from_arms
+from ._native import descriptive_comparison_consume as _descriptive_comparison_consume
+from ._native import descriptive_comparison_export as _descriptive_comparison_export
 from ._native import raw_vs_adjusted as _raw_vs_adjusted
 from ._native import transform_mean_pair as _transform_mean_pair
 from ._native import transform_raw_arms as _transform_raw_arms
 from ._scientific import ScientificResult
-from ._untrusted_text import admit_encoded_length, encoded_length, loads_untrusted
-from .errors import CausalSerializationError, CausalTypeError, CausalValueError
+from ._untrusted_text import admit_encoded_length, encoded_length
+from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
 
 if TYPE_CHECKING:
@@ -188,28 +187,27 @@ class DescriptiveComparison(ScientificResult):
     @property
     def identity(self) -> str:
         """Content identity retained independently for artifact consumption."""
-        return str(json.loads(self._export_bytes())["digest"])
+        return str(self._sealed()[1])
 
     @artifact_export
     def export(self) -> ExportedArtifact[DescriptiveComparison]:
-        return artifact_from_receipt(self, self._export_bytes())
+        return ExportedArtifact(self._sealed()[0], _FORMAT)
 
-    def _export_bytes(self) -> bytes:
-        """A self-describing JSON artifact that :func:`replay_descriptive_comparison` re-derives."""
-        body: dict[str, Any] = {
-            "format": _FORMAT,
-            "scale": self.scale,
-            "claim": self.claim,
-            "interpretation": self.interpretation,
-            "active": [self.active.n, self.active.mean, self.active.sum_squares],
-            "control": [self.control.n, self.control.mean, self.control.sum_squares],
-            "adjusted_estimate": self.adjusted_estimate,
-            "adjusted_standard_error": self.adjusted_standard_error,
-            "raw_difference": self.raw_difference,
-            "raw_standard_error": self.raw_standard_error,
-            "gap": self.gap,
-        }
-        return json.dumps({**body, "digest": _digest(body)}, sort_keys=True).encode("utf-8")
+    def _sealed(self) -> tuple[bytes, str]:
+        """The study container :func:`replay_descriptive_comparison` re-derives, and its digest."""
+        container, digest = _descriptive_comparison_export(
+            self.scale,
+            self.claim,
+            self.interpretation,
+            (self.active.n, self.active.mean, self.active.sum_squares),
+            (self.control.n, self.control.mean, self.control.sum_squares),
+            self.adjusted_estimate,
+            self.adjusted_standard_error,
+            self.raw_difference,
+            self.raw_standard_error,
+            self.gap,
+        )
+        return bytes(container), str(digest)
 
 
 @dataclass(frozen=True, slots=True)
@@ -280,10 +278,6 @@ def _floats(name: str, values: Iterable[Any]) -> list[float]:
         return [float(v) for v in values]
     except (TypeError, ValueError) as error:
         raise CausalTypeError(f"{name} must be a sequence of numbers") from error
-
-
-def _digest(body: dict[str, Any]) -> str:
-    return canonical_digest("antecedent.descriptive.report.v2", body)
 
 
 def raw_vs_adjusted(
@@ -449,25 +443,6 @@ def raw_reporting_transform(
     )
 
 
-def _bad(why: str) -> CausalSerializationError:
-    return CausalSerializationError(f"descriptive comparison artifact: {why}")
-
-
-def _arm_stats(name: str, value: object) -> ArmSummary:
-    if not (
-        isinstance(value, list)
-        and len(value) == 3
-        and isinstance(value[0], int)
-        and not isinstance(value[0], bool)
-        and value[0] >= 1
-        and all(isinstance(v, int | float) and not isinstance(v, bool) for v in value[1:])
-        and all(math.isfinite(v) for v in value[1:])
-        and value[2] >= 0
-    ):
-        raise _bad(f"{name} must be [count >= 1, mean, non-negative sum of squares]")
-    return ArmSummary(n=value[0], mean=float(value[1]), sum_squares=float(value[2]))
-
-
 @artifact_consumer(
     proof="descriptive.replay_descriptive_comparison: independent semantic consumer checks declarations, identities and stored result; recomputes the scientific result",
     replayable=True,
@@ -482,7 +457,7 @@ def replay_descriptive_comparison(
     """Re-derive an exported comparison from its stored arm sufficient statistics.
 
     The digest is checked, then the raw difference, the Welch standard error and the gap are
-    recomputed in pure Python from the stored counts, means and sums of squares and compared
+    recomputed natively from the stored counts, means and sums of squares and compared
     with the stored values. A tampered, unknown-format, non-reproducing or differently-claimed
     artifact is refused with :class:`~antecedent.errors.CausalSerializationError`. Artifact text
     over the execution's artifact ceiling (its memory limit, else the untrusted-artifact default)
@@ -503,65 +478,27 @@ def replay_descriptive_comparison(
         "replay_descriptive_comparison",
         bound=expected_identity is not None,
     )
-    try:
-        body = loads_untrusted(artifact, "descriptive comparison artifact", execution)
-    except CausalSerializationError as error:
-        raise _bad("not valid JSON") from error
-    if not isinstance(body, dict) or body.get("format") != _FORMAT:
-        raise _bad(f"format must be {_FORMAT!r}")
-    stored = body.pop("digest", None)
-    if stored != _digest(body):
-        raise _bad("digest does not match the content")
-    if expected_identity is not None and stored != expected_identity:
-        raise _bad("identity differs from independently retained expected_identity")
-    expected_keys = {
-        "format",
-        "scale",
-        "claim",
-        "interpretation",
-        "active",
-        "control",
-        "adjusted_estimate",
-        "adjusted_standard_error",
-        "raw_difference",
-        "raw_standard_error",
-        "gap",
-    }
-    if (
-        set(body) != expected_keys
-        or body["claim"] != "point_only"
-        or body["scale"] != "mean_difference"
-        or body["interpretation"] != _INTERPRETATION
-    ):
-        raise _bad("unexpected fields, scale, claim or interpretation")
-    active = _arm_stats("active", body["active"])
-    control = _arm_stats("control", body["control"])
-    adjusted = body["adjusted_estimate"]
-    if not (isinstance(adjusted, int | float) and math.isfinite(adjusted)):
-        raise _bad("adjusted_estimate must be a finite number")
-    adjusted_se = body["adjusted_standard_error"]
-    if adjusted_se is not None and not (
-        isinstance(adjusted_se, int | float) and math.isfinite(adjusted_se) and adjusted_se >= 0
-    ):
-        raise _bad("adjusted_standard_error must be a non-negative number or null")
-    difference, se = _raw_contrast_from_arms(
-        (active.n, active.mean, active.sum_squares),
-        (control.n, control.mean, control.sum_squares),
+    (
+        (n1, mean1, m2_1),
+        (n0, mean0, m2_0),
+        adjusted,
+        adjusted_se,
+        difference,
+        se,
+        gap,
+    ) = _descriptive_comparison_consume(
+        artifact.encode("utf-8") if isinstance(artifact, str) else bytes(artifact),
+        expected_identity=expected_identity,
+        cancel=execution.cancel,
     )
-    if (
-        body["raw_difference"] != difference
-        or body["raw_standard_error"] != se
-        or body["gap"] != difference - float(adjusted)
-    ):
-        raise _bad("the stored result does not reproduce from its sufficient statistics")
     return DescriptiveComparison(
-        active=active,
-        control=control,
+        active=ArmSummary(n=n1, mean=mean1, sum_squares=m2_1),
+        control=ArmSummary(n=n0, mean=mean0, sum_squares=m2_0),
         raw_difference=difference,
         raw_standard_error=se,
-        adjusted_estimate=float(adjusted),
-        adjusted_standard_error=None if adjusted_se is None else float(adjusted_se),
-        gap=difference - float(adjusted),
+        adjusted_estimate=adjusted,
+        adjusted_standard_error=adjusted_se,
+        gap=gap,
     )
 
 

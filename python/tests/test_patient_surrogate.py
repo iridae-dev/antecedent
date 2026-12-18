@@ -124,7 +124,7 @@ def test_patient_surrogate_sample_size_is_bounded_by_the_memory_limit_not_a_fixe
 def test_patient_surrogate_reader_checks_bytes_before_decoding() -> None:
     from antecedent.patient_surrogate import consume_patient_surrogate
 
-    with pytest.raises(PatientSurrogateRefusal, match="bad artifact magic") as stopped:
+    with pytest.raises(PatientSurrogateRefusal, match="not a study container") as stopped:
         require_success(
             consume_patient_surrogate(
                 bytes(16 << 20), expected_result="0" * 64, expected_program="0" * 64

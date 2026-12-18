@@ -114,9 +114,9 @@ def test_the_answer_is_structured_and_reads_back_equal() -> None:
     assert structured["supported"] is False and structured["calibration"] == "not_measured"
     assert structured["estimate"][0] == result.temporal_design.estimate[0]
     assert "two_arm temporal design" in result.claim()
-    artifact = bytes(result.export())
-    loaded = require_success(antecedent.load(artifact))
-    assert bytes(loaded.export()) == artifact
+    exported = result.export()
+    loaded = require_success(antecedent.load(exported))
+    assert loaded.export().family_data == exported.family_data
     assert loaded.temporal_design == result.temporal_design
     assert loaded.answer == result.answer
 

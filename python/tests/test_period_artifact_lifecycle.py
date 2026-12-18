@@ -9,7 +9,12 @@ from hashlib import sha256
 import antecedent as ac
 import pytest
 from antecedent.artifacts import ArtifactExpectation, ExportedArtifact
-from antecedent.errors import CausalSerializationError, CausalTypeError, CausalValueError
+from antecedent.errors import (
+    CausalSerializationError,
+    CausalTypeError,
+    CausalValueError,
+    StructuredRefusal,
+)
 from antecedent.outcomes import require_success
 from antecedent.transport.advanced import (
     PeriodPrior,
@@ -42,14 +47,15 @@ def test_period_export_preserves_historical_native_bytes_and_explicit_expectatio
     artifact = _artifact(session, summary)
     assert isinstance(artifact, ExportedArtifact)
     assert artifact.kind == (SUMMARY if summary else LEDGER)
+    # The native export is the study container; the export preserves it unchanged.
     assert bytes(artifact) == bytes(original)
     assert not hasattr(session, "export_summary_only")
     if not summary:
         assert bytes(session.export(retention="full")) == bytes(original)
-    assert bytes(artifact).startswith(artifact.kind.encode() + b"\x01")
-    assert artifact.expectation == ArtifactExpectation(
-        artifact.kind, {"expected_encoding_sha256": sha256(bytes(original)).hexdigest()}
-    )
+    assert artifact.family_data.startswith(artifact.kind.encode() + b"\x01")
+    assert artifact.family_identity == {
+        "expected_encoding_sha256": sha256(artifact.family_data).hexdigest()
+    }
     unbound = ac.load(artifact)
     bound = ac.load(bytes(artifact), expected=artifact.expectation)
     assert unbound.accepted and bound.accepted
@@ -145,7 +151,7 @@ import antecedent as ac
 from antecedent.outcomes import require_success
 data = Path(sys.argv[1]).read_bytes()
 summary = sys.argv[2] == 'summary'
-loaded = ac.load(data, expected={'expected_encoding_sha256': sha256(data).hexdigest()})
+loaded = ac.load(data, expected={'expected_encoding_sha256': sys.argv[3]})
 assert loaded.accepted
 assert loaded.study is None
 assert loaded.acceptance.replayed and loaded.acceptance.identity_bound
@@ -165,6 +171,7 @@ assert bytes(loaded.export()) == data
 """,
             str(path),
             "summary" if summary else "ledger",
+            sha256(artifact.family_data).hexdigest(),
         ],
         capture_output=True,
         text=True,
@@ -367,7 +374,7 @@ def test_period_frame_inspection_is_bounded_and_requires_independent_consumption
     from antecedent.transport import _period_refresh
 
     artifact = _artifact(started(invariant=True), summary)
-    data = bytes(artifact)
+    data = artifact.family_data
 
     def forbid_semantic_consumer(*args, **kwargs):
         raise AssertionError("artifact inspection must not replay or verify period statistics")
@@ -380,7 +387,7 @@ def test_period_frame_inspection_is_bounded_and_requires_independent_consumption
     monkeypatch.setattr(_period_refresh, "_consume_ledger", forbid_semantic_consumer)
     monkeypatch.setattr(_native, "NativePeriodRefreshSummary", ForbiddenSummaryConsumer)
     monkeypatch.setattr(_period_refresh, "_NativeSummary", ForbiddenSummaryConsumer)
-    inspected = artifacts.inspect(artifact)
+    inspected = artifacts.inspect(artifact.family_data)
     assert inspected.kind == (SUMMARY if summary else LEDGER)
     assert inspected.metadata == {
         "encoded_payload_bytes": len(data) - len(inspected.kind.encode()) - 1,
@@ -392,7 +399,9 @@ def test_period_frame_inspection_is_bounded_and_requires_independent_consumption
     assert not inspected.acceptance.replayable
     assert not inspected.acceptance.resumable
     assert "snap_1" not in repr(inspected)
-    assert bytes(inspected.export()) == data
+    # A bare frame is inspectable but is no saved format: only the container exports.
+    with pytest.raises(StructuredRefusal, match="compiled_study.retired_format"):
+        inspected.export()
 
 
 @pytest.mark.parametrize("invariant", [False, True], ids=["restart", "extend"])

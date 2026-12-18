@@ -14,6 +14,7 @@ from antecedent.errors import CausalSerializationError, CausalValueError
 from antecedent.outcomes import require_success
 from antecedent.proposal_arrival import consume_arrival, consume_arrival_decision
 
+from container_edit import edit_family
 from test_proposal_arrival import arrived_study
 from test_proposals import experiment, semantic_ids
 
@@ -132,7 +133,10 @@ def test_current_arrival_checks_retained_identity_and_ledger_standing():
             contract,
             **{**args, "retained_repair": artifact_identity(ranked)},
         )
-    forged = replace(arrived, _receipt=bytes(arrived.export()) + b"\x00")
+    # A receipt whose family bytes carry a trailing byte, sealed again in a valid container.
+    forged = replace(
+        arrived, _receipt=edit_family(bytes(arrived.export()), lambda family: family + b"\x00")
+    )
     with pytest.raises(CausalSerializationError):
         current_arrival_decision(
             ledger, binding, forged, retained_binding=retained, expected_head=head

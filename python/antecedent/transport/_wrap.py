@@ -10,7 +10,11 @@ from dataclasses import dataclass, replace
 from typing import Any, cast
 
 from .. import _retained
-from .._artifact_protocol import ExportedArtifact, artifact_export, artifact_from_receipt
+from .._artifact_protocol import (
+    ExportedArtifact,
+    artifact_export,
+    container_bytes,
+)
 from .._columns import coerce_fields
 from .._scientific import ScientificResult
 from ..errors import CausalSerializationError, CausalUnsupportedError
@@ -181,7 +185,7 @@ class _ExportAdapter(ScientificResult):
 
     @artifact_export
     def export(self) -> ExportedArtifact[Any]:
-        return artifact_from_receipt(self, encode_transport_view(self._result))
+        return ExportedArtifact(encode_transport_view(self._result), "ANTECEDENT-TRANSPORT-VIEW")
 
 
 def _attach(result: Any, study: Any, specialist: Any, section: TransportSection) -> Any:
@@ -307,16 +311,23 @@ def _identification_snapshot(stage: Mapping[str, Any]) -> bytes | None:
     return bytes(identified.stage.failure_snapshot(replay_declaration(catalog)))
 
 
+def _frame_of(item: Any) -> bytes:
+    """A specialist's own frame, as the envelope embeds it; the native writer opens the container."""
+    from .. import _native
+
+    return bytes(_native.transport_envelope_frame(container_bytes(item)))
+
+
 def _specialist_artifacts(distribution: Any) -> list[bytes]:
     if distribution is None:
         return []
     artifacts = getattr(distribution, "_artifacts", None)
     if artifacts is not None:
-        return [bytes(item) for item in artifacts]
+        return [_frame_of(item) for item in artifacts]
     export = getattr(distribution, "export", None)
     if export is None:
         return []
-    return [bytes(export())]
+    return [_frame_of(export())]
 
 
 def _consume_specialist_artifact(encoded: bytes) -> Any:
@@ -366,12 +377,14 @@ def encode_envelope(
         payload["identification_snapshot"] = base64.b64encode(identification_snapshot).decode(
             "ascii"
         )
-    encoded = [base64.b64encode(item).decode("ascii") for item in specialist_artifacts]
+    encoded = [base64.b64encode(_frame_of(item)).decode("ascii") for item in specialist_artifacts]
     if len(encoded) == 1:
         payload["specialist_artifact"] = encoded[0]
     elif encoded:
         payload["specialist_artifacts"] = encoded
-    return VIEW_PREFIX + json.dumps(payload).encode()
+    from .. import _native
+
+    return bytes(_native.seal_transport_view(json.dumps(payload).encode()))
 
 
 def encode_transport_view(result: Any) -> bytes:

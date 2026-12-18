@@ -85,7 +85,7 @@ class DeclaredLaw:
             raise CausalTypeError("contract must be a Contract")
         return _ok(
             *_native.declared_law_decide(
-                self._json(), bytes(contract.export()), contract.identity, draws, seed
+                self._json(), contract.export().data, contract.identity, draws, seed
             )
         )
 

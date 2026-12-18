@@ -11,7 +11,7 @@ import pytest
 from antecedent import decision
 from antecedent import joint_panel as jp
 from antecedent import scientific_bridge as sb
-from antecedent.errors import CausalValueError
+from antecedent.errors import CausalSerializationError, CausalValueError
 from antecedent.evidence_ledger import EvidenceLedger, SourceDeclaration, SourceRevision
 from antecedent.joint_distribution import ScientificQuantity
 from antecedent.outcomes import require_success
@@ -453,7 +453,8 @@ def test_native_design_replays_historically_and_is_consumed_only_by_the_same_cur
     report = result.report()
     artifact = bytes(result.export())
     assert jp.replay_native_joint_design(artifact) == report["law"]
-    with pytest.raises(CausalValueError):
+    # Bytes that are no study container are the retired bare format.
+    with pytest.raises(CausalSerializationError, match="retired_format"):
         jp.replay_native_joint_design(b"not a retained artifact")
     assert prepared.consume_current(artifact).report()["law"] == report["law"]
     changed = jp.prepare_native_joint_design(_randomized_native_recipe(shift=0.5))

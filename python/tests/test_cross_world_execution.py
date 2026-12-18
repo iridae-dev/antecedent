@@ -129,9 +129,16 @@ def test_probability_of_necessity_and_coupled_joint_event_match_enumerated_truth
         Path(__file__).resolve().parents[2]
         / "crates/antecedent-io-core/tests/fixtures/cross_world_execution_v1.bin"
     )
+    # The recorded artifact is carried unchanged; only the study container an export writes
+    # around it is built here.
+    from antecedent import _native
+
+    container, _ = _native.wrap_family_artifact(
+        "cross_world_execution_v1", "null", fixture.read_bytes()
+    )
     recorded = require_success(
         cw.consume_cross_world_execution_artifact(
-            fixture.read_bytes(), expected_identity=sealed.identity
+            bytes(container), expected_identity=sealed.identity
         )
     )
     assert sealed.result.label == recorded.inference_claim == "point_only"

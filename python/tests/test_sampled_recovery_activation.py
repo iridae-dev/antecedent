@@ -280,8 +280,12 @@ def test_original_recovery_consumer_refuses_a_foreign_identity_and_malformed_byt
             bytes(result.export()),
             expected=transport.SampledRecoveryIdentity("0" * 64, "0" * 64),
         )
-    with pytest.raises(CausalSerializationError):
+    with pytest.raises(CausalValueError, match="not a study container"):
         transport.SampledRecoveryCandidate.load(b"not-cbor", expected=result.expected_identity)
+    with pytest.raises(CausalSerializationError):
+        transport.SampledRecoveryCandidate.load(
+            bytes(result.export())[:-17], expected=result.expected_identity
+        )
 
 
 @pytest.mark.parametrize(

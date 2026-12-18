@@ -1337,8 +1337,8 @@ class Contract:
         """The ordinary contract as a portable artifact. A value contract decided as an ordinary
         contract exports that ordinary contract, byte for byte; a contract across trade-off
         ranges has no ordinary form and refuses."""
-        return artifact_from_receipt(
-            self, bytes(_export_contract(json.dumps(self._wire()), artifact_id))
+        return ExportedArtifact(
+            bytes(_export_contract(json.dumps(self._wire()), artifact_id)), "decision_contract_v1"
         )
 
     @classmethod

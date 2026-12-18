@@ -88,8 +88,11 @@ def test_xsurface_rust_built_bundle_verifies_under_the_python_declared_identity(
 
 
 def test_xsurface_rust_built_bundle_refuses_another_identity_and_changed_bytes() -> None:
-    data = _rust_bundle_bytes()
-    identity = bundle_gen.build_bundle().identity
+    # Built in-process: this engineering check reads no committed record. The Rust-built
+    # fixture is read only by the release-only identity test above.
+    built = bundle_gen.build_bundle()
+    data = bytes(built.export())
+    identity = built.identity
     with pytest.raises(cb.ExpectedIdentityMismatchRefusal) as wrong:
         require_success(cb.consume_bundle(data, expected_identity="0" * 64))
     assert wrong.value.detail == reason_details.composition_bundle.EXPECTED_IDENTITY_MISMATCH

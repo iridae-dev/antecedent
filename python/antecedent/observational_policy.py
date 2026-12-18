@@ -86,7 +86,7 @@ from typing import Any, Generic, Literal, ParamSpec, TypeVar, cast
 import numpy as np
 
 from . import _native, _retained
-from ._artifact_protocol import ArtifactExpectation, ExportedArtifact, container_bytes
+from ._artifact_protocol import ExportedArtifact, container_bytes
 from ._deprecation import fields_deprecated
 from ._native import evaluate_observational_policy as _evaluate
 from ._scientific import ScientificResult
@@ -113,8 +113,8 @@ EvaluationName = Literal["prespecified", "held_out", "cross_fitted_learning"]
 ObjectiveName = Literal["maximize", "minimize"]
 PolicyOriginName = Literal["prespecified", "learned_on_evaluation_rows"]
 
-_POLICY_KIND = "observational_policy_compiled"
-_SUBSAMPLING_KIND = "cross_fitted_policy_subsampling_v1"
+_POLICY_KIND = "observational-policy"
+_SUBSAMPLING_KIND = "policy-subsampling"
 
 
 @dataclass(frozen=True, slots=True)
@@ -239,7 +239,7 @@ class ObservationalPolicyValue:
                 "consumed from"
             )
         execution = resolve_execution(execution)
-        data, identity = execution._call(
+        data, _identity = execution._call(
             _native.observational_policy_export,
             request.outcome,
             request.treatment,
@@ -249,9 +249,7 @@ class ObservationalPolicyValue:
             request.report,
             **native_controls(execution, memory="memory_bytes", cancel="cancel"),
         )
-        return ExportedArtifact(
-            bytes(data), _POLICY_KIND, ArtifactExpectation(_POLICY_KIND, identity)
-        )
+        return ExportedArtifact(bytes(data), _POLICY_KIND)
 
 
 @fields_deprecated(calibration="measurement")
@@ -298,17 +296,16 @@ class CrossFittedPolicyValueCandidate(ScientificResult):
         Every refit is executed again and must reproduce the candidate before it is sealed.
         A candidate replayed from an artifact exports the bytes it was consumed from.
         """
-        expectation = ArtifactExpectation(_SUBSAMPLING_KIND, self.program_identity)
         if self._native is None:
             if self._artifact_bytes is None:
                 raise CausalValueError("this candidate holds neither a program nor its artifact")
-            return ExportedArtifact(self._artifact_bytes, _SUBSAMPLING_KIND, expectation)
+            return ExportedArtifact(self._artifact_bytes, _SUBSAMPLING_KIND)
         execution = resolve_execution(execution)
         data = execution._call(
             self._native.export,
             **native_controls(execution, memory="memory_bytes", cancel="cancel"),
         )
-        return ExportedArtifact(bytes(data), _SUBSAMPLING_KIND, expectation)
+        return ExportedArtifact(bytes(data), _SUBSAMPLING_KIND)
 
 
 def _column(values: object, what: str) -> list[float]:

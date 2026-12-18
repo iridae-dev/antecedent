@@ -8,6 +8,7 @@ from antecedent.errors import CausalSerializationError
 from antecedent.outcomes import require_success
 from antecedent.transport import advanced as transport
 
+from container_edit import edit_family
 from test_transport_z import fixture
 
 identify_module = importlib.import_module("antecedent.transport._impl.identify")
@@ -29,13 +30,14 @@ def test_z_typed_consumer_invokes_the_actual_verifier_once(monkeypatch):
 
     monkeypatch.setattr(identify_module, "_consume_z_transport_artifact", checked)
     consumed = transport.consume_z_transport_artifact(exported)
-    assert calls == [raw]
+    # The family's reader opens the container itself: it is handed the container whole.
+    assert calls == [bytes(exported)]
     assert consumed.acceptance.replayed
     assert consumed.acceptance.replayable
     assert not consumed.acceptance.resumable
     assert not consumed.acceptance.identity_bound
     assert consumed["probabilities"]
-    assert bytes(consumed.export()) == raw
+    assert bytes(consumed.export()) == bytes(exported)
     with pytest.raises(TypeError, match="does not support item assignment"):
         consumed.payload["status"] = "forged"
 
@@ -44,7 +46,10 @@ def test_typed_transport_export_does_not_bypass_native_refusal():
     _, _, _, prepared, _ = fixture(False)
     require_success(prepared.estimate())
     raw = bytes(prepared.export())
-    damaged = ExportedArtifact(raw[:-1], "ANTECEDENT-Z-TRANSPORT")
+    # The family frame is cut short and sealed again in the container the export wrote.
+    damaged = ExportedArtifact(
+        edit_family(raw, lambda family: family[:-1]), "ANTECEDENT-Z-TRANSPORT"
+    )
     with pytest.raises(CausalSerializationError):
         transport.consume_z_transport_artifact(damaged)
 

@@ -395,7 +395,8 @@ def test_artifact_round_trips_and_retained_expectations_are_enforced() -> None:
     assert "checksum mismatch" in str(corrupted.value)
     with pytest.raises(DR) as garbage:
         require_success(dr.consume_decision_reliability_artifact(b"not an artifact"))
-    assert "bad artifact magic" in str(garbage.value)
+    # Bytes that are no study container are the retired format, refused before any family reader.
+    assert "not a study container" in str(garbage.value)
 
 
 def test_a_fresh_process_consumes_the_artifact_and_recomputes_the_report(tmp_path) -> None:

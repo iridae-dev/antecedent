@@ -110,7 +110,7 @@ from antecedent.transport import sensitivity as transport_sensitivity
 from _refusal import assert_registered_refusal
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import generate_cross_surface_fixtures as gen  # noqa: E402
+import cross_surface_builders as gen  # noqa: E402
 
 # ------------------------------------------------------------------------------- fixtures: native
 
@@ -727,16 +727,18 @@ def _adaptive() -> Adaptive:
     request = ai.AdaptiveWeighting(
         look=1, plus_arm=1, minus_arm=None, scheme="uniform", prior_mean=0.5, prior_strength=1.0
     )
-    contract_bytes = bytes(session.export(paradigm="frequentist_adaptive_weighting"))
-    result_bytes = bytes(session.export(request))
+    contract_export = session.export(paradigm="frequentist_adaptive_weighting")
+    result_export = session.export(request)
+    contract_bytes = bytes(contract_export)
+    result_bytes = bytes(result_export)
     return Adaptive(
         session,
         contract_bytes,
-        require_success(ai.consume_adaptive_monitoring_contract_artifact(contract_bytes)),
+        require_success(ai.consume_adaptive_monitoring_contract_artifact(contract_export.data)),
         request,
         require_success(session.analyse(request)),
         result_bytes,
-        require_success(ai.consume_adaptive_inference_result_artifact(result_bytes)),
+        require_success(ai.consume_adaptive_inference_result_artifact(result_export.data)),
     )
 
 
@@ -781,13 +783,14 @@ def _choice() -> Choice:
     )
     session = chi.ChoiceInferenceSession.prepare(study)
     request = chi.Posterior(look=0)
-    result_bytes = bytes(session.export(request))
+    result_export = session.export(request)
+    result_bytes = bytes(result_export)
     return Choice(
         session,
         request,
         require_success(session.analyze(request)),
         result_bytes,
-        require_success(chi.consume_choice_inference_result_artifact(result_bytes)),
+        require_success(chi.consume_choice_inference_result_artifact(result_export.data)),
     )
 
 
@@ -1908,9 +1911,7 @@ def _declared_ledger(o: Objs) -> Declared:
     # An independent consumer replays the operations and recomputes the pooled values.
     assert pooled.result in ledgered.export.metadata["carried"]
     replayed = require_success(
-        el.consume_evidence_ledger_artifact(
-            ledgered.export.data, ledgered.export.family_identity
-        )
+        el.consume_evidence_ledger_artifact(ledgered.export.data, ledgered.export.family_identity)
     )
     replay = replayed.synthesis_of(pooled.result)
     assert replay is not None
@@ -2617,7 +2618,7 @@ def _contracted() -> Any:
         ],
     )
     exported = contract.export("matrix-interface-contract")
-    consumed = ic.consume_interface_contract_artifact(exported.family_data, exported.family_identity)
+    consumed = ic.consume_interface_contract_artifact(exported.data, exported.family_identity)
     return SimpleNamespace(contract=contract, exported=exported, consumed=consumed)
 
 
@@ -2657,9 +2658,7 @@ def _callbacked() -> Any:
         session.execute(provider, declaration, pcb.Request(pcb.Query.mean()))
     )
     exported = execution.export("matrix-callback-result")
-    consumed = require_success(
-        pcb.consume_callback_result(exported.family_data, exported.family_identity)
-    )
+    consumed = require_success(pcb.consume_callback_result(exported.data, exported.family_identity))
     return SimpleNamespace(execution=execution, exported=exported, consumed=consumed)
 
 
@@ -2756,9 +2755,7 @@ def _verified() -> Any:
 
     result = cv.verify_composition(graph("v2"), previous=graph("v1"))
     exported = result.export("matrix-composition-verification")
-    consumed = cv.consume_composition_verification_artifact(
-        exported.data, exported.family_identity
-    )
+    consumed = cv.consume_composition_verification_artifact(exported.data, exported.family_identity)
     return SimpleNamespace(cv=cv, result=result, exported=exported, consumed=consumed)
 
 
@@ -2812,7 +2809,7 @@ def _bridged() -> Any:
     )
     exported = claim.export("matrix-bridge")
     consumed = require_success(
-        sb.consume_scientific_bridge_artifact(exported.family_data, exported.family_identity)
+        sb.consume_scientific_bridge_artifact(exported.data, exported.family_identity)
     )
     return SimpleNamespace(
         sb=sb, prepared=prepared, claim=claim, exported=exported, consumed=consumed

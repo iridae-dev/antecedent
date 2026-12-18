@@ -19,7 +19,6 @@ from . import _native, _retained
 from ._artifact_protocol import (
     ExportedArtifact,
     artifact_export,
-    artifact_from_receipt,
     container_bytes,
 )
 from ._operational_callback import is_operational_callback
@@ -338,6 +337,11 @@ class AdaptiveChoiceArrivedStudy:
         return cls(plan=plan, artifact=data, retained_artifact=artifact_identity(data))
 
 
+#: The kind of an arrival result and of a checked arrival receipt: version-only CBOR, inspected as
+#: ``unregistered_cbor``.
+_ARRIVAL_KIND = "unregistered_cbor"
+
+
 @dataclass(frozen=True, slots=True)
 class ArrivalResult:
     """Original checked atom masses, mean, source lineage and point-only status."""
@@ -360,7 +364,7 @@ class ArrivalResult:
 
     @artifact_export
     def export(self) -> ExportedArtifact:
-        return artifact_from_receipt(self, self._artifact)
+        return ExportedArtifact(self._artifact, _ARRIVAL_KIND)
 
 
 @dataclass(frozen=True, slots=True)
@@ -391,7 +395,7 @@ class ArrivalDecision:
         """Export the checked join, including the original producer artifacts."""
         if self._receipt is None:
             raise CausalValueError("recompute the arrived study to produce a checked receipt")
-        return artifact_from_receipt(self, self._receipt)
+        return ExportedArtifact(self._receipt, _ARRIVAL_KIND)
 
 
 def _check_cancelled(execution: Execution) -> None:

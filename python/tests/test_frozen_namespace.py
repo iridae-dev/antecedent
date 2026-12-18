@@ -29,6 +29,21 @@ from _repo_text import read_text
 # --- 1. The root `__all__` contract, spelled out in full. -------------------------
 
 _EXPECTED_ALL = {
+    # Typed preparation declarations
+    "CheckConstancy",
+    "CompareLevels",
+    "DoseResponse",
+    "FixedPopulation",
+    "JointTreatments",
+    "LatentClasses",
+    "Mediate",
+    "MultiLevelEffect",
+    "QuadraticDoseResponse",
+    "RankDesigns",
+    "RankPriors",
+    "ReviewPolicy",
+    "ReviewTransport",
+    "SurvivalEffect",
     # Verbs
     "analyze",
     "prepare",

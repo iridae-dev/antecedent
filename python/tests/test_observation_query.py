@@ -449,11 +449,20 @@ def test_semantic_mutation_and_another_history_are_refused():
         oq.consume_observation_query_artifact(bytes(other.export()), claim.identity)
     # Every sampled single-byte change is refused: corruption, identity or replay.
     data = bytes(claim.export())
-    for position in range(0, len(data), max(1, len(data) // 25)):
-        mutated = bytearray(data)
+    # The change is made in the family's own encoding and sealed again in a valid container, so
+    # the container reader is not what refuses it: the family consumer is.
+    from antecedent import _native
+    from antecedent.compiled_study import open_family_payload
+
+    kind, identity, family = open_family_payload(data, None)
+    for position in range(0, len(family), max(1, len(family) // 25)):
+        mutated = bytearray(family)
         mutated[position] ^= 0x01
+        resealed, _ = _native.wrap_family_artifact(
+            kind, json.dumps(identity, sort_keys=True, separators=(",", ":")), bytes(mutated)
+        )
         with pytest.raises(ObservationQueryRefusal):
-            oq.consume_observation_query_artifact(bytes(mutated), claim.identity)
+            oq.consume_observation_query_artifact(bytes(resealed), claim.identity)
     with pytest.raises(ObservationQueryRefusal) as truncated:
         oq.consume_observation_query_artifact(data[: len(data) // 2])
     assert_registered_refusal(truncated.value)

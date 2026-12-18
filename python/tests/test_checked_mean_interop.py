@@ -47,7 +47,8 @@ def test_measurement_adapter_retains_data_binding_and_refuses_scope_changes():
     assert consumed.point == estimate.point
     assert bytes(consumed.export()) == bytes(estimate.export())
     assert consumed.as_mean_source(quantity=q).snapshot_id == source.snapshot_id
-    with pytest.raises(ant.CausalError, match=r"measurement_binding_mismatch"):
+    # A retained identity that is not the container's is refused by the container's binding.
+    with pytest.raises(ant.CausalError, match=r"does not match the program invariant"):
         require_success(ant.load(envelope, expected="0" * 64))
 
 
@@ -67,7 +68,7 @@ def test_composed_mean_and_consumed_mean_handoffs_require_declarations():
     consumed = require_success(ant.load(artifact, expected=artifact.expectation))
     assert consumed.result.mean == pytest.approx(13.5)
     assert consumed.as_mean_source(quantity=q).means == pytest.approx((13.5,))
-    assert bytes(consumed.export()) == artifact.data
+    assert consumed.export().family_data == artifact.family_data
 
 
 def test_ledger_mean_keeps_evidence_and_remains_point_only():
@@ -111,7 +112,7 @@ def test_observation_probability_preserves_its_functional_semantics():
     consumed = require_success(ant.load(artifact, expected=artifact.expectation))
     assert consumed.claim.crossing_probability == claim.crossing_probability
     assert consumed.as_mean_source(quantity=q, field="crossing_probability").means == source.means
-    assert bytes(consumed.export()) == artifact.data
+    assert consumed.export().family_data == artifact.family_data
 
 
 def test_mean_adapter_does_not_support_nonlinear_expected_utilities():
@@ -209,6 +210,7 @@ def _cross_world_execution():
     from test_cross_world_execution import _joint_request
 
     original = require_success(cw.seal(_joint_request()))
+    # The sealed execution is the study container the export writes.
     assert bytes(original.export()) == original.to_bytes() == original.export().data
     return original
 
@@ -239,6 +241,7 @@ def test_load_dispatch_keeps_the_scientific_reading_and_reexports_identical_byte
     loaded = require_success(ant.load(artifact, expected=artifact.expectation))
     kept(original, loaded)
     assert bytes(loaded.export()) == artifact.data
+    assert loaded.export().family_data == artifact.family_data
 
 
 def _cbor_length(major, length):
@@ -258,13 +261,26 @@ def test_unknown_framed_format_is_checked_and_forwardable_without_consumption():
     # Rust's named artifact framing is a CBOR pair (schema names, inner bytes).
     frame = b"ANTECEDENT-FUTURE\x01\x82\x80" + _cbor_length(4, len(inner))
     frame += b"".join(_cbor_length(0, byte) for byte in inner)
-    reading = ant.artifacts.inspect(frame)
-    assert reading.kind == "ANTECEDENT-FUTURE"
+    from antecedent import _native
+
+    # A bare frame is read and checked, but it is no saved artifact to forward.
+    bare = ant.artifacts.inspect(frame)
+    assert bare.kind == "ANTECEDENT-FUTURE"
+    with pytest.raises(ant.errors.CausalError, match="retired_format"):
+        bare.export()
+    sealed, _ = _native.wrap_family_artifact("ANTECEDENT-FUTURE", "null", frame)
+    container = bytes(sealed)
+    reading = ant.artifacts.inspect(container)
+    # The container names the study; the frame it holds names the family.
+    assert reading.kind == "study"
+    assert ant.artifacts.inspect(reading.export().family_data).kind == "ANTECEDENT-FUTURE"
     assert not reading.acceptance.replayable
-    assert bytes(reading.export()) == frame
-    loaded = require_success(ant.load(frame))
+    assert reading.export().family_data == frame
+    assert bytes(reading.export()) == container
+    loaded = require_success(ant.load(container))
     assert isinstance(loaded, ant.artifacts.ArtifactInspection)
-    assert bytes(loaded.export()) == frame
+    assert loaded.export().family_data == frame
+    assert bytes(loaded.export()) == container
     assert loaded.acceptance.status == "unavailable"
     with pytest.raises(ant.errors.CausalSerializationError, match=r"UnexpectedEof"):
         ant.artifacts.inspect(frame[:-1])
@@ -401,16 +417,25 @@ def test_existing_json_families_export_typed_artifacts_and_bind_independently(pr
     assert inspect.signature(original.export).return_annotation is ExportedArtifact
     envelope = original.export()
     assert envelope.family_identity == original.identity
-    assert ant.artifacts.inspect(envelope).kind == envelope.kind
+    # The container names the study; the family encoding it holds names the family.
+    assert ant.artifacts.inspect(envelope.family_data).kind == envelope.kind
     loaded = require_success(ant.load(envelope, expected=envelope.expectation))
     assert type(loaded) is type(original)
     assert bytes(loaded.export()) == bytes(original.export())
-    with pytest.raises(ant.errors.CausalSerializationError, match="retained expected_identity"):
+    with pytest.raises(
+        ant.errors.CausalSerializationError, match="does not match the program invariant"
+    ):
         require_success(ant.load(envelope, expected="0" * 64))
-    damaged = json.loads(envelope.data)
-    damaged["claim"] = "supported_interval"
+    from container_edit import edit_family
+
+    def damage(family):
+        body = json.loads(family)
+        body["claim"] = "supported_interval"
+        return json.dumps(body).encode()
+
+    # The family reader checks the digest of the body the container is sealed around.
     with pytest.raises(ant.errors.CausalSerializationError, match="digest"):
-        ant.artifacts.inspect(json.dumps(damaged).encode())
+        require_success(ant.load(edit_family(bytes(envelope), damage)))
 
 
 def test_inverse_query_accepts_complete_bridge_and_retains_mean_boundaries():
@@ -477,12 +502,14 @@ def test_registered_legacy_transport_prefixes_keep_their_specialized_consumers()
     loaded = require_success(ant.load(bytes(exact.export())))
     assert loaded.probabilities == result.probabilities
     assert loaded.mean("y") == result.mean("y")
+    # An export is a study container; the family frame it holds carries the registered prefix.
+    assert ant.artifacts.inspect(exact.export().family_data).kind == "ANTECEDENT-EXACT-TRANSPORT"
     reading = ant.artifacts.inspect(bytes(exact.export()))
-    assert reading.kind == "ANTECEDENT-EXACT-TRANSPORT"
-    assert bytes(reading.export()) == bytes(exact.export())
-    certificate = bytes(identified.export())
-    assert ant.artifacts.inspect(certificate).kind == "ANTECEDENT-TRANSPORT-CERTIFICATE"
-    assert require_success(ant.load(certificate)).outcome == identified.outcome
+    assert reading.kind == "study"
+    assert reading.export().family_data == exact.export().family_data
+    certificate = identified.export()
+    assert ant.artifacts.inspect(certificate.family_data).kind == "ANTECEDENT-TRANSPORT-CERTIFICATE"
+    assert require_success(ant.load(bytes(certificate))).outcome == identified.outcome
 
 
 def test_native_and_portable_mean_adapters_refuse_relabelled_values_and_evidence():
@@ -510,14 +537,16 @@ def test_native_and_portable_mean_adapters_refuse_relabelled_values_and_evidence
 
 
 def test_public_artifact_envelopes_validate_and_detach_inputs():
+    from antecedent import _native
     from antecedent.artifacts import ArtifactExpectation, ExportedArtifact, LoadContext
 
-    raw = bytearray(b"retained")
+    sealed, _ = _native.wrap_family_artifact("declared", "null", b"retained")
+    raw = bytearray(sealed)
     metadata = {"reading": [1, 2]}
     envelope = ExportedArtifact(raw, "declared", metadata=metadata)
     raw[0] = 0
     metadata["reading"][0] = 99
-    assert envelope.data == b"retained"
+    assert envelope.family_data == b"retained"
     assert envelope.metadata["reading"] == (1, 2)
     for fields in (
         {"data": "bad", "kind": "x"},
@@ -551,10 +580,11 @@ def test_legacy_transport_load_checks_explicit_native_execution_bindings():
     assert not loaded.acceptance.resumable
     with pytest.raises(ant.errors.CausalSerializationError, match="execution_id"):
         require_success(ant.load(bytes(exact.export()), expected={"execution_id": "0" * 64}))
-    with pytest.raises(ant.errors.CausalSerializationError, match="kind"):
+    with pytest.raises(ant.errors.CausalValueError, match="kind"):
         require_success(
             ant.load(
-                bytes(exact.export()), expected=ArtifactExpectation("wrong", expectation.identity)
+                bytes(exact.export()),
+                expected=ArtifactExpectation("wrong", expectation.identity),
             )
         )
     with pytest.raises(ant.errors.CausalValueError, match="context"):

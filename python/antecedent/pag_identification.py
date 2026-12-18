@@ -9,7 +9,6 @@ from typing import Any, Literal
 
 from . import _native, _retained
 from ._artifact_protocol import (
-    ArtifactExpectation,
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
@@ -102,14 +101,7 @@ class DirectPagResult(ScientificResult):
     @artifact_export
     def export(self) -> ExportedArtifact[DirectPagResult]:
         """Export the graph, query and result for independent symbolic replay."""
-        kind = "pag_identification_v1"
-        return ExportedArtifact(
-            self._handle.export(),
-            kind,
-            ArtifactExpectation(
-                kind, {"expected_program": self.program_identity, "expected_result": self.identity}
-            ),
-        )
+        return ExportedArtifact(self._handle.export(), "pag_identification_v1")
 
     @outcome_operation
     def evaluate(
@@ -244,9 +236,9 @@ def consume_pag_identification(
 
     Supply ``retained_identity`` to verify the exact exported bytes before replay.
     """
-    payload = container_bytes(artifact)
+    held = container_bytes(artifact)
     _retained.admit(
-        payload,
+        held,
         retained_identity,
         "antecedent.pag_identification.consume_pag_identification",
         "antecedent.pag_identification.consume_pag_identification",
@@ -256,7 +248,7 @@ def consume_pag_identification(
     result = _checked(
         policy._call(
             _native.direct_pag_consume,
-            payload,
+            held,
             expected_result,
             expected_program,
             steps=None if steps is None else count(steps, "steps", minimum=0),

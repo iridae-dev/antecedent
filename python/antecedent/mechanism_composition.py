@@ -1433,15 +1433,9 @@ def consume_mechanism_composition_artifact(
             )
         )
     )
-    from ._artifact_protocol import inspect_artifact
-
-    body = inspect_artifact(bytes(artifact)).metadata["body"]
-    premises = body["premises"]
+    scope = wire["scope"]
     return ConsumedComposition(
-        _scope={
-            "population": premises["target_population"],
-            "units": {m["variable"]: m["output_units"] for m in premises["mechanisms"]},
-        },
+        _scope={"population": scope["population"], "units": scope["units"]},
         premises_digest=wire["premises_digest"],
         family=wire["family"],
         result=_result(wire["result"]),

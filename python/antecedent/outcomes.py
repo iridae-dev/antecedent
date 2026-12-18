@@ -863,14 +863,13 @@ def outcome_operation(fn: Callable[P, T]) -> Callable[P, Outcome[T]]:
 
 
 _REFUSAL_FORMAT = "scientific_refusal_v1"
-_REFUSAL_MAX_BYTES = 16 * 1024 * 1024
 
 
 def _export_refusal(refusal: Refusal) -> ExportedArtifact[Refused]:
     import json
 
-    from ._artifact_protocol import ArtifactExpectation, ExportedArtifact
-    from ._digest import canonical_digest
+    from . import _native
+    from ._artifact_protocol import ExportedArtifact
     from ._freeze import thaw
 
     body = {
@@ -886,67 +885,26 @@ def _export_refusal(refusal: Refusal) -> ExportedArtifact[Refused]:
         "operation": refusal.operation,
     }
     try:
-        identity = canonical_digest("scientific_refusal.v1", body)
-        encoded = json.dumps(
-            {**body, "identity": identity}, allow_nan=False, separators=(",", ":"), sort_keys=True
-        ).encode("utf-8")
+        text = json.dumps(body, allow_nan=False, separators=(",", ":"), sort_keys=True)
     except (TypeError, ValueError) as error:
         raise CausalSerializationError("refusal contains a non-portable field") from error
-    if len(encoded) > _REFUSAL_MAX_BYTES:
-        raise CausalSerializationError("refusal artifact exceeds its byte bound")
-    return ExportedArtifact(
-        encoded, _REFUSAL_FORMAT, ArtifactExpectation(_REFUSAL_FORMAT, identity)
-    )
+    # The record, its identity and the study container are the native format's.
+    container, _ = _native.scientific_refusal_export(text)
+    return ExportedArtifact(bytes(container), _REFUSAL_FORMAT)
 
 
 def _consume_refusal(artifact: bytes, expected_identity: str | None = None) -> Outcome[Refused]:
     import json
 
+    from . import _native
     from ._artifact_protocol import ArtifactAcceptance, container_bytes
-    from ._digest import canonical_digest
 
-    raw = container_bytes(artifact)
-    if len(raw) > _REFUSAL_MAX_BYTES:
-        raise CausalSerializationError("refusal artifact exceeds its byte bound")
-    try:
-        record = json.loads(raw)
-    except (ValueError, UnicodeError) as error:
-        raise CausalSerializationError("malformed refusal artifact") from error
-    if not isinstance(record, dict):
-        raise CausalSerializationError("refusal artifact is not an object")
-    identity = record.pop("identity", None)
-    required = {
-        "format",
-        "version",
-        "code",
-        "message",
-        "detail",
-        "stage",
-        "remedy",
-        "offending",
-        "fields",
-        "operation",
-    }
-    if (
-        set(record) != required
-        or record.get("format") != _REFUSAL_FORMAT
-        or record.get("version") != 1
-        or not isinstance(record.get("code"), str)
-        or not isinstance(record.get("message"), str)
-        or not record["code"]
-        or not isinstance(record.get("fields"), dict)
-        or any(
-            record[name] is not None and not isinstance(record[name], str)
-            for name in ("detail", "stage", "remedy", "operation")
+    # The container, the digest, the field layout and the retained identity are checked natively.
+    record = json.loads(
+        _native.scientific_refusal_consume(
+            container_bytes(artifact), expected_identity=expected_identity
         )
-    ):
-        raise CausalSerializationError("invalid refusal artifact fields or layout")
-    try:
-        actual = canonical_digest("scientific_refusal.v1", record)
-    except (TypeError, ValueError) as error:
-        raise CausalSerializationError("invalid refusal artifact values") from error
-    if identity != actual or expected_identity is not None and expected_identity != actual:
-        raise CausalSerializationError("refusal artifact identity mismatch")
+    )
     wire = {
         **record["fields"],
         "code": record["code"],

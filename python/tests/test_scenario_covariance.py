@@ -21,6 +21,8 @@ from antecedent.errors import (
 )
 from antecedent.transport import advanced as transport
 
+from container_edit import edit_family, edit_nested
+
 ROWS = [(0, 0, 0), (0, 0, 1), (0, 1, 1), (1, 0, 0), (1, 1, 1), (1, 1, 0)]
 N = len(ROWS)
 PREFIX = b"ANTECEDENT-SCENARIO-COVARIANCE\x01"
@@ -355,8 +357,10 @@ def test_inputs_are_typed_before_native_code():
 
 def test_export_and_fresh_consume_reproduce_the_matrix():
     result = bootstrap(family("a", "b"), replicates=300)
-    artifact = bytes(result.export())
-    assert artifact.startswith(PREFIX)
+    exported = result.export()
+    artifact = bytes(exported)
+    # The container holds the family's own frame as one embedded node.
+    assert exported.family_data.startswith(PREFIX)
     consumed = transport.consume_scenario_covariance_artifact(artifact)
     assert consumed.covariance == result.covariance and consumed.means == result.means
     assert consumed.scenario_ids == result.scenario_ids and consumed.method == result.method
@@ -370,31 +374,45 @@ def test_export_and_fresh_consume_reproduce_the_matrix():
         bytes(exact_result.export())
     ).covariance == (exact_result.covariance)
     # A fresh consumer needs only the bytes: the rows travel inside the artifact.
-    assert b"u5" in artifact
+    assert b"u5" in exported.family_data
 
 
 def test_tampered_covariance_artifacts_refuse_with_typed_details():
-    result = exact(family("a", "b"))
-    artifact = bytes(result.export())
+    exported = exact(family("a", "b")).export()
+    # The tamper cases edit the family's own frame, which is what the family reader takes; each
+    # edit is sealed again in the container so it reaches the family's own consistency checks.
+    container, artifact = bytes(exported), exported.family_data
+
+    def resealed(frame: bytes) -> bytes:
+        return edit_family(container, lambda _family: frame)
+
+    def tampered(old: bytes, new: bytes) -> bytes:
+        # The stored rows and premises sit in the container the frame embeds: the edit reaches
+        # them there and every container is sealed again around it.
+        def edit(blob: bytes) -> bytes:
+            if blob.startswith((b"CAUSAL\0\0", PREFIX)) or old not in blob:
+                raise LookupError
+            return blob.replace(old, new, 1)
+
+        return edit_nested(container, edit)
+
     # A changed unit id is part of the stored row snapshot: the data digest refuses.
     unit = b"\x62u0"
     assert unit in artifact
-    changed = artifact.replace(unit, b"\x62v0", 1)
     with pytest.raises(transport.ScenarioCovarianceRefusal) as refused:
-        transport.consume_scenario_covariance_artifact(changed)
+        transport.consume_scenario_covariance_artifact(tampered(unit, b"\x62v0"))
     assert refused.value.reason_code == "invalid_argument"
     assert refused.value.detail == reason_details.scenario_covariance.DATA_IDENTITY_MISMATCH
     # A changed declared coefficient (-1.0 -> -2.0) is a premise: the premises digest refuses.
     # CBOR stores the shortest exact float: -1.0 is the half-float f9 bc00, -2.0 is f9 c000.
     coefficient = b"\xf9\xbc\x00"
     assert coefficient in artifact
-    reweighted = artifact.replace(coefficient, b"\xf9\xc0\x00", 1)
     with pytest.raises(transport.ScenarioCovarianceRefusal) as refused:
-        transport.consume_scenario_covariance_artifact(reweighted)
+        transport.consume_scenario_covariance_artifact(tampered(coefficient, b"\xf9\xc0\x00"))
     assert refused.value.detail == reason_details.scenario_covariance.PREMISES_MISMATCH
     # Damaged or foreign bytes are serialization failures, not refusals.
     with pytest.raises(CausalSerializationError):
-        transport.consume_scenario_covariance_artifact(artifact[:-4])
+        transport.consume_scenario_covariance_artifact(resealed(artifact[:-4]))
     with pytest.raises(CausalSerializationError):
         transport.consume_scenario_covariance_artifact(b"not an artifact")
     with pytest.raises(CausalTypeError):
@@ -402,7 +420,7 @@ def test_tampered_covariance_artifacts_refuse_with_typed_details():
     # The consumer's own limits bound the recomputation.
     for limits in ({"max_rows": N - 1},):
         with pytest.raises(transport.ScenarioCovarianceRefusal) as refused:
-            transport.consume_scenario_covariance_artifact(artifact, **limits)
+            transport.consume_scenario_covariance_artifact(container, **limits)
         assert refused.value.reason_code == "execution_resource_limit"
         assert refused.value.detail == reason_details.scenario_covariance.CONSUMER_LIMIT_EXCEEDED
     boot = bytes(bootstrap(family("a", "b"), replicates=300).export())

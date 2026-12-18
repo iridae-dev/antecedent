@@ -26,6 +26,8 @@ from antecedent.execution import Execution, ResourceLimits
 from antecedent.outcomes import require_success
 from antecedent.transport import advanced as transport
 
+from container_edit import edit_family, edit_frame
+
 NAMES = ["z1", "x", "z2", "y"]
 EXO = [0.35, 0.6, 0.45, 0.3, 0.7, 0.65, 0.4]  # e0=z1<->x, e1=z1<->z2, e2=z1<->y, e3..e6 private
 
@@ -448,41 +450,14 @@ def test_rebinding_snapshots_re_executes_the_retained_plan_on_a_new_branch():
 _MZ_PREFIX = b"ANTECEDENT-MZ-TRANSPORT\x01"
 
 
-def _cbor_head(buf, i):
-    initial = buf[i]
-    major, info = initial >> 5, initial & 31
-    i += 1
-    if info < 24:
-        return major, info, i
-    width = {24: 1, 25: 2, 26: 4, 27: 8}[info]
-    return major, int.from_bytes(buf[i : i + width], "big"), i + width
-
-
 def _edit_inner(artifact, edit):
-    """Apply ``edit`` to the inner CBOR bytes of a framed artifact and re-frame.
+    """Apply ``edit`` to the family bytes of the container a frame embeds.
 
-    The frame is the magic prefix and the CBOR array ``[names, [byte, ...]]``.
+    The export is a study container holding the family's own frame, the magic prefix and the CBOR
+    array ``[names, [byte, ...]]``; the frame embeds the container of the family itself. Each
+    container is sealed again around the edit.
     """
-    assert artifact.startswith(_MZ_PREFIX)
-    body = artifact[len(_MZ_PREFIX) :]
-    _, _, i = _cbor_head(body, 0)  # the two-element frame
-    _, count, i = _cbor_head(body, i)  # names
-    for _ in range(count):
-        _, length, i = _cbor_head(body, i)
-        i += length
-    names_end = i
-    _, n, i = _cbor_head(body, i)
-    inner = bytearray()
-    for _ in range(n):
-        _, value, i = _cbor_head(body, i)
-        inner.append(value)
-    assert i == len(body)
-    edited = bytes(edit(bytes(inner)))
-    out = bytearray(_MZ_PREFIX) + body[:names_end]
-    out += _cbor_uint(4, len(edited))
-    for byte in edited:
-        out += _cbor_uint(0, byte)
-    return bytes(out)
+    return edit_family(artifact, lambda frame: edit_frame(frame, _MZ_PREFIX, edit))
 
 
 def _cbor_uint(major, value):
@@ -518,18 +493,13 @@ def test_export_binds_names_limits_and_snapshots_into_the_verified_identity():
     assert consumed["proof"]["rules"] == plan["rules"]
     # Relabelling coordinates in the frame (z1 <-> z2, same byte length) is refused:
     # the names are bound into the artifact's verified identity.
-    relabelled = _swap_first(artifact, b"bz1", b"bz2")
+    relabelled = edit_family(artifact, lambda frame: _swap_first(frame, b"bz1", b"bz2"))
     assert relabelled != artifact
     with pytest.raises(CausalSerializationError, match="variable names do not match"):
         transport.consume_multi_source_z_transport_artifact(relabelled)
 
     # Renaming every snapshot consistently is caught by the data-identity digest.
-    # The framed payload is a CBOR byte array: each ASCII byte is `0x18 <byte>`.
-    def framed(text):
-        return b"".join(b"\x18" + bytes([c]) for c in text.encode())
-
-    renamed = artifact.replace(framed("snap-obs"), framed("snap-obz"))
-    assert renamed != artifact
+    renamed = _edit_inner(artifact, lambda family: family.replace(b"snap-obs", b"snap-obz"))
     with pytest.raises(CausalSerializationError, match="data identity digest mismatch"):
         transport.consume_multi_source_z_transport_artifact(renamed)
     # A consumer with smaller limits than the producer refuses ...

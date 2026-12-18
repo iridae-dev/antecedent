@@ -94,6 +94,25 @@ def _cbor_write(value):
     raise AssertionError(f"unexpected native fixture type {type(value)}")
 
 
+def _exact_record(artifact):
+    """The names, family node and decoded record of an exported exact-transport study container."""
+    from antecedent._artifact_protocol import family_bytes
+    from antecedent.compiled_study import open_family_payload
+
+    frame = family_bytes(artifact)
+    names, payload = _cbor_read(frame.removeprefix(_EXACT_PREFIX))
+    kind, identity, family = open_family_payload(bytes(payload), None)
+    return names, kind, identity, _cbor_read(bytes(family))
+
+
+def _exact_frame(names, kind, identity, record):
+    """A frame holding ``record`` in a freshly sealed family container, without scientific checks."""
+    container, _ = _native.wrap_family_artifact(
+        kind, json.dumps(identity, sort_keys=True, separators=(",", ":")), _cbor_write(record)
+    )
+    return _EXACT_PREFIX + _cbor_write([names, list(bytes(container))])
+
+
 def _exact_bytes():
     identified, catalog, data = fixture()
     prepared = prepare(data, query=transport.ExactTransportQuery(identified, catalog, {"x": 1.0}))
@@ -107,10 +126,9 @@ def _exact_bytes():
 @pytest.mark.parametrize("changed", ["proof", "law", "target_claim", "identity"])
 def test_native_exact_consumer_rejects_semantically_changed_records(changed, monkeypatch):
     artifact = _exact_bytes()
-    names, payload = _cbor_read(artifact.removeprefix(_EXACT_PREFIX))
-    record = _cbor_read(bytes(payload))
+    names, kind, identity, record = _exact_record(artifact)
     # The test codec itself must preserve a valid native semantic consumer path.
-    unchanged = _EXACT_PREFIX + _cbor_write([names, list(_cbor_write(record))])
+    unchanged = _exact_frame(names, kind, identity, record)
     replay = transport.consume_exact(unchanged)
     assert replay.probabilities == pytest.approx((0.3, 0.7))
     if changed == "proof":
@@ -122,7 +140,7 @@ def test_native_exact_consumer_rejects_semantically_changed_records(changed, mon
         record["probabilities"] = [0.1, 0.9]
     else:
         record["identities"]["snapshot"] = "0" * 64
-    damaged = _EXACT_PREFIX + _cbor_write([names, list(_cbor_write(record))])
+    damaged = _exact_frame(names, kind, identity, record)
     native_consume = _native.consume_exact_transport
     calls = []
 

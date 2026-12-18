@@ -6,6 +6,7 @@ import antecedent as ac
 import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
+from antecedent._artifact_protocol import family_bytes
 from antecedent.errors import (
     CausalCancelledError,
     CausalError,
@@ -368,7 +369,8 @@ def test_consumer_limits_cancellation_and_replay_refusals_are_typed():
     below = ac.Execution(limits=ac.ResourceLimits(memory_bytes=len(artifact) // 2))
     with pytest.raises(CausalSerializationError, match="untrusted artifact ceiling"):
         advanced.consume_smoothed_dose(artifact, execution=below)
-    tight = ac.Execution(limits=ac.ResourceLimits(memory_bytes=len(artifact)))
+    # The ceiling is on the family bytes the native reader sees, not on the container around them.
+    tight = ac.Execution(limits=ac.ResourceLimits(memory_bytes=len(family_bytes(artifact))))
     with pytest.raises(CausalResourceError, match="replay workspace above the memory limit"):
         advanced.consume_smoothed_dose(artifact, execution=tight)
     with pytest.raises(CausalValueError, match="memory_bytes"):
@@ -390,7 +392,8 @@ def test_a_tampered_artifact_or_relabelled_names_fail_consumption_with_typed_err
     assert "export" not in study.inspect().operations
     with pytest.raises(CausalUnsupportedError, match="no portable artifact"):
         study.export()
-    artifact = bytes(require_success(study.estimate()).export())
+    # The tamper cases edit the family's own frame, which is what the family reader takes.
+    artifact = require_success(study.estimate()).export().family_data
     with pytest.raises(CausalSerializationError):
         advanced.consume_smoothed_dose(artifact[:-40])
     with pytest.raises(CausalSerializationError):
@@ -570,7 +573,8 @@ def test_posterior_consumer_runs_under_the_callers_execution():
     with pytest.raises(CausalSerializationError, match="untrusted artifact ceiling"):
         advanced.consume_smoothed_dose_posterior(artifact, execution=below)
     # A limit that admits the bytes but not the replay's allocation is a coded resource refusal.
-    tight = ac.Execution(limits=ac.ResourceLimits(memory_bytes=len(artifact)))
+    # The ceiling is on the family bytes the native reader sees, not on the container around them.
+    tight = ac.Execution(limits=ac.ResourceLimits(memory_bytes=len(family_bytes(artifact))))
     with pytest.raises((CausalResourceError, CausalCancelledError)) as limited:
         advanced.consume_smoothed_dose_posterior(artifact, execution=tight)
     assert limited.value.reason_code == "transport_budget_cancel"

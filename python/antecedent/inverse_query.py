@@ -58,7 +58,6 @@ from ._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
-    artifact_from_receipt,
     container_bytes,
 )
 from ._columns import coerce_fields
@@ -626,7 +625,9 @@ class InverseResult(ScientificResult):
         Embeds the finite laws and means compactly, with premises and data digests kept
         apart. A consumer re-evaluates it through the same engine.
         """
-        return artifact_from_receipt(self, bytes(self._native.export(artifact_id)))
+        return ExportedArtifact(
+            bytes(self._native.export(artifact_id)), "inverse_functional_query_v1"
+        )
 
     @classmethod
     @outcome_operation

@@ -101,7 +101,6 @@ from ._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
-    artifact_from_receipt,
     container_bytes,
 )
 from ._defaults import METHOD
@@ -1280,8 +1279,9 @@ class MeasurementEstimate(ScientificResult):
         self, artifact_id: str = _DEFAULT_ARTIFACT_ID
     ) -> ExportedArtifact[ConsumedMeasurement]:
         """The model, its identities and the result with the inputs a consumer recomputes it from."""
-        return artifact_from_receipt(
-            self, bytes(_unwrap(self._handle.export(_name(artifact_id, "artifact_id"))))
+        return ExportedArtifact(
+            bytes(_unwrap(self._handle.export(_name(artifact_id, "artifact_id")))),
+            "measurement_model_v1",
         )
 
 
@@ -1865,7 +1865,7 @@ class TransportedMeasurementEstimate(ScientificResult):
 
         It carries no receipt: a consumer re-derives it with :func:`verify_measurement_transport`.
         """
-        return artifact_from_receipt(self, self.estimate.export(artifact_id))
+        return self.estimate.export(artifact_id)
 
 
 def _structure_wire(structure: InvarianceDeclaration | DifferentialErrorDeclaration | None) -> Any:

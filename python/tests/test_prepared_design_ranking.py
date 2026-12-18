@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from antecedent import Admg, design, repair
 from antecedent import _reason_details as reason_details
-from antecedent.errors import CausalValueError
+from antecedent.errors import CausalResourceError, CausalValueError
 
 import test_design_objectives as objectives
 import test_design_ranking as ranking
@@ -153,7 +153,11 @@ def test_search_policy_rebinds_the_cap_and_retries_after_cancellation():
     limited = Execution(limits=ResourceLimits(memory_bytes=1))
     stopped = search.run(execution=limited)
     assert stopped.outcome == "budget_exhausted"
-    assert report(stopped) == report(design.evidence_plan(contract, candidates, execution=limited))
+    # A declaration admitted under the limit itself is refused before any search: the direct call
+    # builds its declaration under the caller's execution, the prepared one was admitted at
+    # preparation and stops its search instead.
+    with pytest.raises(CausalResourceError, match="artifact ceiling"):
+        design.evidence_plan(contract, candidates, execution=limited)
     token = CancellationToken()
     token.cancel()
     cancelled = Execution(cancel=token)
@@ -193,8 +197,12 @@ def test_prepared_study_ranking_rechecks_repair_and_preserves_every_record(verif
     expected = design.rank_studies(*args, route="backdoor", rng_seed=57)
     plan = design.prepare(design.rank_studies, *args, route="backdoor", rng_seed=57)
     limited = Execution(limits=ResourceLimits(memory_bytes=1))
-    stopped = design.rank_studies(*args, route="backdoor", rng_seed=57, execution=limited)
+    # The direct call builds its declaration under the limited execution, which cannot admit it;
+    # the prepared plan was admitted at preparation and its run stops under the same limit.
+    with pytest.raises(CausalResourceError, match="artifact ceiling"):
+        design.rank_studies(*args, route="backdoor", rng_seed=57, execution=limited)
     candidates.clear()
+    stopped = plan.run(execution=limited)
     assert asdict(plan.run(execution=limited)) == asdict(stopped)
     token = CancellationToken()
     token.cancel()

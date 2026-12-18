@@ -1236,7 +1236,7 @@ class ResultAPI:
                 "This result has no retained execution artifact.",
                 reason_code="not_executed",
             )
-        from .._artifact_protocol import artifact_from_receipt
+        from .._artifact_protocol import ExportedArtifact, artifact_from_receipt
 
         if quantity not in ("result", "posterior", "record", "query"):
             from ..errors import CausalValueError
@@ -1251,13 +1251,13 @@ class ResultAPI:
                     reason_code="option_not_applicable",
                 )
             names, columns, _ = _prepared_columns(source_data)
-            return artifact_from_receipt(
-                self,
+            return ExportedArtifact(
                 execution.export_contracted_artifact_with_source(
                     names,
                     columns,
                     artifact_id="analysis-result" if artifact_id is None else artifact_id,
                 ),
+                "analysis_result",
             )
         if quantity == "posterior":
             if (
@@ -1295,4 +1295,4 @@ class ResultAPI:
             )
         else:
             data = execution.export_contracted_artifact(artifact_id=artifact_id)
-        return artifact_from_receipt(self, data)
+        return ExportedArtifact(data, "analysis_result")

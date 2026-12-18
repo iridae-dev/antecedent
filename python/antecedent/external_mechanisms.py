@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, TypedDict, Unpack
 
 from . import _deprecation, _native, _retained
+from ._artifact_protocol import container_bytes
 from ._callback_signature import check_signature
 from .errors import CausalValueError
 from .execution import Execution, native_controls
@@ -621,6 +622,7 @@ class ExternalFeedbackModel:
         )
         report_json, data = _native.external_export(request, artifact_id, _resolver(resolver))
         report = json.loads(report_json)
+        # The native export is already the one-family study container every export writes.
         return ExternalArtifact(bytes(data), report["identity"], report)
 
 
@@ -639,12 +641,15 @@ def consume_artifact(
         "antecedent.external_mechanisms.consume_artifact(..., retained_identity=antecedent.artifacts.artifact_identity(retained_bytes))",
         bound=True,
     )
+    held = container_bytes(data)
     return json.loads(
         _native.external_consume(
-            bytes(data),
+            held,
             identity,
             _resolver(resolver),
-            retained_identity=_retained.native(retained_identity),
+            # The container's bytes were bound to the retained identity above; the native reader
+            # binds an identity to the container's invariant, a different digest.
+            retained_identity=None,
         )
     )
 
@@ -676,7 +681,7 @@ def load_artifact(
 
 def inspect_artifact(data: bytes) -> dict[str, Any]:
     """The mechanism identities an artifact records. Runs nothing and needs no resolver."""
-    return json.loads(_native.external_inspect(bytes(data)))
+    return json.loads(_native.external_inspect(container_bytes(data)))
 
 
 @dataclass(frozen=True)

@@ -53,7 +53,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, TypeVar, cast
 
 from . import _native, _retained
-from ._artifact_protocol import ArtifactExpectation, ExportedArtifact, container_bytes
+from ._artifact_protocol import ExportedArtifact, container_bytes
 from ._deprecation import fields_deprecated
 from ._prepare_compiler import FamilyPreparation as _FamilyPreparation
 from ._refusal import StructuredRefusal, raise_refusal
@@ -229,10 +229,9 @@ class PremiseAssessment(ScientificResult):
             CausalUnsupportedError: the assessment is part of a decision result; export the
                 decision, which carries it.
         """
-        expectation = ArtifactExpectation(_ASSESSMENT_KIND, self.program_identity)
         retained = getattr(self, "_artifact_bytes", None)
         if retained is not None:
-            return ExportedArtifact(retained, _ASSESSMENT_KIND, expectation)
+            return ExportedArtifact(retained, _ASSESSMENT_KIND)
         run = self._handle
         if not isinstance(run, _Run) or run.execution is None:
             raise CausalUnsupportedError(
@@ -241,7 +240,7 @@ class PremiseAssessment(ScientificResult):
             )
         execution = run.execution
         data = _unwrap(execution._call(run.native.export, **_controls(execution)))
-        return ExportedArtifact(bytes(data), _ASSESSMENT_KIND, expectation)
+        return ExportedArtifact(bytes(data), _ASSESSMENT_KIND)
 
 
 def _fit(wire: Mapping[str, Any]) -> TrialFit:
@@ -685,10 +684,9 @@ class BridgeTransportDecision(ScientificResult):
             BridgeTransportDecisionRefusal: the result differs on recomputation.
         """
         kind = _DECISION_KINDS[self.variant]
-        expectation = ArtifactExpectation(kind, self.program_identity)
         retained = getattr(self, "_artifact_bytes", None)
         if retained is not None:
-            return ExportedArtifact(retained, kind, expectation)
+            return ExportedArtifact(retained, kind)
         run = self._run
         if run.execution is None:  # pragma: no cover - a consumed result retains its bytes
             raise CausalUnsupportedError(
@@ -700,7 +698,7 @@ class BridgeTransportDecision(ScientificResult):
                 run.native.export, name(artifact_id, "artifact_id"), **_controls(execution)
             )
         )
-        return ExportedArtifact(bytes(data), kind, expectation)
+        return ExportedArtifact(bytes(data), kind)
 
 
 def _decision_result(wire: Mapping[str, Any], run: _Run) -> BridgeTransportDecision:
@@ -918,13 +916,9 @@ class BridgeBundleRecomputation(ScientificResult):
         Raises:
             BridgeTransportDecisionRefusal: the receipt differs on recomputation.
         """
-        expectation = ArtifactExpectation(
-            _BUNDLE_KIND,
-            {"expected_bundle": self.bundle_identity, "expected_identity": self.program_identity},
-        )
         retained = getattr(self, "_artifact_bytes", None)
         if retained is not None:
-            return ExportedArtifact(retained, _BUNDLE_KIND, expectation)
+            return ExportedArtifact(retained, _BUNDLE_KIND)
         run = self._handle
         if not isinstance(run, _Run) or run.execution is None:  # pragma: no cover
             raise CausalUnsupportedError(
@@ -932,7 +926,7 @@ class BridgeBundleRecomputation(ScientificResult):
             )
         execution = run.execution
         data = _unwrap(execution._call(run.native.export, **_controls(execution)))
-        return ExportedArtifact(bytes(data), _BUNDLE_KIND, expectation)
+        return ExportedArtifact(bytes(data), _BUNDLE_KIND)
 
 
 def _receipt(wire: Mapping[str, Any], run: _Run | None = None) -> BridgeBundleRecomputation:

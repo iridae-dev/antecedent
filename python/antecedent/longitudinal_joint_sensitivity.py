@@ -9,7 +9,6 @@ from typing import Any, Literal, cast
 
 from . import _native, _retained
 from ._artifact_protocol import (
-    ArtifactExpectation,
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
@@ -182,14 +181,7 @@ class LongitudinalSensitivityResult:
     @artifact_export
     def export(self) -> ExportedArtifact[LongitudinalSensitivityResult]:
         """Retain the analysis, source rows and bootstrap result for independent replay."""
-        kind = "longitudinal_joint_sensitivity"
-        return ExportedArtifact(
-            self._handle.export(),
-            kind,
-            ArtifactExpectation(
-                kind, {"expected": self.identity, "expected_program": self.program_identity}
-            ),
-        )
+        return ExportedArtifact(self._handle.export(), "longitudinal_joint_sensitivity")
 
 
 class CompiledLongitudinalJointSensitivity:

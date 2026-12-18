@@ -42,6 +42,7 @@ class SourceProjectionArtifact:
         action_id: str | None = None,
     ) -> SourceProjectionArtifact:
         """Replay a native source or original external claim; bind the operation."""
+        # An original external claim is the saved-study container its export wrote.
         source = (
             container_bytes(source)
             if isinstance(source, (bytes, bytearray, memoryview, ExportedArtifact))

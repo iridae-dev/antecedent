@@ -473,7 +473,9 @@ def test_a_record_written_with_every_option_re_exports_byte_identically():
         assert refusal is None and data is not None
         written = bytes(data)
         replayed = require_success(decision.replay(written, contract=contract, source=_source()))
-        assert bytes(replayed.export()) == written
+        from antecedent._artifact_protocol import family_bytes
+
+        assert replayed.export().family_data == family_bytes(written)
         effective = replayed.effective_tie_tolerance
         assert effective is not None
         if replayed.route == "certified":

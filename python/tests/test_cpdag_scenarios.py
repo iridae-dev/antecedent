@@ -22,6 +22,8 @@ from antecedent.errors import (
 from antecedent.execution import Execution
 from antecedent.transport import advanced as transport
 
+from container_edit import edit_family
+
 NAMES = ["a", "b", "c"]
 FORWARD = frozenset({("a", "b"), ("b", "c")})
 FORK = frozenset({("b", "a"), ("b", "c")})
@@ -271,8 +273,10 @@ def test_cancelled_report_is_not_exportable():
 
 def test_export_and_fresh_consume_reproduce_the_report():
     result = run()
-    artifact = bytes(result.export())
-    assert artifact.startswith(PREFIX)
+    exported = result.export()
+    artifact = bytes(exported)
+    # The container holds the family's own frame as one embedded node.
+    assert exported.family_data.startswith(PREFIX)
     consumed = transport.consume_cpdag_scenarios_artifact(artifact)
     assert consumed.cpdag_identity == result.cpdag_identity
     assert consumed.completions == result.completions
@@ -334,27 +338,36 @@ def _frame(names, inner):
 
 
 def test_tampered_artifacts_refuse_with_typed_details():
-    artifact = bytes(run().export())
+    # The tamper cases edit the family's own frame, which is what the family reader takes; each
+    # edit is sealed again in the container so it reaches the family's own consistency checks.
+    exported = run().export()
+    container, artifact = bytes(exported), exported.family_data
     names, inner = _unframe(artifact)
     assert names == NAMES and _frame(names, inner) == artifact
+
+    def resealed(frame: bytes) -> bytes:
+        return edit_family(container, lambda _family: frame)
+
     # Evidence identity is data: the data digest refuses first.
-    changed = bytes(inner).replace(b"target-law", b"target-lax")
-    assert changed != bytes(inner)
+    # The frame holds the report as a study container: an edit is sealed again inside it.
+    changed = edit_family(bytes(inner), lambda family: family.replace(b"target-law", b"target-lax"))
     with pytest.raises(transport.CpdagScenarioRefusal) as refused:
-        transport.consume_cpdag_scenarios_artifact(_frame(names, changed))
+        transport.consume_cpdag_scenarios_artifact(resealed(_frame(names, changed)))
     assert refused.value.reason_code == "invalid_argument"
     assert refused.value.detail == reason_details.cpdag_scenarios.DATA_IDENTITY_MISMATCH
     # The question is a premise: the premises digest refuses.
-    premises = _frame(names, bytes(inner).replace(b"src_pop", b"src_poq"))
+    premises = _frame(
+        names, edit_family(bytes(inner), lambda family: family.replace(b"src_pop", b"src_poq"))
+    )
     assert premises != artifact
     with pytest.raises(transport.CpdagScenarioRefusal) as refused:
-        transport.consume_cpdag_scenarios_artifact(premises)
+        transport.consume_cpdag_scenarios_artifact(resealed(premises))
     assert refused.value.detail == reason_details.cpdag_scenarios.PREMISES_MISMATCH
     # Damaged or foreign bytes are serialization failures, not refusals.
     with pytest.raises(
         CausalSerializationError, match=r"cbor error: 2 trailing bytes after the CBOR item"
     ):
-        transport.consume_cpdag_scenarios_artifact(artifact[:-4] + b"\x00\x00\x00\x00")
+        transport.consume_cpdag_scenarios_artifact(resealed(artifact[:-4] + b"\x00\x00\x00\x00"))
     with pytest.raises(CausalSerializationError, match=r"invalid cpdag scenario artifact format"):
         transport.consume_cpdag_scenarios_artifact(b"not an artifact")
     with pytest.raises(
@@ -364,13 +377,13 @@ def test_tampered_artifacts_refuse_with_typed_details():
         transport.consume_cpdag_scenarios_artifact("text")
     # The names the report is read with are bound by the coordinate schema.
     with pytest.raises(CausalSerializationError, match="coordinate schema"):
-        transport.consume_cpdag_scenarios_artifact(_frame(["c", "b", "a"], inner))
+        transport.consume_cpdag_scenarios_artifact(resealed(_frame(["c", "b", "a"], inner)))
     # The consumer's own limits bound the replay: the artifact cannot raise them.
     with pytest.raises(
         CausalResourceError,
         match=r"cpdag_scenarios\.consumer_limit_exceeded: consumer limit exceeded \(budget\): completion search budget",
     ):
-        transport.consume_cpdag_scenarios_artifact(artifact, max_steps=1)
+        transport.consume_cpdag_scenarios_artifact(container, max_steps=1)
 
 
 def test_refusals_carry_exact_code_and_detail():

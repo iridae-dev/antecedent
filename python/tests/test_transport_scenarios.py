@@ -24,6 +24,8 @@ from antecedent.execution import Execution, ResourceLimits
 from antecedent.outcomes import require_success
 from antecedent.transport import advanced as transport
 
+from container_edit import edit_family, family_of
+
 NAMES = ["z", "x", "y"]
 SOURCE = (0.32, 0.08, 0.12, 0.48)  # do(x=1) over (z, y)
 TARGET = (0.3, 0.15, 0.2, 0.1, 0.05, 0.05, 0.05, 0.1)  # (z, x, y), P*(z=1) = 0.25
@@ -290,38 +292,52 @@ def _frame(names, inner):
 def test_semantic_artifact_mutations_fail_consume_with_typed_errors():
     prepared = prepare(scenarios((0.3, 0.2, 0.4)))
     require_success(prepared.estimate())
-    artifact = bytes(prepared.export())
-    names, inner = _unframe(artifact)
-    assert names == NAMES and _frame(names, inner) == artifact
+    exported = prepared.export()
+    names, inner = _unframe(family_of(exported))
+    assert names == NAMES and _frame(names, inner) == family_of(exported)
+
+    def sealed(frame_names, family):
+        # The export is a study container holding the frame: an edit is written into a fresh one.
+        return edit_family(bytes(exported), lambda _: _frame(frame_names, family))
+
     # Relabel the variables: z and y swap names. The names are bound into the
     # artifact's identity through its coordinate schema, so the frame cannot
     # silently relabel the replayed report.
     with pytest.raises(CausalSerializationError, match="coordinate schema"):
-        transport.consume_transport_scenarios_artifact(_frame(["y", "x", "z"], inner))
+        transport.consume_transport_scenarios_artifact(sealed(["y", "x", "z"], inner))
     # Change one declared weight (0.3 -> 0.35) inside the stored scenario set.
     weight = b"\xfb" + struct.pack(">d", 0.3)
-    reweighted = bytes(inner).replace(weight, b"\xfb" + struct.pack(">d", 0.35), 1)
-    assert reweighted != bytes(inner)
+    reweighted = edit_family(
+        bytes(inner), lambda family: family.replace(weight, b"\xfb" + struct.pack(">d", 0.35), 1)
+    )
     with pytest.raises(CausalSerializationError, match="premises digest"):
-        transport.consume_transport_scenarios_artifact(_frame(names, reweighted))
+        transport.consume_transport_scenarios_artifact(sealed(names, reweighted))
 
 
 def test_data_identity_binds_law_snapshots_and_the_provider():
     prepared = prepare(scenarios((0.3, 0.2, 0.4)))
     require_success(prepared.estimate())
-    names, inner = _unframe(bytes(prepared.export()))
+    exported = prepared.export()
+    names, inner = _unframe(family_of(exported))
+
+    def sealed(family):
+        return edit_family(bytes(exported), lambda _: _frame(names, family))
+
     # A snapshot label no report shows: its edit is a data-identity failure, not
     # a scientific-premises one (the premises digest is untouched).
-    relabelled = bytes(inner).replace(b"\x65trial", b"\x65other", 1)
-    assert relabelled != bytes(inner)
-    with pytest.raises(CausalSerializationError, match="data identity"):
-        transport.consume_transport_scenarios_artifact(_frame(names, relabelled))
-    provider = bytes(inner).replace(
-        b"transport.exact_supplied_laws", b"transport.exact_supplied_lawz", 1
+    relabelled = edit_family(
+        bytes(inner), lambda family: family.replace(b"\x65trial", b"\x65other", 1)
     )
-    assert provider != bytes(inner)
     with pytest.raises(CausalSerializationError, match="data identity"):
-        transport.consume_transport_scenarios_artifact(_frame(names, provider))
+        transport.consume_transport_scenarios_artifact(sealed(relabelled))
+    provider = edit_family(
+        bytes(inner),
+        lambda family: family.replace(
+            b"transport.exact_supplied_laws", b"transport.exact_supplied_lawz", 1
+        ),
+    )
+    with pytest.raises(CausalSerializationError, match="data identity"):
+        transport.consume_transport_scenarios_artifact(sealed(provider))
 
 
 def test_cross_scenario_inference_and_equivalence_classes_are_refused():

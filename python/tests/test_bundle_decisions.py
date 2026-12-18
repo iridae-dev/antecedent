@@ -36,7 +36,7 @@ from antecedent.outcomes import require_success
 from _refusal import assert_registered_refusal
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import generate_cross_surface_fixtures as gen  # noqa: E402
+import cross_surface_builders as gen  # noqa: E402
 
 WRONG = "0" * 64
 
@@ -46,7 +46,10 @@ def _replay(
 ) -> cb.BundleRecomputation:
     data = receipt.export()
     assert data.expectation is not None
-    assert data.family_identity == receipt.program_identity
+    # A container carries the program identity, alone or after the bundle identity it binds.
+    held = data.family_identity
+    held = held if isinstance(held, (list, tuple)) else (held,)
+    assert held[-1] == receipt.program_identity
     replayed = require_success(
         cb.consume_bundle_recomputation(
             bytes(data),
@@ -161,7 +164,10 @@ def test_a_predictive_decision_terminal_is_rescored_live_and_replayed_portably()
                 expected_program=receipt.program_identity,
             )
         )
-    assert other_route.value.code == "external_binding_mismatch"
+    # Each route saves under its own container kind, so another route's container is refused as
+    # not a container of the requested route before any binding is compared.
+    assert other_route.value.code == "invalid_argument"
+    assert other_route.value.detail == "bundle_recomputation.artifact_invalid"
 
 
 def _coefficient(functional: str = "coefficient") -> ScientificQuantity:

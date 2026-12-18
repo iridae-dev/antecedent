@@ -67,7 +67,11 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from . import _native, _retained
-from ._artifact_protocol import ExportedArtifact, artifact_consumer, container_bytes
+from ._artifact_protocol import (
+    ExportedArtifact,
+    artifact_consumer,
+    container_bytes,
+)
 from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
 from ._validate import name as _name

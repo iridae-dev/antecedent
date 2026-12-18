@@ -447,9 +447,7 @@ def test_shared_data_comes_from_the_ledger_and_unknown_is_never_independent():
 def test_a_fresh_process_consumes_the_export_and_refuses_tampering(tmp_path):
     result = cv.verify_composition(build(cohort="v2"), previous=build())
     exported = result.export("composition-python")
-    consumed = cv.consume_composition_verification_artifact(
-        exported.data, exported.family_identity
-    )
+    consumed = cv.consume_composition_verification_artifact(exported.data, exported.family_identity)
     assert consumed.identity == exported.family_identity == result.identity
     assert consumed.keys_of("recompute") == result.keys_of("recompute")
     assert consumed.view("decision").identity == result.view("decision").identity
@@ -486,11 +484,20 @@ def test_a_fresh_process_consumes_the_export_and_refuses_tampering(tmp_path):
 def test_a_mutated_artifact_is_refused():
     exported = cv.verify_composition(build(cohort="v2"), previous=build()).export()
     data = exported.data
-    for position in range(0, len(data), max(1, len(data) // 25)):
-        mutated = bytearray(data)
+    # The change is made in the family's own encoding and sealed again in a valid container, so
+    # it is the family consumer that refuses it, not the container reader.
+    from antecedent import _native
+    from antecedent.compiled_study import open_family_payload
+
+    kind, identity, family = open_family_payload(data, None)
+    for position in range(0, len(family), max(1, len(family) // 25)):
+        mutated = bytearray(family)
         mutated[position] ^= 0x55
+        resealed, _ = _native.wrap_family_artifact(
+            kind, json.dumps(identity, sort_keys=True, separators=(",", ":")), bytes(mutated)
+        )
         error = refused(
-            lambda m=bytes(mutated): cv.consume_composition_verification_artifact(
+            lambda m=bytes(resealed): cv.consume_composition_verification_artifact(
                 m, exported.family_identity
             )
         )
@@ -499,9 +506,7 @@ def test_a_mutated_artifact_is_refused():
     assert error.reason_code == "invalid_argument"
     other = cv.verify_composition(build(cohort="v3"), previous=build()).export()
     error = refused(
-        lambda: cv.consume_composition_verification_artifact(
-            other.data, exported.family_identity
-        )
+        lambda: cv.consume_composition_verification_artifact(other.data, exported.family_identity)
     )
     assert error.reason_code == "route_not_supported"
     assert error.detail == reason_details.composition_verification.IDENTITY_MISMATCH

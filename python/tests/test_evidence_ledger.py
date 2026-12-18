@@ -939,7 +939,7 @@ def test_the_artifact_replays_and_a_consumer_refuses_another_history():
     assert len(export.metadata["carried"]) == 4
     assert export.metadata["not_carried"] == {}
     consumed = require_success(
-        el.consume_evidence_ledger_artifact(export.family_data, export.family_identity)
+        el.consume_evidence_ledger_artifact(export.data, export.family_identity)
     )
     assert consumed.identity == export.family_identity
     assert consumed.head == s.ledger.head
@@ -962,7 +962,7 @@ def test_the_artifact_replays_and_a_consumer_refuses_another_history():
     assert other_export.family_identity != export.family_identity
     error = refused(
         lambda: require_success(
-            el.consume_evidence_ledger_artifact(export.family_data, other_export.family_identity)
+            el.consume_evidence_ledger_artifact(export.data, other_export.family_identity)
         )
     )
     assert error.detail == reason_details.evidence_ledger.IDENTITY_MISMATCH
@@ -970,7 +970,7 @@ def test_the_artifact_replays_and_a_consumer_refuses_another_history():
     damaged = bytearray(export.data)
     damaged[len(damaged) // 2] ^= 0x55
     refused(lambda: require_success(el.consume_evidence_ledger_artifact(bytes(damaged))))
-    refused(lambda: require_success(el.consume_evidence_ledger_artifact(export.family_data[:30])))
+    refused(lambda: require_success(el.consume_evidence_ledger_artifact(export.data[:30])))
     with pytest.raises(CausalTypeError):
         require_success(el.consume_evidence_ledger_artifact("not bytes"))  # type: ignore[arg-type]
 
@@ -991,15 +991,13 @@ def test_a_stored_value_that_differs_is_a_different_history():
     expect(
         refused(
             lambda: require_success(
-                el.consume_evidence_ledger_artifact(forged.family_data, export.family_identity)
+                el.consume_evidence_ledger_artifact(forged.data, export.family_identity)
             )
         ),
         "route_not_supported",
         reason_details.evidence_ledger.IDENTITY_MISMATCH,
     )
-    own = require_success(
-        el.consume_evidence_ledger_artifact(forged.family_data, forged.family_identity)
-    )
+    own = require_success(el.consume_evidence_ledger_artifact(forged.data, forged.family_identity))
     values = own.syntheses[0].values
     assert values[0] == pytest.approx(
         inverse_variance([0.0, 2.0, 7.0], [1.0, 2.0, 4.0])[0], abs=TOL
@@ -1054,7 +1052,7 @@ def test_an_exported_dependence_range_is_replayed_as_an_assumption_range():
     assert export.metadata["carried"] == (result,)
     assert export.metadata["not_carried"] == {}
     consumed = require_success(
-        el.consume_evidence_ledger_artifact(export.family_data, export.family_identity)
+        el.consume_evidence_ledger_artifact(export.data, export.family_identity)
     )
     # The consumer recomputed the envelope in the method's fixed order: estimate min, rho at
     # min, estimate max, rho at max, variance min, rho at min, variance max, rho at max.
@@ -1077,24 +1075,20 @@ def test_an_exported_dependence_range_is_replayed_as_an_assumption_range():
     assert claim in record.mass.unknown_sources
     # The same history gives the same identity; another range is another artifact, so a
     # consumer that retained the original refuses it.
-    assert (
-        range_ledger()[0].export("range-ledger").family_identity == export.family_identity
-    )
+    assert range_ledger()[0].export("range-ledger").family_identity == export.family_identity
     widened, _, _ = range_ledger(rho_hi=0.95)
     forged = widened.export("range-ledger")
     assert forged.family_identity != export.family_identity
     expect(
         refused(
             lambda: require_success(
-                el.consume_evidence_ledger_artifact(forged.family_data, export.family_identity)
+                el.consume_evidence_ledger_artifact(forged.data, export.family_identity)
             )
         ),
         "route_not_supported",
         reason_details.evidence_ledger.IDENTITY_MISMATCH,
     )
-    own = require_success(
-        el.consume_evidence_ledger_artifact(forged.family_data, forged.family_identity)
-    )
+    own = require_success(el.consume_evidence_ledger_artifact(forged.data, forged.family_identity))
     widened_replay = own.syntheses[0]
     assert widened_replay.method == "dependence_envelope"
     assert widened_replay.values[0] == pytest.approx((7 - 8 * 0.95) / (5 - 4 * 0.95), abs=TOL)
@@ -1215,7 +1209,7 @@ def test_equal_study_gaussian_method_uses_study_noise_and_replays_without_borrow
     assert outcome.value.degrees_of_freedom == 2
     export = ledger.export("equal-study")
     consumed = require_success(
-        el.consume_evidence_ledger_artifact(export.family_data, export.family_identity)
+        el.consume_evidence_ledger_artifact(export.data, export.family_identity)
     )
     replay = consumed.synthesis_of(outcome.result)
     assert replay.method == "equal_study_gaussian"

@@ -26,6 +26,7 @@ from antecedent.matched import matched_case_control_odds_ratio, replay_matched_c
 from antecedent.state import CancellationToken
 
 from _refusal import assert_registered_refusal
+from container_edit import edit_family
 
 DECLARED = "matched_case_control"
 
@@ -347,23 +348,28 @@ def test_an_exported_result_is_replayed_by_an_independent_consumer():
     assert bytes(replay_matched_case_control(bytes(again.export())).export()) == bytes(
         result.export()
     )
-    body = json.loads(bytes(result.export()))
+    body = json.loads(result.export().family_data)
     assert body["claim"] == "point_only" and "interval" not in body
 
 
+def _reseal(container, family_text):
+    """``container`` with its one family artifact replaced by the text ``family_text``."""
+    return edit_family(bytes(container), lambda _: family_text.encode())
+
+
 def test_a_tampered_artifact_is_refused_for_the_right_reason():
-    artifact = bytes(fit(pairs(7, 3)).export())
-    body = json.loads(artifact)
+    container = fit(pairs(7, 3)).export()
+    body = json.loads(container.family_data)
     for edit in (
         {"log_odds_ratio": body["log_odds_ratio"] + 1e-9},
         {"counts": {**body["counts"], "informative": 11}},
         {"set_types": [[2, 1, 1, 1, 8], [2, 1, 1, 0, 2]]},
     ):
         with pytest.raises(CausalSerializationError, match="digest"):
-            replay_matched_case_control(json.dumps({**body, **edit}))
+            replay_matched_case_control(_reseal(container.data, json.dumps({**body, **edit})))
         # Re-sealed edits keep a valid digest but no longer reproduce.
         with pytest.raises(CausalSerializationError, match="reproduce"):
-            replay_matched_case_control(sealed({**body, **edit}))
+            replay_matched_case_control(_reseal(container.data, sealed({**body, **edit})))
     for forged in (
         {"format": "matched_case_control_v2"},
         {"claim": "calibrated"},
@@ -373,18 +379,23 @@ def test_a_tampered_artifact_is_refused_for_the_right_reason():
         {"sampling": 3},
     ):
         with pytest.raises(CausalSerializationError):
-            replay_matched_case_control(sealed({**body, **forged}))
-    with pytest.raises(CausalSerializationError):
+            replay_matched_case_control(_reseal(container.data, sealed({**body, **forged})))
+    # Bytes that are no study container are the retired format, refused before any family reader.
+    with pytest.raises(CausalSerializationError, match="not a study container"):
         replay_matched_case_control("not json")
+    with pytest.raises(CausalSerializationError, match="not a study container"):
+        replay_matched_case_control(container.family_data)
 
 
 def test_a_replay_that_would_expand_past_the_row_cap_is_refused_before_work():
-    body = json.loads(bytes(fit(pairs(7, 3)).export()))
+    container = fit(pairs(7, 3)).export()
+    body = json.loads(container.family_data)
     # The expansion is admitted against the execution's memory limit.
     bounded = Execution(limits=ResourceLimits(memory_bytes=1 << 30))
     with pytest.raises(CausalResourceError):
         replay_matched_case_control(
-            sealed({**body, "set_types": [[2, 1, 1, 1, 10**12]]}), execution=bounded
+            _reseal(container.data, sealed({**body, "set_types": [[2, 1, 1, 1, 10**12]]})),
+            execution=bounded,
         )
     with pytest.raises(CausalResourceError):
         replay_matched_case_control(bytes(fit(pairs(7, 3)).export()), max_rows=19)

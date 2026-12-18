@@ -26,6 +26,8 @@ from antecedent.execution import Execution, ResourceLimits
 from antecedent.outcomes import require_success
 from antecedent.transport import advanced as transport
 
+from container_edit import edit_family
+
 NAMES = ["b", "l1", "a1", "l2", "a2", "y"]
 B, L1, A1, L2, A2, Y = range(6)
 DIRECTED = [
@@ -403,8 +405,9 @@ def test_artifact_round_trip_is_recomputed_bit_for_bit_and_tampering_fails():
         transport.consume_temporal_transport_artifact(_frame(swapped, inner))
     # One recorded search limit changed: the premises digest binds it.
     limit = b"\x1a\x00\x01\x86\xa0"
-    changed = bytes(inner).replace(limit, b"\x1a\x00\x01\x86\x9f", 1)
-    assert changed != bytes(inner)
+    changed = edit_family(
+        bytes(inner), lambda family: family.replace(limit, b"\x1a\x00\x01\x86\x9f", 1)
+    )
     with pytest.raises(CausalSerializationError, match="premises digest"):
         transport.consume_temporal_transport_artifact(_frame(names, changed))
     # The consumer's own limits bound the recorded ones.

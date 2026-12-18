@@ -758,9 +758,16 @@ def _fixture(name: str) -> bytes:
 
 
 def test_rust_built_design_ranking_and_obligation_are_consumed_by_python():
+    from antecedent import _native
+
+    # The recorded ranking is the family artifact Rust wrote; only the study container an export
+    # writes around it is built here.
+    container, _ = _native.wrap_family_artifact(
+        "design_ranking_v1", "null", _fixture("rust_design_ranking.bin")
+    )
     ranked = require_success(
         dr.consume(
-            _fixture("rust_design_ranking.bin"),
+            bytes(container),
             expected_identity=dr.Expectation(
                 decision_contract_identity="contract-1",
                 source_digests=("digest-a", "digest-b"),

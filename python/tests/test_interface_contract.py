@@ -13,6 +13,7 @@ import subprocess
 import sys
 
 import pytest
+from antecedent import _native
 from antecedent import _reason_details as reason_details
 from antecedent import interface_contract as ic
 from antecedent.errors import CausalTypeError, CausalValueError
@@ -352,11 +353,21 @@ def rich_contract():
     )
 
 
+def _as_container(family: bytes, identity: str) -> bytes:
+    """``family`` inside the study container an export of that family writes."""
+    container, _ = _native.wrap_family_artifact(
+        "interface_contract_v1", json.dumps(identity), family
+    )
+    return bytes(container)
+
+
 def test_identified_set_bridge_fixture_preserves_its_contract_and_rejects_posterior_meaning():
     fixtures = VALIDATOR.parents[1] / "conformance"
     stem = "interface_contract__identified_set_bridge"
     meta = json.loads((fixtures / f"{stem}.meta.json").read_bytes())
-    data = (fixtures / f"{stem}.artifact").read_bytes()
+    # The conformance fixtures are the family's own encoding, as the clean-room consumer reads
+    # them; a Python consumer takes the study container an export writes around it.
+    data = _as_container((fixtures / f"{stem}.artifact").read_bytes(), meta["identity"])
     checked = ic.consume_interface_contract_artifact(data, meta["identity"])
     assert checked.identity == meta["identity"]
     assert ic.contract_identity(checked.contract) == meta["contract_identity"]
@@ -364,11 +375,11 @@ def test_identified_set_bridge_fixture_preserves_its_contract_and_rejects_poster
         assert [port.operations for port in ports] == [("identified_set",)]
     exported = checked.contract.export("interface-contract-fixture")
     assert exported.family_identity == checked.identity
-    replayed = ic.consume_interface_contract_artifact(exported.family_data, checked.identity)
+    replayed = ic.consume_interface_contract_artifact(exported.data, checked.identity)
     assert replayed.contract == checked.contract
 
     invalid_path = fixtures / "interface_contract__identified_set_with_posterior_meaning.artifact"
-    malformed = invalid_path.read_bytes()
+    malformed = _as_container(invalid_path.read_bytes(), checked.identity)
     refusal = refusal_of(
         lambda: ic.consume_interface_contract_artifact(malformed, checked.identity)
     )
@@ -379,7 +390,7 @@ def test_an_exported_contract_round_trips_and_is_inspectable():
     contract = rich_contract()
     exported = contract.export("estimator-contract")
     assert exported.metadata["contract_identity"] == ic.contract_identity(contract)
-    consumed = ic.consume_interface_contract_artifact(exported.family_data, exported.family_identity)
+    consumed = ic.consume_interface_contract_artifact(exported.data, exported.family_identity)
     assert consumed.identity == exported.family_identity
     assert [p.name for p in consumed.contract.produces] == ["effect", "selection"]
     assert consumed.contract.produces[0].support == ic.SupportDomain.interval(-0.0, 1.0)
@@ -388,7 +399,7 @@ def test_an_exported_contract_round_trips_and_is_inspectable():
     assert meta["feature"] == "interface_contract_v1"
     assert meta["identity"] == exported.family_identity
     assert meta["contract"]["produces"][0]["name"] == "effect"
-    error = refusal_of(lambda: ic.consume_interface_contract_artifact(exported.family_data, "0" * 64))
+    error = refusal_of(lambda: ic.consume_interface_contract_artifact(exported.data, "0" * 64))
     assert error.detail == reason_details.interface_contract.IDENTITY_MISMATCH
 
 
@@ -409,7 +420,8 @@ def test_the_clean_room_consumer_accepts_an_exported_artifact_and_rejects_mutati
     declaration = producer(operations=("identified_set",)) if identified_set else rich_contract()
     exported = declaration.export("estimator-contract")
     path = tmp_path / "contract.artifact"
-    path.write_bytes(exported.data)
+    # The clean-room consumer reads the family's own encoding, which the container wraps.
+    path.write_bytes(exported.family_data)
 
     def run(file, *extra):
         return subprocess.run(
@@ -432,7 +444,7 @@ def test_the_clean_room_consumer_accepts_an_exported_artifact_and_rejects_mutati
     assert run(path, "--retained-identity", "0" * 64).returncode != 0
     # A flipped payload byte is a checksum failure; a flipped byte of the identity text, once
     # the container is rewritten consistently, is an identity failure.
-    mutated = bytearray(exported.data)
+    mutated = bytearray(exported.family_data)
     mutated[-1] ^= 0x01
     bad = tmp_path / "corrupt.artifact"
     bad.write_bytes(bytes(mutated))

@@ -251,7 +251,8 @@ def test_consumer_limits_and_corrupt_artifacts_refuse() -> None:
     assert_registered_refusal(info.value)
     with pytest.raises(CausalSerializationError):
         consume_dose_grid_artifact(artifact[:-5])
-    with pytest.raises(CausalSerializationError):
+    # Bytes that are no study container are the retired format, refused before any family reader.
+    with pytest.raises(DoseGridRefusal, match="not a study container"):
         consume_dose_grid_artifact(b"not an artifact")
     corrupt = bytearray(artifact)
     corrupt[len(corrupt) // 2] ^= 0xFF

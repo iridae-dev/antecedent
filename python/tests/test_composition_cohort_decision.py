@@ -17,6 +17,8 @@ from antecedent.compact_export import CompactExport
 from antecedent.execution import Execution
 from antecedent.outcomes import require_success
 
+from container_edit import in_container
+
 FIXTURES = (
     Path(__file__).resolve().parents[2] / "crates" / "antecedent-io-core" / "tests" / "fixtures"
 )
@@ -24,9 +26,21 @@ SOURCE_IDENTITY = "6fd024b0c15c6416187582f952b3c6c0cdb1ed8ebca01b8851209a50eb821
 MODEL_IDENTITY = "83c829a5e3751dbc49b6f7d29098d9a4445a797c9902560307f70c8cfa7de29f"
 
 
+def _frozen_model() -> bytes:
+    return in_container(
+        "compact_runtime_export_v1",
+        MODEL_IDENTITY,
+        (FIXTURES / "compact_runtime_export_v1.bin").read_bytes(),
+    )
+
+
 def _source() -> cd.CohortDecisionSource:
     return cd.consume_cohort_decision_source(
-        (FIXTURES / "cohort_decision_source_v1.bin").read_bytes(),
+        in_container(
+            "cohort_decision_source_v1",
+            SOURCE_IDENTITY,
+            (FIXTURES / "cohort_decision_source_v1.bin").read_bytes(),
+        ),
         expected_identity=SOURCE_IDENTITY,
     )
 
@@ -34,7 +48,7 @@ def _source() -> cd.CohortDecisionSource:
 def _reweighted() -> cd.CohortDecisionSource:
     model = require_success(
         CompactExport.consume(
-            (FIXTURES / "compact_runtime_export_v1.bin").read_bytes(),
+            _frozen_model(),
             expected_identity=MODEL_IDENTITY,
         )
     )
@@ -256,7 +270,7 @@ print(json.dumps([checked.identity, checked.evaluate({"z": 0.5}).point]))""",
     assert error.value.detail == reason_details.composition_bundle.PROVIDER_REQUEST_CHANGED
 
     legacy = CompactExport.consume(
-        (FIXTURES / "compact_runtime_export_v1.bin").read_bytes(),
+        _frozen_model(),
         expected_identity=MODEL_IDENTITY,
     )
     with pytest.raises(cb.CompositionBundleRefusal) as error:

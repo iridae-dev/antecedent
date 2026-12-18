@@ -36,6 +36,7 @@ from ._native import consume_previous_routes as _consume_routes
 from ._native import current_score_row_digest_bytes as _current_digest
 from ._native import declared_target_digest as _target_digest
 from ._native import narrow_score_row_digest_bytes as _narrow_digest
+from ._native import previous_release_artifact_bytes as _release_bytes
 
 __all__ = [
     "AdoptedRelease",
@@ -141,18 +142,14 @@ def previous_release_artifact(
     receipt: bytes,
 ) -> bytes:
     """Write the previous-release object from its four parts."""
-    score_row_digest = container_bytes(score_row_digest)
-    target_digest = container_bytes(target_digest)
-    receipt = container_bytes(receipt)
-    return json.dumps(
-        {
-            "row_ids": [int(r) for r in row_ids],
-            "retained_score_digest": list(bytes(score_row_digest)),
-            "carried_target_digest": list(bytes(target_digest)),
-            "receipt": list(bytes(receipt)),
-        },
-        separators=(",", ":"),
-    ).encode()
+    return bytes(
+        _release_bytes(
+            [int(r) for r in row_ids],
+            bytes(container_bytes(score_row_digest)),
+            bytes(container_bytes(target_digest)),
+            bytes(container_bytes(receipt)),
+        )
+    )
 
 
 def consume_previous_release_artifact(

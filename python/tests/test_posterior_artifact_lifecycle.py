@@ -10,6 +10,7 @@ import antecedent as ac
 import numpy as np
 import pytest
 from antecedent import _native
+from antecedent._artifact_protocol import ExportedArtifact
 from antecedent._posterior_artifact import consume_posterior
 from antecedent.errors import CausalSerializationError, CausalTypeError, CausalValueError
 from antecedent.outcomes import require_success
@@ -39,9 +40,21 @@ def posterior_bytes(*, summaries_only=False, multiple=False):
     return _native.encode_posterior_artifact(native)
 
 
+def encoding_of(container):
+    """The posterior encoding a posterior container wraps."""
+    from antecedent.compiled_study import open_family_payload
+
+    return open_family_payload(container, None)[2]
+
+
+def exported_posterior(data):
+    """The saved-study container an export of these posterior bytes is."""
+    return ExportedArtifact(data, "causal_posterior")
+
+
 def test_historical_summary_only_bytes_load_as_sealed_record():
     data = posterior_bytes(summaries_only=True)
-    result = require_success(ac.load(data))
+    result = require_success(ac.load(exported_posterior(data)))
     assert result.acceptance.status == "loaded"
     assert result.acceptance.replayed is False
     assert result.acceptance.identity_bound is False
@@ -56,20 +69,31 @@ def test_historical_summary_only_bytes_load_as_sealed_record():
     assert result.inspect().stage == "consumed"
     assert result.inspect().identification.available is False
     assert result.answer.kind == "structured"
-    assert bytes(result.export()) == data
+    assert result.export().family_data == encoding_of(data)
 
 
 @pytest.mark.parametrize("mass", [None, 0.0, 0.25])
 def test_unevaluable_mass_survives_native_and_consumed_round_trips(mass):
     native = _native.PosteriorArtifact.from_moments(
-        n_draws=3, mean=[2.0], sd=[1.0], q025=[1.0], q975=[3.0],
-        backend_id="conjugate", identification="NonparametricallyIdentified",
-        quantity_names=["ate"], unevaluable_mass=mass,
+        n_draws=3,
+        mean=[2.0],
+        sd=[1.0],
+        q025=[1.0],
+        q975=[3.0],
+        backend_id="conjugate",
+        identification="NonparametricallyIdentified",
+        quantity_names=["ate"],
+        unevaluable_mass=mass,
     )
     data = _native.encode_posterior_artifact(native)
     decoded = _native.decode_posterior_artifact(data)
     assert decoded.unevaluable_mass == mass
-    assert _native.decode_posterior_artifact(_native.encode_posterior_artifact(decoded)).unevaluable_mass == mass
+    assert (
+        _native.decode_posterior_artifact(
+            _native.encode_posterior_artifact(decoded)
+        ).unevaluable_mass
+        == mass
+    )
     consumed = consume_posterior(data)
     assert consumed.unevaluable_mass == mass
     assert consumed.to_dict()["unevaluable_mass"] == mass
@@ -79,35 +103,50 @@ def test_unevaluable_mass_survives_native_and_consumed_round_trips(mass):
 def test_invalid_unevaluable_mass_is_refused(mass):
     with pytest.raises(CausalValueError, match="unevaluable mass"):
         _native.PosteriorArtifact.from_moments(
-            n_draws=3, mean=[2.0], sd=[1.0], q025=[1.0], q975=[3.0],
-            backend_id="conjugate", identification="NonparametricallyIdentified",
-            quantity_names=["ate"], unevaluable_mass=mass,
+            n_draws=3,
+            mean=[2.0],
+            sd=[1.0],
+            q025=[1.0],
+            q975=[3.0],
+            backend_id="conjugate",
+            identification="NonparametricallyIdentified",
+            quantity_names=["ate"],
+            unevaluable_mass=mass,
         )
 
 
 def test_posterior_mass_parts_must_fit_the_total():
     with pytest.raises(CausalValueError, match="unevaluable mass"):
         _native.PosteriorArtifact(
-            n_draws=3, mean=[2.0], sd=[1.0], q025=[1.0], q975=[3.0],
-            draws=[1.0, 2.0, 3.0], backend_id="conjugate",
-            identification="NonparametricallyIdentified", quantity_names=["ate"],
-            unidentified_mass=0.5, subsampled_out_mass=0.3, unevaluable_mass=0.3,
+            n_draws=3,
+            mean=[2.0],
+            sd=[1.0],
+            q025=[1.0],
+            q975=[3.0],
+            draws=[1.0, 2.0, 3.0],
+            backend_id="conjugate",
+            identification="NonparametricallyIdentified",
+            quantity_names=["ate"],
+            unidentified_mass=0.5,
+            subsampled_out_mass=0.3,
+            unevaluable_mass=0.3,
         )
 
 
 def test_explicit_encoding_digest_binds_only_bytes():
     data = posterior_bytes()
-    digest = sha256(data).hexdigest()
+    digest = sha256(encoding_of(data)).hexdigest()
     consumed = consume_posterior(data, expected_encoding_sha256=digest)
     assert consumed.acceptance.identity_bound
     assert consumed.acceptance.status == "loaded"
     assert not consumed.acceptance.replayed
-    loaded = require_success(ac.load(data, expected={"expected_encoding_sha256": digest}))
+    exported = exported_posterior(data)
+    loaded = require_success(ac.load(exported, expected=exported.expectation))
     assert loaded.acceptance.identity_bound
-    assert bytes(loaded.export()) == data
+    assert bytes(loaded.export()) == bytes(exported)
     assert loaded.export().family_identity == {"expected_encoding_sha256": digest}
     with pytest.raises(CausalValueError, match="differs"):
-        ac.load(data, expected={"expected_encoding_sha256": "0" * 64})
+        consume_posterior(data, expected_encoding_sha256="0" * 64)
     with pytest.raises(CausalValueError, match="hexadecimal"):
         consume_posterior(data, expected_encoding_sha256="not a digest")
     with pytest.raises(
@@ -126,7 +165,7 @@ def test_matching_digest_still_requires_native_semantic_parser(monkeypatch):
 
     monkeypatch.setattr(_native, "decode_posterior_artifact", checked_decode)
     malformed = b"invalid posterior layout"
-    with pytest.raises(CausalSerializationError, match="magic"):
+    with pytest.raises(CausalSerializationError, match="retired_format"):
         consume_posterior(malformed, expected_encoding_sha256=sha256(malformed).hexdigest())
     assert calls == [malformed]
 
@@ -174,9 +213,9 @@ def test_repr_and_inspection_do_not_serialize_posterior(monkeypatch):
 
 
 def test_fresh_process_load_has_no_live_preparation_or_data(tmp_path):
-    data = posterior_bytes()
+    exported = exported_posterior(posterior_bytes())
     path = tmp_path / "posterior.bin"
-    path.write_bytes(data)
+    path.write_bytes(bytes(exported))
     script = """
 from pathlib import Path
 from hashlib import sha256
@@ -184,7 +223,7 @@ import sys
 import antecedent as ac
 from antecedent.outcomes import require_success
 data = Path(sys.argv[1]).read_bytes()
-loaded = require_success(ac.load(data, expected={'expected_encoding_sha256': sha256(data).hexdigest()}))
+loaded = require_success(ac.load(data))
 assert loaded.study is None
 assert not hasattr(loaded, '_prepared')
 assert not hasattr(loaded, '_data')
@@ -288,14 +327,32 @@ def test_unevaluable_mass_survives_moments_and_public_view_serialization():
     assert _construct_moments().unevaluable_mass is None
     assert _construct_moments(unevaluable_mass=None).unevaluable_mass is None
     assert _construct_draws().unevaluable_mass is None
-    assert _native.decode_posterior_artifact(
-        _native.encode_posterior_artifact(_construct_draws())
-    ).unevaluable_mass is None
-    envelope = EffectEnvelope(effect_mean=2.0, effect_sd=1.0, q025=1.0, q975=3.0,
-                              unidentified_mass=0.0, unevaluable_mass=0.25, n_draws=3)
-    view = PosteriorView(effect_mean=2.0, effect_sd=1.0, q025=1.0, q975=3.0,
-                         n_draws=3, p_below_zero=None, backend="conjugate",
-                         unevaluable_mass=0.25, envelope=envelope)
+    assert (
+        _native.decode_posterior_artifact(
+            _native.encode_posterior_artifact(_construct_draws())
+        ).unevaluable_mass
+        is None
+    )
+    envelope = EffectEnvelope(
+        effect_mean=2.0,
+        effect_sd=1.0,
+        q025=1.0,
+        q975=3.0,
+        unidentified_mass=0.0,
+        unevaluable_mass=0.25,
+        n_draws=3,
+    )
+    view = PosteriorView(
+        effect_mean=2.0,
+        effect_sd=1.0,
+        q025=1.0,
+        q975=3.0,
+        n_draws=3,
+        p_below_zero=None,
+        backend="conjugate",
+        unevaluable_mass=0.25,
+        envelope=envelope,
+    )
     restored = PosteriorView.model_validate(view.model_dump())
     assert restored.unevaluable_mass == 0.25
     assert restored.envelope is not None

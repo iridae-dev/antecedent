@@ -90,11 +90,9 @@ import numpy as np
 from . import _native, _retained
 from ._artifact_protocol import (
     ArtifactAcceptance,
-    ArtifactExpectation,
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
-    artifact_from_receipt,
     container_bytes,
 )
 from ._defaults import METHOD
@@ -728,7 +726,7 @@ class DecisionReliability(ScientificResult):
     @artifact_export
     def export(self) -> ExportedArtifact[ConsumedDecisionReliability]:
         """The ``decision_reliability_v1`` artifact bytes."""
-        return artifact_from_receipt(self, self._artifact)
+        return ExportedArtifact(self._artifact, "decision_reliability_v1")
 
     def digests(self) -> tuple[str, str]:
         """``(draws digest, candidate-set digest)`` of the selection draws."""
@@ -1748,7 +1746,7 @@ def coverage_design() -> CoverageDesign:
 # --------------------------------------------------------------------------- sequential policies
 
 
-_SEQUENTIAL_KIND = "sequential_policy_reliability_v1"
+_SEQUENTIAL_KIND = "sequential-policy-reliability"
 
 
 @dataclass(repr=False, frozen=True)
@@ -1799,18 +1797,17 @@ class SequentialPolicyReliability(ScientificResult):
 
         The model, the policies and the evaluation mode are evaluated again and must reproduce
         these draws and this report before they are sealed. A replayed result exports the
-        bytes it was consumed from. The expectation carries :attr:`program_identity`.
+        bytes it was consumed from. The container's node carries :attr:`program_identity`.
         """
-        expectation = ArtifactExpectation(_SEQUENTIAL_KIND, self.program_identity)
         if self._native is None:
             if self._artifact_bytes is None:
                 raise CausalValueError("this diagnostic holds neither a program nor its artifact")
-            return ExportedArtifact(self._artifact_bytes, _SEQUENTIAL_KIND, expectation)
+            return ExportedArtifact(self._artifact_bytes, _SEQUENTIAL_KIND)
         policy = _execution_policy(execution)
         data, refusal = policy._call(self._native.export, policy.cancel)
         _refuse(refusal)
         assert data is not None
-        return ExportedArtifact(bytes(data), _SEQUENTIAL_KIND, expectation)
+        return ExportedArtifact(bytes(data), _SEQUENTIAL_KIND)
 
 
 def _sequential(parts: tuple[str, str, str], native: Any = None) -> SequentialPolicyReliability:

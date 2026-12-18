@@ -265,7 +265,8 @@ def test_bayesian_mediation_refuses_a_prior_source_that_is_not_a_posterior_artif
     m = 2 * a + np.cos(i * 1.13)
     y = 3 * a + 4 * m + 0.1 * np.sin(i * 0.31)
     dag = ac.Dag.from_edges(["a", "m", "y"], [("a", "m"), ("a", "y"), ("m", "y")])
-    with pytest.raises(ac.errors.CausalSerializationError, match="bad artifact magic"):
+    # Bytes that are no study container are the retired bare format, whatever they hold.
+    with pytest.raises(ac.errors.CausalSerializationError, match="retired_format"):
         require_success(
             ac.analyze(
                 {"a": a, "m": m, "y": y},

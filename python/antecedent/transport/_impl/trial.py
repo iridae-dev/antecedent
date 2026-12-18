@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal
 
-from ..._artifact_protocol import ExportedArtifact, artifact_export, artifact_from_receipt
+from ..._artifact_protocol import ExportedArtifact, artifact_export
 from ..._defaults import OMITTED
 from ..._scientific import ScientificResult
 from ...errors import CausalUnsupportedError, CausalValueError
@@ -161,7 +161,7 @@ class LearnedTrialEstimate(ScientificResult):
 
     @artifact_export
     def export(self) -> ExportedArtifact[Any]:
-        return artifact_from_receipt(self, bytes(self._execution.export()))
+        return ExportedArtifact(bytes(self._execution.export()), "ANTECEDENT-LEARNED-TRIAL")
 
     def inspect(self) -> Any:
         import json

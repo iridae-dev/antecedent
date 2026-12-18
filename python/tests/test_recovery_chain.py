@@ -298,7 +298,8 @@ def test_corrupt_truncated_and_foreign_artifacts_refuse() -> None:
     artifact = bytes(recover_chain(graph(0, True), QUERY, law).export())
     with pytest.raises(CausalSerializationError):
         consume_recovery_chain_artifact(artifact[:-5])
-    with pytest.raises(CausalSerializationError):
+    # Bytes that are no saved-study container are the retired format, named as such.
+    with pytest.raises(RecoveryChainRefusal, match="compiled_study.retired_format"):
         consume_recovery_chain_artifact(b"not an artifact")
     corrupt = bytearray(artifact)
     corrupt[len(corrupt) // 2] ^= 0xFF

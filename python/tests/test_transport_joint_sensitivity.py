@@ -11,6 +11,8 @@ from antecedent.execution import Execution
 from antecedent.outcomes import require_success
 from antecedent.transport import advanced as transport
 
+from container_edit import edit_family
+
 P_W = {0: 0.65, 1: 0.35}
 P_Y1 = {(0, 0): 0.2, (0, 1): 0.5, (1, 0): 0.3, (1, 1): 0.8}
 
@@ -324,9 +326,9 @@ def test_tampered_joint_artifact_fails_with_typed_errors():
     require_success(prepared.estimate())
     artifact = bytes(transport.export_joint_mechanism_sensitivity(prepared, DEVIATION))
     # A flipped byte inside the embedded baseline changes the data identity.
-    marker = b"snapshot_z0"
-    at = artifact.index(marker)
-    tampered = artifact[:at] + b"snapshot_z1" + artifact[at + len(marker) :]
+    tampered = edit_family(
+        artifact, lambda family: family.replace(b"snapshot_z0", b"snapshot_z1", 1)
+    )
     with pytest.raises((CausalUnsupportedError, CausalSerializationError)) as caught:
         transport.consume_joint_mechanism_sensitivity_artifact(tampered)
     assert getattr(caught.value, "reason_code", None) == "transport_not_certified"

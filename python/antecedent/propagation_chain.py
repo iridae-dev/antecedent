@@ -63,7 +63,6 @@ import numpy as np
 
 from . import _native, _reason_details, _retained
 from ._artifact_protocol import (
-    ArtifactExpectation,
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
@@ -1487,15 +1486,16 @@ def _outcomes(wire: Sequence[Mapping[str, Any]]) -> tuple[ActionOutcome, ...]:
     )
 
 
-def _exported(data: bytes, kind: str, identity: str) -> ExportedArtifact[Any]:
-    return ExportedArtifact(bytes(data), kind, ArtifactExpectation(kind, identity))
+def _exported(data: bytes, kind: str) -> ExportedArtifact[Any]:
+    # The native export is the saved-study container; its node carries the program identity.
+    return ExportedArtifact(bytes(data), kind)
 
 
-def _forwarded(result: ScientificResult, kind: str, identity: str) -> ExportedArtifact[Any]:
+def _forwarded(result: ScientificResult, kind: str) -> ExportedArtifact[Any]:
     data = getattr(result, "_artifact_bytes", None)
     if data is None:
         raise CausalTypeError("this decision retains neither its compiled program nor its bytes")
-    return _exported(data, kind, identity)
+    return _exported(data, kind)
 
 
 @dataclass(repr=False, frozen=True, slots=True)
@@ -1544,9 +1544,9 @@ class ChainDecision(ScientificResult):
             ChainDecisionRefusal: the artifact exceeds its byte bound or cannot be encoded.
         """
         if self._handle is None:
-            return _forwarded(self, _DECISION_KIND, self.program_identity)
+            return _forwarded(self, _DECISION_KIND)
         data = _decided(self._handle.export(_text(artifact_id, "artifact_id")))
-        return _exported(data, _DECISION_KIND, self.program_identity)
+        return _exported(data, _DECISION_KIND)
 
 
 def _decision_of(run: Any, *, replayed: bool) -> ChainDecision:
@@ -1811,9 +1811,9 @@ class ChainRobustDecision(ScientificResult):
             ChainDecisionRefusal: the artifact exceeds its byte bound or cannot be encoded.
         """
         if self._handle is None:
-            return _forwarded(self, _ROBUST_DECISION_KIND, self.program_identity)
+            return _forwarded(self, _ROBUST_DECISION_KIND)
         data = _decided(self._handle.export(_text(artifact_id, "artifact_id")))
-        return _exported(data, _ROBUST_DECISION_KIND, self.program_identity)
+        return _exported(data, _ROBUST_DECISION_KIND)
 
 
 def _robust_of(run: Any, *, replayed: bool) -> ChainRobustDecision:

@@ -38,6 +38,7 @@ from antecedent.intervention_programs import (
 )
 
 from _pricing_chain import fit_pricing_chain
+from container_edit import edit_family
 
 NAMES = ["price", "demand", "revenue"]
 TESTS = str(Path(__file__).resolve().parent)
@@ -257,7 +258,10 @@ def test_a_portable_callback_artifact_replays_bit_for_bit_in_a_fresh_process(tmp
     with pytest.raises(CausalUnsupportedError) as unsupplied:
         decode_policy_program(NAMES, artifact)
     assert unsupplied.value.reason_code == "policy_callback_unrecoverable"
-    forged = artifact.replace(digest.encode(), ("0" * 64).encode())
+    # The forged record is sealed again in the container, so the program's own check refuses it.
+    forged = edit_family(
+        artifact, lambda family: family.replace(digest.encode(), ("0" * 64).encode())
+    )
     with pytest.raises(
         CausalError,
         match=r"manifest mismatch: policy program identity does not match its expressions",

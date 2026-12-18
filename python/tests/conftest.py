@@ -9,7 +9,6 @@ session fails.
 
 from __future__ import annotations
 
-import json
 import os
 
 import pytest
@@ -50,3 +49,16 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
             red=True,
         )
         session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
+@pytest.fixture(scope="session")
+def surface_artifacts() -> dict[str, bytes]:
+    """Both surfaces' containers, built in process once per session.
+
+    Keys are ``rust_<family>.bin`` (the native producer through the binding) and
+    ``py_<family>.bin`` (the Python API export), for the families ``external_claim``,
+    ``decision_contract``, ``decision_result``, ``decision_source`` and ``joint_law``.
+    """
+    from cross_surface_builders import artifact_set
+
+    return artifact_set()

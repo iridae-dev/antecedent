@@ -735,9 +735,82 @@ def test_consume_identification_executes_from_the_consumed_proof_after_builder_d
     payload = (
         Path(__file__).parent / "fixtures" / "transport" / "not_certified_v2.cbor"
     ).read_bytes()
-    frozen = require_success(load(payload))
+    frozen = require_success(load(_in_container(payload)))
     assert frozen.outcome == "not_certified"
     assert require_success(load(bytes(frozen.export()))).inspect() == frozen.inspect()
+
+
+def _cbor_head(buf, at):
+    """The major type, argument and next offset of the CBOR item head at ``at``."""
+    initial = buf[at]
+    info = initial & 31
+    if info < 24:
+        return initial >> 5, info, at + 1
+    size = {24: 1, 25: 2, 26: 4, 27: 8}[info]
+    return initial >> 5, int.from_bytes(buf[at + 1 : at + 1 + size], "big"), at + 1 + size
+
+
+def _cbor_item(major, argument):
+    if argument < 24:
+        return bytes([major << 5 | argument])
+    for info, size in ((24, 1), (25, 2), (26, 4), (27, 8)):
+        if argument < 1 << (8 * size):
+            return bytes([major << 5 | info]) + argument.to_bytes(size, "big")
+    raise AssertionError("argument too large")
+
+
+def _in_container(frame):
+    """A frozen certificate frame as the one-family container an export writes it in.
+
+    The frame's recorded certificate is carried unchanged: only the container an export seals
+    around the certificate, and around the frame, is built here, so the frozen claim is consumed
+    as it was recorded.
+    """
+    import json
+
+    from antecedent import _native
+    from antecedent._artifact_protocol import inspect_artifact
+
+    prefix = b"ANTECEDENT-TRANSPORT-CERTIFICATE\x01"
+    assert frame.startswith(prefix)
+    body = frame[len(prefix) :]
+    major, count, at = _cbor_head(body, 0)
+    assert (major, count) == (4, 2)
+    names_start = at
+    major, names, at = _cbor_head(body, at)
+    assert major == 4
+    for _ in range(names):
+        major, size, at = _cbor_head(body, at)
+        assert major == 3
+        at += size
+    names_raw = body[names_start:at]
+    major, size, at = _cbor_head(body, at)
+    if major == 2:
+        certificate = body[at : at + size]
+    else:
+        assert major == 4
+        values = []
+        for _ in range(size):
+            major, value, at = _cbor_head(body, at)
+            assert major == 0
+            values.append(value)
+        certificate = bytes(values)
+    identity = inspect_artifact(certificate).manifest["artifact_id"]
+    sealed, _ = _native.wrap_family_artifact(
+        "transport_certificate", json.dumps(identity), certificate
+    )
+    reframed = (
+        prefix
+        + _cbor_item(4, 2)
+        + names_raw
+        + _cbor_item(4, len(sealed))
+        + b"".join(_cbor_item(0, byte) for byte in sealed)
+    )
+    # The frame is the one family node of the container an export writes; it states no identity.
+    container, _ = _native.wrap_family_artifact(
+        "ANTECEDENT-TRANSPORT-CERTIFICATE", "null", reframed
+    )
+    return bytes(container)
 
 
 def test_frozen_rust_not_certified_consumes_without_upgrade():
@@ -746,7 +819,7 @@ def test_frozen_rust_not_certified_consumes_without_upgrade():
     payload = (
         Path(__file__).parent / "fixtures" / "transport" / "not_certified_v2.cbor"
     ).read_bytes()
-    result = require_success(load(payload))
+    result = require_success(load(_in_container(payload)))
     assert result.outcome == "not_certified"
     assert result.outcomes == ("y",)
     assert require_success(load(bytes(result.export()))).inspect() == result.inspect()
@@ -764,7 +837,7 @@ def test_legacy_unbound_certificate_is_refused():
         Path(__file__).parent / "fixtures" / "transport" / "not_certified_v1.cbor"
     ).read_bytes()
     with pytest.raises(CausalValueError, match="unsupported transport certificate container"):
-        load(payload)
+        load(_in_container(payload))
 
 
 def test_invalid_source_coordinates_and_continuous_provider_contracts():

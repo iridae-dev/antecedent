@@ -560,7 +560,7 @@ def test_self_contained_posterior_exports_replay_in_fresh_process_and_bind_exact
 
     with pytest.raises(CausalSerializationError):
         ai.consume_repeated_measures_posterior_artifact(artifact, "0" * 64)
-    envelope = json.loads(bytes(artifact))
+    envelope = json.loads(artifact.family_data)
     expected = artifact.family_identity
 
     # JSON object member order, including nested declaration objects, does
@@ -574,8 +574,14 @@ def test_self_contained_posterior_exports_replay_in_fresh_process_and_bind_exact
         return value
 
     reordered = json.dumps(reverse_members(envelope)).encode()
-    assert reordered != bytes(artifact)
-    replayed = require_success(ai.consume_repeated_measures_posterior_artifact(reordered, expected))
+    assert reordered != artifact.family_data
+    from container_edit import edit_family
+
+    replayed = require_success(
+        ai.consume_repeated_measures_posterior_artifact(
+            edit_family(artifact.data, lambda _family: reordered), expected
+        )
+    )
     assert replayed.contrast == posterior.contrast
 
     # The posterior is an opaque string inside the bundle. Even whitespace
@@ -597,5 +603,8 @@ def test_self_contained_posterior_exports_replay_in_fresh_process_and_bind_exact
                     CausalSerializationError, match="posterior bundle identity mismatch"
                 ):
                     ai.consume_repeated_measures_posterior_artifact(
-                        json.dumps(candidate).encode(), expected
+                        edit_family(
+                            artifact.data, lambda _family, c=candidate: json.dumps(c).encode()
+                        ),
+                        expected,
                     )

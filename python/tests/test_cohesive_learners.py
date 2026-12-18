@@ -122,6 +122,7 @@ def test_model_payload_mutation_cannot_reuse_parent_claim():
     artifact = loads(bytes(result.export()))
     payload = artifact.to_dict()["payload"]
     payload["fitted_effect"]["predictor"]["model"]["coefficients"][0] += 1
+    # `dumps` writes an analysis result as the study container holding it.
     forged = dumps(
         "analysis_result", payload, variable_names=artifact.variable_names, artifact_id="forged"
     )

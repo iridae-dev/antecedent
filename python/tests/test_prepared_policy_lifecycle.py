@@ -143,7 +143,7 @@ def test_policy_fit_resource_limit_remains_an_operational_exception():
 def test_policy_program_export_does_not_claim_a_saved_value():
     result = ac.estimate(ac.prepare(observations(), query=question(), graph=[("x", "y")]))
     artifact = result.export(quantity="program")
-    assert bytes(artifact).startswith(b"ANTPOLICYPROG")
+    assert artifact.family_data.startswith(b"ANTPOLICYPROG")
     with pytest.raises(CausalUnsupportedError) as refused:
         result.export(quantity="value")
     assert refused.value.reason_code == "route_not_supported"

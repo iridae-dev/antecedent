@@ -33,7 +33,6 @@ from .._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
-    artifact_from_receipt,
     container_bytes,
 )
 from .._columns import coerce_fields
@@ -372,7 +371,12 @@ class PeriodRefresh(ScientificResult):
             _consumed(None, refusal)
         if data is None:
             raise CausalValueError("the native export returned nothing")
-        return artifact_from_receipt(self, bytes(data))
+        kind = (
+            "ANTECEDENT-PERIOD-REFRESH"
+            if retention == "full"
+            else "ANTECEDENT-PERIOD-REFRESH-SUMMARY"
+        )
+        return ExportedArtifact(bytes(data), kind)
 
 
 class PeriodRefreshSummary(ScientificResult):

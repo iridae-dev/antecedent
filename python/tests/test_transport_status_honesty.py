@@ -21,6 +21,8 @@ from antecedent.results import AnalysisResult
 from antecedent.transport import advanced
 from antecedent.transport._wrap import _RehydratedStudy, wrap_transport_result
 
+from container_edit import edit_family
+
 
 def _graph():
     return Admg.from_edges(["x", "y"], [("x", "y")])
@@ -284,10 +286,16 @@ def test_transport_export_is_verified_natively_not_a_bare_json_blob():
     # (unlike ``PointDerivative``, which those helpers do not reconstruct);
     # its contrast shape exercises the ``TransportResponseGrid`` export path.
     result = require_success(analyze(_exact(), graph=_graph(), query=_ate()))
-    blob = bytes(result.export())
-    assert blob.startswith(b"ANTECEDENT-TRANSPORT-VIEW\x01")
+    exported = result.export()
+    blob = bytes(exported)
     prefix = b"ANTECEDENT-TRANSPORT-VIEW\x01"
-    payload = json.loads(blob[len(prefix) :])
+    assert exported.family_data.startswith(prefix)
+    payload = json.loads(exported.family_data[len(prefix) :])
+
+    def resealed(edited):
+        """The edited view in a sealed container, which the view reader then checks."""
+        return edit_family(blob, lambda family: prefix + json.dumps(edited).encode())
+
     # The point estimate and identification status must not be sitting in
     # the envelope as trusted plaintext: they must come from a native
     # artifact that a hand edit cannot forge.
@@ -298,7 +306,7 @@ def test_transport_export_is_verified_natively_not_a_bare_json_blob():
 
     # Hand-editing the lineage metadata (never a scientific claim) is fine.
     payload["provider"] = "tampered_but_harmless"
-    loaded = require_success(load(prefix + json.dumps(payload).encode()))
+    loaded = require_success(load(resealed(payload)))
     assert loaded.answer.value == pytest.approx(result.answer.value)
     assert loaded.identification.status == result.identification.status
 
@@ -307,11 +315,11 @@ def test_transport_export_is_verified_natively_not_a_bare_json_blob():
     corrupt = dict(payload)
     corrupt["identification_artifact"] = base64.b64encode(b"not a real certificate").decode("ascii")
     with pytest.raises(ValueError, match="invalid certificate framing"):
-        require_success(load(prefix + json.dumps(corrupt).encode()))
+        require_success(load(resealed(corrupt)))
 
     # Dropping the certificate entirely must fail closed (unidentified),
     # never keep reporting the original identified status.
     dropped = dict(payload)
     del dropped["identification_artifact"]
-    reloaded = require_success(load(prefix + json.dumps(dropped).encode()))
+    reloaded = require_success(load(resealed(dropped)))
     assert reloaded.identification.status == "NotIdentified"

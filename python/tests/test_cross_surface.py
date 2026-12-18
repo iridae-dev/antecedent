@@ -1,9 +1,8 @@
 """Artifacts built on one language surface and consumed on the other.
 
-Fixtures live in ``assurance/verification/conformance/cross_surface/``. Files named ``rust_*`` are
-written by the ignored Rust tests (``regenerate_rust_fixtures``); files named
-``py_*`` are written by ``generate_cross_surface_fixtures.py`` and are consumed
-by the Rust tests. A missing fixture fails loudly: it is never skipped.
+Both surfaces are built in process (``cross_surface_builders``): ``rust_*`` is the container the
+native producer writes through the binding, ``py_*`` the Python API export. Each consumer takes the
+other surface's container.
 
 Every Rust-built artifact below is loaded under an identity the consumer holds
 independently of the bytes. The expected claim identity is obtained by binding
@@ -28,18 +27,11 @@ from antecedent.joint_distribution import JointDistributionArtifact
 from antecedent.outcomes import require_success
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import generate_cross_surface_fixtures as gen  # noqa: E402
+import cross_surface_builders as gen  # noqa: E402
 
 # A corrupt or mismatched artifact is refused as a serialization error or a coded refusal.
 REFUSED = (CausalSerializationError, CausalUnsupportedError)
 
-RUST_CMD = (
-    "ANTECEDENT_WRITE_FIXTURES=1 cargo test -p antecedent-io --test cross_surface_external_claim "
-    "-- --ignored regenerate_rust_fixtures && "
-    "ANTECEDENT_WRITE_FIXTURES=1 cargo test -p antecedent-design --test cross_surface_decision "
-    "-- --ignored regenerate_rust_fixtures"
-)
-PY_CMD = "python python/tests/generate_cross_surface_fixtures.py"
 SUPPORT_LABELS = {
     "supported",
     "weak_overlap",
@@ -49,14 +41,6 @@ SUPPORT_LABELS = {
 }
 
 
-def _read(name: str) -> bytes:
-    path = gen.FIXTURE_DIR / name
-    if not path.is_file():
-        command = RUST_CMD if name.startswith("rust_") else PY_CMD
-        pytest.fail(f"missing cross-surface fixture {path}; generate it with: {command}")
-    return path.read_bytes()
-
-
 def _flip_last_byte(data: bytes) -> bytes:
     return data[:-1] + bytes([data[-1] ^ 0xFF])
 
@@ -64,10 +48,12 @@ def _flip_last_byte(data: bytes) -> bytes:
 # --- Rust builds, Python consumes -------------------------------------------------
 
 
-def test_rust_external_claim_loads_under_the_python_declared_identity():
+def test_rust_external_claim_loads_under_the_python_declared_identity(
+    surface_artifacts: dict[str, bytes],
+):
     spec = gen.external_spec()
     expected = gen.external_claim().identity_fields
-    data = _read("rust_external_claim.bin")
+    data = surface_artifacts["rust_external_claim.bin"]
 
     claim = spec.load(data, expected_identity=expected)
     assert np.allclose(claim.values, gen.EXTERNAL_VALUES, atol=1e-12, rtol=0)
@@ -92,10 +78,12 @@ def test_rust_external_claim_loads_under_the_python_declared_identity():
     assert [claim.identity_fields[f] for f in fields] == ["lab", "curve", "v3", "snap-9", "req-1"]
 
 
-def test_rust_external_claim_refuses_a_different_identity_or_changed_bytes():
+def test_rust_external_claim_refuses_a_different_identity_or_changed_bytes(
+    surface_artifacts: dict[str, bytes],
+):
     spec = gen.external_spec()
     expected = gen.external_claim().identity_fields
-    data = _read("rust_external_claim.bin")
+    data = surface_artifacts["rust_external_claim.bin"]
 
     with pytest.raises(Exception, match="differs|verification receipt"):
         spec.load(data, expected_identity={**expected, "snapshot_id": "other-snapshot"})
@@ -107,9 +95,11 @@ def test_rust_external_claim_refuses_a_different_identity_or_changed_bytes():
         spec.load(data[:-5], expected_identity=expected)
 
 
-def test_rust_decision_contract_loads_under_the_python_declared_identity():
+def test_rust_decision_contract_loads_under_the_python_declared_identity(
+    surface_artifacts: dict[str, bytes],
+):
     contract = gen.decision_contract()
-    data = _read("rust_decision_contract.bin")
+    data = surface_artifacts["rust_decision_contract.bin"]
 
     loaded = decision.Contract.load(data, expected_identity=contract.identity)
     assert loaded.identity == contract.identity
@@ -124,10 +114,12 @@ def test_rust_decision_contract_loads_under_the_python_declared_identity():
         decision.Contract.load(_flip_last_byte(data), expected_identity=contract.identity)
 
 
-def test_rust_source_and_result_replay_under_python_declarations():
+def test_rust_source_and_result_replay_under_python_declarations(
+    surface_artifacts: dict[str, bytes],
+):
     contract = gen.decision_contract()
-    source_bytes = _read("rust_decision_source.bin")
-    result_bytes = _read("rust_decision_result.bin")
+    source_bytes = surface_artifacts["rust_decision_source.bin"]
+    result_bytes = surface_artifacts["rust_decision_result.bin"]
 
     source = JointDistributionArtifact.load(source_bytes, expected_identity=gen.source_identity())
     assert source.shape == (4, 3)
@@ -161,32 +153,33 @@ def test_rust_source_and_result_replay_under_python_declarations():
     assert wrong.value.reason_code == "decision_contract_unsatisfied"
 
 
-# --- Python-built fixtures stay loadable on the Python surface --------------------
+# --- Python-built artifacts load on the Python surface ---------------------------
 
 
-def test_committed_python_fixtures_still_load_and_match_their_identities():
-    """Guards a stale ``py_*`` fixture before Rust is asked to consume it."""
-    import json
-
-    claim_identity = json.loads(_read("py_external_claim.identity.json"))
-    assert claim_identity == gen.external_claim().identity_fields
+def test_python_built_artifacts_load_and_match_their_identities(
+    surface_artifacts: dict[str, bytes],
+):
     claim = gen.external_spec().load(
-        _read("py_external_claim.bin"), expected_identity=claim_identity
+        surface_artifacts["py_external_claim.bin"],
+        expected_identity=gen.external_claim().identity_fields,
     )
     assert np.allclose(claim.values, gen.EXTERNAL_VALUES, atol=1e-12, rtol=0)
 
     contract = gen.decision_contract()
     source = JointDistributionArtifact.load(
-        _read("py_decision_source.bin"), expected_identity=gen.source_identity()
+        surface_artifacts["py_decision_source.bin"], expected_identity=gen.source_identity()
     )
-    decision.Contract.load(_read("py_decision_contract.bin"), expected_identity=contract.identity)
+    decision.Contract.load(
+        surface_artifacts["py_decision_contract.bin"], expected_identity=contract.identity
+    )
     replayed = require_success(
-        decision.replay(_read("py_decision_result.bin"), contract=contract, source=source)
+        decision.replay(
+            surface_artifacts["py_decision_result.bin"], contract=contract, source=source
+        )
     )
     assert replayed.selected == ("safe",)
-    identities = json.loads(_read("py_decision.identities.json"))
-    assert identities["contract_identity"] == contract.identity
-    assert identities["source_digest"] == decision.source_digest(source)
+    assert replayed.contract_identity == contract.identity
+    assert replayed.source_digest == decision.source_digest(source)
 
 
 # --- Shared vocabulary ------------------------------------------------------------
@@ -261,10 +254,12 @@ def test_refusal_details_match_the_strings_the_rust_tests_assert():
 # ---- the two-coordinate aligned law, built on each surface and read on the other ----
 
 
-def test_rust_built_joint_law_reports_the_enumerated_truth():
+def test_rust_built_joint_law_reports_the_enumerated_truth(surface_artifacts: dict[str, bytes]):
     """Means (1/2, 1), covariance 1/2 and E[XY] = 1, under an identity built from constants."""
     expected = gen.joint_law_identity()
-    loaded = JointDistributionArtifact.load(_read("rust_joint_law.bin"), expected_identity=expected)
+    loaded = JointDistributionArtifact.load(
+        surface_artifacts["rust_joint_law.bin"], expected_identity=expected
+    )
     assert loaded.mean(0) == pytest.approx(0.5, abs=1e-12)
     assert loaded.mean(1) == pytest.approx(1.0, abs=1e-12)
     assert loaded.covariance(0, 1) == pytest.approx(0.5, abs=1e-12)
@@ -276,8 +271,10 @@ def test_rust_built_joint_law_reports_the_enumerated_truth():
     assert np.array_equal(np.asarray(loaded), np.asarray(gen.joint_law()))
 
 
-def test_changed_semantic_id_wrong_meaning_and_marginals_refuse_on_this_surface_too():
-    data = _read("rust_joint_law.bin")
+def test_changed_semantic_id_wrong_meaning_and_marginals_refuse_on_this_surface_too(
+    surface_artifacts: dict[str, bytes],
+):
+    data = surface_artifacts["rust_joint_law.bin"]
     for changed in (
         gen.joint_law_identity(second="z"),
         gen.joint_law_identity(semantic="bootstrap"),
@@ -294,9 +291,9 @@ def test_changed_semantic_id_wrong_meaning_and_marginals_refuse_on_this_surface_
         marginals.covariance(0, 1)
 
 
-def test_both_directions_use_one_wire_format():
-    python_bytes = _read("py_joint_law.bin")
-    rust_bytes = _read("rust_joint_law.bin")
+def test_both_directions_use_one_wire_format(surface_artifacts: dict[str, bytes]):
+    python_bytes = surface_artifacts["py_joint_law.bin"]
+    rust_bytes = surface_artifacts["rust_joint_law.bin"]
     expected = gen.joint_law_identity()
     from_python = JointDistributionArtifact.load(python_bytes, expected_identity=expected)
     from_rust = JointDistributionArtifact.load(rust_bytes, expected_identity=expected)

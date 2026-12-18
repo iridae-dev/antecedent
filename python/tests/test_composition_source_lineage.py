@@ -252,9 +252,8 @@ def test_law_functional_changed_complete_request_identity_and_invalid_artifact_r
             )
         )
     assert mismatch.value.reason_code == "invalid_argument"
-    with pytest.raises(
-        ValueError, match=reason_details.functional_source.INVALID_ARTIFACT
-    ) as corrupt:
+    # Bytes that are no saved-study container are the retired bare format, which names that.
+    with pytest.raises(ValueError, match="compiled_study.retired_format") as corrupt:
         require_success(LawFunctionalArtifact.consume(b"not a source artifact"))
     assert corrupt.value.reason_code == "invalid_argument"
 

@@ -1,9 +1,11 @@
 """The common read/persistence boundary must not change native authority or errors."""
 
+import json
 from dataclasses import dataclass
 from types import SimpleNamespace
 
 import pytest
+from antecedent import _native
 from antecedent._artifact_protocol import (
     ArtifactAcceptance,
     ExportedArtifact,
@@ -174,10 +176,12 @@ def test_inspection_never_serializes_or_exports(monkeypatch):
     assert as_inspection(slots).stage == "prepared"
 
 
-def test_export_receipt_adapter_preserves_receipt_and_does_not_export_twice(monkeypatch):
-    import antecedent._artifact_protocol as protocol
-
-    monkeypatch.setattr(protocol, "inspect_artifact", lambda _: SimpleNamespace(kind="test_family"))
+def test_export_receipt_adapter_preserves_receipt_and_does_not_export_twice():
+    # A native producer returns the study container; the family's kind and the identity it
+    # retains are read from the container's family node.
+    container, _ = _native.wrap_family_artifact(
+        "test_family", json.dumps("independent identity"), b"native bytes"
+    )
 
     @dataclass
     class Receipt:
@@ -192,13 +196,13 @@ def test_export_receipt_adapter_preserves_receipt_and_does_not_export_twice(monk
         @artifact_export
         def export(self):
             self.calls += 1
-            return Receipt(b"native bytes", "independent identity", ("scientific claim",))
+            return Receipt(bytes(container), "independent identity", ("scientific claim",))
 
     source = Producer()
     artifact = exported_artifact(source)
     assert isinstance(artifact, ExportedArtifact)
     assert source.calls == 1
-    assert bytes(artifact) == b"native bytes"
+    assert artifact.family_data == b"native bytes"
     assert artifact.family_identity == "independent identity"
     assert artifact.metadata["carried"] == ("scientific claim",)
     assert artifact.export() is artifact

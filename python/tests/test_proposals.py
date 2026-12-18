@@ -655,13 +655,14 @@ def test_bound_repair_variable_schema_refuses_relabelled_outer_frame(fx):
     from antecedent.errors import CausalSerializationError
 
     prefix = b"ANTECEDENT-REPAIR\x01\x82\x87\x61t\x61y"
-    assert fx.repair_bytes.startswith(prefix)
+    repair_family = fx.repaired.export().family_data
+    assert repair_family.startswith(prefix)
     replacements = (
         b"ANTECEDENT-REPAIR\x01\x82\x87\x61x\x61y",
         b"ANTECEDENT-REPAIR\x01\x82\x87\x61y\x61t",
     )
     for frame in replacements:
-        changed = frame + fx.repair_bytes[len(prefix) :]
+        changed = frame + repair_family[len(prefix) :]
         # Even an identity retained for these edited bytes cannot make their outer
         # names match the independent schema inside the original repair receipt.
         with pytest.raises(CausalSerializationError, match="bound variable schema"):

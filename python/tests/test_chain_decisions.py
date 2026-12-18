@@ -204,7 +204,8 @@ def test_action_worlds_read_only_the_declared_joint_coupling() -> None:
         result.program_identity
         == "58ab7e77d4935bd3999967bc13e77f714ed5eae24300ef5193ecb89a7e446155"
     )
-    legacy_bytes = bytes(result.export(artifact_id="paired-world-compatibility"))
+    # The pin is of the family encoding the container holds.
+    legacy_bytes = result.export(artifact_id="paired-world-compatibility").family_data
     assert hashlib.sha256(legacy_bytes).hexdigest() == (
         "5288be0a54b7fa02f33ae963274731c8d5b0892008c7df7fccd1899f7d2f7b54"
     )
@@ -267,7 +268,7 @@ def test_a_transported_law_decides_through_the_chain_compiler_under_its_support_
     assert result.program_identity == (
         "4c20706c0361e513e819299866cd06673c0e0afd89a8562c1df3f6575b1669e2"
     )
-    sealed = bytes(result.export(artifact_id="transport-compatibility"))
+    sealed = result.export(artifact_id="transport-compatibility").family_data
     assert hashlib.sha256(sealed).hexdigest() == (
         "9e4dbe8e980a9da1982564fc6cb911787fb273d8e2ee87e675046ac5bd2cb009"
     )

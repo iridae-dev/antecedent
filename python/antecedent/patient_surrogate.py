@@ -8,7 +8,6 @@ from typing import Any, Literal, TypeVar, cast
 
 from . import _native, _retained
 from ._artifact_protocol import (
-    ArtifactExpectation,
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
@@ -225,17 +224,8 @@ class CompiledPatientSurrogate:
     ) -> ExportedArtifact[PatientSurrogateResult]:
         """Retain the joint evidence and both identities needed to verify its result."""
         policy = resolve_execution(execution) if execution is not None else self._execution
-        data, identity = _checked(
-            policy._call(self._handle.export, artifact_id, **_controls(policy))
-        )
-        kind = "patient_surrogate_identification_v1"
-        return ExportedArtifact(
-            bytes(data),
-            kind,
-            ArtifactExpectation(
-                kind, {"expected_program": self.program_identity, "expected_result": identity}
-            ),
-        )
+        data = _checked(policy._call(self._handle.export, artifact_id, **_controls(policy)))
+        return ExportedArtifact(bytes(data), "patient_surrogate_identification_v1")
 
 
 @outcome_operation

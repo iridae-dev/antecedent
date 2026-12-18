@@ -597,7 +597,7 @@ def exported():
 def test_exported_result_round_trips_and_mutations_are_refused():
     _, decl, done, result = exported()
     assert result.data == exported()[3].data
-    consumed = require_success(pc.consume_callback_result(result.family_data, result.family_identity))
+    consumed = require_success(pc.consume_callback_result(result.data, result.family_identity))
     assert consumed.declaration_identity == decl.identity
     assert consumed.stage == "computed"
     assert consumed.values == pytest.approx(done.output.values, abs=0)
@@ -605,13 +605,13 @@ def test_exported_result_round_trips_and_mutations_are_refused():
     assert meta["stage"]["status"] == "computed" and meta["standing"] == "supported_external"
     assert meta["contract"]["produces"][0]["calibration"]["status"] == "not_measured"
     assert meta["contract"]["produces"][0]["calibration"]["record_id"] is None
-    error = refusal_of(pc.consume_callback_result, result.family_data, "0" * 64)
+    error = refusal_of(pc.consume_callback_result, result.data, "0" * 64)
     assert error.detail == reason_details.callback_protocol.IDENTITY_MISMATCH
     for offset in (len(result.data) // 3, len(result.data) // 2, len(result.data) - 5):
         corrupt = bytearray(result.data)
         corrupt[offset] ^= 0x01
         refusal_of(pc.consume_callback_result, bytes(corrupt))
-    refusal_of(pc.consume_callback_result, result.family_data[:-17])
+    refusal_of(pc.consume_callback_result, result.data[:-17])
     refusal_of(pc.consume_callback_result, b"not an artifact")
     with pytest.raises(pc.CallbackRefusal, match=r"callback_protocol\.artifact_invalid"):
         pc.inspect_callback_result(b"\x00\x01\x02")
@@ -626,13 +626,11 @@ def test_untrusted_artifact_never_executes_code():
 
     provider = pc.FunctionProvider(identity(), boom)
     session, decl, _, result = exported()
-    require_success(pc.consume_callback_result(result.family_data))
+    require_success(pc.consume_callback_result(result.data))
     pc.inspect_callback_result(result.data)
     session.plan(decl, pc.Request(pc.Query.mean()))
     fresh = pc.CallbackSession()
-    resumed = require_success(
-        fresh.resume(result.data, expected_identity=result.family_identity)
-    )
+    resumed = require_success(fresh.resume(result.data, expected_identity=result.family_identity))
     assert resumed.kind == "unavailable"
     # A hostile artifact: corrupted bytes with the sentinel nearby are refused and nothing runs.
     corrupt = bytearray(result.data)

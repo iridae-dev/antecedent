@@ -25,6 +25,8 @@ from antecedent.execution import Execution
 from antecedent.outcomes import require_success
 from antecedent.transport import advanced as transport
 
+from container_edit import edit_frame
+
 NAMES = ["x", "z", "y"]
 
 # e[0..2] private noise, e[3..4] extra mechanism bits, e[5] the latent x <-> y bit.
@@ -368,13 +370,13 @@ def test_export_binds_names_limits_and_snapshots_into_the_verified_identity():
         transport.consume_mixed_source_artifact(swapped)
 
     # Renaming a snapshot is caught by a digest (the proof's source leaves bind the snapshot
-    # into the premises digest, the catalog and laws into the data digest). The framed
-    # payload is a CBOR byte array: each ASCII byte is `0x18 <byte>`.
-    def framed(text):
-        return b"".join(b"\x18" + bytes([c]) for c in text.encode())
-
-    renamed = artifact.replace(framed("snap-obs"), framed("snap-obz"))
-    assert renamed != artifact
+    # into the premises digest, the catalog and laws into the data digest). The embedded
+    # container is sealed again around the edit.
+    renamed = edit_frame(
+        artifact,
+        b"ANTECEDENT-MIXED-SOURCE\x01",
+        lambda family: family.replace(b"snap-obs", b"snap-obz"),
+    )
     with pytest.raises(CausalSerializationError, match="digest mismatch"):
         transport.consume_mixed_source_artifact(renamed)
     # A consumer with smaller limits than the producer refuses.

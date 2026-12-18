@@ -29,7 +29,6 @@ from typing import TYPE_CHECKING, Any, Literal
 from . import _native, _retained
 from ._artifact_protocol import (
     ArtifactAcceptance,
-    ArtifactExpectation,
     ExportedArtifact,
     container_bytes,
 )
@@ -386,15 +385,12 @@ class StalenessBaseline(ScientificResult):
         return {**thaw(self._metadata), "acceptance": self.acceptance.to_dict()}
 
     def export(self) -> ExportedArtifact[StalenessBaseline]:
-        """Return the baseline as an exported artifact of kind ``"staleness_baseline_v1"``.
+        """Return the baseline as an exported artifact of kind ``"staleness_baseline"``.
 
-        Its ``expectation`` carries the baseline identity, to pass back as ``expected_identity``.
+        Its ``expectation`` is the container's and ``family_identity`` is the baseline identity, to pass
+        back as ``expected_identity`` to :func:`consume_baseline`.
         """
-        return ExportedArtifact(
-            self._artifact_bytes,
-            "staleness_baseline_v1",
-            ArtifactExpectation("staleness_baseline_v1", self.identity),
-        )
+        return ExportedArtifact(self._artifact_bytes, "staleness_baseline")
 
     def assess(
         self,

@@ -26,7 +26,6 @@ from .._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
-    artifact_from_receipt,
     container_bytes,
 )
 from .._columns import coerce_fields
@@ -151,8 +150,7 @@ def export_joint_mechanism_sensitivity(
     artifact as its baseline.
     """
     deviation = _deviation(deviation)
-    return artifact_from_receipt(
-        stage,
+    return ExportedArtifact(
         bytes(
             call_native(
                 execution,
@@ -164,6 +162,7 @@ def export_joint_mechanism_sensitivity(
                 memory="memory_bytes",
             )
         ),
+        "joint-sensitivity",
     )
 
 

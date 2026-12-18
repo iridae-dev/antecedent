@@ -27,7 +27,6 @@ from typing import Any, Literal
 
 from . import _deprecation, _native, _retained
 from ._artifact_protocol import (
-    ArtifactExpectation,
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
@@ -779,7 +778,7 @@ class ChoiceInferenceSession:
     ) -> ExportedArtifact[ConsumedChoiceResult]:
         """Write ``choice_inference_result_v1`` for a request, with its producer identity."""
         execution = resolve_execution(execution)
-        data, identity = _unwrap(
+        data = _unwrap(
             execution._call(
                 self._handle.export_result,
                 _json(request._wire()),
@@ -787,8 +786,7 @@ class ChoiceInferenceSession:
                 cancel=execution.cancel,
             )
         )
-        kind = "choice_inference_result_v1"
-        return ExportedArtifact(bytes(data), kind, ArtifactExpectation(kind, identity))
+        return ExportedArtifact(bytes(data), "choice_inference_result_v1")
 
 
 # -------------------------------------------------------------------------------- consumer

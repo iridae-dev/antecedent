@@ -392,26 +392,17 @@ def _released_floor_artifact() -> bytes:
     return b"ANTPOLICYPROG" + _cbor(envelope)
 
 
-def test_an_artifact_in_the_released_layout_still_loads_and_replays_unchanged():
+def test_a_policy_program_in_a_bare_earlier_layout_is_refused_and_its_identity_is_unchanged():
     data = linear_chain(2000, 2366583)
     names = list(data)
-    fitted = fit(data, LINEAR_EDGES)
     saved = _released_floor_artifact()
 
-    # Loaded by the current reader: no callback records, the pinned identity, the same program.
+    # The saved form is the study container: a bare encoding is refused as a retired format.
+    with pytest.raises(CausalUnsupportedError, match="retired_format"):
+        decode_policy_program(names, saved)
+    # The program's identity is a function of the program, not of any stored layout.
     program = transform("a", maximum(10, 0.85 * generated()))
-    assert decode_policy_program(names, saved) == (program,)
-    assert required_callbacks(saved) == ()
     assert policy_program_identity(names, [program]) == RELEASED_FLOOR_IDENTITY
-    # Re-encoding it writes the very bytes that were stored: nothing about the layout moved.
-    assert encode_policy_program(names, [program]) == saved
-
-    # Replayed, it gives the draws of the program built directly.
-    (loaded,) = decode_policy_program(names, saved)
-    np.testing.assert_array_equal(
-        _bits(sample_policy(fitted, [loaded], 2000, execution=antecedent.Execution(seed=9)).draws),
-        _bits(sample_policy(fitted, [program], 2000, execution=antecedent.Execution(seed=9)).draws),
-    )
 
 
 def test_prepare_reruns_the_policy_workflow_without_recompiling_and_equals_the_one_shot_result():

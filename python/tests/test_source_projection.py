@@ -14,17 +14,16 @@ from antecedent.composition_bundle import Bundle, Failed, consume_bundle
 from antecedent.outcomes import require_success
 from antecedent.source_projection import SourceProjectionArtifact, consume_source_projection
 
-from _repo_text import REPO_ROOT
 from test_program_claims import _native_program, _native_view, _response, _spec
 
-
-def _truth():
-    return json.loads(
-        (
-            REPO_ROOT
-            / "assurance/verification/conformance/composition/source_projection/expected.json"
-        ).read_text(encoding="utf-8")
-    )
+# Hand values, derived from the data-generating equation Y = 1 + 2A + 0.2X on a symmetric X grid
+# (E[X] = 0): the intervention means are 3 at a=1 and 5 at a=2. The caller-declared affine
+# utilities are 2 * 3 - 1 = 5 for action A and 0.5 * 5 = 2.5 for action B.
+UTILITY_A = 5.0
+UTILITY_B = 2.5
+UTILITY_UNITS = "caller_declared_utility_points"
+NATIVE_TOLERANCE = 0.0001
+CALIBRATION = "not_measured"
 
 
 def _claim():
@@ -38,7 +37,7 @@ def _contract(quantities):
             decision.Action("A", (quantities[0],), 2 * decision.x(0) - 1),
             decision.Action("B", (quantities[1],), 0.5 * decision.x(0)),
         ),
-        utility_units=_truth()["utility_units"],
+        utility_units=UTILITY_UNITS,
         criterion=decision.Criterion.expected_utility(),
         target_population="target",
     )
@@ -70,10 +69,10 @@ def test_source_projection_native_original_engine_affine_truth_and_unresolved_im
         bytes(artifact.export()), expected_identity=artifact.identity
     ).report
     assert [action["expected_utility"] for action in report["output"]["actions"]] == pytest.approx(
-        [5, 2.5], abs=_truth()["native_tolerance"] * 2
+        [UTILITY_A, UTILITY_B], abs=NATIVE_TOLERANCE * 2
     )
     assert all(action["standard_error"] is None for action in report["output"]["actions"])
-    assert report["output"]["calibration"] == _truth()["calibration"]
+    assert report["output"]["calibration"] == CALIBRATION
     assert report["unresolved"] == [
         "dependencies.checked_response_grid_operation",
         "dependencies.identification_estimand_criterion",
@@ -96,9 +95,7 @@ def test_source_projection_native_original_engine_affine_truth_and_unresolved_im
         )
     )
     resolved.require_verified()
-    assert resolved.value("utility", "A.expected_utility") == pytest.approx(
-        _truth()["utilities"]["A"], abs=2e-4
-    )
+    assert resolved.value("utility", "A.expected_utility") == pytest.approx(UTILITY_A, abs=2e-4)
     assert all(node.facts["trust"] == "unverified" for node in resolved.nodes)
     assert all(
         node.facts["native_execution_authority_issued"] == "false" for node in resolved.nodes
@@ -112,8 +109,8 @@ def test_source_projection_external_attestation_coordinates_and_affine_point_onl
         consume_bundle(bytes(bundle.export()), expected_identity=bundle.identity)
     )
     consumed.require_verified()
-    assert consumed.value("utility", "A.expected_utility") == _truth()["utilities"]["A"]
-    assert consumed.value("utility", "B.expected_utility") == _truth()["utilities"]["B"]
+    assert consumed.value("utility", "A.expected_utility") == UTILITY_A
+    assert consumed.value("utility", "B.expected_utility") == UTILITY_B
     assert all(node.facts["trust"] == "externally_attested" for node in consumed.nodes)
     assert all(node.facts["source_authentication_issued"] == "false" for node in consumed.nodes)
 
@@ -221,8 +218,8 @@ print(json.dumps({'A':resolved.value('utility','A.expected_utility'),'B':resolve
         text=True,
     )
     report = json.loads(completed.stdout)
-    assert report["A"] == pytest.approx(_truth()["utilities"]["A"], abs=2e-4)
-    assert report["B"] == pytest.approx(_truth()["utilities"]["B"], abs=2e-4)
+    assert report["A"] == pytest.approx(UTILITY_A, abs=2e-4)
+    assert report["B"] == pytest.approx(UTILITY_B, abs=2e-4)
     assert report["trust"] == ["unverified"] * 3
 
 

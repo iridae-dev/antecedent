@@ -31,7 +31,6 @@ from typing import TYPE_CHECKING, Any
 from . import _retained
 from ._artifact_protocol import (
     ArtifactAcceptance,
-    ArtifactExpectation,
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
@@ -439,7 +438,7 @@ class NuisanceScoreProduct:
         return ExportedArtifact(
             data,
             "array_fit_replay_v1",
-            ArtifactExpectation("array_fit_replay_v1", self.request_digest),
+            None,
             {"estimator_id": self.estimator_id, "target": self.target},
         )
 

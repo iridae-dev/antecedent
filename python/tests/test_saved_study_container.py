@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import antecedent as ant
 import pytest
 from antecedent import artifacts, compiled_study
@@ -36,20 +38,33 @@ def test_load_binds_the_expected_identity_before_reading_the_study() -> None:
 
 def test_replay_of_an_opaque_plan_is_refused() -> None:
     saved = _saved()
-    with pytest.raises(StructuredRefusal) as raised:
-        ant.load(saved.data, expected=saved.expected_identity, replay=True)
-    assert "compiled_study.plan_replay_unavailable" in str(raised.value)
+    outcome = ant.load(saved.data, expected=saved.expected_identity, replay=True)
+    assert outcome.refusal is not None
+    assert outcome.refusal.code == "route_not_supported"
+    assert "compiled_study.plan_replay_unavailable" in str(outcome.refusal.detail)
 
 
 def _exported():
-    from antecedent._artifact_protocol import ArtifactExpectation, ExportedArtifact
-
-    kind = "scientific_refusal_v1"
     import json
 
-    body = {"identity": "a" * 64, "code": "invalid_argument", "message": "m"}
-    raw = json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
-    return raw, ExportedArtifact(raw, kind, ArtifactExpectation(kind, "a" * 64))
+    from antecedent import _native
+    from antecedent._artifact_protocol import ExportedArtifact
+
+    body = {
+        "format": "scientific_refusal_v1",
+        "version": 1,
+        "code": "invalid_argument",
+        "message": "m",
+        "detail": None,
+        "stage": None,
+        "remedy": None,
+        "offending": None,
+        "fields": {},
+        "operation": None,
+    }
+    container, _ = _native.scientific_refusal_export(json.dumps(body))
+    exported = ExportedArtifact(bytes(container), "scientific_refusal_v1")
+    return exported.family_data, exported
 
 
 def test_an_export_is_a_study_container_holding_the_family_artifact() -> None:
@@ -57,7 +72,7 @@ def test_an_export_is_a_study_container_holding_the_family_artifact() -> None:
     assert artifacts.inspect(exported.data).kind == "study"
     assert exported.expectation is not None and exported.expectation.kind == "study"
     assert exported.family_data == raw
-    assert exported.family_identity == "a" * 64
+    assert exported.family_identity == json.loads(raw)["identity"]
     assert bytes(exported) == exported.data
 
 

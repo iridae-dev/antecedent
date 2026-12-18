@@ -35,7 +35,7 @@ __all__ = [
 
 
 def _request(source: EffectConstancyResult, request: Mapping[str, Any]) -> tuple[bytes, str, str]:
-    artifact = bytes(source.export())
+    artifact = source.export().data
     text = json.dumps(request)
     return artifact, json.dumps(source.identity._wire()), text
 

@@ -126,7 +126,7 @@ def test_a_result_round_trips_through_the_artifact_by_replay():
     request = ci.Posterior(look=0)
     exported = session.export(request)
     consumed = require_success(
-        ci.consume_choice_inference_result_artifact(exported.family_data, exported.family_identity)
+        ci.consume_choice_inference_result_artifact(exported.data, exported.family_identity)
     )
     assert consumed.result == require_success(session.analyze(request))
     assert consumed.contract_identity == session.contract_identity
@@ -160,7 +160,7 @@ def test_native_retained_posterior_replays_and_preserves_source_identity():
     assert replayed.result == result
     assert (
         require_success(
-            current.consume_current(result_artifact.family_data, result_artifact.family_identity)
+            current.consume_current(result_artifact.data, result_artifact.family_identity)
         ).result
         == result
     )
@@ -178,7 +178,7 @@ def test_native_retained_posterior_replays_and_preserves_source_identity():
         require_success(current.analyze(ci.Posterior(look=0)))
     with pytest.raises(ChoiceInferenceRefusal):
         require_success(
-            current.consume_current(result_artifact.family_data, result_artifact.family_identity)
+            current.consume_current(result_artifact.data, result_artifact.family_identity)
         )
     # Historical replay remains possible, but does not use the withdrawn session as authority.
     assert (

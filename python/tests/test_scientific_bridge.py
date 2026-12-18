@@ -921,7 +921,7 @@ def test_the_artifact_replays_independently_and_refuses_corruption_and_a_wrong_i
     exported = claim.export("surrogate-bridge")
 
     consumed = require_success(
-        sb.consume_scientific_bridge_artifact(exported.family_data, exported.family_identity)
+        sb.consume_scientific_bridge_artifact(exported.data, exported.family_identity)
     )
     assert consumed.identity == exported.family_identity
     assert consumed.claim.value == claim.value
@@ -937,7 +937,7 @@ def test_the_artifact_replays_independently_and_refuses_corruption_and_a_wrong_i
 
     # Another identity is another artifact.
     refused(
-        lambda: require_success(sb.consume_scientific_bridge_artifact(exported.family_data, "0" * 64)),
+        lambda: require_success(sb.consume_scientific_bridge_artifact(exported.data, "0" * 64)),
         "route_not_supported",
         reason_details.scientific_bridge.IDENTITY_MISMATCH,
     )
@@ -963,7 +963,7 @@ def test_the_artifact_replays_independently_and_refuses_corruption_and_a_wrong_i
         assert_registered_refusal(caught.value)
     with pytest.raises(ScientificBridgeRefusal):
         require_success(
-            sb.consume_scientific_bridge_artifact(exported.family_data[: len(exported.family_data) // 3])
+            sb.consume_scientific_bridge_artifact(exported.data[: len(exported.data) // 3])
         )
     with pytest.raises(CausalTypeError):
         require_success(sb.consume_scientific_bridge_artifact("not bytes"))
@@ -976,7 +976,7 @@ def test_a_measurement_correction_artifact_carries_its_model_and_replays():
     )
     exported = claim.export("flag-bridge")
     consumed = require_success(
-        sb.consume_scientific_bridge_artifact(exported.family_data, exported.family_identity)
+        sb.consume_scientific_bridge_artifact(exported.data, exported.family_identity)
     )
     assert consumed.claim.value == pytest.approx(11 / 70, abs=1e-12)
     assert consumed.claim.mapping == "measurement_correction"

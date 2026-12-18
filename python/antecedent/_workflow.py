@@ -363,6 +363,7 @@ def _load_analysis(
     data: bytes,
     *,
     replay: bool = False,
+    container: bytes | None = None,
 ) -> (
     LoadedResult
     | AnalysisResult
@@ -415,9 +416,11 @@ def _load_analysis(
         return consume_identification(encoded, retained_identity=_retained.ADMITTED)
     from . import _native
 
-    receipt = artifacts.accept(encoded, replay=replay, retained_identity=_retained.ADMITTED)
-    artifact = artifacts.loads(encoded, retained_identity=_retained.ADMITTED)
-    carried = _native.analysis_result_method_provenance_json(encoded)
+    # The analysis readers take the study container the result was saved in and open it natively.
+    saved = encoded if container is None else container
+    receipt = artifacts.accept(saved, replay=replay, retained_identity=_retained.ADMITTED)
+    artifact = artifacts.loads(saved, retained_identity=_retained.ADMITTED)
+    carried = _native.analysis_result_method_provenance_json(saved)
     return LoadedResult(artifact, Acceptance.from_receipt(receipt), encoded, carried)
 
 
@@ -554,6 +557,8 @@ def _load(
     replay: bool = False,
     retained_identity: str | None = None,
     _wrapped: bool = False,
+    _container: bytes | None = None,
+    _kind: str | None = None,
 ) -> Any:
     """Consume a scientific artifact using its native family consumer.
 
@@ -561,9 +566,12 @@ def _load(
     Loading never executes callbacks or restores a live study.
     """
     from ._artifact_protocol import (
+        ArtifactAcceptance,
         ArtifactExpectation,
+        ArtifactInspection,
         container_bytes,
         inspect_artifact,
+        inspect_node,
         load_scientific,
     )
 
@@ -579,6 +587,11 @@ def _load(
         container = inspect_artifact(encoded)
     except (CausalSerializationError, CausalTypeError):
         container = None  # not a container at all: the family paths below raise their own error
+        if not _wrapped and encoded.lstrip().startswith(b"{"):
+            # A bare JSON family encoding is no longer a file format, whatever it declares.
+            from .compiled_study import refuse_bare_artifact
+
+            refuse_bare_artifact("family")
     if container is not None and container.kind != "study" and not _wrapped:
         from .compiled_study import refuse_bare_artifact
 
@@ -590,8 +603,13 @@ def _load(
             encoded, expected.identity if isinstance(expected, ArtifactExpectation) else expected
         )
         if wrapped is not None:
-            _, family_identity, payload = wrapped
-            return _load(
+            family_kind, family_identity, payload = wrapped
+            if isinstance(expected, ArtifactExpectation) and expected.kind not in (
+                "study",
+                family_kind,
+            ):
+                raise CausalValueError("expected artifact kind differs from the container kind")
+            loaded = _load(
                 payload,
                 expected=None if expected is None else family_identity,
                 context=context,
@@ -599,7 +617,22 @@ def _load(
                 replay=replay,
                 retained_identity=_retained.ADMITTED,
                 _wrapped=True,
+                _container=encoded,
+                _kind=family_kind,
             )
+            if isinstance(loaded, ArtifactInspection):
+                # An unconsumed family is read, not accepted: what it exports is the saved
+                # container, never the bare family bytes it holds.
+                object.__setattr__(loaded, "_data", encoded)
+            if retained_identity is not None and retained_identity is not _retained.ADMITTED:
+                # The container was bound to the identity the caller retained above, so what it
+                # holds was read under that binding.
+                acceptance = getattr(loaded, "acceptance", None)
+                if isinstance(acceptance, ArtifactAcceptance) and not acceptance.identity_bound:
+                    object.__setattr__(
+                        loaded, "acceptance", replace(acceptance, identity_bound=True)
+                    )
+            return loaded
     legacy_transport = encoded.startswith(
         tuple(
             b"ANTECEDENT-" + marker + b"\x01"
@@ -636,7 +669,7 @@ def _load(
         or encoded.lstrip().startswith(b"{")
         or (encoded and encoded[0] >> 5 == 5)
     ):
-        header = inspect_artifact(encoded)
+        header = inspect_node(encoded, _kind)
         if replay and header.kind == "study":
             # The container holds the plan as an opaque payload: refuse, never skip silently.
             from .compiled_study import refuse_plan_replay
@@ -656,6 +689,8 @@ def _load(
                 retained_identity=(
                     _retained.ADMITTED if retained_identity is None else retained_identity
                 ),
+                _container=_container,
+                _kind=_kind,
             )
     if execution is not None and execution.cancel is not None and execution.cancel.is_cancelled():
         # Decoding an analysis result performs no admitted native work that could observe the
@@ -663,7 +698,10 @@ def _load(
         from .errors import CausalCancelledError
 
         raise CausalCancelledError("cancelled before load")
-    result = _load_analysis(encoded, replay=replay)
+    result = _load_analysis(encoded, replay=replay, container=_container)
+    if _container is not None and isinstance(result, LoadedResult):
+        # A loaded result forwards the container it was read from, byte for byte.
+        result = replace(result, _bytes=_container)
     if isinstance(expected, ArtifactExpectation):
         actual_kind = (
             encoded.split(b"\x01", 1)[0].decode("ascii")

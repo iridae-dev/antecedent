@@ -8,7 +8,11 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from . import _native
-from ._artifact_protocol import ArtifactAcceptance, ArtifactExpectation, ExportedArtifact
+from ._artifact_protocol import (
+    ArtifactAcceptance,
+    ExportedArtifact,
+    container_bytes,
+)
 from ._scientific import ScientificResult
 from .errors import CausalValueError
 from .execution import Execution, native_controls, resolve_execution
@@ -246,11 +250,11 @@ class FittedLatentSoftIntervention:
         self, context: Mapping[str, float], *, execution: Execution | None = None
     ) -> ExportedArtifact[ReplayedLatentForecast]:
         """Export the source observations and a query for native replay."""
-        data, digest = self._native.export_forecast(
+        data = self._native.export_forecast(
             self._values(context),
             **native_controls(execution, memory="memory_bytes", cancel="cancel"),
         )
-        return ExportedArtifact(data, _KIND, ArtifactExpectation(_KIND, digest))
+        return ExportedArtifact(data, _KIND)
 
 
 def prepare(
@@ -317,7 +321,7 @@ def replay_forecast(
 ) -> ReplayedLatentForecast:
     """Recompile and execute the source and verify the reproduced forecast."""
     result = _native.latent_soft_intervention_replay(
-        data,
+        container_bytes(data),
         expected_identity,
         **native_controls(execution, memory="memory_bytes", cancel="cancel"),
     )

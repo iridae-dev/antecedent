@@ -511,14 +511,15 @@ class DesignDecision:
         """The aligned prior byte identity to use in ``SignalSpec.prior_id``."""
         if self._aligned_prior is None:
             return None
-        return artifact_identity(bytes(self._aligned_prior.export("design-ranking-prior")))
+        return artifact_identity(self._aligned_prior.export("design-ranking-prior").family_data)
 
     def _wire(self) -> dict[str, Any]:
         if self._aligned_prior is not None:
             if not isinstance(self.contract, Contract) or self.state is None or self.actions:
                 raise CausalValueError("the aligned prior needs its original terminal contract")
-            artifact = bytes(self._aligned_prior.export("design-ranking-prior"))
-            if len(artifact) > 2 * 1024 * 1024:
+            exported = self._aligned_prior.export("design-ranking-prior")
+            artifact = exported.data
+            if len(exported.family_data) > 2 * 1024 * 1024:
                 raise CausalValueError("aligned prior artifact exceeds its ranking bound")
             return {
                 "contract_identity": self._identity(),
@@ -528,7 +529,7 @@ class DesignDecision:
                 "aligned_prior": {
                     "contract": json.dumps(self.contract._wire(), allow_nan=False),
                     "artifact": list(artifact),
-                    "retained_identity": artifact_identity(artifact),
+                    "retained_identity": artifact_identity(exported.family_data),
                     "identity": self._aligned_prior.identity._wire(),
                 },
                 "prior": self.prior._wire(),
@@ -690,8 +691,8 @@ class DesignDecision:
             "ranking_identity": ranking.identity,
         }
         report, data = _export_rollout(
-            bytes(source.export("rollout-source")),
-            bytes(ranking.export()),
+            source.export("rollout-source").data,
+            ranking.export().data,
             json.dumps(binding, allow_nan=False),
             artifact_id,
             bytes(source.source_evidence.export()) if source.source_evidence is not None else None,

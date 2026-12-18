@@ -67,6 +67,20 @@ ALLOWLIST: dict[str, str] = {
         "declared draw stream used to construct the retained distribution"
     ),
     "antecedent._preparation.Decide:seed": "draw stream encoded in the compiled DecideNode",
+    "antecedent._preparation.LatentClasses:seed": (
+        "the declaration's signature is latent_class.prepare's: its scientific seed, recorded on the "
+        "result and replayed from the artifact"
+    ),
+    "antecedent._preparation.Mediate:seed": (
+        "the declaration's signature is nonlinear_mediation.prepare's: its bootstrap seed, recorded "
+        "on the result and artifact"
+    ),
+    "antecedent._preparation.DoseResponse:band_seed": (
+        "the declaration's signature is dose_grid.prepare's: its declared simultaneous-band seed"
+    ),
+    "antecedent._preparation.RankDesigns:rng_seed": (
+        "the declaration's signature is design.prepare_ranking's: its declared Monte Carlo stream"
+    ),
     "antecedent.law_plan.DecideNode:seed": "draw stream encoded in the decision node declaration",
     "antecedent.design.planning.Simulation:seed": "declared simulation stream of the planned trial",
     "antecedent.design.planning.SimulatedCharacteristics:seed": "stream recorded on the result",

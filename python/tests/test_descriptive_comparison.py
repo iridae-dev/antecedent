@@ -254,25 +254,33 @@ def sealed(body):
 def test_an_exported_comparison_is_replayed_by_an_independent_consumer():
     result = compare(adjusted_standard_error=0.4)
     artifact = bytes(result.export())
-    body = json.loads(artifact)
+    body = json.loads(result.export().family_data)
     assert body["format"] == "descriptive_comparison_v1"
     assert body["claim"] == "point_only"
     again = replay_descriptive_comparison(artifact)
     assert again == result
 
 
+def _reseal(container, family_text):
+    """``container`` with its one family artifact replaced by the text ``family_text``."""
+    from container_edit import edit_family
+
+    return edit_family(bytes(container), lambda _: family_text.encode())
+
+
 def test_a_tampered_artifact_is_refused_for_the_right_reason():
-    body = json.loads(bytes(compare().export()))
+    container = compare().export()
+    body = json.loads(container.family_data)
     for edit in (
         {"gap": body["gap"] + 1e-9},
         {"raw_difference": 4.5},
         {"active": [3, 6.0, 9.0]},
     ):
         with pytest.raises(CausalSerializationError, match="digest"):
-            replay_descriptive_comparison(json.dumps({**body, **edit}))
+            replay_descriptive_comparison(_reseal(container.data, json.dumps({**body, **edit})))
         # Re-sealed edits keep a valid digest but no longer reproduce.
         with pytest.raises(CausalSerializationError, match="reproduce"):
-            replay_descriptive_comparison(sealed({**body, **edit}))
+            replay_descriptive_comparison(_reseal(container.data, sealed({**body, **edit})))
     for forged in (
         {"format": "descriptive_comparison_v2"},
         {"claim": "calibrated"},
@@ -286,6 +294,6 @@ def test_a_tampered_artifact_is_refused_for_the_right_reason():
         {"adjusted_standard_error": -0.1},
     ):
         with pytest.raises(CausalSerializationError):
-            replay_descriptive_comparison(sealed({**body, **forged}))
+            replay_descriptive_comparison(_reseal(container.data, sealed({**body, **forged})))
     with pytest.raises(CausalSerializationError):
         replay_descriptive_comparison("not json")

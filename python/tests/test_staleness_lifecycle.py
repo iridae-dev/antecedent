@@ -8,7 +8,6 @@ from dataclasses import FrozenInstanceError
 import antecedent as ant
 import pytest
 from antecedent import drift
-from antecedent.artifacts import ArtifactExpectation
 from antecedent.execution import ResourceLimits
 from antecedent.outcomes import require_success
 
@@ -72,9 +71,10 @@ def test_baseline_canonical_export_and_load_preserve_summary_identity_without_li
     study = _study(seed=19)
     baseline = require_success(drift.baseline(study, policy=POLICY))
     artifact = baseline.export()
-    assert bytes(artifact).startswith(b"ANTSTALEBASE1")
-    assert artifact.kind == "staleness_baseline_v1"
-    assert artifact.expectation == ArtifactExpectation(artifact.kind, baseline.identity)
+    assert artifact.family_data.startswith(b"ANTSTALEBASE1")
+    assert artifact.kind == "staleness_baseline"
+    assert artifact.expectation.kind == "study"
+    assert artifact.family_identity == baseline.identity
     loaded = ant.load(artifact, expected=artifact.expectation)
     assert loaded.accepted
     assert loaded.study is None
@@ -124,16 +124,19 @@ def test_drift_inspection_is_bounded_and_never_reprofiles(monkeypatch):
 
 def test_baseline_consumption_rejects_tampering_and_wrong_expected_identity():
     artifact = require_success(drift.baseline(_study(), policy=POLICY)).export()
-    from antecedent.errors import CausalSerializationError, CausalValueError
+    from antecedent.errors import CausalSerializationError
 
-    with pytest.raises(CausalValueError, match="identity differs from expectation"):
+    from container_edit import edit_family
+
+    # A retained identity that is not the container's is refused by the container's binding.
+    with pytest.raises(CausalSerializationError, match="does not match the program invariant"):
         ant.load(artifact, expected="0" * 64)
-    changed = bytearray(bytes(artifact))
-    changed[-1] ^= 1
+    # The family edits are sealed again inside the container so the baseline's own checks run.
+    changed = edit_family(bytes(artifact), lambda family: family[:-1] + bytes([family[-1] ^ 1]))
     with pytest.raises(CausalSerializationError, match="seal does not verify"):
-        ant.load(bytes(changed))
+        ant.load(changed)
     with pytest.raises(CausalSerializationError, match="truncated staleness baseline"):
-        drift.consume_baseline(bytes(artifact)[:20])
+        drift.consume_baseline(edit_family(bytes(artifact), lambda family: family[:20]))
 
 
 def test_diagnostic_execution_controls_propagate_and_leave_source_usable():

@@ -52,7 +52,6 @@ from ._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
-    artifact_from_receipt,
     container_bytes,
 )
 from ._columns import coerce_fields
@@ -434,7 +433,7 @@ class CompactExport(ScientificResult):
     @artifact_export
     def export(self) -> ExportedArtifact[CompactExport]:
         """The checksummed ``compact_runtime_export_v1`` artifact."""
-        return artifact_from_receipt(self, self._artifact_bytes)
+        return ExportedArtifact(self._artifact_bytes, "compact_runtime_export_v1")
 
     def evaluate(self, query: Mapping[str, Any]) -> PointEstimate:
         """Point prediction and model-based standard error at ``query``.
@@ -459,7 +458,7 @@ class CompactExport(ScientificResult):
         query earned (returned, not raised); a verification failure raises.
         """
         wired = [_query(q) for q in queries]
-        results, refusal = _evaluate(self._artifact_bytes, self.identity, json.dumps(wired))
+        results, refusal = _evaluate(self.export().data, self.identity, json.dumps(wired))
         if refusal is not None:
             raise CompactExportRefusal(json.loads(refusal))
         if results is None:  # pragma: no cover - the native contract

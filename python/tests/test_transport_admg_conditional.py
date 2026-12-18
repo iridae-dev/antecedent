@@ -28,6 +28,8 @@ from antecedent.execution import Execution
 from antecedent.outcomes import require_success
 from antecedent.transport import advanced as transport
 
+from container_edit import edit_family, edit_frame
+
 NAMES = ["x", "y", "w"]
 
 
@@ -256,7 +258,7 @@ def test_rebinding_laws_keeps_the_proof_and_moves_the_point():
     unexecuted = prepared.bind_snapshot(laws())
     with pytest.raises(CausalUnsupportedError, match="not_executed"):
         bytes(unexecuted.export())
-    assert bytes(prepared.export()).startswith(b"ANTECEDENT-ADMG-CONDITIONAL\x01")
+    assert family_of(bytes(prepared.export())).startswith(b"ANTECEDENT-ADMG-CONDITIONAL\x01")
 
 
 def test_export_requires_an_estimate_and_frames_the_names():
@@ -267,10 +269,10 @@ def test_export_requires_an_estimate_and_frames_the_names():
         bytes(prepared.export())
     require_success(prepared.estimate())
     assert prepared.plan()["compiled_plans"] == 4
-    artifact = bytes(prepared.export())
-    assert artifact.startswith(b"ANTECEDENT-ADMG-CONDITIONAL\x01")
+    frame = family_of(bytes(prepared.export()))
+    assert frame.startswith(b"ANTECEDENT-ADMG-CONDITIONAL\x01")
     # The frame carries the names (CBOR text "x", "y", "w").
-    assert b"\x83axayaw" in artifact
+    assert b"\x83axayaw" in frame
 
 
 def test_exported_result_is_recomputed_by_the_artifact_consumer():
@@ -292,7 +294,7 @@ def test_exported_result_is_recomputed_by_the_artifact_consumer():
         transport.consume_admg_conditional_transport_artifact(artifact, max_search_operations=100)
     assert info.value.reason_code == "route_not_supported"
     # Relabelled names in the frame (same byte length) are refused.
-    swapped = artifact.replace(b"\x83axayaw", b"\x83ayaxaw", 1)
+    swapped = edit_family(artifact, lambda frame: frame.replace(b"\x83axayaw", b"\x83ayaxaw", 1))
     assert swapped != artifact
     with pytest.raises(
         CausalUnsupportedError, match=reason_details.admg_transport.INVALID_ARTIFACT
@@ -300,13 +302,15 @@ def test_exported_result_is_recomputed_by_the_artifact_consumer():
         transport.consume_admg_conditional_transport_artifact(swapped)
     assert info.value.reason_code == "invalid_argument"
 
-    # A renamed law snapshot fails the data-identity digest. The framed payload is
-    # a CBOR byte array: each ASCII byte is `0x18 <byte>`.
-    def framed(text):
-        return b"".join(b"\x18" + bytes([c]) for c in text.encode())
-
-    renamed = artifact.replace(framed("snap-t-obs"), framed("snap-t-obz"))
-    assert renamed != artifact
+    # A renamed law snapshot fails the data-identity digest.
+    renamed = edit_family(
+        artifact,
+        lambda frame: edit_frame(
+            frame,
+            b"ANTECEDENT-ADMG-CONDITIONAL\x01",
+            lambda family: family.replace(b"snap-t-obs", b"snap-t-obz"),
+        ),
+    )
     with pytest.raises(CausalUnsupportedError, match="data_identity_mismatch") as info:
         transport.consume_admg_conditional_transport_artifact(renamed)
     assert info.value.reason_code == "transport_not_certified"
@@ -574,17 +578,25 @@ def truth_w_zero(x):
     return joint[2] / (joint[0] + joint[2])
 
 
-def payload(raw):
-    """``raw`` artifact bytes as they appear in the Python frame, whose payload
-    is a CBOR array of unsigned integers (one per byte)."""
-    return b"".join(bytes([c]) if c < 24 else b"\x18" + bytes([c]) for c in raw)
+def family_of(container):
+    """The frame a one-family container wraps."""
+    from antecedent.compiled_study import open_family_payload
+
+    return open_family_payload(container, None)[2]
 
 
 def edit_payload(artifact, old, new):
-    """Replace the one occurrence of the raw bytes ``old`` with ``new``."""
+    """Replace the one occurrence of the raw bytes ``old`` with ``new`` in the family the frame's
+    container wraps, and seal that container again."""
     assert len(old) == len(new)
-    assert artifact.count(payload(old)) == 1, old
-    return artifact.replace(payload(old), payload(new))
+
+    def edit(family):
+        assert family.count(old) == 1, old
+        return family.replace(old, new)
+
+    return edit_family(
+        artifact, lambda frame: edit_frame(frame, b"ANTECEDENT-ADMG-CONDITIONAL\x01", edit)
+    )
 
 
 def test_consumer_mismatches_carry_their_reason_codes():

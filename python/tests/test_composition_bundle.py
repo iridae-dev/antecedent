@@ -34,7 +34,7 @@ from antecedent.outcomes import require_success
 from _refusal import assert_registered_refusal
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import generate_cross_surface_fixtures as gen  # noqa: E402
+import cross_surface_builders as gen  # noqa: E402
 
 IDENTITY_LEN = 64
 

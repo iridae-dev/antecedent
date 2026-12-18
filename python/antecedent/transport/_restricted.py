@@ -19,7 +19,6 @@ from .._artifact_protocol import (
     ArtifactAcceptance,
     ExportedArtifact,
     artifact_export,
-    artifact_from_receipt,
     container_bytes,
 )
 from .._columns import coerce_fields
@@ -186,7 +185,7 @@ class RestrictedTransportExecution(ScientificResult):
                 identification_snapshot=None,
                 specialist_artifacts=self._artifacts,
             )
-        return artifact_from_receipt(self, captured)
+        return ExportedArtifact(captured, "ANTECEDENT-TRANSPORT-VIEW")
 
     def inspect(self) -> Any:
         from ..results._report import InspectionReport, SlotModel
@@ -397,7 +396,7 @@ class _RestrictedNative(ScientificResult):
             raise CausalUnsupportedError(
                 "estimate before exporting the z-transport study", reason_code="not_executed"
             )
-        return artifact_from_receipt(self, self.envelope(self.last))
+        return ExportedArtifact(self.envelope(self.last), "ANTECEDENT-TRANSPORT-VIEW")
 
     def envelope(self, execution: RestrictedTransportExecution) -> bytes:
         from ._wrap import encode_envelope

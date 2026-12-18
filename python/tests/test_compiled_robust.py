@@ -97,7 +97,9 @@ def test_compiled_joint_source_replay_requires_an_independent_owner():
     assert dict(loaded) == dict(result)
     with pytest.raises(ant.errors.CausalValueError, match="robust_source"):
         ant.load(sealed)
-    assert ant.load(source.export(), expected="0" * 64).accepted is False
+    # A wrong expected identity is refused by the container's own check, before any family reader.
+    with pytest.raises(ant.errors.CausalSerializationError, match="program invariant"):
+        ant.load(source.export(), expected="0" * 64)
 
 
 def test_compiled_joint_result_keeps_its_standing_in_repr_and_to_dict():

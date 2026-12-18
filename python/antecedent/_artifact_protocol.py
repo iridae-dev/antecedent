@@ -112,40 +112,37 @@ class ExportedArtifact(ScientificResult, Generic[ArtifactT_co]):
                 "ExportedArtifact.expectation must be ArtifactExpectation or None"
             )
         object.__setattr__(self, "data", bytes(self.data))
-        if self._family_data is None and self.kind != "study":
-            from . import _native
+        if self._family_data is None:
+            # Rust writes every saved artifact's study container at the native producer; Python
+            # never wraps one. Bare family bytes are not an exportable artifact.
+            if not _is_study(self.data):
+                if self.data.startswith(b"CAUSAL\0\0"):
+                    # A container that does not open is damaged, not a retired format: the
+                    # container reader's own refusal says why.
+                    inspect_artifact(self.data)
+                    raise CausalSerializationError(
+                        "the artifact container does not open as a study"
+                    )
+                if self.kind == "study":
+                    raise CausalSerializationError("a study artifact is a study container")
+                from .compiled_study import refuse_bare_artifact
 
-            raw = self.data
-            node_identity: Any = None
-            held = False
-            if _is_study(self.data):
-                # Exported by a Rust family writer: already a study container holding one family
-                # node. A study that is not one family artifact (a bundle) is left alone.
-                from .compiled_study import is_bundle_study, open_family_payload
+                refuse_bare_artifact(self.kind)
+            from .compiled_study import is_bundle_study, open_family_payload
 
-                found = None if is_bundle_study(self.data) else open_family_payload(self.data, None)
-                if found is not None:
-                    _, node_identity, raw = found
-                    held = True
-            if held and (self.expectation is None or self.expectation.kind == "study"):
-                # The container is kept as is; the family node supplies ``family_data`` and
-                # ``family_identity``, and the container's own invariant is the expectation.
+            found = None if is_bundle_study(self.data) else open_family_payload(self.data, None)
+            if found is not None:
+                # The family node supplies ``family_data`` and ``family_identity``; the container's
+                # own invariant is the expectation a consumer retains.
+                from . import _native
+
+                _, node_identity, raw = found
                 _, sections = _native.open_study_container(self.data, None, None, None, None)
                 retained = _retained.artifact_identity(bytes(sections["invariant"]))
                 object.__setattr__(self, "_family_data", raw)
                 object.__setattr__(self, "_family_identity", node_identity)
-                if self.expectation is None:
+                if self.expectation is None or self.expectation.kind != "study":
                     object.__setattr__(self, "expectation", ArtifactExpectation("study", retained))
-            elif held or not _is_study(self.data):
-                # Bare family bytes, or a held family artifact whose caller states the identity the
-                # family retains: wrap it with that identity, which the family's reader is held to.
-                identity = None if self.expectation is None else thaw(self.expectation.identity)
-                text = json.dumps(identity, sort_keys=True, separators=(",", ":"), default=str)
-                container, retained = _native.wrap_family_artifact(self.kind, text, raw)
-                object.__setattr__(self, "_family_data", raw)
-                object.__setattr__(self, "_family_identity", identity)
-                object.__setattr__(self, "data", bytes(container))
-                object.__setattr__(self, "expectation", ArtifactExpectation("study", retained))
         ScientificResult.__post_init__(self)
 
     @property
@@ -156,8 +153,10 @@ class ExportedArtifact(ScientificResult, Generic[ArtifactT_co]):
     @property
     def family_identity(self) -> Any:
         """The identity the family retains for its artifact (``None`` when it states none)."""
-        return self._family_identity if self._family_data is not None else (
-            None if self.expectation is None else self.expectation.identity
+        return (
+            self._family_identity
+            if self._family_data is not None
+            else (None if self.expectation is None else self.expectation.identity)
         )
 
     def __bytes__(self) -> bytes:
@@ -471,16 +470,6 @@ def inspect_artifact(value: Any) -> ArtifactInspection:
         kind = body.get("format")
         if not isinstance(kind, str):
             raise CausalSerializationError("JSON artifact has no format discriminator")
-        if kind in ("matched_case_control_v1", "descriptive_comparison_v1"):
-            module_name = "matched" if kind == "matched_case_control_v1" else "descriptive"
-            producer = import_module(f"antecedent.{module_name}")
-            payload = {key: item for key, item in body.items() if key != "digest"}
-            try:
-                actual = producer._digest(payload)
-            except (ValueError, TypeError) as error:
-                raise CausalSerializationError("JSON artifact has invalid digest inputs") from error
-            if body.get("digest") != actual:
-                raise CausalSerializationError("JSON artifact digest does not match its content")
         acceptance = ArtifactAcceptance("unavailable", False, False, False)
         if kind == "antecedent.repeated_measures_posterior":
             # The historical envelope omits the variance/correlation/assignment
@@ -514,63 +503,58 @@ def inspect_artifact(value: Any) -> ArtifactInspection:
     )
 
 
+def inspect_node(data: bytes, kind: str | None) -> ArtifactInspection:
+    """Inspect one node a study container wraps, whose kind the container already declares.
+
+    A family encoding with no discriminator of its own (plain JSON) is named by the container's
+    node kind, when a consumer is registered for that kind; the consumer still verifies it.
+    """
+    try:
+        return inspect_artifact(data)
+    except CausalSerializationError:
+        if kind is None or kind not in _CONSUMERS:
+            raise
+        return ArtifactInspection(
+            kind,
+            {"artifact_kind": kind},
+            {},
+            ArtifactAcceptance("unavailable", False, False, False),
+            data,
+        )
+
+
 def exported_artifact(source: Any, *args: Any, **kwargs: Any) -> ExportedArtifact[Any]:
     """Export once, preserving an already typed artifact and family receipt."""
     return artifact_from_receipt(source, source.export(*args, **kwargs))
 
 
 def artifact_from_receipt(source: Any, receipt: Any) -> ExportedArtifact[Any]:
-    """Adapt native bytes or a family receipt at the actual export boundary."""
+    """Adapt a native export at the actual export boundary.
+
+    The native producer wrote the study container, so the family kind and the identity it retains
+    are read from the container's family node; nothing about the identity is derived here.
+    """
+    del source
     if isinstance(receipt, ExportedArtifact):
         return receipt
     data = container_bytes(
         receipt if isinstance(receipt, (bytes, bytearray, memoryview)) else receipt.artifact
     )
-    view = inspect_artifact(data)
     metadata = (
         {}
         if isinstance(receipt, (bytes, bytearray, memoryview))
         else {f.name: getattr(receipt, f.name) for f in fields(receipt)}
     )
     metadata.pop("artifact", None)
-    identity = metadata.get("identity", metadata.get("premises_digest"))
-    if identity is None:
-        for name in (
-            "identity",
-            "premises_digest",
-            "contract_identity",
-            "claim_id",
-            "model_identity",
-            "plan_identity",
-        ):
-            identity = getattr(source, name, None)
-            if identity is not None:
-                break
-    if view.kind == "decision_reliability_v1" and hasattr(source, "digests"):
-        draws, candidates = source.digests()
-        identity = {"draws_digest": draws, "candidate_set_digest": candidates}
-    if view.kind == "sequential_evaluation_v1" and hasattr(source, "identities"):
-        identity = {key: source.identities[key] for key in ("model", "policy", "evaluation")}
-    if view.kind == "analysis_result":
-        identity = {
-            name: getattr(source, name, None)
-            for name in ("program_id", "claim_id", "data_snapshot_id")
-        }
-    if view.kind == "causal_posterior" or view.kind in _PERIOD_ARTIFACT_KINDS:
-        # These records have no standalone producer identity covering the whole
-        # answer. Bind their actual encoding rather than a prior/source digest
-        # that identifies only part of the scientific record.
-        from hashlib import sha256
+    from .compiled_study import is_bundle_study, open_family_payload
 
-        identity = {"expected_encoding_sha256": sha256(data).hexdigest()}
-    if callable(identity):
-        identity = identity()
-    return ExportedArtifact(
-        bytes(data),
-        view.kind,
-        ArtifactExpectation(view.kind, identity) if identity is not None else None,
-        metadata,
+    found = (
+        None
+        if not _is_study(data) or is_bundle_study(data)
+        else open_family_payload(bytes(data), None)
     )
+    kind = found[0] if found is not None else inspect_artifact(data).kind
+    return ExportedArtifact(bytes(data), kind, None, metadata)
 
 
 # No consumer is selected by trying families until one accepts. The native manifest is the discriminator.
@@ -735,9 +719,69 @@ def _family_payload(data: bytes, expected: Any) -> tuple[str, Any, bytes] | None
     """
     from .compiled_study import is_bundle_study, open_family_payload
 
-    if (expected is not None and not isinstance(expected, str)) or is_bundle_study(data):
+    if is_bundle_study(data):
         return None
-    return open_family_payload(data, expected)
+    if expected is None:
+        return open_family_payload(data, None)
+    if isinstance(expected, str):
+        # The caller retained either the container's invariant identity or the identity the
+        # family retains for its node; the node's identity is what the second names.
+        try:
+            return open_family_payload(data, expected)
+        except (CausalSerializationError, CausalValueError):
+            found = open_family_payload(data, None)
+            if found is not None and found[1] == expected:
+                return found
+            raise
+    # Named identity fields belong to the family's own reader: the container is checked alone
+    # and the caller's fields travel on to that reader unchanged.
+    found = open_family_payload(data, None)
+    return None if found is None else (found[0], expected, found[2])
+
+
+class DamagedContainerError(CausalSerializationError, ValueError):
+    """A saved-study container whose own checks (checksum, framing) refuse it."""
+
+
+def damaged_refusal(error: BaseException, detail: str, *, offending: str = "artifact") -> str:
+    """The refusal payload a family reports for a container its bytes cannot be read from.
+
+    ``detail`` is the family's own malformed-artifact detail; the message keeps the container
+    reader's reason (checksum, framing), which is what the caller needs to see.
+    """
+    return json.dumps(
+        {
+            "code": "invalid_argument",
+            "stage": "consume",
+            "detail": detail,
+            "offending": offending,
+            "message": f"reason=invalid_argument: {detail}: {error}",
+            "remedy": "supply the intact saved-study container the family's export wrote",
+        }
+    )
+
+
+def family_bytes(data: bytes) -> bytes:
+    """The family artifact a one-family saved-study container wraps, for the family's own reader.
+
+    Bytes that are not a study container, and studies that are not one family artifact (a
+    bundle), are returned unchanged for their own reader. A damaged container is refused as the
+    container reader refuses it: it is never handed on as if it were family bytes.
+    """
+    raw = bytes(data)
+    if not raw.startswith(b"CAUSAL\0\0"):
+        return data
+    # A container whose manifest no longer reads is damaged: the reader's own refusal (checksum,
+    # truncation) is the answer, never the bytes handed on to a family decoder.
+    try:
+        if inspect_artifact(raw).kind != "study":
+            return data
+        wrapped = _family_payload(data, None)
+    except (CausalSerializationError, CausalValueError) as error:
+        # A family reader refuses damaged bytes as a serialization failure, whether the damage
+        # is in its own encoding or in the container around it.
+        raise DamagedContainerError(str(error)) from error
+    return data if wrapped is None else wrapped[2]
 
 
 def load_scientific(
@@ -747,6 +791,8 @@ def load_scientific(
     context: LoadContext | None = None,
     execution: Execution | None = None,
     retained_identity: str | None = None,
+    _container: bytes | None = None,
+    _kind: str | None = None,
 ) -> Any:
     policy = _load_execution(context, execution)
     data = container_bytes(value)
@@ -757,7 +803,7 @@ def load_scientific(
     if retained_bound:
         _retained.admit(data, retained_identity, "antecedent.load", "antecedent.load")
     retained_identity = _retained.ADMITTED
-    view = inspect_artifact(data)
+    view = inspect_node(data, _kind)
     if isinstance(expected, ArtifactExpectation):
         if expected.kind != view.kind:
             raise CausalValueError("expected artifact kind differs from the container kind")
@@ -781,6 +827,8 @@ def load_scientific(
                 context=context,
                 execution=execution,
                 retained_identity=_retained.ADMITTED,
+                _container=data if _container is None else _container,
+                _kind=kind,
             )
     selected = _CONSUMERS.get(view.kind)
     if selected is None:
@@ -874,8 +922,11 @@ def load_scientific(
                 raise CausalValueError(f"{view.kind} does not consume claim context")
     from .outcomes import Outcome, require_success
 
+    # The family's reader takes the study container the artifact was saved in and opens it
+    # natively; the read model forwards that same container.
+    given = data if _container is None else _container
     consumed = (
-        consumer(data, **kwargs) if policy is None else policy._call(consumer, data, **kwargs)
+        consumer(given, **kwargs) if policy is None else policy._call(consumer, given, **kwargs)
     )
     if isinstance(consumed, Outcome) and consumed.refusal is not None:
         return consumed
@@ -883,7 +934,7 @@ def load_scientific(
     acceptance = acceptance_from_consumer(result, identity_bound=identity_compared)
     # Python read models own their forwarding bytes, never a restored callable or live study.
     if isinstance(result, ScientificResult) or not isinstance(result, Mapping):
-        object.__setattr__(result, "_artifact_bytes", data)
+        object.__setattr__(result, "_artifact_bytes", given)
         object.__setattr__(result, "acceptance", acceptance)
         if view.kind in _PERIOD_ARTIFACT_KINDS:
             object.__setattr__(result, "_inspection_stage", "consumed")

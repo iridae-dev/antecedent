@@ -5270,7 +5270,10 @@ def group_time_att(
 def decode_posterior_artifact(
     bytes: list[int] | bytes, retained_identity: str | None = None
 ) -> PosteriorArtifact:
-    """Decode serialized posterior-artifact bytes into a PosteriorArtifact."""
+    """Decode a posterior from the study container its export returns.
+
+    Bare posterior bytes refuse as a retired format.
+    """
 
 def encode_posterior_artifact(artifact: PosteriorArtifact) -> bytes:
     """Re-encode a decoded PosteriorArtifact to container bytes."""
@@ -6034,6 +6037,7 @@ class DecodedCausalArtifact:
     @property
     def contract_json(self) -> str | None: ...
 
+def seal_transport_view(envelope: bytes) -> bytes: ...
 def encode_causal_artifact(
     payload_kind: str,
     variable_names: list[str],
@@ -7741,6 +7745,24 @@ def matched_case_control_odds_ratio(
     level: float | None = None,
     cancel: CancellationToken | None = None,
 ) -> tuple[float, float, int, int, int, int, int, tuple[float, float, str] | None, str]: ...
+def matched_case_control_export(
+    sampling: str,
+    estimand: str,
+    claim: str,
+    set_types: list[tuple[int, int, int, int, int]],
+    counts: tuple[int, int, int, int, int],
+    log_odds_ratio: float,
+    odds_ratio: float,
+) -> tuple[bytes, str]: ...
+def matched_case_control_consume(
+    artifact: bytes,
+    *,
+    expected_identity: str | None = None,
+    max_rows: int | None = None,
+    cancel: CancellationToken | None = None,
+) -> tuple[
+    float, float, int, int, int, int, int, list[tuple[int, int, int, int, int]], str
+]: ...
 def derived_treatment_check_json(
     names: list[str],
     columns: list[Any],
@@ -7811,6 +7833,32 @@ def exceedance_outcome(
 def raw_contrast_from_arms(
     active: tuple[int, float, float], control: tuple[int, float, float]
 ) -> tuple[float, float | None]: ...
+def descriptive_comparison_export(
+    scale: str,
+    claim: str,
+    interpretation: str,
+    active: tuple[int, float, float],
+    control: tuple[int, float, float],
+    adjusted_estimate: float,
+    adjusted_standard_error: float | None,
+    raw_difference: float,
+    raw_standard_error: float | None,
+    gap: float,
+) -> tuple[bytes, str]: ...
+def descriptive_comparison_consume(
+    artifact: bytes,
+    *,
+    expected_identity: str | None = None,
+    cancel: CancellationToken | None = None,
+) -> tuple[
+    tuple[int, float, float],
+    tuple[int, float, float],
+    float,
+    float | None,
+    float,
+    float | None,
+    float,
+]: ...
 def transform_mean_pair(
     mean_active: float,
     mean_control: float,
@@ -8772,6 +8820,7 @@ class ProviderVerificationReceipt:
 def canonical_json_digest_hex(domain: str, json: str) -> str: ...
 def blake3_digest_hex(data: bytes) -> str: ...
 def _blake3_float64_digest_hex(data: NDArray[np.float64]) -> str: ...
+def provider_opaque_receipt_container(receipt: bytes) -> bytes: ...
 def seal_provider_result(header_json: str, external_artifact: bytes | None) -> bytes: ...
 def open_provider_result(
     bytes: bytes,
@@ -11103,7 +11152,7 @@ class CompiledBridgeImageHandle:
         threads: int | None = None,
         cancel: CancellationToken | None = None,
         memory_bytes: int | None = None,
-    ) -> tuple[tuple[bytes, str] | None, str | None]: ...
+    ) -> tuple[bytes | None, str | None]: ...
 
 def compile_identified_set_image(
     contract_json: str,
@@ -11345,9 +11394,7 @@ class CallbackSessionHandle:
     ) -> tuple[str | None, str | None]: ...
     def execute(
         self,
-        identity_json: str,
-        invoke: object,
-        state: object | None,
+        capture: object,
         declaration_json: str,
         request_json: str,
         inputs_json: str,
@@ -11356,9 +11403,7 @@ class CallbackSessionHandle:
     ) -> tuple[str | None, str | None]: ...
     def execute_for_consumer(
         self,
-        identity_json: str,
-        invoke: object,
-        state: object | None,
+        capture: object,
         declaration_json: str,
         consumer_json: str,
         consumed_port: str,
@@ -11371,9 +11416,7 @@ class CallbackSessionHandle:
         self,
         artifact: bytes,
         expected_identity: str | None,
-        identity_json: str | None,
-        invoke: object | None,
-        state: object | None,
+        capture: object | None,
         inputs_json: str,
         policy_json: str,
         token: CallbackToken,
@@ -12361,7 +12404,7 @@ class ChoiceInferenceHandle:
     ) -> tuple[NativeMeasuredInference | None, str | None]: ...
     def export_result(
         self, request_json: str, artifact_id: str, cancel: CancellationToken | None = None
-    ) -> tuple[tuple[bytes, str] | None, str | None]: ...
+    ) -> tuple[bytes | None, str | None]: ...
 
 class ConsumedChoiceResultHandle:
     def summary_json(self) -> str: ...
@@ -12404,12 +12447,13 @@ class RepeatedMeasuresProcedureHandle:
     ) -> tuple[str | None, str | None]: ...
     def posterior(self, request_json: str) -> tuple[str | None, str | None]: ...
     def posterior_artifact(self, report_json: str) -> tuple[str | None, str | None]: ...
-    def export_posterior(self, report_json: str) -> tuple[tuple[str, str] | None, str | None]: ...
+    def export_posterior(self, report_json: str) -> tuple[tuple[bytes, str] | None, str | None]: ...
     def load_posterior_artifact(self, artifact: str) -> tuple[str | None, str | None]: ...
 
 def repeated_measures_posterior_consume(
-    artifact: str, expected_identity: str | None = None
+    artifact: str | bytes, expected_identity: str | None = None
 ) -> tuple[tuple[str, str] | None, str | None]: ...
+def repeated_measures_posterior_source(artifact: str | bytes) -> tuple[str | None, str | None]: ...
 def adaptive_procedure_declare(
     declaration_json: str,
 ) -> tuple[AdaptiveProcedureHandle | None, str | None]: ...
@@ -15248,6 +15292,21 @@ def replay_reference_decomposition(
 def current_score_row_digest_bytes(row_ids: list[int]) -> bytes: ...
 def narrow_score_row_digest_bytes(row_ids: list[int]) -> bytes: ...
 def declared_target_digest(level: float) -> bytes: ...
+def transport_envelope_frame(artifact: bytes) -> bytes: ...
+def scientific_refusal_export(body_json: str) -> tuple[bytes, str]:
+    """Seal a refusal record (JSON text) into its study container; returns the container and its identity."""
+    ...
+def scientific_refusal_consume(
+    artifact: bytes,
+    *,
+    expected_identity: str | None = None,
+    cancel: CancellationToken | None = None,
+) -> str:
+    """Open a saved refusal container and return its record as JSON text."""
+    ...
+def previous_release_artifact_bytes(
+    row_ids: list[int], score_row_digest: bytes, target_digest: bytes, receipt: bytes
+) -> bytes: ...
 def consume_previous_release(
     artifact: bytes, level: float, retained_identity: str | None = None
 ) -> tuple[bytes, bytes, str, list[tuple[str, str]]]: ...
@@ -15622,7 +15681,7 @@ class NativeFittedLatentSoftIntervention:
         context: list[float],
         memory_bytes: int | None = None,
         cancel: CancellationToken | None = None,
-    ) -> tuple[bytes, str]: ...
+    ) -> bytes: ...
 
 def latent_soft_intervention_prepare(
     request: str,
@@ -16576,7 +16635,7 @@ class PatientSurrogatePlanHandle:
         threads: int | None = None,
         cancel: CancellationToken | None = None,
         memory_bytes: int | None = None,
-    ) -> tuple[tuple[bytes, str] | None, str | None]: ...
+    ) -> tuple[bytes | None, str | None]: ...
 
 def patient_surrogate_compile(
     request: str,
@@ -16662,7 +16721,7 @@ class LearnedRpcmciHandle:
     def identity(self) -> str: ...
     def plan_view_json(self) -> str: ...
     def report_json(self) -> str: ...
-    def export(self) -> bytes: ...
+    def export(self) -> tuple[bytes, str]: ...
     def regime_scope_json(self, regime: int) -> tuple[str | None, str | None]: ...
     def accept_regime(self, regime: int) -> tuple[TemporalCpdag | None, str | None]: ...
 

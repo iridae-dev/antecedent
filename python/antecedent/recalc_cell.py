@@ -53,7 +53,6 @@ from . import _native, _retained
 from ._artifact_protocol import (
     ExportedArtifact,
     artifact_export,
-    artifact_from_receipt,
     container_bytes,
 )
 from ._refusal import raise_refusal
@@ -239,7 +238,7 @@ class FrozenScores:
     @artifact_export
     def export(self) -> ExportedArtifact:
         """The artifact bytes."""
-        return artifact_from_receipt(self, self._bytes)
+        return ExportedArtifact(self._bytes, ARTIFACT_KIND)
 
     @classmethod
     def load(

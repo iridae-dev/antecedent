@@ -794,7 +794,7 @@ class ScenarioCovarianceResult(ScientificResult):
         data, refused = self._run.export()
         if refused is not None or data is None:
             raise ScenarioCovarianceRefusal(json.loads(refused or "{}"))
-        return artifact_from_receipt(self, bytes(data))
+        return ExportedArtifact(bytes(data), "ANTECEDENT-SCENARIO-COVARIANCE")
 
 
 def _covariance_result(

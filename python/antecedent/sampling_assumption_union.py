@@ -71,7 +71,6 @@ from typing import Any, Literal
 from . import _native, _retained
 from ._artifact_protocol import (
     ArtifactAcceptance,
-    ArtifactExpectation,
     ExportedArtifact,
     artifact_consumer,
     container_bytes,
@@ -206,16 +205,16 @@ class SamplingAssumptionUnion(ScientificResult):
         cancellation. A union replayed from an artifact exports the bytes it was consumed from.
         The expectation carries :attr:`program_identity`.
         """
-        expectation = ArtifactExpectation(self._kind, self.program_identity)
+        # The program writes its own study container; it is kept as written.
         if self._native is None:
             if self._artifact_bytes is None:
                 raise CausalValueError("this union holds neither a program nor its artifact")
-            return ExportedArtifact(self._artifact_bytes, self._kind, expectation)
+            return ExportedArtifact(self._artifact_bytes, self._kind)
         execution = resolve_execution(execution)
         data, refusal = execution._call(self._native.export, execution.cancel)
         _refuse(refusal)
         assert data is not None
-        return ExportedArtifact(bytes(data), self._kind, expectation)
+        return ExportedArtifact(bytes(data), self._kind)
 
 
 def _union(wire: dict[str, Any], native: Any = None) -> SamplingAssumptionUnion:

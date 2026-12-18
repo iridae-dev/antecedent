@@ -199,16 +199,8 @@ class ConsumedPosterior(ScientificResult):
         )
 
     def export(self) -> ExportedArtifact[ConsumedPosterior]:
-        from ._artifact_protocol import ArtifactExpectation
-
-        return ExportedArtifact(
-            self._artifact_bytes,
-            "causal_posterior",
-            ArtifactExpectation(
-                "causal_posterior",
-                {"expected_encoding_sha256": sha256(self._artifact_bytes).hexdigest()},
-            ),
-        )
+        """The container this posterior was read from, forwarded unchanged."""
+        return ExportedArtifact(self._artifact_bytes, "causal_posterior")
 
     def to_dict(self) -> dict[str, Any]:
         """Explicit summary serialization; draws are read from a selected quantity."""
@@ -270,7 +262,15 @@ def consume_posterior(
         "antecedent._posterior_artifact.consume_posterior(..., retained_identity=antecedent.artifacts.artifact_identity(retained_bytes))",
         bound=expected_encoding_sha256 is not None,
     )
-    raw = container_bytes(data)
+    held = container_bytes(data)
+    # The family bytes only identify the encoding here; the native reader opens the container
+    # itself, under the posterior kind or the analysis-result kind that nests one.
+    from .compiled_study import open_family_payload
+
+    # Bytes that are not a container reach the native reader, which refuses them as a retired
+    # format.
+    found = open_family_payload(held, None) if held.startswith(b"CAUSAL\0\0") else None
+    raw = found[2] if found is not None else held
     if expected_encoding_sha256 is not None:
         if not isinstance(expected_encoding_sha256, str):
             raise CausalTypeError("expected_encoding_sha256 must be a hexadecimal string")
@@ -280,10 +280,10 @@ def consume_posterior(
             raise CausalValueError("expected_encoding_sha256 must contain 64 hexadecimal digits")
         if sha256(raw).hexdigest() != expected_encoding_sha256.lower():
             raise CausalValueError("posterior encoding SHA-256 differs from expected encoding")
-    native = _native.decode_posterior_artifact(raw, _retained.native(retained_identity))
+    native = _native.decode_posterior_artifact(held, _retained.native(retained_identity))
     return ConsumedPosterior(
         native,
-        raw,
+        held,
         ArtifactAcceptance(
             "loaded",
             expected_encoding_sha256 is not None,

@@ -58,7 +58,6 @@ from ._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
-    artifact_from_receipt,
     container_bytes,
 )
 from ._columns import coerce_fields
@@ -325,7 +324,7 @@ class MediationEffects(ScientificResult):
         if self._artifact_bytes is None:
             raise_refusal(self._export_refusal, MediationRefusal)
         assert self._artifact_bytes is not None
-        return artifact_from_receipt(self, self._artifact_bytes)
+        return ExportedArtifact(self._artifact_bytes, "nonlinear_mediation_v1")
 
     def to_dict(self) -> dict[str, Any]:
         """A plain, JSON-serializable summary (no artifact bytes)."""

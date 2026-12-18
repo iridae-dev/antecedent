@@ -59,6 +59,7 @@ from antecedent.state import CancellationToken
 from antecedent.transport import advanced as transport
 
 from _refusal import assert_registered_refusal
+from container_edit import edit_family
 
 EXACT_TOLERANCE = 1e-12
 #: Absolute tolerance of a plug-in at the large-sample size below, declared
@@ -1084,8 +1085,7 @@ def test_a_mutated_artifact_is_refused_or_returns_the_original_answer():
         expected_premises_digest=result.premises_digest, expected_data_digest=result.data_digest
     )
     # A text edit of the snapshot identity: the data digest no longer matches.
-    edited = artifact.replace(b"snap|target|", b"snap|tarGet|")
-    assert edited != artifact and len(edited) == len(artifact)
+    edited = edit_family(artifact, lambda family: family.replace(b"snap|target|", b"snap|tarGet|"))
     with pytest.raises(CausalError) as raised:
         transport.consume_counterfactual_transport_artifact(edited)
     assert isinstance(raised.value, CausalError)
@@ -1691,8 +1691,7 @@ def test_sampled_artifact_round_trips_and_a_fresh_consumer_recomputes_from_the_c
     assert consumed.evidence_identity == result.evidence_identity
 
     # Edited counts (data identity), a wrong expectation and consumer limits.
-    edited = artifact.replace(b"snap|source|", b"snap|sourcE|")
-    assert edited != artifact
+    edited = edit_family(artifact, lambda family: family.replace(b"snap|source|", b"snap|sourcE|"))
     with pytest.raises(CausalError) as raised:
         transport.consume_sampled_counterfactual_transport_artifact(edited)
     assert isinstance(raised.value, CausalError)

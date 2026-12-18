@@ -68,7 +68,6 @@ from typing import TYPE_CHECKING, Any, Generic, Literal, TypeVar, overload
 
 from . import _deprecation, _native, _retained
 from ._artifact_protocol import (
-    ArtifactExpectation,
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
@@ -1074,9 +1073,8 @@ class AdaptiveInferenceSession:
         self, paradigm: str, artifact_id: str = "adaptive-monitoring"
     ) -> ExportedArtifact[ConsumedMonitoringContract]:
         """Write ``adaptive_monitoring_contract_v1`` for a paradigm."""
-        data, identity = _unwrap(self._handle.export_contract(paradigm, artifact_id))
-        kind = "adaptive_monitoring_contract_v1"
-        return ExportedArtifact(bytes(data), kind, ArtifactExpectation(kind, identity))
+        data, _identity = _unwrap(self._handle.export_contract(paradigm, artifact_id))
+        return ExportedArtifact(bytes(data), "adaptive_monitoring_contract_v1")
 
     @artifact_export
     def _export_contract_with_procedure(
@@ -1099,22 +1097,20 @@ class AdaptiveInferenceSession:
         """
         if not isinstance(procedure, ParticipantProcedure):
             raise CausalTypeError("procedure must be a ParticipantProcedure")
-        data, identity = _unwrap(
+        data, _identity = _unwrap(
             self._handle.export_contract_with_procedure(paradigm, procedure._handle, artifact_id)
         )
-        kind = "adaptive_monitoring_contract_v1"
-        return ExportedArtifact(bytes(data), kind, ArtifactExpectation(kind, identity))
+        return ExportedArtifact(bytes(data), "adaptive_monitoring_contract_v1")
 
     @artifact_export
     def _export_result(
         self, request: Request, artifact_id: str = "adaptive-result", *, cancel: Any = None
     ) -> ExportedArtifact[ConsumedAdaptiveResult]:
         """Write ``adaptive_inference_result_v1`` for a request."""
-        data, identity = _unwrap(
+        data, _identity = _unwrap(
             self._handle.export_result(_request_json(request), artifact_id, cancel=cancel)
         )
-        kind = "adaptive_inference_result_v1"
-        return ExportedArtifact(bytes(data), kind, ArtifactExpectation(kind, identity))
+        return ExportedArtifact(bytes(data), "adaptive_inference_result_v1")
 
 
 # --------------------------------------------------------------------------- consumers
@@ -2541,11 +2537,10 @@ class RepeatedMeasuresProcedure:
     ) -> ExportedArtifact[RepeatedMeasuresPosterior]:
         """Export the posterior with the exact procedure required to recompute it."""
         posterior = require_success(posterior)
-        text, identity = _unwrap(
+        data, _identity = _unwrap(
             self._handle.export_posterior(_procedure_json(thaw(posterior.report)))
         )
-        kind = "antecedent.repeated_measures_posterior_bundle"
-        return ExportedArtifact(text.encode("utf-8"), kind, ArtifactExpectation(kind, identity))
+        return ExportedArtifact(bytes(data), "antecedent.repeated_measures_posterior_bundle")
 
     def load_posterior(
         self,
@@ -2565,14 +2560,13 @@ class RepeatedMeasuresProcedure:
             "antecedent.adaptive_inference.RepeatedMeasuresProcedure.load_posterior",
             "antecedent.adaptive_inference.RepeatedMeasuresProcedure.load_posterior(..., retained_identity=antecedent.artifacts.artifact_identity(retained_bytes))",
         )
-        source = (
-            artifact if isinstance(artifact, str) else container_bytes(artifact).decode("utf-8")
+        # A bundle replays under its own declared procedure before this procedure is enforced; the
+        # native reader opens the saved container and hands back the posterior it retains.
+        source = _unwrap(
+            _native.repeated_measures_posterior_source(
+                artifact if isinstance(artifact, str) else container_bytes(artifact)
+            )
         )
-        envelope = json.loads(source)
-        if envelope.get("format") == "antecedent.repeated_measures_posterior_bundle":
-            # Validate the outer identity before enforcing this specific procedure.
-            _unwrap(_native.repeated_measures_posterior_consume(source, None))
-            source = envelope["posterior"]
         text = _unwrap(self._handle.load_posterior_artifact(source))
         return RepeatedMeasuresPosterior(report=json.loads(text), _export_procedure=self)
 
@@ -2596,10 +2590,9 @@ def consume_repeated_measures_posterior_artifact(
         "antecedent.adaptive_inference.consume_repeated_measures_posterior_artifact(..., retained_identity=antecedent.artifacts.artifact_identity(retained_bytes))",
         bound=expected_identity is not None,
     )
-    data = container_bytes(artifact)
     text, _identity = _unwrap(
         _native.repeated_measures_posterior_consume(
-            data.decode("utf-8"),
+            container_bytes(artifact),
             expected_identity,
         )
     )

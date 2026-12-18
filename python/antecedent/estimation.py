@@ -348,6 +348,8 @@ def _bayesian_inference_kwargs(inference: Bayesian) -> dict[str, Any]:
                 )
             kw["count_prior"] = count_prior_wire(prior_from)
         else:
+            # A bound prior is the saved-study container its export returns: the native reader and
+            # the recalc admission both open the container themselves.
             kw["prior_artifact"] = bytes(prior_from)
     if inference.mapping is not None and "count_prior" not in kw:
         kw["prior_mapping"] = inference.mapping.to_dict()

@@ -22,6 +22,8 @@ from antecedent.errors import CausalSerializationError, CausalTypeError, CausalV
 from antecedent.transport import discovered
 from antecedent.transport import trial_compatible as tc
 
+from container_edit import edit_family
+
 ROWS = 200
 TREATMENT = np.array([float(i >= 100) for i in range(ROWS)])
 OUTCOME = np.array([float(i < 20 or 100 <= i < 180) for i in range(ROWS)])
@@ -175,7 +177,11 @@ def test_a_receipt_does_not_replay_against_other_inputs():
         )
     with pytest.raises(CausalValueError, match="UnexpectedEof"):
         tc.verify_trial_compatible_transport_confidence_set_against(
-            bytes(receipt)[:-1], CONTRACT, SOURCE, SOURCE, **arguments
+            edit_family(receipt.data, lambda family: family[:-1]),
+            CONTRACT,
+            SOURCE,
+            SOURCE,
+            **arguments,
         )
 
 

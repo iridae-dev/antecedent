@@ -77,15 +77,16 @@ def test_oneshot_analyze_result_retains_study():
 
 def test_prepared_prior_transfer_validates_artifact_at_estimation():
     data, edges = confounded_scm(n=80, seed=7)
-    prepared = antecedent.prepare(
-        data,
-        graph=edges,
-        query=antecedent.AverageEffect(treatment="t", outcome="y"),
-        inference=antecedent.Bayesian(prior_from=b"not-used"),
-        refute=False,
-    )
-    with pytest.raises(antecedent.errors.CausalSerializationError, match="bad artifact magic"):
-        require_success(antecedent.estimate(prepared))
+    # A prior artifact is a study container, opened where the preparation reads the declaration:
+    # bytes that are not one are the retired bare format and refuse there, before any estimation.
+    with pytest.raises(antecedent.errors.CausalSerializationError, match="retired_format"):
+        antecedent.prepare(
+            data,
+            graph=edges,
+            query=antecedent.AverageEffect(treatment="t", outcome="y"),
+            inference=antecedent.Bayesian(prior_from=b"not-used"),
+            refute=False,
+        )
 
 
 def test_prepared_second_shot_reuses_identification():

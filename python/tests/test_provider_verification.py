@@ -255,7 +255,9 @@ def test_receipt_exports_and_loads_only_under_the_retained_digest():
         ProviderVerificationReceipt.load(exported, expected_digest="0" * 64)
     changed = bytearray(exported)
     changed[len(changed) // 2] ^= 1
-    with pytest.raises(ValueError, match="checksum|corrupt|layout"):
+    from antecedent.errors import CausalSerializationError
+
+    with pytest.raises((ValueError, CausalSerializationError), match="checksum|corrupt|layout"):
         ProviderVerificationReceipt.load(bytes(changed), expected_digest=receipt.digest)
 
 

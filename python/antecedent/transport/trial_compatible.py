@@ -444,13 +444,14 @@ def verify_trial_compatible_transport_estimate(
         CausalResourceError: replay exceeds its evaluation limits.
         CausalTypeError: ``artifact`` is not bytes or an ``ExportedArtifact``.
     """
-    artifact = container_bytes(artifact)
+    held = container_bytes(artifact)
     _retained.admit(
-        artifact,
+        held,
         retained_identity,
         "verify_trial_compatible_transport_estimate",
         "verify_trial_compatible_transport_estimate",
     )
+    artifact = held
     if not isinstance(artifact, (bytes, bytearray)):
         raise CausalTypeError("artifact must be bytes")
     wire = json.loads(
@@ -638,13 +639,14 @@ def verify_trial_compatible_transport_confidence_set_against(
         "verify_trial_compatible_transport_confidence_set_against",
         "antecedent.transport.trial_compatible.replay_trial_compatible_transport_confidence_set(...)",
     )
-    receipt = container_bytes(receipt)
+    held = container_bytes(receipt)
     _retained.admit(
-        receipt,
+        held,
         retained_identity,
         "verify_trial_compatible_transport_confidence_set_against",
         "verify_trial_compatible_transport_confidence_set_against",
     )
+    receipt = held
     if not isinstance(receipt, (bytes, bytearray)):
         raise CausalTypeError("receipt must be bytes")
     lower, upper = _check_support(support_lower, support_upper)
@@ -897,13 +899,14 @@ def replay_trial_compatible_transport_confidence_set(
         DiscoveredTransportRefusal: the receipt does not replay against the supplied inputs.
         CausalError: the compiler's refusal of the contract or of the searched table.
     """
-    receipt = container_bytes(receipt)
+    held = container_bytes(receipt)
     _retained.admit(
-        receipt,
+        held,
         retained_identity,
         "replay_trial_compatible_transport_confidence_set",
         "replay_trial_compatible_transport_confidence_set",
     )
+    receipt = held
     if not isinstance(receipt, (bytes, bytearray)):
         raise CausalTypeError("receipt must be bytes")
     lower, upper = _check_support(support_lower, support_upper)

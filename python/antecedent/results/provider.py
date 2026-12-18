@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from .._artifact_protocol import ExportedArtifact, artifact_export, artifact_from_receipt
+from .._artifact_protocol import ExportedArtifact, artifact_export
 from ._execution import Answer, CalibrationInfo, ResultAPI
 from ._report import InspectionReport, ResultModel, SlotModel
 
@@ -156,7 +156,7 @@ class ProviderAnalysisResult(ResultModel, ResultAPI):
                 reason_code="option_not_applicable",
             )
         if quantity == "host":
-            return artifact_from_receipt(self, self._host_bytes())
+            return ExportedArtifact(self._host_bytes(), "provider_result_v1")
         if quantity not in ("provider", "result"):
             from ..errors import CausalUnsupportedError
 
@@ -176,8 +176,10 @@ class ProviderAnalysisResult(ResultModel, ResultAPI):
         # The provider's artifact is opaque to Antecedent: it is not an Antecedent
         # container, so no family is inferred and no acceptance is claimed. The host
         # envelope (quantity="host") is the natively validated container.
+        from .. import _native
+
         return ExportedArtifact(
-            bytes(self.provider_artifact),
+            bytes(_native.provider_opaque_receipt_container(bytes(self.provider_artifact))),
             "provider_opaque_receipt",
             metadata={"provider": self.provider_name, "opaque": True},
         )

@@ -42,7 +42,6 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from . import _native, _retained
 from ._artifact_protocol import (
-    ArtifactExpectation,
     ExportedArtifact,
     artifact_consumer,
     container_bytes,
@@ -178,9 +177,9 @@ def _outputs_json(outputs: Sequence[DecisionOutput]) -> str:
 def _producer_identity(producer: Any, identity: str | None) -> str:
     if identity is not None:
         return _text(identity, "producer_identity")
-    expectation = getattr(producer, "expectation", None)
-    if isinstance(producer, ExportedArtifact) and isinstance(expectation, ArtifactExpectation):
-        return str(expectation.identity)
+    if isinstance(producer, ExportedArtifact) and isinstance(producer.family_identity, str):
+        # The identity the program's own container retains for its node.
+        return producer.family_identity
     raise CausalValueError(
         "producer_identity is required for producer bytes: the program identity of the "
         "posterior decision that exported them"
@@ -668,9 +667,8 @@ class CyclicDecisionResult(ScientificResult):
         """
         assert execution is not None
         data = bytes(self._native.export(_text(artifact_id, "artifact_id"), **_limits(execution)))
-        return ExportedArtifact(
-            data, self.kind, ArtifactExpectation(self.kind, self.identity), {"kind": self.kind}
-        )
+        # The program writes its own study container; it is kept as written.
+        return ExportedArtifact(data, self.kind, metadata={"kind": self.kind})
 
 
 class CompiledCyclicDecision:
@@ -988,12 +986,7 @@ class BundleRecomputationReceipt(ScientificResult):
         """
         assert execution is not None
         data = bytes(self._native.export(**_limits(execution)))
-        return ExportedArtifact(
-            data,
-            self.kind,
-            ArtifactExpectation(self.kind, self.identity),
-            {"bundle_identity": self.bundle_identity},
-        )
+        return ExportedArtifact(data, self.kind, metadata={"bundle_identity": self.bundle_identity})
 
 
 class CompiledBundleRecomputation:

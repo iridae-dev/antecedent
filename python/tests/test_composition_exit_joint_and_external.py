@@ -1,8 +1,7 @@
 """Composition exit gate, the aligned joint draw and the external finite response.
 
-Both boxes read ONLY the committed cross-surface fixtures in ``assurance/verification/conformance/cross_surface/``
-(``py_*`` built by ``generate_cross_surface_fixtures.py``, ``rust_*`` built by the ignored Rust
-regeneration tests) and public modules. A missing fixture fails loudly. The Rust twins are
+Both boxes build both surfaces in process (``cross_surface_builders``: ``py_*`` is the Python
+export, ``rust_*`` the native producer's container) and use public modules. The Rust twins are
 ``crates/antecedent-io/tests/composition_cross_surface.rs`` (``a_exit_joint_*``, ``a_exit_external_*``)
 and the existing ``cross_surface_*.rs`` tests; this file composes ``test_cross_surface.py``,
 ``test_joint_distribution_artifact.py`` and ``test_external_binding.py`` into one gate-shaped test
@@ -25,7 +24,6 @@ third coordinate declared outside empirical support.
 from __future__ import annotations
 
 import dataclasses
-import json
 import sys
 from pathlib import Path
 
@@ -47,20 +45,10 @@ from antecedent.outcomes import require_success
 from _refusal import assert_registered_refusal
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import generate_cross_surface_fixtures as gen  # noqa: E402
+import cross_surface_builders as gen  # noqa: E402
 
 REFUSED = (CausalSerializationError, CausalUnsupportedError)
 TOLERANCE = 1e-12
-
-
-def _read(name: str) -> bytes:
-    path = gen.FIXTURE_DIR / name
-    if not path.is_file():
-        pytest.fail(
-            f"missing cross-surface fixture {path}; regenerate Python-built fixtures with "
-            "python python/tests/generate_cross_surface_fixtures.py"
-        )
-    return path.read_bytes()
 
 
 def _flip_last_byte(data: bytes) -> bytes:
@@ -70,13 +58,15 @@ def _flip_last_byte(data: bytes) -> bytes:
 # ------------------------------------------------------------------------- box 3: joint draw
 
 
-def test_joint_draw_round_trips_and_reproduces_covariance_utility_and_summary() -> None:
+def test_joint_draw_round_trips_and_reproduces_covariance_utility_and_summary(
+    surface_artifacts: dict[str, bytes],
+) -> None:
     expected = gen.joint_law_identity()
     from_python = JointDistributionArtifact.load(
-        _read("py_joint_law.bin"), expected_identity=expected
+        surface_artifacts["py_joint_law.bin"], expected_identity=expected
     )
     from_rust = JointDistributionArtifact.load(
-        _read("rust_joint_law.bin"), expected_identity=expected
+        surface_artifacts["rust_joint_law.bin"], expected_identity=expected
     )
     for law in (from_python, from_rust):
         assert law.mean(0) == pytest.approx(0.5, abs=TOLERANCE)
@@ -99,10 +89,10 @@ def test_joint_draw_round_trips_and_reproduces_covariance_utility_and_summary() 
     # Nonlinear utility: the decision twin of the committed fixtures, built on each surface.
     contract = gen.decision_contract()
     py_source = JointDistributionArtifact.load(
-        _read("py_decision_source.bin"), expected_identity=gen.source_identity()
+        surface_artifacts["py_decision_source.bin"], expected_identity=gen.source_identity()
     )
     rust_source = JointDistributionArtifact.load(
-        _read("rust_decision_source.bin"), expected_identity=gen.source_identity()
+        surface_artifacts["rust_decision_source.bin"], expected_identity=gen.source_identity()
     )
     assert decision.source_digest(py_source) == decision.source_digest(rust_source)
     assert np.asarray(py_source)[:, 0].tolist() == gen.P
@@ -118,18 +108,17 @@ def test_joint_draw_round_trips_and_reproduces_covariance_utility_and_summary() 
         assert safe.expected_utility == pytest.approx(3.0, abs=TOLERANCE)
         # Published summary: the stored result replays to the same verdict from stored inputs.
         replayed = require_success(
-            decision.replay(_read(result_name), contract=contract, source=source)
+            decision.replay(surface_artifacts[result_name], contract=contract, source=source)
         )
         assert replayed.selected == computed.selected
         assert replayed.evpi == pytest.approx(computed.evpi, abs=TOLERANCE)
         assert replayed.contract_identity == contract.identity
         assert replayed.source_digest == decision.source_digest(source)
-    identities = json.loads(_read("py_decision.identities.json"))
-    assert identities["contract_identity"] == contract.identity
-    assert identities["source_digest"] == decision.source_digest(py_source)
 
 
-def test_joint_draw_refuses_independent_marginals_and_wrong_meaning() -> None:
+def test_joint_draw_refuses_independent_marginals_and_wrong_meaning(
+    surface_artifacts: dict[str, bytes],
+) -> None:
     expected = gen.joint_law_identity()
     # Independently paired marginals: E[XY] over {0, 1} x {0, 2} is 1/2, not the joint 1.
     paired = np.array([[x, y] for x in (0.0, 1.0) for y in (0.0, 2.0)])
@@ -162,7 +151,7 @@ def test_joint_draw_refuses_independent_marginals_and_wrong_meaning() -> None:
 
     # Wrong distribution meaning, a changed quantity identity or changed bytes refuse on load.
     for name in ("py_joint_law.bin", "rust_joint_law.bin"):
-        data = _read(name)
+        data = surface_artifacts[name]
         for changed in (
             gen.joint_law_identity(semantic="bootstrap"),
             gen.joint_law_identity(semantic="causal_functional_posterior"),
@@ -246,7 +235,9 @@ def test_external_action_law_replays_but_a_forecast_does_not_supply_it():
 # ----------------------------------------------------------------------- box 4: external response
 
 
-def test_external_response_binds_inspects_exports_and_shows_support_and_provenance() -> None:
+def test_external_response_binds_inspects_exports_and_shows_support_and_provenance(
+    surface_artifacts: dict[str, bytes],
+) -> None:
     claim = gen.external_claim()
     assert np.allclose(claim.values, gen.EXTERNAL_VALUES, atol=TOLERANCE, rtol=0)
     assert claim.native is False
@@ -278,7 +269,11 @@ def test_external_response_binds_inspects_exports_and_shows_support_and_provenan
     # Export and consume under the identity the consumer holds, on both surfaces' bytes.
     spec = gen.external_spec()
     data = bytes(claim.export(artifact_id="claim"))
-    for blob in (data, _read("py_external_claim.bin"), _read("rust_external_claim.bin")):
+    for blob in (
+        data,
+        surface_artifacts["py_external_claim.bin"],
+        surface_artifacts["rust_external_claim.bin"],
+    ):
         loaded = spec.load(blob, expected_identity=claim.identity)
         assert np.allclose(loaded.values, gen.EXTERNAL_VALUES, atol=TOLERANCE, rtol=0)
         assert loaded.support == claim.support

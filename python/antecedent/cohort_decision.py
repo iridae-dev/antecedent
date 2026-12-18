@@ -446,7 +446,7 @@ class CohortDecisionSource(ScientificResult):
             "antecedent.cohort_decision.CohortDecisionSource.compiled_interval(level=...)",
         )
         measured, refusal = _interval(
-            self._artifact_bytes, self._expectation(), self._native_fit, self._interval_level(level)
+            self._container(), self._expectation(), self._native_fit, self._interval_level(level)
         )
         if refusal is not None:
             raise CohortDecisionRefusal(json.loads(refusal))
@@ -468,7 +468,7 @@ class CohortDecisionSource(ScientificResult):
         from ._native import cohort_decision_compiled_interval as _compiled_interval
 
         measured, refusal = _compiled_interval(
-            self._artifact_bytes, self._expectation(), self._native_fit, self._interval_level(level)
+            self._container(), self._expectation(), self._native_fit, self._interval_level(level)
         )
         if refusal is not None:
             raise CohortDecisionRefusal(json.loads(refusal))
@@ -491,7 +491,7 @@ class CohortDecisionSource(ScientificResult):
 
     def _verified_mean_source(self) -> Mapping[str, Any]:
         """The mean source as Rust replays it from the artifact under this identity."""
-        summary, refusal = _consume(self._artifact_bytes, self._expectation())
+        summary, refusal = _consume(self._container(), self._expectation())
         if refusal is not None:
             raise CohortDecisionRefusal(json.loads(refusal))
         assert summary is not None
@@ -565,7 +565,7 @@ class CohortDecisionSource(ScientificResult):
         self.mean_source  # noqa: B018 - raises the extrapolative-not-accepted refusal
         result, refusal = _evaluate(
             json.dumps(contract._wire()),
-            self._artifact_bytes,
+            self._container(),
             self._expectation(),
             policy.unsupported,
             policy.weakest_support,
@@ -588,7 +588,7 @@ class CohortDecisionSource(ScientificResult):
         """
         from .inverse_query import MeanClaim
 
-        text, refusal = _forward_claim(self._artifact_bytes, self._expectation())
+        text, refusal = _forward_claim(self._container(), self._expectation())
         if refusal is not None:
             raise CohortDecisionRefusal(json.loads(refusal))
         assert text is not None
@@ -606,6 +606,10 @@ class CohortDecisionSource(ScientificResult):
     def export(self) -> ExportedArtifact[CohortDecisionSource]:
         """The checksummed ``cohort_decision_source_v1`` artifact."""
         return artifact_from_receipt(self, self._artifact_bytes)
+
+    def _container(self) -> bytes:
+        """The study container a native consumer takes: the saved artifact, as exported."""
+        return self.export().data
 
     @classmethod
     def consume(

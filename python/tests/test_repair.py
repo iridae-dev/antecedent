@@ -363,18 +363,26 @@ def test_budget_truncated_search_is_exhausted_never_impossible():
 
 def test_memory_and_cancellation_belong_to_the_execution_not_the_declaration():
     from antecedent import Execution, ResourceLimits
+    from antecedent.errors import CausalResourceError
     from antecedent.state import CancellationToken
 
     with pytest.raises(TypeError, match="unexpected keyword|got an unexpected"):
         repair.RepairLimits(memory_bytes=1)  # type: ignore[call-arg]
     with pytest.raises(TypeError, match="unexpected keyword|got an unexpected"):
         repair.repair(backdoor(), candidates(), cancel=CancellationToken())  # type: ignore[call-arg]
+    # A limit that cannot hold the declaration refuses it before anything is decoded.
+    with pytest.raises(CausalResourceError, match="ceiling 1 bytes"):
+        repair.repair(
+            backdoor(), candidates(), execution=Execution(limits=ResourceLimits(memory_bytes=1))
+        )
+    # A limit that holds the declaration but not every outcome the search retains stops it.
     tight = repair.repair(
-        backdoor(), candidates(), execution=Execution(limits=ResourceLimits(memory_bytes=1))
+        backdoor(), candidates(), execution=Execution(limits=ResourceLimits(memory_bytes=16384))
     )
-    assert tight.outcome == "exhausted"
+    # The cohort repair is found before the stop; the receipt says the search was cut short.
+    assert tight.outcome == "repaired"
     assert tight.receipt.stop == "search.memory"
-    assert tight.receipt.memory_limit_bytes == 1
+    assert tight.receipt.memory_limit_bytes == 16384
     token = CancellationToken()
     token.cancel()
     with pytest.raises(repair.RepairBudgetRefusal) as stopped:

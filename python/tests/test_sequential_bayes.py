@@ -184,7 +184,8 @@ def test_sequential_prior_named_subset_when_design_shrinks():
 
 def test_sequential_prior_rejects_corrupt_artifact():
     data, edges = _confounded()
-    with pytest.raises(CausalSerializationError, match="bad artifact magic"):
+    # Bytes that are no study container are the retired bare format, whatever they hold.
+    with pytest.raises(CausalSerializationError, match="retired_format"):
         require_success(
             antecedent.analyze(
                 data,

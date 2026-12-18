@@ -242,11 +242,15 @@ def test_loading_a_body_only_artifact_is_unverified_and_forwarded_unchanged():
         variable_names=loaded.decoded_artifact.variable_names,
         artifact_id="body-only",
     )
+    # A body-only encoding is no file by itself: it travels as the container an export writes.
+    from antecedent._artifact_protocol import ExportedArtifact
+
+    body_only = ExportedArtifact(body_only, "analysis_result")
     unverified = require_success(ant.load(body_only))
     assert not unverified.acceptance.replayed
     assert not unverified.inspect().identification.available
     assert unverified.answer.kind == "unavailable"
-    assert bytes(unverified.export()) == body_only
+    assert bytes(unverified.export()) == bytes(body_only)
 
 
 def test_load_in_an_independent_python_process(tmp_path):

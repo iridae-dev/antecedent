@@ -292,7 +292,7 @@ def test_mixed_evidence_pools_and_reloads_from_the_ledger():
     exported = exported_artifact(session, "mixed-evidence")
     del session
     consumed = require_success(
-        ledger_api.consume_evidence_ledger_artifact(exported.family_data, exported.family_identity)
+        ledger_api.consume_evidence_ledger_artifact(exported.data, exported.family_identity)
     )
     replay = consumed.synthesis_of(pooled.result)
     assert replay.values[0] == pytest.approx(mixed["pooled"])
@@ -311,7 +311,7 @@ def test_reused_evidence_keeps_one_observation_count():
     exported = exported_artifact(session, "reused-evidence")
     del session
     consumed = require_success(
-        ledger_api.consume_evidence_ledger_artifact(exported.family_data, exported.family_identity)
+        ledger_api.consume_evidence_ledger_artifact(exported.data, exported.family_identity)
     )
     labels = {record.label: record.mass.distinct_observations for record in consumed.results}
     assert labels["pool"] == counted
@@ -378,7 +378,7 @@ def test_overlapping_studies_pool_under_a_declared_covariance_and_replace_the_di
     exported = exported_artifact(session, "overlapping-evidence")
     del session
     consumed = require_success(
-        ledger_api.consume_evidence_ledger_artifact(exported.family_data, exported.family_identity)
+        ledger_api.consume_evidence_ledger_artifact(exported.data, exported.family_identity)
     )
     replay = consumed.synthesis_of(replacing.result)
     assert replay.values[0] == pytest.approx(overlap["pooled"])
@@ -512,7 +512,7 @@ def _operation_message(name: str) -> str:
 
 def test_reduced_retention_serves_only_the_summary():
     from antecedent import _native
-    from antecedent.errors import CausalSerializationError, CausalStateError
+    from antecedent.errors import CausalSerializationError, CausalStateError, CausalValueError
 
     from test_temporal_extensions import started
 
@@ -572,7 +572,8 @@ def test_reduced_retention_serves_only_the_summary():
         changed[position] ^= 0x01
         try:
             other = require_success(transport.PeriodRefreshSummary.consume(bytes(changed)))
-        except (TemporalExtensionRefusal, CausalSerializationError):
+        except (TemporalExtensionRefusal, CausalSerializationError, CausalValueError):
+            # A damaged container is refused by the container reader before the family reads.
             continue
         assert other.beta == consumer.beta
         assert other.n == consumer.n

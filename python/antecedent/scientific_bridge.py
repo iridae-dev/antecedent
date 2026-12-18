@@ -108,11 +108,9 @@ if TYPE_CHECKING:
 
 from . import _native, _retained
 from ._artifact_protocol import (
-    ArtifactExpectation,
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
-    artifact_from_receipt,
     container_bytes,
 )
 from ._deprecation import fields_deprecated
@@ -1837,7 +1835,9 @@ class BridgedClaim(ScientificResult):
             )
         done = _unwrap(export(_name(artifact_id, "artifact_id")))
         data, identity = done
-        return artifact_from_receipt(self, BridgeExport(bytes(data), identity))
+        return ExportedArtifact(
+            bytes(data), "scientific_bridge_v1", metadata={"identity": identity}
+        )
 
 
 def _fit(wire: Mapping[str, Any] | None) -> TrialFit | None:
@@ -2371,7 +2371,9 @@ class BridgedDistribution(ScientificResult):
         """
         done = _unwrap(self._handle.export(_name(artifact_id, "artifact_id")))
         data, identity = done
-        return artifact_from_receipt(self, BridgeExport(bytes(data), identity))
+        return ExportedArtifact(
+            bytes(data), "scientific_bridge_v1", metadata={"identity": identity}
+        )
 
 
 def _distribution(summary: Mapping[str, Any], handle: Any) -> BridgedDistribution:
@@ -2863,17 +2865,10 @@ class CompiledBridgeImage:
     ) -> ExportedArtifact[BridgeImage]:
         """Retain the source, declarations and independent replay identities."""
         controls = self._execution if execution is None else resolve_execution(execution)
-        data, result = _unwrap(
+        data = _unwrap(
             controls._call(self._handle.export, artifact_id, **_image_controls(controls))
         )
-        kind = "scientific_bridge_exact_image_v1"
-        return ExportedArtifact(
-            bytes(data),
-            kind,
-            ArtifactExpectation(
-                kind, {"expected_program": self.program_identity, "expected_result": result}
-            ),
-        )
+        return ExportedArtifact(bytes(data), "scientific_bridge_exact_image_v1")
 
 
 def compile_identified_set_image(

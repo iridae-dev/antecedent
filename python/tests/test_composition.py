@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -34,7 +35,22 @@ from antecedent.joint_distribution import (
 from antecedent.outcomes import require_success
 
 from _refusal import assert_registered_refusal
-from _repo_text import REPO_ROOT
+
+_LEGACY_ART = Path(__file__).parent / "fixtures" / "composition_metadata_only_native_legacy.art"
+
+
+def _legacy_container() -> bytes:
+    """The frozen historical artifact in the study container an export writes it in.
+
+    Only the container is built here: the recorded artifact is carried unchanged, so the
+    caller-labelled claim is consumed as it was recorded.
+    """
+    from antecedent import _native
+
+    sealed, _ = _native.wrap_family_artifact(
+        "joint_distribution_v1", "null", _LEGACY_ART.read_bytes()
+    )
+    return bytes(sealed)
 
 
 def q(regime: str, functional: str = "outcome") -> ScientificQuantity:
@@ -76,11 +92,7 @@ def joint(
         # The public constructor now refuses such labels before copying rows.
         assert provider == "engine" and snapshot == "snap-n"
         assert calibration == "exact" and supported is None
-        path = (
-            REPO_ROOT
-            / "assurance/verification/conformance/composition/metadata_only_native/legacy.art"
-        )
-        return JointDistributionArtifact.load(path.read_bytes(), expected_identity=identity)
+        return JointDistributionArtifact.load(_legacy_container(), expected_identity=identity)
     return JointDistributionArtifact(
         identity, draws, supported=supported, calibration=calibration, trust=trust
     )
@@ -181,10 +193,9 @@ def test_composition_boundary_caller_native_constructor_refuses_before_coercion(
 
 
 def test_composition_boundary_metadata_only_exact_artifact_is_refused_as_native() -> None:
-    path = (
-        REPO_ROOT / "assurance/verification/conformance/composition/metadata_only_native/legacy.art"
+    artifact = JointDistributionArtifact.load(
+        _legacy_container(), expected_identity=joint().identity
     )
-    artifact = JointDistributionArtifact.load(path.read_bytes(), expected_identity=joint().identity)
     metadata = json.loads(artifact._native.metadata_json)
     assert metadata["trust"] == "native_supported"
     assert metadata["calibration"] == "exact"

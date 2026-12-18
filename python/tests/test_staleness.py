@@ -12,6 +12,8 @@ from antecedent import drift
 from antecedent.drift import StalenessBaseline, StalenessPolicy, StalenessReport
 from antecedent.outcomes import Outcome, require_success
 
+from container_edit import edit_family
+
 GRAPH = [("z", "t"), ("z", "y"), ("t", "y")]
 QUERY = ant.AverageEffect("t", "y")
 POLICY = StalenessPolicy(subsample=60, permutations=99)
@@ -100,8 +102,10 @@ def test_an_exported_baseline_is_assessed_without_the_study(study):
     )
     assert via_bytes.identity == direct.identity == via_object.identity == via_artifact.identity
     assert via_bytes.to_dict() == direct.to_dict() == via_object.to_dict() == via_artifact.to_dict()
+    # A baseline whose family bytes are cut short, sealed again in a valid container.
+    cut = edit_family(raw, lambda family: family[: len(family) // 2])
     with pytest.raises(ant.CausalError, match=r"truncated\ staleness\ baseline"):
-        drift.staleness(raw[: len(raw) // 2], new, policy=POLICY, execution=study.execution)
+        drift.staleness(cut, new, policy=POLICY, execution=study.execution)
 
 
 def test_the_policy_is_declared_validated_and_part_of_the_identity(study, baseline_data):

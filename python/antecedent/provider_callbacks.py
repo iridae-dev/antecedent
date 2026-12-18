@@ -1186,7 +1186,7 @@ class CallbackSession:
         """
         artifact = container_bytes(artifact)
         wire, refusal = self._handle.resume(
-            bytes(artifact),
+            artifact,
             expected_identity,
             None if provider is None else _provider_capture(provider),
             _dumps(self._input_indices(inputs)),
@@ -1320,7 +1320,7 @@ def consume_callback_result(
         bound=expected_identity is not None,
     )
     artifact = container_bytes(artifact)
-    wire, refusal = _native.callback_result_consume(bytes(artifact), expected_identity)
+    wire, refusal = _native.callback_result_consume(artifact, expected_identity)
     _raise(refusal)
     assert wire is not None
     d = json.loads(wire)
@@ -1341,7 +1341,7 @@ def consume_callback_result(
 def inspect_callback_result(artifact: bytes) -> dict[str, Any]:
     """Read the stored metadata without replaying or executing anything."""
     artifact = container_bytes(artifact)
-    wire, refusal = _native.callback_result_inspect(bytes(artifact))
+    wire, refusal = _native.callback_result_inspect(artifact)
     _raise(refusal)
     assert wire is not None
     return json.loads(wire)

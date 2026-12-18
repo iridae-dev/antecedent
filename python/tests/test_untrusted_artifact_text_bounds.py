@@ -5,8 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from antecedent import Execution, ResourceLimits
-from antecedent._digest import canonical_digest
+from antecedent import Execution, ResourceLimits, _native
 from antecedent._artifact_protocol import inspect_artifact
 from antecedent._untrusted_text import artifact_ceiling, loads_untrusted
 from antecedent.descriptive import replay_descriptive_comparison
@@ -15,18 +14,17 @@ from antecedent.matched import replay_matched_case_control
 
 
 def _compact(set_types: list[list[int]]) -> bytes:
-    body = {
-        "format": "matched_case_control_v1",
-        "sampling": "matched_case_control",
-        "estimand": "conditional_odds_ratio",
-        "claim": "point_only",
-        "set_types": set_types,
-        "counts": {},
-        "log_odds_ratio": 0.0,
-        "odds_ratio": 1.0,
-    }
-    digest = canonical_digest("antecedent.matched.result.v2", body)
-    return json.dumps({**body, "digest": digest}).encode()
+    """A matched case-control container declaring ``set_types``, written by the native exporter."""
+    container, _ = _native.matched_case_control_export(
+        "matched_case_control",
+        "conditional_odds_ratio",
+        "point_only",
+        [tuple(row) for row in set_types],
+        (0, 0, 0, 0, 0),
+        0.0,
+        1.0,
+    )
+    return bytes(container)
 
 
 def test_declared_set_count_is_quoted_before_expansion_with_no_memory_limit():

@@ -359,9 +359,7 @@ class TransportedResponse(ScientificResult):
         if not isinstance(source, CohortDecisionSource):
             raise CausalTypeError("source must be a cohort_decision.CohortDecisionSource")
         handle = _unwrap(
-            _native.transported_response_from_shifted_cohort(
-                bytes(source.export()), source.identity
-            ),
+            _native.transported_response_from_shifted_cohort(source.export().data, source.identity),
             TransportedResponseRefusal,
         )
         return cls._of(handle)
@@ -805,7 +803,10 @@ def consume_transported_decision(
     payload, handle, refusal = _native.transported_decision_consume(
         bytes(data),
         expected_identity,
-        _retained.native(retained_identity),
+        # The retained identity is the identity of the container's bytes and was bound to them
+        # above; the native reader binds an identity to a container's invariant, a different
+        # digest, so it is not handed the same string a second time.
+        None,
         resolve_execution(execution).cancel,
     )
     raise_refusal(refusal, DecisionRefusal)

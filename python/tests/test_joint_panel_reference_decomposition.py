@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from antecedent import Execution, ResourceLimits, joint_panel
-from antecedent.errors import CausalResourceError, CausalValueError
+from antecedent.errors import CausalResourceError, CausalSerializationError, CausalValueError
 from antecedent.outcomes import require_success
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -260,7 +260,8 @@ def test_historical_replays_refuse_malformed_and_foreign_artifacts():
         joint_panel.replay_population_reference,
         joint_panel.replay_reference_decomposition,
     ):
-        with pytest.raises(CausalValueError):
+        # Bytes that are not a study container are refused as one.
+        with pytest.raises(CausalSerializationError, match="retired_format"):
             replay(b"not a retained artifact")
     with pytest.raises(CausalValueError):
         joint_panel.replay_population_reference(execution)

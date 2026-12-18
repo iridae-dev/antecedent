@@ -8,12 +8,10 @@ from typing import TYPE_CHECKING, Any, TypeVar
 
 from . import _native, _retained
 from ._artifact_protocol import (
-    ArtifactExpectation,
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
     container_bytes,
-    inspect_artifact,
 )
 from ._coerce import coerce_data
 from ._refusal import raise_refusal
@@ -80,9 +78,8 @@ class LearnedRpcmciArtifact(ScientificResult):
     @artifact_export
     def export(self) -> ExportedArtifact[LearnedRpcmciArtifact]:
         """Serialize the native configuration, raw series and verified report."""
-        data = self._handle.export()
-        kind = inspect_artifact(data).kind
-        return ExportedArtifact(data, kind, ArtifactExpectation(kind, self.identity))
+        data, kind = self._handle.export()
+        return ExportedArtifact(bytes(data), kind)
 
     @outcome_operation
     def regime_scope(self, regime: int) -> LearnedRpcmciRegimeScope:

@@ -10,7 +10,6 @@ from typing import Any, Literal
 from . import _native, _retained
 from ._artifact_protocol import (
     ArtifactAcceptance,
-    ArtifactExpectation,
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
@@ -192,25 +191,6 @@ def _conditional_acceptance(result: Any, bound: bool) -> ArtifactAcceptance:
     )
 
 
-def _conditional_bytes(data: Any) -> bytes:
-    raw = container_bytes(data)
-    # Keep the owning native consumer's typed artifact/limit refusals for
-    # malformed historical bytes and malformed additive envelopes alike.
-    if len(raw) > 8 * 1024 * 1024 + 1024:
-        return raw
-    try:
-        body = json.loads(raw)
-    except (ValueError, UnicodeError):
-        return raw
-    if not isinstance(body, dict) or body.get("format") != "conditional_study_ranking_v1":
-        return raw
-    if body.get("version") != 1 or not isinstance(body.get("payload"), str):
-        return raw
-    # The native owner applies the original 4 MiB limit before parsing this
-    # historical payload, including when the additive wrapper is well formed.
-    return body["payload"].encode("utf-8")
-
-
 @dataclass(frozen=True, slots=True)
 class ConditionalStudyRanking(ScientificResult):
     """Source-backed conditional point ranking, with no EVSI or joint-state inference."""
@@ -236,13 +216,7 @@ class ConditionalStudyRanking(ScientificResult):
 
     @artifact_export
     def export(self) -> ExportedArtifact[ConditionalStudyRanking]:
-        kind = "conditional_study_ranking_v1"
-        data = json.dumps(
-            {"format": kind, "version": 1, "payload": self._bytes.decode("utf-8")},
-            separators=(",", ":"),
-            allow_nan=False,
-        ).encode("utf-8")
-        return ExportedArtifact(data, kind, ArtifactExpectation(kind, self.identity))
+        return ExportedArtifact(self._bytes, "conditional_study_ranking_v1")
 
     @classmethod
     @outcome_operation
@@ -267,7 +241,7 @@ class ConditionalStudyRanking(ScientificResult):
             "antecedent.recalc_composite.ConditionalStudyRanking.consume(..., retained_identity=antecedent.artifacts.artifact_identity(retained_bytes))",
             bound=expected_identity is not None,
         )
-        data = _conditional_bytes(data)
+        data = container_bytes(data)
         if session is None:
             return _conditional_result(
                 _native.conditional_study_ranking_inspect(data, expected_identity)

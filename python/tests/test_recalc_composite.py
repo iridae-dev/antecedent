@@ -508,8 +508,9 @@ def test_canonical_conditional_ranking_load_preserves_sealed_source_obligations(
     assert actual.source_verified
     artifact = ranked.export()
     assert isinstance(artifact, ExportedArtifact)
-    envelope = json.loads(bytes(artifact))
-    assert envelope["payload"].encode("utf-8") == actual._bytes
+    envelope = json.loads(artifact.family_data)
+    assert actual._bytes == artifact.data
+    assert json.loads(envelope["payload"])["identity"] == actual.identity
     before = tuple(map(len, calls))
     loaded = ant.load(artifact, expected=artifact.expectation)
     assert isinstance(loaded, Outcome) and loaded.study is None
@@ -553,14 +554,21 @@ def test_canonical_conditional_ranking_load_preserves_sealed_source_obligations(
         "unresolved": ["actual_executed_composite_sources"],
         "study": None,
     }
-    with pytest.raises(ConditionalStudyRankingRefusal):
+    # A wrong expected identity is refused by the container's own check, before the family reader.
+    with pytest.raises(ant.errors.CausalSerializationError, match="program invariant"):
         ant.load(artifact, expected="0" * 64)
-    damaged = dict(envelope)
-    inner = json.loads(damaged["payload"])
-    inner["entries"][0]["cost_units"] += 1
-    damaged["payload"] = json.dumps(inner)
+
+    def damage(family: bytes) -> bytes:
+        damaged = json.loads(family)
+        inner = json.loads(damaged["payload"])
+        inner["entries"][0]["cost_units"] += 1
+        damaged["payload"] = json.dumps(inner)
+        return json.dumps(damaged).encode("utf-8")
+
+    from container_edit import edit_family
+
     with pytest.raises(ConditionalStudyRankingRefusal):
-        ant.load(json.dumps(damaged).encode("utf-8"))
+        ant.load(edit_family(artifact.data, damage))
 
 
 def test_conditional_ranking_routes_through_the_context_forms_with_the_same_result():

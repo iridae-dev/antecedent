@@ -19,6 +19,8 @@ from antecedent.errors import CausalSerializationError, CausalUnsupportedError
 from antecedent.outcomes import require_success
 from antecedent.results import AnalysisResult, CausalResponseView
 
+from container_edit import edit_family, edit_nested
+
 
 def analyze(*args, **kwargs):
     """The successful reading of one-shot analysis; a scientific refusal re-raises its error."""
@@ -252,18 +254,21 @@ def test_truncated_or_malformed_view_is_a_serialization_error():
     from antecedent import load
     from antecedent.transport._wrap import VIEW_PREFIX
 
-    blob = bytes(analyze(_statistical(), graph=_graph(), query=_ate()).export())
-    assert blob.startswith(VIEW_PREFIX)
-    envelope = json.loads(blob[len(VIEW_PREFIX) :])
+    exported = analyze(_statistical(), graph=_graph(), query=_ate()).export()
+    blob = bytes(exported)
+    family_view = exported.family_data
+    assert family_view.startswith(VIEW_PREFIX)
+    envelope = json.loads(family_view[len(VIEW_PREFIX) :])
 
     def reencode(payload):
-        return VIEW_PREFIX + json.dumps(payload).encode()
+        # The malformed view still travels in a sealed container: the view reader refuses it.
+        return edit_family(blob, lambda family: VIEW_PREFIX + json.dumps(payload).encode())
 
     bad_base64 = dict(envelope, specialist_artifacts=["!!not base64!!"])
     bad_base64.pop("specialist_artifact", None)
     no_question = dict(envelope, query={"target": "target"})
     for broken in (
-        blob[: len(blob) // 2],
+        edit_family(blob, lambda family: family[: len(family) // 2]),
         reencode(bad_base64),
         reencode(no_question),
         reencode(["not", "an", "object"]),
@@ -499,13 +504,15 @@ def test_restricted_experiment_exports_one_consumable_artifact_per_grid_point():
     # A grid execution is exported as one complete view carrying one independently
     # consumable artifact per point, in target-assignment order.
     prefix = b"ANTECEDENT-TRANSPORT-VIEW\x01"
-    payload = json.loads(bytes(outcome.export())[len(prefix) :])
+    payload = json.loads(outcome.export().family_data[len(prefix) :])
     artifacts = [base64.b64decode(item) for item in payload["specialist_artifacts"]]
     assert len(artifacts) == 2
     consumed = transport.advanced.consume_z_transport_artifact(artifacts[0]).to_dict()
     assert consumed["probabilities"]
     assert consumed["outcomes"] == ["y"]
-    distribution_payload = json.loads(bytes(result.transport.distribution.export())[len(prefix) :])
+    distribution_payload = json.loads(
+        result.transport.distribution.export().family_data[len(prefix) :]
+    )
     assert distribution_payload["specialist_artifacts"] == payload["specialist_artifacts"]
 
 
@@ -705,8 +712,9 @@ def test_restricted_prepared_study_is_a_first_class_handle():
 
     # The result view carries one z-transport artifact per grid point, and
     # every reloaded number is recomputed by the native consumer.
-    blob = bytes(outcome.export())
-    payload = json.loads(blob[len(b"ANTECEDENT-TRANSPORT-VIEW\x01") :])
+    exported = outcome.export()
+    blob = bytes(exported)
+    payload = json.loads(exported.family_data[len(b"ANTECEDENT-TRANSPORT-VIEW\x01") :])
     assert len(payload["specialist_artifacts"]) == 2
     loaded = require_success(load(blob))
     assert isinstance(loaded, CausalResponseView)
@@ -723,17 +731,28 @@ def test_restricted_prepared_study_is_a_first_class_handle():
         "probabilities"
     ]
 
-    def cbor_bytes(value):
-        # The point artifact travels as a CBOR byte vector (an array of small ints).
-        raw = b"\xfb" + struct.pack(">d", value)
-        return b"".join(bytes([b]) if b < 24 else b"\x18" + bytes([b]) for b in raw)
+    def point_bytes(value):
+        return b"\xfb" + struct.pack(">d", value)
 
-    pattern = cbor_bytes(probabilities[0])
-    assert pattern in first
-    edited = first.replace(pattern, cbor_bytes(probabilities[0] + 0.05), 1)
+    pattern = point_bytes(probabilities[0])
+
+    def move(data):
+        if pattern not in data:
+            raise LookupError(probabilities[0])
+        return data.replace(pattern, point_bytes(probabilities[0] + 0.05), 1)
+
+    # The point artifact is a frame around a sealed container: the edit is sealed again.
+    edited = edit_nested(first, move)
     payload["specialist_artifacts"][0] = base64.b64encode(edited).decode("ascii")
     with pytest.raises(CausalSerializationError, match="does not replay"):
-        require_success(load(b"ANTECEDENT-TRANSPORT-VIEW\x01" + json.dumps(payload).encode()))
+        require_success(
+            load(
+                edit_family(
+                    blob,
+                    lambda family: b"ANTECEDENT-TRANSPORT-VIEW\x01" + json.dumps(payload).encode(),
+                )
+            )
+        )
 
     contrast = analyze(
         transport.ExactTransportData((_surrogate_law(),)),
@@ -793,8 +812,9 @@ def test_restricted_missing_evidence_is_named_in_variables_and_survives_export()
     )
     result = analyze(None, graph=_surrogate_graph(), query=query)
     assert result.answer.kind == "unavailable"
-    blob = bytes(result.export())
-    payload = json.loads(blob[len(b"ANTECEDENT-TRANSPORT-VIEW\x01") :])
+    exported = result.export()
+    blob = bytes(exported)
+    payload = json.loads(exported.family_data[len(b"ANTECEDENT-TRANSPORT-VIEW\x01") :])
     assert "identification_snapshot" in payload
     loaded = require_success(load(blob))
     assert loaded.answer.kind == "unavailable"

@@ -10,7 +10,7 @@ Native results exercised
   support (the dose-2 coordinate is outside empirical support and is *withheld*), trust
   ``native_supported``, calibration ``point_only`` and a provenance id. Consumed downstream by the
   support-aware decision evaluation (``composition.evaluate_with_support``).
-* The joint-draw artifact, committed as ``assurance/verification/conformance/cross_surface/py_joint_law.bin``:
+* The joint-draw artifact, built in process by the Python export:
   typed quantities, trust ``unverified``, calibration ``exact``, identity provenance
   (source/provider/snapshot/contract ids); consumed in a fresh process under constants.
 * The CPDAG-completion report, exported and consumed in a fresh process: counts, per
@@ -18,8 +18,8 @@ Native results exercised
 
 External result exercised
 -------------------------
-* ``external.response`` bound claim, the Python-built and the Rust-built committed
-  fixtures: typed quantities, per-coordinate support, trust ``externally_attested``, a Merkle
+* ``external.response`` bound claim, the Python-built and the Rust-built
+  containers: typed quantities, per-coordinate support, trust ``externally_attested``, a Merkle
   lineage, consumed in a fresh process under an identity written from constants.
 
 Hand-derived values: E[Y | do(a)] = 1 + 2a on a = 0, 1, 2 is (1, 3, 5); the native mean response is
@@ -54,7 +54,7 @@ from antecedent.transport import advanced as transport
 import _multi_source_fixtures as fx
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import generate_cross_surface_fixtures as gen  # noqa: E402
+import cross_surface_builders as gen  # noqa: E402
 
 TESTS_DIR = str(Path(__file__).resolve().parent)
 
@@ -62,7 +62,7 @@ JOINT_SCRIPT = textwrap.dedent(
     """
     import json, sys
     sys.path.insert(0, sys.argv[1])
-    import generate_cross_surface_fixtures as gen
+    import cross_surface_builders as gen
     from antecedent.joint_distribution import JointDistributionArtifact
 
     loaded = JointDistributionArtifact.load(
@@ -88,7 +88,7 @@ EXTERNAL_SCRIPT = textwrap.dedent(
     """
     import json, sys
     sys.path.insert(0, sys.argv[1])
-    import generate_cross_surface_fixtures as gen
+    import cross_surface_builders as gen
 
     claim = gen.external_spec().load(
         open(sys.argv[2], "rb").read(), expected_identity=sys.argv[3]
@@ -176,9 +176,11 @@ def test_substrate_native_claim_carries_quantities_support_trust_and_provenance(
 # ------------------------------------------------------------------------ native artifacts
 
 
-def test_substrate_native_joint_artifact_is_consumed_in_a_fresh_process() -> None:
-    path = gen.FIXTURE_DIR / "py_joint_law.bin"
-    assert path.is_file(), "regenerate with python python/tests/generate_cross_surface_fixtures.py"
+def test_substrate_native_joint_artifact_is_consumed_in_a_fresh_process(
+    tmp_path: Path, surface_artifacts: dict[str, bytes]
+) -> None:
+    path = tmp_path / "py_joint_law.bin"
+    path.write_bytes(surface_artifacts["py_joint_law.bin"])
     report = fresh(JOINT_SCRIPT, TESTS_DIR, str(path))
     # Hand values: draws (0, 0), (1, 2): means (1/2, 1), population covariance 1/2.
     assert report["means"] == pytest.approx([0.5, 1.0], abs=1e-12)
@@ -261,10 +263,10 @@ def test_substrate_native_cpdag_report_is_consumed_in_a_fresh_process(
 
 @pytest.mark.parametrize("name", ["py_external_claim.bin", "rust_external_claim.bin"])
 def test_substrate_external_claim_carries_the_substrate_through_a_fresh_process(
-    name: str,
+    name: str, tmp_path: Path, surface_artifacts: dict[str, bytes]
 ) -> None:
-    path = gen.FIXTURE_DIR / name
-    assert path.is_file(), f"missing committed fixture {path}"
+    path = tmp_path / name
+    path.write_bytes(surface_artifacts[name])
     identity = gen.external_claim().identity
     report = fresh(EXTERNAL_SCRIPT, TESTS_DIR, str(path), identity)
     # E[Y | do(a)] = 1 + 2a on a = 0, 1, 2.
@@ -285,8 +287,11 @@ def test_substrate_external_claim_carries_the_substrate_through_a_fresh_process(
     assert {"causal_contract", "evidence", "external_provider"} <= set(report["stages"])
 
 
-def test_substrate_external_claim_refuses_a_foreign_identity_in_a_fresh_process() -> None:
-    path = gen.FIXTURE_DIR / "py_external_claim.bin"
+def test_substrate_external_claim_refuses_a_foreign_identity_in_a_fresh_process(
+    tmp_path: Path, surface_artifacts: dict[str, bytes]
+) -> None:
+    path = tmp_path / "py_external_claim.bin"
+    path.write_bytes(surface_artifacts["py_external_claim.bin"])
     changed = {**gen.external_claim().identity_fields, "snapshot_id": "other-snapshot"}
     done = subprocess.run(
         [sys.executable, "-c", EXTERNAL_SCRIPT, TESTS_DIR, str(path), json.dumps(changed)],

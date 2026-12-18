@@ -160,7 +160,7 @@ def test_retained_search_stop_round_trips_through_the_consumer() -> None:
 
 
 def test_direct_pag_reader_checks_bytes_before_decoding() -> None:
-    with pytest.raises(pid.PagIdentificationRefusal, match="unknown PAG artifact version"):
+    with pytest.raises(pid.PagIdentificationRefusal, match="not a study container"):
         require_success(
             pid.consume_pag_identification(
                 bytes(16 << 20), expected_result="0" * 64, expected_program="0" * 64

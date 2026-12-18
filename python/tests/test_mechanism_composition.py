@@ -815,7 +815,7 @@ def test_the_artifact_replays_and_refuses_semantic_mutation():
     prepared = compose(uncertain_chain(), dependence=independent())
     export = prepared.export(contrast_query())
     consumed = require_success(
-        mc.consume_mechanism_composition_artifact(export.family_data, export.family_identity)
+        mc.consume_mechanism_composition_artifact(export.data, export.family_identity)
     )
     assert consumed.family == "linear_gaussian"
     assert consumed.premises_digest == export.family_identity
@@ -829,14 +829,14 @@ def test_the_artifact_replays_and_refuses_semantic_mutation():
 
     # A retained identity that is not the artifact's is refused, typed.
     error = refusal_of(
-        lambda: require_success(mc.consume_mechanism_composition_artifact(export.family_data, "0" * 64))
+        lambda: require_success(mc.consume_mechanism_composition_artifact(export.data, "0" * 64))
     )
     assert error.details == (reason_details.mechanism_composition.PREMISES_MISMATCH,)
     # Damaged and truncated bytes are refused.
     damaged = bytearray(export.data)
     damaged[len(damaged) // 2] ^= 0xFF
     refusal_of(lambda: require_success(mc.consume_mechanism_composition_artifact(bytes(damaged))))
-    refusal_of(lambda: require_success(mc.consume_mechanism_composition_artifact(export.family_data[:40])))
+    refusal_of(lambda: require_success(mc.consume_mechanism_composition_artifact(export.data[:40])))
     with pytest.raises(CausalTypeError):
         require_success(mc.consume_mechanism_composition_artifact("not bytes"))  # type: ignore[arg-type]
 
@@ -852,13 +852,13 @@ def test_the_artifact_replays_and_refuses_semantic_mutation():
     )
     mutated = compose(mutated_numbers, dependence=independent()).export(contrast_query())
     own = require_success(
-        mc.consume_mechanism_composition_artifact(mutated.family_data, mutated.family_identity)
+        mc.consume_mechanism_composition_artifact(mutated.data, mutated.family_identity)
     )
     assert own.result.point == pytest.approx(13.8, abs=TOL)  # -1 + 1 + 3 * (0.6 + 4)
     assert mutated.family_identity != export.family_identity
     error = refusal_of(
         lambda: require_success(
-            mc.consume_mechanism_composition_artifact(mutated.family_data, export.family_identity)
+            mc.consume_mechanism_composition_artifact(mutated.data, export.family_identity)
         )
     )
     assert error.details == (reason_details.mechanism_composition.PREMISES_MISMATCH,)
@@ -867,7 +867,7 @@ def test_the_artifact_replays_and_refuses_semantic_mutation():
     assert other_query.family_identity != export.family_identity
     refusal_of(
         lambda: require_success(
-            mc.consume_mechanism_composition_artifact(other_query.family_data, export.family_identity)
+            mc.consume_mechanism_composition_artifact(other_query.data, export.family_identity)
         )
     )
     assert other_query.metadata["result"].point == pytest.approx(
@@ -883,7 +883,7 @@ def test_the_artifact_replays_and_refuses_semantic_mutation():
 def test_a_finite_artifact_matches_the_enumerated_truth_and_a_law_artifact_replays():
     prepared = compose(finite_chain())
     export = prepared.export({"X": "1"}, outcome="Y")
-    consumed = require_success(mc.consume_mechanism_composition_artifact(export.family_data))
+    consumed = require_success(mc.consume_mechanism_composition_artifact(export.data))
     assert consumed.family == "tabular"
     oracle = finite_joint({"X": "1"})
     expected = {level: prob(oracle, {"Y": level}) for level in "01"}
@@ -895,7 +895,7 @@ def test_a_finite_artifact_matches_the_enumerated_truth_and_a_law_artifact_repla
     gaussian = compose(chain())
     law = gaussian.export({"X": 2.0}, outcome="Y")
     replayed = require_success(
-        mc.consume_mechanism_composition_artifact(law.family_data, law.metadata["premises_digest"])
+        mc.consume_mechanism_composition_artifact(law.data, law.metadata["premises_digest"])
     )
     assert isinstance(replayed.result, mc.GaussianLawResult)
     assert replayed.result.mean == pytest.approx(13.5, abs=TOL)

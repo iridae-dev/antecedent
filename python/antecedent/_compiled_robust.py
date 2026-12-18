@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Any
 
 from . import _native, _retained
 from ._artifact_protocol import (
-    ArtifactExpectation,
     ExportedArtifact,
     artifact_consumer,
     container_bytes,
@@ -126,11 +125,9 @@ class JointScenarioCarrier(ScientificResult):
         self, *, execution: Execution | None = None
     ) -> ExportedArtifact[JointScenarioCarrier]:
         data = call_native(execution, self._native.export)
-        return ExportedArtifact(
-            bytes(data),
-            "joint_scenarios_v1",
-            ArtifactExpectation("joint_scenarios_v1", self.identity),
-        )
+        # The native export is already the saved-study container of the carrier node; its own
+        # invariant is the expectation, and the node keeps the identity the family retains.
+        return ExportedArtifact(bytes(data), "joint_scenarios_v1")
 
 
 @dataclass(repr=False, frozen=True, slots=True)
@@ -226,13 +223,8 @@ class CompiledRobustDecision(ScientificResult):
         self, *, execution: Execution | None = None
     ) -> ExportedArtifact[CompiledRobustResult]:
         data = call_native(execution, self._native.export)
-        return ExportedArtifact(
-            bytes(data),
-            "compiled_robust_decision_v1",
-            ArtifactExpectation(
-                "compiled_robust_decision_v1", {"expected_program_identity": self.program_identity}
-            ),
-        )
+        # The native export is already the saved-study container of the sealed decision node.
+        return ExportedArtifact(bytes(data), "compiled_robust_decision_v1")
 
     def consume(
         self,

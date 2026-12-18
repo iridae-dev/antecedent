@@ -33,8 +33,6 @@ Refused, with a registered reason code:
 from __future__ import annotations
 
 import json
-import struct
-import sys
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
@@ -44,16 +42,16 @@ from ._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
     artifact_export,
-    artifact_from_receipt,
     container_bytes,
 )
 from ._deprecation import fields_deprecated
-from ._digest import canonical_digest
+from ._native import matched_case_control_consume as _matched_case_control_consume
+from ._native import matched_case_control_export as _matched_case_control_export
 from ._native import matched_case_control_odds_ratio as _matched_case_control_odds_ratio
 from ._scientific import ScientificResult
 from ._treatment_labels import _is_missing
-from ._untrusted_text import admit_encoded_length, artifact_ceiling, encoded_length, loads_untrusted
-from .errors import CausalResourceError, CausalSerializationError, CausalTypeError, CausalValueError
+from ._untrusted_text import admit_encoded_length, encoded_length
+from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
 
 if TYPE_CHECKING:
@@ -67,21 +65,6 @@ __all__ = [
 ]
 
 _FORMAT = "matched_case_control_v1"
-_POINTER = struct.calcsize("P")
-_EXPANDED_ROW_BYTES = (
-    # The expansion keeps one pointer per row in each of the stratum, case and exposed lists
-    # (the labels and the 0/1 floats themselves are shared objects).
-    3 * _POINTER
-    # The odds-ratio entry rebuilds the labels (one str object and its pointer per row) and
-    # converts case and exposed to fresh float lists (a float object and a pointer each).
-    + (_POINTER + sys.getsizeof("0"))
-    + 2 * (_POINTER + sys.getsizeof(1.0))
-    # The native call copies them: a String header per label (pointer, capacity, length) and
-    # two f64 vectors.
-    + 3 * _POINTER
-    + 2 * struct.calcsize("d")
-)
-"""Planned bytes one rebuilt row occupies across the Python lists and their native copies."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,39 +112,30 @@ class MatchedCaseControlResult(ScientificResult):
     @property
     def identity(self) -> str:
         """Content identity retained independently for artifact consumption."""
-        return str(json.loads(self._export_bytes())["digest"])
+        return str(self._sealed()[1])
 
     @artifact_export
     def export(self) -> ExportedArtifact[MatchedCaseControlResult]:
-        return artifact_from_receipt(self, self._export_bytes())
+        return ExportedArtifact(self._sealed()[0], _FORMAT)
 
-    def _export_bytes(self) -> bytes:
-        """A self-describing JSON artifact that :func:`replay_matched_case_control` re-derives."""
-        body: dict[str, Any] = {
-            "format": _FORMAT,
-            "sampling": self.sampling,
-            "estimand": self.estimand,
-            "claim": self.claim,
-            "set_types": [list(row) for row in self.set_types],
-            "counts": _counts_dict(self.counts),
-            "log_odds_ratio": self.log_odds_ratio,
-            "odds_ratio": self.odds_ratio,
-        }
-        return json.dumps({**body, "digest": _digest(body)}, sort_keys=True).encode("utf-8")
-
-
-def _counts_dict(counts: MatchedSetCounts) -> dict[str, int]:
-    return {
-        "total": counts.total,
-        "informative": counts.informative,
-        "exposure_concordant": counts.exposure_concordant,
-        "outcome_degenerate": counts.outcome_degenerate,
-        "singleton": counts.singleton,
-    }
-
-
-def _digest(body: dict[str, Any]) -> str:
-    return canonical_digest("antecedent.matched.result.v2", body)
+    def _sealed(self) -> tuple[bytes, str]:
+        """The study container :func:`replay_matched_case_control` re-derives, and its digest."""
+        container, digest = _matched_case_control_export(
+            self.sampling,
+            self.estimand,
+            self.claim,
+            [tuple(row) for row in self.set_types],
+            (
+                self.counts.total,
+                self.counts.informative,
+                self.counts.exposure_concordant,
+                self.counts.outcome_degenerate,
+                self.counts.singleton,
+            ),
+            self.log_odds_ratio,
+            self.odds_ratio,
+        )
+        return bytes(container), str(digest)
 
 
 def _set_types(
@@ -243,44 +217,6 @@ def matched_case_control_odds_ratio(
     )
 
 
-def _bad(why: str) -> CausalSerializationError:
-    return CausalSerializationError(f"matched case-control artifact: {why}")
-
-
-def _expanded_rows(
-    set_types: object, max_rows: int | None
-) -> tuple[list[str], list[float], list[float]]:
-    """Rebuild one representative row list from the stored sufficient statistic."""
-    if not isinstance(set_types, list):
-        raise _bad("set_types must be a list")
-    stratum: list[str] = []
-    case: list[float] = []
-    exposed: list[float] = []
-    for row in set_types:
-        if not (
-            isinstance(row, list)
-            and len(row) == 5
-            and all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in row)
-        ):
-            raise _bad("a set type must be five non-negative integers")
-        n, k, t, a, sets = row
-        if not (0 <= a <= min(k, t) and t - a <= n - k and k <= n and n >= 1 and sets >= 1):
-            raise _bad("a set type is not a possible matched set")
-        if max_rows is not None and len(stratum) + n * sets > max_rows:
-            raise CausalResourceError(
-                f"matched case-control artifact expands past max_rows={max_rows}"
-            )
-        members = [(1.0, 1.0)] * a + [(1.0, 0.0)] * (k - a)
-        members += [(0.0, 1.0)] * (t - a) + [(0.0, 0.0)] * (n - k - (t - a))
-        for _ in range(sets):
-            label = str(len(stratum))
-            for y, x in members:
-                stratum.append(label)
-                case.append(y)
-                exposed.append(x)
-    return stratum, case, exposed
-
-
 @artifact_consumer(
     proof="matched.replay_matched_case_control: independent semantic consumer checks declarations, identities and stored result; recomputes the scientific result",
     replayable=True,
@@ -296,7 +232,7 @@ def replay_matched_case_control(
     """Re-derive an exported result from its stored sufficient statistic.
 
     The digest is checked, the sets are rebuilt from ``set_types`` and the conditional
-    odds ratio and every count are recomputed and compared bit for bit with the stored
+    odds ratio and every count are recomputed natively and compared bit for bit with the stored
     ones. A tampered, unknown-format or non-reproducing artifact is refused with
     :class:`~antecedent.errors.CausalSerializationError`; one that would expand past
     ``max_rows`` rows is refused with ``CausalResourceError`` before any work. The expansion is
@@ -319,49 +255,24 @@ def replay_matched_case_control(
         "replay_matched_case_control",
         bound=expected_identity is not None,
     )
-    try:
-        body = loads_untrusted(artifact, "matched case-control artifact", execution)
-    except CausalSerializationError as error:
-        raise _bad("not valid JSON") from error
-    if not isinstance(body, dict) or body.get("format") != _FORMAT:
-        raise _bad(f"format must be {_FORMAT!r}")
-    stored = body.pop("digest", None)
-    if stored != _digest(body):
-        raise _bad("digest does not match the content")
-    if expected_identity is not None and stored != expected_identity:
-        raise _bad("identity differs from independently retained expected_identity")
-    expected_keys = {
-        "format",
-        "sampling",
-        "estimand",
-        "claim",
-        "set_types",
-        "counts",
-        "log_odds_ratio",
-        "odds_ratio",
-    }
-    if set(body) != expected_keys or body["claim"] != "point_only":
-        raise _bad("unexpected fields or claim")
-    if not (isinstance(body["sampling"], str) and isinstance(body["estimand"], str)):
-        raise _bad("sampling and estimand must be strings")
-    # The expansion is quoted against the execution's memory budget (its memory limit, else the
-    # untrusted-artifact default) before any row is built; a caller's max_rows only tightens it.
-    budget_rows = artifact_ceiling(execution) // _EXPANDED_ROW_BYTES
-    max_rows = budget_rows if max_rows is None else min(max_rows, budget_rows)
-    stratum, case, exposed = _expanded_rows(body["set_types"], max_rows)
-    again = matched_case_control_odds_ratio(
-        stratum=stratum,
-        case=case,
-        exposed=exposed,
-        sampling=body["sampling"],
-        estimand=body["estimand"],
-        execution=execution,
+    log_or, odds_ratio, total, informative, concordant, degenerate, singleton, shapes, measured = (
+        _matched_case_control_consume(
+            artifact.encode("utf-8") if isinstance(artifact, str) else bytes(artifact),
+            expected_identity=expected_identity,
+            max_rows=max_rows,
+            cancel=execution.cancel,
+        )
     )
-    if (
-        again.log_odds_ratio != body["log_odds_ratio"]
-        or again.odds_ratio != body["odds_ratio"]
-        or _counts_dict(again.counts) != body["counts"]
-        or json.loads(json.dumps(again.set_types)) != body["set_types"]
-    ):
-        raise _bad("the stored result does not reproduce from its sufficient statistic")
-    return again
+    return MatchedCaseControlResult(
+        set_types=tuple((n, k, t, a, sets) for n, k, t, a, sets in shapes),
+        odds_ratio=odds_ratio,
+        log_odds_ratio=log_or,
+        counts=MatchedSetCounts(
+            total=total,
+            informative=informative,
+            exposure_concordant=concordant,
+            outcome_degenerate=degenerate,
+            singleton=singleton,
+        ),
+        _measurement=json.loads(measured),
+    )

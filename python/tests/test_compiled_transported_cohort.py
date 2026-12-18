@@ -35,7 +35,7 @@ def fitted_model():
 def native_arguments(model, *, declared="default", source="clinic_a"):
     declaration = shift() if declared == "default" else declared
     return (
-        bytes(model.export()),
+        model.export().data,
         model.parent_claim,
         source,
         json.dumps(cohort()._wire(), allow_nan=False),

@@ -801,18 +801,19 @@ def test_worlds_artifact_replays_every_world_and_refuses_resealed_changes() -> N
 
 def test_work_and_memory_come_from_the_execution() -> None:
     from antecedent import Execution, ResourceLimits
+    from antecedent.errors import CausalResourceError
 
     # Four units, two worlds and five nodes cost 60 logical operations: a funded context runs.
     assert run(execution=Execution(composition_work_limit=60)).receipt.n_units == 4
-    for execution in (
-        Execution(composition_work_limit=59),
-        Execution(limits=ResourceLimits(memory_bytes=64)),
-    ):
-        with pytest.raises(TemporalRefusal) as raised:
-            run(execution=execution)
-        assert raised.value.reason_code == "execution_resource_limit"
-        assert (
-            raised.value.detail == reason_details.temporal_counterfactual.EXECUTION_BUDGET_EXCEEDED
-        )
+    with pytest.raises(TemporalRefusal) as raised:
+        run(execution=Execution(composition_work_limit=59))
+    assert raised.value.reason_code == "execution_resource_limit"
+    assert raised.value.detail == reason_details.temporal_counterfactual.EXECUTION_BUDGET_EXCEEDED
+    # A memory limit that cannot hold the declaration refuses it at admission, before any run,
+    # as the resource error carrying the same code and the family's own detail.
+    with pytest.raises(CausalResourceError) as admitted:
+        run(execution=Execution(limits=ResourceLimits(memory_bytes=64)))
+    assert admitted.value.reason_code == "execution_resource_limit"
+    assert admitted.value.detail == reason_details.temporal_counterfactual.EXECUTION_BUDGET_EXCEEDED
     # The refusal is the context's, not a fixed ceiling: the default context runs the request.
     assert run().receipt.n_units == 4

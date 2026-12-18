@@ -124,7 +124,9 @@ print(json.dumps([result.optimum_set, result.minimum_coverage]))
     assert (
         changed.decision.scenarios[0].point_utilities != built.decision.scenarios[0].point_utilities
     )
-    with pytest.raises(ScheduleDecisionRefusal, match="retained identity") as mismatch:
+    with pytest.raises(
+        ScheduleDecisionRefusal, match="differs from the identity the consumer retained"
+    ) as mismatch:
         consume_schedule_decision_bundle(changed.data, expected_identity=built.identity)
     assert mismatch.value.detail == reason_details.integrated_schedule.ARTIFACT_REFUSED
     assert load(changed.data, expected=exported.expectation).refusal is not None

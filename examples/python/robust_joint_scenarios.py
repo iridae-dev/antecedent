@@ -287,12 +287,14 @@ except CausalValueError as error:
 else:
     raise AssertionError("loading without an independent owner should refuse")
 
-# A source whose identity differs from the retained one is not accepted.
-assert (
+# A source whose identity differs from the retained one is not accepted: the container refuses it.
+try:
     ant.load(
         source_bytes,
         expected="0" * 64,
         retained_identity=ant.artifacts.artifact_identity(source_bytes),
-    ).accepted
-    is False
-)
+    )
+except ant.errors.CausalSerializationError:
+    pass
+else:
+    raise AssertionError("a source with a different identity should refuse")

@@ -297,7 +297,7 @@ def test_the_artifact_carries_the_draws_and_a_fresh_consumer_replays_them_bit_fo
     )
     exported = bridged.export("draws-bridge")
     consumed = require_success(
-        sb.consume_scientific_bridge_artifact(exported.family_data, exported.family_identity)
+        sb.consume_scientific_bridge_artifact(exported.data, exported.family_identity)
     )
     assert isinstance(consumed, sb.ConsumedBridgeDistribution)
     assert consumed.claim.draws_digest == bridged.draws_digest
@@ -307,7 +307,7 @@ def test_the_artifact_carries_the_draws_and_a_fresh_consumer_replays_them_bit_fo
     )
     # Another identity retained by the consumer, or a flipped byte, is refused.
     with pytest.raises(ScientificBridgeRefusal):
-        require_success(sb.consume_scientific_bridge_artifact(exported.family_data, "0" * 64))
+        require_success(sb.consume_scientific_bridge_artifact(exported.data, "0" * 64))
     flipped = bytearray(exported.data)
     flipped[len(flipped) // 2] ^= 0xFF
     with pytest.raises(ScientificBridgeRefusal):
@@ -339,7 +339,7 @@ def test_the_extended_declarations_ride_the_point_artifact_and_a_plain_one_is_un
     assert claim.estimand_bridge == estimand
     exported = claim.export("uncertain-bridge")
     again = require_success(
-        sb.consume_scientific_bridge_artifact(exported.family_data, exported.family_identity)
+        sb.consume_scientific_bridge_artifact(exported.data, exported.family_identity)
     )
     assert isinstance(again, sb.ConsumedBridge)
     assert again.claim.contract_identity == claim.contract_identity
@@ -578,7 +578,7 @@ def test_fixed_sampling_bridge_replays_mapped_replicates_and_preserves_law(meani
 
     replay = require_success(load(exported.data, expected=exported.expectation)).claim
     direct = require_success(
-        sb.consume_scientific_bridge_artifact(exported.family_data, exported.family_identity)
+        sb.consume_scientific_bridge_artifact(exported.data, exported.family_identity)
     ).claim
     assert replay.claim_id == direct.claim_id
     assert replay.value_kind == meaning

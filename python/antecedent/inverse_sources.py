@@ -559,7 +559,7 @@ def cohort_forward_source(source: Any, *, accepts_transported: bool = False) -> 
         raise CausalTypeError("source must be a cohort_decision.CohortDecisionSource")
     handle = _unwrap(
         _native.forward_source_cohort(
-            bytes(source.export()), source.identity, bool(accepts_transported)
+            source.export().data, source.identity, bool(accepts_transported)
         )
     )
     return ForwardSource._of(handle)
