@@ -1,25 +1,146 @@
-"""Operation records reject deliberately broken inputs, each for the reason the case names."""
+"""Operation records reject deliberately broken inputs, each for the reason the case names.
+
+The records and the tree they describe are built here, in a temporary root, so no case
+depends on the repository's own operation or assurance records.
+"""
 
 
 import copy
+import tempfile
 import unittest
+from pathlib import Path
 
 import _paths  # noqa: F401
 import operation_records as records
-from _repo import REPO_ROOT, load_toml
+from formal_index import Index
+
+LIB = "crates/antecedent-demo/src/lib.rs"
+PY_TESTS = "python/tests/test_demo.py"
+RUST = """\
+pub fn alpha(x: f64) -> Result<f64, Refusal> {
+    if x < 0.0 {
+        return Err(Refusal::NegativeInput);
+    }
+    let owed = pending_check(x);
+    Ok(owed)
+}
+
+pub fn beta(x: f64) -> f64 {
+    x + 1.0
+}
+
+pub fn gamma(x: f64) -> f64 {
+    x * 2.0
+}
+
+pub struct Widget;
+pub struct Gadget;
+
+impl Widget {
+    pub fn run(&self) -> f64 {
+        1.0
+    }
+}
+
+impl Gadget {
+    pub fn run(&self) -> f64 {
+        2.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn alpha_refuses_negative() {}
+}
+"""
+PYTHON = "def test_beta():\n    pass\n"
+PUBLIC_API = ["pub fn antecedent_demo::alpha(x: f64) -> f64",
+              "pub use antecedent::alpha = antecedent_demo::alpha"]
+
+
+def assurance_records() -> dict:
+    def check(kind, tool, **fields):
+        return {"kind": kind, "tool": tool, **fields}
+
+    return {"records": [
+        {"id": "demo.kani", "scope": "bounded inputs", "trusted": ["rustc"],
+         "operations": ["antecedent_demo::alpha"],
+         "checks": [check("bounded_model_check", "kani",
+                          harnesses=[{"file": "assurance/proofs/kani/src/demo.rs", "name": "alpha_holds"}],
+                          rust_items=[{"file": LIB, "items": ["fn:alpha#0"]}])]},
+        {"id": "demo.proof", "scope": "the specification", "trusted": ["the model"],
+         "operations": ["antecedent_demo::beta"],
+         "checks": [check("machine_checked_proof", "lean", theorems=["Demo.beta_spec"],
+                          model_items=[{"file": LIB, "items": ["fn:beta#0"]}])]},
+        {"id": "demo.methods", "scope": "the translation", "trusted": ["aeneas"],
+         "operations": ["antecedent_demo::Widget::run", "antecedent_demo::Gadget::run"],
+         "checks": [check("verified_implementation", "lean+aeneas", theorems=["Demo.run_spec"],
+                          rust_items=[{"file": LIB, "items": ["impl:Widget#0/fn:run#0",
+                                                              "impl:Gadget#0/fn:run#0"]}])]},
+    ]}
+
+
+def operation(op_id: str, item: str, **fields) -> dict:
+    return {"id": op_id, "file": LIB, "item": item, "inputs": ["a number"], "output": "a number",
+            "premises": [], "transformation": "a formula", "justification": [], "implementation": {},
+            "obligations": [], "limitations": [], "generated": [], **fields}
+
+
+def operation_data() -> list[dict]:
+    unchecked = {"premise": "the input is finite", "unchecked": "the caller states it"}
+    return [
+        operation("antecedent_demo::alpha", "fn:alpha#0",
+                  premises=[{"premise": "the input is not negative", "refused_with": "NegativeInput"}],
+                  obligations=[{"obligation": "a check is still owed", "carried_in": "pending_check"}],
+                  limitations=["finite fixtures"]),
+        operation("antecedent_demo::beta", "fn:beta#0", premises=[unchecked],
+                  tests=[f"python:{PY_TESTS}::test_beta"],
+                  empty={"obligations": "none are carried", "limitations": "none apply"}),
+        operation("antecedent_demo::gamma", "fn:gamma#0", premises=[unchecked],
+                  tests=[f"unit:{LIB}::alpha_refuses_negative"],
+                  empty={"obligations": "none are carried", "limitations": "none apply"}),
+        operation("antecedent_demo::Widget::run", "impl:Widget#0/fn:run#0", premises=[unchecked],
+                  empty={"obligations": "none are carried", "limitations": "none apply"}),
+        operation("antecedent_demo::Gadget::run", "impl:Gadget#0/fn:run#0", premises=[unchecked],
+                  empty={"obligations": "none are carried", "limitations": "none apply"}),
+    ]
 
 
 class OperationRecordsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.root = REPO_ROOT
-        cls.src = records.Sources(cls.root)
-        cls.data = load_toml(cls.root / records.RECORDS)
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.root = Path(tmp.name)
+        for rel, text in ((LIB, RUST), (PY_TESTS, PYTHON)):
+            (cls.root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (cls.root / rel).write_text(text, encoding="utf-8")
+        cls.src = cls.sources(assurance_records())
+        cls.data = {"schema": 1, "operations": [records.generate(cls.src, op) for op in operation_data()]}
         cls.ops = cls.data["operations"]
 
-    def test_the_committed_records_pass(self):
+    @classmethod
+    def sources(cls, assurance: dict) -> records.Sources:
+        """The registries of the synthetic tree, without reading the repository's own."""
+        src = records.Sources.__new__(records.Sources)
+        src.root = cls.root
+        src.index = Index(cls.root, campaign={"cases": [{"id": "demo.case"}]}, records=assurance)
+        src.assurance = assurance
+        src.campaign = src.index.names("adversarial")
+        src.harnesses = {"alpha_holds"}
+        src.compiled_rows = {"antecedent_demo::alpha": {"path": "antecedent_demo::alpha", "disposition": "compiled"}}
+        src.unit_routes = {"DemoRoute": {"unit": "demo.capability", "unit_kind": "capability"}}
+        src.capabilities = {"demo.capability": {
+            "id": "demo.capability", "evidence_family": "a demo family", "estimand": "a demo quantity",
+            "inference_claim": "interval", "provider": "the demo provider"}}
+        src.routes = {"DemoRoute"}
+        src.family_units = {}
+        src._public = records.PublicApi(PUBLIC_API)
+        return src
+
+    def test_the_synthetic_records_pass(self):
         self.assertEqual(records.validate(self.src, self.data), [])
-        self.assertEqual(records.errors(self.root), [])
 
     def broken(self, i, fn):
         data = copy.deepcopy(self.data)
@@ -37,7 +158,7 @@ class OperationRecordsTest(unittest.TestCase):
                     for b in check.get(field, []):
                         if b["file"] == target["file"]:
                             b["items"] = [i for i in b["items"] if i != target["item"]]
-        return records.Sources(self.root, assurance)
+        return self.sources(assurance)
 
     def unlist(self, target, only_binding):
         assurance = copy.deepcopy(self.src.assurance)
@@ -46,7 +167,7 @@ class OperationRecordsTest(unittest.TestCase):
                 record["operations"] = [o for o in record["operations"] if o != target["id"]]
                 if only_binding:
                     break
-        return records.Sources(self.root, assurance)
+        return self.sources(assurance)
 
     def test_broken_records_are_rejected_for_their_reason(self):
         src, data, ops = self.src, self.data, self.ops
@@ -115,11 +236,11 @@ class OperationRecordsTest(unittest.TestCase):
              "obligation carrier 'no_such_carrier' does not occur"),
             ("a test that does not exist", src,
              self.broken(tested, lambda op: op["tests"].append(
-                 "unit:crates/antecedent-contract/tests/adaptive_design.rs::no_such_test")),
+                 f"unit:{LIB}::no_such_test")),
              "names no #[test] fn"),
             ("a Python verification test that does not exist", src,
              self.broken(tested, lambda op: op["tests"].append(
-                 "python:python/tests/test_adaptive_inference.py::test_no_such_test")),
+                 f"python:{PY_TESTS}::test_no_such_test")),
              "names no test function"),
             ("a test of an unknown kind", src,
              self.broken(tested, lambda op: op["tests"].append("adversarial:claims.relay_raising_domain_refused")),
