@@ -142,10 +142,12 @@ executes the separate learner and Gaussian-process feature configurations. The
 runner is the test suite, not the release gate. Run `scripts/gate_release.sh` and
 the [release procedure](../development.md#releases) when those checks are required.
 
-The runner sets `CARGO_PROFILE_TEST_OPT_LEVEL=2` and line-table debug information
+The runner sets `CARGO_PROFILE_TEST_OPT_LEVEL=1` and line-table debug information
 unless you have already supplied overrides. Cargo.toml stays unchanged, so
 ordinary `cargo check`, development builds and the calibration surface retain
-their existing settings. For a compile-heavy loop on a small test:
+their existing settings. Overriding the opt-level forks every artifact: dependencies and workspace crates compile
+again at the new level, and switching back compiles them again. Use an override only
+for a loop you stay in:
 
 ```bash
 CARGO_PROFILE_TEST_OPT_LEVEL=0 bash scripts/test.sh rust -p antecedent-core --lib
@@ -175,8 +177,7 @@ small nextest name filter against it can still build all of them. Select the
 Cargo target first, then apply a test-name filter within it:
 
 ```bash
-# Cheap compilation for a focused Rust edit. Existing numerical package
-# overrides keep faer, stats, kernels and estimate optimized.
+# A focused Rust edit, built with the engineering lane's recipe.
 bash scripts/test.sh dev -p antecedent --test response_facade
 bash scripts/test.sh dev -p antecedent-core --lib
 
@@ -187,11 +188,26 @@ bash scripts/test.sh rust -p antecedent-identify --test transport_exact_scm
 bash scripts/test.sh python-test tests/test_response_api.py -q
 ```
 
-`dev` defaults to test opt-level 0 and requires an explicit selection. Caller
-optimization overrides still apply. The optimized `rust` mode is appropriate
-for larger numerical runs. It can cost more compilation during active editing.
-`python-test` skips both environment synchronization and native compilation.
-After changing Rust, rebuild the extension explicitly before using that mode.
+`dev` requires an explicit selection and builds with the engineering lane's recipe:
+the same test opt-level, the same per-package opt-levels (registry dependencies at the
+lane's level, the orchestration crates at 0, Cargo.toml's numerical overrides such as
+faer unchanged) and the same feature set. A selection of the facade package (`-p
+antecedent`) gets the workspace feature list added, so it resolves the features the full
+lane resolves. `dev`, `rust`, `integration`, `docs`, `engineering` and the engineering
+extension therefore share compiled dependencies and facade artifacts: alternate between
+them freely. `rust` and `dev` differ only in the selection and in the focused features.
+`python-test` skips both environment synchronization and native compilation, and
+refuses an extension whose sources, feature list, Cargo overrides, profile environment
+or flavor (engineering or release) differ from the stamp; it allows a debug extension
+only when the stamp says it is the engineering flavor.
+
+Keep one worktree and one target directory per loop. A second worktree, a different
+`CARGO_TARGET_DIR`, a different toolchain or `PYO3_PYTHON`, or
+`CARGO_PROFILE_TEST_OPT_LEVEL=0` starts its own artifacts. Prune what a loop no longer
+needs with `cargo clean -p <crate>` (one crate and its outputs) and by removing old
+`target/test-performance/` runs, instead of deleting the target directory. After changing
+Rust, rebuild the extension with `bash scripts/test.sh python-extension` before
+`python-test`. Incremental compilation stays off (`CARGO_INCREMENTAL=0`) in every lane.
 
 Support generation keeps the bytes and modification times of outputs it would
 not change. Regenerating an identical support matrix therefore does not rewrite

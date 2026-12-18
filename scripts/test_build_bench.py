@@ -94,8 +94,37 @@ class StatisticsTest(unittest.TestCase):
         rows = [record(wall_s=10), record(wall_s=12), record(wall_s=1000, warmup=True),
                 record(wall_s=500, exit_status=1)]
         groups = bb.grouped(rows)
-        self.assertEqual(bb.summarize_group(groups[("w", "s", "warm")])["wall_s"]["n"], 2)
+        self.assertEqual(bb.summarize_group(groups[("w", "s", "warm", "")])["wall_s"]["n"], 2)
         self.assertIn("wall s", bb.render_summary(groups, markdown=True))
+
+    def test_alternating_runs_are_a_separate_group(self):
+        rows = [record(wall_s=10), record(wall_s=11), record(wall_s=30, alternate="rust"),
+                record(wall_s=32, alternate="rust")]
+        groups = bb.grouped(rows)
+        self.assertEqual(sorted(groups), [("w", "s", "warm", ""), ("w", "s", "warm", "rust")])
+        self.assertEqual(
+            bb.summarize_group(groups[("w", "s", "warm", "rust")])["wall_s"]["median"], 31
+        )
+        text = bb.render_summary(groups, markdown=False)
+        self.assertIn("w/s/warm (after rust)", text)
+        self.assertIn("| alternate |", bb.render_summary(groups, markdown=True))
+
+    def test_compare_matches_only_the_same_alternate(self):
+        base = [record(alternate="rust", wall_s=10 + i) for i in range(3)]
+        head = [record(alternate="", wall_s=10 + i) for i in range(3)]
+        self.assertEqual(bb.compare_groups(base, head), [])
+        self.assertTrue(bb.compare_groups(base, [record(alternate="rust", wall_s=5)] * 3))
+
+    def test_alternate_needs_the_warm_cache_and_a_known_workload(self):
+        import argparse
+
+        config = bb.load_config()
+        base = dict(scenario="noop", workload="focused-test", target_dir="/tmp/bb-alt-test",
+                    out="/tmp/bb-alt-test.jsonl", jobs=None, allow_disabled=False, repeat=1)
+        for cache, alternate in (("cold", "engineering-compile"), ("warm", "no-such-workload")):
+            args = argparse.Namespace(cache=cache, alternate=alternate, **base)
+            with self.assertRaises(bb.BenchError):
+                bb.Session(args, config)
 
     def test_runs_that_differ_are_not_mixed(self):
         for field, value in (("commit", "c2"), ("toolchain", {"rustc": "x"}), ("host", {"m": 2}),

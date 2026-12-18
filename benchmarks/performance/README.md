@@ -49,6 +49,10 @@ python3 benchmarks/performance/build_bench.py run --workload release-rust \
   --scenario noop --cache cold --repeat 5 --target-dir /tmp/bb-target --out results.jsonl
 python3 benchmarks/performance/build_bench.py run --workload engineering-extension \
   --scenario native-binding --cache warm --repeat 5 --target-dir /tmp/bb-target --out results.jsonl
+# Lane switching: run the alternate workload untimed before every timed run.
+python3 benchmarks/performance/build_bench.py run --workload focused-test \
+  --alternate engineering-compile --scenario native-binding --cache warm --repeat 5 \
+  --target-dir /tmp/bb-target --out switching.jsonl
 python3 benchmarks/performance/build_bench.py summarize results.jsonl --markdown
 python3 benchmarks/performance/build_bench.py compare base.jsonl head.jsonl
 ```
@@ -61,7 +65,10 @@ the target dir before each run, `deps-warm` removes only workspace crates' outpu
 run. The critical path is a chain of `--extern` dependencies; rustc pipelining makes it an
 approximation, and unit durations overlap, so they are never summed. Edit scenarios restore
 every file they touched when the driver ends, and refuse to start over uncommitted changes
-to those files.
+to those files. `--alternate WORKLOAD` (warm cache only) runs another workload untimed in
+the same target dir before the warm-up and before every timed run, so the numbers are what
+a contributor pays when switching between lanes; the alternate is recorded in each run and
+is part of the group key for `summarize` and `compare`.
 
 A difference between a base and a head is meaningful only when both sides have at least
 three runs and its relative size exceeds the larger of 3% and both groups' own relative

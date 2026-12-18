@@ -5,7 +5,10 @@ Subcommands
   scenarios   list workloads and scenarios from build_scenarios.toml
   run         N equivalent runs of one workload under one scenario and cache state;
               appends one JSON object per run to a results file
-  summarize   per (workload, scenario, cache): n, median, min, max, spread and median
+              --alternate WORKLOAD (warm only) runs another workload untimed in the same target
+              dir before the warm-up and every timed run, measuring the cost of switching
+              lanes; results group by it
+  summarize   per (workload, scenario, cache, alternate): n, median, min, max, spread and median
               absolute deviation of wall, cpu, peak RSS, rebuilt units and critical path
   compare     BASE against HEAD results: is each difference a meaningful gain or regression
   restore     put back the files a crashed run left edited (reads the backup file)
@@ -417,6 +420,15 @@ class Session:
         self.edit = self.scenario if "file" in self.scenario else None
         if self.edit and args.cache != "warm":
             raise BenchError("edit scenarios run only with --cache warm; use `noop` for cold and deps-warm")
+        self.alternate_name = getattr(args, "alternate", None)
+        if self.alternate_name:
+            if args.cache != "warm":
+                raise BenchError("--alternate measures lane switching and needs --cache warm")
+            if self.alternate_name not in workloads:
+                raise BenchError(f"unknown alternate workload {self.alternate_name!r}; see `scenarios`")
+            self.alternate = workloads[self.alternate_name]
+            if not self.alternate.get("enabled", True) and not args.allow_disabled:
+                raise BenchError(f"alternate workload {self.alternate_name} is disabled")
         self.target_dir = Path(args.target_dir).resolve()
         check_target_dir(self.root, self.target_dir)
         self.out = Path(args.out).resolve()
@@ -434,18 +446,28 @@ class Session:
     def build_argv(self) -> list[str]:
         return substitute(self.workload["argv"], self.target_dir)
 
-    def execute(self, tag: str) -> dict:
+    def run_alternate(self, tag: str) -> bool:
+        """The other lane, untimed and unrecorded, in the same target dir."""
+        if not self.alternate_name:
+            return True
+        print(f"alternate workload {self.alternate_name} (untimed)", flush=True)
+        return self.execute(f"alternate-{tag}", self.alternate)["exit_status"] == 0
+
+    def execute(self, tag: str, workload: dict | None = None) -> dict:
         """One workload execution under the wrapper; returns measurements and unit log."""
+        workload = workload or self.workload
+        argv = substitute(workload["argv"], self.target_dir)
+        cwd = str(self.root / workload.get("cwd", "."))
         log = self.logs / f"{tag}.jsonl"
-        for name in self.workload.get("pre_clean", []):
+        for name in workload.get("pre_clean", []):
             shutil.rmtree(self.target_dir / name, ignore_errors=True)
-        env = workload_environment(self.workload, self.target_dir, self.args.jobs, log)
+        env = workload_environment(workload, self.target_dir, self.args.jobs, log)
         self.target_dir.mkdir(parents=True, exist_ok=True)
         result = self.logs / f"{tag}.result.json"
         started = time.time()
         helper = subprocess.Popen(
             [sys.executable, str(Path(__file__).resolve()), "_exec", "--result", str(result),
-             "--cwd", self.cwd, "--", *self.build_argv()],
+             "--cwd", cwd, "--", *argv],
             env=env,
             start_new_session=True,
         )
@@ -495,6 +517,7 @@ class Session:
             "scenario": self.scenario_name,
             "workload": self.workload_name,
             "cache": self.args.cache,
+            "alternate": self.alternate_name or "",
             "run": run,
             "patch": patch,
             "unit_log": measured.get("unit_log", ""),
@@ -539,6 +562,9 @@ def command_run(args, config: dict) -> int:
     try:
         with EditSession(session.root, session.edit, backup) as edits:
             if args.cache != "cold":
+                if not session.run_alternate("warmup"):
+                    print("alternate workload failed", file=sys.stderr)
+                    return 1
                 print("warm-up build (untimed)", flush=True)
                 warm = session.record(session.execute("warmup"), 0, True, "")
                 append_record(session.out, warm)
@@ -547,6 +573,10 @@ def command_run(args, config: dict) -> int:
                     return 1
             for run in range(1, args.repeat + 1):
                 session.prepare(args.cache)
+                if not session.run_alternate(f"run{run}"):
+                    print("alternate workload failed", file=sys.stderr)
+                    failed = 1
+                    break
                 patch = edits.apply(run) if session.edit else ""
                 record = session.record(session.execute(f"run{run}"), run, False, patch)
                 append_record(session.out, record)
@@ -603,8 +633,15 @@ def load_records(paths: list[str]) -> list[dict]:
     return records
 
 
-def group_key(record: dict) -> tuple[str, str, str]:
-    return record["workload"], record["scenario"], record["cache"]
+def group_key(record: dict) -> tuple[str, str, str, str]:
+    """Runs that alternate with another workload are a different measurement."""
+    return record["workload"], record["scenario"], record["cache"], record.get("alternate") or ""
+
+
+def label_of(key: tuple) -> str:
+    workload, scenario, cache, alternate = key
+    base = f"{workload}/{scenario}/{cache}"
+    return f"{base} (after {alternate})" if alternate else base
 
 
 def counted(records: list[dict]) -> list[dict]:
@@ -617,7 +654,7 @@ def check_consistent(key: tuple, records: list[dict], fields=IDENTITY_FIELDS) ->
         values = {json.dumps(r.get(field), sort_keys=True) for r in records}
         if len(values) > 1:
             raise BenchError(
-                f"group {'/'.join(key)} mixes runs that differ in {field}; "
+                f"group {label_of(key)} mixes runs that differ in {field}; "
                 "summarize them separately"
             )
 
@@ -658,8 +695,8 @@ def render_summary(groups: dict[tuple, list[dict]], markdown: bool) -> str:
     lines = []
     if markdown:
         lines += [
-            "| workload | scenario | cache | metric | n | median | min | max | spread | MAD |",
-            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+            "| workload | scenario | cache | alternate | metric | n | median | min | max | spread | MAD |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
         ]
     for key in sorted(groups):
         summary = summarize_group(groups[key])
@@ -668,13 +705,13 @@ def render_summary(groups: dict[tuple, list[dict]], markdown: bool) -> str:
             cells = [fmt(name, d["median"]), fmt(name, d["min"]), fmt(name, d["max"]),
                      f"{d['spread']:.1%}", fmt(name, d["mad"])]
             if markdown:
-                lines.append(f"| {' | '.join(key)} | {label} | {d['n']} | " + " | ".join(cells) + " |")
+                lines.append(f"| {' | '.join(part or '-' for part in key)} | {label} | {d['n']} | " + " | ".join(cells) + " |")
             else:
-                lines.append(f"{'/'.join(key)}  {label}: n={d['n']} median {cells[0]} min {cells[1]} "
+                lines.append(f"{label_of(key)}  {label}: n={d['n']} median {cells[0]} min {cells[1]} "
                              f"max {cells[2]} spread {cells[3]} MAD {cells[4]}")
         tops = ", ".join(f"{t['unit']} {t['median_s']}s" for t in summary["top_units"])
         if tops:
-            lines.append(("" if markdown else "  ") + f"top units for {'/'.join(key)}: {tops}")
+            lines.append(("" if markdown else "  ") + f"top units for {label_of(key)}: {tops}")
     return "\n".join(lines)
 
 
@@ -715,7 +752,7 @@ def render_compare(rows: list[dict]) -> str:
     lines = []
     for r in rows:
         lines.append(
-            f"{'/'.join(r['group'])}  {r['label']}: base {fmt(r['metric'], r['base'])} -> "
+            f"{label_of(r['group'])}  {r['label']}: base {fmt(r['metric'], r['base'])} -> "
             f"head {fmt(r['metric'], r['head'])} ({r['change']:+.1%}, threshold {r['threshold']:.1%}, "
             f"n {r['n_base']}/{r['n_head']}) {r['verdict']}" + (f" [{r['note']}]" if r["note"] else "")
         )
@@ -752,6 +789,11 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--out", required=True)
     run.add_argument("--jobs", type=int)
     run.add_argument("--allow-disabled", action="store_true")
+    run.add_argument(
+        "--alternate", metavar="WORKLOAD",
+        help="warm cache only: run this workload, untimed, in the same target dir before the "
+             "warm-up and before every timed run, to measure the cost of switching lanes",
+    )
     summarize = sub.add_parser("summarize")
     summarize.add_argument("results", nargs="+")
     summarize.add_argument("--markdown", action="store_true")

@@ -29235,6 +29235,13 @@ path = "scripts/test_build_bench.py"
 gates = ["inventory"]
 
 [[test]]
+id = "scripts-test-native-build-identity"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_native_build_identity.py"
+gates = ["inventory"]
+
+[[test]]
 id = "scripts-test-adversarial"
 crate = "scripts"
 cargo_target = "script"
