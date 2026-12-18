@@ -353,21 +353,27 @@ class LimitationsTest(unittest.TestCase):
                 fixture.write_text("changed", encoding="utf-8")
                 self.assertNotEqual(changed_helper, binding())
 
-    def test_real_campaign_shared_oracle_and_generator_are_bound(self):
+    def test_a_path_module_generator_is_bound_to_the_campaign_case(self):
         import adversarial
 
-        root = limits.REPO_ROOT.resolve()
-        cases = {case["id"]: case for case in adversarial.load(root)["cases"]}
-        examples = {
-            "identity_sites.io_artifacts.temporal_recalc_premises":
-                "assurance/adversarial/tests/common/mod.rs",
-            "composition.sequences_replayed":
-                "crates/antecedent-stats/examples/composition_acceptance.rs",
-        }
-        for case, expected in examples.items():
-            with self.subTest(case=case):
-                paths, _ = limits.campaign_inputs(root, cases[case])
-                self.assertIn(root / expected, paths)
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            tests = root / "assurance/adversarial/tests"
+            tests.mkdir(parents=True)
+            generator = root / "crates/example/examples/acceptance.rs"
+            generator.parent.mkdir(parents=True)
+            target = tests / "replay.rs"
+            target.write_text(
+                '#[path = "../../../crates/example/examples/acceptance.rs"]\nmod acceptance;\n'
+                "#[test] fn replay() { acceptance::run(); }",
+                encoding="utf-8",
+            )
+            generator.write_text("pub fn run() {}", encoding="utf-8")
+            case = {"id": "case", "runner": "rust", "test": "replay"}
+            with patch.object(adversarial, "_case_files", return_value=(target,)):
+                paths, selection = limits.campaign_inputs(root, case)
+            self.assertIsNone(selection)
+            self.assertIn(generator, paths)
 
     def test_exclusion_is_bound_to_the_reviewed_production_body(self):
         with TemporaryDirectory() as tmp:

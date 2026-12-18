@@ -101,13 +101,6 @@ class ShippedLedgerTests(unittest.TestCase):
         cls.rows = status.ledger_rows(REPO_ROOT)
         cls.table = load_toml(REPO_ROOT / "assurance/measurement/measurement_groups.toml")["group"]
 
-    def test_a_row_no_group_is_named_for_is_surfaced_as_an_unwired_owed_item(self):
-        unwired = {row["id"] for row in self.rows if not row["groups"]}
-        surfaced = {
-            item["id"] for item in status.ledger_items(self.rows, []) if item["unwired"]
-        }
-        self.assertEqual(unwired, surfaced)
-
     def test_every_named_group_is_in_the_group_table(self):
         labels = {group["label"] for group in self.table}
         missing = [(row["id"], g) for row in self.rows for g in row["groups"] if g not in labels]

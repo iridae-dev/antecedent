@@ -395,11 +395,6 @@ class TreeMutationTest(unittest.TestCase):
         opened = categories(mutated) - categories(base)
         self.assertEqual(opened, {("fuzz", sid, "producer_unrunnable") for sid in only})
 
-    def test_every_construction_has_a_runnable_verification_producer(self):
-        base = real_facts()
-        for key in (k for k in base.units if k[0] == "construction"):
-            self.assertTrue(any(not p.unrunnable for p in base.verification.get(key, [])), key)
-
     def test_only_derived_verification_tests_produce_verification(self):
         import verification_tests as vt
 

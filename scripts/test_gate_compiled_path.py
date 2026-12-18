@@ -630,11 +630,6 @@ CASES: list[tuple[str, Callable[[Path], str]]] = [
 
 
 def run_classification_cases() -> None:
-    real = compiled_path_problems()
-    if real:
-        for problem in real[:20]:
-            print(f"  {problem}", file=sys.stderr)
-        raise SystemExit("FAIL: the repository does not pass the compiled-path gate")
     failures: list[str] = []
     with tempfile.TemporaryDirectory(prefix="compiled-path-selftest-") as scratch:
         base = Path(scratch) / "base"

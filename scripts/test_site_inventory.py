@@ -2,6 +2,7 @@
 
 
 import copy
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -10,8 +11,8 @@ import _paths  # noqa: F401
 import site_coverage as coverage
 import site_inventory as sites
 import site_links
-from _repo import REPO_ROOT, load_toml
-from formal_index import Index
+from _repo import REPO_ROOT
+from formal_index import CAMPAIGN, Index
 
 COMMON = [
     ("missing item", lambda s: s.update(item="fn:no_such_function#0")),
@@ -45,15 +46,75 @@ SPECIFIC = {
 }
 
 
+FIXTURE_SOURCE = """
+pub fn write_a(w: &mut W, v: &[u32]) { for x in v { w.word(*x); } }
+pub fn write_b(w: &mut W, v: &[u32]) { for x in v { w.word(*x + 1); } }
+pub fn write_c(w: &mut W, v: &[u32]) { for x in v { w.word(*x + 2); } }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn checks_a() { write_a(); assert_eq!(1, 1); }
+    #[test]
+    fn checks_b() { write_b(); assert_eq!(2, 2); }
+    #[test]
+    fn checks_c() { write_c(); assert_eq!(3, 3); }
+}
+"""
+FIXTURE_FILE = "crates/example/src/lib.rs"
+
+
+def fixture_site(name, letter):
+    row = dict(id=f"example.{letter}", file=FIXTURE_FILE, item=f"fn:write_{letter}#0", released=True,
+               status="observed", checks=[f"unit:{FIXTURE_FILE}::checks_{letter}"])
+    if name == "identity":
+        row.update(feeds="the example digest", collections=[
+            dict(name="words", **{"class": "set", "canonical": "sorted", "concern": ""})])
+    else:
+        row.update(facets=["trust"], action="restore")
+    return row
+
+
 class SiteInventoryTest(unittest.TestCase):
+    """Runs against a planted tree, never the repository's inventories or execution records."""
+
     @classmethod
     def setUpClass(cls):
         cls.root = REPO_ROOT
-        cls.index = Index(cls.root)
-        cls.snapshot = load_toml(cls.root / site_links.BINDINGS)
+        cls.index = Index(REPO_ROOT)
+        cls.tmp = TemporaryDirectory()
+        fx = cls.fx_root = Path(cls.tmp.name)
+        source = fx / FIXTURE_FILE
+        source.parent.mkdir(parents=True)
+        source.write_text(FIXTURE_SOURCE, encoding="utf-8")
+        (fx / "assurance/adversarial").mkdir(parents=True)
+        (fx / CAMPAIGN).write_text("cases = []\n", encoding="utf-8")
+        (fx / "assurance/proof_records.toml").write_text("records = []\n", encoding="utf-8")
+        cls.fx_index = Index(fx)
+        cls.data = {name: {"sites": [fixture_site(name, "a"), fixture_site(name, "b")]}
+                    for name in sites.INVENTORIES}
+        cls.pinned = {name: {row["id"]: coverage.evidence(row, cls.fx_index)[0] for row in data["sites"]}
+                      for name, data in cls.data.items()}
+        directory = fx / coverage.DIRECTORY
+        directory.mkdir(parents=True)
+        (directory / "site_bindings.toml").write_text("".join(
+            f"[{name}]\n" + "".join(f'"{sid}" = {json.dumps(binding)}\n' for sid, binding in rows.items())
+            for name, rows in cls.pinned.items()), encoding="utf-8")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def load(self, inventory):
+        return copy.deepcopy(self.data[inventory.name])
+
+    def test_the_planted_inventories_resolve(self):
+        for inventory in sites.INVENTORIES.values():
+            with self.subTest(inventory.name):
+                self.assertEqual(sites.validate(self.fx_root, inventory, self.load(inventory), self.fx_index), [])
 
     def test_the_committed_inventories_resolve(self):
-        self.assertEqual(sites.errors(self.root), [])
+        self.assertEqual(sites.errors(REPO_ROOT), [])
 
     def test_reviews_cannot_assign_their_own_links(self):
         for key in ("status", "checks", "reason"):
@@ -69,7 +130,7 @@ class SiteInventoryTest(unittest.TestCase):
 
     def test_release_flag_requires_a_boolean_in_both_reviews(self):
         for name, inventory in sites.INVENTORIES.items():
-            site = load_toml(self.root / inventory.path)["sites"][0]
+            site = self.load(inventory)["sites"][0]
             with self.subTest(name):
                 self.assertEqual(sites._kind_specific(inventory, site), [])
                 site = dict(site, released="false")
@@ -78,27 +139,27 @@ class SiteInventoryTest(unittest.TestCase):
 
     def test_broken_inventories_are_rejected(self):
         for name, inventory in sites.INVENTORIES.items():
-            data = sites.load(self.root, inventory, self.snapshot)
+            data = self.load(inventory)
             checked = next(i for i, s in enumerate(data["sites"]) if s["status"] == "observed")
             for case, edit in COMMON + SPECIFIC[name]:
                 with self.subTest(f"{name}: {case}"):
                     broken = copy.deepcopy(data)
                     edit(broken["sites"][checked])
-                    self.assertTrue(sites.validate(self.root, inventory, broken, self.index))
+                    self.assertTrue(sites.validate(self.fx_root, inventory, broken, self.fx_index))
 
     def test_deletion_and_substitution_of_a_real_test_fail(self):
         for name, inventory in sites.INVENTORIES.items():
             with self.subTest(name):
-                data = copy.deepcopy(sites.load(self.root, inventory, self.snapshot))
+                data = copy.deepcopy(self.load(inventory))
                 first = data["sites"].pop(next(i for i, s in enumerate(data["sites"]) if s["checks"]))
-                errors = sites.validate(self.root, inventory, data, self.index)
+                errors = sites.validate(self.fx_root, inventory, data, self.fx_index)
                 self.assertTrue(any("missing site for evidence" in e for e in errors))
                 other = next(c for row in reversed(data["sites"]) for c in row["checks"]
                              if c.startswith("unit:") and c not in first["checks"])
-                self.assertIsNone(self.index.problem(other))
+                self.assertIsNone(self.fx_index.problem(other))
                 first["checks"] = [other]
                 data["sites"].insert(0, first)
-                errors = sites.validate(self.root, inventory, data, self.index)
+                errors = sites.validate(self.fx_root, inventory, data, self.fx_index)
                 self.assertTrue(any("evidence changed" in e for e in errors))
 
     def test_review_cannot_substitute_a_test_wrapper_for_production(self):
@@ -108,7 +169,7 @@ class SiteInventoryTest(unittest.TestCase):
             path.parent.mkdir(parents=True)
             path.write_text("#[cfg(test)] fn identity() { }", encoding="utf-8")
             inventory = sites.INVENTORIES["identity"]
-            row = copy.deepcopy(sites.load(self.root, inventory, self.snapshot)["sites"][0])
+            row = copy.deepcopy(self.load(inventory)["sites"][0])
             row.update(file=str(path.relative_to(root)), item="fn:identity#0",
                        checks=[], status="unobserved", reason="fixture")
             errors = sites.validate(root, inventory, {"sites": [row]}, Index(root))
@@ -288,16 +349,16 @@ class SiteInventoryTest(unittest.TestCase):
     def test_a_duplicate_id_is_rejected(self):
         for name, inventory in sites.INVENTORIES.items():
             with self.subTest(name):
-                data = copy.deepcopy(sites.load(self.root, inventory, self.snapshot))
+                data = copy.deepcopy(self.load(inventory))
                 data["sites"].append(copy.deepcopy(data["sites"][0]))
                 self.assertTrue(any("duplicate id" in e for e in
-                                    sites.validate(self.root, inventory, data, self.index)))
+                                    sites.validate(self.fx_root, inventory, data, self.fx_index)))
 
     def test_one_standing_item_listed_twice_is_rejected(self):
         inventory = sites.INVENTORIES["standing"]
-        data = copy.deepcopy(sites.load(self.root, inventory, self.snapshot))
+        data = copy.deepcopy(self.load(inventory))
         data["sites"].append(copy.deepcopy(data["sites"][0]) | {"id": "duplicate.site"})
-        self.assertTrue(any("listed twice" in e for e in sites.validate(self.root, inventory, data, self.index)))
+        self.assertTrue(any("listed twice" in e for e in sites.validate(self.fx_root, inventory, data, self.fx_index)))
 
     def writer_index(self, text, name="crates/example/src/lib.rs"):
         tmp = TemporaryDirectory()
@@ -599,7 +660,7 @@ class SiteInventoryTest(unittest.TestCase):
 
     def test_a_structured_bound_is_validated(self):
         inventory = sites.INVENTORIES["identity"]
-        data = copy.deepcopy(sites.load(self.root, inventory, self.snapshot))
+        data = copy.deepcopy(self.load(inventory))
         row = data["sites"][0]
         for bound in (dict(kind="bounded", reason="finite"), dict(kind="external", reason="r"),
                       dict(kind="assigned", reason="r", owner="FA-14")):
@@ -617,7 +678,7 @@ class SiteInventoryTest(unittest.TestCase):
     def test_an_empty_inventory_is_rejected(self):
         for inventory in sites.INVENTORIES.values():
             with self.subTest(inventory.name):
-                self.assertTrue(sites.validate(self.root, inventory, {"sites": []}, self.index))
+                self.assertTrue(sites.validate(self.fx_root, inventory, {"sites": []}, self.fx_index))
 
 
 if __name__ == "__main__":
