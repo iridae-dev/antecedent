@@ -127,6 +127,20 @@ fn structural_sampling_matches_the_closed_form_moments_and_is_deterministic() {
 }
 
 #[test]
+fn sampling_is_bounded_by_the_composition_work_limit_and_a_larger_limit_admits_it() {
+    let model = ComposedLinearGaussian::compile(&spec_of(chain())).unwrap();
+    let tight = ExecutionContext::for_tests(1).with_composition_work_limit(10);
+    match model.sample(&[], 100, &tight) {
+        Err(CompositionError::Unsupported { message }) => {
+            assert!(message.contains("composition work limit 10"), "{message}");
+        }
+        other => panic!("expected a work-limit refusal, got {other:?}"),
+    }
+    let roomy = tight.with_composition_work_limit(10_000);
+    assert_eq!(model.sample(&[], 100, &roomy).unwrap().columns[0].len(), 100);
+}
+
+#[test]
 fn sampling_observes_cancellation() {
     let model = ComposedLinearGaussian::compile(&spec_of(chain())).unwrap();
     let ctx = ExecutionContext::for_tests(1);
@@ -999,16 +1013,14 @@ fn finite_tables_that_cannot_compose_are_refused() {
     );
 }
 
-/// Each declared composition size bound refuses exactly one past it and admits the bound itself.
+/// Composition sizes have no fixed count.
 ///
-/// Reference: the bounds are the exported `MAX_*` constants (1024 mechanisms, 256 parents per
-/// mechanism, 256 distinct latents). The oracle is the integer comparison itself: a
-/// specification of exactly `MAX` items carries no too-many finding of that kind and `MAX + 1`
-/// carries exactly that finding. Tolerance is zero; no floating point is involved.
+/// Reference: no composition size has a fixed count. The former bounds (1024 mechanisms, 256
+/// parents per mechanism, 256 distinct latents) and one past each are admitted; the mechanism
+/// count is bounded by the composition work limit. Tolerance is zero.
 #[test]
-fn composition_size_bounds_refuse_one_past_and_admit_the_bound() {
+fn composition_sizes_have_no_fixed_count_and_follow_the_composition_work_limit() {
     use antecedent_core::reason_details::mechanism_composition as reason;
-    use antecedent_model::compose::{MAX_COMPOSED_LATENTS, MAX_PARENTS_PER_MECHANISM};
     let count = |spec: &ComposedModelSpec, detail: &str| {
         check_composition(spec).iter().filter(|f| f.detail == detail).count()
     };
@@ -1034,9 +1046,9 @@ fn composition_size_bounds_refuse_one_past_and_admit_the_bound() {
         let refs: Vec<(&str, f64)> = names.iter().map(|p| (p.as_str(), 0.1)).collect();
         spec_of(vec![lg("child", 0.0, 1.0, &refs)])
     };
-    assert_eq!(MAX_PARENTS_PER_MECHANISM, 256);
-    assert_eq!(count(&parents(MAX_PARENTS_PER_MECHANISM), reason::SHAPE_TOO_MANY_PARENTS), 0);
-    assert_eq!(count(&parents(MAX_PARENTS_PER_MECHANISM + 1), reason::SHAPE_TOO_MANY_PARENTS), 1);
+    // No fixed count: the former bound of 256 and one past it are both admitted.
+    assert_eq!(count(&parents(256), reason::SHAPE_TOO_MANY_PARENTS), 0);
+    assert_eq!(count(&parents(257), reason::SHAPE_TOO_MANY_PARENTS), 0);
 
     // Distinct latents: one latent per mechanism, never shared, so only the distinct-latent
     // bound (not the per-mechanism shape bound) can trip.
@@ -1055,7 +1067,6 @@ fn composition_size_bounds_refuse_one_past_and_admit_the_bound() {
                 .collect(),
         )
     };
-    assert_eq!(MAX_COMPOSED_LATENTS, 256);
-    assert_eq!(count(&latents(MAX_COMPOSED_LATENTS), reason::LATENT_TOO_MANY), 0);
-    assert_eq!(count(&latents(MAX_COMPOSED_LATENTS + 1), reason::LATENT_TOO_MANY), 1);
+    assert_eq!(count(&latents(256), reason::LATENT_TOO_MANY), 0);
+    assert_eq!(count(&latents(257), reason::LATENT_TOO_MANY), 0);
 }

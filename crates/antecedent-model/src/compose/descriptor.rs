@@ -28,17 +28,18 @@ pub const MECHANISM_DESCRIPTOR_VERSION: u32 = 1;
     note = "no longer enforced; the composition work limit bounds the mechanism count; removed in 4.0"
 )]
 pub const MAX_COMPOSED_MECHANISMS: usize = 1024;
-/// Most parents one mechanism may declare. Joint enumeration over those parents is separately
-/// bounded by [`MAX_FINITE_STATES`].
-pub const MAX_PARENTS_PER_MECHANISM: usize = 256;
-/// Most distinct shared latent causes one composition may declare.
-pub const MAX_COMPOSED_LATENTS: usize = 256;
 /// Most levels one finite variable may declare. A structural sanity bound on a declaration;
 /// the cost of a table is bounded by its cell count and of an enumeration by
-/// [`MAX_FINITE_STATES`], so this does not limit the work either does.
+/// [`max_finite_states`], so this does not limit the work either does.
 pub const MAX_LEVELS_PER_VARIABLE: usize = 4096;
-/// Most joint states a finite composition may enumerate.
-pub const MAX_FINITE_STATES: usize = 1 << 20;
+/// Most joint states a finite composition may enumerate: one operation per state, so the
+/// composition work limit of the active workflow (the finite default outside one). A larger
+/// limit authorizes a larger enumeration, within the memory limit that holds its table.
+#[must_use]
+pub fn max_finite_states() -> usize {
+    usize::try_from(antecedent_core::numerical_admission::composition_work_limit())
+        .unwrap_or(usize::MAX)
+}
 
 /// The domain a quantity ranges over, or that a mechanism was fitted on.
 #[derive(Clone, Debug, PartialEq)]

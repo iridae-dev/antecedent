@@ -18,17 +18,10 @@ use antecedent_core::named_variants;
 
 /// Version word written into every graph identity.
 pub const COMPOSITION_GRAPH_VERSION: u64 = 1;
-// The sizes below are the defaults that decoders of untrusted graph records apply to their own
-// input. Building a graph costs time proportional to what is declared (a cycle check per edge),
-// so the graph itself refuses no declaration on size.
+// Building a graph costs time proportional to what is declared (a cycle check per edge), so
+// the graph itself refuses no declaration on size; a decoder of untrusted records is bounded by
+// its byte ceiling, which the memory limit sets.
 
-/// Default bound on nodes in a graph record that a decoder of untrusted input applies.
-pub const MAX_NODES: usize = 512;
-/// Default bound on edges in a graph record that a decoder of untrusted input applies.
-pub const MAX_EDGES: usize = 4_096;
-/// Default bound on assumptions, unsupported coordinates or evidence sources per node that a
-/// decoder of untrusted input applies.
-pub const MAX_ITEMS_PER_NODE: usize = 64;
 /// Default bound on a text field, in bytes, that a decoder of untrusted input applies.
 pub const MAX_TEXT_BYTES: usize = 1_024;
 

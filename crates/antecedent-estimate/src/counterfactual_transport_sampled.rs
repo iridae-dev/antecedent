@@ -100,12 +100,25 @@ use counts::{LawFlavor, law_of, table_probabilities};
 use inference::{DeltaOutcome, delta_contrast_standard_error, delta_standard_error};
 use overlap::{DatasetGroups, resolve_overlap_checked};
 
-/// Reference table count of a request; not enforced.
+/// Baseline table count of a request under the default composition work limit; a consumer
+/// scales it with that limit and the memory limit, and the estimator does not enforce it.
 pub const SAMPLED_TRANSPORT_MAX_TABLES: usize = 64;
-/// Most cells of one count table.
+/// Baseline cells of one count table under the default composition work limit. Both the
+/// estimator ([`scaled_baseline`]) and a consumer scale it with the composition work limit of
+/// the execution, so a larger limit admits larger tables.
 pub const SAMPLED_TRANSPORT_MAX_TABLE_CELLS: usize = 1 << 16;
-/// Largest envelope family a caller may request.
+/// Baseline envelope family a caller may request under the default composition work limit,
+/// scaled with that limit by [`scaled_baseline`].
 pub const SAMPLED_TRANSPORT_MAX_ENVELOPE_EVALUATIONS: u32 = 65_536;
+
+/// `baseline` scaled by the composition work limit of the active workflow relative to its
+/// default, so that a limit raised or lowered by the execution moves the bound with it.
+pub(crate) fn scaled_baseline(baseline: usize) -> usize {
+    let scaled = (baseline as u128)
+        .saturating_mul(u128::from(antecedent_core::numerical_admission::composition_work_limit()))
+        / u128::from(antecedent_core::ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT);
+    usize::try_from(scaled).unwrap_or(usize::MAX)
+}
 /// Relative step of the central-difference gradient of the delta method: each
 /// positive cell probability `p` is moved by `step * p`.
 pub const SAMPLED_TRANSPORT_GRADIENT_RELATIVE_STEP: f64 = 1e-5;
@@ -570,8 +583,11 @@ pub(crate) fn evaluate_detailed(
             work.charge(units)?;
             laws.push(law_of(table, p, *flavor, work)?);
         }
-        let data = ExactTransportData::try_new(laws, SAMPLED_TRANSPORT_MAX_TABLE_CELLS)
-            .map_err(|e| counts::map_law_error(e, "the estimated laws are not a provider set"))?;
+        let data = ExactTransportData::try_new(
+            laws,
+            scaled_baseline(SAMPLED_TRANSPORT_MAX_TABLE_CELLS),
+        )
+        .map_err(|e| counts::map_law_error(e, "the estimated laws are not a provider set"))?;
         let mut evaluation = limits.evaluation;
         evaluation.operations = work.remaining;
         let (point, repairs) = evaluate_estimated_tables(derivation, &data, evaluation, ctx)?;
@@ -587,7 +603,8 @@ fn validate_request(request: &SampledTransportRequest) -> Result<(), EstimationE
         || !limits.max_unseen_fraction.is_finite()
         || !(0.0..=1.0).contains(&limits.max_unseen_fraction)
         || limits.max_envelope_evaluations == 0
-        || limits.max_envelope_evaluations > SAMPLED_TRANSPORT_MAX_ENVELOPE_EVALUATIONS
+        || usize::try_from(limits.max_envelope_evaluations).unwrap_or(usize::MAX)
+            > scaled_baseline(SAMPLED_TRANSPORT_MAX_ENVELOPE_EVALUATIONS as usize)
     {
         return Err(invalid_counts(
             "sampled limits need a positive minimum total, a sparsity fraction in [0, 1] and an \

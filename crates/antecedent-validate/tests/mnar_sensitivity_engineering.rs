@@ -450,3 +450,16 @@ fn mnar_result_replays_bit_identically_with_its_assumption_records() {
             && a.status == AssumptionStatus::Declared)
     );
 }
+
+#[test]
+fn mnar_refuses_when_the_sweep_work_exceeds_the_fit_work_limit_and_names_the_budget() {
+    let data = shift_data();
+    let spec = shift(ArmLoading::common(), -1.0, 1.0);
+    run(&data, &spec).expect("the default fit work limit admits the sweep");
+    let tight = antecedent_core::ExecutionContext::for_tests(1).with_fit_work_limit(1);
+    let err = antecedent_core::numerical_admission::with_context(&tight, || run(&data, &spec))
+        .unwrap_err();
+    assert_eq!(err.detail(), antecedent_core::reason_details::mnar_sensitivity::BOUNDS_EXCEEDED);
+    assert_eq!(err.reason_code(), "execution_resource_limit");
+    assert!(err.to_string().contains("fit work limit"), "{err}");
+}

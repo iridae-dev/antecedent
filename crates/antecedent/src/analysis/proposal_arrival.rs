@@ -196,7 +196,8 @@ fn native_error(e: impl std::fmt::Display) -> IoError {
         message: format!("proposal_arrival.original_consumer_refused: {e}"),
     }
 }
-/// Deepest evaluation recursion a request may declare; the evaluator recurses on it.
+/// Deepest evaluation recursion a request may declare; the evaluator recurses on it, so this is
+/// a stack-safety bound on the algorithm, not a resource budget.
 const MAX_EVALUATION_DEPTH: usize = 256;
 /// Structural bounds of a request: nonempty evaluation bounds, an arrived study, a bounded
 /// recursion depth and bounded source artifacts. Sizes of laws, catalogs and assignments are

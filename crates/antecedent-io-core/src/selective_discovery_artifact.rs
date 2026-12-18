@@ -30,9 +30,8 @@
 use antecedent_core::CanonicalWriter;
 use antecedent_core::ExecutionContext;
 use antecedent_discovery::selective::{
-    DiscoveredStructure, MAX_PORTABLE_RECEIPTS, Mark, PortableDiscoveryState,
-    SelectiveDiscoveryError, StatisticReceipt, StructureClass, StructureEdge, StructureNode,
-    WorkUnits, digest_from_hex, digest_hex,
+    DiscoveredStructure, Mark, PortableDiscoveryState, SelectiveDiscoveryError, StatisticReceipt,
+    StructureClass, StructureEdge, StructureNode, WorkUnits, digest_from_hex, digest_hex,
 };
 use serde::{Deserialize, Serialize};
 
@@ -50,12 +49,10 @@ pub const SELECTIVE_DISCOVERY_INFERENCE: &str = "algorithmic_match_only";
     note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
 )]
 pub const MAX_SELECTIVE_DISCOVERY_ARTIFACT_BYTES: usize = 64 * 1024 * 1024;
-/// Most nodes and most edges a stored structure may declare.
-pub const MAX_STRUCTURE_ITEMS: usize = 1 << 16;
 
 /// Intake bounds for a selective-discovery artifact. The defaults are
-/// the ambient memory limit, [`MAX_STRUCTURE_ITEMS`] and
-/// [`MAX_PORTABLE_RECEIPTS`]; a consumer with a larger budget passes its own to
+/// the ambient memory limit for the bytes and, for the declared nodes, edges and receipts, that
+/// same ceiling: each takes at least one byte, so the byte bound bounds the counts. A consumer with a larger budget passes its own to
 /// [`SelectiveDiscoveryArtifact::from_bytes_with_limits`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SelectiveDiscoveryIntakeLimits {
@@ -71,8 +68,8 @@ impl Default for SelectiveDiscoveryIntakeLimits {
     fn default() -> Self {
         Self {
             max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
-            max_structure_items: MAX_STRUCTURE_ITEMS,
-            max_receipts: MAX_PORTABLE_RECEIPTS,
+            max_structure_items: crate::artifact_admission::artifact_byte_ceiling_ambient(),
+            max_receipts: crate::artifact_admission::artifact_byte_ceiling_ambient(),
         }
     }
 }
@@ -725,8 +722,7 @@ impl SelectiveDiscoveryArtifact {
         })
     }
 
-    /// [`Self::from_bytes`] under the caller's intake bounds instead of the ambient memory limit, [`MAX_STRUCTURE_ITEMS`] and
-    /// [`MAX_PORTABLE_RECEIPTS`].
+    /// [`Self::from_bytes`] under the caller's intake bounds instead of the ambient memory limit and the receipt and structure counts it bounds.
     ///
     /// # Errors
     /// As [`Self::from_bytes`]; a bound of `limits` exceeded is `LimitsExceeded`.

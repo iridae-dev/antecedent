@@ -16,8 +16,8 @@ use super::dynamics::CompiledWorlds;
 use super::hawkes::{self, HawkesParameters};
 use super::{
     Arrival, CAPABILITY, EventError, EventHistory, EventLaw, EventLawMeaning, EventWindow,
-    EventWorldRequest, MAX_EVENTS, PreparedKernel, admit, digest, history_bytes, path_bytes,
-    release_supported, validate_arrivals, validate_budget,
+    EventWorldRequest, PreparedKernel, admit, digest, history_bytes, path_bytes, release_supported,
+    validate_arrivals, validate_budget,
 };
 use crate::planner::lowered::EventProcessRoute;
 
@@ -166,7 +166,7 @@ impl crate::Study {
         ctx: &ExecutionContext,
     ) -> Result<PreparedEventUpdate, EventError> {
         super::super::lowering::refuse_reentry(ctx)?;
-        validate_budget(paths, max_events)?;
+        validate_budget(ctx, paths, max_events)?;
         prior.validate(paths)?;
         observation.window.validate()?;
         forecast.validate()?;
@@ -176,8 +176,15 @@ impl crate::Study {
             || forecast.start.partial_cmp(&observation.window.end)
                 != Some(std::cmp::Ordering::Equal)
             || observation.events.len() > max_events
-            || prior.history.left.len() + prior.history.events.len() + observation.events.len()
-                > MAX_EVENTS
+            || prior.history.catalog.len()
+                > super::dense_types_for(
+                    prior
+                        .history
+                        .left
+                        .len()
+                        .saturating_add(prior.history.events.len())
+                        .saturating_add(observation.events.len()),
+                )
         {
             return Err(EventError::invalid(
                 "update must be the next complete window from the exact prior stream",
@@ -229,7 +236,7 @@ impl crate::Study {
         ctx: &ExecutionContext,
     ) -> Result<PreparedEventStudy, EventError> {
         super::super::lowering::refuse_reentry(ctx)?;
-        validate_budget(request.paths, request.max_events)?;
+        validate_budget(ctx, request.paths, request.max_events)?;
         prior.validate(request.paths)?;
         let observation =
             EventWindow { start: prior.history.window.end, end: request.decision_time };

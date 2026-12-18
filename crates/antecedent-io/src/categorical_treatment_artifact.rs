@@ -21,7 +21,8 @@
 //!     recomputes the sandwich from these numbers alone, bit-identically;
 //!   * `rows` (legacy robust artifacts): the outcome and adjustment columns, with the row level
 //!     labels in the metadata, replayed through the core fit. It is read but no longer written;
-//!     replay above [`CATEGORICAL_HC_ROW_CAP`] rows is refused.
+//!     its replay is charged to the fit work limit and the replay operation bound before it is
+//!     decoded.
 //!
 //! The summaries carry no row, so they are bound to the rows they came from by a digest
 //! (`data_digest`, part of the design identity): [`CategoricalTreatmentArtifact::verify_data`]
@@ -129,9 +130,6 @@ fn declared_calibration() -> &'static str {
     note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
 )]
 pub const MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
-/// Most rows a legacy robust-covariance `rows` replay artifact may carry. Sealing no longer
-/// embeds rows, so this bounds only the consumption of artifacts that already do.
-pub const CATEGORICAL_HC_ROW_CAP: usize = 4096;
 /// Historical ceiling on the declared levels of an artifact.
 #[deprecated(
     since = "3.1.0",
@@ -652,9 +650,6 @@ impl Replay {
                 }
             }
             REPLAY_ROWS => {
-                if decl.n_rows > CATEGORICAL_HC_ROW_CAP {
-                    return Err(CategoricalTreatmentArtifactError::LimitsExceeded("replay rows"));
-                }
                 if !meta.counts.is_empty() || meta.row_levels.len() != decl.n_rows {
                     return Err(malformed("a rows replay carries one label per row and no counts"));
                 }
@@ -1650,8 +1645,8 @@ impl CategoricalTreatmentArtifact {
 #[cfg(test)]
 mod number_section_tests {
     use super::{
-        AdjustmentColumnRequest, CATEGORICAL_HC_ROW_CAP, CategoricalResultWire,
-        CategoricalSpecWire, CategoricalTreatmentArtifact, CategoricalTreatmentArtifactError,
+        AdjustmentColumnRequest, CategoricalResultWire, CategoricalSpecWire,
+        CategoricalTreatmentArtifact, CategoricalTreatmentArtifactError,
         CategoricalTreatmentIdentity, CategoricalTreatmentMeta, CategoricalTreatmentRequest,
         CovarianceKindWire, Decl, LevelScaleWire, REPLAY_ROWS, Replay, compute, encode_parts_impl,
         reals_to_bytes,
@@ -1910,11 +1905,14 @@ mod number_section_tests {
     }
 
     #[test]
-    fn a_legacy_rows_replay_above_its_cap_is_refused_on_consumption() {
-        let decl = decl(CATEGORICAL_HC_ROW_CAP + 1);
+    fn a_legacy_rows_replay_has_no_row_count_cap_and_is_bounded_by_replay_work() {
+        // The former cap was 4096 rows. A larger declaration is read as far as its labels and
+        // numbers go; its work is what the replay operation bound and the fit work limit admit.
+        let rows = 4097;
+        let decl = decl(rows);
         assert!(matches!(
-            Replay::from_parts(&decl, &meta(CATEGORICAL_HC_ROW_CAP as u64 + 1, Vec::new()), &[]),
-            Err(CategoricalTreatmentArtifactError::LimitsExceeded("replay rows"))
+            Replay::from_parts(&decl, &meta(rows as u64, Vec::new()), &[]),
+            Err(CategoricalTreatmentArtifactError::Malformed(_))
         ));
     }
     #[test]

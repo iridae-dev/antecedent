@@ -26,10 +26,9 @@
 
 use antecedent_core::{CanonicalWriter, canonical_order};
 use antecedent_estimate::effect_constancy::{
-    ConstancyConclusion, ContrastFamily, EFFECT_CONSTANCY_INFERENCE_CLAIM,
-    EFFECT_CONSTANCY_MAX_PARTITIONS, EFFECT_CONSTANCY_NULL, EffectConstancyResult,
-    EffectEstimandIdentity, HeterogeneityStatistic, NON_REJECTION_CAVEAT, POWER_CAVEAT,
-    PartitionDependence, PartitionEstimate, PartitionSupport, test_effect_constancy,
+    ConstancyConclusion, ContrastFamily, EFFECT_CONSTANCY_INFERENCE_CLAIM, EFFECT_CONSTANCY_NULL,
+    EffectConstancyResult, EffectEstimandIdentity, HeterogeneityStatistic, NON_REJECTION_CAVEAT,
+    POWER_CAVEAT, PartitionDependence, PartitionEstimate, PartitionSupport, test_effect_constancy,
 };
 use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use serde::{Deserialize, Serialize};
@@ -384,14 +383,7 @@ fn dependence_of(
         DEPENDENCE_INDEPENDENT => {
             Err(invalid_request("an independent partition set carries no covariance"))
         }
-        DEPENDENCE_COVARIANCE => {
-            if wire.covariance.len()
-                > EFFECT_CONSTANCY_MAX_PARTITIONS * EFFECT_CONSTANCY_MAX_PARTITIONS
-            {
-                return Err(EffectConstancyArtifactError::LimitsExceeded("covariance"));
-            }
-            Ok(PartitionDependence::Covariance(wire.covariance.clone()))
-        }
+        DEPENDENCE_COVARIANCE => Ok(PartitionDependence::Covariance(wire.covariance.clone())),
         _ => Err(invalid_request("unknown dependence kind")),
     }
 }
@@ -535,15 +527,28 @@ fn numbers_of(request: &EffectConstancyRequestWire) -> Vec<u8> {
     reals.map(f64::to_le_bytes).collect::<Vec<_>>().into_flattened()
 }
 
+/// Admit `k` partitions against the fit work limit and the memory limit of the active workflow:
+/// the constancy test factors a `k x k` covariance (`k^3` operations, `k^2` values).
+fn admit_partitions(k: usize) -> Result<(), EffectConstancyArtifactError> {
+    let k = k as u64;
+    let work = k.saturating_mul(k).saturating_mul(k);
+    let bytes = k.saturating_mul(k).saturating_mul(8);
+    if work > antecedent_core::numerical_admission::fit_work_limit()
+        || antecedent_core::numerical_admission::memory_limit_bytes()
+            .is_some_and(|limit| bytes > limit)
+    {
+        return Err(EffectConstancyArtifactError::LimitsExceeded("partitions"));
+    }
+    Ok(())
+}
+
 struct Computed {
     result: EffectConstancyResult,
     identity: EffectConstancyIdentity,
 }
 
 fn compute(request: &EffectConstancyRequestWire) -> Result<Computed, EffectConstancyArtifactError> {
-    if request.partitions.len() > EFFECT_CONSTANCY_MAX_PARTITIONS {
-        return Err(EffectConstancyArtifactError::LimitsExceeded("partitions"));
-    }
+    admit_partitions(request.partitions.len())?;
     let estimates: Vec<PartitionEstimate> =
         request.partitions.iter().map(estimate_of).collect::<Result<_, _>>()?;
     let dependence = dependence_of(&request.dependence)?;
@@ -558,9 +563,7 @@ fn request_of(
     numbers: &[u8],
 ) -> Result<EffectConstancyRequestWire, EffectConstancyArtifactError> {
     let k = meta.partitions.len();
-    if k > EFFECT_CONSTANCY_MAX_PARTITIONS {
-        return Err(EffectConstancyArtifactError::LimitsExceeded("partitions"));
-    }
+    admit_partitions(k)?;
     let dependent = match meta.dependence.as_str() {
         DEPENDENCE_INDEPENDENT => false,
         DEPENDENCE_COVARIANCE => true,

@@ -15,9 +15,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::descriptor::{
     ComposedModelSpec, Containment, ContextCoordinate, CrossCovarianceBlock, Domain,
-    MAX_COMPOSED_LATENTS, MAX_FINITE_STATES, MAX_LEVELS_PER_VARIABLE, MAX_PARENTS_PER_MECHANISM,
-    MechanismDescriptor, MechanismFamily, MechanismForm, MechanismOrigin, MechanismUncertainty,
-    ParameterId, ParameterTerm, PosteriorDependence,
+    MAX_LEVELS_PER_VARIABLE, MechanismDescriptor, MechanismFamily, MechanismForm, MechanismOrigin,
+    MechanismUncertainty, ParameterId, ParameterTerm, PosteriorDependence,
 };
 
 /// Tolerance for symmetry and marginal-consistency comparisons of covariances.
@@ -416,14 +415,6 @@ fn check_mechanism_shape(d: &MechanismDescriptor, out: &mut Vec<CoherenceFinding
             .comparing("a valid domain", why),
         );
     }
-    if d.parents.len() > MAX_PARENTS_PER_MECHANISM {
-        out.push(CoherenceFinding::new(
-            Shape,
-            antecedent_core::reason_details::mechanism_composition::SHAPE_TOO_MANY_PARENTS,
-            v,
-            "reduce the parent set below the declared bound",
-        ));
-    }
     for p in &d.parents {
         if blank(&p.variable) || blank(&p.units) || blank(&p.transform) {
             out.push(CoherenceFinding::new(
@@ -453,8 +444,7 @@ fn check_mechanism_shape(d: &MechanismDescriptor, out: &mut Vec<CoherenceFinding
             "list each parent once",
         ));
     }
-    if d.latents.len() > MAX_COMPOSED_LATENTS
-        || d.latents.windows(2).any(|w| w[0].latent == w[1].latent)
+    if d.latents.windows(2).any(|w| w[0].latent == w[1].latent)
         || d.latents.iter().any(|l| blank(&l.latent))
     {
         out.push(CoherenceFinding::new(
@@ -557,7 +547,7 @@ fn check_table_shape(
             return;
         }
     }
-    if expected_rows.saturating_mul(levels.len()) > MAX_FINITE_STATES {
+    if expected_rows.saturating_mul(levels.len()) > super::descriptor::max_finite_states() {
         out.push(table_defect("the conditional table exceeds the cell bound"));
         return;
     }
@@ -1006,15 +996,6 @@ fn check_latents(spec: &ComposedModelSpec, out: &mut Vec<CoherenceFinding>) {
                 }
             }
         }
-    }
-    let distinct = users.len();
-    if distinct > MAX_COMPOSED_LATENTS {
-        out.push(CoherenceFinding::new(
-            SharedLatent,
-            antecedent_core::reason_details::mechanism_composition::LATENT_TOO_MANY,
-            "composition",
-            "reduce the number of declared latent causes",
-        ));
     }
 }
 

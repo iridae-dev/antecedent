@@ -107,16 +107,17 @@ def test_sample_bounds_cannot_be_used_as_a_population_decision_claim() -> None:
         )
 
 
-def test_patient_surrogate_compiler_admits_the_declared_patient_limit() -> None:
+def test_patient_surrogate_sample_size_is_bounded_by_the_memory_limit_not_a_fixed_count() -> None:
+    from antecedent.execution import Execution, ResourceLimits
+
     patients = tuple(
-        ObservedSurrogatePatient(str(i), bool(i % 2), bool(i % 2), True) for i in range(100_000)
+        ObservedSurrogatePatient(str(i), bool(i % 2), bool(i % 2), True) for i in range(100_001)
     )
     plan = require_success(compile_patient_surrogate(DESIGN, SurrogatePatientSample(patients)))
     assert require_success(plan.execute()).reading == "empirical_plugin"
-    extra = ObservedSurrogatePatient("extra", True, True, True)
+    tight = Execution(limits=ResourceLimits(memory_bytes=1024))
     with pytest.raises(PatientSurrogateRefusal) as stopped:
-        oversized = SurrogatePatientSample((*patients, extra))
-        require_success(compile_patient_surrogate(DESIGN, oversized))
+        require_success(plan.execute(execution=tight))
     assert stopped.value.detail == reason_details.patient_surrogate.RESOURCE
 
 

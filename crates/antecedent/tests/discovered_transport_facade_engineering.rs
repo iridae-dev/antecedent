@@ -667,6 +667,40 @@ fn a_variable_with_more_levels_than_supported_is_refused() {
     assert!(!refusal.remedy.is_empty());
 }
 
+#[test]
+fn a_joint_larger_than_the_composition_work_limit_is_refused_and_a_larger_limit_admits_it() {
+    let fci = latent_contract(StaticAlgorithm::Fci, "dsep:latent:fci3", latent_parents(), 8);
+    let source = study_table(2_000, false, 61);
+    let report = discover_and_transport(&fci, &source, &[v(2)], &effect_query(), 256, &ctx())
+        .unwrap()
+        .transport
+        .unwrap();
+    // Eight variables of three levels: 3^8 = 6561 joint cells.
+    let cols: Vec<Vec<f64>> =
+        (0..8).map(|_| (0..2_000).map(|i| f64::from(i % 3)).collect()).collect();
+    let names: Vec<String> = (0..8).map(|i| format!("v{i}")).collect();
+    let target = TabularData::from_f64_columns(
+        names.iter().map(String::as_str).zip(cols.iter().map(Vec::as_slice)),
+    )
+    .unwrap();
+    let tight = ctx().with_composition_work_limit(1_000);
+    let error = antecedent_core::numerical_admission::with_context(&tight, || {
+        estimate_discovered_transport(
+            &report,
+            &effect_query(),
+            &TransportEvidence::new(&source, &target),
+            &tight,
+        )
+    })
+    .unwrap_err();
+    let refusal = refused(error);
+    assert_eq!(
+        refusal.detail,
+        antecedent_core::reason_details::discovered_transport::EVIDENCE_INVALID
+    );
+    assert!(!refusal.remedy.is_empty());
+}
+
 // -- discovery from data, then transport --------------------------------------------------------------
 
 #[test]

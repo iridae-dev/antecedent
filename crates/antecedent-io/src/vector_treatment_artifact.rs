@@ -55,10 +55,10 @@ use std::borrow::Cow;
 use antecedent_core::{CanonicalWriter, ExecutionContext};
 use antecedent_estimate::vector_treatment::{
     Contrast, DesignSummary, NamedColumn, RobustDesignSummary, TreatmentColumn,
-    VECTOR_TREATMENT_INFERENCE_CLAIM, VECTOR_TREATMENT_MAX_TREATMENTS, VECTOR_TREATMENT_NULL,
-    VectorCovariance, VectorTreatmentFit, VectorTreatmentInput, VectorTreatmentOptions,
-    fit_vector_treatment, fit_vector_treatment_from_robust_summary,
-    fit_vector_treatment_from_summary, summarize_vector_design, summarize_vector_design_robust,
+    VECTOR_TREATMENT_INFERENCE_CLAIM, VECTOR_TREATMENT_NULL, VectorCovariance, VectorTreatmentFit,
+    VectorTreatmentInput, VectorTreatmentOptions, fit_vector_treatment,
+    fit_vector_treatment_from_robust_summary, fit_vector_treatment_from_summary,
+    summarize_vector_design, summarize_vector_design_robust,
 };
 use serde::{Deserialize, Serialize};
 
@@ -687,13 +687,6 @@ struct Computed {
     numbers: Vec<f64>,
 }
 
-fn check_decl(decl: &Decl) -> Result<(), VectorTreatmentArtifactError> {
-    if decl.treatments.len() > VECTOR_TREATMENT_MAX_TREATMENTS {
-        return Err(VectorTreatmentArtifactError::LimitsExceeded("treatments"));
-    }
-    Ok(())
-}
-
 /// Charge the dense work of a declaration to the fit work limit of `ctx`: the joint regression
 /// factors a `p x p` matrix (`p^3`), and each contrast reads the `p x p` covariance (`p^2`).
 fn admit_decl_work(
@@ -716,7 +709,6 @@ fn compute(
     replay: &Replay,
     data_digest: Option<&str>,
 ) -> Result<Computed, VectorTreatmentArtifactError> {
-    check_decl(decl)?;
     let options = VectorTreatmentOptions {
         covariance: covariance_of(&decl.covariance)?,
         contrasts: decl.contrasts.iter().map(core_contrast).collect(),
@@ -957,7 +949,6 @@ impl VectorTreatmentArtifact {
             covariance: request.covariance.clone(),
             contrasts: request.contrasts.clone(),
         };
-        check_decl(&decl)?;
         admit_decl_work(&decl, ctx)?;
         admit_regression(BUDGET, decl.n_rows, decl.columns(), ctx).map_err(budget_refusal)?;
         let input = VectorTreatmentInput {
@@ -1174,7 +1165,6 @@ impl VectorTreatmentArtifact {
             (meta.caveats == standing_caveats(), "caveats"),
         ])?;
         let decl = Decl::from_meta(&meta)?;
-        check_decl(&decl)?;
         admit_decl_work(&decl, ctx)?;
         if raw.len() % 8 != 0 {
             return Err(VectorTreatmentArtifactError::Malformed("numbers section length".into()));

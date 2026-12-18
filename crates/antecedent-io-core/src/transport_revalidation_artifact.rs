@@ -36,7 +36,7 @@
 use std::collections::BTreeMap;
 
 use antecedent_contract::composition_verification::{
-    GraphError, MAX_NODES, MAX_TEXT_BYTES, ObservedEffect, SupportStanding, TrustStanding,
+    GraphError, MAX_TEXT_BYTES, ObservedEffect, SupportStanding, TrustStanding,
 };
 use antecedent_contract::evidence_ledger::parse_digest_hex;
 use antecedent_contract::transport_revalidation::{
@@ -61,9 +61,12 @@ pub const TRANSPORT_REVALIDATION_ARTIFACT_FEATURE: &str = "transport_revalidatio
     note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
 )]
 pub const MAX_TRANSPORT_REVALIDATION_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
-/// Most items one list of a scene or report may hold (sources, claims, edges
-/// from a claim, effects).
-pub const MAX_TRANSPORT_REVALIDATION_ITEMS: usize = MAX_NODES;
+/// Most items one list of a scene or report may hold (sources, claims, edges from a claim,
+/// effects): each takes at least one byte, so the ambient byte ceiling bounds the count and no
+/// fixed count applies.
+fn max_transport_revalidation_items() -> usize {
+    crate::artifact_admission::artifact_byte_ceiling_ambient()
+}
 
 const ARTIFACT_KIND: &str = "transport_revalidation_v1";
 const META_SECTION: &str = "transport_revalidation_meta";
@@ -370,8 +373,8 @@ fn check_text(text: &str, what: &'static str) -> Result<(), Failure> {
 }
 
 fn scene_from_wire(wire: &SceneWire) -> Result<TransportScene, Failure> {
-    if wire.sources.len() > MAX_TRANSPORT_REVALIDATION_ITEMS
-        || wire.claims.len() > MAX_TRANSPORT_REVALIDATION_ITEMS
+    if wire.sources.len() > max_transport_revalidation_items()
+        || wire.claims.len() > max_transport_revalidation_items()
     {
         return Err(Failure::LimitsExceeded("scene items"));
     }
@@ -390,8 +393,8 @@ fn scene_from_wire(wire: &SceneWire) -> Result<TransportScene, Failure> {
     let mut claims = Vec::with_capacity(wire.claims.len());
     for claim in &wire.claims {
         check_text(&claim.key, "claim key")?;
-        if claim.sources.len() > MAX_TRANSPORT_REVALIDATION_ITEMS
-            || claim.rests_on.len() > MAX_TRANSPORT_REVALIDATION_ITEMS
+        if claim.sources.len() > max_transport_revalidation_items()
+            || claim.rests_on.len() > max_transport_revalidation_items()
         {
             return Err(Failure::LimitsExceeded("claim dependencies"));
         }
@@ -447,7 +450,7 @@ fn effects_to_wire(effects: &BTreeMap<String, ObservedEffect>) -> Result<Vec<Eff
 }
 
 fn effects_from_wire(wire: &[EffectWire]) -> Result<BTreeMap<String, ObservedEffect>, Failure> {
-    if wire.len() > 2 * MAX_TRANSPORT_REVALIDATION_ITEMS + 2 {
+    if wire.len() > 2usize.saturating_mul(max_transport_revalidation_items()).saturating_add(2) {
         return Err(Failure::LimitsExceeded("effects"));
     }
     let mut out = BTreeMap::new();
@@ -575,8 +578,8 @@ fn check(
     if !meta.required_features.is_empty() {
         return Err(Failure::UnsupportedSemantics("required feature"));
     }
-    if meta.claims.len() > MAX_TRANSPORT_REVALIDATION_ITEMS
-        || meta.removed.len() > MAX_TRANSPORT_REVALIDATION_ITEMS
+    if meta.claims.len() > max_transport_revalidation_items()
+        || meta.removed.len() > max_transport_revalidation_items()
     {
         return Err(Failure::LimitsExceeded("report items"));
     }

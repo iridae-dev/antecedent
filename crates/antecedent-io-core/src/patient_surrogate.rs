@@ -18,7 +18,6 @@ const METADATA: &str = "surrogate.identification";
 /// A fixed size the tests use for artifacts they build.
 #[cfg(test)]
 const MAX_BYTES: usize = 16 * 1024 * 1024;
-const MAX_PATIENTS: usize = 100_000;
 const MAX_LABEL: usize = 128;
 
 /// Premises and endpoint coordinates of a parallel patient-randomized trial.
@@ -332,10 +331,10 @@ impl PatientSurrogateRequest {
                     "name the exact joint patient population law",
                 ));
             }
-            PatientSurrogateEvidence::CompletePatientSample { patients }
-                if patients.is_empty() || patients.len() > MAX_PATIENTS =>
-            {
-                return Err(PatientSurrogateError::Resource);
+            PatientSurrogateEvidence::CompletePatientSample { patients } if patients.is_empty() => {
+                return Err(PatientSurrogateError::Declaration(
+                    "a complete patient sample needs at least one patient",
+                ));
             }
             _ => {}
         }

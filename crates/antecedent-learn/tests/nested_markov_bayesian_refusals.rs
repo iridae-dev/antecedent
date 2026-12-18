@@ -11,7 +11,7 @@ fn nested_bayesian_refuses_malformed_counts_priors_requests_budget_and_cancellat
     for invalid in [[0; 16], [1 << 50; 16]] {
         assert!(matches!(fit(&invalid, &prior, &options, &ctx), Err(BayesianRefusal::Invalid(_))));
     }
-    for shape in [0.5, f64::NAN, f64::INFINITY, 1_000_001.0] {
+    for shape in [0.5, f64::NAN, f64::INFINITY, 1.0e16] {
         let mut bad = prior.clone();
         bad.alpha[8] = shape;
         assert!(matches!(fit(&[1; 16], &bad, &options, &ctx), Err(BayesianRefusal::Invalid(_))));

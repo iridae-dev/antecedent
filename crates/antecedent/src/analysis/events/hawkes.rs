@@ -84,7 +84,7 @@ pub(super) struct Work<'a> {
 
 impl<'a> Work<'a> {
     pub(super) fn new(ctx: &'a ExecutionContext) -> Self {
-        Self { ctx, remaining: super::OPERATION_BUDGET }
+        Self { ctx, remaining: usize::try_from(ctx.fit_work_limit()).unwrap_or(usize::MAX) }
     }
 
     pub(super) fn take(&mut self, amount: usize) -> Result<(), EventError> {

@@ -10,8 +10,6 @@ from typing import Any, Literal
 
 from .errors import CausalTypeError, CausalValueError
 
-MAX_OPPORTUNITIES = 100_000
-MAX_EVENTS = 300_000
 MAX_PERIODS = 128
 MAX_ACTIONS = 256
 
@@ -351,8 +349,8 @@ def prepare_panel(
     """
     from . import _native
 
-    if not 0 < len(opportunities) <= MAX_OPPORTUNITIES or len(events) > MAX_EVENTS:
-        raise CausalValueError("panel input bounds exceeded")
+    if not opportunities:
+        raise CausalValueError("a panel needs at least one opportunity")
     if any(not isinstance(item, Opportunity) for item in opportunities):
         raise CausalTypeError("opportunities must contain Opportunity values")
     if any(not isinstance(item, Event) for item in events):

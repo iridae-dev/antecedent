@@ -137,8 +137,8 @@ def test_observational_columns_do_not_require_known_assignment_probabilities():
 
 def test_bounds_and_temporal_declaration_refuse_invalid_requests():
     opportunities, events = fixture()
-    with pytest.raises(CausalValueError, match="bounds exceeded"):
-        prepare(opportunities * 50_001, ())
+    with pytest.raises(CausalValueError, match="at least one opportunity"):
+        prepare((), ())
     with pytest.raises(CausalValueError, match="cutoff must not precede"):
         prepare_panel(opportunities[:1], (), source_snapshot="s", time_origin=5, cutoff=4)
 

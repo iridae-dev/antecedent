@@ -24,8 +24,8 @@ use super::descriptor::{
 };
 use super::uncertainty::assemble_parameter_covariance;
 use super::{
-    COMPOSITION_STREAM_DOMAIN, CompositionError, MAX_SAMPLE_CELLS, cyclic_simulation_refusal,
-    incoherent, noise_stream_index,
+    COMPOSITION_STREAM_DOMAIN, CompositionError, cyclic_simulation_refusal, incoherent,
+    noise_stream_index,
 };
 
 /// Joint Gaussian law of all variables under one regime.
@@ -910,7 +910,8 @@ impl ComposedLinearGaussian {
     /// depend on the other variables of the composition or on their order.
     ///
     /// # Errors
-    /// As [`Self::law`]; a request above [`MAX_SAMPLE_CELLS`];
+    /// As [`Self::law`]; a request whose cells (rows times noise sources) exceed the
+    /// composition work limit of `ctx`, or whose draws exceed its memory limit;
     /// [`CompositionError::Cancelled`] when cancellation is observed.
     pub fn sample(
         &self,
@@ -921,16 +922,28 @@ impl ComposedLinearGaussian {
         let fixed = self.resolve(interventions)?;
         let n = self.variables.len();
         let sources = n + self.latents.len();
-        if n_rows == 0 || n_rows.saturating_mul(sources.max(1)) > MAX_SAMPLE_CELLS {
+        if n_rows == 0 {
+            return Err(CompositionError::Unsupported {
+                message: "a sample needs at least one row".to_owned(),
+            });
+        }
+        let cells = (n_rows as u64).saturating_mul(sources.max(1) as u64);
+        let work_limit = ctx.composition_work_limit();
+        // Each cell is one noise draw and one retained value, eight bytes each.
+        let bytes = cells.saturating_mul(16);
+        if cells > work_limit || ctx.memory_limit_bytes().is_some_and(|limit| bytes > limit) {
             return Err(CompositionError::Unsupported {
                 message: format!(
-                    "sample size {n_rows} outside 1..={}",
-                    MAX_SAMPLE_CELLS / sources.max(1)
+                    "a sample of {n_rows} rows over {sources} noise sources needs {cells} cells \
+                     ({bytes} bytes), above the composition work limit {work_limit} or the memory \
+                     limit {:?}; next attempt: draw fewer rows, or raise the composition work \
+                     limit or the memory limit",
+                    ctx.memory_limit_bytes()
                 ),
             });
         }
-        // `n_rows * sources` is capped by `MAX_SAMPLE_CELLS` above, which bounds every column
-        // and latent draw below.
+        // `n_rows * sources` is admitted against the work and memory limits above, which
+        // bound every column and latent draw below.
         let draw = |role: u64, name: &str| -> Result<Vec<f64>, CompositionError> {
             if ctx.cancellation.is_cancelled() {
                 return Err(CompositionError::Cancelled);

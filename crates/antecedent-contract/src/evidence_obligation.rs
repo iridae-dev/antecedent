@@ -33,11 +33,6 @@ use crate::{ObligationRecord, ObligationScope, ScientificQuantity};
 use antecedent_core::{EvidenceCatalog, FactorNeed, VariableId};
 use antecedent_core::{canonical_order, named_variants};
 
-/// Default bound on the variable coordinates of one obligation that a producer of obligations
-/// from untrusted input applies. Validation is linear in the coordinates, so the obligation
-/// itself carries no bound.
-pub const MAX_OBLIGATION_COORDINATES: usize = 1024;
-
 /// What kind of evidence an obligation asks for.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
 #[non_exhaustive]

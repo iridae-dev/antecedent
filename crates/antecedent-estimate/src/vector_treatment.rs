@@ -56,10 +56,6 @@ pub const VECTOR_TREATMENT_NULL: &str = "all treatment coefficients are zero";
 /// Inference claim of the route: asymptotic Wald p-values with `not_measured` calibration.
 pub const VECTOR_TREATMENT_INFERENCE_CLAIM: &str = "asymptotic_wald_calibration_not_measured";
 
-/// Reference treatment count of a joint fit. Not enforced: the fit's own memory (the `p x p`
-/// Gram and the `n x p` design, admitted against the workflow account) bounds it.
-pub const VECTOR_TREATMENT_MAX_TREATMENTS: usize = 64;
-
 /// Whether the `(k + 1)^2` `f64` Gram of `k` treatments (and the intercept) is addressable.
 fn joint_gram_addressable(k: usize) -> bool {
     k.checked_add(1)

@@ -5,7 +5,7 @@
 //! factorization that drops the factor of every intervened variable
 //! (Pearl 2009, ch. 3). The joint is enumerated exactly, so every probability
 //! is a finite sum of products of the declared table entries. The enumeration
-//! is bounded by [`MAX_FINITE_STATES`]; parameter uncertainty is not propagated
+//! is bounded by [`max_finite_states`]; parameter uncertainty is not propagated
 //! for this family.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 use antecedent_core::ExecutionContext;
 
 use super::coherence::check_composition;
-use super::descriptor::{ComposedModelSpec, MAX_FINITE_STATES, MechanismFamily, MechanismForm};
+use super::descriptor::{ComposedModelSpec, MechanismFamily, MechanismForm, max_finite_states};
 use super::{
     COMPOSITION_STREAM_DOMAIN, CompositionError, cyclic_simulation_refusal, noise_stream_index,
 };
@@ -134,7 +134,7 @@ impl ComposedFinite {
     ///
     /// # Errors
     /// [`CompositionError::Incoherent`] with every finding; an unsupported
-    /// family or a joint space above [`MAX_FINITE_STATES`].
+    /// family or a joint space above [`max_finite_states`].
     pub fn compile(spec: &ComposedModelSpec) -> Result<Self, CompositionError> {
         let findings = check_composition(spec);
         if !findings.is_empty() {
@@ -160,10 +160,11 @@ impl ComposedFinite {
         for l in &levels {
             n_states = n_states.saturating_mul(l.len());
         }
-        if n_states > MAX_FINITE_STATES {
+        let state_limit = max_finite_states();
+        if n_states > state_limit {
             return Err(CompositionError::Unsupported {
                 message: format!(
-                    "joint space of {n_states} states exceeds the enumeration bound {MAX_FINITE_STATES}"
+                    "joint space of {n_states} states exceeds the enumeration bound {state_limit}, the composition work limit; next attempt: declare fewer levels or variables, or raise the composition work limit"
                 ),
             });
         }
@@ -342,9 +343,24 @@ impl ComposedFinite {
     ) -> Result<Vec<Vec<usize>>, CompositionError> {
         let fixed = self.resolve(interventions)?;
         let n = self.variables.len();
-        if n_rows == 0 || n_rows > (1 << 22) {
+        if n_rows == 0 {
             return Err(CompositionError::Unsupported {
-                message: format!("sample size {n_rows} outside 1..={}", 1_u32 << 22),
+                message: "a sample needs at least one row".to_owned(),
+            });
+        }
+        // One uniform per row and variable, then one level index per row and variable.
+        let cells = (n_rows as u64).saturating_mul(n.max(1) as u64);
+        let work_limit = ctx.composition_work_limit();
+        let bytes = cells.saturating_mul(16);
+        if cells > work_limit || ctx.memory_limit_bytes().is_some_and(|limit| bytes > limit) {
+            return Err(CompositionError::Unsupported {
+                message: format!(
+                    "a sample of {n_rows} rows over {n} variables needs {cells} cells ({bytes} \
+                     bytes), above the composition work limit {work_limit} or the memory limit \
+                     {:?}; next attempt: draw fewer rows, or raise the composition work limit or \
+                     the memory limit",
+                    ctx.memory_limit_bytes()
+                ),
             });
         }
         // One uniform stream per variable, keyed by its name.

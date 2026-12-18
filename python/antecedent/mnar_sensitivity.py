@@ -402,7 +402,8 @@ def mnar_ate_sensitivity(
     ``"common"``, ``"treated_only"``, ``"control_only"``, ``"opposite"`` or a
     ``(treated, control)`` pair in ``[-1, 1]``. ``lower`` and ``upper`` bound the parameter
     range, which must be finite and contain ``0`` (MAR); the grid has ``grid_points``
-    equally spaced values (2 to 4096). ``decisions`` maps a decision name to the effect
+    equally spaced values (at least 2; the fit work limit and memory limit of the
+    execution bound the most). ``decisions`` maps a decision name to the effect
     threshold above which it acts. ``level`` is the level of the per-point sampling interval and
     ``tolerance`` the tipping bracket width relative to the range.
 

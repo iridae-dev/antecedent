@@ -4033,7 +4033,7 @@ identity_inputs = ["scientific quantity coordinates", "population, regime and ho
 wire_changes = ["Allocate effect_constancy_v1 as additive v1 metadata in the bounded sectioned artifact container (CBOR metadata, separate numerical section when needed): partition and estimand IDs; per-partition effect/covariance/support; null; heterogeneity statistic; multiplicity; calibration coordinate. Unknown major versions refuse; existing wires are never reinterpreted."]
 compatibility = "Existing routes keep their exact scope. Point-only: the test's Type I error and power are not_measured (calibration coordinate 'not_measured') and non-rejection never proves constancy. Refusal details use the emitted effect_constancy namespace; the earlier text named temporal_effect_constancy.* and a route-level detail, which the executed route no longer needs. A consumer refuses a changed identity only against an expected identity the consumer itself retained; a resealed artifact checked without one is only checked for internal consistency."
 search = false
-bounds = { cancellation = true, max_partitions = 1024 }
+bounds = { cancellation = true}
 refusals = [
   { detail = "effect_constancy.invalid_alpha" },
   { detail = "effect_constancy.too_few_partitions" },
@@ -4330,7 +4330,7 @@ identity_inputs = ["scientific quantity coordinates", "population, regime and ho
 wire_changes = ["Allocate evidence_obligation_v1 as additive v1 metadata in the bounded sectioned artifact container (CBOR metadata, separate numerical section when needed): stable obligation ID and kind; variables; population/regime; required factor slots; originating proof step; status. Unknown major versions refuse; existing wires are never reinterpreted."]
 compatibility = "Existing routes keep their exact scope. This cell supports only the obligation vocabulary (nine kinds, ids eo1:<kind>:<hash>) and its adapters from unmet transport factors, support gaps, planner deltas and unresolved assumption records. An obligation is a request, never a verdict: addressed_by is a necessary screen on population, regime and joint law, and the theorem-specific checker of the owning contract (the repair search receipt) still decides. EstablishAssumption is never satisfiable by a study. The frozen text's route_frozen detail is dropped because the executed route no longer needs it. The z-transport proof adapter is executed through the public Rust ZTransportRepairFamily and Python repair.ZTransportContract, retaining checked expression leaves and binding failures; missing-formula statuses are refused as evidence-repair contracts. Explicit ScientificQuantity declarations cover every requested variable and bind all semantic dimensions in obligation IDs and offer screens; undeclared structural obligations never infer measurement units. The repair wire preserves these descriptors and validates IDs. A failed identification yields one obligation set per identifier through identification_failure_obligations (back-door, front-door mediator sets, instruments, hedge experiments, the sensitivity confounder, and a panel alternative) and the repair families FrontDoorRepairFamily, InstrumentRepairFamily, HedgeRepairFamily and SensitivityRepairFamily, each refusing not_a_failure when its observed law already identifies; an instrument's relevance and exclusion are EstablishAssumption obligations no study satisfies. No causal or interval claim."
 search = false
-bounds = { cancellation = true, max_coordinates = 1024 }
+bounds = { cancellation = true}
 refusals = [
   { detail = "evidence_obligations.invalid_obligation" },
   { detail = "evidence_obligations.wrong_contract" },
@@ -4470,7 +4470,7 @@ wire_changes = ["Allocate repair_search_receipt_v1 as additive v1 metadata in th
 compatibility = "Existing routes keep their exact scope. Three distinct theorem-specific families ship, each reusing an existing checker unchanged: TransportRepairFamily (catalog-aware classical transport identifier plus derivation verification) and BackdoorRepairFamily (back-door identifier on the one joint observational law a study would deliver, re-verified by d-separation). A subset is verified_sufficient only when its family's checker identifies the hypothetical evidence, the derivation re-verifies and no unresolved assumption obligation remains; classifications are verified_sufficient, insufficient, not_certified, invalid and unevaluated. ZTransportRepairFamily independently verifies the frozen missing-evidence formula and binds exact factors against a hypothetical catalog, preserving original leaf identifiers. Limits stated: the public z-transport repair path accepts only checked positive formulas; its portable failure snapshot and repair_search_receipt_v1 report independently replay, including stored candidate deltas and stopped-search receipts; the repair artifact needs graphs over dense static variables 0..n; a sample increase has no transport checker and is not_certified. The frozen text's route_frozen detail is dropped because the executed route no longer needs it. The stored-artifact refusals (repair_artifact.invalid_artifact, unsupported_version, bounds_exceeded, budget, replay_mismatch) are declared by the sibling record design_based.repair_search_receipt because one record's refusal details share one namespace. No causal or interval claim."
 search = true
 search_impl = ["crates/antecedent-design/src/repair.rs"]
-bounds = { cancellation = true, contract = "antecedent_core::SearchBudget", operation_limit = "SearchLimits.operations: one per candidate subset evaluated (the consumer default is 100000; a larger declaration is the caller's limit, lowered only by the execution pool)", depth_limit = "SearchLimits.depth: the subset size searched (default four); the operation count bounds the work, and subsets left unexamined are listed in the receipt", memory_limit = "RepairLimits.memory_limit_bytes against a per-subset live-state estimate; receipts retain a bounded number of explored and unevaluated labels with exact totals", max_operations = 100000, max_memory_bytes = 268435456 }
+bounds = { cancellation = true, contract = "antecedent_core::SearchBudget", operation_limit = "SearchLimits.operations: one per candidate subset evaluated (the consumer default is 100000; a larger declaration is the caller's limit, lowered only by the execution pool)", depth_limit = "SearchLimits.depth: the subset size searched (default four); the operation count bounds the work, and subsets left unexamined are listed in the receipt", memory_limit = "RepairLimits.memory_limit_bytes against a per-subset live-state estimate; receipts retain a bounded number of explored and unevaluated labels with exact totals" }
 refusals = [
   { detail = "identification_repair.wrong_contract" },
   { detail = "identification_repair.invalid_request" },
@@ -4554,7 +4554,7 @@ wire_changes = ["Allocate repair_search_receipt_v1 as additive v1 metadata in th
 compatibility = "Existing routes keep their exact scope. Three distinct theorem-specific families ship, each reusing an existing checker unchanged: TransportRepairFamily (catalog-aware classical transport identifier plus derivation verification) and BackdoorRepairFamily (back-door identifier on the one joint observational law a study would deliver, re-verified by d-separation). A subset is verified_sufficient only when its family's checker identifies the hypothetical evidence, the derivation re-verifies and no unresolved assumption obligation remains; classifications are verified_sufficient, insufficient, not_certified, invalid and unevaluated. ZTransportRepairFamily independently verifies the frozen missing-evidence formula and binds exact factors against a hypothetical catalog, preserving original leaf identifiers. Limits stated: the public z-transport repair path accepts only checked positive formulas; its portable failure snapshot and repair_search_receipt_v1 report independently replay, including stored candidate deltas and stopped-search receipts; the repair artifact needs graphs over dense static variables 0..n; a sample increase has no transport checker and is not_certified. The frozen text's route_frozen detail is dropped because the executed route no longer needs it. The stored-artifact refusals (repair_artifact.invalid_artifact, unsupported_version, bounds_exceeded, budget, replay_mismatch) are declared by the sibling record design_based.repair_search_receipt because one record's refusal details share one namespace. No causal or interval claim."
 search = true
 search_impl = ["crates/antecedent-design/src/repair.rs"]
-bounds = { cancellation = true, contract = "antecedent_core::SearchBudget", operation_limit = "SearchLimits.operations: one per candidate subset evaluated (the consumer default is 100000; a larger declaration is the caller's limit, lowered only by the execution pool)", depth_limit = "SearchLimits.depth: the subset size searched (default four); the operation count bounds the work, and subsets left unexamined are listed in the receipt", memory_limit = "RepairLimits.memory_limit_bytes against a per-subset live-state estimate; receipts retain a bounded number of explored and unevaluated labels with exact totals", max_operations = 100000, max_memory_bytes = 268435456 }
+bounds = { cancellation = true, contract = "antecedent_core::SearchBudget", operation_limit = "SearchLimits.operations: one per candidate subset evaluated (the consumer default is 100000; a larger declaration is the caller's limit, lowered only by the execution pool)", depth_limit = "SearchLimits.depth: the subset size searched (default four); the operation count bounds the work, and subsets left unexamined are listed in the receipt", memory_limit = "RepairLimits.memory_limit_bytes against a per-subset live-state estimate; receipts retain a bounded number of explored and unevaluated labels with exact totals" }
 refusals = [
   { detail = "identification_repair.wrong_contract" },
   { detail = "identification_repair.invalid_request" },
@@ -6145,7 +6145,7 @@ identity_inputs = ["treatment names and order", "shared adjustment set", "row sn
 wire_changes = ["Allocate vector_treatment_v1 as additive v1 metadata in the bounded sectioned artifact container: treatment and adjustment names in order, covariance kind, contrasts, null, calibration coordinate 'not_measured', coefficients, full covariance, Wald and Holm values, plus either the embedded compact design (X'X, X'y, residual sum of squares) for a model-based fit or the rows for an HC fit, capped at 4096 rows. One BLAKE3 identity binds the semantic fields. Unknown major versions refuse; existing wires are never reinterpreted."]
 compatibility = "Additive: no existing route or wire changes. This record was created at implementation, so there is no frozen text to depart from. Replay limits: a model-based fit replays bit for bit from the embedded design summary; an HC covariance replays bit for bit from the embedded summary and the meat of its sandwich (replay mode robust_summary), so sealing has no row ceiling and the artifact does not grow with the rows; every summary is bound to its rows by a data digest that verify_data checks. Artifacts written before summaries existed embed the rows of an HC fit (replay mode rows) and are still read, up to 4096 rows (hc_replay_row_cap). A plain model-based summary cannot replay a robust covariance (vector_treatment.summary_model_based_only). Sealing and replay run under an ExecutionContext memory budget and cancellation, and export runs under a byte budget. A consumer refuses a changed identity only against an expected identity it retained itself; a resealed artifact checked without one is only checked for internal consistency. The refusal namespace is vector_treatment; the categorical record reuses its engine and may surface vector_treatment details."
 search = false
-bounds = { cancellation = true, max_treatments = 64 }
+bounds = { cancellation = true}
 surface = ["python/antecedent/vector_treatment.py", "crates/antecedent/src/analysis/vector_treatment.rs"]
 surface_pyo3 = ["python/src/vector_treatment_api.rs"]
 surface_values = ["CalibrationStatus", "VectorCovariance", "VectorTreatmentFit", "AdjustmentColumnRequest", "CoefficientWire", "ContrastResultWire", "ContrastWire", "TreatmentRequest", "VectorResultWire", "VectorTreatmentArtifact", "VectorTreatmentArtifactError", "VectorTreatmentIdentity", "VectorTreatmentReportWire", "VectorTreatmentRequest", "WaldWire", "VectorTreatment", "Coefficient", "Contrast", "ContrastEffect", "JointEffects", "JointWald", "Treatment", "VectorTreatmentRefusal"]
@@ -6204,7 +6204,7 @@ identity_inputs = ["declared levels and their order", "level scale", "reference 
 wire_changes = ["Allocate categorical_treatment_v1 as additive v1 metadata in the bounded sectioned artifact container: declared levels and scale, reference, level counts, coefficients and full covariance, level and pairwise contrasts, omnibus test and Holm values, the monotonicity result with its stored null, calibration coordinate 'not_measured', plus the compact design summary (model-based) or the rows (HC, capped at 4096). One BLAKE3 identity binds the semantic fields. Unknown major versions refuse; existing wires are never reinterpreted."]
 compatibility = "Additive: no existing route or wire changes. This record was created at implementation, so there is no frozen text to depart from. Replay limits: a model-based fit replays bit for bit from the stored compact design summary; an HC covariance replays bit for bit from the stored summary and the meat of its sandwich (replay mode robust_summary), so sealing has no row ceiling and the artifact does not grow with the rows; every summary is bound to its rows by a data digest that verify_data checks. Artifacts written before summaries existed embed the rows of an HC fit (replay mode rows) and are still read, up to 4096 rows (hc_replay_row_cap). Sealing and replay run under an ExecutionContext memory budget and cancellation, and export runs under a byte budget. The monotonicity test is a conservative bound, not an exact size. A consumer refuses a changed identity only against an expected identity it retained itself. The regression engine is the vector-treatment fit, so a refusal may carry a vector_treatment detail from that record."
 search = false
-bounds = { cancellation = true, hc_replay_row_cap = 4096 }
+bounds = { cancellation = true}
 surface = ["python/antecedent/categorical_treatment.py", "crates/antecedent/src/analysis/categorical_treatment.rs"]
 surface_pyo3 = ["python/src/categorical_treatment_api.rs"]
 surface_values = ["LevelScale", "MonotonicityDirection", "CalibrationStatus", "AdjacentStepWire", "CategoricalResultWire", "CategoricalSpecWire", "CategoricalTreatmentArtifact", "CategoricalTreatmentArtifactError", "CategoricalTreatmentIdentity", "CategoricalTreatmentReportWire", "CategoricalTreatmentRequest", "LevelContrastWire", "LevelCountWire", "MonotonicityWire", "PairContrastWire", "CategoricalTreatment", "CategoricalEffects", "CategoricalTreatmentRefusal", "Direction", "LevelEffect", "MonotonicityStep", "MonotonicityTest", "OmnibusTest", "PairEffect", "CategoricalDeclaredRows", "CategoricalPosterior", "CategoricalPosteriorPrior", "PosteriorContrast", "PosteriorMonotonicity", "CategoricalPosteriorDeclaration", "CategoricalPosteriorWire", "CategoricalRowsRequest", "CovarianceKindWire", "DeclaredRowsWire", "LevelScaleWire", "MonotonicityDirectionWire", "PosteriorContrastWire", "PosteriorMonotonicityWire"]
@@ -7680,7 +7680,7 @@ identity_inputs = ["node ids, kinds and declared identities", "embedded artifact
 wire_changes = ["Allocate composition_bundle_v1 as an additive artifact kind in the bounded sectioned container with one body section and one embedded section per embedded node: node ids, kinds, declared identities, sources (embedded bytes or a reference requirement), declared facts and inspected values of reference nodes, edges with their upstream Merkle digests and the BLAKE3 bundle identity. Unknown major versions refuse before the payload is interpreted; existing wires are never reinterpreted.", "Additive recalculation_receipt and frozen_scores node names independently validate original codecs and their producing snapshot/score identities. A historical receipt supplies no executable state or native trust; a frozen score node grants only its declared same-row retarget state. Unknown node names remain explicit refusal in older consumers."]
 compatibility = "Additive: no existing route or wire changes. This record was created at implementation, so there is no frozen text to depart from. The bundle lives in antecedent-design and registers per-kind verifiers (owned by propagation_chain.composition_verifiers) through a NodeVerifier trait rather than depending on each artifact. Verification order: version, size and container, then node kinds, then recomputation of every node and edge digest, then the consumer's retained identity, then the nodes; a node-level failure is reported on that node and the rest keeps its inspected result. A reference node is verified only as matched a supplied source and never replayed. A consumer holding no retained identity checks only internal consistency. Decode is bounded by bundle bytes, node and edge counts and embedded bytes before any allocation. Synchronous finite computation without a cancellation hook; bounds.cancellation is recorded because the registry gate requires it."
 search = false
-bounds = { cancellation = true, max_nodes = 1024, max_edges = 8192 }
+bounds = { cancellation = true}
 surface = ["crates/antecedent/src/analysis/composition.rs", "python/antecedent/composition_bundle.py", "crates/antecedent/src/analysis/composition_sequential_bundle.rs", "crates/antecedent/src/analysis/composition_decision_terminal.rs", "crates/antecedent/src/analysis/composition_ledger_decision.rs"]
 surface_rust = ["crates/antecedent/src/analysis/composition_cohort_decision.rs", "crates/antecedent/src/analysis/composition_compact_refit.rs", "crates/antecedent-design/src/composition_bundle.rs"]
 surface_pyo3 = ["python/src/composition_bundle_api/compact_refit.rs", "python/src/composition_bundle_api.rs", "python/src/bundle_recomputation_api.rs"]
@@ -7931,7 +7931,7 @@ identity_inputs = ["scenario graph and selection targets", "verified derivation 
 wire_changes = ["None: the report is derived and has no artifact of its own. It is recomputable from the scenario stage (and from the existing scenario artifact that stage exports), which is left unchanged and does not embed the report. The canonical identity inv.v1.<blake3> is a recomputation check, not a seal."]
 compatibility = "Additive: no existing route, wire or field changes. The artifact fixture role is a recomputation-identity test: because the report is derived, the artifact evidence is that recomputing it from the same decision (in any supply order, with any edge or scenario naming) reproduces the same identity and canonical text, and that reporting leaves the stage export unchanged. Synchronous finite computation without a cancellation hook; bounds.cancellation is recorded because the registry gate requires it."
 search = false
-bounds = { cancellation = true, max_scenarios = 64 }
+bounds = { cancellation = true}
 refusals = [
   { detail = "scenario_invariance.derivation_inconsistent" },
   { detail = "scenario_invariance.non_static_node" },
@@ -7998,7 +7998,7 @@ identity_inputs = ["structural model (covariates, treatment, affine mechanisms)"
 wire_changes = ["Additive transported_counterfactual artifact (format version 1, bounded container of at most 64 MiB) carrying the request (model, laws, selection, assignments, premises, evidence), the result (target and source contrasts, per-unit contrasts, derivation) and an identity; a consumer recomputes the contrast and accepts only an equal result, and refuses a resealed change against an identity it retained independently. No existing wire is reinterpreted."]
 compatibility = "Additive: no existing route or wire changes. This record covers only the narrow affine additive-noise class. The older record counterfactual.transported_path_specific stays not_delivered for the GENERAL class and its closed gate is unchanged. Both records use the transported_counterfactual refusal namespace; the older record is not implemented, so this record, the only implemented record in the namespace, declares every detail the non-test source emits, including prerequisite_missing, factor_missing, joint_theorem_not_derived and invalid_factor that the gate shares with the unsupported route. Synchronous finite computation without a cancellation hook; bounds.cancellation is recorded because the registry gate requires it."
 search = false
-bounds = { cancellation = true, max_mechanisms = 256, max_support_points = 65536, max_declarations = 256 }
+bounds = { cancellation = true}
 refusals = [
   { detail = "transported_counterfactual.prerequisite_missing" },
   { detail = "transported_counterfactual.joint_theorem_not_derived" },
@@ -10096,7 +10096,7 @@ identity_inputs = ["quantity semantic IDs", "axis names and order", "population,
 wire_changes = ["Planned additive versioned joint-distribution artifact; no existing posterior or bootstrap wire reinterpretation."]
 compatibility = "Existing posterior artifacts retain their meaning; this record supports only the point-only consumption of aligned joint draws and grants no identification or coverage claim. Python and direct PyO3 generic constructors now refuse caller-declared native trust before copying draws. Historical loaded native-labelled artifacts retain their old metadata but confer no native execution authority at composition. Not a measured claim: DecisionInput.from_distribution only admits or refuses a source by its execution authority; the joint-law arithmetic it guards belongs to propagation_chain.joint_distribution_moments and distribution.aligned_joint_draws."
 search = false
-bounds = { cancellation = true, max_draws = 100000, max_coordinates = 1024 }
+bounds = { cancellation = true, max_draws = 100000 }
 refusals = [
   { detail = "native_distribution.authority_required" },
 ]
@@ -10210,7 +10210,7 @@ identity_inputs = ["original scientific ProgramBinding and exact external contra
 wire_changes = ["Additive bounded external callback envelope and zero-omitted tag9 actual invocation receipt counts; existing external claim standing preserved."]
 compatibility = "Historical receipts retain identity with zero tag9. Planning is pure; provider cancellation is cooperative at invocation boundaries and supplied token polling, with no hard preemption promise. Loaded output remains attested and cannot issue live authority until real compatible replay."
 search = false
-bounds = { cancellation = true, input_bytes_per_value = 8, max_attempts = 256, max_artifact_bytes = 6291456 }
+bounds = { cancellation = true, max_attempts = 256 }
 surface_rust = ["crates/antecedent/src/analysis/recalc_external.rs", "crates/antecedent-io-core/src/external_callback_artifact.rs"]
 surface_values = ["CallbackPolicy", "ProviderDescriptor", "CallbackFailure", "CallbackContext", "InvocationAttempt", "ExternalCallbackError", "ExternalCallbackOutcome", "ExternalCallbackSession", "ExternalCallbackArtifact", "ExternalCallbackProviderHandle", "ExternalCallbackSessionHandle", "ExternalMetadataLimits"]
 surface_pyo3 = ["python/src/recalc_external_api.rs"]
@@ -10273,7 +10273,7 @@ identity_inputs = ["full original effect-constancy artifact and independently re
 wire_changes = ["No changes to original effect-constancy artifact or statistical engine. Additive original-artifact downstream consumer interfaces only."]
 compatibility = "Original artifact consumption and estimators retain their behavior; downstream results preserve original source limitations. Finite bounded synchronous arithmetic supplies no hard cancellation preemption claim."
 search = false
-bounds = { cancellation = true, max_partitions = 1024, max_utility_depth = 64 }
+bounds = { cancellation = true, max_utility_depth = 64 }
 refusals = [
   { detail = "effect_constancy_consumer.artifact_invalid" },
   { detail = "effect_constancy_consumer.catalog_binding_invalid" },
@@ -10515,7 +10515,7 @@ identity_inputs = ["full original source bytes and scientific container digest",
 wire_changes = ["Additive source-projection-v1; independently retained identity required for consumption; source execution receipts remain process-local and cannot be minted by historical imports."]
 compatibility = "Existing bundle nodes and old source-less artifacts retain their original semantics; new nodes explicitly bind original sources. Multiple native projections reuse one actual checked execution per source."
 search = false
-bounds = { cancellation = true, max_artifact_bytes = 18874368, max_action_id_bytes = 256 }
+bounds = { cancellation = true}
 surface_rust = ["crates/antecedent-design/src/source_projection_artifact.rs", "crates/antecedent/src/analysis/source_projection.rs"]
 surface_pyo3 = ["python/src/source_projection_api.rs"]
 surface_exports = ["python/antecedent/source_projection.py"]
@@ -10564,7 +10564,7 @@ identity_inputs = ["complete original law rows, weights, axes, quantity semantic
 wire_changes = ["Additive law-functional-v1 and sensitivity-source-v1 envelopes retain their full original embedded artifacts. Historical standalone sensitivity and ranking artifacts retain their original meanings. Original native evidence chains are rederived, not caller-issued."]
 compatibility = "Scoped additive APIs only. Source proof materialization remains explicit and lazy so valid original producer outputs do not depend on portable envelope size. Imported native evidence remains unresolved until matching actual source execution. Other ranking source-digest leaves remain explicitly unresolved."
 search = false
-bounds = { cancellation = true, max_functional_artifact_bytes = 16777216 }
+bounds = { cancellation = true }
 surface_rust = ["crates/antecedent-design/src/functional_source.rs"]
 surface_pyo3 = ["python/src/functional_source_api.rs"]
 surface_exports = ["python/antecedent/functional_source.py"]
@@ -10609,7 +10609,7 @@ identity_inputs = ["complete original law rows, weights, axes, quantity semantic
 wire_changes = ["Additive law-functional-v1 and sensitivity-source-v1 envelopes retain their full original embedded artifacts. Historical standalone sensitivity and ranking artifacts retain their original meanings. Original native evidence chains are rederived, not caller-issued."]
 compatibility = "Scoped additive APIs only. Source proof materialization remains explicit and lazy so valid original producer outputs do not depend on portable envelope size. Imported native evidence remains unresolved until matching actual source execution. Other ranking source-digest leaves remain explicitly unresolved."
 search = false
-bounds = { cancellation = true, max_artifact_bytes = 16777216 }
+bounds = { cancellation = true }
 surface_rust = ["crates/antecedent/src/analysis/sensitivity_source.rs"]
 surface_values = ["SourceLimits"]
 surface_pyo3 = ["python/src/sensitivity_source_api.rs"]
@@ -10637,7 +10637,7 @@ identity_inputs = ["full actual native response and both issued callback claims"
 wire_changes = ["Additive version1 bounded JSON projection; no change to original scientific artifact or ranking semantics."]
 compatibility = "Current opaque executed combined state is required to consume; fresh raw native execution and supplied callbacks must run explicitly. Historical receipt work may differ from fresh measured work without granting authority."
 search = false
-bounds = { cancellation = true, max_name_bytes = 256, max_artifact_bytes = 4194304, max_policy_json_bytes = 262144 }
+bounds = { cancellation = true, max_artifact_bytes = 4194304}
 surface_rust = ["crates/antecedent/src/analysis/conditional_study_ranking.rs", "crates/antecedent/src/analysis/recalc_composite.rs"]
 surface_values = ["ConditionalCandidate", "ConditionalBranch", "ConditionalStudyPolicy", "ConditionalRankingError", "ConditionalRankingEntry", "ConditionalStudyRanking", "CompositeSession", "CompositeSessionHandle", "CompositeRequest", "CompositeError", "CompositeOutcome", "ConditionalRankingLimits"]
 surface_pyo3 = ["python/src/recalc_composite_api.rs"]
@@ -12034,7 +12034,7 @@ compatibility = "Additive. No existing artifact, model or route changes."
 search = false
 prerequisite_records = ["propagation_chain.joint_distribution_moments", "propagation_chain.interventional_probability_above", "propagation_chain.posterior_interval_meaning", "propagation_chain.aligned_draw_moments", "propagation_chain.posterior_interval_aligned_draws", "composition.provenance", "composition.structured_refusals"]
 prerequisite_reason = "Composition consumes the inherited quantity coordinates (a parent must be the same realization coordinate as its producer: stable variable and role, unit, scale, horizon, population, regime), the distribution-meaning rules (posterior versus sampling uncertainty) and the aligned joint-law rule (an uncertainty claim over several mechanisms needs an aligned joint law, an explicit cross-mechanism covariance or declared independence, otherwise joint_law_required), the ordered provenance chain for each mechanism's fit and evidence identity, and the structured refusal envelope. It inherits no guarantee: composition is exact given the declared mechanisms, and no interval or coverage claim is inherited or supported."
-bounds = { max_mechanisms = 1024, max_parents_per_mechanism = 256, max_latents = 256, max_finite_states = 1048576, max_sample_cells = 67108864, cancellation = true }
+bounds = { max_mechanisms = 1024, cancellation = true }
 surface_rust = ["crates/antecedent/src/analysis/mechanism_composition.rs"]
 surface = ["python/antecedent/mechanism_composition.py"]
 surface_pyo3 = ["python/src/mechanism_composition_api.rs"]
@@ -17942,7 +17942,7 @@ compatibility = "Additive. No existing stage, artifact, claim or reason code cha
 search = false
 prerequisite_records = ["evidence_ledger.overlap_accounting"]
 prerequisite_reason = "Shared-data relationships and result standings come from the evidence ledger's row-level overlap and operation history; the verification adds no overlap model of its own and inherits no coverage."
-bounds = { cancellation = true, max_nodes = 512 }
+bounds = { cancellation = true }
 refusals = [
   { detail = "composition_verification.stage_not_in_plan", remedy = "Bind a stage present in the requested workflow." },
   { detail = "composition_verification.recompute_required", remedy = "Recompute the claim from the changed upstream objects; its support is not withdrawn." },
@@ -19644,7 +19644,7 @@ compatibility = "Additive. No existing algorithm, stage, artifact or result chan
 search = false
 prerequisite_records = ["evidence_ledger.overlap_accounting", "composition_verification.claim_revalidation"]
 prerequisite_reason = "Reuse of the discovery rows in a later analysis is the ledger's observation-overlap case, and a graph change reaches downstream claims through the one claim-level invalidation graph; the searches themselves are the existing algorithms' own records."
-bounds = { cancellation = true, max_portable_receipts = 250000, max_structure_items = 65536 }
+bounds = { cancellation = true}
 inference_outputs = []
 refusals = [
   { detail = "selective_discovery.route_unknown" },
@@ -20586,7 +20586,7 @@ compatibility = "Additive. The discovery-side refusal of a selection diagram ove
 search = false
 prerequisite_records = ["discovery.selective_reuse"]
 prerequisite_reason = "Consumes the discovered class of a selective discovery run; that record's guarantee refuses a transport of the discovered structure as a point or interval."
-bounds = { cancellation = true, max_joint_cells = 33554432 }
+bounds = { cancellation = true}
 refusals = [
   { detail = "discovered_transport.search_incomplete", remedy = "Complete the search or declare the graph." },
   { detail = "discovered_transport.orientation_conflict", remedy = "Resolve the conflict or declare the graph." },
@@ -20626,7 +20626,7 @@ compatibility = "Additive. The discovery-side refusal of a selection diagram ove
 search = false
 prerequisite_records = ["discovery.selective_reuse"]
 prerequisite_reason = "Consumes the discovered class of a selective discovery run; that record's guarantee refuses a transport of the discovered structure as a point or interval."
-bounds = { cancellation = true, max_joint_cells = 33554432 }
+bounds = { cancellation = true}
 refusals = [
   { detail = "discovered_transport.search_incomplete", remedy = "Complete the search or declare the graph." },
   { detail = "discovered_transport.orientation_conflict", remedy = "Resolve the conflict or declare the graph." },
@@ -20666,7 +20666,7 @@ compatibility = "Additive. The discovery-side refusal of a selection diagram ove
 search = false
 prerequisite_records = ["discovery.selective_reuse"]
 prerequisite_reason = "Consumes the discovered class of a selective discovery run; that record's guarantee refuses a transport of the discovered structure as a point or interval."
-bounds = { cancellation = true, max_joint_cells = 33554432 }
+bounds = { cancellation = true}
 refusals = [
   { detail = "discovered_transport.search_incomplete", remedy = "Complete the search or declare the graph." },
   { detail = "discovered_transport.orientation_conflict", remedy = "Resolve the conflict or declare the graph." },
@@ -23290,7 +23290,7 @@ identity_inputs = ["treatment, outcome and covariate columns", "departure model,
 wire_changes = ["None: no new artifact kind in this record. The PyO3 bridge exchanges columns, results and refusals as bounded JSON. Existing wires are never reinterpreted."]
 compatibility = "Additive: no existing route or wire changes. Scope is a binary 0/1 treatment, an outcome with missing entries, at most 67108864 rows, 64 covariates, 4096 grid points, 5000 bootstrap replicates and 64 decisions. Synchronous finite computation without a cancellation hook; bounds.cancellation is recorded because the registry gate requires it."
 search = false
-bounds = { cancellation = true, max_rows = 67108864, max_covariates = 64, max_grid_points = 4096, max_decisions = 64, max_bootstrap_replicates = 5000 }
+bounds = { cancellation = true }
 surface = ["crates/antecedent/src/analysis/mnar_sensitivity.rs", "python/antecedent/mnar_sensitivity.py"]
 surface_rust = ["crates/antecedent-validate/src/mnar_sensitivity.rs"]
 surface_pyo3 = ["python/src/mnar_sensitivity_api.rs"]
@@ -23316,7 +23316,7 @@ refusals = [
   { detail = "mnar_sensitivity.covariates_not_used" },
   { detail = "mnar_sensitivity.design_singular" },
   { detail = "mnar_sensitivity.insufficient_observed" },
-  { detail = "mnar_sensitivity.bounds_exceeded", when = "Rows, covariates, grid points, decisions or the work budget exceed the declared bound." },
+  { detail = "mnar_sensitivity.bounds_exceeded", when = "The grid and tipping searches over the rows need more operations than the fit work limit of the execution context admits, or the grid more bytes than its memory limit." },
 ]
 routes = [{ name = "antecedent.sensitivity.mnar_sensitivity", stage = "evaluate", claim = "point_only", covers = ["mnar_sensitivity", "mnar_sensitivity_for_table", "mnar_sensitivity_for_study", "mnar_sensitivity_run", "mnar_ate_sensitivity", "assumptions"] }, { name = "antecedent.mnar_sensitivity.from_analysis", stage = "evaluate", claim = "point_only" }, { name = "antecedent.results.ResultAPI.mnar_sensitivity", stage = "evaluate", claim = "point_only" }, { name = "antecedent.sensitivity.mnar_sensitivity.sampling_interval", stage = "uncertainty", claim = "interval" }]
 fixtures = [{ id = "sensitivity.missing_outcome_departure.sampling_interval.construction", role = "construction", intent = "The conditional sampling interval at delta 2 on the shift fixture has standard error sqrt(3.5/6 + 4*0.24/10 + 2.5/5 + 4*0.25/10) and endpoints effect -/+ 1.959964 times it, hand-derived from the arm variances; at MAR the missingness term vanishes." }, { id = "sensitivity.missing_outcome_departure.mnar_delta_zero.positive", role = "positive", intent = "Parameter zero reproduces the missing-at-random estimate and the observed-case contrast under both departure models." }, { id = "sensitivity.missing_outcome_departure.mnar_shift_missing_fraction.positive", role = "positive", intent = "The shift moves the arm mean by delta times the missing fraction and the effect linearly." }, { id = "sensitivity.missing_outcome_departure.mnar_shift_tipping.positive", role = "positive", intent = "The sign and decision tipping points equal the closed forms 15, -3.75 and -1.25.", shared_evidence = true }, { id = "sensitivity.missing_outcome_departure.mnar_sampling_interval.positive", role = "positive", intent = "The fixed-shift candidate sampling variance equals the hand-derived delta-method value." }, { id = "sensitivity.missing_outcome_departure.mnar_tilt_closed_form.positive", role = "positive", intent = "The binary tilt gives expit(theta) as the missing-pattern mean and the decision tips at ln(5/3)." }, { id = "sensitivity.missing_outcome_departure.mnar_adjusted_closed_form.positive", role = "positive", intent = "Regression adjustment, inverse-propensity weighting and augmented weighting equal the stratified closed form 1.5 + 0.25 delta." }, { id = "sensitivity.missing_outcome_departure.mnar_adjusted_tilt.positive", role = "positive", intent = "The adjusted selection model is MAR at zero and monotone in the tilt." }, { id = "sensitivity.missing_outcome_departure.mnar_independent_reference.positive", role = "positive", intent = "The analysis agrees with the retained standard-library reference on effects, standard errors and tipping points." }, { id = "sensitivity.missing_outcome_departure.mnar_cell_scan.positive", role = "positive", intent = "A tipping point is located by scanning the grid cell and bisecting the continuous effect." }, { id = "sensitivity.missing_outcome_departure.mnar_facade_table.positive", role = "positive", intent = "The table reader runs every estimator on named columns and returns the closed-form effect." }, { id = "sensitivity.missing_outcome_departure.mnar_facade_study.positive", role = "positive", intent = "A built study requests the sensitivity of its own average-effect query." }, { id = "sensitivity.missing_outcome_departure.mnar_python_delta_zero.positive", role = "positive", intent = "Through Python parameter zero reproduces the missing-at-random estimate." }, { id = "sensitivity.missing_outcome_departure.mnar_python_shift.positive", role = "positive", intent = "Through Python the shift changes the mean by delta times the missing fraction." }, { id = "sensitivity.missing_outcome_departure.mnar_python_tipping.positive", role = "positive", intent = "Through Python the tipping points match the closed form." }, { id = "sensitivity.missing_outcome_departure.mnar_python_tilt.positive", role = "positive", intent = "Through Python the selection model matches the closed form." }, { id = "sensitivity.missing_outcome_departure.mnar_python_sampling.positive", role = "positive", intent = "Through Python the unsupported sampling interval has no method and the assumption range remains separate." }, { id = "sensitivity.missing_outcome_departure.mnar_python_adjusted.positive", role = "positive", intent = "Through Python the adjusted estimators match the stratified closed form." }, { id = "sensitivity.missing_outcome_departure.mnar_python_nan_missing.positive", role = "positive", intent = "Through Python NaN outcomes are missing outcomes." }, { id = "sensitivity.missing_outcome_departure.mnar_python_result_api.positive", role = "positive", intent = "The result's own query and checked adjustment set choose the estimand of the sensitivity analysis." }, { id = "sensitivity.missing_outcome_departure.mnar_refusals.negative", role = "negative", intent = "An undeclared mechanism, an unsupported estimator, unbounded or MAR-excluding ranges and a sampling composition refuse with their exact code and detail." }, { id = "sensitivity.missing_outcome_departure.mnar_malformed.negative", role = "negative", intent = "Malformed data and options refuse with their exact details." }, { id = "sensitivity.missing_outcome_departure.mnar_range_not_interval.negative", role = "negative", intent = "The range is an assumption range and never a confidence interval." }, { id = "sensitivity.missing_outcome_departure.mnar_covariates.negative", role = "negative", intent = "Adjusted estimators refuse without covariates and the difference in means refuses covariates." }, { id = "sensitivity.missing_outcome_departure.mnar_facade_unknown_column.negative", role = "negative", intent = "The table reader refuses an unknown column." }, { id = "sensitivity.missing_outcome_departure.mnar_python_refusals.negative", role = "negative", intent = "Through Python the refusals carry the exact code and detail." }, { id = "sensitivity.missing_outcome_departure.mnar_python_not_ci.negative", role = "negative", intent = "Through Python no field or label calls the range a confidence interval." }, { id = "sensitivity.missing_outcome_departure.mnar_python_arguments.negative", role = "negative", intent = "Through Python malformed arguments raise domain errors." }, { id = "sensitivity.missing_outcome_departure.mnar_python_covariates.negative", role = "negative", intent = "Through Python an adjusted estimator without covariates refuses." }, { id = "sensitivity.missing_outcome_departure.mnar_replay.artifact", role = "artifact", intent = "The result replays bit-identically and carries the untestable departure assumption record." }, { id = "sensitivity.missing_outcome_departure.mnar_python_replay.artifact", role = "artifact", intent = "Through Python the result replays identically and carries its assumption records." },
@@ -23444,7 +23444,7 @@ identity_inputs = ["source content and schema", "predeclared direct-effect graph
 wire_changes = ["Bounded original-source artifact with separately retained expected program, source and receipt identities; consumption recompiles and replays."]
 compatibility = "Additive; no existing inference family or legacy calibration label is reinterpreted."
 search = true
-bounds = { cancellation = true, contract = "antecedent_core::SearchBudget", operation_limit = "one operation per retained labeled graph plus fixed slack, derived from the variable count", depth_limit = 1, memory_limit = 26214400 }
+bounds = { cancellation = true, contract = "antecedent_core::SearchBudget", operation_limit = "one operation per retained labeled graph plus fixed slack, derived from the variable count", depth_limit = 1}
 search_impl = ["crates/antecedent/src/analysis/graph_imputation.rs", "crates/antecedent/src/analysis/lowering/graph_imputation.rs", "crates/antecedent-discovery/src/graph_imputation_enumeration.rs"]
 refusals = [
   { detail = "graph_imputation.interval_unsupported", when = "The replay reports no interval scalar.", remedy = "Correct the declaration, source or resources the refusal names." },
@@ -30405,7 +30405,7 @@ identity_inputs = ["trial and population, intervention identities and visit-orde
 wire_changes = ["patient_surrogate_identification_v1 is an additive versioned artifact and can be embedded as a patient_surrogate_identification bundle node."]
 compatibility = "Existing trial-level surrogate mappings keep their existing targets and contracts."
 search = false
-bounds = { cancellation = true, memory_limit = "ExecutionContext.admission", max_patients = 100000, max_artifact_bytes = 16777216 }
+bounds = { cancellation = true, memory_limit = "ExecutionContext.admission" }
 surface = ["python/antecedent/patient_surrogate.py"]
 surface_pyo3 = ["python/src/patient_surrogate_api.rs"]
 surface_rust = ["crates/antecedent/src/analysis/kernel_programs/patient_surrogate.rs", "crates/antecedent-identify/src/principal_surrogate.rs", "crates/antecedent-io-core/src/patient_surrogate.rs"]

@@ -240,5 +240,6 @@ def test_source_projection_bounds_refuse_before_copy_or_actual_source_execution(
     with pytest.raises(
         ValueError, match=reason_details.source_projection.LIMITS_EXCEEDED
     ) as failure:
-        consume_source_projection(b"x" * (18 * 1024 * 1024 + 1), expected_identity="oversized")
+        # The ceiling is the untrusted-artifact default, 80 MiB, when no memory limit is set.
+        consume_source_projection(b"x" * (80 * 1024 * 1024 + 1), expected_identity="oversized")
     assert failure.value.reason_code == "invalid_argument"

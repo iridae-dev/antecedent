@@ -93,6 +93,8 @@ pub struct ExecutionContext {
     pub(super) exact_fit_work_limit: Option<u64>,
     /// Explicit ceiling on the recursive calls of one general-ID identification.
     pub(super) id_work_limit: Option<u64>,
+    /// Explicit most event slots (paths times events per path) one event-process draw retains.
+    pub(super) event_draw_limit: Option<u64>,
     /// Explicit largest outcome space the exact value-of-information enumeration covers.
     pub(super) evsi_exact_compositions: Option<u64>,
     /// Explicit Monte Carlo draws of a value-of-information estimate beyond that enumeration.
@@ -379,6 +381,28 @@ impl ExecutionContext {
         self.id_work_limit.unwrap_or(Self::DEFAULT_ID_WORK_LIMIT)
     }
 
+    /// Default most event slots one event-process draw retains: the paths it draws times the
+    /// most events each path may hold. Sized to cover every draw the former fixed path and
+    /// per-path event maxima admitted at their joint ceiling.
+    pub const DEFAULT_EVENT_DRAW_LIMIT: u64 = 2_000_000;
+
+    /// This context with the event-process draw ceiling set to `slots` event slots. A larger
+    /// value authorizes a larger draw, within the memory limit, which still leases the paths
+    /// the draw retains.
+    #[must_use]
+    pub fn with_event_draw_limit(&self, slots: u64) -> Self {
+        let mut scoped = self.clone();
+        scoped.event_draw_limit = Some(slots);
+        scoped
+    }
+
+    /// Event slots (paths times events per path) one event-process draw may retain in this
+    /// execution.
+    #[must_use]
+    pub fn event_draw_limit(&self) -> u64 {
+        self.event_draw_limit.unwrap_or(Self::DEFAULT_EVENT_DRAW_LIMIT)
+    }
+
     /// Default largest outcome space (multinomial compositions of a study) the exact
     /// value-of-information enumeration covers before it estimates by Monte Carlo.
     pub const DEFAULT_EVSI_EXACT_COMPOSITIONS: u64 = 250_000;
@@ -494,6 +518,7 @@ impl ExecutionContext {
             fit_work_limit: None,
             exact_fit_work_limit: None,
             id_work_limit: None,
+            event_draw_limit: None,
             evsi_exact_compositions: None,
             evsi_monte_carlo_draws: None,
             temporal_materialization_limits: None,
@@ -564,6 +589,7 @@ impl ExecutionContext {
             fit_work_limit: None,
             exact_fit_work_limit: None,
             id_work_limit: None,
+            event_draw_limit: None,
             evsi_exact_compositions: None,
             evsi_monte_carlo_draws: None,
             temporal_materialization_limits: None,
@@ -782,6 +808,7 @@ impl core::fmt::Debug for ExecutionContext {
             .field("fit_work_limit", &self.fit_work_limit)
             .field("exact_fit_work_limit", &self.exact_fit_work_limit)
             .field("id_work_limit", &self.id_work_limit)
+            .field("event_draw_limit", &self.event_draw_limit)
             .field("evsi_exact_compositions", &self.evsi_exact_compositions)
             .field("evsi_monte_carlo_draws", &self.evsi_monte_carlo_draws)
             .field("temporal_materialization_limits", &self.temporal_materialization_limits)

@@ -361,11 +361,13 @@ impl BundleLimits {
 
 impl Default for BundleLimits {
     fn default() -> Self {
+        // Without a context in hand: the ambient memory limit, or the untrusted-input default.
+        let budget = antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient();
         Self {
-            max_bundle_bytes: 64 * 1024 * 1024,
-            max_nodes: 1_024,
-            max_edges: 8_192,
-            max_embedded_bytes: 16 * 1024 * 1024,
+            max_bundle_bytes: budget,
+            max_nodes: crate::error::budget_items(budget, 1 << 16),
+            max_edges: crate::error::budget_items(budget, 1 << 13),
+            max_embedded_bytes: budget,
         }
     }
 }
