@@ -115,15 +115,17 @@ fn invalid_json(detail: &str, offending: Option<String>) -> String {
 
 fn parse_quantity(json: &str) -> PyResult<ScientificQuantity> {
     check_size(json)?;
-    let wire: ScientificQuantityWire = serde_json::from_str(json)
-        .map_err(|e| crate::value_err(format!("invalid coordinate: {e}")))?;
+    let wire: ScientificQuantityWire =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(json)?)
+            .map_err(|e| crate::value_err(format!("invalid coordinate: {e}")))?;
     ScientificQuantity::try_from(wire).map_err(crate::value_err)
 }
 
 fn parse_quantities(json: &str) -> PyResult<Vec<ScientificQuantity>> {
     check_size(json)?;
-    let wires: Vec<ScientificQuantityWire> = serde_json::from_str(json)
-        .map_err(|e| crate::value_err(format!("invalid coordinates: {e}")))?;
+    let wires: Vec<ScientificQuantityWire> =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(json)?)
+            .map_err(|e| crate::value_err(format!("invalid coordinates: {e}")))?;
     wires
         .into_iter()
         .map(|wire| ScientificQuantity::try_from(wire).map_err(crate::value_err))
@@ -953,8 +955,8 @@ fn functional_from(wire: &FunctionalWire) -> Option<DecisionFunctional> {
 
 pub(crate) fn parsed_functional(json: &str) -> PyResult<DecisionFunctional> {
     check_size(json)?;
-    let wire: FunctionalWire =
-        serde_json::from_str(json).map_err(|error| crate::value_err(error.to_string()))?;
+    let wire: FunctionalWire = crate::bridge::from_str_bounded(crate::bridge::admit_text(json)?)
+        .map_err(|error| crate::value_err(error.to_string()))?;
     functional_from(&wire).ok_or_else(|| crate::value_err("unknown functional"))
 }
 
@@ -993,8 +995,9 @@ fn prepare_composition_functional(
     check_size(contract_json)?;
     check_size(functional_json)?;
     let weakest = parse_support(weakest_support)?;
-    let wire: FunctionalWire = serde_json::from_str(functional_json)
-        .map_err(|e| crate::value_err(format!("invalid functional: {e}")))?;
+    let wire: FunctionalWire =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(functional_json)?)
+            .map_err(|e| crate::value_err(format!("invalid functional: {e}")))?;
     let functional = functional_from(&wire)
         .ok_or_else(|| crate::value_err("an unknown or incomplete functional"))?;
     let contract = match contract_from_json_refusal_within(

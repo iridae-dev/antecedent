@@ -120,8 +120,12 @@ fn read(
     crate::bridge::check_declared_len(artifact.as_bytes().len(), "effect constancy artifact")?;
     crate::bridge::check_declared_size(request_json, "review request")?;
     crate::bridge::check_declared_size(identity_json, "expected identity")?;
-    let expected: EffectConstancyIdentity = serde_json::from_str(identity_json).map_err(invalid)?;
-    let request: ReviewWire = serde_json::from_str(request_json).map_err(invalid)?;
+    let expected: EffectConstancyIdentity =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(identity_json)?)
+            .map_err(invalid)?;
+    let request: ReviewWire =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
+            .map_err(invalid)?;
     let bytes = artifact.as_bytes().to_vec();
     detach_catch(py, move || {
         let consumer = ConstancyConsumers::consume(&bytes, &expected)

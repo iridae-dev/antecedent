@@ -197,19 +197,20 @@ fn patient_surrogate_compile(
     crate::bridge::check_declared_size(request, "patient surrogate declaration")?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     crate::detach_catch(py, move || {
-        let request: PatientSurrogateRequest = match serde_json::from_str(request) {
-            Ok(value) => value,
-            Err(error) => {
-                return Ok((
-                    None,
-                    Some(refusal(
-                        reason_code!("invalid_argument"),
-                        patient_surrogate::DECLARATION,
-                        error,
-                    )),
-                ));
-            }
-        };
+        let request: PatientSurrogateRequest =
+            match crate::bridge::from_str_bounded(crate::bridge::admit_text(request)?) {
+                Ok(value) => value,
+                Err(error) => {
+                    return Ok((
+                        None,
+                        Some(refusal(
+                            reason_code!("invalid_argument"),
+                            patient_surrogate::DECLARATION,
+                            error,
+                        )),
+                    ));
+                }
+            };
         Ok(checked(
             Study::compile_patient_surrogate(request, &ctx)
                 .map(|plan| PyPatientSurrogatePlan { plan }),

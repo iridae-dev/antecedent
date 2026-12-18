@@ -963,7 +963,7 @@ impl RepeatedMeasuresProcedureHandle {
                 "repeated-measures posterior request",
             )?;
             let wire: antecedent::analysis::repeated_measures_posterior_report::RepeatedMeasuresPosteriorRequestWire =
-            serde_json::from_str(request_json).map_err(|error| {
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?).map_err(|error| {
                 crate::value_err(format!("invalid repeated-measures posterior request: {error}"))
             })?;
             let outcome = wire.into_spec().and_then(|spec| self.inner.posterior(&spec));
@@ -983,7 +983,7 @@ impl RepeatedMeasuresProcedureHandle {
         crate::catch_ffi(|| {
             crate::bridge::check_declared_size(report_json, "repeated-measures posterior report")?;
             let report: antecedent::analysis::repeated_measures_posterior_report::RepeatedMeasuresPosteriorReport =
-            serde_json::from_str(report_json).map_err(|error| {
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(report_json)?).map_err(|error| {
                 crate::value_err(format!("invalid repeated-measures posterior report: {error}"))
             })?;
             Ok(
@@ -1096,8 +1096,9 @@ fn repeated_measures_posterior_consume(
 ) -> PyResult<Refused<(String, String)>> {
     crate::catch_ffi(|| {
         crate::bridge::check_declared_size(artifact, "repeated-measures posterior bundle")?;
-        let bundle: PosteriorBundle = serde_json::from_str(artifact)
-            .map_err(|error| crate::serialization_err(error.to_string()))?;
+        let bundle: PosteriorBundle =
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(artifact)?)
+                .map_err(|error| crate::serialization_err(error.to_string()))?;
         if bundle.format != POSTERIOR_BUNDLE_FORMAT || bundle.version != 1 {
             return Err(crate::serialization_err("unsupported repeated-measures posterior bundle"));
         }
@@ -1159,7 +1160,7 @@ mod site_tests {
     }
 
     fn parsed(text: &str) -> Value {
-        serde_json::from_str(text).expect("a JSON declaration")
+        crate::bridge::from_str_bounded(text).expect("a JSON declaration")
     }
 
     #[test]

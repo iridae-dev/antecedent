@@ -247,7 +247,7 @@ fn invalid_json(message: String) -> String {
 }
 
 fn parse<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> Result<T, String> {
-    serde_json::from_str(text).map_err(|error| invalid_json(format!("{what}: {error}")))
+    crate::bridge::from_str_bounded(text).map_err(|error| invalid_json(format!("{what}: {error}")))
 }
 
 fn inspection_json(inspection: &DecisionReliabilityInspection) -> String {
@@ -322,6 +322,7 @@ fn decision_reliability_calculation(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> PyResult<Refused<ReliabilityOutput>> {
+    crate::bridge::admit_text(request_json)?;
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {
@@ -524,6 +525,11 @@ fn decision_reliability_assess(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> PyResult<Refused<ReliabilityOutput>> {
+    crate::bridge::admit_text(draws_json)?;
+    if let Some(value) = validation_json {
+        crate::bridge::admit_text(value)?;
+    }
+    crate::bridge::admit_text(request_json)?;
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {
@@ -600,6 +606,8 @@ fn decision_reliability_rank(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> PyResult<Refused<ReliabilityOutput>> {
+    crate::bridge::admit_text(draws_json)?;
+    crate::bridge::admit_text(request_json)?;
     let ctx = execution_context(seed, None, cancel);
     // A compiler refusal is raised as the Python error it is, after the worker returns.
     let refused = std::sync::Mutex::new(None);
@@ -632,6 +640,13 @@ fn decision_reliability_rank(
 #[doc(hidden)]
 #[pyfunction]
 fn decision_reliability_digests(draws_json: &str) -> Refused<(String, String)> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        draws_json.len(),
+        "decision_reliability",
+        "decision_reliability.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     let draws: DecisionDraws = match parse(draws_json, "draws") {
         Ok(value) => value,
         Err(refusal) => return (None, Some(refusal)),
@@ -646,6 +661,13 @@ fn decision_reliability_digests(draws_json: &str) -> Refused<(String, String)> {
 /// published; the result is its calibration slot.
 #[pyfunction]
 fn decision_reliability_publish(route: &str, coordinate_json: &str) -> Refused<String> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        coordinate_json.len(),
+        "decision_reliability",
+        "decision_reliability.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     let route: PublishedRoute = match serde_json::from_value(Json::String(route.to_owned())) {
         Ok(value) => value,
         Err(error) => return (None, Some(invalid_json(format!("route: {error}")))),
@@ -676,6 +698,12 @@ fn decision_reliability_derive(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> PyResult<Refused<ReliabilityOutput>> {
+    crate::bridge::admit_text(draws_json)?;
+    if let Some(value) = validation_json {
+        crate::bridge::admit_text(value)?;
+    }
+    crate::bridge::admit_text(request_json)?;
+    crate::bridge::admit_text(interval_json)?;
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {
@@ -734,6 +762,10 @@ fn decision_reliability_consume_derived(
     seed: u64,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<Refused<String>> {
+    if let Some(value) = expected_json {
+        crate::bridge::admit_text(value)?;
+    }
+    crate::bridge::admit_text(interval_json)?;
     let ctx = execution_context(seed, None, cancel);
     run_worker(py, ctx, move |ctx| {
         let expected = match expected_json.map(parse_expectation) {
@@ -763,6 +795,10 @@ fn decision_reliability_verify_derived(
     seed: u64,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<Option<String>> {
+    crate::bridge::admit_text(derived_json)?;
+    if let Some(value) = expected_json {
+        crate::bridge::admit_text(value)?;
+    }
     let ctx = execution_context(seed, None, cancel);
     let outcome = run_worker(py, ctx, move |ctx| {
         let expected = match expected_json.map(parse_expectation) {
@@ -789,6 +825,13 @@ fn decision_reliability_verify_derived(
 /// Publish a route from a derivation; the result is its calibration slot.
 #[pyfunction]
 fn decision_reliability_publish_derived(route: &str, derived_json: &str) -> Refused<String> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        derived_json.len(),
+        "decision_reliability",
+        "decision_reliability.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     let route: PublishedRoute = match serde_json::from_value(Json::String(route.to_owned())) {
         Ok(value) => value,
         Err(error) => return (None, Some(invalid_json(format!("route: {error}")))),
@@ -943,6 +986,13 @@ fn standing_label(standing: JointLawStanding) -> Json {
 /// Take a producer output to the reliability carrier: its draws, producer and standing.
 #[pyfunction]
 fn decision_reliability_reach_carrier(output_json: &str) -> Refused<String> {
+    if let Some(refusal) = crate::bridge::oversize_refusal(
+        output_json.len(),
+        "decision_reliability",
+        "decision_reliability.input_too_large",
+    ) {
+        return (None, Some(refusal));
+    }
     let carrier = match carrier_from(output_json) {
         Ok(value) => value,
         Err(refusal) => return (None, Some(refusal)),
@@ -970,6 +1020,11 @@ fn decision_reliability_assess_producer(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> PyResult<Refused<ReliabilityOutput>> {
+    crate::bridge::admit_text(output_json)?;
+    if let Some(value) = validation_json {
+        crate::bridge::admit_text(value)?;
+    }
+    crate::bridge::admit_text(request_json)?;
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {
@@ -1033,6 +1088,8 @@ fn decision_reliability_rank_producer(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> PyResult<Refused<ReliabilityOutput>> {
+    crate::bridge::admit_text(output_json)?;
+    crate::bridge::admit_text(request_json)?;
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {
@@ -1073,6 +1130,12 @@ fn decision_reliability_derive_producer(
     cancel: Option<PyCancellationToken>,
     prepare_only: bool,
 ) -> PyResult<Refused<ReliabilityOutput>> {
+    crate::bridge::admit_text(output_json)?;
+    if let Some(value) = validation_json {
+        crate::bridge::admit_text(value)?;
+    }
+    crate::bridge::admit_text(request_json)?;
+    crate::bridge::admit_text(interval_json)?;
     let ctx = execution_context(seed, None, cancel);
     let refused = std::sync::Mutex::new(None);
     let outcome = run_worker(py, ctx, |ctx| {

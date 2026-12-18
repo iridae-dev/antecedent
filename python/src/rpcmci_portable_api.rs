@@ -126,7 +126,8 @@ fn learned_rpcmci_prepare(
     let ctx = context(seed, threads, cancel, memory_bytes);
     with_source(py, &ctx, request.len(), || {
         let decoded: LearnedRpcmciRequest =
-            serde_json::from_str(request).map_err(crate::value_err_display)?;
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(request)?)
+                .map_err(crate::value_err_display)?;
         Ok(decoded
             .prepare(&ctx)
             .map(|search| PreparedPortableSearch { search, encoded_bytes: request.len() }))
@@ -147,7 +148,8 @@ fn learned_rpcmci_run(
     let ctx = context(seed, threads, cancel, memory_bytes);
     with_source(py, &ctx, request.len(), || {
         let decoded: LearnedRpcmciRequest =
-            serde_json::from_str(request).map_err(crate::value_err_display)?;
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(request)?)
+                .map_err(crate::value_err_display)?;
         Ok(decoded.run(&ctx).map(PyLearnedRpcmci))
     })
 }

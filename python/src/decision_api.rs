@@ -101,7 +101,8 @@ fn evaluate_compiled_contract(
 /// A decision reply with the result's standing, statement and measurement added at the top
 /// level.
 pub(crate) fn with_outcome(json: &str, outcome: &DecisionResult) -> PyResult<String> {
-    let mut value: serde_json::Value = serde_json::from_str(json).map_err(serialization)?;
+    let mut value: serde_json::Value =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(json)?).map_err(serialization)?;
     value["standing"] = outcome.standing().as_str().into();
     value["statement"] = outcome.statement().into();
     value["measurement"] = crate::measurement_api::measurement_value(&outcome.measurement());
@@ -217,8 +218,9 @@ fn prepare_decision_means(
             Ok(contract) => contract,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };
-        let wires: Vec<ScientificQuantityWire> = serde_json::from_str(coordinates_json)
-            .map_err(|e| crate::value_err(format!("invalid coordinates: {e}")))?;
+        let wires: Vec<ScientificQuantityWire> =
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(coordinates_json)?)
+                .map_err(|e| crate::value_err(format!("invalid coordinates: {e}")))?;
         let coordinates = wires
             .into_iter()
             .map(|wire| {
@@ -348,6 +350,8 @@ fn evaluate_decision_means(
     original_effect: Option<(Py<crate::AteAnalysisResult>, f64, String, String)>,
     original_response: Option<Py<crate::program_claims_api::PyNativeResponseClaim>>,
 ) -> PyResult<(Option<String>, Option<String>)> {
+    crate::bridge::admit_text(contract_json)?;
+    crate::bridge::admit_text(coordinates_json)?;
     match prepare_decision_means(
         contract_json,
         coordinates_json,
@@ -464,7 +468,8 @@ fn composition_lineage(links_json: &str) -> PyResult<String> {
     crate::catch_ffi(|| {
         check_size(links_json)?;
         let rows: Vec<(String, String, Vec<String>)> =
-            serde_json::from_str(links_json).map_err(serialization)?;
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(links_json)?)
+                .map_err(serialization)?;
         let parents: Vec<Vec<&str>> = rows
             .iter()
             .map(|(_, _, parents)| parents.iter().map(String::as_str).collect())
@@ -631,7 +636,7 @@ struct ReceiptJson {
 }
 
 fn receipts_from(json: &str) -> Result<Vec<ExternalCallbackReceipt>, String> {
-    let wires: Vec<ReceiptJson> = serde_json::from_str(json)
+    let wires: Vec<ReceiptJson> = crate::bridge::from_str_bounded(json)
         .map_err(|e| invalid_json("decision_robust.invalid_receipts", Some(e.to_string())))?;
     wires
         .into_iter()
@@ -764,7 +769,7 @@ fn seal(
 
 fn robust_value(artifact: &RobustResultArtifact) -> Result<serde_json::Value, String> {
     let json = artifact.to_json().map_err(|e| io_refusal(&e, "seal"))?;
-    serde_json::from_str(&json)
+    crate::bridge::from_str_bounded(&json)
         .map_err(|e| invalid_json("decision_robust.json", Some(e.to_string())))
 }
 
@@ -780,6 +785,9 @@ fn evaluate_robust_decision(
     sources: Vec<Option<PyRef<'_, PyJointDistributionArtifact>>>,
     receipts_json: &str,
 ) -> PyResult<(Option<String>, Option<String>)> {
+    crate::bridge::admit_text(declaration_json)?;
+    crate::bridge::admit_text(claims_json)?;
+    crate::bridge::admit_text(receipts_json)?;
     crate::catch_ffi(|| {
         check_size(declaration_json)?;
         check_size(claims_json)?;
@@ -855,6 +863,9 @@ fn prepare_claim_decision(
     sources: Vec<Option<PyRef<'_, PyJointDistributionArtifact>>>,
     receipts_json: &str,
 ) -> PyResult<(Option<PreparedClaims>, Option<String>)> {
+    crate::bridge::admit_text(declaration_json)?;
+    crate::bridge::admit_text(claims_json)?;
+    crate::bridge::admit_text(receipts_json)?;
     crate::catch_ffi(|| {
         check_size(declaration_json)?;
         check_size(claims_json)?;
@@ -889,6 +900,9 @@ fn export_robust_decision<'py>(
     receipts_json: &str,
     artifact_id: &str,
 ) -> PyResult<(Option<Bound<'py, PyBytes>>, Option<String>)> {
+    crate::bridge::admit_text(declaration_json)?;
+    crate::bridge::admit_text(claims_json)?;
+    crate::bridge::admit_text(receipts_json)?;
     crate::catch_ffi(|| {
         check_size(declaration_json)?;
         check_size(claims_json)?;
@@ -917,6 +931,8 @@ fn replay_robust_decision(
     claims_json: &str,
     sources: Vec<Option<PyRef<'_, PyJointDistributionArtifact>>>,
 ) -> PyResult<(Option<String>, Option<String>)> {
+    crate::bridge::admit_text(declaration_json)?;
+    crate::bridge::admit_text(claims_json)?;
     crate::catch_ffi(|| {
         check_size(declaration_json)?;
         check_size(claims_json)?;
@@ -1033,6 +1049,8 @@ fn evaluate_identified_set_decision(
     declaration_json: &str,
     utilities_json: &str,
 ) -> PyResult<DecisionPayload> {
+    crate::bridge::admit_text(declaration_json)?;
+    crate::bridge::admit_text(utilities_json)?;
     match prepare_identified_set_decision(declaration_json, utilities_json)? {
         (Some(plan), _) => plan.run(),
         (None, refusal) => Ok((None, refusal)),
@@ -1077,12 +1095,14 @@ fn prepare_identified_set_decision(
                 &crate::transport_common::execution_context(0, None, None),
             )
             .map_err(|refusal| external_refusal_json(&refusal))?;
-            let wires: Vec<UtilityWire> = serde_json::from_str(utilities_json).map_err(|e| {
-                invalid_json(
-                    antecedent::reason::reason_details::decision_adapters::INVALID_UTILITIES,
-                    Some(e.to_string()),
-                )
-            })?;
+            let wires: Vec<UtilityWire> =
+                crate::bridge::from_str_bounded(crate::bridge::admit_text(utilities_json)?)
+                    .map_err(|e| {
+                        invalid_json(
+                        antecedent::reason::reason_details::decision_adapters::INVALID_UTILITIES,
+                        Some(e.to_string()),
+                    )
+                    })?;
             let utilities = wires
                 .into_iter()
                 .map(|w| {
@@ -1132,6 +1152,7 @@ fn identified_utility_interval(
     action_id: &str,
     intervals: Vec<(f64, f64)>,
 ) -> PyResult<IntervalOrRefusal> {
+    crate::bridge::admit_text(declaration_json)?;
     match prepare_utility_interval(declaration_json, action_id, intervals)? {
         (Some(plan), _) => plan.run(),
         (None, refusal) => Ok((None, refusal)),

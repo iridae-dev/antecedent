@@ -5,15 +5,17 @@ use pyo3::prelude::*;
 #[pyfunction]
 fn prepare_temporal_panel(request: &str) -> PyResult<String> {
     crate::bridge::check_declared_size(request, "panel request")?;
-    let raw: serde_json::Value = serde_json::from_str(request)
-        .map_err(|e| crate::value_err(format!("invalid panel request: {e}")))?;
+    let raw: serde_json::Value =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(request)?)
+            .map_err(|e| crate::value_err(format!("invalid panel request: {e}")))?;
     let result = antecedent::analysis::temporal_panel::prepare(&raw).map_err(crate::value_err)?;
     serde_json::to_string(&result).map_err(|error| crate::serialization_err(error.to_string()))
 }
 
 fn parse(request: &str, what: &str) -> PyResult<serde_json::Value> {
     crate::bridge::check_declared_size(request, what)?;
-    serde_json::from_str(request).map_err(|e| crate::value_err(format!("invalid {what}: {e}")))
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(request)?)
+        .map_err(|e| crate::value_err(format!("invalid {what}: {e}")))
 }
 
 #[pyfunction]

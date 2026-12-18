@@ -39,7 +39,8 @@ fn parse(
 ) -> PyResult<(Vec<JointEvidenceComponent>, facade::PanelExperimentEvidence)> {
     crate::bridge::check_declared_size(declaration_json, "joint panel experiment")?;
     let d: Declaration =
-        serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(declaration_json)?)
+            .map_err(|e| crate::value_err(e.to_string()))?;
     let components = d
         .components
         .into_iter()
@@ -70,7 +71,8 @@ fn parse(
 
 fn expression(json: &str) -> PyResult<UtilityExpr> {
     let value: serde_json::Value =
-        serde_json::from_str(json).map_err(|e| crate::value_err(e.to_string()))?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(json)?)
+            .map_err(|e| crate::value_err(e.to_string()))?;
     crate::decision_evidence_api::expr(&value)
 }
 

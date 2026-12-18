@@ -65,7 +65,8 @@ pub(super) fn graph_from_json(
     ctx: &ExecutionContext,
 ) -> PyResult<(UnrolledPanelGraph, Vec<usize>, Retention)> {
     let declaration: Declaration =
-        serde_json::from_str(text).map_err(|error| crate::value_err(error.to_string()))?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
+            .map_err(|error| crate::value_err(error.to_string()))?;
     let nodes = declaration
         .channels
         .checked_add(1)

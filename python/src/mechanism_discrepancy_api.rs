@@ -149,18 +149,19 @@ fn mechanism_discrepancy_prepare(
     target_ids: Vec<String>,
     artifact_id: &str,
 ) -> PyResult<(Option<PreparedDiscrepancy>, Option<String>)> {
-    let request: MechanismDiscrepancyRequestWire = match serde_json::from_str(request_json) {
-        Ok(request) => request,
-        Err(error) => {
-            return Ok((
-                None,
-                Some(invalid_json(
-                    antecedent::reason::reason_details::mechanism_discrepancy::INVALID_REQUEST,
-                    &error.to_string(),
-                )),
-            ));
-        }
-    };
+    let request: MechanismDiscrepancyRequestWire =
+        match crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?) {
+            Ok(request) => request,
+            Err(error) => {
+                return Ok((
+                    None,
+                    Some(invalid_json(
+                        antecedent::reason::reason_details::mechanism_discrepancy::INVALID_REQUEST,
+                        &error.to_string(),
+                    )),
+                ));
+            }
+        };
     let prepared = detach_catch(py, move || {
         Ok(PreparedMechanismDiscrepancy::new(request, &source_ids, &target_ids))
     })?;
@@ -203,7 +204,7 @@ fn mechanism_discrepancy_consume(
 ) -> PyResult<(Option<String>, Option<String>)> {
     crate::bridge::check_declared_len(data.len(), "mechanism discrepancy artifact")?;
     let expected: Option<MechanismDiscrepancyIdentity> = match expected_identity_json {
-        Some(text) => match serde_json::from_str(text) {
+        Some(text) => match crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?) {
             Ok(identity) => Some(identity),
             Err(error) => {
                 return Ok((

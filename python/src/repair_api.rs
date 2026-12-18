@@ -317,8 +317,9 @@ pub(crate) fn parse_candidates(
     names: &[String],
     json: &str,
 ) -> PyResult<Vec<DurableStudyCandidate>> {
-    let decls: Vec<CandidateDecl> = serde_json::from_str(json)
-        .map_err(|e| crate::value_err(format!("invalid candidate declaration: {e}")))?;
+    let decls: Vec<CandidateDecl> =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(json)?)
+            .map_err(|e| crate::value_err(format!("invalid candidate declaration: {e}")))?;
     decls.into_iter().map(|decl| candidate_from_decl(names, decl)).collect()
 }
 
@@ -401,8 +402,10 @@ impl RepairContractStage {
     #[pyo3(signature = (quantities_json=None))]
     fn obligations(&self, py: Python<'_>, quantities_json: Option<&str>) -> PyResult<Py<PyAny>> {
         let declared: BTreeMap<String, antecedent::io::quantity_wire::ScientificQuantityWire> =
-            serde_json::from_str(quantities_json.unwrap_or("{}"))
-                .map_err(|error| crate::value_err(error.to_string()))?;
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(
+                quantities_json.unwrap_or("{}"),
+            )?)
+            .map_err(|error| crate::value_err(error.to_string()))?;
         let mut coordinates = BTreeMap::new();
         for (name, wire) in declared {
             let variable =
@@ -577,7 +580,8 @@ fn repair_z_transport_contract(
     let max_steps = crate::bridge::default_steps(max_steps);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let wire: antecedent::design::ZTransportFailureSnapshotWire =
-        serde_json::from_slice(failure_snapshot).map_err(serialization_error)?;
+        crate::bridge::from_slice_bounded(crate::bridge::admit_bytes(failure_snapshot)?)
+            .map_err(serialization_error)?;
     check_names(&names, wire.graph.node_count)?;
     let family = crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_bytes, cancel);

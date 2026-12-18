@@ -93,7 +93,7 @@ fn prepare(
     reason = "the error is the library's refusal type, returned once per call; boxing would change its API"
 )]
 fn string_object(text: &str) -> Result<Vec<(String, String)>, DecisionProjectionError> {
-    let value: serde_json::Value = serde_json::from_str(text)
+    let value: serde_json::Value = crate::bridge::from_str_bounded(text)
         .map_err(|_| DecisionProjectionError::Declaration(OBJECT_OF_STRINGS))?;
     let Some(object) = value.as_object() else {
         return Err(DecisionProjectionError::Declaration(OBJECT_OF_STRINGS));

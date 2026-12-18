@@ -139,8 +139,9 @@ fn forward_source_composed(
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Refused<ForwardSourceHandle>> {
     check_size(actions_json, "composed actions")?;
-    let wires: Vec<ActionIn> = serde_json::from_str(actions_json)
-        .map_err(|e| crate::value_err(format!("invalid composed actions: {e}")))?;
+    let wires: Vec<ActionIn> =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(actions_json)?)
+            .map_err(|e| crate::value_err(format!("invalid composed actions: {e}")))?;
     let actions = wires
         .into_iter()
         .map(|wire| {
@@ -158,7 +159,7 @@ fn forward_source_composed(
         Some(text) => {
             check_size(text, "transport receipt")?;
             Some(
-                serde_json::from_str(text)
+                crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
                     .map_err(|e| crate::value_err(format!("invalid transport receipt: {e}")))?,
             )
         }
@@ -242,15 +243,16 @@ fn query_of(
         Ok(contract) => contract,
         Err(refusal) => return Ok(Err(external_refusal_json(&refusal))),
     };
-    let wire: InverseQueryWire = match serde_json::from_str(query_json) {
-        Ok(wire) => wire,
-        Err(error) => {
-            return Ok(Err(declaration_refusal(
-                "inverse_query.invalid_declaration",
-                &error.to_string(),
-            )));
-        }
-    };
+    let wire: InverseQueryWire =
+        match crate::bridge::from_str_bounded(crate::bridge::admit_text(query_json)?) {
+            Ok(wire) => wire,
+            Err(error) => {
+                return Ok(Err(declaration_refusal(
+                    "inverse_query.invalid_declaration",
+                    &error.to_string(),
+                )));
+            }
+        };
     Ok(Ok(wire.into_query(contract)))
 }
 
@@ -401,8 +403,9 @@ struct ScenarioQueryIn {
 
 fn scenario_query_of(text: &str) -> PyResult<ObservationalScenarioQuery> {
     check_size(text, "scenario query")?;
-    let wire: ScenarioQueryIn = serde_json::from_str(text)
-        .map_err(|e| crate::value_err(format!("invalid scenario query: {e}")))?;
+    let wire: ScenarioQueryIn =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
+            .map_err(|e| crate::value_err(format!("invalid scenario query: {e}")))?;
     let quantity = |wire: ScientificQuantityWire| {
         antecedent::scientific::ScientificQuantity::try_from(wire).map_err(crate::value_err)
     };

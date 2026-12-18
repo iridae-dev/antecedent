@@ -54,8 +54,8 @@ fn evaluate_transported_counterfactual(
     artifact_id: &str,
 ) -> PyResult<EvaluatePayload> {
     check_size(request_json)?;
-    let request: TransportedCounterfactualRequestWire = serde_json::from_str(request_json)
-        .map_err(|e| {
+    let request: TransportedCounterfactualRequestWire =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?).map_err(|e| {
             with_reason_code(
                 value_err(format!("transported_counterfactual.invalid_request: {e}")),
                 antecedent::reason::reason_code!("invalid_argument"),

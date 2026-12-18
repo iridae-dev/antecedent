@@ -139,12 +139,13 @@ impl PySourceEvidence {
                 ));
             }
             let wire: ScientificQuantityWire =
-                serde_json::from_str(quantity_json).map_err(|_| {
-                    invalid(
+                crate::bridge::from_str_bounded(crate::bridge::admit_text(quantity_json)?)
+                    .map_err(|_| {
+                        invalid(
                         antecedent::reason::reason_details::source_evidence::INVALID_COORDINATES,
                         "invalid semantic coordinate declaration",
                     )
-                })?;
+                    })?;
             let quantity =
                 antecedent::scientific::ScientificQuantity::try_from(wire).map_err(|_| {
                     invalid(
@@ -205,7 +206,10 @@ fn source_backed_native_mean(
         use antecedent::analysis::native_claims::NativeDecisionSource;
         use antecedent::design::decision_contract::{SourceRepresentation, SourceRequirement};
         crate::bridge::check_declared_len(declaration.len(), "mean")?;
-        let wire: NativeMeanWire = serde_json::from_str(declaration).map_err(|cause| {
+        let wire: NativeMeanWire = crate::bridge::from_str_bounded(crate::bridge::admit_text(
+            declaration,
+        )?)
+        .map_err(|cause| {
             invalid(
                 antecedent::reason::reason_details::source_evidence::POINT_BINDING_MISMATCH,
                 cause.to_string(),

@@ -482,7 +482,8 @@ pub(crate) fn tabular_from_ingested(
 pub(crate) fn knowledge_arg(text: Option<&str>) -> PyResult<BackgroundKnowledge> {
     let Some(text) = text else { return Ok(BackgroundKnowledge::default()) };
     let parsed: serde_json::Value =
-        serde_json::from_str(text).map_err(|e| value_err(format!("background_knowledge: {e}")))?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
+            .map_err(|e| value_err(format!("background_knowledge: {e}")))?;
     let map = parsed
         .as_object()
         .ok_or_else(|| value_err("background_knowledge must be a JSON object"))?;

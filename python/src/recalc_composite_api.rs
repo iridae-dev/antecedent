@@ -297,7 +297,10 @@ impl PyCompositeSession {
                 "policy exceeds byte bound",
             ));
         }
-        let policy: ConditionalStudyPolicy = serde_json::from_str(policy_json).map_err(|_| {
+        let policy: ConditionalStudyPolicy = crate::bridge::from_str_bounded(
+            crate::bridge::admit_text(policy_json)?,
+        )
+        .map_err(|_| {
             invalid(
                 antecedent::reason::reason_details::conditional_study_ranking::INVALID_POLICY,
                 "invalid policy schema",

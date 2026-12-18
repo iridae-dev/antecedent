@@ -59,7 +59,8 @@ impl PyJointPanelResult {
         crate::bridge::check_declared_size(declaration_json, "panel program enumeration")?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let d: Declaration =
-            serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(declaration_json)?)
+                .map_err(|e| crate::value_err(e.to_string()))?;
         let controls = d
             .controls
             .into_iter()

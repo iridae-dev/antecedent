@@ -201,7 +201,8 @@ fn prepare_joint_panel_imputed(
     let ctx = context(seed, threads, max_bytes, cancel)?;
     let _input = admit_declaration(&ctx, request_json)?;
     let mut request: Request =
-        serde_json::from_str(request_json).map_err(|error| crate::value_err(error.to_string()))?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
+            .map_err(|error| crate::value_err(error.to_string()))?;
     let _buffers = bind_source_buffers(&mut request.panel.groups, buffers, &ctx)?;
     crate::detach_catch(py, || {
         let (spec, domains) = request.imputation.native()?;

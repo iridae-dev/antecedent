@@ -217,7 +217,7 @@ fn adaptive_construction(
 
 fn declaration<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
     check_declared_size(text, what)?;
-    serde_json::from_str(text)
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
         .map_err(|error| crate::value_err(format!("invalid {what} declaration: {error}")))
 }
 
@@ -743,9 +743,10 @@ fn adaptive_trial_construct(
         None => None,
         Some(text) => {
             check_declared_size(text, "adaptive design")?;
-            let json: Json = serde_json::from_str(text).map_err(|error| {
-                crate::value_err(format!("invalid adaptive design declaration: {error}"))
-            })?;
+            let json: Json = crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
+                .map_err(|error| {
+                    crate::value_err(format!("invalid adaptive design declaration: {error}"))
+                })?;
             let wire: DeclarationWire = serde_json::from_value(json).map_err(|error| {
                 crate::value_err(format!("invalid adaptive design declaration: {error}"))
             })?;
@@ -981,7 +982,7 @@ fn surrogate_bridge_construct(
         relation_modifiers: wire.relation_modifiers,
     };
     check_declared_size(claim_json, "source claim")?;
-    let claim_value: Json = serde_json::from_str(claim_json)
+    let claim_value: Json = crate::bridge::from_str_bounded(crate::bridge::admit_text(claim_json)?)
         .map_err(|error| crate::value_err(format!("invalid source claim declaration: {error}")))?;
     let claim_member = claim_value
         .get("claim")
@@ -1204,9 +1205,10 @@ fn adaptive_trial_verify(
         None => None,
         Some(text) => {
             check_declared_size(text, "adaptive design")?;
-            let json: Json = serde_json::from_str(text).map_err(|error| {
-                crate::value_err(format!("invalid adaptive design declaration: {error}"))
-            })?;
+            let json: Json = crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
+                .map_err(|error| {
+                    crate::value_err(format!("invalid adaptive design declaration: {error}"))
+                })?;
             let wire: DeclarationWire = serde_json::from_value(json).map_err(|error| {
                 crate::value_err(format!("invalid adaptive design declaration: {error}"))
             })?;

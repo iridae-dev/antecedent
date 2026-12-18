@@ -10,7 +10,8 @@ use pyo3::{prelude::*, types::PyBytes};
 
 fn declaration(json: &str) -> PyResult<InstrumentedSelectionRequest> {
     crate::bridge::check_declared_size(json, "instrumented program selection")?;
-    serde_json::from_str(json).map_err(|e| crate::value_err(e.to_string()))
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(json)?)
+        .map_err(|e| crate::value_err(e.to_string()))
 }
 #[pyclass(name = "_InstrumentedProgramSelection", frozen)]
 struct PyInstrumentedSelection {

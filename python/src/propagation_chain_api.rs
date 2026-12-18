@@ -85,7 +85,7 @@ pub(crate) fn chain_parts(py: Python<'_>, chain: &PropagationChain) -> Refused<C
 }
 
 fn parse_record(record_json: &str) -> Result<PropagationChainRecordWire, String> {
-    serde_json::from_str(record_json).map_err(|error| invalid_json(error.to_string()))
+    crate::bridge::from_str_bounded(record_json).map_err(|error| invalid_json(error.to_string()))
 }
 
 /// Check a declared chain, compute every stage and seal the record.
@@ -121,7 +121,7 @@ fn propagation_chain_change(
         Ok(record) => record,
         Err(refusal) => return (None, Some(refusal)),
     };
-    let change: ChainChangeWire = match serde_json::from_str(change_json) {
+    let change: ChainChangeWire = match crate::bridge::from_str_bounded(change_json) {
         Ok(change) => change,
         Err(error) => return (None, Some(invalid_json(error.to_string()))),
     };

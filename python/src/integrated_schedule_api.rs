@@ -169,15 +169,16 @@ fn integrated_schedule_decision_compile(
             )
             .json()
         };
-        let source: Vec<ScheduleSourceSubject> = match serde_json::from_str(source_json) {
-            Ok(value) => value,
-            Err(error) => return Ok((None, Some(invalid(error)))),
-        };
-        let declaration: ScheduleDecisionDeclaration = match serde_json::from_str(declaration_json)
-        {
-            Ok(value) => value,
-            Err(error) => return Ok((None, Some(invalid(error)))),
-        };
+        let source: Vec<ScheduleSourceSubject> =
+            match crate::bridge::from_str_bounded(crate::bridge::admit_text(source_json)?) {
+                Ok(value) => value,
+                Err(error) => return Ok((None, Some(invalid(error)))),
+            };
+        let declaration: ScheduleDecisionDeclaration =
+            match crate::bridge::from_str_bounded(crate::bridge::admit_text(declaration_json)?) {
+                Ok(value) => value,
+                Err(error) => return Ok((None, Some(invalid(error)))),
+            };
         match compile_integrated_schedule_decision(source, target, declaration, &ctx) {
             Ok(plan) => Ok((Some(PyIntegratedSchedulePlan { plan }), None)),
             Err(error) => refused(error),

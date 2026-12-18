@@ -41,7 +41,8 @@ fn export_rollout(
     let source = source.to_vec();
     let ranking = ranking.to_vec();
     let binding: antecedent::design::rollout_artifact::RolloutExpectation =
-        serde_json::from_str(binding_json).map_err(invalid_rollout_request)?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(binding_json)?)
+            .map_err(invalid_rollout_request)?;
     let artifact_id = artifact_id.to_owned();
     detach_catch(py, move || {
         let artifact =
@@ -122,7 +123,8 @@ fn consume_rollout(
     check_declared_len(artifact.len(), "rollout artifact")?;
     let artifact = artifact.to_vec();
     let expected: antecedent::design::rollout_artifact::RolloutExpectation =
-        serde_json::from_str(expectation_json).map_err(invalid_rollout_request)?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(expectation_json)?)
+            .map_err(invalid_rollout_request)?;
     detach_catch(py, move || {
         let ctx = crate::transport_common::execution_context(0, None, None);
         let artifact = match &retained {
@@ -149,7 +151,8 @@ fn rollout_ranking(
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
     check_binding_size(expectation_json)?;
     check_declared_len(artifact.len(), "rollout artifact")?;
-    let expected = serde_json::from_str(expectation_json).map_err(invalid_rollout_request)?;
+    let expected = crate::bridge::from_str_bounded(crate::bridge::admit_text(expectation_json)?)
+        .map_err(invalid_rollout_request)?;
     let ctx = crate::transport_common::execution_context(0, None, None);
     let consumed = match &retained {
         Some(retained) => antecedent::design::rollout_artifact::consume_expecting_within(

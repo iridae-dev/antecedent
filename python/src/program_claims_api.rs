@@ -112,7 +112,9 @@ pub(crate) struct ClaimWire {
 }
 
 pub(crate) fn parse_binding(json: &str) -> PyResult<ProgramBinding> {
-    serde_json::from_str::<BindingWire>(json).map(ProgramBinding::from).map_err(malformed)
+    crate::bridge::from_str_bounded::<BindingWire>(crate::bridge::admit_text(json)?)
+        .map(ProgramBinding::from)
+        .map_err(malformed)
 }
 
 // The refusal is the cold path of a once-per-claim check; boxing would not pay.
@@ -173,7 +175,9 @@ fn check_external_program(
     crate::catch_ffi(|| {
         check_size(&[binding_json, claim_json])?;
         let binding = parse_binding(binding_json)?;
-        let wire: ClaimWire = serde_json::from_str(claim_json).map_err(malformed)?;
+        let wire: ClaimWire =
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(claim_json)?)
+                .map_err(malformed)?;
         match claim_from(wire).and_then(|claim| check_external_against_program(&binding, &claim)) {
             Ok(check) => Ok((
                 Some(
@@ -202,9 +206,15 @@ fn bind_external_to_program(
     crate::catch_ffi(|| {
         check_size(&[binding_json, claim_json, contract_json, response_json])?;
         let binding = parse_binding(binding_json)?;
-        let wire: ClaimWire = serde_json::from_str(claim_json).map_err(malformed)?;
-        let contract: ContractWire = serde_json::from_str(contract_json).map_err(malformed)?;
-        let response: ResponseWire = serde_json::from_str(response_json).map_err(malformed)?;
+        let wire: ClaimWire =
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(claim_json)?)
+                .map_err(malformed)?;
+        let contract: ContractWire =
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(contract_json)?)
+                .map_err(malformed)?;
+        let response: ResponseWire =
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(response_json)?)
+                .map_err(malformed)?;
         let declared = match claim_from(wire) {
             Ok(declared) => declared,
             Err(refusal) => return Ok((None, Some(refusal_json(refusal)?))),
@@ -490,7 +500,8 @@ fn native_response_claim(
     crate::catch_ffi(|| {
         check_size(&[projection_json, binding_json])?;
         let supplied: serde_json::Value =
-            serde_json::from_str(projection_json).map_err(malformed)?;
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(projection_json)?)
+                .map_err(malformed)?;
         let program = parse_binding(binding_json)?;
         let refusal = |detail: &str| {
             declared_refusal(

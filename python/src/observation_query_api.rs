@@ -882,13 +882,17 @@ fn count_fitted_observation_build(
     };
     crate::bridge::check_declared_len(nodes_json.len(), "count-fitted nodes")?;
     crate::bridge::check_declared_len(evidence_json.len(), "count-fitted evidence")?;
-    let nodes: Vec<CountFittedNodeWire> = serde_json::from_str(nodes_json).map_err(|e| {
-        crate::value_err_code(
-            antecedent::reason::reason_code!("invalid_argument"),
-            format!("observation_query.invalid_request: {e}"),
-        )
-    })?;
-    let evidence: Vec<(String, String)> = serde_json::from_str(evidence_json).map_err(|e| {
+    let nodes: Vec<CountFittedNodeWire> =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(nodes_json)?).map_err(|e| {
+            crate::value_err_code(
+                antecedent::reason::reason_code!("invalid_argument"),
+                format!("observation_query.invalid_request: {e}"),
+            )
+        })?;
+    let evidence: Vec<(String, String)> = crate::bridge::from_str_bounded(
+        crate::bridge::admit_text(evidence_json)?,
+    )
+    .map_err(|e| {
         crate::value_err_code(
             antecedent::reason::reason_code!("invalid_argument"),
             format!("observation_query.invalid_request: {e}"),

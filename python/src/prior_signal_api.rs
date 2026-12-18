@@ -338,8 +338,9 @@ fn prepare_prior_signal(
 ) -> PyResult<(Option<PreparedPriorSignal>, Option<String>)> {
     crate::catch_ffi(|| {
         check_declared_size(request_json, "prior signal")?;
-        let wire: RequestWire = serde_json::from_str(request_json)
-            .map_err(|e| value_err(format!("prior_signal.invalid_request: {e}")))?;
+        let wire: RequestWire =
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
+                .map_err(|e| value_err(format!("prior_signal.invalid_request: {e}")))?;
         if wire.state.population_id != wire.target_population {
             return Ok((
                 None,

@@ -461,9 +461,12 @@ def inspect_artifact(value: Any) -> ArtifactInspection:
             data,
         )
     if data.lstrip().startswith(b"{"):
+        from ._untrusted_text import admit_encoded_length
+
+        admit_encoded_length(len(data), "artifact")
         try:
             body = json.loads(data)
-        except (ValueError, UnicodeError) as error:
+        except (ValueError, UnicodeError, RecursionError) as error:
             raise CausalSerializationError("artifact is not valid JSON") from error
         kind = body.get("format")
         if not isinstance(kind, str):

@@ -160,7 +160,7 @@ impl Compiled {
 
 fn request<T: DeserializeOwned>(text: &str) -> PyResult<T> {
     check_declared_size(text, "sampling assumption union")?;
-    serde_json::from_str(text).map_err(|error| {
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?).map_err(|error| {
         crate::value_err(format!("invalid sampling assumption union declaration: {error}"))
     })
 }

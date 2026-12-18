@@ -75,8 +75,9 @@ fn dependent_policy_produce(
     if ctx.cancellation.is_cancelled() {
         return Err(crate::CausalCancelledError::new_err("dependent policy evaluation cancelled"));
     }
-    let request: Request = serde_json::from_str(request_json)
-        .map_err(|e| crate::value_err(format!("invalid dependent policy declaration: {e}")))?;
+    let request: Request =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
+            .map_err(|e| crate::value_err(format!("invalid dependent policy declaration: {e}")))?;
     let contract = antecedent::design::decision_artifact::contract_from_json_within(
         contract_json,
         &crate::transport_common::execution_context(0, None, None),

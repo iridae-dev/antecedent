@@ -226,7 +226,7 @@ fn recover_recovery_chain(
     let query = build_query(&nodes, &first, &second)?;
     let law: Option<ChainLawWire> = law_json
         .map(|text| {
-            serde_json::from_str(&text)
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(&text)?)
                 .map_err(|e| value_err(format!("recovery_chain.invalid_observed_law: {e}")))
         })
         .transpose()?;

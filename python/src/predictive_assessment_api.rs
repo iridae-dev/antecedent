@@ -45,7 +45,7 @@ fn parse(text: &str, what: &str) -> PyResult<Json> {
         what,
         antecedent::reason::reason_details::predictive_assessment::RESOURCE_LIMIT_EXCEEDED,
     )?;
-    serde_json::from_str(text)
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
         .map_err(|error| crate::value_err(format!("invalid {what} declaration: {error}")))
 }
 

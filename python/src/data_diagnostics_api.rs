@@ -6,7 +6,8 @@ use pyo3::prelude::*;
 
 pub(crate) fn policy_setting(text: &str) -> PyResult<Option<DataDiagnostics>> {
     let policy: Option<DataDiagnostics> =
-        serde_json::from_str(text).map_err(|e| crate::value_err(e.to_string()))?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
+            .map_err(|e| crate::value_err(e.to_string()))?;
     if let Some(policy) = &policy {
         policy.validate().map_err(|e| crate::value_err(e.to_string()))?;
     }
@@ -57,9 +58,13 @@ fn diagnose_data_json(
 ) -> PyResult<String> {
     let policy = policy_setting(&policy_json)?.unwrap_or_default();
     let context: DataDiagnosticContext =
-        serde_json::from_str(&context_json).map_err(|e| crate::value_err(e.to_string()))?;
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(&context_json)?)
+            .map_err(|e| crate::value_err(e.to_string()))?;
     let column_types = column_types_json
-        .map(|text| serde_json::from_str(&text).map_err(|e| crate::value_err(e.to_string())))
+        .map(|text| {
+            crate::bridge::from_str_bounded(crate::bridge::admit_text(&text)?)
+                .map_err(|e| crate::value_err(e.to_string()))
+        })
         .transpose()?
         .unwrap_or_default();
     let data = typed_table(names, columns, column_types)?;

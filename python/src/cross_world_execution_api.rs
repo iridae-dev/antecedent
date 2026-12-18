@@ -97,12 +97,13 @@ fn artifact_refusal(error: &CrossWorldExecutionArtifactError) -> String {
 }
 
 fn parse_request(request_json: &str) -> Result<CrossWorldRequestWire, String> {
-    let wire: CrossWorldRequestWire = serde_json::from_str(request_json).map_err(|e| {
-        invalid_json(
-            antecedent::reason::reason_details::cross_world_execution::INVALID_REQUEST,
-            e.to_string(),
-        )
-    })?;
+    let wire: CrossWorldRequestWire =
+        crate::bridge::from_str_bounded(request_json).map_err(|e| {
+            invalid_json(
+                antecedent::reason::reason_details::cross_world_execution::INVALID_REQUEST,
+                e.to_string(),
+            )
+        })?;
     request_of(&wire).map_err(|e| artifact_refusal(&e))?;
     Ok(wire)
 }
@@ -328,6 +329,7 @@ impl PyCrossWorldExecutor {
         request_json: &str,
         cancel: Option<PyCancellationToken>,
     ) -> PyResult<Refused<String>> {
+        crate::bridge::admit_text(request_json)?;
         // A malformed request refuses here, as it does for seal, before any compile.
         let wire = match parse_request(request_json) {
             Ok(wire) => wire,
@@ -363,6 +365,8 @@ impl PyCrossWorldExecutor {
         alternatives_json: &str,
         cancel: Option<PyCancellationToken>,
     ) -> PyResult<Refused<String>> {
+        crate::bridge::admit_text(request_json)?;
+        crate::bridge::admit_text(alternatives_json)?;
         let wire = match parse_request(request_json) {
             Ok(wire) => wire,
             Err(e) => return Ok((None, Some(e))),
@@ -371,12 +375,13 @@ impl PyCrossWorldExecutor {
             Ok(request) => request,
             Err(e) => return Ok((None, Some(artifact_refusal(&e)))),
         };
-        let scms: Vec<serde_json::Value> = match serde_json::from_str(alternatives_json) {
-            Ok(scms) => scms,
-            Err(e) => {
-                return Ok((None, Some(invalid_json(INVALID_ALTERNATIVES, e.to_string()))));
-            }
-        };
+        let scms: Vec<serde_json::Value> =
+            match crate::bridge::from_str_bounded(crate::bridge::admit_text(alternatives_json)?) {
+                Ok(scms) => scms,
+                Err(e) => {
+                    return Ok((None, Some(invalid_json(INVALID_ALTERNATIVES, e.to_string()))));
+                }
+            };
         let mut alternatives = Vec::with_capacity(scms.len());
         for scm in scms {
             let mut member = serde_json::to_value(&wire).unwrap_or(Json::Null);
@@ -460,15 +465,19 @@ impl PyCrossWorldExecutor {
         cancel: Option<PyCancellationToken>,
     ) -> PyResult<Refused<(Py<PyCrossWorldExecutor>, String)>> {
         let expected = match expected_identity_json {
-            Some(text) => match serde_json::from_str::<CrossWorldExecutionIdentity>(text) {
-                Ok(v) => Some(v),
-                Err(e) => {
-                    return Ok((
+            Some(text) => {
+                match crate::bridge::from_str_bounded::<CrossWorldExecutionIdentity>(
+                    crate::bridge::admit_text(text)?,
+                ) {
+                    Ok(v) => Some(v),
+                    Err(e) => {
+                        return Ok((
                         None,
                         Some(invalid_json(antecedent::reason::reason_details::cross_world_execution::INVALID_IDENTITY, e.to_string())),
                     ));
+                    }
                 }
-            },
+            }
             None => None,
         };
         let ctx = execution_context(0, None, cancel);
@@ -515,6 +524,7 @@ fn cross_world_seal(
     artifact_id: &str,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<Refused<(Py<PyBytes>, String)>> {
+    crate::bridge::admit_text(request_json)?;
     // The request is checked before it compiles, so a malformed one refuses as it always has.
     let wire = match parse_request(request_json) {
         Ok(wire) => wire,
@@ -553,7 +563,9 @@ fn cross_world_consume(
 ) -> PyResult<Refused<String>> {
     let expected = match expected_identity_json {
         Some(text) => {
-            match serde_json::from_str::<CrossWorldExecutionIdentity>(text) {
+            match crate::bridge::from_str_bounded::<CrossWorldExecutionIdentity>(
+                crate::bridge::admit_text(text)?,
+            ) {
                 Ok(v) => Some(v),
                 Err(e) => {
                     return Ok((
@@ -637,7 +649,9 @@ fn consume_for_account(
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<Result<(CrossWorldExecution, antecedent::prelude::ExecutionContext), String>> {
     let expected = match expected_identity_json {
-        Some(text) => match serde_json::from_str::<CrossWorldExecutionIdentity>(text) {
+        Some(text) => match crate::bridge::from_str_bounded::<CrossWorldExecutionIdentity>(
+            crate::bridge::admit_text(text)?,
+        ) {
             Ok(v) => Some(v),
             Err(e) => {
                 return Ok(Err(invalid_json(

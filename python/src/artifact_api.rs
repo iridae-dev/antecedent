@@ -33,7 +33,7 @@ struct DecodedCausalArtifact {
 }
 
 fn parse<T: DeserializeOwned>(json: &str) -> PyResult<T> {
-    serde_json::from_str(json).map_err(serialization_error)
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(json)?).map_err(serialization_error)
 }
 
 fn json<T: Serialize>(value: &T) -> PyResult<String> {
@@ -192,6 +192,15 @@ fn decode_external_frame(bytes: &[u8]) -> PyResult<Option<DecodedCausalArtifact>
 }
 
 /// Inspect and checksum a container without invoking any scientific consumer.
+/// The byte ceiling an untrusted artifact is admitted under: the memory limit when one is set,
+/// otherwise the untrusted-artifact default. Python entries that parse caller text use it before
+/// allocating an object tree.
+#[pyfunction]
+#[pyo3(signature = (memory_bytes=None))]
+fn untrusted_artifact_ceiling(memory_bytes: Option<u64>) -> usize {
+    antecedent::io::artifact_admission::artifact_byte_ceiling_for(memory_bytes)
+}
+
 #[pyfunction]
 fn inspect_artifact_container(bytes: &[u8]) -> PyResult<String> {
     inspect_container_metadata(bytes, 0)
@@ -685,6 +694,7 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(encode_causal_artifact, m)?)?;
     m.add_function(wrap_pyfunction!(decode_causal_artifact, m)?)?;
     m.add_function(wrap_pyfunction!(inspect_artifact_container, m)?)?;
+    m.add_function(wrap_pyfunction!(untrusted_artifact_ceiling, m)?)?;
     m.add_function(wrap_pyfunction!(accept_analysis_result_contract, m)?)?;
     m.add_function(wrap_pyfunction!(analysis_result_method_provenance_json, m)?)?;
     m.add_function(wrap_pyfunction!(analysis_result_measurement_json, m)?)?;
