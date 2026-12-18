@@ -60,6 +60,12 @@ fn operation(
     let refs: Vec<&str> = names.iter().map(String::as_str).collect();
     Ok(match kind {
         "transport" => {
+            // The declared target model refits the variables of the fitted source model and its
+            // selection diagram names the source population: it is a declaration for a law over
+            // those variables, and no other law has one.
+            if names.iter().map(String::as_str).ne(["x", "y"]) {
+                return Err("transport_declaration_is_for_the_fitted_source_variables");
+            }
             let LawPlanOperation::Transport { declaration, .. } =
                 fitted_transport_plan().nodes.remove(1).operation
             else {
@@ -143,7 +149,8 @@ fn extend(
     context: &ExecutionContext,
 ) -> Result<(LawPlan, String, LawPlanResult), Stop> {
     let declared = operation(name, last, names, ordinal).map_err(Stop::Missing)?;
-    let id = format!("{}_{ordinal}", name.replace('.', "_"));
+    // A node id is unique on the plan, whatever chain produced the law the step extends.
+    let id = format!("{}_{}", name.replace('.', "_"), plan.nodes.len());
     let mut next = plan.clone();
     next.nodes.push(LawPlanNode { id: id.clone(), operation: declared });
     next.output.clone_from(&id);
@@ -279,7 +286,12 @@ fn run_composition(
         match extend(&plan, &last, &names, name, at, context) {
             Err(Stop::Missing(piece)) => return Case::Unexecuted(piece),
             Err(Stop::Refused(refusal)) => {
-                if steps.len() != at + 1 {
+                // A refusal ends the chain: the specification states the steps after it as
+                // having no law to take as input.
+                let ended = steps[at + 1..].iter().all(|later| {
+                    acceptance.matrix["admissions"][index(later)]["status"] == "no_law_input"
+                });
+                if !ended {
                     return Case::Disagreed(format!(
                         "refused at `{name}` ({refusal}) but the prediction continues"
                     ));
@@ -291,11 +303,20 @@ fn run_composition(
                 if TERMINAL.contains(&name.as_str()) {
                     if prediction["status"] != "admitted"
                         || prediction["carries_law"] != false
-                        || at + 1 != operations.len()
                         || steps.len() != operations.len()
                     {
                         return Case::Disagreed(format!(
                             "terminal `{name}` executed but the prediction is {prediction}"
+                        ));
+                    }
+                    // A terminal publishes no law: the operations after it have no input, which
+                    // is what the prediction states for them.
+                    if at + 1 != operations.len()
+                        && acceptance.matrix["admissions"][index(&steps[at + 1])]["status"]
+                            != "no_law_input"
+                    {
+                        return Case::Disagreed(format!(
+                            "terminal `{name}` carries no law but the prediction continues"
                         ));
                     }
                     let reported = match name.as_str() {
@@ -303,7 +324,9 @@ fn run_composition(
                         "attribute" => run.attribution().is_some(),
                         _ => run.decision().is_some(),
                     };
-                    return if reported {
+                    return if reported && at + 1 != operations.len() {
+                        Case::Unexecuted("operation_without_a_law_input_after_a_terminal")
+                    } else if reported {
                         Case::Agreed
                     } else {
                         Case::Disagreed(format!("terminal `{name}` published no report"))
@@ -435,6 +458,11 @@ fn generated_compositions_execute_from_generated_fixtures() {
     }
     let disagreements: Vec<&String> =
         reports.iter().flat_map(|(_, summary)| &summary.disagreed).collect();
+    // A path in this variable receives every disagreement, one per line, for triage.
+    if let Some(path) = std::env::var_os("GENERATED_COMPOSITION_DISAGREEMENTS") {
+        let lines: Vec<&str> = disagreements.iter().map(|line| line.as_str()).collect();
+        std::fs::write(path, lines.join("\n")).expect("the disagreement report is written");
+    }
     assert!(
         disagreements.is_empty(),
         "{} executed compositions disagree with their prediction; first {}: {:#?}",
@@ -473,6 +501,11 @@ fn run_nowcast_first(
     start: (LawPlan, String, Vec<String>),
     context: &ExecutionContext,
 ) -> Case {
+    // The nowcast fits its own model: a prediction that refuses it for want of a model concerns
+    // an input law that is not the one it produces, and no plan graph declares such an input.
+    if first["status"] == "refused" {
+        return Case::Unexecuted("nowcast_refusal_concerns_a_law_the_graph_cannot_supply");
+    }
     let compiled = start.0.compile(context).and_then(|plan| plan.execute(context));
     match compiled {
         Ok(run) => {

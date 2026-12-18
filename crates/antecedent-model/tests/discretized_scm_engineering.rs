@@ -254,17 +254,20 @@ fn undeclared_out_of_range_and_unknown_levels_are_refused() {
 }
 
 #[test]
-fn a_joint_space_above_the_enumeration_bound_is_refused() {
+fn a_joint_space_above_the_composition_work_limit_is_refused() {
     let mechanisms = vec![
         lg("A", 0.0, 1.0, &[]),
         lg("B", 0.0, 1.0, &[("A", 1.0)]),
         lg("C", 0.0, 1.0, &[("B", 1.0)]),
         lg("D", 0.0, 1.0, &[("C", 1.0)]),
     ];
-    // 64^4 = 16,777,216 joint states.
+    // 64^4 = 16,777,216 joint states, above a composition work limit of one million.
     let plan = plan_for(&mechanisms, 64);
-    let err = DiscretizedLinearGaussian::from_spec_kernel(&spec_of(mechanisms), &plan, &ctx())
-        .unwrap_err();
+    let tight = ctx().with_composition_work_limit(1_000_000);
+    let err = antecedent_core::numerical_admission::with_context(&tight, || {
+        DiscretizedLinearGaussian::from_spec_kernel(&spec_of(mechanisms), &plan, &tight)
+    })
+    .unwrap_err();
     assert_eq!(err.detail, DETAIL_STATE_SPACE_TOO_LARGE);
 }
 
@@ -375,10 +378,13 @@ fn bridge_construction_refusals_carry_their_detail_codes() {
             lg("C", 0.0, 1.0, &[("B", 1.0)]),
             lg("D", 0.0, 1.0, &[("C", 1.0)]),
         ];
-        // 64^4 = 16,777,216 joint states.
+        // 64^4 = 16,777,216 joint states, above a composition work limit of one million.
         let plan = plan_for(&mechanisms, 64);
-        let err = DiscretizedLinearGaussian::from_spec_kernel(&spec_of(mechanisms), &plan, &ctx())
-            .unwrap_err();
+        let tight = ctx().with_composition_work_limit(1_000_000);
+        let err = antecedent_core::numerical_admission::with_context(&tight, || {
+            DiscretizedLinearGaussian::from_spec_kernel(&spec_of(mechanisms), &plan, &tight)
+        })
+        .unwrap_err();
         assert_eq!(err.detail, DETAIL_STATE_SPACE_TOO_LARGE);
     }
 
