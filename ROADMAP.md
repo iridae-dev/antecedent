@@ -441,7 +441,7 @@ This part is done when:
 
 ### Order of work
 
-The order follows what depends on what. A step is finished when its exit condition holds. Steps 3 and 4 run side by side, and step 6 fits wherever there is room. Each operation in steps 3 to 5 is entered in the table of operations as it lands, and accepts and emits declared laws from the start.
+The order follows what depends on what, and also what a later step would change underneath an earlier one. Composition is not a final step: the law, the operation and the execution path every capability is built on are fixed first, and capabilities are then built on them once. A capability built before those are fixed is rebuilt each time one of them moves. A step is finished when its exit condition holds. Formal work that reads only fixed specifications, and work independent of the rest, fits wherever there is room.
 
 Specifications are edited in place. Before a new decision record is written, the existing ones are checked, and the record that already owns the subject is extended. A new record is written only for a subject none of them covers.
 
@@ -450,6 +450,7 @@ Specifications are edited in place. Before a new decision record is written, the
    - The form obligations take on contracts and on the intermediate structures that pass between operations, and which existing structures carry them.
    - What a predictive law is as a compiled object: its identity, the operations it may declare, and how it relates to the mechanism, provider and decision contracts that already exist.
    - What a law declares, the rule that admits a law to an operation, and how a missing premise is supplied, written once so that existing producers and new ones are held to it.
+   - What an input shape is, what evidence a method owes at each shape, and how a composed statement reads the measurement records of its operations.
    - For each capability under [Predictive laws](#predictive-laws), the method, its premises, and the pinned external reference its verification will compare against.
 
    Exit: each decision is written into the record that owns its subject, and the open questions for 3.2 are closed or restated as narrower ones.
@@ -457,38 +458,43 @@ Specifications are edited in place. Before a new decision record is written, the
    - Transition rules for the evidence ledger and the state-machine specification of the ledger as it is today.
    - Obligations carried through one existing composition.
    - A conditional law as an executable mechanism, with the predictive law's identity.
-   - The composition rule stated in Lean, and the declaration on every existing law-carrying result, with the existing refusals classified.
+   - The composition rule stated in Lean, the declaration on every existing law-carrying result, the existing refusals classified, and one specification per operation.
 
    Exit: a ledger invariant is proved on the specification and the generated traces replay against the Rust ledger. A provider-supplied conditional law runs inside a composed model, and an undeclared operation is a typed refusal. Every existing producer of a law declares it, or is listed with the scientific reason it cannot.
-3. **Evidence and intervals.** Scoped assessment as an attesting record, then conformal intervals, then intervals for the routes that return a point today, then the uncertainty budget. The budget is last because it needs a variance from every layer.
+3. **The law contract.** One representation of a declared law, one identity for a law and a plan, and one wire format for a chain, which is a plan. The earlier chain formats are retired, and a conversion writes their records in the new format. Every operation derives its output declaration from its inputs, so a premise raised anywhere reaches every downstream result. One provider identity, and an assessment that seals its scope when it is produced.
 
-   Exit: every route named under "intervals where a route returns a point today" returns an interval, and the budget's parts reproduce the total on a composed result.
-4. **Temporal.** Observation queries on continuous joint laws, then nowcasting observation models, then probabilistic reconciliation, then general temporal counterfactuals. Nowcasting and reconciliation share the aggregate operators, and the counterfactuals reuse the state-space models.
+   Exit: the declared-law type, the identity encodings and the plan wire format are fixed, the recorded chain fixtures convert and recompute the same values, and the identity fixtures are regenerated once. Nothing built later changes them.
+4. **The operation contract.** Every refusal an operation can raise is classified, and each engineering refusal on a composition path is counted, so that the count can be driven to zero as capabilities land. Resource bounds come from execution budgets, not fixed maxima. The measurement trail and per-statement standing are part of every result's shape. The generated compositions run from fixtures generated from the specifications, so an operation that lands is exercised against every operation it can meet without tests written per pair.
 
-   Exit: a mixed-frequency nowcast with a ragged edge is reconciled over a declared structure, and a counterfactual with an unchanged intervention reproduces the observed path.
-5. **Structure.** Stacking of predictive laws with selection-aware uncertainty, then regime-aware laws, then discovery proposals. This uses the assessment evidence of step 3 and the temporal models of step 4.
+   Exit: adding an operation means its specification, its kernel, its statement and its registrations, and everything else is derived from them.
+5. **One execution path.** Input resolution, resource checks, retention, recalculation and result assembly are shared by every operation of the plan. The trail is built by one traversal. Python reaches every composition through one native bridge and one preparation lifecycle.
 
-   Exit: a stack of laws from different families carries an interval that accounts for selection, and a proposal changes the search without raising the standing of what it proposes.
-6. **Independent of the rest.** Relational learners, and continuous and multi-surrogate indices.
+   Exit: two existing operations run on the shared path with unchanged identities and results, and a new combination of existing operations runs in Rust and Python with no new executor, binding or trail code.
+6. **Capabilities on the path.** Each lands on the shared path, accepts and emits declared laws from the start, and is entered in the table of operations. These groups run side by side.
+   - Evidence and intervals: scoped assessment as an attesting record, then conformal intervals, then intervals for the routes that return a point today, then the uncertainty budget. The budget is last because it needs a variance from every layer.
+   - Temporal: observation queries on continuous joint laws, then nowcasting observation models, then probabilistic reconciliation, then general temporal counterfactuals. Nowcasting and reconciliation share the aggregate operators, and the counterfactuals reuse the state-space models.
+   - Structure: stacking of predictive laws with selection-aware uncertainty, then regime-aware laws, then discovery proposals, using the assessment evidence and the temporal models above.
+   - External models: provider laws in composed models, transported and given intervals; relational learners; continuous and multi-surrogate indices.
 
-   Exit: the relational done-when conditions under [External models](#external-models) hold, and a surrogate index takes its standing from validation evidence that shares no observation with the fit.
-7. **Composition.**
-   - The plan as a graph of operations, with chains in the plan's format and the earlier chain formats retired.
-   - Units restated as operations at each input shape their specification admits.
-   - Standing per statement and the measurement trail on results, prepared studies and plans.
-   - Removal of the hand-maintained producer and consumer pairing tables.
-   - The admission kernel machine-checked against the Lean rule, and replay of every pair of operations and of longer reachable compositions on production code.
+   Exit: every route named under "intervals where a route returns a point today" returns an interval, and the budget's parts reproduce the total on a composed result; a mixed-frequency nowcast with a ragged edge is reconciled over a declared structure, and a counterfactual with an unchanged intervention reproduces the observed path; a stack of laws from different families carries an interval that accounts for selection, and a proposal changes the search without raising the standing of what it proposes; the relational done-when conditions under [External models](#external-models) hold, and a surrogate index takes its standing from validation evidence that shares no observation with the fit. A nowcast reconciled, stacked and given a conformal interval runs as one compiled study and replays from one artifact.
+7. **Composition closure and units.**
+   - Every existing law-producing capability rechecked against the fixed contracts, and the hand-maintained producer and consumer pairing tables removed.
+   - Units derived once from the final compiler: operations at each input shape their specification admits. Earlier checks of chains are converted to compositions of declared laws and keep credit only for what they verified independently.
 
-   Exit: every existing law-producing capability composes under the rule or is listed with its scientific reason, a deliberately introduced fault in admission is caught, and the same compositions run from Python.
-8. **Closing.**
+   Exit: every existing law-producing capability composes under the rule or is listed with its scientific reason, no pairing table remains, no engineering refusal remains on a composition path, nothing chain-shaped is a unit, and the same compositions run from Python.
+8. **Formal correspondence.** The admission kernel machine-checked against the Lean rule, replay of every pair of operations and of longer reachable compositions on production code, and the correspondence of declarations, obligations, ledger dependence, artifact acceptance and replay with the code that runs, on production boundaries kept pure. The structural properties fit wherever there is room, since they read only the specifications.
+
+   Exit: a deliberately introduced fault in admission, standing or obligation propagation is caught and its minimized counterexample kept.
+9. **Closing.**
    - Rules for reuse of a prepared analysis and for artifact identity and authority, added to the specification once the operations they govern exist.
    - Trace replay over the full operation set, including composition, with a deliberately introduced fault caught and minimized counterexamples kept as regression tests.
+   - The build consolidated and its performance measured against the baseline before any evidence is earned.
    - The wider measured scope for joint Bayesian transport.
-   - One measurement of every interval added in this release.
+   - Evidence earned once, after the code it binds is fixed: verification, fuzz, adversarial and formal records carried where the code is unchanged, and one measurement of every interval added in this release.
 
    Exit: the done-when lists of all four parts of 3.2 hold.
 
-The public Rust and Python surface of steps 3 to 5 and 7 lands after the 3.1 API settles. Until then that work stays behind internal boundaries.
+The public Rust and Python surface of steps 3 to 7 lands after the 3.1 API settles. Until then that work stays behind internal boundaries.
 
 ## 3.3: Causal derivations
 
