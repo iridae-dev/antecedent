@@ -12,3 +12,8 @@ toolchain.
 
 Compare later results against `baseline.jsonl` with `build_bench.py compare`; the
 threshold rule is in the [performance README](../README.md#build-benchmarks).
+
+- `integrated.jsonl`: the same workloads after the lane recipe, folded test binaries and
+  facade-owned surface standing landed; compare it with `baseline.jsonl`.
+- `incremental-facade.jsonl`: the focused facade edit with incremental compilation, measured
+  before the lanes made it the default for the orchestration crates.
