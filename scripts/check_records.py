@@ -8,6 +8,7 @@ Fails when:
   * a measurement record is malformed or owed (`measurement_status.cmd_check`, without the
     generated-file comparison);
   * a unit reviewed in two platforms' Nix registries has two review states;
+  * the verification ledger is not stored in its canonical rendering;
   * a unit or product that owes verification or measurement evidence has no runnable earning
     definition (`earning_plan.check_definitions`).
 
@@ -77,6 +78,33 @@ def nix_registries() -> int:
     return 1 if problems else 0
 
 
+def ledger_rendering(root: Path = ROOT) -> int:
+    """The verification ledger is stored in the form `write_records` renders it."""
+    import tempfile
+
+    records = verification_ledger()
+    path = root / records.RECORDS
+    if not path.is_file():
+        return 0
+    stored = path.read_text(encoding="utf-8")
+    if "\ncarry = [" in stored:
+        print("FAIL: the verification ledger holds chain-shaped carries: run carry_spans.py migrate")
+        return 1
+    with tempfile.TemporaryDirectory() as tmp:
+        scratch = Path(tmp)
+        records.write_records(scratch, records.load_records(root))
+        rendered = (scratch / records.RECORDS).read_text(encoding="utf-8")
+    marker = "\n[[record]]"
+    if marker not in stored:
+        same = marker not in rendered
+    else:
+        same = marker in rendered and rendered[rendered.index(marker):] == stored[stored.index(marker):]
+    if not same:
+        print(f"FAIL: {records.RECORDS} is not in its canonical rendering")
+        return 1
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--write-current", type=Path, metavar="PATH",
@@ -89,6 +117,7 @@ def main(argv: list[str] | None = None) -> int:
         status |= measurement()
         status |= earning_definitions()
         status |= nix_registries()
+        status |= ledger_rendering()
     print("evidence records: current" if not status else "evidence records: not current")
     return status
 

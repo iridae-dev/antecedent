@@ -255,9 +255,7 @@ class CheckoutTests(unittest.TestCase):
     def test_measurement_owes_no_route_of_a_record_that_is_not_a_lowered_unit(self):
         capability = producers.load_capability()
         lowered = status.lowered_units()
-        rows = status.interval_routes(
-            capability, [], status.load_unit_index(), set(), lowered
-        )
+        rows = status.interval_routes(capability, [], None, set(), lowered)
         self.assertTrue(rows)
         self.assertEqual({row["record"] for row in rows} - lowered, set())
 
