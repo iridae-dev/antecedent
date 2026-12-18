@@ -73,7 +73,7 @@ S1 must land first inside C-64b; S2 to S6 depend on S1's builder API only. Pytho
 
 ## 3. One saved-study container
 
-**Assessment: sound, and it is the natural closing step of D30 and D16.** Two things justify it: (a) `prepare()` produces one prepared object; saving it is saving the plan; (b) the plan already seals per-node identity and content digest, which is the same record the container needs. Constraint: extend the CAUSAL frame and `compiled_study`, not a new frame (finding 3).
+**Assessment: sound, and it is the natural closing step of D30 and D16.** The two existing formats are its halves: the compiled study supplies the frame, the retained invariant, the catalog with inline or external placement and the sealed claim; the composition bundle supplies the node graph (embedded and reference nodes, upstream digests, per-kind verifiers). They already share `catalog_role.rs`, whose `KIND_INVENTORY` maps each artifact kind to the compiled-study role and the bundle producer role. The study container joins them and adds the plan, seals, statements and node values. Two things justify it: (a) `prepare()` produces one prepared object; saving it is saving the plan; (b) the plan already seals per-node identity and content digest, which is the same record the container needs. Constraint: extend the CAUSAL frame and `compiled_study`, not a new frame (finding 3).
 
 **Categories among the ~93 artifact modules** (43 in `antecedent-io-core`, 50 in `antecedent-io`; counts approximate, to be fixed by an inventory in M-1):
 - Infrastructure, not a family: ~10 (`artifact_codec`, `artifact_admission`, `artifact_kinds`, `artifact_budget`, `retained_artifact`, `stream_artifact`, `source_witness`-like helpers).
