@@ -9733,3 +9733,45 @@ path = "antecedent::analysis::posterior_point::prepare_marginal_structural_model
 source = "crates/antecedent/src/analysis/posterior_point.rs"
 disposition = "prepared"
 witness = "super::PreparedCalculation::bind(ctx, ProgramCell::MarginalStructuralModelBayesian,"
+
+[[rust_result]]
+path = "antecedent::analysis::discovered_transport_trial::verify_trial_compatible_transport_confidence_set_against"
+source = "crates/antecedent/src/analysis/discovered_transport_trial.rs"
+disposition = "forwarded"
+witness = "verify_trial_compatible_transport_confidence_set_against_within( bytes, report, query, evidence, options, support, TrialArtifactBudget::default(), ctx, )"
+
+[[rust_result]]
+path = "antecedent::analysis::discovered_transport_trial::verify_trial_compatible_transport_confidence_set_against_within"
+source = "crates/antecedent/src/analysis/discovered_transport_trial.rs"
+disposition = "computed"
+witness = "let replay = evaluate_trial_confidence_set(report, query, evidence, options, support, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::preference_learning_programs::compile_choice_model"
+source = "crates/antecedent/src/analysis/preference_learning_programs.rs"
+disposition = "prepared"
+witness = "compile_model(model, records, options, None, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::preference_learning_programs::compile_choice_model_relearn"
+source = "crates/antecedent/src/analysis/preference_learning_programs.rs"
+disposition = "prepared"
+witness = "compile_model(model, records, options, Some(accepted), ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::preference_learning_programs::compile_compatible_set"
+source = "crates/antecedent/src/analysis/preference_learning_programs.rs"
+disposition = "prepared"
+witness = "compile_set(model, records, options, None, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::preference_learning_programs::compile_compatible_set_relearn"
+source = "crates/antecedent/src/analysis/preference_learning_programs.rs"
+disposition = "prepared"
+witness = "compile_set(model, records, options, Some(accepted), ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest::run"
+source = "crates/antecedent/src/analysis/rpcmci_portable.rs"
+disposition = "computed"
+witness = "publication.finish_without_interval("
