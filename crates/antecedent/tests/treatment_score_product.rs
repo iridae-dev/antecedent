@@ -109,19 +109,19 @@ fn the_product_is_retained_reloaded_by_refitting_and_refused_when_forged() {
     let limits = ArrayFitConsumeLimits::default();
     assert_eq!(ArrayFit::consume(&bytes, limits).unwrap(), product);
 
-    let mut wire = ArrayFitArtifactWire::decode(&family_bytes(&bytes)).unwrap();
+    let mut wire = ArrayFitArtifactWire::decode(&bytes).unwrap();
     wire.result.values[0].value += 0.01;
     assert_eq!(
-        ArrayFit::consume(&sealed(&wire), limits).unwrap_err(),
+        ArrayFit::consume(&wire.export().unwrap(), limits).unwrap_err(),
         ArrayFitError::ResultMismatch
     );
-    let mut wire = ArrayFitArtifactWire::decode(&family_bytes(&bytes)).unwrap();
+    let mut wire = ArrayFitArtifactWire::decode(&bytes).unwrap();
     if let ArrayFitRequestWire::PropensityPosterior(request) = &mut wire.request {
         request.treatment[0] = 1.0 - request.treatment[0];
     }
     wire.request_digest = wire.expected_request_digest().unwrap();
     assert_eq!(
-        ArrayFit::consume(&sealed(&wire), limits).unwrap_err(),
+        ArrayFit::consume(&wire.export().unwrap(), limits).unwrap_err(),
         ArrayFitError::ResultMismatch
     );
 }
@@ -154,24 +154,4 @@ fn a_bayesian_weighting_estimator_is_the_typed_route_not_supported_boundary() {
             .contains(antecedent_core::reason_details::penalized_propensity::EFFECT_POSTERIOR),
         "{error}"
     );
-}
-
-fn family_bytes(container: &[u8]) -> Vec<u8> {
-    antecedent_io::compiled_study::open_family_artifact(
-        container,
-        antecedent::analysis::array_fits::ARRAY_FIT_ARTIFACT_FEATURE,
-    )
-    .unwrap()
-    .bytes
-}
-
-fn sealed(wire: &ArrayFitArtifactWire) -> Vec<u8> {
-    let family = wire.export().unwrap();
-    antecedent_io::compiled_study::wrap_family_artifact(
-        antecedent::analysis::array_fits::ARRAY_FIT_ARTIFACT_FEATURE,
-        &antecedent_core::blake3_hex(&family),
-        &family,
-    )
-    .unwrap()
-    .bytes
 }

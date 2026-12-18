@@ -29,12 +29,10 @@ use antecedent_identify::sid::cpdag_completion::{CpdagCompletionInput, CpdagEvid
 use antecedent_identify::sid::scenarios::ScenarioCoordinate;
 use antecedent_io::IoError;
 use antecedent_io::cpdag_completion_artifact::{
-    CPDAG_COMPLETION_ARTIFACT_FEATURE, CpdagCompletionArtifactWire, CpdagConsumeLimits,
-    CpdagScenarioPremises,
+    CpdagCompletionArtifactWire, CpdagConsumeLimits, CpdagScenarioPremises,
 };
 use antecedent_io::scenario_covariance_artifact::{
-    CovarianceSpec, SCENARIO_COVARIANCE_ARTIFACT_FEATURE, ScenarioCovarianceArtifactWire,
-    ScenarioCovarianceConsumeLimits,
+    CovarianceSpec, ScenarioCovarianceArtifactWire, ScenarioCovarianceConsumeLimits,
 };
 use std::sync::Arc;
 
@@ -281,9 +279,7 @@ impl PreparedCpdagCompletionScenarios {
     /// # Errors
     /// The premises do not encode, or the report was truncated by cancellation.
     pub fn export(&self, report: &CpdagScenarioReport) -> Result<Vec<u8>, IoError> {
-        let family =
-            CpdagCompletionArtifactWire::checked(&self.premises, &self.inner, report)?.export()?;
-        super::family_container::seal_io(CPDAG_COMPLETION_ARTIFACT_FEATURE, &family)
+        CpdagCompletionArtifactWire::checked(&self.premises, &self.inner, report)?.export()
     }
 }
 
@@ -296,8 +292,7 @@ pub fn consume_cpdag_scenarios_artifact(
     limits: CpdagConsumeLimits,
     ctx: &ExecutionContext,
 ) -> Result<CpdagScenarioReport, IoError> {
-    let family = super::family_container::unseal_io(bytes, CPDAG_COMPLETION_ARTIFACT_FEATURE)?;
-    Ok(CpdagCompletionArtifactWire::consume_with_limits(&family, limits, ctx)?.1)
+    Ok(CpdagCompletionArtifactWire::consume_with_limits(bytes, limits, ctx)?.1)
 }
 
 /// Export a covariance with its row table and scenario declarations.
@@ -308,8 +303,7 @@ pub fn export_scenario_covariance(
     spec: &CovarianceSpec,
     covariance: &ScenarioCovariance,
 ) -> Result<Vec<u8>, IoError> {
-    let family = ScenarioCovarianceArtifactWire::checked(spec, covariance)?.export()?;
-    super::family_container::seal_io(SCENARIO_COVARIANCE_ARTIFACT_FEATURE, &family)
+    ScenarioCovarianceArtifactWire::checked(spec, covariance)?.export()
 }
 
 /// Independently recompute an exported covariance and return it.
@@ -322,8 +316,7 @@ pub fn consume_scenario_covariance_artifact(
     limits: ScenarioCovarianceConsumeLimits,
     ctx: &ExecutionContext,
 ) -> Result<ScenarioCovariance, IoError> {
-    let family = super::family_container::unseal_io(bytes, SCENARIO_COVARIANCE_ARTIFACT_FEATURE)?;
-    Ok(ScenarioCovarianceArtifactWire::consume_with_limits(&family, limits, ctx)?.1)
+    Ok(ScenarioCovarianceArtifactWire::consume_with_limits(bytes, limits, ctx)?.1)
 }
 
 #[cfg(test)]

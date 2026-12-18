@@ -90,8 +90,7 @@ use antecedent_core::{
 };
 use antecedent_io::IoError;
 use antecedent_io::composition_verification_artifact::{
-    COMPOSITION_VERIFICATION_ARTIFACT_FEATURE, CompositionVerificationArtifact,
-    CompositionVerificationArtifactError,
+    CompositionVerificationArtifact, CompositionVerificationArtifactError,
 };
 use antecedent_state::{InvalidationLog, InvalidationTarget};
 
@@ -785,13 +784,7 @@ impl CompositionVerification {
     /// # Errors
     /// A blank artifact id or an oversized payload.
     pub fn export(&self, artifact_id: &str) -> Result<Vec<u8>, CompositionVerificationRefusal> {
-        let family = self
-            .artifact
-            .export(artifact_id)
-            .map_err(|e| CompositionVerificationRefusal::artifact(&e))?;
-        super::family_container::seal(COMPOSITION_VERIFICATION_ARTIFACT_FEATURE, &family, |e| {
-            CompositionVerificationRefusal::artifact(&CompositionVerificationArtifactError::from(e))
-        })
+        self.artifact.export(artifact_id).map_err(|e| CompositionVerificationRefusal::artifact(&e))
     }
 }
 
@@ -871,11 +864,7 @@ pub fn consume_composition_verification_artifact(
     bytes: &[u8],
     expected_identity: Option<&str>,
 ) -> Result<ConsumedCompositionVerification, CompositionVerificationRefusal> {
-    let family =
-        super::family_container::unseal(bytes, COMPOSITION_VERIFICATION_ARTIFACT_FEATURE, |e| {
-            CompositionVerificationRefusal::artifact(&CompositionVerificationArtifactError::from(e))
-        })?;
-    CompositionVerificationArtifact::from_bytes(&family, expected_identity)
+    CompositionVerificationArtifact::from_bytes(bytes, expected_identity)
         .map(|artifact| ConsumedCompositionVerification { artifact })
         .map_err(|e| CompositionVerificationRefusal::artifact(&e))
 }

@@ -103,11 +103,7 @@ impl BayesianPosteriorRow {
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, PosteriorRowArtifactError> {
         let observed = antecedent_core::execution_attempt::observe_with_context(ctx, || {
-            let family =
-                super::family_container::unseal(bytes, POSTERIOR_ROW_ARTIFACT_FEATURE, |error| {
-                    PosteriorRowArtifactError::Undecodable(error.to_string())
-                })?;
-            PosteriorRowArtifactWire::consume_prepared_with_context(&family, limits, ctx)
+            PosteriorRowArtifactWire::consume_prepared_with_context(bytes, limits, ctx)
         });
         let (artifact, program) = observed.result?;
         Ok(Self {
@@ -157,10 +153,7 @@ impl BayesianPosteriorRow {
         &self,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Vec<u8>, PosteriorRowArtifactError> {
-        let family = self.artifact.export_with_context(ctx)?;
-        super::family_container::seal(POSTERIOR_ROW_ARTIFACT_FEATURE, &family, |error| {
-            PosteriorRowArtifactError::Undecodable(error.to_string())
-        })
+        self.artifact.export_with_context(ctx)
     }
 
     /// The estimator id of this row, for example `bayesian.dose_grid`.
@@ -455,13 +448,7 @@ mod prepared_tests {
         assert!(error.refusal().1.contains("resource_refused"));
         assert_eq!(row.artifact().retained_admitted_bytes(), output_bytes);
         drop(blocker);
-        let family = crate::analysis::family_container::unseal(
-            &row.export().unwrap(),
-            POSTERIOR_ROW_ARTIFACT_FEATURE,
-            |error| PosteriorRowArtifactError::Undecodable(error.to_string()),
-        )
-        .unwrap();
-        assert_eq!(family, row.artifact().export().unwrap());
+        assert_eq!(row.export().unwrap(), row.artifact().export().unwrap());
         ctx.cancellation.cancel();
         assert!(row.export().unwrap_err().refusal().1.contains("cancelled"));
         assert!(pool.available().bytes() < pool.byte_budget());

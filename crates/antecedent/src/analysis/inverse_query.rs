@@ -168,8 +168,7 @@ pub fn seal(
 ///
 /// An empty id, an encoding failure or an oversized payload.
 pub fn export(artifact: &InverseQueryArtifact, artifact_id: &str) -> Result<Vec<u8>, IoError> {
-    let family = artifact.to_bytes(artifact_id)?;
-    super::family_container::seal_io(INVERSE_QUERY_ARTIFACT_FEATURE, &family)
+    artifact.to_bytes(artifact_id)
 }
 
 /// Consume an artifact by re-evaluation through [`evaluate_inverse_query`]; `expected`
@@ -183,8 +182,7 @@ pub fn consume(
     bytes: &[u8],
     expected: Option<&InverseQueryIdentity>,
 ) -> Result<InverseQueryArtifact, IoError> {
-    let family = super::family_container::unseal_io(bytes, INVERSE_QUERY_ARTIFACT_FEATURE)?;
-    InverseQueryArtifact::from_bytes(&family, expected)
+    InverseQueryArtifact::from_bytes(bytes, expected)
 }
 
 /// [`consume`] admitting the sizes `ctx`'s memory limit allows instead of the untrusted-input
@@ -198,8 +196,7 @@ pub fn consume_within(
     expected: Option<&InverseQueryIdentity>,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<InverseQueryArtifact, IoError> {
-    let family = super::family_container::unseal_io(bytes, INVERSE_QUERY_ARTIFACT_FEATURE)?;
-    InverseQueryArtifact::from_bytes_within(&family, expected, ctx)
+    InverseQueryArtifact::from_bytes_within(bytes, expected, ctx)
 }
 
 /// [`consume_within`], admitting only the artifact the consumer retained: the bytes bind to

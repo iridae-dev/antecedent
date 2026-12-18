@@ -19,25 +19,6 @@ use antecedent_io::categorical_treatment_artifact::{
     CategoricalTreatmentArtifactError, decode_parts, encode_parts,
 };
 
-const KIND: &str =
-    antecedent_io::categorical_treatment_artifact::CATEGORICAL_TREATMENT_ARTIFACT_FEATURE;
-
-/// The categorical-treatment encoding held by an exported study container.
-fn family_of(container: &[u8]) -> Vec<u8> {
-    antecedent_io::compiled_study::open_family_artifact(container, KIND).unwrap().bytes
-}
-
-/// The study container around a categorical-treatment encoding.
-fn container_of(family: Vec<u8>) -> Vec<u8> {
-    antecedent_io::compiled_study::wrap_family_artifact(
-        KIND,
-        &antecedent_core::blake3_hex(&family),
-        &family,
-    )
-    .unwrap()
-    .bytes
-}
-
 /// Assert `error` is the coded refusal of a changed stored identity field.
 fn assert_changed_identity(error: &CategoricalTreatmentArtifactError, field: &str) {
     let (code, detail, explanation) = error.refusal().expect("a changed identity is a refusal");
@@ -229,10 +210,10 @@ fn an_independent_consumer_recomputes_the_section_and_refuses_edits() {
     assert_eq!(again.posterior(), sealed.posterior());
 
     // A stored interval that differs from the replay is refused.
-    let (mut edited, numbers) = decode_parts(&family_of(&bytes)).unwrap();
+    let (mut edited, numbers) = decode_parts(&bytes).unwrap();
     let [lower, upper] = edited.posterior.as_ref().unwrap().level_contrasts[0].interval;
     edited.posterior.as_mut().unwrap().level_contrasts[0].interval = [lower + 0.5, upper];
-    let altered = container_of(encode_parts(&edited, &numbers, "altered-interval").unwrap());
+    let altered = encode_parts(&edited, &numbers, "altered-interval").unwrap();
     assert!(matches!(
         CategoricalTreatment::consume(&altered, Some(sealed.identity())).err().unwrap(),
         CategoricalTreatmentArtifactError::ResultMismatch(what)
@@ -240,9 +221,9 @@ fn an_independent_consumer_recomputes_the_section_and_refuses_edits() {
     ));
 
     // A resealed posterior edit is caught by the recomputation.
-    let (mut meta, numbers) = decode_parts(&family_of(&bytes)).unwrap();
+    let (mut meta, numbers) = decode_parts(&bytes).unwrap();
     meta.posterior.as_mut().unwrap().level_contrasts[0].location += 0.5;
-    let forged = container_of(encode_parts(&meta, &numbers, "forged").unwrap());
+    let forged = encode_parts(&meta, &numbers, "forged").unwrap();
     assert!(matches!(
         CategoricalTreatment::consume(&forged, None).err().unwrap(),
         CategoricalTreatmentArtifactError::ResultMismatch(what)
@@ -250,9 +231,9 @@ fn an_independent_consumer_recomputes_the_section_and_refuses_edits() {
     ));
 
     // A changed prior also violates the authenticated posterior declaration.
-    let (mut meta, numbers) = decode_parts(&family_of(&bytes)).unwrap();
+    let (mut meta, numbers) = decode_parts(&bytes).unwrap();
     meta.posterior.as_mut().unwrap().declaration.level_precision = 4.0;
-    let forged = container_of(encode_parts(&meta, &numbers, "forged-prior").unwrap());
+    let forged = encode_parts(&meta, &numbers, "forged-prior").unwrap();
     assert_changed_identity(
         &CategoricalTreatment::consume(&forged, None).err().unwrap(),
         "posterior_declaration",
@@ -275,9 +256,9 @@ fn an_independent_consumer_recomputes_the_section_and_refuses_edits() {
     );
 
     // And a claimed support.
-    let (mut meta, numbers) = decode_parts(&family_of(&bytes)).unwrap();
+    let (mut meta, numbers) = decode_parts(&bytes).unwrap();
     meta.posterior.as_mut().unwrap().supported = true;
-    let forged = container_of(encode_parts(&meta, &numbers, "forged-support").unwrap());
+    let forged = encode_parts(&meta, &numbers, "forged-support").unwrap();
     assert!(matches!(
         CategoricalTreatment::consume(&forged, None).err().unwrap(),
         CategoricalTreatmentArtifactError::ResultMismatch(what)
