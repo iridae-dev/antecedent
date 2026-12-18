@@ -45,6 +45,10 @@ fn measure<T>(stage: &str, paths: usize, run: impl Fn() -> T, check: impl Fn(&T)
     }
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "a linear script of stage measurements sharing one fixture; splitting it would obscure it"
+)]
 fn main() {
     set_counting(false);
     let path = std::env::args_os().nth(1).expect("path to the launch fixture JSON");

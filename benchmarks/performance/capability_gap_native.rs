@@ -255,6 +255,11 @@ fn instrumental_variables(fixtures: &Json, ctx: &ExecutionContext) {
     let mut columns = [vec![], vec![], vec![]];
     for (arm, cells) in law.cells.iter().enumerate() {
         for (prob, (y, t)) in cells.iter().zip([(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)]) {
+            #[allow(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "the product is a non-negative whole row count of at most 10 000"
+            )]
             let count = (prob * 10_000.0).round() as usize;
             for (column, value) in columns.iter_mut().zip([y, t, arm as f64]) {
                 column.extend(std::iter::repeat_n(value, count));
@@ -368,14 +373,22 @@ fn regimes(f: &Json, ctx: &ExecutionContext) {
 }
 
 fn recovery(path: &Path, fixtures: &Json, ctx: &ExecutionContext) {
+    use antecedent_estimate::recovery_sampled::{
+        ObservationPattern, ObservationRow, SampledObservationInput, SampledRecoveryConfig,
+        estimate_sampled_recovery,
+    };
     let framed = std::fs::read(path).unwrap();
     let contents = framed.strip_prefix(b"ANTECEDENT-OBSERVATION-RECOVERY\x01").unwrap();
     let (names, artifact): (Vec<String>, Vec<u8>) = antecedent_io::from_cbor(contents).unwrap();
     let verified =
         RecoveryArtifactWire::consume_with_limits(&artifact, RecoveryConsumeLimits::default(), ctx)
             .unwrap();
-    let treatment = VariableId::from_raw(names.iter().position(|v| v == "t").unwrap() as u32);
-    let outcome = VariableId::from_raw(names.iter().position(|v| v == "y").unwrap() as u32);
+    let variable = |label: &str| {
+        let position = names.iter().position(|v| v == label).unwrap();
+        VariableId::from_raw(u32::try_from(position).expect("a variable position fits u32"))
+    };
+    let treatment = variable("t");
+    let outcome = variable("y");
     let observed = verified.wire.observed_law.to_law().unwrap();
 
     sample(
@@ -410,10 +423,6 @@ fn recovery(path: &Path, fixtures: &Json, ctx: &ExecutionContext) {
             near(effects[1].mean(outcome).unwrap(), 0.70, 1e-10);
         },
     );
-    use antecedent_estimate::recovery_sampled::{
-        ObservationPattern, ObservationRow, SampledObservationInput, SampledRecoveryConfig,
-        estimate_sampled_recovery,
-    };
     let patterns: Vec<(u64, u8, u8, u8)> = field(fixtures, "sampled_recovery");
     let input = SampledObservationInput {
         snapshot_id: "gap-v1".into(),

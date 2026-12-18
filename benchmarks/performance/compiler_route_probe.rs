@@ -149,6 +149,10 @@ fn study(
         .unwrap()
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "a linear script of independent probes sharing one context; splitting it would obscure it"
+)]
 fn main() {
     let ctx = ExecutionContext::production(31, 1);
     let ate = AverageEffectQuery::binary_ate(v(0), v(1));
@@ -228,7 +232,8 @@ fn main() {
 
     let subject_ids: Vec<_> = (0..20_000).map(|i| format!("s{i}")).collect();
     let actions: Vec<_> = (0..160_000).map(|i| i % 2 == 0).collect();
-    let probabilities: Vec<_> = (0..160_000).map(|i| 0.25 + 0.5 * (i % 31) as f64 / 30.0).collect();
+    let probabilities: Vec<_> =
+        (0..160_000).map(|i| 0.25 + 0.5 * f64::from(i % 31) / 30.0).collect();
     let history =
         || longitudinal_history_digest(8, &subject_ids, &actions, &probabilities).unwrap();
     let expected = history();
