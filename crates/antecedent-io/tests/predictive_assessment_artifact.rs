@@ -726,6 +726,24 @@ fn a_sealed_scope_round_trips_and_names_the_laws_and_targets_assessed() {
 }
 
 #[test]
+fn a_newly_produced_assessment_always_exports_its_scope() {
+    for cases in [20, 30] {
+        let (artifact, bytes) = sealed(&spec(cases));
+        assert!(artifact.scope().is_some(), "a sealed assessment holds its scope");
+        assert!(artifact.meta().scope.is_some(), "the sealed metadata names its scope");
+        let (meta, _, _) = decode_parts_for_test(&bytes).unwrap();
+        let stored = meta.scope.expect("an exported assessment carries a scope record");
+        assert_eq!(Some(stored.digest), artifact.scope().map(|scope| scope.digest()));
+        // Consuming and re-exporting never drops it.
+        let consumed =
+            PredictiveAssessmentArtifact::from_bytes(&bytes, Some(artifact.identity()), &ctx())
+                .unwrap();
+        let again = consumed.to_bytes("predictive-assessment-test").unwrap();
+        assert!(decode_parts_for_test(&again).unwrap().0.scope.is_some());
+    }
+}
+
+#[test]
 fn an_artifact_without_a_scope_decodes_unbound_and_re_encodes_to_the_same_bytes() {
     let (artifact, bytes) = sealed(&spec(20));
     let (mut meta, numbers, keys) = decode_parts_for_test(&bytes).unwrap();
