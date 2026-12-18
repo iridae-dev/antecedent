@@ -67,6 +67,7 @@ from ._native import raw_vs_adjusted as _raw_vs_adjusted
 from ._native import transform_mean_pair as _transform_mean_pair
 from ._native import transform_raw_arms as _transform_raw_arms
 from ._scientific import ScientificResult
+from ._untrusted_text import admit_encoded_length, encoded_length, loads_untrusted
 from .errors import CausalSerializationError, CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
 
@@ -476,19 +477,25 @@ def replay_descriptive_comparison(
     *,
     expected_identity: str | None = None,
     retained_identity: str | None = None,
+    execution: Execution | None = None,
 ) -> DescriptiveComparison:
     """Re-derive an exported comparison from its stored arm sufficient statistics.
 
     The digest is checked, then the raw difference, the Welch standard error and the gap are
     recomputed in pure Python from the stored counts, means and sums of squares and compared
     with the stored values. A tampered, unknown-format, non-reproducing or differently-claimed
-    artifact is refused with :class:`~antecedent.errors.CausalSerializationError`.
+    artifact is refused with :class:`~antecedent.errors.CausalSerializationError`. Artifact text
+    over the execution's artifact ceiling (its memory limit, else the untrusted-artifact default)
+    is refused before it is parsed.
     """
+    execution = resolve_execution(execution)
     artifact = (
         container_bytes(artifact)
         if isinstance(artifact, (bytes, bytearray, memoryview, ExportedArtifact))
         else artifact
     )
+    if isinstance(artifact, (bytes, bytearray, memoryview, str)):
+        admit_encoded_length(encoded_length(artifact), "descriptive comparison artifact", execution)
     _retained.admit(
         artifact,
         retained_identity,
@@ -497,8 +504,8 @@ def replay_descriptive_comparison(
         bound=expected_identity is not None,
     )
     try:
-        body = json.loads(artifact)
-    except (TypeError, ValueError) as error:
+        body = loads_untrusted(artifact, "descriptive comparison artifact", execution)
+    except CausalSerializationError as error:
         raise _bad("not valid JSON") from error
     if not isinstance(body, dict) or body.get("format") != _FORMAT:
         raise _bad(f"format must be {_FORMAT!r}")

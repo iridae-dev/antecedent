@@ -536,6 +536,13 @@ path = "crates/antecedent-stats/src/twosls.rs"
 gates = ["inventory", "named"]
 
 [[test]]
+id = "untrusted-artifact-text-bounds-python"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_untrusted_artifact_text_bounds.py"
+gates = ["inventory"]
+
+[[test]]
 id = "v3-registry-sentinel"
 crate = "scripts"
 cargo_target = "script"

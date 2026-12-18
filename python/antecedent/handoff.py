@@ -31,7 +31,7 @@ from ._artifact_protocol import (
 from ._deprecation import accessor_deprecated
 from ._digest import canonical_digest
 from ._native import exceedance_outcome as _exceedance_outcome
-from .errors import CausalError, CausalTypeError
+from .errors import CausalError, CausalSerializationError, CausalTypeError
 from .estimation import IdentifyResult
 from .extensibility import FoldPolicy, ProviderRefusal, ProviderValueRefusal
 from .extensibility import _refuse as _provider_refuse
@@ -651,9 +651,15 @@ def decode_adjustment_claim(data: bytes) -> AdjustmentClaim:
     """Open one adjustment claim. The fold policy comes back as the enum."""
     if not isinstance(data, (bytes, bytearray)):
         raise TypeError("adjustment claim codec bytes are required")
+    from ._untrusted_text import admit_encoded_length
+
+    try:
+        admit_encoded_length(len(data), "adjustment claim")
+    except CausalSerializationError as error:
+        raise ValueError(str(error)) from error
     try:
         body = json.loads(bytes(data))
-    except json.JSONDecodeError as error:
+    except (json.JSONDecodeError, RecursionError) as error:
         raise ValueError("adjustment claim is not the adjustment codec document") from error
     if (
         not isinstance(body, dict)

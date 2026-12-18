@@ -50,6 +50,7 @@ from ._digest import canonical_digest
 from ._native import matched_case_control_odds_ratio as _matched_case_control_odds_ratio
 from ._scientific import ScientificResult
 from ._treatment_labels import _is_missing
+from ._untrusted_text import admit_encoded_length, artifact_ceiling, encoded_length, loads_untrusted
 from .errors import CausalResourceError, CausalSerializationError, CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
 
@@ -283,8 +284,10 @@ def replay_matched_case_control(
     odds ratio and every count are recomputed and compared bit for bit with the stored
     ones. A tampered, unknown-format or non-reproducing artifact is refused with
     :class:`~antecedent.errors.CausalSerializationError`; one that would expand past
-    ``max_rows`` rows is refused with ``CausalResourceError`` before any work. Left ``None``,
-    the expansion is admitted against the execution's memory limit instead.
+    ``max_rows`` rows is refused with ``CausalResourceError`` before any work. The expansion is
+    always admitted against the execution's memory budget (its memory limit, else the
+    untrusted-artifact ceiling) as well, so ``max_rows`` only tightens it. Artifact text over that
+    ceiling is refused before it is parsed.
     """
     execution = resolve_execution(execution)
     artifact = (
@@ -292,6 +295,8 @@ def replay_matched_case_control(
         if isinstance(artifact, (bytes, bytearray, memoryview, ExportedArtifact))
         else artifact
     )
+    if isinstance(artifact, (bytes, bytearray, memoryview, str)):
+        admit_encoded_length(encoded_length(artifact), "matched case-control artifact", execution)
     _retained.admit(
         artifact,
         retained_identity,
@@ -300,8 +305,8 @@ def replay_matched_case_control(
         bound=expected_identity is not None,
     )
     try:
-        body = json.loads(artifact)
-    except (TypeError, ValueError) as error:
+        body = loads_untrusted(artifact, "matched case-control artifact", execution)
+    except CausalSerializationError as error:
         raise _bad("not valid JSON") from error
     if not isinstance(body, dict) or body.get("format") != _FORMAT:
         raise _bad(f"format must be {_FORMAT!r}")
@@ -324,8 +329,10 @@ def replay_matched_case_control(
         raise _bad("unexpected fields or claim")
     if not (isinstance(body["sampling"], str) and isinstance(body["estimand"], str)):
         raise _bad("sampling and estimand must be strings")
-    if max_rows is None and execution.limits.memory_bytes is not None:
-        max_rows = execution.limits.memory_bytes // _EXPANDED_ROW_BYTES
+    # The expansion is quoted against the execution's memory budget (its memory limit, else the
+    # untrusted-artifact default) before any row is built; a caller's max_rows only tightens it.
+    budget_rows = artifact_ceiling(execution) // _EXPANDED_ROW_BYTES
+    max_rows = budget_rows if max_rows is None else min(max_rows, budget_rows)
     stratum, case, exposed = _expanded_rows(body["set_types"], max_rows)
     again = matched_case_control_odds_ratio(
         stratum=stratum,
