@@ -498,7 +498,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 106 | 19 | 0 | 41 | 8 | 12 | 12 | 122 | 4 | 3 |
+| Items | 100 | 25 | 0 | 41 | 8 | 12 | 12 | 122 | 4 | 3 |
 
 Items: 297 in total, including separately tracked milestones. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 18, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 18, BE 18, DN 11.
 
@@ -4140,28 +4140,34 @@ workflows, with the same capabilities and assurance. Keep the durable rules in A
 when adopted and the measurements in the benchmark suite after BR-10.
 
 ### BE-1 Reproducible build benchmarks
-Status: `[ ]` · Depends on: none · Blocks: BE-2, BE-3
+Status: `[~]` · Depends on: none · Blocks: BE-2, BE-3
 - What: measure cold Rust release and the release Python wheel, then repeat with only third-party dependencies warm. Separate native compilation, final optimization and linking where tooling permits. Measure focused Rust tests, engineering compilation, the engineering extension and a representative evidence target without earning.
 - Why: D22. Separate the cost of a full distribution from what a contributor waits for after an edit.
 - Extends: `benchmarks/performance/README.md`, `scripts/test.sh`, Cargo timings and the pinned recipes in `assurance/nix/`.
 - Where: add a driver under `benchmarks/performance/` for the missing repeatable edits. Use disposable sources and the existing lane commands.
 - Done when: repeat a no-op, facade body, numerical kernel, native binding, codec and generator-driven standing edit. Record patches, commit, host, toolchain, features, profile, jobs, cache state, wall and CPU time, peak memory, artifact sizes, rebuilt units and critical path. Publish medians and spread over at least three equivalent runs. Set thresholds for meaningful gains above the measured noise before comparing changes. Aim to halve the focused edit cycle. Never add overlapping crate durations.
+- Progress: driver `benchmarks/performance/build_bench.py` with scenarios in `build_scenarios.toml`; baseline (N=3, 8 jobs, M1 Max) in `benchmarks/performance/build/baseline.jsonl` and `summary.md`, after-change runs in `integrated.jsonl`. Records carry patch, commit, host, toolchain, features, profile, jobs, cache, wall, CPU, peak RSS, artifact sizes, every rebuilt unit's duration and a span-bounded critical path; threshold rule in the performance README. Baseline: cold release 273 s, third-party-warm 229 s; wheel 624/570 s; engineering compile cold 484 s, facade edit 167 s, codec 320 s; focused facade edit 67 s. Remaining: the evidence-target workload (disabled, unmeasured) and separating final optimization and linking from native compilation.
+
 
 ### BE-2 Compilation and invalidation inventory
-Status: `[ ]` · Depends on: BE-1 · Blocks: BE-4, BE-5, BE-6, BE-7, BE-8, BE-11, BE-12a, BE-15
+Status: `[~]` · Depends on: BE-1 · Blocks: BE-4, BE-5, BE-6, BE-7, BE-8, BE-11, BE-12a, BE-15
 - What: compare observed rebuilds with Cargo dependencies, compiled operations, item bindings and affected entry, boundary and format surfaces. Separate parsing, macro expansion, generic instances, code generation and linking on expensive units.
 - Why: find where a small edit repeats unrelated work. Evidence reachability alone cannot establish that an object is reusable.
 - Extends: BE-1 reports, `scripts/evidence_links.py`, `scripts/surfaces.py` and the compiler inventory in `assurance/nix/evidence-target.nix`.
 - Where: derive the report beside the build benchmarks. Keep optional profiling separate from pinned timings.
 - Done when: explain the critical path and largest rebuilds for each scenario, rank candidates by measured cost and edit frequency, and identify the tests, pins and records each candidate touches. Maintain no second dependency registry.
+- Progress: `build_bench.py inventory` derives critical paths, largest rebuilds and edit cost weighted by commit frequency from results, `cargo metadata` and `git log` (no second registry). Ranking: facade edits (2621 commits since 2026-09-18) and io-core edits (912) dominate; standing refreshes are rare (57). Largest units: estimate's unit-test harness at opt-level 2 (191–244 s, full-lane critical path after io-core edits), the facade harness (127 s) and binding harness (92 s) on facade edits, `antecedent-design` at one codegen unit (174 s of release), the wheel's LTO link (310–340 s). Release-profile changes touch the root `Cargo.toml`, which is in every record's shared fingerprint. Remaining: the phase profile (parsing, expansion, instantiation, codegen, link) of those units, and writing the candidate table into the inventory report.
+
 
 ### BE-3 Fast focused engineering builds
-Status: `[ ]` · Depends on: BE-1 · Blocks: BE-15
+Status: `[~]` · Depends on: BE-1 · Blocks: BE-15
 - What: try incremental reuse within one worktree, stable feature selections and focused target builds. Compare a Rust-only edit, a native edit and alternating Rust and Python tests.
 - Why: return savings while the scientific implementation is still changing.
 - Extends: the dev lane and engineering extension in `scripts/test.sh`, `scripts/native_build_identity.py` and `docs/guides/test-performance.md`.
 - Where: keep selection and receipts in the existing runner. Bound disk use and document pruning.
 - Done when: land the faster repeatable loop with the same selected tests. A changed native input, feature or checkout cannot silently use a stale extension. Compare a fresh build and a warm run. Preserve full engineering coverage and pinned earning profiles.
+- Progress: landed: one recipe in every lane (dependency opt-level pin, engineering config for `dev`/`rust`/docs/integration), facade selections add the binding package so every unit matches the full lane (focused run after the full lane: 0 recompiles, was 65), orchestration crates compile incrementally in local lanes (CI and Nix pin `CARGO_INCREMENTAL=0`), native stamp schema 2 with flavor, recipe, profile environment, examples and out-of-tree includes; changed source or environment refuses `python-test`. Focused facade edit 67 → 19 s (incremental), codec 187 → 141 s, kernel 203 → 173 s, warm no-op 8.5 → 3.8 s. Full lane passed 19,765 tests and Python 10,640 before incremental; focused suite passes with it. Remaining: full-lane and Python runs with incremental, its full-lane edit timings, and the base side of the lane-switching comparison.
+
 
 ### BE-4 Compact generated standing and lookup data
 Status: `[ ]` · Depends on: BE-2 · Blocks: BE-5
@@ -4170,14 +4176,18 @@ Status: `[ ]` · Depends on: BE-2 · Blocks: BE-5
 - Extends: `scripts/generate_support_matrix_docs.py`, `scripts/surfaces.py` and `scripts/check_generated.py`.
 - Where: `crates/antecedent-io-core/src/release_standing.rs` and `crates/antecedent/src/support/matrix_data/compiled.rs`.
 - Done when: regenerate twice identically, compare every lookup including missing keys and exact refusal details in both build modes, preserve allocation and lookup behavior, and report build and artifact deltas. Keep one generated source of truth.
+- Progress: not started. Inventory weighting shows measurement standing changes in 57 commits against 2621 facade and 912 io-core edits; next is timing io-core with the tables stubbed to decide between a compact form and recording the comparison.
+
 
 ### BE-5 Keep standing refreshes out of scientific recompilation
-Status: `[ ]` · Depends on: BE-2, BE-4 · Blocks: W-4, BE-16
+Status: `[~]` · Depends on: BE-2, BE-4 · Blocks: W-4, BE-16
 - What: move the concrete immutable standing data as late in assembly as the existing gate permits. Keep checks at each required publication and decode boundary. No replaceable database or new verdict source.
 - Why: evidence refreshes recur throughout development and after the freeze.
 - Extends: BE-4, `antecedent_core::support_gate`, `antecedent-io-core/src/{release_standing,unit_support,container}.rs` under `crates/` and facade support lookup.
 - Where: run the BE-1 generator edit through both the Rust and Python products.
 - Done when: exercise current, missing and flagged records. Release refuses and development reports the same reasons as before. Scientific identity stays fixed. Show which numerical units stayed fresh and justify every remaining rebuild. Demonstrate that stale standing cannot survive a refresh.
+- Progress: entry-point surface tables (`ENTRY_GROUPS`, `UNIT_ENTRIES`) moved to `crates/antecedent/data/surface_entries.rs`, read by the facade gate; formats stay at the io-core decode boundary in `surface_formats.rs`; generator writes only on change; refusal order kept (measurement, then entry group). Surface refresh: engineering 307 → 162 s (209 → 110 units), release 203 → 99 s (1 unit), numerical crates fresh. Measurement standing, coverage records and unit status stay in io-core: results built in estimate, design, validate and io publish `measurement()` from them, and contract verification checks retained calibration slots against shipped records at decode. Remaining: Python-product run of the generator edit, the stale-standing-cannot-survive demonstration, and regenerating the surface tables, which were already stale against current records.
+
 
 ### BE-6 Reduce repeated compiler work
 Status: `[ ]` · Depends on: BE-2 · Blocks: BE-14
@@ -4186,6 +4196,8 @@ Status: `[ ]` · Depends on: BE-2 · Blocks: BE-14
 - Extends: the measured call sites in `crates/` and `python/src/` and the paired benchmarks under `benchmarks/performance/`.
 - Where: choose one high-cost family first and record its actual symbols and source paths.
 - Done when: compare instance counts and build times. Check numerical bits, refusals, allocations, wire bytes and default user-path latency. Retain specialization where it earns its cost.
+- Progress: not started; needs the BE-2 phase profile and mono-item statistics of the facade, binding and estimate harnesses.
+
 
 ### BE-7 Share compiled operation execution
 Status: `[ ]` · Depends on: BE-2, C-14, C-30, C-31, C-38 · Required for completion: CC-3, CC-6 · Blocks: X-11, X-14, P-5, P-6, P-7, P-8, P-12, P-15, P-17, P-18, P-19, P-27, BE-9, BE-10, BE-12b, BE-13
@@ -4196,12 +4208,14 @@ Status: `[ ]` · Depends on: BE-2, C-14, C-30, C-31, C-38 · Required for comple
 - Done when: two existing operations share the implementation, with equal identities, bytes, diagnostics, work quotes and live evidence checks. Exercise cancellation, changed inputs and deterministic replay. Measure the edit cost before requiring it of new integrations. P-27 tests the completed graph later.
 
 ### BE-8 Share retained native preparation
-Status: `[ ]` · Depends on: BE-2, Y-16a · Blocks: Y-16b, BE-9
+Status: `[~]` · Depends on: BE-2, Y-16a · Blocks: Y-16b, BE-9
 - What: compare conversions, execution contexts, preparation, refusal translation and inspection across retained programs. Share repeated code while preserving concrete results, borrowed arrays and object lifetimes.
 - Why: prevent each new root declaration from duplicating PyO3 machinery.
 - Extends: Y-16a, `docs/architecture/preparation-audit.md`, `python/src/prepared_api/` and `python/antecedent/_preparation.py`.
 - Where: start with two retained families with different input and result types.
 - Done when: both use the same common preparation code. Fresh and repeated calls agree with the family APIs, live checks still run, and native edit and release timings are reported.
+- Progress: shared retained preparation in `python/src/retained_program.rs` used by seven retained families (net −88 lines); clippy clean and the affected Python tests pass. Remaining: native edit and release timings against the baseline (native-binding edit baseline: 58 s extension, 70 s engineering).
+
 
 ### BE-9 One native bridge for compositions
 Status: `[ ]` · Depends on: BE-7, BE-8, Y-16b, C-31, C-38 · Blocks: Y-11, Y-12, Y-14, Y-16, BE-13
@@ -4260,12 +4274,14 @@ Status: `[ ]` · Depends on: BE-6, BE-11, BE-12b, BE-13 · Blocks: W-4, W-9, W-1
 - Done when: keep only repeatable improvements with compatible release and development products. Recheck BE-12b cases, affected evidence bindings and runtime baselines. Explain the decision for each remaining bottleneck.
 
 ### BE-15 Reduce duplicate test and evidence builds
-Status: `[ ]` · Depends on: BE-2, BE-3 · Blocks: BE-16
+Status: `[~]` · Depends on: BE-2, BE-3 · Blocks: BE-16
 - What: compare duplicate library harnesses, compatible target batches and compilation in mutation worktrees. Land engineering reuse independently. Keep fresh workspace inventory in pinned builds unless equivalent target-specific inventory and isolation are demonstrated.
 - Why: reduce repeated compilation without transferring evidence credit.
 - Extends: `scripts/test.sh`, `scripts/consolidate_tests.py`, `scripts/_measurement_build_cache.py` and `assurance/nix/evidence-target.nix`.
 - Where: compare selected binaries, test ownership, inventory and receipts for a representative batch. Never move cited tests without tracing their readers.
 - Done when: identical selection and provenance survive. Changed inputs, stale caches and wrong targets fail closed. Report engineering and sandbox costs separately. Keep the existing earning recipe if equivalence is unproven.
+- Progress: engineering test binaries folded 232 → 132 through `consolidate_tests.py` with pin detection; 9,020 normalized test names identical; cited binaries kept. Result: rebuilt units −17 to −31%, CPU −4% on warm edits, test-binary disk 11.2 → 10.6 GB, no wall-time gain. Mutation schemata batching studied: 13 → 8 invocations resolves the same 57 units, so the existing build was kept. Remaining: Nix sandbox costs reported separately.
+
 
 ### BE-16 Establish final performance baselines
 Status: `[ ]` · Depends on: BE-5, BE-10, BE-14, BE-15 · Blocks: V-5, BE-17
