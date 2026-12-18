@@ -489,7 +489,8 @@ impl MappedArtifactReader {
         path: impl AsRef<Path>,
         limits: ContainerLimits,
     ) -> Result<Self, IoError> {
-        let file = File::open(path.as_ref()).map_err(IoError::from)?;
+        // The length is checked before the file is mapped, not after.
+        let file = open_bounded_file(path.as_ref(), &limits)?;
         // SAFETY: caller upholds file immutability for the map lifetime.
         let mmap = Arc::new(unsafe { map_file_readonly(&file)? });
         // SAFETY: `from_mmap_with_limits` carries the same file-immutability contract as
@@ -545,7 +546,8 @@ impl MappedArtifactReader {
         limits: ContainerLimits,
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        let file = File::open(path.as_ref()).map_err(IoError::from)?;
+        // The length is checked before the file is mapped, not after.
+        let file = open_bounded_file(path.as_ref(), &limits)?;
         // SAFETY: caller upholds file immutability for the map lifetime.
         let mmap = Arc::new(unsafe { map_file_readonly(&file)? });
         // SAFETY: as in `open_path_mapped_with_limits`; the caller upholds the contract.
@@ -699,6 +701,10 @@ impl MappedArtifactReader {
     }
 
     fn from_backing(backing: ArtifactBacking, limits: ContainerLimits) -> Result<Self, IoError> {
+        // A caller-supplied map is bounded here, before any byte of it is parsed.
+        if backing.as_slice().len() as u64 > input_cap(&limits) {
+            return Err(IoError::TooLarge);
+        }
         let mut cursor = Cursor::new(backing.as_slice());
         let (manifest, index, mut stats) = index_seekable(&mut cursor, &limits)?;
         stats.bytes_skipped = index.iter().map(|e| u64::from(e.on_wire_len)).sum();
@@ -1190,6 +1196,27 @@ mod tests {
             matches!(err, IoError::Io(_)),
             "truncated mapped compressed section must be Err, got {err:?}"
         );
+    }
+
+    #[test]
+    #[allow(unsafe_code, reason = "the test file is private and unmodified while mapped")]
+    fn a_mapped_open_refuses_a_file_past_the_cap_before_mapping_it() {
+        let limits = ContainerLimits {
+            max_manifest_bytes: 64,
+            max_section_bytes: 32,
+            max_total_uncompressed_bytes: 32,
+        };
+        let cap = usize::try_from(input_cap(&limits)).unwrap();
+        let path = std::env::temp_dir().join(format!(
+            "causal-bounded-map-{}-{}.bin",
+            std::process::id(),
+            cap
+        ));
+        std::fs::write(&path, vec![0u8; cap + 1]).unwrap();
+        // SAFETY: the file is private to this test and not modified while open.
+        let refused = unsafe { MappedArtifactReader::open_path_mapped_with_limits(&path, limits) };
+        assert!(matches!(refused, Err(IoError::TooLarge)));
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

@@ -426,22 +426,82 @@ pub fn to_cbor<T: serde::Serialize>(value: &T) -> Result<Vec<u8>, IoError> {
     Ok(buf)
 }
 
+thread_local! {
+    /// Admitted artifacts alive on this thread: while one is, its bytes' parsed form is
+    /// already leased and [`from_cbor`] takes no second lease.
+    static ADMITTED_PARSES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Marks that the bytes being parsed on this thread are under an admission lease that covers
+/// their parsed form. Held by [`crate::artifact_admission::AdmittedArtifact`]; thread-bound.
+#[derive(Debug)]
+pub(crate) struct AdmittedParse(std::marker::PhantomData<*const ()>);
+
+impl AdmittedParse {
+    pub(crate) fn begin() -> Self {
+        ADMITTED_PARSES.with(|count| count.set(count.get().saturating_add(1)));
+        Self(std::marker::PhantomData)
+    }
+}
+
+impl Drop for AdmittedParse {
+    fn drop(&mut self) {
+        ADMITTED_PARSES.with(|count| count.set(count.get().saturating_sub(1)));
+    }
+}
+
 /// CBOR-decode bytes.
 ///
 /// The one bounded decode every caller-supplied CBOR route shares. The encoded length is
 /// checked against the active workflow's artifact byte ceiling (its memory limit, else the
-/// untrusted-artifact default) before any item is built, so a caller-supplied payload
-/// cannot build an owned collection larger than the context allows. Callers that hold an
-/// admission lease for the encoded bytes (`admit_artifact`) already account for the parsed form.
-/// Nesting is bounded by the decoder's recursion limit.
+/// untrusted-artifact default) before any item is built. Under an active workflow the parsed
+/// form is leased for the decode at [`crate::artifact_admission::PARSED_FORM_FACTOR`] (eight)
+/// times the encoded length: a one-byte CBOR integer becomes an eight-byte element, so eight is
+/// the worst case for numeric arrays. When the bytes are already under an
+/// [`crate::artifact_admission::admit_artifact`] lease on this thread, no second lease is
+/// taken. Nesting is bounded by the decoder's recursion limit.
+///
+/// # Errors
+///
+/// [`IoError::TooLarge`] for input past the ceiling, an admission refusal when the active
+/// workflow cannot hold the parsed form, or CBOR failure.
+pub fn from_cbor<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, IoError> {
+    check_cbor_ceiling(bytes)?;
+    let covered = ADMITTED_PARSES.with(|count| count.get() > 0);
+    let _lease = if covered {
+        None
+    } else {
+        match antecedent_core::numerical_admission::acquire(
+            u64::try_from(bytes.len())
+                .unwrap_or(u64::MAX)
+                .saturating_mul(crate::artifact_admission::PARSED_FORM_FACTOR),
+        ) {
+            Some(lease) => Some(lease.map_err(IoError::from)?),
+            None => None,
+        }
+    };
+    decode_cbor(bytes)
+}
+
+/// [`from_cbor`] for bytes whose parsed form the caller has already leased: the ceiling check
+/// only, no lease of its own.
 ///
 /// # Errors
 ///
 /// [`IoError::TooLarge`] for input past the ceiling, or CBOR failure.
-pub fn from_cbor<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, IoError> {
+pub fn from_cbor_admitted<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, IoError> {
+    check_cbor_ceiling(bytes)?;
+    decode_cbor(bytes)
+}
+
+fn check_cbor_ceiling(bytes: &[u8]) -> Result<(), IoError> {
     if bytes.len() > crate::artifact_admission::artifact_byte_ceiling_ambient() {
         return Err(IoError::TooLarge);
     }
+    Ok(())
+}
+
+fn decode_cbor<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, IoError> {
     let mut reader = bytes;
     let value = ciborium::from_reader(&mut reader).map_err(IoError::cbor_decode)?;
     // A section is one CBOR item. Bytes after it would ride under the section checksum
@@ -518,5 +578,29 @@ mod tests {
             from_cbor::<Vec<u32>>(&bytes)
         });
         assert!(matches!(refused, Err(IoError::TooLarge)));
+    }
+
+    #[test]
+    fn from_cbor_leases_the_parsed_form_unless_the_bytes_are_already_admitted() {
+        use antecedent_core::ExecutionContext;
+        // 600 one-byte integers: 600 encoded bytes plus framing, parsed form 8x that.
+        let bytes = to_cbor(&vec![1u8; 600]).unwrap();
+        let len = bytes.len() as u64;
+        let limit = len * crate::artifact_admission::PARSED_FORM_FACTOR - 1;
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(limit));
+        // The lease for the parsed form does not fit: refused.
+        let refused = antecedent_core::numerical_admission::with_context(&ctx, || {
+            from_cbor::<Vec<u8>>(&bytes)
+        });
+        assert!(matches!(refused, Err(IoError::Admission(_))), "{refused:?}");
+        // Bytes already admitted take no second lease: the same limit then admits the parse.
+        let wide = ExecutionContext::production_default(0)
+            .with_memory_limit(Some(len * crate::artifact_admission::PARSED_FORM_FACTOR));
+        let admitted = crate::artifact_admission::admit_artifact(&wide, &bytes).unwrap();
+        let parsed = antecedent_core::numerical_admission::with_context(&wide, || {
+            from_cbor::<Vec<u8>>(&bytes)
+        });
+        assert_eq!(parsed.unwrap().len(), 600);
+        drop(admitted);
     }
 }

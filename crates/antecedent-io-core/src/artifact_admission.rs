@@ -16,6 +16,19 @@ use crate::IoError;
 /// the former per-format defaults. A memory limit replaces it, whether larger or smaller.
 pub const DEFAULT_UNTRUSTED_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
 
+/// Bytes charged per encoded byte for the parsed form of an artifact: a one-byte CBOR integer
+/// becomes an eight-byte element (`f64` or `u64`), the worst expansion of a numeric array, so
+/// the charge covers it. [`crate::convert::from_cbor`] leases the same factor.
+pub const PARSED_FORM_FACTOR: u64 = 8;
+
+/// An admission lease for artifact bytes, which also tells [`crate::convert::from_cbor`] on
+/// this thread that the parsed form is already covered. Held for the decode; thread-bound.
+#[derive(Debug)]
+pub struct AdmittedArtifact {
+    _lease: AdmissionLease,
+    _cover: crate::convert::AdmittedParse,
+}
+
 /// The ceiling for a memory limit that may be absent: the limit itself when one is set (so a
 /// small limit tightens the read and a large one raises it), otherwise
 /// [`DEFAULT_UNTRUSTED_ARTIFACT_BYTES`]. Every untrusted-artifact reader derives its ceiling
@@ -46,8 +59,8 @@ pub fn artifact_byte_ceiling_ambient() -> usize {
     artifact_byte_ceiling_for(antecedent_core::numerical_admission::memory_limit_bytes())
 }
 
-/// Admit `len` artifact bytes (and their decoded form, estimated at four times the encoded
-/// size) against the context's memory limit, returning the lease that holds them.
+/// Admit `len` artifact bytes (and their decoded form, estimated at [`PARSED_FORM_FACTOR`] times the
+/// encoded size) against the context's memory limit, returning the lease that holds them.
 ///
 /// For bytes in hand, [`admit_artifact`] reads the declared uncompressed size instead of
 /// estimating it.
@@ -55,18 +68,18 @@ pub fn artifact_byte_ceiling_ambient() -> usize {
 /// # Errors
 /// [`IoError::Admission`] when the context cannot admit the bytes or is cancelled.
 pub fn admit_artifact_bytes(ctx: &ExecutionContext, len: usize) -> Result<AdmissionLease, IoError> {
-    let bytes = u64::try_from(len).unwrap_or(u64::MAX).saturating_mul(4);
+    let bytes = u64::try_from(len).unwrap_or(u64::MAX).saturating_mul(PARSED_FORM_FACTOR);
     ctx.acquire_admission(0, bytes).map_err(IoError::from)
 }
 
 /// The bytes a reader of the artifact `bytes` holds while it decodes: the encoded bytes plus the
-/// uncompressed size the container's manifest declares, never less than four times the encoded
-/// size (the estimate for the parsed form).
+/// uncompressed size the container's manifest declares, never less than [`PARSED_FORM_FACTOR`] times the
+/// encoded size (the estimate for the parsed form).
 ///
 /// A compressed section declares its decoded size in the manifest, so a small input that
 /// declares a large payload is charged for the payload before any of it is decoded. Bytes that
 /// are not a readable container, or that are longer than the ambient artifact ceiling, fall
-/// back to the four-times estimate without the manifest being parsed; the reader refuses them
+/// back to the eight-times estimate without the manifest being parsed; the reader refuses them
 /// itself.
 #[must_use]
 pub fn admission_bytes(bytes: &[u8]) -> u64 {
@@ -77,7 +90,7 @@ pub fn admission_bytes(bytes: &[u8]) -> u64 {
 /// refused unread.
 fn charge_for(bytes: &[u8], ceiling: usize) -> u64 {
     let len = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
-    let estimate = len.saturating_mul(4);
+    let estimate = len.saturating_mul(PARSED_FORM_FACTOR);
     if bytes.len() > ceiling {
         return estimate;
     }
@@ -102,25 +115,29 @@ fn charge_for(bytes: &[u8], ceiling: usize) -> u64 {
 /// Admit the artifact `bytes` against the context's memory limit, returning the lease that
 /// holds the encoded bytes and the uncompressed size they declare (see [`admission_bytes`]).
 ///
-/// The lease for the encoded length (and the manifest's parsed form, four times its bytes) is
+/// The lease for the encoded length (times the parsed-form factor, which covers the manifest's parsed form) is
 /// taken before the manifest is parsed, and the parse runs under it, so a context that cannot
 /// hold the input refuses it before any manifest allocation. The charge is then raised to the
 /// declared payload.
 ///
 /// # Errors
 /// [`IoError::Admission`] when the context cannot admit the bytes or is cancelled.
-pub fn admit_artifact(ctx: &ExecutionContext, bytes: &[u8]) -> Result<AdmissionLease, IoError> {
+pub fn admit_artifact(ctx: &ExecutionContext, bytes: &[u8]) -> Result<AdmittedArtifact, IoError> {
     let len = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
-    let floor = len.saturating_mul(4);
+    let floor = len.saturating_mul(PARSED_FORM_FACTOR);
     let holding = ctx.acquire_admission(0, floor).map_err(IoError::from)?;
     let charge = charge_for(bytes, artifact_byte_ceiling(ctx));
     if charge <= floor {
-        return Ok(holding);
+        return Ok(AdmittedArtifact {
+            _lease: holding,
+            _cover: crate::convert::AdmittedParse::begin(),
+        });
     }
     // The declared payload exceeds the floor: replace the floor lease with one for the whole
     // charge, so the two are never held together.
     drop(holding);
-    ctx.acquire_admission(0, charge).map_err(IoError::from)
+    let lease = ctx.acquire_admission(0, charge).map_err(IoError::from)?;
+    Ok(AdmittedArtifact { _lease: lease, _cover: crate::convert::AdmittedParse::begin() })
 }
 
 #[cfg(test)]
@@ -177,7 +194,7 @@ mod tests {
         let mut bytes = Vec::new();
         encoded.write_to(&mut bytes).unwrap();
         assert!(bytes.len() < 8192);
-        // The four-times estimate would lease under 32 KiB; the declared payload is a megabyte.
+        // The eight-times estimate would lease under 64 KiB; the declared payload is a megabyte.
         assert!(admission_bytes(&bytes) >= (1 << 20));
         let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(64 * 1024));
         assert!(matches!(admit_artifact(&ctx, &bytes), Err(IoError::Admission(_))));
@@ -185,8 +202,8 @@ mod tests {
         let tiny = ExecutionContext::production_default(0).with_memory_limit(Some(16));
         assert!(matches!(admit_artifact(&tiny, &bytes), Err(IoError::Admission(_))));
         // Bytes past the ceiling are charged the estimate without parsing the manifest.
-        assert_eq!(charge_for(&bytes, 8), u64::try_from(bytes.len()).unwrap() * 4);
-        // Bytes that are no container fall back to the four-times estimate.
-        assert_eq!(admission_bytes(&[0u8; 10]), 40);
+        assert_eq!(charge_for(&bytes, 8), u64::try_from(bytes.len()).unwrap() * PARSED_FORM_FACTOR);
+        // Bytes that are no container fall back to the parsed-form estimate.
+        assert_eq!(admission_bytes(&[0u8; 10]), 80);
     }
 }
