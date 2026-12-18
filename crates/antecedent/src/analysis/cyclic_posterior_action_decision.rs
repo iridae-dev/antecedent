@@ -787,7 +787,11 @@ impl CompiledCyclicPosteriorDecision {
                 crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
             ));
         }
-        Ok(super::family_container::seal_io(FEATURE, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FEATURE,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 

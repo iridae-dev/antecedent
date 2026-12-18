@@ -381,7 +381,11 @@ impl TrialCompatibleTransportEstimate {
             proof: self.proof.clone(),
             estimate: self.estimate.export_family()?,
         })?;
-        super::family_container::seal_io(ESTIMATE_FORMAT, &family)
+        antecedent_io_core::compiled_study::export_family_artifact(
+            ESTIMATE_FORMAT,
+            &[&antecedent_core::SemanticDigest::from_bytes(self.proof.identity()).to_hex()],
+            family,
+        )
     }
 }
 
@@ -806,7 +810,11 @@ impl TrialCompatibleTransportConfidenceSet {
     /// # Errors
     /// Encoding failure or `budget.max_bytes` is exceeded.
     pub fn export_within(&self, budget: TrialArtifactBudget) -> Result<Vec<u8>, IoError> {
-        super::family_container::seal_io(CONFIDENCE_SET_FORMAT, &self.export_family_within(budget)?)
+        antecedent_io_core::compiled_study::export_family_artifact(
+            CONFIDENCE_SET_FORMAT,
+            &[&antecedent_core::SemanticDigest::from_bytes(self.wire.input_identity).to_hex()],
+            self.export_family_within(budget)?,
+        )
     }
 
     fn export_family_within(&self, budget: TrialArtifactBudget) -> Result<Vec<u8>, IoError> {
@@ -1298,7 +1306,7 @@ mod tests {
     }
 
     fn sealed_as(kind: &str, family: &[u8]) -> Vec<u8> {
-        crate::analysis::family_container::seal_io(kind, family).unwrap()
+        crate::analysis::family_container::reseal(kind, family).unwrap()
     }
 
     use super::*;

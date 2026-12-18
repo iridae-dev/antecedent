@@ -939,7 +939,11 @@ impl PreparedStudy<ExactPreparedState> {
             reasoning: super::contract::reasoning_section(&result.reasoning),
             support: support_wire(result),
         })?;
-        super::family_container::seal_io(EXACT_TRANSPORT_FORMAT, &family)
+        antecedent_io_core::compiled_study::export_family_artifact(
+            EXACT_TRANSPORT_FORMAT,
+            &[&self.state.identities.execution],
+            family,
+        )
     }
     /// Independently consume a portable exact execution using only embedded laws.
     /// Verifies proof, binding, identities and numerical claims; never fits or fetches.
@@ -1158,7 +1162,7 @@ mod tests {
     }
 
     fn sealed(family: &[u8]) -> Vec<u8> {
-        crate::analysis::family_container::seal_io(EXACT_TRANSPORT_FORMAT, family).unwrap()
+        crate::analysis::family_container::reseal(EXACT_TRANSPORT_FORMAT, family).unwrap()
     }
 
     use super::*;

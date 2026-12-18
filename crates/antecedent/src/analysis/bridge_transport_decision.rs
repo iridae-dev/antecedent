@@ -423,7 +423,11 @@ impl CompiledBridgeTransportDecision {
         let _admission = gate_program(ctx, self)
             .map_err(|refusal| BridgeTransportDecisionError::Invalid(refusal.message()))?;
         let family = self.export_inside_program(result, artifact_id, ctx)?;
-        Ok(family_container::seal_io(FEATURE, &family)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FEATURE,
+            &[&self.lowered.identity().to_hex()],
+            family,
+        )?)
     }
 
     fn export_inside_program(
@@ -838,7 +842,11 @@ impl CompiledAssessedBridgeTransportDecision {
             .map_err(|refusal| AssessedBridgeTransportDecisionError::Invalid(refusal.message()))?;
         self.admit_inputs(ctx)?;
         let family = self.export_inside_program(result, artifact_id, ctx)?;
-        Ok(family_container::seal_io(ASSESSED_FEATURE, &family)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            ASSESSED_FEATURE,
+            &[&self.lowered.identity().to_hex()],
+            family,
+        )?)
     }
 
     fn export_inside_program(
@@ -1347,7 +1355,11 @@ impl CompiledAssessedBridgeRobustDecision {
                 "assessed robust artifact exceeds its bound",
             ));
         }
-        Ok(family_container::seal_io(ASSESSED_ROBUST_FEATURE, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            ASSESSED_ROBUST_FEATURE,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -1876,7 +1888,11 @@ impl CompiledAssessedBridgePosteriorDecision {
                 "target posterior artifact exceeds its bound",
             ));
         }
-        Ok(family_container::seal_io(ASSESSED_POSTERIOR_FEATURE, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            ASSESSED_POSTERIOR_FEATURE,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -2316,7 +2332,7 @@ mod reference_tests {
         tampered.chain_artifact.truncate(1);
         assert!(
             consume_bridge_transport_decision(
-                &family_container::seal_io(FEATURE, &antecedent_io::to_cbor(&tampered).unwrap())
+                &family_container::reseal(FEATURE, &antecedent_io::to_cbor(&tampered).unwrap())
                     .unwrap(),
                 plan.lowered().identity(),
                 &ctx,

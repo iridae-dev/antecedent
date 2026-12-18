@@ -181,7 +181,7 @@ fn cyclic_fit_reproduces_the_bundle_terminal_from_raw_evidence() {
             .unwrap();
     let mut wire: PortableCyclicPosteriorBundleWire = antecedent_io::from_cbor(&family).unwrap();
     wire.producer_artifact[0] ^= 1;
-    let changed = crate::analysis::family_container::seal_io(
+    let changed = crate::analysis::family_container::reseal(
         CYCLIC_POSTERIOR_BUNDLE_FEATURE,
         &antecedent_io::to_cbor(&wire).unwrap(),
     )

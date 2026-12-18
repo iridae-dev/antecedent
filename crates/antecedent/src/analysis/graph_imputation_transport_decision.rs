@@ -1279,7 +1279,11 @@ impl CompiledGraphImputationTransportDecision {
                 "combined artifact exceeds its byte bound",
             ));
         }
-        Ok(super::family_container::seal_io(FAMILY_KIND, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -1446,7 +1450,7 @@ mod tests {
     }
 
     fn sealed(family: &[u8]) -> Vec<u8> {
-        crate::analysis::family_container::seal_io(FAMILY_KIND, family).unwrap()
+        crate::analysis::family_container::reseal(FAMILY_KIND, family).unwrap()
     }
 
     use super::*;

@@ -355,11 +355,12 @@ impl JointPanelCertifiedSearch {
         };
         let family =
             antecedent_io::convert::to_cbor(&document).map_err(JointPanelError::compile)?;
-        crate::analysis::family_container::seal(
+        antecedent_io_core::compiled_study::export_family_artifact(
             PANEL_CERTIFICATE_KIND,
-            &family,
-            JointPanelError::compile,
+            &[&self.plan.identity().to_hex()],
+            family,
         )
+        .map_err(JointPanelError::compile)
     }
     /// Replay a certificate against the caller's current fitted evidence and
     /// compiled domain. Replaying an older fit cannot grant current permission.

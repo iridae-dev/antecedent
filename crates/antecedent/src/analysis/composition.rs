@@ -978,7 +978,11 @@ impl CompiledChainBundleRecomputation {
                 "bundle recomputation receipt exceeds its byte bound",
             ));
         }
-        Ok(super::family_container::seal_io(BUNDLE_RECOMPUTE_FEATURE, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            BUNDLE_RECOMPUTE_FEATURE,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 
     /// Export the embedded graph and live receipt so a fresh process can
@@ -1007,7 +1011,11 @@ impl CompiledChainBundleRecomputation {
                 "portable bundle receipt exceeds its byte bound",
             ));
         }
-        Ok(super::family_container::seal_io(PORTABLE_BUNDLE_RECOMPUTE_FEATURE, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            PORTABLE_BUNDLE_RECOMPUTE_FEATURE,
+            &[&self.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 
     /// Independently re-run every dependency consumer and the retained chain,
@@ -1556,7 +1564,11 @@ impl CompiledBridgeBundleRecomputation {
                 "portable bridge bundle exceeds its byte bound",
             ));
         }
-        Ok(super::family_container::seal_io(BRIDGE_BUNDLE_FEATURE, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            BRIDGE_BUNDLE_FEATURE,
+            &[&self.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -2088,7 +2100,11 @@ impl CompiledCyclicPosteriorBundleRecomputation {
         if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(CyclicPosteriorBundleError::Invalid("portable bundle exceeds its bound"));
         }
-        Ok(super::family_container::seal_io(CYCLIC_POSTERIOR_BUNDLE_FEATURE, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            CYCLIC_POSTERIOR_BUNDLE_FEATURE,
+            &[&self.chain.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -2372,7 +2388,11 @@ impl CompiledCyclicPosteriorNodeBundle {
                 "portable node bundle exceeds its bound",
             ));
         }
-        Ok(super::family_container::seal_io(CYCLIC_NODE_BUNDLE_FEATURE, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            CYCLIC_NODE_BUNDLE_FEATURE,
+            &[&self.inner.chain.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -2791,7 +2811,11 @@ impl CompiledTrialIpwNodeBundle {
         if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(TrialIpwBundleError::Invalid("portable trial bundle exceeds its bound"));
         }
-        Ok(super::family_container::seal_io(TRIAL_IPW_NODE_FEATURE, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            TRIAL_IPW_NODE_FEATURE,
+            &[&self.chain.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -3235,7 +3259,11 @@ impl CompiledGraphImputationTransportNodeBundle {
                 "portable graph transport bundle exceeds its bound",
             ));
         }
-        Ok(super::family_container::seal_io(GRAPH_IMPUTATION_TRANSPORT_NODE_FEATURE, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            GRAPH_IMPUTATION_TRANSPORT_NODE_FEATURE,
+            &[&self.chain.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -3689,7 +3717,11 @@ impl CompiledJointTransportEffectNodeBundle {
                 "portable joint transport effect bundle exceeds its bound",
             ));
         }
-        Ok(super::family_container::seal_io(JOINT_TRANSPORT_EFFECT_NODE_FEATURE, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            JOINT_TRANSPORT_EFFECT_NODE_FEATURE,
+            &[&self.chain.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -4513,7 +4545,11 @@ impl CompiledPredictiveFitDecisionBundle {
         if bundle_bytes_exceed(ctx, bytes.len()) {
             return Err(PredictiveFitDecisionBundleError::Invalid("portable bundle exceeds bound"));
         }
-        Ok(super::family_container::seal_io(PREDICTIVE_BUNDLE_FEATURE, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            PREDICTIVE_BUNDLE_FEATURE,
+            &[&self.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 /// Independently reconstruct, refit and rescore the portable predictive bundle.

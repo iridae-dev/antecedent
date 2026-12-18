@@ -552,11 +552,12 @@ impl JointLawExperimentResult {
             ));
         }
         source::check_cancelled(ctx)?;
-        crate::analysis::family_container::seal(
+        antecedent_io_core::compiled_study::export_family_artifact(
             LAW_EXPERIMENT_FORMAT,
-            &bytes,
-            JointPanelError::compile,
+            &[&self.original.dependency_identity().to_hex()],
+            bytes,
         )
+        .map_err(JointPanelError::compile)
     }
 
     /// Replay an exported experiment using only its retained numerical law and inputs.

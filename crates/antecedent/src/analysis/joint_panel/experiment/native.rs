@@ -619,11 +619,12 @@ impl NativeJointExperimentResult {
                 "native experiment artifact exceeds the declared byte limit",
             ));
         }
-        crate::analysis::family_container::seal(
+        antecedent_io_core::compiled_study::export_family_artifact(
             NATIVE_EXPERIMENT_KIND,
-            &bytes,
-            JointPanelError::compile,
+            &[&self.dependency.to_hex()],
+            bytes,
         )
+        .map_err(JointPanelError::compile)
     }
     /// Independently re-execute original native identification/statistics and the likelihood update.
     /// # Errors

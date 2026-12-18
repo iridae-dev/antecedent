@@ -581,11 +581,12 @@ impl InstrumentedSelectionResult {
             report: self.report(),
         })
         .map_err(super::codec)?;
-        crate::analysis::family_container::seal(
+        antecedent_io_core::compiled_study::export_family_artifact(
             super::INSTRUMENTED_SELECTION_KIND,
-            &family,
-            super::codec,
+            &[&self.identity.to_hex()],
+            family,
         )
+        .map_err(super::codec)
     }
 }
 #[derive(Serialize, Deserialize)]

@@ -212,7 +212,11 @@ impl JointSensitivityIntervalArtifact {
         let mut bytes = Vec::with_capacity(MAGIC.len() + body.len());
         bytes.extend_from_slice(MAGIC);
         bytes.extend_from_slice(&body);
-        super::family_container::seal_io(FAMILY_KIND, &bytes)
+        antecedent_io_core::compiled_study::export_family_artifact(
+            FAMILY_KIND,
+            &[&self.digest],
+            bytes,
+        )
     }
     /// Replay under default hard maxima, deriving current calibration independently.
     /// # Errors

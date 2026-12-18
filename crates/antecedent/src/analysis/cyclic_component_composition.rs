@@ -1335,7 +1335,11 @@ impl CompiledJointComponentPosteriorDecision {
                 crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
             ));
         }
-        Ok(super::family_container::seal_io(JOINT_COMPONENT_POSTERIOR_FEATURE, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            JOINT_COMPONENT_POSTERIOR_FEATURE,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -1870,7 +1874,11 @@ impl CompiledJointVectorComponentPosteriorDecision {
                 crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
             ));
         }
-        Ok(super::family_container::seal_io(JOINT_VECTOR_COMPONENT_POSTERIOR_FEATURE, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            JOINT_VECTOR_COMPONENT_POSTERIOR_FEATURE,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -2278,7 +2286,11 @@ impl CompiledBoundedComponentPosteriorDecision {
                 crate::analysis::cyclic::ARTIFACT_CEILING_MESSAGE,
             ));
         }
-        Ok(super::family_container::seal_io(BOUNDED_COMPONENT_FEATURE, &bytes)?)
+        Ok(antecedent_io_core::compiled_study::export_family_artifact(
+            BOUNDED_COMPONENT_FEATURE,
+            &[&self.lowered.identity().to_hex()],
+            bytes,
+        )?)
     }
 }
 
@@ -2462,7 +2474,7 @@ mod tests {
     }
 
     fn sealed_as(feature: &str, family: &[u8]) -> Vec<u8> {
-        crate::analysis::family_container::seal_io(feature, family).unwrap()
+        crate::analysis::family_container::reseal(feature, family).unwrap()
     }
     use crate::analysis::supplied_terminal::family_unit;
     use crate::planner::lowered::ProgramCell;

@@ -861,11 +861,12 @@ impl PanelJointExperimentResult {
             ));
         }
         source::check_cancelled(ctx)?;
-        crate::analysis::family_container::seal(
+        antecedent_io_core::compiled_study::export_family_artifact(
             JOINT_EXPERIMENT_FORMAT,
-            &bytes,
-            JointPanelError::compile,
+            &[&self.dependency.to_hex()],
+            bytes,
         )
+        .map_err(JointPanelError::compile)
     }
 
     /// Replay an exported update from its retained inputs alone: re-validate its bridges,

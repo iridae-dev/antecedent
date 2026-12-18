@@ -537,7 +537,12 @@ impl RandomizedSelectionResult {
             report: self.report(),
         })
         .map_err(codec)?;
-        crate::analysis::family_container::seal(SELECTION_KIND, &family, codec)
+        antecedent_io_core::compiled_study::export_family_artifact(
+            SELECTION_KIND,
+            &[&self.identity.to_hex()],
+            family,
+        )
+        .map_err(codec)
     }
 }
 #[derive(Serialize, Deserialize)]
