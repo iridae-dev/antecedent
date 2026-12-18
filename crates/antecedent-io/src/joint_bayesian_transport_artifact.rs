@@ -120,7 +120,7 @@ pub(crate) fn admit_wire_bytes(
     bytes: &[u8],
     ctx: &ExecutionContext,
     oversize: impl FnOnce() -> IoError,
-) -> Result<antecedent_core::execution::AdmissionLease, IoError> {
+) -> Result<antecedent_io_core::artifact_admission::AdmittedArtifact, IoError> {
     let (ceiling, lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes)?;
     if bytes.len() > ceiling {
         return Err(oversize());

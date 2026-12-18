@@ -549,6 +549,9 @@ fn verify_pass<R: Read>(
     Ok(())
 }
 
+/// The receiver of the chunks of one decoded section.
+type SectionSink<'a> = dyn FnMut(&SectionDescriptor, &[u8]) -> Result<(), IoError> + 'a;
+
 /// Decode one section in chunks, cut at its declared size. With a sink the chunks are
 /// delivered; without one they are only counted. Nothing is accumulated.
 fn decode_pass<R: Read>(
@@ -557,7 +560,7 @@ fn decode_pass<R: Read>(
     buffer: &mut [u8],
     work: &StreamWork<'_>,
     receipt: &mut StreamReceipt,
-    mut sink: Option<&mut dyn FnMut(&SectionDescriptor, &[u8]) -> Result<(), IoError>>,
+    mut sink: Option<&mut SectionSink<'_>>,
 ) -> Result<(), IoError> {
     let cap = desc.uncompressed_size;
     // The logical size is a cut-off, not an allocation: nothing is accumulated, so the

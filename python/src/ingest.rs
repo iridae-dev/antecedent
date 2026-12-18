@@ -356,7 +356,7 @@ impl<'py> NumericColumn<'py> {
 /// A cancelled run (`CausalCancelledError`) or a copy the context's memory limit cannot fund
 /// (`CausalResourceError`).
 pub(crate) fn retain_column_copies(
-    ctx: &antecedent::execution::ExecutionContext,
+    ctx: &antecedent::prelude::ExecutionContext,
     columns: &[NumericColumn<'_>],
 ) -> PyResult<antecedent::execution::Retention> {
     let bytes = columns.iter().fold(0_u64, |sum, c| sum.saturating_add(c.copy_bytes()));
@@ -369,7 +369,7 @@ pub(crate) fn retain_column_copies(
 ///
 /// As [`retain_column_copies`].
 pub(crate) fn retain_copy_bytes(
-    ctx: &antecedent::execution::ExecutionContext,
+    ctx: &antecedent::prelude::ExecutionContext,
     bytes: u64,
 ) -> PyResult<antecedent::execution::Retention> {
     antecedent::execution::retain(ctx, bytes).map_err(|error| match error {

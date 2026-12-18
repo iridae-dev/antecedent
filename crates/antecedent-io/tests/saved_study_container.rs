@@ -268,7 +268,7 @@ fn legacy_container() -> (Vec<u8>, String) {
     let (descriptor, stored) = pack_section(
         "program.invariant",
         "application/octet-stream",
-        &invariant,
+        invariant.clone(),
         CompressPolicy::Never,
     );
     let format = FormatVersion { major: 0, minor: 6 };

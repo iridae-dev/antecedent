@@ -154,6 +154,7 @@ impl NowcastArtifactWire {
         let inner = crate::compiled_study::open_family_artifact(bytes, NOWCAST_ARTIFACT_FEATURE)
             .map_err(|error| from_io(&error))?;
         let body = inner
+            .bytes
             .strip_prefix(NOWCAST_ARTIFACT_MAGIC)
             .ok_or_else(|| artifact_invalid("the bytes are not a nowcast artifact"))?;
         let mut reader = std::io::Cursor::new(body);

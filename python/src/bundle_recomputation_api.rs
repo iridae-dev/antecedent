@@ -157,6 +157,9 @@ fn decision_bundle_json(error: &DecisionBundleRecomputeError, phase: Phase) -> S
 fn predictive_bundle_json(error: &PredictiveFitDecisionBundleError, phase: Phase) -> String {
     match error {
         PredictiveFitDecisionBundleError::Bundle(inner) => chain_bundle_json(inner, phase),
+        PredictiveFitDecisionBundleError::Container(io) => {
+            io_refusal_json(io, STAGE, ARTIFACT_INVALID)
+        }
         PredictiveFitDecisionBundleError::Invalid(why) => invalid_json(why, phase),
         PredictiveFitDecisionBundleError::NotSupported(refused) => {
             RefusalJson::new(refused.code(), STAGE, refused.detail, &refused.to_string()).json()

@@ -37,5 +37,5 @@ pub(crate) fn unseal_io(bytes: &[u8], kind: &str) -> Result<Vec<u8>, IoError> {
 /// A container encoding failure.
 #[cfg(test)]
 pub(crate) fn reseal(kind: &str, family: &[u8]) -> Result<Vec<u8>, IoError> {
-    antecedent_io_core::compiled_study::export_family_artifact(kind, &[], family.to_vec())
+    antecedent_io_core::compiled_study::export_family_artifact(kind, &[], family)
 }

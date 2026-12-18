@@ -1106,6 +1106,7 @@ impl PreparedStudy<StatisticalPreparedState> {
     ///
     /// # Errors
     /// As [`Self::export`], and a name list that is not one unique non-empty name per node.
+    #[allow(clippy::too_many_lines, reason = "one export names every node of the study in order")]
     pub fn export_named(
         &self,
         result: &StatisticalStudyResult,

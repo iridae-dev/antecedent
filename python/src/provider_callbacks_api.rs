@@ -596,7 +596,7 @@ impl CallbackSessionHandle {
         policy_json: &str,
         token: &Bound<'_, PyAny>,
     ) -> PyResult<Checked> {
-        if let Some(value) = identity_json {
+        if let Some(value) = expected_identity {
             crate::bridge::admit_text(value)?;
         }
         crate::bridge::admit_text(inputs_json)?;

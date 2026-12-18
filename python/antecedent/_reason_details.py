@@ -694,6 +694,11 @@ class compiled_categorical_posterior:  # noqa: N801
     SOURCE_INVALID: Final = "compiled_categorical_posterior.source_invalid"
 
 
+class compiled_study:  # noqa: N801
+    PLAN_REPLAY_UNAVAILABLE: Final = "compiled_study.plan_replay_unavailable"
+    RETIRED_FORMAT: Final = "compiled_study.retired_format"
+
+
 class complier_posterior:  # noqa: N801
     WEAK_FIRST_STAGE: Final = "complier_posterior.weak_first_stage"
 
@@ -744,6 +749,7 @@ class composition_bundle:  # noqa: N801
     OVERSIZED: Final = "composition_bundle.oversized"
     PROVIDER_REQUEST_CHANGED: Final = "composition_bundle.provider_request_changed"
     RESOURCE_REFUSED: Final = "composition_bundle.resource_refused"
+    RETIRED_FORMAT: Final = "composition_bundle.retired_format"
     SWAPPED_EVIDENCE: Final = "composition_bundle.swapped_evidence"
     TAMPERED_QUANTITY: Final = "composition_bundle.tampered_quantity"
     UNKNOWN_NODE_KIND: Final = "composition_bundle.unknown_node_kind"
@@ -1108,6 +1114,7 @@ class decision_reliability:  # noqa: N801
     DRAWS_DIGEST_MISMATCH: Final = "decision_reliability.draws_digest_mismatch"
     EFFECTIVE_SAMPLE_SIZE_TOO_SMALL: Final = "decision_reliability.effective_sample_size_too_small"
     IDENTITY_MISMATCH: Final = "decision_reliability.identity_mismatch"
+    INPUT_TOO_LARGE: Final = "decision_reliability.input_too_large"
     INVALID_INPUT: Final = "decision_reliability.invalid_input"
     JOINT_LAW_REQUIRED: Final = "decision_reliability.joint_law_required"
     MEMORY_BUDGET_EXCEEDED: Final = "decision_reliability.memory_budget_exceeded"
@@ -1914,6 +1921,7 @@ class joint_law_propagation:  # noqa: N801
     HORIZON_DRAWS_MEAN_CURVE: Final = "joint_law_propagation.horizon_draws_mean_curve"
     HORIZON_DRAWS_NOT_JOINT: Final = "joint_law_propagation.horizon_draws_not_joint"
     INDEX_PAIRING_REFUSED: Final = "joint_law_propagation.index_pairing_refused"
+    INPUT_TOO_LARGE: Final = "joint_law_propagation.input_too_large"
     INVALID_REQUEST: Final = "joint_law_propagation.invalid_request"
     MIXTURE_WEIGHTS_UNKNOWN: Final = "joint_law_propagation.mixture_weights_unknown"
     NO_INTERVAL_CONSTRUCTION: Final = "joint_law_propagation.no_interval_construction"
@@ -5422,6 +5430,8 @@ ALL: Final[tuple[str, ...]] = (
     "compiled_categorical_posterior.execution_refused",
     "compiled_categorical_posterior.resource_limit",
     "compiled_categorical_posterior.source_invalid",
+    "compiled_study.plan_replay_unavailable",
+    "compiled_study.retired_format",
     "complier_posterior.weak_first_stage",
     "composite_recalc.decision_resource_limit",
     "composite_recalc.invalid_request",
@@ -5458,6 +5468,7 @@ ALL: Final[tuple[str, ...]] = (
     "composition_bundle.oversized",
     "composition_bundle.provider_request_changed",
     "composition_bundle.resource_refused",
+    "composition_bundle.retired_format",
     "composition_bundle.swapped_evidence",
     "composition_bundle.tampered_quantity",
     "composition_bundle.unknown_node_kind",
@@ -5729,6 +5740,7 @@ ALL: Final[tuple[str, ...]] = (
     "decision_reliability.draws_digest_mismatch",
     "decision_reliability.effective_sample_size_too_small",
     "decision_reliability.identity_mismatch",
+    "decision_reliability.input_too_large",
     "decision_reliability.invalid_input",
     "decision_reliability.joint_law_required",
     "decision_reliability.memory_budget_exceeded",
@@ -6317,6 +6329,7 @@ ALL: Final[tuple[str, ...]] = (
     "joint_law_propagation.horizon_draws_mean_curve",
     "joint_law_propagation.horizon_draws_not_joint",
     "joint_law_propagation.index_pairing_refused",
+    "joint_law_propagation.input_too_large",
     "joint_law_propagation.invalid_request",
     "joint_law_propagation.mixture_weights_unknown",
     "joint_law_propagation.no_interval_construction",
@@ -9110,6 +9123,8 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "compiled_categorical_posterior.execution_refused": ("invalid_argument",),
     "compiled_categorical_posterior.resource_limit": ("execution_resource_limit",),
     "compiled_categorical_posterior.source_invalid": ("invalid_argument",),
+    "compiled_study.plan_replay_unavailable": ("route_not_supported",),
+    "compiled_study.retired_format": ("invalid_argument",),
     "complier_posterior.weak_first_stage": ("invalid_argument",),
     "composite_recalc.decision_resource_limit": ("execution_resource_limit",),
     "composite_recalc.invalid_request": ("invalid_argument",),
@@ -9146,6 +9161,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "composition_bundle.oversized": ("invalid_argument",),
     "composition_bundle.provider_request_changed": ("external_binding_mismatch",),
     "composition_bundle.resource_refused": ("execution_resource_limit",),
+    "composition_bundle.retired_format": ("invalid_argument",),
     "composition_bundle.swapped_evidence": ("external_binding_mismatch",),
     "composition_bundle.tampered_quantity": ("quantity_semantics_mismatch",),
     "composition_bundle.unknown_node_kind": ("invalid_argument",),
@@ -9417,6 +9433,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "decision_reliability.draws_digest_mismatch": ("invalid_argument",),
     "decision_reliability.effective_sample_size_too_small": ("route_not_supported",),
     "decision_reliability.identity_mismatch": ("invalid_argument",),
+    "decision_reliability.input_too_large": ("execution_resource_limit",),
     "decision_reliability.invalid_input": ("invalid_argument",),
     "decision_reliability.joint_law_required": ("joint_law_required",),
     "decision_reliability.memory_budget_exceeded": ("invalid_argument",),
@@ -10009,6 +10026,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "joint_law_propagation.horizon_draws_mean_curve": ("option_not_applicable",),
     "joint_law_propagation.horizon_draws_not_joint": ("joint_law_required",),
     "joint_law_propagation.index_pairing_refused": ("joint_law_required",),
+    "joint_law_propagation.input_too_large": ("execution_resource_limit",),
     "joint_law_propagation.invalid_request": ("invalid_argument",),
     "joint_law_propagation.mixture_weights_unknown": ("invalid_argument",),
     "joint_law_propagation.no_interval_construction": ("uncertainty_representation_insufficient",),

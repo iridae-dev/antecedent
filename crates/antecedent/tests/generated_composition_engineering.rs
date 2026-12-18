@@ -185,16 +185,15 @@ fn producers(context: &ExecutionContext) -> BTreeMap<Signature, Producer> {
         let mut built = true;
         for (ordinal, name) in chain.iter().enumerate() {
             let names = run.output().names().to_vec();
-            match extend(&plan, &last, &names, name, ordinal + 1, context) {
-                Ok((next, id, next_run)) => {
-                    plan = next;
-                    last = id;
-                    run = next_run;
-                }
-                Err(_) => {
-                    built = false;
-                    break;
-                }
+            if let Ok((next, id, next_run)) =
+                extend(&plan, &last, &names, name, ordinal + 1, context)
+            {
+                plan = next;
+                last = id;
+                run = next_run;
+            } else {
+                built = false;
+                break;
             }
         }
         if built {

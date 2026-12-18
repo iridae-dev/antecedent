@@ -395,7 +395,7 @@ fn encode_scope_record(scope: &ScopedAssessment, artifact_id: &str) -> Result<Ve
         feature: PREDICTIVE_ASSESSMENT_SCOPE_FEATURE.to_owned(),
         record: scope_wire(scope),
     };
-    let bytes = crate::artifact_codec::encode_sectioned(
+    let bytes = crate::artifact_codec::encode_sectioned::<Error, _>(
         &crate::ArtifactContainer {
             kind: SCOPE_ARTIFACT_KIND,
             note: "predictive_assessment_scope_record",

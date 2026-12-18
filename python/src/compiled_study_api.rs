@@ -76,6 +76,16 @@ fn open_compiled_study(
     caller_supplied: bool,
     retained_container_identity: Option<String>,
 ) -> PyResult<(String, Py<PyBytes>, Vec<String>, Vec<Py<PyBytes>>)> {
+    // The deprecated integrity-only load retained no identity: the bytes' own invariant binds.
+    let unbound;
+    let expected_identity = if let Some(identity) = expected_identity {
+        identity
+    } else {
+        unbound = compiled_study::unbound_invariant_identity(data)
+            .map_err(crate::value_err_display)?
+            .to_hex();
+        unbound.as_str()
+    };
     let resolved = match (resolved_uris, resolved_bodies) {
         (None, None) => Vec::new(),
         (Some(uris), Some(bodies)) if uris.len() == bodies.len() => {
@@ -147,7 +157,7 @@ fn open_compiled_study(
 fn open_study_container<'py>(
     py: Python<'py>,
     data: &[u8],
-    expected_identity: &str,
+    expected_identity: Option<&str>,
     resolved_uris: Option<Vec<String>>,
     resolved_bodies: Option<Vec<Vec<u8>>>,
     retained_container_identity: Option<String>,

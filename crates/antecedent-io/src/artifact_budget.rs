@@ -163,7 +163,7 @@ pub(crate) fn admit_computation(
 pub(crate) fn admit_artifact_read(
     ctx: &ExecutionContext,
     bytes: &[u8],
-) -> Result<(usize, antecedent_core::execution::AdmissionLease), crate::IoError> {
+) -> Result<(usize, antecedent_io_core::artifact_admission::AdmittedArtifact), crate::IoError> {
     let lease =
         antecedent_io_core::artifact_admission::admit_artifact(ctx, bytes).map_err(|error| {
             crate::IoError::Refused {
@@ -181,7 +181,7 @@ pub(crate) fn admit_artifact_read_budget(
     details: BudgetDetails,
     ctx: &ExecutionContext,
     bytes: &[u8],
-) -> Result<(usize, antecedent_core::execution::AdmissionLease), BudgetRefusal> {
+) -> Result<(usize, antecedent_io_core::artifact_admission::AdmittedArtifact), BudgetRefusal> {
     if ctx.cancellation.is_cancelled() {
         return Err((
             details.cancelled.0,

@@ -399,6 +399,7 @@ pub mod artifact_admission {
     pub use antecedent_io_core::artifact_admission::admit_artifact;
     pub use antecedent_io_core::artifact_admission::{
         DEFAULT_UNTRUSTED_ARTIFACT_BYTES, artifact_byte_ceiling, artifact_byte_ceiling_ambient,
+        artifact_byte_ceiling_for,
     };
 }
 /// Items of `antecedent-io::canonical_json`.
@@ -421,6 +422,11 @@ pub mod composition_verification_artifact {
 /// Items of `antecedent-io::container`.
 pub mod container {
     pub use antecedent_io::container::MAGIC;
+    pub use antecedent_io_core::container::ContainerLimits;
+}
+/// The nodes of a saved study and where each node's artifact comes from.
+pub mod study_node {
+    pub use antecedent_io_core::study_node::*;
 }
 /// Items of `antecedent-io::contract_section`.
 pub mod contract_section {

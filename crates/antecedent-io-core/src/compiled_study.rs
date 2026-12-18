@@ -606,7 +606,6 @@ pub fn export_family_artifact(
 /// loaders: the container holds a node of a kind no family reads, so a loader refuses it with its
 /// own refusal once the retained identity binds.
 #[doc(hidden)]
-#[must_use]
 pub fn retained_fixture() -> (Vec<u8>, RetainedArtifactIdentity) {
     let written = wrap_family_artifact("retained_fixture", "\"fixture\"", b"not an artifact")
         .expect("the fixture container encodes");
@@ -976,6 +975,10 @@ impl VerifiedSourceBody {
     }
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one pass writes the catalog, graph and generated sections in order"
+)]
 fn write_parts(
     parts: StudyParts<'_>,
     extras: StudyExtras<'_>,
@@ -1319,10 +1322,10 @@ fn read_extras(
     let mut digest_scheme = None;
     if let Some(bytes) = section_data(artifact, GRAPH_SECTION) {
         let graph: GraphWire = from_cbor(bytes)?;
-        digest_scheme = graph.digest_scheme.clone();
+        digest_scheme.clone_from(&graph.digest_scheme);
         for wire in graph.nodes {
-            let source = match wire.reference {
-                Some(reference) => {
+            let source = if let Some(reference) = wire.reference {
+                {
                     if section_data(artifact, &embedded_section(&wire.id)).is_some() {
                         return Err(refused(format!(
                             "reference node `{}` also holds an embedded artifact",
@@ -1334,7 +1337,8 @@ fn read_extras(
                         requires: reference.requires,
                     }
                 }
-                None => {
+            } else {
+                {
                     let held =
                         section_data(artifact, &embedded_section(&wire.id)).ok_or_else(|| {
                             refused(format!("embedded node `{}` has no artifact section", wire.id))
@@ -1484,11 +1488,12 @@ fn open_bound_study_inner(
         }
         if let Some(resolved) = entry_bytes(artifact, entry, resolve)? {
             let accepted = accept_bytes(entry, &resolved)?;
-            match entry.source_id.as_ref() {
-                Some(id) => {
+            if let Some(id) = entry.source_id.as_ref() {
+                {
                     sources.insert(id.clone(), resolved);
                 }
-                None => {
+            } else {
+                {
                     if let Some((storage, dimensions)) = accepted {
                         source = Some(storage);
                         source_dimensions = Some(dimensions);

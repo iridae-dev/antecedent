@@ -180,6 +180,7 @@ fn recompute_refusal(error: &ChainBundleRecomputeError) -> String {
 fn transport_bundle_refusal(error: &GraphImputationTransportBundleError) -> String {
     match error {
         GraphImputationTransportBundleError::Bundle(inner) => recompute_refusal(inner),
+        GraphImputationTransportBundleError::Container(io) => io_refusal(io),
         GraphImputationTransportBundleError::Invalid(message) => {
             invalid(composition_bundle::INVALID_CONTAINER, message)
         }

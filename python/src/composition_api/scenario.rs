@@ -575,10 +575,8 @@ fn interval_identified_action_utilities(
                 return Err(invalid_json("scenario_decision.unknown_reading", Some(other.into())));
             }
         };
-        let wires: Vec<IntervalWire> = crate::bridge::from_str_bounded(crate::bridge::admit_text(
-            intervals_json,
-        )?)
-        .map_err(|e| invalid_json("scenario_decision.invalid_interval", Some(e.to_string())))?;
+        let wires: Vec<IntervalWire> = crate::bridge::from_str_bounded(intervals_json)
+            .map_err(|e| invalid_json("scenario_decision.invalid_interval", Some(e.to_string())))?;
         let mut intervals = Vec::with_capacity(wires.len());
         for wire in wires {
             let quantity = ScientificQuantity::try_from(wire.quantity).map_err(|e| {

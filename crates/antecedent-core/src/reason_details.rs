@@ -529,6 +529,8 @@ pub const REASON_DETAILS: &[&str] = &[
     "compiled_categorical_posterior.execution_refused",
     "compiled_categorical_posterior.resource_limit",
     "compiled_categorical_posterior.source_invalid",
+    "compiled_study.plan_replay_unavailable",
+    "compiled_study.retired_format",
     "complier_posterior.weak_first_stage",
     "composite_recalc.decision_resource_limit",
     "composite_recalc.invalid_request",
@@ -565,6 +567,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "composition_bundle.oversized",
     "composition_bundle.provider_request_changed",
     "composition_bundle.resource_refused",
+    "composition_bundle.retired_format",
     "composition_bundle.swapped_evidence",
     "composition_bundle.tampered_quantity",
     "composition_bundle.unknown_node_kind",
@@ -836,6 +839,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "decision_reliability.draws_digest_mismatch",
     "decision_reliability.effective_sample_size_too_small",
     "decision_reliability.identity_mismatch",
+    "decision_reliability.input_too_large",
     "decision_reliability.invalid_input",
     "decision_reliability.joint_law_required",
     "decision_reliability.memory_budget_exceeded",
@@ -1424,6 +1428,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "joint_law_propagation.horizon_draws_mean_curve",
     "joint_law_propagation.horizon_draws_not_joint",
     "joint_law_propagation.index_pairing_refused",
+    "joint_law_propagation.input_too_large",
     "joint_law_propagation.invalid_request",
     "joint_law_propagation.mixture_weights_unknown",
     "joint_law_propagation.no_interval_construction",
@@ -4210,6 +4215,8 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("compiled_categorical_posterior.execution_refused", &["invalid_argument"]),
     ("compiled_categorical_posterior.resource_limit", &["execution_resource_limit"]),
     ("compiled_categorical_posterior.source_invalid", &["invalid_argument"]),
+    ("compiled_study.plan_replay_unavailable", &["route_not_supported"]),
+    ("compiled_study.retired_format", &["invalid_argument"]),
     ("complier_posterior.weak_first_stage", &["invalid_argument"]),
     ("composite_recalc.decision_resource_limit", &["execution_resource_limit"]),
     ("composite_recalc.invalid_request", &["invalid_argument"]),
@@ -4246,6 +4253,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("composition_bundle.oversized", &["invalid_argument"]),
     ("composition_bundle.provider_request_changed", &["external_binding_mismatch"]),
     ("composition_bundle.resource_refused", &["execution_resource_limit"]),
+    ("composition_bundle.retired_format", &["invalid_argument"]),
     ("composition_bundle.swapped_evidence", &["external_binding_mismatch"]),
     ("composition_bundle.tampered_quantity", &["quantity_semantics_mismatch"]),
     ("composition_bundle.unknown_node_kind", &["invalid_argument"]),
@@ -4517,6 +4525,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("decision_reliability.draws_digest_mismatch", &["invalid_argument"]),
     ("decision_reliability.effective_sample_size_too_small", &["route_not_supported"]),
     ("decision_reliability.identity_mismatch", &["invalid_argument"]),
+    ("decision_reliability.input_too_large", &["execution_resource_limit"]),
     ("decision_reliability.invalid_input", &["invalid_argument"]),
     ("decision_reliability.joint_law_required", &["joint_law_required"]),
     ("decision_reliability.memory_budget_exceeded", &["invalid_argument"]),
@@ -5105,6 +5114,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("joint_law_propagation.horizon_draws_mean_curve", &["option_not_applicable"]),
     ("joint_law_propagation.horizon_draws_not_joint", &["joint_law_required"]),
     ("joint_law_propagation.index_pairing_refused", &["joint_law_required"]),
+    ("joint_law_propagation.input_too_large", &["execution_resource_limit"]),
     ("joint_law_propagation.invalid_request", &["invalid_argument"]),
     ("joint_law_propagation.mixture_weights_unknown", &["invalid_argument"]),
     ("joint_law_propagation.no_interval_construction", &["uncertainty_representation_insufficient"]),
@@ -8870,6 +8880,14 @@ pub mod compiled_categorical_posterior {
     pub const SOURCE_INVALID: &str = "compiled_categorical_posterior.source_invalid";
 }
 
+/// Details in the `compiled_study` family.
+pub mod compiled_study {
+    /// Detail `compiled_study.plan_replay_unavailable`.
+    pub const PLAN_REPLAY_UNAVAILABLE: &str = "compiled_study.plan_replay_unavailable";
+    /// Detail `compiled_study.retired_format`.
+    pub const RETIRED_FORMAT: &str = "compiled_study.retired_format";
+}
+
 /// Details in the `complier_posterior` family.
 pub mod complier_posterior {
     /// Detail `complier_posterior.weak_first_stage`.
@@ -8956,6 +8974,8 @@ pub mod composition_bundle {
     pub const PROVIDER_REQUEST_CHANGED: &str = "composition_bundle.provider_request_changed";
     /// Detail `composition_bundle.resource_refused`.
     pub const RESOURCE_REFUSED: &str = "composition_bundle.resource_refused";
+    /// Detail `composition_bundle.retired_format`.
+    pub const RETIRED_FORMAT: &str = "composition_bundle.retired_format";
     /// Detail `composition_bundle.swapped_evidence`.
     pub const SWAPPED_EVIDENCE: &str = "composition_bundle.swapped_evidence";
     /// Detail `composition_bundle.tampered_quantity`.
@@ -9614,6 +9634,8 @@ pub mod decision_reliability {
     pub const EFFECTIVE_SAMPLE_SIZE_TOO_SMALL: &str = "decision_reliability.effective_sample_size_too_small";
     /// Detail `decision_reliability.identity_mismatch`.
     pub const IDENTITY_MISMATCH: &str = "decision_reliability.identity_mismatch";
+    /// Detail `decision_reliability.input_too_large`.
+    pub const INPUT_TOO_LARGE: &str = "decision_reliability.input_too_large";
     /// Detail `decision_reliability.invalid_input`.
     pub const INVALID_INPUT: &str = "decision_reliability.invalid_input";
     /// Detail `decision_reliability.joint_law_required`.
@@ -11054,6 +11076,8 @@ pub mod joint_law_propagation {
     pub const HORIZON_DRAWS_NOT_JOINT: &str = "joint_law_propagation.horizon_draws_not_joint";
     /// Detail `joint_law_propagation.index_pairing_refused`.
     pub const INDEX_PAIRING_REFUSED: &str = "joint_law_propagation.index_pairing_refused";
+    /// Detail `joint_law_propagation.input_too_large`.
+    pub const INPUT_TOO_LARGE: &str = "joint_law_propagation.input_too_large";
     /// Detail `joint_law_propagation.invalid_request`.
     pub const INVALID_REQUEST: &str = "joint_law_propagation.invalid_request";
     /// Detail `joint_law_propagation.mixture_weights_unknown`.

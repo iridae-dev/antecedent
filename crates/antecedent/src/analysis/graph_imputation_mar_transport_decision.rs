@@ -510,14 +510,6 @@ pub fn consume_graph_imputation_mar_transport_decision(
 
 #[cfg(test)]
 mod tests {
-    fn family_of(container: &[u8]) -> Vec<u8> {
-        crate::analysis::family_container::unseal_io(container, FAMILY_KIND).unwrap()
-    }
-
-    fn sealed(family: &[u8]) -> Vec<u8> {
-        crate::analysis::family_container::reseal(FAMILY_KIND, family).unwrap()
-    }
-
     use super::*;
     use antecedent_io::measured_inference::graph_candidate::RawTargetFrame;
 

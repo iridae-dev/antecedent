@@ -302,6 +302,7 @@ impl From<TrialIpwBundleError> for Failure {
         let message = error.to_string();
         match error {
             E::Bundle(bundle) => bundle.into(),
+            E::Container(io) => Self::Io(io),
             E::Invalid(_) => Self::Invalid(message),
             E::NotSupported(_) => Self::NotSupported(message),
         }
@@ -314,6 +315,7 @@ impl From<JointTransportEffectBundleError> for Failure {
         let message = error.to_string();
         match error {
             E::Bundle(bundle) => bundle.into(),
+            E::Container(io) => Self::Io(io),
             E::Invalid(_) => Self::Invalid(message),
             E::NotSupported(_) => Self::NotSupported(message),
         }

@@ -1096,13 +1096,12 @@ fn prepare_identified_set_decision(
             )
             .map_err(|refusal| external_refusal_json(&refusal))?;
             let wires: Vec<UtilityWire> =
-                crate::bridge::from_str_bounded(crate::bridge::admit_text(utilities_json)?)
-                    .map_err(|e| {
-                        invalid_json(
+                crate::bridge::from_str_bounded(utilities_json).map_err(|e| {
+                    invalid_json(
                         antecedent::reason::reason_details::decision_adapters::INVALID_UTILITIES,
                         Some(e.to_string()),
                     )
-                    })?;
+                })?;
             let utilities = wires
                 .into_iter()
                 .map(|w| {

@@ -1013,7 +1013,7 @@ impl CompiledChainBundleRecomputation {
         }
         Ok(antecedent_io_core::compiled_study::export_family_artifact(
             PORTABLE_BUNDLE_RECOMPUTE_FEATURE,
-            &[&self.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            &[self.bundle.identity(), &self.lowered.identity().to_hex()],
             bytes,
         )?)
     }
@@ -1566,7 +1566,7 @@ impl CompiledBridgeBundleRecomputation {
         }
         Ok(antecedent_io_core::compiled_study::export_family_artifact(
             BRIDGE_BUNDLE_FEATURE,
-            &[&self.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            &[self.bundle.identity(), &self.lowered.identity().to_hex()],
             bytes,
         )?)
     }
@@ -1905,6 +1905,9 @@ pub enum CyclicPosteriorBundleError {
     /// A bundle, chain or codec operation refused.
     #[error("cyclic posterior bundle: {0}")]
     Bundle(#[from] ChainBundleRecomputeError),
+    /// The saved-study container around the portable artifact was refused.
+    #[error("cyclic posterior bundle: {0}")]
+    Container(#[from] IoError),
     /// The raw-evidence posterior producer refused reexecution.
     #[error("cyclic posterior producer: {0}")]
     Producer(#[from] super::cyclic_posterior_action_decision::CyclicPosteriorDecisionError),
@@ -2102,7 +2105,7 @@ impl CompiledCyclicPosteriorBundleRecomputation {
         }
         Ok(antecedent_io_core::compiled_study::export_family_artifact(
             CYCLIC_POSTERIOR_BUNDLE_FEATURE,
-            &[&self.chain.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            &[self.chain.bundle.identity(), &self.lowered.identity().to_hex()],
             bytes,
         )?)
     }
@@ -2390,7 +2393,7 @@ impl CompiledCyclicPosteriorNodeBundle {
         }
         Ok(antecedent_io_core::compiled_study::export_family_artifact(
             CYCLIC_NODE_BUNDLE_FEATURE,
-            &[&self.inner.chain.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            &[self.inner.chain.bundle.identity(), &self.lowered.identity().to_hex()],
             bytes,
         )?)
     }
@@ -2535,6 +2538,9 @@ pub enum TrialIpwBundleError {
     /// Bundle structure, chain or codec refused.
     #[error("trial IPW bundle: {0}")]
     Bundle(#[from] ChainBundleRecomputeError),
+    /// The saved-study container around the portable artifact was refused.
+    #[error("trial IPW bundle: {0}")]
+    Container(#[from] IoError),
     /// Invalid fit or terminal binding.
     #[error("trial IPW bundle: {0}")]
     Invalid(&'static str),
@@ -2813,7 +2819,7 @@ impl CompiledTrialIpwNodeBundle {
         }
         Ok(antecedent_io_core::compiled_study::export_family_artifact(
             TRIAL_IPW_NODE_FEATURE,
-            &[&self.chain.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            &[self.chain.bundle.identity(), &self.lowered.identity().to_hex()],
             bytes,
         )?)
     }
@@ -2963,6 +2969,9 @@ pub enum GraphImputationTransportBundleError {
     /// Bundle structure, chain or codec refused.
     #[error("graph-imputation transport bundle: {0}")]
     Bundle(#[from] ChainBundleRecomputeError),
+    /// The saved-study container around the portable artifact was refused.
+    #[error("graph-imputation transport bundle: {0}")]
+    Container(#[from] IoError),
     /// Invalid fit or terminal binding.
     #[error("graph-imputation transport bundle: {0}")]
     Invalid(&'static str),
@@ -3261,7 +3270,7 @@ impl CompiledGraphImputationTransportNodeBundle {
         }
         Ok(antecedent_io_core::compiled_study::export_family_artifact(
             GRAPH_IMPUTATION_TRANSPORT_NODE_FEATURE,
-            &[&self.chain.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            &[self.chain.bundle.identity(), &self.lowered.identity().to_hex()],
             bytes,
         )?)
     }
@@ -3420,6 +3429,9 @@ pub enum JointTransportEffectBundleError {
     /// Bundle structure, chain or codec refused.
     #[error("joint transport effect bundle: {0}")]
     Bundle(#[from] ChainBundleRecomputeError),
+    /// The saved-study container around the portable artifact was refused.
+    #[error("joint transport effect bundle: {0}")]
+    Container(#[from] IoError),
     /// Invalid fit or terminal binding.
     #[error("joint transport effect bundle: {0}")]
     Invalid(&'static str),
@@ -3719,7 +3731,7 @@ impl CompiledJointTransportEffectNodeBundle {
         }
         Ok(antecedent_io_core::compiled_study::export_family_artifact(
             JOINT_TRANSPORT_EFFECT_NODE_FEATURE,
-            &[&self.chain.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            &[self.chain.bundle.identity(), &self.lowered.identity().to_hex()],
             bytes,
         )?)
     }
@@ -3974,6 +3986,9 @@ pub enum PredictiveFitDecisionBundleError {
     /// The bundle could not be built, consumed or replayed.
     #[error("predictive fit decision bundle: {0}")]
     Bundle(#[from] ChainBundleRecomputeError),
+    /// The saved-study container around the portable artifact was refused.
+    #[error("predictive fit decision bundle: {0}")]
+    Container(#[from] IoError),
     /// A declared bound or binding check failed.
     #[error("predictive fit decision bundle: {0}")]
     Invalid(&'static str),
@@ -4547,7 +4562,7 @@ impl CompiledPredictiveFitDecisionBundle {
         }
         Ok(antecedent_io_core::compiled_study::export_family_artifact(
             PREDICTIVE_BUNDLE_FEATURE,
-            &[&self.bundle.identity().to_owned(), &self.lowered.identity().to_hex()],
+            &[self.bundle.identity(), &self.lowered.identity().to_hex()],
             bytes,
         )?)
     }
