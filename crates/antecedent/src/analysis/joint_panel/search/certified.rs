@@ -54,6 +54,8 @@ pub struct JointPanelCertifiedSearchResult {
     pub parent_target: SemanticDigest,
     program: SemanticDigest,
 }
+const PANEL_CERTIFICATE_KIND: &str = "panel_certificate_v1";
+
 impl JointPanelCertifiedSearchResult {
     /// Identity of the lowered certified search program that produced this result.
     #[must_use]
@@ -351,7 +353,13 @@ impl JointPanelCertifiedSearch {
             offset: self.offset,
             scale: self.scale,
         };
-        antecedent_io::convert::to_cbor(&document).map_err(JointPanelError::compile)
+        let family =
+            antecedent_io::convert::to_cbor(&document).map_err(JointPanelError::compile)?;
+        crate::analysis::family_container::seal(
+            PANEL_CERTIFICATE_KIND,
+            &family,
+            JointPanelError::compile,
+        )
     }
     /// Replay a certificate against the caller's current fitted evidence and
     /// compiled domain. Replaying an older fit cannot grant current permission.
@@ -464,6 +472,12 @@ pub fn replay_panel_certificate(
     ctx: &ExecutionContext,
 ) -> Result<(SemanticDigest, GlobalProgramCertificate), JointPanelError> {
     source::check_cancelled(ctx)?;
+    let family = crate::analysis::family_container::unseal(
+        bytes,
+        PANEL_CERTIFICATE_KIND,
+        JointPanelError::compile,
+    )?;
+    let bytes = family.as_slice();
     if bytes.len() > 64 * 1024 * 1024 {
         return Err(JointPanelError::compile("panel certificate artifact size limit"));
     }

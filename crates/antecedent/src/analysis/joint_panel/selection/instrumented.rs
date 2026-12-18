@@ -572,7 +572,7 @@ impl InstrumentedSelectionResult {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, ProgramSearchError> {
-        antecedent_io::convert::to_cbor(&Document {
+        let family = antecedent_io::convert::to_cbor(&Document {
             version: 1,
             request: InstrumentedSelectionRequest::clone(&self.request),
             seed: self.seed,
@@ -580,7 +580,12 @@ impl InstrumentedSelectionResult {
             tie_tolerance: self.tie_tolerance,
             report: self.report(),
         })
-        .map_err(super::codec)
+        .map_err(super::codec)?;
+        crate::analysis::family_container::seal(
+            super::INSTRUMENTED_SELECTION_KIND,
+            &family,
+            super::codec,
+        )
     }
 }
 #[derive(Serialize, Deserialize)]
@@ -604,6 +609,12 @@ pub fn replay_instrumented_selection(
     if ctx.cancellation.is_cancelled() {
         return Err(ProgramSearchError::Cancelled);
     }
+    let family = crate::analysis::family_container::unseal(
+        bytes,
+        super::INSTRUMENTED_SELECTION_KIND,
+        super::codec,
+    )?;
+    let bytes = family.as_slice();
     if bytes.len() > 32 * 1024 * 1024 {
         return Err(invalid("structural selection artifact size limit"));
     }

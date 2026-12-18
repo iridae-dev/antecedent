@@ -165,6 +165,8 @@ fn admit_selection_input(
 }
 
 /// Artifact encode/decode failure, keeping the typed codec error as the source.
+pub(super) const SELECTION_KIND: &str = "randomized_selection_v1";
+pub(super) const INSTRUMENTED_SELECTION_KIND: &str = "instrumented_selection_v1";
 fn codec(e: antecedent_io::IoError) -> ProgramSearchError {
     ProgramSearchError::upstream("selection artifact codec", e)
 }
@@ -526,7 +528,7 @@ impl RandomizedSelectionResult {
     /// # Errors
     /// Artifact encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, ProgramSearchError> {
-        antecedent_io::convert::to_cbor(&Document {
+        let family = antecedent_io::convert::to_cbor(&Document {
             version: 1,
             recipe: Recipe::clone(&self.prepared.recipe),
             seed: self.seed,
@@ -534,7 +536,8 @@ impl RandomizedSelectionResult {
             tie_tolerance: self.tie_tolerance,
             report: self.report(),
         })
-        .map_err(codec)
+        .map_err(codec)?;
+        crate::analysis::family_container::seal(SELECTION_KIND, &family, codec)
     }
 }
 #[derive(Serialize, Deserialize)]
@@ -555,6 +558,8 @@ pub fn replay_randomized_selection(
     bytes: &[u8],
     ctx: &ExecutionContext,
 ) -> Result<RandomizedSelectionResult, ProgramSearchError> {
+    let family = crate::analysis::family_container::unseal(bytes, SELECTION_KIND, codec)?;
+    let bytes = family.as_slice();
     if bytes.len() > 32 * 1024 * 1024 {
         return Err(invalid("selection artifact size limit"));
     }

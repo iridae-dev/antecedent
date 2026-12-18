@@ -1053,11 +1053,18 @@ fn exercise_native_source_variant(
     assert_fresh_native_law_replay(&artifact, posterior);
     assert_eq!(replay.numerical_law().metadata(), posterior.metadata());
     updated.consume_current(&artifact, &ledger, ctx).unwrap();
-    let mut altered: serde_json::Value = serde_json::from_slice(&artifact).unwrap();
+    let mut altered: serde_json::Value = serde_json::from_slice(&family_of(&artifact)).unwrap();
     altered["sample_size"] = serde_json::json!(9);
-    assert!(updated.consume_current(&serde_json::to_vec(&altered).unwrap(), &ledger, ctx).is_err());
+    assert!(
+        updated
+            .consume_current(&sealed(&serde_json::to_vec(&altered).unwrap()), &ledger, ctx)
+            .is_err()
+    );
     altered["version"] = serde_json::json!(3);
-    assert!(JointLawExperimentResult::replay(&serde_json::to_vec(&altered).unwrap(), ctx).is_err());
+    assert!(
+        JointLawExperimentResult::replay(&sealed(&serde_json::to_vec(&altered).unwrap()), ctx)
+            .is_err()
+    );
     ledger.withdraw_source(experiment, "experiment withdrawn").unwrap();
     assert!(updated.consume_current(&artifact, &ledger, ctx).is_err());
     acceptance_record::record(
@@ -1522,6 +1529,22 @@ fn experimental_translation_can_change_real_endpoint_population_and_horizon_only
         horizon_only.check_support().is_err(),
         "same-population horizon extrapolation still needs its explicit transport model"
     );
+}
+
+fn family_of(container: &[u8]) -> Vec<u8> {
+    antecedent_io::compiled_study::open_family_artifact(container, "joint_panel_law_experiment_v1")
+        .unwrap()
+        .bytes
+}
+
+fn sealed(family: &[u8]) -> Vec<u8> {
+    antecedent_io::compiled_study::wrap_family_artifact(
+        "joint_panel_law_experiment_v1",
+        &antecedent_core::blake3_hex(family),
+        family,
+    )
+    .unwrap()
+    .bytes
 }
 
 fn assert_fresh_native_law_replay(

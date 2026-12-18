@@ -48,6 +48,8 @@ pub struct NativeExperimentBinding {
     pub local_ratio_regularization: Option<LocalRatioGaussianRegularization>,
 }
 
+const NATIVE_EXPERIMENT_KIND: &str = "joint_panel_native_experiment_v1";
+
 impl NativeExperimentBinding {
     /// Write the coefficients, response units and any local-ratio regularization.
     fn write(&self, writer: &mut CanonicalWriter) {
@@ -617,7 +619,11 @@ impl NativeJointExperimentResult {
                 "native experiment artifact exceeds the declared byte limit",
             ));
         }
-        Ok(bytes)
+        crate::analysis::family_container::seal(
+            NATIVE_EXPERIMENT_KIND,
+            &bytes,
+            JointPanelError::compile,
+        )
     }
     /// Independently re-execute original native identification/statistics and the likelihood update.
     /// # Errors
@@ -637,6 +643,12 @@ impl NativeJointExperimentResult {
         limits: super::law::LawExperimentLimits,
     ) -> Result<HistoricalNativeJointExperiment, JointPanelError> {
         source::check_cancelled(ctx)?;
+        let family = crate::analysis::family_container::unseal(
+            bytes,
+            NATIVE_EXPERIMENT_KIND,
+            JointPanelError::compile,
+        )?;
+        let bytes = family.as_slice();
         if bytes.len() > limits.max_bytes {
             return Err(JointPanelError::compile(
                 "native experiment artifact exceeds the declared byte limit",

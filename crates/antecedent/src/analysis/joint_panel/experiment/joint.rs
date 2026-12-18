@@ -861,7 +861,11 @@ impl PanelJointExperimentResult {
             ));
         }
         source::check_cancelled(ctx)?;
-        Ok(bytes)
+        crate::analysis::family_container::seal(
+            JOINT_EXPERIMENT_FORMAT,
+            &bytes,
+            JointPanelError::compile,
+        )
     }
 
     /// Replay an exported update from its retained inputs alone: re-validate its bridges,
@@ -875,6 +879,12 @@ impl PanelJointExperimentResult {
         ctx: &ExecutionContext,
     ) -> Result<HistoricalJointExperiment, JointPanelError> {
         source::check_cancelled(ctx)?;
+        let family = crate::analysis::family_container::unseal(
+            bytes,
+            JOINT_EXPERIMENT_FORMAT,
+            JointPanelError::compile,
+        )?;
+        let bytes = family.as_slice();
         if bytes.is_empty() || bytes.len() > MAX_LAW_EXPERIMENT_BYTES {
             return Err(JointPanelError::compile(
                 "joint experiment artifact is empty or exceeds the byte limit",
