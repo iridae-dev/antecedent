@@ -219,6 +219,17 @@ recompiles what it changed, and the code the tests run is optimized as before. A
 `CARGO_INCREMENTAL` turns it off too. Incremental state lives in `target/debug/incremental/`;
 Cargo keeps one session per crate, and `cargo clean -p <crate>` drops a crate's.
 
+A new worktree can start from a warm one's target directory instead of a cold build:
+run `python3 scripts/seed_target.py --from <warm checkout>` (and `--from-target <dir>`
+when that checkout builds into a `CARGO_TARGET_DIR`) inside the new worktree before its
+first build. It clones the target directory copy-on-write, so the clone costs no space
+until either side writes, and gives every tracked file whose content matches the warm
+checkout that checkout's modification time, so Cargo rebuilds only what differs. Units
+that read `CARGO_MANIFEST_DIR` through `env!` hold the warm checkout's absolute path,
+which Cargo does not track; the script drops their fingerprints so they rebuild with the
+new path. Those are the test binaries that read conformance files and everything that
+links `antecedent-test-support`, which is most of what remains of the build.
+
 Support generation keeps the bytes and modification times of outputs it would
 not change. Regenerating an identical support matrix therefore does not rewrite
 `reason_codes_data.rs` or the embedded support and coverage JSON files, so
