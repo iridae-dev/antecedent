@@ -432,7 +432,7 @@ class Session:
         self.target_dir = Path(args.target_dir).resolve()
         check_target_dir(self.root, self.target_dir)
         self.out = Path(args.out).resolve()
-        # Per-unit invocation logs stay beside the results for later invalidation analysis.
+        # Raw per-invocation logs are scratch: every unit's duration is kept in the record.
         stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
         self.logs = self.out.parent / f"{self.out.stem}.logs" / f"{args.workload}-{args.scenario}-{args.cache}-{stamp}"
         self.logs.mkdir(parents=True, exist_ok=True)
@@ -442,9 +442,6 @@ class Session:
         if dirty:
             raise BenchError(f"uncommitted changes to a file the scenario edits: {dirty}")
         self.host, self.toolchain = host_info(), toolchain_info(self.root)
-
-    def build_argv(self) -> list[str]:
-        return substitute(self.workload["argv"], self.target_dir)
 
     def run_alternate(self, tag: str) -> bool:
         """The other lane, untimed and unrecorded, in the same target dir."""
@@ -481,7 +478,6 @@ class Session:
             "exit_status": 1, "wall_s": 0.0, "cpu_s": 0.0, "user_s": 0.0, "sys_s": 0.0, "peak_rss_bytes": 0,
         }
         measured["units"] = read_invocations(log)
-        measured["unit_log"] = str(log)
         measured["started_epoch"] = started
         return measured
 
@@ -520,7 +516,6 @@ class Session:
             "alternate": self.alternate_name or "",
             "run": run,
             "patch": patch,
-            "unit_log": measured.get("unit_log", ""),
             "commit": self.commit,
             "tree_clean": self.tree_clean,
             "host": self.host,
@@ -529,7 +524,7 @@ class Session:
             "profile": self.workload.get("profile", ""),
             "jobs": self.args.jobs,
             "env": recorded_environment(self.workload, self.args.jobs),
-            "argv": self.build_argv(),
+            "argv": self.workload["argv"],
             "started_epoch": measured["started_epoch"],
             "exit_status": measured["exit_status"],
             "wall_s": measured.get("wall_s"),
@@ -542,6 +537,7 @@ class Session:
             "external_rebuilt": external,
             "critical_path_s": seconds,
             "critical_path": chain,
+            "unit_seconds": [[label, round(sec, 3)] for sec, label in durations],
             "top_units": [
                 {"unit": label, "seconds": round(duration, 3)} for duration, label in durations[:15]
             ],

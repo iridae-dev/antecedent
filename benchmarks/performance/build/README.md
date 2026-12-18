@@ -5,7 +5,8 @@ toolchain.
 
 - `baseline.jsonl`: one JSON object per run (warm-ups are marked and not counted), with the
   patch applied, commit, host, toolchain, wall, CPU, peak RSS, rebuilt units, critical path
-  and artifact sizes.
+  and artifact sizes. Records after the baseline also carry `unit_seconds`, every rebuilt
+  unit's own duration; the baseline keeps the fifteen longest in `top_units`.
 - `summary.md`: `build_bench.py summarize baseline.jsonl --markdown`, per workload,
   scenario and cache state: n, median, min, max, spread and median absolute deviation.
 
