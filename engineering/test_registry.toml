@@ -24363,6 +24363,13 @@ path = "python/tests/test_result_measurement.py"
 gates = ["inventory"]
 
 [[test]]
+id = "python-test-measurement-trail"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_measurement_trail.py"
+gates = ["inventory"]
+
+[[test]]
 id = "scripts-test-calibration-status"
 crate = "scripts"
 cargo_target = "script"

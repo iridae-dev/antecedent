@@ -7,7 +7,8 @@
 pub use antecedent_io_core::coverage_records_data::CoverageGridPoint as MeasuredGridPoint;
 pub use antecedent_io_core::unit_calibration::{NOT_MEASURED, PerformanceEvidence};
 pub use antecedent_io_core::unit_measurement::{
-    Measurement, MeasurementCurrency, MeasurementKind, NotMeasuredReason, ProductMeasurement,
+    ComposedError, ComposedErrorReason, DesignMembership, ErrorBound, ErrorTreatment, Measurement,
+    MeasurementCurrency, MeasurementKind, NotMeasuredReason, ProductMeasurement, TrailEntry,
 };
 
 use super::unit::{UnitId, UnitRef};

@@ -3,17 +3,68 @@
 //! What the measurement records say about a unit's products is Rust's
 //! (`antecedent::Measurement`); Python receives JSON and builds one `Measurement` object.
 
-use antecedent::{Measurement, ProductMeasurement};
+use antecedent::{
+    ComposedError, DesignMembership, ErrorBound, ErrorTreatment, Measurement, ProductMeasurement,
+    TrailEntry,
+};
 use pyo3::prelude::*;
 use serde_json::{Value, json};
 
-/// The measurement as the JSON the Python `Measurement` reads.
+/// The measurement as the JSON the Python `Measurement` reads: the terminal entry's records at
+/// the top level (what a single-operation result has always carried), the trail under
+/// `entries`, and the composed error under `composed_error`.
 pub(crate) fn measurement_value(measurement: &Measurement) -> Value {
     json!({
         "unit": measurement.unit(),
         "reason": measurement.not_measured_reason().map(antecedent::NotMeasuredReason::as_str),
         "products": measurement.products().iter().map(product_value).collect::<Vec<_>>(),
+        "entries": measurement.entries().iter().map(entry_value).collect::<Vec<_>>(),
+        "composed_error": measurement.composed_error().map(composed_error_value),
     })
+}
+
+fn bound_value(bound: &ErrorBound) -> Value {
+    json!({
+        "error": bound.error(),
+        "exceedance": bound.exceedance(),
+        "confidence": bound.confidence(),
+    })
+}
+
+fn entry_value(entry: &TrailEntry) -> Value {
+    let design = entry.design().map(|design| match design {
+        DesignMembership::Outside { observable } => {
+            json!({"membership": design.as_str(), "observable": observable})
+        }
+        _ => json!({"membership": design.as_str()}),
+    });
+    let treatment = match entry.treatment() {
+        ErrorTreatment::Amplifying { factor, quantities } => {
+            json!({"kind": "amplifying", "factor": factor, "quantities": quantities})
+        }
+        other => json!({"kind": other.as_str()}),
+    };
+    json!({
+        "operation": entry.operation(),
+        "unit": entry.unit(),
+        "reason": entry.not_measured_reason().map(antecedent::NotMeasuredReason::as_str),
+        "products": entry.products().iter().map(product_value).collect::<Vec<_>>(),
+        "design": design,
+        "incoming_error": treatment,
+        "running_bound": entry.running_bound().as_ref().map(bound_value),
+    })
+}
+
+fn composed_error_value(composed: &ComposedError) -> Value {
+    match composed {
+        ComposedError::Bound(bound) => json!({"bound": bound_value(bound)}),
+        ComposedError::NotReturned { reason, operation, quantity } => json!({
+            "reason": reason.as_str(),
+            "operation": operation,
+            "quantity": quantity,
+        }),
+        _ => Value::Null,
+    }
 }
 
 /// [`measurement_value`] as text.
