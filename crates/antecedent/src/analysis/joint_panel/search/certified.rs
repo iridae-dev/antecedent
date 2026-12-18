@@ -473,12 +473,7 @@ pub fn replay_panel_certificate(
     ctx: &ExecutionContext,
 ) -> Result<(SemanticDigest, GlobalProgramCertificate), JointPanelError> {
     source::check_cancelled(ctx)?;
-    let family = crate::analysis::family_container::unseal(
-        bytes,
-        PANEL_CERTIFICATE_KIND,
-        JointPanelError::compile,
-    )?;
-    let bytes = family.as_slice();
+    // The outer length bounds the inner one: admit it before the container is opened.
     if bytes.len() > 64 * 1024 * 1024 {
         return Err(JointPanelError::compile("panel certificate artifact size limit"));
     }
@@ -487,6 +482,12 @@ pub fn replay_panel_certificate(
             antecedent_core::execution::AdmissionError::Cancelled => engine::PanelError::Cancelled,
             _ => engine::PanelError::Resource(e.to_string()),
         })?;
+    let family = crate::analysis::family_container::unseal(
+        bytes,
+        PANEL_CERTIFICATE_KIND,
+        JointPanelError::compile,
+    )?;
+    let bytes = family.as_slice();
     let d: PanelCertificateDocument =
         antecedent_io::convert::from_cbor(bytes).map_err(JointPanelError::compile)?;
     if d.version != 1 || !d.offset.is_finite() || !d.scale.is_finite() {

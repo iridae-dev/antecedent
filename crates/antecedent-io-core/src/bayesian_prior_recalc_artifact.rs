@@ -74,6 +74,7 @@ impl BoundBayesianPriorWire {
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         let mut bytes = BOUND_PRIOR_MAGIC.to_vec();
         ciborium::into_writer(self, &mut bytes).map_err(|e| IoError::Convert(e.to_string()))?;
+        // No sealed identity of its own (`source_snapshot` digests the source data); the content digest identifies it.
         crate::compiled_study::export_family_artifact(FAMILY_KIND, &[], &bytes)
     }
     /// Decode under the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one), the default ceiling for bytes read without

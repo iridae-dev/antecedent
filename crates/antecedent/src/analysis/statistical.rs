@@ -1253,13 +1253,14 @@ impl PreparedStudy<StatisticalPreparedState> {
         limits: ExactEvaluationLimits,
         ctx: &ExecutionContext,
     ) -> Result<(Self, StatisticalStudyResult, Vec<String>), IoError> {
-        let bytes =
-            &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
+        // The outer length bounds the inner one: check it before the container is opened.
         if ctx.cancellation.is_cancelled()
             || ctx.memory_limit_bytes().is_some_and(|limit| bytes.len() as u64 > limit)
         {
             return Err(err("transport artifact budget/cancellation"));
         }
+        let bytes =
+            &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
         let wire: StatisticalExecutionWire = antecedent_io::from_cbor(bytes)?;
         if wire.format != "antecedent.statistical_transport.v3"
             || wire.operations > limits.operations

@@ -993,7 +993,7 @@ impl JointLawPropagationArtifactWire {
         }
         check_bounds(self, limits)?;
         let bytes = crate::to_cbor(self).map_err(|e| Error::Encode(e.to_string()))?;
-        crate::compiled_study::export_family_artifact(FAMILY_KIND, &[], &bytes)
+        crate::compiled_study::export_family_artifact(FAMILY_KIND, &[&self.identity], &bytes)
             .map_err(|e| Error::Encode(e.to_string()))
     }
 
@@ -1061,11 +1061,12 @@ impl JointLawPropagationArtifactWire {
     /// # Errors
     /// As [`Self::decode`]; a bound of `limits` exceeded is `LimitsExceeded`.
     pub fn decode_within(bytes: &[u8], limits: &JointLawPropagationLimits) -> Result<Self, Error> {
-        let family = crate::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
-        let bytes = family.bytes.as_slice();
+        // The outer length bounds the inner one: check it before the container is opened.
         if bytes.len() > limits.max_bytes {
             return Err(Error::LimitsExceeded("artifact bytes"));
         }
+        let family = crate::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             if is_supported_version(version) {
                 Ok(())

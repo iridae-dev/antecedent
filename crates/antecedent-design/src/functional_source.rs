@@ -217,6 +217,7 @@ impl LawFunctionalArtifact {
                     )
                 })?,
         })?);
+        // No sealed identity of its own (`expected` is the source law's); the content digest identifies it.
         antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &[], &bytes)
     }
     /// Independently consume full original law and recompute the entire functional result.

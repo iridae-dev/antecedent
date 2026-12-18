@@ -880,12 +880,7 @@ impl PanelJointExperimentResult {
         ctx: &ExecutionContext,
     ) -> Result<HistoricalJointExperiment, JointPanelError> {
         source::check_cancelled(ctx)?;
-        let family = crate::analysis::family_container::unseal(
-            bytes,
-            JOINT_EXPERIMENT_FORMAT,
-            JointPanelError::compile,
-        )?;
-        let bytes = family.as_slice();
+        // The outer length bounds the inner one: admit it before the container is opened.
         if bytes.is_empty() || bytes.len() > MAX_LAW_EXPERIMENT_BYTES {
             return Err(JointPanelError::compile(
                 "joint experiment artifact is empty or exceeds the byte limit",
@@ -896,6 +891,12 @@ impl PanelJointExperimentResult {
                 JointPanelError::compile("joint experiment artifact quote overflow")
             })?;
         let retention = Arc::new(admit(ctx, quote)?);
+        let family = crate::analysis::family_container::unseal(
+            bytes,
+            JOINT_EXPERIMENT_FORMAT,
+            JointPanelError::compile,
+        )?;
+        let bytes = family.as_slice();
         let wire: JointExperimentWire =
             serde_json::from_slice(bytes).map_err(JointPanelError::compile)?;
         if wire.format != JOINT_EXPERIMENT_FORMAT || wire.version != 1 {

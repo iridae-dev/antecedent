@@ -429,11 +429,12 @@ pub fn verify_trial_compatible_transport_estimate_within(
     budget: TrialArtifactBudget,
     ctx: &ExecutionContext,
 ) -> Result<(TrialCompatibilityProof, VerifiedEstimate), IoError> {
-    let family = super::family_container::unseal_io(bytes, ESTIMATE_FORMAT)?;
-    let bytes = family.as_slice();
+    // The outer length bounds the inner one: check it before the container is opened.
     if bytes.len() > budget.max_bytes {
         return Err(IoError::Convert("trial compatibility artifact byte budget exceeded".into()));
     }
+    let family = super::family_container::unseal_io(bytes, ESTIMATE_FORMAT)?;
+    let bytes = family.as_slice();
     let wire: TrialEstimateWire = antecedent_io::from_cbor(bytes)?;
     if wire.format != ESTIMATE_FORMAT {
         return Err(IoError::Convert("unsupported trial estimate format".into()));
@@ -1231,11 +1232,12 @@ pub fn verify_trial_compatible_transport_confidence_set_against_within(
             "trial confidence-set receipt does not replay against supplied inputs".into(),
         )
     };
-    let family = super::family_container::unseal_io(bytes, CONFIDENCE_SET_FORMAT)?;
-    let bytes = family.as_slice();
+    // The outer length bounds the inner one: check it before the container is opened.
     if bytes.len() > budget.max_bytes {
         return Err(bad());
     }
+    let family = super::family_container::unseal_io(bytes, CONFIDENCE_SET_FORMAT)?;
+    let bytes = family.as_slice();
     let wire: TrialConfidenceSetWire = antecedent_io::from_cbor(bytes)?;
     if wire.format != CONFIDENCE_SET_FORMAT {
         return Err(bad());

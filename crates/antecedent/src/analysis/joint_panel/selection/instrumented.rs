@@ -610,16 +610,17 @@ pub fn replay_instrumented_selection(
     if ctx.cancellation.is_cancelled() {
         return Err(ProgramSearchError::Cancelled);
     }
+    // The outer length bounds the inner one: admit it before the container is opened.
+    if bytes.len() > 32 * 1024 * 1024 {
+        return Err(invalid("structural selection artifact size limit"));
+    }
+    let _input = super::admit_selection_input(ctx, bytes.len())?;
     let family = crate::analysis::family_container::unseal(
         bytes,
         super::INSTRUMENTED_SELECTION_KIND,
         super::codec,
     )?;
     let bytes = family.as_slice();
-    if bytes.len() > 32 * 1024 * 1024 {
-        return Err(invalid("structural selection artifact size limit"));
-    }
-    let _input = super::admit_selection_input(ctx, bytes.len())?;
     let d: Document = antecedent_io::convert::from_cbor(bytes).map_err(super::codec)?;
     if d.version != 1 {
         return Err(invalid("unsupported structural selection artifact version"));

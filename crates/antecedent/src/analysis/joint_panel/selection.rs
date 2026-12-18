@@ -563,12 +563,13 @@ pub fn replay_randomized_selection(
     bytes: &[u8],
     ctx: &ExecutionContext,
 ) -> Result<RandomizedSelectionResult, ProgramSearchError> {
-    let family = crate::analysis::family_container::unseal(bytes, SELECTION_KIND, codec)?;
-    let bytes = family.as_slice();
+    // The outer length bounds the inner one: admit it before the container is opened.
     if bytes.len() > 32 * 1024 * 1024 {
         return Err(invalid("selection artifact size limit"));
     }
     let _input = admit_selection_input(ctx, bytes.len())?;
+    let family = crate::analysis::family_container::unseal(bytes, SELECTION_KIND, codec)?;
+    let bytes = family.as_slice();
     let d: Document = antecedent_io::convert::from_cbor(bytes).map_err(codec)?;
     if d.version != 1 {
         return Err(invalid("unsupported selection artifact version"));

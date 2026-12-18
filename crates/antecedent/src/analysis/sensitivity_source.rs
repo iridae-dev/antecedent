@@ -224,13 +224,14 @@ impl SourceBackedSensitivity {
         ctx: &ExecutionContext,
         limits: SourceLimits,
     ) -> Result<Self, IoError> {
-        let bytes =
-            &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
+        // The outer length bounds the inner one: check it before the container is opened.
         if bytes.len() > limits.max_bytes {
             return Err(sensitivity_invalid(
                 antecedent_core::reason_details::sensitivity_source::LIMITS_EXCEEDED,
             ));
         }
+        let bytes =
+            &antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?.bytes;
         let payload = bytes.strip_prefix(MAGIC).ok_or_else(|| {
             sensitivity_invalid(
                 antecedent_core::reason_details::sensitivity_source::INVALID_ARTIFACT,

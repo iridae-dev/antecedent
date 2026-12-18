@@ -715,6 +715,7 @@ impl SourceEvidence {
             invalid(antecedent_core::reason_details::source_evidence::INVALID_ARTIFACT)
         })?;
         // Writing what was computed is always allowed; readers admit.
+        // No sealed identity of its own (the external identity is optional); the content digest identifies it.
         antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &[], &bytes)
             .map_err(|_| {
                 invalid(antecedent_core::reason_details::source_evidence::INVALID_ARTIFACT)

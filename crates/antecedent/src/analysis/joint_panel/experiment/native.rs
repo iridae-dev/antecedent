@@ -644,12 +644,7 @@ impl NativeJointExperimentResult {
         limits: super::law::LawExperimentLimits,
     ) -> Result<HistoricalNativeJointExperiment, JointPanelError> {
         source::check_cancelled(ctx)?;
-        let family = crate::analysis::family_container::unseal(
-            bytes,
-            NATIVE_EXPERIMENT_KIND,
-            JointPanelError::compile,
-        )?;
-        let bytes = family.as_slice();
+        // The outer length bounds the inner one: admit it before the container is opened.
         if bytes.len() > limits.max_bytes {
             return Err(JointPanelError::compile(
                 "native experiment artifact exceeds the declared byte limit",
@@ -661,6 +656,12 @@ impl NativeJointExperimentResult {
                 JointPanelError::compile("native experiment replay quote overflow")
             })?,
         )?;
+        let family = crate::analysis::family_container::unseal(
+            bytes,
+            NATIVE_EXPERIMENT_KIND,
+            JointPanelError::compile,
+        )?;
+        let bytes = family.as_slice();
         let wire: NativeExperimentWire =
             antecedent_io::convert::from_cbor(bytes).map_err(JointPanelError::compile)?;
         if wire.version != 1 {
