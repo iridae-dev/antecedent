@@ -1,12 +1,13 @@
 //! The release standing a build reads at run time besides verification: the units whose
 //! published output has no current measurement record, the product each declared
-//! assay measures and the units that publish no product, the artifact formats whose
-//! fuzz or adversarial records are not current, and the units an entry point with records not
-//! current reaches.
+//! assay measures and the units that publish no product, and the artifact formats whose
+//! fuzz or adversarial records are not current.
 //!
 //! Every row is generated into the build: `data/measurement_standing.rs` by
-//! `scripts/generate_support_matrix_docs.py`, `data/surface_standing.rs` by
-//! `scripts/surfaces.py`. Nothing here reads a record. What a current measurement says (a use
+//! `scripts/generate_support_matrix_docs.py`, `data/surface_formats.rs` by
+//! `scripts/surfaces.py`. Nothing here reads a record. The units an entry point with records not
+//! current reaches are standing of the facade's release gate, not of any decode boundary, and
+//! live beside it. What a current measurement says (a use
 //! outside the measured range, a result below nominal) is not listed here and refuses nothing.
 //!
 //! A release build refuses what is listed; a development build runs it and records what a
@@ -36,15 +37,6 @@ struct FormatStanding {
     missing: &'static [&'static str],
 }
 
-/// A unit reached by entry points whose surface records are not current: the index of the
-/// refusal (in `ENTRY_GROUPS`) naming them.
-struct UnitEntries {
-    /// `<kind>:<record id>`.
-    unit: &'static str,
-    /// Index into `ENTRY_GROUPS`.
-    group: usize,
-}
-
 /// The published product a declared assay measures (`performance_products` of the unit index).
 struct AssayProduct {
     /// The assay's record id.
@@ -54,21 +46,16 @@ struct AssayProduct {
 }
 
 include!("../data/measurement_standing.rs");
-include!("../data/surface_standing.rs");
+include!("../data/surface_formats.rs");
 
-/// What a release build lacks, besides verification, to run the unit `kind` / `record_id`: its
-/// missing measurement record, and the entry points reaching it whose surface records are not
-/// current. Empty when it lacks neither.
-pub(crate) fn unit_refusals(kind: &str, record_id: &str) -> Vec<&'static str> {
+/// What a release build lacks, besides verification, to run the unit `kind` / `record_id`
+/// because of its measurement: its missing measurement record. Empty when it lacks none. The
+/// entry points reaching the unit whose surface records are not current are read by the facade.
+pub(crate) fn unit_measurement_refusals(kind: &str, record_id: &str) -> Vec<&'static str> {
     let key = format!("{kind}:{record_id}");
     let mut missing = Vec::new();
     if let Ok(index) = MEASUREMENT_OWED.binary_search_by(|row| row.unit.cmp(key.as_str())) {
         missing.push(MEASUREMENT_OWED[index].missing);
-    }
-    if let Ok(index) = UNIT_ENTRIES.binary_search_by(|row| row.unit.cmp(key.as_str()))
-        && let Some(group) = ENTRY_GROUPS.get(UNIT_ENTRIES[index].group)
-    {
-        missing.push(group);
     }
     missing
 }
@@ -154,8 +141,6 @@ mod tests {
         assert!(sorted(ASSAY_PRODUCTS, |row| row.assay));
         assert!(sorted(NO_PRODUCT_UNITS, |unit| *unit));
         assert!(sorted(FORMATS, |row| row.kind));
-        assert!(sorted(UNIT_ENTRIES, |row| row.unit));
-        assert!(UNIT_ENTRIES.iter().all(|row| row.group < ENTRY_GROUPS.len()));
         assert!(FORMATS.iter().all(|row| !row.missing.is_empty()));
     }
 
@@ -163,15 +148,8 @@ mod tests {
     fn a_listed_unit_names_its_missing_measurement() {
         let Some(row) = MEASUREMENT_OWED.first() else { return };
         let (kind, id) = row.unit.split_once(':').expect("kind:id");
-        assert!(unit_refusals(kind, id).contains(&row.missing));
-        assert!(unit_refusals("capability", "no.such.unit").is_empty());
-    }
-
-    #[test]
-    fn a_unit_reached_by_an_unearned_entry_point_names_it() {
-        let Some(row) = UNIT_ENTRIES.first() else { return };
-        let (kind, id) = row.unit.split_once(':').expect("kind:id");
-        assert!(unit_refusals(kind, id).contains(&ENTRY_GROUPS[row.group]));
+        assert!(unit_measurement_refusals(kind, id).contains(&row.missing));
+        assert!(unit_measurement_refusals("capability", "no.such.unit").is_empty());
     }
 
     #[test]

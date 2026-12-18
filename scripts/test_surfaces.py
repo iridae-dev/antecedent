@@ -7,6 +7,7 @@ import io
 import json
 import re
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import _paths  # noqa: F401
@@ -123,10 +124,13 @@ class RenderTest(unittest.TestCase):
             "format:k_v1": {"fuzz": "owed", "adversarial": "current"},
             "format:earned_v1": {"fuzz": "current", "adversarial": "current"},
         }
-        text = surfaces.render_standing(items, states)
+        formats = surfaces.render_formats(items, states)
+        text = surfaces.render_entries(items, states)
         self.assertIn('FormatStanding { kind: "k_v1", surface: "format:k_v1", '
-                      'missing: &["surface format:k_v1: fuzz owed"] }', text)
-        self.assertNotIn("earned_v1", text)
+                      'missing: &["surface format:k_v1: fuzz owed"] }', formats)
+        self.assertNotIn("earned_v1", formats)
+        self.assertNotIn("FormatStanding", text)
+        self.assertNotIn("UnitEntries {", formats)
         rows = re.findall(r'UnitEntries \{ unit: "([^"]+)", group: (\d+) \}', text)
         self.assertEqual([unit for unit, _ in rows], sorted(unit for unit, _ in rows))
         groups = dict(rows)
@@ -134,6 +138,37 @@ class RenderTest(unittest.TestCase):
         messages = re.findall(r'^    "(surface records [^"]+)",$', text, re.M)
         self.assertIn("entry:x::Y::go, entry:x::Y::run", messages[int(groups["matrix:A/Dag/explicit/Frequentist/none"])])
         self.assertNotIn("Z::done", text)
+
+
+class StandingFilesTest(unittest.TestCase):
+    def test_the_standing_is_two_files_written_only_when_their_content_changes(self):
+        import tempfile
+
+        unit = ("capability", "b.unit")
+        items = [surface("entry:x::Y::run", "entry", units=(unit,)),
+                 surface("format:k_v1", "format", units=(unit,))]
+        states = {"entry:x::Y::run": {"fuzz": "owed", "adversarial": "current"},
+                  "format:k_v1": {"fuzz": "owed", "adversarial": "current"}}
+        self.assertNotEqual(surfaces.FORMATS_RS, surfaces.ENTRIES_RS)
+        self.assertEqual(surfaces.FORMATS_RS.parts[:2], ("crates", "antecedent-io-core"))
+        self.assertEqual(surfaces.ENTRIES_RS.parts[:2], ("crates", "antecedent"))
+        formats = surfaces.render_formats(items, states)
+        entries = surfaces.render_entries(items, states)
+        self.assertEqual(formats, surfaces.render_formats(items, states))
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for path, text in ((surfaces.FORMATS_RS, formats), (surfaces.ENTRIES_RS, entries)):
+                self.assertTrue(surfaces._compare_or_write(root, path, text, True))
+            before = (root / surfaces.FORMATS_RS).stat().st_mtime_ns
+            # A refresh that changes no format row leaves the formats file untouched.
+            moved = {**states, "entry:x::Y::run": {"fuzz": "current", "adversarial": "current"}}
+            self.assertEqual(surfaces.render_formats(items, moved), formats)
+            self.assertNotEqual(surfaces.render_entries(items, moved), entries)
+            for path, text in ((surfaces.FORMATS_RS, surfaces.render_formats(items, moved)),
+                               (surfaces.ENTRIES_RS, surfaces.render_entries(items, moved))):
+                self.assertTrue(surfaces._compare_or_write(root, path, text, True))
+            self.assertEqual((root / surfaces.FORMATS_RS).stat().st_mtime_ns, before)
+            self.assertEqual((root / surfaces.FORMATS_RS).read_text(encoding="utf-8"), formats)
 
 
 class AttachTest(unittest.TestCase):

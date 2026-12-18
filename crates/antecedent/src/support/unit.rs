@@ -403,7 +403,7 @@ fn program_gate(
 /// not current. Read from constants generated into the build; these never decide support, they
 /// only refuse in a release build at the gate.
 pub(crate) fn release_record_refusals(unit: &UnitRef) -> Vec<&'static str> {
-    antecedent_io_core::unit_support::unit_release_refusals(unit.kind(), &unit.record_id())
+    super::unit_release_refusals(unit.kind(), &unit.record_id())
 }
 
 /// Pass a supported decision whose evidence is complete and whose unit lacks no measurement or

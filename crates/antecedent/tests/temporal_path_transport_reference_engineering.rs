@@ -187,5 +187,5 @@ fn the_path_routes_report_and_consult_the_support_unit_of_their_record() {
 fn release_supports(unit: &str) -> bool {
     antecedent_io_core::unit_support::capability_status(unit)
         .is_some_and(|(_, missing)| missing.is_empty())
-        && antecedent_io_core::unit_support::unit_release_refusals("capability", unit).is_empty()
+        && antecedent::support::unit_release_refusals("capability", unit).is_empty()
 }
