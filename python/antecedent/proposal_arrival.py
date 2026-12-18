@@ -106,6 +106,8 @@ class ArrivedStudy:
     arrived_laws: Sequence[ExactDiscreteLaw]
     assignment: Mapping[str, float]
     base_laws: Sequence[ExactDiscreteLaw] = ()
+    # Defaults of a request, not bounds: the operation count is charged to the execution's work
+    # limit, and the depth stays below the evaluator's stack-safety bound.
     operations: int = 100_000
     depth: int = 128
     support_rows: int = 65_536

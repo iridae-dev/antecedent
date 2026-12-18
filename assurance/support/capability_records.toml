@@ -7680,7 +7680,7 @@ identity_inputs = ["node ids, kinds and declared identities", "embedded artifact
 wire_changes = ["Allocate composition_bundle_v1 as an additive artifact kind in the bounded sectioned container with one body section and one embedded section per embedded node: node ids, kinds, declared identities, sources (embedded bytes or a reference requirement), declared facts and inspected values of reference nodes, edges with their upstream Merkle digests and the BLAKE3 bundle identity. Unknown major versions refuse before the payload is interpreted; existing wires are never reinterpreted.", "Additive recalculation_receipt and frozen_scores node names independently validate original codecs and their producing snapshot/score identities. A historical receipt supplies no executable state or native trust; a frozen score node grants only its declared same-row retarget state. Unknown node names remain explicit refusal in older consumers."]
 compatibility = "Additive: no existing route or wire changes. This record was created at implementation, so there is no frozen text to depart from. The bundle lives in antecedent-design and registers per-kind verifiers (owned by propagation_chain.composition_verifiers) through a NodeVerifier trait rather than depending on each artifact. Verification order: version, size and container, then node kinds, then recomputation of every node and edge digest, then the consumer's retained identity, then the nodes; a node-level failure is reported on that node and the rest keeps its inspected result. A reference node is verified only as matched a supplied source and never replayed. A consumer holding no retained identity checks only internal consistency. Decode is bounded by bundle bytes, node and edge counts and embedded bytes before any allocation. Synchronous finite computation without a cancellation hook; bounds.cancellation is recorded because the registry gate requires it."
 search = false
-bounds = { cancellation = true, max_nodes = 1024, max_edges = 8192 }
+bounds = { cancellation = true}
 surface = ["crates/antecedent/src/analysis/composition.rs", "python/antecedent/composition_bundle.py", "crates/antecedent/src/analysis/composition_sequential_bundle.rs", "crates/antecedent/src/analysis/composition_decision_terminal.rs", "crates/antecedent/src/analysis/composition_ledger_decision.rs"]
 surface_rust = ["crates/antecedent/src/analysis/composition_cohort_decision.rs", "crates/antecedent/src/analysis/composition_compact_refit.rs", "crates/antecedent-design/src/composition_bundle.rs"]
 surface_pyo3 = ["python/src/composition_bundle_api/compact_refit.rs", "python/src/composition_bundle_api.rs", "python/src/bundle_recomputation_api.rs"]
@@ -10515,7 +10515,7 @@ identity_inputs = ["full original source bytes and scientific container digest",
 wire_changes = ["Additive source-projection-v1; independently retained identity required for consumption; source execution receipts remain process-local and cannot be minted by historical imports."]
 compatibility = "Existing bundle nodes and old source-less artifacts retain their original semantics; new nodes explicitly bind original sources. Multiple native projections reuse one actual checked execution per source."
 search = false
-bounds = { cancellation = true, max_action_id_bytes = 256 }
+bounds = { cancellation = true}
 surface_rust = ["crates/antecedent-design/src/source_projection_artifact.rs", "crates/antecedent/src/analysis/source_projection.rs"]
 surface_pyo3 = ["python/src/source_projection_api.rs"]
 surface_exports = ["python/antecedent/source_projection.py"]
@@ -10637,7 +10637,7 @@ identity_inputs = ["full actual native response and both issued callback claims"
 wire_changes = ["Additive version1 bounded JSON projection; no change to original scientific artifact or ranking semantics."]
 compatibility = "Current opaque executed combined state is required to consume; fresh raw native execution and supplied callbacks must run explicitly. Historical receipt work may differ from fresh measured work without granting authority."
 search = false
-bounds = { cancellation = true, max_name_bytes = 256, max_artifact_bytes = 4194304, max_policy_json_bytes = 262144 }
+bounds = { cancellation = true, max_artifact_bytes = 4194304}
 surface_rust = ["crates/antecedent/src/analysis/conditional_study_ranking.rs", "crates/antecedent/src/analysis/recalc_composite.rs"]
 surface_values = ["ConditionalCandidate", "ConditionalBranch", "ConditionalStudyPolicy", "ConditionalRankingError", "ConditionalRankingEntry", "ConditionalStudyRanking", "CompositeSession", "CompositeSessionHandle", "CompositeRequest", "CompositeError", "CompositeOutcome", "ConditionalRankingLimits"]
 surface_pyo3 = ["python/src/recalc_composite_api.rs"]
@@ -23444,7 +23444,7 @@ identity_inputs = ["source content and schema", "predeclared direct-effect graph
 wire_changes = ["Bounded original-source artifact with separately retained expected program, source and receipt identities; consumption recompiles and replays."]
 compatibility = "Additive; no existing inference family or legacy calibration label is reinterpreted."
 search = true
-bounds = { cancellation = true, contract = "antecedent_core::SearchBudget", operation_limit = "one operation per retained labeled graph plus fixed slack, derived from the variable count", depth_limit = 1, memory_limit = 26214400 }
+bounds = { cancellation = true, contract = "antecedent_core::SearchBudget", operation_limit = "one operation per retained labeled graph plus fixed slack, derived from the variable count", depth_limit = 1}
 search_impl = ["crates/antecedent/src/analysis/graph_imputation.rs", "crates/antecedent/src/analysis/lowering/graph_imputation.rs", "crates/antecedent-discovery/src/graph_imputation_enumeration.rs"]
 refusals = [
   { detail = "graph_imputation.interval_unsupported", when = "The replay reports no interval scalar.", remedy = "Correct the declaration, source or resources the refusal names." },

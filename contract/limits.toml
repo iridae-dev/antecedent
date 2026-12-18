@@ -253,14 +253,6 @@ refusal = { path = "crates/antecedent-design/src/composition_bundle.rs", pattern
 scope_fixture = { path = "crates/antecedent-design/tests/composition_bundle.rs", pattern = "\\bbundle_oversize_and_graph_bounds_are_refused\\b" }
 
 [[bound]]
-record = "structural.compact_model_refit"
-key = "max_nodes"
-implementation = [{ path = "crates/antecedent-design/src/composition_bundle/vocabulary.rs", pattern = "max_nodes: (1_024)," }]
-guard = { path = "crates/antecedent-design/src/composition_bundle.rs", pattern = "nodes.len\\(\\) > limits.max_nodes" }
-refusal = { path = "crates/antecedent-design/src/composition_bundle.rs", pattern = "nodes.len\\(\\) > limits.max_nodes[\\s\\S]{0,800}?BundleStage::Oversized" }
-scope_fixture = { path = "crates/antecedent-design/tests/composition_bundle.rs", pattern = "\\bbundle_oversize_and_graph_bounds_are_refused\\b" }
-
-[[bound]]
 record = "propagation_chain.bundle_recomputation"
 key = "max_edges"
 implementation = [{ path = "crates/antecedent-design/src/composition_bundle/vocabulary.rs", pattern = "max_edges: (8_192)," }]
@@ -390,14 +382,6 @@ scope_fixture = { path = "crates/antecedent-design/tests/composition_bundle.rs",
 
 [[bound]]
 record = "propagation_chain.ledger_pooled_decision_bundle_recomputation"
-key = "max_edges"
-implementation = [{ path = "crates/antecedent-design/src/composition_bundle/vocabulary.rs", pattern = "max_edges: (8_192)," }]
-guard = { path = "crates/antecedent-design/src/composition_bundle.rs", pattern = "dependencies.len\\(\\) > limits.max_edges" }
-refusal = { path = "crates/antecedent-design/src/composition_bundle.rs", pattern = "dependencies.len\\(\\) > limits.max_edges[\\s\\S]{0,800}?BundleStage::Oversized" }
-scope_fixture = { path = "crates/antecedent-design/tests/composition_bundle.rs", pattern = "\\bbundle_oversize_and_graph_bounds_are_refused\\b" }
-
-[[bound]]
-record = "structural.compact_model_refit"
 key = "max_edges"
 implementation = [{ path = "crates/antecedent-design/src/composition_bundle/vocabulary.rs", pattern = "max_edges: (8_192)," }]
 guard = { path = "crates/antecedent-design/src/composition_bundle.rs", pattern = "dependencies.len\\(\\) > limits.max_edges" }
@@ -566,35 +550,11 @@ scope_fixture = { path = "crates/antecedent/tests/source_evidence.rs", pattern =
 
 [[bound]]
 record = "planning.conditional_study_ranking"
-key = "max_name_bytes"
-implementation = [{ path = "crates/antecedent/src/analysis/conditional_study_ranking.rs", pattern = "s\\.len\\(\\) <= (256)" }]
-guard = { path = "crates/antecedent/src/analysis/conditional_study_ranking.rs", pattern = "let valid_name =" }
-refusal = { path = "crates/antecedent/src/analysis/conditional_study_ranking.rs", pattern = "let valid_name =[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "python/tests/test_recalc_composite.py", pattern = "\\btest_actual_selected_decision_routes_original_structural_ranking_and_source_updates\\b" }
-
-[[bound]]
-record = "planning.conditional_study_ranking"
 key = "max_artifact_bytes"
 implementation = [{ path = "crates/antecedent/src/analysis/conditional_study_ranking.rs", constant = "DEFAULT_MAX_BYTES" }]
 guard = { path = "crates/antecedent/src/analysis/conditional_study_ranking.rs", pattern = "if bytes\\.len\\(\\) > limits\\.max_bytes" }
 refusal = { path = "crates/antecedent/src/analysis/conditional_study_ranking.rs", pattern = "if bytes\\.len\\(\\) > limits\\.max_bytes[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
 scope_fixture = { path = "python/tests/test_recalc_composite.py", pattern = "\\btest_actual_selected_decision_routes_original_structural_ranking_and_source_updates\\b" }
-
-[[bound]]
-record = "planning.conditional_study_ranking"
-key = "max_policy_json_bytes"
-implementation = [{ path = "python/src/recalc_composite_api.rs", pattern = "policy_json\\.len\\(\\) > (256 \\* 1024)" }]
-guard = { path = "python/src/recalc_composite_api.rs", pattern = "if policy_json\\.len\\(\\) > 256 \\* 1024" }
-refusal = { path = "python/src/recalc_composite_api.rs", pattern = "if policy_json\\.len\\(\\) > 256 \\* 1024[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "python/tests/test_recalc_composite.py", pattern = "\\btest_actual_selected_decision_routes_original_structural_ranking_and_source_updates\\b" }
-
-[[bound]]
-record = "composition.source_projection"
-key = "max_action_id_bytes"
-implementation = [{ path = "crates/antecedent-design/src/source_projection_artifact.rs", pattern = 'action.len\(\) > (256)' }]
-guard = { path = "crates/antecedent-design/src/source_projection_artifact.rs", pattern = 'selected.is_some_and\(\|action\| action.len\(\) > 256\)' }
-refusal = { path = "crates/antecedent-design/src/source_projection_artifact.rs", pattern = 'selected.is_some_and\(\|action\| action.len\(\) > 256\)[\s\S]{0,1800}?(?:\bErr\s*\(|\.map_err\s*\(|\.ok_or\s*\()' }
-scope_fixture = { path = "crates/antecedent/tests/source_projection.rs", pattern = '\bselected_affine_functional_replays_full_original_request_and_refuses_unsupported_action\b' }
 
 [[bound]]
 record = "propagation_chain.contract_law_decision"
@@ -991,14 +951,6 @@ record = "graph_imputation.graph_imputation"
 key = "depth_limit"
 implementation = [{ path = "crates/antecedent/src/analysis/graph_imputation.rs", pattern = "saturating_add\\(64\\),\\s*depth: (1)," }]
 guard = { path = "crates/antecedent/src/analysis/graph_imputation.rs", pattern = "saturating_add\\(64\\),\\s*depth: 1," }
-refusal = { path = "crates/antecedent/src/analysis/graph_imputation.rs", pattern = "budget\\.charge\\(1, 25 \\* 1024 \\* 1024\\)[\\s\\S]{0,1800}?\\bErr\\s*\\(" }
-scope_fixture = { path = "crates/antecedent-discovery/src/graph_imputation_enumeration.rs", pattern = "\\bsearch_budget_depth_and_memory_bounds_refuse_one_past_and_admit_the_bound\\b" }
-
-[[bound]]
-record = "graph_imputation.graph_imputation"
-key = "memory_limit"
-implementation = [{ path = "crates/antecedent/src/analysis/graph_imputation.rs", pattern = "(25 \\* 1024 \\* 1024)" }]
-guard = { path = "crates/antecedent/src/analysis/graph_imputation.rs", pattern = "SearchBudget::with_memory\\(" }
 refusal = { path = "crates/antecedent/src/analysis/graph_imputation.rs", pattern = "budget\\.charge\\(1, 25 \\* 1024 \\* 1024\\)[\\s\\S]{0,1800}?\\bErr\\s*\\(" }
 scope_fixture = { path = "crates/antecedent-discovery/src/graph_imputation_enumeration.rs", pattern = "\\bsearch_budget_depth_and_memory_bounds_refuse_one_past_and_admit_the_bound\\b" }
 

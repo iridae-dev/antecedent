@@ -651,7 +651,7 @@ impl CompiledGraphImputation {
                 operations: (atom_count as usize).saturating_mul(2).saturating_add(64),
                 depth: 1,
             },
-            25 * 1024 * 1024,
+            antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) as u64,
             ctx,
         )
         .map_err(GraphImputationError::SearchStopped)?;

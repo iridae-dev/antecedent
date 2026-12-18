@@ -26,7 +26,8 @@ use antecedent_prob::{
 use crate::{LearnError, LearnerProvenance};
 
 /// Highest polynomial degree the basis accepts. A method bound, not a size limit: the basis is
-/// raw powers of the covariate, whose columns become numerically collinear in `f64` as the
+/// raw powers of the covariate (`PolynomialBasis::evaluate` multiplies up `x^k` with no
+/// orthogonalization), whose columns become numerically collinear in `f64` as the
 /// degree grows, so the regression is conditioned only for low degrees.
 pub const BASIS_MAX_DEGREE: usize = 6;
 /// Relative pivot at or below which the weighted Gram matrix counts as rank deficient.

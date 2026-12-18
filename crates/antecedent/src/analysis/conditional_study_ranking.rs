@@ -240,7 +240,7 @@ fn validate(
     source: &Source,
     limits: ConditionalRankingLimits,
 ) -> Result<(), ConditionalRankingError> {
-    let valid_name = |s: &str| !s.trim().is_empty() && s.len() <= 256;
+    let valid_name = |s: &str| !s.trim().is_empty();
     if !valid_name(&policy.policy_id) || policy.branches.is_empty() {
         return Err(refuse(
             antecedent_core::reason_details::conditional_study_ranking::INVALID_POLICY,

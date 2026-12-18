@@ -387,22 +387,14 @@ fn affine_output(
     json: &str,
     selected: Option<&str>,
 ) -> Result<Value, IoError> {
-    if json.len() > 1024 * 1024
-        || source.quantities.len() > 4096
-        || selected.is_some_and(|action| action.len() > 256)
-    {
+    // The document's bytes bound every count inside it, so the shared artifact ceiling (the
+    // memory limit when set) is the only size bound.
+    if json.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient() {
         return Err(invalid_projection(
             antecedent_core::reason_details::source_projection::LIMITS_EXCEEDED,
         ));
     }
     let contract = contract_from_json(json).map_err(original_refusal)?;
-    if contract.actions.len() > 256
-        || contract.actions.iter().any(|action| action.inputs.len() > 4096)
-    {
-        return Err(invalid_projection(
-            antecedent_core::reason_details::source_projection::LIMITS_EXCEEDED,
-        ));
-    }
     let coordinates = source
         .quantities
         .iter()

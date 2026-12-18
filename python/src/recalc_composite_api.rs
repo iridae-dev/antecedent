@@ -287,7 +287,11 @@ impl PyCompositeSession {
         policy_json: &str,
     ) -> PyResult<PreparedConditionalPolicy> {
         use antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy;
-        if policy_json.len() > 256 * 1024 {
+        if policy_json.len()
+            > antecedent::io::artifact_admission::artifact_byte_ceiling(
+                &crate::execution_api::context(0),
+            )
+        {
             return Err(invalid(
                 antecedent::reason::reason_details::conditional_study_ranking::INVALID_POLICY,
                 "policy exceeds byte bound",
