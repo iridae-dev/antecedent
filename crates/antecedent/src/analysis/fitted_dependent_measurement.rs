@@ -37,6 +37,7 @@ use crate::planner::statistical::{
     ModelRole, ModelSlot, PosteriorAlgorithm, PosteriorPlan, Realization,
 };
 
+const FAMILY_KIND: &str = "fitted_dependent_measurement_v1";
 const FEATURE: &str = "fitted_dependent_measurement_v1";
 
 /// Joint validation counts in the exact table order of `observation.error_law`.
@@ -539,7 +540,7 @@ impl CompiledFittedDependentMeasurement {
                 "fitted measurement artifact exceeds its bound",
             ));
         }
-        Ok(bytes)
+        Ok(super::family_container::seal_io(FAMILY_KIND, &bytes)?)
     }
 
     /// Independently rerun the retained program and compare every posterior
@@ -553,6 +554,8 @@ impl CompiledFittedDependentMeasurement {
         expected_program: SemanticDigest,
         ctx: &ExecutionContext,
     ) -> Result<FittedDependentMeasurementReport, FittedDependentMeasurementError> {
+        let family = super::family_container::unseal_io(bytes, FAMILY_KIND)?;
+        let bytes = family.as_slice();
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(FittedDependentMeasurementError::Invalid(
                 "fitted measurement artifact exceeds its bound",
@@ -592,6 +595,14 @@ impl CompiledFittedDependentMeasurement {
 
 #[cfg(test)]
 mod site_tests {
+    fn family_of(container: &[u8]) -> Vec<u8> {
+        crate::analysis::family_container::unseal_io(container, FAMILY_KIND).unwrap()
+    }
+
+    fn sealed(family: &[u8]) -> Vec<u8> {
+        crate::analysis::family_container::seal_io(FAMILY_KIND, family).unwrap()
+    }
+
     use super::*;
     use crate::analysis::observation_query::site_tests::{
         construct_model, dependent_request, measured_pairs, query_of, table_bits,
@@ -617,7 +628,8 @@ mod site_tests {
         let live = plan.execute(&ctx).unwrap();
         let identity = plan.lowered.identity();
         let bytes = plan.export(&live, &ctx).unwrap();
-        let mut wire: FittedDependentMeasurementWire = antecedent_io::from_cbor(&bytes).unwrap();
+        let mut wire: FittedDependentMeasurementWire =
+            antecedent_io::from_cbor(&family_of(&bytes)).unwrap();
         assert_eq!(
             wire.report.calibration,
             antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS
@@ -625,11 +637,11 @@ mod site_tests {
 
         // This exact format used the finite-law unit's then-current `calibrated` snapshot label.
         "calibrated".clone_into(&mut wire.report.calibration);
-        let historical = antecedent_io::to_cbor(&wire).unwrap();
+        let historical = sealed(&antecedent_io::to_cbor(&wire).unwrap());
         assert_eq!(plan.consume(&historical, identity, &ctx).unwrap(), live);
 
         wire.report.posterior_draws[0][0] += 0.25;
-        let tampered = antecedent_io::to_cbor(&wire).unwrap();
+        let tampered = sealed(&antecedent_io::to_cbor(&wire).unwrap());
         assert!(matches!(
             plan.consume(&tampered, identity, &ctx),
             Err(FittedDependentMeasurementError::Invalid(

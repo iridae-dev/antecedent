@@ -37,6 +37,7 @@ use antecedent_io::quantity_wire::ScientificQuantityWire;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
+const FAMILY_KIND: &str = "graph_imputation_mar_transport_decision_v2";
 const FEATURE: &str = "graph_imputation_mar_transport_decision_v2";
 
 /// Refusal of the MAR target, upstream producer, utility or replay.
@@ -411,7 +412,7 @@ impl CompiledMarTransportDecision {
         if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(MarTransportError::Invalid("artifact exceeds byte limit"));
         }
-        Ok(bytes)
+        Ok(super::family_container::seal_io(FAMILY_KIND, &bytes)?)
     }
 }
 
@@ -428,6 +429,8 @@ pub fn consume_graph_imputation_mar_transport_decision(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<MarTransportResult, MarTransportError> {
+    let family = super::family_container::unseal_io(bytes, FAMILY_KIND)?;
+    let bytes = family.as_slice();
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(MarTransportError::Invalid("artifact exceeds byte limit"));
     }
@@ -503,6 +506,14 @@ pub fn consume_graph_imputation_mar_transport_decision(
 
 #[cfg(test)]
 mod tests {
+    fn family_of(container: &[u8]) -> Vec<u8> {
+        crate::analysis::family_container::unseal_io(container, FAMILY_KIND).unwrap()
+    }
+
+    fn sealed(family: &[u8]) -> Vec<u8> {
+        crate::analysis::family_container::seal_io(FAMILY_KIND, family).unwrap()
+    }
+
     use super::*;
     use antecedent_io::measured_inference::graph_candidate::RawTargetFrame;
 

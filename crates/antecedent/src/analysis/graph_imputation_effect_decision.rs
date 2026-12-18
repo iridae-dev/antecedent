@@ -60,6 +60,7 @@ use crate::planner::statistical::{
 };
 use crate::support::route_calibration;
 
+const FAMILY_KIND: &str = "graph_imputation_effect_decision_v1";
 const FEATURE: &str = "graph_imputation_effect_decision_v1";
 
 /// Refusal of an upstream mixture, downstream contract or portable replay.
@@ -410,7 +411,7 @@ impl CompiledGraphImputationEffectDecision {
                 "combined artifact exceeds its byte bound",
             ));
         }
-        Ok(bytes)
+        Ok(super::family_container::seal_io(FAMILY_KIND, &bytes)?)
     }
 }
 
@@ -427,6 +428,8 @@ pub fn consume_graph_imputation_effect_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<GraphImputationEffectDecisionResult, GraphImputationEffectDecisionError> {
+    let family = super::family_container::unseal_io(bytes, FAMILY_KIND)?;
+    let bytes = family.as_slice();
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(GraphImputationEffectDecisionError::Invalid(
             "combined artifact exceeds its byte bound",
@@ -1700,7 +1703,7 @@ impl CompiledGraphImputationWorldDecision {
                 "paired world artifact exceeds its bound",
             ));
         }
-        Ok(bytes)
+        Ok(super::family_container::seal_io(FAMILY_KIND, &bytes)?)
     }
 }
 
@@ -1715,6 +1718,8 @@ pub fn consume_graph_imputation_world_decision(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<GraphImputationWorldDecisionResult, GraphImputationEffectDecisionError> {
+    let family = super::family_container::unseal_io(bytes, FAMILY_KIND)?;
+    let bytes = family.as_slice();
     if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(GraphImputationEffectDecisionError::Invalid(
             "paired world artifact exceeds its bound",
@@ -1883,6 +1888,14 @@ pub fn consume_graph_imputation_world_decision(
 
 #[cfg(test)]
 mod paired_world_tests {
+    fn family_of(container: &[u8]) -> Vec<u8> {
+        crate::analysis::family_container::unseal_io(container, FAMILY_KIND).unwrap()
+    }
+
+    fn sealed(family: &[u8]) -> Vec<u8> {
+        crate::analysis::family_container::seal_io(FAMILY_KIND, family).unwrap()
+    }
+
     use super::super::graph_imputation::GraphImputationSpec;
     use super::*;
     use antecedent_core::{VariableId, graph_imputation_contract::GraphSupport};
@@ -2169,11 +2182,11 @@ mod paired_world_tests {
         assert_eq!(result.producer.worlds, replay.producer.worlds);
         assert_eq!(result.decision.decision, replay.decision.decision);
         let mut wire: GraphImputationWorldDecisionWire =
-            antecedent_io::from_cbor(&artifact).unwrap();
+            antecedent_io::from_cbor(&family_of(&artifact)).unwrap();
         wire.predictive = false;
         assert!(
             consume_graph_imputation_world_decision(
-                &antecedent_io::to_cbor(&wire).unwrap(),
+                &sealed(&antecedent_io::to_cbor(&wire).unwrap()),
                 plan.lowered().identity(),
                 &ctx
             )
@@ -2223,11 +2236,11 @@ mod paired_world_tests {
         assert_eq!(candidate.result.producer.worlds, replay.producer.worlds);
         assert_eq!(candidate.result.decision.decision, replay.decision.decision);
         let mut changed: GraphImputationWorldDecisionWire =
-            antecedent_io::from_cbor(&bytes).unwrap();
+            antecedent_io::from_cbor(&family_of(&bytes)).unwrap();
         changed.cluster_bootstrap.as_mut().unwrap().cluster_ids[0].push('x');
         assert!(
             consume_graph_imputation_world_decision(
-                &antecedent_io::to_cbor(&changed).unwrap(),
+                &sealed(&antecedent_io::to_cbor(&changed).unwrap()),
                 cluster.lowered().identity(),
                 &ctx
             )
@@ -2436,11 +2449,11 @@ mod paired_world_tests {
         assert_eq!(gaussian_result.producer.worlds, gaussian_replay.producer.worlds);
         assert_eq!(gaussian_result.decision.decision, gaussian_replay.decision.decision);
         let mut gaussian_wire: GraphImputationWorldDecisionWire =
-            antecedent_io::from_cbor(&gaussian_bytes).unwrap();
+            antecedent_io::from_cbor(&family_of(&gaussian_bytes)).unwrap();
         gaussian_wire.gaussian.as_mut().unwrap().cross_world_correlation = 0.7;
         assert!(
             consume_graph_imputation_world_decision(
-                &antecedent_io::to_cbor(&gaussian_wire).unwrap(),
+                &sealed(&antecedent_io::to_cbor(&gaussian_wire).unwrap()),
                 gaussian_plan.lowered().identity(),
                 &ctx
             )
@@ -2469,11 +2482,11 @@ mod paired_world_tests {
         .unwrap();
         assert_eq!(cluster_result.producer.worlds, cluster_replay.producer.worlds);
         let mut altered: GraphImputationWorldDecisionWire =
-            antecedent_io::from_cbor(&cluster_bytes).unwrap();
+            antecedent_io::from_cbor(&family_of(&cluster_bytes)).unwrap();
         altered.cluster_bootstrap.as_mut().unwrap().seed ^= 1;
         assert!(
             consume_graph_imputation_world_decision(
-                &antecedent_io::to_cbor(&altered).unwrap(),
+                &sealed(&antecedent_io::to_cbor(&altered).unwrap()),
                 gaussian_cluster.lowered().identity(),
                 &ctx
             )
@@ -2554,9 +2567,9 @@ mod paired_world_tests {
             bootstrap_candidate.result.decision.decision
         );
         let mut bootstrap_wire: GraphImputationWorldDecisionWire =
-            antecedent_io::from_cbor(&bootstrap_bytes).unwrap();
+            antecedent_io::from_cbor(&family_of(&bootstrap_bytes)).unwrap();
         bootstrap_wire.bootstrap.as_mut().unwrap().seed ^= 1;
-        let tampered_bootstrap = antecedent_io::to_cbor(&bootstrap_wire).unwrap();
+        let tampered_bootstrap = sealed(&antecedent_io::to_cbor(&bootstrap_wire).unwrap());
         assert!(
             consume_graph_imputation_world_decision(
                 &tampered_bootstrap,
@@ -2603,10 +2616,10 @@ mod paired_world_tests {
         assert_eq!(target_replay.producer.worlds, target_result.producer.worlds);
         assert_eq!(target_replay.decision.decision, target_result.decision.decision);
         let mut target_wire: GraphImputationWorldDecisionWire =
-            antecedent_io::from_cbor(&target_artifact).unwrap();
+            antecedent_io::from_cbor(&family_of(&target_artifact)).unwrap();
         let first_value = target_wire.target.as_ref().unwrap().columns[0].1[0];
         target_wire.target.as_mut().unwrap().columns[0].1[0] = 1.0 - first_value;
-        let target_tampered = antecedent_io::to_cbor(&target_wire).unwrap();
+        let target_tampered = sealed(&antecedent_io::to_cbor(&target_wire).unwrap());
         assert!(
             consume_graph_imputation_world_decision(
                 &target_tampered,
@@ -2640,9 +2653,9 @@ mod paired_world_tests {
                 / result.producer.worlds.len() as f64;
         assert!((paired_effect - 0.5).abs() < 0.15, "paired effect {paired_effect}");
         let mut wire: GraphImputationWorldDecisionWire =
-            antecedent_io::from_cbor(&artifact).unwrap();
+            antecedent_io::from_cbor(&family_of(&artifact)).unwrap();
         wire.receipt[0] ^= 1;
-        let tampered = antecedent_io::to_cbor(&wire).unwrap();
+        let tampered = sealed(&antecedent_io::to_cbor(&wire).unwrap());
         assert!(
             consume_graph_imputation_world_decision(&tampered, plan.lowered().identity(), &ctx)
                 .is_err()
