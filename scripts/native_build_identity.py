@@ -198,9 +198,18 @@ def check(root: Path) -> None:
             for k in stored.get("inputs", {}).keys() | current["inputs"].keys()
             if stored.get("inputs", {}).get(k) != current["inputs"].get(k)
         )
-        detail = (
-            ", ".join(changed[:5]) or "extension bytes or interpreter/platform identity"
+        before, after = stored.get("build_environment", {}), current["build_environment"]
+        changed += sorted(
+            f"build environment {k}"
+            for k in before.keys() | after.keys()
+            if before.get(k) != after.get(k)
         )
+        changed += sorted(
+            k
+            for k in stored.keys() | current.keys()
+            if k not in ("inputs", "build_environment") and stored.get(k) != current.get(k)
+        )
+        detail = ", ".join(changed[:5]) or "extension identity"
         raise ValueError(
             f"native extension is stale ({detail}); run bash scripts/test.sh python"
         )
