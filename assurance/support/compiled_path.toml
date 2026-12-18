@@ -5456,6 +5456,15 @@ path = "antecedent_validate::predictive_assessment::predictor_law_identity"
 disposition = "not_scientific"
 reason = "the identity digest of a predictor's laws under its declaration; computes no estimate, interval or test"
 
+[[row]]
+path = "antecedent::analysis::discovery_validation::validate_synthetic_null"
+disposition = "owner"
+unit = "discovery.discovery_validation"
+[[row]]
+path = "antecedent::analysis::selective_discovery::PreparedSelectiveSearch::run"
+disposition = "owner"
+unit = "DiscoverStatic"
+
 [[rust_result]]
 path = "antecedent::Study::compile_discovered_temporal_class_transport"
 source = "crates/antecedent/src/analysis/compiled_discovered_temporal_transport.rs"
@@ -8367,12 +8376,6 @@ disposition = "forwarded"
 witness = "let lowered_program_identity = self.execute_on(&mut driver, ctx)?;"
 
 [[rust_result]]
-path = "antecedent::analysis::discovery_validation::validate_synthetic_null"
-source = "crates/antecedent/src/analysis/discovery_validation.rs"
-disposition = "forwarded"
-witness = "study.validate_discovery(DiscoveryCheck::SyntheticNull { n_sim, n_obs, n_vars }, ctx)"
-
-[[rust_result]]
 path = "antecedent::StackedMechanismComposition::arm_evidence"
 source = "crates/antecedent/src/analysis/mechanism_revision.rs"
 disposition = "computed"
@@ -9309,22 +9312,10 @@ disposition = "computed"
 witness = "publication.finish_without_interval(execution.map_err(search_error).and_then("
 
 [[rust_result]]
-path = "antecedent::analysis::selective_discovery::PreparedSelectiveSearch::run"
-source = "crates/antecedent/src/analysis/structure_route/selective_session.rs"
-disposition = "forwarded"
-witness = "let result = CompiledExecution::run_prepared(Arc::clone(&self.study), ctx);"
-
-[[rust_result]]
 path = "antecedent::analysis::design_ranking::prepare_for_study"
 source = "crates/antecedent/src/analysis/design_ranking.rs"
 disposition = "prepared"
 witness = "Ok(PreparedStudyEvaluation { lowered, study: study.clone(), inputs, compiled, available })"
-
-[[rust_result]]
-path = "antecedent::analysis::PreparedCalculation<T, E>::run"
-source = "crates/antecedent/src/analysis/prepared_calculation.rs"
-disposition = "computed"
-witness = "publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || { (self.evaluate)(&scoped) }))"
 
 [[rust_result]]
 path = "antecedent::analysis::decision_reliability_programs::prepare_sampled_decision_estimate"
@@ -9579,12 +9570,6 @@ disposition = "prepared"
 witness = "Ok(CompiledDiscoveredClassTransport { request, search, search_program, lowered })"
 
 [[rust_result]]
-path = "antecedent::analysis::declared_law::assess_gaussian"
-source = "crates/antecedent/src/analysis/declared_law.rs"
-disposition = "forwarded"
-witness = "PreparedPredictiveAssessment::assess(&spec, ctx).map_err(|error| error.to_string())?"
-
-[[rust_result]]
 path = "antecedent::analysis::declared_law::conformal_gaussian"
 source = "crates/antecedent/src/analysis/declared_law.rs"
 disposition = "forwarded"
@@ -9613,12 +9598,6 @@ path = "antecedent::analysis::declared_law::load_distribution_expecting"
 source = "crates/antecedent/src/analysis/declared_law.rs"
 disposition = "consumer"
 witness = "antecedent_io_core::bind_retained_artifact(bytes, retained).map_err(|error| error.to_string())?; load_distribution(bytes, identity, ctx)"
-
-[[rust_result]]
-path = "antecedent::analysis::declared_law::store_gaussian"
-source = "crates/antecedent/src/analysis/declared_law.rs"
-disposition = "forwarded"
-witness = "let stored = artifact_of_law(&law, &names, DrawPlan { draws, seed }, ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::design_ranking::prepare"
@@ -9733,45 +9712,3 @@ path = "antecedent::analysis::posterior_point::prepare_marginal_structural_model
 source = "crates/antecedent/src/analysis/posterior_point.rs"
 disposition = "prepared"
 witness = "super::PreparedCalculation::bind(ctx, ProgramCell::MarginalStructuralModelBayesian,"
-
-[[rust_result]]
-path = "antecedent::analysis::discovered_transport_trial::verify_trial_compatible_transport_confidence_set_against"
-source = "crates/antecedent/src/analysis/discovered_transport_trial.rs"
-disposition = "forwarded"
-witness = "verify_trial_compatible_transport_confidence_set_against_within( bytes, report, query, evidence, options, support, TrialArtifactBudget::default(), ctx, )"
-
-[[rust_result]]
-path = "antecedent::analysis::discovered_transport_trial::verify_trial_compatible_transport_confidence_set_against_within"
-source = "crates/antecedent/src/analysis/discovered_transport_trial.rs"
-disposition = "computed"
-witness = "let replay = evaluate_trial_confidence_set(report, query, evidence, options, support, ctx)"
-
-[[rust_result]]
-path = "antecedent::analysis::preference_learning_programs::compile_choice_model"
-source = "crates/antecedent/src/analysis/preference_learning_programs.rs"
-disposition = "prepared"
-witness = "compile_model(model, records, options, None, ctx)"
-
-[[rust_result]]
-path = "antecedent::analysis::preference_learning_programs::compile_choice_model_relearn"
-source = "crates/antecedent/src/analysis/preference_learning_programs.rs"
-disposition = "prepared"
-witness = "compile_model(model, records, options, Some(accepted), ctx)"
-
-[[rust_result]]
-path = "antecedent::analysis::preference_learning_programs::compile_compatible_set"
-source = "crates/antecedent/src/analysis/preference_learning_programs.rs"
-disposition = "prepared"
-witness = "compile_set(model, records, options, None, ctx)"
-
-[[rust_result]]
-path = "antecedent::analysis::preference_learning_programs::compile_compatible_set_relearn"
-source = "crates/antecedent/src/analysis/preference_learning_programs.rs"
-disposition = "prepared"
-witness = "compile_set(model, records, options, Some(accepted), ctx)"
-
-[[rust_result]]
-path = "antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest::run"
-source = "crates/antecedent/src/analysis/rpcmci_portable.rs"
-disposition = "computed"
-witness = "publication.finish_without_interval("
