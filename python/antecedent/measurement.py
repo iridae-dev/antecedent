@@ -11,6 +11,13 @@ current. When nothing is measured, ``reason`` says why: ``"not_measured_yet"``,
 
 A measurement annotates a result and refuses nothing. A result that does not refuse is verified;
 its measurement says how its products performed when measured.
+
+A measurement is a trail of per-operation entries (``entries``). A result of one operation has a
+trail of one entry, and ``unit``, ``products`` and ``reason`` read that entry. For a composed
+result they read the terminal entry (``reason`` is the first entry's that has one, and
+``is_measured`` and ``is_complete`` hold when they hold for every entry). The trail reports each
+operation's own record and no calibration of the composition; ``composed_error`` is a bound
+derived from those records, or the reason none is returned.
 """
 
 from __future__ import annotations
@@ -22,12 +29,25 @@ from typing import Any, Literal
 
 from . import _native
 
-__all__ = ["MeasuredGridPoint", "MeasuredProduct", "Measurement", "measurement_of"]
+__all__ = [
+    "ComposedError",
+    "ErrorBound",
+    "MeasuredGridPoint",
+    "MeasuredProduct",
+    "Measurement",
+    "TrailEntry",
+    "measurement_of",
+]
 
 Currency = Literal["current", "owed_after_change", "not_measured"]
 Kind = Literal["interval_coverage", "one_sided_coverage", "success_rate", "exact_agreement"]
 Reason = Literal[
     "not_measured_yet", "publishes_no_product", "owed_after_code_change", "no_evidence_unit"
+]
+Membership = Literal["inside", "outside", "determined_at_run"]
+Treatment = Literal["exact", "non_expansive", "amplifying", "reset", "no_error_claim"]
+ComposedReason = Literal[
+    "no_record", "outside_design", "no_conditioning_factor", "statement_not_covered"
 ]
 
 
@@ -111,25 +131,144 @@ class MeasuredProduct:
 
 
 @dataclass(frozen=True)
-class Measurement:
-    """What the measurement records say about the products of the unit a result ran under."""
+class ErrorBound:
+    """A bound on the total variation distance to the ideal law, with its confidences."""
 
-    #: ``"<kind>:<record id>"`` of the unit, or ``None`` for a result decided under none.
+    error: float
+    exceedance: float
+    confidence: float
+
+    @classmethod
+    def _from(cls, raw: Mapping[str, Any]) -> ErrorBound:
+        return cls(
+            error=float(raw["error"]),
+            exceedance=float(raw["exceedance"]),
+            confidence=float(raw["confidence"]),
+        )
+
+
+@dataclass(frozen=True)
+class TrailEntry:
+    """One operation of a trail: its own record, design membership and treatment of incoming error.
+
+    An entry reports the operation's own record and says nothing about the operations around it.
+    """
+
+    #: Route or program cell name; ``None`` for the entry of a single-operation result.
+    operation: str | None
     unit: str | None
-    #: One entry per assay of each published product, ordered by product and record id.
     products: tuple[MeasuredProduct, ...]
-    #: Why no product carries a current measurement; ``None`` when at least one does.
     reason: Reason | None
+    #: ``None`` when the entry does not state whether the run was inside the design.
+    design: Membership | None = None
+    #: The observable that put the run outside the design.
+    outside_observable: str | None = None
+    treatment: Treatment = "no_error_claim"
+    #: Amplifying steps: the factor (``None`` while determined at run) and its run-time quantities.
+    amplification_factor: float | None = None
+    amplification_quantities: tuple[str, ...] = ()
+    running_bound: ErrorBound | None = None
 
     @property
     def is_measured(self) -> bool:
-        """Whether at least one published product carries a current measurement."""
+        """Whether at least one product of this operation carries a current measurement."""
         return self.reason is None
 
     @property
     def is_complete(self) -> bool:
-        """Whether every published product carries a current measurement."""
+        """Whether every product of this operation carries a current measurement."""
         return bool(self.products) and all(row.is_current for row in self.products)
+
+    def product(self, name: str) -> tuple[MeasuredProduct, ...]:
+        """The assays of the product ``name``."""
+        return tuple(row for row in self.products if row.product == name)
+
+    @classmethod
+    def _from(cls, raw: Mapping[str, Any]) -> TrailEntry:
+        design = raw.get("design") or {}
+        treatment = raw.get("incoming_error") or {}
+        bound = raw.get("running_bound")
+        return cls(
+            operation=raw.get("operation"),
+            unit=raw.get("unit"),
+            products=tuple(MeasuredProduct._from(row) for row in raw.get("products", ())),
+            reason=raw.get("reason"),
+            design=design.get("membership"),
+            outside_observable=design.get("observable"),
+            treatment=treatment.get("kind", "no_error_claim"),
+            amplification_factor=treatment.get("factor"),
+            amplification_quantities=tuple(treatment.get("quantities", ())),
+            running_bound=ErrorBound._from(bound) if bound else None,
+        )
+
+
+@dataclass(frozen=True)
+class ComposedError:
+    """The error of a composition, or the reason none is returned.
+
+    Exactly one of ``bound`` and ``reason`` is set. The bound is derived from the records of the
+    operations; it is not a calibration of the composition. A reason is not a refusal: the result
+    stands with its trail.
+    """
+
+    bound: ErrorBound | None = None
+    reason: ComposedReason | None = None
+    #: The operation and quantity that caused ``reason``.
+    operation: str | None = None
+    quantity: str | None = None
+
+    @classmethod
+    def _from(cls, raw: Mapping[str, Any]) -> ComposedError:
+        if raw.get("bound"):
+            return cls(bound=ErrorBound._from(raw["bound"]))
+        return cls(
+            reason=raw.get("reason"), operation=raw.get("operation"), quantity=raw.get("quantity")
+        )
+
+
+@dataclass(frozen=True)
+class Measurement:
+    """What the measurement records say about the operations a result ran.
+
+    The trail reports per-operation records and no calibration of the composition.
+    """
+
+    #: ``"<kind>:<record id>"`` of the unit (the terminal entry's), or ``None`` for a result
+    #: decided under none.
+    unit: str | None
+    #: One entry per assay of each published product, ordered by product and record id (the
+    #: terminal entry's).
+    products: tuple[MeasuredProduct, ...]
+    #: Why no product carries a current measurement; ``None`` when at least one does.
+    reason: Reason | None
+    #: The operations in the order they ran; a single-operation result has one.
+    entries: tuple[TrailEntry, ...] = ()
+    #: The composed bound or the reason none is returned; ``None`` for a single operation.
+    composed_error: ComposedError | None = None
+
+    def __post_init__(self) -> None:
+        if not self.entries:
+            object.__setattr__(
+                self,
+                "entries",
+                (TrailEntry(None, self.unit, self.products, self.reason),),
+            )
+
+    @property
+    def is_measured(self) -> bool:
+        """Whether at least one published product carries a current measurement.
+
+        For a longer trail, whether that holds for every entry.
+        """
+        return self.reason is None
+
+    @property
+    def is_complete(self) -> bool:
+        """Whether every published product carries a current measurement.
+
+        For a longer trail, whether that holds for every entry.
+        """
+        return all(entry.is_complete for entry in self.entries)
 
     def product(self, name: str) -> tuple[MeasuredProduct, ...]:
         """The assays of the product ``name``."""
@@ -142,10 +281,14 @@ class Measurement:
 
     @classmethod
     def _from_mapping(cls, raw: Mapping[str, Any]) -> Measurement:
+        entries = tuple(TrailEntry._from(row) for row in raw.get("entries", ()))
+        composed = raw.get("composed_error")
         return cls(
             unit=raw.get("unit"),
             products=tuple(MeasuredProduct._from(row) for row in raw.get("products", ())),
             reason=raw.get("reason"),
+            entries=entries,
+            composed_error=ComposedError._from(composed) if composed else None,
         )
 
     @classmethod
@@ -165,6 +308,11 @@ class Measurement:
 
     def __repr__(self) -> str:
         unit = self.unit or "no unit"
+        if len(self.entries) > 1:
+            return (
+                f"<Measurement trail of {len(self.entries)} operations, "
+                f"terminal {unit}: no calibration of the composition>"
+            )
         if self.reason is not None:
             return f"<Measurement {unit}: {self.reason}, {len(self.products)} product(s)>"
         current = sum(row.is_current for row in self.products)

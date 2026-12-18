@@ -53,9 +53,10 @@ pub(crate) mod unit;
 pub(crate) mod units_generated;
 
 pub use calibration::{
+    ComposedError, ComposedErrorReason, DesignMembership, ErrorBound, ErrorTreatment,
     MeasuredGridPoint, Measurement, MeasurementCurrency, MeasurementKind, NOT_MEASURED,
-    NotMeasuredReason, PerformanceEvidence, ProductMeasurement, unit_calibration, unit_measurement,
-    unit_performance_evidence,
+    NotMeasuredReason, PerformanceEvidence, ProductMeasurement, TrailEntry, unit_calibration,
+    unit_measurement, unit_performance_evidence,
 };
 pub(crate) use calibration::{
     capability_calibration, capability_measurement, measurement_of, publication_measurement,
