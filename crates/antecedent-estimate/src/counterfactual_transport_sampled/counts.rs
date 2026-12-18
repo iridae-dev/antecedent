@@ -18,7 +18,7 @@ use antecedent_expr::{DiscreteAxis, ExactDiscreteLaw, InterventionAssignment, La
 
 use super::{
     DETAIL_CANCELLED, DETAIL_INVALID_COUNTS, DETAIL_SAMPLE_SIZE, DETAIL_SPARSE, DETAIL_UNSEEN,
-    SAMPLED_TRANSPORT_MAX_TABLE_CELLS, SampledWork, invalid_counts, refused,
+    SAMPLED_TRANSPORT_MAX_TABLE_CELLS, SampledWork, invalid_counts, refused, scaled_baseline,
 };
 use crate::error::EstimationError;
 
@@ -163,10 +163,12 @@ impl SampledRegimeCounts {
             }
             cells = cells
                 .checked_mul(axis.levels.len())
-                .filter(|c| *c <= SAMPLED_TRANSPORT_MAX_TABLE_CELLS)
+                .filter(|c| *c <= scaled_baseline(SAMPLED_TRANSPORT_MAX_TABLE_CELLS))
                 .ok_or_else(|| {
                     invalid_counts(format!(
-                        "a count table has at most {SAMPLED_TRANSPORT_MAX_TABLE_CELLS} cells"
+                        "a count table has at most {} cells under the composition work limit; \
+                         raise the composition work limit for a larger table",
+                        scaled_baseline(SAMPLED_TRANSPORT_MAX_TABLE_CELLS)
                     ))
                 })?;
         }

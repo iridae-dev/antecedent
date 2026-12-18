@@ -45,9 +45,8 @@ use std::collections::BTreeMap;
 
 use antecedent_contract::composition_verification::{
     CalibrationDeclaration, CompositionGraph, CompositionNode, CompositionView, DependencyKind,
-    GraphError, GraphRevalidation, MAX_NODES, MAX_TEXT_BYTES, NodeKind, ObservedEffect,
-    SharedDataRelation, SupportStanding, TrustStanding, ViewError, revalidate,
-    shared_data_relations,
+    GraphError, GraphRevalidation, MAX_TEXT_BYTES, NodeKind, ObservedEffect, SharedDataRelation,
+    SupportStanding, TrustStanding, ViewError, revalidate, shared_data_relations,
 };
 use antecedent_contract::evidence_ledger::{EvidenceLedger, SourceId, parse_digest_hex};
 use antecedent_core::refusal::{changed_identity, replay_mismatch};
@@ -435,7 +434,7 @@ fn graph_to_wire(graph: &CompositionGraph) -> GraphWire {
 fn graph_from_wire(
     wire: &GraphWire,
 ) -> Result<CompositionGraph, CompositionVerificationArtifactError> {
-    if wire.nodes.len() > MAX_NODES {
+    if wire.nodes.len() > crate::artifact_admission::artifact_byte_ceiling_ambient() {
         return Err(CompositionVerificationArtifactError::LimitsExceeded("nodes"));
     }
     let mut graph = CompositionGraph::new();
@@ -479,7 +478,7 @@ fn effects_to_wire(
 fn effects_from_wire(
     wire: &[EffectWire],
 ) -> Result<BTreeMap<String, ObservedEffect>, CompositionVerificationArtifactError> {
-    if wire.len() > MAX_NODES {
+    if wire.len() > crate::artifact_admission::artifact_byte_ceiling_ambient() {
         return Err(CompositionVerificationArtifactError::LimitsExceeded("effects"));
     }
     let mut out = BTreeMap::new();

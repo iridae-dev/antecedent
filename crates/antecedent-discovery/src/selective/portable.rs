@@ -29,7 +29,7 @@ use super::identity::{DataIdentity, Digest};
 use super::outcome::DiscoveryOutcome;
 use super::refusal::SelectiveDiscoveryError;
 use super::stages::{DiscoveryStage, StageInputs};
-use super::store::{MAX_PORTABLE_RECEIPTS, SelectiveLimits, StatisticReceipt, StatisticStore};
+use super::store::{SelectiveLimits, StatisticReceipt, StatisticStore};
 use super::structure::{DiscoveredStructure, Mark, StructureClass};
 use super::work::WorkUnits;
 
@@ -141,11 +141,10 @@ impl PortableDiscoveryState {
     ///
     /// The first inconsistency found.
     pub fn validate(&self) -> Result<(), SelectiveDiscoveryError> {
-        self.validate_within(MAX_PORTABLE_RECEIPTS)
+        self.validate_within(usize::MAX)
     }
 
-    /// [`Self::validate`] under the caller's receipt bound instead of
-    /// [`MAX_PORTABLE_RECEIPTS`].
+    /// [`Self::validate`] under the caller's receipt bound instead of none.
     ///
     /// # Errors
     ///

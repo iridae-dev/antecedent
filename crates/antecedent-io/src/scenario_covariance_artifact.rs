@@ -36,8 +36,8 @@ use antecedent_core::{ExecutionContext, IdentityDomain, reason_code};
 use antecedent_estimate::EstimationError;
 use antecedent_estimate::scenario_covariance::{
     COVARIANCE_INTERPRETATION, EXACT_ENUMERATION_HARD_CAP, ExactEnumerationOptions, MAX_REPLICATES,
-    MAX_SCENARIOS, RowDependence, ScenarioCovariance, ScenarioRowEstimator,
-    SharedRowBootstrapOptions, exact_enumeration_covariance, shared_row_bootstrap_covariance,
+    RowDependence, ScenarioCovariance, ScenarioRowEstimator, SharedRowBootstrapOptions,
+    exact_enumeration_covariance, shared_row_bootstrap_covariance,
 };
 use serde::{Deserialize, Serialize};
 
@@ -811,7 +811,14 @@ impl ScenarioCovarianceArtifactWire {
         if limits.max_rows.is_some_and(|max| self.table.rows.len() > max) {
             return Err(exceeded("row count"));
         }
-        if self.scenarios.len() > MAX_SCENARIOS {
+        // The covariance is `k x k`: `k^3` operations to factor and `k^2` values held.
+        let k = self.scenarios.len() as u64;
+        let bytes = k.saturating_mul(k).saturating_mul(8);
+        if k.saturating_mul(k).saturating_mul(k)
+            > antecedent_core::numerical_admission::fit_work_limit()
+            || antecedent_core::numerical_admission::memory_limit_bytes()
+                .is_some_and(|limit| bytes > limit)
+        {
             return Err(exceeded("scenario count"));
         }
         match &self.method {

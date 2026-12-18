@@ -83,8 +83,8 @@ use antecedent_kernels::special::{norm_cdf, norm_inv, norm_pdf};
 use crate::compose::coherence::CoherenceFinding;
 use crate::compose::{
     ComposedFinite, ComposedLinearGaussian, ComposedModelSpec, CompositionError, Domain,
-    MAX_FINITE_STATES, MAX_LEVELS_PER_VARIABLE, MechanismDescriptor, MechanismForm,
-    MechanismProvenance, ParentBinding, TabularRow,
+    MAX_LEVELS_PER_VARIABLE, MechanismDescriptor, MechanismForm, MechanismProvenance,
+    ParentBinding, TabularRow,
 };
 
 /// Version of the discretization bridge's semantics and identity encoding.
@@ -464,7 +464,7 @@ fn plan_level_counts(
         joint = joint.saturating_mul(n);
         level_counts.push(n);
     }
-    if joint > MAX_FINITE_STATES {
+    if joint > crate::compose::max_finite_states() {
         return Err(invalid(
             DETAIL_STATE_SPACE_TOO_LARGE,
             "composition",

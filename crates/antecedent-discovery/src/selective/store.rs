@@ -42,13 +42,14 @@ const RECEIPTS_TAG: &str = "antecedent.selective_discovery.receipts.v1";
 /// result is not retained (and is reported in [`StoreCounters::not_retained`]). A caller sets
 /// the capacity through [`SelectiveLimits::store_capacity`].
 pub const DEFAULT_STORE_CAPACITY: usize = 4_000_000;
-/// Default bound on the receipts a portable state carries, exported or loaded. A caller
-/// declares another through [`SelectiveLimits::max_portable_receipts`].
-pub const MAX_PORTABLE_RECEIPTS: usize = 250_000;
+/// Receipts a portable state may carry unless a caller declares a bound through
+/// [`SelectiveLimits::max_portable_receipts`]: no fixed count. A loaded state is bounded by the
+/// container's byte ceiling, which the execution's memory limit sets.
+const UNBOUNDED_RECEIPTS: usize = usize::MAX;
 
 /// Caller-configurable bounds of the statistics a selective-discovery run retains and a
-/// portable state carries. The defaults are [`DEFAULT_STORE_CAPACITY`] and
-/// [`MAX_PORTABLE_RECEIPTS`].
+/// portable state carries. The default capacity is [`DEFAULT_STORE_CAPACITY`]; receipts have no
+/// fixed bound.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SelectiveLimits {
     /// Most statistics one store retains; beyond it a test still runs and is counted, but
@@ -60,10 +61,8 @@ pub struct SelectiveLimits {
 
 impl SelectiveLimits {
     /// The documented defaults.
-    pub const DEFAULT: Self = Self {
-        store_capacity: DEFAULT_STORE_CAPACITY,
-        max_portable_receipts: MAX_PORTABLE_RECEIPTS,
-    };
+    pub const DEFAULT: Self =
+        Self { store_capacity: DEFAULT_STORE_CAPACITY, max_portable_receipts: UNBOUNDED_RECEIPTS };
 }
 
 impl Default for SelectiveLimits {
@@ -192,13 +191,13 @@ impl StatisticStore {
     /// # Errors
     ///
     /// A receipt that is not a usable statistic, a repeated coordinate, or more receipts
-    /// than [`MAX_PORTABLE_RECEIPTS`].
+    /// than the default, which is unbounded.
     pub fn replay_only(receipts: &[StatisticReceipt]) -> Result<Self, SelectiveDiscoveryError> {
-        Self::replay_only_within(receipts, MAX_PORTABLE_RECEIPTS)
+        Self::replay_only_within(receipts, UNBOUNDED_RECEIPTS)
     }
 
     /// [`Self::replay_only`] under the caller's receipt bound instead of
-    /// [`MAX_PORTABLE_RECEIPTS`].
+    /// the default, which is unbounded.
     ///
     /// # Errors
     ///
@@ -222,7 +221,7 @@ impl StatisticStore {
     }
 
     /// [`Self::seeded`] under the caller's bounds instead of [`DEFAULT_STORE_CAPACITY`] and
-    /// [`MAX_PORTABLE_RECEIPTS`].
+    /// the default, which is unbounded.
     ///
     /// # Errors
     ///

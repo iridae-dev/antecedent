@@ -63,8 +63,8 @@ use antecedent_model::compose::stacked::{
 };
 use antecedent_model::compose::{
     ComposedFinite, ComposedLinearGaussian, ComposedModelSpec, CompositionError, ContrastArm,
-    MAX_FINITE_STATES, MAX_LEVELS_PER_VARIABLE, MAX_PARENTS_PER_MECHANISM, MeanContrast,
-    MechanismForm, MechanismUncertainty, TabularRow,
+    MAX_LEVELS_PER_VARIABLE, MeanContrast, MechanismForm, MechanismUncertainty, TabularRow,
+    max_finite_states,
 };
 use antecedent_stats::stacking::{
     StackingBootstrap, StackingError, StackingFit, StackingInput, StackingOptions,
@@ -1225,9 +1225,8 @@ impl PoolingUnitWire {
     fn bounds(&self) -> Result<(), Failure> {
         match self {
             Self::LinearGaussian { coefficients, uncertainty, .. } => {
-                let terms = MAX_PARENTS_PER_MECHANISM + 1;
-                if coefficients.len() > MAX_PARENTS_PER_MECHANISM
-                    || uncertainty.parameters.len() > terms
+                let terms = coefficients.len() + 1;
+                if uncertainty.parameters.len() > terms
                     || uncertainty.covariance.len() > terms * terms
                 {
                     return Err(Failure::LimitsExceeded("pooling unit parameters"));
@@ -1235,8 +1234,8 @@ impl PoolingUnitWire {
             }
             Self::Finite { levels, rows, row_counts } => {
                 if levels.len() > MAX_LEVELS_PER_VARIABLE
-                    || rows.len() > MAX_FINITE_STATES
-                    || row_counts.len() > MAX_FINITE_STATES
+                    || rows.len() > max_finite_states()
+                    || row_counts.len() > max_finite_states()
                 {
                     return Err(Failure::LimitsExceeded("pooling unit table"));
                 }

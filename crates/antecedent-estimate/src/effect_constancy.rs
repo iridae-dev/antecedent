@@ -46,9 +46,6 @@ pub const EFFECT_CONSTANCY_NULL: &str = "effect equal across all declared partit
 /// Inference claim of the route.
 pub const EFFECT_CONSTANCY_INFERENCE_CLAIM: &str = "point_only";
 
-/// Reference partition count of a test; not enforced.
-pub const EFFECT_CONSTANCY_MAX_PARTITIONS: usize = 1024;
-
 /// Statement attached to every result: non-rejection is not evidence of constancy.
 pub const NON_REJECTION_CAVEAT: &str = "failing to reject the null does not prove the effect is \
                                         constant across partitions";

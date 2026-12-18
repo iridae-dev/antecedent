@@ -5,7 +5,7 @@
 //! factorization that drops the factor of every intervened variable
 //! (Pearl 2009, ch. 3). The joint is enumerated exactly, so every probability
 //! is a finite sum of products of the declared table entries. The enumeration
-//! is bounded by [`MAX_FINITE_STATES`]; parameter uncertainty is not propagated
+//! is bounded by [`max_finite_states`]; parameter uncertainty is not propagated
 //! for this family.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 use antecedent_core::ExecutionContext;
 
 use super::coherence::check_composition;
-use super::descriptor::{ComposedModelSpec, MAX_FINITE_STATES, MechanismFamily, MechanismForm};
+use super::descriptor::{ComposedModelSpec, MechanismFamily, MechanismForm, max_finite_states};
 use super::{
     COMPOSITION_STREAM_DOMAIN, CompositionError, cyclic_simulation_refusal, noise_stream_index,
 };
@@ -134,7 +134,7 @@ impl ComposedFinite {
     ///
     /// # Errors
     /// [`CompositionError::Incoherent`] with every finding; an unsupported
-    /// family or a joint space above [`MAX_FINITE_STATES`].
+    /// family or a joint space above [`max_finite_states`].
     pub fn compile(spec: &ComposedModelSpec) -> Result<Self, CompositionError> {
         let findings = check_composition(spec);
         if !findings.is_empty() {
@@ -160,10 +160,11 @@ impl ComposedFinite {
         for l in &levels {
             n_states = n_states.saturating_mul(l.len());
         }
-        if n_states > MAX_FINITE_STATES {
+        let state_limit = max_finite_states();
+        if n_states > state_limit {
             return Err(CompositionError::Unsupported {
                 message: format!(
-                    "joint space of {n_states} states exceeds the enumeration bound {MAX_FINITE_STATES}"
+                    "joint space of {n_states} states exceeds the enumeration bound {state_limit}, the composition work limit; next attempt: declare fewer levels or variables, or raise the composition work limit"
                 ),
             });
         }

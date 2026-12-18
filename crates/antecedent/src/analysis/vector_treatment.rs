@@ -26,8 +26,7 @@
 
 pub use antecedent_estimate::effect_constancy::CalibrationStatus;
 pub use antecedent_estimate::vector_treatment::{
-    VECTOR_TREATMENT_INFERENCE_CLAIM, VECTOR_TREATMENT_MAX_TREATMENTS, VECTOR_TREATMENT_NULL,
-    VectorCovariance, VectorTreatmentFit,
+    VECTOR_TREATMENT_INFERENCE_CLAIM, VECTOR_TREATMENT_NULL, VectorCovariance, VectorTreatmentFit,
 };
 #[allow(deprecated, reason = "re-exports the deprecated accessor at its earlier path")]
 pub use antecedent_io::vector_treatment_artifact::vector_treatment_calibration;

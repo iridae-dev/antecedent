@@ -32,8 +32,8 @@ mod view;
 
 pub use graph::{
     COMPOSITION_GRAPH_VERSION, CalibrationDeclaration, ClaimStanding, CompositionEdge,
-    CompositionGraph, CompositionNode, DependencyKind, GraphError, MAX_EDGES, MAX_ITEMS_PER_NODE,
-    MAX_NODES, MAX_TEXT_BYTES, NodeKind, SupportStanding, TrustStanding,
+    CompositionGraph, CompositionNode, DependencyKind, GraphError, MAX_TEXT_BYTES, NodeKind,
+    SupportStanding, TrustStanding,
 };
 pub use revalidate::{
     CalibrationLineage, CalibrationState, ClaimRevalidation, GraphRevalidation, NumericalCause,

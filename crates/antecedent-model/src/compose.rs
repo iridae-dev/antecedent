@@ -58,12 +58,11 @@ pub use coherence::{
 #[allow(deprecated, reason = "the retired constant stays reachable until its removal")]
 pub use descriptor::{
     ComposedModelSpec, Containment, ContextCoordinate, CrossCovarianceBlock, Domain,
-    InvarianceDeclaration, LatentDependence, MAX_COMPOSED_LATENTS, MAX_COMPOSED_MECHANISMS,
-    MAX_FINITE_STATES, MAX_LEVELS_PER_VARIABLE, MAX_PARENTS_PER_MECHANISM,
+    InvarianceDeclaration, LatentDependence, MAX_COMPOSED_MECHANISMS, MAX_LEVELS_PER_VARIABLE,
     MECHANISM_DESCRIPTOR_VERSION, MechanismContext, MechanismDescriptor, MechanismFamily,
     MechanismForm, MechanismOrigin, MechanismProvenance, MechanismUncertainty, ParameterId,
     ParameterTerm, ParentBinding, PosteriorDependence, SelectionDiagramDeclaration,
-    SelectionNodeDeclaration, TabularRow, UncertaintyMeaning,
+    SelectionNodeDeclaration, TabularRow, UncertaintyMeaning, max_finite_states,
 };
 pub use gaussian::{
     ComposedLinearGaussian, ConditionedGaussian, ContrastArm, FunctionalUncertainty,

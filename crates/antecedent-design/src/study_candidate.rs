@@ -18,7 +18,7 @@
 
 use std::{collections::BTreeSet, sync::Arc};
 
-use antecedent_contract::{EvidenceOffer, MAX_OBLIGATION_COORDINATES};
+use antecedent_contract::EvidenceOffer;
 use antecedent_core::{
     CanonicalEncode, CanonicalWriter, DistributionAvailability, EvidenceKind, EvidenceRegime,
     InterventionAssignment, RegimeId, RegimeKind, Value, VariableId, blake3_hex, is_blank,
@@ -449,13 +449,12 @@ impl DurableStudyCandidate {
             self.feasibility_notes.iter().map(AsRef::as_ref),
         )
         .map_err(wrong)?;
-        if self.interventions.len() + self.measured.len() > MAX_OBLIGATION_COORDINATES
-            || !distinct(&self.measured)
+        if !distinct(&self.measured)
             || !distinct(&self.interventions)
             || self.measured.iter().any(|v| self.interventions.contains(v))
         {
             return Err(wrong(
-                "interventions and measured variables must be distinct, disjoint and bounded",
+                "interventions and measured variables must be distinct and disjoint",
             ));
         }
         match self.kind {

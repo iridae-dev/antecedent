@@ -93,14 +93,6 @@ refusal = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pat
 scope_fixture = { path = "crates/antecedent/tests/mapped_posterior_transfer.rs", pattern = "\\bincompatible_sources_and_mapping_refuse\\b" }
 
 [[bound]]
-record = "temporal.effect_constancy_test"
-key = "max_partitions"
-implementation = [{ path = "crates/antecedent-estimate/src/effect_constancy.rs", constant = "EFFECT_CONSTANCY_MAX_PARTITIONS" }]
-guard = { path = "crates/antecedent-io/src/effect_constancy_artifact.rs", pattern = 'if request\.partitions\.len\(\) > EFFECT_CONSTANCY_MAX_PARTITIONS \{' }
-refusal = { path = "crates/antecedent-io/src/effect_constancy_artifact.rs", pattern = 'if request\.partitions\.len\(\) > EFFECT_CONSTANCY_MAX_PARTITIONS \{[\s\S]{0,1800}?(?:\bErr\s*\(|\.map_err\s*\(|\.ok_or\s*\()' }
-scope_fixture = { path = "crates/antecedent-estimate/tests/effect_constancy.rs", pattern = '\bincompatible_partition_estimand_units_and_regime_refuse\b' }
-
-[[bound]]
 record = "propagation_chain.contract_law_decision"
 key = "max_utility_depth"
 implementation = [{ path = "crates/antecedent-design/src/decision_contract.rs", constant = "MAX_DEPTH" }]
@@ -125,22 +117,6 @@ refusal = { path = "crates/antecedent-design/src/decision_contract.rs", pattern 
 scope_fixture = { path = "crates/antecedent-design/tests/decision_acceptance.rs", pattern = "\\bnegative_mean_only_source_cannot_answer_quantile_or_threshold_probability\\b" }
 
 [[bound]]
-record = "planning.evidence_obligations"
-key = "max_coordinates"
-implementation = [{ path = "crates/antecedent-contract/src/evidence_obligation.rs", constant = "MAX_OBLIGATION_COORDINATES" }]
-guard = { path = "crates/antecedent-design/src/study_candidate.rs", pattern = 'self\.interventions\.len\(\) \+ self\.measured\.len\(\) > MAX_OBLIGATION_COORDINATES' }
-refusal = { path = "crates/antecedent-design/src/study_candidate.rs", pattern = '> MAX_OBLIGATION_COORDINATES[\s\S]{0,600}?Err\s*\(' }
-scope_fixture = { path = "crates/antecedent-contract/tests/evidence_obligation.rs", pattern = '\bscientific_obligation_screen_refuses_missing_or_incompatible_measurement_semantics\b' }
-
-[[bound]]
-record = "design_based.vector_treatment_fit"
-key = "max_treatments"
-implementation = [{ path = "crates/antecedent-estimate/src/vector_treatment.rs", constant = "VECTOR_TREATMENT_MAX_TREATMENTS" }]
-guard = { path = "crates/antecedent-io/src/vector_treatment_artifact.rs", pattern = 'if decl\.treatments\.len\(\) > VECTOR_TREATMENT_MAX_TREATMENTS \{' }
-refusal = { path = "crates/antecedent-io/src/vector_treatment_artifact.rs", pattern = 'if decl\.treatments\.len\(\) > VECTOR_TREATMENT_MAX_TREATMENTS \{[\s\S]{0,1800}?(?:\bErr\s*\(|\.map_err\s*\(|\.ok_or\s*\()' }
-scope_fixture = { path = "crates/antecedent-estimate/tests/vector_treatment.rs", pattern = '\bvector_refuses_different_adjustment_sets\b' }
-
-[[bound]]
 record = "propagation_chain.bundle_recomputation"
 key = "max_nodes"
 implementation = [{ path = "crates/antecedent-design/src/composition_bundle/vocabulary.rs", pattern = "max_nodes: (1_024)," }]
@@ -427,41 +403,6 @@ implementation = [{ path = "crates/antecedent-design/src/composition_bundle/voca
 guard = { path = "crates/antecedent-design/src/composition_bundle.rs", pattern = "dependencies.len\\(\\) > limits.max_edges" }
 refusal = { path = "crates/antecedent-design/src/composition_bundle.rs", pattern = "dependencies.len\\(\\) > limits.max_edges[\\s\\S]{0,800}?BundleStage::Oversized" }
 scope_fixture = { path = "crates/antecedent-design/tests/composition_bundle.rs", pattern = "\\bbundle_oversize_and_graph_bounds_are_refused\\b" }
-
-[[bound]]
-record = "structural.scenario_invariance_report"
-key = "max_scenarios"
-implementation = [{ path = "crates/antecedent-estimate/src/scenario_covariance.rs", constant = "MAX_SCENARIOS" }]
-guard = { path = "crates/antecedent-io/src/scenario_covariance_artifact.rs", pattern = 'if self\.scenarios\.len\(\) > MAX_SCENARIOS \{' }
-refusal = { path = "crates/antecedent-io/src/scenario_covariance_artifact.rs", pattern = 'if self\.scenarios\.len\(\) > MAX_SCENARIOS \{[\s\S]{0,1800}?(?:\bErr\s*\(|\.map_err\s*\(|\.ok_or\s*\()' }
-scope_fixture = { path = "crates/antecedent-estimate/tests/scenario_invariance_report.rs", pattern = '\bscenario_invariance_a_report_for_another_set_is_refused\b' }
-
-[[bound]]
-record = "structural.transported_path_specific"
-key = "max_mechanisms"
-implementation = [{ path = "crates/antecedent-io-core/src/transported_counterfactual_artifact.rs", constant = "MAX_MECHANISMS" }]
-guard = { path = "crates/antecedent-io-core/src/transported_counterfactual_artifact.rs", pattern = 'request\.model\.mechanisms\.len\(\) > limits\.max_mechanisms' }
-refusal = { path = "crates/antecedent-io-core/src/transported_counterfactual_artifact.rs", pattern = 'request\.model\.mechanisms\.len\(\) > limits\.max_mechanisms[\s\S]{0,400}?return Err\(Failure::LimitsExceeded\(' }
-scope_fixture = { path = "crates/antecedent-io/tests/transported_counterfactual_artifact.rs", pattern = '\bcaller_limits_refuse_what_the_defaults_admit\b' }
-
-
-[[bound]]
-record = "structural.transported_path_specific"
-key = "max_support_points"
-implementation = [{ path = "crates/antecedent-io-core/src/transported_counterfactual_artifact.rs", constant = "MAX_SUPPORT_POINTS" }]
-guard = { path = "crates/antecedent-io-core/src/transported_counterfactual_artifact.rs", pattern = 'request\.source_law\.points\.len\(\) > limits\.max_support_points' }
-refusal = { path = "crates/antecedent-io-core/src/transported_counterfactual_artifact.rs", pattern = 'request\.source_law\.points\.len\(\) > limits\.max_support_points[\s\S]{0,400}?return Err\(Failure::LimitsExceeded\(' }
-scope_fixture = { path = "crates/antecedent-io/tests/transported_counterfactual_artifact.rs", pattern = '\bcaller_limits_refuse_what_the_defaults_admit\b' }
-
-
-[[bound]]
-record = "structural.transported_path_specific"
-key = "max_declarations"
-implementation = [{ path = "crates/antecedent-io-core/src/transported_counterfactual_artifact.rs", constant = "MAX_DECLARATIONS" }]
-guard = { path = "crates/antecedent-io-core/src/transported_counterfactual_artifact.rs", pattern = 'request\.selections\.len\(\) > limits\.max_declarations' }
-refusal = { path = "crates/antecedent-io-core/src/transported_counterfactual_artifact.rs", pattern = 'request\.selections\.len\(\) > limits\.max_declarations[\s\S]{0,400}?return Err\(Failure::LimitsExceeded\(' }
-scope_fixture = { path = "crates/antecedent-io/tests/transported_counterfactual_artifact.rs", pattern = '\bcaller_limits_refuse_what_the_defaults_admit\b' }
-
 
 [[bound]]
 record = "structural.learned_joint_transport"
@@ -553,27 +494,11 @@ scope_fixture = { path = "python/tests/test_rollout.py", pattern = "\\btest_roll
 
 [[bound]]
 record = "recalculation.external_callback"
-key = "input_bytes_per_value"
-implementation = [{ path = "python/src/recalc_bounds.rs", constant = "BYTES_PER_VALUE" }]
-guard = { path = "python/src/recalc_bounds.rs", pattern = "if\\ let\\ Some\\(limit\\)\\ =\\ limit\\.filter\\(\\|limit\\|\\ bytes\\ >\\ \\*limit\\)\\ \\{" }
-refusal = { path = "python/src/recalc_bounds.rs", pattern = "if\\ let\\ Some\\(limit\\)\\ =\\ limit\\.filter\\(\\|limit\\|\\ bytes\\ >\\ \\*limit\\)\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent/tests/recalc_external.rs", pattern = "\\bpure_invalid_planning_and_cooperative_budget_and_cancel_refusals\\b" }
-
-[[bound]]
-record = "recalculation.external_callback"
 key = "max_attempts"
 implementation = [{ path = "crates/antecedent/src/analysis/recalc_external.rs", constant = "DEFAULT_ATTEMPT_LIMIT" }]
 guard = { path = "crates/antecedent/src/analysis/recalc_external.rs", pattern = "self\\.attempts\\.len\\(\\) >= self\\.attempt_limit" }
 refusal = { path = "crates/antecedent/src/analysis/recalc_external.rs", pattern = "self\\.attempts\\.len\\(\\) >= self\\.attempt_limit[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
 scope_fixture = { path = "crates/antecedent/tests/recalc_external.rs", pattern = "\\bpure_invalid_planning_and_cooperative_budget_and_cancel_refusals\\b" }
-
-[[bound]]
-record = "temporal.effect_constancy_consumers"
-key = "max_partitions"
-implementation = [{ path = "crates/antecedent-estimate/src/effect_constancy.rs", constant = "EFFECT_CONSTANCY_MAX_PARTITIONS" }]
-guard = { path = "crates/antecedent-io/src/effect_constancy_artifact.rs", pattern = 'if request\.partitions\.len\(\) > EFFECT_CONSTANCY_MAX_PARTITIONS \{' }
-refusal = { path = "crates/antecedent-io/src/effect_constancy_artifact.rs", pattern = 'if request\.partitions\.len\(\) > EFFECT_CONSTANCY_MAX_PARTITIONS \{[\s\S]{0,1800}?(?:\bErr\s*\(|\.map_err\s*\(|\.ok_or\s*\()' }
-scope_fixture = { path = "python/tests/test_effect_constancy_review.py", pattern = '\btest_original_point_policy_handles_disagreement_ties_and_semantic_refusals\b' }
 
 [[bound]]
 record = "temporal.effect_constancy_consumers"
@@ -726,29 +651,6 @@ guard = { path = "crates/antecedent-estimate/src/counterfactual_transport_sample
 refusal = { path = "crates/antecedent-estimate/src/counterfactual_transport_sampled.rs", pattern = 'limits\.max_envelope_evaluations > SAMPLED_TRANSPORT_MAX_ENVELOPE_EVALUATIONS[\s\S]{0,200}return Err\(invalid_counts' }
 
 [[bound]]
-record = "structural.mechanism_composition_acyclic_joint_model"
-key = "max_parents_per_mechanism"
-implementation = [{ path = "crates/antecedent-model/src/compose/descriptor.rs", constant = "MAX_PARENTS_PER_MECHANISM" }]
-guard = { path = "crates/antecedent-model/src/compose/coherence.rs", pattern = 'd\.parents\.len\(\) > MAX_PARENTS_PER_MECHANISM' }
-refusal = { path = "crates/antecedent-model/src/compose/coherence.rs", pattern = 'd\.parents\.len\(\) > MAX_PARENTS_PER_MECHANISM[\s\S]{0,700}mechanism_composition::SHAPE_TOO_MANY_PARENTS' }
-scope_fixture = { path = "crates/antecedent-model/tests/mechanism_composition.rs", pattern = "\\bcomposition_size_bounds_refuse_one_past_and_admit_the_bound\\b" }
-
-[[bound]]
-record = "structural.mechanism_composition_acyclic_joint_model"
-key = "max_latents"
-implementation = [{ path = "crates/antecedent-model/src/compose/descriptor.rs", constant = "MAX_COMPOSED_LATENTS" }]
-guard = { path = "crates/antecedent-model/src/compose/coherence.rs", pattern = 'distinct > MAX_COMPOSED_LATENTS' }
-refusal = { path = "crates/antecedent-model/src/compose/coherence.rs", pattern = 'distinct > MAX_COMPOSED_LATENTS[\s\S]{0,700}mechanism_composition::LATENT_TOO_MANY' }
-scope_fixture = { path = "crates/antecedent-model/tests/mechanism_composition.rs", pattern = "\\bcomposition_size_bounds_refuse_one_past_and_admit_the_bound\\b" }
-
-[[bound]]
-record = "structural.mechanism_composition_acyclic_joint_model"
-key = "max_finite_states"
-implementation = [{ path = "crates/antecedent-model/src/compose/descriptor.rs", constant = "MAX_FINITE_STATES" }]
-guard = { path = "crates/antecedent-model/src/compose/tabular.rs", pattern = 'n_states > MAX_FINITE_STATES' }
-refusal = { path = "crates/antecedent-model/src/compose/tabular.rs", pattern = 'n_states > MAX_FINITE_STATES[\s\S]{0,300}CompositionError::Unsupported' }
-
-[[bound]]
 record = "propagation_chain.external_latent_posterior_measurement"
 key = "max_imputations"
 implementation = [{ path = "crates/antecedent-io-core/src/measurement_model_wire.rs", constant = "MAX_MEASUREMENT_IMPUTATIONS" }]
@@ -861,13 +763,6 @@ guard = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", patte
 refusal = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = 'meta\.shape\[0\] > limits\.max_draws[\s\S]{0,200}?return Err\(' }
 
 [[bound]]
-record = "composition_verification.claim_revalidation"
-key = "max_nodes"
-implementation = [{ path = "crates/antecedent-contract/src/composition_verification/graph.rs", constant = "MAX_NODES" }]
-guard = { path = "crates/antecedent-io-core/src/composition_verification_artifact.rs", pattern = 'if wire\.nodes\.len\(\) > MAX_NODES \{' }
-refusal = { path = "crates/antecedent-io-core/src/composition_verification_artifact.rs", pattern = 'MAX_NODES \{\s*return Err\(CompositionVerificationArtifactError::LimitsExceeded\("nodes"\)' }
-
-[[bound]]
 record = "propagation_chain.joint_law_dependence_envelope"
 key = "max_marginal_atoms"
 implementation = [{ path = "crates/antecedent-stats/src/joint_law.rs", constant = "MAX_MARGINAL_ATOMS" }]
@@ -930,22 +825,6 @@ key = "max_points"
 implementation = [{ path = "crates/antecedent-contract/src/callback_protocol/query.rs", constant = "MAX_CALLBACK_POINTS" }]
 guard = { path = "crates/antecedent-io-core/src/callback_result_artifact.rs", pattern = 'wire\.query\.points_bits\.len\(\) > MAX_CALLBACK_POINTS' }
 refusal = { path = "crates/antecedent-io-core/src/callback_result_artifact.rs", pattern = 'MAX_CALLBACK_POINTS \{\s*return Err\(Failure::LimitsExceeded\("points"\)' }
-
-[[bound]]
-record = "discovery.selective_reuse"
-key = "max_portable_receipts"
-implementation = [{ path = "crates/antecedent-discovery/src/selective/store.rs", constant = "MAX_PORTABLE_RECEIPTS" }]
-guard = { path = "crates/antecedent-discovery/src/selective/store.rs", pattern = 'receipts\.len\(\) > max_receipts' }
-refusal = { path = "crates/antecedent-discovery/src/selective/store.rs", pattern = 'receipts\.len\(\) > max_receipts \{\s*return Err\(' }
-
-
-[[bound]]
-record = "discovery.selective_reuse"
-key = "max_structure_items"
-implementation = [{ path = "crates/antecedent-io-core/src/selective_discovery_artifact.rs", constant = "MAX_STRUCTURE_ITEMS" }]
-guard = { path = "crates/antecedent-io-core/src/selective_discovery_artifact.rs", pattern = 'wire\.nodes\.len\(\) > max_items' }
-refusal = { path = "crates/antecedent-io-core/src/selective_discovery_artifact.rs", pattern = 'wire\.nodes\.len\(\) > max_items \|\| wire\.edges\.len\(\) > max_items \{\s*return Err\(' }
-
 
 [[bound]]
 record = "propagation_chain.adaptive_procedure_law"

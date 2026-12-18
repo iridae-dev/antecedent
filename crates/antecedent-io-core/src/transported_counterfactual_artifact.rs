@@ -60,17 +60,11 @@ pub const TRANSPORTED_COUNTERFACTUAL_INFERENCE_CLAIM: &str = "point_only";
     note = "the default readers are bounded by the ambient memory limit; removed in 4.0"
 )]
 pub const MAX_TRANSPORTED_COUNTERFACTUAL_ARTIFACT_BYTES: usize = 64 * 1024 * 1024;
-/// Most mechanism nodes a model may declare.
-pub const MAX_MECHANISMS: usize = 256;
-/// Most support points either covariate law may declare.
-pub const MAX_SUPPORT_POINTS: usize = 65_536;
-/// Most selection nodes, evidence factors or assignment children a request may declare.
-pub const MAX_DECLARATIONS: usize = 256;
 
 /// Intake bounds for a transported counterfactual artifact. The defaults are
-/// the ambient memory limit, [`MAX_MECHANISMS`],
-/// [`MAX_SUPPORT_POINTS`] and [`MAX_DECLARATIONS`]; there is no covariate-count cap, as the
-/// number of covariates is bounded by the byte bound and the support points. A consumer with
+/// the ambient memory limit for the bytes and, for each declared count, that same ceiling: every
+/// declared item takes at least one byte, so the byte bound bounds the counts and no fixed
+/// count applies. A consumer with
 /// a larger budget passes its own to [`TransportedCounterfactualArtifact::seal_within`] and
 /// [`TransportedCounterfactualArtifact::from_bytes_with_limits`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -87,11 +81,12 @@ pub struct TransportedCounterfactualLimits {
 
 impl Default for TransportedCounterfactualLimits {
     fn default() -> Self {
+        let ceiling = crate::artifact_admission::artifact_byte_ceiling_ambient();
         Self {
-            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
-            max_mechanisms: MAX_MECHANISMS,
-            max_support_points: MAX_SUPPORT_POINTS,
-            max_declarations: MAX_DECLARATIONS,
+            max_bytes: ceiling,
+            max_mechanisms: ceiling,
+            max_support_points: ceiling,
+            max_declarations: ceiling,
         }
     }
 }

@@ -46,9 +46,6 @@ use crate::error::EstimationError;
 use crate::splitmix::{GOLDEN_GAMMA, mix64, seed_mix, splitmix64};
 use crate::util::refuse;
 
-/// Reference scenario count of a family. Not enforced: the covariance is `k × k`, and the
-/// execution context's memory admission bounds it.
-pub const MAX_SCENARIOS: usize = 64;
 /// Reference bootstrap replicate count. Not enforced: the replicate draws are admitted against
 /// the execution context's memory budget and the run is cancellable.
 pub const MAX_REPLICATES: usize = 2000;

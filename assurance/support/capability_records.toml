@@ -4033,7 +4033,7 @@ identity_inputs = ["scientific quantity coordinates", "population, regime and ho
 wire_changes = ["Allocate effect_constancy_v1 as additive v1 metadata in the bounded sectioned artifact container (CBOR metadata, separate numerical section when needed): partition and estimand IDs; per-partition effect/covariance/support; null; heterogeneity statistic; multiplicity; calibration coordinate. Unknown major versions refuse; existing wires are never reinterpreted."]
 compatibility = "Existing routes keep their exact scope. Point-only: the test's Type I error and power are not_measured (calibration coordinate 'not_measured') and non-rejection never proves constancy. Refusal details use the emitted effect_constancy namespace; the earlier text named temporal_effect_constancy.* and a route-level detail, which the executed route no longer needs. A consumer refuses a changed identity only against an expected identity the consumer itself retained; a resealed artifact checked without one is only checked for internal consistency."
 search = false
-bounds = { cancellation = true, max_partitions = 1024 }
+bounds = { cancellation = true}
 refusals = [
   { detail = "effect_constancy.invalid_alpha" },
   { detail = "effect_constancy.too_few_partitions" },
@@ -4330,7 +4330,7 @@ identity_inputs = ["scientific quantity coordinates", "population, regime and ho
 wire_changes = ["Allocate evidence_obligation_v1 as additive v1 metadata in the bounded sectioned artifact container (CBOR metadata, separate numerical section when needed): stable obligation ID and kind; variables; population/regime; required factor slots; originating proof step; status. Unknown major versions refuse; existing wires are never reinterpreted."]
 compatibility = "Existing routes keep their exact scope. This cell supports only the obligation vocabulary (nine kinds, ids eo1:<kind>:<hash>) and its adapters from unmet transport factors, support gaps, planner deltas and unresolved assumption records. An obligation is a request, never a verdict: addressed_by is a necessary screen on population, regime and joint law, and the theorem-specific checker of the owning contract (the repair search receipt) still decides. EstablishAssumption is never satisfiable by a study. The frozen text's route_frozen detail is dropped because the executed route no longer needs it. The z-transport proof adapter is executed through the public Rust ZTransportRepairFamily and Python repair.ZTransportContract, retaining checked expression leaves and binding failures; missing-formula statuses are refused as evidence-repair contracts. Explicit ScientificQuantity declarations cover every requested variable and bind all semantic dimensions in obligation IDs and offer screens; undeclared structural obligations never infer measurement units. The repair wire preserves these descriptors and validates IDs. A failed identification yields one obligation set per identifier through identification_failure_obligations (back-door, front-door mediator sets, instruments, hedge experiments, the sensitivity confounder, and a panel alternative) and the repair families FrontDoorRepairFamily, InstrumentRepairFamily, HedgeRepairFamily and SensitivityRepairFamily, each refusing not_a_failure when its observed law already identifies; an instrument's relevance and exclusion are EstablishAssumption obligations no study satisfies. No causal or interval claim."
 search = false
-bounds = { cancellation = true, max_coordinates = 1024 }
+bounds = { cancellation = true}
 refusals = [
   { detail = "evidence_obligations.invalid_obligation" },
   { detail = "evidence_obligations.wrong_contract" },
@@ -6145,7 +6145,7 @@ identity_inputs = ["treatment names and order", "shared adjustment set", "row sn
 wire_changes = ["Allocate vector_treatment_v1 as additive v1 metadata in the bounded sectioned artifact container: treatment and adjustment names in order, covariance kind, contrasts, null, calibration coordinate 'not_measured', coefficients, full covariance, Wald and Holm values, plus either the embedded compact design (X'X, X'y, residual sum of squares) for a model-based fit or the rows for an HC fit, capped at 4096 rows. One BLAKE3 identity binds the semantic fields. Unknown major versions refuse; existing wires are never reinterpreted."]
 compatibility = "Additive: no existing route or wire changes. This record was created at implementation, so there is no frozen text to depart from. Replay limits: a model-based fit replays bit for bit from the embedded design summary; an HC covariance replays bit for bit from the embedded summary and the meat of its sandwich (replay mode robust_summary), so sealing has no row ceiling and the artifact does not grow with the rows; every summary is bound to its rows by a data digest that verify_data checks. Artifacts written before summaries existed embed the rows of an HC fit (replay mode rows) and are still read, up to 4096 rows (hc_replay_row_cap). A plain model-based summary cannot replay a robust covariance (vector_treatment.summary_model_based_only). Sealing and replay run under an ExecutionContext memory budget and cancellation, and export runs under a byte budget. A consumer refuses a changed identity only against an expected identity it retained itself; a resealed artifact checked without one is only checked for internal consistency. The refusal namespace is vector_treatment; the categorical record reuses its engine and may surface vector_treatment details."
 search = false
-bounds = { cancellation = true, max_treatments = 64 }
+bounds = { cancellation = true}
 surface = ["python/antecedent/vector_treatment.py", "crates/antecedent/src/analysis/vector_treatment.rs"]
 surface_pyo3 = ["python/src/vector_treatment_api.rs"]
 surface_values = ["CalibrationStatus", "VectorCovariance", "VectorTreatmentFit", "AdjustmentColumnRequest", "CoefficientWire", "ContrastResultWire", "ContrastWire", "TreatmentRequest", "VectorResultWire", "VectorTreatmentArtifact", "VectorTreatmentArtifactError", "VectorTreatmentIdentity", "VectorTreatmentReportWire", "VectorTreatmentRequest", "WaldWire", "VectorTreatment", "Coefficient", "Contrast", "ContrastEffect", "JointEffects", "JointWald", "Treatment", "VectorTreatmentRefusal"]
@@ -7931,7 +7931,7 @@ identity_inputs = ["scenario graph and selection targets", "verified derivation 
 wire_changes = ["None: the report is derived and has no artifact of its own. It is recomputable from the scenario stage (and from the existing scenario artifact that stage exports), which is left unchanged and does not embed the report. The canonical identity inv.v1.<blake3> is a recomputation check, not a seal."]
 compatibility = "Additive: no existing route, wire or field changes. The artifact fixture role is a recomputation-identity test: because the report is derived, the artifact evidence is that recomputing it from the same decision (in any supply order, with any edge or scenario naming) reproduces the same identity and canonical text, and that reporting leaves the stage export unchanged. Synchronous finite computation without a cancellation hook; bounds.cancellation is recorded because the registry gate requires it."
 search = false
-bounds = { cancellation = true, max_scenarios = 64 }
+bounds = { cancellation = true}
 refusals = [
   { detail = "scenario_invariance.derivation_inconsistent" },
   { detail = "scenario_invariance.non_static_node" },
@@ -7998,7 +7998,7 @@ identity_inputs = ["structural model (covariates, treatment, affine mechanisms)"
 wire_changes = ["Additive transported_counterfactual artifact (format version 1, bounded container of at most 64 MiB) carrying the request (model, laws, selection, assignments, premises, evidence), the result (target and source contrasts, per-unit contrasts, derivation) and an identity; a consumer recomputes the contrast and accepts only an equal result, and refuses a resealed change against an identity it retained independently. No existing wire is reinterpreted."]
 compatibility = "Additive: no existing route or wire changes. This record covers only the narrow affine additive-noise class. The older record counterfactual.transported_path_specific stays not_delivered for the GENERAL class and its closed gate is unchanged. Both records use the transported_counterfactual refusal namespace; the older record is not implemented, so this record, the only implemented record in the namespace, declares every detail the non-test source emits, including prerequisite_missing, factor_missing, joint_theorem_not_derived and invalid_factor that the gate shares with the unsupported route. Synchronous finite computation without a cancellation hook; bounds.cancellation is recorded because the registry gate requires it."
 search = false
-bounds = { cancellation = true, max_mechanisms = 256, max_support_points = 65536, max_declarations = 256 }
+bounds = { cancellation = true}
 refusals = [
   { detail = "transported_counterfactual.prerequisite_missing" },
   { detail = "transported_counterfactual.joint_theorem_not_derived" },
@@ -10210,7 +10210,7 @@ identity_inputs = ["original scientific ProgramBinding and exact external contra
 wire_changes = ["Additive bounded external callback envelope and zero-omitted tag9 actual invocation receipt counts; existing external claim standing preserved."]
 compatibility = "Historical receipts retain identity with zero tag9. Planning is pure; provider cancellation is cooperative at invocation boundaries and supplied token polling, with no hard preemption promise. Loaded output remains attested and cannot issue live authority until real compatible replay."
 search = false
-bounds = { cancellation = true, input_bytes_per_value = 8, max_attempts = 256 }
+bounds = { cancellation = true, max_attempts = 256 }
 surface_rust = ["crates/antecedent/src/analysis/recalc_external.rs", "crates/antecedent-io-core/src/external_callback_artifact.rs"]
 surface_values = ["CallbackPolicy", "ProviderDescriptor", "CallbackFailure", "CallbackContext", "InvocationAttempt", "ExternalCallbackError", "ExternalCallbackOutcome", "ExternalCallbackSession", "ExternalCallbackArtifact", "ExternalCallbackProviderHandle", "ExternalCallbackSessionHandle", "ExternalMetadataLimits"]
 surface_pyo3 = ["python/src/recalc_external_api.rs"]
@@ -10273,7 +10273,7 @@ identity_inputs = ["full original effect-constancy artifact and independently re
 wire_changes = ["No changes to original effect-constancy artifact or statistical engine. Additive original-artifact downstream consumer interfaces only."]
 compatibility = "Original artifact consumption and estimators retain their behavior; downstream results preserve original source limitations. Finite bounded synchronous arithmetic supplies no hard cancellation preemption claim."
 search = false
-bounds = { cancellation = true, max_partitions = 1024, max_utility_depth = 64 }
+bounds = { cancellation = true, max_utility_depth = 64 }
 refusals = [
   { detail = "effect_constancy_consumer.artifact_invalid" },
   { detail = "effect_constancy_consumer.catalog_binding_invalid" },
@@ -12034,7 +12034,7 @@ compatibility = "Additive. No existing artifact, model or route changes."
 search = false
 prerequisite_records = ["propagation_chain.joint_distribution_moments", "propagation_chain.interventional_probability_above", "propagation_chain.posterior_interval_meaning", "propagation_chain.aligned_draw_moments", "propagation_chain.posterior_interval_aligned_draws", "composition.provenance", "composition.structured_refusals"]
 prerequisite_reason = "Composition consumes the inherited quantity coordinates (a parent must be the same realization coordinate as its producer: stable variable and role, unit, scale, horizon, population, regime), the distribution-meaning rules (posterior versus sampling uncertainty) and the aligned joint-law rule (an uncertainty claim over several mechanisms needs an aligned joint law, an explicit cross-mechanism covariance or declared independence, otherwise joint_law_required), the ordered provenance chain for each mechanism's fit and evidence identity, and the structured refusal envelope. It inherits no guarantee: composition is exact given the declared mechanisms, and no interval or coverage claim is inherited or supported."
-bounds = { max_mechanisms = 1024, max_parents_per_mechanism = 256, max_latents = 256, max_finite_states = 1048576, cancellation = true }
+bounds = { max_mechanisms = 1024, cancellation = true }
 surface_rust = ["crates/antecedent/src/analysis/mechanism_composition.rs"]
 surface = ["python/antecedent/mechanism_composition.py"]
 surface_pyo3 = ["python/src/mechanism_composition_api.rs"]
@@ -17942,7 +17942,7 @@ compatibility = "Additive. No existing stage, artifact, claim or reason code cha
 search = false
 prerequisite_records = ["evidence_ledger.overlap_accounting"]
 prerequisite_reason = "Shared-data relationships and result standings come from the evidence ledger's row-level overlap and operation history; the verification adds no overlap model of its own and inherits no coverage."
-bounds = { cancellation = true, max_nodes = 512 }
+bounds = { cancellation = true }
 refusals = [
   { detail = "composition_verification.stage_not_in_plan", remedy = "Bind a stage present in the requested workflow." },
   { detail = "composition_verification.recompute_required", remedy = "Recompute the claim from the changed upstream objects; its support is not withdrawn." },
@@ -19644,7 +19644,7 @@ compatibility = "Additive. No existing algorithm, stage, artifact or result chan
 search = false
 prerequisite_records = ["evidence_ledger.overlap_accounting", "composition_verification.claim_revalidation"]
 prerequisite_reason = "Reuse of the discovery rows in a later analysis is the ledger's observation-overlap case, and a graph change reaches downstream claims through the one claim-level invalidation graph; the searches themselves are the existing algorithms' own records."
-bounds = { cancellation = true, max_portable_receipts = 250000, max_structure_items = 65536 }
+bounds = { cancellation = true}
 inference_outputs = []
 refusals = [
   { detail = "selective_discovery.route_unknown" },
