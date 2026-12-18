@@ -103,10 +103,10 @@ def invalidate_seed_paths(target: Path, seed: Path, seed_target: Path) -> list[s
     for profile in ("debug", "release"):
         base = target / profile
         for dep_info in (base / "deps").glob("*.d"):
-            if names_checkout(dep_info.read_text(errors="replace"), roots, targets):
+            if names_checkout(dep_info.read_text(encoding="utf-8", errors="replace"), roots, targets):
                 hashes.add(dep_info.stem.rpartition("-")[2])
         for output in (base / "build").glob("*/output"):
-            if names_checkout(output.read_text(errors="replace"), roots, targets):
+            if names_checkout(output.read_text(encoding="utf-8", errors="replace"), roots, targets):
                 hashes.add(output.parent.name.rpartition("-")[2])
     dropped = []
     for profile in ("debug", "release"):

@@ -26,20 +26,20 @@ class SeedTargetTest(unittest.TestCase):
         self.seed.mkdir()
         git(self.seed, "init", "-q")
         for name in ("same.rs", "changed.rs", "dirty.rs"):
-            (self.seed / name).write_text(f"fn {name[:-3]}() {{}}\n")
+            (self.seed / name).write_text(f"fn {name[:-3]}() {{}}\n", encoding="utf-8")
         git(self.seed, "add", ".")
         git(self.seed, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "seed")
         self.dest = self.tmp / "dest"
         git(self.seed, "worktree", "add", "-q", "--detach", str(self.dest))
-        (self.dest / "changed.rs").write_text("fn other() {}\n")
+        (self.dest / "changed.rs").write_text("fn other() {}\n", encoding="utf-8")
         git(self.dest, "add", "changed.rs")
-        (self.seed / "dirty.rs").write_text("fn edited() {}\n")
+        (self.seed / "dirty.rs").write_text("fn edited() {}\n", encoding="utf-8")
         old = 1_000_000_000 * 10**9
         for name in ("same.rs", "changed.rs", "dirty.rs"):
             os.utime(self.seed / name, ns=(old, old))
         target = self.seed / "target/debug"
         target.mkdir(parents=True)
-        (target / "artifact").write_text("built\n")
+        (target / "artifact").write_text("built\n", encoding="utf-8")
         (self.seed / "target/test-performance").mkdir()
 
     def mtime(self, name: str) -> int:
@@ -56,7 +56,7 @@ class SeedTargetTest(unittest.TestCase):
         self.assertEqual(self.mtime("same.rs"), (self.seed / "same.rs").stat().st_mtime_ns)
         self.assertNotEqual(self.mtime("changed.rs"), (self.seed / "changed.rs").stat().st_mtime_ns)
         self.assertNotEqual(self.mtime("dirty.rs"), (self.seed / "dirty.rs").stat().st_mtime_ns)
-        self.assertEqual((self.dest / "target/debug/artifact").read_text(), "built\n")
+        self.assertEqual((self.dest / "target/debug/artifact").read_text(encoding="utf-8"), "built\n")
         self.assertFalse((self.dest / "target/test-performance").exists())
 
     def test_units_that_name_the_seed_checkout_lose_their_fingerprints(self):
@@ -70,7 +70,7 @@ class SeedTargetTest(unittest.TestCase):
             "sibling-cccccccccccccccc": f"# env-dep:CARGO_MANIFEST_DIR={self.seed}-other/crates/p\n",
         }
         for unit, text in units.items():
-            (deps / f"{unit}.d").write_text(text)
+            (deps / f"{unit}.d").write_text(text, encoding="utf-8")
             (prints / unit.replace("suite", "pkg")).mkdir(parents=True)
         dropped = seed_target.invalidate_seed_paths(target, self.seed, seed_target_dir)
         self.assertEqual(dropped, ["pkg-aaaaaaaaaaaaaaaa"])
@@ -82,6 +82,20 @@ class SeedTargetTest(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=False), self.assertRaises(SystemExit):
             os.environ.pop("CARGO_TARGET_DIR", None)
             seed_target.main(["--from", str(self.seed), "--to", str(self.dest)])
+
+
+class NoCompiledManifestPathTest(unittest.TestCase):
+    def test_no_rust_source_compiles_in_its_manifest_directory(self):
+        # env!("CARGO_MANIFEST_DIR") bakes an absolute checkout path into the binary, which
+        # Cargo does not track: a seeded worktree must rebuild every unit that does it.
+        # Tests read the variable at run time instead (cargo and nextest set it), and
+        # include_str! takes a path relative to the source file.
+        root = Path(__file__).resolve().parents[1]
+        listed = subprocess.run(
+            ["git", "-C", str(root), "grep", "-l", 'env!("CARGO_MANIFEST_DIR")', "--", "*.rs", ":!*build.rs"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(listed.stdout.split(), [])
 
 
 if __name__ == "__main__":
