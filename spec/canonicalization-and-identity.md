@@ -9,7 +9,7 @@ the wire formats of three artifacts:
 | --- | --- | --- |
 | `interface_contract_v1` | `interface_contract_meta` | `interface-contract.schema.json` |
 | `evidence_ledger_v1` | `evidence_ledger_meta` | `evidence-ledger.schema.json` |
-| `composition_bundle_v1` | `bundle.body` (plus `embedded.<node id>`) | `composition-bundle.schema.json` |
+| `composition_bundle_v1` (a `study` container) | `study.graph` (plus `program.invariant`, `program.catalog` and `study.embedded.<node id>`) | `composition-bundle.schema.json` |
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119. A
 consumer that follows this document needs no code from the Antecedent
@@ -258,15 +258,33 @@ consumer MUST NOT report that it replayed the ledger.
 
 ### 6.3 Composition bundle
 
-A bundle is a directed graph. The body lists nodes (sorted by `id`, distinct)
-and edges (`from` the upstream node, `to` the dependent node, sorted by
-`(from, to)` and distinct). An embedded node's bytes are the container section
-`embedded.<id>`; a bundle has exactly one section per embedded node plus
-`bundle.body`.
+A bundle is a `study` container: the artifact kind in the manifest is `study`,
+and `composition_bundle_v1` names the conformance profile of that container. It
+holds exactly these sections and no others:
+
+* `program.invariant`: the ten bytes `ANTSTUDY1` followed by NUL, then a CBOR map
+  with `program` (the 32 bytes of the bundle identity below), `data_snapshot` (32
+  zero bytes), `continuation` (the bytes of the text `composition_bundle`) and
+  `plan_schema` (`0`; it may be omitted). A consumer retains the bundle identity
+  independently; this section is checked against the recomputed identity and the
+  container never supplies the expectation.
+* `program.catalog`: a CBOR map with `version` (`1`), `entries` (empty: a bundle
+  catalogs no roles) and `estimate_bits` (null or absent). A catalog version
+  other than `1` is refused as a version.
+* `study.graph`: the graph, laid out by `composition-bundle.schema.json`, with
+  `digest_scheme` equal to `composition_bundle.merkle.v1`. The bundle identity is
+  not stored in it.
+* `study.embedded.<id>`: the bytes of each embedded node, one section per
+  embedded node.
+
+The graph lists nodes (sorted by `id`, distinct) and edges (`from` the upstream
+node, `to` the dependent node, sorted by `(from, to)` and distinct). A node with
+no `reference` is embedded; a node with a `reference` (its `identity`, equal to
+the node's, and its `requires`) is a reference node.
 
 * **node digest**: tag `antecedent.composition_bundle.node.v1`; text `id`,
   text `kind`, text `identity`. For an embedded node: text `embedded`, then
-  text of the lowercase hex BLAKE3 of the section bytes (the unframed hash of
+  text of the lowercase hex BLAKE3 of the section bytes `study.embedded.<id>` (the unframed hash of
   the bytes). For a reference node: text `reference`, text `identity`, text
   the **requirement string**, word count of facts, per fact (ascending key
   order) text key then text value, word count of inspected values, per

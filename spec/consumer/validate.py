@@ -999,12 +999,13 @@ def _requires_canonical(requires):
 def _node_digest(node, container):
     writer = Writer(NODE_TAG)
     writer.text(node["id"]).text(node["kind"]).text(node["identity"])
-    if node["embedded"]:
-        payload = container.section("embedded." + node["id"])
+    reference = node.get("reference")
+    if reference is None:
+        payload = container.section(STUDY_EMBEDDED_PREFIX + node["id"])
         writer.text("embedded").text(blake3_hex(payload))
     else:
-        writer.text("reference").text(node["identity"])
-        writer.text(_requires_canonical(node["requires"]))
+        writer.text("reference").text(reference["identity"])
+        writer.text(_requires_canonical(reference["requires"]))
         facts = node["facts"]
         writer.word(len(facts))
         for key in sorted(facts):
@@ -1056,27 +1057,96 @@ def composition_bundle_digests(body, container):
     return node_digests, link_digests, writer.hex(), dependencies
 
 
+STUDY_KIND = "study"
+STUDY_INVARIANT = "program.invariant"
+STUDY_CATALOG = "program.catalog"
+STUDY_GRAPH = "study.graph"
+STUDY_EMBEDDED_PREFIX = "study.embedded."
+STUDY_INVARIANT_MAGIC = b"ANTSTUDY1\0"
+BUNDLE_DIGEST_SCHEME = "composition_bundle.merkle.v1"
+BUNDLE_CONTINUATION = b"composition_bundle"
+
+
+def _byte_values(value):
+    """The bytes of a CBOR byte string or an array of byte-sized integers, else None."""
+    if isinstance(value, (bytes, bytearray)):
+        return bytes(value)
+    if isinstance(value, list) and all(_is_int(v) and 0 <= v < 256 for v in value):
+        return bytes(value)
+    return None
+
+
+def _check_bundle_invariant(container, identity):
+    """The retained invariant of a bundle's study container: program identity is the bundle
+    identity, no data snapshot, the bundle continuation and no plan."""
+    raw = container.section(STUDY_INVARIANT)
+    _expect(raw.startswith(STUDY_INVARIANT_MAGIC), "structure",
+            "the program invariant has no study prefix")
+    try:
+        invariant = cbor_decode(raw[len(STUDY_INVARIANT_MAGIC):])
+    except CborError as error:
+        raise Reject("container", "%s: %s" % (STUDY_INVARIANT, error))
+    _expect(isinstance(invariant, dict), "schema", "the program invariant is not a map")
+    _expect(set(invariant) <= {"program", "data_snapshot", "continuation", "plan_schema"}
+            and {"program", "data_snapshot", "continuation"} <= set(invariant), "schema",
+            "the program invariant has fields the specification does not list")
+    program = _byte_values(invariant["program"])
+    _expect(program is not None and len(program) == 32, "schema",
+            "the program identity is not 32 bytes")
+    _expect(program == bytes.fromhex(identity), "identity",
+            "the invariant's program identity is not the recomputed bundle identity %s" % identity)
+    _expect(_byte_values(invariant["data_snapshot"]) == bytes(32), "structure",
+            "a bundle names no data snapshot")
+    _expect(_byte_values(invariant["continuation"]) == BUNDLE_CONTINUATION, "structure",
+            "the continuation recipe is not the bundle's")
+    _expect(invariant.get("plan_schema", 0) == 0, "structure", "a bundle holds no plan")
+
+
+def _check_bundle_catalog(container):
+    """The catalog of a bundle's study container: its version and no roles."""
+    try:
+        catalog = cbor_decode(container.section(STUDY_CATALOG))
+    except CborError as error:
+        raise Reject("container", "%s: %s" % (STUDY_CATALOG, error))
+    _expect(isinstance(catalog, dict), "schema", "the catalog is not a map")
+    _gate_version(catalog, None)
+    _expect(set(catalog) <= {"version", "entries", "estimate_bits"}
+            and {"version", "entries"} <= set(catalog), "schema",
+            "the catalog has fields the specification does not list")
+    _expect(catalog["entries"] == [] and catalog.get("estimate_bits") is None, "structure",
+            "a bundle catalogs no roles")
+
+
 def check_composition_bundle(container, spec_dir, retained_identity=None):
-    body = _load_meta(container, "composition_bundle_v1", "bundle.body")
-    _gate_version(body, None)
+    _expect(container.manifest.get("artifact_kind") == {"other": STUDY_KIND}, "kind",
+            "artifact kind is %r, expected a study container"
+            % (container.manifest.get("artifact_kind"),))
+    for required in (STUDY_INVARIANT, STUDY_CATALOG, STUDY_GRAPH):
+        _expect(container.section(required) is not None, "container",
+                "the study container has no %r section" % required)
+    try:
+        body = cbor_decode(container.section(STUDY_GRAPH))
+    except CborError as error:
+        raise Reject("container", "%s: %s" % (STUDY_GRAPH, error))
+    _check_bundle_catalog(container)
     _check_schema(body, os.path.join(spec_dir, "composition-bundle.schema.json"))
+    _expect(body.get("digest_scheme") == BUNDLE_DIGEST_SCHEME, "structure",
+            "the graph is not a composition bundle graph")
     nodes = body["nodes"]
     ids = [n["id"] for n in nodes]
     _expect(_strictly_increasing(ids), "structure", "nodes are not sorted by id and distinct")
-    embedded = [n["id"] for n in nodes if n["embedded"]]
-    _expect(len(container.sections) == len(embedded) + 1, "structure",
+    embedded = [n["id"] for n in nodes if "reference" not in n]
+    accounted = set([STUDY_INVARIANT, STUDY_CATALOG, STUDY_GRAPH])
+    accounted.update(STUDY_EMBEDDED_PREFIX + i for i in embedded)
+    _expect(set(name for name, _ in container.sections) == accounted
+            and len(container.sections) == len(accounted), "structure",
             "the container has sections that no node accounts for")
     for node in nodes:
         _expect(_nonblank(node["id"]) and _nonblank(node["identity"]), "semantic",
                 "a node has a blank id or identity")
-        if node["embedded"]:
-            _expect(container.section("embedded." + node["id"]) is not None, "structure",
-                    "an embedded node has no content section")
-            _expect(node["requires"] is None and not node["facts"] and not node["inspected"],
-                    "structure", "an embedded node carries reference fields")
-        else:
-            _expect(node["requires"] is not None, "structure",
-                    "a reference node states no requirement")
+        if "reference" not in node:
+            _expect(not node["facts"] and not node["inspected"], "structure",
+                    "an embedded node carries reference fields")
     edges = body["edges"]
     pairs = [(e["from"], e["to"]) for e in edges]
     _expect(_strictly_increasing(pairs), "structure", "edges are not sorted and distinct")
@@ -1085,8 +1155,11 @@ def check_composition_bundle(container, spec_dir, retained_identity=None):
         _expect(edge["upstream_digest"] == link_digests[edge["from"]], "identity",
                 "edge %s -> %s carries a digest that is not its upstream's Merkle digest"
                 % (edge["from"], edge["to"]))
-    _expect(body["identity"] == identity, "identity",
-            "bundle identity %s is not the recomputed %s" % (body["identity"], identity))
+    for node in nodes:
+        reference = node.get("reference")
+        _expect(reference is None or reference["identity"] == node["identity"], "identity",
+                "a reference node's identity differs from its reference's")
+    _check_bundle_invariant(container, identity)
     if retained_identity is not None:
         _expect(retained_identity == identity, "identity",
                 "the bundle identity is not the retained identity")

@@ -1,4 +1,5 @@
 {
+  "digest_scheme": "composition_bundle.merkle.v1",
   "edges": [
     {
       "from": "claim_a",
@@ -26,10 +27,8 @@
       "upstream_digest": "3a6761ea5ef41c27c59888f3fe3209464d3de7a260e7dbe233ff176f986597d1"
     }
   ],
-  "identity": "d9d1e00af942d10192f5c1f3e3c595cf5c58043bd1334166a42d6ef29566877b",
   "nodes": [
     {
-      "embedded": false,
       "facts": {
         "law": "mean_only",
         "trust": "externally_attested"
@@ -43,16 +42,18 @@
         ]
       ],
       "kind": "external_claim",
-      "requires": {
-        "provider": {
-          "provider_id": "reference_lab",
-          "request_fingerprint": "fingerprint-1",
-          "snapshot_id": "snapshot-9"
+      "reference": {
+        "identity": "claim-a-identity",
+        "requires": {
+          "provider": {
+            "provider_id": "reference_lab",
+            "request_fingerprint": "fingerprint-1",
+            "snapshot_id": "snapshot-9"
+          }
         }
       }
     },
     {
-      "embedded": false,
       "facts": {
         "law": "joint_draw"
       },
@@ -65,15 +66,17 @@
         ]
       ],
       "kind": "external_claim",
-      "requires": {
-        "data": {
-          "digest": "digest-b",
-          "snapshot_id": "cohort-b"
+      "reference": {
+        "identity": "claim-b-identity",
+        "requires": {
+          "data": {
+            "digest": "digest-b",
+            "snapshot_id": "cohort-b"
+          }
         }
       }
     },
     {
-      "embedded": false,
       "facts": {
         "requires_law": "joint_draw"
       },
@@ -86,22 +89,22 @@
         ]
       ],
       "kind": "decision_result",
-      "requires": {
-        "data": {
-          "digest": "decision-digest",
-          "snapshot_id": "decision-snapshot"
+      "reference": {
+        "identity": "decision-identity",
+        "requires": {
+          "data": {
+            "digest": "decision-digest",
+            "snapshot_id": "decision-snapshot"
+          }
         }
       }
     },
     {
-      "embedded": true,
       "facts": {},
       "id": "relationship",
       "identity": "relationship-identity",
       "inspected": [],
-      "kind": "evidence_relationship",
-      "requires": null
+      "kind": "evidence_relationship"
     }
-  ],
-  "version": 1
+  ]
 }

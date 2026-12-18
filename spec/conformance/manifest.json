@@ -31,14 +31,14 @@
       "reject_class": "identity"
     },
     {
-      "description": "the bundle identity differs in its last hex digit",
+      "description": "the program identity in the container's retained invariant, which is the bundle identity, differs in its last byte",
       "expect": "reject",
       "file": "composition_bundle__identity_flipped.artifact",
       "kind": "composition_bundle_v1",
       "reject_class": "identity"
     },
     {
-      "description": "a body version this specification does not define",
+      "description": "a catalog version of the bundle's container this specification does not define",
       "expect": "reject",
       "file": "composition_bundle__newer_version.artifact",
       "kind": "composition_bundle_v1",

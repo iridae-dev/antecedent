@@ -1,19 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "composition-bundle.schema.json",
-  "title": "composition_bundle_v1 body",
-  "description": "Wire layout of the body section (`bundle.body`) of a `composition_bundle_v1` artifact, as decoded from CBOR to the JSON data model. Embedded node bytes are separate container sections named `embedded.<node id>`. A reference node's `requires` is an externally tagged object with exactly one of `provider` or `data`.",
+  "title": "composition bundle as a study container",
+  "description": "A composition bundle is a `study` container (artifact kind `study`). This schema is the wire layout of its graph section (`study.graph`), as decoded from CBOR to the JSON data model. The container holds exactly these sections: `program.invariant` (the bytes `ANTSTUDY1\\0` then a CBOR map `$defs.invariant`; its `program` is the 32-byte bundle identity), `program.catalog` (`$defs.catalog`, version 1, no entries), `study.graph`, and one section `study.embedded.<node id>` per embedded node holding that node's artifact verbatim. An embedded node has no `reference`; a reference node's `requires` is an externally tagged object with exactly one of `provider` or `data`. The bundle identity is not stored in the graph: it is recomputed from the nodes and edges and must equal the invariant's program identity.",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "version",
     "nodes",
     "edges",
-    "identity"
+    "digest_scheme"
   ],
   "properties": {
-    "version": {
-      "const": 1
+    "digest_scheme": {
+      "const": "composition_bundle.merkle.v1"
     },
     "nodes": {
       "type": "array",
@@ -28,9 +27,6 @@
         "$ref": "#/$defs/edge"
       },
       "maxItems": 8192
-    },
-    "identity": {
-      "$ref": "#/$defs/digest"
     }
   },
   "$defs": {
@@ -45,8 +41,6 @@
         "id",
         "kind",
         "identity",
-        "embedded",
-        "requires",
         "facts",
         "inspected"
       ],
@@ -114,70 +108,6 @@
           "minLength": 1,
           "maxLength": 4096
         },
-        "embedded": {
-          "type": "boolean"
-        },
-        "requires": {
-          "oneOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "provider"
-              ],
-              "properties": {
-                "provider": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "provider_id",
-                    "snapshot_id",
-                    "request_fingerprint"
-                  ],
-                  "properties": {
-                    "provider_id": {
-                      "type": "string"
-                    },
-                    "snapshot_id": {
-                      "type": "string"
-                    },
-                    "request_fingerprint": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "data"
-              ],
-              "properties": {
-                "data": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "snapshot_id",
-                    "digest"
-                  ],
-                  "properties": {
-                    "snapshot_id": {
-                      "type": "string"
-                    },
-                    "digest": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          ]
-        },
         "facts": {
           "type": "object",
           "additionalProperties": {
@@ -198,6 +128,79 @@
             ],
             "minItems": 2,
             "maxItems": 2
+          }
+        },
+        "reference": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "identity",
+            "requires"
+          ],
+          "properties": {
+            "identity": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "requires": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "provider"
+                  ],
+                  "properties": {
+                    "provider": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "provider_id",
+                        "snapshot_id",
+                        "request_fingerprint"
+                      ],
+                      "properties": {
+                        "provider_id": {
+                          "type": "string"
+                        },
+                        "snapshot_id": {
+                          "type": "string"
+                        },
+                        "request_fingerprint": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "snapshot_id",
+                        "digest"
+                      ],
+                      "properties": {
+                        "snapshot_id": {
+                          "type": "string"
+                        },
+                        "digest": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
           }
         }
       }
@@ -223,6 +226,69 @@
         },
         "upstream_digest": {
           "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "invariant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "program",
+        "data_snapshot",
+        "continuation"
+      ],
+      "properties": {
+        "program": {
+          "description": "The 32 bytes of the recomputed bundle identity.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "minItems": 32,
+          "maxItems": 32
+        },
+        "data_snapshot": {
+          "description": "32 zero bytes: a bundle names no data snapshot.",
+          "type": "array",
+          "items": {
+            "const": 0
+          },
+          "minItems": 32,
+          "maxItems": 32
+        },
+        "continuation": {
+          "description": "The bytes of the text `composition_bundle`.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        },
+        "plan_schema": {
+          "const": 0
+        }
+      }
+    },
+    "catalog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "entries"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "entries": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "estimate_bits": {
+          "type": "null"
         }
       }
     }
