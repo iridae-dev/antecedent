@@ -217,7 +217,10 @@
 #[doc(hidden)] pub fn antecedent_estimate::temporal_history_fit::history_interval_candidate(panel: &antecedent_estimate::temporal_dependent_interval::TemporalUnitPanel, active: &[u32], control: core::option::Option<&[u32]>, law: &antecedent_estimate::temporal_initial_state::InitialStateLaw, config: &antecedent_estimate::temporal_dependent_interval::DependentIntervalConfig, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::temporal_dependent_interval::DependentInterval, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn antecedent_estimate::temporal_transport::history_support(decision: &antecedent_identify::sid::temporal_sequence::TemporalSequenceDecision, data: &antecedent_expr::exact::transport::ExactTransportData) -> antecedent_estimate::temporal_transport::HistorySupportReport
 #[doc(hidden)] pub fn antecedent_estimate::transport_estimator_menu_with(id: &antecedent_identify::transport::TransportIdentification, query: &antecedent_core::query::transport::TransportQuery, context: &antecedent_estimate::MenuContext) -> antecedent_estimate::EstimatorMenu
+#[doc(hidden)] pub mod antecedent_estimate::descriptive_comparison_artifact
 #[doc(hidden)] pub mod antecedent_estimate::forward_external
+#[doc(hidden)] pub mod antecedent_estimate::matched_case_control_artifact
+#[doc(hidden)] pub mod antecedent_estimate::saved_descriptive_artifact
 #[doc(hidden)] pub struct antecedent_estimate::CellCounts
 #[doc(hidden)] pub struct antecedent_estimate::FunctionalCellLaw<'a>
 #[doc(hidden)] pub struct antecedent_estimate::SequentialFitReuse
@@ -247,6 +250,7 @@
 #[non_exhaustive] pub enum antecedent_estimate::recovery::EvidenceRefusal
 #[non_exhaustive] pub enum antecedent_estimate::recovery::MechanismFault
 #[non_exhaustive] pub enum antecedent_estimate::recovery::RecoveryInterventionFault
+#[non_exhaustive] pub enum antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError
 #[non_exhaustive] pub enum antecedent_estimate::scenario_covariance::CovarianceMethod
 #[non_exhaustive] pub enum antecedent_estimate::scenario_covariance::RowDependence
 #[non_exhaustive] pub enum antecedent_estimate::sequential_crossfit::SequentialCrossfitError
@@ -763,6 +767,7 @@ impl core::clone::Clone for antecedent_estimate::cyclic_likelihood::CyclicJointA
 impl core::clone::Clone for antecedent_estimate::cyclic_likelihood::CyclicParameter
 impl core::clone::Clone for antecedent_estimate::cyclic_likelihood::CyclicPosterior
 impl core::clone::Clone for antecedent_estimate::cyclic_likelihood::CyclicStructureFit
+impl core::clone::Clone for antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord
 impl core::clone::Clone for antecedent_estimate::design_width::DesignWidthQuote
 impl core::clone::Clone for antecedent_estimate::dose_basis_regression::BasisPosterior
 impl core::clone::Clone for antecedent_estimate::dose_basis_regression::ResidualPrior
@@ -1016,6 +1021,8 @@ impl core::clone::Clone for antecedent_estimate::local_ratio_design::TemporalBlo
 impl core::clone::Clone for antecedent_estimate::local_ratio_design::TemporalRatioPosterior
 impl core::clone::Clone for antecedent_estimate::marginal_structural_model::MsmIntervals95
 impl core::clone::Clone for antecedent_estimate::marginal_structural_model::MsmSummary
+impl core::clone::Clone for antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord
+impl core::clone::Clone for antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord
 impl core::clone::Clone for antecedent_estimate::matching_posterior_boundary::MatchingPosteriorRequest
 impl core::clone::Clone for antecedent_estimate::measurement::ContinuousCorrectionSpec
 impl core::clone::Clone for antecedent_estimate::measurement::ContinuousCorrectionSummary
@@ -1591,6 +1598,7 @@ impl core::cmp::Eq for antecedent_estimate::latent_class_effects::LatentClassPre
 impl core::cmp::Eq for antecedent_estimate::latent_class_effects::PremiseStatus
 impl core::cmp::Eq for antecedent_estimate::learned_joint_transport::LearnedProviderRecord
 impl core::cmp::Eq for antecedent_estimate::local_ratio_design::LocalRatioDesign
+impl core::cmp::Eq for antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord
 impl core::cmp::Eq for antecedent_estimate::matching_posterior_boundary::MatchingPosteriorRequest
 impl core::cmp::Eq for antecedent_estimate::measurement::ContinuousMethodKind
 impl core::cmp::Eq for antecedent_estimate::measurement::DataBinding
@@ -2073,6 +2081,7 @@ impl core::cmp::PartialEq for antecedent_estimate::cyclic_likelihood::CyclicJoin
 impl core::cmp::PartialEq for antecedent_estimate::cyclic_likelihood::CyclicParameter
 impl core::cmp::PartialEq for antecedent_estimate::cyclic_likelihood::CyclicPosterior
 impl core::cmp::PartialEq for antecedent_estimate::cyclic_likelihood::CyclicStructureFit
+impl core::cmp::PartialEq for antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord
 impl core::cmp::PartialEq for antecedent_estimate::design_width::DesignWidthQuote
 impl core::cmp::PartialEq for antecedent_estimate::dose_basis_regression::BasisPosterior
 impl core::cmp::PartialEq for antecedent_estimate::dose_basis_regression::ResidualPrior
@@ -2308,6 +2317,8 @@ impl core::cmp::PartialEq for antecedent_estimate::local_ratio_design::TemporalB
 impl core::cmp::PartialEq for antecedent_estimate::local_ratio_design::TemporalRatioPosterior
 impl core::cmp::PartialEq for antecedent_estimate::marginal_structural_model::MsmIntervals95
 impl core::cmp::PartialEq for antecedent_estimate::marginal_structural_model::MsmSummary
+impl core::cmp::PartialEq for antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord
+impl core::cmp::PartialEq for antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord
 impl core::cmp::PartialEq for antecedent_estimate::matching_posterior_boundary::MatchingPosteriorRequest
 impl core::cmp::PartialEq for antecedent_estimate::measurement::ContinuousCorrectionSpec
 impl core::cmp::PartialEq for antecedent_estimate::measurement::ContinuousCorrectionSummary
@@ -2897,6 +2908,7 @@ impl core::error::Error for antecedent_estimate::recovery::EvidenceRefusal
 impl core::error::Error for antecedent_estimate::recovery::MechanismFault
 impl core::error::Error for antecedent_estimate::recovery::RecoveryInterventionFault
 impl core::error::Error for antecedent_estimate::response::JointLinearError
+impl core::error::Error for antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError
 impl core::error::Error for antecedent_estimate::sequential_crossfit::SequentialCrossfitError
 impl core::fmt::Debug for antecedent_estimate::AdjustedEstimate
 impl core::fmt::Debug for antecedent_estimate::AdmgConditionalExactPlan
@@ -3363,6 +3375,7 @@ impl core::fmt::Debug for antecedent_estimate::cyclic_likelihood::CyclicJointAbd
 impl core::fmt::Debug for antecedent_estimate::cyclic_likelihood::CyclicParameter
 impl core::fmt::Debug for antecedent_estimate::cyclic_likelihood::CyclicPosterior
 impl core::fmt::Debug for antecedent_estimate::cyclic_likelihood::CyclicStructureFit
+impl core::fmt::Debug for antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord
 impl core::fmt::Debug for antecedent_estimate::design_width::DesignWidthQuote
 impl core::fmt::Debug for antecedent_estimate::dose_basis_regression::BasisPosterior
 impl core::fmt::Debug for antecedent_estimate::dose_basis_regression::ResidualPrior
@@ -3619,6 +3632,8 @@ impl core::fmt::Debug for antecedent_estimate::local_ratio_design::TemporalBlock
 impl core::fmt::Debug for antecedent_estimate::local_ratio_design::TemporalRatioPosterior
 impl core::fmt::Debug for antecedent_estimate::marginal_structural_model::MsmIntervals95
 impl core::fmt::Debug for antecedent_estimate::marginal_structural_model::MsmSummary
+impl core::fmt::Debug for antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord
+impl core::fmt::Debug for antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord
 impl core::fmt::Debug for antecedent_estimate::matching_posterior_boundary::MatchingPosteriorRequest
 impl core::fmt::Debug for antecedent_estimate::measurement::ContinuousCorrectionSpec
 impl core::fmt::Debug for antecedent_estimate::measurement::ContinuousCorrectionSummary
@@ -3883,6 +3898,7 @@ impl core::fmt::Debug for antecedent_estimate::rollout_resampling::PosteriorSumm
 impl core::fmt::Debug for antecedent_estimate::rollout_resampling::ReplicateQuantity
 impl core::fmt::Debug for antecedent_estimate::rollout_resampling::ReplicateSummary
 impl core::fmt::Debug for antecedent_estimate::rollout_resampling::UnitWeighting
+impl core::fmt::Debug for antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError
 impl core::fmt::Debug for antecedent_estimate::scenario_covariance::CovarianceMethod
 impl core::fmt::Debug for antecedent_estimate::scenario_covariance::ExactEnumerationOptions
 impl core::fmt::Debug for antecedent_estimate::scenario_covariance::RowDependence
@@ -4072,6 +4088,7 @@ impl core::fmt::Display for antecedent_estimate::recovery::EvidenceRefusal
 impl core::fmt::Display for antecedent_estimate::recovery::MechanismFault
 impl core::fmt::Display for antecedent_estimate::recovery::RecoveryInterventionFault
 impl core::fmt::Display for antecedent_estimate::response::JointLinearError
+impl core::fmt::Display for antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError
 impl core::fmt::Display for antecedent_estimate::sequential_crossfit::SequentialCrossfitError
 impl core::hash::Hash for antecedent_estimate::AnalyticSeKind
 impl core::hash::Hash for antecedent_estimate::AssociationAnalysis
@@ -4329,6 +4346,7 @@ impl core::marker::Copy for antecedent_estimate::local_ratio_design::CovariateBa
 impl core::marker::Copy for antecedent_estimate::local_ratio_design::DensityTest
 impl core::marker::Copy for antecedent_estimate::local_ratio_design::LocalRatioDesign
 impl core::marker::Copy for antecedent_estimate::local_ratio_design::TemporalBlockRecord
+impl core::marker::Copy for antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord
 impl core::marker::Copy for antecedent_estimate::matching_posterior_boundary::MatchingPosteriorRequest
 impl core::marker::Copy for antecedent_estimate::measurement::ContinuousMethodKind
 impl core::marker::Copy for antecedent_estimate::measurement::ErrorLocation
@@ -4943,6 +4961,7 @@ impl core::marker::Freeze for antecedent_estimate::cyclic_likelihood::CyclicJoin
 impl core::marker::Freeze for antecedent_estimate::cyclic_likelihood::CyclicParameter [auto]
 impl core::marker::Freeze for antecedent_estimate::cyclic_likelihood::CyclicPosterior [auto]
 impl core::marker::Freeze for antecedent_estimate::cyclic_likelihood::CyclicStructureFit [auto]
+impl core::marker::Freeze for antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord [auto]
 impl core::marker::Freeze for antecedent_estimate::design_width::DesignWidthQuote [auto]
 impl core::marker::Freeze for antecedent_estimate::dose_basis_regression::BasisPosterior [auto]
 impl core::marker::Freeze for antecedent_estimate::dose_basis_regression::ResidualPrior [auto]
@@ -5199,6 +5218,8 @@ impl core::marker::Freeze for antecedent_estimate::local_ratio_design::TemporalB
 impl core::marker::Freeze for antecedent_estimate::local_ratio_design::TemporalRatioPosterior [auto]
 impl core::marker::Freeze for antecedent_estimate::marginal_structural_model::MsmIntervals95 [auto]
 impl core::marker::Freeze for antecedent_estimate::marginal_structural_model::MsmSummary [auto]
+impl core::marker::Freeze for antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord [auto]
+impl core::marker::Freeze for antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord [auto]
 impl core::marker::Freeze for antecedent_estimate::matching_posterior_boundary::MatchingPosteriorRequest [auto]
 impl core::marker::Freeze for antecedent_estimate::measurement::ContinuousCorrectionSpec [auto]
 impl core::marker::Freeze for antecedent_estimate::measurement::ContinuousCorrectionSummary [auto]
@@ -5461,6 +5482,7 @@ impl core::marker::Freeze for antecedent_estimate::rollout_resampling::Posterior
 impl core::marker::Freeze for antecedent_estimate::rollout_resampling::ReplicateQuantity [auto]
 impl core::marker::Freeze for antecedent_estimate::rollout_resampling::ReplicateSummary [auto]
 impl core::marker::Freeze for antecedent_estimate::rollout_resampling::UnitWeighting [auto]
+impl core::marker::Freeze for antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError [auto]
 impl core::marker::Freeze for antecedent_estimate::scenario_covariance::CovarianceMethod [auto]
 impl core::marker::Freeze for antecedent_estimate::scenario_covariance::ExactEnumerationOptions [auto]
 impl core::marker::Freeze for antecedent_estimate::scenario_covariance::RowDependence [auto]
@@ -6085,6 +6107,7 @@ impl core::marker::Send for antecedent_estimate::cyclic_likelihood::CyclicJointA
 impl core::marker::Send for antecedent_estimate::cyclic_likelihood::CyclicParameter [auto]
 impl core::marker::Send for antecedent_estimate::cyclic_likelihood::CyclicPosterior [auto]
 impl core::marker::Send for antecedent_estimate::cyclic_likelihood::CyclicStructureFit [auto]
+impl core::marker::Send for antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord [auto]
 impl core::marker::Send for antecedent_estimate::design_width::DesignWidthQuote [auto]
 impl core::marker::Send for antecedent_estimate::dose_basis_regression::BasisPosterior [auto]
 impl core::marker::Send for antecedent_estimate::dose_basis_regression::ResidualPrior [auto]
@@ -6342,6 +6365,8 @@ impl core::marker::Send for antecedent_estimate::local_ratio_design::TemporalBlo
 impl core::marker::Send for antecedent_estimate::local_ratio_design::TemporalRatioPosterior [auto]
 impl core::marker::Send for antecedent_estimate::marginal_structural_model::MsmIntervals95 [auto]
 impl core::marker::Send for antecedent_estimate::marginal_structural_model::MsmSummary [auto]
+impl core::marker::Send for antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord [auto]
+impl core::marker::Send for antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord [auto]
 impl core::marker::Send for antecedent_estimate::matching_posterior_boundary::MatchingPosteriorRequest [auto]
 impl core::marker::Send for antecedent_estimate::measurement::ContinuousCorrectionSpec [auto]
 impl core::marker::Send for antecedent_estimate::measurement::ContinuousCorrectionSummary [auto]
@@ -6606,6 +6631,7 @@ impl core::marker::Send for antecedent_estimate::rollout_resampling::PosteriorSu
 impl core::marker::Send for antecedent_estimate::rollout_resampling::ReplicateQuantity [auto]
 impl core::marker::Send for antecedent_estimate::rollout_resampling::ReplicateSummary [auto]
 impl core::marker::Send for antecedent_estimate::rollout_resampling::UnitWeighting [auto]
+impl core::marker::Send for antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError [auto]
 impl core::marker::Send for antecedent_estimate::scenario_covariance::CovarianceMethod [auto]
 impl core::marker::Send for antecedent_estimate::scenario_covariance::ExactEnumerationOptions [auto]
 impl core::marker::Send for antecedent_estimate::scenario_covariance::RowDependence [auto]
@@ -7112,6 +7138,7 @@ impl core::marker::StructuralPartialEq for antecedent_estimate::cyclic_likelihoo
 impl core::marker::StructuralPartialEq for antecedent_estimate::cyclic_likelihood::CyclicParameter
 impl core::marker::StructuralPartialEq for antecedent_estimate::cyclic_likelihood::CyclicPosterior
 impl core::marker::StructuralPartialEq for antecedent_estimate::cyclic_likelihood::CyclicStructureFit
+impl core::marker::StructuralPartialEq for antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord
 impl core::marker::StructuralPartialEq for antecedent_estimate::design_width::DesignWidthQuote
 impl core::marker::StructuralPartialEq for antecedent_estimate::dose_basis_regression::BasisPosterior
 impl core::marker::StructuralPartialEq for antecedent_estimate::dose_basis_regression::ResidualPrior
@@ -7347,6 +7374,8 @@ impl core::marker::StructuralPartialEq for antecedent_estimate::local_ratio_desi
 impl core::marker::StructuralPartialEq for antecedent_estimate::local_ratio_design::TemporalRatioPosterior
 impl core::marker::StructuralPartialEq for antecedent_estimate::marginal_structural_model::MsmIntervals95
 impl core::marker::StructuralPartialEq for antecedent_estimate::marginal_structural_model::MsmSummary
+impl core::marker::StructuralPartialEq for antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord
+impl core::marker::StructuralPartialEq for antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord
 impl core::marker::StructuralPartialEq for antecedent_estimate::matching_posterior_boundary::MatchingPosteriorRequest
 impl core::marker::StructuralPartialEq for antecedent_estimate::measurement::ContinuousCorrectionSpec
 impl core::marker::StructuralPartialEq for antecedent_estimate::measurement::ContinuousCorrectionSummary
@@ -8184,6 +8213,7 @@ impl core::marker::Sync for antecedent_estimate::cyclic_likelihood::CyclicJointA
 impl core::marker::Sync for antecedent_estimate::cyclic_likelihood::CyclicParameter [auto]
 impl core::marker::Sync for antecedent_estimate::cyclic_likelihood::CyclicPosterior [auto]
 impl core::marker::Sync for antecedent_estimate::cyclic_likelihood::CyclicStructureFit [auto]
+impl core::marker::Sync for antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord [auto]
 impl core::marker::Sync for antecedent_estimate::design_width::DesignWidthQuote [auto]
 impl core::marker::Sync for antecedent_estimate::dose_basis_regression::BasisPosterior [auto]
 impl core::marker::Sync for antecedent_estimate::dose_basis_regression::ResidualPrior [auto]
@@ -8441,6 +8471,8 @@ impl core::marker::Sync for antecedent_estimate::local_ratio_design::TemporalBlo
 impl core::marker::Sync for antecedent_estimate::local_ratio_design::TemporalRatioPosterior [auto]
 impl core::marker::Sync for antecedent_estimate::marginal_structural_model::MsmIntervals95 [auto]
 impl core::marker::Sync for antecedent_estimate::marginal_structural_model::MsmSummary [auto]
+impl core::marker::Sync for antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord [auto]
+impl core::marker::Sync for antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord [auto]
 impl core::marker::Sync for antecedent_estimate::matching_posterior_boundary::MatchingPosteriorRequest [auto]
 impl core::marker::Sync for antecedent_estimate::measurement::ContinuousCorrectionSpec [auto]
 impl core::marker::Sync for antecedent_estimate::measurement::ContinuousCorrectionSummary [auto]
@@ -8705,6 +8737,7 @@ impl core::marker::Sync for antecedent_estimate::rollout_resampling::PosteriorSu
 impl core::marker::Sync for antecedent_estimate::rollout_resampling::ReplicateQuantity [auto]
 impl core::marker::Sync for antecedent_estimate::rollout_resampling::ReplicateSummary [auto]
 impl core::marker::Sync for antecedent_estimate::rollout_resampling::UnitWeighting [auto]
+impl core::marker::Sync for antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError [auto]
 impl core::marker::Sync for antecedent_estimate::scenario_covariance::CovarianceMethod [auto]
 impl core::marker::Sync for antecedent_estimate::scenario_covariance::ExactEnumerationOptions [auto]
 impl core::marker::Sync for antecedent_estimate::scenario_covariance::RowDependence [auto]
@@ -9329,6 +9362,7 @@ impl core::marker::Unpin for antecedent_estimate::cyclic_likelihood::CyclicJoint
 impl core::marker::Unpin for antecedent_estimate::cyclic_likelihood::CyclicParameter [auto]
 impl core::marker::Unpin for antecedent_estimate::cyclic_likelihood::CyclicPosterior [auto]
 impl core::marker::Unpin for antecedent_estimate::cyclic_likelihood::CyclicStructureFit [auto]
+impl core::marker::Unpin for antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord [auto]
 impl core::marker::Unpin for antecedent_estimate::design_width::DesignWidthQuote [auto]
 impl core::marker::Unpin for antecedent_estimate::dose_basis_regression::BasisPosterior [auto]
 impl core::marker::Unpin for antecedent_estimate::dose_basis_regression::ResidualPrior [auto]
@@ -9586,6 +9620,8 @@ impl core::marker::Unpin for antecedent_estimate::local_ratio_design::TemporalBl
 impl core::marker::Unpin for antecedent_estimate::local_ratio_design::TemporalRatioPosterior [auto]
 impl core::marker::Unpin for antecedent_estimate::marginal_structural_model::MsmIntervals95 [auto]
 impl core::marker::Unpin for antecedent_estimate::marginal_structural_model::MsmSummary [auto]
+impl core::marker::Unpin for antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord [auto]
+impl core::marker::Unpin for antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord [auto]
 impl core::marker::Unpin for antecedent_estimate::matching_posterior_boundary::MatchingPosteriorRequest [auto]
 impl core::marker::Unpin for antecedent_estimate::measurement::ContinuousCorrectionSpec [auto]
 impl core::marker::Unpin for antecedent_estimate::measurement::ContinuousCorrectionSummary [auto]
@@ -9850,6 +9886,7 @@ impl core::marker::Unpin for antecedent_estimate::rollout_resampling::PosteriorS
 impl core::marker::Unpin for antecedent_estimate::rollout_resampling::ReplicateQuantity [auto]
 impl core::marker::Unpin for antecedent_estimate::rollout_resampling::ReplicateSummary [auto]
 impl core::marker::Unpin for antecedent_estimate::rollout_resampling::UnitWeighting [auto]
+impl core::marker::Unpin for antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError [auto]
 impl core::marker::Unpin for antecedent_estimate::scenario_covariance::CovarianceMethod [auto]
 impl core::marker::Unpin for antecedent_estimate::scenario_covariance::ExactEnumerationOptions [auto]
 impl core::marker::Unpin for antecedent_estimate::scenario_covariance::RowDependence [auto]
@@ -10477,6 +10514,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::cyclic_lik
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::cyclic_likelihood::CyclicParameter [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::cyclic_likelihood::CyclicPosterior [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::cyclic_likelihood::CyclicStructureFit [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::design_width::DesignWidthQuote [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::dose_basis_regression::BasisPosterior [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::dose_basis_regression::ResidualPrior [auto]
@@ -10734,6 +10772,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::local_rati
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::local_ratio_design::TemporalRatioPosterior [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::marginal_structural_model::MsmIntervals95 [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::marginal_structural_model::MsmSummary [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::matching_posterior_boundary::MatchingPosteriorRequest [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::measurement::ContinuousCorrectionSpec [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::measurement::ContinuousCorrectionSummary [auto]
@@ -10998,6 +11038,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::rollout_re
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::rollout_resampling::ReplicateQuantity [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::rollout_resampling::ReplicateSummary [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::rollout_resampling::UnitWeighting [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::scenario_covariance::CovarianceMethod [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::scenario_covariance::ExactEnumerationOptions [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::scenario_covariance::RowDependence [auto]
@@ -11621,6 +11662,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::cyclic_likeli
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::cyclic_likelihood::CyclicParameter [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::cyclic_likelihood::CyclicPosterior [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::cyclic_likelihood::CyclicStructureFit [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::design_width::DesignWidthQuote [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::dose_basis_regression::BasisPosterior [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::dose_basis_regression::ResidualPrior [auto]
@@ -11878,6 +11920,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::local_ratio_d
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::local_ratio_design::TemporalRatioPosterior [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::marginal_structural_model::MsmIntervals95 [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::marginal_structural_model::MsmSummary [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::matching_posterior_boundary::MatchingPosteriorRequest [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::measurement::ContinuousCorrectionSpec [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::measurement::ContinuousCorrectionSummary [auto]
@@ -12142,6 +12186,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::rollout_resam
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::rollout_resampling::ReplicateQuantity [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::rollout_resampling::ReplicateSummary [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::rollout_resampling::UnitWeighting [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::scenario_covariance::CovarianceMethod [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::scenario_covariance::ExactEnumerationOptions [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::scenario_covariance::RowDependence [auto]
@@ -12364,6 +12409,7 @@ impl serde_core::ser::Serialize for antecedent_estimate::cyclic_likelihood::Cycl
 impl serde_core::ser::Serialize for antecedent_estimate::cyclic_likelihood::CyclicParameter
 impl serde_core::ser::Serialize for antecedent_estimate::cyclic_likelihood::CyclicPosterior
 impl serde_core::ser::Serialize for antecedent_estimate::cyclic_likelihood::CyclicStructureFit
+impl serde_core::ser::Serialize for antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord
 impl serde_core::ser::Serialize for antecedent_estimate::external_cyclic_fit::ExternalFeedbackFit
 impl serde_core::ser::Serialize for antecedent_estimate::external_cyclic_fit::ExternalFitPolicy
 impl serde_core::ser::Serialize for antecedent_estimate::joint_design::JointDesignEstimate
@@ -12476,6 +12522,8 @@ impl serde_core::ser::Serialize for antecedent_estimate::joint_panel::time_varyi
 impl serde_core::ser::Serialize for antecedent_estimate::joint_panel::time_varying::TemporalPanelDraw
 impl serde_core::ser::Serialize for antecedent_estimate::joint_panel::time_varying::TemporalPanelSpec
 impl serde_core::ser::Serialize for antecedent_estimate::learned_trial::TrialNuisanceDiagnostics
+impl serde_core::ser::Serialize for antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord
+impl serde_core::ser::Serialize for antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord
 impl serde_core::ser::Serialize for antecedent_estimate::nonlinear_sde_fit::SdeContrastParameterSpread
 impl serde_core::ser::Serialize for antecedent_estimate::nonlinear_sde_fit::SdeDiscretization
 impl serde_core::ser::Serialize for antecedent_estimate::nonlinear_sde_fit::SdeDiscretizationStatus
@@ -13313,6 +13361,7 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::cyclic_likel
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::cyclic_likelihood::CyclicParameter
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::cyclic_likelihood::CyclicPosterior
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::cyclic_likelihood::CyclicStructureFit
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::external_cyclic_fit::ExternalFeedbackFit
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::external_cyclic_fit::ExternalFitPolicy
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::joint_design::JointDesignEstimate
@@ -13424,6 +13473,8 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::joint_panel:
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::joint_panel::time_varying::TemporalPanelDraw
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::joint_panel::time_varying::TemporalPanelSpec
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::learned_trial::TrialNuisanceDiagnostics
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::nonlinear_sde_fit::SdeContrastParameterSpread
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::nonlinear_sde_fit::SdeDiscretization
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_estimate::nonlinear_sde_fit::SdeDiscretizationStatus
@@ -13679,6 +13730,7 @@ pub const antecedent_estimate::counterfactual_transport_sampled::SAMPLED_TRANSPO
 pub const antecedent_estimate::counterfactual_transport_sampled::SAMPLED_TRANSPORT_UNCERTAINTY_METHOD: &str
 pub const antecedent_estimate::counterfactual_transport_sampled::STRUCTURAL_ENVELOPE_LABEL: &str
 pub const antecedent_estimate::counterfactual_transport_sampled::UNCALIBRATED_STANDARD_ERROR: &str
+pub const antecedent_estimate::descriptive_comparison_artifact::DESCRIPTIVE_COMPARISON_KIND: &str
 pub const antecedent_estimate::dose_basis_regression::MIN_BASIS_DRAWS: usize
 pub const antecedent_estimate::effect_constancy::EFFECT_CONSTANCY_INFERENCE_CLAIM: &str
 pub const antecedent_estimate::effect_constancy::EFFECT_CONSTANCY_NULL: &str
@@ -13740,6 +13792,7 @@ pub const antecedent_estimate::learned_joint_transport::DETAIL_WEAK_OVERLAP: &st
 pub const antecedent_estimate::learned_joint_transport::LEARNED_JOINT_PROVIDER: &str
 pub const antecedent_estimate::learned_joint_transport::LEARNED_JOINT_QUERY: &str
 pub const antecedent_estimate::learned_joint_transport::LEARNED_JOINT_SAMPLER: &str
+pub const antecedent_estimate::matched_case_control_artifact::MATCHED_CASE_CONTROL_KIND: &str
 pub const antecedent_estimate::measurement::continuous::DEFAULT_BOOTSTRAP_REPLICATES: u32
 pub const antecedent_estimate::measurement::continuous::MAX_BOOTSTRAP_REPLICATES: u32
 pub const antecedent_estimate::measurement::continuous::MIN_BOOTSTRAP_REPLICATES: u32
@@ -16139,6 +16192,17 @@ pub field antecedent_estimate::cyclic_likelihood::CyclicStructureFit::heldout_lo
 pub field antecedent_estimate::cyclic_likelihood::CyclicStructureFit::l1_penalty: f64
 pub field antecedent_estimate::cyclic_likelihood::CyclicStructureFit::selection_converged: bool
 pub field antecedent_estimate::cyclic_likelihood::CyclicStructureFit::threshold: f64
+pub field antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord::active: (u64, f64, f64)
+pub field antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord::adjusted_estimate: f64
+pub field antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord::adjusted_standard_error: core::option::Option<f64>
+pub field antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord::claim: alloc::string::String
+pub field antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord::control: (u64, f64, f64)
+pub field antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord::format: alloc::string::String
+pub field antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord::gap: f64
+pub field antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord::interpretation: alloc::string::String
+pub field antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord::raw_difference: f64
+pub field antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord::raw_standard_error: core::option::Option<f64>
+pub field antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord::scale: alloc::string::String
 pub field antecedent_estimate::design_width::DesignWidthQuote::columns: usize
 pub field antecedent_estimate::design_width::DesignWidthQuote::direct: bool
 pub field antecedent_estimate::design_width::DesignWidthQuote::expansion_bytes: u64
@@ -17203,6 +17267,19 @@ pub field antecedent_estimate::marginal_structural_model::MsmSummary::maximum_we
 pub field antecedent_estimate::marginal_structural_model::MsmSummary::observed_subjects: usize
 pub field antecedent_estimate::marginal_structural_model::MsmSummary::period_effects: alloc::vec::Vec<f64>
 pub field antecedent_estimate::marginal_structural_model::MsmSummary::standard_errors: alloc::vec::Vec<f64>
+pub field antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord::claim: alloc::string::String
+pub field antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord::counts: antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord
+pub field antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord::estimand: alloc::string::String
+pub field antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord::format: alloc::string::String
+pub field antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord::log_odds_ratio: f64
+pub field antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord::odds_ratio: f64
+pub field antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord::sampling: alloc::string::String
+pub field antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord::set_types: alloc::vec::Vec<[u64; 5]>
+pub field antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord::exposure_concordant: usize
+pub field antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord::informative: usize
+pub field antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord::outcome_degenerate: usize
+pub field antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord::singleton: usize
+pub field antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord::total: usize
 pub field antecedent_estimate::measurement::ContinuousCorrectionSpec::bootstrap_replicates: u32
 pub field antecedent_estimate::measurement::ContinuousCorrectionSpec::link: antecedent_estimate::measurement::OutcomeLink
 pub field antecedent_estimate::measurement::ContinuousCorrectionSpec::location: antecedent_estimate::measurement::ErrorLocation
@@ -19632,6 +19709,9 @@ pub fn <antecedent_estimate::cpdag_scenarios::PreparedCpdagScenarios>::fn comple
 pub fn <antecedent_estimate::cpdag_scenarios::PreparedCpdagScenarios>::fn cpdag_identity(&self) -> &str
 pub fn <antecedent_estimate::cpdag_scenarios::PreparedCpdagScenarios>::fn evaluate(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::cpdag_scenarios::CpdagScenarioReport, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::cyclic_dynamic_inference::DynamicBootstrapRequest>::const fn whole_units(method: antecedent_estimate::cyclic_dynamic_inference::DynamicBootstrapMethod, replicates: usize, stratification: antecedent_estimate::cyclic_likelihood::CyclicBootstrapDesign) -> Self
+pub fn <antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord>::fn consume(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError>
+pub fn <antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord>::fn export(&self) -> core::result::Result<(alloc::vec::Vec<u8>, alloc::string::String), antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError>
+pub fn <antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord>::fn new(scale: &str, claim: &str, interpretation: &str, active: (u64, f64, f64), control: (u64, f64, f64), adjusted_estimate: f64, adjusted_standard_error: core::option::Option<f64>, raw_difference: f64, raw_standard_error: core::option::Option<f64>, gap: f64) -> Self
 pub fn <antecedent_estimate::dose_grid_functional::DeclaredRows>::fn is_plain(&self) -> bool
 pub fn <antecedent_estimate::dose_grid_functional::RowDeclaration<'_>>::fn is_plain(&self) -> bool
 pub fn <antecedent_estimate::dose_grid_posterior::CompiledDoseGridPosterior>::fn compile(request: &antecedent_estimate::dose_grid_posterior::DoseGridPosteriorRequest<'_>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_estimate::EstimationError>
@@ -19758,6 +19838,10 @@ pub fn <antecedent_estimate::latent_class_effects::LatentClassConfig>::fn declar
 pub fn <antecedent_estimate::latent_class_effects::LatentClassConfig>::fn new(classes: usize, seed: u64) -> Self
 pub fn <antecedent_estimate::learned_joint_transport::LearnedJointFit>::fn effect_draws(&self) -> (alloc::vec::Vec<alloc::string::String>, alloc::vec::Vec<f64>)
 pub fn <antecedent_estimate::learned_joint_transport::LearnedJointFit>::fn target_calibration_basis(&self, level: f64) -> core::result::Result<antecedent_core::calibration_basis::CalibrationBasis, antecedent_estimate::joint_bayesian_transport::JointTransportRefusal>
+pub fn <antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord>::fn consume(bytes: &[u8], expected_identity: core::option::Option<&str>, max_rows: core::option::Option<usize>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError>
+pub fn <antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord>::fn consume_with<F>(bytes: &[u8], expected_identity: core::option::Option<&str>, max_rows: core::option::Option<usize>, ctx: &antecedent_core::execution::context::ExecutionContext, compute: F) -> core::result::Result<Self, antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError> where F: core::ops::function::FnOnce(&[alloc::string::String], &[f64], &[f64]) -> core::result::Result<antecedent_estimate::ConditionalOddsRatio, antecedent_estimate::EstimationError>
+pub fn <antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord>::fn export(&self) -> core::result::Result<(alloc::vec::Vec<u8>, alloc::string::String), antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError>
+pub fn <antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord>::fn new(sampling: &str, estimand: &str, claim: &str, set_types: alloc::vec::Vec<[u64; 5]>, counts: antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord, log_odds_ratio: f64, odds_ratio: f64) -> Self
 pub fn <antecedent_estimate::measurement::ContinuousMethodKind>::const fn as_str(self) -> &'static str
 pub fn <antecedent_estimate::measurement::CorrectedCategoricalOutcome>::fn functional(&self, functional: &antecedent_estimate::measurement::CategoricalFunctional<'_>) -> core::result::Result<(f64, f64, f64), antecedent_estimate::measurement::MeasurementError>
 pub fn <antecedent_estimate::measurement::CorrectedCategoricalOutcome>::fn record(&self, functional: &antecedent_estimate::measurement::CategoricalFunctional<'_>) -> core::result::Result<antecedent_core::measurement_model::CorrectedFunctionalRecord, antecedent_estimate::measurement::MeasurementError>
@@ -20497,6 +20581,7 @@ pub fn antecedent_estimate::local_ratio_design::posterior_temporal_local_ratio(c
 pub fn antecedent_estimate::lower_counterfactual_transport_items(derivation: &antecedent_identify::sid::counterfactual_transport::CounterfactualTransportDerivation) -> alloc::vec::Vec<antecedent_estimate::LoweredCounterfactualItem>
 pub fn antecedent_estimate::marginal_structural_model::fit_binary_msm(y: &[f64], histories: &antecedent_stats::longitudinal_regime::SubjectHistories<'_>, numerator: &[f64]) -> core::result::Result<antecedent_estimate::marginal_structural_model::MsmSummary, antecedent_stats::longitudinal_regime::RegimeKernelError>
 pub fn antecedent_estimate::marginal_structural_model::pointwise_intervals_95(fit: &antecedent_estimate::marginal_structural_model::MsmSummary, subjects: usize) -> core::option::Option<antecedent_estimate::marginal_structural_model::MsmIntervals95>
+pub fn antecedent_estimate::matched_case_control_artifact::set_types_of(stratum: &[alloc::string::String], case: &[f64], exposed: &[f64]) -> alloc::vec::Vec<[u64; 5]>
 pub fn antecedent_estimate::matching_posterior_boundary::refuse_matching_posterior(request: antecedent_estimate::matching_posterior_boundary::MatchingPosteriorRequest) -> antecedent_estimate::EstimationError
 pub fn antecedent_estimate::max_deviation_band(center: &[f64], draws: &[alloc::vec::Vec<f64>], level: f64) -> core::result::Result<antecedent_estimate::MaxDeviationBand, antecedent_estimate::EstimationError>
 pub fn antecedent_estimate::max_t_critical(cov: &antecedent_estimate::JointCovariance, level: f64, replicates: u32, seed: u64) -> core::result::Result<f64, antecedent_estimate::EstimationError>
@@ -21446,6 +21531,7 @@ pub struct antecedent_estimate::cyclic_likelihood::CyclicFitOptions
 pub struct antecedent_estimate::cyclic_likelihood::CyclicJointAbduction
 pub struct antecedent_estimate::cyclic_likelihood::CyclicPosterior
 pub struct antecedent_estimate::cyclic_likelihood::CyclicStructureFit
+pub struct antecedent_estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord
 pub struct antecedent_estimate::design_width::DesignWidthQuote
 pub struct antecedent_estimate::dose_basis_regression::BasisPosterior
 pub struct antecedent_estimate::dose_grid_functional::BiasAwareDoseGrid
@@ -21684,6 +21770,8 @@ pub struct antecedent_estimate::local_ratio_design::TemporalBlockRecord
 pub struct antecedent_estimate::local_ratio_design::TemporalRatioPosterior
 pub struct antecedent_estimate::marginal_structural_model::MsmIntervals95
 pub struct antecedent_estimate::marginal_structural_model::MsmSummary
+pub struct antecedent_estimate::matched_case_control_artifact::MatchedCaseControlRecord
+pub struct antecedent_estimate::matched_case_control_artifact::MatchedCountsRecord
 pub struct antecedent_estimate::measurement::ContinuousCorrectionSpec
 pub struct antecedent_estimate::measurement::ContinuousCorrectionSummary
 pub struct antecedent_estimate::measurement::ContinuousErrorData<'a>
@@ -23299,6 +23387,11 @@ pub variant antecedent_estimate::rollout_resampling::DesignEffectKind::PreTrend
 pub variant antecedent_estimate::rollout_resampling::DesignEffectKind::Unit
 pub variant antecedent_estimate::rollout_resampling::UnitWeighting::Multiplier
 pub variant antecedent_estimate::rollout_resampling::UnitWeighting::Resample
+pub variant antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError::Container(antecedent_io_core::error::IoError)
+pub variant antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError::Malformed(alloc::string::String)
+pub variant antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError::Replay(antecedent_estimate::EstimationError)
+pub variant antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError::Resource(alloc::string::String)
+pub variant antecedent_estimate::saved_descriptive_artifact::SavedDescriptiveError::ResultMismatch(alloc::string::String)
 pub variant antecedent_estimate::scenario_covariance::CovarianceMethod::ExactEnumeration
 pub variant antecedent_estimate::scenario_covariance::CovarianceMethod::SharedRowBootstrap
 pub variant antecedent_estimate::scenario_covariance::RowDependence::IndependentSample

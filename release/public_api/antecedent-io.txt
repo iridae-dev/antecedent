@@ -11612,6 +11612,7 @@ pub use antecedent_io::result_digest = antecedent_io_core::result_digest
 pub use antecedent_io::schema_from_wire = antecedent_io_core::schema_from_wire
 pub use antecedent_io::schema_to_wire = antecedent_io_core::schema_to_wire
 pub use antecedent_io::schema_wire_from_v01 = antecedent_io_core::schema_wire_from_v01
+pub use antecedent_io::scientific_refusal_artifact = antecedent_io_core::scientific_refusal_artifact
 pub use antecedent_io::scientific_target_wire = antecedent_io_core::scientific_target_wire
 pub use antecedent_io::score_reuse_digest = antecedent_io_core::score_reuse_digest
 pub use antecedent_io::score_wire = antecedent_io_core::score_wire

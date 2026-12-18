@@ -1103,6 +1103,8 @@ impl core::clone::Clone for antecedent_io_core::rollout_query_wire::DidResamplin
 impl core::clone::Clone for antecedent_io_core::rollout_query_wire::LocalRatioOptionsWire
 impl core::clone::Clone for antecedent_io_core::rollout_query_wire::RolloutDidWire
 impl core::clone::Clone for antecedent_io_core::rollout_query_wire::SyntheticRolloutWire
+impl core::clone::Clone for antecedent_io_core::scientific_refusal_artifact::SavedScientificRefusal
+impl core::clone::Clone for antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord
 impl core::clone::Clone for antecedent_io_core::scientific_target_wire::ScientificTargetWire
 impl core::clone::Clone for antecedent_io_core::score_wire::ScoreColumn
 impl core::clone::Clone for antecedent_io_core::score_wire::ScoreTableWire
@@ -2602,6 +2604,8 @@ impl core::cmp::PartialEq for antecedent_io_core::rollout_query_wire::DidResampl
 impl core::cmp::PartialEq for antecedent_io_core::rollout_query_wire::LocalRatioOptionsWire
 impl core::cmp::PartialEq for antecedent_io_core::rollout_query_wire::RolloutDidWire
 impl core::cmp::PartialEq for antecedent_io_core::rollout_query_wire::SyntheticRolloutWire
+impl core::cmp::PartialEq for antecedent_io_core::scientific_refusal_artifact::SavedScientificRefusal
+impl core::cmp::PartialEq for antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord
 impl core::cmp::PartialEq for antecedent_io_core::scientific_target_wire::ScientificTargetWire
 impl core::cmp::PartialEq for antecedent_io_core::score_wire::ScoreColumn
 impl core::cmp::PartialEq for antecedent_io_core::score_wire::ScoreTableWire
@@ -3823,6 +3827,8 @@ impl core::fmt::Debug for antecedent_io_core::rollout_query_wire::DidResamplingW
 impl core::fmt::Debug for antecedent_io_core::rollout_query_wire::LocalRatioOptionsWire
 impl core::fmt::Debug for antecedent_io_core::rollout_query_wire::RolloutDidWire
 impl core::fmt::Debug for antecedent_io_core::rollout_query_wire::SyntheticRolloutWire
+impl core::fmt::Debug for antecedent_io_core::scientific_refusal_artifact::SavedScientificRefusal
+impl core::fmt::Debug for antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord
 impl core::fmt::Debug for antecedent_io_core::scientific_target_wire::ScientificTargetWire
 impl core::fmt::Debug for antecedent_io_core::score_wire::ScoreColumn
 impl core::fmt::Debug for antecedent_io_core::score_wire::ScoreTableWire
@@ -5056,6 +5062,8 @@ impl core::marker::Freeze for antecedent_io_core::rollout_query_wire::DidResampl
 impl core::marker::Freeze for antecedent_io_core::rollout_query_wire::LocalRatioOptionsWire [auto]
 impl core::marker::Freeze for antecedent_io_core::rollout_query_wire::RolloutDidWire [auto]
 impl core::marker::Freeze for antecedent_io_core::rollout_query_wire::SyntheticRolloutWire [auto]
+impl core::marker::Freeze for antecedent_io_core::scientific_refusal_artifact::SavedScientificRefusal [auto]
+impl core::marker::Freeze for antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord [auto]
 impl core::marker::Freeze for antecedent_io_core::scientific_target_wire::ScientificTargetWire [auto]
 impl core::marker::Freeze for antecedent_io_core::score_wire::ScoreColumn [auto]
 impl core::marker::Freeze for antecedent_io_core::score_wire::ScoreTableWire [auto]
@@ -6061,6 +6069,8 @@ impl core::marker::Send for antecedent_io_core::rollout_query_wire::DidResamplin
 impl core::marker::Send for antecedent_io_core::rollout_query_wire::LocalRatioOptionsWire [auto]
 impl core::marker::Send for antecedent_io_core::rollout_query_wire::RolloutDidWire [auto]
 impl core::marker::Send for antecedent_io_core::rollout_query_wire::SyntheticRolloutWire [auto]
+impl core::marker::Send for antecedent_io_core::scientific_refusal_artifact::SavedScientificRefusal [auto]
+impl core::marker::Send for antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord [auto]
 impl core::marker::Send for antecedent_io_core::scientific_target_wire::ScientificTargetWire [auto]
 impl core::marker::Send for antecedent_io_core::score_wire::ScoreColumn [auto]
 impl core::marker::Send for antecedent_io_core::score_wire::ScoreTableWire [auto]
@@ -6994,6 +7004,8 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::rollout_query_wir
 impl core::marker::StructuralPartialEq for antecedent_io_core::rollout_query_wire::LocalRatioOptionsWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::rollout_query_wire::RolloutDidWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::rollout_query_wire::SyntheticRolloutWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::scientific_refusal_artifact::SavedScientificRefusal
+impl core::marker::StructuralPartialEq for antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord
 impl core::marker::StructuralPartialEq for antecedent_io_core::scientific_target_wire::ScientificTargetWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::score_wire::ScoreColumn
 impl core::marker::StructuralPartialEq for antecedent_io_core::score_wire::ScoreTableWire
@@ -7990,6 +8002,8 @@ impl core::marker::Sync for antecedent_io_core::rollout_query_wire::DidResamplin
 impl core::marker::Sync for antecedent_io_core::rollout_query_wire::LocalRatioOptionsWire [auto]
 impl core::marker::Sync for antecedent_io_core::rollout_query_wire::RolloutDidWire [auto]
 impl core::marker::Sync for antecedent_io_core::rollout_query_wire::SyntheticRolloutWire [auto]
+impl core::marker::Sync for antecedent_io_core::scientific_refusal_artifact::SavedScientificRefusal [auto]
+impl core::marker::Sync for antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord [auto]
 impl core::marker::Sync for antecedent_io_core::scientific_target_wire::ScientificTargetWire [auto]
 impl core::marker::Sync for antecedent_io_core::score_wire::ScoreColumn [auto]
 impl core::marker::Sync for antecedent_io_core::score_wire::ScoreTableWire [auto]
@@ -8997,6 +9011,8 @@ impl core::marker::Unpin for antecedent_io_core::rollout_query_wire::DidResampli
 impl core::marker::Unpin for antecedent_io_core::rollout_query_wire::LocalRatioOptionsWire [auto]
 impl core::marker::Unpin for antecedent_io_core::rollout_query_wire::RolloutDidWire [auto]
 impl core::marker::Unpin for antecedent_io_core::rollout_query_wire::SyntheticRolloutWire [auto]
+impl core::marker::Unpin for antecedent_io_core::scientific_refusal_artifact::SavedScientificRefusal [auto]
+impl core::marker::Unpin for antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord [auto]
 impl core::marker::Unpin for antecedent_io_core::scientific_target_wire::ScientificTargetWire [auto]
 impl core::marker::Unpin for antecedent_io_core::score_wire::ScoreColumn [auto]
 impl core::marker::Unpin for antecedent_io_core::score_wire::ScoreTableWire [auto]
@@ -10004,6 +10020,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::rollout_que
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::rollout_query_wire::LocalRatioOptionsWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::rollout_query_wire::RolloutDidWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::rollout_query_wire::SyntheticRolloutWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::scientific_refusal_artifact::SavedScientificRefusal [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::scientific_target_wire::ScientificTargetWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::score_wire::ScoreColumn [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::score_wire::ScoreTableWire [auto]
@@ -11010,6 +11028,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::rollout_query_
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::rollout_query_wire::LocalRatioOptionsWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::rollout_query_wire::RolloutDidWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::rollout_query_wire::SyntheticRolloutWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::scientific_refusal_artifact::SavedScientificRefusal [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::scientific_target_wire::ScientificTargetWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::score_wire::ScoreColumn [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::score_wire::ScoreTableWire [auto]
@@ -11795,6 +11815,7 @@ impl serde_core::ser::Serialize for antecedent_io_core::rollout_query_wire::DidR
 impl serde_core::ser::Serialize for antecedent_io_core::rollout_query_wire::LocalRatioOptionsWire
 impl serde_core::ser::Serialize for antecedent_io_core::rollout_query_wire::RolloutDidWire
 impl serde_core::ser::Serialize for antecedent_io_core::rollout_query_wire::SyntheticRolloutWire
+impl serde_core::ser::Serialize for antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord
 impl serde_core::ser::Serialize for antecedent_io_core::scientific_target_wire::ScientificTargetWire
 impl serde_core::ser::Serialize for antecedent_io_core::score_wire::ScoreColumn
 impl serde_core::ser::Serialize for antecedent_io_core::score_wire::ScoreTableWire
@@ -12683,6 +12704,7 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::rollout_query
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::rollout_query_wire::LocalRatioOptionsWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::rollout_query_wire::RolloutDidWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::rollout_query_wire::SyntheticRolloutWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::scientific_target_wire::ScientificTargetWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::score_wire::ScoreColumn
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::score_wire::ScoreTableWire
@@ -13114,6 +13136,7 @@ pub const antecedent_io_core::recalc_receipt_artifact::RECALC_RECEIPT_ARTIFACT_V
 pub const antecedent_io_core::recalc_receipt_artifact::RECALC_RECEIPT_REMOVAL_FIRST_VERSION: u16
 pub const antecedent_io_core::retained_artifact::ARTIFACT_IDENTITY_DOMAIN: &str
 pub const antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL: &str
+pub const antecedent_io_core::scientific_refusal_artifact::SCIENTIFIC_REFUSAL_KIND: &str
 pub const antecedent_io_core::scientific_target_wire::SCIENTIFIC_TARGET_WIRE_VERSION: u16
 pub const antecedent_io_core::selective_discovery_artifact::SELECTIVE_DISCOVERY_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::selective_discovery_artifact::SELECTIVE_DISCOVERY_ARTIFACT_TAG: &str
@@ -16981,6 +17004,18 @@ pub field antecedent_io_core::rollout_query_wire::RolloutDidWire::observation_sh
 pub field antecedent_io_core::rollout_query_wire::SyntheticRolloutWire::adoptions: alloc::vec::Vec<(alloc::string::String, i64)>
 pub field antecedent_io_core::rollout_query_wire::SyntheticRolloutWire::interval: alloc::string::String
 pub field antecedent_io_core::rollout_query_wire::SyntheticRolloutWire::replicates: u32
+pub field antecedent_io_core::scientific_refusal_artifact::SavedScientificRefusal::identity: alloc::string::String
+pub field antecedent_io_core::scientific_refusal_artifact::SavedScientificRefusal::record: antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord
+pub field antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord::code: alloc::string::String
+pub field antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord::detail: core::option::Option<alloc::string::String>
+pub field antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord::fields: serde_json::map::Map<alloc::string::String, serde_json::value::Value>
+pub field antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord::format: alloc::string::String
+pub field antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord::message: alloc::string::String
+pub field antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord::offending: serde_json::value::Value
+pub field antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord::operation: core::option::Option<alloc::string::String>
+pub field antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord::remedy: core::option::Option<alloc::string::String>
+pub field antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord::stage: core::option::Option<alloc::string::String>
+pub field antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord::version: u64
 pub field antecedent_io_core::score_wire::ScoreColumn::arm: u32
 pub field antecedent_io_core::score_wire::ScoreColumn::threshold: core::option::Option<f64>
 pub field antecedent_io_core::score_wire::ScoreTableWire::adjustment_set: alloc::vec::Vec<u32>
@@ -18630,6 +18665,9 @@ pub fn <antecedent_io_core::replay_tolerance::ReplayTolerance>::const fn new(tol
 pub fn <antecedent_io_core::replay_tolerance::ReplayTolerance>::const fn tolerance(&self) -> f64
 pub fn <antecedent_io_core::replay_tolerance::ReplayTolerance>::fn all_close(&self, stored: &[f64], replayed: &[f64]) -> bool
 pub fn <antecedent_io_core::replay_tolerance::ReplayTolerance>::fn close(&self, stored: f64, replayed: f64) -> bool
+pub fn <antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord>::fn consume(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::scientific_refusal_artifact::SavedScientificRefusal, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord>::fn export(&self) -> core::result::Result<(alloc::vec::Vec<u8>, alloc::string::String), antecedent_io_core::IoError>
+pub fn <antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord>::fn new(code: &str, message: &str, detail: core::option::Option<&str>, stage: core::option::Option<&str>, remedy: core::option::Option<&str>, offending: serde_json::value::Value, fields: serde_json::map::Map<alloc::string::String, serde_json::value::Value>, operation: core::option::Option<&str>) -> Self
 pub fn <antecedent_io_core::scientific_target_wire::ScientificTargetWire>::fn assumptions(&self) -> &[antecedent_io_core::AssumptionRecordWire]
 pub fn <antecedent_io_core::scientific_target_wire::ScientificTargetWire>::fn from_domain(target: &antecedent_core::scientific_target::identity::ScientificTarget) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::scientific_target_wire::ScientificTargetWire>::fn to_domain(&self) -> core::result::Result<antecedent_core::scientific_target::identity::ScientificTarget, antecedent_io_core::IoError>
@@ -19486,6 +19524,7 @@ pub mod antecedent_io_core::replay_tolerance
 pub mod antecedent_io_core::response_wire
 pub mod antecedent_io_core::retained_artifact
 pub mod antecedent_io_core::rollout_query_wire
+pub mod antecedent_io_core::scientific_refusal_artifact
 pub mod antecedent_io_core::scientific_target_wire
 pub mod antecedent_io_core::score_wire
 pub mod antecedent_io_core::selective_discovery_artifact
@@ -20227,6 +20266,8 @@ pub struct antecedent_io_core::rollout_query_wire::DidResamplingWire
 pub struct antecedent_io_core::rollout_query_wire::LocalRatioOptionsWire
 pub struct antecedent_io_core::rollout_query_wire::RolloutDidWire
 pub struct antecedent_io_core::rollout_query_wire::SyntheticRolloutWire
+pub struct antecedent_io_core::scientific_refusal_artifact::SavedScientificRefusal
+pub struct antecedent_io_core::scientific_refusal_artifact::ScientificRefusalRecord
 pub struct antecedent_io_core::scientific_target_wire::ScientificTargetWire
 pub struct antecedent_io_core::scientific_target_wire::ScientificTargetWire has private fields
 pub struct antecedent_io_core::score_wire::ScoreColumn
