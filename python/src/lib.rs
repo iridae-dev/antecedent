@@ -268,6 +268,7 @@ mod sampling_assumption_union_api;
 mod scalar_decision_api;
 mod scenario_invariance_api;
 mod scientific_bridge_api;
+mod scientific_refusal_api;
 mod selective_discovery_api;
 mod sensitivity_decision_api;
 mod sensitivity_range_api;

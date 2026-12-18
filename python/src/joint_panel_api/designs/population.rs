@@ -175,8 +175,9 @@ fn replay_population_reference(
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
     let ctx = context(seed, threads, max_bytes, cancel)?;
+    let artifact = crate::bridge::family_input(artifact, super::FAMILY_KIND)?;
     let result = crate::detach_catch(py, || {
-        antecedent::analysis::joint_panel::replay_population_reference(artifact, &ctx)
+        antecedent::analysis::joint_panel::replay_population_reference(&artifact, &ctx)
             .map_err(panel_error)
     })?;
     serde_json::to_string(&serde_json::json!({"decomposition":{"point":result.decomposition.point,"draws":result.decomposition.draws,"weights":result.decomposition.weights},"covariance":result.covariance,"procedure_failures":result.procedure_failures,"transport_identity":result.transport_identity.to_hex(),"current_authorization":false})).map_err(|error|crate::serialization_err(error.to_string()))
@@ -251,8 +252,9 @@ fn replay_reference_decomposition(
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
     let ctx = context(seed, threads, max_bytes, cancel)?;
+    let artifact = crate::bridge::family_input(artifact, super::FAMILY_KIND)?;
     let result = crate::detach_catch(py, || {
-        antecedent::analysis::joint_panel::replay_reference_decomposition(artifact, &ctx)
+        antecedent::analysis::joint_panel::replay_reference_decomposition(&artifact, &ctx)
             .map_err(panel_error)
     })?;
     serde_json::to_string(&serde_json::json!({"decomposition":{"point":result.decomposition.point,"draws":result.decomposition.draws,"weights":result.decomposition.weights},"covariance":result.covariance,"procedure_failures":result.procedure_failures,"question_identity":result.question_identity.to_hex(),"current_authorization":false})).map_err(|error|crate::serialization_err(error.to_string()))

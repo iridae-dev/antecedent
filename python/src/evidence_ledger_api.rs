@@ -53,6 +53,10 @@ fn refusal_json(refusal: &EvidenceLedgerRefusal) -> String {
     .to_string()
 }
 
+/// The saved-study kind `ExportedArtifact` writes for an evidence-ledger artifact
+/// (`antecedent.evidence_ledger`).
+const FAMILY_KIND: &str = "evidence_ledger_v1";
+
 type Refused<T> = (Option<T>, Option<String>);
 
 /// Exported bytes, identity, carried result ids and `(result id, reason)` of results not carried.
@@ -1043,18 +1047,37 @@ impl EvidenceLedgerHandle {
     /// Write the ledger and the syntheses bound to its results.
     fn export(&self, py: Python<'_>, artifact_id: &str) -> Refused<LedgerExportParts> {
         match py.detach(|| self.inner.export(artifact_id)) {
-            Ok(done) => (
-                Some((
-                    PyBytes::new(py, &done.bytes).unbind(),
-                    done.identity,
-                    done.carried.iter().map(ResultId::to_hex).collect(),
-                    done.not_carried
-                        .iter()
-                        .map(|(id, why)| (id.to_hex(), (*why).to_owned()))
-                        .collect(),
-                )),
-                None,
-            ),
+            Ok(done) => {
+                let container = match crate::bridge::family_output_io(
+                    FAMILY_KIND,
+                    &json!(done.identity),
+                    &done.bytes,
+                ) {
+                    Ok(container) => container,
+                    Err(error) => {
+                        return (
+                            None,
+                            Some(crate::chain_decision_api::io_refusal_json(
+                                &error,
+                                "evidence_ledger",
+                                antecedent::reason::reason_details::evidence_ledger::REPLAY_MISMATCH,
+                            )),
+                        );
+                    }
+                };
+                (
+                    Some((
+                        PyBytes::new(py, &container).unbind(),
+                        done.identity,
+                        done.carried.iter().map(ResultId::to_hex).collect(),
+                        done.not_carried
+                            .iter()
+                            .map(|(id, why)| (id.to_hex(), (*why).to_owned()))
+                            .collect(),
+                    )),
+                    None,
+                )
+            }
             Err(refusal) => refused(&refusal),
         }
     }
@@ -1096,7 +1119,20 @@ fn evidence_ledger_consume(
     artifact: &[u8],
     expected_identity: Option<&str>,
 ) -> Refused<ConsumedEvidenceLedgerHandle> {
-    match consume_evidence_ledger_artifact(artifact, expected_identity) {
+    let artifact = match crate::bridge::family_input_io(artifact, FAMILY_KIND) {
+        Ok(family) => family,
+        Err(error) => {
+            return (
+                None,
+                Some(crate::chain_decision_api::io_refusal_json(
+                    &error,
+                    "evidence_ledger",
+                    antecedent::reason::reason_details::evidence_ledger::REPLAY_MISMATCH,
+                )),
+            );
+        }
+    };
+    match consume_evidence_ledger_artifact(&artifact, expected_identity) {
         Ok(inner) => (Some(ConsumedEvidenceLedgerHandle { inner }), None),
         Err(refusal) => refused(&refusal),
     }

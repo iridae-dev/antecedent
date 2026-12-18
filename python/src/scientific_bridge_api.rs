@@ -50,6 +50,33 @@ use crate::measurement_model_api::{
 // Refusals as data.
 // ---------------------------------------------------------------------------
 
+/// The `kind` of the Python `ExportedArtifact` that a bridge claim's `export` creates (a bridged
+/// mean and a bridge of draws alike).
+const BRIDGE_KIND: &str = "scientific_bridge_v1";
+/// The `kind` of the Python `ExportedArtifact` that a measurement model's export creates
+/// (`antecedent.measurement_models`).
+const MEASUREMENT_KIND: &str = "measurement_model_v1";
+
+/// The refusal of a container the binding could not open as a bridge artifact.
+fn container_refusal_json(error: &antecedent::io::IoError) -> String {
+    refusal_json(&ScientificBridgeRefusal {
+        code: error.reason_code().unwrap_or(antecedent::reason::reason_code!("invalid_argument")),
+        detail: error
+            .reason_detail()
+            .map_or_else(|| "scientific_bridge.artifact_invalid".to_owned(), str::to_owned),
+        message: error.to_string(),
+        remedy: Some("supply an intact scientific_bridge_v1 artifact".to_owned()),
+    })
+}
+
+/// The exported bridge as a study container holding the artifact, with the artifact identity.
+fn sealed_export(py: Python<'_>, done: antecedent::analysis::ScientificBridgeExport) -> Exported {
+    match crate::bridge::family_output_io(BRIDGE_KIND, &json!(done.identity), &done.bytes) {
+        Ok(container) => (Some((PyBytes::new(py, &container).unbind(), done.identity)), None),
+        Err(error) => (None, Some(container_refusal_json(&error))),
+    }
+}
+
 fn refusal_json(refusal: &ScientificBridgeRefusal) -> String {
     crate::bridge::compact_refusal_json(
         refusal.code,
@@ -643,8 +670,14 @@ fn replay_measurement_wire(wire: &MeasurementBridgeWire) -> PyResult<ScientificB
     let contract = parse_contract(&parse(&wire.contract, "bridge contract")?)?;
     let bridge =
         PreparedScientificBridge::prepare(contract).map_err(|e| crate::value_err(e.to_string()))?;
+    // The retained identity is of the exported container: bind it there, then replay the family
+    // artifact the container holds under that family's own identity.
     let retained = antecedent::io::RetainedArtifactIdentity::from_hex(&wire.retained)
         .map_err(|e| crate::value_err(e.to_string()))?;
+    antecedent::io::bind_retained_artifact(&wire.measurement, &retained)
+        .map_err(|e| crate::value_err(e.to_string()))?;
+    let measurement = crate::bridge::family_input(&wire.measurement, MEASUREMENT_KIND)?;
+    let retained = antecedent::io::RetainedArtifactIdentity::of_bytes(&measurement);
     let models = crate::measurement_model_api::parse_models(&wire.models)?;
     let structure =
         crate::measurement_model_api::parse_optional_structure(wire.structure.as_deref())?;
@@ -654,7 +687,7 @@ fn replay_measurement_wire(wire: &MeasurementBridgeWire) -> PyResult<ScientificB
     let result =
         antecedent::analysis::scientific_bridge_measurement::derive_measurement_bridge_expecting_in(
             &bridge,
-            &wire.measurement,
+            &measurement,
             &retained,
             &wire.model_identity,
             &models,
@@ -729,9 +762,13 @@ fn verified_joint_measurement(
     if transport.receipt().identity.to_hex() != wire.transport_identity {
         return Err(crate::value_err("measurement transport identity changed"));
     }
+    // The joint source reads the measurement family the receipt's container holds, retained
+    // under that family's own identity.
+    let measurement = crate::bridge::family_input(&wire.measurement, MEASUREMENT_KIND)?;
+    let measurement_retained = antecedent::io::RetainedArtifactIdentity::of_bytes(&measurement);
     let binding = antecedent::analysis::finite_joint_observation::MeasurementBinding {
-        artifact: wire.measurement,
-        retained_identity: wire.retained,
+        artifact: measurement,
+        retained_identity: measurement_retained.to_hex(),
         model_identity: wire.model_identity,
         reference_variable: map.reference_variable,
         recorded_variable: map.recorded_variable,
@@ -1408,7 +1445,7 @@ impl BridgedClaimHandle {
     /// The artifact bytes and identity, or the refusal.
     fn export(&self, py: Python<'_>, artifact_id: &str) -> Exported {
         match py.detach(|| self.inner.export(artifact_id)) {
-            Ok(done) => (Some((PyBytes::new(py, &done.bytes).unbind(), done.identity)), None),
+            Ok(done) => sealed_export(py, done),
             Err(refusal) => (None, Some(refusal_json(&refusal))),
         }
     }
@@ -1518,7 +1555,11 @@ fn scientific_bridge_consume(
     artifact: &[u8],
     expected_identity: Option<&str>,
 ) -> (Option<ConsumedBridgeHandle>, Option<String>) {
-    match consume_scientific_bridge_artifact(artifact, expected_identity) {
+    let artifact = match crate::bridge::family_input_io(artifact, BRIDGE_KIND) {
+        Ok(family) => family,
+        Err(error) => return (None, Some(container_refusal_json(&error))),
+    };
+    match consume_scientific_bridge_artifact(&artifact, expected_identity) {
         Ok(inner) => (Some(ConsumedBridgeHandle { inner }), None),
         Err(refusal) => (None, Some(refusal_json(&refusal))),
     }
@@ -1899,7 +1940,7 @@ impl BridgedDistributionHandle {
     /// The artifact bytes and identity, or the refusal.
     fn export(&self, py: Python<'_>, artifact_id: &str) -> Exported {
         match py.detach(|| self.inner.export(artifact_id)) {
-            Ok(done) => (Some((PyBytes::new(py, &done.bytes).unbind(), done.identity)), None),
+            Ok(done) => sealed_export(py, done),
             Err(refusal) => (None, Some(refusal_json(&refusal))),
         }
     }
@@ -1926,7 +1967,11 @@ fn scientific_bridge_distribution_consume(
     artifact: &[u8],
     expected_identity: Option<&str>,
 ) -> DerivedDistribution {
-    match consume_scientific_bridge_distribution_artifact(artifact, expected_identity) {
+    let artifact = match crate::bridge::family_input_io(artifact, BRIDGE_KIND) {
+        Ok(family) => family,
+        Err(error) => return (None, Some(container_refusal_json(&error))),
+    };
+    match consume_scientific_bridge_distribution_artifact(&artifact, expected_identity) {
         Ok(consumed) => (
             Some(BridgedDistributionHandle {
                 inner: consumed.bridged.into(),
@@ -1941,7 +1986,11 @@ fn scientific_bridge_distribution_consume(
 /// Which shape a scientific bridge artifact has, `point` or `draws`.
 #[pyfunction]
 fn scientific_bridge_shape(artifact: &[u8]) -> (Option<String>, Option<String>) {
-    match scientific_bridge_artifact_shape(artifact) {
+    let artifact = match crate::bridge::family_input_io(artifact, BRIDGE_KIND) {
+        Ok(family) => family,
+        Err(error) => return (None, Some(container_refusal_json(&error))),
+    };
+    match scientific_bridge_artifact_shape(&artifact) {
         Ok(shape) => (Some(shape.to_owned()), None),
         Err(refusal) => (None, Some(refusal_json(&refusal))),
     }

@@ -19,6 +19,8 @@ use pyo3::types::PyBytes;
 use serde_json::json;
 
 const STAGE: &str = "mechanism_discrepancy";
+/// The `kind` a mechanism discrepancy result is saved under.
+const FAMILY_KIND: &str = "mechanism_discrepancy_v1";
 
 fn refusal_json(refusal: &MechanismDiscrepancyRefusal) -> String {
     RefusalJson::new(refusal.code, STAGE, &refusal.detail, &refusal.message).json()
@@ -120,13 +122,27 @@ impl PreparedDiscrepancy {
                 }
             };
             let report = report_with_measurement(&artifact);
-            Ok(match (report, artifact.to_bytes(&self.artifact_id)) {
+            let invalid = |why: String| {
+                invalid_json(
+                    antecedent::reason::reason_details::mechanism_discrepancy::INVALID_ARTIFACT,
+                    &why,
+                )
+            };
+            let sealed = match artifact.to_bytes(&self.artifact_id) {
+                Err(error) => {
+                    Err(refusal_json(&MechanismDiscrepancyRefusal::from_artifact_error(&error)))
+                }
+                // The container's family identity is the identity digests the consumer retains.
+                Ok(bytes) => serde_json::to_value(artifact.identity())
+                    .map_err(|error| invalid(error.to_string()))
+                    .and_then(|identity| {
+                        crate::bridge::family_output_io(FAMILY_KIND, &identity, &bytes)
+                            .map_err(|error| invalid(error.to_string()))
+                    }),
+            };
+            Ok(match (report, sealed) {
                 (Ok(report), Ok(bytes)) => (Some(report), Some(bytes), None),
-                (_, Err(error)) => (
-                    None,
-                    None,
-                    Some(refusal_json(&MechanismDiscrepancyRefusal::from_artifact_error(&error))),
-                ),
+                (_, Err(refusal)) => (None, None, Some(refusal)),
                 (Err(error), _) => (
                     None,
                     None,
@@ -218,8 +234,20 @@ fn mechanism_discrepancy_consume(
         },
         None => None,
     };
+    let data = match crate::bridge::family_input_io(data, FAMILY_KIND) {
+        Ok(family) => family,
+        Err(error) => {
+            return Ok((
+                None,
+                Some(invalid_json(
+                    antecedent::reason::reason_details::mechanism_discrepancy::INVALID_ARTIFACT,
+                    &error.to_string(),
+                )),
+            ));
+        }
+    };
     detach_catch(py, move || {
-        Ok(match consume_mechanism_discrepancy(data, expected.as_ref()) {
+        Ok(match consume_mechanism_discrepancy(&data, expected.as_ref()) {
             Ok(artifact) => match report_with_measurement(&artifact) {
                 Ok(report) => (Some(report), None),
                 Err(error) => (

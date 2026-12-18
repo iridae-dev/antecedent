@@ -19,6 +19,8 @@ use crate::retained_program::{
 use crate::value_err;
 
 const FAMILY: &str = "effect_constancy";
+/// The `kind` an effect-constancy result is saved under.
+const FAMILY_KIND: &str = "effect_constancy_v1";
 
 fn check_size(text: &str) -> PyResult<()> {
     check_declared_size(text, "effect constancy")
@@ -70,6 +72,9 @@ impl PreparedEffectConstancy {
                 // An export that fails is raised, never returned as a refusal.
                 let bytes =
                     done.export(artifact_id).map_err(|e| Failed::from(e).failure(FAMILY))?;
+                let identity = serde_json::to_value(done.identity())
+                    .map_err(|e| crate::serialization_err(e.to_string()))?;
+                let bytes = crate::bridge::family_output(FAMILY_KIND, &identity, &bytes)?;
                 let report = report_with_measurement(&done)?;
                 Ok(Fitted { report, exported: Ok(bytes) })
             })
@@ -90,10 +95,11 @@ fn consume_effect_constancy_artifact(
 ) -> PyResult<ConsumePayload> {
     let expected: Option<EffectConstancyIdentity> =
         declared_identity(expected_identity_json, FAMILY, "effect constancy")?;
+    let artifact = crate::bridge::family_input(artifact, FAMILY_KIND)?;
     crate::detach_catch(py, move || {
         consume_outcome(
             FAMILY,
-            EffectConstancy::consume(artifact, expected.as_ref())
+            EffectConstancy::consume(&artifact, expected.as_ref())
                 .map(|done| report_with_measurement(&done))
                 .map_err(Failed::from),
         )

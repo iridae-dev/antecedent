@@ -227,6 +227,8 @@ pub use effect_estimate::{
 };
 pub(crate) mod cluster_dml_aipw;
 pub(crate) mod descriptive_comparison;
+#[doc(hidden)]
+pub mod descriptive_comparison_artifact;
 pub mod dose_basis_regression;
 pub mod dose_grid_functional;
 pub mod dose_grid_posterior;
@@ -239,7 +241,11 @@ pub mod learned_trial;
 pub use antecedent_stats::longitudinal_regime;
 pub mod marginal_structural_model;
 pub(crate) mod matched_case_control;
+#[doc(hidden)]
+pub mod matched_case_control_artifact;
 pub mod measurement;
+#[doc(hidden)]
+pub mod saved_descriptive_artifact;
 pub mod smoothed_dose;
 pub mod smoothed_dose_posterior;
 pub use antecedent_learn::{FittedEffect, FittedEffectError};

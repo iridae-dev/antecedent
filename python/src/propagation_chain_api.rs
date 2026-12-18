@@ -25,6 +25,24 @@ pub(crate) type ChainParts = (Py<PyBytes>, String, String, Option<String>, Optio
 
 const STAGE: &str = "propagate_chain";
 
+/// The saved-study kinds `ExportedArtifact` writes for a propagation-chain record: its first
+/// required feature, which the record's encoding version decides
+/// (`antecedent.propagation_chain.PropagationChain.export`).
+const CHAIN_RECORD_KINDS: [&str; 4] = [
+    "propagation_chain_v1",
+    "propagation_chain_law_v2",
+    "propagation_chain_assumption_v3",
+    "propagation_chain_joint_law_v4",
+];
+
+/// The record a study container holds, under the record kind the container names.
+fn open_chain_record(container: &[u8]) -> Result<Vec<u8>, antecedent::io::IoError> {
+    let kind = antecedent::io::compiled_study::family_artifact_kind(container)
+        .and_then(|held| CHAIN_RECORD_KINDS.into_iter().find(|kind| *kind == held))
+        .unwrap_or(CHAIN_RECORD_KINDS[0]);
+    crate::bridge::family_input_io(container, kind)
+}
+
 fn refusal_json(refusal: &ChainRefusal) -> String {
     json!({
         "code": refusal.code(),
@@ -55,6 +73,14 @@ pub(crate) fn chain_parts(py: Python<'_>, chain: &PropagationChain) -> Refused<C
     let bytes = match chain.export() {
         Ok(bytes) => bytes,
         Err(refusal) => return (None, Some(refusal_json(&refusal))),
+    };
+    // The record's first required feature names its kind, and its sealed identity is the one the
+    // family retains.
+    let record = chain.record();
+    let kind = record.required_features.first().map_or(CHAIN_RECORD_KINDS[0], String::as_str);
+    let bytes = match crate::bridge::family_output_io(kind, &json!(record.identity), &bytes) {
+        Ok(container) => container,
+        Err(error) => return (None, Some(invalid_json(error.to_string()))),
     };
     let (draw_meaning, alignment) = match chain.plan() {
         Ok(plan) => (
@@ -144,7 +170,20 @@ fn propagation_chain_consume(
     cancel: Option<PyCancellationToken>,
 ) -> Refused<String> {
     let ctx = execution_context(0, None, cancel);
-    match consume_propagation_chain(artifact, expected_identity, &ctx) {
+    let artifact = match open_chain_record(artifact) {
+        Ok(family) => family,
+        Err(error) => {
+            return (
+                None,
+                Some(crate::chain_decision_api::io_refusal_json(
+                    &error,
+                    STAGE,
+                    antecedent::reason::reason_details::propagation_chain::RECORD_INVALID,
+                )),
+            );
+        }
+    };
+    match consume_propagation_chain(&artifact, expected_identity, &ctx) {
         Ok(consumed) => {
             let output_draw_meaning = consumed
                 .plan

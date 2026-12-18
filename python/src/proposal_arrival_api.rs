@@ -11,6 +11,44 @@ fn admit_bytes(sizes: &[usize], seed: u64) -> PyResult<()> {
     let total = sizes.iter().fold(0_u64, |sum, n| sum.saturating_add(*n as u64));
     crate::recalc_bounds::check_values(Some(0), total, &crate::execution_api::context(seed))
 }
+/// The `kind` of the Python `ExportedArtifact` an arrival result and a checked arrival receipt
+/// are exported as (`antecedent.proposal_arrival`): their encodings are version-only CBOR.
+const RESULT_KIND: &str = "unregistered_cbor";
+/// The `kind` of the Python `ExportedArtifact` a design ranking is exported as (`design/ranking.py`).
+const RANKING_KIND: &str = "design_ranking_v1";
+/// The `kind` of a joint-distribution container (`JointDistributionArtifact.export`).
+const JOINT_DISTRIBUTION_KIND: &str = "joint_distribution_v1";
+
+/// A saved artifact the caller retained by the identity of the container it holds, as the family
+/// reader takes it with the identity its replay is retained under.
+///
+/// The container is bound to `retained` first, then opened under `kind` (the container's own
+/// declared kind when `kind` is `None`, as a delivered study artifact is of any family). Bytes
+/// that are no container, when no `kind` is named, are read as they are under `retained`.
+fn bound_family(
+    artifact: &[u8],
+    retained: &str,
+    kind: Option<&str>,
+) -> PyResult<(Vec<u8>, String)> {
+    use antecedent::io::RetainedArtifactIdentity;
+    let identity =
+        RetainedArtifactIdentity::from_hex(retained).map_err(|e| value_err(e.to_string()))?;
+    let kind = match kind {
+        Some(kind) => kind.to_owned(),
+        None => match antecedent::io::compiled_study::family_artifact_kind(artifact) {
+            Some(kind) => kind,
+            None => return Ok((artifact.to_vec(), retained.to_owned())),
+        },
+    };
+    antecedent::io::bind_retained_artifact(artifact, &identity).map_err(failure)?;
+    let family = crate::bridge::family_input(artifact, &kind)?;
+    let family_identity = RetainedArtifactIdentity::of_bytes(&family).to_hex();
+    Ok((family, family_identity))
+}
+/// An arrival encoding as the study container holding it, with the identity the family retains.
+fn sealed(bytes: Vec<u8>, identity: &serde_json::Value) -> PyResult<Vec<u8>> {
+    crate::bridge::family_output(RESULT_KIND, identity, &bytes)
+}
 fn failure(e: IoError) -> PyErr {
     match e {
         IoError::Refused { code, message } => value_err_code(code, message),
@@ -204,10 +242,11 @@ fn estimate_proposal_arrival(
     request.base_laws = parse_laws(base_laws)?;
     request.arrived_laws = parse_laws(arrived_laws)?;
     request.repair_artifact = repair_body;
-    request.ranking_artifact = ranking.to_vec();
+    request.ranking_artifact = crate::bridge::family_input(ranking, RANKING_KIND)?;
     detach_catch(py, move || {
         let artifact = ArrivalArtifact::produce(request, &ctx).map_err(failure)?;
-        Ok((report(&artifact)?, artifact.to_bytes().map_err(failure)?))
+        let bytes = artifact.to_bytes().map_err(failure)?;
+        Ok((report(&artifact)?, sealed(bytes, &serde_json::json!(artifact.identity))?))
     })
 }
 /// Require the original repair receipt to bind its ordered variable schema.
@@ -243,7 +282,7 @@ fn consume_proposal_arrival(
     seed: u64,
 ) -> PyResult<String> {
     admit_bytes(&[artifact.len()], seed)?;
-    let bytes = artifact.to_vec();
+    let bytes = crate::bridge::family_input(artifact, RESULT_KIND)?;
     let expected = expected_proposal.to_owned();
     let ctx = crate::execution_api::context(seed);
     detach_catch(py, move || {
@@ -295,15 +334,16 @@ fn checked_proposal_arrival_decision(
     use antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt;
     use antecedent::io::RetainedArtifactIdentity;
     admit_bytes(&[contract_json.len(), active.len(), control.len()], seed)?;
-    let a = RetainedArtifactIdentity::from_hex(active_id).map_err(|e| value_err(e.to_string()))?;
-    let c = RetainedArtifactIdentity::from_hex(control_id).map_err(|e| value_err(e.to_string()))?;
+    let (active, active_id) = bound_family(active, active_id, Some(RESULT_KIND))?;
+    let (control, control_id) = bound_family(control, control_id, Some(RESULT_KIND))?;
+    let a = RetainedArtifactIdentity::from_hex(&active_id).map_err(|e| value_err(e.to_string()))?;
+    let c =
+        RetainedArtifactIdentity::from_hex(&control_id).map_err(|e| value_err(e.to_string()))?;
     let contract = antecedent::design::decision_artifact::contract_from_json_within(
         contract_json,
         &crate::transport_common::execution_context(0, None, None),
     )
     .map_err(failure)?;
-    let active = active.to_vec();
-    let control = control.to_vec();
     let proposal = proposal.to_owned();
     let ctx = crate::execution_api::context(seed);
     detach_catch(py, move || {
@@ -319,7 +359,7 @@ fn checked_proposal_arrival_decision(
         let metadata = serde_json::json!({"provider_id": means.provider_id, "snapshot_id": means.snapshot_id, "causal_contract_id": means.causal_contract_id, "rng_id": means.rng_id}).to_string();
         Ok((
             checked_result(&result, &source)?,
-            receipt.to_bytes().map_err(checked_failure)?,
+            sealed(receipt.to_bytes().map_err(checked_failure)?, &serde_json::Value::Null)?,
             metadata,
         ))
     })
@@ -350,9 +390,9 @@ fn replay_longitudinal_episode_ids(
     namespace: &str,
     seed: u64,
 ) -> PyResult<Vec<String>> {
-    let retained = antecedent::io::RetainedArtifactIdentity::from_hex(retained_id)
+    let (bytes, family_id) = bound_family(artifact, retained_id, None)?;
+    let retained = antecedent::io::RetainedArtifactIdentity::from_hex(&family_id)
         .map_err(|e| value_err(e.to_string()))?;
-    let bytes = artifact.to_vec();
     let namespace = namespace.to_owned();
     let ctx = crate::execution_api::context(seed);
     detach_catch(py, move || {
@@ -400,6 +440,9 @@ fn checked_longitudinal_proposal_arrival_decision(
     let delivery: Delivery =
         crate::bridge::from_str_bounded(crate::bridge::admit_text(delivery_json)?)
             .map_err(invalid)?;
+    let ranking_artifact = crate::bridge::family_input(ranking, RANKING_KIND)?;
+    let (delivered, delivered_identity) =
+        bound_family(artifact, &delivery.retained_artifact_identity, None)?;
     let contract = antecedent::design::decision_artifact::contract_from_json_within(
         contract_json,
         &crate::transport_common::execution_context(0, None, None),
@@ -407,11 +450,11 @@ fn checked_longitudinal_proposal_arrival_decision(
     .map_err(failure)?;
     let request = LongitudinalArrivalRequest {
         repair_artifact,
-        ranking_artifact: ranking.to_vec(),
+        ranking_artifact,
         candidate_id: delivery.candidate_id,
         plan: delivery.plan,
-        artifact: artifact.to_vec(),
-        retained_artifact_identity: delivery.retained_artifact_identity,
+        artifact: delivered,
+        retained_artifact_identity: delivered_identity,
     };
     let proposal = proposal.to_owned();
     let ctx = crate::execution_api::context(seed);
@@ -426,7 +469,7 @@ fn checked_longitudinal_proposal_arrival_decision(
             .map_err(checked_failure)?;
         Ok((
             checked_result(&result, &source)?,
-            receipt.to_bytes().map_err(checked_failure)?,
+            sealed(receipt.to_bytes().map_err(checked_failure)?, &serde_json::Value::Null)?,
             replay_metadata(&source, evidence, None)?,
         ))
     })
@@ -444,7 +487,11 @@ fn replay_metadata(
         let bytes = law
             .to_bytes("checked-longitudinal-arrival")
             .map_err(|e| crate::serialization_err(e.to_string()))?;
-        return Ok(serde_json::json!({"law_bytes": bytes, "identity": law.metadata().identity, "evidence": evidence, "observations": observations}).to_string());
+        // The retained law is a joint-distribution container, as `JointDistributionArtifact.export`
+        // writes it, so the replay loads it as one.
+        let identity = serde_json::json!(law.metadata().identity);
+        let container = crate::bridge::family_output(JOINT_DISTRIBUTION_KIND, &identity, &bytes)?;
+        return Ok(serde_json::json!({"law_bytes": container, "identity": law.metadata().identity, "evidence": evidence, "observations": observations}).to_string());
     };
     let coordinates: Vec<_> = means
         .coordinates
@@ -497,6 +544,9 @@ fn checked_adaptive_proposal_arrival_decision(
     let delivery: Delivery =
         crate::bridge::from_str_bounded(crate::bridge::admit_text(delivery_json)?)
             .map_err(invalid)?;
+    let ranking_artifact = crate::bridge::family_input(ranking, RANKING_KIND)?;
+    let (delivered, delivered_identity) =
+        bound_family(artifact, &delivery.retained_artifact_identity, None)?;
     let contract = antecedent::design::decision_artifact::contract_from_json_within(
         contract_json,
         &crate::transport_common::execution_context(0, None, None),
@@ -504,11 +554,11 @@ fn checked_adaptive_proposal_arrival_decision(
     .map_err(failure)?;
     let request = AdaptiveArrivalRequest {
         repair_artifact,
-        ranking_artifact: ranking.to_vec(),
+        ranking_artifact,
         candidate_id: delivery.candidate_id,
         plan: delivery.plan,
-        artifact: artifact.to_vec(),
-        retained_artifact_identity: delivery.retained_artifact_identity,
+        artifact: delivered,
+        retained_artifact_identity: delivered_identity,
         monitoring_identity: delivery.monitoring_identity,
         source_identity: delivery.source_identity,
     };
@@ -524,7 +574,7 @@ fn checked_adaptive_proposal_arrival_decision(
             .map_err(checked_failure)?;
         Ok((
             checked_result(&result, &source)?,
-            receipt.to_bytes().map_err(checked_failure)?,
+            sealed(receipt.to_bytes().map_err(checked_failure)?, &serde_json::Value::Null)?,
             replay_metadata(&source, evidence, None)?,
         ))
     })
@@ -584,6 +634,9 @@ fn checked_adaptive_choice_proposal_arrival_decision(
     let delivery: Delivery =
         crate::bridge::from_str_bounded(crate::bridge::admit_text(delivery_json)?)
             .map_err(invalid)?;
+    let ranking_artifact = crate::bridge::family_input(ranking, RANKING_KIND)?;
+    let (delivered, delivered_identity) =
+        bound_family(artifact, &delivery.retained_artifact_identity, None)?;
     let contract = antecedent::design::decision_artifact::contract_from_json_within(
         contract_json,
         &crate::transport_common::execution_context(0, None, None),
@@ -591,11 +644,11 @@ fn checked_adaptive_choice_proposal_arrival_decision(
     .map_err(failure)?;
     let request = AdaptiveChoiceArrivalRequest {
         repair_artifact,
-        ranking_artifact: ranking.to_vec(),
+        ranking_artifact,
         candidate_id: delivery.candidate_id,
         plan: delivery.plan,
-        artifact: artifact.to_vec(),
-        retained_artifact_identity: delivery.retained_artifact_identity,
+        artifact: delivered,
+        retained_artifact_identity: delivered_identity,
     };
     drop(copy_hold);
     let proposal = proposal.to_owned();
@@ -610,7 +663,7 @@ fn checked_adaptive_choice_proposal_arrival_decision(
             .map_err(checked_failure)?;
         Ok((
             checked_result(&result, &source)?,
-            receipt.to_bytes().map_err(checked_failure)?,
+            sealed(receipt.to_bytes().map_err(checked_failure)?, &serde_json::Value::Null)?,
             replay_metadata(&source, evidence, receipt.observation_ids())?,
         ))
     })
@@ -627,9 +680,9 @@ fn consume_checked_proposal_arrival_decision(
     use antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt;
     use antecedent::io::RetainedArtifactIdentity;
     admit_bytes(&[artifact.len()], seed)?;
-    let id =
-        RetainedArtifactIdentity::from_hex(retained_id).map_err(|e| value_err(e.to_string()))?;
-    let bytes = artifact.to_vec();
+    let (bytes, family_identity) = bound_family(artifact, retained_id, Some(RESULT_KIND))?;
+    let id = RetainedArtifactIdentity::from_hex(&family_identity)
+        .map_err(|e| value_err(e.to_string()))?;
     let proposal = proposal.to_owned();
     let ctx = crate::execution_api::context(seed);
     detach_catch(py, move || {

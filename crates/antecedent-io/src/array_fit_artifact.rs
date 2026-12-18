@@ -285,8 +285,9 @@ pub struct ArrayFitArtifactWire {
     pub request_digest: String,
 }
 
-/// Bounded framing recognition only: no request/result arrays or fit are materialized. Bytes that
-/// are not an array-fit study container are not recognized.
+/// Bounded framing recognition only: no request/result arrays or fit are materialized. Reads the
+/// array-fit study container an export writes, or the family encoding it holds; a study of
+/// another kind is not recognized.
 /// A recognized header grants no semantic acceptance; use the independent consumer.
 ///
 /// # Errors
@@ -297,12 +298,20 @@ pub fn inspect_array_fit_header(bytes: &[u8]) -> Result<bool, IoError> {
         #[serde(default)]
         required_features: FeatureMarker,
     }
-    // Bytes that are no array-fit container are not this family; the caller sniffs the next kind.
-    let Ok(family) = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)
-    else {
-        return Ok(false);
+    // A container of another kind is not this family; the caller sniffs the next kind.
+    let family;
+    let encoding = if bytes.starts_with(antecedent_io_core::container::MAGIC) {
+        let Ok(opened) =
+            antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)
+        else {
+            return Ok(false);
+        };
+        family = opened.bytes;
+        family.as_slice()
+    } else {
+        bytes
     };
-    let header: Header = crate::convert::from_cbor(&family.bytes)?;
+    let header: Header = crate::convert::from_cbor(encoding)?;
     Ok(header.required_features.0)
 }
 

@@ -65,13 +65,24 @@ fn consume_law_functional_source(
     expected_identity: Option<&str>,
 ) -> PyResult<String> {
     crate::catch_ffi(|| {
-        antecedent::design::functional_source::LawFunctionalArtifact::consume_expected(
-            bytes,
-            expected_identity,
-        )
-        .and_then(|artifact| artifact.summary())
-        .map(|value| value.to_string())
-        .map_err(functional_source_error)
+        // The identity a summary reports is the digest of the saved-study container the export
+        // writes, so that is the one a retained identity is held to once the family's own
+        // admission and replay have run; its own check reads only the encoding inside.
+        let artifact =
+            antecedent::design::functional_source::LawFunctionalArtifact::consume_expected(
+                bytes, None,
+            )
+            .map_err(functional_source_error)?;
+        if expected_identity
+            .is_some_and(|id| id != antecedent::identity::blake3_hex(bytes).as_str())
+        {
+            return Err(functional_source_error(antecedent::io::IoError::Refused {
+                code: antecedent::reason::reason_code!("invalid_argument"),
+                message: antecedent::reason::reason_details::functional_source::EXPECTED_IDENTITY_MISMATCH
+                    .into(),
+            }));
+        }
+        artifact.summary().map(|value| value.to_string()).map_err(functional_source_error)
     })
 }
 

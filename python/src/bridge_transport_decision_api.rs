@@ -1108,7 +1108,10 @@ fn bridge_transport_decision_consume(
         "bridge transport decision artifact",
     )?;
     let expected = crate::digest::digest(expected_identity, "expected_identity")?;
-    let probe: FeatureProbe = antecedent::io::from_cbor(artifact)
+    // The feature is declared by the family encoding inside the exported study container; each
+    // route's reader opens the container itself.
+    let family = crate::transport_common::probed_family(artifact)?;
+    let probe: FeatureProbe = antecedent::io::from_cbor(&family)
         .map_err(|error| crate::serialization_err(error.to_string()))?;
     let feature = probe.required_feature.or(probe.feature).unwrap_or_default();
     let ctx = context(seed, threads, cancel);

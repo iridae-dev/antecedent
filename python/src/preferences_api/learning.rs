@@ -8,13 +8,15 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::native_claims::NativeDecisionSource;
-use antecedent::analysis::preference_decision::AcceptedPreferencesError;
 use antecedent::analysis::preference_decision::{
     AcceptedPreferences, AcceptedPreferencesArtifact, BeliefSource, ChoiceModelEstimate,
     ChoiceModelOptions, ChoiceModelResult, ChoiceOption, ChoiceRecord, ChoiceRecordSet,
     ConflictKind, CovarianceKind, EstimateOutcome, LearnedPreferenceSet, LearningOptions,
     OptionBelief, PendingReview, Pooling, PreferenceBasis, SetLearningOptions, SetLearningResult,
     SetOutcome, analysis_options,
+};
+use antecedent::analysis::preference_decision::{
+    AcceptedPreferencesError, PreferenceArtifactError,
 };
 use antecedent::analysis::preference_learning_programs::{
     CompiledPreferenceChoiceModel, CompiledPreferenceCompatibleSet, TerminalError,
@@ -33,6 +35,9 @@ use super::{
     relation_to, reply,
 };
 use crate::distribution_api::PyJointDistributionArtifact;
+
+/// The family kind the Python exporter wraps the artifact under (`decision_learning.py`).
+const FAMILY_KIND: &str = "accepted_preferences_v1";
 
 /// An accepted-preferences handle or the refusal JSON.
 type HandleReply = (Option<PyAcceptedPreferences>, Option<String>);
@@ -862,7 +867,11 @@ impl PyAcceptedPreferences {
     ) -> PyResult<(Option<Bound<'py, PyBytes>>, Option<String>)> {
         crate::catch_ffi(|| {
             Ok(match AcceptedPreferencesArtifact::new(self.inner.clone()).to_bytes(artifact_id) {
-                Ok(bytes) => (Some(PyBytes::new(py, &bytes)), None),
+                Ok(bytes) => {
+                    let identity = serde_json::json!(self.inner.identity());
+                    let container = crate::bridge::family_output(FAMILY_KIND, &identity, &bytes)?;
+                    (Some(PyBytes::new(py, &container)), None)
+                }
                 Err(error) => (None, Some(refusal(&error.to_refusal()))),
             })
         })
@@ -976,14 +985,26 @@ fn consume_accepted_preferences(
         let retained = crate::retained_artifact_api::retained(retained_identity)?;
         let records = records_json.map(records_from).transpose()?;
         let ctx = crate::transport_common::execution_context(0, None, cancel);
+        // The retained identity is of the container the caller holds: bind it there, then read
+        // the artifact the container wraps.
+        if let Some(retained) = &retained
+            && let Err(error) = antecedent::io::bind_retained_artifact(data, retained)
+        {
+            let refused = PreferenceArtifactError::Retained(error).to_refusal();
+            return Ok((None, Some(refusal(&refused))));
+        }
+        let data = match crate::bridge::family_input_io(data, FAMILY_KIND) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                let refused = PreferenceArtifactError::Container(error).to_refusal();
+                return Ok((None, Some(refusal(&refused))));
+            }
+        };
         let loaded = match &retained {
-            Some(retained) => AcceptedPreferencesArtifact::from_bytes_expecting_within(
-                data,
-                expected_identity,
-                retained,
-                &ctx,
-            ),
-            None => AcceptedPreferencesArtifact::from_bytes(data, expected_identity),
+            Some(_) => {
+                AcceptedPreferencesArtifact::from_bytes_within(&data, expected_identity, &ctx)
+            }
+            None => AcceptedPreferencesArtifact::from_bytes(&data, expected_identity),
         };
         let outcome = loaded
             .and_then(|artifact| match &records {

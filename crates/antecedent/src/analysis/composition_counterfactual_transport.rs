@@ -24,7 +24,7 @@ use antecedent_io_core::counterfactual_transport_wire::{
     COUNTERFACTUAL_TRANSPORT_ARTIFACT_FEATURE, CounterfactualTransportArtifactError,
     CounterfactualTransportExpectedIdentity, CounterfactualTransportQueryWire,
 };
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use super::composition::{
     BundleStage, FACT_EVIDENCE_DIGEST, FACT_LAW, FACT_REQUEST, FACT_SNAPSHOT, FACT_TRUST,
@@ -51,22 +51,19 @@ fn digest<T: Serialize>(domain: &str, value: &T) -> Result<String, NodeFailure> 
     Ok(CanonicalWriter::digest_bytes_hex(domain, &bytes))
 }
 
-#[derive(Deserialize)]
-struct TransportFeature {
-    required_features: [String; 1],
-}
-
-fn feature(bytes: &[u8]) -> Option<TransportFeature> {
+/// The feature of the exact or sampled counterfactual transport artifact a saved-study
+/// container holds, or `None` for anything else.
+fn feature(bytes: &[u8]) -> Option<&'static str> {
     if bytes.len() > 64 * 1024 * 1024 {
         return None;
     }
-    let feature = antecedent_io::from_cbor::<TransportFeature>(bytes).ok()?;
-    matches!(
-        feature.required_features[0].as_str(),
-        COUNTERFACTUAL_TRANSPORT_ARTIFACT_FEATURE
-            | SAMPLED_COUNTERFACTUAL_TRANSPORT_ARTIFACT_FEATURE
-    )
-    .then_some(feature)
+    match antecedent_io::compiled_study::family_artifact_kind(bytes)?.as_str() {
+        "counterfactual_transport" => Some(COUNTERFACTUAL_TRANSPORT_ARTIFACT_FEATURE),
+        "sampled_counterfactual_transport" => {
+            Some(SAMPLED_COUNTERFACTUAL_TRANSPORT_ARTIFACT_FEATURE)
+        }
+        _ => None,
+    }
 }
 
 pub(super) fn detects(bytes: &[u8]) -> bool {
@@ -137,7 +134,7 @@ fn read(bytes: &[u8], ctx: &ExecutionContext) -> Result<TransportMean, NodeFailu
     let feature = feature(bytes).ok_or_else(|| {
         failure(BundleStage::SwappedEvidence, "expected a counterfactual transport artifact")
     })?;
-    match feature.required_features[0].as_str() {
+    match feature {
         COUNTERFACTUAL_TRANSPORT_ARTIFACT_FEATURE => {
             let consumed = consume_counterfactual_transport_with_limits(
                 bytes,

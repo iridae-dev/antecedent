@@ -29,6 +29,9 @@ struct RequestWire {
     benefit_per_unit: f64,
     cost: f64,
 }
+/// The `kind` of the Python `ExportedArtifact` of a recalculated analysis result.
+const ANALYSIS_RESULT_KIND: &str = "analysis_result";
+
 fn inference(
     dict: &Bound<'_, PyDict>,
     features: usize,
@@ -111,6 +114,8 @@ fn inference(
     if let Some(composed) = spec.composed_prior {
         crate::prior_bank::apply_owned_composed_prior(config, composed)
     } else if let Some(bytes) = spec.prior_artifact {
+        // The recalculation route takes the bound-prior container itself: the session's request
+        // check reads its kind, then the consumer opens it.
         Ok(config.prior_from_artifact(bytes, spec.prior_mapping))
     } else {
         Ok(config)
@@ -310,7 +315,17 @@ impl PyBayesianSession {
     ) -> PyResult<(Option<Vec<u8>>, Option<String>)> {
         let ctx = crate::recalc_api::bounded_context(seed, threads, None, cancel);
         crate::detach_catch(py, || match self.inner.export_result(&ctx) {
-            Ok(bytes) => Ok((Some(bytes), None)),
+            Ok(bytes) => {
+                // The exported analysis result retains no program, claim or snapshot of its own.
+                let identity = serde_json::json!({
+                    "claim_id": null,
+                    "data_snapshot_id": null,
+                    "program_id": null,
+                });
+                let container =
+                    crate::bridge::family_output(ANALYSIS_RESULT_KIND, &identity, &bytes)?;
+                Ok((Some(container), None))
+            }
             Err(error) => Ok((
                 None,
                 Some(run_error(

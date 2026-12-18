@@ -1220,6 +1220,18 @@ impl DoseGridArtifactWire {
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, DoseGridArtifactError> {
         let wire = Self::decode(bytes).map_err(|e| match e {
+            // Bytes that are no container of this family name the retired format.
+            IoError::Refused { .. }
+                if e.reason_detail()
+                    == Some(antecedent_core::reason_details::compiled_study::RETIRED_FORMAT) =>
+            {
+                DoseGridArtifactError::Refused {
+                    code: antecedent_core::reason_code!("invalid_argument"),
+                    detail: antecedent_core::reason_details::compiled_study::RETIRED_FORMAT
+                        .to_owned(),
+                    message: e.to_string(),
+                }
+            }
             IoError::Refused { .. } => DoseGridArtifactError::UnsupportedSemantics("shape"),
             other => DoseGridArtifactError::Undecodable(other.to_string()),
         })?;

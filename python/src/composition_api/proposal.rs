@@ -214,6 +214,9 @@ fn proposal_refusal_json(error: &ProposalReceiptError) -> String {
     .to_string()
 }
 
+/// The family kind the Python exporter wraps a design ranking under (`design/ranking.py`).
+const RANKING_KIND: &str = "design_ranking_v1";
+
 /// Decode the two retained artifacts: the framed repair report and the design
 /// ranking, as the Python repair and ranking modules export them.
 fn decode_artifacts(
@@ -225,7 +228,8 @@ fn decode_artifacts(
     let repair = RepairReportArtifact::from_bytes_within(&inner, &ctx)
         .map_err(|e| crate::refusal(e.code, format!("{}: {}", e.detail, e.message)))?;
     crate::repair_api::check_schema_names(&repair, &names)?;
-    let ranking = DesignRankingArtifactWire::from_bytes_within(ranking, &ctx)
+    let ranking = crate::bridge::family_input(ranking, RANKING_KIND)?;
+    let ranking = DesignRankingArtifactWire::from_bytes_within(&ranking, &ctx)
         .map_err(|e| serialization(format!("design ranking artifact: {e:?}")))?;
     Ok((repair, ranking))
 }
@@ -497,7 +501,8 @@ fn proposal_bundle_build(
 #[pyfunction]
 fn proposal_ranked_candidates(ranking: &[u8]) -> PyResult<Vec<String>> {
     let ctx = crate::transport_common::execution_context(0, None, None);
-    let wire = DesignRankingArtifactWire::from_bytes_within(ranking, &ctx)
+    let ranking = crate::bridge::family_input(ranking, RANKING_KIND)?;
+    let wire = DesignRankingArtifactWire::from_bytes_within(&ranking, &ctx)
         .map_err(|e| serialization(format!("design ranking artifact: {e:?}")))?;
     let ids: BTreeSet<String> = wire.candidates.iter().map(|c| c.semantic_id.clone()).collect();
     Ok(ids.into_iter().collect())

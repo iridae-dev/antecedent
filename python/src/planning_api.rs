@@ -410,6 +410,8 @@ fn plan_experiment_py(
 struct PreparedExperiment {
     plan: antecedent::analysis::planning::PlanningPlan,
     request: PlanningRequest,
+    /// The declaration text, admitted again at every run under that run's execution.
+    text: String,
     workers: u32,
     available: u64,
 }
@@ -422,13 +424,14 @@ fn prepare_experiment_py(
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<PreparedExperiment> {
     let request = request(request_json)?;
+    let text = request_json.to_owned();
     let seed = request.simulation.map_or(0, |spec| spec.seed);
     let ctx = crate::py_execution_context_cancel(seed, threads.max(1), cancel);
     detach_catch(py, move || {
         let workers = ctx.parallelism.max_threads.get();
         let available = ctx.admission().available().bytes();
         let plan = compile_planning(&request, &ctx).map_err(py_err)?;
-        Ok(PreparedExperiment { plan, request, workers, available })
+        Ok(PreparedExperiment { plan, request, text, workers, available })
     })
 }
 
@@ -445,6 +448,7 @@ impl PreparedExperiment {
         threads: u32,
         cancel: Option<PyCancellationToken>,
     ) -> PyResult<String> {
+        crate::bridge::admit_text(&self.text)?;
         let seed = self.request.simulation.map_or(0, |spec| spec.seed);
         let ctx = crate::py_execution_context_cancel(seed, threads.max(1), cancel);
         let executed = detach_catch(py, || {

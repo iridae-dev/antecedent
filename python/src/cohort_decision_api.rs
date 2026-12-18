@@ -34,6 +34,13 @@ type ConsumePayload = (Option<String>, Option<String>);
 mod compiled;
 mod transported;
 
+/// The family kind a cohort decision source is saved under.
+const SOURCE_KIND: &str = "cohort_decision_source_v1";
+/// The family kind of the exported analysis result a cohort model is read from.
+const MODEL_KIND: &str = "analysis_result";
+/// The family kind of the exported compact export a cohort model is read from.
+const COMPACT_MODEL_KIND: &str = "compact_runtime_export_v1";
+
 fn invalid_argument(message: String) -> PyErr {
     value_err_code(antecedent::reason::reason_code!("invalid_argument"), message)
 }
@@ -177,6 +184,14 @@ fn build_cohort_decision_source(
     let units = outcome_units.to_owned();
     let artifact_id = artifact_id.to_owned();
     let ctx = crate::execution_api::context(0);
+    let model_bytes = crate::bridge::family_input(
+        model_bytes,
+        match kind {
+            ModelKind::AnalysisResult => MODEL_KIND,
+            ModelKind::CompactExport => COMPACT_MODEL_KIND,
+        },
+    )?;
+    let model_bytes = model_bytes.as_slice();
     detach_catch(py, move || {
         let model = match kind {
             ModelKind::AnalysisResult => match &expected_model {
@@ -219,7 +234,25 @@ fn build_cohort_decision_source(
                 Ok((source, bytes))
             });
         match built {
-            Ok((source, bytes)) => Ok((Some(summary(&source).to_string()), Some(bytes), None)),
+            Ok((source, bytes)) => {
+                // The container's family identity is the source identity a consumer retains.
+                match crate::bridge::family_output_io(
+                    SOURCE_KIND,
+                    &serde_json::json!(source.identity()),
+                    &bytes,
+                ) {
+                    Ok(container) => {
+                        Ok((Some(summary(&source).to_string()), Some(container), None))
+                    }
+                    Err(error) => Ok((
+                        None,
+                        None,
+                        Some(crate::transported_response_api::cohort_container_refusal_json(
+                            &error,
+                        )),
+                    )),
+                }
+            }
             Err(error) => Ok((None, None, Some(refusal_json(&error, "bind")))),
         }
     })
@@ -245,6 +278,16 @@ fn consume_cohort_decision_source(
         contrast_regime: parsed.contrast_regime,
         cohort_digest: parsed.cohort_digest,
     };
+    let artifact = match crate::bridge::family_input_io(artifact, SOURCE_KIND) {
+        Ok(artifact) => artifact,
+        Err(error) => {
+            return Ok((
+                None,
+                Some(crate::transported_response_api::cohort_container_refusal_json(&error)),
+            ));
+        }
+    };
+    let artifact = artifact.as_slice();
     detach_catch(py, move || {
         match antecedent::analysis::cohort_decision::consume_cohort_decision_source(
             artifact,
@@ -313,6 +356,16 @@ fn cohort_decision_forward_claim(
         contrast_regime: parsed.contrast_regime,
         cohort_digest: parsed.cohort_digest,
     };
+    let artifact = match crate::bridge::family_input_io(artifact, SOURCE_KIND) {
+        Ok(artifact) => artifact,
+        Err(error) => {
+            return Ok((
+                None,
+                Some(crate::transported_response_api::cohort_container_refusal_json(&error)),
+            ));
+        }
+    };
+    let artifact = artifact.as_slice();
     detach_catch(py, move || {
         let source = match antecedent::analysis::cohort_decision::consume_cohort_decision_source(
             artifact,
@@ -370,6 +423,16 @@ fn cohort_decision_evaluate(
         Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
     };
     let evaluation_ctx = crate::transport_common::execution_context(0, None, None);
+    let artifact = match crate::bridge::family_input_io(artifact, SOURCE_KIND) {
+        Ok(artifact) => artifact,
+        Err(error) => {
+            return Ok((
+                None,
+                Some(crate::transported_response_api::cohort_container_refusal_json(&error)),
+            ));
+        }
+    };
+    let artifact = artifact.as_slice();
     detach_catch(py, move || {
         let source = match antecedent::analysis::cohort_decision::consume_cohort_decision_source(
             artifact,
@@ -508,6 +571,8 @@ fn transport_cohort_effect(
     // Seed 0 is the seed this transport has always used. Threads, cancellation and memory
     // are the caller's; they do not enter the transported value.
     let ctx = crate::chain_decision_api::context(0, threads, cancel, memory_bytes);
+    let model_bytes = crate::bridge::family_input(model_bytes, MODEL_KIND)?;
+    let model_bytes = model_bytes.as_slice();
     detach_catch(py, move || {
         let transported = match transport_cohort_effect_from_result(
             model_bytes,
@@ -529,12 +594,29 @@ fn transport_cohort_effect(
             }
         };
         match source.to_bytes(&artifact_id) {
-            Ok(bytes) => Ok((
-                Some(transport_summary(&transported).to_string()),
-                Some(summary(&source).to_string()),
-                Some(bytes),
-                None,
-            )),
+            Ok(bytes) => {
+                // The container's family identity is the source identity a consumer retains.
+                match crate::bridge::family_output_io(
+                    SOURCE_KIND,
+                    &serde_json::json!(source.identity()),
+                    &bytes,
+                ) {
+                    Ok(container) => Ok((
+                        Some(transport_summary(&transported).to_string()),
+                        Some(summary(&source).to_string()),
+                        Some(container),
+                        None,
+                    )),
+                    Err(error) => Ok((
+                        None,
+                        None,
+                        None,
+                        Some(crate::transported_response_api::cohort_container_refusal_json(
+                            &error,
+                        )),
+                    )),
+                }
+            }
             Err(error) => Ok((None, None, None, Some(refusal_json(&error, "bind")))),
         }
     })
@@ -561,6 +643,8 @@ fn transport_cohort_effect_verify(
     let source_population = source_population.to_owned();
     let expected = expected_identity.to_owned();
     let ctx = crate::execution_api::context(0);
+    let model_bytes = crate::bridge::family_input(model_bytes, MODEL_KIND)?;
+    let model_bytes = model_bytes.as_slice();
     detach_catch(py, move || {
         match verify_cohort_transport(
             model_bytes,
@@ -603,6 +687,8 @@ fn transport_cohort_composition_node(
     let source_population = source_population.to_owned();
     let key = key.to_owned();
     let ctx = crate::execution_api::context(0);
+    let model_bytes = crate::bridge::family_input(model_bytes, MODEL_KIND)?;
+    let model_bytes = model_bytes.as_slice();
     detach_catch(py, move || {
         match transport_cohort_effect_from_result(
             model_bytes,
@@ -767,6 +853,12 @@ fn native_fit_payload(
     let bytes = export
         .to_bytes("cohort_decision_model")
         .map_err(|e| invalid_argument(format!("cohort_decision.fitted_model_invalid: {e}")))?;
+    // The fit's export is a compact export: the container retains the export's own identity.
+    let bytes = crate::bridge::family_output(
+        COMPACT_MODEL_KIND,
+        &serde_json::json!(export.identity()),
+        &bytes,
+    )?;
     let summary = serde_json::json!({
         "identity": export.identity(),
         "rows": fit.rows,
@@ -863,6 +955,16 @@ fn cohort_decision_interval(
         cohort_digest: parsed.cohort_digest,
     };
     let ctx = crate::execution_api::context(0);
+    let artifact = match crate::bridge::family_input_io(artifact, SOURCE_KIND) {
+        Ok(artifact) => artifact,
+        Err(error) => {
+            return Ok((
+                None,
+                Some(crate::transported_response_api::cohort_container_refusal_json(&error)),
+            ));
+        }
+    };
+    let artifact = artifact.as_slice();
     detach_catch(py, move || {
         let source = match CohortDecisionSource::consume_in(artifact, &expectation, &ctx) {
             Ok(source) => source,

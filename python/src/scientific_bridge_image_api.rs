@@ -13,6 +13,10 @@ use antecedent::analysis::kernel_programs::bridge_images::{
 use antecedent::contract::bridge::{FixedBridgeDomain, IdentifiedSetSource, ValueInterval};
 use antecedent::query::IdentifiedSet;
 
+/// The `kind` of the Python `ExportedArtifact` that an image program's `export` creates
+/// (`antecedent.scientific_bridge`).
+const IMAGE_KIND: &str = "scientific_bridge_exact_image_v1";
+
 type Outcome<T> = PyResult<(Option<T>, Option<String>)>;
 
 fn outcome<T>(value: Result<T, ExactImageError>) -> Outcome<T> {
@@ -201,7 +205,7 @@ impl ImageProgram {
         threads: Option<u32>,
         cancel: Option<crate::PyCancellationToken>,
         memory_bytes: Option<crate::bridge::Limit<u64>>,
-    ) -> Outcome<(Bound<'py, PyBytes>, String)> {
+    ) -> Outcome<Bound<'py, PyBytes>> {
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = crate::chain_decision_api::context(seed, threads, cancel, memory_bytes);
         let (bytes, refusal) = crate::detach_catch(py, || {
@@ -211,7 +215,18 @@ impl ImageProgram {
             }
             outcome(value)
         })?;
-        Ok((bytes.map(|(data, result)| (PyBytes::new(py, &data), result.to_hex())), refusal))
+        // The container retains the identities a consumer binds: the program and the result.
+        let sealed = bytes
+            .map(|(data, result)| {
+                let identity = serde_json::json!({
+                    "expected_program": self.inner.lowered().identity().to_hex(),
+                    "expected_result": result.to_hex(),
+                });
+                crate::bridge::family_output(IMAGE_KIND, &identity, &data)
+                    .map(|container| PyBytes::new(py, &container))
+            })
+            .transpose()?;
+        Ok((sealed, refusal))
     }
 }
 
@@ -391,7 +406,8 @@ fn consume_scientific_bridge_image(
     let program = digest(program, "expected_program")?;
     let result = digest(result, "expected_result")?;
     crate::detach_catch(py, || {
-        let value = consume_bridge_image(artifact, program, result, &ctx);
+        let artifact = crate::bridge::family_input(artifact, IMAGE_KIND)?;
+        let value = consume_bridge_image(&artifact, program, result, &ctx);
         if ctx.cancellation.is_cancelled() {
             return Err(crate::CausalCancelledError::new_err("bridge image replay cancelled"));
         }

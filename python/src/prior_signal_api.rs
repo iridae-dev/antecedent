@@ -137,6 +137,9 @@ struct LoadedSources {
     digests: Vec<String>,
 }
 
+/// The family kind the Python exporter wraps a posterior under (`_posterior_artifact.py`).
+const POSTERIOR_KIND: &str = "causal_posterior";
+
 fn load_sources(
     sources: &Bound<'_, PyList>,
     declared_sources: &[SourceWire],
@@ -171,7 +174,8 @@ fn load_sources(
                     "design_signal_invalid",
                 )));
             };
-            let artifact = EncodedArtifact::read_from(bytes.as_slice()).map_err(crate::py_err)?;
+            let family = crate::bridge::family_input(bytes, POSTERIOR_KIND)?;
+            let artifact = EncodedArtifact::read_from(family.as_slice()).map_err(crate::py_err)?;
             if meta.tags.get("population").is_some_and(|p| p != &input.source_population) {
                 return Ok(Err(refusal(
                     antecedent::reason::reason_details::prior_signal::SOURCE_POPULATION_MISMATCH,
@@ -240,7 +244,10 @@ fn load_sources(
             digests.push(antecedent::identity::blake3_hex(bytes));
         }
         refs.push(match bytes {
-            Some(bytes) => PriorSourceRef::with_bytes(meta, bytes),
+            Some(bytes) => PriorSourceRef::with_bytes(
+                meta,
+                crate::bridge::family_input(&bytes, POSTERIOR_KIND)?,
+            ),
             None => PriorSourceRef::from_meta(meta),
         });
     }

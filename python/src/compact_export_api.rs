@@ -27,6 +27,9 @@ fn invalid_argument(message: String) -> PyErr {
     value_err_code(antecedent::reason::reason_code!("invalid_argument"), message)
 }
 
+/// The family kind the Python exporter wraps the artifact under (`compact_export.py`).
+const FAMILY_KIND: &str = "compact_runtime_export_v1";
+
 type BuildPayload = (Option<String>, Option<Vec<u8>>, Option<String>);
 type ConsumePayload = (Option<String>, Option<String>);
 
@@ -81,6 +84,15 @@ fn body_json(export: &CompactExport) -> PyResult<String> {
     .map_err(|e| invalid_argument(format!("compact_export.encode: {e}")))
 }
 
+/// The export a saved container holds, refused as the container reader refuses it.
+fn family_artifact(container: &[u8]) -> Result<Vec<u8>, ExportRefusal> {
+    crate::bridge::family_input_io(container, FAMILY_KIND).map_err(|error| ExportRefusal {
+        code: antecedent::reason::reason_code!("invalid_argument"),
+        detail: antecedent::reason::reason_details::compact_export::CONTAINER_INVALID,
+        subject: error.to_string(),
+    })
+}
+
 fn limits_of(max_bytes: Option<usize>) -> ExportLimits {
     let mut limits = ExportLimits::default();
     if let Some(max_bytes) = max_bytes {
@@ -115,7 +127,11 @@ fn build_compact_export(
             Ok((export, bytes))
         });
         match built {
-            Ok((export, bytes)) => Ok((Some(body_json(&export)?), Some(bytes), None)),
+            Ok((export, bytes)) => {
+                let identity = serde_json::json!(export.identity());
+                let container = crate::bridge::family_output(FAMILY_KIND, &identity, &bytes)?;
+                Ok((Some(body_json(&export)?), Some(container), None))
+            }
             Err(error) => Ok((None, None, Some(refusal_json(&error, "build")))),
         }
     })
@@ -133,9 +149,13 @@ fn consume_compact_export(
 ) -> PyResult<ConsumePayload> {
     let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let limits = limits_of(max_bytes);
-    detach_catch(py, move || match CompactExport::consume(artifact, &limits, &expected_identity) {
-        Ok(export) => Ok((Some(body_json(&export)?), None)),
-        Err(error) => Ok((None, Some(refusal_json(&error, "consume")))),
+    detach_catch(py, move || {
+        match family_artifact(artifact)
+            .and_then(|bytes| CompactExport::consume(&bytes, &limits, &expected_identity))
+        {
+            Ok(export) => Ok((Some(body_json(&export)?), None)),
+            Err(error) => Ok((None, Some(refusal_json(&error, "consume")))),
+        }
     })
 }
 
@@ -176,20 +196,24 @@ fn evaluate_compact_export(
     // Built on the calling thread: the Execution's policy is thread-local.
     let ctx = crate::execution_api::context(0);
     let limits = limits_of(max_bytes);
-    detach_catch(py, move || match CompactExport::consume(artifact, &limits, &expected_identity) {
-        Ok(export) => {
-            let results: Vec<serde_json::Value> = queries
-                .iter()
-                .map(|query| match evaluate_export_with_refusal(&export, query, Some(&ctx)) {
-                    Ok(point) => serde_json::json!({ "ok": point_value(&point) }),
-                    Err(error) => {
-                        serde_json::json!({ "refusal": refusal_value(&error, "evaluate") })
-                    }
-                })
-                .collect();
-            Ok((Some(serde_json::Value::Array(results).to_string()), None))
+    detach_catch(py, move || {
+        match family_artifact(artifact)
+            .and_then(|bytes| CompactExport::consume(&bytes, &limits, &expected_identity))
+        {
+            Ok(export) => {
+                let results: Vec<serde_json::Value> = queries
+                    .iter()
+                    .map(|query| match evaluate_export_with_refusal(&export, query, Some(&ctx)) {
+                        Ok(point) => serde_json::json!({ "ok": point_value(&point) }),
+                        Err(error) => {
+                            serde_json::json!({ "refusal": refusal_value(&error, "evaluate") })
+                        }
+                    })
+                    .collect();
+                Ok((Some(serde_json::Value::Array(results).to_string()), None))
+            }
+            Err(error) => Ok((None, Some(refusal_json(&error, "consume")))),
         }
-        Err(error) => Ok((None, Some(refusal_json(&error, "consume")))),
     })
 }
 

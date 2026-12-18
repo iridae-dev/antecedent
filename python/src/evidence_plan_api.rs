@@ -717,7 +717,12 @@ impl EvidencePlanStage {
         let artifact = self.artifact.as_ref().map_err(artifact_error)?;
         let bytes = artifact.to_bytes("evidence-plan").map_err(|e| artifact_error(&e))?;
         let framed = frame_named_artifact(EVIDENCE_PLAN_PREFIX, &self.names, bytes)?;
-        Ok(pyo3::types::PyBytes::new(py, &framed).unbind())
+        let container = crate::transport_common::export_framed(
+            EVIDENCE_PLAN_PREFIX,
+            &serde_json::json!(self.plan.identity()),
+            &framed,
+        )?;
+        Ok(pyo3::types::PyBytes::new(py, &container).unbind())
     }
 }
 

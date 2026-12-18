@@ -1047,9 +1047,18 @@ struct FeatureProbe {
     feature: Option<String>,
 }
 
+/// The route a saved decision container belongs to, read from the family encoding it holds.
+///
+/// Each route's consumer opens the container itself; the probe only reads which route to hand
+/// it to.
 fn route_of(data: &[u8]) -> Result<Route, String> {
+    // Any route's kind names the container's own refusal when the bytes are no family container.
+    let kind = antecedent::io::compiled_study::family_artifact_kind(data)
+        .unwrap_or_else(|| "graph_imputation_effect_decision_v1".to_owned());
+    let family = antecedent::io::compiled_study::open_family_artifact(data, &kind)
+        .map_err(|error| io_refusal(&error))?;
     let probe: FeatureProbe =
-        antecedent::io::from_cbor(data).map_err(|error| io_refusal(&error))?;
+        antecedent::io::from_cbor(&family.bytes).map_err(|error| io_refusal(&error))?;
     match (probe.required_feature.as_deref(), probe.feature.as_deref()) {
         (Some(feature), _) if feature.starts_with("graph_imputation_effect_decision") => {
             Ok(Route::Effect)

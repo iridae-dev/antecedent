@@ -207,7 +207,14 @@ impl CpdagScenarioRun {
         match self.inner.export(&self.report) {
             Ok(raw) => {
                 let framed = frame_named_artifact(CPDAG_PREFIX, &self.names, raw)?;
-                Ok((Some(PyBytes::new(py, &framed)), None))
+                // A freshly run report states no identity of its own; its digests belong to a
+                // consumed report.
+                let container = crate::transport_common::export_framed(
+                    CPDAG_PREFIX,
+                    &serde_json::Value::Null,
+                    &framed,
+                )?;
+                Ok((Some(PyBytes::new(py, &container)), None))
             }
             Err(e) => Ok((None, Some(refusal_or_error(e)?))),
         }
@@ -519,7 +526,14 @@ impl ScenarioCovarianceRun {
             Ok(raw) => {
                 let mut framed = COVARIANCE_PREFIX.to_vec();
                 framed.extend(raw);
-                Ok((Some(PyBytes::new(py, &framed)), None))
+                // A freshly run covariance states no identity of its own; its digests belong to
+                // a consumed one.
+                let container = crate::transport_common::export_framed(
+                    COVARIANCE_PREFIX,
+                    &serde_json::Value::Null,
+                    &framed,
+                )?;
+                Ok((Some(PyBytes::new(py, &container)), None))
             }
             Err(e) => Ok((None, Some(refusal_or_error(e)?))),
         }
@@ -543,10 +557,11 @@ fn consume_scenario_covariance_artifact(
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_rows = max_rows.map(crate::bridge::Limit::get);
     let max_replicates = max_replicates.map(crate::bridge::Limit::get);
-    let bytes = artifact
-        .strip_prefix(COVARIANCE_PREFIX)
-        .ok_or_else(|| serialization_error("invalid scenario covariance artifact format"))?
-        .to_vec();
+    let bytes =
+        crate::transport_common::frame_payload(COVARIANCE_PREFIX, artifact, memory_bytes, || {
+            serialization_error("invalid scenario covariance artifact format")
+        })?
+        .into_owned();
     let limits = ScenarioCovarianceConsumeLimits { max_rows, max_replicates, max_compositions };
     crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_bytes, cancel);

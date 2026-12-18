@@ -26,6 +26,13 @@ use crate::{detach_catch, value_err, with_reason_code};
 
 use crate::retained_program::{ConsumePayload, EvaluatePayload};
 
+/// The saved-study kind `ExportedArtifact` writes for a design-ranking artifact
+/// (`antecedent.design`).
+const FAMILY_KIND: &str = "design_ranking_v1";
+/// The `kind` of the Python `ExportedArtifact` of the joint law an aligned prior is exported as
+/// (`antecedent.joint_distribution`).
+const ALIGNED_PRIOR_KIND: &str = "joint_distribution_v1";
+
 /// `(artifact body, artifact bytes, lowered program identity, refusal)`.
 type StudyEvaluatePayload = (Option<String>, Option<Vec<u8>>, Option<String>, Option<String>);
 
@@ -127,6 +134,7 @@ fn evaluate_design_ranking(
     let mut request: DesignRankingRequestWire =
         crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
             .map_err(|e| invalid_declaration(&e))?;
+    open_aligned_prior(&mut request)?;
     if let Some(prior) = checked_prior
         && let Err(refusal) = prior.bind(&mut request)
     {
@@ -137,7 +145,7 @@ fn evaluate_design_ranking(
         let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
         match evaluate(request, &ctx) {
             Ok(done) => {
-                let bytes = done.export(&artifact_id).map_err(serialization)?;
+                let bytes = sealed(&done, &artifact_id)?;
                 let body = body_with_measurement(&done)?;
                 Ok((Some(body), Some(bytes), None))
             }
@@ -167,6 +175,7 @@ fn prepare_design_ranking(
     let mut request: DesignRankingRequestWire =
         crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
             .map_err(|e| invalid_declaration(&e))?;
+    open_aligned_prior(&mut request)?;
     if let Some(prior) = checked_prior
         && let Err(refusal) = prior.bind(&mut request)
     {
@@ -196,7 +205,7 @@ impl PreparedValueRanking {
             let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
             match self.program.run(&ctx) {
                 Ok(done) => {
-                    let bytes = done.export(&self.artifact_id).map_err(serialization)?;
+                    let bytes = sealed(&done, &self.artifact_id)?;
                     let body = body_with_measurement(&done)?;
                     Ok((Some(body), Some(bytes), None))
                 }
@@ -204,6 +213,16 @@ impl PreparedValueRanking {
             }
         })
     }
+}
+
+/// The saved-study container of the ranking: the artifact it computed, under the artifact digest
+/// the family retains.
+fn sealed(
+    done: &antecedent::analysis::design_ranking::DesignRankingEvaluation,
+    artifact_id: &str,
+) -> PyResult<Vec<u8>> {
+    let bytes = done.export(artifact_id).map_err(serialization)?;
+    crate::bridge::family_output(FAMILY_KIND, &serde_json::json!(done.identity()), &bytes)
 }
 
 /// The artifact body as JSON with the unit's measurement beside it; the exported bytes are
@@ -307,18 +326,28 @@ fn consume_design_ranking(
         None => ConsumeExpectation::default(),
     };
     detach_catch(py, move || {
-        match match &retained {
-            Some(retained) => antecedent::analysis::design_ranking::consume_expecting(
-                artifact,
-                &expectation,
-                retained,
-            ),
-            #[allow(
-                deprecated,
-                reason = "the unbound Python loader warns and stays reachable until 4.0"
-            )]
-            None => antecedent::analysis::design_ranking::consume(artifact, &expectation),
-        } {
+        // The retained identity is of the container the caller holds: bind it there, then read
+        // the ranking artifact the container wraps.
+        let family = match &retained {
+            Some(retained) => antecedent::io::bind_retained_artifact(artifact, retained)
+                .and_then(|()| crate::bridge::family_input_io(artifact, FAMILY_KIND)),
+            None => crate::bridge::family_input_io(artifact, FAMILY_KIND),
+        };
+        let artifact = match family {
+            Ok(family) => family,
+            Err(error) => {
+                return Ok((
+                    None,
+                    Some(payload_error(&DesignRankingError::Artifact(error.into()))?),
+                ));
+            }
+        };
+        #[allow(
+            deprecated,
+            reason = "the container was bound to the retained identity above; the unbound Python loader warns and stays reachable until 4.0"
+        )]
+        let consumed = antecedent::analysis::design_ranking::consume(&artifact, &expectation);
+        match consumed {
             Ok(done) => Ok((Some(consumed_json(&done)), None)),
             Err(error) => {
                 let error = DesignRankingError::Artifact(error);
@@ -442,8 +471,20 @@ fn study_refusal(error: DesignRankingError) -> PyResult<String> {
 
 fn parse_request(request_json: &str) -> PyResult<DesignRankingRequestWire> {
     check_size(request_json)?;
-    crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
-        .map_err(|e| invalid_declaration(&e))
+    let mut request: DesignRankingRequestWire =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
+            .map_err(|e| invalid_declaration(&e))?;
+    open_aligned_prior(&mut request)?;
+    Ok(request)
+}
+
+/// The aligned prior travels in the request as the saved-study container its law was exported
+/// in; the ranking reads the law's own encoding, which the container wraps.
+fn open_aligned_prior(request: &mut DesignRankingRequestWire) -> PyResult<()> {
+    if let Some(prior) = request.decision.aligned_prior.as_mut() {
+        prior.artifact = crate::bridge::family_input(&prior.artifact, ALIGNED_PRIOR_KIND)?;
+    }
+    Ok(())
 }
 
 /// Compile a value-of-information request against a study as the state belief of the
@@ -571,7 +612,7 @@ fn study_payload(
 ) -> PyResult<StudyEvaluatePayload> {
     match evaluation {
         Ok(done) => {
-            let bytes = done.export(artifact_id).map_err(serialization)?;
+            let bytes = sealed(&done, artifact_id)?;
             let body = body_with_measurement(&done)?;
             let program = done.lowered_program_identity().map(|digest| digest.to_hex());
             Ok((Some(body), Some(bytes), program, None))

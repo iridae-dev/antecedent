@@ -22,6 +22,9 @@ use pyo3::types::PyBytes;
 
 const LEDGER_PREFIX: &[u8] = b"ANTECEDENT-PERIOD-REFRESH\x01";
 const SUMMARY_PREFIX: &[u8] = b"ANTECEDENT-PERIOD-REFRESH-SUMMARY\x01";
+/// The saved-study kinds of the two framed artifacts: the frame marker without its version byte.
+const LEDGER_KIND: &str = "ANTECEDENT-PERIOD-REFRESH";
+const SUMMARY_KIND: &str = "ANTECEDENT-PERIOD-REFRESH-SUMMARY";
 
 /// `(mean, precision, shape, rate)`.
 type PriorTuple = (Vec<f64>, Vec<f64>, f64, f64);
@@ -126,6 +129,14 @@ fn outcome_json(outcome: &PeriodRefreshOutcome) -> String {
     outcome_value(outcome).to_string()
 }
 
+/// A container the summary consumer cannot open, as its refusal.
+fn container_refusal(error: &IoError) -> String {
+    refusal_json(
+        reason_code!("invalid_argument"),
+        &format!("{}: {error}", antecedent::reason::reason_details::period_refresh::SUMMARY_ONLY),
+    )
+}
+
 fn consume_outcome<T>(result: Result<T, IoError>) -> Outcome<T> {
     match result {
         Ok(value) => Ok((Some(value), None)),
@@ -136,6 +147,15 @@ fn consume_outcome<T>(result: Result<T, IoError>) -> Outcome<T> {
 
 fn frame(raw: &[u8]) -> Vec<u8> {
     framed_with(LEDGER_PREFIX, raw)
+}
+
+/// A framed artifact as the study container holding it. The family retains the digest of its own
+/// encoding: nothing else identifies the whole record.
+fn sealed(kind: &str, framed: &[u8]) -> Result<Vec<u8>, String> {
+    let identity =
+        serde_json::json!({ "expected_encoding_sha256": antecedent::data::sha256_hex(framed) });
+    crate::bridge::family_output_io(kind, &identity, framed)
+        .map_err(|error| container_refusal(&error))
 }
 
 fn framed_with(prefix: &[u8], raw: &[u8]) -> Vec<u8> {
@@ -354,7 +374,10 @@ impl NativePeriodRefresh {
     /// The retained ledger artifact, framed.
     fn export_ledger(&self, py: Python<'_>) -> Refusable<Py<PyBytes>> {
         match self.inner.export_ledger() {
-            Ok(raw) => (Some(PyBytes::new(py, &frame(&raw)).unbind()), None),
+            Ok(raw) => match sealed(LEDGER_KIND, &frame(&raw)) {
+                Ok(container) => (Some(PyBytes::new(py, &container).unbind()), None),
+                Err(refusal) => (None, Some(refusal)),
+            },
             Err(error) => (None, Some(state_refusal(&error, "period_refresh.ledger"))),
         }
     }
@@ -362,7 +385,10 @@ impl NativePeriodRefresh {
     /// The summary-only artifact of the least-squares fit, framed. This fit keeps its rows.
     fn export_summary_only(&self, py: Python<'_>) -> Refusable<Py<PyBytes>> {
         match self.inner.export_summary_only() {
-            Ok(raw) => (Some(PyBytes::new(py, &framed_with(SUMMARY_PREFIX, &raw)).unbind()), None),
+            Ok(raw) => match sealed(SUMMARY_KIND, &framed_with(SUMMARY_PREFIX, &raw)) {
+                Ok(container) => (Some(PyBytes::new(py, &container).unbind()), None),
+                Err(refusal) => (None, Some(refusal)),
+            },
             Err(error) => (
                 None,
                 Some(state_refusal(
@@ -442,7 +468,11 @@ impl NativePeriodRefreshSummary {
     /// Decode and verify a framed summary-only artifact.
     #[staticmethod]
     fn consume(artifact: &[u8]) -> Refusable<Self> {
-        let Some(raw) = artifact.strip_prefix(SUMMARY_PREFIX) else {
+        let family = match crate::bridge::family_input_io(artifact, SUMMARY_KIND) {
+            Ok(bytes) => bytes,
+            Err(error) => return (None, Some(container_refusal(&error))),
+        };
+        let Some(raw) = family.strip_prefix(SUMMARY_PREFIX) else {
             return refuse(
                 antecedent::reason::reason_details::period_refresh::SUMMARY_ONLY,
                 "this is not a summary-only period refresh artifact; a full ledger is read with \
@@ -511,7 +541,8 @@ fn refused_operation(result: Result<(), StateError>) -> Refusable<bool> {
 /// Independently recompute a framed ledger artifact from its retained blocks.
 #[pyfunction]
 fn consume_period_refresh_artifact(artifact: &[u8]) -> Outcome<String> {
-    let Some(raw) = artifact.strip_prefix(LEDGER_PREFIX) else {
+    let family = crate::bridge::family_input(artifact, LEDGER_KIND)?;
+    let Some(raw) = family.strip_prefix(LEDGER_PREFIX) else {
         return Err(crate::serialization_err("invalid period refresh artifact format"));
     };
     consume_outcome(consume_ledger(raw).map(|(wire, replay)| {

@@ -10,6 +10,45 @@ use antecedent::execution::recalc::Branch;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyString};
 use std::collections::BTreeMap;
+
+/// The `kind` of the Python `ExportedArtifact` that `ConditionalStudyRanking.export` creates.
+const FAMILY_KIND: &str = "conditional_study_ranking_v1";
+/// The `kind` of the analysis result `export_native` saves (`antecedent.artifacts.accept`).
+const ANALYSIS_RESULT_KIND: &str = "analysis_result";
+
+/// The ranking a saved container holds: its one family node, read through the additive JSON
+/// envelope (`format`, `version`, `payload`) when the node is one. Supplied bytes beyond the
+/// ranking's byte bound under `ctx` are handed on unopened, so the ranking's own reader refuses
+/// them as a resource limit before any container is decoded; a node that is not the envelope is
+/// handed on unchanged, so the ranking's own reader gives its typed refusal.
+fn conditional_family<'a>(
+    artifact: &'a [u8],
+    ctx: &antecedent::prelude::ExecutionContext,
+) -> Result<std::borrow::Cow<'a, [u8]>, antecedent::io::IoError> {
+    use antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits;
+    use std::borrow::Cow;
+    let max_bytes = ConditionalRankingLimits::in_context(ctx).max_bytes;
+    if artifact.len() > max_bytes {
+        return Ok(Cow::Borrowed(artifact));
+    }
+    let raw = crate::bridge::family_input_io(artifact, FAMILY_KIND)?;
+    if raw.len() > max_bytes {
+        return Ok(Cow::Owned(raw));
+    }
+    let Ok(serde_json::Value::Object(body)) = serde_json::from_slice::<serde_json::Value>(&raw)
+    else {
+        return Ok(Cow::Owned(raw));
+    };
+    if body.get("format").and_then(serde_json::Value::as_str) != Some(FAMILY_KIND)
+        || body.get("version").and_then(serde_json::Value::as_u64) != Some(1)
+    {
+        return Ok(Cow::Owned(raw));
+    }
+    Ok(Cow::Owned(match body.get("payload").and_then(serde_json::Value::as_str) {
+        Some(payload) => payload.as_bytes().to_vec(),
+        None => raw,
+    }))
+}
 fn field<'py>(dict: &Bound<'py, PyDict>, name: &str) -> PyResult<Bound<'py, PyAny>> {
     dict.get_item(name)?.ok_or_else(|| {
         invalid(
@@ -156,6 +195,18 @@ fn error(error: &CompositeError) -> PyResult<String> {
 }
 type ConditionalPayload = (Option<String>, Option<Vec<u8>>, Option<String>, bool);
 
+/// The ranking's own malformed-artifact refusal for bytes that are not its saved container.
+fn conditional_container_refusal(error: &antecedent::io::IoError) -> ConditionalPayload {
+    let detail = antecedent::reason::reason_details::conditional_study_ranking::ARTIFACT_INVALID;
+    let refusal = serde_json::json!({
+        "code": antecedent::reason::reason_code!("invalid_argument"),
+        "detail": detail,
+        "stage": "conditional_study_ranking",
+        "message": format!("{detail}: {error}"),
+    });
+    (None, None, Some(refusal.to_string()), false)
+}
+
 fn conditional_payload(
     result: Result<
         antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking,
@@ -166,8 +217,19 @@ fn conditional_payload(
     match result {
         Ok(result) => {
             let bytes = result.to_bytes_in(&crate::execution_api::context(0)).map_err(|e| crate::py_msg(format!("{e:?}")))?;
-            let report = String::from_utf8(bytes.clone()).map_err(crate::py_msg)?;
-            Ok((Some(report), Some(bytes), None, source_verified))
+            let report = String::from_utf8(bytes).map_err(crate::py_msg)?;
+            let identity = serde_json::from_str::<serde_json::Value>(&report)
+                .map_err(crate::py_msg)?
+                .get("identity")
+                .cloned()
+                .ok_or_else(|| crate::py_msg("a conditional study ranking states no identity"))?;
+            let envelope = format!(
+                "{{\"format\":\"{FAMILY_KIND}\",\"version\":1,\"payload\":{}}}",
+                serde_json::to_string(&report).map_err(crate::py_msg)?
+            );
+            let container =
+                crate::bridge::family_output(FAMILY_KIND, &identity, envelope.as_bytes())?;
+            Ok((Some(report), Some(container), None, source_verified))
         }
         Err(cause) => Ok((None, None, Some(serde_json::json!({"code":cause.code,"detail":cause.detail,"stage":"conditional_study_ranking","message":format!("{cause:?}")}).to_string()), false)),
     }
@@ -253,7 +315,18 @@ impl PyCompositeSession {
         let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             let ctx = bounded_context(seed, threads, memory_limit_bytes, cancel);
-            let request = request(payload, &ctx)?;
+            let request = match request(payload, &ctx) {
+                Ok(request) => request,
+                // A token fired before any component ran is the combined run's own cancelled
+                // refusal, with no work done.
+                Err(cause) if crate::recalc_api::is_cancelled(py, &cause) => {
+                    let cancelled = CompositeError::Request(
+                        antecedent::reason::reason_details::recalc::CANCELLED,
+                    );
+                    return Ok((None, None, Some(error(&cancelled)?)));
+                }
+                Err(cause) => return Err(cause),
+            };
             let mut actual = Vec::new();
             for (branch, provider) in providers.iter() {
                 let branch = Branch::at(branch.extract::<u32>()?);
@@ -319,12 +392,17 @@ impl PyCompositeSession {
     ) -> PyResult<ConditionalPayload> {
         crate::catch_ffi(|| {
             use antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking;
+            let ctx = crate::execution_api::context(0);
+            let artifact = match conditional_family(artifact.as_bytes(), &ctx) {
+                Ok(artifact) => artifact,
+                Err(error) => return Ok(conditional_container_refusal(&error)),
+            };
             conditional_payload(
                 ConditionalStudyRanking::consume_in(
-                    artifact.as_bytes(),
+                    &artifact,
                     &self.inner,
                     expected_identity,
-                    &crate::execution_api::context(0),
+                    &ctx,
                 ),
                 true,
             )
@@ -349,12 +427,19 @@ impl PyCompositeSession {
     }
     fn export_native(&self) -> PyResult<Vec<u8>> {
         crate::catch_ffi(|| {
-            self.inner.native().export_result(&context(1, None)).map_err(|cause| {
+            let bytes = self.inner.native().export_result(&context(1, None)).map_err(|cause| {
                 invalid(
                     antecedent::reason::reason_details::composite_recalc::NATIVE_STATE_MISMATCH,
                     format!("{cause:?}"),
                 )
-            })
+            })?;
+            // The exported analysis result retains no program, claim or snapshot of its own.
+            let identity = serde_json::json!({
+                "claim_id": null,
+                "data_snapshot_id": null,
+                "program_id": null,
+            });
+            crate::bridge::family_output(ANALYSIS_RESULT_KIND, &identity, &bytes)
         })
     }
     fn export_callback(&self, branch: u32) -> PyResult<Vec<u8>> {
@@ -386,11 +471,16 @@ fn conditional_study_ranking_inspect(
     expected_identity: Option<&str>,
 ) -> PyResult<ConditionalPayload> {
     crate::catch_ffi(|| {
+        let ctx = crate::execution_api::context(0);
+        let artifact = match conditional_family(artifact, &ctx) {
+            Ok(artifact) => artifact,
+            Err(error) => return Ok(conditional_container_refusal(&error)),
+        };
         conditional_payload(
         antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking::inspect_retained_in(
-            artifact,
+            &artifact,
             expected_identity,
-            &crate::execution_api::context(0),
+            &ctx,
         ),
         false,
     )

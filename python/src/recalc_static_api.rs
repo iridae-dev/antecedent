@@ -36,6 +36,9 @@ use crate::transport_common::{
 use crate::transport_interference_api::parse_catalog;
 use crate::{detach_catch, py_msg};
 
+/// The kind the Python static response session exports its result under.
+const ANALYSIS_RESULT_KIND: &str = "analysis_result";
+
 const MZ_PREFIX: &[u8] = b"ANTECEDENT-MZ-TRANSPORT\x01";
 
 #[derive(Deserialize)]
@@ -493,6 +496,7 @@ fn payload(
     let bytes = artifact
         .to_bytes(&format!("recalc-static-{}", &artifact.receipt_identity()[..16]))
         .map_err(py_msg)?;
+    let bytes = crate::recalc_family_api::receipt_container(artifact.receipt_identity(), &bytes)?;
     let json = serde_json::json!({"plan":plan_to_wire(&outcome.plan),"receipt":artifact.meta(),"means":outcome.means,"contrast":outcome.contrast,"decision":{"net_benefit":outcome.decision.net_benefit,"treat":outcome.decision.treat}});
     Ok((Some(json.to_string()), Some(bytes), None))
 }
@@ -600,7 +604,17 @@ impl PyStaticSession {
     ) -> PyResult<(Option<Vec<u8>>, Option<String>)> {
         let ctx = bounded_context(seed, threads, None, cancel);
         detach_catch(py, || match self.inner.export_result(&ctx) {
-            Ok(bytes) => Ok((Some(bytes), None)),
+            Ok(bytes) => {
+                // The exported analysis result retains no program, claim or snapshot of its own.
+                let identity = serde_json::json!({
+                    "claim_id": null,
+                    "data_snapshot_id": null,
+                    "program_id": null,
+                });
+                let container =
+                    crate::bridge::family_output(ANALYSIS_RESULT_KIND, &identity, &bytes)?;
+                Ok((Some(container), None))
+            }
             Err(error) => Ok((None, Some(static_error(&error)))),
         })
     }
@@ -692,7 +706,15 @@ impl PyMzSession {
     ) -> PyResult<(Option<Vec<u8>>, Option<String>)> {
         let ctx = bounded_context(seed, threads, None, cancel);
         detach_catch(py, || match self.inner.export_result(&ctx) {
-            Ok(bytes) => Ok((Some(frame_named_artifact(MZ_PREFIX, &self.names, bytes)?), None)),
+            Ok(bytes) => {
+                let framed = frame_named_artifact(MZ_PREFIX, &self.names, bytes)?;
+                let container = crate::transport_common::export_framed(
+                    MZ_PREFIX,
+                    &serde_json::Value::Null,
+                    &framed,
+                )?;
+                Ok((Some(container), None))
+            }
             Err(error) => Ok((None, Some(static_error(&error)))),
         })
     }

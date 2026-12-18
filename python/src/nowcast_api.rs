@@ -34,10 +34,17 @@ use crate::measurement_model_api::{
 use crate::observation_query_api::refusals_json;
 use crate::transport_common::execution_context;
 
-/// Read a declaration's JSON text. The size is not admitted here: the compiler quotes every
-/// declared size against the execution context before it allocates and refuses with the
-/// nowcast's own `nowcast.resource_limit`, which a text-size check ahead of it would replace
-/// with an unnamed refusal.
+/// The typed `nowcast.resource_limit` refusal for declaration text the active execution cannot
+/// admit; entries that return a refusal check it before they parse.
+fn oversize(text: &str) -> Option<String> {
+    crate::bridge::oversize_refusal(
+        text.len(),
+        "nowcast",
+        antecedent::reason::reason_details::nowcast::RESOURCE_LIMIT,
+    )
+}
+
+/// Read a declaration's JSON text, bounded by the execution's ceiling.
 fn parse(text: &str, what: &str) -> PyResult<Json> {
     crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?)
         .map_err(|error| crate::value_err(format!("invalid {what} declaration: {error}")))
@@ -327,6 +334,9 @@ fn nowcast_prepare(
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<PreparedNowcast>> {
+    if let Some(refusal) = oversize(declaration_json) {
+        return Ok((None, Some(refusal)));
+    }
     let declaration = parse_declaration(&parse(declaration_json, "nowcast declaration")?)?;
     let limit = memory_limit_bytes.map(crate::bridge::Limit::get);
     let outcome = crate::detach_catch(py, move || {
@@ -398,6 +408,9 @@ fn nowcast_run(
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<Produced>> {
+    if let Some(refusal) = oversize(declaration_json) {
+        return Ok((None, Some(refusal)));
+    }
     let declaration = parse_declaration(&parse(declaration_json, "nowcast declaration")?)?;
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let outcome = crate::detach_catch(py, move || {
@@ -502,6 +515,9 @@ fn nowcast_rolling_error_source(
     label: &str,
     origins: Vec<(String, String)>,
 ) -> PyResult<Refused<String>> {
+    if let Some(refusal) = oversize(plan_json) {
+        return Ok((None, Some(refusal)));
+    }
     let plan = parse_reconciliation(&parse(plan_json, "reconciliation")?)?;
     let origins = origins
         .into_iter()
@@ -575,6 +591,9 @@ fn nowcast_reconcile(
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<ReconciliationExport>> {
+    if let Some(refusal) = oversize(plan_json) {
+        return Ok((None, Some(refusal)));
+    }
     let plan = parse_reconciliation(&parse(plan_json, "reconciliation")?)?;
     let rolling = match (ledger.as_deref(), rolling_errors) {
         (None, None) => None,
@@ -606,6 +625,9 @@ fn nowcast_reconcile_law(
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<ReconciliationExport>> {
+    if let Some(refusal) = oversize(plan_json) {
+        return Ok((None, Some(refusal)));
+    }
     let plan = parse_reconciliation(&parse(plan_json, "reconciliation")?)?;
     let source = ForecastInput::read(artifact)?;
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
@@ -681,6 +703,9 @@ fn law_plan_json(result: &LawPlanResult) -> String {
     wire.to_string()
 }
 
+/// The family kind the Python exporter wraps a decision contract under (`decision.py`).
+const CONTRACT_KIND: &str = "decision_contract_v1";
+
 fn parse_decision(value: &Json) -> PyResult<LawDecisionDeclaration> {
     let map = object(value, "decision")?;
     let contract = list(map, "contract")?
@@ -690,7 +715,8 @@ fn parse_decision(value: &Json) -> PyResult<LawDecisionDeclaration> {
                 .and_then(|value| u8::try_from(value).ok())
                 .ok_or_else(|| crate::value_err("decision contract bytes must be unsigned bytes"))
         })
-        .collect::<PyResult<_>>()?;
+        .collect::<PyResult<Vec<u8>>>()?;
+    let contract = crate::bridge::family_input(&contract, CONTRACT_KIND)?;
     let laws = list(map, "laws")?
         .iter()
         .map(|value| {
@@ -760,6 +786,9 @@ fn law_plan_prepare(
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<PreparedLawPlan>> {
+    if let Some(refusal) = oversize(declaration_json) {
+        return Ok((None, Some(refusal)));
+    }
     let graph = parse_law_plan(&parse(declaration_json, "law plan")?)?;
     let limit = memory_limit_bytes.map(crate::bridge::Limit::get);
     let outcome = crate::detach_catch(py, move || {
@@ -781,6 +810,9 @@ fn law_plan_run(
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<Produced>> {
+    if let Some(refusal) = oversize(declaration_json) {
+        return Ok((None, Some(refusal)));
+    }
     let plan = parse_law_plan(&parse(declaration_json, "law plan")?)?;
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let outcome = crate::detach_catch(py, move || {

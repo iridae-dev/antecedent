@@ -240,7 +240,18 @@ fn declared_feature(bytes: &[u8], ceiling: usize) -> Result<String, Failure> {
     if bytes.len() > ceiling {
         return Err(fail(antecedent::io::IoError::TooLarge));
     }
-    let peek: FeaturePeek = antecedent::io::from_cbor(bytes).map_err(fail)?;
+    // An exported decision is a study container around one family encoding; the feature is
+    // declared by that encoding, and its reader opens the container itself.
+    let family = if bytes.starts_with(antecedent::io::container::MAGIC) {
+        let kind = antecedent::io::compiled_study::family_artifact_kind(bytes).unwrap_or_default();
+        Some(
+            antecedent::io::compiled_study::open_family_artifact(bytes, &kind).map_err(fail)?.bytes,
+        )
+    } else {
+        None
+    };
+    let peek: FeaturePeek =
+        antecedent::io::from_cbor(family.as_deref().unwrap_or(bytes)).map_err(fail)?;
     Ok(peek.required_feature.or(peek.feature).unwrap_or_default())
 }
 

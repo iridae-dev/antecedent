@@ -413,7 +413,13 @@ impl AdmgConditionalTransportStage {
             .map_err(io_error)
         })?;
         let framed = frame_named_artifact(OBSTRUCTION_PREFIX, &self.graph.names, raw)?;
-        Ok(pyo3::types::PyBytes::new(py, &framed).unbind())
+        // An obstruction states no identity of its own for the container to carry.
+        let container = crate::transport_common::export_framed(
+            OBSTRUCTION_PREFIX,
+            &serde_json::Value::Null,
+            &framed,
+        )?;
+        Ok(pyo3::types::PyBytes::new(py, &container).unbind())
     }
 
     /// Prepare with counted laws. The route publishes exact-law points only (no sampling
@@ -519,7 +525,9 @@ impl PreparedAdmgConditionalTransportStage {
         })?;
         let raw = result.export_named(&self.inner, &self.graph.names).map_err(io_error)?;
         let framed = frame_named_artifact(PREFIX, &self.graph.names, raw)?;
-        Ok(pyo3::types::PyBytes::new(py, &framed).unbind())
+        let container =
+            crate::transport_common::export_framed(PREFIX, &serde_json::Value::Null, &framed)?;
+        Ok(pyo3::types::PyBytes::new(py, &container).unbind())
     }
 
     /// The retained plan: moves, remaining set, reduced query and request count.

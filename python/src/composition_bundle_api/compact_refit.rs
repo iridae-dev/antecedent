@@ -13,6 +13,9 @@ use super::error_refusal;
 use crate::PyCancellationToken;
 use crate::chain_decision_api::context;
 
+/// The `kind` of the container a compact export is saved in (`CompactExport.export`).
+const COMPACT_EXPORT_KIND: &str = "compact_runtime_export_v1";
+
 type Checked<T> = (Option<T>, Option<String>);
 type RefitResult = (String, Vec<u8>, String);
 
@@ -71,10 +74,15 @@ pub(super) fn artifact(
     node: Option<&str>,
 ) -> Result<(String, Vec<u8>), BundleError> {
     let export = fit.export();
-    export
+    let bytes = export
         .to_bytes("refitted-compact-model")
-        .map(|bytes| (export.identity().to_owned(), bytes))
-        .map_err(|error| fault(BundleStage::TamperedQuantity, error, node))
+        .map_err(|error| fault(BundleStage::TamperedQuantity, error, node))?;
+    // The refit is a compact export, saved in the container `CompactExport.export` writes.
+    let identity = export.identity().to_owned();
+    let container =
+        crate::bridge::family_output_io(COMPACT_EXPORT_KIND, &serde_json::json!(identity), &bytes)
+            .map_err(|error| fault(BundleStage::TamperedQuantity, error, node))?;
+    Ok((identity, container))
 }
 
 #[pyclass(name = "CompactModelRefitPlanHandle", skip_from_py_object)]
@@ -140,6 +148,8 @@ fn composition_compile_compact_refit(
     crate::bridge::admit_text(training_json)?;
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, cancel, memory_bytes);
+    let held = super::node_input(data);
+    let data: &[u8] = &held;
     let result = crate::detach_catch(py, || {
         Ok(training(training_json, model_node, &ctx).and_then(|rows| {
             if let Some(node) = model_node {

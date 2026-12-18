@@ -207,10 +207,16 @@ fn frame(prefix: &[u8], raw: &[u8]) -> Vec<u8> {
     framed
 }
 
-fn unframe<'a>(prefix: &[u8], bytes: &'a [u8], what: &str) -> PyResult<&'a [u8]> {
-    bytes
-        .strip_prefix(prefix)
-        .ok_or_else(|| crate::serialization_err(format!("invalid {what} artifact format")))
+fn unframe<'a>(prefix: &[u8], bytes: &'a [u8], what: &str) -> PyResult<std::borrow::Cow<'a, [u8]>> {
+    crate::transport_common::frame_payload(prefix, bytes, None, || {
+        crate::serialization_err(format!("invalid {what} artifact format"))
+    })
+}
+
+/// The study container holding one framed artifact, as the producer returns it. A temporal
+/// extension artifact states no identity of its own beyond its replayed content.
+fn export_container(prefix: &[u8], raw: &[u8]) -> PyResult<Vec<u8>> {
+    crate::transport_common::export_framed(prefix, &serde_json::Value::Null, &frame(prefix, raw))
 }
 
 /// A prepared target-marginal initial-state result and the window it is valid for.
@@ -229,14 +235,17 @@ impl NativeTemporalInitialState {
     /// The initial-state artifact, framed.
     fn export(&self, py: Python<'_>) -> PyResult<Py<PyBytes>> {
         let raw = self.inner.export().map_err(|e| crate::serialization_err(e.to_string()))?;
-        Ok(PyBytes::new(py, &frame(INITIAL_STATE_PREFIX, &raw)).unbind())
+        Ok(PyBytes::new(py, &export_container(INITIAL_STATE_PREFIX, &raw)?).unbind())
     }
 
     /// The artifact of the refresh that produced this result, framed.
     fn export_refresh(&self, py: Python<'_>) -> Outcome<Py<PyBytes>> {
-        produce(self.inner.export_refresh()).map(|(bytes, refusal)| {
-            (bytes.map(|raw| PyBytes::new(py, &frame(REFRESH_PREFIX, &raw)).unbind()), refusal)
-        })
+        let (bytes, refusal) = produce(self.inner.export_refresh())?;
+        let container = bytes
+            .map(|raw| export_container(REFRESH_PREFIX, &raw))
+            .transpose()?
+            .map(|container| PyBytes::new(py, &container).unbind());
+        Ok((container, refusal))
     }
 
     /// Refresh onto a replacement panel of a new period.
@@ -297,7 +306,7 @@ fn consume_temporal_initial_state_artifact(
     // by it alone.
     let ctx = crate::transport_common::execution_context(0, None, None);
     let result = antecedent::execution::run_admitted(&ctx, || {
-        antecedent::consume_temporal_initial_state_artifact(raw, &limits)
+        antecedent::consume_temporal_initial_state_artifact(&raw, &limits)
     });
     consume(result.map(|(wire, replay)| {
         serde_json::json!({
@@ -345,7 +354,7 @@ fn consume_temporal_refresh_artifact(
     let limits = consume_limits(max_summary_rows, max_units);
     let ctx = crate::transport_common::execution_context(0, None, None);
     let result = antecedent::execution::run_admitted(&ctx, || {
-        antecedent::consume_temporal_refresh_artifact(raw, &limits)
+        antecedent::consume_temporal_refresh_artifact(&raw, &limits)
     });
     consume(result.map(|(wire, replay)| {
         serde_json::json!({

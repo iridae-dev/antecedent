@@ -49,6 +49,10 @@ fn plain_refusal(code: &'static str, detail: &str, offending: Option<String>) ->
     })
 }
 
+/// The saved-study kind `ExportedArtifact` writes for an inverse-query artifact
+/// (`antecedent.inverse_query`).
+const FAMILY_KIND: &str = "inverse_functional_query_v1";
+
 fn declaration_refusal(message: &str) -> String {
     plain_refusal(
         reason_code!("invalid_argument"),
@@ -483,8 +487,12 @@ impl PyInverseQueryArtifact {
                 }
                 None => None,
             };
-            let consumed =
-                py.detach(|| antecedent::analysis::inverse_query::consume(data, expected.as_ref()));
+            let data = match crate::bridge::family_input_io(data, FAMILY_KIND) {
+                Ok(family) => family,
+                Err(error) => return Ok((None, Some(io_refusal(&error)))),
+            };
+            let consumed = py
+                .detach(|| antecedent::analysis::inverse_query::consume(&data, expected.as_ref()));
             match consumed {
                 Ok(artifact) => Ok((
                     Some(Self {
@@ -541,7 +549,9 @@ impl PyInverseQueryArtifact {
             let bytes = py
                 .detach(|| antecedent::analysis::inverse_query::export(&artifact, artifact_id))
                 .map_err(serialization)?;
-            Ok(PyBytes::new(py, &bytes))
+            let identity = serde_json::to_value(artifact.identity()).map_err(serialization)?;
+            let container = crate::bridge::family_output(FAMILY_KIND, &identity, &bytes)?;
+            Ok(PyBytes::new(py, &container))
         })
     }
 }

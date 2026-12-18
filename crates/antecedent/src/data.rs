@@ -86,3 +86,7 @@ pub fn buffer_with_retention(
 ) -> F64Buffer {
     buffer.with_admission(retention.shared_lease())
 }
+/// SHA-256 as lowercase hex, for bindings that name an encoding by its digest.
+// doc(hidden): the Python binding names a posterior encoding by this digest.
+#[doc(hidden)]
+pub use antecedent_data::unit_key::sha256_hex;

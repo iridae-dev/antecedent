@@ -36,6 +36,9 @@ use pyo3::types::{PyAny, PyDict};
 /// `crates/antecedent/src/analysis/builder.rs`). Used only to pick which key table applies
 /// when `estimator_config` is supplied without an explicit `estimator=` kwarg.
 const DEFAULT_ESTIMATOR_ID: &str = "linear.adjustment.ate";
+/// The family kind the Python exporter wraps a posterior under (`_posterior_artifact.py`); a prior
+/// artifact is such a posterior.
+const PRIOR_POSTERIOR_KIND: &str = "causal_posterior";
 
 mod catalog;
 mod cluster_dml;
@@ -358,6 +361,7 @@ fn build_outcome_prior(
             type_name(&artifact)
         ))
     })?;
+    let bytes = crate::bridge::family_input(&bytes, PRIOR_POSTERIOR_KIND)?;
     let mapping = mapping
         .map(|value| crate::prior_bank::mapping_from_dict(value.cast::<PyDict>()?))
         .transpose()?;

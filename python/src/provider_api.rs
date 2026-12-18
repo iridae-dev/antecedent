@@ -15,6 +15,11 @@ use pyo3::types::PyBytes;
 
 use crate::bridge::{check_declared_len, check_declared_size};
 
+/// The `kind` a sealed provider result is saved under.
+const RESULT_KIND: &str = "provider_result_v1";
+/// The `kind` a provider verification receipt is saved under.
+const FAMILY_KIND: &str = "provider_verification_receipt_v1";
+
 fn value_error(message: impl std::fmt::Display) -> PyErr {
     crate::value_err(message.to_string())
 }
@@ -32,7 +37,10 @@ fn seal_provider_result<'py>(
         let envelope =
             ProviderEnvelope { header, external_artifact: external_artifact.map(<[u8]>::to_vec) };
         let bytes = seal_provider_envelope(envelope).map_err(value_error)?;
-        Ok(PyBytes::new(py, &bytes))
+        // The envelope states no producer identity beyond what its own header binds.
+        let container =
+            crate::bridge::family_output(RESULT_KIND, &serde_json::Value::Null, &bytes)?;
+        Ok(PyBytes::new(py, &container))
     })
 }
 
@@ -50,36 +58,30 @@ fn open_provider_result<'py>(
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
     crate::catch_ffi(|| {
         let ctx = crate::transport_common::execution_context(0, None, cancel);
-        let envelope = match (
-            verified_spec_digest,
-            verified_request_digest,
-            verified_evidence_digest,
-        ) {
-            (None, None, None) => match &retained {
-                Some(retained) => {
-                    antecedent::io::provider_envelope::open_provider_envelope_expecting_in(
-                        bytes, retained, &ctx,
-                    )
-                }
-                None => antecedent::io::provider_envelope::open_provider_envelope_in(bytes, &ctx),
-            },
-            (Some(spec), Some(request), Some(evidence)) => match &retained {
-                Some(retained) => {
-                    antecedent::io::provider_envelope::open_verified_provider_envelope_expecting_in(
-                        bytes, spec, request, evidence, retained, &ctx,
-                    )
-                }
-                None => antecedent::io::provider_envelope::open_verified_provider_envelope_in(
-                    bytes, spec, request, evidence, &ctx,
-                ),
-            },
-            _ => {
-                return Err(value_error(
-                    "verified provider opening requires all three host digests",
-                ));
-            }
+        // The retained identity is of the container the caller holds: bind it there, then read
+        // the provider result the container wraps.
+        if let Some(retained) = &retained {
+            antecedent::io::bind_retained_artifact(bytes, retained).map_err(value_error)?;
         }
-        .map_err(value_error)?;
+        let family = crate::bridge::family_input_io(bytes, RESULT_KIND).map_err(value_error)?;
+        let bytes = family.as_slice();
+        let envelope =
+            match (verified_spec_digest, verified_request_digest, verified_evidence_digest) {
+                (None, None, None) => {
+                    antecedent::io::provider_envelope::open_provider_envelope_in(bytes, &ctx)
+                }
+                (Some(spec), Some(request), Some(evidence)) => {
+                    antecedent::io::provider_envelope::open_verified_provider_envelope_in(
+                        bytes, spec, request, evidence, &ctx,
+                    )
+                }
+                _ => {
+                    return Err(value_error(
+                        "verified provider opening requires all three host digests",
+                    ));
+                }
+            }
+            .map_err(value_error)?;
         let header_json = serde_json::to_string(&envelope.header).map_err(value_error)?;
         Ok((
             header_json,
@@ -130,23 +132,18 @@ impl PyProviderVerificationReceipt {
         crate::catch_ffi(|| {
             let ctx = crate::transport_common::execution_context(0, None, cancel);
             check_declared_len(data.len(), "provider verification receipt")?;
-            // The receipt is already bound to `expected_digest`, a digest the consumer
-            // retained; the retained artifact identity binds the bytes as well.
-            let inner = match &retained {
-                Some(retained) => {
-                    antecedent::io::provider_verification_artifact::receipt_from_bytes_expecting_in(
-                        data,
-                        expected_digest,
-                        retained,
-                        &ctx,
-                    )
-                }
-                None => antecedent::io::provider_verification_artifact::receipt_from_bytes_in(
-                    data,
-                    expected_digest,
-                    &ctx,
-                ),
+            // The retained identity is of the container the caller holds: bind it there, then
+            // read the receipt the container wraps. The receipt is bound to `expected_digest`,
+            // a digest the consumer retained, as well.
+            if let Some(retained) = &retained {
+                antecedent::io::bind_retained_artifact(data, retained).map_err(value_error)?;
             }
+            let data = crate::bridge::family_input_io(data, FAMILY_KIND).map_err(value_error)?;
+            let inner = antecedent::io::provider_verification_artifact::receipt_from_bytes_in(
+                &data,
+                expected_digest,
+                &ctx,
+            )
             .map_err(value_error)?;
             Ok(Self { inner })
         })
@@ -166,8 +163,28 @@ impl PyProviderVerificationReceipt {
 
     fn export<'py>(&self, py: Python<'py>, artifact_id: &str) -> PyResult<Bound<'py, PyBytes>> {
         let bytes = receipt_to_bytes(&self.inner, artifact_id).map_err(value_error)?;
-        Ok(PyBytes::new(py, &bytes))
+        // The receipt states no producer identity beyond its digest, which its loader takes
+        // separately.
+        let container =
+            crate::bridge::family_output(FAMILY_KIND, &serde_json::Value::Null, &bytes)?;
+        Ok(PyBytes::new(py, &container))
     }
+}
+
+/// The `kind` of the Python `ExportedArtifact` that exports a provider's opaque receipt.
+const OPAQUE_RECEIPT_KIND: &str = "provider_opaque_receipt";
+
+/// The saved-study container of a provider's own receipt. The bytes are the provider's and are
+/// opaque to Antecedent: the container names no family identity and claims no acceptance.
+#[pyfunction]
+fn provider_opaque_receipt_container<'py>(
+    py: Python<'py>,
+    receipt: &[u8],
+) -> PyResult<Bound<'py, PyBytes>> {
+    check_declared_len(receipt.len(), "provider opaque receipt")?;
+    let container =
+        crate::bridge::family_output(OPAQUE_RECEIPT_KIND, &serde_json::Value::Null, receipt)?;
+    Ok(PyBytes::new(py, &container))
 }
 
 /// Canonical BLAKE3 digest of a JSON document under a domain tag.
@@ -230,6 +247,7 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(canonical_json_digest_hex, m)?)?;
     m.add_function(wrap_pyfunction!(blake3_digest_hex, m)?)?;
     m.add_function(wrap_pyfunction!(_blake3_float64_digest_hex, m)?)?;
+    m.add_function(wrap_pyfunction!(provider_opaque_receipt_container, m)?)?;
     m.add_function(wrap_pyfunction!(seal_provider_result, m)?)?;
     m.add_function(wrap_pyfunction!(open_provider_result, m)?)?;
     Ok(())

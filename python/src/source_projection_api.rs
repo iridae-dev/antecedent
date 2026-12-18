@@ -37,6 +37,10 @@ fn bounded(bytes: &[u8]) -> PyResult<()> {
 fn summary(artifact: &SourceProjectionArtifact) -> String {
     serde_json::json!({"identity":artifact.identity(),"kind":artifact.node_kind().as_str(),"report":artifact.report()}).to_string()
 }
+/// The `kind` of the Python `ExportedArtifact` of an original external claim
+/// (`antecedent.external`).
+const EXTERNAL_CLAIM_KIND: &str = "external_response_claim_v1";
+
 #[pyfunction]
 #[pyo3(signature=(source, native, projection_json))]
 fn produce_source_projection(
@@ -53,7 +57,9 @@ fn produce_source_projection(
     let source = if native {
         ProjectionSource::NativeResponse(source.to_vec())
     } else {
-        ProjectionSource::ExternalClaim(source.to_vec())
+        // An external claim arrives as the container its export wrote; the projection reads and
+        // embeds the claim's own encoding.
+        ProjectionSource::ExternalClaim(crate::bridge::family_input(source, EXTERNAL_CLAIM_KIND)?)
     };
     let artifact = SourceProjectionArtifact::produce(source, projection).map_err(error)?;
     Ok((summary(&artifact), artifact.export().map_err(error)?))

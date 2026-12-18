@@ -33,6 +33,33 @@ type Refused<T> = (Option<T>, Option<String>);
 
 const ARTIFACT_ID: &str = "conformal_interval";
 
+/// The saved-study kind `ExportedArtifact` writes for a conformal-interval artifact
+/// (`antecedent.conformal_interval`).
+const FAMILY_KIND: &str = "conformal_interval_v1";
+
+/// The refusal of a container that does not hold a conformal-interval artifact.
+fn container_refusal(error: &antecedent::io::IoError) -> ConformalIntervalRefusal {
+    let detail = antecedent::reason::reason_details::conformal_interval::INVALID_ARTIFACT;
+    match error {
+        antecedent::io::IoError::Refused { code, message } => {
+            let (detail, rest) = message
+                .split_once(": ")
+                .filter(|(head, _)| head.starts_with("conformal_interval."))
+                .unwrap_or((detail, message.as_str()));
+            ConformalIntervalRefusal {
+                code: *code,
+                detail: detail.to_owned(),
+                message: rest.to_owned(),
+            }
+        }
+        other => ConformalIntervalRefusal {
+            code: antecedent::reason::reason_code!("invalid_argument"),
+            detail: detail.to_owned(),
+            message: other.to_string(),
+        },
+    }
+}
+
 fn refusal_json(refusal: &ConformalIntervalRefusal) -> String {
     let stage = refusal.detail.split('.').next().unwrap_or("conformal_interval");
     crate::bridge::compact_refusal_json(
@@ -249,10 +276,20 @@ fn conformal_interval_calibrate(
             Err(refusal) => return Ok((None, Some(refusal_json(&refusal)))),
         };
         Ok(match prepared.export(ARTIFACT_ID) {
-            Ok(bytes) => (
-                Some((report_json(&prepared).to_string(), PyBytes::new(py, &bytes).unbind())),
-                None,
-            ),
+            Ok(bytes) => {
+                let container = crate::bridge::family_output(
+                    FAMILY_KIND,
+                    &serde_json::json!(prepared.identity()),
+                    &bytes,
+                )?;
+                (
+                    Some((
+                        report_json(&prepared).to_string(),
+                        PyBytes::new(py, &container).unbind(),
+                    )),
+                    None,
+                )
+            }
             Err(refusal) => (None, Some(refusal_json(&refusal))),
         })
     })
@@ -270,7 +307,11 @@ fn conformal_interval_consume(
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(0, memory_limit_bytes, cancel);
     crate::catch_ffi(|| {
-        Ok(match consume_conformal_interval_artifact(artifact, expected_identity, &ctx) {
+        let artifact = match crate::bridge::family_input_io(artifact, FAMILY_KIND) {
+            Ok(family) => family,
+            Err(error) => return Ok((None, Some(refusal_json(&container_refusal(&error))))),
+        };
+        Ok(match consume_conformal_interval_artifact(&artifact, expected_identity, &ctx) {
             Ok(prepared) => (Some(report_json(&prepared).to_string()), None),
             Err(refusal) => (None, Some(refusal_json(&refusal))),
         })

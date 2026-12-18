@@ -8,7 +8,6 @@
 
 use std::collections::BTreeMap;
 
-use crate::bridge::check_declared_size;
 use antecedent::analysis::cross_world_execution::{StageStatus, TemporalExecutor, WorkCounters};
 use antecedent::analysis::temporal_counterfactual::{
     GeneralTemporalCounterfactual, GeneralTemporalCounterfactualArtifactError,
@@ -65,7 +64,25 @@ fn artifact_limit(what: &str) -> PyErr {
 }
 
 fn check_size(text: &str) -> PyResult<()> {
-    check_declared_size(text, "temporal counterfactual")
+    crate::bridge::check_declared_len_for(
+        text.len(),
+        "temporal counterfactual declaration",
+        Some(
+            antecedent::reason::reason_details::temporal_counterfactual::EXECUTION_BUDGET_EXCEEDED,
+        ),
+    )
+}
+
+/// The request text, admitted against the execution's memory limit under the family's own
+/// refusal detail, then parsed under the execution's byte ceiling.
+fn parse_request<T: serde::de::DeserializeOwned>(text: &str) -> PyResult<T> {
+    check_size(text)?;
+    crate::bridge::from_str_bounded(crate::bridge::admit_text(text)?).map_err(|e| {
+        with_reason_code(
+            value_err(format!("temporal_counterfactual.invalid_request: {e}")),
+            antecedent::reason::reason_code!("invalid_argument"),
+        )
+    })
 }
 
 /// Evaluate both action histories against one abduced history per unit:
@@ -96,13 +113,7 @@ fn prepare_temporal_counterfactual(
     artifact_id: &str,
     seed: u64,
 ) -> PyResult<PreparedTemporalCounterfactual> {
-    let request: TemporalCounterfactualRequestWire =
-        crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?).map_err(|e| {
-            with_reason_code(
-                value_err(format!("temporal_counterfactual.invalid_request: {e}")),
-                antecedent::reason::reason_code!("invalid_argument"),
-            )
-        })?;
+    let request: TemporalCounterfactualRequestWire = parse_request(request_json)?;
     let artifact_id = artifact_id.to_owned();
 
     let ctx = crate::execution_api::context(0);
@@ -121,9 +132,12 @@ impl PreparedTemporalCounterfactual {
         detach_catch(py, move || match self.program.run(&py_execution_context(seed, 1)) {
             Ok(done) => {
                 let bytes = done.export(artifact_id).map_err(|e| failure(&e))?;
-                let report = serde_json::to_string(&done.report())
+                let report = serde_json::to_value(done.report())
                     .map_err(|e| crate::serialization_err(e.to_string()))?;
-                Ok((Some(report), Some(bytes), None))
+                // The identity is the digests the report states, as the effect retains them.
+                let bytes =
+                    crate::bridge::family_output(TEMPORAL_KIND, &report["identity"], &bytes)?;
+                Ok((Some(report.to_string()), Some(bytes), None))
             }
             Err(error) => match refusal_json(&error)? {
                 Some(json) => Ok((None, None, Some(json))),
@@ -132,6 +146,11 @@ impl PreparedTemporalCounterfactual {
         })
     }
 }
+
+/// The `kind` of the Python `ExportedArtifact` that `TemporalCounterfactualEffect.export` creates.
+const TEMPORAL_KIND: &str = "temporal_counterfactual_v1";
+/// The `kind` of the Python `ExportedArtifact` that `TemporalWorldsEffect.export` creates.
+const GENERAL_KIND: &str = "temporal_counterfactual_general_v1";
 
 /// Consume an artifact by replaying both worlds: `(report json, refusal json)`.
 ///
@@ -150,9 +169,10 @@ fn consume_temporal_counterfactual_artifact(
         "temporal_counterfactual",
         "temporal counterfactual",
     )?;
+    let artifact = crate::bridge::family_input(artifact, TEMPORAL_KIND)?;
     detach_catch(py, move || {
         let ctx = py_execution_context(seed, 1);
-        match TemporalCounterfactual::consume(artifact, expected.as_ref(), &ctx) {
+        match TemporalCounterfactual::consume(&artifact, expected.as_ref(), &ctx) {
             Ok(done) => {
                 let report = serde_json::to_string(&done.report())
                     .map_err(|e| crate::serialization_err(e.to_string()))?;
@@ -198,13 +218,7 @@ fn evaluate_general_temporal_counterfactual(
     artifact_id: &str,
     seed: u64,
 ) -> PyResult<EvaluatePayload> {
-    let request: GeneralTemporalRequestWire =
-        crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?).map_err(|e| {
-            with_reason_code(
-                value_err(format!("temporal_counterfactual.invalid_request: {e}")),
-                antecedent::reason::reason_code!("invalid_argument"),
-            )
-        })?;
+    let request: GeneralTemporalRequestWire = parse_request(request_json)?;
     let artifact_id = artifact_id.to_owned();
     detach_catch(py, move || {
         let ctx = py_execution_context(seed, 1);
@@ -221,9 +235,11 @@ fn evaluate_general_temporal_counterfactual(
         match evaluated {
             Ok(done) => {
                 let bytes = done.export(&artifact_id).map_err(|e| general_failure(&e))?;
-                let report = serde_json::to_string(&done.report())
+                let report = serde_json::to_value(done.report())
                     .map_err(|e| crate::serialization_err(e.to_string()))?;
-                Ok((Some(report), Some(bytes), None))
+                let bytes =
+                    crate::bridge::family_output(GENERAL_KIND, &report["identity"], &bytes)?;
+                Ok((Some(report.to_string()), Some(bytes), None))
             }
             Err(error) => match general_refusal_json(&error)? {
                 Some(json) => Ok((None, None, Some(json))),
@@ -247,9 +263,10 @@ fn consume_general_temporal_counterfactual_artifact(
         "temporal_counterfactual",
         "temporal counterfactual",
     )?;
+    let artifact = crate::bridge::family_input(artifact, GENERAL_KIND)?;
     detach_catch(py, move || {
         let ctx = py_execution_context(seed, 1);
-        match GeneralTemporalCounterfactual::consume(artifact, expected.as_ref(), &ctx) {
+        match GeneralTemporalCounterfactual::consume(&artifact, expected.as_ref(), &ctx) {
             Ok(done) => {
                 let report = serde_json::to_string(&done.report())
                     .map_err(|e| crate::serialization_err(e.to_string()))?;
@@ -354,16 +371,7 @@ impl PyTemporalExecutor {
         request_json: &str,
         seed: u64,
     ) -> PyResult<(Option<String>, Option<String>)> {
-        check_size(request_json)?;
-        let request: TemporalCounterfactualRequestWire = crate::bridge::from_str_bounded(
-            crate::bridge::admit_text(request_json)?,
-        )
-        .map_err(|e| {
-            with_reason_code(
-                value_err(format!("temporal_counterfactual.invalid_request: {e}")),
-                antecedent::reason::reason_code!("invalid_argument"),
-            )
-        })?;
+        let request: TemporalCounterfactualRequestWire = parse_request(request_json)?;
         detach_catch(py, || {
             match execute_selective(&mut self.inner, &request, &py_execution_context(seed, 1)) {
                 Ok(done) => {

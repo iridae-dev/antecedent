@@ -12,6 +12,9 @@ use super::{
     quantity_of, refusal_json, support_of, wrap_pyfunction,
 };
 
+/// The family kind a transported-claim handoff is saved under.
+const FAMILY_KIND: &str = "transport_handoff_v1";
+
 // -- transported claim handoff -----------------------------------------------------------------
 
 #[derive(Deserialize)]
@@ -136,6 +139,26 @@ fn transport_handoff_seal(
             Ok(bytes) => bytes,
             Err(error) => return Ok((None, Some(handoff_refusal_json(&error)))),
         };
+        // The container's family identity is the handoff identity a consumer retains.
+        let bytes = match crate::bridge::family_output_io(
+            FAMILY_KIND,
+            &Json::String(handoff.identity().to_owned()),
+            &bytes,
+        ) {
+            Ok(container) => container,
+            Err(error) => {
+                return Ok((
+                    None,
+                    Some(handoff_refusal_json(&TransportHandoffRefusal {
+                        code: antecedent::reason::reason_code!("invalid_argument"),
+                        detail:
+                            antecedent::reason::reason_details::provider_transport::ARTIFACT_INVALID
+                                .to_owned(),
+                        message: error.to_string(),
+                    })),
+                ));
+            }
+        };
         let calibration = handoff.artifact().handoff().connection().calibration.clone();
         let summary = handoff_summary(
             handoff.identity(),
@@ -165,7 +188,22 @@ fn transport_handoff_consume(
 ) -> PyResult<Refused<String>> {
     crate::catch_ffi(|| {
         let callback = declaration_of(callback_json)?;
-        Ok(match consume_for_callback(artifact, expected_identity, &callback) {
+        let artifact = match crate::bridge::family_input_io(artifact, FAMILY_KIND) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                return Ok((
+                    None,
+                    Some(handoff_refusal_json(&TransportHandoffRefusal {
+                        code: antecedent::reason::reason_code!("invalid_argument"),
+                        detail:
+                            antecedent::reason::reason_details::provider_transport::ARTIFACT_INVALID
+                                .to_owned(),
+                        message: error.to_string(),
+                    })),
+                ));
+            }
+        };
+        Ok(match consume_for_callback(&artifact, expected_identity, &callback) {
             Ok(consumed) => {
                 let summary = handoff_summary(
                     consumed.identity(),

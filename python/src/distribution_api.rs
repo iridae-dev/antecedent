@@ -11,6 +11,9 @@ use numpy::{PyArray2, PyReadonlyArray2, PyUntypedArrayMethods};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 
+/// The `kind` a joint distribution artifact is saved under.
+const FAMILY_KIND: &str = "joint_distribution_v1";
+
 fn artifact_error(error: impl std::fmt::Display) -> PyErr {
     crate::serialization_err(error.to_string())
 }
@@ -93,9 +96,10 @@ impl PyJointDistributionArtifact {
             let expected: DistributionIdentity =
                 crate::bridge::from_str_bounded(crate::bridge::admit_text(expected_identity_json)?)
                     .map_err(artifact_error)?;
+            let data = crate::bridge::family_input(data, FAMILY_KIND)?;
             let artifact =
                 antecedent::analysis::joint_law_propagation::consume_joint_distribution_in(
-                    data,
+                    &data,
                     &expected,
                     &crate::execution_api::context(0),
                 )
@@ -181,9 +185,16 @@ impl PyJointDistributionArtifact {
 
     fn export<'py>(&self, py: Python<'py>, artifact_id: &str) -> PyResult<Bound<'py, PyBytes>> {
         let bytes = self.artifact.to_bytes(artifact_id).map_err(artifact_error)?;
-        Ok(PyBytes::new(py, &bytes))
+        // The container's family identity is the distribution identity a consumer retains.
+        let metadata = serde_json::to_value(self.artifact.metadata()).map_err(artifact_error)?;
+        let identity = metadata.get("identity").cloned().unwrap_or(serde_json::Value::Null);
+        let container = crate::bridge::family_output(FAMILY_KIND, &identity, &bytes)?;
+        Ok(PyBytes::new(py, &container))
     }
 }
+
+/// The `kind` of the Python `ExportedArtifact` of a causal posterior (`_posterior_artifact.py`).
+const LEGACY_POSTERIOR_KIND: &str = "causal_posterior";
 
 /// Convert a legacy posterior by the facade, which calls the io-core conversion.
 ///
@@ -204,7 +215,8 @@ fn convert_legacy_posterior(
         let bindings: Vec<LegacyPosteriorBinding> =
             crate::bridge::from_str_bounded(crate::bridge::admit_text(bindings_json)?)
                 .map_err(artifact_error)?;
-        let encoded = EncodedArtifact::read_from(legacy).map_err(crate::py_err)?;
+        let legacy = crate::bridge::family_input(legacy, LEGACY_POSTERIOR_KIND)?;
+        let encoded = EncodedArtifact::read_from(legacy.as_slice()).map_err(crate::py_err)?;
         let artifact = legacy_posterior::convert_legacy_posterior_in(
             &encoded,
             expected,
@@ -301,9 +313,15 @@ impl PreparedDistributionSummary {
             crate::bridge::from_str_bounded(crate::bridge::admit_text(expected_identity_json)?)
                 .map_err(artifact_error)?;
         let retained = crate::retained_artifact_api::retained(retained_identity)?;
+        // The retained identity is of the container the caller holds: bind it there, then read
+        // the family artifact the container wraps.
+        if let Some(retained) = &retained {
+            antecedent::io::bind_retained_artifact(data, retained).map_err(artifact_error)?;
+        }
+        let data = crate::bridge::family_input(data, FAMILY_KIND)?;
         let ctx = crate::execution_api::context(0);
         crate::detach_catch(py, || {
-            let program = Summary::loaded_joint_moments(data, &expected, retained.as_ref(), &ctx)
+            let program = Summary::loaded_joint_moments(&data, &expected, None, &ctx)
                 .map_err(summary_error)?;
             Ok(Self { reading: Reading::Moments(program) })
         })

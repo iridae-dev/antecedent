@@ -117,6 +117,46 @@ pub(crate) fn admit_text(text: &str) -> PyResult<&str> {
     Ok(text)
 }
 
+/// A saved family artifact as its family reader takes it: Python always hands a native consumer
+/// the study container it was given, and the binding opens the container's one family node here,
+/// under the family's `kind`, before any family reader sees it. Bare family bytes, another family's
+/// container and a damaged container refuse as the container reader refuses them.
+pub(crate) fn family_input_io(
+    bytes: &[u8],
+    kind: &str,
+) -> Result<Vec<u8>, antecedent::io::IoError> {
+    antecedent::io::compiled_study::open_family_artifact(bytes, kind).map(|family| family.bytes)
+}
+
+/// A family artifact as a native producer returns it to Python: the study container holding
+/// it as the one family node, under the family's `kind` and the `identity` the family retains for
+/// it (any JSON value; `null` when it states none). Rust writes every container; Python passes
+/// it through unchanged and never wraps or unwraps one.
+pub(crate) fn family_output_io(
+    kind: &str,
+    identity: &serde_json::Value,
+    bytes: &[u8],
+) -> Result<Vec<u8>, antecedent::io::IoError> {
+    let declared = serde_json::to_string(identity)
+        .map_err(|error| antecedent::io::IoError::Convert(error.to_string()))?;
+    antecedent::io::compiled_study::wrap_family_artifact(kind, &declared, bytes)
+        .map(|written| written.bytes)
+}
+
+/// [`family_output_io`], refusing as the crate's Python error.
+pub(crate) fn family_output(
+    kind: &str,
+    identity: &serde_json::Value,
+    bytes: &[u8],
+) -> PyResult<Vec<u8>> {
+    family_output_io(kind, identity, bytes).map_err(crate::errors::py_err)
+}
+
+/// [`family_input_io`], refusing as the crate's Python error.
+pub(crate) fn family_input(bytes: &[u8], kind: &str) -> PyResult<Vec<u8>> {
+    family_input_io(bytes, kind).map_err(crate::errors::py_err)
+}
+
 /// [`admit_text`] for caller-supplied bytes.
 pub(crate) fn admit_bytes(bytes: &[u8]) -> PyResult<&[u8]> {
     admit_len(bytes.len())?;

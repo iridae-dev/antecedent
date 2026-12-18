@@ -7,6 +7,9 @@ use antecedent::query::{
 use pyo3::{prelude::*, types::PyBytes};
 use std::sync::Arc;
 
+/// The frame of a learned trial artifact; its node kind in the study container is the marker.
+const LEARNED_TRIAL_PREFIX: &[u8] = b"ANTECEDENT-LEARNED-TRIAL\x01";
+
 #[path = "learned_trial_readmodel.rs"]
 mod readmodel;
 fn err(e: impl crate::transport_common::TransportPyErr) -> PyErr {
@@ -180,9 +183,14 @@ impl PreparedLearnedTrial {
     }
     fn export(&self, py: Python<'_>) -> PyResult<Py<PyBytes>> {
         let result = self.last.as_deref().ok_or_else(|| err("execute before exporting"))?;
-        let mut bytes = b"ANTECEDENT-LEARNED-TRIAL\x01".to_vec();
+        let mut bytes = LEARNED_TRIAL_PREFIX.to_vec();
         bytes.extend(result.export().map_err(err)?);
-        Ok(PyBytes::new(py, &bytes).unbind())
+        let container = crate::transport_common::export_framed(
+            LEARNED_TRIAL_PREFIX,
+            &serde_json::Value::Null,
+            &bytes,
+        )?;
+        Ok(PyBytes::new(py, &container).unbind())
     }
     fn inspection_json(&self) -> String {
         let uncertainty = self.last.as_deref().map(antecedent::LearnedTrialResult::estimate);
@@ -309,11 +317,12 @@ fn prepare_learned_trial(
 #[pyfunction]
 fn consume_learned_trial(py: Python<'_>, bytes: &[u8]) -> PyResult<PreparedLearnedTrial> {
     crate::bridge::check_declared_len(bytes.len(), "learned trial artifact")?;
-    let payload = bytes
-        .strip_prefix(b"ANTECEDENT-LEARNED-TRIAL\x01")
-        .ok_or_else(|| err("invalid learned trial envelope"))?;
+    let payload =
+        crate::transport_common::frame_payload(LEARNED_TRIAL_PREFIX, bytes, None, || {
+            err("invalid learned trial envelope")
+        })?;
     let result =
-        crate::detach_catch(py, || antecedent::LearnedTrialResult::consume(payload).map_err(err))?;
+        crate::detach_catch(py, || antecedent::LearnedTrialResult::consume(&payload).map_err(err))?;
     Ok(PreparedLearnedTrial {
         inner: None,
         names: Arc::from([]),

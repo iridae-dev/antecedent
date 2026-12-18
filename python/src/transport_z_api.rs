@@ -1170,7 +1170,13 @@ impl PreparedZTransportStage {
     /// The last execution as a framed, independently consumable artifact.
     fn export(&self, py: Python<'_>) -> PyResult<Py<pyo3::types::PyBytes>> {
         let raw = self.raw_export("estimate before exporting a z-transport artifact")?;
-        Ok(py_bytes(py, &frame_named_artifact(Z_TRANSPORT_PREFIX, &self.graph.names, raw)?))
+        let framed = frame_named_artifact(Z_TRANSPORT_PREFIX, &self.graph.names, raw)?;
+        let container = crate::transport_common::export_framed(
+            Z_TRANSPORT_PREFIX,
+            &serde_json::Value::Null,
+            &framed,
+        )?;
+        Ok(py_bytes(py, &container))
     }
 
     #[pyo3(signature=(max_fraction, decision_threshold=None, *, memory_bytes=None, cancel=None))]

@@ -1046,13 +1046,30 @@ fn mechanism_composition_consume(
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Refused<String>> {
     let bytes = artifact.to_vec();
+    let scope_bytes = bytes.clone();
     let expected = expected_premises_digest.map(str::to_owned);
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, None, cancel);
         Ok(consume_mechanism_composition_artifact(&bytes, expected.as_deref(), &ctx))
     })?;
     Ok(match outcome {
-        Ok(consumed) => (Some(consumed_json(&consumed).to_string()), None),
+        Ok(consumed) => {
+            let mut body = consumed_json(&consumed);
+            // The scope the consumed composition was declared over, read from its own premises.
+            if let Ok(wire) = antecedent::io::mechanism_composition_artifact::MechanismCompositionArtifactWire::decode(&scope_bytes) {
+                let units: Map<String, Json> = wire
+                    .premises
+                    .mechanisms
+                    .iter()
+                    .map(|m| (m.variable.clone(), Json::String(m.output_units.clone())))
+                    .collect();
+                body["scope"] = json!({
+                    "population": wire.premises.target_population,
+                    "units": units,
+                });
+            }
+            (Some(body.to_string()), None)
+        }
         Err(refusal) => refused(&refusal),
     })
 }

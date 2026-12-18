@@ -26,6 +26,9 @@ use crate::recalc_api::{
 use crate::recalc_bounds::{bounded_prediction_rows, check_columns};
 use crate::{detach_catch, py_msg};
 
+/// The kind `FrozenScores.export` carries (the Python exporter is `recalc_cell.py`).
+const FROZEN_SCORES_KIND: &str = "frozen_scores_v1";
+
 type ScoreExportPayload = (Option<(String, Vec<u8>)>, Option<String>);
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -504,6 +507,10 @@ impl PyDrSession {
                 let bytes = artifact
                     .to_bytes(&format!("recalc-dr-{}", &artifact.receipt_identity()[..16]))
                     .map_err(py_msg)?;
+                let bytes = crate::recalc_family_api::receipt_container(
+                    artifact.receipt_identity(),
+                    &bytes,
+                )?;
                 let result = serde_json::json!({"plan":plan_to_wire(&outcome.plan),"receipt":artifact.meta(),"law":{"ate":outcome.law.ate,"std_error":outcome.law.std_error},"decision":{"net_benefit":outcome.decision.net_benefit,"treat":outcome.decision.treat}});
                 Ok((Some(result.to_string()), Some(bytes), None))
             }
@@ -595,6 +602,11 @@ impl PyDrSession {
                 let identity = scores.identity().to_owned();
                 let bytes =
                     scores.to_bytes(&format!("dr-scores-{}", &identity[..16])).map_err(py_msg)?;
+                let bytes = crate::bridge::family_output(
+                    FROZEN_SCORES_KIND,
+                    &serde_json::json!(identity),
+                    &bytes,
+                )?;
                 Ok((Some((identity, bytes)), None))
             }
             Err(error) => Ok((None, Some(dr_error_refusal(&error)))),
@@ -609,7 +621,9 @@ impl PyDrSession {
     ) -> PyResult<(Option<Vec<u8>>, Option<String>)> {
         let ctx = context(seed, threads);
         detach_catch(py, move || match self.inner.export_predictor_result(&ctx) {
-            Ok(bytes) => Ok((Some(bytes), None)),
+            Ok(bytes) => {
+                Ok((Some(crate::artifact_api::unidentified_analysis_container(&bytes)?), None))
+            }
             Err(error) => Ok((None, Some(dr_error_refusal(&error)))),
         })
     }
@@ -635,7 +649,9 @@ impl PyDrSession {
         let data = crate::tabular_from_numpy(&names, &columns)?;
         detach_catch(py, move || {
             match self.inner.export_predictor_result_with_source(&data, &ctx) {
-                Ok(bytes) => Ok((Some(bytes), None)),
+                Ok(bytes) => {
+                    Ok((Some(crate::artifact_api::unidentified_analysis_container(&bytes)?), None))
+                }
                 Err(error) => Ok((None, Some(dr_error_refusal(&error)))),
             }
         })

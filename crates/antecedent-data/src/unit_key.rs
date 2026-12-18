@@ -94,7 +94,8 @@ const SHA256_ROUNDS: [u32; 64] = [
 
 /// SHA-256 as lowercase hex. The digest the Python identifier binding already exports, so a
 /// key encoded here and a binding encoded there name the same assignment.
-fn sha256_hex(message: &[u8]) -> String {
+#[doc(hidden)]
+pub fn sha256_hex(message: &[u8]) -> String {
     let mut padded = message.to_vec();
     padded.push(0x80);
     while padded.len() % SHA256_BLOCK_BYTES != SHA256_BLOCK_BYTES - SHA256_LENGTH_BYTES {

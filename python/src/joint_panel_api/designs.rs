@@ -8,6 +8,18 @@ use antecedent::analysis::joint_panel::designs::{
 use antecedent::estimate::joint_design::compiled::JointDesignInference;
 use pyo3::{prelude::*, types::PyBytes};
 
+/// The `kind` of every Python `ExportedArtifact` the design exports create (a design execution, a
+/// native design, a reference decomposition, a population reference): the encodings are version-only
+/// CBOR with no format name, which the container reader inspects as `unregistered_cbor`.
+const FAMILY_KIND: &str = "unregistered_cbor";
+
+/// An exported design encoding as the study container holding it. The encodings state no identity
+/// of their own for the container to carry.
+fn sealed<'py>(py: Python<'py>, bytes: &[u8]) -> PyResult<Bound<'py, PyBytes>> {
+    let container = crate::bridge::family_output(FAMILY_KIND, &serde_json::Value::Null, bytes)?;
+    Ok(PyBytes::new(py, &container))
+}
+
 fn bounded_json(text: &str, description: &str) -> PyResult<()> {
     crate::bridge::check_declared_size(text, description)
 }
@@ -66,8 +78,9 @@ impl PyPreparedJointDesign {
     ) -> PyResult<PyJointDesignResult> {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
+        let artifact = crate::bridge::family_input(artifact, FAMILY_KIND)?;
         let inner = crate::detach_catch(py, || {
-            self.inner.consume_current(artifact, &ctx).map_err(panel_error)
+            self.inner.consume_current(&artifact, &ctx).map_err(panel_error)
         })?;
         Ok(PyJointDesignResult { inner })
     }
@@ -98,7 +111,7 @@ impl PyJointDesignResult {
         let bytes = crate::detach_catch(py, || {
             population::export_components(&self.inner, declaration_json, &ctx)
         })?;
-        Ok(PyBytes::new(py, &bytes))
+        sealed(py, &bytes)
     }
     #[pyo3(signature=(artifact,declaration_json,*,seed=0,threads=1,max_bytes=None,cancel=None))]
     fn consume_reference_decomposition_current(
@@ -113,8 +126,9 @@ impl PyJointDesignResult {
     ) -> PyResult<String> {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
+        let artifact = crate::bridge::family_input(artifact, FAMILY_KIND)?;
         crate::detach_catch(py, || {
-            population::consume_components(&self.inner, artifact, declaration_json, &ctx)
+            population::consume_components(&self.inner, &artifact, declaration_json, &ctx)
         })
     }
     #[pyo3(signature=(declaration_json,*,seed=0,threads=1,max_bytes=None,cancel=None))]
@@ -145,7 +159,7 @@ impl PyJointDesignResult {
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let bytes =
             crate::detach_catch(py, || population::export(&self.inner, declaration_json, &ctx))?;
-        Ok(PyBytes::new(py, &bytes))
+        sealed(py, &bytes)
     }
     #[pyo3(signature=(artifact,declaration_json,*,seed=0,threads=1,max_bytes=None,cancel=None))]
     fn consume_population_reference_current(
@@ -160,8 +174,9 @@ impl PyJointDesignResult {
     ) -> PyResult<String> {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
+        let artifact = crate::bridge::family_input(artifact, FAMILY_KIND)?;
         crate::detach_catch(py, || {
-            population::consume(&self.inner, artifact, declaration_json, &ctx)
+            population::consume(&self.inner, &artifact, declaration_json, &ctx)
         })
     }
     #[pyo3(signature=(declaration_json,*,seed=0,threads=1,max_bytes=None,cancel=None))]
@@ -230,7 +245,7 @@ impl PyJointDesignResult {
     }
     fn export<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {
         let bytes = py.detach(|| self.inner.export_artifact()).map_err(panel_error)?;
-        Ok(PyBytes::new(py, &bytes))
+        sealed(py, &bytes)
     }
     fn posterior_quantities(&self) -> PyResult<String> {
         let source = self.inner.posterior_source().map_err(panel_error)?;
@@ -304,8 +319,9 @@ fn replay_joint_design(
 ) -> PyResult<String> {
     let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, max_bytes, cancel)?;
+    let artifact = crate::bridge::family_input(artifact, FAMILY_KIND)?;
     let law = crate::detach_catch(py, || {
-        replay_joint_design_artifact(artifact, &ctx).map_err(panel_error)
+        replay_joint_design_artifact(&artifact, &ctx).map_err(panel_error)
     })?;
     serde_json::to_string(&law).map_err(|e| crate::value_err(e.to_string()))
 }
@@ -435,8 +451,9 @@ impl PyPreparedNativeJointDesign {
     ) -> PyResult<PyNativeJointDesignResult> {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
+        let artifact = crate::bridge::family_input(artifact, FAMILY_KIND)?;
         let inner = crate::detach_catch(py, || {
-            self.inner.consume_current(artifact, &ctx).map_err(panel_error)
+            self.inner.consume_current(&artifact, &ctx).map_err(panel_error)
         })?;
         Ok(PyNativeJointDesignResult { inner })
     }
@@ -483,7 +500,7 @@ impl PyNativeJointDesignResult {
     }
     fn export<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {
         let bytes = py.detach(|| self.inner.export_artifact()).map_err(panel_error)?;
-        Ok(PyBytes::new(py, &bytes))
+        sealed(py, &bytes)
     }
 }
 #[pyfunction]
@@ -523,8 +540,9 @@ fn replay_native_joint_design(
 ) -> PyResult<String> {
     let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, max_bytes, cancel)?;
+    let artifact = crate::bridge::family_input(artifact, FAMILY_KIND)?;
     let law = crate::detach_catch(py, || {
-        antecedent::analysis::joint_panel::designs::replay_native_joint_design(artifact, &ctx)
+        antecedent::analysis::joint_panel::designs::replay_native_joint_design(&artifact, &ctx)
             .map_err(panel_error)
     })?;
     serde_json::to_string(&law).map_err(|e| crate::value_err(e.to_string()))

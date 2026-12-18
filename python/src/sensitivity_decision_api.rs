@@ -37,6 +37,8 @@ use serde_json::{Value, json};
 use crate::transport_z_api::PreparedZTransportStage;
 
 const STAGE: &str = "sensitivity_decision";
+/// The `kind` a sensitivity surface is saved under.
+const FAMILY_KIND: &str = "sensitivity_decision_v1";
 
 fn check_size(text: &str) -> PyResult<()> {
     check_declared_size(text, "sensitivity")
@@ -389,7 +391,10 @@ impl PySensitivityArtifact {
     /// Serialize through the bounded sectioned container.
     fn export<'py>(&self, py: Python<'py>, artifact_id: &str) -> PyResult<Bound<'py, PyBytes>> {
         let bytes = self.artifact.to_bytes(artifact_id).map_err(serialization)?;
-        Ok(PyBytes::new(py, &bytes))
+        // The container's family identity is the identity digests the consumer retains.
+        let identity = summary_json(&self.artifact).get("identity").cloned().unwrap_or(Value::Null);
+        let container = crate::bridge::family_output(FAMILY_KIND, &identity, &bytes)?;
+        Ok(PyBytes::new(py, &container))
     }
 
     /// Consume an artifact by recomputation; `expected_identity_json` is an identity
@@ -413,7 +418,11 @@ impl PySensitivityArtifact {
             }
             None => None,
         };
-        match SensitivityArtifact::from_bytes(data, expected.as_ref()) {
+        let data = match crate::bridge::family_input_io(data, FAMILY_KIND) {
+            Ok(family) => family,
+            Err(error) => return Ok((None, Some(io_refusal(&error)))),
+        };
+        match SensitivityArtifact::from_bytes(&data, expected.as_ref()) {
             Ok(artifact) => Ok((
                 Some(Self { artifact, source: std::sync::Mutex::new(None), recipe: None }),
                 None,

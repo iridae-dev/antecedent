@@ -100,6 +100,14 @@ mod retained_facade_tests {
 pub mod compiled_study {
     pub use crate::analysis::compiled_study::*;
 }
+/// The mechanism-composition artifact wire, for bindings that read its declared scope.
+// doc(hidden): the Python binding reads the consumed composition's premises scope.
+#[doc(hidden)]
+pub use antecedent_io::mechanism_composition_artifact;
+/// The saved scientific refusal wire, for the binding that seals and opens it.
+// doc(hidden): the Python binding exports and consumes the refusal record.
+#[doc(hidden)]
+pub use antecedent_io::scientific_refusal_artifact;
 /// Accept an exported claim only as the claim the consumer retained.
 pub use antecedent_io::{RetainedClaimIdentity, accept_claim_expecting};
 

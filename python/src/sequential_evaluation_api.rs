@@ -320,6 +320,9 @@ pub(crate) fn refusal(error: &seq::SequentialEvaluationError) -> String {
     external_refusal_json(&error.to_refusal())
 }
 
+/// The family kind the Python exporter wraps the artifact under (`sequential_evaluation.py`).
+const FAMILY_KIND: &str = "sequential_evaluation_v1";
+
 fn io_refusal(error: &IoError) -> String {
     match error {
         IoError::Refused { code, message } => {
@@ -1043,7 +1046,10 @@ impl PyEvaluationArtifact {
             }
             None => None,
         };
-        let bytes = data.to_vec();
+        let bytes = match crate::bridge::family_input_io(data, FAMILY_KIND) {
+            Ok(bytes) => bytes,
+            Err(error) => return Ok((None, Some(io_refusal(&error)))),
+        };
         let outcome = crate::detach_catch(py, move || {
             let ctx = execution_context(0, None, cancel);
             Ok(seq::consume(&bytes, expected.as_ref(), &ctx))
@@ -1219,7 +1225,15 @@ impl PyEvaluationArtifact {
     /// Serialize through the bounded sectioned container.
     fn export<'py>(&self, py: Python<'py>, artifact_id: &str) -> PyResult<Bound<'py, PyBytes>> {
         let bytes = self.artifact.to_bytes(artifact_id).map_err(serialization)?;
-        Ok(PyBytes::new(py, &bytes))
+        // The container retains the identities a consumer binds: model, policy and evaluation.
+        let all = serde_json::to_value(self.artifact.identities()).map_err(serialization)?;
+        let identity = json!({
+            "model": all["model"],
+            "policy": all["policy"],
+            "evaluation": all["evaluation"],
+        });
+        let container = crate::bridge::family_output(FAMILY_KIND, &identity, &bytes)?;
+        Ok(PyBytes::new(py, &container))
     }
 }
 

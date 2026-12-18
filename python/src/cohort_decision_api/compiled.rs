@@ -53,6 +53,8 @@ pub(super) fn cohort_decision_compiled_interval(
         cohort_digest: parsed.cohort_digest,
     };
     let ctx = crate::execution_api::context(0);
+    let artifact = crate::bridge::family_input(artifact, super::SOURCE_KIND)?;
+    let artifact = artifact.as_slice();
     detach_catch(py, move || {
         let source = match CohortDecisionSource::consume_in(artifact, &expectation, &ctx) {
             Ok(source) => source,

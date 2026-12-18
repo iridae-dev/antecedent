@@ -37,6 +37,10 @@ const REPLAY_REFUSED: &str = "chain_decision.replay_refused";
 const EVALUATION_REFUSED: &str = "chain_decision.evaluation_refused";
 const ARTIFACT_INVALID: &str = "chain_decision.artifact_invalid";
 const NOT_EXPORTABLE: &str = "chain_decision.not_exportable";
+/// The `kind` of the Python `ExportedArtifact` that `ChainDecision.export` creates.
+const DECISION_KIND: &str = "chain_decision_v1";
+/// The `kind` of the Python `ExportedArtifact` that `ChainRobustDecision.export` creates.
+const ROBUST_DECISION_KIND: &str = "chain_robust_decision_v1";
 
 fn cancelled() -> PyErr {
     crate::CausalCancelledError::new_err("chain decision cancelled")
@@ -286,9 +290,14 @@ impl PyChainDecisionRun {
                 ),
             );
         };
-        match plan.export(&self.result, artifact_id) {
-            Ok(bytes) => (Some(PyBytes::new(py, &bytes).unbind()), None),
-            Err(error) => (None, Some(error_json(&error, false))),
+        let bytes = match plan.export(&self.result, artifact_id) {
+            Ok(bytes) => bytes,
+            Err(error) => return (None, Some(error_json(&error, false))),
+        };
+        let identity = serde_json::json!(self.result.lowered_program_identity.to_hex());
+        match crate::bridge::family_output_io(DECISION_KIND, &identity, &bytes) {
+            Ok(container) => (Some(PyBytes::new(py, &container).unbind()), None),
+            Err(error) => (None, Some(error_json(&ChainDecisionError::from(error), false))),
         }
     }
 }
@@ -376,8 +385,12 @@ fn chain_decision_consume(
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let expected = expected_digest(expected_identity)?;
     let ctx = context(seed, threads, cancel, memory_bytes);
+    let data = match crate::bridge::family_input_io(data, DECISION_KIND) {
+        Ok(family) => family,
+        Err(error) => return Ok((None, Some(io_refusal_json(&error, STAGE, ARTIFACT_INVALID)))),
+    };
     let (consumed, stopped) = crate::detach_catch(py, move || {
-        let consumed = consume_chain_decision(data, expected, &ctx);
+        let consumed = consume_chain_decision(&data, expected, &ctx);
         Ok((consumed, ctx.cancellation.is_cancelled()))
     })?;
     match consumed {
@@ -474,9 +487,14 @@ impl PyChainRobustDecisionRun {
                 ),
             );
         };
-        match plan.export(&self.result, artifact_id) {
-            Ok(bytes) => (Some(PyBytes::new(py, &bytes).unbind()), None),
-            Err(error) => (None, Some(error_json(&error, false))),
+        let bytes = match plan.export(&self.result, artifact_id) {
+            Ok(bytes) => bytes,
+            Err(error) => return (None, Some(error_json(&error, false))),
+        };
+        let identity = serde_json::json!(self.result.lowered_program_identity.to_hex());
+        match crate::bridge::family_output_io(ROBUST_DECISION_KIND, &identity, &bytes) {
+            Ok(container) => (Some(PyBytes::new(py, &container).unbind()), None),
+            Err(error) => (None, Some(error_json(&ChainDecisionError::from(error), false))),
         }
     }
 }
@@ -527,8 +545,12 @@ fn chain_robust_decision_consume(
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let expected = expected_digest(expected_identity)?;
     let ctx = context(seed, threads, cancel, memory_bytes);
+    let data = match crate::bridge::family_input_io(data, ROBUST_DECISION_KIND) {
+        Ok(family) => family,
+        Err(error) => return Ok((None, Some(io_refusal_json(&error, STAGE, ARTIFACT_INVALID)))),
+    };
     let (consumed, stopped) = crate::detach_catch(py, move || {
-        let consumed = consume_chain_robust_decision(data, expected, &ctx);
+        let consumed = consume_chain_robust_decision(&data, expected, &ctx);
         Ok((consumed, ctx.cancellation.is_cancelled()))
     })?;
     match consumed {

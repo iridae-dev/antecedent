@@ -42,6 +42,20 @@ fn refusal_value(refusal: &AdaptiveInferenceRefusal) -> Json {
     )
 }
 
+/// The family kind the Python exporter wraps a monitoring contract under (`adaptive_inference.py`).
+const MONITORING_CONTRACT_KIND: &str = "adaptive_monitoring_contract_v1";
+/// The family kind the Python exporter wraps an inference result under (`adaptive_inference.py`).
+const INFERENCE_RESULT_KIND: &str = "adaptive_inference_result_v1";
+
+/// The family artifact a saved container holds, refused as the container reader refuses it.
+fn family_artifact(container: &[u8], kind: &str) -> Result<Vec<u8>, AdaptiveInferenceRefusal> {
+    crate::bridge::family_input_io(container, kind).map_err(|error| AdaptiveInferenceRefusal {
+        code: antecedent::reason::reason_code!("invalid_argument"),
+        detail: antecedent::reason::reason_details::adaptive_inference::INPUT_INVALID.into(),
+        message: error.to_string(),
+    })
+}
+
 pub(crate) fn refused<T>(refusal: &AdaptiveInferenceRefusal) -> Refused<T> {
     (None, Some(refusal_value(refusal).to_string()))
 }
@@ -361,7 +375,12 @@ impl AdaptiveInferenceHandle {
                     let identity = AdaptiveMonitoringContractArtifact::decode_unchecked(&bytes)
                         .map_err(|error| crate::serialization_err(error.to_string()))?
                         .identity;
-                    (Some((PyBytes::new(py, &bytes).unbind(), identity)), None)
+                    let container = crate::bridge::family_output(
+                        MONITORING_CONTRACT_KIND,
+                        &serde_json::Value::String(identity.clone()),
+                        &bytes,
+                    )?;
+                    (Some((PyBytes::new(py, &container).unbind(), identity)), None)
                 }
                 Err(refusal) => refused(&refusal),
             })
@@ -392,7 +411,12 @@ impl AdaptiveInferenceHandle {
                         let identity = AdaptiveMonitoringContractArtifact::decode_unchecked(&bytes)
                             .map_err(|error| crate::serialization_err(error.to_string()))?
                             .identity;
-                        (Some((PyBytes::new(py, &bytes).unbind(), identity)), None)
+                        let container = crate::bridge::family_output(
+                            MONITORING_CONTRACT_KIND,
+                            &serde_json::Value::String(identity.clone()),
+                            &bytes,
+                        )?;
+                        (Some((PyBytes::new(py, &container).unbind(), identity)), None)
                     }
                     Err(refusal) => refused(&refusal),
                 },
@@ -418,7 +442,12 @@ impl AdaptiveInferenceHandle {
                     // the session's contract identity is not a substitute for it.
                     let identity = antecedent::io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact::decode_unchecked(&bytes)
                     .map_err(|error| crate::serialization_err(error.to_string()))?.identity;
-                    (Some((PyBytes::new(py, &bytes).unbind(), identity)), None)
+                    let container = crate::bridge::family_output(
+                        INFERENCE_RESULT_KIND,
+                        &serde_json::Value::String(identity.clone()),
+                        &bytes,
+                    )?;
+                    (Some((PyBytes::new(py, &container).unbind(), identity)), None)
                 }
                 Err(refusal) => refused(&refusal),
             })
@@ -471,6 +500,11 @@ fn adaptive_monitoring_contract_consume(
     expected_identity: Option<&str>,
     expected_source_identity: Option<&str>,
 ) -> Refused<ConsumedMonitoringContractHandle> {
+    let artifact = match family_artifact(artifact, MONITORING_CONTRACT_KIND) {
+        Ok(bytes) => bytes,
+        Err(refusal) => return refused(&refusal),
+    };
+    let artifact = artifact.as_slice();
     let consumed = match (expected_identity, expected_source_identity) {
         (Some(identity), Some(source)) => {
             consume_bound_adaptive_monitoring_contract_artifact(artifact, identity, source)
@@ -534,8 +568,12 @@ fn adaptive_inference_result_consume(
     cancel: Option<crate::PyCancellationToken>,
 ) -> Refused<ConsumedAdaptiveResultHandle> {
     let ctx = execution_context(0, None, cancel);
+    let artifact = match family_artifact(artifact, INFERENCE_RESULT_KIND) {
+        Ok(bytes) => bytes,
+        Err(refusal) => return refused(&refusal),
+    };
     match py
-        .detach(|| consume_adaptive_inference_result_artifact(artifact, expected_identity, &ctx))
+        .detach(|| consume_adaptive_inference_result_artifact(&artifact, expected_identity, &ctx))
     {
         Ok(consumed) => {
             let result = consumed.result();

@@ -86,6 +86,45 @@ const REPLAY_REFUSED: &str = "bundle_recomputation.replay_refused";
 const EVALUATION_REFUSED: &str = "bundle_recomputation.evaluation_refused";
 const ARTIFACT_INVALID: &str = "bundle_recomputation.artifact_invalid";
 
+// The `kind` each decision recomputation route is saved under: the route's name and
+// `_bundle_recomputation`.
+const PREDICTIVE_DECISION_KIND: &str = "predictive_decision_bundle_recomputation";
+const POSTERIOR_DECISION_KIND: &str = "posterior_decision_bundle_recomputation";
+const COHORT_DECISION_KIND: &str = "cohort_decision_bundle_recomputation";
+const COUNTERFACTUAL_TRANSPORT_DECISION_KIND: &str =
+    "counterfactual_transport_decision_bundle_recomputation";
+const LEDGER_POOLED_DECISION_KIND: &str = "ledger_pooled_decision_bundle_recomputation";
+/// The `kind` of the Python `ExportedArtifact` that `ChainDecision.export` creates.
+const CHAIN_DECISION_KIND: &str = "chain_decision_v1";
+
+/// The portable recomputation a study container holds, or the refusal of a container that holds
+/// none.
+fn open_recomputation(container: &[u8], kind: &str) -> Result<Vec<u8>, String> {
+    crate::bridge::family_input_io(container, kind).map_err(|error| match &error {
+        // Bytes that are not this route's container (a retired file, another route's container, a
+        // damaged one) are this route's own malformed artifact; a resource refusal keeps its code.
+        antecedent::io::IoError::Refused { code, message }
+            if *code == antecedent::reason::reason_code!("invalid_argument") =>
+        {
+            RefusalJson::new(reason_code!("invalid_argument"), STAGE, ARTIFACT_INVALID, message)
+                .json()
+        }
+        _ => io_refusal_json(&error, STAGE, ARTIFACT_INVALID),
+    })
+}
+
+/// The saved-study container of a decision recomputation: the portable encoding under the program
+/// identity the receipt retains.
+fn sealed_recomputation(
+    kind: &str,
+    receipt: &DecisionBundleRecomputationReceipt,
+    portable: &[u8],
+) -> Result<Vec<u8>, String> {
+    let identity = Json::String(hex(receipt.lowered_program_identity));
+    crate::bridge::family_output_io(kind, &identity, portable)
+        .map_err(|error| io_refusal_json(&error, STAGE, ARTIFACT_INVALID))
+}
+
 const CHAIN_ROUTE: &str = "chain";
 const PREDICTIVE_DECISION_ROUTE: &str = "predictive_decision";
 const POSTERIOR_DECISION_ROUTE: &str = "posterior_decision";
@@ -269,12 +308,27 @@ impl Plan {
             (Self::Chain(plan), Receipt::Chain(receipt)) => plan
                 .export_portable(receipt, ctx)
                 .map_err(|error| chain_bundle_json(&error, Phase::Replay)),
-            (Self::Decision { plan, .. }, Receipt::Decision(receipt)) => plan
+            (Self::Decision { plan, posterior }, Receipt::Decision(receipt)) => plan
                 .export_portable(receipt, ctx)
-                .map_err(|error| decision_bundle_json(&error, Phase::Replay)),
-            (Self::Affine(plan, _), Receipt::Decision(receipt)) => plan
+                .map_err(|error| decision_bundle_json(&error, Phase::Replay))
+                .and_then(|bytes| {
+                    let kind =
+                        if *posterior { POSTERIOR_DECISION_KIND } else { PREDICTIVE_DECISION_KIND };
+                    sealed_recomputation(kind, receipt, &bytes)
+                }),
+            (Self::Affine(plan, route), Receipt::Decision(receipt)) => plan
                 .export_portable(receipt, ctx)
-                .map_err(|error| decision_bundle_json(&error, Phase::Replay)),
+                .map_err(|error| decision_bundle_json(&error, Phase::Replay))
+                .and_then(|bytes| {
+                    let kind = match *route {
+                        COHORT_DECISION_ROUTE => COHORT_DECISION_KIND,
+                        COUNTERFACTUAL_TRANSPORT_DECISION_ROUTE => {
+                            COUNTERFACTUAL_TRANSPORT_DECISION_KIND
+                        }
+                        _ => LEDGER_POOLED_DECISION_KIND,
+                    };
+                    sealed_recomputation(kind, receipt, &bytes)
+                }),
             (Self::Predictive(plan), Receipt::Predictive(receipt)) => plan
                 .export_portable(receipt, ctx)
                 .map_err(|error| predictive_bundle_json(&error, Phase::Replay)),
@@ -552,6 +606,8 @@ fn composition_cohort_decision<'py>(
     source_identity: &str,
     artifact_id: &str,
 ) -> PyResult<(Option<Bound<'py, PyBytes>>, Option<String>)> {
+    let held = crate::composition_bundle_api::node_input(source_bytes);
+    let source_bytes: &[u8] = &held;
     let contract = match contract_from_json_refusal_within(
         contract_json,
         &crate::transport_common::execution_context(0, None, None),
@@ -655,6 +711,8 @@ fn composition_select_ledger_pool(
     memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<Py<PyBytes>>> {
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+    let held = crate::composition_bundle_api::node_input(ledger);
+    let ledger: &[u8] = &held;
     let result = ResultId::from_hex(result)
         .ok_or_else(|| crate::value_err("invalid ledger result identity"))?;
     check_declared_size(quantity_json, "pooled quantity")?;
@@ -692,6 +750,8 @@ fn composition_ledger_pooled_decision<'py>(
     source_bytes: &[u8],
     artifact_id: &str,
 ) -> PyResult<(Option<Bound<'py, PyBytes>>, Option<String>)> {
+    let held = crate::composition_bundle_api::node_input(source_bytes);
+    let source_bytes: &[u8] = &held;
     crate::catch_ffi(|| {
         let contract = match contract_from_json_refusal_within(
             contract_json,
@@ -882,6 +942,11 @@ fn decision_bundle_recomputation_consume(
     let ctx = context(seed, threads, cancel, memory_bytes);
     let route = if posterior { POSTERIOR_DECISION_ROUTE } else { PREDICTIVE_DECISION_ROUTE };
     consume_run(py, route, ctx, move |ctx| {
+        let data = open_recomputation(
+            data,
+            if posterior { POSTERIOR_DECISION_KIND } else { PREDICTIVE_DECISION_KIND },
+        )?;
+        let data = data.as_slice();
         let consumed = if posterior {
             consume_portable_posterior_decision_bundle_recomputation(
                 data,
@@ -914,7 +979,8 @@ fn cohort_decision_bundle_recomputation_consume(
     let program = crate::digest::digest(expected_program, "expected_program")?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     consume_run(py, COHORT_DECISION_ROUTE, ctx, move |ctx| {
-        consume_portable_cohort_decision_bundle_recomputation(data, expected_bundle, program, ctx)
+        let data = open_recomputation(data, COHORT_DECISION_KIND)?;
+        consume_portable_cohort_decision_bundle_recomputation(&data, expected_bundle, program, ctx)
             .map(Receipt::Decision)
             .map_err(|error| decision_bundle_json(&error, Phase::Replay))
     })
@@ -938,8 +1004,9 @@ fn counterfactual_transport_decision_bundle_recomputation_consume(
     let program = crate::digest::digest(expected_program, "expected_program")?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     consume_run(py, COUNTERFACTUAL_TRANSPORT_DECISION_ROUTE, ctx, move |ctx| {
+        let data = open_recomputation(data, COUNTERFACTUAL_TRANSPORT_DECISION_KIND)?;
         consume_portable_counterfactual_transport_decision_bundle_recomputation(
-            data,
+            &data,
             expected_bundle,
             program,
             ctx,
@@ -967,8 +1034,9 @@ fn ledger_pooled_decision_bundle_recomputation_consume(
     let program = crate::digest::digest(expected_program, "expected_program")?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     consume_run(py, LEDGER_POOLED_DECISION_ROUTE, ctx, move |ctx| {
+        let data = open_recomputation(data, LEDGER_POOLED_DECISION_KIND)?;
         consume_portable_ledger_pooled_decision_bundle_recomputation(
-            data,
+            &data,
             expected_bundle,
             program,
             ctx,
@@ -1025,6 +1093,8 @@ impl PyBundleBuilder {
     ) -> PyResult<Option<String>> {
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let program = crate::digest::digest(program, "program")?;
+        let held = crate::composition_bundle_api::node_input(artifact);
+        let artifact: &[u8] = &held;
         let add: AddPredictive = match NodeKind::from_name(kind) {
             Some(NodeKind::JointTransportPredictiveFit) => {
                 BundleBuilder::add_joint_transport_predictive_fit
@@ -1075,8 +1145,18 @@ impl PyBundleBuilder {
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, cancel, memory_bytes);
         let builder = &mut self.inner;
+        // The node embeds the decision's own encoding, which the exported container wraps.
+        let artifact = match crate::bridge::family_input_io(artifact, CHAIN_DECISION_KIND) {
+            Ok(family) => family,
+            Err(error) => {
+                return Ok(Some(predictive_bundle_json(
+                    &PredictiveFitDecisionBundleError::Container(error),
+                    Phase::Replay,
+                )));
+            }
+        };
         let (added, stopped) = crate::detach_catch(py, move || {
-            let added = builder.add_predictive_chain_decision(node_id, artifact, &ctx);
+            let added = builder.add_predictive_chain_decision(node_id, &artifact, &ctx);
             Ok((added, ctx.cancellation.is_cancelled()))
         })?;
         match added {

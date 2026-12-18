@@ -26,6 +26,31 @@ use crate::{
     tabular_from_py_columns,
 };
 
+/// The `kind` of the Python `ExportedArtifact` that an analysis result's `export` creates.
+const ANALYSIS_RESULT_KIND: &str = "analysis_result";
+/// The `kind` of the Python `ExportedArtifact` that a query or a result payload's export creates.
+const CAUSAL_PAYLOAD_KIND: &str = "causal_payload";
+
+/// The identity an analysis result retains: its program, claim and data snapshot, as the executed
+/// contract states them (`null` for one it does not state).
+fn analysis_identity(
+    contract: Option<&std::collections::HashMap<String, String>>,
+) -> serde_json::Value {
+    let read = |name: &str| contract.and_then(|map| map.get(name)).cloned();
+    serde_json::json!({
+        "claim_id": read("claim_id"),
+        "data_snapshot_id": read("data_snapshot"),
+        "program_id": read("program"),
+    })
+}
+
+/// The identity a causal payload retains: the claim of the executed contract, or `null`.
+fn claim_identity(
+    contract: Option<&std::collections::HashMap<String, String>>,
+) -> serde_json::Value {
+    serde_json::json!(contract.and_then(|map| map.get("claim_id")))
+}
+
 #[pymethods]
 impl PyPreparedAnalysis {
     /// Freeze GCM anomaly scores on a supplied explicit Dag.
@@ -192,17 +217,17 @@ impl PyPreparedAnalysis {
                 Some(crate::PY_DEFAULT_CACHE_MAX_BYTES),
             );
             crate::measured_inference_api::check_cancelled(&ctx)?;
-            let load = match &retained {
-                Some(retained) => {
-                    antecedent::io::load_analysis_result_expecting(artifact, retained)
-                }
-                #[allow(
-                    deprecated,
-                    reason = "the unbound Python loader warns and stays reachable until 4.0"
-                )]
-                None => antecedent::io::load_analysis_result(artifact),
+            // The retained identity is of the container the caller holds: bind it there, then
+            // read the analysis result the container wraps.
+            if let Some(retained) = &retained {
+                antecedent::io::bind_retained_artifact(artifact, retained).map_err(py_err)?;
             }
-            .map_err(py_err)?;
+            let family = crate::bridge::family_input(artifact, ANALYSIS_RESULT_KIND)?;
+            #[allow(
+                deprecated,
+                reason = "the container was bound to the retained identity above; the unbound Python loader warns and stays reachable until 4.0"
+            )]
+            let load = antecedent::io::load_analysis_result(&family).map_err(py_err)?;
             crate::measured_inference_api::check_cancelled(&ctx)?;
             if !load.is_intact() {
                 return Err(crate::value_err("artifact is not an intact analysis result"));
@@ -274,6 +299,9 @@ impl PyPreparedAnalysis {
             .last
             .as_ref()
             .ok_or_else(|| crate::value_err("estimate before exporting an artifact"))?;
+        let contract = Some(self.execution_contract(py, None, "target", "identity")?);
+        let analysis = analysis_identity(contract.as_ref());
+        let claim = claim_identity(contract.as_ref());
         let bytes = crate::detach_catch(py, || -> PyResult<Vec<u8>> {
             Ok(if payload == "query" {
                 let query = antecedent::io::CausalPayloadWire::Query(Box::new(
@@ -291,7 +319,7 @@ impl PyPreparedAnalysis {
                 .map_err(py_err)?;
                 let mut bytes = Vec::new();
                 artifact.write_to(&mut bytes).map_err(py_err)?;
-                bytes
+                crate::bridge::family_output(CAUSAL_PAYLOAD_KIND, &claim, &bytes)?
             } else if payload != "result" {
                 return Err(crate::value_err("payload must be 'query' or 'result'"));
             } else if result.mediation_grid().is_some()
@@ -313,9 +341,11 @@ impl PyPreparedAnalysis {
                 .map_err(py_err)?;
                 let mut bytes = Vec::new();
                 artifact.write_to(&mut bytes).map_err(py_err)?;
-                bytes
+                crate::bridge::family_output(ANALYSIS_RESULT_KIND, &analysis, &bytes)?
             } else if let Some(post) = &result.posterior {
-                antecedent::io::encode_causal_posterior_bytes(post, artifact_id).map_err(py_err)?
+                let encoding = antecedent::io::encode_causal_posterior_bytes(post, artifact_id)
+                    .map_err(py_err)?;
+                crate::attribution_api::wrap_posterior_container(&encoding)?
             } else if let Some(response) = result.response() {
                 let payload = antecedent::io::CausalPayloadWire::ResponseResult(Box::new(
                     antecedent::io::causal_response_to_wire(response).map_err(py_err)?,
@@ -328,7 +358,7 @@ impl PyPreparedAnalysis {
                 .map_err(py_err)?;
                 let mut bytes = Vec::new();
                 artifact.write_to(&mut bytes).map_err(py_err)?;
-                bytes
+                crate::bridge::family_output(CAUSAL_PAYLOAD_KIND, &claim, &bytes)?
             } else if result.mediation().is_some()
                 || result.counterfactual().is_some()
                 || result.counterfactual_contrasts().is_some()
@@ -352,7 +382,7 @@ impl PyPreparedAnalysis {
                 .map_err(py_err)?;
                 let mut bytes = Vec::new();
                 artifact.write_to(&mut bytes).map_err(py_err)?;
-                bytes
+                crate::bridge::family_output(CAUSAL_PAYLOAD_KIND, &claim, &bytes)?
             } else {
                 return Err(crate::value_err(
                     "retained result has no posterior or response artifact payload",
@@ -451,6 +481,17 @@ impl PyPreparedAnalysis {
                 ));
             }
         }
+        // The identity the container retains is the claim of the contract the artifact encodes, so
+        // it carries the coordinate labels the encoding does.
+        let contract = Some(match &labels {
+            Some(labels) => self.execution_contract(
+                py,
+                Some(labels.outcome_units),
+                labels.population_id,
+                labels.transform_id,
+            )?,
+            None => self.execution_contract(py, None, "target", "identity")?,
+        });
         let bytes = crate::detach_catch(py, || {
             self.last_study
                 .as_ref()
@@ -463,7 +504,9 @@ impl PyPreparedAnalysis {
                 )
                 .map_err(py_err)
         })?;
-        Ok(pyo3::types::PyBytes::new(py, &bytes))
+        let identity = analysis_identity(contract.as_ref());
+        let container = crate::bridge::family_output(ANALYSIS_RESULT_KIND, &identity, &bytes)?;
+        Ok(pyo3::types::PyBytes::new(py, &container))
     }
 
     /// Export an analysis result with its explicitly supplied full source table.
@@ -481,6 +524,7 @@ impl PyPreparedAnalysis {
                 crate::value_err("estimate before exporting a contracted artifact")
             })?);
         let data = tabular_from_py_columns(names, columns)?;
+        let contract = Some(self.execution_contract(py, None, "target", "identity")?);
         let study = self.last_study.clone().unwrap_or_else(|| Arc::clone(&self.inner));
         let seed = self.last_seed;
         let threads = self.last_threads;
@@ -497,7 +541,9 @@ impl PyPreparedAnalysis {
                 .encode_contracted_result_with_source(&result, &data, &artifact_id, &ctx)
                 .map_err(py_err)
         })?;
-        Ok(pyo3::types::PyBytes::new(py, &bytes))
+        let identity = analysis_identity(contract.as_ref());
+        let container = crate::bridge::family_output(ANALYSIS_RESULT_KIND, &identity, &bytes)?;
+        Ok(pyo3::types::PyBytes::new(py, &container))
     }
 
     /// Refute against the retained immutable execution and table.

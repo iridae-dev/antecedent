@@ -349,7 +349,8 @@ pub fn encode_callback_policy_program(
             }
         }
         let bytes = artifact::encode_policy_program(&interventions).map_err(io_err)?;
-        Ok(PyBytes::new(py, &bytes))
+        let container = crate::intervention_program_api::program_container(&bytes)?;
+        Ok(PyBytes::new(py, &container))
     })
 }
 
@@ -359,7 +360,9 @@ pub fn encode_callback_policy_program(
 #[pyfunction]
 pub fn policy_program_callback_records(py: Python<'_>, data: &[u8]) -> PyResult<Vec<Py<PyDict>>> {
     crate::catch_ffi(|| {
-        artifact::policy_program_callback_records(data)
+        let (data, _) =
+            crate::intervention_program_api::program_encoding(data, None).map_err(io_err)?;
+        artifact::policy_program_callback_records(&data)
             .map_err(io_err)?
             .iter()
             .map(|record| {
@@ -413,11 +416,14 @@ pub fn decode_callback_policy_program(
         let supply = |record: &RecoveryRecord| {
             by_name.iter().find(|(name, _)| *name == record.name).map(|(_, cb)| Arc::clone(cb))
         };
-        let interventions = match &retained {
-            Some(retained) => {
-                artifact::decode_policy_program_with_expecting_within(data, &supply, retained, &ctx)
-            }
-            None => artifact::decode_policy_program_with_within(data, &supply, &ctx),
+        let (data, bound) =
+            crate::intervention_program_api::program_encoding(data, retained.as_ref())
+                .map_err(io_err)?;
+        let interventions = match retained.as_ref().filter(|_| !bound) {
+            Some(retained) => artifact::decode_policy_program_with_expecting_within(
+                &data, &supply, retained, &ctx,
+            ),
+            None => artifact::decode_policy_program_with_within(&data, &supply, &ctx),
         }
         .map_err(io_err)?;
         let spell = |id: VariableId| {

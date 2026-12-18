@@ -13,6 +13,9 @@ use crate::PyCancellationToken;
 use crate::bridge::RefusalJson;
 use crate::chain_decision_api::context;
 
+/// The `kind` of the Python `ExportedArtifact` that `LongitudinalSensitivityResult.export` creates.
+const FAMILY_KIND: &str = "longitudinal_joint_sensitivity";
+
 type Refused<T> = (Option<T>, Option<String>);
 type RawSubject = (u64, u8, [u8; 2], u8, Option<f64>);
 
@@ -125,7 +128,13 @@ impl PyLongitudinalJointSensitivityResult {
     }
 
     fn export<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {
-        self.result.to_bytes().map(|data| PyBytes::new(py, &data)).map_err(crate::value_err_display)
+        let data = self.result.to_bytes().map_err(crate::value_err_display)?;
+        let identity = serde_json::json!({
+            "expected": self.result.identity().to_hex(),
+            "expected_program": self.result.program_identity(),
+        });
+        crate::bridge::family_output(FAMILY_KIND, &identity, &data)
+            .map(|container| PyBytes::new(py, &container))
     }
 }
 
@@ -174,8 +183,25 @@ fn longitudinal_joint_sensitivity_consume(
     let expected_program =
         crate::digest::digest(expected_program, "longitudinal sensitivity program")?;
     let ctx = context(seed, threads, cancel, memory_bytes);
+    let data = match crate::bridge::family_input_io(data, FAMILY_KIND) {
+        Ok(family) => family,
+        Err(error) => {
+            return Ok((
+                None,
+                Some(
+                    RefusalJson::new(
+                        reason_code!("invalid_argument"),
+                        "longitudinal_joint_sensitivity",
+                        longitudinal_joint_sensitivity::INVALID_DECLARATION,
+                        &error.to_string(),
+                    )
+                    .json(),
+                ),
+            ));
+        }
+    };
     let result = crate::detach_catch(py, move || {
-        Ok(consume_longitudinal_joint_sensitivity(data, expected, expected_program, &ctx))
+        Ok(consume_longitudinal_joint_sensitivity(&data, expected, expected_program, &ctx))
     })?;
     Ok(checked(result, |result| PyLongitudinalJointSensitivityResult { result }))
 }

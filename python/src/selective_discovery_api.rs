@@ -85,6 +85,24 @@ pub(crate) fn error_json(error: &SelectiveDiscoveryError) -> Option<String> {
     }
 }
 
+/// The saved-study kind of a selective-discovery state.
+const ARTIFACT_KIND: &str = "selective_discovery_v1";
+
+/// The artifact a saved container holds, refused as the container reader refuses it.
+pub(crate) fn family_artifact(container: &[u8]) -> Result<Vec<u8>, String> {
+    crate::bridge::family_input_io(container, ARTIFACT_KIND).map_err(|error| {
+        refusal_json(
+            error.reason_code().unwrap_or(antecedent::reason::reason_code!("invalid_argument")),
+            STAGE,
+            error.reason_detail().unwrap_or(
+                antecedent::reason::reason_details::selective_discovery::ARTIFACT_INVALID,
+            ),
+            &error.to_string(),
+            "supply an intact selective_discovery_v1 artifact",
+        )
+    })
+}
+
 fn artifact_refusal(error: &SelectiveDiscoveryArtifactError) -> String {
     match error.refusal() {
         Some((code, detail, message)) => refusal_json(code, STAGE, &detail, &message, &message),
@@ -828,14 +846,23 @@ impl SelectiveDiscoveryHandle {
         }
         match SelectiveDiscoveryArtifact::seal(&state) {
             Ok((artifact, _)) => match SelectiveDiscoveryArtifact::to_bytes(&state, artifact_id) {
-                Ok(bytes) => Ok((
-                    Some((
-                        state_json(&state),
-                        PyBytes::new(py, &bytes).unbind(),
-                        artifact.identity().to_owned(),
-                    )),
-                    None,
-                )),
+                Ok(bytes) => {
+                    // The state states no producer identity beyond its own, which a consumer
+                    // retains separately.
+                    let container = crate::bridge::family_output(
+                        ARTIFACT_KIND,
+                        &serde_json::Value::Null,
+                        &bytes,
+                    )?;
+                    Ok((
+                        Some((
+                            state_json(&state),
+                            PyBytes::new(py, &container).unbind(),
+                            artifact.identity().to_owned(),
+                        )),
+                        None,
+                    ))
+                }
                 Err(error) => Ok((None, Some(artifact_refusal(&error)))),
             },
             Err(error) => Ok((None, Some(artifact_refusal(&error)))),
@@ -984,7 +1011,15 @@ impl SelectiveDiscoveryHandle {
         let parsed = parse_json(contract_json)?;
         let map = contract_map(&parsed, self.kind)?;
         let seed = get_u64(map, "seed")?;
-        let batch = crate::numeric_columns_to_batch(names, columns)?;
+        // Funding the input copies observes the token first; a cancelled run is the discovery
+        // algorithm's cancellation, as when the token fires during the run.
+        let batch = crate::numeric_columns_to_batch(names, columns).map_err(|error| {
+            if error.is_instance_of::<crate::CausalCancelledError>(py) {
+                crate::CausalDiscoveryError::new_err(error.value(py).to_string())
+            } else {
+                error
+            }
+        })?;
         let ctx =
             crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
         let mut session = self.inner.take().ok_or_else(|| input_err("handle is unavailable"))?;
@@ -1186,7 +1221,11 @@ fn selective_discovery_resume(
     let parsed = parse_json(contract_json)?;
     let map = contract_map(&parsed, kind)?;
     let seed = get_u64(map, "seed")?;
-    let state = match SelectiveDiscoveryArtifact::from_bytes(artifact, expected_identity) {
+    let artifact = match family_artifact(artifact) {
+        Ok(artifact) => artifact,
+        Err(refusal) => return Ok((None, None, Some(refusal))),
+    };
+    let state = match SelectiveDiscoveryArtifact::from_bytes(&artifact, expected_identity) {
         Ok(a) => a.state().clone(),
         Err(error) => return Ok((None, None, Some(artifact_refusal(&error)))),
     };
@@ -1233,7 +1272,11 @@ fn selective_discovery_resume(
 /// The stored metadata of an artifact, readable without raw data; nothing is replayed.
 #[pyfunction]
 fn selective_discovery_inspect(artifact: &[u8]) -> (Option<String>, Option<String>) {
-    match SelectiveDiscoveryArtifact::inspect(artifact) {
+    let artifact = match family_artifact(artifact) {
+        Ok(artifact) => artifact,
+        Err(refusal) => return (None, Some(refusal)),
+    };
+    match SelectiveDiscoveryArtifact::inspect(&artifact) {
         Ok(meta) => match serde_json::to_string(&meta) {
             Ok(text) => (Some(text), None),
             Err(error) => (
@@ -1258,7 +1301,11 @@ fn selective_discovery_consume(
     artifact: &[u8],
     expected_identity: Option<&str>,
 ) -> (Option<String>, Option<String>) {
-    match SelectiveDiscoveryArtifact::from_bytes(artifact, expected_identity) {
+    let artifact = match family_artifact(artifact) {
+        Ok(artifact) => artifact,
+        Err(refusal) => return (None, Some(refusal)),
+    };
+    match SelectiveDiscoveryArtifact::from_bytes(&artifact, expected_identity) {
         Ok(a) => (
             Some(
                 json!({ "identity": a.identity(), "state": serde_json::from_str::<Json>(&state_json(a.state())).unwrap_or(Json::Null) })

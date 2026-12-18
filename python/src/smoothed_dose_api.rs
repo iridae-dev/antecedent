@@ -188,7 +188,12 @@ impl PreparedSmoothedDoseNative {
         let payload = posterior_json(&result, &self.names)?;
         let framed =
             frame_named_artifact(POSTERIOR_PREFIX, &self.names, result.export().map_err(error)?)?;
-        Ok((payload, PyBytes::new(py, &framed).unbind()))
+        let container = crate::transport_common::export_framed(
+            POSTERIOR_PREFIX,
+            &serde_json::json!(result.wire().premises_digest),
+            &framed,
+        )?;
+        Ok((payload, PyBytes::new(py, &container).unbind()))
     }
 
     /// The bootstrap interval per grid dose with its calibration slot, as JSON.
@@ -244,7 +249,12 @@ impl PreparedSmoothedDoseNative {
             )
         })?;
         let framed = frame_named_artifact(PREFIX, &self.names, result.export().map_err(error)?)?;
-        Ok(PyBytes::new(py, &framed).unbind())
+        let container = crate::transport_common::export_framed(
+            PREFIX,
+            &serde_json::json!(result.wire().premises_digest),
+            &framed,
+        )?;
+        Ok(PyBytes::new(py, &container).unbind())
     }
 
     /// The estimator menu for the prepared graph, query and options.

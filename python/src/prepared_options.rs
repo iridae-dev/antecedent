@@ -17,6 +17,16 @@ use antecedent::{LatencyMode, RefuteSuite, StudyBuilder};
 use pyo3::prelude::*;
 use pyo3::types::{PyAny, PyDict};
 
+/// The `kind` of the Python `ExportedArtifact` of a causal posterior (`_posterior_artifact.py`); a
+/// Bayesian prior artifact is such a posterior, opened here before any reader sees it.
+const PRIOR_POSTERIOR_KIND: &str = "causal_posterior";
+
+/// The posterior a declared prior artifact holds, opened where a route reads the prior and not
+/// before: a route that refuses the declaration never opens it.
+pub(crate) fn spec_prior_posterior(container: &[u8]) -> PyResult<Vec<u8>> {
+    crate::bridge::family_input(container, PRIOR_POSTERIOR_KIND)
+}
+
 const KEYS: &[&str] = &[
     "data_diagnostics",
     "refute",
@@ -497,7 +507,8 @@ impl PrepareOptions {
             Some(controls) => builder.draw_controls(controls),
             None => builder,
         };
-        let artifact = spec.prior_artifact.take();
+        let artifact =
+            spec.prior_artifact.take().map(|bytes| spec_prior_posterior(&bytes)).transpose()?;
         let white_innovation = spec.white_innovation;
         let design_model = spec.design_model.take();
         let predictive_replicates = spec.predictive_replicates;

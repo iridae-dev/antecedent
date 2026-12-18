@@ -7,6 +7,9 @@ use super::{
     wrap_pyfunction,
 };
 
+/// The `kind` of the study container a cyclic evidence export writes, and of its one family node.
+const FAMILY_KIND: &str = "cyclic_evidence";
+
 #[pyclass(name = "_CyclicEvidence")]
 pub(super) struct PyCyclicEvidence {
     pub(super) inner: antecedent::analysis::cyclic_evidence::CyclicEvidence,
@@ -55,7 +58,12 @@ impl PyCyclicEvidence {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(max_bytes, cancel);
         let bytes = py.detach(|| self.inner.export(&ctx)).map_err(|e| operation_error(e, &ctx))?;
-        Ok(PyBytes::new(py, &bytes).unbind())
+        let container = crate::bridge::family_output(
+            FAMILY_KIND,
+            &serde_json::json!(self.inner.identity()),
+            &bytes,
+        )?;
+        Ok(PyBytes::new(py, &container).unbind())
     }
     #[pyo3(signature=(*,others=None,dependence=None,max_bytes=None,cancel=None))]
     fn joint_law(
@@ -181,10 +189,11 @@ fn consume_cyclic_evidence(
 ) -> PyResult<PyCyclicEvidence> {
     let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(max_bytes, cancel);
+    let bytes = crate::bridge::family_input(bytes, FAMILY_KIND)?;
     let inner = py
         .detach(|| {
             antecedent::analysis::cyclic_evidence::CyclicEvidence::consume(
-                bytes,
+                &bytes,
                 expected_identity,
                 &ctx,
             )

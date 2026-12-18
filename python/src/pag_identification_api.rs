@@ -23,6 +23,10 @@ use crate::graphs::Pag;
 
 type Refused<T> = (Option<T>, Option<String>);
 
+/// The saved-study kind `ExportedArtifact` writes for a PAG identification result
+/// (`antecedent.pag_identification`).
+const FAMILY_KIND: &str = "pag_identification_v1";
+
 fn fail(error: &PagReplayError) -> String {
     let (code, detail) = match error {
         PagReplayError::Identification(
@@ -57,6 +61,7 @@ pub(crate) struct PyDirectPagPlan {
 #[pyclass(name = "DirectPagResultHandle", skip_from_py_object)]
 pub(crate) struct PyDirectPagResult {
     artifact: PagIdentificationArtifact,
+    program: String,
 }
 
 #[pymethods]
@@ -97,7 +102,9 @@ impl PyDirectPagPlan {
             })
         })?;
         Ok(match run {
-            Ok(artifact) => (Some(PyDirectPagResult { artifact }), None),
+            Ok(artifact) => {
+                (Some(PyDirectPagResult { artifact, program: self.program_identity() }), None)
+            }
             Err(error) => (None, Some(fail(&error))),
         })
     }
@@ -120,10 +127,13 @@ impl PyDirectPagResult {
     }
 
     fn export<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {
-        self.artifact
-            .to_bytes()
-            .map(|bytes| PyBytes::new(py, &bytes))
-            .map_err(crate::value_err_display)
+        let bytes = self.artifact.to_bytes().map_err(crate::value_err_display)?;
+        let identity = serde_json::json!({
+            "expected_program": self.program,
+            "expected_result": self.artifact.identity(),
+        });
+        crate::bridge::family_output(FAMILY_KIND, &identity, &bytes)
+            .map(|container| PyBytes::new(py, &container))
     }
 
     #[pyo3(signature = (levels, probabilities, bindings, *, operations=None, seed=1, threads=None, cancel=None, memory_bytes=None))]
@@ -305,11 +315,29 @@ fn direct_pag_consume(
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let program = crate::digest::digest(expected_program, "expected_program")?;
     let ctx = with_steps(context(seed, threads, cancel, memory_bytes), steps);
+    // The context's memory limit bounds the saved bytes before anything opens them.
+    if data.len() > antecedent::io::artifact_admission::artifact_byte_ceiling(&ctx) {
+        let refused: PagReplayError = antecedent::io::IoError::TooLarge.into();
+        return Ok((None, Some(fail(&refused))));
+    }
+    let data = match crate::bridge::family_input_io(data, FAMILY_KIND) {
+        Ok(family) => family,
+        Err(error) => {
+            return Ok((
+                None,
+                Some(crate::chain_decision_api::io_refusal_json(
+                    &error,
+                    "pag_identification",
+                    pag_identification::INVALID_DECLARATION,
+                )),
+            ));
+        }
+    };
     let result = crate::detach_catch(py, move || {
-        Ok(consume_pag_identification(data, expected_result, program, &ctx))
+        Ok(consume_pag_identification(&data, expected_result, program, &ctx))
     })?;
     Ok(match result {
-        Ok(artifact) => (Some(PyDirectPagResult { artifact }), None),
+        Ok(artifact) => (Some(PyDirectPagResult { artifact, program: program.to_hex() }), None),
         Err(error) => (None, Some(fail(&error))),
     })
 }

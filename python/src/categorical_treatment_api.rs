@@ -23,6 +23,8 @@ use crate::retained_program::{
 use crate::{detach_catch, value_err, with_reason_code};
 
 const FAMILY: &str = "categorical_treatment";
+/// The `kind` of the Python `ExportedArtifact` that `CategoricalEffects.export` creates.
+const FAMILY_KIND: &str = "categorical_treatment_v1";
 
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -157,10 +159,21 @@ impl PreparedCategoricalTreatment {
                 })
                 .map_err(Failed::from)
                 .map(|done| -> PyResult<Fitted> {
-                    Ok(Fitted {
-                        report: report_with_measurement(&done)?,
-                        exported: done.export(artifact_id).map_err(Failed::from),
-                    })
+                    let exported = match done.export(artifact_id) {
+                        Ok(bytes) => {
+                            // The identity is every digest a consumer retains, the absent
+                            // posterior declaration stated as `null`.
+                            let mut identity = serde_json::to_value(done.identity())
+                                .map_err(crate::value_err_display)?;
+                            if let Some(map) = identity.as_object_mut() {
+                                map.entry("posterior_declaration_id")
+                                    .or_insert(serde_json::Value::Null);
+                            }
+                            Ok(crate::bridge::family_output(FAMILY_KIND, &identity, &bytes)?)
+                        }
+                        Err(error) => Err(Failed::from(error)),
+                    };
+                    Ok(Fitted { report: report_with_measurement(&done)?, exported })
                 });
             evaluate_outcome(FAMILY, "fit", outcome)
         })
@@ -184,10 +197,11 @@ fn consume_categorical_treatment_artifact(
     let expected: Option<CategoricalTreatmentIdentity> =
         declared_identity(expected_identity_json, FAMILY, "categorical treatment")?;
     let ctx = crate::measured_inference_api::context(0, memory_limit_bytes, None);
+    let artifact = crate::bridge::family_input(artifact, FAMILY_KIND)?;
     detach_catch(py, move || {
         consume_outcome(
             FAMILY,
-            CategoricalTreatment::consume_with(artifact, expected.as_ref(), &ctx)
+            CategoricalTreatment::consume_with(&artifact, expected.as_ref(), &ctx)
                 .map(|done| report_with_measurement(&done))
                 .map_err(Failed::from),
         )

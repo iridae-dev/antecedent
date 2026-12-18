@@ -511,7 +511,13 @@ impl RepairStage {
         let artifact = self.artifact.as_ref().map_err(artifact_error)?;
         let bytes = artifact.to_bytes("repair-report").map_err(|e| artifact_error(&e))?;
         let framed = frame_named_artifact(REPAIR_PREFIX, &self.names, bytes)?;
-        Ok(pyo3::types::PyBytes::new(py, &framed).unbind())
+        // The repair report states no identity of its own beyond its replayed content.
+        let container = crate::transport_common::export_framed(
+            REPAIR_PREFIX,
+            &serde_json::Value::Null,
+            &framed,
+        )?;
+        Ok(pyo3::types::PyBytes::new(py, &container).unbind())
     }
 }
 

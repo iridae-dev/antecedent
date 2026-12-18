@@ -15,6 +15,10 @@ use crate::measurement_model_api::parse;
 use crate::nowcast_api::parse_reconciliation;
 use crate::transport_common::execution_context;
 
+/// The saved-study kind `ExportedArtifact` writes for a decision contract
+/// (`antecedent.decision.Contract.export`).
+const CONTRACT_KIND: &str = "decision_contract_v1";
+
 type Refused<T> = (Option<T>, Option<String>);
 
 fn refused(message: String) -> Refused<String> {
@@ -110,8 +114,12 @@ fn declared_law_decide(
     draws: usize,
     seed: u64,
 ) -> Refused<String> {
+    let contract = match crate::bridge::family_input_io(contract, CONTRACT_KIND) {
+        Ok(family) => family,
+        Err(error) => return refused(error.to_string()),
+    };
     let ctx = execution_context(0, None, None);
-    run(decide_gaussian(wire_json, contract, contract_identity, draws, seed, &ctx))
+    run(decide_gaussian(wire_json, &contract, contract_identity, draws, seed, &ctx))
 }
 
 // The public API applies Python float() to every element, including

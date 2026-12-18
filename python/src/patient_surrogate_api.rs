@@ -17,6 +17,9 @@ use crate::PyCancellationToken;
 use crate::bridge::RefusalJson;
 use crate::chain_decision_api::context;
 
+/// The `kind` of the Python `ExportedArtifact` that `PatientSurrogateResult.export` creates.
+const FAMILY_KIND: &str = "patient_surrogate_identification_v1";
+
 type Checked<T> = (Option<T>, Option<String>);
 
 fn refusal(code: &str, detail: &str, error: impl ToString) -> String {
@@ -111,16 +114,35 @@ impl PyPatientSurrogatePlan {
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
         memory_bytes: Option<crate::bridge::Limit<u64>>,
-    ) -> PyResult<Checked<(Bound<'py, PyBytes>, String)>> {
+    ) -> PyResult<Checked<Bound<'py, PyBytes>>> {
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let plan = &self.plan;
         let ctx = context(seed, threads, cancel, memory_bytes);
         let result =
             crate::detach_catch(py, move || Ok(plan.export_with_identity(artifact_id, &ctx)))?;
-        Ok(checked(
-            result.map(|(bytes, identity)| (PyBytes::new(py, &bytes), identity.to_hex())),
+        // The container retains the identities a consumer binds: the program and the result.
+        let program_identity = self.plan.lowered().identity().to_hex();
+        let mut failure = None;
+        let (container, refusal) = checked(
+            result.map(|(bytes, identity)| {
+                let identity = serde_json::json!({
+                    "expected_program": program_identity,
+                    "expected_result": identity.to_hex(),
+                });
+                match crate::bridge::family_output(FAMILY_KIND, &identity, &bytes) {
+                    Ok(container) => Some(PyBytes::new(py, &container)),
+                    Err(error) => {
+                        failure = Some(error);
+                        None
+                    }
+                }
+            }),
             program,
-        ))
+        );
+        if let Some(error) = failure {
+            return Err(error);
+        }
+        Ok((container.flatten(), refusal))
     }
 }
 
@@ -236,8 +258,23 @@ fn patient_surrogate_consume(
     let expected_program = crate::digest::digest(expected_program, "expected_program")?;
     let expected_result = crate::digest::digest(expected_result, "expected_result")?;
     let ctx = context(seed, threads, cancel, memory_bytes);
+    // The reader's own admission of the bytes comes first: a saved artifact beyond the memory
+    // limit is refused as a resource limit before any container is read.
+    if ctx.admit_scratch(1, (data.len() as u64).saturating_mul(4)).is_err() {
+        let error = if ctx.cancellation.is_cancelled() { E::Cancelled } else { E::Resource };
+        return Ok((None, Some(scientific(&error))));
+    }
+    let data = match crate::bridge::family_input_io(data, FAMILY_KIND) {
+        Ok(family) => family,
+        Err(error) => {
+            return Ok((
+                None,
+                Some(refusal(reason_code!("invalid_argument"), patient_surrogate::REPLAY, error)),
+            ));
+        }
+    };
     let result = crate::detach_catch(py, move || {
-        Ok(consume_patient_surrogate(data, expected_program, expected_result, &ctx))
+        Ok(consume_patient_surrogate(&data, expected_program, expected_result, &ctx))
     })?;
     Ok(checked(result.map(|result| PyPatientSurrogateResult { result }), program))
 }

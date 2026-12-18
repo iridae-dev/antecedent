@@ -77,6 +77,21 @@ fn run_worker<T: Send>(
     })
 }
 
+/// The family kind the Python exporter wraps the artifact under (`decision_reliability.py`).
+const FAMILY_KIND: &str = "decision_reliability_v1";
+
+/// The reliability artifact a saved container holds, refused as the container reader refuses it.
+fn family_artifact(container: &[u8]) -> Result<Vec<u8>, DecisionReliabilityRefusal> {
+    crate::bridge::family_input_io(container, FAMILY_KIND).map_err(|error| {
+        DecisionReliabilityRefusal {
+            code: antecedent::reason::reason_code!("invalid_argument"),
+            detail: antecedent::reason::reason_details::decision_reliability::ARTIFACT.to_owned(),
+            message: error.to_string(),
+            remedy: None,
+        }
+    })
+}
+
 fn refusal_json(refusal: &DecisionReliabilityRefusal) -> String {
     crate::bridge::compact_refusal_json(
         refusal.code,
@@ -226,6 +241,14 @@ fn seal_assessment(
         }
     };
     let bytes = match artifact.to_bytes(artifact_id, ctx) {
+        Ok(value) => value,
+        Err(error) => return (None, Some(io_refusal_json(&error))),
+    };
+    let identity = serde_json::json!({
+        "candidate_set_digest": artifact.draws.candidate_set_digest(),
+        "draws_digest": artifact.draws.digest_hex(),
+    });
+    let bytes = match crate::bridge::family_output_io(FAMILY_KIND, &identity, &bytes) {
         Ok(value) => value,
         Err(error) => return (None, Some(io_refusal_json(&error))),
     };
@@ -578,6 +601,15 @@ fn decision_reliability_consume(
     seed: u64,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<Refused<(String, String)>> {
+    if let Some(refusal) = expected_json.and_then(|text| {
+        crate::bridge::oversize_refusal(
+            text.len(),
+            "decision_reliability",
+            "decision_reliability.input_too_large",
+        )
+    }) {
+        return Ok((None, Some(refusal)));
+    }
     let ctx = execution_context(seed, None, cancel);
     run_worker(py, ctx, move |ctx| {
         let expected = match expected_json.map(parse_expectation) {
@@ -585,7 +617,11 @@ fn decision_reliability_consume(
             Some(Err(refusal)) => return (None, Some(refusal)),
             None => DecisionReliabilityExpectation::default(),
         };
-        match consume_decision_reliability_artifact(artifact, &expected, ctx) {
+        let artifact = match family_artifact(artifact) {
+            Ok(bytes) => bytes,
+            Err(refusal) => return (None, Some(refusal_json(&refusal))),
+        };
+        match consume_decision_reliability_artifact(&artifact, &expected, ctx) {
             Ok(prepared) => match serde_json::to_string(prepared.report()) {
                 Ok(report) => (Some((report, inspection_json(&prepared.inspect()))), None),
                 Err(error) => (None, Some(invalid_json(error.to_string()))),
@@ -777,7 +813,11 @@ fn decision_reliability_consume_derived(
             Ok(value) => value,
             Err(refusal) => return (None, Some(refusal)),
         };
-        match consume_derived_uncertainty(artifact, &expected, &interval, ctx) {
+        let artifact = match family_artifact(artifact) {
+            Ok(bytes) => bytes,
+            Err(refusal) => return (None, Some(refusal_json(&refusal))),
+        };
+        match consume_derived_uncertainty(&artifact, &expected, &interval, ctx) {
             Ok(derived) => derived_json(&derived),
             Err(refusal) => (None, Some(refusal_json(&refusal))),
         }
@@ -810,7 +850,11 @@ fn decision_reliability_verify_derived(
             Ok(value) => value,
             Err(refusal) => return (None, Some(refusal)),
         };
-        let prepared = match consume_decision_reliability_artifact(artifact, &expected, ctx) {
+        let artifact = match family_artifact(artifact) {
+            Ok(bytes) => bytes,
+            Err(refusal) => return (None, Some(refusal_json(&refusal))),
+        };
+        let prepared = match consume_decision_reliability_artifact(&artifact, &expected, ctx) {
             Ok(value) => value,
             Err(refusal) => return (None, Some(refusal_json(&refusal))),
         };

@@ -50,12 +50,11 @@ use super::{
     recalc_bayesian_api, recalc_cell_api, recalc_composite_api, recalc_design_api, recalc_dr_api,
     recalc_external_api, recalc_standing_api, recalc_static_api, recalc_temporal_api, recovery_api,
     recovery_chain_api, recurrent_api, regimes_api, relational_learner_api, repair_api,
-    response_api,
-    scenario_invariance_api, scientific_bridge_api, scope_refusal_api, selective_discovery_api,
-    sensitivity_decision_api, sensitivity_source_api, set_not_identified_error_class,
-    set_review_error_class, set_strategy_incompatible_error_class, set_unsupported_error_class,
-    set_value_error_class, smoothed_dose_api, source_evidence_api, source_projection_api,
-    stability, state_api, study_planning_api, survival_api, temporal_api,
+    response_api, scenario_invariance_api, scientific_bridge_api, scope_refusal_api,
+    selective_discovery_api, sensitivity_decision_api, sensitivity_source_api,
+    set_not_identified_error_class, set_review_error_class, set_strategy_incompatible_error_class,
+    set_unsupported_error_class, set_value_error_class, smoothed_dose_api, source_evidence_api,
+    source_projection_api, stability, state_api, study_planning_api, survival_api, temporal_api,
     temporal_counterfactual_api, temporal_extension_api, temporal_support, temporal_transport_api,
     tolerances_api, transport_admg_conditional_api, transport_counterfactual_api,
     transport_counterfactual_sampled_api, transport_exact_api, transport_grid_api,
@@ -113,6 +112,7 @@ pub(super) fn register_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     evidence_plan_api::register(m)?;
     recovery_api::register(m)?;
     scope_refusal_api::register(m)?;
+    crate::scientific_refusal_api::register(m)?;
     nested_fisher_api::register(m)?;
     nested_bayesian_api::register(m)?;
     learned_joint_api::register(m)?;

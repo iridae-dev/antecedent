@@ -15,6 +15,34 @@ use crate::chain_decision_api::context;
 
 type Returned<T> = (Option<T>, Option<String>);
 
+/// The saved-study kinds a learned RPCMCI artifact is written under: its magic names the
+/// encoding, `learned_rpcmci_v1` without the source schema and `learned_rpcmci_v2` with it.
+const FAMILY_KINDS: [&str; 2] = ["learned_rpcmci_v2", "learned_rpcmci_v1"];
+/// The encoding magic of an artifact with the source schema (`learned_rpcmci_v2`).
+const SCHEMA_MAGIC: &[u8] = b"ANTE-RPCMCI-LEARNED-2\0";
+
+/// The artifact a study container holds, under the kind the container names.
+fn open_learned_rpcmci(container: &[u8]) -> Result<Vec<u8>, antecedent::io::IoError> {
+    let kind = antecedent::io::compiled_study::family_artifact_kind(container)
+        .and_then(|held| FAMILY_KINDS.into_iter().find(|kind| *kind == held))
+        .unwrap_or(FAMILY_KINDS[0]);
+    crate::bridge::family_input_io(container, kind)
+}
+
+/// The admission the replay applies to its bytes, applied to the container that holds them.
+fn admit_container(
+    container: &[u8],
+    ctx: &antecedent::prelude::ExecutionContext,
+) -> Result<(), RpcmciReplayError> {
+    antecedent::io::artifact_admission::admit_artifact(ctx, container).map(drop).map_err(|error| {
+        if ctx.cancellation.is_cancelled() {
+            RpcmciReplayError::Cancelled
+        } else {
+            RpcmciReplayError::Resource(error.to_string())
+        }
+    })
+}
+
 fn refused(error: &RpcmciReplayError) -> String {
     let reason = match error {
         RpcmciReplayError::Cancelled | RpcmciReplayError::Causal(CausalError::Cancelled { .. }) => {
@@ -53,8 +81,14 @@ impl PyLearnedRpcmci {
         serde_json::to_string(self.0.report()).map_err(crate::value_err_display)
     }
 
-    fn export<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {
-        self.0.to_bytes().map(|value| PyBytes::new(py, &value)).map_err(crate::value_err_display)
+    /// The saved-study container of the artifact and the kind it is held under: the encoding's
+    /// magic names it.
+    fn export<'py>(&self, py: Python<'py>) -> PyResult<(Bound<'py, PyBytes>, &'static str)> {
+        let bytes = self.0.to_bytes().map_err(crate::value_err_display)?;
+        let kind = if bytes.starts_with(SCHEMA_MAGIC) { FAMILY_KINDS[0] } else { FAMILY_KINDS[1] };
+        let container =
+            crate::bridge::family_output(kind, &serde_json::json!(self.0.identity()), &bytes)?;
+        Ok((PyBytes::new(py, &container), kind))
     }
 
     fn regime_scope_json(&self, regime: u32) -> PyResult<Returned<String>> {
@@ -203,8 +237,17 @@ fn learned_rpcmci_consume(
 ) -> PyResult<Returned<PyLearnedRpcmci>> {
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let ctx = context(0, threads, cancel, memory_bytes);
+    // The execution's admission of the bytes comes before the container is read: bytes beyond the
+    // memory limit and a cancelled execution are refused as the replay refuses them.
+    if let Err(error) = admit_container(data, &ctx) {
+        return Ok((None, Some(refused(&error))));
+    }
+    let data = match open_learned_rpcmci(data) {
+        Ok(family) => family,
+        Err(error) => return Ok((None, Some(refused(&RpcmciReplayError::Io(error))))),
+    };
     crate::detach_catch(py, || {
-        Ok(match consume_learned_rpcmci(data, expected_identity, &ctx) {
+        Ok(match consume_learned_rpcmci(&data, expected_identity, &ctx) {
             Ok(result) => (Some(PyLearnedRpcmci(result)), None),
             Err(error) => (None, Some(refused(&error))),
         })

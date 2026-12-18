@@ -95,6 +95,36 @@ fn declared_target_digest(level: f64) -> PyResult<Vec<u8>> {
     Ok(declared_target(level)?.identity().as_bytes().to_vec())
 }
 
+/// The saved-study kind a recalculation receipt's `export` wraps its encoding under
+/// (`antecedent.recalc`).
+const RECEIPT_KIND: &str = "recalc_receipt_v1";
+
+/// Write the previous-release object from its four parts.
+///
+/// The previous release carried the receipt's own encoding, so the receipt container is opened
+/// here, under its kind, before it is embedded. A container that does not open travels on as
+/// given: the consumer refuses the receipt it cannot load.
+#[pyfunction]
+fn previous_release_artifact_bytes(
+    row_ids: Vec<u64>,
+    score_row_digest: &[u8],
+    target_digest: &[u8],
+    receipt: &[u8],
+) -> PyResult<Vec<u8>> {
+    crate::catch_ffi(|| {
+        let receipt =
+            crate::bridge::family_input(crate::bridge::admit_bytes(receipt)?, RECEIPT_KIND)
+                .unwrap_or_else(|_| receipt.to_vec());
+        serde_json::to_vec(&json!({
+            "row_ids": row_ids,
+            "retained_score_digest": score_row_digest,
+            "carried_target_digest": target_digest,
+            "receipt": receipt,
+        }))
+        .map_err(|error| invalid(error.to_string()))
+    })
+}
+
 /// Adopt a previous-release artifact against the target set to `level`.
 #[pyfunction]
 #[pyo3(signature = (artifact, level, retained_identity=None))]
@@ -226,5 +256,6 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(narrow_score_row_digest_bytes, m)?)?;
     m.add_function(wrap_pyfunction!(declared_target_digest, m)?)?;
     m.add_function(wrap_pyfunction!(consume_previous_release, m)?)?;
+    m.add_function(wrap_pyfunction!(previous_release_artifact_bytes, m)?)?;
     m.add_function(wrap_pyfunction!(consume_previous_routes, m)?)
 }

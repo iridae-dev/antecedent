@@ -23,6 +23,19 @@ use crate::transport_common::execution_context;
 type Refused<T> = (Option<T>, Option<String>);
 
 const STAGE: &str = "execute";
+
+/// The saved-study kind a cross-world execution artifact is written under.
+const FAMILY_KIND: &str = "cross_world_execution_v1";
+
+/// The artifact a saved container holds, refused as an invalid artifact when it holds none.
+fn open_artifact(container: &[u8]) -> Result<Vec<u8>, String> {
+    crate::bridge::family_input_io(container, FAMILY_KIND).map_err(|error| {
+        invalid_json(
+            antecedent::reason::reason_details::cross_world_execution::INVALID_ARTIFACT,
+            error.to_string(),
+        )
+    })
+}
 const INVALID_ALTERNATIVES: &str =
     antecedent::reason::reason_details::cross_world_execution::INVALID_REQUEST;
 
@@ -480,9 +493,13 @@ impl PyCrossWorldExecutor {
             }
             None => None,
         };
+        let data = match open_artifact(data) {
+            Ok(artifact) => artifact,
+            Err(refusal) => return Ok((None, Some(refusal))),
+        };
         let ctx = execution_context(0, None, cancel);
         let consumed = detach_catch(py, || {
-            Ok(CrossWorldExecutionArtifact::from_bytes_in(data, expected.as_ref(), &ctx))
+            Ok(CrossWorldExecutionArtifact::from_bytes_in(&data, expected.as_ref(), &ctx))
         })?;
         Ok(match consumed {
             Ok(artifact) => {
@@ -546,10 +563,26 @@ fn cross_world_seal(
         Ok(a) => a,
         Err(e) => return Ok((None, Some(artifact_refusal(&e)))),
     };
-    Ok(match artifact.to_bytes(artifact_id) {
-        Ok(bytes) => (Some((PyBytes::new(py, &bytes).unbind(), summary_json(&artifact))), None),
-        Err(e) => (None, Some(artifact_refusal(&e))),
-    })
+    let bytes = match artifact.to_bytes(artifact_id) {
+        Ok(bytes) => bytes,
+        Err(e) => return Ok((None, Some(artifact_refusal(&e)))),
+    };
+    // The container's family identity is the execution identity the consumer retains.
+    let summary = summary_json(&artifact);
+    let identity = identity_json(artifact.identity());
+    let container = match crate::bridge::family_output_io(FAMILY_KIND, &identity, &bytes) {
+        Ok(container) => container,
+        Err(error) => {
+            return Ok((
+                None,
+                Some(invalid_json(
+                    antecedent::reason::reason_details::cross_world_execution::INVALID_ARTIFACT,
+                    error.to_string(),
+                )),
+            ));
+        }
+    };
+    Ok((Some((PyBytes::new(py, &container).unbind(), summary)), None))
 }
 
 /// Consume artifact bytes by replay; returns the summary JSON.
@@ -577,9 +610,13 @@ fn cross_world_consume(
         }
         None => None,
     };
+    let data = match open_artifact(data) {
+        Ok(artifact) => artifact,
+        Err(refusal) => return Ok((None, Some(refusal))),
+    };
     let ctx = execution_context(0, None, cancel);
     let consumed = detach_catch(py, || {
-        Ok(CrossWorldExecutionArtifact::from_bytes_in(data, expected.as_ref(), &ctx))
+        Ok(CrossWorldExecutionArtifact::from_bytes_in(&data, expected.as_ref(), &ctx))
     })?;
     Ok(match consumed {
         Ok(artifact) => (Some(summary_json(&artifact)), None),
@@ -662,9 +699,13 @@ fn consume_for_account(
         },
         None => None,
     };
+    let data = match open_artifact(data) {
+        Ok(artifact) => artifact,
+        Err(refusal) => return Ok(Err(refusal)),
+    };
     let ctx = execution_context(0, None, cancel);
     detach_catch(py, || {
-        Ok(CrossWorldExecution::consume(data, expected.as_ref(), &ctx)
+        Ok(CrossWorldExecution::consume(&data, expected.as_ref(), &ctx)
             .map(|execution| (execution, ctx))
             .map_err(|error| artifact_refusal(&error)))
     })

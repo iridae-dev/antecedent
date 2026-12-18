@@ -609,12 +609,16 @@ impl Searcher<'_> {
         let mut sufficient: Vec<Vec<usize>> = Vec::new();
         let mut combos = Subsets::new(n_studies, depth);
         let mut stopped = None;
+        // Every evaluated outcome stays held until the report is built, so the live state a
+        // subset is admitted under is what the search already retains plus that subset's own.
+        let mut retained: u64 = 0;
         for combo in combos.by_ref() {
             if covered(&sufficient, &combo) {
                 walk.dominated += 1;
                 continue;
             }
-            let bytes = (combo.len() as u64).saturating_mul(1024).saturating_add(4096);
+            let own = (combo.len() as u64).saturating_mul(1024).saturating_add(4096);
+            let bytes = retained.saturating_add(own);
             if let Err(stop) = budget.charge(combo.len(), bytes) {
                 stopped = Some((stop, combo));
                 break;
@@ -629,6 +633,7 @@ impl Searcher<'_> {
                         sufficient.push(combo);
                     }
                     walk.evaluated.push(outcome);
+                    retained = bytes;
                 }
             }
         }

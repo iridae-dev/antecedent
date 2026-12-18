@@ -12,6 +12,10 @@ use antecedent::estimate::{Assignment, EmpiricalTableOptions, ExactEvaluationLim
 use antecedent::prelude::{ExecutionContext, Value};
 use pyo3::prelude::*;
 use std::collections::BTreeMap;
+
+/// Frame marker, and study-container node kind, of an exported response grid.
+const GRID_PREFIX: &[u8] = b"ANTECEDENT-TRANSPORT-GRID\x01";
+
 #[derive(Clone)]
 #[allow(
     clippy::large_enum_variant,
@@ -218,9 +222,11 @@ impl PreparedTransportGridStage {
             .ok_or_else(|| error("transport.no_execution_claim"))?
             .export_named(&self.names)
             .map_err(error)?;
-        let mut framed = b"ANTECEDENT-TRANSPORT-GRID\x01".to_vec();
+        let mut framed = GRID_PREFIX.to_vec();
         framed.extend(antecedent::io::to_cbor(&(self.names.clone(), bytes)).map_err(error)?);
-        Ok(pyo3::types::PyBytes::new(py, &framed).unbind())
+        let container =
+            crate::transport_common::export_framed(GRID_PREFIX, &serde_json::Value::Null, &framed)?;
+        Ok(pyo3::types::PyBytes::new(py, &container).unbind())
     }
     fn contrast(&self, left: usize, right: usize, outcome: &str) -> PyResult<String> {
         let grid = self.last.as_ref().ok_or_else(|| error("transport.no_execution_claim"))?;
@@ -405,13 +411,15 @@ fn consume_transport_grid(
     let max_depth = crate::bridge::default_depth(max_depth);
     let max_support_rows = crate::bridge::default_support_rows(max_support_rows);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
-    let bytes = artifact
-        .strip_prefix(b"ANTECEDENT-TRANSPORT-GRID\x01")
-        .ok_or_else(|| error("invalid grid framing"))?;
+    let bytes =
+        crate::transport_common::frame_payload(GRID_PREFIX, artifact, memory_bytes, || {
+            error("invalid grid framing")
+        })?;
     if bytes.len() > crate::transport_common::active_artifact_ceiling(memory_bytes) {
         return Err(error("grid artifact memory budget"));
     }
-    let (names, bytes): (Vec<String>, Vec<u8>) = antecedent::io::from_cbor(bytes).map_err(error)?;
+    let (names, bytes): (Vec<String>, Vec<u8>) =
+        antecedent::io::from_cbor(&bytes).map_err(error)?;
     crate::detach_catch(py, move || {
         let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
         let (inner, result) = antecedent::PreparedStudy::<TransportGridState>::consume(

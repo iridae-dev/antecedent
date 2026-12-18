@@ -22,6 +22,8 @@ use crate::retained_program::{
 use crate::{detach_catch, value_err, with_reason_code};
 
 const FAMILY: &str = "nonlinear_mediation";
+/// The saved-study kind of a nonlinear mediation artifact.
+const FAMILY_KIND: &str = "nonlinear_mediation_v1";
 
 fn check_size(text: &str) -> PyResult<()> {
     check_declared_size(text, "nonlinear mediation")
@@ -177,7 +179,15 @@ impl PreparedNonlinearMediation {
                 } else {
                     done.export(artifact_id)
                 };
-                Ok(Fitted { report, exported: exported.map_err(Failed::from) })
+                let exported = match exported {
+                    Ok(bytes) => {
+                        let identity = serde_json::to_value(done.identity())
+                            .map_err(crate::value_err_display)?;
+                        Ok(crate::bridge::family_output(FAMILY_KIND, &identity, &bytes)?)
+                    }
+                    Err(error) => Err(Failed::from(error)),
+                };
+                Ok(Fitted { report, exported })
             })
         })
     }
@@ -228,6 +238,8 @@ fn consume_nonlinear_mediation_artifact(
             },
         )
         .transpose()?;
+    let artifact = crate::bridge::family_input(artifact, FAMILY_KIND)?;
+    let artifact = artifact.as_slice();
     detach_catch(py, move || {
         consume_outcome(
             FAMILY,

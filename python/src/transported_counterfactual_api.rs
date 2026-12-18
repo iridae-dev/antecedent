@@ -19,6 +19,10 @@ use crate::{detach_catch, py_err, py_execution_context, value_err, with_reason_c
 
 use crate::retained_program::{ConsumePayload, EvaluatePayload, declared_identity};
 
+/// The saved-study kind `ExportedArtifact` writes for a transported counterfactual
+/// (`antecedent.transported_counterfactual`).
+const FAMILY_KIND: &str = "transported_counterfactual_v1";
+
 fn refusal_json(error: &TransportedCounterfactualArtifactError) -> PyResult<Option<String>> {
     let Some(refusal) = error.refusal() else {
         return Ok(None);
@@ -68,9 +72,11 @@ fn evaluate_transported_counterfactual(
             Ok(compiled) => {
                 let done = compiled.into_counterfactual();
                 let bytes = done.export(&artifact_id).map_err(|e| failure(&e))?;
-                let report = serde_json::to_string(&done.report())
+                let report = serde_json::to_value(done.report())
                     .map_err(|e| crate::serialization_err(e.to_string()))?;
-                Ok((Some(report), Some(bytes), None))
+                // The identity is the digests the report states, as the effect retains them.
+                let bytes = crate::bridge::family_output(FAMILY_KIND, &report["identity"], &bytes)?;
+                Ok((Some(report.to_string()), Some(bytes), None))
             }
             Err(TransportedCompileError::Evaluation(error)) => match refusal_json(&error)? {
                 Some(json) => Ok((None, None, Some(json))),
@@ -97,8 +103,9 @@ fn consume_transported_counterfactual_artifact(
         "transported_counterfactual",
         "transported counterfactual",
     )?;
+    let artifact = crate::bridge::family_input(artifact, FAMILY_KIND)?;
     detach_catch(py, move || {
-        match TransportedCounterfactual::consume(artifact, expected.as_ref()) {
+        match TransportedCounterfactual::consume(&artifact, expected.as_ref()) {
             Ok(done) => {
                 let report = serde_json::to_string(&done.report())
                     .map_err(|e| crate::serialization_err(e.to_string()))?;

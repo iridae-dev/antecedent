@@ -129,12 +129,16 @@ fn ppc_fields_from_checks(checks: &[antecedent::validate::PredictiveCheckReport]
     fields
 }
 
-/// The encoded posterior artifact of a Bayesian study result, when one was produced.
+/// The posterior artifact of a Bayesian study result, when one was produced: the encoding wrapped
+/// as the study container every posterior consumer opens.
 fn posterior_artifact_from_result(result: &antecedent::StudyResult) -> PyResult<Option<Vec<u8>>> {
     result
         .posterior
         .as_ref()
-        .map(|post| encode_causal_posterior_bytes(post, "ate-analysis").map_err(py_err))
+        .map(|post| {
+            let encoding = encode_causal_posterior_bytes(post, "ate-analysis").map_err(py_err)?;
+            crate::attribution_api::wrap_posterior_container(&encoding)
+        })
         .transpose()
 }
 

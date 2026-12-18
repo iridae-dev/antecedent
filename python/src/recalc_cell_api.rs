@@ -43,6 +43,9 @@ use pyo3::prelude::*;
 use crate::recalc_api::refusal_json;
 use crate::{detach_catch, py_err, py_msg, value_err, with_reason_code};
 
+/// The saved-study kind `ExportedArtifact` writes for frozen scores (`antecedent.recalc_cell`).
+const FAMILY_KIND: &str = "frozen_scores_v1";
+
 /// `(result json, receipt artifact bytes, refusal json)`.
 type RunPayload = (Option<String>, Option<Vec<u8>>, Option<String>);
 /// `(result json, refusal json)`.
@@ -354,6 +357,7 @@ fn finish_sealed(
     let identity = artifact.receipt_identity().to_owned();
     let bytes =
         artifact.to_bytes(&format!("recalc-receipt-{}", &identity[..16])).map_err(py_msg)?;
+    let bytes = crate::recalc_family_api::receipt_container(&identity, &bytes)?;
     let meta = serde_json::to_value(artifact.meta()).map_err(py_msg)?;
     Ok((Some(result_json(outcome, &meta)), Some(bytes), None))
 }
@@ -361,6 +365,7 @@ fn finish_sealed(
 fn export_bytes(table: &FrozenScoreTable) -> PyResult<ExportPayload> {
     let identity = table.identity().to_owned();
     let bytes = table.to_bytes(&format!("frozen-scores-{}", &identity[..16])).map_err(py_msg)?;
+    let bytes = crate::bridge::family_output(FAMILY_KIND, &serde_json::json!(identity), &bytes)?;
     Ok((Some((identity, bytes)), None))
 }
 
@@ -796,8 +801,9 @@ impl PyScoreResume {
         artifact: &[u8],
         expected_identity: Option<String>,
     ) -> PyResult<(Option<Self>, Option<String>)> {
+        let artifact = crate::bridge::family_input(artifact, FAMILY_KIND)?;
         let built = detach_catch(py, move || {
-            Ok(ScoreResumeSession::resume_from_score_bytes(artifact, expected_identity.as_deref()))
+            Ok(ScoreResumeSession::resume_from_score_bytes(&artifact, expected_identity.as_deref()))
         })?;
         match built {
             Ok(inner) => Ok((Some(Self { inner }), None)),

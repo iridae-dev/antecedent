@@ -795,6 +795,17 @@ fn retired_refusal() -> BundleError {
     .into()
 }
 
+/// The container limits a bundle is opened under. `max_bundle_bytes` bounds the stored container
+/// (checked on its length first); what its sections expand to is bounded per section and in total
+/// by `max_embedded_bytes`, the memory-backed bound on what decoding may hold, since a compressed
+/// container legitimately expands past its stored length.
+fn decode_limits(limits: &BundleLimits) -> antecedent_io_core::container::ContainerLimits {
+    let expanded = limits.max_embedded_bytes.max(limits.max_bundle_bytes);
+    let mut opened = antecedent_io_core::container::ContainerLimits::for_byte_ceiling(expanded);
+    opened.max_manifest_bytes = opened.max_manifest_bytes.min(limits.max_bundle_bytes);
+    opened
+}
+
 fn decode(
     bytes: &[u8],
     expected_identity: &str,
@@ -819,7 +830,7 @@ fn decode(
         &retained,
         &|_: &str| None,
         false,
-        &antecedent_io_core::container::ContainerLimits::for_byte_ceiling(limits.max_bundle_bytes),
+        &decode_limits(limits),
         &carry,
     )
     .map_err(|error| match error.to_string() {

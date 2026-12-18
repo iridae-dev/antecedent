@@ -47,6 +47,9 @@ type Refused<T> = (Option<T>, Option<String>);
 
 const RELIABILITY_STAGE: &str = "sequential_policy_reliability";
 const BUNDLE_STAGE: &str = "composition_bundle";
+/// The `kind` of the Python `ExportedArtifact` of a portable sequential reliability bundle
+/// (`antecedent.composition_bundle`).
+const SEQUENTIAL_BUNDLE_KIND: &str = "sequential_reliability_bundle_v1";
 
 fn cancelled(what: &str) -> PyErr {
     crate::CausalCancelledError::new_err(format!("{what} cancelled"))
@@ -740,7 +743,16 @@ impl PySequentialReliabilityBundle {
             return Err(cancelled(BUNDLE_STAGE));
         }
         match exported {
-            Ok(bytes) => Ok((Some(PyBytes::new(py, &bytes).unbind()), None)),
+            Ok(bytes) => {
+                let identity = json!({
+                    "bundle_identity": self.receipt.bundle_identity,
+                    "program_identity":
+                        SemanticDigest::from_bytes(self.receipt.lowered_program_identity).to_hex(),
+                });
+                let container =
+                    crate::bridge::family_output(SEQUENTIAL_BUNDLE_KIND, &identity, &bytes)?;
+                Ok((Some(PyBytes::new(py, &container).unbind()), None))
+            }
             Err(error) => Ok((None, Some(bundle_refusal(error, BundleStage::SwappedEvidence)?))),
         }
     }
@@ -843,9 +855,10 @@ fn sequential_reliability_bundle_consume(
 ) -> PyResult<Refused<String>> {
     let expected = crate::digest::digest(expected_identity, "expected_identity")?;
     let ctx = execution_context(seed, None, cancel);
+    let artifact = crate::bridge::family_input(artifact, SEQUENTIAL_BUNDLE_KIND)?;
     let outcome = crate::detach_catch(py, || {
         Ok(consume_portable_sequential_reliability_node_bundle(
-            artifact,
+            &artifact,
             expected_bundle,
             expected,
             &ctx,

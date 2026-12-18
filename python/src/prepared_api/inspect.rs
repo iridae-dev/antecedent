@@ -216,7 +216,7 @@ impl PyPreparedAnalysis {
 
     /// Inspection of the frozen execution, using the executed reasoning slots.
     #[pyo3(signature = (*, outcome_units=None, population="target", transform="identity"))]
-    fn execution_contract(
+    pub(crate) fn execution_contract(
         &self,
         py: Python<'_>,
         outcome_units: Option<&str>,

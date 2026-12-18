@@ -321,7 +321,19 @@ impl PyCallbackSession {
     ) -> PyResult<Payload> {
         let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let mut ctx = bounded_context(0, threads, memory_limit_bytes, cancel);
-        let req = request(names, &columns, text, &ctx)?;
+        let req = match request(names, &columns, text, &ctx) {
+            Ok(req) => req,
+            Err(cause) if crate::recalc_api::is_cancelled(py, &cause) => {
+                let branch = Branch::new(0).ok_or_else(|| {
+                    crate::value_err("external branch 0 is outside the declared branch bound")
+                })?;
+                let cancelled = ExternalCallbackError::Request(
+                    antecedent::reason::reason_details::recalc::CANCELLED,
+                );
+                return Ok((None, None, None, Some(error(&cancelled, branch)?)));
+            }
+            Err(cause) => return Err(cause),
+        };
         ctx.rng = antecedent::execution::RngFactory::from_seed(req.seed);
         let mut actual = provider.map(|provider| provider.clone_actual_provider(py)).transpose()?;
         let mut session = std::mem::take(&mut self.inner);

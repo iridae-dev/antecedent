@@ -50,7 +50,11 @@ fn selective_discovery_compiled_resume(
     let parsed = parse_json(contract_json)?;
     let map = contract_map(&parsed, kind)?;
     let seed = get_u64(map, "seed")?;
-    let state = match SelectiveDiscoveryArtifact::from_bytes(artifact, expected_identity) {
+    let artifact = match super::family_artifact(artifact) {
+        Ok(artifact) => artifact,
+        Err(refusal) => return Ok((None, None, None, Some(refusal), None)),
+    };
+    let state = match SelectiveDiscoveryArtifact::from_bytes(&artifact, expected_identity) {
         Ok(a) => a.state().clone(),
         Err(error) => return Ok((None, None, None, Some(artifact_refusal(&error)), None)),
     };

@@ -20,6 +20,12 @@ use pyo3::types::{PyDict, PyList, PyModule};
 
 use crate::py_err;
 
+/// The `kind` of the Python `ExportedArtifact` of a causal posterior (`antecedent.inference`).
+const POSTERIOR_KIND: &str = "causal_posterior";
+/// The `kind` of the Python `ExportedArtifact` of a joint distribution
+/// (`antecedent.joint_distribution`).
+const DISTRIBUTION_KIND: &str = "joint_distribution_v1";
+
 /// Convert any `Display`-able error into the registered value error.
 ///
 /// These types (`antecedent_prob`, `antecedent_validate`, `serde_json`, ...) do not
@@ -220,7 +226,7 @@ fn prior_catalog_filter<'py>(
             let artifact = match d.get_item("artifact")? {
                 Some(a) if !a.is_none() => {
                     let bytes: Vec<u8> = a.extract()?;
-                    Some(bytes)
+                    Some(crate::bridge::family_input(&bytes, POSTERIOR_KIND)?)
                 }
                 _ => None,
             };
@@ -1311,6 +1317,8 @@ fn mapped_posterior_transfer_py<'py>(
 ) -> PyResult<Bound<'py, PyDict>> {
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
+    let artifact = crate::bridge::family_input(artifact, DISTRIBUTION_KIND)?;
+    let artifact = artifact.as_slice();
     let expected: DistributionIdentity =
         crate::bridge::from_str_bounded(crate::bridge::admit_text(expected_source_json)?)
             .map_err(pyvalue)?;

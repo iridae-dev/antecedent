@@ -33,6 +33,8 @@ use crate::transported_response_api::TransportedResponseHandle;
 type Refused<T> = (Option<T>, Option<String>);
 
 const STAGE: &str = "transport_revalidation";
+/// The `kind` of the claim-level verification `TransportRevalidation.export` saves.
+const VERIFICATION_KIND: &str = "composition_verification_v1";
 
 fn check_size(text: &str, what: &str) -> PyResult<()> {
     check_declared_size(text, what)
@@ -418,11 +420,20 @@ impl TransportRevalidationHandle {
     }
 
     /// The claim-level verification sealed as `composition_verification_v1`.
-    fn export(&self, py: Python<'_>, artifact_id: &str) -> Refused<Py<PyBytes>> {
-        match self.inner.export(artifact_id) {
-            Ok(bytes) => (Some(PyBytes::new(py, &bytes).unbind()), None),
+    fn export(&self, py: Python<'_>, artifact_id: &str) -> PyResult<Refused<Py<PyBytes>>> {
+        Ok(match self.inner.export(artifact_id) {
+            Ok(bytes) => {
+                // The container's family identity is the classification's identity a consumer
+                // retains.
+                let container = crate::bridge::family_output(
+                    VERIFICATION_KIND,
+                    &json!(self.inner.identity()),
+                    &bytes,
+                )?;
+                (Some(PyBytes::new(py, &container).unbind()), None)
+            }
             Err(error) => (None, Some(refusal_json(&error))),
-        }
+        })
     }
 }
 

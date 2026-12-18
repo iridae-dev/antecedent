@@ -821,7 +821,9 @@ impl PyJointPanelResult {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let bytes = crate::detach_catch(py, || self.inner.export(&ctx).map_err(artifact_error))?;
-        Ok(PyBytes::new(py, &bytes).unbind())
+        let container =
+            crate::bridge::family_output(PANEL_EXECUTION_KIND, &serde_json::Value::Null, &bytes)?;
+        Ok(PyBytes::new(py, &container).unbind())
     }
 }
 
@@ -1083,6 +1085,8 @@ fn dummy_code_joint_panel(
         .to_string())
     })
 }
+/// The `kind` of the Python `ExportedArtifact` that a compiled panel's `export` creates.
+const PANEL_EXECUTION_KIND: &str = "joint_panel_execution";
 #[pyfunction]
 #[pyo3(signature=(bytes,*,seed=0,threads=1,max_bytes=None,cancel=None,retained_identity=None))]
 fn consume_joint_panel(
@@ -1098,12 +1102,21 @@ fn consume_joint_panel(
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
     let ctx = context(seed, threads, max_bytes, cancel)?;
     crate::detach_catch(py, || {
+        // The retained identity is of the container the caller holds: bind it there, then replay
+        // the family artifact the container wraps under that artifact's own identity.
+        if let Some(retained) = &retained {
+            antecedent::io::bind_retained_artifact(bytes, retained).map_err(|error| {
+                artifact_error(antecedent::io::joint_panel_artifact::PanelArtifactError::Io(error))
+            })?;
+        }
+        let family = crate::bridge::family_input(bytes, PANEL_EXECUTION_KIND)?;
+        let bytes = family.as_slice();
         let replay = match &retained {
-            Some(retained) => {
-                antecedent::io::joint_panel_artifact::consume_panel_execution_expecting(
-                    bytes, &ctx, retained,
-                )
-            }
+            Some(_) => antecedent::io::joint_panel_artifact::consume_panel_execution_expecting(
+                bytes,
+                &ctx,
+                &antecedent::io::RetainedArtifactIdentity::of_bytes(bytes),
+            ),
             #[allow(
                 deprecated,
                 reason = "the unbound Python loader warns and stays reachable until 4.0"

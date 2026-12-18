@@ -31,6 +31,8 @@ pub(crate) use crate::digest::digest;
 use crate::measurement_model_api::{list, member, object, opt_text, parse, present, text};
 
 const STAGE: &str = "composition_verification";
+/// The family kind the Python exporter wraps the artifact under (`composition_verification.py`).
+const FAMILY_KIND: &str = "composition_verification_v1";
 const RELATIONS: [&str; 4] =
     ["shared_data", "shared_prior", "shared_fitted_model", "unknown_dependence"];
 
@@ -501,13 +503,19 @@ impl CompositionVerificationHandle {
         &self,
         py: Python<'_>,
         artifact_id: &str,
-    ) -> (Option<(Py<PyBytes>, String)>, Option<String>) {
-        match self.inner.export(artifact_id) {
+    ) -> PyResult<(Option<(Py<PyBytes>, String)>, Option<String>)> {
+        Ok(match self.inner.export(artifact_id) {
             Ok(bytes) => {
-                (Some((PyBytes::new(py, &bytes).unbind(), self.inner.identity().to_owned())), None)
+                let identity = self.inner.identity().to_owned();
+                let container = crate::bridge::family_output(
+                    FAMILY_KIND,
+                    &serde_json::json!(identity),
+                    &bytes,
+                )?;
+                (Some((PyBytes::new(py, &container).unbind(), identity)), None)
             }
             Err(error) => (None, Some(artifact_refusal(&error))),
-        }
+        })
     }
 }
 
@@ -552,8 +560,22 @@ fn composition_verification_verify(request_json: &str) -> PyResult<Made> {
 #[pyfunction]
 #[pyo3(signature = (artifact, expected_identity=None))]
 fn composition_verification_consume(artifact: &[u8], expected_identity: Option<&str>) -> Made {
+    let artifact = match crate::bridge::family_input_io(artifact, FAMILY_KIND) {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            return (
+                None,
+                Some(refusal_json(
+                    antecedent::reason::reason_code!("invalid_argument"),
+                    "composition_verification.artifact_invalid",
+                    &error.to_string(),
+                    None,
+                )),
+            );
+        }
+    };
     match CompositionVerificationArtifact::from_bytes_in(
-        artifact,
+        &artifact,
         expected_identity,
         &crate::execution_api::context(0),
     ) {

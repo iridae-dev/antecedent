@@ -255,6 +255,13 @@ pub use antecedent_estimate::{SmoothedDoseInput, SmoothedDoseOptions};
 pub use antecedent_estimate::{TrialAipwInput, TrialAipwOptions};
 /// Instrumental-variable estimators: Wald ratio and two-stage least squares.
 pub use antecedent_estimate::{TwoStageLeastSquares, WaldIv};
+/// The saved form of the descriptive comparison and the matched case-control result, for the
+/// Python bindings.
+// doc(hidden): internal plumbing; the saved forms are reached through `result.export()`.
+#[doc(hidden)]
+pub use antecedent_estimate::{
+    descriptive_comparison_artifact, matched_case_control_artifact, saved_descriptive_artifact,
+};
 /// Validated finite-discrete laws.
 pub use antecedent_expr::ExactLawError;
 /// `antecedent-expr` items at the crate root.

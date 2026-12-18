@@ -13,6 +13,8 @@ use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use serde::{Deserialize, Serialize};
 
+// The saved-study kind `ExportedArtifact` writes for the candidate is its first required feature
+// (`antecedent.recalc_temporal`).
 const FEATURE: &str = "checked_temporal_interval_candidate_v1";
 type Outcome = PyResult<(Option<NativeCheckedTemporalIntervalCandidate>, Option<String>)>;
 
@@ -82,8 +84,13 @@ impl NativeCheckedTemporalIntervalCandidate {
     fn payload(&self) -> &str {
         &self.payload
     }
-    fn export<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
-        PyBytes::new(py, &self.bytes)
+    /// The candidate as the study container holding its encoding as the one family node. The
+    /// candidate states no identity beyond its encoding, whose identity section the consumer
+    /// checks against the identity it retained.
+    fn export<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {
+        let container =
+            crate::bridge::family_output(FEATURE, &serde_json::Value::Null, &self.bytes)?;
+        Ok(PyBytes::new(py, &container))
     }
 }
 
@@ -273,7 +280,7 @@ fn consume_checked_temporal_interval_candidate(
             "checked temporal interval artifact exceeds the untrusted artifact ceiling",
         ));
     }
-    let bytes = artifact.to_vec();
+    let bytes = crate::bridge::family_input(artifact, FEATURE)?;
     let expected_identity: ExpectedIdentity =
         parse_json(expected_identity_json, "expected checked temporal interval identity")?;
     crate::detach_catch(py, move || {

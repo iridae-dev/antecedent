@@ -21,6 +21,8 @@ use crate::retained_program::{
 use crate::{detach_catch, value_err, with_reason_code};
 
 const FAMILY: &str = "vector_treatment";
+/// The family kind the Python exporter wraps the artifact under (`vector_treatment.py`).
+const FAMILY_KIND: &str = "vector_treatment_v1";
 
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -136,10 +138,15 @@ impl PreparedVectorTreatment {
         let ctx = crate::execution_api::context(0);
         evaluate_run(py, ctx, FAMILY, "fit", &|ctx| {
             self.program.run(ctx).map_err(Failed::from).map(|done| -> PyResult<Fitted> {
-                Ok(Fitted {
-                    report: report_with_measurement(&done)?,
-                    exported: done.export(artifact_id).map_err(Failed::from),
-                })
+                let exported = match done.export(artifact_id) {
+                    Ok(bytes) => {
+                        let identity = serde_json::to_value(done.identity())
+                            .map_err(crate::value_err_display)?;
+                        Ok(crate::bridge::family_output(FAMILY_KIND, &identity, &bytes)?)
+                    }
+                    Err(error) => Err(Failed::from(error)),
+                };
+                Ok(Fitted { report: report_with_measurement(&done)?, exported })
             })
         })
     }
@@ -162,6 +169,8 @@ fn consume_vector_treatment_artifact(
     let expected: Option<VectorTreatmentIdentity> =
         declared_identity(expected_identity_json, FAMILY, "vector treatment")?;
     let ctx = crate::measured_inference_api::context(0, memory_limit_bytes, None);
+    let artifact = crate::bridge::family_input(artifact, FAMILY_KIND)?;
+    let artifact = artifact.as_slice();
     detach_catch(py, move || {
         consume_outcome(
             FAMILY,

@@ -218,6 +218,10 @@ fn future_problem(declaration_json: &str) -> PyResult<FutureProblem> {
 fn ranking_json(rows: &[facade::PanelFutureSampleValue]) -> String {
     serde_json::json!({"scope":"model_conditional","calibration":"not_measured","candidates":rows.iter().map(|r|serde_json::json!({"id":r.id,"gross_evsi":r.gross_evsi,"standard_error":r.standard_error,"net_value":r.net_value,"dependency_identity":r.dependency_identity.to_hex(),"question_identity":r.question_identity.to_hex(),"admissible_action_identity":r.admissible_action_identity.to_hex()})).collect::<Vec<_>>()}).to_string()
 }
+/// The `kind` of the study container a conditional panel experiment's `export` writes, and the
+/// kind of its one family node.
+const PANEL_EXPERIMENT_KIND: &str = "joint_panel_experiment";
+
 #[pyclass(name = "_JointPanelExperiment", frozen)]
 pub(crate) struct PyPanelExperiment {
     inner: facade::PanelExperimentResult,
@@ -306,7 +310,10 @@ impl PyPanelExperiment {
         let bytes = crate::detach_catch(py, || {
             self.inner.export(&ledger, &ctx).map_err(super::artifact_error)
         })?;
-        Ok(PyBytes::new(py, &bytes).unbind())
+        // The update states no identity of its own beyond the artifact's replayed content.
+        let container =
+            crate::bridge::family_output(PANEL_EXPERIMENT_KIND, &serde_json::Value::Null, &bytes)?;
+        Ok(PyBytes::new(py, &container).unbind())
     }
     #[pyo3(signature=(bytes,ledger,*,seed=0,threads=1,max_bytes=None,cancel=None))]
     fn verify_current(
@@ -322,9 +329,10 @@ impl PyPanelExperiment {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let ledger = ledger.ledger().clone();
+        let bytes = crate::bridge::family_input(bytes, PANEL_EXPERIMENT_KIND)?;
         crate::detach_catch(py, || {
             self.inner
-                .consume_current(bytes, &ledger, &ctx)
+                .consume_current(&bytes, &ledger, &ctx)
                 .map(|_| ())
                 .map_err(super::artifact_error)
         })

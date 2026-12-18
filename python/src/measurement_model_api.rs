@@ -176,6 +176,10 @@ pub(crate) fn present<'a>(map: &'a Map<String, Json>, key: &str) -> Option<&'a J
 // Refusals as data.
 // ---------------------------------------------------------------------------
 
+/// The saved-study kind `ExportedArtifact` writes for a measurement-model artifact
+/// (`antecedent.measurement_models`).
+const FAMILY_KIND: &str = "measurement_model_v1";
+
 fn refusal_json(refusal: &MeasurementModelRefusal) -> String {
     crate::bridge::compact_refusal_json(
         refusal.code,
@@ -184,6 +188,27 @@ fn refusal_json(refusal: &MeasurementModelRefusal) -> String {
         &refusal.message,
         refusal.remedy.as_deref(),
     )
+}
+
+/// The refusal of a container that does not hold a measurement-model artifact: an identity the
+/// container reader refuses is a binding mismatch, any other damage is an invalid artifact.
+fn container_refusal(error: &antecedent::io::IoError) -> MeasurementModelRefusal {
+    match error {
+        antecedent::io::IoError::Refused { message, .. } => MeasurementModelRefusal {
+            code: antecedent::reason::reason_code!("measurement_binding_mismatch"),
+            detail: antecedent::reason::reason_details::measurement_model::ARTIFACT_REFUSED
+                .to_owned(),
+            message: message.clone(),
+            remedy: None,
+        },
+        other => MeasurementModelRefusal {
+            code: antecedent::reason::reason_code!("invalid_argument"),
+            detail: antecedent::reason::reason_details::measurement_model::ARTIFACT_INVALID
+                .to_owned(),
+            message: other.to_string(),
+            remedy: None,
+        },
+    }
 }
 
 fn declaration_refusal(code: &'static str, detail: &str, message: &str) -> MeasurementModelRefusal {
@@ -1139,7 +1164,12 @@ impl MeasurementEstimateHandle {
 
     /// The artifact bytes, or the refusal.
     fn export(&self, py: Python<'_>, artifact_id: &str) -> (Option<Py<PyBytes>>, Option<String>) {
-        match self.inner.export(artifact_id) {
+        let identity = json!(self.inner.model_identity().to_hex());
+        let written = self.inner.export(artifact_id).and_then(|bytes| {
+            crate::bridge::family_output_io(FAMILY_KIND, &identity, &bytes)
+                .map_err(|error| container_refusal(&error))
+        });
+        match written {
             Ok(bytes) => (Some(PyBytes::new(py, &bytes).unbind()), None),
             Err(refusal) => (None, Some(refusal_json(&refusal))),
         }
@@ -1276,8 +1306,14 @@ fn measurement_model_consume(
     expected_model_identity: &str,
 ) -> PyResult<(Option<ConsumedMeasurementHandle>, Option<String>)> {
     crate::bridge::check_declared_len(artifact.len(), "measurement model artifact")?;
+    let artifact = match crate::bridge::family_input_io(artifact, FAMILY_KIND) {
+        Ok(family) => family,
+        Err(error) => {
+            return Ok((None, Some(refusal_json(&container_refusal(&error)))));
+        }
+    };
     let outcome =
-        py.detach(|| consume_measurement_model_artifact(artifact, expected_model_identity));
+        py.detach(|| consume_measurement_model_artifact(&artifact, expected_model_identity));
     Ok(match outcome {
         Ok(inner) => (Some(ConsumedMeasurementHandle { inner }), None),
         Err(refusal) => (None, Some(refusal_json(&refusal))),

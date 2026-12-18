@@ -19,6 +19,9 @@ use antecedent::{JointResponseResult, PreparedJointResponse};
 use pyo3::{prelude::*, types::PyBytes};
 use serde::Deserialize;
 
+/// The `kind` a joint response law is saved under.
+const FAMILY_KIND: &str = "joint_response";
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct WorldWire {
@@ -190,9 +193,10 @@ impl PyPreparedJointResponse {
     ) -> PyResult<PyJointResponseResult> {
         let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
+        let artifact = crate::bridge::family_input(artifact, FAMILY_KIND)?;
         let inner = crate::detach_catch(py, || {
             self.inner
-                .consume_current(artifact, &ctx)
+                .consume_current(&artifact, &ctx)
                 .map_err(|error| crate::value_err(error.to_string()))
         })?;
         Ok(PyJointResponseResult { inner })
@@ -242,7 +246,9 @@ impl PyJointResponseResult {
         let bytes = crate::detach_catch(py, || {
             self.inner.export(&ctx).map_err(|error| crate::serialization_err(error.to_string()))
         })?;
-        Ok(PyBytes::new(py, &bytes).unbind())
+        let container =
+            crate::bridge::family_output(FAMILY_KIND, &serde_json::Value::Null, &bytes)?;
+        Ok(PyBytes::new(py, &container).unbind())
     }
 }
 

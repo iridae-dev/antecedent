@@ -457,7 +457,12 @@ impl PreparedStatisticalStage {
             .ok_or_else(|| error("transport.no_execution_claim"))?;
         let artifact = ready.export_named(result, &self.graph.names).map_err(error)?;
         let framed = frame_named_artifact(STATISTICAL_PREFIX, &self.graph.names, artifact)?;
-        Ok(pyo3::types::PyBytes::new(py, &framed).unbind())
+        let container = crate::transport_common::export_framed(
+            STATISTICAL_PREFIX,
+            &serde_json::Value::Null,
+            &framed,
+        )?;
+        Ok(pyo3::types::PyBytes::new(py, &container).unbind())
     }
     fn preview_transform(
         &self,

@@ -189,6 +189,21 @@ fn transported_response_declared_law(
     })
 }
 
+/// The `kind` of the Python `ExportedArtifact` that `CohortDecisionSource.export` creates.
+pub(crate) const COHORT_SOURCE_KIND: &str = "cohort_decision_source_v1";
+
+/// The refusal of a container the binding could not open as a cohort-decision source.
+pub(crate) fn cohort_container_refusal_json(error: &IoError) -> String {
+    RefusalJson::new(
+        error.reason_code().unwrap_or(antecedent::reason::reason_code!("invalid_argument")),
+        "consume",
+        antecedent::reason::reason_details::cohort_decision::CONTAINER_INVALID,
+        &error.to_string(),
+    )
+    .remedy(Some("supply an artifact written by this library version"))
+    .json()
+}
+
 /// The transported response of a cohort-decision source built under a declared covariate
 /// shift, re-derived from the source's artifact bytes under the retained identity.
 #[pyfunction]
@@ -204,7 +219,11 @@ fn transported_response_from_shifted_cohort(
         contrast_regime: None,
         cohort_digest: None,
     };
-    let source = match consume_cohort_decision_source(artifact, &expectation) {
+    let artifact = match crate::bridge::family_input_io(artifact, COHORT_SOURCE_KIND) {
+        Ok(family) => family,
+        Err(error) => return (None, Some(cohort_container_refusal_json(&error))),
+    };
+    let source = match consume_cohort_decision_source(&artifact, &expectation) {
         Ok(source) => source,
         Err(error) => {
             return (

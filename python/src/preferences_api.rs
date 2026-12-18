@@ -68,6 +68,9 @@ use crate::decision_claims::supplied_claims;
 use crate::distribution_api::PyJointDistributionArtifact;
 use crate::program_claims_api::PyNativeResponseClaim;
 
+/// The `kind` of the Python `ExportedArtifact` that a trade-off `Decision.export` creates.
+const PREFERENCE_DECISION_KIND: &str = "preference_decision_v1";
+
 /// `(result JSON, refusal JSON)`: exactly one is set.
 type Reply = (Option<String>, Option<String>);
 
@@ -1519,7 +1522,12 @@ fn export_preference_decision<'py>(
         };
         Ok(match program.record(&ctx) {
             Ok(artifact) => match artifact.to_bytes(artifact_id) {
-                Ok(bytes) => (Some(PyBytes::new(py, &bytes)), None),
+                Ok(bytes) => {
+                    let identity = serde_json::json!(artifact.contract_identity());
+                    let container =
+                        crate::bridge::family_output(PREFERENCE_DECISION_KIND, &identity, &bytes)?;
+                    (Some(PyBytes::new(py, &container)), None)
+                }
                 Err(error) => (None, Some(refusal(&error.to_refusal()))),
             },
             Err(TerminalError::Kernel(error)) => (None, Some(refusal(&error.to_refusal()))),
@@ -1550,13 +1558,16 @@ fn replay_preference_decision(
         let run = || -> Result<Value, String> {
             let identity = contract.identity().map_err(|e| refusal(&e.to_refusal()))?;
             let digest = source_digest(source.inner());
-            let artifact = match &retained {
-                Some(retained) => PreferenceDecisionArtifact::from_bytes_expecting_within(
-                    data, &identity, &digest, retained, &ctx,
-                ),
-                None => PreferenceDecisionArtifact::from_bytes(data, &identity, &digest),
+            // The retained identity is of the container the caller holds: bind it there, then
+            // read the decision artifact the container wraps.
+            if let Some(retained) = &retained {
+                antecedent::io::bind_retained_artifact(data, retained)
+                    .map_err(|error| crate::decision_api::io_refusal(&error, "replay"))?;
             }
-            .map_err(|e| refusal(&e.to_refusal()))?;
+            let data = crate::bridge::family_input_io(data, PREFERENCE_DECISION_KIND)
+                .map_err(|error| crate::decision_api::io_refusal(&error, "replay"))?;
+            let artifact = PreferenceDecisionArtifact::from_bytes(&data, &identity, &digest)
+                .map_err(|e| refusal(&e.to_refusal()))?;
             artifact
                 .replay_with_context(source.inner(), &ctx)
                 .map_err(|e| refusal(&e.to_refusal()))?;

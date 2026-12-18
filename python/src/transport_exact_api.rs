@@ -15,6 +15,11 @@ use antecedent::schema::RegimeId;
 use pyo3::prelude::*;
 use std::sync::Arc;
 
+/// Frame marker, and study-container node kind, of an exported exact transport execution.
+const EXACT_PREFIX: &[u8] = b"ANTECEDENT-EXACT-TRANSPORT\x01";
+/// Frame marker, and study-container node kind, of an exported transport certificate.
+const CERTIFICATE_PREFIX: &[u8] = b"ANTECEDENT-TRANSPORT-CERTIFICATE\x01";
+
 fn sensitivity_mechanism_id(
     names: &[String],
     name: &str,
@@ -232,10 +237,15 @@ pub(crate) fn bind_catalog_compiled(
 impl ClassicalTransportStage {
     fn export(&self, py: Python<'_>) -> PyResult<Py<pyo3::types::PyBytes>> {
         let artifact = self.certificate.export().map_err(error)?;
-        let mut bytes = b"ANTECEDENT-TRANSPORT-CERTIFICATE\x01".to_vec();
+        let mut bytes = CERTIFICATE_PREFIX.to_vec();
         bytes
             .extend(antecedent::io::to_cbor(&(self.graph.names.clone(), artifact)).map_err(error)?);
-        Ok(pyo3::types::PyBytes::new(py, &bytes).unbind())
+        let container = crate::transport_common::export_framed(
+            CERTIFICATE_PREFIX,
+            &serde_json::Value::Null,
+            &bytes,
+        )?;
+        Ok(pyo3::types::PyBytes::new(py, &container).unbind())
     }
     fn certificate_json(&self) -> PyResult<String> {
         serde_json::to_string(&self.certificate).map_err(error)
@@ -652,13 +662,15 @@ fn consume_transport_certificate(
     let max_depth = crate::bridge::default_depth(max_depth);
     let max_steps = crate::bridge::default_steps(max_steps);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
-    let bytes = artifact
-        .strip_prefix(b"ANTECEDENT-TRANSPORT-CERTIFICATE\x01")
-        .ok_or_else(|| error("invalid certificate framing"))?;
+    let bytes =
+        crate::transport_common::frame_payload(CERTIFICATE_PREFIX, artifact, memory_bytes, || {
+            error("invalid certificate framing")
+        })?;
     if bytes.len() > crate::transport_common::active_artifact_ceiling(memory_bytes) {
         return Err(error("certificate memory budget"));
     }
-    let (names, bytes): (Vec<String>, Vec<u8>) = antecedent::io::from_cbor(bytes).map_err(error)?;
+    let (names, bytes): (Vec<String>, Vec<u8>) =
+        antecedent::io::from_cbor(&bytes).map_err(error)?;
     crate::detach_catch(py, move || {
         let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
         let limits = SidLimits { steps: max_steps, depth: max_depth };
@@ -715,6 +727,7 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(identify_meta_transport_stage, m)?)?;
     m.add_class::<PreparedExactStage>()?;
     m.add_function(wrap_pyfunction!(consume_exact_transport, m)?)?;
+    m.add_function(wrap_pyfunction!(crate::transport_common::transport_envelope_frame, m)?)?;
     m.add_function(wrap_pyfunction!(identify_classical_transport_stage, m)?)?;
     Ok(())
 }
@@ -1076,9 +1089,14 @@ impl PreparedExactStage {
         let artifact = self.inner.export_named(result, &self.graph.names).map_err(error)?;
         let bytes =
             antecedent::io::to_cbor(&(self.graph.names.clone(), artifact)).map_err(error)?;
-        let mut framed = b"ANTECEDENT-EXACT-TRANSPORT\x01".to_vec();
+        let mut framed = EXACT_PREFIX.to_vec();
         framed.extend(bytes);
-        Ok(pyo3::types::PyBytes::new(py, &framed).unbind())
+        let container = crate::transport_common::export_framed(
+            EXACT_PREFIX,
+            &serde_json::Value::Null,
+            &framed,
+        )?;
+        Ok(pyo3::types::PyBytes::new(py, &container).unbind())
     }
     fn preview_transform(
         &self,
@@ -1107,14 +1125,15 @@ fn consume_exact_transport(
     let max_support_rows = crate::bridge::default_support_rows(max_support_rows);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::detach_catch(py, move || {
-        let payload = bytes
-            .strip_prefix(b"ANTECEDENT-EXACT-TRANSPORT\x01")
-            .ok_or_else(|| error("invalid exact transport artifact format"))?;
+        let payload =
+            crate::transport_common::frame_payload(EXACT_PREFIX, bytes, memory_bytes, || {
+                error("invalid exact transport artifact format")
+            })?;
         if payload.len() > crate::transport_common::active_artifact_ceiling(memory_bytes) {
             return Err(error("artifact memory budget"));
         }
         let (names, artifact): (Vec<String>, Vec<u8>) =
-            antecedent::io::from_cbor(payload).map_err(error)?;
+            antecedent::io::from_cbor(&payload).map_err(error)?;
         let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
         let (inner, result, bound) =
             antecedent::PreparedStudy::<antecedent::ExactPreparedState>::consume_named(

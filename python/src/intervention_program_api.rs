@@ -43,6 +43,30 @@ pub(crate) fn io_err(error: IoError) -> PyErr {
     }
 }
 
+/// The kind of the study-container node a policy program is exported under.
+pub(crate) const PROGRAM_KIND: &str = "policy_program_v1";
+
+/// The program encoding as an exported program is written: the study container holding the
+/// encoding as its one family node. A program states no identity of its own beyond the encoding,
+/// so the container retains none.
+pub(crate) fn program_container(encoding: &[u8]) -> PyResult<Vec<u8>> {
+    crate::bridge::family_output(PROGRAM_KIND, &serde_json::Value::Null, encoding)
+}
+
+/// The encoding behind `data`: the study container an export wrote around it, opened under the
+/// program kind. Bare encodings and other containers are refused as the container reader refuses
+/// them. `retained` is bound against the container before it is read; the flag is `true` because
+/// the encoding is then already bound, so it is not bound again.
+pub(crate) fn program_encoding(
+    data: &[u8],
+    retained: Option<&antecedent::io::RetainedArtifactIdentity>,
+) -> Result<(Vec<u8>, bool), IoError> {
+    if let Some(retained) = retained {
+        antecedent::io::bind_retained_artifact(data, retained)?;
+    }
+    crate::bridge::family_input_io(data, PROGRAM_KIND).map(|family| (family, true))
+}
+
 fn programs_of(fitted: &PyFittedGcm, text: &str) -> PyResult<Vec<Intervention>> {
     let schema = fitted.data.schema();
     artifact::interventions_from_named_json(text, &|name| {
@@ -593,7 +617,8 @@ pub(crate) fn counterfactual_temporal_policy(
     with_route(py, batches, &route)
 }
 
-/// Encode a program (variables spelled by `names`) as a versioned portable artifact.
+/// Encode a program (variables spelled by `names`) as a versioned portable artifact: the study
+/// container holding the encoding.
 #[pyfunction]
 pub(crate) fn encode_policy_program<'py>(
     py: Python<'py>,
@@ -603,7 +628,7 @@ pub(crate) fn encode_policy_program<'py>(
     let interventions = artifact::interventions_from_named_json(policies, &index_resolver(&names))
         .map_err(io_err)?;
     let bytes = artifact::encode_policy_program(&interventions).map_err(io_err)?;
-    Ok(PyBytes::new(py, &bytes))
+    Ok(PyBytes::new(py, &program_container(&bytes)?))
 }
 
 /// Decode and verify a program artifact back to named-variable program text.
@@ -617,9 +642,10 @@ pub(crate) fn decode_policy_program(
 ) -> PyResult<String> {
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
     let ctx = crate::transport_common::execution_context(0, None, cancel);
-    let interventions = match &retained {
-        Some(retained) => artifact::decode_policy_program_expecting_within(data, retained, &ctx),
-        None => artifact::decode_policy_program_within(data, &ctx),
+    let (data, bound) = program_encoding(data, retained.as_ref()).map_err(io_err)?;
+    let interventions = match retained.as_ref().filter(|_| !bound) {
+        Some(retained) => artifact::decode_policy_program_expecting_within(&data, retained, &ctx),
+        None => artifact::decode_policy_program_within(&data, &ctx),
     }
     .map_err(io_err)?;
     artifact::named_json_from_interventions(&interventions, &names).map_err(io_err)

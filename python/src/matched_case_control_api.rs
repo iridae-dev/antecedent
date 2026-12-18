@@ -95,7 +95,124 @@ fn matched_case_control_odds_ratio(
     })
 }
 
+/// A stored matched result: `(log odds ratio, odds ratio, sets, informative, exposure-concordant,
+/// outcome-degenerate, singleton, set shapes, measurement JSON)`.
+type SavedMatched =
+    (f64, f64, usize, usize, usize, usize, usize, Vec<(u64, u64, u64, u64, u64)>, String);
+
+/// Seal a matched case-control result into its study container:
+/// `(container bytes, content digest)`.
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+fn matched_case_control_export<'py>(
+    py: Python<'py>,
+    sampling: &str,
+    estimand: &str,
+    claim: &str,
+    set_types: Vec<(u64, u64, u64, u64, u64)>,
+    counts: (usize, usize, usize, usize, usize),
+    log_odds_ratio: f64,
+    odds_ratio: f64,
+) -> PyResult<(Bound<'py, pyo3::types::PyBytes>, String)> {
+    use antecedent::estimate::matched_case_control_artifact::{
+        MatchedCaseControlRecord, MatchedCountsRecord,
+    };
+    let (total, informative, exposure_concordant, outcome_degenerate, singleton) = counts;
+    let record = MatchedCaseControlRecord::new(
+        sampling,
+        estimand,
+        claim,
+        set_types.into_iter().map(|(n, k, t, a, sets)| [n, k, t, a, sets]).collect(),
+        MatchedCountsRecord {
+            total,
+            informative,
+            exposure_concordant,
+            outcome_degenerate,
+            singleton,
+        },
+        log_odds_ratio,
+        odds_ratio,
+    );
+    let (container, digest) = record.export().map_err(|error| {
+        crate::descriptive_api::saved_err(error, "matched case-control artifact")
+    })?;
+    Ok((pyo3::types::PyBytes::new(py, &container), digest))
+}
+
+/// Open a saved matched case-control result (the study container `matched_case_control_export`
+/// wrote), rebuild its sets under the row budget and replay the odds ratio through the compiled
+/// program. The last element is the measurement of the unit the program runs under, as JSON.
+#[pyfunction]
+#[pyo3(signature=(artifact, *, expected_identity=None, max_rows=None, cancel=None))]
+fn matched_case_control_consume(
+    py: Python<'_>,
+    artifact: &[u8],
+    expected_identity: Option<String>,
+    max_rows: Option<crate::bridge::Limit<usize>>,
+    cancel: Option<crate::PyCancellationToken>,
+) -> PyResult<SavedMatched> {
+    use antecedent::estimate::matched_case_control_artifact::MatchedCaseControlRecord;
+    let artifact = crate::bridge::admit_bytes(artifact)?.to_vec();
+    let max_rows = max_rows.map(crate::bridge::Limit::get);
+    let ctx = execution_context(0, None, cancel);
+    crate::detach_catch(py, move || {
+        let mut measurement = String::new();
+        let record = MatchedCaseControlRecord::consume_with(
+            &artifact,
+            expected_identity.as_deref(),
+            max_rows,
+            &ctx,
+            |stratum, case, exposed| {
+                let request = DescriptiveRequest::MatchedOddsRatio {
+                    stratum: stratum.to_vec(),
+                    case: case.to_vec(),
+                    exposed: exposed.to_vec(),
+                };
+                let outcome = compile_descriptive(request, &ctx)
+                    .and_then(|program| program.evaluate(&ctx))
+                    .map_err(replay_refusal)?;
+                measurement = crate::measurement_api::measurement_json(&outcome.measurement());
+                match outcome {
+                    DescriptiveOutcome::MatchedOddsRatio(fitted) => Ok(fitted),
+                    _ => Err(EstimationError::refused(
+                        antecedent::reason::reason_code!("invalid_argument"),
+                        "the compiled matched case-control program returned another result kind",
+                    )),
+                }
+            },
+        )
+        .map_err(|error| {
+            crate::descriptive_api::saved_err(error, "matched case-control artifact")
+        })?;
+        let c = record.counts;
+        Ok((
+            record.log_odds_ratio,
+            record.odds_ratio,
+            c.total,
+            c.informative,
+            c.exposure_concordant,
+            c.outcome_degenerate,
+            c.singleton,
+            record.set_types.iter().map(|&[n, k, t, a, sets]| (n, k, t, a, sets)).collect(),
+            measurement,
+        ))
+    })
+}
+
+/// The estimation refusal a compiled-program failure stands for while a saved result replays.
+fn replay_refusal(error: DescriptiveProgramError) -> EstimationError {
+    match error {
+        DescriptiveProgramError::Estimation(error) => error,
+        other => EstimationError::refused(
+            antecedent::reason::reason_code!("invalid_argument"),
+            other.to_string(),
+        ),
+    }
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(matched_case_control_odds_ratio, module)?)?;
+    module.add_function(wrap_pyfunction!(matched_case_control_export, module)?)?;
+    module.add_function(wrap_pyfunction!(matched_case_control_consume, module)?)?;
     Ok(())
 }

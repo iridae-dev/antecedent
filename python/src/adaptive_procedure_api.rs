@@ -996,7 +996,11 @@ impl RepeatedMeasuresProcedureHandle {
     }
 
     /// Export a self-contained envelope without altering the historical posterior bytes.
-    fn export_posterior(&self, report_json: &str) -> PyResult<Refused<(String, String)>> {
+    fn export_posterior(
+        &self,
+        py: Python<'_>,
+        report_json: &str,
+    ) -> PyResult<Refused<(Py<pyo3::types::PyBytes>, String)>> {
         crate::catch_ffi(|| {
             let (posterior, refusal) = self.posterior_artifact(report_json)?;
             let Some(posterior) = posterior else {
@@ -1013,7 +1017,12 @@ impl RepeatedMeasuresProcedureHandle {
             let text = serde_json::to_string(&bundle)
                 .map_err(|error| crate::serialization_err(error.to_string()))?;
             crate::bridge::check_declared_size(&text, "repeated-measures posterior bundle")?;
-            Ok((Some((text, identity)), None))
+            let container = crate::bridge::family_output(
+                POSTERIOR_BUNDLE_KIND,
+                &Json::String(identity.clone()),
+                text.as_bytes(),
+            )?;
+            Ok((Some((pyo3::types::PyBytes::new(py, &container).unbind(), identity)), None))
         })
     }
 
@@ -1087,10 +1096,58 @@ fn posterior_bundle_identity(declaration: &Json, posterior: &str) -> PyResult<St
     Ok(hasher.finalize().to_hex().to_string())
 }
 
+/// The family kind the Python exporter wraps a repeated-measures posterior bundle under
+/// (`adaptive_inference.py`).
+const POSTERIOR_BUNDLE_KIND: &str = "antecedent.repeated_measures_posterior_bundle";
+
+/// The posterior text an input holds: the saved-study container an export returns, opened under
+/// its family kind, or the text itself.
+fn posterior_input_text(input: &Bound<'_, PyAny>) -> PyResult<String> {
+    if let Ok(text) = input.extract::<String>() {
+        return Ok(text);
+    }
+    let container = input.cast::<pyo3::types::PyBytes>()?.as_bytes();
+    let family = crate::bridge::family_input(container, POSTERIOR_BUNDLE_KIND)?;
+    String::from_utf8(family).map_err(|error| crate::serialization_err(error.to_string()))
+}
+
+/// The posterior text `load_posterior_artifact` recomputes: a bundle's retained posterior after
+/// the bundle replays, or any other text unchanged.
+#[pyfunction]
+fn repeated_measures_posterior_source(artifact: &Bound<'_, PyAny>) -> PyResult<Refused<String>> {
+    let text = posterior_input_text(artifact)?;
+    let is_bundle = crate::bridge::admit_text(&text).is_ok_and(|text| {
+        serde_json::from_str::<Json>(text)
+            .ok()
+            .and_then(|value| value.get("format").and_then(Json::as_str).map(str::to_owned))
+            .is_some_and(|format| format == POSTERIOR_BUNDLE_FORMAT)
+    });
+    if !is_bundle {
+        return Ok((Some(text), None));
+    }
+    let (consumed, refusal) = consume_posterior_text(&text, None)?;
+    if refusal.is_some() {
+        return Ok((None, refusal));
+    }
+    debug_assert!(consumed.is_some());
+    let bundle: PosteriorBundle =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(&text)?)
+            .map_err(|error| crate::serialization_err(error.to_string()))?;
+    Ok((Some(bundle.posterior), None))
+}
+
 /// Independently replay a self-contained posterior and its declared procedure.
 #[pyfunction]
 #[pyo3(signature = (artifact, expected_identity=None))]
 fn repeated_measures_posterior_consume(
+    artifact: &Bound<'_, PyAny>,
+    expected_identity: Option<&str>,
+) -> PyResult<Refused<(String, String)>> {
+    let text = posterior_input_text(artifact)?;
+    consume_posterior_text(&text, expected_identity)
+}
+
+fn consume_posterior_text(
     artifact: &str,
     expected_identity: Option<&str>,
 ) -> PyResult<Refused<(String, String)>> {
@@ -1146,6 +1203,7 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<RepeatedMeasuresProcedureHandle>()?;
     module.add_function(wrap_pyfunction!(repeated_measures_procedure_declare, module)?)?;
     module.add_function(wrap_pyfunction!(repeated_measures_posterior_consume, module)?)?;
+    module.add_function(wrap_pyfunction!(repeated_measures_posterior_source, module)?)?;
     Ok(())
 }
 

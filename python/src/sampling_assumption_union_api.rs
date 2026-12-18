@@ -426,7 +426,10 @@ fn sampling_assumption_union_consume(
         None,
         "sampling assumption union",
     )?;
-    let probe: FeatureProbe = antecedent::io::from_cbor(artifact).map_err(crate::py_err)?;
+    // The feature is declared by the family encoding inside the exported study container; the
+    // scheme's reader opens the container itself.
+    let family = crate::transport_common::probed_family(artifact)?;
+    let probe: FeatureProbe = antecedent::io::from_cbor(&family).map_err(crate::py_err)?;
     let Some(scheme) = Scheme::from_feature(&probe.required_feature) else {
         return Ok((
             None,

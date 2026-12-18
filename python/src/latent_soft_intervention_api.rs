@@ -12,6 +12,10 @@ use crate::errors::py_err;
 use crate::transport_common::execution_context;
 use crate::{PyCancellationToken, detach_catch};
 
+/// The `kind` of the Python `ExportedArtifact` of a latent soft-intervention forecast
+/// (`antecedent.latent_soft_intervention`).
+const FAMILY_KIND: &str = "latent_soft_intervention_forecast_v1";
+
 fn encode(value: &impl serde::Serialize) -> PyResult<String> {
     serde_json::to_string(value).map_err(|error| crate::errors::value_err(error.to_string()))
 }
@@ -77,12 +81,17 @@ impl NativeFittedLatentSoftIntervention {
         context: Vec<f64>,
         memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<PyCancellationToken>,
-    ) -> PyResult<(Bound<'py, PyBytes>, String)> {
+    ) -> PyResult<Bound<'py, PyBytes>> {
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(0, memory_bytes, cancel);
         let artifact =
             detach_catch(py, || self.inner.export_forecast(&context, &ctx).map_err(py_err))?;
-        Ok((PyBytes::new(py, &artifact.bytes), artifact.expectation))
+        let container = crate::bridge::family_output(
+            FAMILY_KIND,
+            &serde_json::json!(artifact.expectation),
+            &artifact.bytes,
+        )?;
+        Ok(PyBytes::new(py, &container))
     }
 }
 
@@ -117,7 +126,8 @@ fn latent_soft_intervention_replay(
 ) -> PyResult<String> {
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(0, memory_bytes, cancel);
-    let replayed = detach_catch(py, || replay_forecast(data, expected, &ctx).map_err(py_err))?;
+    let data = crate::bridge::family_input(data, FAMILY_KIND)?;
+    let replayed = detach_catch(py, || replay_forecast(&data, expected, &ctx).map_err(py_err))?;
     encode(&replayed)
 }
 

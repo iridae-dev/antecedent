@@ -10,7 +10,9 @@ use antecedent::analysis::recalc_adjusted::{
     AdjustedContrast, AdjustedModel, AdjustedRequest, AdjustedSession,
     execute_adjusted_with_receipt,
 };
-use antecedent::analysis::recalc_receipt::{RecalcRunError, TargetWeights, UtilitySpec};
+use antecedent::analysis::recalc_receipt::{
+    RecalcRequestCode, RecalcRunError, TargetWeights, UtilitySpec,
+};
 use antecedent::analysis::vector_treatment::VectorCovariance;
 use antecedent::estimate::adjustment_resume::count_adjusted_model_fits;
 use antecedent::estimate::categorical_treatment::CategoricalTreatmentSpec;
@@ -469,7 +471,14 @@ impl PyAdjustedSession {
     ) -> PyResult<RunPayload> {
         let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let ctx = bounded_context(seed, threads, memory_limit_bytes, cancel);
-        let request = build_request(names, &columns, specification, &ctx)?;
+        let request = match build_request(names, &columns, specification, &ctx) {
+            Ok(request) => request,
+            Err(error) if crate::recalc_api::is_cancelled(py, &error) => {
+                let cancelled = RecalcRunError::Request(RecalcRequestCode::Cancelled);
+                return Ok((None, None, Some(adjusted_error_refusal(&cancelled))));
+            }
+            Err(error) => return Err(error),
+        };
         drop(columns);
         let previous = self.inner.identities().clone();
         let capabilities = self.capabilities();
@@ -500,6 +509,10 @@ impl PyAdjustedSession {
                 let bytes = artifact
                     .to_bytes(&format!("recalc-adjusted-{}", &artifact.receipt_identity()[..16]))
                     .map_err(py_msg)?;
+                let bytes = crate::recalc_family_api::receipt_container(
+                    artifact.receipt_identity(),
+                    &bytes,
+                )?;
                 let result = serde_json::json!({
                     "plan":plan_to_wire(&outcome.plan),"receipt":artifact.meta(),
                     "law":{"ate":outcome.law.ate,"std_error":outcome.law.std_error},

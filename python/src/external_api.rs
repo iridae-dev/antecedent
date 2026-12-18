@@ -17,8 +17,87 @@ use numpy::{PyArray1, PyReadonlyArray1};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 
+/// The family kind an external response claim is saved under.
+pub(crate) const CLAIM_KIND: &str = "external_response_claim_v1";
+/// The family kind an external column claim is saved under.
+const COLUMN_CLAIM_KIND: &str = "external_column_claim_v1";
+
 fn artifact_error(error: impl std::fmt::Display) -> PyErr {
     crate::serialization_err(error.to_string())
+}
+
+/// `json.dumps(value, sort_keys=True)`: the text a claim's `identity` property holds and a
+/// consumer passes back to load it (`", "` and `": "` separators, keys sorted, non-ASCII escaped).
+fn sorted_json_text(value: &serde_json::Value, out: &mut String) {
+    use serde_json::Value;
+    match value {
+        Value::Array(items) => {
+            out.push('[');
+            for (index, item) in items.iter().enumerate() {
+                if index > 0 {
+                    out.push_str(", ");
+                }
+                sorted_json_text(item, out);
+            }
+            out.push(']');
+        }
+        Value::Object(map) => {
+            let mut entries: Vec<_> = map.iter().collect();
+            entries.sort_by(|a, b| a.0.encode_utf16().cmp(b.0.encode_utf16()));
+            out.push('{');
+            for (index, (key, item)) in entries.into_iter().enumerate() {
+                if index > 0 {
+                    out.push_str(", ");
+                }
+                ascii_json_string(key, out);
+                out.push_str(": ");
+                sorted_json_text(item, out);
+            }
+            out.push('}');
+        }
+        Value::String(text) => ascii_json_string(text, out),
+        other => out.push_str(&other.to_string()),
+    }
+}
+
+fn ascii_json_string(text: &str, out: &mut String) {
+    use std::fmt::Write as _;
+    out.push('"');
+    for ch in text.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
+            ' '..='\u{7f}' => out.push(ch),
+            other => {
+                let mut units = [0_u16; 2];
+                for unit in other.encode_utf16(&mut units) {
+                    let _ = write!(out, "\\u{unit:04x}");
+                }
+            }
+        }
+    }
+    out.push('"');
+}
+
+/// The saved-study container of a claim: its artifact bytes under the identity text the claim
+/// reports (`BoundExternalClaim.identity`) and a consumer retains.
+pub(crate) fn sealed_claim(
+    kind: &str,
+    metadata: &impl serde::Serialize,
+    bytes: &[u8],
+) -> PyResult<Vec<u8>> {
+    let metadata = serde_json::to_value(metadata).map_err(artifact_error)?;
+    let identity = metadata
+        .get("identity")
+        .ok_or_else(|| artifact_error("claim metadata names no identity"))?;
+    let mut text = String::new();
+    sorted_json_text(identity, &mut text);
+    crate::bridge::family_output(kind, &serde_json::Value::String(text), bytes)
 }
 
 #[pyclass(name = "ExternalClaimArtifact", skip_from_py_object)]
@@ -41,8 +120,9 @@ impl PyExternalClaimArtifact {
             let expected: ExternalClaimIdentity =
                 crate::bridge::from_str_bounded(crate::bridge::admit_text(expected_identity_json)?)
                     .map_err(artifact_error)?;
+            let data = crate::bridge::family_input(data, CLAIM_KIND)?;
             let artifact = ExternalClaimArtifact::from_bytes_in(
-                data,
+                &data,
                 &expected,
                 &crate::execution_api::context(0),
             )
@@ -68,7 +148,8 @@ impl PyExternalClaimArtifact {
 
     fn export<'py>(&self, py: Python<'py>, artifact_id: &str) -> PyResult<Bound<'py, PyBytes>> {
         let bytes = self.artifact.to_bytes(artifact_id).map_err(artifact_error)?;
-        Ok(PyBytes::new(py, &bytes))
+        let container = sealed_claim(CLAIM_KIND, self.artifact.metadata(), &bytes)?;
+        Ok(PyBytes::new(py, &container))
     }
 }
 
@@ -88,8 +169,9 @@ impl PyExternalColumnClaimArtifact {
             let expected: ExternalColumnIdentity =
                 crate::bridge::from_str_bounded(crate::bridge::admit_text(expected_identity_json)?)
                     .map_err(artifact_error)?;
+            let data = crate::bridge::family_input(data, COLUMN_CLAIM_KIND)?;
             let artifact = ExternalColumnClaimArtifact::from_bytes_in(
-                data,
+                &data,
                 &expected,
                 &crate::execution_api::context(0),
             )
@@ -119,7 +201,8 @@ impl PyExternalColumnClaimArtifact {
 
     fn export<'py>(&self, py: Python<'py>, artifact_id: &str) -> PyResult<Bound<'py, PyBytes>> {
         let bytes = self.artifact.to_bytes(artifact_id).map_err(artifact_error)?;
-        Ok(PyBytes::new(py, &bytes))
+        let container = sealed_claim(COLUMN_CLAIM_KIND, self.artifact.metadata(), &bytes)?;
+        Ok(PyBytes::new(py, &container))
     }
 }
 

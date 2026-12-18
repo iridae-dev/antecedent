@@ -27,10 +27,10 @@ pub use antecedent_io::compiled_study::{
     GRAPH_SECTION, INVARIANT_SECTION, KIND, NodeConsumer, OpenedStudy, PLAN_SECTION, Placement,
     RETIRED_KIND, SEALS_SECTION, STATEMENTS_SECTION, SealWire, StatementWire, StoredNode,
     StudyBody, StudyExtras, StudyInvariant, StudyNode, StudyParts, StudySource, UnresolvedBody,
-    WrittenStudy, accept_source_body, body_section, embedded_section, family_invariant,
-    family_node, graph_digest_scheme, layer5_quote, node_digests, node_section, open_expecting_in,
-    open_expecting_within, open_family_artifact, source_content_digest, source_section,
-    unbound_invariant_identity, wrap_family_artifact, write, write_study,
+    WrittenStudy, accept_source_body, body_section, embedded_section, family_artifact_kind,
+    family_invariant, family_node, graph_digest_scheme, layer5_quote, node_digests, node_section,
+    open_expecting_in, open_expecting_within, open_family_artifact, source_content_digest,
+    source_section, unbound_invariant_identity, wrap_family_artifact, write, write_study,
 };
 
 const CONTINUATION_VERSION: u16 = 1;

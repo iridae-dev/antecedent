@@ -37,6 +37,25 @@ fn evaluate(
     compile_descriptive(request, ctx).and_then(|program| program.evaluate(ctx)).map_err(program_err)
 }
 
+/// A saved descriptive artifact's refusal as the Python error: the container reader's own
+/// refusal, a typed resource refusal, the kernel's refusal, or a serialization error naming
+/// `what`.
+pub(crate) fn saved_err(
+    error: antecedent::estimate::saved_descriptive_artifact::SavedDescriptiveError,
+    what: &str,
+) -> PyErr {
+    use antecedent::estimate::saved_descriptive_artifact::SavedDescriptiveError as Saved;
+    match error {
+        Saved::Container(error) => crate::errors::py_err(error),
+        Saved::Malformed(why) | Saved::ResultMismatch(why) => {
+            crate::serialization_err(format!("{what}: {why}"))
+        }
+        Saved::Resource(why) => crate::resource_py_err(why),
+        Saved::Replay(error) => estimation_err(error),
+        other => crate::value_err(other.to_string()),
+    }
+}
+
 fn unexpected() -> PyErr {
     crate::value_err("the compiled descriptive program returned another result kind")
 }
@@ -103,6 +122,76 @@ fn raw_contrast_from_arms(active: Arm, control: Arm) -> (f64, Option<f64>) {
     let summary = |(n, mean, m2): Arm| antecedent::estimate::ArmSummary { n, mean, m2 };
     let raw = RawContrast::from_arms(summary(active), summary(control));
     (raw.difference, raw_se(&raw))
+}
+
+/// A stored comparison: both arms, the adjusted estimate and its standard error, the raw
+/// difference and its standard error, and the gap.
+/// A saved arm as the binding returns it: its count must fit this platform's index type.
+fn saved_arm((n, mean, variance): (u64, f64, f64)) -> PyResult<Arm> {
+    let n = usize::try_from(n)
+        .map_err(|_| crate::value_err("descriptive comparison artifact: arm count too large"))?;
+    Ok((n, mean, variance))
+}
+
+type SavedComparison = (Arm, Arm, f64, Option<f64>, f64, Option<f64>, f64);
+
+/// Seal a descriptive comparison into its study container: `(container bytes, content digest)`.
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+fn descriptive_comparison_export<'py>(
+    py: Python<'py>,
+    scale: &str,
+    claim: &str,
+    interpretation: &str,
+    active: (u64, f64, f64),
+    control: (u64, f64, f64),
+    adjusted_estimate: f64,
+    adjusted_standard_error: Option<f64>,
+    raw_difference: f64,
+    raw_standard_error: Option<f64>,
+    gap: f64,
+) -> PyResult<(Bound<'py, pyo3::types::PyBytes>, String)> {
+    use antecedent::estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord;
+    let record = DescriptiveComparisonRecord::new(
+        scale,
+        claim,
+        interpretation,
+        active,
+        control,
+        adjusted_estimate,
+        adjusted_standard_error,
+        raw_difference,
+        raw_standard_error,
+        gap,
+    );
+    let (container, digest) =
+        record.export().map_err(|error| saved_err(error, "descriptive comparison artifact"))?;
+    Ok((pyo3::types::PyBytes::new(py, &container), digest))
+}
+
+/// Open a saved descriptive comparison (the study container `descriptive_comparison_export`
+/// wrote) and replay it from its arm sufficient statistics.
+#[pyfunction]
+#[pyo3(signature=(artifact, *, expected_identity=None, cancel=None))]
+fn descriptive_comparison_consume(
+    artifact: &[u8],
+    expected_identity: Option<&str>,
+    cancel: Option<crate::PyCancellationToken>,
+) -> PyResult<SavedComparison> {
+    use antecedent::estimate::descriptive_comparison_artifact::DescriptiveComparisonRecord;
+    let artifact = crate::bridge::admit_bytes(artifact)?;
+    let ctx = execution_context(0, None, cancel);
+    let record = DescriptiveComparisonRecord::consume(artifact, expected_identity, &ctx)
+        .map_err(|error| saved_err(error, "descriptive comparison artifact"))?;
+    Ok((
+        saved_arm(record.active)?,
+        saved_arm(record.control)?,
+        record.adjusted_estimate,
+        record.adjusted_standard_error,
+        record.raw_difference,
+        record.raw_standard_error,
+        record.gap,
+    ))
 }
 
 /// A column attribution of the gap is always refused.
@@ -239,6 +328,8 @@ fn exceedance_outcome(
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(raw_vs_adjusted, module)?)?;
     module.add_function(wrap_pyfunction!(attribute_gap_to_columns, module)?)?;
+    module.add_function(wrap_pyfunction!(descriptive_comparison_export, module)?)?;
+    module.add_function(wrap_pyfunction!(descriptive_comparison_consume, module)?)?;
     module.add_function(wrap_pyfunction!(raw_contrast_from_arms, module)?)?;
     module.add_function(wrap_pyfunction!(transform_mean_pair, module)?)?;
     module.add_function(wrap_pyfunction!(transform_raw_arms, module)?)?;

@@ -101,7 +101,8 @@ impl PyPreparedPolicyAnalysis {
             self.template.interventions(),
         )
         .map_err(crate::intervention_program_api::io_err)?;
-        Ok(pyo3::types::PyBytes::new(py, &bytes))
+        let container = crate::intervention_program_api::program_container(&bytes)?;
+        Ok(pyo3::types::PyBytes::new(py, &container))
     }
 
     /// Deterministic physical work dimensions, without fitting or drawing.

@@ -206,6 +206,7 @@ impl PyBundleBuilder {
         data: &[u8],
         node_id: Option<&str>,
     ) -> (Option<String>, Refusal) {
+        let data = &*node_input(data);
         let added = if kind == "auto" {
             self.inner.add_detected_artifact(node_id, data)
         } else {
@@ -429,6 +430,8 @@ fn composition_describe_artifact(
     kind: &str,
     data: &[u8],
 ) -> (Option<String>, Refusal) {
+    let held = node_input(data);
+    let data: &[u8] = &held;
     let parsed = if kind == "auto" { detect_node_kind(data) } else { NodeKind::from_name(kind) };
     let Some(parsed) = parsed else {
         return (None, Some(kind_refusal(kind)));
@@ -467,6 +470,8 @@ fn composition_mean_decision<'py>(
     claim_data: &[u8],
     artifact_id: &str,
 ) -> PyResult<(Option<Bound<'py, PyBytes>>, Refusal)> {
+    let held = node_input(claim_data);
+    let claim_data: &[u8] = &held;
     crate::catch_ffi(|| {
         check_size(contract_json)?;
         let contract = match contract_from_json_refusal_within(
@@ -495,15 +500,38 @@ fn composition_mean_decision<'py>(
     })
 }
 
+/// The bytes a bundle's own readers take for the study container a family's `export` returned.
+///
+/// Python hands the container it was given. A family whose bundle reader opens the container
+/// itself is read from the container; a family whose reader takes its own encoding is read from
+/// the family the container's one node holds, opened under that node's declared kind. Bytes that
+/// are no one-family container (a bundle, a damaged container) are returned unchanged, and the
+/// reader refuses them typed.
+pub(crate) fn node_input(data: &[u8]) -> std::borrow::Cow<'_, [u8]> {
+    use std::borrow::Cow;
+    if detect_node_kind(data).is_some() {
+        return Cow::Borrowed(data);
+    }
+    let Some(kind) = antecedent::io::compiled_study::family_artifact_kind(data) else {
+        return Cow::Borrowed(data);
+    };
+    match crate::bridge::family_input_io(data, &kind) {
+        Ok(family) if detect_node_kind(&family).is_some() => Cow::Owned(family),
+        _ => Cow::Borrowed(data),
+    }
+}
+
 /// The node kind a container's artifact fills, or `None`.
 #[pyfunction]
 fn composition_detect_kind(data: &[u8]) -> Option<&'static str> {
-    detect_node_kind(data).map(NodeKind::as_str)
+    detect_node_kind(&node_input(data)).map(NodeKind::as_str)
 }
 
 /// Verify the compact artifact before checking whether its original fit can be replayed.
 #[pyfunction]
 fn composition_require_compact_refit(py: Python<'_>, data: &[u8]) -> PyResult<Refusal> {
+    let held = node_input(data);
+    let data: &[u8] = &held;
     crate::catch_ffi(|| {
         Ok(py.detach(|| require_compact_model_refit_inputs(data)).err().map(|failure| {
             error_refusal(&BundleError::Refused {
@@ -533,6 +561,8 @@ fn composition_refit_compact<'py>(
 ) -> PyResult<(Option<(String, Bound<'py, PyBytes>)>, Refusal)> {
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let ctx = crate::chain_decision_api::context(seed, threads, cancel, memory_bytes);
+    let held = node_input(data);
+    let data: &[u8] = &held;
     let result = crate::detach_catch(py, || {
         let training = match compact_refit::training(training_json, model_node, &ctx) {
             Ok(rows) => rows,

@@ -19,6 +19,13 @@ use serde::Deserialize;
 
 use crate::{detach_catch, value_err, with_reason_code};
 
+/// The `kind` of the Python `ExportedArtifact` of an effect-constancy result
+/// (`antecedent.effect_constancy`).
+const FAMILY_KIND: &str = "effect_constancy_v1";
+/// The `kind` of the Python `ExportedArtifact` of a causal posterior, which a prior source holds
+/// (`_posterior_artifact.py`).
+const POSTERIOR_KIND: &str = "causal_posterior";
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SourceWire {
@@ -126,7 +133,7 @@ fn read(
     let request: ReviewWire =
         crate::bridge::from_str_bounded(crate::bridge::admit_text(request_json)?)
             .map_err(invalid)?;
-    let bytes = artifact.as_bytes().to_vec();
+    let bytes = crate::bridge::family_input(artifact.as_bytes(), FAMILY_KIND)?;
     detach_catch(py, move || {
         let consumer = ConstancyConsumers::consume(&bytes, &expected)
             .map_err(|error| with_reason_code(value_err(error.to_string()), error.code))?;
@@ -146,10 +153,13 @@ fn catalog(sources: Vec<SourceWire>, target: TargetWire) -> PyResult<(PriorCatal
         sources
             .into_iter()
             .map(|s| match s.artifact {
-                Some(bytes) => PriorSourceRef::with_bytes(s.meta, bytes),
-                None => PriorSourceRef::from_meta(s.meta),
+                Some(bytes) => {
+                    let family = crate::bridge::family_input(&bytes, POSTERIOR_KIND)?;
+                    Ok(PriorSourceRef::with_bytes(s.meta, family))
+                }
+                None => Ok(PriorSourceRef::from_meta(s.meta)),
             })
-            .collect(),
+            .collect::<PyResult<Vec<_>>>()?,
     );
     let target = TargetDesign {
         estimand: target.estimand,

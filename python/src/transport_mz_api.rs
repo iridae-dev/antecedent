@@ -492,7 +492,12 @@ impl PreparedMultiSourceZTransportStage {
         let ctx = execution_context(self.seed, self.memory_bytes, None);
         let raw = result.export_named(&self.inner, &self.graph.names, &ctx).map_err(error)?;
         let framed = frame_named_artifact(MZ_TRANSPORT_PREFIX, &self.graph.names, raw)?;
-        Ok(pyo3::types::PyBytes::new(py, &framed).unbind())
+        let container = crate::transport_common::export_framed(
+            MZ_TRANSPORT_PREFIX,
+            &serde_json::Value::Null,
+            &framed,
+        )?;
+        Ok(pyo3::types::PyBytes::new(py, &container).unbind())
     }
 
     /// The retained, compiled plan: the frozen proof's rules and cited

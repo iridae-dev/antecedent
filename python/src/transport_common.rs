@@ -220,6 +220,16 @@ impl TransportPyErr for antecedent::io::IoError {
     fn into_transport_py_err(self) -> PyErr {
         use antecedent::io::IoError as E;
         match self {
+            // Bytes that are no study container are not a record of this family: they are the
+            // retired format, read as bytes that do not describe what they claim, with the reason
+            // detail kept in the message.
+            E::Refused { message, .. }
+                if message.starts_with(
+                    antecedent::reason::reason_details::compiled_study::RETIRED_FORMAT,
+                ) =>
+            {
+                serialization_error(message)
+            }
             E::Refused { code, message } => coded_refusal(code, message),
             E::ZTransport(inner) => inner.into_transport_py_err(),
             E::MzTransport(inner) => inner.into_transport_py_err(),
@@ -657,6 +667,20 @@ pub(crate) fn frame_named_artifact(
     Ok(framed)
 }
 
+/// A family frame as a native producer returns it to Python: the study container holding the
+/// frame as its one family node. The node kind is the frame marker (`prefix` without its
+/// version byte) and `identity` is the identity the family retains for it (`null` when it states
+/// none). Rust writes every container; the matching consumer opens it with [`frame_payload`].
+pub(crate) fn export_framed(
+    prefix: &[u8],
+    identity: &serde_json::Value,
+    framed: &[u8],
+) -> PyResult<Vec<u8>> {
+    let kind = std::str::from_utf8(&prefix[..prefix.len().saturating_sub(1)])
+        .map_err(serialization_error)?;
+    crate::bridge::family_output(kind, identity, framed)
+}
+
 /// The byte ceiling for an untrusted artifact payload.
 ///
 /// A function argument (`memory_bytes` / `memory_limit_bytes`) is the ceiling when the caller
@@ -704,11 +728,64 @@ pub(crate) fn unframe_named_artifact_within(
     what: &str,
     memory_limit_bytes: Option<u64>,
 ) -> PyResult<(Vec<String>, Vec<u8>)> {
-    let payload = bytes
-        .strip_prefix(prefix)
-        .ok_or_else(|| serialization_error(format!("invalid {what} artifact format")))?;
+    let payload = frame_payload(prefix, bytes, memory_limit_bytes, || {
+        serialization_error(format!("invalid {what} artifact format"))
+    })?;
     refuse_untrusted_artifact(payload.len(), memory_limit_bytes, what)?;
-    antecedent::io::from_cbor(payload).map_err(serialization_error)
+    antecedent::io::from_cbor(&payload).map_err(serialization_error)
+}
+
+/// The payload behind the frame `prefix`, read from the frame itself or from the single-node
+/// study container an export wraps around it (the node kind is the frame marker). Bytes that
+/// are neither refuse with `invalid`; a container of another kind or shape refuses as the
+/// container reader refuses it.
+pub(crate) fn frame_payload<'a>(
+    prefix: &[u8],
+    bytes: &'a [u8],
+    memory_limit_bytes: Option<u64>,
+    invalid: impl Fn() -> PyErr,
+) -> PyResult<std::borrow::Cow<'a, [u8]>> {
+    use std::borrow::Cow;
+    if let Some(payload) = bytes.strip_prefix(prefix) {
+        return Ok(Cow::Borrowed(payload));
+    }
+    if !bytes.starts_with(antecedent::io::container::MAGIC) {
+        return Err(invalid());
+    }
+    refuse_untrusted_artifact(bytes.len(), memory_limit_bytes, "study container")?;
+    let kind =
+        std::str::from_utf8(&prefix[..prefix.len().saturating_sub(1)]).map_err(|_| invalid())?;
+    let family =
+        antecedent::io::compiled_study::open_family_artifact(bytes, kind).map_err(error)?;
+    match family.bytes.strip_prefix(prefix) {
+        Some(payload) => Ok(Cow::Owned(payload.to_vec())),
+        None => Err(invalid()),
+    }
+}
+
+/// The family encoding a Rust export wrapped in its study container, to read the feature the
+/// encoding declares before the matching reader opens the container itself. Bytes that are no
+/// container are returned unchanged; a damaged or multi-node container is refused as the
+/// container reader refuses it, never handed on.
+pub(crate) fn probed_family<'a>(bytes: &'a [u8]) -> PyResult<std::borrow::Cow<'a, [u8]>> {
+    use antecedent::io::compiled_study::{family_artifact_kind, open_family_artifact};
+    if !bytes.starts_with(antecedent::io::container::MAGIC) {
+        return Ok(std::borrow::Cow::Borrowed(bytes));
+    }
+    let kind = family_artifact_kind(bytes).unwrap_or_default();
+    open_family_artifact(bytes, &kind)
+        .map(|family| std::borrow::Cow::Owned(family.bytes))
+        .map_err(error)
+}
+
+/// The specialist frame a transport-view envelope embeds for the artifact a specialist exports.
+///
+/// The envelope format embeds each specialist's own frame, so the study container its `export`
+/// returned is opened here, under the kind it declares, by the writer of the envelope. A frame
+/// that is already bare (a native z-transport execution) is embedded as it is.
+#[pyfunction]
+pub(crate) fn transport_envelope_frame(artifact: &[u8]) -> PyResult<Vec<u8>> {
+    probed_family(crate::bridge::admit_bytes(artifact)?).map(std::borrow::Cow::into_owned)
 }
 
 /// A native support slot for an inspection payload: its matrix status and

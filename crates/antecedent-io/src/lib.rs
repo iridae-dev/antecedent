@@ -220,7 +220,6 @@ pub use antecedent_io_core::callback_result_artifact;
 pub use antecedent_io_core::catalog_role;
 pub use antecedent_io_core::cohort_decision;
 pub use antecedent_io_core::compiled_study;
-pub use antecedent_io_core::study_node;
 pub use antecedent_io_core::composition_verification_artifact;
 pub use antecedent_io_core::cross_world_execution_artifact;
 pub use antecedent_io_core::joint_law_propagation_artifact;
@@ -232,6 +231,7 @@ pub use antecedent_io_core::patient_surrogate;
 pub use antecedent_io_core::policy_program_artifact;
 pub use antecedent_io_core::propagation_chain_record;
 pub use antecedent_io_core::selective_discovery_artifact;
+pub use antecedent_io_core::study_node;
 pub use antecedent_io_core::transport_handoff_artifact;
 pub use antecedent_io_core::transport_revalidation_artifact;
 pub use antecedent_io_core::{PreparationLineageWire, longitudinal_history_digest};
@@ -551,6 +551,8 @@ mod closed_wire_fields {
 pub use antecedent_io_core::native_execution_wire;
 
 mod retained_allocation;
+
+pub use antecedent_io_core::scientific_refusal_artifact;
 
 /// Portable validated scientific questions shared by artifacts and bindings.
 pub use antecedent_io_core::scientific_target_wire;

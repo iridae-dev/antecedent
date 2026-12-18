@@ -277,7 +277,9 @@ fn measured_exposure_export(draws_json: &str, exposure: &str) -> PyResult<Vec<u8
     if draws.draws.len() != draws.rows * draws.draw_count {
         return Err(crate::value_err("draws must hold draw_count x rows values"));
     }
-    export_exposure_draws(exposure, &draws).map_err(|error| crate::value_err(error.to_string()))
+    let encoding = export_exposure_draws(exposure, &draws)
+        .map_err(|error| crate::value_err(error.to_string()))?;
+    crate::attribution_api::wrap_posterior_container(&encoding)
 }
 
 /// Read exposure draws back from their posterior artifact.
@@ -288,6 +290,7 @@ fn measured_exposure_consume(
     exposure: &str,
     expected_declaration_identity: Option<&str>,
 ) -> PyResult<String> {
+    let artifact = crate::bridge::family_input(&artifact, "causal_posterior")?;
     let draws = consume_exposure_draws(&artifact, exposure, expected_declaration_identity)
         .map_err(|error| crate::value_err(error.to_string()))?;
     Ok(draws_json(&draws).to_string())

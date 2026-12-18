@@ -22,6 +22,8 @@ use crate::retained_program::{
 use crate::{detach_catch, value_err, with_reason_code};
 
 const FAMILY: &str = "latent_class";
+/// The family kind the Python exporter wraps the artifact under (`latent_class.py`).
+const FAMILY_KIND: &str = "latent_class_effects_v1";
 
 fn parse<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
     check_declared_size(text, "latent class")?;
@@ -135,7 +137,15 @@ impl PreparedLatentClassEffects {
                 } else {
                     done.export(artifact_id)
                 };
-                Ok(Fitted { report, exported: exported.map_err(Failed::from) })
+                let exported = match exported {
+                    Ok(bytes) => {
+                        let identity = serde_json::to_value(done.identity())
+                            .map_err(crate::value_err_display)?;
+                        Ok(crate::bridge::family_output(FAMILY_KIND, &identity, &bytes)?)
+                    }
+                    Err(error) => Err(Failed::from(error)),
+                };
+                Ok(Fitted { report, exported })
             })
         })
     }
@@ -182,6 +192,8 @@ fn consume_latent_class_artifact(
             })
         })
         .transpose()?;
+    let artifact = crate::bridge::family_input(artifact, FAMILY_KIND)?;
+    let artifact = artifact.as_slice();
     detach_catch(py, move || {
         consume_outcome(
             FAMILY,

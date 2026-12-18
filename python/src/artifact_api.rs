@@ -105,6 +105,34 @@ fn payload_json(payload: &CausalPayloadWire) -> PyResult<String> {
     }
 }
 
+/// The frame of a transported view; its node kind in the study container is the marker.
+const TRANSPORT_VIEW_PREFIX: &[u8] = b"ANTECEDENT-TRANSPORT-VIEW\x01";
+
+/// Seal a transported view's JSON envelope as the study container its export returns.
+///
+/// The envelope is the object the view's writer assembled: the descriptive lineage and the
+/// specialist artifacts it embeds. The frame and the container are written here, and the view
+/// states no identity of its own for the container to carry.
+#[pyfunction]
+fn seal_transport_view<'py>(py: Python<'py>, envelope: &[u8]) -> PyResult<Bound<'py, PyBytes>> {
+    crate::catch_ffi(|| {
+        let envelope = crate::bridge::admit_bytes(envelope)?;
+        let metadata: serde_json::Value =
+            serde_json::from_slice(envelope).map_err(serialization_error)?;
+        if !metadata.is_object() {
+            return Err(serialization_error("transported view artifact is not a JSON object"));
+        }
+        let mut framed = TRANSPORT_VIEW_PREFIX.to_vec();
+        framed.extend_from_slice(envelope);
+        let container = crate::transport_common::export_framed(
+            TRANSPORT_VIEW_PREFIX,
+            &serde_json::Value::Null,
+            &framed,
+        )?;
+        Ok(PyBytes::new(py, &container))
+    })
+}
+
 #[pyfunction]
 #[pyo3(signature = (payload_kind, variable_names, payload_json, artifact_id, contract_json=None))]
 fn encode_causal_artifact<'py>(
@@ -139,6 +167,11 @@ fn encode_causal_artifact<'py>(
         .map_err(serialization_error)?;
         let mut bytes = Vec::new();
         artifact.write_to(&mut bytes).map_err(serialization_error)?;
+        // An analysis result is saved as the study container every consumer opens; the
+        // other payload kinds are the causal artifact itself.
+        if payload_kind == "analysis_result" {
+            bytes = unidentified_analysis_container(&bytes)?;
+        }
         // Return real Python `bytes`, not the `list[int]` PyO3 would produce from
         // a bare `Vec<u8>` return type -- callers (and the `antecedent.artifacts`
         // wire format) depend on `isinstance(..., bytes)`.
@@ -343,6 +376,26 @@ fn inspect_container_metadata(bytes: &[u8], depth: usize) -> PyResult<String> {
     json(&serde_json::json!({"manifest": artifact.manifest, "metadata": metadata}))
 }
 
+/// The family kind the Python exporter wraps an analysis result under (`_workflow.py`).
+const ANALYSIS_RESULT_KIND: &str = "analysis_result";
+
+/// The family kinds a generic causal-artifact loader reads, as the Python exporters wrap them:
+/// causal payloads, analysis results, provider results and external callbacks.
+const CAUSAL_FAMILY_KINDS: [&str; 4] =
+    ["causal_payload", ANALYSIS_RESULT_KIND, "provider_result_v1", "external_callback_v1"];
+
+/// The family a study container holds, opened under its own declared kind when that is one the
+/// generic loader reads; `None` for bytes that are no such container (a reader refuses those).
+fn open_causal_family(bytes: &[u8]) -> PyResult<Option<Vec<u8>>> {
+    let Some(kind) = antecedent::io::compiled_study::family_artifact_kind(bytes) else {
+        return Ok(None);
+    };
+    if !CAUSAL_FAMILY_KINDS.contains(&kind.as_str()) {
+        return Ok(None);
+    }
+    crate::bridge::family_input(bytes, &kind).map(Some)
+}
+
 #[pyfunction]
 #[pyo3(signature = (bytes, retained_identity=None))]
 fn decode_causal_artifact(
@@ -354,6 +407,13 @@ fn decode_causal_artifact(
         if let Some(retained) = &retained {
             antecedent::io::bind_retained_artifact(bytes, retained).map_err(serialization_error)?;
         }
+        // A study container is opened under the kind of the one family it holds; the retained
+        // identity was bound to the container above, so the family reader binds none of its own.
+        let family = open_causal_family(bytes)?;
+        let (bytes, retained) = match &family {
+            Some(family) => (family.as_slice(), None),
+            None => (bytes, retained.as_ref()),
+        };
         if let Some(external) = decode_external_frame(bytes)? {
             return Ok(external);
         }
@@ -429,7 +489,13 @@ fn accept_analysis_result_contract(
 ) -> PyResult<std::collections::HashMap<String, String>> {
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
     crate::catch_ffi(|| {
-        let load = load_analysis_result(bytes, retained.as_ref())?;
+        // The retained identity is of the container the caller holds: bind it there, then read
+        // the analysis result the container wraps.
+        if let Some(retained) = &retained {
+            antecedent::io::bind_retained_artifact(bytes, retained).map_err(serialization_error)?;
+        }
+        let family = crate::bridge::family_input(bytes, ANALYSIS_RESULT_KIND)?;
+        let load = load_analysis_result(&family, None)?;
         let join = |reasons: &[std::sync::Arc<str>]| {
             reasons.iter().map(std::string::ToString::to_string).collect::<Vec<_>>().join(",")
         };
@@ -469,7 +535,8 @@ fn accept_analysis_result_contract(
 #[pyfunction]
 fn analysis_result_method_provenance_json(bytes: &[u8]) -> PyResult<Option<String>> {
     crate::catch_ffi(|| {
-        carried_method_provenance(bytes)
+        let bytes = crate::bridge::family_input(bytes, ANALYSIS_RESULT_KIND)?;
+        carried_method_provenance(&bytes)
             .map(|provenance| {
                 serde_json::to_string(&provenance)
                     .map_err(|error| crate::value_err(error.to_string()))
@@ -485,10 +552,11 @@ fn analysis_result_method_provenance_json(bytes: &[u8]) -> PyResult<Option<Strin
 #[pyfunction]
 fn analysis_result_measurement_json(bytes: &[u8]) -> PyResult<String> {
     crate::catch_ffi(|| {
+        let bytes = crate::bridge::family_input(bytes, ANALYSIS_RESULT_KIND)?;
         // A descriptive read of an artifact its caller already admitted (or produced); it
         // admits nothing itself.
         #[allow(deprecated, reason = "descriptive read of an artifact the caller already admitted")]
-        let decoded = antecedent::io::decode_analysis_result_artifact(bytes);
+        let decoded = antecedent::io::decode_analysis_result_artifact(&bytes);
         let measurement =
             decoded.ok().map_or_else(antecedent::Measurement::without_unit, |(artifact, _, _)| {
                 antecedent::io::measurement_unit_section::carried_measurement(&artifact)
@@ -578,7 +646,39 @@ fn encode_external_estimate_claim_py<'py>(
         modifiers: modifiers.unwrap_or_default(),
     })
     .map_err(serialization_error)?;
-    Ok(PyBytes::new(py, &bytes))
+    let container = claim_analysis_container(&bytes)?;
+    Ok(PyBytes::new(py, &container))
+}
+
+/// An analysis result that retains its claim as the study container holding it: no program and no
+/// data snapshot of its own. The identity is the executed claim read back from the result.
+pub(crate) fn claim_analysis_container(bytes: &[u8]) -> PyResult<Vec<u8>> {
+    #[allow(deprecated, reason = "reads back the result this call was handed")]
+    let claim_id = antecedent::io::decode_analysis_result_artifact(bytes)
+        .ok()
+        .and_then(|(artifact, _, _)| {
+            antecedent::io::decode_analysis_result_contract(&artifact).ok()
+        })
+        .flatten()
+        .and_then(|contract| contract.claim)
+        .map(|claim| claim.claim_id.iter().map(|byte| format!("{byte:02x}")).collect::<String>());
+    let identity = serde_json::json!({
+        "claim_id": claim_id,
+        "data_snapshot_id": null,
+        "program_id": null,
+    });
+    crate::bridge::family_output(ANALYSIS_RESULT_KIND, &identity, bytes)
+}
+
+/// An analysis result that states no identity of its own (no program, claim or data snapshot) as
+/// the study container holding it.
+pub(crate) fn unidentified_analysis_container(bytes: &[u8]) -> PyResult<Vec<u8>> {
+    let identity = serde_json::json!({
+        "claim_id": null,
+        "data_snapshot_id": null,
+        "program_id": null,
+    });
+    crate::bridge::family_output(ANALYSIS_RESULT_KIND, &identity, bytes)
 }
 
 fn checked_feature_names(names: &[String], features: &[u32]) -> Option<Vec<String>> {
@@ -603,7 +703,14 @@ impl FittedEffectModel {
     fn load(bytes: &[u8], retained_identity: Option<&str>) -> PyResult<Self> {
         let retained = crate::retained_artifact_api::retained(retained_identity)?;
         crate::catch_ffi(|| {
-            let load = load_analysis_result(bytes, retained.as_ref())?;
+            // The retained identity is of the container the caller holds: bind it there, then
+            // read the analysis result the container wraps.
+            if let Some(retained) = &retained {
+                antecedent::io::bind_retained_artifact(bytes, retained)
+                    .map_err(serialization_error)?;
+            }
+            let family = crate::bridge::family_input(bytes, ANALYSIS_RESULT_KIND)?;
+            let load = load_analysis_result(family.as_slice(), None)?;
             let report = antecedent::io::replay_loaded_result(
                 &load,
                 &antecedent::io::ReplayOptions::default(),
@@ -628,6 +735,7 @@ impl FittedEffectModel {
                 })?;
             Ok(Self {
                 model,
+                // The container the caller loaded is what the model exports again.
                 bytes: bytes.to_vec(),
                 features,
                 parent_claim: antecedent::identity::to_hex(&claim.claim_id),
@@ -692,6 +800,7 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<DecodedCausalArtifact>()?;
     m.add_class::<FittedEffectModel>()?;
     m.add_function(wrap_pyfunction!(encode_causal_artifact, m)?)?;
+    m.add_function(wrap_pyfunction!(seal_transport_view, m)?)?;
     m.add_function(wrap_pyfunction!(decode_causal_artifact, m)?)?;
     m.add_function(wrap_pyfunction!(inspect_artifact_container, m)?)?;
     m.add_function(wrap_pyfunction!(untrusted_artifact_ceiling, m)?)?;

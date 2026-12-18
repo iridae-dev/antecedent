@@ -167,8 +167,22 @@ impl PySourceEvidence {
     fn export<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {
         self.inner.export().map(|bytes| PyBytes::new(py, &bytes)).map_err(error)
     }
-    fn original_artifact<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
-        PyBytes::new(py, self.inner.original_bytes())
+    /// The original source a projection replays. A native source is its checked analysis
+    /// encoding; an external claim is the study container its export wrote, under the identity
+    /// the claim retains.
+    fn original_artifact<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {
+        let bytes = self.inner.original_bytes();
+        let summary = self.inner.summary();
+        if summary["source_kind"] == "external_bound_claim" {
+            let metadata = serde_json::json!({"identity": summary["source_identities"]});
+            let container = crate::external_api::sealed_claim(
+                crate::external_api::CLAIM_KIND,
+                &metadata,
+                bytes,
+            )?;
+            return Ok(PyBytes::new(py, &container));
+        }
+        Ok(PyBytes::new(py, bytes))
     }
     #[staticmethod]
     fn consume(bytes: &[u8]) -> PyResult<Self> {

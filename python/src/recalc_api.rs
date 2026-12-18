@@ -111,6 +111,24 @@ fn refusal_body(
         .field("plan", plan.map(plan_to_wire))
 }
 
+/// The family's refusal for a run the caller's token stopped before any stage ran.
+pub(crate) fn cancelled_refusal(plan: Option<&RecalcPlan>) -> String {
+    refusal_json(
+        antecedent::reason::reason_code!("cancelled_no_claim"),
+        "score_artifact",
+        antecedent::reason::reason_details::recalc::CANCELLED,
+        None,
+        Some("run again without cancelling; the session kept its previous state".to_owned()),
+        "the run was cancelled before any stage ran, so nothing was retained",
+        plan,
+    )
+}
+
+/// Whether `error` is the cancelled admission raised while the inputs were being funded.
+pub(crate) fn is_cancelled(py: Python<'_>, error: &PyErr) -> bool {
+    error.is_instance_of::<crate::CausalCancelledError>(py)
+}
+
 pub(crate) fn refusal_json(
     code: &str,
     stage: &str,
@@ -215,6 +233,9 @@ fn recalc_stage_identity(label: &str, parts: Vec<Vec<u8>>) -> String {
     StageIdentity::of(label, &refs).to_hex()
 }
 
+/// The family kind a recalc receipt is saved under.
+const FAMILY_KIND: &str = "recalc_receipt_v1";
+
 fn report_json(artifact: &RecalcReceiptArtifact) -> PyResult<String> {
     serde_json::to_string(&serde_json::json!({
         "receipt": artifact.meta(),
@@ -257,8 +278,9 @@ fn consume_recalc_receipt(
                 None => Err(crate::serialization_err(limit.to_string())),
             };
         };
+        let artifact = crate::bridge::family_input(artifact, FAMILY_KIND)?;
         match RecalcReceiptArtifact::from_bytes_within(
-            artifact,
+            &artifact,
             expected_identity.as_deref(),
             ceiling,
         ) {
@@ -646,7 +668,7 @@ impl PyRecalcSession {
     ) -> PyResult<RunPayload> {
         let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let ctx = bounded_context(seed, threads, memory_limit_bytes, cancel);
-        let request = build_request(
+        let request = match build_request(
             &names,
             &columns,
             &edges,
@@ -657,7 +679,13 @@ impl PyRecalcSession {
             benefit_per_unit,
             cost,
             &ctx,
-        )?;
+        ) {
+            Ok(request) => request,
+            Err(error) if is_cancelled(py, &error) => {
+                return Ok((None, None, Some(cancelled_refusal(None))));
+            }
+            Err(error) => return Err(error),
+        };
         drop(columns);
         drop(target_weights);
         self.declare();
@@ -701,18 +729,7 @@ impl PyRecalcSession {
             Ran::Cancelled => Ok((
                 None,
                 None,
-                Some(refusal_json(
-                    antecedent::reason::reason_code!("cancelled_no_claim"),
-                    "score_artifact",
-                    antecedent::reason::reason_details::recalc::CANCELLED,
-                    None,
-                    Some(
-                        "run again without cancelling; the session kept its previous state"
-                            .to_owned(),
-                    ),
-                    "the run was cancelled before any stage ran, so nothing was retained",
-                    Some(&self.inner.plan(&request, &plan_ctx)),
-                )),
+                Some(cancelled_refusal(Some(&self.inner.plan(&request, &plan_ctx)))),
             )),
             Ran::Failed(error) => Err(error),
         }
@@ -741,6 +758,8 @@ impl PyRecalcSession {
         let identity = artifact.receipt_identity().to_owned();
         let bytes =
             artifact.to_bytes(&format!("recalc-receipt-{}", &identity[..16])).map_err(py_msg)?;
+        let bytes =
+            crate::bridge::family_output(FAMILY_KIND, &serde_json::json!(identity), &bytes)?;
         let result = serde_json::json!({
             "plan": plan_to_wire(&outcome.plan),
             "receipt": artifact.meta(),

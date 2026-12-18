@@ -27,6 +27,15 @@ pub(crate) fn resume(previous: &str, context: &str) -> PyResult<(StageIdentities
     let wire: ResumeWire = parse_json(context, "resume")?;
     Ok((ids, ResumeContext { supplied_data: wire.supplied_data, ..ResumeContext::default() }))
 }
+/// The receipt kind `RecalcReceipt.export` carries (the Python exporter is `recalc.py`).
+const RECEIPT_KIND: &str = "recalc_receipt_v1";
+
+/// A sealed receipt as `RecalcReceipt.export` carries it: the study container holding it, under
+/// the receipt identity the family retains.
+pub(crate) fn receipt_container(identity: &str, bytes: &[u8]) -> PyResult<Vec<u8>> {
+    crate::bridge::family_output(RECEIPT_KIND, &serde_json::json!(identity), bytes)
+}
+
 pub(crate) fn payload(
     previous: &StageIdentities,
     current: &StageIdentities,
@@ -50,6 +59,7 @@ pub(crate) fn payload(
     let bytes = artifact
         .to_bytes(&format!("recalc-family-{}", &artifact.receipt_identity()[..16]))
         .map_err(crate::py_msg)?;
+    let bytes = receipt_container(artifact.receipt_identity(), &bytes)?;
     Ok((Some(body.to_string()), Some(bytes), None))
 }
 pub(crate) fn run_error(error: &RecalcRunError, fallback: &'static str) -> String {

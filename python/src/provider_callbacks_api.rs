@@ -12,6 +12,9 @@
 mod transport;
 mod wire;
 
+/// The `kind` a callback result is saved under.
+const FAMILY_KIND: &str = "callback_result_v1";
+
 use std::collections::BTreeMap;
 use wire::{
     IdentityJson, OutputBitsJson, SupportJson, bad, declaration_json, declaration_of,
@@ -603,6 +606,10 @@ impl CallbackSessionHandle {
         crate::bridge::admit_text(policy_json)?;
         let token = shared_token(token)?;
         crate::detach_catch(py, move || {
+            let artifact = match crate::bridge::family_input_io(artifact, FAMILY_KIND) {
+                Ok(family) => family,
+                Err(error) => return Ok((None, Some(container_refusal_json(error)))),
+            };
             let policy = policy_of(policy_json)?;
             let inputs = inputs_of(&self.inner, inputs_json)?;
             let ctx = context_of(&token);
@@ -610,7 +617,7 @@ impl CallbackSessionHandle {
             let mut provider =
                 capture.map(|capture| CapturedProvider::new(capture, &token, &interrupt));
             let resumed = self.inner.resume(
-                artifact,
+                &artifact,
                 expected_identity,
                 provider.as_mut().map(|p| p as &mut dyn ProviderCallback),
                 &inputs,
@@ -688,12 +695,29 @@ impl CallbackSessionHandle {
                     )
                     .map(|a| a.identity().to_owned())
                     .unwrap_or_default();
-                    (Some((PyBytes::new(py, &bytes).unbind(), identity)), None)
+                    // The container's family identity is the result identity a consumer retains.
+                    match crate::bridge::family_output_io(
+                        FAMILY_KIND,
+                        &Json::String(identity.clone()),
+                        &bytes,
+                    ) {
+                        Ok(container) => {
+                            (Some((PyBytes::new(py, &container).unbind(), identity)), None)
+                        }
+                        Err(error) => (None, Some(container_refusal_json(error))),
+                    }
                 }
                 Err(error) => (None, Some(artifact_error_json(&error))),
             })
         })
     }
+}
+
+/// The refusal of a container the binding could not open as a callback result.
+fn container_refusal_json(error: antecedent::io::IoError) -> String {
+    artifact_error_json(
+        &antecedent::analysis::provider_callbacks::CallbackResultArtifactError::Container(error),
+    )
 }
 
 fn artifact_error_json(
@@ -751,8 +775,12 @@ fn callback_values_digest(values: Vec<f64>) -> String {
 #[pyfunction]
 #[pyo3(signature = (artifact, expected_identity=None))]
 fn callback_result_consume(artifact: &[u8], expected_identity: Option<&str>) -> Checked {
+    let artifact = match crate::bridge::family_input_io(artifact, FAMILY_KIND) {
+        Ok(family) => family,
+        Err(error) => return (None, Some(container_refusal_json(error))),
+    };
     match CallbackResultArtifact::from_bytes_in(
-        artifact,
+        &artifact,
         expected_identity,
         &crate::execution_api::context(0),
     ) {
@@ -768,7 +796,11 @@ fn callback_result_consume(artifact: &[u8], expected_identity: Option<&str>) -> 
 /// Read the stored metadata of a result without replaying it.
 #[pyfunction]
 fn callback_result_inspect(artifact: &[u8]) -> Checked {
-    match antecedent::analysis::inspect_callback_result(artifact) {
+    let artifact = match crate::bridge::family_input_io(artifact, FAMILY_KIND) {
+        Ok(family) => family,
+        Err(error) => return (None, Some(container_refusal_json(error))),
+    };
+    match antecedent::analysis::inspect_callback_result(&artifact) {
         Ok(meta) => (Some(serde_json::to_value(&meta).unwrap_or(Json::Null).to_string()), None),
         Err(error) => (None, Some(artifact_error_json(&error))),
     }

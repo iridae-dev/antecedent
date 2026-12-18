@@ -41,6 +41,25 @@ fn refusal_value(refusal: &InterfaceContractRefusal) -> Json {
     })
 }
 
+/// The family kind the exported artifact is sealed under.
+const FAMILY_KIND: &str = "interface_contract_v1";
+
+/// The contract artifact a saved container holds, refused as the container reader refuses it.
+fn family_artifact(container: &[u8]) -> Result<Vec<u8>, InterfaceContractRefusal> {
+    crate::bridge::family_input_io(container, FAMILY_KIND).map_err(|error| {
+        let message = error.to_string();
+        InterfaceContractRefusal {
+            code: antecedent::reason::reason_code!("invalid_argument"),
+            detail: "interface_contract.artifact_invalid".to_owned(),
+            offending: None,
+            expected: None,
+            supplied: None,
+            remedy: Some(message.clone()),
+            message,
+        }
+    })
+}
+
 fn refusal_json(refusal: &InterfaceContractRefusal) -> String {
     refusal_value(refusal).to_string()
 }
@@ -242,14 +261,21 @@ fn interface_contract_export(
     crate::catch_ffi(|| {
         let contract = contract_of(contract_json, "interface contract")?;
         Ok(match export_interface_contract(&contract, artifact_id) {
-            Ok(done) => (
-                Some((
-                    PyBytes::new(py, &done.bytes).unbind(),
-                    done.identity,
-                    done.contract_identity,
-                )),
-                None,
-            ),
+            Ok(done) => {
+                let container = crate::bridge::family_output(
+                    FAMILY_KIND,
+                    &serde_json::json!(done.identity),
+                    &done.bytes,
+                )?;
+                (
+                    Some((
+                        PyBytes::new(py, &container).unbind(),
+                        done.identity,
+                        done.contract_identity,
+                    )),
+                    None,
+                )
+            }
             Err(refusal) => (None, Some(refusal_json(&refusal))),
         })
     })
@@ -260,7 +286,11 @@ fn interface_contract_export(
 #[pyfunction]
 #[pyo3(signature = (artifact, expected_identity=None))]
 fn interface_contract_consume(artifact: &[u8], expected_identity: Option<&str>) -> Checked {
-    match consume_interface_contract_artifact(artifact, expected_identity) {
+    let artifact = match family_artifact(artifact) {
+        Ok(bytes) => bytes,
+        Err(refusal) => return (None, Some(refusal_json(&refusal))),
+    };
+    match consume_interface_contract_artifact(&artifact, expected_identity) {
         Ok(done) => (
             Some(
                 json!({
@@ -280,7 +310,11 @@ fn interface_contract_consume(artifact: &[u8], expected_identity: Option<&str>) 
 /// Read the stored metadata without replaying it.
 #[pyfunction]
 fn interface_contract_inspect(artifact: &[u8]) -> Checked {
-    match inspect_interface_contract_artifact(artifact) {
+    let artifact = match family_artifact(artifact) {
+        Ok(bytes) => bytes,
+        Err(refusal) => return (None, Some(refusal_json(&refusal))),
+    };
+    match inspect_interface_contract_artifact(&artifact) {
         Ok(meta) => (Some(serde_json::to_value(&meta).unwrap_or(Json::Null).to_string()), None),
         Err(refusal) => (None, Some(refusal_json(&refusal))),
     }

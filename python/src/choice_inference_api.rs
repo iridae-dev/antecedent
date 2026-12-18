@@ -28,6 +28,25 @@ use crate::transport_common::execution_context;
 
 type Refused<T> = (Option<T>, Option<String>);
 
+/// The saved-study kind `ExportedArtifact` writes for a choice-inference result
+/// (`antecedent.choice_inference`).
+const FAMILY_KIND: &str = "choice_inference_result_v1";
+
+/// The result artifact a study container holds, or the refusal of a container that holds none.
+fn open_result(artifact: &[u8]) -> Result<Vec<u8>, ChoiceInferenceRefusal> {
+    crate::bridge::family_input_io(artifact, FAMILY_KIND).map_err(|error| {
+        let code = match &error {
+            antecedent::io::IoError::Refused { code, .. } => *code,
+            _ => antecedent::reason::reason_code!("invalid_argument"),
+        };
+        ChoiceInferenceRefusal {
+            code,
+            detail: "choice_inference.input_invalid".to_owned(),
+            message: error.to_string(),
+        }
+    })
+}
+
 mod compiled;
 fn refusal_value(refusal: &ChoiceInferenceRefusal) -> Json {
     crate::bridge::compact_refusal_value(
@@ -290,7 +309,10 @@ impl ChoiceInferenceHandle {
                 }));
             }
         };
-        let bytes = artifact.to_vec();
+        let bytes = match open_result(artifact) {
+            Ok(family) => family,
+            Err(refusal) => return Ok(refused(&refusal)),
+        };
         let result = crate::detach_catch(py, || {
             Ok(self.inner.consume_current(&bytes, expected_identity, &ctx))
         })?;
@@ -330,7 +352,8 @@ impl ChoiceInferenceHandle {
         })
     }
 
-    /// Export a result bound to its contract; returns the bytes and the artifact identity.
+    /// Export a result bound to its contract as a study container whose node retains the
+    /// artifact identity.
     #[pyo3(signature = (request_json, artifact_id, cancel=None))]
     fn export_result(
         &self,
@@ -338,7 +361,7 @@ impl ChoiceInferenceHandle {
         request_json: &str,
         artifact_id: &str,
         cancel: Option<crate::PyCancellationToken>,
-    ) -> PyResult<Refused<(Py<PyBytes>, String)>> {
+    ) -> PyResult<Refused<Py<PyBytes>>> {
         let request = request_of(&parse(request_json, "choice request")?)?;
         let ctx = execution_context(0, None, cancel);
         let result =
@@ -348,7 +371,12 @@ impl ChoiceInferenceHandle {
                 let identity = ChoiceInferenceResultArtifact::decode_unchecked(&bytes)
                     .map_err(|error| crate::serialization_err(error.to_string()))?
                     .identity;
-                (Some((PyBytes::new(py, &bytes).unbind(), identity)), None)
+                let container = crate::bridge::family_output(
+                    FAMILY_KIND,
+                    &serde_json::json!(identity),
+                    &bytes,
+                )?;
+                (Some(PyBytes::new(py, &container).unbind()), None)
             }
             Err(refusal) => refused(&refusal),
         })
@@ -384,8 +412,19 @@ fn choice_inference_prepare(
     let value = parse(declaration_json, "choice study")?;
     let wire: ChoiceDeclarationWire = serde_json::from_value(value)
         .map_err(|error| crate::value_err(format!("invalid choice study declaration: {error}")))?;
-    let declaration = declaration_from_wire(&wire).map_err(|e| crate::value_err(e.to_string()))?;
+    let mut declaration =
+        declaration_from_wire(&wire).map_err(|e| crate::value_err(e.to_string()))?;
     drop(wire);
+    // A retained posterior is the study container its export wrote; the replay reads its one
+    // family node.
+    for source in &mut declaration.retained_sources {
+        if let Some(proof) = &mut source.posterior_proof {
+            match open_result(&proof.artifact) {
+                Ok(family) => proof.artifact = family,
+                Err(refusal) => return Ok(refused(&refusal)),
+            }
+        }
+    }
     let result = crate::detach_catch(py, || {
         Ok(ChoiceInferenceSession::prepare_with_context(declaration, &ctx))
     })?;
@@ -428,7 +467,9 @@ fn choice_inference_retained_source(
     };
     let bytes = artifact.to_vec();
     let result = crate::detach_catch(py, || {
-        Ok(retained_source_from_artifact(&bytes, expected_identity, label, discount, &ctx))
+        Ok(open_result(&bytes).and_then(|family| {
+            retained_source_from_artifact(&family, expected_identity, label, discount, &ctx)
+        }))
     })?;
     drop(lease);
     Ok(match result {
@@ -461,7 +502,10 @@ fn choice_inference_result_consume(
             }));
         }
     };
-    let bytes = artifact.to_vec();
+    let bytes = match open_result(artifact) {
+        Ok(family) => family,
+        Err(refusal) => return Ok(refused(&refusal)),
+    };
     let result = crate::detach_catch(py, || {
         Ok(consume_choice_inference_result_artifact(&bytes, expected_identity, &ctx))
     })?;

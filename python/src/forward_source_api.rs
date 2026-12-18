@@ -194,7 +194,19 @@ fn forward_source_cohort(
         contrast_regime: None,
         cohort_digest: None,
     };
-    let source = match py.detach(|| consume_cohort_decision_source(artifact, &expectation)) {
+    let artifact = match crate::bridge::family_input_io(
+        artifact,
+        crate::transported_response_api::COHORT_SOURCE_KIND,
+    ) {
+        Ok(family) => family,
+        Err(error) => {
+            return Ok((
+                None,
+                Some(crate::transported_response_api::cohort_container_refusal_json(&error)),
+            ));
+        }
+    };
+    let source = match py.detach(|| consume_cohort_decision_source(&artifact, &expectation)) {
         Ok(source) => source,
         Err(error) => {
             return Ok((

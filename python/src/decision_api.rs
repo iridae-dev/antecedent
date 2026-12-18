@@ -45,6 +45,15 @@ use pyo3::types::PyBytes;
 use crate::decision_claims::{SupportWire, invalid_json, supplied_claims, support_from};
 use crate::distribution_api::PyJointDistributionArtifact;
 
+/// The `kind` of the Python `ExportedArtifact` that `AdmissibleContract.export` creates.
+const CONTRACT_KIND: &str = "admissible_decision_contract_v1";
+/// The `kind` of the Python `ExportedArtifact` that `RobustDecision.export` creates.
+const ROBUST_KIND: &str = "robust_decision_result_v1";
+/// The `kind` of the Python `ExportedArtifact` that `Contract.export` creates.
+const ORDINARY_CONTRACT_KIND: &str = "decision_contract_v1";
+/// The `kind` of the Python `ExportedArtifact` that `Decision.export` creates.
+const RESULT_KIND: &str = "decision_result_v1";
+
 fn check_size(json: &str) -> PyResult<()> {
     check_declared_size(json, "decision")
 }
@@ -382,7 +391,13 @@ fn export_decision_contract<'py>(
         )
         .map_err(serialization)?;
         let artifact = DecisionContractArtifact::new(contract).map_err(serialization)?;
-        Ok(PyBytes::new(py, &artifact.to_bytes(artifact_id).map_err(serialization)?))
+        let bytes = artifact.to_bytes(artifact_id).map_err(serialization)?;
+        let container = crate::bridge::family_output(
+            ORDINARY_CONTRACT_KIND,
+            &serde_json::json!(artifact.identity()),
+            &bytes,
+        )?;
+        Ok(PyBytes::new(py, &container))
     })
 }
 
@@ -390,8 +405,9 @@ fn export_decision_contract<'py>(
 #[pyfunction]
 fn load_decision_contract(data: &[u8], expected_identity: &str) -> PyResult<String> {
     crate::catch_ffi(|| {
-        let artifact =
-            DecisionContractArtifact::from_bytes(data, expected_identity).map_err(serialization)?;
+        let data = crate::bridge::family_input(data, ORDINARY_CONTRACT_KIND)?;
+        let artifact = DecisionContractArtifact::from_bytes(&data, expected_identity)
+            .map_err(serialization)?;
         contract_to_json(artifact.contract()).map_err(serialization)
     })
 }
@@ -417,8 +433,11 @@ fn export_decision_result<'py>(
             None,
         )?
         .map_err(serialization_eval)?;
+        let identity = serde_json::json!(result.contract_identity);
         let artifact = DecisionResultArtifact::new(result, source.inner());
-        Ok(PyBytes::new(py, &artifact.to_bytes(artifact_id).map_err(serialization)?))
+        let bytes = artifact.to_bytes(artifact_id).map_err(serialization)?;
+        let container = crate::bridge::family_output(RESULT_KIND, &identity, &bytes)?;
+        Ok(PyBytes::new(py, &container))
     })
 }
 
@@ -444,8 +463,12 @@ fn replay_decision_result(
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };
         let identity = contract.identity().map_err(|e| serialization(format!("{e:?}")))?;
+        let data = match crate::bridge::family_input_io(data, RESULT_KIND) {
+            Ok(family) => family,
+            Err(error) => return Ok((None, Some(io_refusal(&error, "replay")))),
+        };
         let outcome =
-            DecisionResultArtifact::from_bytes(data, &identity, &source_digest(source.inner()))
+            DecisionResultArtifact::from_bytes(&data, &identity, &source_digest(source.inner()))
                 .and_then(|artifact| artifact.replay(&contract, source.inner()).map(|()| artifact));
         match outcome {
             Ok(artifact) => {
@@ -531,7 +554,13 @@ fn export_admissible_contract<'py>(
         )
         .map_err(serialization)?;
         let artifact = AdmissibleContractArtifact::new(contract).map_err(serialization)?;
-        Ok(PyBytes::new(py, &artifact.to_bytes(artifact_id).map_err(serialization)?))
+        let bytes = artifact.to_bytes(artifact_id).map_err(serialization)?;
+        let container = crate::bridge::family_output(
+            CONTRACT_KIND,
+            &serde_json::json!(artifact.identity()),
+            &bytes,
+        )?;
+        Ok(PyBytes::new(py, &container))
     })
 }
 
@@ -539,7 +568,8 @@ fn export_admissible_contract<'py>(
 #[pyfunction]
 fn load_admissible_contract(data: &[u8], expected_identity: &str) -> PyResult<String> {
     crate::catch_ffi(|| {
-        let artifact = AdmissibleContractArtifact::from_bytes(data, expected_identity)
+        let data = crate::bridge::family_input(data, CONTRACT_KIND)?;
+        let artifact = AdmissibleContractArtifact::from_bytes(&data, expected_identity)
             .map_err(serialization)?;
         admissible_contract_to_json(artifact.contract()).map_err(serialization)
     })
@@ -910,7 +940,13 @@ fn export_robust_decision<'py>(
         let exported = decide_compiled(declaration_json, kind, claims_json, &sources)?.and_then(
             |(prepared, decision)| {
                 let artifact = seal(&prepared, &decision, receipts_json)?;
-                artifact.to_bytes(artifact_id).map_err(|e| io_refusal(&e, "export"))
+                let bytes = artifact.to_bytes(artifact_id).map_err(|e| io_refusal(&e, "export"))?;
+                crate::bridge::family_output_io(
+                    ROBUST_KIND,
+                    &serde_json::json!(decision.robust.contract_identity),
+                    &bytes,
+                )
+                .map_err(|e| io_refusal(&e, "export"))
             },
         );
         Ok(match exported {
@@ -940,8 +976,10 @@ fn replay_robust_decision(
             let prepared = prepare_claims(declaration_json, kind, claims_json, &sources)?;
             let identity =
                 prepared.contract.identity().map_err(|e| external_refusal_json(&e.to_refusal()))?;
+            let data = crate::bridge::family_input_io(data, ROBUST_KIND)
+                .map_err(|e| io_refusal(&e, "replay"))?;
             let artifact = RobustResultArtifact::from_bytes(
-                data,
+                &data,
                 &identity,
                 &atom_digests_of(&prepared.adapted.atoms),
             )

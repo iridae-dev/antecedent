@@ -1137,7 +1137,40 @@ fn evaluate_decision_py(
     })
 }
 
-/// Decode a serialized posterior artifact into summaries + column-major draws.
+/// The `kind` of the Python `ExportedArtifact` of a causal posterior.
+const POSTERIOR_KIND: &str = "causal_posterior";
+/// The `kind` of the Python `ExportedArtifact` of an analysis result, which carries a posterior.
+const ANALYSIS_RESULT_KIND: &str = "analysis_result";
+
+/// The Python-facing artifact of a decoded posterior.
+fn posterior_artifact_of(
+    decoded: Result<(antecedent::io::CausalPosteriorWire, Vec<f64>), antecedent::io::IoError>,
+) -> PyResult<PosteriorArtifact> {
+    let (meta, draws) = decoded.map_err(py_err)?;
+    Ok(PosteriorArtifact {
+        n_draws: meta.n_draws as usize,
+        mean: meta.mean,
+        sd: meta.sd,
+        q025: meta.q025,
+        q975: meta.q975,
+        draws,
+        backend_id: meta.backend_id,
+        identification: meta.identification,
+        unidentified_mass: meta.unidentified_mass,
+        unevaluable_mass: meta.unevaluable_mass,
+        subsampled_out_mass: meta.subsampled_out_mass,
+        converged: meta.converged,
+        hessian_condition: meta.hessian_condition,
+        quantity_names: meta.quantities.iter().map(quantity_wire_name).collect(),
+        treatment_contrast: meta.treatment_contrast,
+        quantity_schema: Some(meta.quantities),
+    })
+}
+
+/// Decode a posterior from the study container its export returns: the container is opened under
+/// the posterior's kind (or the analysis result's, which carries one) before the family reader
+/// sees it, and the retained identity, when given, binds the container itself. Bare family bytes
+/// are a retired format and refuse as the container reader refuses them.
 #[pyfunction]
 #[pyo3(signature = (bytes, retained_identity=None))]
 fn decode_posterior_artifact(
@@ -1146,27 +1179,24 @@ fn decode_posterior_artifact(
 ) -> PyResult<PosteriorArtifact> {
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
     catch_ffi(|| {
-        let posterior = match &retained {
-            Some(retained) => {
-                antecedent::io::decode_causal_posterior_bytes_expecting(&bytes, retained)
-            }
+        // The retained identity is of the container the caller holds: bind it there, then read
+        // the family artifact the container wraps. The family readers below take it already bound.
+        if let Some(retained) = &retained {
+            antecedent::io::bind_retained_artifact(&bytes, retained).map_err(py_err)?;
+        }
+        #[allow(
+            deprecated,
+            reason = "the container was bound to the retained identity above; the unbound Python loader warns and stays reachable until 4.0"
+        )]
+        let posterior = crate::bridge::family_input_io(&bytes, POSTERIOR_KIND)
+            .and_then(|family| antecedent::io::decode_causal_posterior_bytes(&family));
+        let decoded = posterior.or_else(|posterior_error| {
             #[allow(
                 deprecated,
-                reason = "the unbound Python loader warns and stays reachable until 4.0"
+                reason = "the container was bound to the retained identity above; the unbound Python loader warns and stays reachable until 4.0"
             )]
-            None => antecedent::io::decode_causal_posterior_bytes(&bytes),
-        };
-        let decoded = posterior.or_else(|posterior_error| {
-            let analysis = match &retained {
-                Some(retained) => {
-                    antecedent::io::decode_analysis_result_artifact_expecting(&bytes, retained)
-                }
-                #[allow(
-                    deprecated,
-                    reason = "the unbound Python loader warns and stays reachable until 4.0"
-                )]
-                None => antecedent::io::decode_analysis_result_artifact(&bytes),
-            };
+            let analysis = crate::bridge::family_input_io(&bytes, ANALYSIS_RESULT_KIND)
+                .and_then(|family| antecedent::io::decode_analysis_result_artifact(&family));
             let (_, _, composite) = analysis.map_err(|_| posterior_error)?;
             let nested = composite.posterior_artifact.ok_or_else(|| {
                 antecedent::io::IoError::Convert(
@@ -1182,26 +1212,20 @@ fn decode_posterior_artifact(
             let nested_posterior = antecedent::io::decode_causal_posterior_bytes(&nested);
             nested_posterior
         });
-        let (meta, draws) = decoded.map_err(py_err)?;
-        Ok(PosteriorArtifact {
-            n_draws: meta.n_draws as usize,
-            mean: meta.mean,
-            sd: meta.sd,
-            q025: meta.q025,
-            q975: meta.q975,
-            draws,
-            backend_id: meta.backend_id,
-            identification: meta.identification,
-            unidentified_mass: meta.unidentified_mass,
-            unevaluable_mass: meta.unevaluable_mass,
-            subsampled_out_mass: meta.subsampled_out_mass,
-            converged: meta.converged,
-            hessian_condition: meta.hessian_condition,
-            quantity_names: meta.quantities.iter().map(quantity_wire_name).collect(),
-            treatment_contrast: meta.treatment_contrast,
-            quantity_schema: Some(meta.quantities),
-        })
+        posterior_artifact_of(decoded)
     })
+}
+
+/// Wrap posterior encoding bytes as the study container a posterior export returns. The identity
+/// is the encoding's own SHA-256, as `ExportedArtifact` retains it for a posterior.
+pub(crate) fn wrap_posterior_container(encoding: &[u8]) -> PyResult<Vec<u8>> {
+    let identity = serde_json::json!({
+        "expected_encoding_sha256": antecedent::data::sha256_hex(encoding),
+    })
+    .to_string();
+    antecedent::io::compiled_study::wrap_family_artifact(POSTERIOR_KIND, &identity, encoding)
+        .map(|written| written.bytes)
+        .map_err(py_err)
 }
 
 /// Re-encode a decoded [`PosteriorArtifact`] to container bytes (round-trip).
@@ -1257,7 +1281,7 @@ fn encode_posterior_artifact(artifact: &PosteriorArtifact) -> PyResult<Vec<u8>> 
             .map_err(py_err)?;
         let mut buf = Vec::new();
         art.write_to(&mut buf).map_err(py_err)?;
-        Ok(buf)
+        wrap_posterior_container(&buf)
     })
 }
 

@@ -10,7 +10,7 @@ use crate::bridge::RefusalJson;
 use crate::detach_catch;
 use antecedent::analysis::msm_sensitivity::{
     ActionUtility, MsmOutcomeLaw, MsmSensitivityError, MsmSensitivityResult, MsmSensitivitySpec,
-    MsmStratum, msm_sensitivity, msm_sensitivity_artifact_bytes,
+    MsmStratum, msm_sensitivity, msm_sensitivity_artifact,
 };
 use antecedent::io::IoError;
 use antecedent::io::quantity_wire::ScientificQuantityWire;
@@ -20,6 +20,9 @@ use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use serde::Deserialize;
 use serde_json::{Value, json};
+
+/// The kind the Python `SensitivityArtifact` exports under.
+const FAMILY_KIND: &str = "sensitivity_decision_v1";
 
 /// One stratum as `(mass, propensity, treated values, treated probabilities, control
 /// values, control probabilities)`.
@@ -346,19 +349,25 @@ fn msm_sensitivity_artifact_run<'py>(
             Ok(result) => result,
             Err(error) => return Ok((None, Some(msm_refusal(&error)))),
         };
-        Ok(
-            match msm_sensitivity_artifact_bytes(
-                &result,
-                &effect,
-                &points,
-                actions,
-                &causal_contract_id,
-                &artifact_id,
-            ) {
-                Ok(bytes) => (Some(bytes), None),
-                Err(error) => (None, Some(io_refusal(&error))),
-            },
-        )
+        let artifact =
+            match msm_sensitivity_artifact(&result, &effect, &points, actions, &causal_contract_id)
+            {
+                Ok(artifact) => artifact,
+                Err(error) => return Ok((None, Some(io_refusal(&error)))),
+            };
+        // The container retains the identity digests a consumer holds for the artifact.
+        let wrapped = artifact.to_bytes(&artifact_id).and_then(|bytes| {
+            crate::bridge::family_output_io(
+                FAMILY_KIND,
+                &serde_json::to_value(artifact.identity())
+                    .map_err(|error| IoError::Convert(error.to_string()))?,
+                &bytes,
+            )
+        });
+        Ok(match wrapped {
+            Ok(container) => (Some(container), None),
+            Err(error) => (None, Some(io_refusal(&error))),
+        })
     })?;
     Ok((bytes.map(|bytes| PyBytes::new(py, &bytes)), refusal))
 }

@@ -26,6 +26,8 @@ use serde_json::{Value as Json, json};
 use crate::measurement_model_api::{member, object, parse, present, text};
 
 const STAGE: &str = "mixed_decision";
+/// The `kind` of the composition verification the withdrawal seals (`composition_verification.py`).
+const VERIFICATION_KIND: &str = "composition_verification_v1";
 
 /// Stack the later replays run on: the nested trial, temporal and posterior frames together exceed
 /// the stack of a thread the host created. This is a thread stack reservation sized to the
@@ -371,6 +373,18 @@ impl MixedDecisionWorkflowHandle {
                 .map_err(|error| FlagshipError::Verification(Box::new(error)))?;
             Ok::<_, FlagshipError>((bytes, identity))
         })?;
+        let sealed = match sealed {
+            Ok((bytes, identity)) => {
+                // The container's family identity is the verification identity a consumer retains.
+                let container = crate::bridge::family_output(
+                    VERIFICATION_KIND,
+                    &serde_json::json!(identity),
+                    &bytes,
+                )?;
+                Ok((container, identity))
+            }
+            Err(error) => Err(error),
+        };
         settle(sealed.map(|(bytes, identity)| (PyBytes::new(py, &bytes).unbind(), identity)))
     }
 }

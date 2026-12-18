@@ -6,6 +6,16 @@ use crate::bridge::{check_declared_len, check_declared_size, serialization};
 use crate::{detach_catch, value_err, value_err_code, with_reason_code};
 use pyo3::prelude::*;
 
+/// The saved-study kind `ExportedArtifact` writes for a rollout artifact
+/// (`antecedent.design.RolloutResult`).
+const FAMILY_KIND: &str = "rollout_state_v1";
+/// The `kind` of the Python `ExportedArtifact` of the finite source law a rollout binds
+/// (`antecedent.joint_distribution`).
+const SOURCE_KIND: &str = "joint_distribution_v1";
+/// The `kind` of the Python `ExportedArtifact` of the ranking a rollout binds
+/// (`antecedent.design`).
+const RANKING_KIND: &str = "design_ranking_v1";
+
 fn invalid_rollout_request(error: serde_json::Error) -> PyErr {
     with_reason_code(
         value_err(format!("rollout.invalid_request: {error}")),
@@ -38,11 +48,11 @@ fn export_rollout(
         ));
     }
     let source_evidence = source_evidence.map(<[u8]>::to_vec);
-    let source = source.to_vec();
-    let ranking = ranking.to_vec();
     let binding: antecedent::design::rollout_artifact::RolloutExpectation =
         crate::bridge::from_str_bounded(crate::bridge::admit_text(binding_json)?)
             .map_err(invalid_rollout_request)?;
+    let source = crate::bridge::family_input_io(source, SOURCE_KIND).map_err(rollout_error)?;
+    let ranking = crate::bridge::family_input_io(ranking, RANKING_KIND).map_err(rollout_error)?;
     let artifact_id = artifact_id.to_owned();
     detach_catch(py, move || {
         let artifact =
@@ -54,7 +64,9 @@ fn export_rollout(
             artifact
         };
         let bytes = artifact.to_bytes(&artifact_id).map_err(rollout_error)?;
-        Ok((rollout_json(&artifact)?, bytes))
+        let container =
+            crate::bridge::family_output(FAMILY_KIND, &serde_json::json!(artifact.digest), &bytes)?;
+        Ok((rollout_json(&artifact)?, container))
     })
 }
 
@@ -121,21 +133,20 @@ fn consume_rollout(
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
     check_binding_size(expectation_json)?;
     check_declared_len(artifact.len(), "rollout artifact")?;
-    let artifact = artifact.to_vec();
+    // The retained identity is of the container the caller holds: bind it there, then read the
+    // rollout artifact the container wraps.
+    if let Some(retained) = &retained {
+        antecedent::io::bind_retained_artifact(artifact, retained).map_err(rollout_error)?;
+    }
+    let artifact = crate::bridge::family_input_io(artifact, FAMILY_KIND).map_err(rollout_error)?;
     let expected: antecedent::design::rollout_artifact::RolloutExpectation =
         crate::bridge::from_str_bounded(crate::bridge::admit_text(expectation_json)?)
             .map_err(invalid_rollout_request)?;
     detach_catch(py, move || {
         let ctx = crate::transport_common::execution_context(0, None, None);
-        let artifact = match &retained {
-            Some(retained) => antecedent::design::rollout_artifact::consume_expecting_within(
-                &artifact, &expected, retained, &ctx,
-            ),
-            None => {
-                antecedent::design::rollout_artifact::consume_within(&artifact, &expected, &ctx)
-            }
-        }
-        .map_err(rollout_error)?;
+        let artifact =
+            antecedent::design::rollout_artifact::consume_within(&artifact, &expected, &ctx)
+                .map_err(rollout_error)?;
         rollout_json(&artifact)
     })
 }
@@ -151,16 +162,25 @@ fn rollout_ranking(
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
     check_binding_size(expectation_json)?;
     check_declared_len(artifact.len(), "rollout artifact")?;
-    let expected = crate::bridge::from_str_bounded(crate::bridge::admit_text(expectation_json)?)
-        .map_err(invalid_rollout_request)?;
+    let expected: antecedent::design::rollout_artifact::RolloutExpectation =
+        crate::bridge::from_str_bounded(crate::bridge::admit_text(expectation_json)?)
+            .map_err(invalid_rollout_request)?;
+    // The retained identity is of the container the caller holds: bind it there, then read the
+    // rollout artifact the container wraps.
+    if let Some(retained) = &retained {
+        antecedent::io::bind_retained_artifact(artifact, retained).map_err(rollout_error)?;
+    }
+    let artifact = crate::bridge::family_input_io(artifact, FAMILY_KIND).map_err(rollout_error)?;
     let ctx = crate::transport_common::execution_context(0, None, None);
-    let consumed = match &retained {
-        Some(retained) => antecedent::design::rollout_artifact::consume_expecting_within(
-            artifact, &expected, retained, &ctx,
-        ),
-        None => antecedent::design::rollout_artifact::consume_within(artifact, &expected, &ctx),
-    };
-    Ok(consumed.map_err(rollout_error)?.ranking_artifact)
+    let consumed = antecedent::design::rollout_artifact::consume_within(&artifact, &expected, &ctx)
+        .map_err(rollout_error)?;
+    // The ranking is handed on as the saved-study container its export wrote, under the ranking
+    // identity the rollout binds.
+    crate::bridge::family_output(
+        RANKING_KIND,
+        &serde_json::json!(consumed.binding.ranking_identity),
+        &consumed.ranking_artifact,
+    )
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {

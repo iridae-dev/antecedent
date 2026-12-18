@@ -7,7 +7,9 @@ use antecedent::analysis::recalc_design::{
     DesignModel, DesignRequest, DesignRunError, DesignSession, consume_design_with_data,
     execute_design_with_receipt,
 };
-use antecedent::analysis::recalc_receipt::{RecalcOutcome, RecalcRunError, UtilitySpec};
+use antecedent::analysis::recalc_receipt::{
+    RecalcOutcome, RecalcRequestCode, RecalcRunError, UtilitySpec,
+};
 use antecedent::execution::recalc::{
     RecalcCapabilities, RequestSupport, ResumeContext, RetargetSupport, StageIdentities,
 };
@@ -25,6 +27,9 @@ use crate::recalc_api::{
 };
 use crate::recalc_bounds::check_columns;
 use crate::{detach_catch, py_msg};
+
+/// The family kind the Python exporter wraps the design result under (`recalc_design.py`).
+const FAMILY_KIND: &str = "analysis_result";
 
 #[derive(Deserialize)]
 #[serde(tag = "kind", deny_unknown_fields)]
@@ -253,6 +258,7 @@ fn payload(
     let bytes = artifact
         .to_bytes(&format!("recalc-design-{}", &artifact.receipt_identity()[..16]))
         .map_err(py_msg)?;
+    let bytes = crate::recalc_family_api::receipt_container(artifact.receipt_identity(), &bytes)?;
     let result = serde_json::json!({"plan":plan_to_wire(&outcome.plan),"receipt":artifact.meta(),"law":{"ate":outcome.law.ate,"std_error":outcome.law.std_error},"decision":{"net_benefit":outcome.decision.net_benefit,"treat":outcome.decision.treat}});
     Ok((Some(result.to_string()), Some(bytes), None))
 }
@@ -376,7 +382,12 @@ impl PyDesignSession {
             }
         };
         drop(columns);
-        let artifact = artifact.to_vec();
+        let Ok(artifact) = crate::bridge::family_input_io(artifact, FAMILY_KIND) else {
+            let refused = DesignRunError::Recalc(RecalcRunError::Request(
+                RecalcRequestCode::InvalidDesignArtifact,
+            ));
+            return Ok((None, None, None, None, Some(design_error(&refused))));
+        };
         let replay = detach_catch(py, move || {
             Ok(consume_design_with_data(&artifact, request.as_ref(), &ctx))
         })?;
@@ -397,7 +408,9 @@ impl PyDesignSession {
     }
     fn export_result(&self, py: Python<'_>) -> PyResult<(Option<Vec<u8>>, Option<String>)> {
         detach_catch(py, || match self.inner.export_result() {
-            Ok(bytes) => Ok((Some(bytes), None)),
+            Ok(bytes) => {
+                Ok((Some(crate::artifact_api::unidentified_analysis_container(&bytes)?), None))
+            }
             Err(error) => Ok((None, Some(design_error(&error)))),
         })
     }

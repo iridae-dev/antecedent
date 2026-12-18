@@ -46,8 +46,8 @@ pub(super) fn transport_cohort_effect_compiled(
         Err(error) => return Ok((None, None, None, Some(refusal_json(&error, "bind")))),
     };
     let shift = selection_shift_of(shift_json)?;
-    let mut request =
-        TransportedCohortRequest::new(model_bytes.to_vec(), source_population, cohort, shift);
+    let model_bytes = crate::bridge::family_input(model_bytes, super::MODEL_KIND)?;
+    let mut request = TransportedCohortRequest::new(model_bytes, source_population, cohort, shift);
     if let Some(claim) = expected_claim {
         request = request.expecting_claim(claim);
     }
@@ -82,7 +82,27 @@ pub(super) fn transport_cohort_effect_compiled(
                     "route": compiled.plan_view().route().as_str(),
                     "lowered_program_identity": compiled.lowered().identity().to_hex(),
                 });
-                Ok((Some(wire.to_string()), Some(summary(&source).to_string()), Some(bytes), None))
+                // The container's family identity is the source identity a consumer retains.
+                match crate::bridge::family_output_io(
+                    super::SOURCE_KIND,
+                    &serde_json::json!(source.identity()),
+                    &bytes,
+                ) {
+                    Ok(container) => Ok((
+                        Some(wire.to_string()),
+                        Some(summary(&source).to_string()),
+                        Some(container),
+                        None,
+                    )),
+                    Err(error) => Ok((
+                        None,
+                        None,
+                        None,
+                        Some(crate::transported_response_api::cohort_container_refusal_json(
+                            &error,
+                        )),
+                    )),
+                }
             }
             Err(error) => Ok((None, None, None, Some(refusal_json(&error, "bind")))),
         }
