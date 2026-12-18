@@ -100,6 +100,8 @@ mod staged_derivatives_engineering;
 mod staged_static_kinds_engineering;
 #[path = "staleness_facade_engineering.rs"]
 mod staleness_facade_engineering;
+#[path = "standalone_plan_routes_engineering.rs"]
+mod standalone_plan_routes_engineering;
 #[path = "standing_claim_attested.rs"]
 mod standing_claim_attested;
 #[path = "standing_demand.rs"]
