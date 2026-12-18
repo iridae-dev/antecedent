@@ -36,7 +36,8 @@ use antecedent_io_core::quantity_wire::DistributionMeaningWire;
 use antecedent_io_core::reader::ArtifactReader;
 use serde_json::{Value, json};
 
-const BODY: &str = "bundle.body";
+const GRAPH: &str = "study.graph";
+const INVARIANT: &str = "program.invariant";
 
 // ---------------------------------------------------------------------------
 // Real embedded artifacts: a joint law and a decision contract/result over it.
@@ -420,7 +421,7 @@ fn close(a: f64, b: f64) {
     assert!((a - b).abs() < 1e-12, "{a} != {b}");
 }
 
-/// Edit the body and the section payloads, then re-wrap in a fresh, valid
+/// Edit the graph and the section payloads, then re-wrap in a fresh, valid
 /// container: a mutation the outer checksum cannot detect.
 fn reseal(bytes: &[u8], edit: impl FnOnce(&mut Value, &mut BTreeMap<String, Vec<u8>>)) -> Vec<u8> {
     let mut reader = ArtifactReader::open_seek(std::io::Cursor::new(bytes)).unwrap();
@@ -430,13 +431,13 @@ fn reseal(bytes: &[u8], edit: impl FnOnce(&mut Value, &mut BTreeMap<String, Vec<
         blobs.insert(id.clone(), reader.load_section(id).unwrap().as_bytes().to_vec());
     }
     let manifest = reader.manifest().clone();
-    let mut body: Value = from_cbor(&blobs[BODY]).unwrap();
+    let mut body: Value = from_cbor(&blobs[GRAPH]).unwrap();
     edit(&mut body, &mut blobs);
-    blobs.insert(BODY.to_owned(), to_cbor(&body).unwrap());
+    blobs.insert(GRAPH.to_owned(), to_cbor(&body).unwrap());
     let descriptors = ids
         .iter()
         .map(|id| {
-            let content = if id == BODY { "application/cbor" } else { "application/octet-stream" };
+            let content = if id == GRAPH { "application/cbor" } else { "application/octet-stream" };
             section_descriptor(id.clone(), content, &blobs[id])
         })
         .collect();
@@ -445,6 +446,15 @@ fn reseal(bytes: &[u8], edit: impl FnOnce(&mut Value, &mut BTreeMap<String, Vec<
         manifest: ArtifactManifest { sections: descriptors, ..manifest },
         sections,
     };
+    let mut out = Vec::new();
+    encoded.write_to(&mut out).unwrap();
+    out
+}
+
+/// The same container under another kind label, with a fresh checksum.
+fn reseal_kind(bytes: &[u8], kind: &str) -> Vec<u8> {
+    let mut encoded = EncodedArtifact::read_from(bytes).unwrap();
+    encoded.manifest.artifact_kind = antecedent_io_core::wire::ArtifactKind::Other(kind.into());
     let mut out = Vec::new();
     encoded.write_to(&mut out).unwrap();
     out
@@ -551,8 +561,13 @@ fn bundle_resealed_container_edits_are_refused_at_their_stage() {
     let id = bundle.identity().to_owned();
     let supplied = snapshot_supplied();
 
-    let version = reseal(&honest, |body, _| body["version"] = json!(2));
-    assert_eq!(stage_of(consume(&f, &version, &id, &supplied)), BundleStage::IncompatibleVersion);
+    // The earlier container kind is retired: it is refused with the conversion named, never read.
+    let retired = reseal_kind(&honest, "composition_bundle_v1");
+    let error = consume(&f, &retired, &id, &supplied).unwrap_err();
+    assert!(
+        format!("{error:?}").contains("composition_bundle.retired_format"),
+        "the retired format names its reason: {error:?}"
+    );
 
     let kind = reseal(&honest, |body, _| node_mut(body, "quantity")["kind"] = json!("bogus"));
     assert_eq!(stage_of(consume(&f, &kind, &id, &supplied)), BundleStage::UnknownNodeKind);
@@ -565,7 +580,7 @@ fn bundle_resealed_container_edits_are_refused_at_their_stage() {
 
     // Embedded bytes edited under a fresh checksum.
     let embedded = reseal(&honest, |_, blobs| {
-        if let Some(bytes) = blobs.get_mut("embedded.contract") {
+        if let Some(bytes) = blobs.get_mut("study.embedded.contract") {
             bytes[0] ^= 1;
         }
     });
@@ -579,14 +594,19 @@ fn bundle_resealed_container_edits_are_refused_at_their_stage() {
 
     // A sink node edited: no edge depends on it, so only the identity holds it.
     let sink = reseal(&honest, |_, blobs| {
-        if let Some(bytes) = blobs.get_mut("embedded.result") {
+        if let Some(bytes) = blobs.get_mut("study.embedded.result") {
             bytes[0] ^= 1;
         }
     });
     assert_eq!(stage_of(consume(&f, &sink, &id, &supplied)), BundleStage::ExpectedIdentityMismatch);
 
     // The stored identity edited.
-    let stored = reseal(&honest, |body, _| body["identity"] = json!("f".repeat(64)));
+    let stored = reseal(&honest, |_, blobs| {
+        if let Some(bytes) = blobs.get_mut(INVARIANT) {
+            let last = bytes.len() - 1;
+            bytes[last] ^= 1;
+        }
+    });
     assert_eq!(
         stage_of(consume(&f, &stored, &id, &supplied)),
         BundleStage::ExpectedIdentityMismatch

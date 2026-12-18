@@ -3,9 +3,9 @@
 //! Supported durable formats: `0.1`–`0.4` (migrate-from) and `0.5` (stable).
 //! Format `0.5` adds the optional identified-set interval on structural-mixture
 //! results; a `0.4` payload has no such field and decodes with it absent.
-//! Analysis results with withheld mediation points, `compiled_study_v1`, and
-//! causal posteriors reporting nonzero unevaluable mass admit scoped format `0.6`
-//! without migration. Other unsupported versions and kinds fail explicitly.
+//! Analysis results with withheld mediation points and causal posteriors
+//! reporting nonzero unevaluable mass admit scoped format `0.6`, and a saved study
+//! (`study`) admits scoped format `0.7`, without migration. Other unsupported versions and kinds fail explicitly.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

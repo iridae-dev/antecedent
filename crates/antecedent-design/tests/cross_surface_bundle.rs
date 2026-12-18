@@ -387,7 +387,7 @@ fn xsurface_python_built_bundle_refuses_another_identity_and_changed_bytes() {
         &SuppliedSources::default(),
     );
     let e = changed.unwrap_err().to_string();
-    assert!(e.contains("checksum mismatch for section `embedded.contract`"), "{e}");
+    assert!(e.contains("checksum mismatch"), "{e}");
 }
 
 /// The Rust-assembled bundle round-trips through its own bytes, so the Python

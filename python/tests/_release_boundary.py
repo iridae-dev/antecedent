@@ -506,12 +506,12 @@ class World:
         manifest = {
             "scenario": self.sc,
             "files": sorted(files),
-            "ledger_identity": exported.expectation.identity,
+            "ledger_identity": exported.family_identity,
             "pooled": self.pooled.result,
             "measurement_identity": self.measured.identity,
             "exposed_digest": exposed.metadata["premises_digest"],
             "unexposed_digest": unexposed.metadata["premises_digest"],
-            "verification_identity": verification.expectation.identity,
+            "verification_identity": verification.family_identity,
             "snapshot_id": self.ledger.state_digest,
             "reported": {
                 "act": value_of(self.result, "act"),

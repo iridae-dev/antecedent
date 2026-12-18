@@ -1555,15 +1555,15 @@ def _recalc_stage_fixtures(o: Objs) -> dict[str, tuple[Stage, str]]:
             o.measurement.model_identity + o.measurement.data_identity,
         ),
         "composed_model": (Stage.SCORE_ARTIFACT, o.composition.plan_identity),
-        "evidence_ledger": (Stage.EVIDENCE, o.ledgered.export.expectation.identity),
-        "scientific_bridge_claim": (Stage.EVIDENCE, _bridged().exported.expectation.identity),
+        "evidence_ledger": (Stage.EVIDENCE, o.ledgered.export.family_identity),
+        "scientific_bridge_claim": (Stage.EVIDENCE, _bridged().exported.family_identity),
         "interface_contract_artifact": (
             Stage.EVIDENCE,
-            _contracted().exported.expectation.identity,
+            _contracted().exported.family_identity,
         ),
         "composition_verification_result": (
             Stage.EVIDENCE,
-            _verified().exported.expectation.identity,
+            _verified().exported.family_identity,
         ),
         "counterfactual_transport_result": (
             Stage.IDENTIFICATION,
@@ -1587,7 +1587,7 @@ def _recalc_stage_fixtures(o: Objs) -> dict[str, tuple[Stage, str]]:
             Stage.EVIDENCE,
             _crossed().identity["receipt_digest"],
         ),
-        "callback_result": (Stage.EVIDENCE, _callbacked().exported.expectation.identity),
+        "callback_result": (Stage.EVIDENCE, _callbacked().exported.family_identity),
         "external_mechanism_system": (Stage.EVIDENCE, _externalized().artifact.identity),
         "transported_response": (Stage.EVIDENCE, _carried().identity),
         "discretized_composition": (Stage.EVIDENCE, _discretized().identity),
@@ -1909,7 +1909,7 @@ def _declared_ledger(o: Objs) -> Declared:
     assert pooled.result in ledgered.export.metadata["carried"]
     replayed = require_success(
         el.consume_evidence_ledger_artifact(
-            ledgered.export.data, ledgered.export.expectation.identity
+            ledgered.export.data, ledgered.export.family_identity
         )
     )
     replay = replayed.synthesis_of(pooled.result)
@@ -1971,7 +1971,7 @@ def test_ledger_bundle(o: Objs) -> None:
     selection = require_success(
         cb.select_ledger_pooled_result(
             ledgered.export,
-            expected_ledger=ledgered.export.expectation.identity,
+            expected_ledger=ledgered.export.family_identity,
             result=ledgered.pooled.result,
             quantity=quantity,
         )
@@ -2617,7 +2617,7 @@ def _contracted() -> Any:
         ],
     )
     exported = contract.export("matrix-interface-contract")
-    consumed = ic.consume_interface_contract_artifact(exported.data, exported.expectation.identity)
+    consumed = ic.consume_interface_contract_artifact(exported.family_data, exported.family_identity)
     return SimpleNamespace(contract=contract, exported=exported, consumed=consumed)
 
 
@@ -2658,7 +2658,7 @@ def _callbacked() -> Any:
     )
     exported = execution.export("matrix-callback-result")
     consumed = require_success(
-        pcb.consume_callback_result(exported.data, exported.expectation.identity)
+        pcb.consume_callback_result(exported.family_data, exported.family_identity)
     )
     return SimpleNamespace(execution=execution, exported=exported, consumed=consumed)
 
@@ -2757,7 +2757,7 @@ def _verified() -> Any:
     result = cv.verify_composition(graph("v2"), previous=graph("v1"))
     exported = result.export("matrix-composition-verification")
     consumed = cv.consume_composition_verification_artifact(
-        exported.data, exported.expectation.identity
+        exported.data, exported.family_identity
     )
     return SimpleNamespace(cv=cv, result=result, exported=exported, consumed=consumed)
 
@@ -2812,7 +2812,7 @@ def _bridged() -> Any:
     )
     exported = claim.export("matrix-bridge")
     consumed = require_success(
-        sb.consume_scientific_bridge_artifact(exported.data, exported.expectation.identity)
+        sb.consume_scientific_bridge_artifact(exported.family_data, exported.family_identity)
     )
     return SimpleNamespace(
         sb=sb, prepared=prepared, claim=claim, exported=exported, consumed=consumed
@@ -3342,7 +3342,7 @@ def test_producer_consumer_matrix_a_classification_is_not_a_decision_source() ->
     assert result.keys_of("withdrawn") == ()
     assert all(not c.authority_retained for k, c in result.claims.items() if k != "other")
     replayed = verified.consumed
-    assert replayed.identity == result.identity == verified.exported.expectation.identity
+    assert replayed.identity == result.identity == verified.exported.family_identity
     assert {k: c.klass for k, c in replayed.claims.items()} == {
         k: c.klass for k, c in result.claims.items()
     }

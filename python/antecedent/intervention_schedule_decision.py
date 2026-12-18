@@ -136,8 +136,7 @@ class IntegratedScheduleBundle:
     @artifact_export
     def export(self) -> ExportedArtifact[ConsumedBundle]:
         """Export the bundle for generic node replay using its retained identity."""
-        kind = "composition_bundle_v1"
-        return ExportedArtifact(self.data, kind, ArtifactExpectation(kind, self.identity))
+        return ExportedArtifact(self.data, "study", ArtifactExpectation("study", self.identity))
 
 
 def _read_decision(encoded: str) -> IntegratedScheduleDecision:
@@ -300,7 +299,7 @@ def consume_schedule_decision_bundle(
     )
     expected = expected_identity
     if isinstance(expected, ArtifactExpectation):
-        if expected.kind != "composition_bundle_v1" or not isinstance(expected.identity, str):
+        if expected.kind != "study" or not isinstance(expected.identity, str):
             raise CausalTypeError("expected_identity must identify a composition bundle")
         expected = expected.identity
     policy = resolve_execution(execution)

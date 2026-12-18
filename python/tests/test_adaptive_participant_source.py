@@ -40,7 +40,7 @@ def test_source_proof_replays_and_keeps_stable_observation_ids():
     restored = require_success(
         ai.consume_adaptive_monitoring_contract_artifact(
             artifact.data,
-            artifact.expectation.identity,
+            artifact.family_identity,
             expected_source_identity=source_id,
             retained_identity=artifact_identity(artifact.data),
         )
@@ -50,13 +50,13 @@ def test_source_proof_replays_and_keeps_stable_observation_ids():
     with pytest.raises(CausalError):
         require_success(
             ai.consume_adaptive_monitoring_contract_artifact(
-                artifact.data, artifact.expectation.identity
+                artifact.data, artifact.family_identity
             )
         )
     with pytest.raises(CausalError):
         require_success(
             ai.consume_adaptive_monitoring_contract_artifact(
-                artifact.data, artifact.expectation.identity, expected_source_identity="0" * 64
+                artifact.data, artifact.family_identity, expected_source_identity="0" * 64
             )
         )
     with pytest.raises(CausalError):
@@ -107,7 +107,7 @@ def test_source_proof_replays_and_keeps_stable_observation_ids():
         require_success(
             ai.consume_adaptive_monitoring_contract_artifact(
                 artifact.data,
-                artifact.expectation.identity,
+                artifact.family_identity,
                 expected_source_identity=sibling.participant_source_identity,
             )
         )

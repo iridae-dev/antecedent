@@ -167,7 +167,7 @@ def test_revised_pool_refuses_old_decision_and_reuses_the_unrelated_branch() -> 
         return require_success(
             cb.select_ledger_pooled_result(
                 artifact,
-                expected_ledger=artifact.expectation.identity,
+                expected_ledger=artifact.family_identity,
                 result=result.result,
                 quantity=QUANTITY,
             )

@@ -800,6 +800,7 @@ fn compiled_study_checks_the_sealed_claim_against_the_retained_invariant() {
         program: contract.identities.program,
         data_snapshot: contract.identities.data_snapshot,
         continuation: Vec::new(),
+        plan_schema: 0,
     }
     .encode()
     .unwrap();

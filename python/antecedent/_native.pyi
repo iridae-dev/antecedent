@@ -7478,6 +7478,15 @@ def open_compiled_study(
     caller_supplied: bool = False,
     retained_container_identity: str | None = None,
 ) -> tuple[str, bytes, list[str], list[bytes]]: ...
+def study_graph_scheme(data: bytes) -> str | None: ...
+def wrap_family_artifact(kind: str, identity: str, artifact: bytes) -> tuple[bytes, str]: ...
+def open_study_container(
+    data: bytes,
+    expected_identity: str | None,
+    resolved_uris: Sequence[str] | None = None,
+    resolved_bodies: Sequence[bytes] | None = None,
+    retained_container_identity: str | None = None,
+) -> tuple[str, dict[str, bytes]]: ...
 def replay_study_plan(
     artifact: bytes,
     *,

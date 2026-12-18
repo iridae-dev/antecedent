@@ -40,7 +40,7 @@ def test_measurement_adapter_retains_data_binding_and_refuses_scope_changes():
     with pytest.raises(ant.errors.CausalValueError, match="population"):
         estimate.as_mean_source(quantity=replace(q, population_id="other"))
     envelope = estimate.export()
-    assert envelope.expectation.identity == estimate.model_identity
+    assert envelope.family_identity == estimate.model_identity
     with pytest.raises(ant.errors.CausalValueError, match="requires expected"):
         require_success(ant.load(envelope))
     consumed = require_success(ant.load(envelope, expected=envelope.expectation))
@@ -400,7 +400,7 @@ def test_existing_json_families_export_typed_artifacts_and_bind_independently(pr
     assert isinstance(original.export(), ExportedArtifact)
     assert inspect.signature(original.export).return_annotation is ExportedArtifact
     envelope = original.export()
-    assert envelope.expectation.identity == original.identity
+    assert envelope.family_identity == original.identity
     assert ant.artifacts.inspect(envelope).kind == envelope.kind
     loaded = require_success(ant.load(envelope, expected=envelope.expectation))
     assert type(loaded) is type(original)

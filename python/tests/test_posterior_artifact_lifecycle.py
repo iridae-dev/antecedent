@@ -105,7 +105,7 @@ def test_explicit_encoding_digest_binds_only_bytes():
     loaded = require_success(ac.load(data, expected={"expected_encoding_sha256": digest}))
     assert loaded.acceptance.identity_bound
     assert bytes(loaded.export()) == data
-    assert loaded.export().expectation.identity == {"expected_encoding_sha256": digest}
+    assert loaded.export().family_identity == {"expected_encoding_sha256": digest}
     with pytest.raises(CausalValueError, match="differs"):
         ac.load(data, expected={"expected_encoding_sha256": "0" * 64})
     with pytest.raises(CausalValueError, match="hexadecimal"):

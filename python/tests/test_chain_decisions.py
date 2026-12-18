@@ -142,7 +142,7 @@ def _exported_and_consumed(result: pc.ChainDecision) -> pc.ChainDecision:
     data = result.export()
     assert isinstance(data, ExportedArtifact)
     assert data.expectation is not None
-    assert data.expectation.identity == result.program_identity
+    assert data.family_identity == result.program_identity
     replayed = require_success(
         pc.consume_chain_decision(bytes(data), expected_identity=result.program_identity)
     )

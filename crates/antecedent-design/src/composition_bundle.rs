@@ -52,17 +52,15 @@ use antecedent_contract::{
 
 use crate::signal::RefusalBuilder;
 use antecedent_core::{CanonicalWriter, blake3_hex};
-use antecedent_io_core::convert::to_cbor;
+use antecedent_io_core::compiled_study as study;
 use antecedent_io_core::error::IoError;
 use antecedent_io_core::reader::ArtifactReader;
 use antecedent_io_core::wire::ArtifactKind;
-use serde::{Deserialize, Serialize};
 
 /// Artifact kind label of a composition bundle.
 pub(crate) const BUNDLE_KIND: &str = "composition_bundle_v1";
-/// Body format version this module reads and writes.
-pub(crate) const BUNDLE_VERSION: u16 = 1;
-const BODY_SECTION: &str = "bundle.body";
+/// Scheme of the edge digests a bundle writes into the study graph.
+const DIGEST_SCHEME: &str = "composition_bundle.merkle.v1";
 
 /// Fact key: the law a node supplies or a result rests on.
 pub const FACT_LAW: &str = "law";
@@ -554,10 +552,6 @@ fn bundle_identity(nodes: &[BundleNode], derived: &Derived) -> String {
     hasher.finish_hex()
 }
 
-fn embedded_section(id: &str) -> String {
-    format!("embedded.{id}")
-}
-
 // ---------------------------------------------------------------------------
 // The bundle
 // ---------------------------------------------------------------------------
@@ -624,7 +618,7 @@ impl CompositionBundle {
         expected_identity: &str,
         limits: &BundleLimits,
     ) -> Result<Self, BundleError> {
-        let decoded = decode(bytes, limits)?;
+        let decoded = decode(bytes, expected_identity, limits)?;
         let dependencies: Vec<_> =
             decoded.edges.iter().map(|edge| (edge.from.clone(), edge.to.clone())).collect();
         let (nodes, deps) = prepare(decoded.nodes, &dependencies, limits)?;
@@ -720,28 +714,12 @@ impl CompositionBundle {
         self.digests.get(position).map(String::as_str)
     }
 
-    fn body(&self) -> BodyWire {
-        BodyWire {
-            version: BUNDLE_VERSION,
-            nodes: self.nodes.iter().map(node_to_wire).collect(),
-            edges: self
-                .edges
-                .iter()
-                .map(|e| EdgeWire {
-                    from: e.from.clone(),
-                    to: e.to.clone(),
-                    upstream_digest: e.upstream_digest.clone(),
-                })
-                .collect(),
-            identity: self.identity.clone(),
-        }
-    }
-
-    /// Serialize through the checksummed container: one body section plus one
-    /// section per embedded node.
+    /// Serialize as a study container: the nodes and edges are its graph, an embedded node's
+    /// artifact is held verbatim, and the container's retained invariant is derived from the
+    /// bundle identity.
     ///
     /// # Errors
-    /// A blank artifact id, a CBOR failure or a result over the bound refuses.
+    /// A blank artifact id, an encoding failure or a result over the bound refuses.
     pub fn to_bytes(
         &self,
         artifact_id: &str,
@@ -750,100 +728,53 @@ impl CompositionBundle {
         if artifact_id.trim().is_empty() {
             return Err(IoError::Convert("missing artifact id".into()).into());
         }
-        let body = to_cbor(&self.body())?;
-        let embedded: Vec<(String, &[u8])> = self
+        let nodes: Vec<study::StudyNode> = self
             .nodes
             .iter()
-            .filter_map(|node| match &node.source {
-                NodeSource::Embedded { bytes } => {
-                    Some((embedded_section(&node.id), bytes.as_slice()))
-                }
-                NodeSource::Reference { .. } => None,
+            .map(|node| study::StudyNode {
+                id: node.id.clone(),
+                kind: node.kind.as_str().to_owned(),
+                identity: node.identity.clone(),
+                source: node.source.clone(),
+                facts: node.facts.clone(),
+                inspected: node.inspected.clone(),
             })
             .collect();
-        let mut sections = Vec::with_capacity(1 + embedded.len());
-        sections.push(antecedent_io_core::OutSection {
-            id: BODY_SECTION,
-            content_type: antecedent_io_core::CONTENT_CBOR,
-            bytes: &body,
-        });
-        for (id, bytes) in &embedded {
-            sections.push(antecedent_io_core::OutSection {
-                id,
-                content_type: antecedent_io_core::CONTENT_BYTES,
-                bytes,
-            });
-        }
-        antecedent_io_core::encode_container(
-            &antecedent_io_core::ArtifactContainer {
-                kind: BUNDLE_KIND,
-                note: "composition_bundle",
-                max_bytes: Some(limits.max_bundle_bytes),
-                artifact_id,
-                library_version: env!("CARGO_PKG_VERSION"),
+        let invariant = bundle_invariant(&self.identity)?;
+        let written = study::write_study(
+            study::StudyParts { invariant: &invariant, bodies: &[], claim: None },
+            study::StudyExtras {
+                nodes: &nodes,
+                edges: &self.edges,
+                digest_scheme: Some(DIGEST_SCHEME),
+                ..study::StudyExtras::default()
             },
-            &sections,
-        )
-        .map_err(|error| match error {
-            antecedent_io_core::CodecError::FileTooLarge => {
-                refused(BundleStage::Oversized, "the bundle exceeds its bound", None)
-            }
-            other => other.into_io("not a composition bundle").into(),
-        })
+        )?;
+        if written.bytes.len() > limits.max_bundle_bytes {
+            return Err(refused(BundleStage::Oversized, "the bundle exceeds its bound", None));
+        }
+        Ok(written.bytes)
     }
 }
 
-// ---------------------------------------------------------------------------
-// Wire
-// ---------------------------------------------------------------------------
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct NodeWire {
-    id: String,
-    kind: String,
-    identity: String,
-    embedded: bool,
-    #[serde(default)]
-    requires: Option<ProviderOrData>,
-    #[serde(default)]
-    facts: BTreeMap<String, String>,
-    #[serde(default)]
-    inspected: Vec<(String, f64)>,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct EdgeWire {
-    from: String,
-    to: String,
-    upstream_digest: String,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BodyWire {
-    version: u16,
-    nodes: Vec<NodeWire>,
-    edges: Vec<EdgeWire>,
-    identity: String,
-}
-
-fn node_to_wire(node: &BundleNode) -> NodeWire {
-    let (embedded, requires) = match &node.source {
-        NodeSource::Embedded { .. } => (true, None),
-        NodeSource::Reference { requires, .. } => (false, Some(requires.clone())),
-    };
-    NodeWire {
-        id: node.id.clone(),
-        kind: node.kind.as_str().to_owned(),
-        identity: node.identity.clone(),
-        embedded,
-        requires,
-        facts: node.facts.clone(),
-        inspected: node.inspected.clone(),
+/// The invariant of a bundle's study container: its program identity is the bundle identity,
+/// so the identity a consumer retains for the bundle is also the container's expectation.
+fn bundle_invariant(identity: &str) -> Result<Vec<u8>, IoError> {
+    let program = antecedent_core::digest_from_hex(identity).unwrap_or_else(|| {
+        antecedent_core::digest_from_hex(&blake3_hex(identity.as_bytes())).unwrap_or([0; 32])
+    });
+    study::StudyInvariant {
+        program,
+        data_snapshot: [0; 32],
+        continuation: b"composition_bundle".to_vec(),
+        plan_schema: 0,
     }
+    .encode()
 }
+
+// ---------------------------------------------------------------------------
+// Read
+// ---------------------------------------------------------------------------
 
 struct Decoded {
     nodes: Vec<BundleNode>,
@@ -851,105 +782,90 @@ struct Decoded {
     stored_identity: String,
 }
 
-fn node_from_wire(
-    wire: NodeWire,
-    reader: &mut ArtifactReader<std::io::Cursor<&[u8]>>,
-    limits: &BundleLimits,
-) -> Result<BundleNode, BundleError> {
-    let Some(kind) = NodeKind::from_name(&wire.kind) else {
-        return Err(refused(
-            BundleStage::UnknownNodeKind,
-            "the node kind is not known",
-            Some(wire.id),
-        ));
-    };
-    if wire.embedded {
-        let section = embedded_section(&wire.id);
-        let declared = reader.manifest().sections.iter().find(|s| s.id == section);
-        match declared {
-            Some(descriptor) if descriptor.uncompressed_size > limits.max_embedded_bytes as u64 => {
-                return Err(refused(
-                    BundleStage::Oversized,
-                    "an embedded artifact exceeds its bound",
-                    Some(wire.id),
-                ));
-            }
-            Some(_) => {}
-            None => {
-                return Err(graph_error("an embedded node has no content section", Some(wire.id)));
-            }
-        }
-        let bytes = reader.load_section(&section)?.as_bytes().to_vec();
-        return Ok(BundleNode {
-            id: wire.id,
-            kind,
-            identity: wire.identity,
-            source: NodeSource::Embedded { bytes },
-            facts: BTreeMap::new(),
-            inspected: Vec::new(),
-        });
+fn retired_refusal() -> BundleError {
+    IoError::Refused {
+        code: antecedent_core::reason_code!("invalid_argument"),
+        message: format!(
+            "{} a `{BUNDLE_KIND}` container is no longer read; open it with the release that \
+             wrote it and write the bundle again, which writes a study container with the same \
+             nodes and edges",
+            antecedent_core::reason_details::composition_bundle::RETIRED_FORMAT
+        ),
     }
-    let Some(requires) = wire.requires else {
-        return Err(graph_error("a reference node states no requirement", Some(wire.id)));
-    };
-    Ok(BundleNode {
-        id: wire.id,
-        kind,
-        source: NodeSource::Reference { identity: wire.identity.clone(), requires },
-        identity: wire.identity,
-        facts: wire.facts,
-        inspected: wire.inspected,
-    })
+    .into()
 }
 
-fn decode(bytes: &[u8], limits: &BundleLimits) -> Result<Decoded, BundleError> {
+fn decode(
+    bytes: &[u8],
+    expected_identity: &str,
+    limits: &BundleLimits,
+) -> Result<Decoded, BundleError> {
     if bytes.len() > limits.max_bundle_bytes {
         return Err(refused(BundleStage::Oversized, "the bundle exceeds its bound", None));
     }
-    let mut reader = ArtifactReader::open_seek(std::io::Cursor::new(bytes))?;
-    if reader.manifest().artifact_kind != ArtifactKind::Other(BUNDLE_KIND.into()) {
+    let reader = ArtifactReader::open_seek(std::io::Cursor::new(bytes))?;
+    if reader.manifest().artifact_kind == ArtifactKind::Other(BUNDLE_KIND.into()) {
+        return Err(retired_refusal());
+    }
+    drop(reader);
+    let retained = antecedent_io_core::RetainedArtifactIdentity::of_bytes(&bundle_invariant(
+        expected_identity,
+    )?);
+    // The bundle's nodes are verified by their kind's verifier when the bundle is consumed; the
+    // container only carries each embedded node's declared identity through.
+    let carry = |_: &str, declared: &str, _: &[u8]| Some(Ok(declared.to_owned()));
+    let opened = study::open_expecting_within(
+        bytes,
+        &retained,
+        &|_: &str| None,
+        false,
+        &antecedent_io_core::container::ContainerLimits::for_byte_ceiling(limits.max_bundle_bytes),
+        &carry,
+    )
+    .map_err(|error| match error.to_string() {
+        text if text.contains("expected identity does not match") => refused(
+            BundleStage::ExpectedIdentityMismatch,
+            "the bundle differs from the identity the consumer retained",
+            None,
+        ),
+        _ => BundleError::from(error),
+    })?;
+    if opened.digest_scheme.as_deref() != Some(DIGEST_SCHEME) {
         return Err(IoError::Convert("not a composition bundle".into()).into());
     }
-    let body_size = reader
-        .manifest()
-        .sections
-        .iter()
-        .find(|s| s.id == BODY_SECTION)
-        .map(|s| s.uncompressed_size)
-        .ok_or_else(|| IoError::Convert("composition bundle has no body".into()))?;
-    if body_size > limits.max_bundle_bytes as u64 {
-        return Err(refused(BundleStage::Oversized, "the bundle body exceeds its bound", None));
-    }
-    let body_bytes = reader.load_section(BODY_SECTION)?.as_bytes().to_vec();
-    let body: BodyWire = antecedent_io_core::decode_with_version(&body_bytes, |version: u16| {
-        if version == BUNDLE_VERSION {
-            Ok(())
-        } else {
-            Err(refused(
-                BundleStage::IncompatibleVersion,
-                "the bundle body version is not supported",
-                None,
-            ))
-        }
-    })?;
-    if body.nodes.len() > limits.max_nodes || body.edges.len() > limits.max_edges {
+    if opened.nodes.len() > limits.max_nodes || opened.edges.len() > limits.max_edges {
         return Err(refused(BundleStage::Oversized, "too many nodes or edges", None));
     }
-    let embedded = body.nodes.iter().filter(|n| n.embedded).count();
-    if reader.manifest().sections.len() != embedded + 1 {
-        return Err(IoError::Convert("composition bundle has unexpected sections".into()).into());
-    }
-    let mut nodes = Vec::with_capacity(body.nodes.len());
-    for wire in body.nodes {
-        nodes.push(node_from_wire(wire, &mut reader, limits)?);
+    let mut nodes = Vec::with_capacity(opened.nodes.len());
+    for node in opened.nodes {
+        let Some(kind) = NodeKind::from_name(&node.kind) else {
+            return Err(refused(
+                BundleStage::UnknownNodeKind,
+                "the node kind is not known",
+                Some(node.id),
+            ));
+        };
+        if let NodeSource::Embedded { bytes } = &node.source
+            && bytes.len() > limits.max_embedded_bytes
+        {
+            return Err(refused(
+                BundleStage::Oversized,
+                "an embedded artifact exceeds its bound",
+                Some(node.id),
+            ));
+        }
+        let embedded = matches!(node.source, NodeSource::Embedded { .. });
+        nodes.push(BundleNode {
+            id: node.id,
+            kind,
+            identity: node.identity,
+            source: node.source,
+            facts: if embedded { BTreeMap::new() } else { node.facts },
+            inspected: if embedded { Vec::new() } else { node.inspected },
+        });
     }
     nodes.sort_by(|a, b| a.id.cmp(&b.id));
-    let edges = body
-        .edges
-        .into_iter()
-        .map(|e| BundleEdge { from: e.from, to: e.to, upstream_digest: e.upstream_digest })
-        .collect();
-    Ok(Decoded { nodes, edges, stored_identity: body.identity })
+    Ok(Decoded { nodes, edges: opened.edges, stored_identity: expected_identity.to_owned() })
 }
 
 // ---------------------------------------------------------------------------
@@ -1453,7 +1369,7 @@ impl BundleConsumer {
         expected_identity: &str,
         supplied: &SuppliedSources,
     ) -> Result<ConsumedBundle, BundleError> {
-        let mut decoded = decode(bytes, limits)?;
+        let mut decoded = decode(bytes, expected_identity, limits)?;
         let deps: BTreeSet<(String, String)> =
             decoded.edges.iter().map(|e| (e.from.clone(), e.to.clone())).collect();
         let attempt = |mode: DigestMode| {

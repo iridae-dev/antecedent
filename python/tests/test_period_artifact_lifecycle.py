@@ -94,7 +94,7 @@ def test_period_artifact_cannot_silently_bind_partial_or_foreign_identity(summar
         ac.load(artifact, expected={"expected_encoding_sha256": 12})
     foreign_kind = LEDGER if summary else SUMMARY
     with pytest.raises(CausalValueError, match="kind differs"):
-        ac.load(artifact, expected=ArtifactExpectation(foreign_kind, artifact.expectation.identity))
+        ac.load(artifact, expected=ArtifactExpectation(foreign_kind, artifact.family_identity))
 
 
 @pytest.mark.parametrize("summary", [False, True], ids=["ledger", "summary"])

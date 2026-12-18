@@ -223,7 +223,7 @@ r=require_success(a.load(Path(sys.argv[1]).read_bytes(), expected=sys.argv[2]))
 print(json.dumps({'value':r.claim.value,'bound':r.acceptance.identity_bound}))
 """
     output = subprocess.run(
-        [sys.executable, "-c", script, str(path), envelope.expectation.identity],
+        [sys.executable, "-c", script, str(path), envelope.family_identity],
         check=True,
         capture_output=True,
         text=True,
@@ -233,7 +233,7 @@ print(json.dumps({'value':r.claim.value,'bound':r.acceptance.identity_bound}))
         require_success(ant.load(envelope.data, expected="0" * 64))
     with pytest.raises(ant.errors.CausalValueError, match="kind"):
         require_success(
-            ant.load(envelope, expected=ArtifactExpectation("wrong", envelope.expectation.identity))
+            ant.load(envelope, expected=ArtifactExpectation("wrong", envelope.family_identity))
         )
 
 

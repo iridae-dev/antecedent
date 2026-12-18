@@ -363,8 +363,8 @@ def test_identified_set_bridge_fixture_preserves_its_contract_and_rejects_poster
     for ports in (checked.contract.consumes, checked.contract.produces):
         assert [port.operations for port in ports] == [("identified_set",)]
     exported = checked.contract.export("interface-contract-fixture")
-    assert exported.expectation.identity == checked.identity
-    replayed = ic.consume_interface_contract_artifact(exported.data, checked.identity)
+    assert exported.family_identity == checked.identity
+    replayed = ic.consume_interface_contract_artifact(exported.family_data, checked.identity)
     assert replayed.contract == checked.contract
 
     invalid_path = fixtures / "interface_contract__identified_set_with_posterior_meaning.artifact"
@@ -379,16 +379,16 @@ def test_an_exported_contract_round_trips_and_is_inspectable():
     contract = rich_contract()
     exported = contract.export("estimator-contract")
     assert exported.metadata["contract_identity"] == ic.contract_identity(contract)
-    consumed = ic.consume_interface_contract_artifact(exported.data, exported.expectation.identity)
-    assert consumed.identity == exported.expectation.identity
+    consumed = ic.consume_interface_contract_artifact(exported.family_data, exported.family_identity)
+    assert consumed.identity == exported.family_identity
     assert [p.name for p in consumed.contract.produces] == ["effect", "selection"]
     assert consumed.contract.produces[0].support == ic.SupportDomain.interval(-0.0, 1.0)
     assert contract.export("estimator-contract").data == exported.data
     meta = ic.inspect_interface_contract_artifact(exported.data)
     assert meta["feature"] == "interface_contract_v1"
-    assert meta["identity"] == exported.expectation.identity
+    assert meta["identity"] == exported.family_identity
     assert meta["contract"]["produces"][0]["name"] == "effect"
-    error = refusal_of(lambda: ic.consume_interface_contract_artifact(exported.data, "0" * 64))
+    error = refusal_of(lambda: ic.consume_interface_contract_artifact(exported.family_data, "0" * 64))
     assert error.detail == reason_details.interface_contract.IDENTITY_MISMATCH
 
 
@@ -426,9 +426,9 @@ def test_the_clean_room_consumer_accepts_an_exported_artifact_and_rejects_mutati
             text=True,
         )
 
-    accepted = run(path, "--retained-identity", exported.expectation.identity)
+    accepted = run(path, "--retained-identity", exported.family_identity)
     assert accepted.returncode == 0, accepted.stdout + accepted.stderr
-    assert exported.expectation.identity in accepted.stdout
+    assert exported.family_identity in accepted.stdout
     assert run(path, "--retained-identity", "0" * 64).returncode != 0
     # A flipped payload byte is a checksum failure; a flipped byte of the identity text, once
     # the container is rewritten consistently, is an identity failure.
@@ -453,14 +453,14 @@ def test_a_fresh_process_consumes_the_artifact_against_a_retained_identity(tmp_p
         "print(json.dumps({'identity': c.identity, 'ports': [p.name for p in c.contract.produces]}))\n"
     )
     done = subprocess.run(
-        [sys.executable, "-c", script, str(path), exported.expectation.identity],
+        [sys.executable, "-c", script, str(path), exported.family_identity],
         capture_output=True,
         text=True,
         cwd=tmp_path,
         check=True,
     )
     wire = json.loads(done.stdout)
-    assert wire == {"identity": exported.expectation.identity, "ports": ["effect", "selection"]}
+    assert wire == {"identity": exported.family_identity, "ports": ["effect", "selection"]}
     refused = subprocess.run(
         [sys.executable, "-c", script, str(path), "0" * 64],
         capture_output=True,

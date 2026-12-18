@@ -849,19 +849,19 @@ def test_canonical_adaptive_export_retains_the_selected_artifact_identity():
     consumed_contract = require_success(
         ai.consume_adaptive_monitoring_contract_artifact(
             contract,
-            contract.expectation.identity,
+            contract.family_identity,
         )
     )
     consumed_result = require_success(
         ai.consume_adaptive_inference_result_artifact(
             result,
-            result.expectation.identity,
+            result.family_identity,
         )
     )
-    assert contract.expectation.identity == consumed_contract.identity
-    assert result.expectation.identity == consumed_result.identity
-    assert contract.expectation.identity != session.contract_identity
-    assert result.expectation.identity != session.contract_identity
-    assert result.expectation.identity != contract.expectation.identity
+    assert contract.family_identity == consumed_contract.identity
+    assert result.family_identity == consumed_result.identity
+    assert contract.family_identity != session.contract_identity
+    assert result.family_identity != session.contract_identity
+    assert result.family_identity != contract.family_identity
     assert load_scientific(contract, expected=contract.expectation).acceptance.identity_bound
     assert load_scientific(result, expected=result.expectation).acceptance.replayable

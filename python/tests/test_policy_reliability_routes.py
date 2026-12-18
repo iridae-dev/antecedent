@@ -67,7 +67,7 @@ def test_a_policy_value_is_sealed_and_replayed_by_recompilation(checked: bool) -
 
     artifact = value.export()
     assert artifact.expectation is not None
-    identity = artifact.expectation.identity
+    identity = artifact.family_identity
     replayed = observational_policy.consume_compiled_observational_policy(
         artifact, expected_identity=identity, execution=Execution(seed=2)
     )
@@ -144,7 +144,7 @@ def test_policy_subsampling_compiles_its_schedule_and_replays_every_refit() -> N
 
     artifact = candidate.export()
     assert artifact.expectation is not None
-    assert artifact.expectation.identity == candidate.program_identity
+    assert artifact.family_identity == candidate.program_identity
     replayed = observational_policy.consume_policy_subsampling(
         artifact, expected_identity=candidate.program_identity, execution=Execution(seed=2)
     )
@@ -211,7 +211,7 @@ def test_rollout_reliability_compiles_and_replays_the_raw_declaration() -> None:
 
     artifact = result.export()
     assert artifact.expectation is not None
-    assert artifact.expectation.identity == result.program_identity
+    assert artifact.family_identity == result.program_identity
     replayed = require_success(
         dr.consume_sequential_policy_reliability(
             artifact, expected_identity=result.program_identity, execution=Execution(seed=1)

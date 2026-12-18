@@ -22171,3 +22171,21 @@ class_reason = "The release publication requires current evidence for the owning
 family = "provider_transport"
 codes = ["not_supported"]
 meaning = "A provider law is verified while the support unit of its route is not supported (release build, once the unit's gate is on); the compiler refuses before the executor runs."
+
+[[detail]]
+id = "compiled_study.retired_format"
+family = "compiled_study"
+codes = ["invalid_argument"]
+meaning = "A saved study is in the earlier compiled_study_v1 container, which this release no longer reads; open it with the release that wrote it and export the prepared study again, which writes the study container."
+
+[[detail]]
+id = "compiled_study.plan_replay_unavailable"
+family = "compiled_study"
+codes = ["route_not_supported"]
+meaning = "Replay of a saved study recomputes its plan, and a plan the container holds as an opaque payload has no recomputation path yet; load the recorded outcome instead."
+
+[[detail]]
+id = "composition_bundle.retired_format"
+family = "composition_bundle"
+codes = ["invalid_argument"]
+meaning = "A saved composition bundle is in the earlier composition_bundle_v1 container, which this release no longer reads; open it with the release that wrote it and write the bundle again, which writes a study container with the same nodes and edges."

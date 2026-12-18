@@ -190,7 +190,7 @@ def test_the_artifact_replays_the_propagation_in_a_fresh_consumption():
     claim = derive(sb.SourceDependence.slope_covariance(0.0004, "shared-rows"), nonlinear="square")
     exported = claim.export("propagated-bridge")
     consumed = require_success(
-        sb.consume_scientific_bridge_artifact(exported.data, exported.expectation.identity)
+        sb.consume_scientific_bridge_artifact(exported.family_data, exported.family_identity)
     )
     replayed = require_success(consumed.claim.propagated_uncertainty())
     held = require_success(claim.propagated_uncertainty())
@@ -204,7 +204,7 @@ def test_the_artifact_replays_the_propagation_in_a_fresh_consumption():
         nonlinear="square",
     )
     assert other.claim_id != claim.claim_id
-    assert other.export("propagated-bridge").expectation.identity != exported.expectation.identity
+    assert other.export("propagated-bridge").family_identity != exported.family_identity
 
 
 def test_exact_zero_mapping_variances_share_identity_and_replay_from_python():
@@ -224,9 +224,9 @@ def test_exact_zero_mapping_variances_share_identity_and_replay_from_python():
         assert claim.value == pytest.approx(INTERCEPT + SLOPE * 0.5)
         assert propagated.variance == pytest.approx(SLOPE * SLOPE * 0.05**2)
         exported = claim.export("exact-zero-mapping")
-        artifacts.append(exported.expectation.identity)
+        artifacts.append(exported.family_identity)
         consumed = require_success(
-            sb.consume_scientific_bridge_artifact(exported.data, exported.expectation.identity)
+            sb.consume_scientific_bridge_artifact(exported.family_data, exported.family_identity)
         )
         assert consumed.claim.contract_identity == prepared.contract_identity
         assert (

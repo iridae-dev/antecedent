@@ -120,7 +120,7 @@ result = transport.scenario_shared_covariance(table, scenarios, replicates=2000,
 
 ## What the compiled-study file contains
 
-The `compiled_study_v1` artifact uses version 0.6 of the CAUSAL container. The frame has a canonical CBOR manifest, length-prefixed sections and BLAKE3 checksums of on-wire section bytes. Under automatic compression, logical sections of at least 4 KiB are compressed with zstd when that saves enough space.
+The `study` artifact uses version 0.7 of the CAUSAL container. It replaces `compiled_study_v1`, which a reader refuses with `compiled_study.retired_format`; open such a file with the release that wrote it and export the study again. The frame has a canonical CBOR manifest, length-prefixed sections and BLAKE3 checksums of on-wire section bytes. Under automatic compression, logical sections of at least 4 KiB are compressed with zstd when that saves enough space.
 
 | Section | Purpose |
 | --- | --- |
@@ -128,6 +128,12 @@ The `compiled_study_v1` artifact uses version 0.6 of the CAUSAL container. The f
 | `program.catalog` | A row per body role, with its digest, length and inline or external placement. |
 | `program.claim` | The sealed analysis-result claim, when present. |
 | `program.body.<role>` | Inline body bytes. An external row stores a URI instead. |
+| `study.source.<id>` | An imported source, placed through the same catalog, inline or external. |
+| `study.plan` | The canonical plan payload. The invariant carries its plan-schema version. |
+| `study.seals` | Each node's law identity and content digest. |
+| `study.statements` | Statements about nodes with the standing they had when written. They are outside the invariant identity and covered by the container-byte identity. |
+| `study.graph`, `study.embedded.<id>` | Nodes in the record the composition bundle uses, with edges that carry the upstream digest. An embedded node holds an earlier per-family artifact verbatim and is verified by that family's reader on load; a reference node names what must be supplied. |
+| `study.node.<id>` | Optional stored node values, so a load returns the recorded outcome without recomputation. |
 
 The writer returns the **invariant identity** separately. The reader checks that expectation; it does not trust an expected identity taken from the file being checked. For an external body, your resolver supplies bytes for the stored URI and the reader checks the cataloged length and digest. Source rows must also reconstruct to the declared content identity. The low-level format and checks are in [`compiled_study.rs`](../../crates/antecedent-io-core/src/compiled_study.rs).
 

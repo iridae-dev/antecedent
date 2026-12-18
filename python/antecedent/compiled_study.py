@@ -1,9 +1,13 @@
-"""Save and open a compiled study in the CAUSAL container.
+"""Save and open a study in the CAUSAL container.
 
-The container is format 0.6, kind ``compiled_study_v1``. ``program.invariant`` is
-the writer output, byte for byte. ``program.catalog`` records each role's digest,
-length, and placement. Inline bytes are ``program.body.<role>``. An external
-placement keeps the caller's URI and takes its bytes from the resolver.
+The container is format 0.7, kind ``study``. ``program.invariant`` is the writer output,
+byte for byte. ``program.catalog`` records each role's digest, length, and placement.
+Inline bytes are ``program.body.<role>``. An external placement keeps the caller's URI and
+takes its bytes from the resolver. A study may also hold a plan payload, node seals,
+statements outside the identity, nodes (an embedded per-family artifact is verified by that
+family's own reader when the study is loaded), stored node values and sources by id.
+:func:`antecedent.load` returns the recorded outcome as a :class:`SavedStudy`. The earlier
+``compiled_study_v1`` container is refused with ``compiled_study.retired_format``.
 
 Retain the expected identity the writer returns separately from the container.
 For a portable prepared study, opening with its required bodies re-quotes layer
@@ -18,11 +22,13 @@ import hashlib
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from . import _checkpoint, _retained
 from ._checkpoint import Checkpoint
-from ._native import open_compiled_study, write_compiled_study
-from .errors import CausalTypeError
+from ._native import open_compiled_study, open_study_container, write_compiled_study
+from ._scientific import ScientificResult
+from .errors import CausalSerializationError, CausalTypeError, StructuredRefusal
 
 
 @dataclass(frozen=True)
@@ -203,4 +209,203 @@ def open_checkpoint(data: bytes, expected_identity: str) -> Checkpoint:
         work_unit=info["work_unit"],
         stages=tuple(info["stages"]),
         declaration=bytes(declaration),
+    )
+
+
+@dataclass(repr=False, frozen=True, slots=True)
+class SavedStudy(ScientificResult):
+    """What a saved study records, as :func:`antecedent.load` returns it.
+
+    ``invariant`` is the retained writer output, ``plan`` the canonical plan payload (opaque,
+    ``None`` when the study holds none), ``seals`` and ``statements`` the per-node seals and
+    statements as written (standing is evaluated again by whoever uses the study),
+    ``nodes`` and ``edges`` the node graph, ``node_values`` the stored values by node id,
+    ``sources`` the imported sources by source id and ``bodies`` the catalog roles. Every
+    embedded node has been verified by its family's own reader. ``acceptance`` states that the
+    recorded outcome was read and checked and that nothing was recomputed.
+    """
+
+    invariant: bytes
+    plan: bytes | None
+    seals: tuple[Mapping[str, Any], ...]
+    statements: tuple[Mapping[str, Any], ...]
+    nodes: tuple[Mapping[str, Any], ...]
+    edges: tuple[Mapping[str, Any], ...]
+    node_values: Mapping[str, bytes]
+    sources: Mapping[str, bytes]
+    bodies: Mapping[str, bytes]
+    unresolved: tuple[str, ...]
+    acceptance: Any = None
+
+
+def _refusal(code: str, detail: str, message: str, remedy: str) -> StructuredRefusal:
+    return StructuredRefusal(
+        {
+            "code": code,
+            "stage": "load",
+            "detail": detail,
+            "offending": "study",
+            "message": message,
+            "remedy": remedy,
+        }
+    )
+
+
+def refuse_retired_study(
+    artifact: Any,
+    *,
+    expected_identity: str | None = None,
+    retained_identity: str | None = None,
+) -> Any:
+    """Refuse a ``compiled_study_v1`` container and name the conversion."""
+    raise _refusal(
+        "invalid_argument",
+        "compiled_study.retired_format",
+        "a compiled_study_v1 container is no longer read",
+        "open it with the release that wrote it and export the prepared study again, which "
+        "writes a study container",
+    )
+
+
+BUNDLE_SCHEME = "composition_bundle.merkle.v1"
+
+
+def is_bundle_study(data: bytes) -> bool:
+    """Whether a study container is a composition bundle (its graph names the bundle scheme)."""
+    from . import _native
+
+    return _native.study_graph_scheme(data) == BUNDLE_SCHEME
+
+
+def refuse_retired_bundle(
+    artifact: Any,
+    *,
+    expected_identity: str | None = None,
+    retained_identity: str | None = None,
+    supplied: Any = None,
+    actual_claims: Any = None,
+) -> Any:
+    """Refuse a ``composition_bundle_v1`` container and name the conversion."""
+    raise StructuredRefusal(
+        {
+            "code": "invalid_argument",
+            "stage": "load",
+            "detail": "composition_bundle.retired_format",
+            "offending": "composition_bundle",
+            "message": "a composition_bundle_v1 container is no longer read",
+            "remedy": "open it with the release that wrote it and export the bundle again, which "
+            "writes a study container with the same nodes and edges",
+        }
+    )
+
+
+def refuse_bare_artifact(kind: str) -> Any:
+    """Refuse a per-family artifact handed to ``load`` outside a study container."""
+    raise _refusal(
+        "invalid_argument",
+        "compiled_study.retired_format",
+        f"a bare {kind} artifact is no longer a file format",
+        "load the study container that export() returns for it; an artifact written by an "
+        "earlier release is opened by that release and exported again",
+    )
+
+
+def refuse_plan_replay() -> Any:
+    """Refuse replay of a saved plan, which the container holds as an opaque payload."""
+    raise _refusal(
+        "route_not_supported",
+        "compiled_study.plan_replay_unavailable",
+        "the saved plan is an opaque payload and has no recomputation path yet",
+        "load the recorded outcome (replay=False)",
+    )
+
+
+def _verify_embedded(node: Mapping[str, Any], data: bytes) -> None:
+    """Run the family's own reader on one embedded node, binding the identity it declares."""
+    from ._artifact_protocol import _CONSUMERS, inspect_artifact, load_scientific
+    from .outcomes import Outcome
+
+    view = inspect_artifact(data)
+    if view.kind != node["kind"] or node["kind"] not in _CONSUMERS:
+        raise CausalSerializationError(
+            f"embedded node {node['id']!r} of kind {node['kind']!r} has no reader to verify it"
+        )
+    consumed = load_scientific(
+        data, expected=node["identity"], retained_identity=_retained.ADMITTED
+    )
+    if isinstance(consumed, Outcome) and consumed.refusal is not None:
+        raise CausalSerializationError(
+            f"embedded node {node['id']!r} was refused by its reader"
+        ) from None
+
+
+def open_family_payload(data: bytes, expected_identity: str | None) -> tuple[str, Any, bytes] | None:
+    """The kind, identity and bytes of the one family artifact a study container wraps.
+
+    Opens the container under the retained invariant identity (so an edited node is refused; with
+    none retained, only the container's own consistency is checked) and returns ``None`` for any
+    other study.
+    """
+    status, sections = open_study_container(data, expected_identity, None, None, None)
+    family = json.loads(status)["family"]
+    if family is None:
+        return None
+    return family["kind"], json.loads(family["identity"]), bytes(sections["embedded:artifact"])
+
+
+def consume_study(
+    artifact: Any,
+    *,
+    expected_identity: str,
+    resolved: Mapping[str, bytes] | None = None,
+    retained_identity: str | None = None,
+) -> SavedStudy:
+    """Read a saved study under the program identity the caller retained.
+
+    The expectation is bound to the invariant before the catalog or any node is read.
+    ``retained_identity`` additionally binds the container bytes, which cover the statements.
+    Every embedded node is verified by its family's own reader. Loading recomputes nothing.
+    """
+    from ._artifact_protocol import ArtifactAcceptance, container_bytes
+
+    data = container_bytes(artifact)
+    _retained.admit(
+        data,
+        retained_identity,
+        "antecedent.compiled_study.consume_study",
+        "antecedent.load(..., retained_identity=antecedent.artifacts.artifact_identity(retained_bytes))",
+        bound=True,
+    )
+    uris = list((resolved or {}).keys())
+    payloads = [bytes(payload) for payload in (resolved or {}).values()]
+    status, sections = open_study_container(
+        data, expected_identity, uris, payloads, _retained.native(retained_identity)
+    )
+    loaded = json.loads(status)
+    for node in loaded["nodes"]:
+        if node["source"] == "embedded":
+            _verify_embedded(node, bytes(sections[f"embedded:{node['id']}"]))
+
+    def held(prefix: str) -> dict[str, bytes]:
+        return {
+            key[len(prefix) :]: bytes(value)
+            for key, value in sections.items()
+            if key.startswith(prefix)
+        }
+
+    unresolved = tuple(item["role"] for item in loaded["unresolved"])
+    return SavedStudy(
+        invariant=bytes(sections["invariant"]),
+        plan=bytes(sections["plan"]) if "plan" in sections else None,
+        seals=tuple(loaded["seals"]),
+        statements=tuple(loaded["statements"]),
+        nodes=tuple(loaded["nodes"]),
+        edges=tuple(loaded["edges"]),
+        node_values=held("value:"),
+        sources=held("source:"),
+        bodies=held("body:"),
+        unresolved=unresolved,
+        acceptance=ArtifactAcceptance(
+            "loaded", True, False, False, True, None, unresolved
+        ),
     )

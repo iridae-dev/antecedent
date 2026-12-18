@@ -921,9 +921,9 @@ def test_the_artifact_replays_independently_and_refuses_corruption_and_a_wrong_i
     exported = claim.export("surrogate-bridge")
 
     consumed = require_success(
-        sb.consume_scientific_bridge_artifact(exported.data, exported.expectation.identity)
+        sb.consume_scientific_bridge_artifact(exported.family_data, exported.family_identity)
     )
-    assert consumed.identity == exported.expectation.identity
+    assert consumed.identity == exported.family_identity
     assert consumed.claim.value == claim.value
     assert consumed.claim.claim_id == claim.claim_id
     assert consumed.claim.contract_identity == claim.contract_identity
@@ -937,7 +937,7 @@ def test_the_artifact_replays_independently_and_refuses_corruption_and_a_wrong_i
 
     # Another identity is another artifact.
     refused(
-        lambda: require_success(sb.consume_scientific_bridge_artifact(exported.data, "0" * 64)),
+        lambda: require_success(sb.consume_scientific_bridge_artifact(exported.family_data, "0" * 64)),
         "route_not_supported",
         reason_details.scientific_bridge.IDENTITY_MISMATCH,
     )
@@ -946,7 +946,7 @@ def test_the_artifact_replays_independently_and_refuses_corruption_and_a_wrong_i
             surrogate_source(1.0, label="another")
         )
     )
-    assert other.export("another").expectation.identity != exported.expectation.identity
+    assert other.export("another").family_identity != exported.family_identity
 
     # A flipped byte anywhere in the body, and truncation, are refused.
     for position in (
@@ -958,12 +958,12 @@ def test_the_artifact_replays_independently_and_refuses_corruption_and_a_wrong_i
         damaged[position] ^= 0xFF
         with pytest.raises(ScientificBridgeRefusal) as caught:
             require_success(
-                sb.consume_scientific_bridge_artifact(bytes(damaged), exported.expectation.identity)
+                sb.consume_scientific_bridge_artifact(bytes(damaged), exported.family_identity)
             )
         assert_registered_refusal(caught.value)
     with pytest.raises(ScientificBridgeRefusal):
         require_success(
-            sb.consume_scientific_bridge_artifact(exported.data[: len(exported.data) // 3])
+            sb.consume_scientific_bridge_artifact(exported.family_data[: len(exported.family_data) // 3])
         )
     with pytest.raises(CausalTypeError):
         require_success(sb.consume_scientific_bridge_artifact("not bytes"))
@@ -976,7 +976,7 @@ def test_a_measurement_correction_artifact_carries_its_model_and_replays():
     )
     exported = claim.export("flag-bridge")
     consumed = require_success(
-        sb.consume_scientific_bridge_artifact(exported.data, exported.expectation.identity)
+        sb.consume_scientific_bridge_artifact(exported.family_data, exported.family_identity)
     )
     assert consumed.claim.value == pytest.approx(11 / 70, abs=1e-12)
     assert consumed.claim.mapping == "measurement_correction"
@@ -1001,7 +1001,7 @@ def test_a_fresh_process_consumes_the_artifact_against_the_retained_identity(tmp
         "                  'transported': c.claim.transported}))\n"
     )
     done = subprocess.run(
-        [sys.executable, "-c", script, str(path), exported.expectation.identity],
+        [sys.executable, "-c", script, str(path), exported.family_identity],
         capture_output=True,
         text=True,
         cwd=tmp_path,
@@ -1011,7 +1011,7 @@ def test_a_fresh_process_consumes_the_artifact_against_the_retained_identity(tmp
     assert wire["value"] == pytest.approx(0.796, abs=1e-12)
     assert wire["slope"] == pytest.approx(0.92, abs=1e-12)
     assert wire["claim_id"] == claim.claim_id
-    assert wire["identity"] == exported.expectation.identity
+    assert wire["identity"] == exported.family_identity
     assert wire["transported"] is False
     refused_run = subprocess.run(
         [sys.executable, "-c", script, str(path), "0" * 64],

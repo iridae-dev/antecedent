@@ -191,7 +191,7 @@ def adaptive_arrival_fixture(
     arrived = proposal_arrival.AdaptiveArrivedStudy(
         plan=plan,
         artifact=bytes(artifact.data),
-        monitoring_identity=artifact.expectation.identity,
+        monitoring_identity=artifact.family_identity,
         source_identity=session.participant_source_identity,
         retained_artifact=artifact_identity(artifact.data),
     )

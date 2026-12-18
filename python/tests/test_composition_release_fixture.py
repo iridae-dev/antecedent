@@ -562,7 +562,7 @@ def test_a_claim_graph_verified_at_another_ledger_state_is_refused_by_the_consum
     verification = rb.verify(world.graph, world.graph, world.ledger, world.pooled.result)
     exported = verification.export()
     consumed = cv.consume_composition_verification_artifact(
-        exported.data, exported.expectation.identity
+        exported.data, exported.family_identity
     )
     consumed.verify_ledger(world.graph, world.ledger)  # the same state: accepted
     world.ledger.add_source(rb.study("late_arrival", "late", [0, 10]))

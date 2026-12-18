@@ -46,7 +46,7 @@ def _replay(
 ) -> cb.BundleRecomputation:
     data = receipt.export()
     assert data.expectation is not None
-    assert data.expectation.identity == receipt.program_identity
+    assert data.family_identity == receipt.program_identity
     replayed = require_success(
         cb.consume_bundle_recomputation(
             bytes(data),

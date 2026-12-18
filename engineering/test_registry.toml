@@ -4642,6 +4642,13 @@ calibration_acceptance_assertions = ["a_measured_construction_reports_an_interva
 gates = ["inventory", "named"]
 
 [[test]]
+id = "saved-study-container"
+crate = "antecedent-io"
+cargo_target = "saved_study_container"
+path = "crates/antecedent-io/tests/saved_study_container.rs"
+gates = ["inventory", "named"]
+
+[[test]]
 id = "sampled-recovery-artifact"
 crate = "antecedent-io"
 cargo_target = "suite_engineering_01"
@@ -29099,6 +29106,13 @@ id = "python-tests-test-compiled-study"
 crate = "python"
 cargo_target = "script"
 path = "python/tests/test_compiled_study.py"
+gates = ["inventory"]
+
+[[test]]
+id = "python-tests-test-saved-study-container"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_saved_study_container.py"
 gates = ["inventory"]
 
 [[test]]
