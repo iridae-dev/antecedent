@@ -428,10 +428,20 @@ pub fn to_cbor<T: serde::Serialize>(value: &T) -> Result<Vec<u8>, IoError> {
 
 /// CBOR-decode bytes.
 ///
+/// The one bounded decode every caller-supplied CBOR route shares. The encoded length is
+/// checked against the active workflow's artifact byte ceiling (its memory limit, else the
+/// untrusted-artifact default) before any item is built, so a caller-supplied payload
+/// cannot build an owned collection larger than the context allows. Callers that hold an
+/// admission lease for the encoded bytes (`admit_artifact`) already account for the parsed form.
+/// Nesting is bounded by the decoder's recursion limit.
+///
 /// # Errors
 ///
-/// CBOR failure.
+/// [`IoError::TooLarge`] for input past the ceiling, or CBOR failure.
 pub fn from_cbor<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, IoError> {
+    if bytes.len() > crate::artifact_admission::artifact_byte_ceiling_ambient() {
+        return Err(IoError::TooLarge);
+    }
     let mut reader = bytes;
     let value = ciborium::from_reader(&mut reader).map_err(IoError::cbor_decode)?;
     // A section is one CBOR item. Bytes after it would ride under the section checksum
@@ -496,5 +506,17 @@ mod tests {
         bytes.extend_from_slice(&to_cbor(&99u32).unwrap());
         let error = from_cbor::<Vec<u32>>(&bytes).unwrap_err().to_string();
         assert!(error.contains("trailing bytes"), "{error}");
+    }
+
+    #[test]
+    fn from_cbor_refuses_input_past_the_workflow_ceiling_before_building_anything() {
+        use antecedent_core::ExecutionContext;
+        let bytes = to_cbor(&vec![7u32; 1024]).unwrap();
+        assert_eq!(from_cbor::<Vec<u32>>(&bytes).unwrap().len(), 1024);
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(256));
+        let refused = antecedent_core::numerical_admission::with_context(&ctx, || {
+            from_cbor::<Vec<u32>>(&bytes)
+        });
+        assert!(matches!(refused, Err(IoError::TooLarge)));
     }
 }

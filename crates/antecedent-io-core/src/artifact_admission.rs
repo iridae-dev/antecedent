@@ -65,16 +65,26 @@ pub fn admit_artifact_bytes(ctx: &ExecutionContext, len: usize) -> Result<Admiss
 ///
 /// A compressed section declares its decoded size in the manifest, so a small input that
 /// declares a large payload is charged for the payload before any of it is decoded. Bytes that
-/// are not a readable container fall back to the four-times estimate; the reader refuses them
+/// are not a readable container, or that are longer than the ambient artifact ceiling, fall
+/// back to the four-times estimate without the manifest being parsed; the reader refuses them
 /// itself.
 #[must_use]
 pub fn admission_bytes(bytes: &[u8]) -> u64 {
+    charge_for(bytes, artifact_byte_ceiling_ambient())
+}
+
+/// [`admission_bytes`] under `ceiling`: bytes past it are not parsed, and a manifest past it is
+/// refused unread.
+fn charge_for(bytes: &[u8], ceiling: usize) -> u64 {
     let len = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
     let estimate = len.saturating_mul(4);
+    if bytes.len() > ceiling {
+        return estimate;
+    }
     let mut cursor = std::io::Cursor::new(bytes);
     let declared = crate::container::read_header_and_manifest_with(
         &mut cursor,
-        &crate::container::ContainerLimits::default(),
+        &crate::container::ContainerLimits::for_declared_size_check(ceiling),
     )
     .ok()
     .and_then(|(manifest, _)| {
@@ -92,10 +102,25 @@ pub fn admission_bytes(bytes: &[u8]) -> u64 {
 /// Admit the artifact `bytes` against the context's memory limit, returning the lease that
 /// holds the encoded bytes and the uncompressed size they declare (see [`admission_bytes`]).
 ///
+/// The lease for the encoded length (and the manifest's parsed form, four times its bytes) is
+/// taken before the manifest is parsed, and the parse runs under it, so a context that cannot
+/// hold the input refuses it before any manifest allocation. The charge is then raised to the
+/// declared payload.
+///
 /// # Errors
 /// [`IoError::Admission`] when the context cannot admit the bytes or is cancelled.
 pub fn admit_artifact(ctx: &ExecutionContext, bytes: &[u8]) -> Result<AdmissionLease, IoError> {
-    ctx.acquire_admission(0, admission_bytes(bytes)).map_err(IoError::from)
+    let len = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
+    let floor = len.saturating_mul(4);
+    let holding = ctx.acquire_admission(0, floor).map_err(IoError::from)?;
+    let charge = charge_for(bytes, artifact_byte_ceiling(ctx));
+    if charge <= floor {
+        return Ok(holding);
+    }
+    // The declared payload exceeds the floor: replace the floor lease with one for the whole
+    // charge, so the two are never held together.
+    drop(holding);
+    ctx.acquire_admission(0, charge).map_err(IoError::from)
 }
 
 #[cfg(test)]
@@ -156,6 +181,11 @@ mod tests {
         assert!(admission_bytes(&bytes) >= (1 << 20));
         let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(64 * 1024));
         assert!(matches!(admit_artifact(&ctx, &bytes), Err(IoError::Admission(_))));
+        // The manifest of an input the context cannot hold is never parsed.
+        let tiny = ExecutionContext::production_default(0).with_memory_limit(Some(16));
+        assert!(matches!(admit_artifact(&tiny, &bytes), Err(IoError::Admission(_))));
+        // Bytes past the ceiling are charged the estimate without parsing the manifest.
+        assert_eq!(charge_for(&bytes, 8), u64::try_from(bytes.len()).unwrap() * 4);
         // Bytes that are no container fall back to the four-times estimate.
         assert_eq!(admission_bytes(&[0u8; 10]), 40);
     }

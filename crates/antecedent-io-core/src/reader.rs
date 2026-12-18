@@ -155,13 +155,27 @@ impl<R: Seek> Seek for SeekableInput<R> {
 /// Bounds for one untrusted artifact whose caller passed no explicit limit.
 pub(crate) const UNTRUSTED_LIMITS: ContainerLimits = ContainerLimits::untrusted();
 
+fn input_cap(limits: &ContainerLimits) -> u64 {
+    (limits.max_manifest_bytes as u64)
+        .saturating_add(limits.max_total_uncompressed_bytes)
+        .saturating_add(SEEK_FRAMING_ALLOWANCE)
+}
+
+/// Open `path` and refuse, from its metadata length, a file past the bound before any byte
+/// is read. The read that follows is still capped, since the length can change.
+fn open_bounded_file(path: &Path, limits: &ContainerLimits) -> Result<File, IoError> {
+    let file = File::open(path).map_err(IoError::from)?;
+    if file.metadata().map_err(IoError::from)?.len() > input_cap(limits) {
+        return Err(IoError::TooLarge);
+    }
+    Ok(file)
+}
+
 pub(crate) fn read_bounded_artifact_input(
     input: impl Read,
     limits: &ContainerLimits,
 ) -> Result<Vec<u8>, IoError> {
-    let cap = (limits.max_manifest_bytes as u64)
-        .saturating_add(limits.max_total_uncompressed_bytes)
-        .saturating_add(SEEK_FRAMING_ALLOWANCE);
+    let cap = input_cap(limits);
     let mut bytes = Vec::new();
     input.take(cap.saturating_add(1)).read_to_end(&mut bytes).map_err(IoError::from)?;
     if bytes.len() as u64 > cap {
@@ -397,10 +411,8 @@ impl MappedArtifactReader {
         // Bound the read before any parse. A file past the container caps is
         // [`IoError::TooLarge`] after at most one byte beyond the cap, not after
         // `std::fs::read` has resident the whole file.
-        let bytes = read_bounded_artifact_input(
-            File::open(path.as_ref()).map_err(IoError::from)?,
-            &limits,
-        )?;
+        let bytes =
+            read_bounded_artifact_input(open_bounded_file(path.as_ref(), &limits)?, &limits)?;
         Self::from_backing(ArtifactBacking::OwnedVec(Arc::new(bytes)), limits)
     }
 
@@ -434,7 +446,8 @@ impl MappedArtifactReader {
         limits: ContainerLimits,
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        let bytes = read_bounded_artifact_input(File::open(path).map_err(IoError::from)?, &limits)?;
+        let bytes =
+            read_bounded_artifact_input(open_bounded_file(path.as_ref(), &limits)?, &limits)?;
         crate::retained_artifact::bind_retained_artifact(&bytes, retained)?;
         Self::from_backing(ArtifactBacking::OwnedVec(Arc::new(bytes)), limits)
     }
@@ -506,9 +519,7 @@ impl MappedArtifactReader {
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
         // SAFETY: the caller upholds the file-immutability contract of this function.
-        unsafe {
-            Self::open_path_mapped_with_limits_expecting(path, UNTRUSTED_LIMITS, retained)
-        }
+        unsafe { Self::open_path_mapped_with_limits_expecting(path, UNTRUSTED_LIMITS, retained) }
     }
 
     /// As [`Self::open_path_mapped_with_limits`], admitting only the artifact the consumer
@@ -657,9 +668,7 @@ impl MappedArtifactReader {
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
         // SAFETY: forwarded; the caller upholds the same contract.
-        unsafe {
-            Self::from_mmap_with_limits_expecting(mmap, UNTRUSTED_LIMITS, retained)
-        }
+        unsafe { Self::from_mmap_with_limits_expecting(mmap, UNTRUSTED_LIMITS, retained) }
     }
 
     /// As [`Self::from_mmap_with_limits`], admitting only the artifact the consumer retained.

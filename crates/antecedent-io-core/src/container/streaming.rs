@@ -3,9 +3,9 @@
 
 use super::{
     AUTO_COMPRESS_MIN_BYTES, AdmissionLease, Arc, ArtifactManifest, COMPRESSION_ZSTD,
-    CONTAINER_VERSION, CompressPolicy, EncodedArtifact, ExecutionContext, IoError, MAGIC,
-    MAX_SECTION_BYTES, Read, SectionDescriptor, Seek, SeekFrom, Write, ZSTD_LEVEL,
-    read_header_and_manifest,
+    CONTAINER_VERSION, CompressPolicy, ContainerLimits, EncodedArtifact, ExecutionContext, IoError,
+    MAGIC, Read, SectionDescriptor, Seek, SeekFrom, Write, ZSTD_LEVEL,
+    read_header_and_manifest_with,
 };
 
 /// Chunk size of streamed artifact operations unless the caller chooses.
@@ -41,13 +41,15 @@ pub struct StreamWork<'a> {
 }
 
 impl<'a> StreamWork<'a> {
-    /// Work under `ctx` with [`DEFAULT_STREAM_CHUNK_BYTES`].
+    /// Work under `ctx` with [`DEFAULT_STREAM_CHUNK_BYTES`]. On-wire sections are bounded by
+    /// the context's artifact byte ceiling (its memory limit, else the untrusted-artifact
+    /// default); [`Self::with_max_section_bytes`] replaces it.
     #[must_use]
-    pub const fn new(ctx: &'a ExecutionContext) -> Self {
+    pub fn new(ctx: &'a ExecutionContext) -> Self {
         Self {
             ctx,
             chunk_bytes: DEFAULT_STREAM_CHUNK_BYTES,
-            max_section_bytes: MAX_SECTION_BYTES,
+            max_section_bytes: crate::artifact_admission::artifact_byte_ceiling(ctx),
             decoder_window_log_max: STREAM_DECODER_WINDOW_LOG_MAX,
         }
     }
@@ -459,8 +461,10 @@ impl EncodedArtifact {
 /// and skipped. Zstandard decoding is capped by the descriptor's `uncompressed_size`
 /// and by [`StreamWork::decoder_window_log_max`]. One section's logical bytes are
 /// buffered up to that cap and handed to `on_chunk` only after the payload is complete
-/// and its length equals the cap. A short or over-long payload is refused with no
-/// `on_chunk` call, and the buffer never grows past the cap.
+/// and its length equals the cap. A wanted section is decoded twice: a first pass counts
+/// the logical bytes, cut at the cap, and refuses a short or over-long payload before any
+/// `on_chunk` call; a second pass delivers it. No section is ever held whole, so the working
+/// set is the leased chunk buffers and codec workspace whatever the section size.
 ///
 /// # Errors
 ///
@@ -478,7 +482,9 @@ pub fn read_streaming<R: Read + Seek>(
         chunk_bytes: work.chunk_bytes,
         ..StreamReceipt::default()
     };
-    let (manifest, _) = read_header_and_manifest(&mut r)?;
+    // Manifest and section bounds follow the work's ceiling, not the format maximum.
+    let limits = ContainerLimits::for_declared_size_check(work.max_section_bytes);
+    let (manifest, _) = read_header_and_manifest_with(&mut r, &limits)?;
     for desc in &manifest.sections {
         let mut len_buf = [0u8; 4];
         r.read_exact(&mut len_buf)?;
@@ -493,8 +499,23 @@ pub fn read_streaming<R: Read + Seek>(
         verify_pass(&mut r, desc, len, lease.buffer(), work, &mut receipt)?;
         if wants(desc) {
             r.seek(SeekFrom::Start(start))?;
+            // First pass: count the logical bytes (cut at the declared size) with no effect.
             let mut limited = (&mut r).take(len);
-            decode_pass(&mut limited, desc, lease.buffer(), work, &mut receipt, &mut on_chunk)?;
+            decode_pass(&mut limited, desc, lease.buffer(), work, &mut receipt, None)?;
+            // Second pass: deliver the payload now known to equal its declared size.
+            r.seek(SeekFrom::Start(start))?;
+            let mut limited = (&mut r).take(len);
+            decode_pass(
+                &mut limited,
+                desc,
+                lease.buffer(),
+                work,
+                &mut receipt,
+                Some(
+                    &mut on_chunk
+                        as &mut dyn FnMut(&SectionDescriptor, &[u8]) -> Result<(), IoError>,
+                ),
+            )?;
             r.seek(SeekFrom::Start(start + len))?;
         }
     }
@@ -528,27 +549,25 @@ fn verify_pass<R: Read>(
     Ok(())
 }
 
+/// Decode one section in chunks, cut at its declared size. With a sink the chunks are
+/// delivered; without one they are only counted. Nothing is accumulated.
 fn decode_pass<R: Read>(
     on_wire: &mut R,
     desc: &SectionDescriptor,
     buffer: &mut [u8],
     work: &StreamWork<'_>,
     receipt: &mut StreamReceipt,
-    on_chunk: &mut impl FnMut(&SectionDescriptor, &[u8]) -> Result<(), IoError>,
+    mut sink: Option<&mut dyn FnMut(&SectionDescriptor, &[u8]) -> Result<(), IoError>>,
 ) -> Result<(), IoError> {
     let cap = desc.uncompressed_size;
+    // The logical size is a cut-off, not an allocation: nothing is accumulated, so the
+    // working set is the leased chunk buffers however large the declared size is.
     let cap_len = usize::try_from(cap).map_err(|_| IoError::TooLarge)?;
-    if cap_len > work.max_section_bytes {
-        return Err(IoError::TooLarge);
-    }
     let decompress = |error: std::io::Error| IoError::Decompress {
         section: desc.id.clone(),
         message: error.to_string(),
     };
-    // Hold at most `cap` logical bytes. `on_chunk` runs only after the payload is complete
-    // and its length equals the declared cap, so a short or over-long section cannot run a
-    // caller effect.
-    let mut logical = Vec::new();
+    let mut seen = 0usize;
     let mut fill = |source: &mut dyn Read| -> Result<(), IoError> {
         loop {
             work.tick()?;
@@ -556,14 +575,19 @@ fn decode_pass<R: Read>(
             if taken == 0 {
                 return Ok(());
             }
-            let next = logical.len().checked_add(taken).ok_or(IoError::TooLarge)?;
-            if next > cap_len {
+            seen = seen.checked_add(taken).ok_or(IoError::TooLarge)?;
+            if seen > cap_len {
                 return Err(IoError::Decompress {
                     section: desc.id.clone(),
                     message: format!("decompressed size exceeds declared uncompressed_size {cap}"),
                 });
             }
-            logical.extend_from_slice(&buffer[..taken]);
+            if let Some(on_chunk) = sink.as_deref_mut() {
+                on_chunk(desc, &buffer[..taken])?;
+                receipt.chunks += 1;
+                receipt.largest_read = receipt.largest_read.max(taken);
+                receipt.logical_bytes += crate::error::lossless_u64(taken);
+            }
         }
     };
     match desc.compression.as_deref() {
@@ -575,19 +599,11 @@ fn decode_pass<R: Read>(
         }
         Some(other) => return Err(IoError::UnsupportedCompression { algo: other.into() }),
     }
-    if logical.len() != cap_len {
+    if seen != cap_len {
         return Err(IoError::Decompress {
             section: desc.id.clone(),
-            message: format!("logical size {} != uncompressed_size {cap}", logical.len()),
+            message: format!("logical size {seen} != uncompressed_size {cap}"),
         });
-    }
-    let piece = work.chunk_bytes.max(1);
-    for chunk in logical.chunks(piece) {
-        work.tick()?;
-        on_chunk(desc, chunk)?;
-        receipt.chunks += 1;
-        receipt.largest_read = receipt.largest_read.max(chunk.len());
-        receipt.logical_bytes += crate::error::lossless_u64(chunk.len());
     }
     Ok(())
 }
