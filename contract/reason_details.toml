@@ -19610,6 +19610,12 @@ codes = ["quantity_semantics_mismatch"]
 meaning = "The candidates of a declared-law stack differ on the quantity coordinates, subject, basis or reading."
 
 [[detail]]
+id = "law_plan.input_without_mechanisms"
+family = "law_plan"
+codes = ["route_not_supported"]
+meaning = "The law a node takes as input was published without the fitted mechanisms of its model, so the node's route has nothing to carry."
+
+[[detail]]
 id = "law_plan.layer_absent"
 family = "law_plan"
 codes = ["uncertainty_representation_insufficient"]

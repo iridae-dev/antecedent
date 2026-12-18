@@ -280,77 +280,95 @@ impl CompiledAcceptance {
     }
 }
 
-pub fn fitted_transport_plan() -> LawPlan {
-    use antecedent_io_core::MechanismCompositionPremisesWire;
+fn fitted_mechanism(
+    name: &str,
+    population: &str,
+    intercept: f64,
+    parent: Option<(&str, f64)>,
+) -> antecedent_model::compose::MechanismDescriptor {
     use antecedent_model::compose::{
-        ComposedModelSpec, Domain, MechanismContext, MechanismDescriptor, MechanismForm,
-        MechanismOrigin, MechanismProvenance, ParentBinding, PosteriorDependence,
-        SelectionDiagramDeclaration, SelectionNodeDeclaration,
+        Domain, MechanismContext, MechanismDescriptor, MechanismForm, MechanismOrigin,
+        MechanismProvenance, ParentBinding,
     };
 
-    let context = |population: &str| MechanismContext {
-        population: population.into(),
-        regime: "observed".into(),
-    };
-    let mechanism = |name: &str, population: &str, intercept, parent: Option<(&str, f64)>| {
-        MechanismDescriptor {
-            variable: name.into(),
-            form: MechanismForm::LinearGaussian {
-                intercept,
-                sigma: 1.0,
-                coefficients: parent
-                    .map(|(name, coefficient)| (name.into(), coefficient))
-                    .into_iter()
-                    .collect(),
-            },
-            parents: parent
-                .map(|(parent, _)| ParentBinding {
-                    variable: parent.into(),
-                    units: "u".into(),
-                    transform: "identity".into(),
-                    domain: Domain::Real,
-                })
+    MechanismDescriptor {
+        variable: name.into(),
+        form: MechanismForm::LinearGaussian {
+            intercept,
+            sigma: 1.0,
+            coefficients: parent
+                .map(|(name, coefficient)| (name.into(), coefficient))
                 .into_iter()
                 .collect(),
-            conditioning_set: parent.map(|(parent, _)| parent.into()).into_iter().collect(),
-            output_units: "u".into(),
-            output_transform: "identity".into(),
-            output_support: Domain::Real,
-            context: context(population),
-            provenance: MechanismProvenance {
-                origin: MechanismOrigin::Fitted,
-                artifact_id: format!("{population}:fit:{name}"),
-                evidence_id: format!("{population}:data:{name}"),
-            },
-            latents: Vec::new(),
-            uncertainty: None,
-        }
+        },
+        parents: parent
+            .map(|(parent, _)| ParentBinding {
+                variable: parent.into(),
+                units: "u".into(),
+                transform: "identity".into(),
+                domain: Domain::Real,
+            })
+            .into_iter()
+            .collect(),
+        conditioning_set: parent.map(|(parent, _)| parent.into()).into_iter().collect(),
+        output_units: "u".into(),
+        output_transform: "identity".into(),
+        output_support: Domain::Real,
+        context: MechanismContext { population: population.into(), regime: "observed".into() },
+        provenance: MechanismProvenance {
+            origin: MechanismOrigin::Fitted,
+            artifact_id: format!("{population}:fit:{name}"),
+            evidence_id: format!("{population}:data:{name}"),
+        },
+        latents: Vec::new(),
+        uncertainty: None,
+    }
+}
+
+/// The declaration that transports a law fitted in `source` to the population `target`: the
+/// selection diagram names `source` as its source population.
+pub fn transport_declaration(
+    source: &str,
+    target: &str,
+) -> Box<antecedent_io_core::MechanismCompositionPremisesWire> {
+    use antecedent_io_core::MechanismCompositionPremisesWire;
+    use antecedent_model::compose::{
+        ComposedModelSpec, MechanismContext, PosteriorDependence, SelectionDiagramDeclaration,
+        SelectionNodeDeclaration,
     };
-    let source = ComposedModelSpec {
-        target: context("source"),
-        mechanisms: vec![
-            mechanism("x", "source", 1.0, None),
-            mechanism("y", "source", 2.0, Some(("x", 3.0))),
-        ],
-        edges: vec![("x".into(), "y".into())],
-        invariances: Vec::new(),
-        selection_diagrams: Vec::new(),
-        dependence: PosteriorDependence::Unknown,
-        admit_declared_mechanisms: false,
-    };
-    let target = ComposedModelSpec {
-        target: context("target"),
-        mechanisms: vec![mechanism("x", "target", 4.0, None)],
+
+    let spec = ComposedModelSpec {
+        target: MechanismContext { population: target.into(), regime: "observed".into() },
+        mechanisms: vec![fitted_mechanism("x", target, 4.0, None)],
         edges: Vec::new(),
         invariances: Vec::new(),
         selection_diagrams: vec![SelectionDiagramDeclaration {
-            source_population: "source".into(),
-            target_population: "target".into(),
+            source_population: source.into(),
+            target_population: target.into(),
             selection_nodes: vec![SelectionNodeDeclaration {
                 name: "selection".into(),
                 points_into: vec!["x".into()],
             }],
         }],
+        dependence: PosteriorDependence::Unknown,
+        admit_declared_mechanisms: false,
+    };
+    Box::new(MechanismCompositionPremisesWire::from_spec(&spec))
+}
+
+pub fn fitted_transport_plan() -> LawPlan {
+    use antecedent_io_core::MechanismCompositionPremisesWire;
+    use antecedent_model::compose::{ComposedModelSpec, MechanismContext, PosteriorDependence};
+
+    let source = ComposedModelSpec {
+        target: MechanismContext { population: "source".into(), regime: "observed".into() },
+        mechanisms: vec![
+            fitted_mechanism("x", "source", 1.0, None),
+            fitted_mechanism("y", "source", 2.0, Some(("x", 3.0))),
+        ],
+        edges: vec![("x".into(), "y".into())],
+        invariances: Vec::new(),
+        selection_diagrams: Vec::new(),
         dependence: PosteriorDependence::Unknown,
         admit_declared_mechanisms: false,
     };
@@ -366,7 +384,7 @@ pub fn fitted_transport_plan() -> LawPlan {
                 id: "target".into(),
                 operation: LawPlanOperation::Transport {
                     input: "source".into(),
-                    declaration: Box::new(MechanismCompositionPremisesWire::from_spec(&target)),
+                    declaration: transport_declaration("source", "target"),
                 },
             },
         ],
