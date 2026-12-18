@@ -165,6 +165,9 @@ pub(crate) fn invalid(e: impl std::fmt::Display) -> CyclicArtifactError {
     CyclicArtifactError::Invalid(e.to_string())
 }
 
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "cyclic_system";
+
 #[cfg(test)]
 std::thread_local! {
     static SYSTEM_ENGINE_EXECUTIONS: std::cell::Cell<usize> = const {std::cell::Cell::new(0)};
@@ -375,7 +378,8 @@ fn encode_report(
     if ctx.cancellation.is_cancelled() {
         return Err(CyclicArtifactError::Cancelled);
     }
-    Ok(container)
+    antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &container)
+        .map_err(invalid)
 }
 
 #[derive(Debug)]
@@ -712,7 +716,7 @@ pub fn consume_cyclic_artifact_expecting(
     ctx: &ExecutionContext,
     retained: &antecedent_io_core::RetainedArtifactIdentity,
 ) -> Result<CyclicExecutionReport, CyclicArtifactError> {
-    antecedent_io_core::bind_retained_artifact(bytes, retained)
+    antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
         .map_err(|error| CyclicArtifactError::Invalid(error.to_string()))?;
     consume_cyclic_artifact(bytes, expected_identity, ctx)
 }
@@ -731,6 +735,9 @@ pub fn consume_cyclic_artifact_with_request(
     if bytes.len() > ceiling || expected_identity.len() != 64 {
         return Err(invalid("byte limit or expected identity"));
     }
+    let family =
+        antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND).map_err(invalid)?;
+    let bytes = family.bytes.as_slice();
     let _retention = cyclic_decode_admission(bytes, ctx)?;
     let parts = crate::decode_container(KIND, ceiling, &[SECTION], bytes)
         .map_err(|e| invalid(e.into_io("cyclic artifact layout")))?;
@@ -766,7 +773,7 @@ pub fn consume_cyclic_artifact_with_request_expecting(
     ctx: &ExecutionContext,
     retained: &antecedent_io_core::RetainedArtifactIdentity,
 ) -> Result<(CyclicExecutionRequest, CyclicExecutionReport), CyclicArtifactError> {
-    antecedent_io_core::bind_retained_artifact(bytes, retained)
+    antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
         .map_err(|error| CyclicArtifactError::Invalid(error.to_string()))?;
     consume_cyclic_artifact_with_request(bytes, expected_identity, ctx)
 }

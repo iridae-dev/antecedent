@@ -10,6 +10,9 @@ pub use request::CyclicFamilyRequest;
 
 use crate::cyclic_system_artifact::{CyclicArtifactError, invalid};
 use antecedent_core::{CanonicalWriter, ExecutionContext};
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "cyclic_family";
+
 #[cfg(test)]
 use antecedent_model::continuous_cyclic::OrnsteinUhlenbeck;
 use antecedent_model::{
@@ -795,7 +798,8 @@ impl CyclicFamilyRequest {
         if ctx.cancellation.is_cancelled() {
             return Err(CyclicArtifactError::Cancelled);
         }
-        Ok(artifact)
+        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &artifact)
+            .map_err(invalid)
     }
 
     /// Encode a version-two record: the request and report, and the contract
@@ -860,6 +864,9 @@ struct Decoded {
 /// Decode either record layout. A version-one record has no contract; a
 /// version-two record must carry one.
 fn decode_record(bytes: &[u8], ceiling: usize) -> Result<Decoded, CyclicArtifactError> {
+    let family =
+        antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND).map_err(invalid)?;
+    let bytes = family.bytes.as_slice();
     let layout = |e: crate::CodecError| invalid(e.into_io("cyclic family layout"));
     let (record_bytes, contract) =
         match crate::decode_container("cyclic_family", ceiling, &[FAMILY_V1_SECTION], bytes) {
@@ -952,7 +959,7 @@ pub fn consume_cyclic_family_expecting(
     ctx: &ExecutionContext,
     retained: &antecedent_io_core::RetainedArtifactIdentity,
 ) -> Result<CyclicFamilyReport, CyclicArtifactError> {
-    antecedent_io_core::bind_retained_artifact(bytes, retained)
+    antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
         .map_err(|error| CyclicArtifactError::Invalid(error.to_string()))?;
     consume_cyclic_family(bytes, expected_identity, ctx)
 }
@@ -1044,7 +1051,7 @@ pub fn consume_cyclic_family_contract_expecting(
     (antecedent_io_core::contract_section::CyclicContractWire, CyclicFamilyReport),
     CyclicArtifactError,
 > {
-    antecedent_io_core::bind_retained_artifact(bytes, retained)
+    antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
         .map_err(|error| CyclicArtifactError::Invalid(error.to_string()))?;
     consume_cyclic_family_contract(bytes, expected_identity, ctx)
 }
@@ -1089,7 +1096,7 @@ pub fn consume_cyclic_family_with_request_expecting(
     ctx: &ExecutionContext,
     retained: &antecedent_io_core::RetainedArtifactIdentity,
 ) -> Result<(CyclicFamilyRequest, CyclicFamilyReport), CyclicArtifactError> {
-    antecedent_io_core::bind_retained_artifact(bytes, retained)
+    antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
         .map_err(|error| CyclicArtifactError::Invalid(error.to_string()))?;
     consume_cyclic_family_with_request(bytes, expected_identity, ctx)
 }
@@ -1136,7 +1143,7 @@ pub fn consume_cyclic_family_with_request_and_contract_expecting(
     ),
     CyclicArtifactError,
 > {
-    antecedent_io_core::bind_retained_artifact(bytes, retained)
+    antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
         .map_err(|error| CyclicArtifactError::Invalid(error.to_string()))?;
     consume_cyclic_family_with_request_and_contract(bytes, expected_identity, ctx)
 }

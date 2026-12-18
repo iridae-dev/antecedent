@@ -395,7 +395,7 @@ fn encode_scope_record(scope: &ScopedAssessment, artifact_id: &str) -> Result<Ve
         feature: PREDICTIVE_ASSESSMENT_SCOPE_FEATURE.to_owned(),
         record: scope_wire(scope),
     };
-    crate::artifact_codec::encode_sectioned(
+    let bytes = crate::artifact_codec::encode_sectioned(
         &crate::ArtifactContainer {
             kind: SCOPE_ARTIFACT_KIND,
             note: "predictive_assessment_scope_record",
@@ -406,10 +406,15 @@ fn encode_scope_record(scope: &ScopedAssessment, artifact_id: &str) -> Result<Ve
         SCOPE_SECTION,
         &document,
         &[],
-    )
+    )?;
+    antecedent_io_core::compiled_study::export_family_artifact(SCOPE_FAMILY_KIND, &bytes)
+        .map_err(|error| Error::Malformed(error.to_string()))
 }
 
 fn decode_scope_record(bytes: &[u8], ceiling: usize) -> Result<ScopedAssessment, Error> {
+    let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, SCOPE_FAMILY_KIND)
+        .map_err(|error| Error::Malformed(error.to_string()))?;
+    let bytes = family.bytes.as_slice();
     let (document, _payloads) =
         crate::artifact_codec::decode_sectioned::<Error, ScopeRecordDocument>(
             SCOPE_ARTIFACT_KIND,
@@ -1365,7 +1370,7 @@ impl PredictiveAssessmentArtifact {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<ScopedAssessment, Error> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             self.bind_scope_record(bytes, ctx)
         })
     }
@@ -1659,6 +1664,9 @@ impl PredictiveAssessmentArtifact {
         })
     }
 }
+
+/// Kind of the study-container node that holds a scope record.
+const SCOPE_FAMILY_KIND: &str = "predictive_assessment_scope";
 
 #[cfg(test)]
 mod retained_tests {

@@ -342,7 +342,9 @@ impl Artifact {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        })
     }
     /// Independently replay checked identification/fit and the ENTIRE posterior.
     ///
@@ -364,7 +366,9 @@ impl Artifact {
             if bytes.len() > limits.bytes.min(ceiling) {
                 return Err(invalid("consumer byte limit"));
             }
-            crate::from_cbor(bytes)?
+            let family =
+                antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+            crate::from_cbor(&family.bytes)?
         };
         if wire.version != VERSION
             || wire.feature != FEATURE
@@ -426,11 +430,14 @@ impl Artifact {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume(bytes, expected, limits, ctx)
         })
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "nested_markov_bayesian";
 
 #[cfg(test)]
 mod retained_tests {

@@ -512,7 +512,9 @@ impl AdmgConditionalArtifactWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
+        })
     }
 
     /// Decode, refusing any other version before the payload is interpreted.
@@ -521,6 +523,8 @@ impl AdmgConditionalArtifactWire {
     /// [`AdmgConditionalArtifactError::UnsupportedVersion`] for another
     /// version, or a decoding or shape failure.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             refuse_other_version(version, ADMG_CONDITIONAL_ARTIFACT_VERSION)
         })?;
@@ -539,7 +543,7 @@ impl AdmgConditionalArtifactWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     fn check_limits(
@@ -699,7 +703,7 @@ impl AdmgConditionalArtifactWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<ConsumedAdmgConditional, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_with_limits(bytes, limits, ctx)
         })
     }
@@ -872,7 +876,9 @@ impl AdmgConditionalObstructionWire {
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        crate::to_cbor(self)
+        crate::to_cbor(self).and_then(|bytes| {
+            antecedent_io_core::compiled_study::export_family_artifact(SECOND_FAMILY_KIND, &bytes)
+        })
     }
 
     /// Decode, refusing any other version before the payload is interpreted.
@@ -881,6 +887,8 @@ impl AdmgConditionalObstructionWire {
     /// [`AdmgConditionalArtifactError::UnsupportedVersion`] for another
     /// version, or a decoding or shape failure.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, SECOND_FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let wire: Self = crate::decode_with_version(bytes, |version| {
             refuse_other_version(version, ADMG_CONDITIONAL_OBSTRUCTION_VERSION)
         })?;
@@ -899,7 +907,7 @@ impl AdmgConditionalObstructionWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::decode)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::decode)
     }
 
     /// Check a caller's variable names against the verified name mapping.
@@ -944,7 +952,7 @@ impl AdmgConditionalObstructionWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<ConsumedAdmgConditionalObstruction, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| Self::consume(bytes, ctx))
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| Self::consume(bytes, ctx))
     }
 
     /// [`Self::consume`] under the caller's intake bounds (observed, treatment,
@@ -996,11 +1004,17 @@ impl AdmgConditionalObstructionWire {
         ctx: &ExecutionContext,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<ConsumedAdmgConditionalObstruction, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, |bytes| {
             Self::consume_within(bytes, limits, ctx)
         })
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "admg_conditional_transport";
+
+/// Kind of the study-container node that holds the encoding.
+const SECOND_FAMILY_KIND: &str = "admg_conditional_transport_summary";
 
 #[cfg(test)]
 mod retained_tests {

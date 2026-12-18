@@ -241,7 +241,9 @@ pub enum GridPointWire {
 }
 impl GridWire {
     pub fn export(&self, identity: &str) -> Result<Vec<u8>, IoError> {
-        encode_transport_section("transport_grid_v1", "transport_grid", identity, self)
+        let bytes =
+            encode_transport_section("transport_grid_v1", "transport_grid", identity, self)?;
+        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
     }
 }
 
@@ -366,3 +368,6 @@ pub fn grid_identity(wire: &GridWire) -> Result<String, IoError> {
         _ => Err(err("unsupported grid identity version")),
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "transport_grid";

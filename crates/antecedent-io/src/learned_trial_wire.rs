@@ -108,17 +108,20 @@ impl LearnedTrialWire {
     /// Verification or encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         self.verify()?;
-        crate::transport_grid_wire::encode_transport_section(
+        let bytes = crate::transport_grid_wire::encode_transport_section(
             "learned_trial_v1",
             "learned_trial",
             &self.identity()?,
             self,
-        )
+        )?;
+        antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &bytes)
     }
     /// Consume and verify without fitting.
     /// # Errors
     /// Unknown artifact format, invalid payload, or changed identity.
     pub fn consume(bytes: &[u8]) -> Result<Self, IoError> {
+        let family = antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND)?;
+        let bytes = family.bytes.as_slice();
         let artifact = crate::transport_certificate::read_bounded_transport_artifact(
             bytes,
             &antecedent_core::ExecutionContext::production_default(0),
@@ -153,9 +156,12 @@ impl LearnedTrialWire {
         bytes: &[u8],
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, Self::consume)
+        antecedent_io_core::compiled_study::load_family_expecting(bytes, retained, Self::consume)
     }
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "learned_trial";
 
 #[cfg(test)]
 mod tests {

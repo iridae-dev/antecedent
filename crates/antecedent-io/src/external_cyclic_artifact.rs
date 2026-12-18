@@ -324,6 +324,9 @@ impl ExternalCyclicRequest {
             &[crate::OutSection { id: SECTION, content_type: crate::CONTENT_BYTES, bytes: &bytes }],
         )
         .map_err(|e| invalid(e.into_io("external cyclic artifact layout")))?;
+        let container =
+            antecedent_io_core::compiled_study::export_family_artifact(FAMILY_KIND, &container)
+                .map_err(invalid)?;
         Ok((report, container))
     }
 }
@@ -332,6 +335,9 @@ fn decode_record(bytes: &[u8], ceiling: usize) -> Result<Record, ExternalCyclicA
     if bytes.len() > ceiling {
         return Err(invalid("byte limit"));
     }
+    let family =
+        antecedent_io_core::compiled_study::open_family_artifact(bytes, FAMILY_KIND).map_err(invalid)?;
+    let bytes = family.bytes.as_slice();
     let parts = crate::decode_container(KIND, ceiling, &[SECTION], bytes)
         .map_err(|e| invalid(e.into_io("external cyclic artifact layout")))?;
     let payload = parts.first().ok_or_else(|| invalid("missing section"))?;
@@ -463,10 +469,13 @@ pub fn consume_external_cyclic_artifact_expecting(
     ctx: &ExecutionContext,
     retained: &antecedent_io_core::RetainedArtifactIdentity,
 ) -> Result<ExternalCyclicReport, ExternalCyclicArtifactError> {
-    antecedent_io_core::bind_retained_artifact(bytes, retained)
+    antecedent_io_core::compiled_study::bind_family_container(bytes, retained)
         .map_err(|error| ExternalCyclicArtifactError::Invalid(error.to_string()))?;
     consume_external_cyclic_artifact(bytes, expected_identity, resolver, ctx)
 }
+
+/// Kind of the study-container node that holds the encoding.
+const FAMILY_KIND: &str = "external_cyclic";
 
 #[cfg(test)]
 #[allow(deprecated)]
