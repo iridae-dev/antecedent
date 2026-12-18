@@ -45,10 +45,9 @@ use antecedent::analysis::law_plan::{
     consume_law_plan_artifact,
 };
 use antecedent::analysis::nowcast::{
-    ErrorCovarianceDeclaration, LatentSeries, NowcastArtifactWire, NowcastDeclaration,
-    NowcastRefusal, NowcastScope, NowcastTarget, ObservedSeries, ReconciliationDeclaration,
-    StateSpaceDeclaration, StructureRow, WindowKind, consume_expecting_in, consume_in,
-    consume_with_identity_in, details, reconcile_law,
+    ErrorCovarianceDeclaration, NowcastArtifactWire, NowcastDeclaration, NowcastRefusal,
+    NowcastTarget, ReconciliationDeclaration, StateSpaceDeclaration, StructureRow, WindowKind,
+    consume_expecting_in, consume_in, consume_with_identity_in, details, reconcile_law,
 };
 use antecedent_contract::evidence_ledger::{
     EvidenceLedger, ObservationId, RollingErrorOrigin, SourceDeclaration, SourceId, SourceKind,
@@ -59,6 +58,14 @@ use antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact;
 use antecedent_io_core::mechanism_composition_artifact::MechanismFormWire;
 use antecedent_stats::result_law::{LawDeclaration, MomentsLaw, ResultLaw};
 
+#[path = "common/composition_acceptance.rs"]
+mod composition_acceptance;
+
+use composition_acceptance::{
+    CompiledAcceptance, declaration, fitted_transport_plan, indicator, law_plan, local_level,
+    quarterly,
+};
+
 const TOL: f64 = 1e-12;
 
 fn ctx() -> ExecutionContext {
@@ -67,91 +74,6 @@ fn ctx() -> ExecutionContext {
 
 fn near(actual: f64, expected: f64) {
     assert!((actual - expected).abs() <= TOL, "{actual} vs {expected}");
-}
-
-fn local_level(state_cov: f64) -> StateSpaceDeclaration {
-    StateSpaceDeclaration {
-        n_states: 1,
-        n_shocks: 1,
-        transition: vec![1.0],
-        disturbance_loading: vec![1.0],
-        state_cov: vec![state_cov],
-        initial_mean: vec![0.0],
-        initial_cov: vec![1.0],
-        state_input: vec![],
-    }
-}
-
-fn scope() -> NowcastScope {
-    NowcastScope {
-        population: "population".into(),
-        regime: "regime".into(),
-        units: "units".into(),
-        intervention: "none".into(),
-        evidence: vec![],
-    }
-}
-
-/// The monthly indicator: the latent level at each period plus noise of variance 1.
-fn indicator(values: Vec<Option<f64>>) -> ObservedSeries {
-    ObservedSeries {
-        name: "ind".into(),
-        latent: "x".into(),
-        kind: WindowKind::EndOfWindow,
-        length: 1,
-        stride: 1,
-        offset: 0,
-        allow_incomplete_trailing: false,
-        variance: 1.0,
-        values,
-    }
-}
-
-/// The quarterly series: the sum of the latent level over three months plus noise of variance 1.
-fn quarterly(values: Vec<Option<f64>>) -> ObservedSeries {
-    ObservedSeries {
-        name: "gdp".into(),
-        latent: "x".into(),
-        kind: WindowKind::Sum,
-        length: 3,
-        stride: 3,
-        offset: 0,
-        allow_incomplete_trailing: false,
-        variance: 1.0,
-        values,
-    }
-}
-
-fn targets() -> Vec<NowcastTarget> {
-    vec![
-        NowcastTarget::Window {
-            name: "q_sum".into(),
-            latent: "x".into(),
-            kind: WindowKind::Sum,
-            start: 0,
-            length: 3,
-        },
-        NowcastTarget::Window {
-            name: "last_month".into(),
-            latent: "x".into(),
-            kind: WindowKind::EndOfWindow,
-            start: 2,
-            length: 1,
-        },
-    ]
-}
-
-fn declaration(observed: Vec<ObservedSeries>) -> NowcastDeclaration {
-    NowcastDeclaration {
-        model: local_level(1.0),
-        clock: 3,
-        latent: vec![LatentSeries::selecting("x", 1, 0)],
-        observed,
-        targets: targets(),
-        scope: scope(),
-        smooth: false,
-        reconciliation: None,
-    }
 }
 
 fn prepare(declaration: &NowcastDeclaration) -> antecedent::analysis::nowcast::PreparedNowcast {
@@ -525,189 +447,6 @@ fn the_compiled_nowcast_publishes_under_its_unit_with_a_stable_program_identity(
     assert_eq!(replayed.to_wire(), result.to_wire());
 }
 
-fn law_plan() -> LawPlan {
-    let mut forecast = declaration(vec![indicator(vec![Some(1.0), Some(2.0), None])]);
-    forecast.targets.push(NowcastTarget::Window {
-        name: "first_two_months".into(),
-        latent: "x".into(),
-        kind: WindowKind::Sum,
-        start: 0,
-        length: 2,
-    });
-    let reconciliation = ReconciliationDeclaration {
-        bottom: vec!["first_two_months".into(), "last_month".into()],
-        aggregates: vec![StructureRow::sum_of("q_sum", &["first_two_months", "last_month"])],
-        covariance: ErrorCovarianceDeclaration::Identity,
-        draws: 16,
-        seed: 9,
-    };
-    LawPlan {
-        nodes: vec![
-            LawPlanNode {
-                id: "forecast".into(),
-                operation: LawPlanOperation::Nowcast { declaration: Box::new(forecast) },
-            },
-            LawPlanNode {
-                id: "coherent".into(),
-                operation: LawPlanOperation::Reconcile {
-                    input: "forecast".into(),
-                    declaration: reconciliation,
-                },
-            },
-        ],
-        output: "coherent".into(),
-    }
-}
-
-struct CompiledAcceptance {
-    matrix: serde_json::Value,
-    checked: std::collections::BTreeMap<Vec<String>, std::collections::BTreeSet<usize>>,
-}
-
-impl CompiledAcceptance {
-    fn new() -> Self {
-        let matrix: serde_json::Value =
-            serde_json::from_str(include_str!("../../../contract/composition_acceptance.json"))
-                .unwrap();
-        Self { matrix, checked: std::collections::BTreeMap::new() }
-    }
-
-    fn observed_predictive_model_fixture(&self) -> usize {
-        self.matrix["fixtures"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .position(|fixture| {
-                fixture["form"] == "gaussian"
-                    && fixture["model_backed"] == true
-                    && fixture["reading"] == "observational"
-                    && fixture["subject"] == "outcome"
-                    && fixture["basis"] == "predictive"
-            })
-            .unwrap()
-    }
-
-    fn check(
-        &mut self,
-        operations: &[&str],
-        fixture: usize,
-        nodes: &[antecedent::analysis::law_plan::LawPlanNodeResult],
-    ) {
-        self.check_output(operations, fixture, nodes, None);
-    }
-
-    fn steps(&self, operations: &[&str], fixture: usize) -> &[serde_json::Value] {
-        let section = if operations.len() == 2 { "pairs" } else { "triples" };
-        let row = self.matrix[section]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|row| row["operations"] == serde_json::json!(operations))
-            .unwrap();
-        row["outcomes"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|outcome| {
-                outcome["fixtures"].as_array().unwrap().contains(&serde_json::json!(fixture))
-            })
-            .unwrap()["steps"]
-            .as_array()
-            .unwrap()
-    }
-
-    fn check_output(
-        &mut self,
-        operations: &[&str],
-        fixture: usize,
-        nodes: &[antecedent::analysis::law_plan::LawPlanNodeResult],
-        terminal: Option<&str>,
-    ) {
-        let steps = self.steps(operations, fixture);
-        assert_eq!(steps.len(), nodes.len() + usize::from(terminal.is_some()));
-        for (step, node) in steps.iter().zip(nodes) {
-            let prediction =
-                &self.matrix["admissions"][usize::try_from(step.as_u64().unwrap()).unwrap()];
-            assert_eq!(prediction["status"], "admitted");
-            assert_eq!(prediction["carries_law"], true);
-            assert_eq!(prediction["reading"], node.law().declaration().reading().kind().name());
-            assert_eq!(prediction["form"], node.law().law().form().name());
-            assert_eq!(
-                prediction["model_backed"],
-                matches!(
-                    node.law().origin(),
-                    antecedent_stats::result_law::OperationOrigin::ModelBacked
-                )
-            );
-            assert_eq!(node.law().declaration().basis().name(), "predictive");
-        }
-        if let Some(standing) = terminal {
-            let prediction = &self.matrix["admissions"]
-                [usize::try_from(steps[nodes.len()].as_u64().unwrap()).unwrap()];
-            assert_eq!(prediction["status"], "admitted");
-            assert_eq!(prediction["carries_law"], false);
-            assert_eq!(prediction["standing"], standing);
-        }
-        self.record(operations, fixture);
-    }
-
-    fn check_refusal(
-        &mut self,
-        operations: &[&str],
-        fixture: usize,
-        premise: &str,
-        supply: antecedent_stats::result_law::Supply,
-    ) {
-        let steps = self.steps(operations, fixture);
-        let prediction = &self.matrix["admissions"]
-            [usize::try_from(steps.last().unwrap().as_u64().unwrap()).unwrap()];
-        assert_eq!(prediction["status"], "refused");
-        assert_eq!(
-            prediction["reasons"],
-            serde_json::json!([{"premise": premise, "supply": supply.name()}])
-        );
-        self.record(operations, fixture);
-    }
-
-    fn record(&mut self, operations: &[&str], fixture: usize) {
-        let recorded =
-            self.checked.entry(operations.iter().map(|name| (*name).into()).collect()).or_default();
-        assert!(recorded.insert(fixture));
-    }
-
-    fn check_coverage(&self) {
-        let mut counts = [(0usize, 0usize); 2];
-        for (section, (total, executed)) in ["pairs", "triples"].into_iter().zip(&mut counts) {
-            for row in self.matrix[section].as_array().unwrap() {
-                let fixtures = row["outcomes"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .flat_map(|outcome| outcome["fixtures"].as_array().unwrap());
-                let operations =
-                    serde_json::from_value::<Vec<String>>(row["operations"].clone()).unwrap();
-                let checked = self.checked.get(&operations);
-                for fixture in fixtures {
-                    *total += 1;
-                    if checked.is_some_and(|ids| {
-                        ids.contains(&(usize::try_from(fixture.as_u64().unwrap()).unwrap()))
-                    }) {
-                        *executed += 1;
-                    }
-                }
-            }
-        }
-        let [(pairs, checked_pairs), (triples, checked_triples)] = counts;
-        let coverage = format!(
-            "Compiled declaration fixtures: {checked_pairs}/{pairs} pair cases, {checked_triples}/{triples} triple cases"
-        );
-        println!("{coverage}");
-        if std::env::var_os("ANTECEDENT_REQUIRE_FULL_COMPOSITION_EXECUTION").is_some() {
-            assert!(checked_pairs == pairs && checked_triples == triples, "{coverage}");
-        }
-    }
-}
-
 #[test]
 fn law_plan_compiled_acceptance_matrix() {
     let mut acceptance = CompiledAcceptance::new();
@@ -756,100 +495,6 @@ fn check_nowcast_matrix_cases(acceptance: &mut CompiledAcceptance) {
         let replay =
             consume_law_plan_artifact(&bytes, Some(compiled.identity()), &context).unwrap();
         assert_eq!(replay.export().unwrap(), bytes);
-    }
-}
-
-fn fitted_transport_plan() -> LawPlan {
-    use antecedent_io_core::MechanismCompositionPremisesWire;
-    use antecedent_model::compose::{
-        ComposedModelSpec, Domain, MechanismContext, MechanismDescriptor, MechanismForm,
-        MechanismOrigin, MechanismProvenance, ParentBinding, PosteriorDependence,
-        SelectionDiagramDeclaration, SelectionNodeDeclaration,
-    };
-
-    let context = |population: &str| MechanismContext {
-        population: population.into(),
-        regime: "observed".into(),
-    };
-    let mechanism = |name: &str, population: &str, intercept, parent: Option<(&str, f64)>| {
-        MechanismDescriptor {
-            variable: name.into(),
-            form: MechanismForm::LinearGaussian {
-                intercept,
-                sigma: 1.0,
-                coefficients: parent
-                    .map(|(name, coefficient)| (name.into(), coefficient))
-                    .into_iter()
-                    .collect(),
-            },
-            parents: parent
-                .map(|(parent, _)| ParentBinding {
-                    variable: parent.into(),
-                    units: "u".into(),
-                    transform: "identity".into(),
-                    domain: Domain::Real,
-                })
-                .into_iter()
-                .collect(),
-            conditioning_set: parent.map(|(parent, _)| parent.into()).into_iter().collect(),
-            output_units: "u".into(),
-            output_transform: "identity".into(),
-            output_support: Domain::Real,
-            context: context(population),
-            provenance: MechanismProvenance {
-                origin: MechanismOrigin::Fitted,
-                artifact_id: format!("{population}:fit:{name}"),
-                evidence_id: format!("{population}:data:{name}"),
-            },
-            latents: Vec::new(),
-            uncertainty: None,
-        }
-    };
-    let source = ComposedModelSpec {
-        target: context("source"),
-        mechanisms: vec![
-            mechanism("x", "source", 1.0, None),
-            mechanism("y", "source", 2.0, Some(("x", 3.0))),
-        ],
-        edges: vec![("x".into(), "y".into())],
-        invariances: Vec::new(),
-        selection_diagrams: Vec::new(),
-        dependence: PosteriorDependence::Unknown,
-        admit_declared_mechanisms: false,
-    };
-    let target = ComposedModelSpec {
-        target: context("target"),
-        mechanisms: vec![mechanism("x", "target", 4.0, None)],
-        edges: Vec::new(),
-        invariances: Vec::new(),
-        selection_diagrams: vec![SelectionDiagramDeclaration {
-            source_population: "source".into(),
-            target_population: "target".into(),
-            selection_nodes: vec![SelectionNodeDeclaration {
-                name: "selection".into(),
-                points_into: vec!["x".into()],
-            }],
-        }],
-        dependence: PosteriorDependence::Unknown,
-        admit_declared_mechanisms: false,
-    };
-    LawPlan {
-        nodes: vec![
-            LawPlanNode {
-                id: "source".into(),
-                operation: LawPlanOperation::FittedGaussian {
-                    declaration: Box::new(MechanismCompositionPremisesWire::from_spec(&source)),
-                },
-            },
-            LawPlanNode {
-                id: "target".into(),
-                operation: LawPlanOperation::Transport {
-                    input: "source".into(),
-                    declaration: Box::new(MechanismCompositionPremisesWire::from_spec(&target)),
-                },
-            },
-        ],
-        output: "target".into(),
     }
 }
 
