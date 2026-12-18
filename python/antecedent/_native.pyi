@@ -15272,6 +15272,7 @@ class _Execution:
         evsi_exact_compositions: int | None = None,
         evsi_monte_carlo_draws: int | None = None,
         device: str | None = None,
+        event_draw_limit: int | None = None,
     ) -> None: ...
     @property
     def available_memory_bytes(self) -> int: ...

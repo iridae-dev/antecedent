@@ -247,6 +247,10 @@ class Execution:
       (250_000).
     * ``evsi_monte_carlo_draws`` -- Monte Carlo draws of a value-of-information request above
       that bound. ``None`` selects the engine default (20_000).
+    * ``event_draw_limit`` -- most event slots (paths times the most events per path) one
+      event-process draw retains. ``None`` selects the engine default (2_000_000). A draw that
+      needs more is refused naming this limit and the slots it needs; raise it to draw more,
+      within the memory limit.
     * ``temporal_materialization`` -- a :class:`TemporalMaterializationLimits`; ``None`` selects
       the engine defaults.
     * ``randomization_test`` -- a :class:`RandomizationTestLimits`; ``None`` selects the engine
@@ -286,6 +290,7 @@ class Execution:
     evsi_exact_compositions: int | None = None
     evsi_monte_carlo_draws: int | None = None
     device: Literal["auto", "cpu"] | None = None
+    event_draw_limit: int | None = None
     _handle: Any = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -299,6 +304,7 @@ class Execution:
         _integer(self.id_work_limit, "id_work_limit")
         _integer(self.evsi_exact_compositions, "evsi_exact_compositions")
         _integer(self.evsi_monte_carlo_draws, "evsi_monte_carlo_draws")
+        _integer(self.event_draw_limit, "event_draw_limit")
         if self.callback_failure_capacity is None:
             raise CausalTypeError("callback_failure_capacity must be an integer")
         _integer(self.callback_failure_capacity, "callback_failure_capacity")
@@ -354,6 +360,7 @@ class Execution:
                 evsi_exact_compositions=self.evsi_exact_compositions,
                 evsi_monte_carlo_draws=self.evsi_monte_carlo_draws,
                 device=self.device,
+                event_draw_limit=self.event_draw_limit,
                 randomization_test_max_row_visits=(
                     None
                     if self.randomization_test is None

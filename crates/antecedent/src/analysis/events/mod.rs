@@ -84,20 +84,17 @@ pub(crate) const BRIDGE_UNIT: &str =
     crate::support::units_generated::STRUCTURAL_HAWKES_PARAMETER_BRIDGE.as_str();
 /// Operation charges for one event-process invocation, shared with the Hawkes work counter.
 pub(super) const OPERATION_BUDGET: usize = 250_000_000;
-pub(super) const MAX_EVENTS: usize = 100_000;
-const MAX_PATHS: usize = 4096;
 
-/// Largest dense event catalog.
+/// The dense catalog size the operation budget admits for a history of `events` arrivals.
 ///
-/// A likelihood build charges `(MAX_EVENTS + 1) * n²` operations. This is the
-/// largest `n` for which that build uses at most half the operation budget, so
-/// gradient evaluations still fit in the same invocation. The work counter
-/// refuses a fit or forecast that exceeds the budget even inside this cap.
-/// The bound is the dense per-pair kernel's arithmetic, not a property of the
-/// Hawkes process.
-pub const MAX_EVENT_TYPES: usize = max_dense_types(MAX_EVENTS, OPERATION_BUDGET);
+/// A likelihood build charges `(events + 1) * n²` operations; see [`max_dense_types`]. The
+/// bound is the dense per-pair kernel's arithmetic, not a property of the Hawkes process, so
+/// it follows the arrivals the history actually holds rather than a fixed count.
+pub(super) fn dense_types_for(events: usize) -> usize {
+    max_dense_types(events, OPERATION_BUDGET)
+}
 
-/// Largest `n` with `(max_events + 1) * n² <= budget / 2`.
+/// Largest `n` with `(max_events + 1) * n² <= budget / 2`; the search stops at 4096 types.
 #[must_use]
 pub const fn max_dense_types(max_events: usize, budget: usize) -> usize {
     let allowance = budget / 2;
@@ -131,6 +128,20 @@ pub enum EventError {
     /// An event, operation or retained-resource bound was exceeded.
     #[error("events.budget: event operation or resource limit exceeded")]
     Budget,
+    /// A draw asks for more event slots than the execution's event draw limit allows.
+    #[error(
+        "events.budget: {paths} paths of up to {max_events} events need {needed} event slots; the execution's event_draw_limit is {limit}"
+    )]
+    DrawLimit {
+        /// Paths the request draws.
+        paths: usize,
+        /// Most events any one path may hold.
+        max_events: usize,
+        /// Event slots the draw needs (paths times events per path).
+        needed: u64,
+        /// The execution's event draw limit.
+        limit: u64,
+    },
     /// A numerical condition prevents a complete law.
     #[error("events.numerical: {0}")]
     Numerical(&'static str),
@@ -174,7 +185,7 @@ impl EventError {
             Self::Invalid(_) => Some(events::INVALID_REQUEST),
             Self::Unstable => Some(events::UNSTABLE),
             Self::Fit(_) => Some(events::FIT_FAILED),
-            Self::Budget => Some(events::BUDGET),
+            Self::Budget | Self::DrawLimit { .. } => Some(events::BUDGET),
             Self::Numerical(_) => Some(events::NUMERICAL),
             Self::Unverified => Some(events::UNVERIFIED_SOURCE),
             Self::IntervalUnmeasured => Some(events::INTERVAL_UNMEASURED),
@@ -192,7 +203,7 @@ impl EventError {
             Self::Invalid(_) | Self::Unstable | Self::Numerical(_) | Self::IncompleteLaw { .. } => {
                 reason_code!("invalid_argument")
             }
-            Self::Budget => reason_code!("execution_resource_limit"),
+            Self::Budget | Self::DrawLimit { .. } => reason_code!("execution_resource_limit"),
             Self::Fit(_) => reason_code!("dynamics_not_identified"),
             Self::Unverified => reason_code!("external_verification_failed"),
             Self::IntervalUnmeasured => reason_code!("uncertainty_representation_insufficient"),
@@ -317,11 +328,11 @@ impl EventHistory {
         self.window.validate()?;
         let valid_name = |s: &str| !s.trim().is_empty() && s.len() <= 256;
         if self.catalog.is_empty()
-            || self.catalog.len() > MAX_EVENT_TYPES
+            || self.catalog.len()
+                > dense_types_for(self.left.len().saturating_add(self.events.len()))
             || self.catalog.iter().collect::<BTreeSet<_>>().len() != self.catalog.len()
             || self.catalog.iter().any(|kind| !valid_name(kind))
             || [&self.time_unit, &self.origin, &self.source].iter().any(|name| !valid_name(name))
-            || self.left.len().saturating_add(self.events.len()) > MAX_EVENTS
             || !self.empty_origin.is_finite()
             || self.empty_origin > self.window.start
             || !(self.window.end - self.empty_origin).is_finite()
@@ -439,7 +450,9 @@ pub struct EventForecastRequest {
 impl EventForecastRequest {
     pub(super) fn validate(&self) -> Result<(), EventError> {
         self.forecast.validate()?;
-        validate_budget(self.paths, self.max_events)?;
+        if self.paths == 0 || self.max_events == 0 {
+            return Err(EventError::invalid("a draw needs at least one path and one event slot"));
+        }
         self.history.validate(matches!(
             &self.source,
             EventSource::Fitted { .. } | EventSource::Declared { .. }
@@ -484,7 +497,8 @@ impl EventForecastRequest {
     /// Digest the exact payload that an external provider must bind as its request identifier.
     ///
     /// # Errors
-    /// A native source, invalid history or oversized path declaration.
+    /// A native source or an invalid history or draw declaration. The event draw limit is
+    /// checked when the forecast is prepared, against that execution.
     pub fn provider_request_id(&self) -> Result<String, EventError> {
         self.validate()?;
         let EventSource::External { paths, .. } = &self.source else {
@@ -498,12 +512,21 @@ impl EventForecastRequest {
     }
 }
 
-pub(super) fn validate_budget(paths: usize, max_events: usize) -> Result<(), EventError> {
-    if !(1..=MAX_PATHS).contains(&paths)
-        || !(1..=MAX_EVENTS).contains(&max_events)
-        || paths.saturating_mul(max_events) > 2_000_000
-    {
-        return Err(EventError::Budget);
+/// Admit a draw of `paths` paths of at most `max_events` events against the execution's event
+/// draw limit. A draw with no path or no event slot is invalid; one that needs more slots than
+/// the limit allows is refused naming the limit and the slots it needs.
+pub(super) fn validate_budget(
+    ctx: &ExecutionContext,
+    paths: usize,
+    max_events: usize,
+) -> Result<(), EventError> {
+    if paths == 0 || max_events == 0 {
+        return Err(EventError::invalid("a draw needs at least one path and one event slot"));
+    }
+    let needed = (paths as u64).saturating_mul(max_events as u64);
+    let limit = ctx.event_draw_limit();
+    if needed > limit {
+        return Err(EventError::DrawLimit { paths, max_events, needed, limit });
     }
     Ok(())
 }
@@ -600,6 +623,7 @@ impl Study {
         super::lowering::refuse_reentry(ctx)?;
         poll(ctx)?;
         request.validate()?;
+        validate_budget(ctx, request.paths, request.max_events)?;
         let provider_receipt = if let EventSource::External { identity, .. } = &request.source {
             let request_id = request.provider_request_id()?;
             if !identity.is_complete() || identity.request_id != request_id {
@@ -1053,9 +1077,9 @@ impl PreparedEventLikelihood {
 
 #[cfg(test)]
 mod limits {
-    use super::{
-        EventHistory, EventWindow, MAX_EVENT_TYPES, MAX_EVENTS, OPERATION_BUDGET, max_dense_types,
-    };
+    use super::{EventHistory, EventWindow, OPERATION_BUDGET, dense_types_for, max_dense_types};
+
+    const EVENTS: usize = 100_000;
 
     fn history(types: usize) -> EventHistory {
         EventHistory {
@@ -1073,16 +1097,47 @@ mod limits {
 
     #[test]
     fn dense_catalog_cap_is_half_the_likelihood_build() {
-        let n = MAX_EVENT_TYPES;
-        let build = (MAX_EVENTS + 1) * n * n;
+        let n = max_dense_types(EVENTS, OPERATION_BUDGET);
+        let build = (EVENTS + 1) * n * n;
         assert!(build <= OPERATION_BUDGET / 2, "{build}");
-        let next = (MAX_EVENTS + 1) * (n + 1) * (n + 1);
+        let next = (EVENTS + 1) * (n + 1) * (n + 1);
         assert!(next > OPERATION_BUDGET / 2, "{next}");
         assert!(n > 16);
-        assert_eq!(n, max_dense_types(MAX_EVENTS, OPERATION_BUDGET));
-        history(n).validate(true).unwrap();
+        assert_eq!(n, dense_types_for(EVENTS));
+    }
+
+    #[test]
+    fn dense_catalog_cap_follows_the_arrivals_the_history_holds() {
+        // With no arrivals a catalog the full-size history would refuse is admitted; with
+        // arrivals it is refused at the size those arrivals make dense.
+        let n = max_dense_types(EVENTS, OPERATION_BUDGET);
+        history(n + 1).validate(true).unwrap();
         history(17).validate(true).unwrap();
-        assert!(history(n + 1).validate(true).is_err());
+        let mut busy = history(n + 1);
+        let count = u32::try_from(EVENTS).unwrap();
+        busy.window = EventWindow { start: 0.0, end: f64::from(count) + 2.0 };
+        busy.events =
+            (0..count).map(|i| super::Arrival { time: f64::from(i) + 0.5, kind: 0 }).collect();
+        assert!(busy.validate(true).is_err());
+        busy.catalog.truncate(n);
+        busy.validate(true).unwrap();
+    }
+
+    #[test]
+    fn the_draw_size_comes_from_the_execution_event_draw_limit() {
+        use super::{EventError, validate_budget};
+        use antecedent_core::ExecutionContext;
+
+        let ctx = ExecutionContext::for_tests(1);
+        // More paths than the former fixed path maximum, within the default draw limit.
+        validate_budget(&ctx, 5_000, 100).unwrap();
+        let tight = ctx.with_event_draw_limit(100);
+        match validate_budget(&tight, 11, 10) {
+            Err(EventError::DrawLimit { needed: 110, limit: 100, .. }) => {}
+            other => panic!("expected a draw-limit refusal, got {other:?}"),
+        }
+        validate_budget(&tight.with_event_draw_limit(110), 11, 10).unwrap();
+        assert!(matches!(validate_budget(&ctx, 0, 10), Err(EventError::Invalid(_))));
     }
 }
 

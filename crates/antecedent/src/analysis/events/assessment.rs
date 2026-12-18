@@ -151,7 +151,7 @@ impl PreparedEventForecast {
 
     #[allow(
         clippy::cast_possible_truncation,
-        reason = "the path count is validated to at most 4096"
+        reason = "event and path counts are admitted against the execution's event draw limit"
     )]
     fn compute_count_candidate(
         &self,
@@ -204,7 +204,7 @@ impl PreparedEventForecast {
             Arc::from("model_conditional"),
             history.events.len() as u64,
             None,
-            Some(request.paths as u32),
+            Some(u32::try_from(request.paths).unwrap_or(u32::MAX)),
             0.0,
         )
         .with_validation("none");
@@ -319,9 +319,9 @@ impl crate::Study {
         super::super::lowering::refuse_reentry(ctx)?;
         request.history.validate(true)?;
         request.fit.validate(request.history.catalog.len())?;
-        validate_budget(request.paths, request.max_events)?;
+        validate_budget(ctx, request.paths, request.max_events)?;
         if !(2..=64).contains(&request.origins.len())
-            || !(32..=4096).contains(&request.paths)
+            || request.paths < 32
             || request.kind >= request.history.catalog.len()
             || !(1..=request.max_events).contains(&request.minimum_count)
             || !request.origins[0].validation

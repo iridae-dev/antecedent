@@ -67,6 +67,7 @@ fn resolve(
     continuation: Continuation<'_>,
     action: Option<ReleaseAction>,
     draw: ReleaseDraw,
+    ctx: &ExecutionContext,
 ) -> Result<Resolved, EventError> {
     let observed_end = match continuation {
         Continuation::Catalog(history) => history.window.end,
@@ -89,7 +90,7 @@ fn resolve(
         }
     };
     let draw = ReleaseDraw { release, ..draw };
-    validate_budget(draw.paths, draw.max_events)?;
+    validate_budget(ctx, draw.paths, draw.max_events)?;
     release_window(draw)?;
     let conditioning = match (kernel, continuation) {
         (Kernel::Catalog(parameters), Continuation::Catalog(history)) => {
@@ -239,7 +240,7 @@ fn prepare_draw(
     ctx: &ExecutionContext,
 ) -> Result<PreparedReleaseLaw, EventError> {
     super::super::lowering::refuse_reentry(ctx)?;
-    let resolved = resolve(&accepted.kernel, accepted.source, continuation, action, draw)?;
+    let resolved = resolve(&accepted.kernel, accepted.source, continuation, action, draw, ctx)?;
     let lease = admit(ctx, 0, history_bytes(resolved.conditioning.catalog()))?;
     let (catalog, marked) = match &resolved.conditioning {
         Conditioning::Catalog(history) => (Some(history), None),
@@ -424,7 +425,7 @@ impl crate::Study {
                 (None, Some(challenge), 8_192 + challenge.history.events.len() as u64 * 64)
             }
         };
-        validate_budget(question.draw.paths, question.draw.max_events)?;
+        validate_budget(ctx, question.draw.paths, question.draw.max_events)?;
         let lease = admit(ctx, 0, bytes)?;
         let structure = structure.into();
         let (exposure, outcome) = challenge_names(&question.challenge)?;
@@ -518,6 +519,7 @@ impl PreparedReleaseQuestion {
             continuation,
             Some(self.question.action),
             self.question.draw,
+            &scoped,
         )?;
         let law = sample(&accepted.kernel, &resolved, accepted.mixture, identity, &scoped)?;
         publication.finish(Ok(ReleaseQuestionOutcome {
