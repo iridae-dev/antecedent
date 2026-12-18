@@ -28,7 +28,8 @@ pub use antecedent_io::compiled_study::{
     STATEMENTS_SECTION, SealWire, StatementWire, StoredNode, StudyBody, StudyExtras,
     StudyInvariant, StudyNode, StudyParts, StudySource, UnresolvedBody, WrittenStudy,
     accept_source_body, body_section, embedded_section, layer5_quote, node_digests, node_section,
-    open_expecting_in, source_content_digest, source_section, write, write_study,
+    open_expecting_in, open_expecting_within, source_content_digest, source_section, write,
+    write_study,
 };
 
 const CONTINUATION_VERSION: u16 = 1;

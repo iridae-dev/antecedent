@@ -1251,7 +1251,24 @@ pub fn open_expecting_in(
     let limits = crate::container::ContainerLimits::for_byte_ceiling(
         crate::artifact_admission::artifact_byte_ceiling(ctx),
     );
-    let artifact = EncodedArtifact::read_from_with_limits(bytes, &limits)?;
+    open_expecting_within(bytes, retained, resolve, caller_supplied, &limits, consumers)
+}
+
+/// [`open_expecting_in`] under explicit container bounds, for a caller that holds the byte
+/// ceiling but no context (the ambient ceiling is
+/// [`crate::artifact_admission::artifact_byte_ceiling_ambient`]).
+///
+/// # Errors
+/// As [`open_expecting_in`]; a bound exceeded is [`IoError::TooLarge`].
+pub fn open_expecting_within(
+    bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+    resolve: &dyn Fn(&str) -> Option<Vec<u8>>,
+    caller_supplied: bool,
+    limits: &crate::container::ContainerLimits,
+    consumers: &NodeConsumer<'_>,
+) -> Result<OpenedStudy, IoError> {
+    let artifact = EncodedArtifact::read_from_with_limits(bytes, limits)?;
     open_expecting_artifact(&artifact, retained, resolve, caller_supplied, consumers)
         .map(|(opened, _)| opened)
 }

@@ -488,7 +488,9 @@ def load(
       against. Analysis results do not take one.
     * ``execution`` -- the :class:`~antecedent.Execution` (memory pool, cancellation, cache) the
       load runs under; default ``None``.
-    * ``replay`` -- for an analysis result, also recompute its published numbers and report the
+    * ``replay`` -- a saved study (kind ``study``) is loaded as its recorded outcome, and
+      ``replay=True`` is refused with ``compiled_study.plan_replay_unavailable`` until the plan
+      has a recomputation path. For an analysis result, also recompute its published numbers and report the
       comparison in ``outcome.acceptance`` (see :meth:`Outcome.replay
       <antecedent.outcomes.Outcome.replay>`). Default ``False``: the artifact is checked to be
       intact and nothing is recomputed. Other artifact families always recompute what they
@@ -609,6 +611,11 @@ def _load(
         or (encoded and encoded[0] >> 5 == 5)
     ):
         header = inspect_artifact(encoded)
+        if replay and header.kind == "study":
+            # The container holds the plan as an opaque payload: refuse, never skip silently.
+            from .compiled_study import refuse_plan_replay
+
+            refuse_plan_replay()
         if header.kind not in (
             "analysis_result",
             "causal_payload",

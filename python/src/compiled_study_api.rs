@@ -1,8 +1,8 @@
-//! Python bridge for a format 0.6 compiled study.
+//! Python bridge for a format 0.7 saved study.
 
 use antecedent::io::compiled_study::{self, StudyBody, StudyParts};
 use pyo3::prelude::*;
-use pyo3::types::PyBytes;
+use pyo3::types::{PyBytes, PyDict};
 use serde_json::json;
 
 fn same_length(label: &str, got: usize, expected: usize) -> PyResult<()> {
@@ -135,7 +135,143 @@ fn open_compiled_study(
     Ok((status.to_string(), invariant, roles, bodies))
 }
 
+/// Open a saved-study container and return everything it holds.
+///
+/// Returns `(status_json, sections)`. `status_json` carries the seals, statements, nodes and
+/// edges; `sections` maps `invariant`, `plan`, `body:<role>`, `source:<id>`, `embedded:<id>` and
+/// `value:<id>` to bytes. The byte ceiling is the ambient memory limit. An embedded node is
+/// returned with the identity it declares and is not yet verified: the Python reader runs the
+/// family's own consumer on every embedded node before it hands the study out.
+#[pyfunction]
+#[pyo3(signature = (data, expected_identity, resolved_uris=None, resolved_bodies=None, retained_container_identity=None))]
+fn open_study_container<'py>(
+    py: Python<'py>,
+    data: &[u8],
+    expected_identity: &str,
+    resolved_uris: Option<Vec<String>>,
+    resolved_bodies: Option<Vec<Vec<u8>>>,
+    retained_container_identity: Option<String>,
+) -> PyResult<(String, Bound<'py, PyDict>)> {
+    use antecedent::io::study_node::NodeSource;
+    let resolved = match (resolved_uris, resolved_bodies) {
+        (None, None) => Vec::new(),
+        (Some(uris), Some(bodies)) if uris.len() == bodies.len() => {
+            uris.into_iter().zip(bodies).collect::<Vec<_>>()
+        }
+        _ => {
+            return Err(crate::value_err(
+                "resolved_uris and resolved_bodies must be the same length",
+            ));
+        }
+    };
+    let invariant_identity = antecedent::io::RetainedArtifactIdentity::from_hex(expected_identity)
+        .map_err(crate::value_err_display)?;
+    let container = retained_container_identity
+        .as_deref()
+        .map(antecedent::io::RetainedArtifactIdentity::from_hex)
+        .transpose()
+        .map_err(crate::value_err_display)?;
+    let limits = antecedent::io::container::ContainerLimits::for_byte_ceiling(
+        antecedent::io::artifact_admission::artifact_byte_ceiling_ambient(),
+    );
+    let opened = crate::detach_catch(py, || {
+        let resolve = |uri: &str| {
+            resolved.iter().find(|(candidate, _)| candidate == uri).map(|(_, body)| body.clone())
+        };
+        // The consumer of an embedded node is the family's own Python reader, which runs
+        // before the study is returned; here the declared identity is carried through.
+        let carry = |_: &str, declared: &str, _: &[u8]| Some(Ok(declared.to_owned()));
+        let open = |bound: &[u8]| {
+            compiled_study::open_expecting_within(
+                bound,
+                &invariant_identity,
+                &resolve,
+                false,
+                &limits,
+                &carry,
+            )
+        };
+        match &container {
+            Some(container) => antecedent::io::load_expecting(data, container, open),
+            None => open(data),
+        }
+        .map_err(crate::value_err_display)
+    })?;
+    let nodes: Vec<_> = opened
+        .nodes
+        .iter()
+        .map(|node| {
+            let (source, reference) = match &node.source {
+                NodeSource::Embedded { .. } => ("embedded", serde_json::Value::Null),
+                NodeSource::Reference { identity, requires } => (
+                    "reference",
+                    json!({
+                        "identity": identity,
+                        "requires": serde_json::to_value(requires).unwrap_or_default(),
+                    }),
+                ),
+            };
+            json!({
+                "id": node.id,
+                "kind": node.kind,
+                "identity": node.identity,
+                "source": source,
+                "reference": reference,
+                "facts": node.facts,
+                "inspected": node.inspected,
+            })
+        })
+        .collect();
+    let status = json!({
+        "unresolved": opened.unresolved.iter().map(|item| json!({
+            "role": item.role,
+            "uri": item.uri,
+        })).collect::<Vec<_>>(),
+        "claim_intact": opened.claim.as_ref().map(antecedent::io::AnalysisResultLoad::is_intact),
+        "claim_estimate": opened.claim.as_ref().and_then(|claim| claim.body.estimate),
+        "seals": opened.seals.iter().map(|seal| json!({
+            "node": seal.node,
+            "law_identity": seal.law_identity,
+            "content_digest": seal.content_digest,
+            "terminal": seal.terminal,
+        })).collect::<Vec<_>>(),
+        "statements": opened.statements.iter().map(|statement| json!({
+            "node": statement.node,
+            "standing": statement.standing,
+            "text": statement.text,
+        })).collect::<Vec<_>>(),
+        "nodes": nodes,
+        "edges": opened.edges.iter().map(|edge| json!({
+            "from": edge.from,
+            "to": edge.to,
+            "upstream_digest": edge.upstream_digest,
+        })).collect::<Vec<_>>(),
+        "has_plan": opened.plan.is_some(),
+    });
+    let sections = PyDict::new(py);
+    sections.set_item("invariant", PyBytes::new(py, &opened.invariant))?;
+    if let Some(plan) = &opened.plan {
+        sections.set_item("plan", PyBytes::new(py, plan))?;
+    }
+    for (role, bytes) in &opened.bodies {
+        sections.set_item(format!("body:{role}"), PyBytes::new(py, bytes))?;
+    }
+    for (id, bytes) in &opened.sources {
+        sections.set_item(format!("source:{id}"), PyBytes::new(py, bytes))?;
+    }
+    for (id, bytes) in &opened.node_values {
+        sections.set_item(format!("value:{id}"), PyBytes::new(py, bytes))?;
+    }
+    for node in &opened.nodes {
+        if let NodeSource::Embedded { bytes } = &node.source {
+            sections.set_item(format!("embedded:{}", node.id), PyBytes::new(py, bytes))?;
+        }
+    }
+    Ok((status.to_string(), sections))
+}
+
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(write_compiled_study, m)?)?;
+    m.add_function(wrap_pyfunction!(open_study_container, m)?)?;
     m.add_function(wrap_pyfunction!(open_compiled_study, m)?)
 }

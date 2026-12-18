@@ -29087,6 +29087,13 @@ path = "python/tests/test_compiled_study.py"
 gates = ["inventory"]
 
 [[test]]
+id = "python-tests-test-saved-study-container"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_saved_study_container.py"
+gates = ["inventory"]
+
+[[test]]
 id = "python-tests-test-decision-result-projection"
 crate = "python"
 cargo_target = "script"

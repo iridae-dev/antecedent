@@ -512,6 +512,8 @@ _CONSUMERS: dict[str, tuple[str, str]] = {
     "learned_rpcmci_v2": ("rpcmci_portable", "consume_learned_rpcmci"),
     "array_fit_replay_v1": ("nuisance_scores", "load_artifact"),
     "staleness_baseline_v1": ("drift", "consume_baseline"),
+    "study": ("compiled_study", "consume_study"),
+    "compiled_study_v1": ("compiled_study", "refuse_retired_study"),
     "causal_posterior": ("_posterior_artifact", "consume_posterior"),
     "ANTECEDENT-PERIOD-REFRESH": ("transport.advanced", "consume_period_refresh_artifact"),
     "ANTECEDENT-PERIOD-REFRESH-SUMMARY": ("transport.advanced", "PeriodRefreshSummary.consume"),
