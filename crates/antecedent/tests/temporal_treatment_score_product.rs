@@ -267,19 +267,39 @@ fn the_retained_artifact_is_refit_on_load_and_refused_when_forged() {
     let limits = ArrayFitConsumeLimits::default();
     assert_eq!(ArrayFit::consume(&bytes, limits).unwrap(), product);
 
-    let mut wire = ArrayFitArtifactWire::decode(&bytes).unwrap();
+    let mut wire = ArrayFitArtifactWire::decode(&family_bytes(&bytes)).unwrap();
     wire.result.values[1].value += 0.01;
     assert_eq!(
-        ArrayFit::consume(&wire.export().unwrap(), limits).unwrap_err(),
+        ArrayFit::consume(&sealed(&wire), limits).unwrap_err(),
         ArrayFitError::ResultMismatch
     );
-    let mut wire = ArrayFitArtifactWire::decode(&bytes).unwrap();
+    let mut wire = ArrayFitArtifactWire::decode(&family_bytes(&bytes)).unwrap();
     if let ArrayFitRequestWire::TemporalPropensity(request) = &mut wire.request {
         request.design.treatment[0] = 1.0 - request.design.treatment[0];
     }
     wire.request_digest = wire.expected_request_digest().unwrap();
     assert_eq!(
-        ArrayFit::consume(&wire.export().unwrap(), limits).unwrap_err(),
+        ArrayFit::consume(&sealed(&wire), limits).unwrap_err(),
         ArrayFitError::ResultMismatch
     );
+}
+
+fn family_bytes(container: &[u8]) -> Vec<u8> {
+    antecedent_io::compiled_study::open_family_artifact(
+        container,
+        antecedent::analysis::array_fits::ARRAY_FIT_ARTIFACT_FEATURE,
+    )
+    .unwrap()
+    .bytes
+}
+
+fn sealed(wire: &ArrayFitArtifactWire) -> Vec<u8> {
+    let family = wire.export().unwrap();
+    antecedent_io::compiled_study::wrap_family_artifact(
+        antecedent::analysis::array_fits::ARRAY_FIT_ARTIFACT_FEATURE,
+        &antecedent_core::blake3_hex(&family),
+        &family,
+    )
+    .unwrap()
+    .bytes
 }

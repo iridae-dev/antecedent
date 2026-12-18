@@ -160,6 +160,7 @@ pub mod compiled_per_population_discovery;
 mod compiled_point_program;
 pub mod compiled_smoothed_dose_learners;
 pub(crate) mod compiled_study;
+pub(crate) mod family_container;
 pub mod compiled_temporal_interval;
 pub mod compiled_transport_scenarios;
 pub mod compiled_transported_cohort;

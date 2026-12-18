@@ -34,6 +34,18 @@ use std::sync::{
 
 use crate::error::CausalError;
 
+fn seal_family(artifact: &[u8]) -> Result<Vec<u8>, ArrayFitError> {
+    crate::analysis::family_container::seal(ARRAY_FIT_ARTIFACT_FEATURE, artifact, |error| {
+        ArrayFitError::Undecodable(error.to_string())
+    })
+}
+
+fn unseal_family(bytes: &[u8]) -> Result<Vec<u8>, ArrayFitError> {
+    crate::analysis::family_container::unseal(bytes, ARRAY_FIT_ARTIFACT_FEATURE, |error| {
+        ArrayFitError::Undecodable(error.to_string())
+    })
+}
+
 /// A retained, sealed nuisance product.
 #[derive(Clone, Debug)]
 pub struct ArrayFit {
@@ -42,7 +54,9 @@ pub struct ArrayFit {
     encoding_ready: Arc<AtomicBool>,
 }
 
-/// An explicitly materialized encoding with the exact native byte reservation retained.
+/// An explicitly materialized encoding with the exact native byte reservation retained. Its
+/// bytes are the array-fit encoding itself, the payload of the container [`ArrayFit::export`]
+/// returns.
 #[derive(Debug)]
 pub struct RetainedArrayFitEncoding {
     bytes: Vec<u8>,
@@ -82,19 +96,20 @@ impl ArrayFit {
     /// Corruption, an unknown version, a changed digest or request, or a stored result that
     /// does not replay.
     pub fn consume(bytes: &[u8], limits: ArrayFitConsumeLimits) -> Result<Self, ArrayFitError> {
+        let family = unseal_family(bytes)?;
         Ok(Self {
-            artifact: Arc::new(ArrayFitArtifactWire::consume_typed(bytes, limits)?),
+            artifact: Arc::new(ArrayFitArtifactWire::consume_typed(&family, limits)?),
             encoding: Arc::default(),
             encoding_ready: Arc::default(),
         })
     }
 
-    /// Export the artifact.
+    /// Export the artifact as a study container holding the array-fit encoding as one node.
     ///
     /// # Errors
     /// Encoding failure.
     pub fn export(&self) -> Result<Vec<u8>, ArrayFitError> {
-        Ok(self.encoded()?.bytes().to_vec())
+        seal_family(self.encoded()?.bytes())
     }
 
     /// Independently replay borrowed immutable bytes under an explicit producer expectation.
@@ -107,9 +122,10 @@ impl ArrayFit {
         limits: ArrayFitConsumeLimits,
         expected: Option<&str>,
     ) -> Result<Self, ArrayFitError> {
+        let family = unseal_family(bytes)?;
         Ok(Self {
             artifact: Arc::new(ArrayFitArtifactWire::consume_typed_expected(
-                bytes, limits, expected,
+                &family, limits, expected,
             )?),
             encoding: Arc::default(),
             encoding_ready: Arc::default(),
@@ -369,7 +385,7 @@ mod native_owner_regression {
         let length = u64::try_from(encoded.bytes().len()).unwrap();
         assert_eq!(pool.available().bytes(), 1_000_000 - length);
         let loaded = ArrayFit::consume_expected(
-            encoded.bytes(),
+            &seal_family(encoded.bytes()).unwrap(),
             ArrayFitConsumeLimits::default(),
             Some(fit.digest()),
         )
